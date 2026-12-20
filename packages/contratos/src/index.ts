@@ -73,3 +73,40 @@ export const Eu = z.object({
   igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro })),
 });
 export type Eu = z.infer<typeof Eu>;
+
+// ---------- Igrejas, convites e membros ----------
+
+export const CriarIgreja = z.object({
+  nome: z.string().trim().min(3).max(120),
+});
+export type CriarIgreja = z.infer<typeof CriarIgreja>;
+
+export const IgrejaCriada = z.object({ id: z.uuid(), nome: z.string(), subdominio: z.string() });
+export type IgrejaCriada = z.infer<typeof IgrejaCriada>;
+
+export const CriarConvite = z.object({
+  papel: z.enum(['musico', 'aluno', 'professor']).default('musico'),
+  validadeDias: z.number().int().min(1).max(30).default(7),
+});
+export type CriarConvite = z.infer<typeof CriarConvite>;
+
+export const Convite = z.object({ codigo: z.string(), papel: PapelMembro, expiraEm: z.string() });
+export type Convite = z.infer<typeof Convite>;
+
+export const AceitarConvite = z.object({ codigo: z.string().trim().min(4).max(32) });
+export type AceitarConvite = z.infer<typeof AceitarConvite>;
+
+export const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria', 'outro']);
+export type Instrumento = z.infer<typeof Instrumento>;
+
+export const Membro = z.object({
+  id: z.uuid(),
+  usuarioId: z.uuid(),
+  nome: z.string(),
+  papel: PapelMembro,
+  instrumentos: z.array(Instrumento),
+});
+export type Membro = z.infer<typeof Membro>;
+
+export const ListaMembros = z.object({ itens: z.array(Membro) });
+export type ListaMembros = z.infer<typeof ListaMembros>;

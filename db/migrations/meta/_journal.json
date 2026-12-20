@@ -36,6 +36,13 @@
       "when": 1797808201527,
       "tag": "0004_funcoes-login",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797808643955,
+      "tag": "0005_igrejas-e-convites",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { ActivityIndicator } from 'react-native';
 import { api, ErroApi } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { Convidar, SemIgreja } from '@/lib/igreja-acoes';
 import { useSessao } from '@/lib/sessao';
 
 const nomePapel = { lider: 'Líder', musico: 'Músico', aluno: 'Aluno', professor: 'Professor', admin: 'Administrador' } as const;
@@ -38,11 +39,14 @@ export default function Perfil() {
       <Cartao titulo={usuario.nome}>
         <Texto suave>{usuario.email}</Texto>
       </Cartao>
-      <Cartao titulo="Igrejas">
-        {igrejas.length === 0
-          ? <Texto>Você ainda não está em nenhuma igreja. Peça o convite ao líder do ministério.</Texto>
-          : igrejas.map((i) => <Texto key={i.id}>{`${i.nome} · ${nomePapel[i.papel]}`}</Texto>)}
-      </Cartao>
+      {igrejas.length === 0 ? <SemIgreja token={token} /> : (
+        <Cartao titulo="Igrejas">
+          {igrejas.map((i) => <Texto key={i.id}>{`${i.nome} · ${nomePapel[i.papel]}`}</Texto>)}
+        </Cartao>
+      )}
+      {igrejas.filter((i) => i.papel === 'lider' || i.papel === 'admin').map((i) => (
+        <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
+      ))}
       <Botao secundario titulo="Sair" onPress={() => void sair()} />
     </Tela>
   );
