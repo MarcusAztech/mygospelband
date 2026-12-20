@@ -27,6 +27,21 @@ O hardware é vendido à parte, por reserva.
 
 Princípio do projeto: **toda funcionalidade nasce com API (OpenAPI) e ferramenta MCP**.
 
+## Rodar localmente
+
+Precisa de Node 22, pnpm 10 e Docker.
+
+```bash
+cp .env.example .env
+pnpm install
+docker compose up -d      # PostgreSQL 17 e fila
+pnpm db:migrar
+pnpm build
+pnpm api                  # API em http://localhost:3000 (OpenAPI em /v1/openapi.json)
+pnpm app                  # app no Expo (Expo Go no celular ou navegador)
+pnpm test                 # inclui o teste de vazamento entre igrejas
+```
+
 ## Documentação
 
 - Especificação completa (quadro): ver `docs/README.md`.
