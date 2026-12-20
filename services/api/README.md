@@ -30,3 +30,10 @@ E-mail com código de 6 números (`POST /v1/auth/codigo` e `POST /v1/auth/entrar
 pode pedir 5 por hora; cada IP faz até 10 pedidos de login por minuto. O banco guarda só hashes.
 As tabelas `codigos_login` e `sessoes` ficam fechadas ao usuário da API: ele só usa as funções
 `mgb_login_*` e `mgb_sessao_*` (migração 0004). Em desenvolvimento o código aparece no log da API.
+
+## MCP
+
+`POST /mcp` (Streamable HTTP, sem estado), com o mesmo token do login em `Authorization: Bearer`.
+Na F1 só há ferramentas de leitura (ADR 0001 da revisão crítica): `eu` e `musicas_listar`.
+Cada ferramenta chama a mesma consulta da rota REST (`src/servicos/consultas.ts`), e o texto escrito
+por usuários vai com um aviso para o assistente tratar como dado, não como instrução.
