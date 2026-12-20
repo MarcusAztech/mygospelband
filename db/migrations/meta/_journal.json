@@ -22,6 +22,20 @@
       "when": 1797806937486,
       "tag": "0002_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797808200880,
+      "tag": "0003_codigos-login",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797808201527,
+      "tag": "0004_funcoes-login",
+      "breakpoints": true
     }
   ]
 }

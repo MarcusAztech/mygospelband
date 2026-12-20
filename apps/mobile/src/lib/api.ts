@@ -1,5 +1,5 @@
-import { ListaMusicas, Saude } from '@mgb/contratos';
-import type { z } from 'zod';
+import { Eu, ListaMusicas, Saude, Sessao } from '@mgb/contratos';
+import { z } from 'zod';
 
 /**
  * Endereço da API. No celular com Expo Go, "localhost" é o próprio celular:
@@ -7,9 +7,32 @@ import type { z } from 'zod';
  */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 
-async function pedir<T extends z.ZodType>(caminho: string, esquema: T): Promise<z.infer<T>> {
-  const resposta = await fetch(`${API_URL}${caminho}`);
-  if (!resposta.ok) throw new Error(`A API respondeu ${resposta.status}`);
+export class ErroApi extends Error {
+  constructor(readonly status: number, mensagem: string) {
+    super(mensagem);
+  }
+}
+
+interface Opcoes {
+  metodo?: 'GET' | 'POST';
+  corpo?: unknown;
+  token?: string | null;
+}
+
+async function pedir<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes = {}): Promise<z.infer<T>> {
+  const cabecalhos: Record<string, string> = {};
+  if (opcoes.corpo !== undefined) cabecalhos['content-type'] = 'application/json';
+  if (opcoes.token) cabecalhos.authorization = `Bearer ${opcoes.token}`;
+  const resposta = await fetch(`${API_URL}${caminho}`, {
+    method: opcoes.metodo ?? 'GET',
+    headers: cabecalhos,
+    body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
+  });
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new ErroApi(resposta.status, erro?.mensagem ?? `A API respondeu ${resposta.status}`);
+  }
+  if (resposta.status === 204) return esquema.parse(null);
   // Valida a resposta com o mesmo contrato do servidor.
   return esquema.parse(await resposta.json());
 }
@@ -17,4 +40,10 @@ async function pedir<T extends z.ZodType>(caminho: string, esquema: T): Promise<
 export const api = {
   saude: () => pedir('/saude', Saude),
   musicas: () => pedir('/v1/musicas', ListaMusicas),
+  pedirCodigo: (email: string) =>
+    pedir('/v1/auth/codigo', z.object({ enviado: z.literal(true) }), { metodo: 'POST', corpo: { email } }),
+  entrar: (email: string, codigo: string, aparelho?: string) =>
+    pedir('/v1/auth/entrar', Sessao, { metodo: 'POST', corpo: { email, codigo, aparelho } }),
+  sair: (token: string) => pedir('/v1/auth/sair', z.null(), { metodo: 'POST', token }),
+  eu: (token: string) => pedir('/v1/eu', Eu, { token }),
 };

@@ -1,0 +1,71 @@
+import { useMutation } from '@tanstack/react-query';
+import { Stack, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Platform } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao, Campo } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { useSessao } from '@/lib/sessao';
+
+/** Entrar com e-mail e código de 6 números (sem senha para esquecer). */
+export default function Entrar() {
+  const router = useRouter();
+  const { guardar } = useSessao();
+  const [email, setEmail] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [etapa, setEtapa] = useState<'email' | 'codigo'>('email');
+
+  const pedirCodigo = useMutation({
+    mutationFn: () => api.pedirCodigo(email.trim()),
+    onSuccess: () => setEtapa('codigo'),
+  });
+  const entrar = useMutation({
+    mutationFn: () => api.entrar(email.trim(), codigo, `${Platform.OS}`),
+    onSuccess: async (sessao) => {
+      await guardar(sessao.token);
+      router.replace('/perfil');
+    },
+  });
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Entrar' }} />
+      {etapa === 'email' ? (
+        <Cartao titulo="Qual é o seu e-mail?">
+          <Texto suave>Vamos mandar um código de 6 números. Não precisa de senha.</Texto>
+          <Campo
+            value={email}
+            onChangeText={setEmail}
+            placeholder="voce@exemplo.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            inputMode="email"
+            onSubmitEditing={() => pedirCodigo.mutate()}
+          />
+          {pedirCodigo.isError && <Texto>{pedirCodigo.error.message}</Texto>}
+          <Botao titulo="Mandar código" onPress={() => pedirCodigo.mutate()} carregando={pedirCodigo.isPending}
+            desabilitado={!email.includes('@')} />
+        </Cartao>
+      ) : (
+        <Cartao titulo="Digite o código">
+          <Texto suave>{`Mandamos para ${email.trim()}. Ele vale por 10 minutos.`}</Texto>
+          <Campo
+            value={codigo}
+            onChangeText={(t) => setCodigo(t.replace(/\D/g, '').slice(0, 6))}
+            placeholder="000000"
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            maxLength={6}
+            onSubmitEditing={() => entrar.mutate()}
+          />
+          {entrar.isError && <Texto>{entrar.error.message}</Texto>}
+          <Botao titulo="Entrar" onPress={() => entrar.mutate()} carregando={entrar.isPending}
+            desabilitado={codigo.length !== 6} />
+          <Botao secundario titulo="Usar outro e-mail" onPress={() => { setEtapa('email'); setCodigo(''); }} />
+        </Cartao>
+      )}
+    </Tela>
+  );
+}

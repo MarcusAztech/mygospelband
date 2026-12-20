@@ -36,3 +36,40 @@ export const Erro = z.object({
   mensagem: z.string(),
 });
 export type Erro = z.infer<typeof Erro>;
+
+// ---------- Login por e-mail com código ----------
+
+export const PedirCodigo = z.object({
+  email: z.email().max(254),
+});
+export type PedirCodigo = z.infer<typeof PedirCodigo>;
+
+export const Entrar = z.object({
+  email: z.email().max(254),
+  codigo: z.string().regex(/^\d{6}$/, 'O código tem 6 números'),
+  aparelho: z.string().max(120).optional(),
+});
+export type Entrar = z.infer<typeof Entrar>;
+
+export const Usuario = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  email: z.string(),
+});
+export type Usuario = z.infer<typeof Usuario>;
+
+export const Sessao = z.object({
+  token: z.string(),
+  contaNova: z.boolean(),
+  usuario: Usuario,
+});
+export type Sessao = z.infer<typeof Sessao>;
+
+export const PapelMembro = z.enum(['lider', 'musico', 'aluno', 'professor', 'admin']);
+export type PapelMembro = z.infer<typeof PapelMembro>;
+
+export const Eu = z.object({
+  usuario: Usuario,
+  igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro })),
+});
+export type Eu = z.infer<typeof Eu>;

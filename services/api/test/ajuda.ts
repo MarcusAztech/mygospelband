@@ -52,3 +52,13 @@ export async function prepararCenario(): Promise<Cenario> {
     await dono.end();
   }
 }
+
+export const SEGREDO_TESTE = 'segredo-de-teste-com-mais-de-32-caracteres';
+
+/** Guarda os códigos "enviados" para o teste ler, em vez de mandar e-mail. */
+export class EnviadorMemoria {
+  ultimo = new Map<string, string>();
+  async enviarCodigo(email: string, codigo: string): Promise<void> {
+    this.ultimo.set(email, codigo);
+  }
+}
