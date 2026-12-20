@@ -3,6 +3,9 @@ export interface Config {
   databaseUrlApp: string;
   segredoLogin: string;
   origensPermitidas: string[];
+  producao: boolean;
+  emailSmtpUrl: string | null;
+  emailRemetente: string;
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -14,6 +17,9 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     segredoLogin,
     porta: Number(env.PORTA ?? 3000),
     databaseUrlApp,
+    producao: env.NODE_ENV === 'production',
+    emailSmtpUrl: env.EMAIL_SMTP_URL || null,
+    emailRemetente: env.EMAIL_REMETENTE ?? 'MyGospelBand <nao-responda@localhost>',
     origensPermitidas: (env.ORIGENS_PERMITIDAS ?? 'http://localhost:8081').split(',').map((s) => s.trim()),
   };
 }

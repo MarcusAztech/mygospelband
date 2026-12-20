@@ -7,7 +7,7 @@ import pg from 'pg';
 export async function migrar(url: string): Promise<void> {
   const pool = new pg.Pool({ connectionString: url, max: 1 });
   try {
-    const pasta = fileURLToPath(new URL('../../../../db/migrations', import.meta.url));
+    const pasta = process.env.PASTA_MIGRACOES ?? fileURLToPath(new URL('../../../../db/migrations', import.meta.url));
     await migrate(drizzle(pool), { migrationsFolder: pasta });
   } finally {
     await pool.end();

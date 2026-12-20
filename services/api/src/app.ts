@@ -26,12 +26,14 @@ export interface OpcoesApp {
   origensPermitidas?: string[];
   /** Pedidos de login por IP por minuto (padrão 10). */
   limiteLoginPorMinuto?: number;
+  /** Atrás do Traefik/Cloudflare: usa o IP real do cabeçalho X-Forwarded-For no limite por IP. */
+  confiarNoProxy?: boolean;
   log?: boolean;
 }
 
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
 export async function criarApp(opcoes: OpcoesApp) {
-  const app = Fastify({ logger: opcoes.log ?? false }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({ logger: opcoes.log ?? false, trustProxy: opcoes.confiarNoProxy ?? false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 

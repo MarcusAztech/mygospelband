@@ -1,0 +1,63 @@
+# Produção do piloto: API + PostgreSQL 17, atrás do Traefik do Coolify (rede "coolify").
+# Variáveis (definidas no servidor, nunca no repositório):
+#   HOST_API, SENHA_DONO, SENHA_APP, SEGREDO_LOGIN, EMAIL_SMTP_URL, EMAIL_REMETENTE, IMAGEM_API
+services:
+  banco:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    container_name: mygospelband-banco
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mygospelband
+      POSTGRES_USER: mgb_dono
+      POSTGRES_PASSWORD: ${SENHA_DONO}
+      SENHA_APP: ${SENHA_APP}
+    command: ["postgres", "-c", "max_connections=50"]
+    volumes:
+      - banco:/var/lib/postgresql/data
+    configs:
+      - source: usuario_app
+        target: /docker-entrypoint-initdb.d/01-usuario-app.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mgb_dono -d mygospelband"]
+      interval: 5s
+      retries: 20
+    networks: [interna]
+
+  api:
+    image: ${IMAGEM_API:-ghcr.io/marcusaztech/mygospelband-api:main}
+    container_name: mygospelband-api
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://mgb_dono:${SENHA_DONO}@banco:5432/mygospelband
+      DATABASE_URL_APP: postgres://mgb_app:${SENHA_APP}@banco:5432/mygospelband
+      SEGREDO_LOGIN: ${SEGREDO_LOGIN}
+      EMAIL_SMTP_URL: ${EMAIL_SMTP_URL}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE}
+      ORIGENS_PERMITIDAS: ${ORIGENS_PERMITIDAS:-https://${HOST_API}}
+    networks: [interna, coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.mygospelband-api.rule=Host(`${HOST_API}`)
+      - traefik.http.routers.mygospelband-api.entrypoints=https
+      - traefik.http.routers.mygospelband-api.tls=true
+      - traefik.http.routers.mygospelband-api.tls.certresolver=letsencrypt
+      - traefik.http.services.mygospelband-api.loadbalancer.server.port=3000
+
+configs:
+  usuario_app:
+    content: |
+      #!/bin/sh
+      # Cria o usuário da API: não é dono das tabelas e não fura o RLS.
+      psql -v ON_ERROR_STOP=1 -U mgb_dono -d mygospelband -c "CREATE ROLE mgb_app LOGIN PASSWORD '$$SENHA_APP' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; GRANT CONNECT ON DATABASE mygospelband TO mgb_app;"
+
+volumes:
+  banco:
+
+networks:
+  interna:
+  coolify:
+    external: true
