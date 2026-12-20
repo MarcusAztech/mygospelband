@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      banco:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: mygospelband
+          POSTGRES_USER: mgb_dono
+          POSTGRES_PASSWORD: mgb_dono
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mgb_dono -d mygospelband"
+          --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://mgb_dono:mgb_dono@localhost:5432/mygospelband
+      DATABASE_URL_APP: postgres://mgb_app:mgb_app@localhost:5432/mygospelband
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Criar o usuário da API no banco
+        run: psql "$DATABASE_URL" -f db/init/01-usuario-app.sql
+      - run: pnpm build
+      - run: pnpm typecheck
+      - name: Testes (inclui o teste de vazamento entre igrejas)
+        run: pnpm test
