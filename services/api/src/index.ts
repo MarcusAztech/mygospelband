@@ -1,14 +1,23 @@
 import { criarApp } from './app.js';
 import { lerConfig } from './config.js';
-import { EnviadorConsole } from './auth/email.js';
+import { EnviadorConsole, EnviadorSmtp, type EnviadorEmail } from './auth/email.js';
 import { criarBanco } from './db/cliente.js';
 
 const config = lerConfig();
+// Em produção, o código de login só pode sair por e-mail de verdade.
+if (config.producao && !config.emailSmtpUrl) {
+  throw new Error('Em produção, defina EMAIL_SMTP_URL e EMAIL_REMETENTE.');
+}
+const enviador: EnviadorEmail = config.emailSmtpUrl
+  ? new EnviadorSmtp(config.emailSmtpUrl, config.emailRemetente)
+  : new EnviadorConsole();
+
 const { banco, pool } = criarBanco(config.databaseUrlApp);
 const app = await criarApp({
   banco,
   segredoLogin: config.segredoLogin,
-  enviador: new EnviadorConsole(),
+  enviador,
+  confiarNoProxy: config.producao,
   origensPermitidas: config.origensPermitidas,
   log: true,
 });
