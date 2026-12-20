@@ -37,7 +37,10 @@ export async function criarApp(opcoes: OpcoesApp) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  await app.register(cors, { origin: opcoes.origensPermitidas ?? false });
+  await app.register(cors, {
+    origin: opcoes.origensPermitidas ?? false,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'],
+  });
   await app.register(rateLimit, {
     global: false,
     errorResponseBuilder: () => ({

@@ -1,0 +1,173 @@
+import type { Culto, Musica } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao, Campo } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { dataBonita } from '@/lib/datas';
+import { Pilulas } from '@/lib/pilulas';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco } from '@/lib/tema';
+
+const FUNCOES = ['Ministro', 'Voz', 'Teclado', 'Violão', 'Guitarra', 'Baixo', 'Bateria'];
+
+/** Tela do líder: monta a escala e o repertório de um culto. */
+export default function MontarCulto() {
+  const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const { token } = useSessao();
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
+  const culto = cultos.data?.itens.find((c) => c.id === id);
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Montar culto' }} />
+      {cultos.isPending && <ActivityIndicator />}
+      {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
+      {culto && (
+        <>
+          <Cartao titulo={dataBonita(culto.data)}>{culto.local && <Texto suave>{culto.local}</Texto>}</Cartao>
+          <Escala culto={culto} igrejaId={igrejaId} token={token!} />
+          <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />
+        </>
+      )}
+    </Tela>
+  );
+}
+
+function Escala({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+  const cliente = useQueryClient();
+  const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token, igrejaId) });
+  const [membroId, setMembroId] = useState<string | null>(null);
+  const [funcao, setFuncao] = useState<string | null>(null);
+  const [tom, setTom] = useState('');
+  const atualizar = () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
+
+  const escalar = useMutation({
+    mutationFn: () => api.escalar(token, igrejaId, culto.id, membroId!, funcao!, tom.trim()),
+    onSuccess: () => { setMembroId(null); setFuncao(null); setTom(''); return atualizar(); },
+  });
+  const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSuccess: atualizar });
+
+  return (
+    <Cartao titulo="Escala">
+      {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
+      {culto.escala.map((e) => (
+        <View key={e.id} style={estilos.linha}>
+          <View style={{ flex: 1 }}>
+            <Texto>{`${e.funcao}: ${e.nome}${e.tom ? ` · tom ${e.tom}` : ''}`}</Texto>
+            {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível nesta data</Text>}
+          </View>
+          <Pressable accessibilityLabel={`Tirar ${e.nome} da escala`} onPress={() => tirar.mutate(e.id)} style={estilos.remover}>
+            <Text style={estilos.textoRemover}>Tirar</Text>
+          </Pressable>
+        </View>
+      ))}
+
+      <Text style={estilos.subtitulo}>Escalar alguém</Text>
+      {membros.data && (
+        <Pilulas opcoes={membros.data.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))} valor={membroId} aoEscolher={setMembroId} />
+      )}
+      <Pilulas opcoes={FUNCOES.map((f) => ({ valor: f, rotulo: f }))} valor={funcao} aoEscolher={setFuncao} />
+      <Campo value={tom} onChangeText={setTom} placeholder="Tom (opcional, ex.: G)" autoCapitalize="characters" maxLength={8} />
+      {escalar.isError && <Texto>{escalar.error.message}</Texto>}
+      <Botao titulo="Escalar" onPress={() => escalar.mutate()} carregando={escalar.isPending} desabilitado={!membroId || !funcao} />
+    </Cartao>
+  );
+}
+
+type Item = { musicaId: string; titulo: string; tom: string };
+
+function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+  const cliente = useQueryClient();
+  const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
+  const [itens, setItens] = useState<Item[]>([]);
+  const [busca, setBusca] = useState('');
+  const [novaTitulo, setNovaTitulo] = useState('');
+  const [novaOrigem, setNovaOrigem] = useState('');
+
+  // Começa com o que já está salvo.
+  useEffect(() => {
+    setItens(culto.repertorio.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '' })));
+  }, [culto.repertorio]);
+
+  const encontradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    const jaNoRepertorio = new Set(itens.map((i) => i.musicaId));
+    const lista = (musicas.data?.itens ?? []).filter((m) => !jaNoRepertorio.has(m.id));
+    return (termo ? lista.filter((m) => m.titulo.toLowerCase().includes(termo)) : lista).slice(0, 8);
+  }, [busca, musicas.data, itens]);
+
+  const salvar = useMutation({
+    mutationFn: () => api.definirRepertorio(token, igrejaId, culto.id,
+      itens.map((i) => ({ musicaId: i.musicaId, tom: i.tom.trim() || undefined }))),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
+  });
+  const cadastrar = useMutation({
+    mutationFn: () => api.criarMusica(token, igrejaId, novaTitulo.trim(), novaOrigem.trim()),
+    onSuccess: (m: Musica) => {
+      setItens((v) => [...v, { musicaId: m.id, titulo: m.titulo, tom: '' }]);
+      setNovaTitulo(''); setNovaOrigem('');
+      return cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+    },
+  });
+
+  const mover = (de: number, para: number) => setItens((v) => {
+    if (para < 0 || para >= v.length) return v;
+    const copia = [...v];
+    const [item] = copia.splice(de, 1);
+    copia.splice(para, 0, item!);
+    return copia;
+  });
+
+  return (
+    <Cartao titulo="Repertório">
+      {itens.length === 0 && <Texto suave>Nenhuma música ainda.</Texto>}
+      {itens.map((i, n) => (
+        <View key={`${i.musicaId}-${n}`} style={estilos.linha}>
+          <Text style={estilos.ordem}>{n + 1}.</Text>
+          <View style={{ flex: 1 }}><Texto>{i.titulo}</Texto></View>
+          <Campo value={i.tom} onChangeText={(t) => setItens((v) => v.map((x, k) => (k === n ? { ...x, tom: t } : x)))}
+            placeholder="Tom" autoCapitalize="characters" maxLength={8} style={{ width: 64, paddingVertical: 6 }} />
+          <Pressable accessibilityLabel="Subir" onPress={() => mover(n, n - 1)} style={estilos.seta}><Text>↑</Text></Pressable>
+          <Pressable accessibilityLabel="Descer" onPress={() => mover(n, n + 1)} style={estilos.seta}><Text>↓</Text></Pressable>
+          <Pressable accessibilityLabel={`Tirar ${i.titulo}`} onPress={() => setItens((v) => v.filter((_, k) => k !== n))}
+            style={estilos.seta}><Text style={estilos.textoRemover}>✕</Text></Pressable>
+        </View>
+      ))}
+
+      <Text style={estilos.subtitulo}>Adicionar música</Text>
+      <Campo value={busca} onChangeText={setBusca} placeholder="Buscar no catálogo…" />
+      {encontradas.map((m) => (
+        <Pressable key={m.id} onPress={() => setItens((v) => [...v, { musicaId: m.id, titulo: m.titulo, tom: m.tomOriginal ?? '' }])}
+          style={estilos.resultado} accessibilityRole="button">
+          <Texto>{`+ ${m.titulo}`}</Texto>
+        </Pressable>
+      ))}
+      {musicas.data?.itens.length === 0 && <Texto suave>O catálogo da igreja está vazio. Cadastre a primeira abaixo.</Texto>}
+
+      <Text style={estilos.subtitulo}>Não achou? Cadastre na igreja</Text>
+      <Campo value={novaTitulo} onChangeText={setNovaTitulo} placeholder="Título" />
+      <Campo value={novaOrigem} onChangeText={setNovaOrigem} placeholder="De onde veio (gravação, autor que liberou…)" />
+      {cadastrar.isError && <Texto>{cadastrar.error.message}</Texto>}
+      <Botao secundario titulo="Cadastrar e adicionar" onPress={() => cadastrar.mutate()} carregando={cadastrar.isPending}
+        desabilitado={!novaTitulo.trim() || novaOrigem.trim().length < 3} />
+
+      {salvar.isError && <Texto>{salvar.error.message}</Texto>}
+      {salvar.isSuccess && !salvar.isPending && <Texto suave>Repertório salvo.</Texto>}
+      <Botao titulo="Salvar repertório" onPress={() => salvar.mutate()} carregando={salvar.isPending} />
+    </Cartao>
+  );
+}
+
+const estilos = StyleSheet.create({
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
+  subtitulo: { fontSize: 14, fontWeight: '700', color: cores.texto, marginTop: espaco.p },
+  aviso: { color: cores.alerta, fontSize: 13 },
+  remover: { paddingHorizontal: 10, paddingVertical: 6 },
+  textoRemover: { color: cores.alerta, fontWeight: '600' },
+  ordem: { width: 22, color: cores.textoSuave, fontWeight: '700' },
+  seta: { paddingHorizontal: 8, paddingVertical: 6 },
+  resultado: { paddingVertical: 6 },
+});

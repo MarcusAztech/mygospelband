@@ -1,4 +1,4 @@
-import { Convite, Eu, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Saude, Sessao } from '@mgb/contratos';
+import { Convite, Culto, Eu, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -14,7 +14,7 @@ export class ErroApi extends Error {
 }
 
 interface Opcoes {
-  metodo?: 'GET' | 'POST';
+  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   corpo?: unknown;
   token?: string | null;
 }
@@ -56,5 +56,19 @@ export const api = {
   confirmarEscala: (token: string, igrejaId: string, escalaId: string, confirmacao: 'confirmado' | 'recusado') =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/confirmacao`, z.object({ confirmacao: z.string() }),
       { metodo: 'POST', corpo: { confirmacao }, token }),
+  criarCulto: (token: string, igrejaId: string, data: string, local?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local }, token }),
+  escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
+      { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined }, token }),
+  desescalar: (token: string, igrejaId: string, escalaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}`, z.null(), { metodo: 'DELETE', token }),
+  definirRepertorio: (token: string, igrejaId: string, cultoId: string, itens: { musicaId: string; tom?: string }[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/repertorio`, Culto, { metodo: 'PUT', corpo: { itens }, token }),
+  musicasDaIgreja: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas?limite=200`, ListaMusicas, { token }),
+  criarMusica: (token: string, igrejaId: string, titulo: string, origemDeclarada: string, tomOriginal?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica,
+      { metodo: 'POST', corpo: { titulo, origemDeclarada, tomOriginal: tomOriginal || undefined }, token }),
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
 };

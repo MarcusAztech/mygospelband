@@ -79,6 +79,13 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(r.statusCode).toBe(400);
   });
 
+  it('escalar de novo a mesma pessoa na mesma função não duplica', async () => {
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${cultoId}/escala`,
+      { membroId: membroMusico, funcao: 'Teclado', tom: 'G' });
+    expect(r.statusCode).toBe(201);
+    expect(r.json().escala.filter((e: { funcao: string }) => e.funcao === 'Teclado')).toHaveLength(1);
+  });
+
   it('só o próprio músico confirma a escala', async () => {
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/escalas/${escalaId}/confirmacao`,
       { confirmacao: 'confirmado' })).statusCode).toBe(404);

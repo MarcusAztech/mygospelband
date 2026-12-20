@@ -49,3 +49,22 @@ describe.skipIf(!temBanco)('API', () => {
     expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(['/saude', '/v1/musicas']));
   });
 });
+
+describe.skipIf(!temBanco)('CORS', () => {
+  it('libera PUT e DELETE para as origens permitidas (o app web edita repertório e escala)', async () => {
+    const { banco, pool } = criarBanco(URL_APP!);
+    const app = await criarApp({
+      banco, segredoLogin: SEGREDO_TESTE, enviador: new EnviadorMemoria(),
+      origensPermitidas: ['http://localhost:8081'],
+    });
+    const r = await app.inject({
+      method: 'OPTIONS', url: '/v1/igrejas/x/cultos/y/repertorio',
+      headers: { origin: 'http://localhost:8081', 'access-control-request-method': 'PUT' },
+    });
+    expect(r.statusCode).toBe(204);
+    expect(r.headers['access-control-allow-methods']).toContain('PUT');
+    expect(r.headers['access-control-allow-methods']).toContain('DELETE');
+    await app.close();
+    await pool.end();
+  });
+});
