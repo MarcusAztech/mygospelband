@@ -22,3 +22,11 @@ pnpm test                          # inclui o teste de vazamento entre igrejas
 - Toda consulta de dados da igreja passa por `comContexto(banco, { igrejaId, usuarioId }, fn)`,
   que define a igreja só dentro da transação.
 - Toda tabela nova precisa de RLS. O teste `test/isolamento.test.ts` falha se faltar.
+
+## Login
+
+E-mail com código de 6 números (`POST /v1/auth/codigo` e `POST /v1/auth/entrar`), sessão por token
+(`Authorization: Bearer`). O código vale 10 minutos, morre após 5 tentativas erradas e cada e-mail
+pode pedir 5 por hora; cada IP faz até 10 pedidos de login por minuto. O banco guarda só hashes.
+As tabelas `codigos_login` e `sessoes` ficam fechadas ao usuário da API: ele só usa as funções
+`mgb_login_*` e `mgb_sessao_*` (migração 0004). Em desenvolvimento o código aparece no log da API.

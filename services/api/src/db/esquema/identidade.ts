@@ -1,4 +1,4 @@
-import { boolean, date, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 export { instrumento } from './comum.js';
@@ -56,3 +56,17 @@ export const tokensApi = pgTable('tokens_api', {
   expiraEm: timestamp({ withTimezone: true }),
   ...carimbos,
 });
+
+/**
+ * Códigos de login por e-mail (6 dígitos, valem 10 minutos, até 5 tentativas).
+ * Só o hash fica guardado. O app não acessa esta tabela: usa as funções mgb_login_* (migração 0004).
+ */
+export const codigosLogin = pgTable('codigos_login', {
+  id: id(),
+  email: text().notNull(),
+  hash: text().notNull(),
+  tentativas: integer().notNull().default(0),
+  usadoEm: timestamp({ withTimezone: true }),
+  expiraEm: timestamp({ withTimezone: true }).notNull(),
+  ...carimbos,
+}, (t) => [index('codigos_login_email').on(sql`lower(${t.email})`, t.criadoEm)]);

@@ -1,4 +1,5 @@
 import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import Fastify from 'fastify';
 import {
@@ -7,14 +8,21 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { autenticacao } from './auth/plugin.js';
+import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
+import { rotasAuth } from './rotas/auth.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasSaude } from './rotas/saude.js';
 import { VERSAO } from './config.js';
 
 export interface OpcoesApp {
   banco: Banco;
+  segredoLogin: string;
+  enviador: EnviadorEmail;
   origensPermitidas?: string[];
+  /** Pedidos de login por IP por minuto (padrão 10). */
+  limiteLoginPorMinuto?: number;
   log?: boolean;
 }
 
@@ -25,6 +33,14 @@ export async function criarApp(opcoes: OpcoesApp) {
   app.setSerializerCompiler(serializerCompiler);
 
   await app.register(cors, { origin: opcoes.origensPermitidas ?? false });
+  await app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      erro: 'muitos_pedidos',
+      mensagem: 'Muitos pedidos seguidos. Espere um minuto e tente de novo.',
+    }),
+  });
   await app.register(swagger, {
     openapi: {
       info: {
@@ -32,12 +48,20 @@ export async function criarApp(opcoes: OpcoesApp) {
         version: VERSAO,
         description: 'Toda funcionalidade nasce com API (OpenAPI) e ferramenta MCP.',
       },
+      components: {
+        securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } },
+      },
     },
     transform: jsonSchemaTransform,
   });
 
   app.decorate('banco', opcoes.banco);
+  await app.register(autenticacao);
   await app.register(rotasSaude);
+  await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
+    enviador: opcoes.enviador,
+    limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
+  });
   await app.register(rotasMusicas, { prefix: '/v1' });
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());

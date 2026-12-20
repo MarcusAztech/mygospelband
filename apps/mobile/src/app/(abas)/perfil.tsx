@@ -1,11 +1,49 @@
-import { EmBreve } from '@/lib/componentes';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { api, ErroApi } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { useSessao } from '@/lib/sessao';
+
+const nomePapel = { lider: 'Líder', musico: 'Músico', aluno: 'Aluno', professor: 'Professor', admin: 'Administrador' } as const;
 
 export default function Perfil() {
+  const router = useRouter();
+  const { token, carregando, sair } = useSessao();
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+
+  // Sessão vencida ou encerrada em outro aparelho: limpa e volta para o estado de visitante.
+  useEffect(() => {
+    if (eu.error instanceof ErroApi && eu.error.status === 401) void sair();
+  }, [eu.error, sair]);
+
+  if (carregando || (token && eu.isPending)) return <Tela><ActivityIndicator /></Tela>;
+
+  if (!token || !eu.data) {
+    return (
+      <Tela>
+        <Cartao titulo="Perfil">
+          <Texto>Entre para ver seus instrumentos, seu nível e as escalas da sua igreja.</Texto>
+          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        </Cartao>
+      </Tela>
+    );
+  }
+
+  const { usuario, igrejas } = eu.data;
   return (
-    <EmBreve
-      titulo="Perfil"
-      descricao="Entrar com Google, Apple ou e-mail com código, seus instrumentos, nível e aparelhos MIDI."
-      fase="Fase 1"
-    />
+    <Tela>
+      <Cartao titulo={usuario.nome}>
+        <Texto suave>{usuario.email}</Texto>
+      </Cartao>
+      <Cartao titulo="Igrejas">
+        {igrejas.length === 0
+          ? <Texto>Você ainda não está em nenhuma igreja. Peça o convite ao líder do ministério.</Texto>
+          : igrejas.map((i) => <Texto key={i.id}>{`${i.nome} · ${nomePapel[i.papel]}`}</Texto>)}
+      </Cartao>
+      <Botao secundario titulo="Sair" onPress={() => void sair()} />
+    </Tela>
   );
 }

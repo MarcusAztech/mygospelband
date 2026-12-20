@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
-import { prepararCenario, temBanco, URL_APP, type Cenario } from './ajuda.js';
+import { EnviadorMemoria, prepararCenario, SEGREDO_TESTE, temBanco, URL_APP, type Cenario } from './ajuda.js';
 
 describe.skipIf(!temBanco)('API', () => {
   let c: Cenario;
@@ -11,7 +11,7 @@ describe.skipIf(!temBanco)('API', () => {
   beforeAll(async () => {
     c = await prepararCenario();
     const { banco, pool } = criarBanco(URL_APP!);
-    app = await criarApp({ banco });
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador: new EnviadorMemoria() });
     fechar = async () => {
       await app.close();
       await pool.end();
