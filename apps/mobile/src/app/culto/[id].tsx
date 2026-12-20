@@ -94,9 +94,10 @@ function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string
 
   const encontradas = useMemo(() => {
     const termo = busca.trim().toLowerCase();
-    const lista = musicas.data?.itens ?? [];
+    const jaNoRepertorio = new Set(itens.map((i) => i.musicaId));
+    const lista = (musicas.data?.itens ?? []).filter((m) => !jaNoRepertorio.has(m.id));
     return (termo ? lista.filter((m) => m.titulo.toLowerCase().includes(termo)) : lista).slice(0, 8);
-  }, [busca, musicas.data]);
+  }, [busca, musicas.data, itens]);
 
   const salvar = useMutation({
     mutationFn: () => api.definirRepertorio(token, igrejaId, culto.id,

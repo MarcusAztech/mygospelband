@@ -91,10 +91,15 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
       const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId));
       const [m] = await tx.select({ id: membros.id }).from(membros).where(eq(membros.id, req.body.membroId));
       if (!c || !m) return null;
-      const [e] = await tx.insert(escalas).values({
-        igrejaId: ctx.igrejaId, cultoId: c.id, membroId: m.id, funcao: req.body.funcao, tom: req.body.tom ?? null,
-      }).returning();
-      await auditar(tx, ctx, 'escalar', 'escalas', e!.id, req.body);
+      // Escalar de novo a mesma pessoa na mesma função não duplica (toque repetido no app).
+      const [repetida] = await tx.select({ id: escalas.id }).from(escalas).where(and(
+        eq(escalas.cultoId, c.id), eq(escalas.membroId, m.id), eq(escalas.funcao, req.body.funcao)));
+      if (!repetida) {
+        const [e] = await tx.insert(escalas).values({
+          igrejaId: ctx.igrejaId, cultoId: c.id, membroId: m.id, funcao: req.body.funcao, tom: req.body.tom ?? null,
+        }).returning();
+        await auditar(tx, ctx, 'escalar', 'escalas', e!.id, req.body);
+      }
       return (await listarCultos(tx, c.data, c.data)).find((x) => x.id === c.id)!;
     });
     if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto ou membro não encontrado.' });
