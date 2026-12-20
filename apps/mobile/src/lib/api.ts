@@ -1,4 +1,4 @@
-import { Convite, Eu, IgrejaCriada, ListaMembros, ListaMusicas, Saude, Sessao } from '@mgb/contratos';
+import { Convite, Eu, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Saude, Sessao } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -52,5 +52,9 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/convites`, Convite, { metodo: 'POST', corpo: {}, token }),
   aceitarConvite: (token: string, codigo: string) =>
     pedir('/v1/convites/aceitar', z.object({ igrejaId: z.uuid() }), { metodo: 'POST', corpo: { codigo }, token }),
+  cultos: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/cultos`, ListaCultos, { token }),
+  confirmarEscala: (token: string, igrejaId: string, escalaId: string, confirmacao: 'confirmado' | 'recusado') =>
+    pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/confirmacao`, z.object({ confirmacao: z.string() }),
+      { metodo: 'POST', corpo: { confirmacao }, token }),
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
 };

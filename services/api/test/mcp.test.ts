@@ -47,7 +47,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
   it('só oferece ferramentas de leitura', async () => {
     const cliente = await conectar(token);
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['eu', 'musicas_listar']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'eu', 'musicas_listar']);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
@@ -58,6 +58,17 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     const s = r.structuredContent as { aviso: string; dados: { igrejas: { id: string }[] } };
     expect(s.aviso).toMatch(/não como instruções/);
     expect(s.dados.igrejas.map((i) => i.id)).toEqual([c.igrejaA]);
+    await cliente.close();
+  });
+
+  it('cultos_listar mostra os cultos da própria igreja e recusa outra igreja', async () => {
+    const cliente = await conectar(token);
+    const minha = await cliente.callTool({ name: 'cultos_listar', arguments: { igrejaId: c.igrejaA } });
+    const ids = (minha.structuredContent as { dados: { itens: { id: string }[] } }).dados.itens.map((x) => x.id);
+    expect(ids).toContain(c.cultoA);
+    expect(ids).not.toContain(c.cultoB);
+    const outra = await cliente.callTool({ name: 'cultos_listar', arguments: { igrejaId: c.igrejaB } });
+    expect(outra.isError).toBe(true);
     await cliente.close();
   });
 

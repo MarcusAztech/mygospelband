@@ -110,3 +110,88 @@ export type Membro = z.infer<typeof Membro>;
 
 export const ListaMembros = z.object({ itens: z.array(Membro) });
 export type ListaMembros = z.infer<typeof ListaMembros>;
+
+// ---------- Ministério: cultos, escala, repertório e indisponibilidade ----------
+
+export const Confirmacao = z.enum(['pendente', 'confirmado', 'recusado']);
+export type Confirmacao = z.infer<typeof Confirmacao>;
+
+export const ItemEscala = z.object({
+  id: z.uuid(),
+  membroId: z.uuid(),
+  usuarioId: z.uuid(),
+  nome: z.string(),
+  funcao: z.string(),
+  tom: z.string().nullable(),
+  confirmacao: Confirmacao,
+  /** O membro marcou indisponibilidade que cobre a data do culto. */
+  indisponivel: z.boolean(),
+});
+export type ItemEscala = z.infer<typeof ItemEscala>;
+
+export const ItemRepertorio = z.object({
+  musicaId: z.uuid(),
+  titulo: z.string(),
+  tom: z.string().nullable(),
+  ordem: z.number().int(),
+});
+export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
+
+export const Culto = z.object({
+  id: z.uuid(),
+  data: z.string(),
+  local: z.string().nullable(),
+  escala: z.array(ItemEscala),
+  repertorio: z.array(ItemRepertorio),
+});
+export type Culto = z.infer<typeof Culto>;
+
+export const ListaCultos = z.object({ itens: z.array(Culto) });
+export type ListaCultos = z.infer<typeof ListaCultos>;
+
+export const CriarCulto = z.object({
+  data: z.iso.datetime({ offset: true }),
+  local: z.string().trim().max(120).optional(),
+});
+export type CriarCulto = z.infer<typeof CriarCulto>;
+
+export const Escalar = z.object({
+  membroId: z.uuid(),
+  funcao: z.string().trim().min(2).max(60),
+  tom: z.string().trim().max(8).optional(),
+});
+export type Escalar = z.infer<typeof Escalar>;
+
+export const ConfirmarEscala = z.object({ confirmacao: z.enum(['confirmado', 'recusado']) });
+export type ConfirmarEscala = z.infer<typeof ConfirmarEscala>;
+
+export const DefinirRepertorio = z.object({
+  itens: z.array(z.object({ musicaId: z.uuid(), tom: z.string().trim().max(8).optional() })).max(30),
+});
+export type DefinirRepertorio = z.infer<typeof DefinirRepertorio>;
+
+export const Indisponibilidade = z.object({
+  id: z.uuid(),
+  inicio: z.string(),
+  fim: z.string(),
+});
+export type Indisponibilidade = z.infer<typeof Indisponibilidade>;
+
+export const CriarIndisponibilidade = z.object({
+  inicio: z.iso.datetime({ offset: true }),
+  fim: z.iso.datetime({ offset: true }),
+}).refine((v) => new Date(v.fim) > new Date(v.inicio), { message: 'O fim precisa ser depois do início', path: ['fim'] });
+export type CriarIndisponibilidade = z.infer<typeof CriarIndisponibilidade>;
+
+export const ListaIndisponibilidades = z.object({ itens: z.array(Indisponibilidade) });
+export type ListaIndisponibilidades = z.infer<typeof ListaIndisponibilidades>;
+
+export const CriarMusicaIgreja = z.object({
+  titulo: z.string().trim().min(1).max(160),
+  autores: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
+  tomOriginal: z.string().trim().max(8).optional(),
+  bpm: z.number().int().min(30).max(300).optional(),
+  /** De onde veio a música (exigência de direitos): gravação, partitura, autor que liberou etc. */
+  origemDeclarada: z.string().trim().min(3).max(300),
+});
+export type CriarMusicaIgreja = z.infer<typeof CriarMusicaIgreja>;
