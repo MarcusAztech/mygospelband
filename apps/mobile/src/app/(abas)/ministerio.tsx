@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { dataBonita } from '@/lib/datas';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useSessao } from '@/lib/sessao';
@@ -12,9 +13,6 @@ import { cores, espaco } from '@/lib/tema';
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
 const corConfirmacao = { pendente: cores.textoSuave, confirmado: cores.sucesso, recusado: cores.alerta } as const;
 
-function dataBonita(iso: string) {
-  return new Date(iso).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
 
 export default function Ministerio() {
   const router = useRouter();
@@ -23,6 +21,8 @@ export default function Ministerio() {
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const igrejas = eu.data?.igrejas ?? [];
   const igrejaId = escolhida ?? igrejas[0]?.id ?? null;
+  const papel = igrejas.find((i) => i.id === igrejaId)?.papel;
+  const lider = papel === 'lider' || papel === 'admin';
   const cultos = useQuery({
     queryKey: ['cultos', igrejaId],
     queryFn: () => api.cultos(token!, igrejaId!),
@@ -62,20 +62,26 @@ export default function Ministerio() {
           ))}
         </View>
       )}
+      {lider && (
+        <Botao titulo="Novo culto ou ensaio" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
+      )}
       {cultos.isPending && <ActivityIndicator />}
       {cultos.isError && <Cartao titulo="Escalas"><Texto>Não consegui carregar os cultos.</Texto></Cartao>}
       {cultos.data?.itens.length === 0 && (
         <Cartao titulo="Escalas"><Texto>Nenhum culto marcado nos próximos 60 dias.</Texto></Cartao>
       )}
       {cultos.data?.itens.map((c) => (
-        <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={eu.data!.usuario.id} />
+        <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={eu.data!.usuario.id} lider={lider} />
       ))}
     </Tela>
   );
 }
 
-function CartaoCulto({ culto, igrejaId, token, meuId }: { culto: Culto; igrejaId: string; token: string; meuId: string }) {
+function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
+  culto: Culto; igrejaId: string; token: string; meuId: string; lider: boolean;
+}) {
   const cliente = useQueryClient();
+  const router = useRouter();
   const confirmar = useMutation({
     mutationFn: ({ escalaId, confirmacao }: { escalaId: string; confirmacao: 'confirmado' | 'recusado' }) =>
       api.confirmarEscala(token, igrejaId, escalaId, confirmacao),
@@ -117,6 +123,10 @@ function CartaoCulto({ culto, igrejaId, token, meuId }: { culto: Culto; igrejaId
       {culto.repertorio.length === 0 ? <Texto suave>Repertório ainda não definido.</Texto> : culto.repertorio.map((m) => (
         <Texto key={`${m.ordem}-${m.musicaId}`}>{`${m.ordem}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`}</Texto>
       ))}
+      {lider && (
+        <Botao secundario titulo="Montar escala e repertório"
+          onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
+      )}
     </Cartao>
   );
 }
