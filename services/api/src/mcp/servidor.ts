@@ -3,7 +3,9 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
-import type { Banco } from '../db/cliente.js';
+import { comContexto, type Banco } from '../db/cliente.js';
+import { papelNaIgreja } from '../servicos/acesso.js';
+import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMusicasPublicas } from '../servicos/consultas.js';
 
 /**
@@ -38,6 +40,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     inputSchema: { limite: z.number().int().min(1).max(100).default(50).describe('Quantas músicas, de 1 a 100') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ limite }) => resposta({ itens: await listarMusicasPublicas(banco, limite) }));
+
+  servidor.registerTool('cultos_listar', {
+    title: 'Listar cultos com escala e repertório',
+    description: 'Lista os cultos de uma igreja de que a conta participa, de ontem até os próximos N dias, com quem está escalado (e se confirmou) e as músicas. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(1).max(120).default(30).describe('Quantos dias à frente'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Igreja não encontrada para esta conta.' }] };
+    }
+    const de = new Date(Date.now() - 86_400_000);
+    const ate = new Date(Date.now() + dias * 86_400_000);
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate)) });
+  });
 
   return servidor;
 }

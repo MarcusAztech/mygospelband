@@ -1,0 +1,128 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco } from '../src/db/cliente.js';
+import { migrar } from '../src/db/migrar.js';
+import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
+
+describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let fechar: () => Promise<void>;
+  const enviador = new EnviadorMemoria();
+  const rodada = randomUUID().slice(0, 8);
+  const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+  type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
+  const pedir = (token: string, method: Metodo, url: string, payload?: object) =>
+    app.inject({ method, url: `/v1${url}`, headers: auth(token), ...(payload ? { payload } : {}) });
+
+  let lider: string;
+  let musico: string;
+  let outroLider: string;
+  let igreja: string;
+  let outraIgreja: string;
+  let membroMusico: string;
+  let cultoId: string;
+  let escalaId: string;
+  const domingo = new Date(Date.now() + 5 * 86_400_000);
+
+  beforeAll(async () => {
+    await migrar(URL_DONO!);
+    const { banco, pool } = criarBanco(URL_APP!);
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    fechar = async () => {
+      await app.close();
+      await pool.end();
+    };
+    lider = await logar(app, enviador, `lider-${rodada}@exemplo.com`);
+    musico = await logar(app, enviador, `musico-${rodada}@exemplo.com`);
+    outroLider = await logar(app, enviador, `outro-${rodada}@exemplo.com`);
+    igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Escala ${rodada}` })).json().id;
+    outraIgreja = (await pedir(outroLider, 'POST', '/igrejas', { nome: `Outra ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    await pedir(musico, 'POST', '/convites/aceitar', { codigo });
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens;
+    membroMusico = membros.find((m: { papel: string }) => m.papel === 'musico').id;
+  });
+  afterAll(async () => {
+    await fechar?.();
+  });
+
+  it('o líder cria o culto; o músico não pode', async () => {
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/cultos`, { data: domingo.toISOString() })).statusCode).toBe(403);
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: domingo.toISOString(), local: 'Templo' });
+    expect(r.statusCode).toBe(201);
+    cultoId = r.json().id;
+  });
+
+  it('o músico marca indisponibilidade e o líder vê o aviso ao escalar', async () => {
+    const inicio = new Date(domingo.getTime() - 3_600_000).toISOString();
+    const fim = new Date(domingo.getTime() + 3_600_000).toISOString();
+    const i = await pedir(musico, 'POST', `/igrejas/${igreja}/indisponibilidades`, { inicio, fim });
+    expect(i.statusCode).toBe(201);
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/indisponibilidades`)).json().itens).toHaveLength(1);
+
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${cultoId}/escala`,
+      { membroId: membroMusico, funcao: 'Teclado', tom: 'G' });
+    expect(r.statusCode).toBe(201);
+    const item = r.json().escala[0];
+    expect(item).toMatchObject({ funcao: 'Teclado', tom: 'G', confirmacao: 'pendente', indisponivel: true });
+    escalaId = item.id;
+
+    await pedir(musico, 'DELETE', `/igrejas/${igreja}/indisponibilidades/${i.json().id}`);
+    const cultos = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
+    expect(cultos.find((c: { id: string }) => c.id === cultoId).escala[0].indisponivel).toBe(false);
+  });
+
+  it('indisponibilidade com fim antes do início é recusada', async () => {
+    const r = await pedir(musico, 'POST', `/igrejas/${igreja}/indisponibilidades`,
+      { inicio: domingo.toISOString(), fim: new Date(domingo.getTime() - 1000).toISOString() });
+    expect(r.statusCode).toBe(400);
+  });
+
+  it('só o próprio músico confirma a escala', async () => {
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/escalas/${escalaId}/confirmacao`,
+      { confirmacao: 'confirmado' })).statusCode).toBe(404);
+    const r = await pedir(musico, 'POST', `/igrejas/${igreja}/escalas/${escalaId}/confirmacao`, { confirmacao: 'confirmado' });
+    expect(r.statusCode).toBe(200);
+    const cultos = (await pedir(musico, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
+    expect(cultos[0].escala[0].confirmacao).toBe('confirmado');
+  });
+
+  it('qualquer membro cadastra música da igreja, com origem obrigatória', async () => {
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Sem origem' })).statusCode).toBe(400);
+    const r = await pedir(musico, 'POST', `/igrejas/${igreja}/musicas`,
+      { titulo: `Canção ${rodada}`, autores: ['Ministério Local'], tomOriginal: 'D', origemDeclarada: 'Composição própria do ministério' });
+    expect(r.statusCode).toBe(201);
+    expect(r.json()).toMatchObject({ camada: 'igreja' });
+  });
+
+  it('o líder monta o repertório em ordem; música de outra igreja é recusada', async () => {
+    const minha = (await pedir(lider, 'GET', `/igrejas/${igreja}/musicas`)).json().itens
+      .find((m: { titulo: string }) => m.titulo === `Canção ${rodada}`);
+    const deOutra = (await pedir(outroLider, 'POST', `/igrejas/${outraIgreja}/musicas`,
+      { titulo: `Alheia ${rodada}`, origemDeclarada: 'teste' })).json();
+
+    const recusado = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/repertorio`,
+      { itens: [{ musicaId: deOutra.id }] });
+    expect(recusado.statusCode).toBe(422);
+
+    const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/repertorio`,
+      { itens: [{ musicaId: minha.id, tom: 'E' }] });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().repertorio).toEqual([{ musicaId: minha.id, titulo: `Canção ${rodada}`, tom: 'E', ordem: 1 }]);
+    expect((await pedir(musico, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/repertorio`, { itens: [] })).statusCode).toBe(403);
+  });
+
+  it('a outra igreja não vê nem mexe nos cultos desta', async () => {
+    expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/cultos`)).statusCode).toBe(404);
+    expect((await pedir(outroLider, 'POST', `/igrejas/${outraIgreja}/cultos/${cultoId}/escala`,
+      { membroId: membroMusico, funcao: 'Voz' })).statusCode).toBe(404);
+    expect((await pedir(outroLider, 'GET', `/igrejas/${outraIgreja}/cultos`)).json().itens).toEqual([]);
+  });
+
+  it('o líder tira o músico da escala', async () => {
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas/${escalaId}`)).statusCode).toBe(204);
+    const cultos = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
+    expect(cultos[0].escala).toEqual([]);
+  });
+});

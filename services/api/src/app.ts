@@ -14,6 +14,7 @@ import type { Banco } from './db/cliente.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
+import { rotasMinisterio } from './rotas/ministerio.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasSaude } from './rotas/saude.js';
 import { VERSAO } from './config.js';
@@ -67,6 +68,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasMusicas, { prefix: '/v1' });
 
   await app.register(rotasIgrejas, { prefix: '/v1' });
+  await app.register(rotasMinisterio, { prefix: '/v1' });
   await app.register(rotasMcp);
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());
