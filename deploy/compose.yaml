@@ -1,6 +1,6 @@
 # Produção do piloto: API + PostgreSQL 17, atrás do Traefik do Coolify (rede "coolify").
 # Variáveis (definidas no servidor, nunca no repositório):
-#   HOST_API, SENHA_DONO, SENHA_APP, SEGREDO_LOGIN, EMAIL_SMTP_URL, EMAIL_REMETENTE, IMAGEM_API
+#   HOST_API, SENHA_DONO, SENHA_APP, SEGREDO_LOGIN, EMAIL_HOSTINGER_TOKEN, EMAIL_HOSTINGER_CAIXA (ou EMAIL_SMTP_URL, EMAIL_REMETENTE), IMAGEM_API
 services:
   banco:
     image: pgvector/pgvector:0.8.7-pg17-trixie
@@ -34,8 +34,10 @@ services:
       DATABASE_URL: postgres://mgb_dono:${SENHA_DONO}@banco:5432/mygospelband
       DATABASE_URL_APP: postgres://mgb_app:${SENHA_APP}@banco:5432/mygospelband
       SEGREDO_LOGIN: ${SEGREDO_LOGIN}
-      EMAIL_SMTP_URL: ${EMAIL_SMTP_URL}
-      EMAIL_REMETENTE: ${EMAIL_REMETENTE}
+      EMAIL_HOSTINGER_TOKEN: ${EMAIL_HOSTINGER_TOKEN:-}
+      EMAIL_HOSTINGER_CAIXA: ${EMAIL_HOSTINGER_CAIXA:-}
+      EMAIL_SMTP_URL: ${EMAIL_SMTP_URL:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
       ORIGENS_PERMITIDAS: ${ORIGENS_PERMITIDAS:-https://${HOST_API}}
     networks: [interna, coolify]
     labels:
