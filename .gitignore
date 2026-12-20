@@ -11,3 +11,9 @@ __pycache__/
 !.env.example
 .DS_Store
 coverage/
+.turbo/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+/apps/mobile/ios
+/apps/mobile/android

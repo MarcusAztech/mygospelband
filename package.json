@@ -1,0 +1,21 @@
+{
+  "name": "mygospelband",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:subir": "docker compose up -d banco",
+    "db:migrar": "pnpm --filter @mgb/api db:migrar",
+    "api": "pnpm --filter @mgb/api dev",
+    "app": "pnpm --filter @mgb/mobile start"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17",
+    "typescript": "~6.0.3"
+  }
+}
