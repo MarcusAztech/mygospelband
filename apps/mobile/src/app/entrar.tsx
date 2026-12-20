@@ -23,7 +23,9 @@ export default function Entrar() {
     mutationFn: () => api.entrar(email.trim(), codigo, `${Platform.OS}`),
     onSuccess: async (sessao) => {
       await guardar(sessao.token);
-      router.replace('/perfil');
+      // Volta para a tela que abriu o login (o Perfil), sem empilhar outra cópia das abas.
+      if (router.canGoBack()) router.back();
+      else router.replace('/perfil');
     },
   });
 

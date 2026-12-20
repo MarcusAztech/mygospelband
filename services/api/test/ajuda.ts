@@ -62,3 +62,12 @@ export class EnviadorMemoria {
     this.ultimo.set(email, codigo);
   }
 }
+
+type AppTeste = { inject: (o: { method: 'POST'; url: string; payload: unknown }) => Promise<{ json: () => any }> };
+
+/** Faz o login completo e devolve o token. */
+export async function logar(app: AppTeste, enviador: EnviadorMemoria, email: string): Promise<string> {
+  await app.inject({ method: 'POST', url: '/v1/auth/codigo', payload: { email } });
+  const r = await app.inject({ method: 'POST', url: '/v1/auth/entrar', payload: { email, codigo: enviador.ultimo.get(email)! } });
+  return r.json().token;
+}
