@@ -11,6 +11,7 @@ import {
 import { autenticacao } from './auth/plugin.js';
 import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
+import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasSaude } from './rotas/saude.js';
@@ -63,6 +64,8 @@ export async function criarApp(opcoes: OpcoesApp) {
     limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
   });
   await app.register(rotasMusicas, { prefix: '/v1' });
+
+  await app.register(rotasMcp);
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 

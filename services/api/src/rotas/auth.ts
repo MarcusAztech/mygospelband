@@ -5,7 +5,8 @@ import { z } from 'zod';
 import type { EnviadorEmail } from '../auth/email.js';
 import { gerarCodigo, gerarToken, hashCodigo, hashToken } from '../auth/seguranca.js';
 import { comContexto } from '../db/cliente.js';
-import { igrejas, membros, usuarios } from '../db/esquema/index.js';
+import { usuarios } from '../db/esquema/index.js';
+import { buscarEu } from '../servicos/consultas.js';
 
 export interface OpcoesAuth {
   segredoLogin: string;
@@ -88,17 +89,5 @@ export const rotasAuth: FastifyPluginAsyncZod<OpcoesAuth> = async (app, { segred
       security: [{ bearer: [] }],
       response: { 200: Eu, 401: Erro },
     },
-  }, async (req) => {
-    const usuarioId = req.usuarioId!;
-    return comContexto(app.banco, { usuarioId }, async (tx) => {
-      const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email })
-        .from(usuarios).where(eq(usuarios.id, usuarioId));
-      const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel })
-        .from(membros)
-        .innerJoin(igrejas, eq(igrejas.id, membros.igrejaId))
-        .where(eq(membros.usuarioId, usuarioId))
-        .orderBy(igrejas.nome);
-      return { usuario: usuario!, igrejas: lista };
-    });
-  });
+  }, async (req) => buscarEu(app.banco, req.usuarioId!));
 };

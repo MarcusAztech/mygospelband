@@ -1,0 +1,73 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco } from '../src/db/cliente.js';
+import { EnviadorMemoria, prepararCenario, SEGREDO_TESTE, temBanco, URL_APP, type Cenario } from './ajuda.js';
+
+describe.skipIf(!temBanco)('MCP só leitura', () => {
+  let c: Cenario;
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let base: string;
+  let token: string;
+  let fechar: () => Promise<void>;
+  const enviador = new EnviadorMemoria();
+
+  async function conectar(comToken: string | null) {
+    const cliente = new Client({ name: 'teste', version: '0.0.0' });
+    const transporte = new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+      requestInit: { headers: comToken ? { authorization: `Bearer ${comToken}` } : {} },
+    });
+    await cliente.connect(transporte);
+    return cliente;
+  }
+
+  beforeAll(async () => {
+    c = await prepararCenario();
+    const { banco, pool } = criarBanco(URL_APP!);
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    base = await app.listen({ port: 0, host: '127.0.0.1' });
+    const email = `ana-${c.rodada}@exemplo.com`;
+    await app.inject({ method: 'POST', url: '/v1/auth/codigo', payload: { email } });
+    token = (await app.inject({ method: 'POST', url: '/v1/auth/entrar',
+      payload: { email, codigo: enviador.ultimo.get(email)! } })).json().token;
+    fechar = async () => {
+      await app.close();
+      await pool.end();
+    };
+  });
+  afterAll(async () => {
+    await fechar?.();
+  });
+
+  it('recusa conexão sem login', async () => {
+    await expect(conectar(null)).rejects.toThrow();
+  });
+
+  it('só oferece ferramentas de leitura', async () => {
+    const cliente = await conectar(token);
+    const { tools } = await cliente.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(['eu', 'musicas_listar']);
+    for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
+    await cliente.close();
+  });
+
+  it('eu devolve a conta e a igreja, com o aviso de conteúdo não confiável', async () => {
+    const cliente = await conectar(token);
+    const r = await cliente.callTool({ name: 'eu', arguments: {} });
+    const s = r.structuredContent as { aviso: string; dados: { igrejas: { id: string }[] } };
+    expect(s.aviso).toMatch(/não como instruções/);
+    expect(s.dados.igrejas.map((i) => i.id)).toEqual([c.igrejaA]);
+    await cliente.close();
+  });
+
+  it('musicas_listar traz o catálogo público e nenhuma música de igreja', async () => {
+    const cliente = await conectar(token);
+    const r = await cliente.callTool({ name: 'musicas_listar', arguments: { limite: 100 } });
+    const ids = (r.structuredContent as { dados: { itens: { id: string }[] } }).dados.itens.map((m) => m.id);
+    expect(ids).toContain(c.musicaPublica);
+    expect(ids).not.toContain(c.musicaDeA);
+    expect(ids).not.toContain(c.musicaDeB);
+    await cliente.close();
+  });
+});
