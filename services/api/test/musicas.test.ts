@@ -145,6 +145,13 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${musicaId}`)).statusCode).toBe(409);
   });
 
+  it('dado inválido responde 400 no formato de erro da API, com o nome do campo', async () => {
+    const link = await pedir(lider, 'GET', '/links/dados?url=abc');
+    expect([link.statusCode, link.json()]).toEqual([400, { erro: 'dados_invalidos', mensagem: 'Confira o que foi preenchido: url.' }]);
+    const musica = await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Sem origem' });
+    expect([musica.statusCode, musica.json().erro]).toEqual([400, 'dados_invalidos']);
+  });
+
   it('lê os dados de um link só com login', async () => {
     const url = `/links/dados?url=${encodeURIComponent('https://youtu.be/abc')}`;
     expect((await app.inject({ method: 'GET', url: `/v1${url}` })).statusCode).toBe(401);

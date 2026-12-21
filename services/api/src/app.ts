@@ -2,7 +2,7 @@ import cors from '@fastify/cors';
 import arquivos from '@fastify/static';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
-import Fastify from 'fastify';
+import Fastify, { type FastifyError } from 'fastify';
 import {
   jsonSchemaTransform,
   serializerCompiler,
@@ -55,6 +55,16 @@ export async function criarApp(opcoes: OpcoesApp) {
   const app = Fastify({ logger: opcoes.log ?? false, trustProxy: opcoes.confiarNoProxy ?? false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+  // Dado inválido responde no mesmo formato dos outros erros, que é o que o app mostra e o que as rotas documentam.
+  app.setErrorHandler<FastifyError>((erro, _req, res) => {
+    // O limite de pedidos lança um objeto comum, sem ser Error: o código precisa ser dito aqui.
+    if (!erro.validation) return erro instanceof Error ? res.send(erro) : res.code((erro as FastifyError).statusCode ?? 500).send(erro);
+    const campos = [...new Set(erro.validation.map((v) => v.instancePath.split('/')[1]).filter(Boolean))];
+    return res.code(400).send({
+      erro: 'dados_invalidos',
+      mensagem: campos.length ? `Confira o que foi preenchido: ${campos.join(', ')}.` : 'Confira o que foi preenchido.',
+    });
+  });
 
   await app.register(cors, {
     origin: opcoes.origensPermitidas ?? false,
