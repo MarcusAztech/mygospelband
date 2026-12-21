@@ -54,7 +54,8 @@ export default function Ministerio() {
   if (igrejas.length === 0) {
     return (
       <Tela titulo="Ministério">
-        <TicoDiz>Você ainda não está em nenhuma igreja. Pede o código de convite pro líder e cola lá no Perfil.</TicoDiz>
+        <TicoDiz>Você ainda não está em nenhuma igreja. Pede o código de convite pro líder ou, se o líder é você, cadastra a sua.</TicoDiz>
+        <Botao titulo="Entrar ou criar igreja" onPress={() => router.navigate('/perfil')} />
       </Tela>
     );
   }

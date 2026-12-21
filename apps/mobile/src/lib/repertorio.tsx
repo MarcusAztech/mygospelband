@@ -1,14 +1,15 @@
 import type { Culto, ItemRepertorio, Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { Botao, Campo } from './campos';
 import { Cartao, Texto } from './componentes';
 import { dataBonita } from './datas';
 import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
-import { filtrarMusicas, resumoVersao, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { daIgrejaPrimeiro, filtrarMusicas, resumoVersao, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
@@ -31,15 +32,20 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const encontradas = useMemo(() => {
     const jaTem = new Set(itens.map((i) => i.musicaId));
-    return filtrarMusicas(musicas.data?.itens ?? [], busca).filter((m) => !jaTem.has(m.id)).slice(0, 8);
+    return daIgrejaPrimeiro(filtrarMusicas(musicas.data?.itens ?? [], busca)).filter((m) => !jaTem.has(m.id)).slice(0, busca ? 8 : 5);
   }, [busca, musicas.data, itens]);
 
   const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
-  const adicionar = (m: Musica) => {
+  const adicionar = useCallback((m: Musica) => {
     const v = versaoPrincipal(m);
     aoMudar((l) => [...l, { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null }]);
     setBusca('');
-  };
+  }, [aoMudar]);
+  // Voltou do cadastro feito daqui: a música nova já entra na lista.
+  useFocusEffect(useCallback(() => {
+    const nova = pegarRecemCadastrada(igrejaId);
+    if (nova) adicionar(nova);
+  }, [igrejaId, adicionar]));
 
   return (
     <>
@@ -60,7 +66,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
               <Redondo rotulo={`Tirar ${i.titulo}`} texto="✕" alerta aoTocar={() => aoMudar((v) => v.filter((_, k) => k !== n))} />
             </View>
             <View style={{ paddingLeft: 30, gap: espaco.p }}>
-              {musica && musica.versoes.length > 1 && (
+              {musica && musica.versoes.length > (i.versaoId ? 1 : 0) && (
                 <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
                   aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
               )}
@@ -80,7 +86,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
         </Pressable>
       ))}
       {musicas.data && encontradas.length === 0 && <Texto suave>{busca ? 'Nada com essa busca.' : 'Não há outras músicas no catálogo.'}</Texto>}
-      <Acao titulo="Não achou? Cadastrar música" aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca } })} />
+      <Acao titulo={busca.trim() && encontradas.length === 0 ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
     </>
   );
 }
@@ -88,6 +94,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
 /** Repertório do culto: do zero, de um pronto ou de um culto passado. */
 export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
   const cliente = useQueryClient();
+  const router = useRouter();
   const [itens, setItens] = useState<ItemRascunho[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
   const [nomePronto, setNomePronto] = useState<string | null>(null);
@@ -135,6 +142,12 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
       {mudou && <Aviso>Há mudanças que ainda não foram salvas.</Aviso>}
       {salvar.isSuccess && !mudou && <Texto suave>Repertório salvo.</Texto>}
       <Botao titulo="Salvar repertório" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!mudou} />
+      {!mudou && itens.length > 0 && (
+        <View style={estilos.atalhos}>
+          <Acao titulo="Ver como a banda ensaia" aoTocar={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
+          <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />
+        </View>
+      )}
 
       {itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
       {nomePronto !== null && (
@@ -151,6 +164,7 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
 }
 
 const estilos = StyleSheet.create({
+  atalhos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   item: { gap: 6, paddingBottom: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.linha },
   ordem: { width: 22, fontFamily: fontes.titulo, color: cores.textoSuave },

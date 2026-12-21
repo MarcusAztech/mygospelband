@@ -34,6 +34,12 @@ export function filtrarMusicas(lista: Musica[], busca: string, tema: string | nu
   });
 }
 
+/** As músicas que a igreja cadastrou ou já toca vêm antes do catálogo público. Dentro de cada grupo, a ordem fica. */
+export function daIgrejaPrimeiro(lista: Musica[]): Musica[] {
+  const nossa = (m: Musica) => m.camada === 'igreja' || m.versoes.some((v) => v.daIgreja);
+  return [...lista.filter(nossa), ...lista.filter((m) => !nossa(m))];
+}
+
 /** 312 → "5:12" */
 export const duracaoTexto = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -17,6 +17,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function Telao() {
   const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
   const { token } = useSessao();
+  const router = useRouter();
   // No meio do culto a internet pode cair: o que já foi carregado fica valendo.
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
@@ -83,6 +84,9 @@ export default function Telao() {
                   <Text style={estilos.texto}>{t.linhas.join('\n')}</Text>
                 </Pressable>
               )))}
+              {semLetra.some((t) => t.musica === item.ordem) && (
+                <Acao titulo="Escrever a letra" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
+              )}
             </Cartao>
           ))}
         </>
