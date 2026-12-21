@@ -1,8 +1,10 @@
 import { BotaoVoltar } from '@/lib/voltar';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
-import { api } from '@/lib/api';
+import { ActivityIndicator, Linking } from 'react-native';
+import { Botao } from '@/lib/campos';
+import { linkWhatsappGrupo, mensagemDoCulto } from '@/lib/mensagem-culto';
+import { api, API_URL } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { ProntidaoEquipe } from '@/lib/prontidao';
@@ -12,19 +14,42 @@ import { useSessao } from '@/lib/sessao';
 
 /** Tela do líder: monta a escala e o repertório de um culto. */
 export default function MontarCulto() {
-  const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const { id, igrejaId: daUrl } = useLocalSearchParams<{ id: string; igrejaId?: string }>();
   const { token } = useSessao();
-  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
+  // Links do e-mail e da agenda trazem só o culto: descobre de qual igreja ele é.
+  const achada = useQuery({
+    queryKey: ['igreja-do-culto', id, token],
+    enabled: !!token && !daUrl,
+    queryFn: async () => {
+      const eu = await api.eu(token!);
+      for (const i of eu.igrejas) {
+        if ((await api.cultos(token!, i.id)).itens.some((c) => c.id === id)) return i.id;
+      }
+      return null;
+    },
+  });
+  const igrejaId = (daUrl ?? achada.data ?? '') as string;
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token && !!igrejaId });
   const culto = cultos.data?.itens.find((c) => c.id === id);
+  const ministerios = useQuery({
+    queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId), enabled: !!token && !!culto?.ministerioId,
+  });
+  const titulo = ministerios.data?.itens.find((m) => m.id === culto?.ministerioId)?.nome ?? null;
 
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Montar culto', headerLeft: () => <BotaoVoltar para={culto?.ministerioId ? `/ministerio/${culto.ministerioId}?igrejaId=${igrejaId}` : '/ministerio'} /> }} />
-      {cultos.isPending && <ActivityIndicator />}
+      {(cultos.isPending || achada.isFetching) && token && <ActivityIndicator />}
+      {!token && <Cartao titulo="Culto"><Texto>Entre no app para ver a escala e o repertório.</Texto></Cartao>}
+      {achada.data === null && <Cartao titulo="Culto"><Texto>Não achei esse culto nas suas igrejas.</Texto></Cartao>}
       {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
       {culto && (
         <>
-          <Cartao titulo={dataBonita(culto.data)}>{culto.local && <Texto suave>{culto.local}</Texto>}</Cartao>
+          <Cartao titulo={dataBonita(culto.data)}>
+            {culto.local && <Texto suave>{culto.local}</Texto>}
+            <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
+              mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
+          </Cartao>
           <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} />
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
           <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />

@@ -1,0 +1,41 @@
+import type { Culto } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { linkWhatsappGrupo, mensagemDoCulto } from './mensagem-culto';
+
+const base = { membroId: null, usuarioId: null, avatar: null, convidado: false, contato: null, tom: null, indisponivel: false };
+const culto: Culto = {
+  id: '01a29a9f-0000-7000-8000-000000000001', data: '2026-12-27T22:00:00Z', local: 'Templo principal', ministerioId: null,
+  escala: [
+    { ...base, id: '01a29a9f-0000-7000-8000-000000000002', membroId: '01a29a9f-0000-7000-8000-00000000000a', nome: 'Ana Souza', funcao: 'Voz', confirmacao: 'confirmado' },
+    { ...base, id: '01a29a9f-0000-7000-8000-000000000003', membroId: '01a29a9f-0000-7000-8000-00000000000a', nome: 'Ana Souza', funcao: 'Violão', confirmacao: 'pendente' },
+    { ...base, id: '01a29a9f-0000-7000-8000-000000000004', membroId: '01a29a9f-0000-7000-8000-00000000000b', nome: 'Bruno', funcao: 'Bateria', confirmacao: 'recusado' },
+    { ...base, id: '01a29a9f-0000-7000-8000-000000000005', nome: 'Joana', convidado: true, funcao: 'Baixo', confirmacao: 'confirmado' },
+  ],
+  repertorio: [
+    { musicaId: '01a29a9f-0000-7000-8000-000000000006', titulo: 'Segunda', tom: 'G', ordem: 2, versao: null },
+    { musicaId: '01a29a9f-0000-7000-8000-000000000007', titulo: 'Primeira', tom: null, ordem: 1, versao: null },
+  ],
+};
+
+describe('mensagem do culto para o WhatsApp', () => {
+  it('junta as funções de cada pessoa, tira quem recusou e põe o repertório em ordem', () => {
+    const t = mensagemDoCulto(culto, { titulo: 'Louvor', link: 'https://app/culto/1' });
+    expect(t.split('\n')).toEqual([
+      '*Louvor · Domingo, 27 de dezembro, 19:00*',
+      '📍 Templo principal',
+      '',
+      '*Escala*',
+      '⏳ Ana: Voz e Violão',
+      '✅ Joana: Baixo',
+      '',
+      '*Repertório*',
+      '1. Primeira',
+      '2. Segunda (G)',
+      '',
+      'Detalhes, cifras e confirmação: https://app/culto/1',
+    ]);
+  });
+  it('gera o link do WhatsApp sem número (a pessoa escolhe o grupo)', () => {
+    expect(linkWhatsappGrupo('Oi & tchau')).toBe('https://wa.me/?text=Oi%20%26%20tchau');
+  });
+});
