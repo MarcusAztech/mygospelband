@@ -140,8 +140,9 @@ export const ItemRepertorio = z.object({
   ordem: z.number().int(),
   /** Versão escolhida para este repertório. Nula = a igreja não indicou. */
   versao: z.object({
-    id: z.uuid(), nome: z.string(), interprete: z.string().nullable(),
-    bpm: z.number().int().nullable(), links: z.array(LinkMusica),
+    id: z.uuid(), nome: z.string(), interprete: z.string().nullable(), tom: z.string().nullable(),
+    bpm: z.number().int().nullable(), compasso: z.string().nullable(), duracaoSegundos: z.number().int().nullable(),
+    links: z.array(LinkMusica), mapa: z.array(ParteMapa), observacoes: z.string().nullable(),
   }).nullable(),
 });
 export type ItemRepertorio = z.infer<typeof ItemRepertorio>;

@@ -64,6 +64,9 @@ export default function Hoje() {
               <Texto forte>{dataBonita(proximo.data)}</Texto>
               <Texto suave>{`Você: ${minha.funcao}${minha.tom ? ` · tom ${minha.tom}` : ''}`}</Texto>
               <MeuPreparo cultoId={proximo.id} igrejaId={igrejaId!} token={token} usuarioId={meuId!} repertorio={proximo.repertorio} />
+              {proximo.repertorio.length > 0 && (
+                <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: proximo.id, igrejaId: igrejaId! } })} />
+              )}
               <Botao secundario titulo="Ver escala" onPress={() => router.push('/ministerio')} />
             </>
           ) : (

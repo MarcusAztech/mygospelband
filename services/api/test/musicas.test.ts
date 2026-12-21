@@ -113,7 +113,8 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
 
     const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 86_400_000).toISOString() })).json();
     const noCulto = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto.id}/repertorio`, { itens });
-    expect(noCulto.json().repertorio[0].versao.nome).toBe('Ao vivo');
+    // O músico ensaia com o que a versão guarda: tom de referência, compasso e duração.
+    expect(noCulto.json().repertorio[0]).toMatchObject({ tom: 'A', versao: { nome: 'Ao vivo', tom: 'F#m', compasso: '6/8', duracaoSegundos: 312 } });
 
     const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/repertorios`)).json().itens;
     expect(lista.map((r: { cultoId: string | null }) => r.cultoId)).toEqual([null, culto.id]);

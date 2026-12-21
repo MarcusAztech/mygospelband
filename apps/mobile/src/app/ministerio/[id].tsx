@@ -106,6 +106,7 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
   culto: Culto; igrejaId: string; token: string; meuId?: string; lider: boolean; aoAbrir: () => void;
 }) {
   const cliente = useQueryClient();
+  const router = useRouter();
   const minhas = culto.escala.filter((e) => e.usuarioId === meuId);
   const pendente = minhas.find((e) => e.confirmacao === 'pendente');
   const confirmar = useMutation({
@@ -150,6 +151,11 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
           </Pressable>
         </View>
       ) : <Etiqueta tom={tomConfirmacao[minhas[0]!.confirmacao]}>{`Você: ${nomeConfirmacao[minhas[0]!.confirmacao]}`}</Etiqueta>)}
+      {culto.repertorio.length > 0 && (
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })}>
+          <Text style={estilos.link}>Ensaiar o repertório ›</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
