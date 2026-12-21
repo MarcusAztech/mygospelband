@@ -1,0 +1,81 @@
+import { useEffect, useRef } from 'react';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { fontes } from '../tema';
+import { comandoDaTecla, tamanhoDaLetra, type Comando, type TelaTelao } from './telao';
+
+/** O telão é sempre preto com letra branca, seja qual for o tema do app: é o que se lê de longe e não ofusca. */
+export const PRETO = '#000000';
+export const BRANCO = '#FFFFFF';
+
+/** O que as duas janelas trocam: o controle manda a tela; o telão pede a atual e repassa o teclado. */
+export type RecadoTelao = { tipo: 'tela'; tela: TelaTelao | null } | { tipo: 'cheguei' } | { tipo: 'comando'; comando: Comando };
+
+/** Conversa entre as janelas do mesmo navegador, sem passar pela internet. Fora do navegador, não faz nada. */
+export function useCanalTelao(cultoId: string, aoReceber: (r: RecadoTelao) => void) {
+  const canal = useRef<BroadcastChannel | null>(null);
+  const ouvir = useRef(aoReceber);
+  useEffect(() => { ouvir.current = aoReceber; });
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const c = new BroadcastChannel(`mgb-telao-${cultoId}`);
+    c.onmessage = (e: MessageEvent<RecadoTelao>) => ouvir.current(e.data);
+    canal.current = c;
+    return () => { canal.current = null; c.close(); };
+  }, [cultoId]);
+  return (r: RecadoTelao) => canal.current?.postMessage(r);
+}
+
+export function useTeclado(aoComando: (c: Comando) => void) {
+  const agir = useRef(aoComando);
+  useEffect(() => { agir.current = aoComando; });
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const ouvir = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const c = comandoDaTecla(e.key);
+      if (!c) return;
+      // Antes dos botões: a barra de espaço avança a letra em vez de apertar o último botão tocado.
+      e.preventDefault();
+      e.stopPropagation();
+      agir.current(c);
+    };
+    window.addEventListener('keydown', ouvir, true);
+    return () => window.removeEventListener('keydown', ouvir, true);
+  }, []);
+}
+
+/** Não deixa a tela apagar no meio do culto. O navegador solta a trava quando a aba some; por isso pede de novo na volta. */
+export function useTelaAcesa() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !('wakeLock' in navigator)) return;
+    let trava: WakeLockSentinel | null = null;
+    let fim = false;
+    const pedir = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const nova = await navigator.wakeLock.request('screen').catch(() => null);
+      if (fim) void nova?.release();
+      else trava = nova;
+    };
+    void pedir();
+    document.addEventListener('visibilitychange', pedir);
+    return () => { fim = true; document.removeEventListener('visibilitychange', pedir); void trava?.release(); };
+  }, []);
+}
+
+/** A letra no maior tamanho que cabe. `null` é a tela apagada. */
+export function LetraNoTelao({ tela, largura, altura }: { tela: TelaTelao | null; largura?: number; altura?: number }) {
+  const janela = useWindowDimensions();
+  const l = largura ?? janela.width;
+  const a = altura ?? janela.height;
+  const fontSize = tela ? tamanhoDaLetra(tela.linhas, l, a) : 0;
+  return (
+    <View style={[estilos.tela, { width: l, height: a }]}>
+      {tela?.linhas.map((linha, n) => <Text key={n} style={[estilos.linha, { fontSize, lineHeight: fontSize * 1.3 }]}>{linha}</Text>)}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tela: { backgroundColor: PRETO, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  linha: { fontFamily: fontes.textoForte, color: BRANCO, textAlign: 'center' },
+});
