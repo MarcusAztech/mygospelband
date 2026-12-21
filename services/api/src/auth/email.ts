@@ -1,17 +1,41 @@
 import nodemailer from 'nodemailer';
 
+/** Um e-mail em texto simples (o mesmo texto serve para qualquer leitor de e-mail). */
+export interface Mensagem {
+  para: string;
+  assunto: string;
+  texto: string;
+}
+
 export interface EnviadorEmail {
   enviarCodigo(email: string, codigo: string): Promise<void>;
+  /** Avisos (escala, lembrete). */
+  enviar(m: Mensagem): Promise<void>;
+}
+
+function mensagemDoCodigo(email: string, codigo: string): Mensagem {
+  return {
+    para: email,
+    assunto: `${codigo} é o seu código do MyGospelBand`,
+    texto: `Seu código para entrar no MyGospelBand é ${codigo}.\n\nEle vale por 10 minutos. Se não foi você que pediu, pode ignorar este e-mail.`,
+  };
+}
+
+/** Base comum: o código de login é só mais uma mensagem. */
+abstract class EnviadorBase implements EnviadorEmail {
+  abstract enviar(m: Mensagem): Promise<void>;
+  enviarCodigo(email: string, codigo: string): Promise<void> {
+    return this.enviar(mensagemDoCodigo(email, codigo));
+  }
 }
 
 /**
- * Para desenvolvimento: escreve o código no log da API em vez de mandar e-mail.
- * O envio de verdade (provedor transacional) entra quando a API for publicada.
+ * Para desenvolvimento: escreve a mensagem no log da API em vez de mandar e-mail.
  */
-export class EnviadorConsole implements EnviadorEmail {
-  constructor(private readonly log: (msg: string) => void = console.log) {}
-  async enviarCodigo(email: string, codigo: string): Promise<void> {
-    this.log(`[e-mail de desenvolvimento] código para ${email}: ${codigo}`);
+export class EnviadorConsole extends EnviadorBase {
+  constructor(private readonly log: (msg: string) => void = console.log) { super(); }
+  async enviar(m: Mensagem): Promise<void> {
+    this.log(`[e-mail de desenvolvimento] para ${m.para}: ${m.assunto}\n${m.texto}`);
   }
 }
 
@@ -19,24 +43,14 @@ export class EnviadorConsole implements EnviadorEmail {
  * Envio de verdade por SMTP (Hostinger, Resend, Amazon SES etc.).
  * EMAIL_SMTP_URL no formato smtps://usuario:senha@servidor:465
  */
-function mensagemDoCodigo(codigo: string) {
-  return {
-    subject: `${codigo} é o seu código do MyGospelBand`,
-    text: `Seu código para entrar no MyGospelBand é ${codigo}.\n\nEle vale por 10 minutos. Se não foi você que pediu, pode ignorar este e-mail.`,
-  };
-}
-
-export class EnviadorSmtp implements EnviadorEmail {
+export class EnviadorSmtp extends EnviadorBase {
   private readonly transporte;
   constructor(url: string, private readonly remetente: string) {
+    super();
     this.transporte = nodemailer.createTransport(url);
   }
-  async enviarCodigo(email: string, codigo: string): Promise<void> {
-    await this.transporte.sendMail({
-      from: this.remetente,
-      to: email,
-      ...mensagemDoCodigo(codigo),
-    });
+  async enviar(m: Mensagem): Promise<void> {
+    await this.transporte.sendMail({ from: this.remetente, to: m.para, subject: m.assunto, text: m.texto });
   }
 }
 
@@ -45,18 +59,18 @@ export class EnviadorSmtp implements EnviadorEmail {
  * (não precisa da senha da caixa). O remetente é a própria caixa.
  * POST https://api.mail.hostinger.com/api/v1/mailboxes/{caixa}/send
  */
-export class EnviadorHostingerMail implements EnviadorEmail {
+export class EnviadorHostingerMail extends EnviadorBase {
   constructor(
     private readonly token: string,
     private readonly caixa: string,
     private readonly buscar: typeof fetch = fetch,
     private readonly base = 'https://api.mail.hostinger.com',
-  ) {}
-  async enviarCodigo(email: string, codigo: string): Promise<void> {
+  ) { super(); }
+  async enviar(m: Mensagem): Promise<void> {
     const r = await this.buscar(`${this.base}/api/v1/mailboxes/${encodeURIComponent(this.caixa)}/send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${this.token}`, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ to: [email], ...mensagemDoCodigo(codigo) }),
+      body: JSON.stringify({ to: [m.para], subject: m.assunto, text: m.texto }),
       signal: AbortSignal.timeout(15_000),
     });
     if (!r.ok) {

@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { api, ErroApi } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
@@ -18,6 +18,11 @@ export default function Perfil() {
   const { token, carregando, sair } = useSessao();
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
 
+  const cliente = useQueryClient();
+  const avisos = useMutation({
+    mutationFn: (email: boolean) => api.definirAvisos(token!, email),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['eu'] }),
+  });
   const revisao = useQuery({ queryKey: ['sou-revisor', token], queryFn: () => api.souRevisor(token!), enabled: !!token });
 
   // Sessão vencida ou encerrada em outro aparelho: limpa e volta para o estado de visitante.
@@ -65,6 +70,18 @@ export default function Perfil() {
       {igrejas.filter((i) => i.papel === 'lider' || i.papel === 'admin').map((i) => (
         <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
       ))}
+      <Cartao titulo="Avisos por e-mail">
+        <View style={estilos.linha}>
+          <View style={{ flex: 1 }}>
+            <Texto>Quando eu entrar numa escala e na véspera do culto, com link para confirmar.</Texto>
+          </View>
+          <Switch accessibilityLabel="Receber os avisos da escala por e-mail"
+            value={avisos.isPending ? avisos.variables : usuario.avisosEmail}
+            onValueChange={(v) => avisos.mutate(v)}
+            trackColor={{ true: cores.primaria, false: cores.campoBorda }} thumbColor="#FFFFFF" />
+        </View>
+        {avisos.isError && <Texto>{avisos.error.message}</Texto>}
+      </Cartao>
       <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
       {revisao.data?.revisor && <Botao secundario titulo="Avisos da comunidade" onPress={() => router.push('/revisao')} />}
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />

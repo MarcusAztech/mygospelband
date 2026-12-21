@@ -1,0 +1,115 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import type { EnviadorEmail, Mensagem } from '../auth/email.js';
+import type { Banco } from '../db/cliente.js';
+
+/** Fuso usado nos e-mails. As igrejas do piloto estão no horário de Brasília. */
+export const FUSO_AVISOS = 'America/Sao_Paulo';
+
+export interface AvisoReservado {
+  aviso_id: string;
+  tipo: 'escalado' | 'lembrete';
+  escala_id: string;
+  usuario_id: string;
+  email: string;
+  nome: string;
+  igreja: string;
+  ministerio: string | null;
+  culto_id: string;
+  data: Date | string;
+  local: string | null;
+  funcao: string;
+}
+
+/** Assinatura curta dos links do e-mail (quem tem o link responde sem entrar no app). */
+export function assinar(segredo: string, tipo: 'escala' | 'parar', id: string): string {
+  return createHmac('sha256', segredo).update(`aviso:${tipo}:${id}`).digest('base64url').slice(0, 32);
+}
+
+export function conferir(segredo: string, tipo: 'escala' | 'parar', id: string, t: string | undefined): boolean {
+  if (!t) return false;
+  const certo = Buffer.from(assinar(segredo, tipo, id));
+  const veio = Buffer.from(t);
+  return certo.length === veio.length && timingSafeEqual(certo, veio);
+}
+
+export function dataPorExtenso(data: Date | string): string {
+  const d = new Date(data);
+  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO_AVISOS, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO_AVISOS, hour: '2-digit', minute: '2-digit' }).format(d);
+  return `${dia}, às ${hora}`;
+}
+
+export function linksDoAviso(urlPublica: string, segredo: string, a: Pick<AvisoReservado, 'escala_id' | 'usuario_id' | 'culto_id'>) {
+  const base = urlPublica.replace(/\/$/, '');
+  return {
+    responder: `${base}/v1/avisos/escala/${a.escala_id}?t=${assinar(segredo, 'escala', a.escala_id)}`,
+    culto: `${base}/culto/${a.culto_id}`,
+    parar: `${base}/v1/avisos/parar?u=${a.usuario_id}&t=${assinar(segredo, 'parar', a.usuario_id)}`,
+  };
+}
+
+/** Monta o e-mail em texto simples. */
+export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: string): Mensagem {
+  const l = linksDoAviso(urlPublica, segredo, a);
+  const quando = dataPorExtenso(a.data);
+  const onde = a.local ? `\nOnde: ${a.local}` : '';
+  const grupo = a.ministerio ? ` (${a.ministerio})` : '';
+  const primeiro = a.nome.split(' ')[0];
+  const rodape = `\n\n—\nMyGospelBand · ${a.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`;
+  if (a.tipo === 'escalado') {
+    return {
+      para: a.email,
+      assunto: `Você está na escala: ${a.funcao}, ${quando}`,
+      texto: `Oi, ${primeiro}!\n\nVocê foi escalado(a) para tocar na ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+        + `Confirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
+        + `Repertório e escala completa no app: ${l.culto}${rodape}`,
+    };
+  }
+  return {
+    para: a.email,
+    assunto: `Amanhã tem culto: ${a.funcao}, ${quando}`,
+    texto: `Oi, ${primeiro}!\n\nLembrete: você está na escala da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+      + `Repertório e escala completa: ${l.culto}\n\nSe não puder mais ir, avise por aqui para a liderança se organizar:\n${l.responder}${rodape}`,
+  };
+}
+
+export interface OpcoesAvisos {
+  enviador: EnviadorEmail;
+  segredo: string;
+  urlPublica: string;
+  limite?: number;
+  log?: (msg: string, erro?: unknown) => void;
+}
+
+/** Reserva os avisos devidos, manda um por um e anota o resultado. Devolve quantos saíram. */
+export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number> {
+  const r = await banco.execute<AvisoReservado & Record<string, unknown>>(
+    sql`select * from mgb_avisos_reservar(${o.limite ?? 50})`);
+  let enviados = 0;
+  for (const a of r.rows) {
+    let erro: string | null = null;
+    try {
+      await o.enviador.enviar(mensagemDoAviso(a, o.urlPublica, o.segredo));
+      enviados++;
+    } catch (e) {
+      erro = e instanceof Error ? e.message : String(e);
+      o.log?.(`aviso ${a.aviso_id} falhou`, e);
+    }
+    await banco.execute(sql`select mgb_avisos_resultado(${a.aviso_id}, ${erro})`);
+  }
+  return enviados;
+}
+
+/** Roda os avisos a cada minuto, sem sobrepor uma rodada na outra. Devolve a função que para. */
+export function iniciarAvisos(banco: Banco, o: OpcoesAvisos, intervaloMs = 60_000): () => void {
+  let rodando = false;
+  const passo = async () => {
+    if (rodando) return;
+    rodando = true;
+    try { await rodarAvisos(banco, o); } catch (e) { o.log?.('rodada de avisos falhou', e); } finally { rodando = false; }
+  };
+  const t = setInterval(() => void passo(), intervaloMs);
+  t.unref?.();
+  return () => clearInterval(t);
+}

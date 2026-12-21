@@ -56,7 +56,7 @@ export const PapelMembro = z.enum(['lider', 'musico', 'aluno', 'professor', 'adm
 export type PapelMembro = z.infer<typeof PapelMembro>;
 
 export const Eu = z.object({
-  usuario: Usuario.extend({ avatar: z.string().nullable() }),
+  usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean() }),
   igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable() })),
 });
 export type Eu = z.infer<typeof Eu>;
@@ -296,3 +296,7 @@ export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{
 export type IdentidadeIgreja = z.infer<typeof IdentidadeIgreja>;
 
 export * from './ministerios.js';
+
+/** Liga ou desliga os avisos da escala por e-mail (escalado e lembrete da véspera). */
+export const PreferenciasAvisos = z.object({ email: z.boolean() });
+export type PreferenciasAvisos = z.infer<typeof PreferenciasAvisos>;

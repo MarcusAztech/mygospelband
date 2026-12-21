@@ -1,4 +1,4 @@
-import { integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { integer, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, membros, ministerios } from './igreja.js';
 import { musicas, musicaVersoes } from './catalogo.js';
@@ -58,3 +58,22 @@ export const repertorioItens = pgTable('repertorio_itens', {
   tom: text(),
   ...carimbos,
 });
+
+export const tipoAviso = pgEnum('tipo_aviso', ['escalado', 'lembrete']);
+export const estadoAviso = pgEnum('estado_aviso', ['enviando', 'enviado', 'falhou']);
+
+/**
+ * Avisos por e-mail de cada escala: um "escalado" quando a pessoa entra na escala e um "lembrete"
+ * na véspera. Uma linha por escala e tipo, para nunca mandar duas vezes. Fechada ao app (RLS sem
+ * política): só as funções mgb_avisos_* mexem aqui.
+ */
+export const avisos = pgTable('avisos', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  escalaId: uuid().notNull().references(() => escalas.id, { onDelete: 'cascade' }),
+  tipo: tipoAviso().notNull(),
+  estado: estadoAviso().notNull().default('enviando'),
+  tentativas: smallint().notNull().default(1),
+  erro: text(),
+  ...carimbos,
+}, (t) => [unique('avisos_escala_tipo').on(t.escalaId, t.tipo)]);
