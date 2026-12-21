@@ -26,6 +26,7 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     const { banco, pool } = criarBanco(URL_APP!);
     app = await criarApp({
       banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000,
+      buscarMusicas: async (url) => ({ ok: !url.includes('fora'), json: async () => ({ recordings: [{ title: 'Canção', 'artist-credit': [{ name: 'Banda' }], length: 200_000 }] }) }),
       buscarLink: async () => ({ ok: true, json: async () => ({ title: 'Banda - Canção', author_name: 'Banda' }) }),
     });
     fechar = async () => { await app.close(); await pool.end(); };
@@ -156,5 +157,13 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     const url = `/links/dados?url=${encodeURIComponent('https://youtu.be/abc')}`;
     expect((await app.inject({ method: 'GET', url: `/v1${url}` })).statusCode).toBe(401);
     expect((await pedir(lider, 'GET', url)).json()).toMatchObject({ servico: 'youtube', titulo: 'Canção', interprete: 'Banda' });
+  });
+
+  it('busca gravações para o cadastro; pede login e avisa quando o serviço não responde', async () => {
+    const buscar = (termo: string, auth = true) => app.inject({ method: 'GET', url: `/v1/musicas/busca?termo=${encodeURIComponent(termo)}`, headers: auth ? { authorization: `Bearer ${musico}` } : {} });
+    expect((await buscar('canção', false)).statusCode).toBe(401);
+    expect((await buscar('ca')).statusCode).toBe(400);
+    expect((await buscar('canção')).json()).toEqual({ itens: [{ titulo: 'Canção', interprete: 'Banda', versao: null, duracaoSegundos: 200 }] });
+    expect((await buscar('fora do ar')).statusCode).toBe(503);
   });
 });

@@ -12,6 +12,7 @@ import {
 import { autenticacao } from './auth/plugin.js';
 import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
+import type { BuscarComAgente } from './servicos/busca-musicas.js';
 import type { Buscar } from './servicos/links.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
@@ -45,6 +46,8 @@ export interface OpcoesApp {
   log?: boolean;
   /** Quem busca os dados de um link colado (padrão: fetch). Os testes trocam para não usar a internet. */
   buscarLink?: Buscar;
+  /** Quem fala com o MusicBrainz (padrão: fetch). Trocado nos testes pelo mesmo motivo. */
+  buscarMusicas?: BuscarComAgente;
   /** Pasta com o app web já exportado (expo export -p web). Servido na mesma origem da API. */
   pastaWeb?: string;
   /** Endereço público do app, usado nos links dos e-mails e da agenda. */
@@ -102,7 +105,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     enviador: opcoes.enviador,
     limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
   });
-  await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink });
+  await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink, buscarMusicas: opcoes.buscarMusicas });
   await app.register(rotasComunidade, { prefix: '/v1' });
   await app.register(rotasRepertorios, { prefix: '/v1' });
 

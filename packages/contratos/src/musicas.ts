@@ -147,6 +147,13 @@ export const DadosDoLink = z.object({
 });
 export type DadosDoLink = z.infer<typeof DadosDoLink>;
 
+/** Gravação achada na busca, para preencher o cadastro. Só dados: nunca letra, cifra ou áudio. */
+export const MusicaEncontrada = z.object({
+  titulo: z.string(), interprete: z.string().nullable(), versao: z.string().nullable(), duracaoSegundos: z.number().int().nullable(),
+});
+export type MusicaEncontrada = z.infer<typeof MusicaEncontrada>;
+export const ListaMusicasEncontradas = z.object({ itens: z.array(MusicaEncontrada) });
+
 // ---------- Repertórios ----------
 
 export const ItemRepertorio = z.object({

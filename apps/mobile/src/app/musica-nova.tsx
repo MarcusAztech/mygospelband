@@ -6,8 +6,9 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
+import { AcharMusica } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CamposMusica, CamposVersao, musicaVazia, paraMusicaNova, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
-import { simples } from '@/lib/musicas/dados';
+import { duracaoTexto, simples } from '@/lib/musicas/dados';
 import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -40,6 +41,11 @@ export default function MusicaNova() {
       {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para cadastrar músicas.</Texto></Cartao>}
       {igrejaId && token && (
         <>
+          <AcharMusica token={token} aoEscolher={(e) => {
+            // Escolher um resultado é dizer "é esta": troca o que veio da busca e guarda o resto.
+            setMusica((m) => ({ ...m, titulo: e.titulo, origem: e.interprete ? `Gravação de outro artista: ${e.interprete}` : m.origem }));
+            setVersao((v) => ({ ...v, interprete: e.interprete ?? '', nome: e.versao ?? '', duracao: e.duracaoSegundos ? duracaoTexto(e.duracaoSegundos) : '' }));
+          }} />
           <Cartao titulo="Que música é?">
             <Rotulo>Título</Rotulo>
             <Campo value={musica.titulo} onChangeText={(titulo) => setMusica((m) => ({ ...m, titulo }))} placeholder="Nome da música" />
