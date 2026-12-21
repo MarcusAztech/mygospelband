@@ -1,0 +1,34 @@
+# Luz do culto
+
+Programa que roda no computador da igreja e leva a luz de cada música do MyGospelBand para fitas LED com [WLED](https://kno.wled.ge). Quem opera abre uma página no celular e toca em "Próxima parte".
+
+## Usar
+
+Precisa de Node 22 no computador, ligado na mesma rede das fitas.
+
+```bash
+pnpm install && pnpm --filter @mgb/contratos build && pnpm --filter @mgb/luz build
+node apps/luz/dist/mgb-luz.mjs entrar              # e-mail e código, como no app
+node apps/luz/dist/mgb-luz.mjs fita 192.168.0.50   # IP da fita
+node apps/luz/dist/mgb-luz.mjs iniciar             # mostra o endereço e a senha da página
+```
+
+O arquivo `dist/mgb-luz.mjs` funciona sozinho: dá para copiar só ele para o computador da igreja.
+
+## Como funciona
+
+- Baixa os cultos a cada 5 minutos e guarda uma cópia. Sem internet, usa a última cópia. A escala (nomes e contatos) não é guardada.
+- Trocar de culto, música ou parte é sempre de quem opera. O programa só escolhe o culto ao abrir ou quando o atual já passou.
+- O movimento é feito daqui, só com o brilho, e nunca passa de 2 piscadas por segundo, para proteger quem é fotossensível. Os efeitos prontos do WLED não são usados.
+- A fita que cai ou reinicia recebe de novo a cena da vez. Se o programa parar, a fita continua na última luz.
+- O programa muda a luz do momento, sem gravar nada na configuração da fita.
+- A página pede uma senha de seis números, com trava depois de dez erros. Ela usa HTTP comum: use na rede da equipe, não na dos visitantes.
+
+## Pastas e portas
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `MGB_LUZ_PASTA` | `~/.mygospelband-luz` | configuração, acesso à conta e cópia dos cultos |
+| `MGB_LUZ_PORTA` | `4700` | página de quem opera |
+
+Outro tipo de luz (DMX, por exemplo) entra implementando `Aparelho`, em `src/motor.ts`.
