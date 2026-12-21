@@ -1,4 +1,7 @@
+import { useMemo } from 'react';
 import { Text, View } from 'react-native';
+import Svg, { Rect } from 'react-native-svg';
+import { decodificarAvatar, LADO } from './avatar-pixel';
 import { fontes } from './tema';
 
 // Pares fundo/letra com bom contraste. A cor sai do nome, então a mesma pessoa
@@ -21,8 +24,45 @@ function parDoNome(nome: string) {
   return PARES[h % PARES.length]!;
 }
 
-export function Avatar({ nome, tamanho = 40 }: { nome: string; tamanho?: number }) {
+// Bordas nítidas no navegador (a tipagem do react-native-svg não traz shapeRendering).
+const NITIDO = { shapeRendering: 'crispEdges' } as object;
+
+/** Desenha o avatar em pixel art (16x16), juntando pixels vizinhos da mesma cor em cada linha. */
+export function PixelArt({ avatar, tamanho }: { avatar: string; tamanho: number }) {
+  const blocos = useMemo(() => {
+    const d = decodificarAvatar(avatar);
+    if (!d) return null;
+    const lista: { x: number; y: number; w: number; cor: string }[] = [];
+    for (let y = 0; y < LADO; y++) {
+      let x = 0;
+      while (x < LADO) {
+        const p = d.pixels[y * LADO + x];
+        let w = 1;
+        while (x + w < LADO && d.pixels[y * LADO + x + w] === p) w++;
+        if (p !== null && p !== undefined) lista.push({ x, y, w, cor: d.paleta[p]! });
+        x += w;
+      }
+    }
+    return lista;
+  }, [avatar]);
+  if (!blocos) return null;
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox={`0 0 ${LADO} ${LADO}`} {...NITIDO} aria-hidden>
+      {blocos.map((b) => <Rect key={`${b.x}-${b.y}`} x={b.x} y={b.y} width={b.w + 0.02} height={1.02} fill={b.cor} />)}
+    </Svg>
+  );
+}
+
+/** Avatar da pessoa: o pixel art dela, se tiver, ou as iniciais numa bolinha colorida. */
+export function Avatar({ nome, tamanho = 40, pixel }: { nome: string; tamanho?: number; pixel?: string | null }) {
   const [fundo, letra] = parDoNome(nome);
+  if (pixel && decodificarAvatar(pixel)) {
+    return (
+      <View aria-hidden style={{ width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: fundo, overflow: 'hidden' }}>
+        <PixelArt avatar={pixel} tamanho={tamanho} />
+      </View>
+    );
+  }
   return (
     <View aria-hidden style={{ width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: fundo,
       alignItems: 'center', justifyContent: 'center' }}>

@@ -1,6 +1,6 @@
 import { integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
-import { igrejas, membros } from './igreja.js';
+import { igrejas, membros, ministerios } from './igreja.js';
 import { musicas, musicaVersoes } from './catalogo.js';
 
 export const cultos = pgTable('cultos', {
@@ -8,6 +8,7 @@ export const cultos = pgTable('cultos', {
   igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
   data: timestamp({ withTimezone: true }).notNull(),
   local: text(),
+  ministerioId: uuid().references(() => ministerios.id, { onDelete: 'set null' }),
   ...carimbos,
 });
 
@@ -17,7 +18,11 @@ export const escalas = pgTable('escalas', {
   id: id(),
   igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
   cultoId: uuid().notNull().references(() => cultos.id, { onDelete: 'cascade' }),
-  membroId: uuid().notNull().references(() => membros.id, { onDelete: 'cascade' }),
+  /** Membro da igreja; vazio quando é alguém de fora (convidado). */
+  membroId: uuid().references(() => membros.id, { onDelete: 'cascade' }),
+  convidadoNome: text(),
+  /** WhatsApp ou e-mail do convidado de fora, para o líder chamar. */
+  convidadoContato: text(),
   funcao: text().notNull(),
   tom: text(),
   confirmacao: confirmacaoEscala().notNull().default('pendente'),

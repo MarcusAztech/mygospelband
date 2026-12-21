@@ -1,0 +1,75 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Avatar, PixelArt } from '@/lib/avatar';
+import { fotoParaAvatar } from '@/lib/avatar-pixel';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, raio } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+/** Tira ou escolhe uma foto e vira um avatar em pixel art. A foto fica no aparelho; só o desenho vai para o app. */
+export default function MeuAvatar() {
+  const { token } = useSessao();
+  const router = useRouter();
+  const cliente = useQueryClient();
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const [novo, setNovo] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const atual = eu.data?.usuario.avatar ?? null;
+  const nome = eu.data?.usuario.nome ?? '';
+
+  const salvar = useMutation({
+    mutationFn: (avatar: string | null) => api.definirAvatar(token!, avatar),
+    onSuccess: async () => {
+      setNovo(null);
+      await cliente.invalidateQueries();
+    },
+  });
+
+  async function escolher() {
+    setErro(null);
+    const a = await fotoParaAvatar();
+    if (a) setNovo(a); else setErro('Não consegui ler essa foto. Tenta outra?');
+  }
+
+  const mostrar = novo ?? atual;
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Meu avatar', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
+      <TicoDiz humor="animado">Manda uma foto que eu te transformo em personagem de videogame. A foto fica só no seu aparelho.</TicoDiz>
+      <Cartao titulo={novo ? 'Ficou assim' : 'Seu avatar'}>
+        <View style={estilos.palco}>
+          {mostrar ? (
+            <View style={estilos.moldura}><PixelArt avatar={mostrar} tamanho={192} /></View>
+          ) : <Avatar nome={nome || '?'} tamanho={160} />}
+        </View>
+        {Platform.OS !== 'web' && <Texto suave>Por enquanto, gerar o avatar funciona no app pelo navegador.</Texto>}
+        {erro && <Texto>{erro}</Texto>}
+        {salvar.isError && <Texto>{salvar.error.message}</Texto>}
+        {novo ? (
+          <>
+            <Botao titulo="Usar este avatar" onPress={() => salvar.mutate(novo)} carregando={salvar.isPending} />
+            <Botao secundario titulo="Tentar outra foto" onPress={() => void escolher()} />
+          </>
+        ) : (
+          <>
+            <Botao titulo={atual ? 'Trocar a foto' : 'Tirar ou escolher foto'} onPress={() => void escolher()}
+              desabilitado={Platform.OS !== 'web'} />
+            {atual && <Botao secundario titulo="Voltar às iniciais" onPress={() => salvar.mutate(null)} carregando={salvar.isPending} />}
+          </>
+        )}
+        {salvar.isSuccess && !novo && <Botao secundario titulo="Ver no ministério" onPress={() => router.push('/ministerio')} />}
+      </Cartao>
+    </Tela>
+  );
+}
+
+const estilos = StyleSheet.create({
+  palco: { alignItems: 'center', paddingVertical: espaco.m },
+  moldura: { padding: espaco.m, borderRadius: raio.cartao, backgroundColor: cores.primariaFundo },
+});

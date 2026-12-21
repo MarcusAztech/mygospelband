@@ -1,5 +1,5 @@
 {
-  "id": "3dd27150-975b-4a02-816a-4d2ce5524aeb",
+  "id": "eec0a72f-c1ab-41db-8976-b52da6bbb042",
   "prevId": "5e08d15c-5d8a-4e69-8c5a-9ee68434233b",
   "version": "7",
   "dialect": "postgresql",
@@ -500,6 +500,12 @@
           "notNull": true,
           "default": false
         },
+        "avatar": {
+          "name": "avatar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "acessibilidade": {
           "name": "acessibilidade",
           "type": "jsonb",
@@ -703,6 +709,80 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.igreja_instrumentos": {
+      "name": "igreja_instrumentos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuid_generate_v7()"
+        },
+        "igreja_id": {
+          "name": "igreja_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "instrumento": {
+          "name": "instrumento",
+          "type": "instrumento",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "alterado_em": {
+          "name": "alterado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "igreja_instrumentos_igreja_id_igrejas_id_fk": {
+          "name": "igreja_instrumentos_igreja_id_igrejas_id_fk",
+          "tableFrom": "igreja_instrumentos",
+          "tableTo": "igrejas",
+          "columnsFrom": [
+            "igreja_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -911,6 +991,128 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.ministerio_membros": {
+      "name": "ministerio_membros",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuid_generate_v7()"
+        },
+        "igreja_id": {
+          "name": "igreja_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ministerio_id": {
+          "name": "ministerio_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "membro_id": {
+          "name": "membro_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "instrumentos": {
+          "name": "instrumentos",
+          "type": "instrumento[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "alterado_em": {
+          "name": "alterado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ministerio_membros_unico": {
+          "name": "ministerio_membros_unico",
+          "columns": [
+            {
+              "expression": "ministerio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "membro_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ministerio_membros_igreja_id_igrejas_id_fk": {
+          "name": "ministerio_membros_igreja_id_igrejas_id_fk",
+          "tableFrom": "ministerio_membros",
+          "tableTo": "igrejas",
+          "columnsFrom": [
+            "igreja_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ministerio_membros_ministerio_id_ministerios_id_fk": {
+          "name": "ministerio_membros_ministerio_id_ministerios_id_fk",
+          "tableFrom": "ministerio_membros",
+          "tableTo": "ministerios",
+          "columnsFrom": [
+            "ministerio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ministerio_membros_membro_id_membros_id_fk": {
+          "name": "ministerio_membros_membro_id_membros_id_fk",
+          "tableFrom": "ministerio_membros",
+          "tableTo": "membros",
+          "columnsFrom": [
+            "membro_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.ministerios": {
       "name": "ministerios",
       "schema": "",
@@ -937,6 +1139,43 @@
         "lider_id": {
           "name": "lider_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "local": {
+          "name": "local",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "encontros": {
+          "name": "encontros",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "tipo_banda": {
+          "name": "tipo_banda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nivel": {
+          "name": "nivel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cor": {
+          "name": "cor",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -1475,6 +1714,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "ministerio_id": {
+          "name": "ministerio_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "criado_em": {
           "name": "criado_em",
           "type": "timestamp with time zone",
@@ -1503,6 +1748,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cultos_ministerio_id_ministerios_id_fk": {
+          "name": "cultos_ministerio_id_ministerios_id_fk",
+          "tableFrom": "cultos",
+          "tableTo": "ministerios",
+          "columnsFrom": [
+            "ministerio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1539,7 +1797,19 @@
           "name": "membro_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "convidado_nome": {
+          "name": "convidado_nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "convidado_contato": {
+          "name": "convidado_contato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "funcao": {
           "name": "funcao",
@@ -2521,142 +2791,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.preparos": {
-      "name": "preparos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuid_generate_v7()"
-        },
-        "igreja_id": {
-          "name": "igreja_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "membro_id": {
-          "name": "membro_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "musica_id": {
-          "name": "musica_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "estado": {
-          "name": "estado",
-          "type": "estado_preparo",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "alterado_em": {
-          "name": "alterado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "preparos_membro_musica": {
-          "name": "preparos_membro_musica",
-          "columns": [
-            {
-              "expression": "membro_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "musica_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "preparos_musica_id_idx": {
-          "name": "preparos_musica_id_idx",
-          "columns": [
-            {
-              "expression": "musica_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "preparos_igreja_id_igrejas_id_fk": {
-          "name": "preparos_igreja_id_igrejas_id_fk",
-          "tableFrom": "preparos",
-          "tableTo": "igrejas",
-          "columnsFrom": [
-            "igreja_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "preparos_membro_id_membros_id_fk": {
-          "name": "preparos_membro_id_membros_id_fk",
-          "tableFrom": "preparos",
-          "tableTo": "membros",
-          "columnsFrom": [
-            "membro_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "preparos_musica_id_musicas_id_fk": {
-          "name": "preparos_musica_id_musicas_id_fk",
-          "tableFrom": "preparos",
-          "tableTo": "musicas",
-          "columnsFrom": [
-            "musica_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -2719,14 +2853,6 @@
         "api",
         "mcp",
         "sistema"
-      ]
-    },
-    "public.estado_preparo": {
-      "name": "estado_preparo",
-      "schema": "public",
-      "values": [
-        "treinando",
-        "pronta"
       ]
     }
   },

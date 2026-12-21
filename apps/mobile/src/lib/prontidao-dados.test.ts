@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { faltaTreinar, fraseDaEquipe, juntar } from './prontidao-dados';
 
 const pessoa = (nome: string, percentual: number | null, estados: PessoaProntidao['musicas'][number]['estado'][]): PessoaProntidao => ({
-  membroId: nome, usuarioId: nome, nome, funcoes: ['Baixo'], percentual,
+  membroId: nome, usuarioId: nome, nome, avatar: null, funcoes: ['Baixo'], percentual,
   musicas: estados.map((estado, n) => ({ musicaId: `m${n}`, titulo: `Canção ${n + 1}`, tom: null, estado, rever: false })),
 });
 const culto = (percentual: number | null, pessoas: PessoaProntidao[]): ProntidaoCulto => ({ cultoId: 'c', percentual, pessoas, musicas: [] });

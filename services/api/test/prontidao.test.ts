@@ -88,6 +88,12 @@ describe.skipIf(!temBanco)('prontidão da equipe para o culto', () => {
     expect(p.musicas.map((m: { percentual: number | null }) => m.percentual)).toEqual([null, null]);
   });
 
+  it('convidado de fora não entra na conta', async () => {
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { convidado: { nome: 'Visita' }, funcao: 'Bateria' });
+    expect(r.statusCode).toBe(201);
+    expect((await ver(lider)).pessoas).toHaveLength(2);
+  });
+
   it('dá para voltar atrás na marcação', async () => {
     expect((await marcar(musico, musicaB, 'nao_comecei')).statusCode).toBe(200);
     expect((await ver(musico)).pessoas[0].percentual).toBe(50);

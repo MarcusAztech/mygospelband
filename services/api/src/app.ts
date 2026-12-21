@@ -18,6 +18,7 @@ import { rotasAuth } from './rotas/auth.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
 import { rotasMinisterio } from './rotas/ministerio.js';
+import { rotasMinisterios } from './rotas/ministerios.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasProntidao } from './rotas/prontidao.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
@@ -84,6 +85,7 @@ export async function criarApp(opcoes: OpcoesApp) {
 
   await app.register(rotasIgrejas, { prefix: '/v1' });
   await app.register(rotasMinisterio, { prefix: '/v1' });
+  await app.register(rotasMinisterios, { prefix: '/v1' });
   await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
   await app.register(rotasMcp);

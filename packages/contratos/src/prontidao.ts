@@ -22,6 +22,7 @@ export const PessoaProntidao = z.object({
   membroId: z.uuid(),
   usuarioId: z.uuid(),
   nome: z.string(),
+  avatar: z.string().nullable(),
   funcoes: z.array(z.string()),
   /** Média das músicas do culto; nulo quando o culto não tem músicas. */
   percentual: z.number().int().min(0).max(100).nullable(),

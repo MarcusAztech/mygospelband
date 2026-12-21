@@ -2,7 +2,7 @@ import type { Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { dataBonita } from '@/lib/datas';
 import { Botao } from '@/lib/campos';
@@ -11,6 +11,8 @@ import { Pilulas } from '@/lib/pilulas';
 import { TicoDiz } from '@/lib/tico';
 import { Avatar } from '@/lib/avatar';
 import { IconeInstrumento } from '@/lib/instrumentos';
+import { coresDosMinisterios, DIAS_CURTOS } from '@/lib/ministerio/cores';
+import { MapaIgreja } from '@/lib/ministerio/mapa';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 
@@ -25,11 +27,16 @@ export default function Ministerio() {
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const igrejas = eu.data?.igrejas ?? [];
   const igrejaId = escolhida ?? igrejas[0]?.id ?? null;
-  const papel = igrejas.find((i) => i.id === igrejaId)?.papel;
-  const lider = papel === 'lider' || papel === 'admin';
+  const igreja = igrejas.find((i) => i.id === igrejaId);
+  const lider = igreja?.papel === 'lider' || igreja?.papel === 'admin';
   const cultos = useQuery({
     queryKey: ['cultos', igrejaId],
     queryFn: () => api.cultos(token!, igrejaId!),
+    enabled: !!token && !!igrejaId,
+  });
+  const ministerios = useQuery({
+    queryKey: ['ministerios', igrejaId],
+    queryFn: () => api.ministerios(token!, igrejaId!),
     enabled: !!token && !!igrejaId,
   });
 
@@ -52,28 +59,93 @@ export default function Ministerio() {
     );
   }
 
+  const meuId = eu.data!.usuario.id;
+  const lista = ministerios.data?.itens ?? [];
+  const corPorId = coresDosMinisterios(lista);
+  const nomeMinisterio = (id: string | null) => lista.find((m) => m.id === id)?.nome;
+  const abrirMinisterio = (id: string) => router.push({ pathname: '/ministerio/[id]', params: { id, igrejaId: igrejaId! } });
+  const minhas = (cultos.data?.itens ?? []).filter((c) => c.escala.some((e) => e.usuarioId === meuId));
+  const pendentes = minhas.filter((c) => c.escala.some((e) => e.usuarioId === meuId && e.confirmacao === 'pendente'));
+  const proximos = (cultos.data?.itens ?? []).filter((c) => new Date(c.data).getTime() > Date.now() - 6 * 3_600_000).slice(0, 5);
+
   return (
-    <Tela titulo="Ministério" subtitulo="Escalas e repertório dos próximos 60 dias">
+    <Tela titulo="Ministério" subtitulo={igreja?.nome}>
       {igrejas.length > 1 && (
         <Pilulas opcoes={igrejas.map((i) => ({ valor: i.id, rotulo: i.nome }))} valor={igrejaId} aoEscolher={setEscolhida} />
       )}
-      {lider && (
-        <Botao titulo="Novo culto ou ensaio" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
+
+      {ministerios.isPending && <ActivityIndicator color={cores.primaria} />}
+      {ministerios.data && (
+        <MapaIgreja nomeIgreja={igreja!.nome} ministerios={lista} corIgreja={igreja?.cor ?? cores.primaria} aoAbrir={abrirMinisterio} />
+      )}
+      {ministerios.data && lista.length === 0 && (
+        <TicoDiz>{lider ? 'Nenhum ministério ainda. Cria o primeiro que eu monto o palco.' : 'A liderança ainda não cadastrou os ministérios.'}</TicoDiz>
+      )}
+
+      <Text style={estilos.secao} accessibilityRole="header">Informações importantes</Text>
+      {pendentes.length > 0 && (
+        <TicoDiz humor="desconfiado">{pendentes.length === 1 ? 'Tem uma escala esperando você confirmar. Não me deixa no vácuo.' : `Tem ${pendentes.length} escalas esperando você confirmar.`}</TicoDiz>
       )}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Cartao titulo="Escalas"><Texto>Não consegui carregar os cultos.</Texto></Cartao>}
-      {cultos.data?.itens.length === 0 && (
-        <TicoDiz>{lider ? 'Nenhum culto marcado. Cria o próximo aí em cima que eu ajudo a montar a escala.' : 'Nenhum culto marcado nos próximos 60 dias. Folga merecida?'}</TicoDiz>
-      )}
-      {cultos.data?.itens.map((c) => (
-        <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={eu.data!.usuario.id} lider={lider} />
+      {minhas.slice(0, 3).map((c) => (
+        <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={meuId} lider={lider} ministerio={nomeMinisterio(c.ministerioId)} />
       ))}
+
+      <Cartao titulo="Próximos cultos e ensaios">
+        {cultos.data && proximos.length === 0 && <Texto suave>Nenhum culto marcado nos próximos 60 dias.</Texto>}
+        {proximos.map((c) => {
+          const confirmados = c.escala.filter((e) => e.confirmacao === 'confirmado').length;
+          return (
+            <Pressable key={c.id} accessibilityRole="button" style={estilos.proximo}
+              onPress={() => (lider
+                ? router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId: igrejaId! } })
+                : c.ministerioId && abrirMinisterio(c.ministerioId))}>
+              <View style={estilos.dia}>
+                <Text style={estilos.diaNumero}>{new Date(c.data).getDate()}</Text>
+                <Text style={estilos.diaMes}>{new Date(c.data).toLocaleString('pt-BR', { month: 'short' }).replace('.', '')}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Texto forte>{nomeMinisterio(c.ministerioId) ?? 'Culto'}</Texto>
+                <Texto suave>{`${new Date(c.data).toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}${c.local ? ` · ${c.local}` : ''}`}</Texto>
+              </View>
+              <View style={estilos.rostos}>
+                {c.escala.slice(0, 4).map((e) => <Avatar key={e.id} nome={e.nome} pixel={e.avatar} tamanho={24} />)}
+              </View>
+              <Text style={estilos.contagem}>{`${confirmados}/${c.escala.length}`}</Text>
+            </Pressable>
+          );
+        })}
+      </Cartao>
+
+      {lista.length > 0 && (
+        <Cartao titulo="Ministérios">
+          {lista.map((m) => (
+            <Pressable key={m.id} accessibilityRole="button" style={estilos.proximo} onPress={() => abrirMinisterio(m.id)}>
+              <View style={[estilos.bolinha, { backgroundColor: corPorId.get(m.id) }]} />
+              <View style={{ flex: 1 }}>
+                <Texto forte>{m.nome}</Texto>
+                <Texto suave>{[m.encontros.map((e) => `${DIAS_CURTOS[e.dia]} ${e.hora}`).join(', '), m.local].filter(Boolean).join(' · ') || 'Sem horário cadastrado'}</Texto>
+              </View>
+              <Text style={estilos.contagem}>{`${m.membros.length} 🎵`}</Text>
+            </Pressable>
+          ))}
+        </Cartao>
+      )}
+
+      {lider && (
+        <View style={{ gap: espaco.p }}>
+          <Botao titulo="Novo ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />
+          <Botao secundario titulo="Instrumentos da igreja" onPress={() => router.push({ pathname: '/instrumentos', params: { igrejaId: igrejaId! } })} />
+          <Botao secundario titulo="Novo culto ou ensaio" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
+        </View>
+      )}
     </Tela>
   );
 }
 
-function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
-  culto: Culto; igrejaId: string; token: string; meuId: string; lider: boolean;
+function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
+  culto: Culto; igrejaId: string; token: string; meuId: string; lider: boolean; ministerio?: string;
 }) {
   const cliente = useQueryClient();
   const router = useRouter();
@@ -86,7 +158,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
 
   return (
     <Cartao titulo={dataBonita(culto.data)}>
-      {culto.local && <Texto suave>{culto.local}</Texto>}
+      {(ministerio || culto.local) && <Texto suave>{[ministerio, culto.local].filter(Boolean).join(' · ')}</Texto>}
 
       {minha && (
         <View style={estilos.destaque}>
@@ -109,7 +181,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
       <Text style={estilos.subtitulo}>Escala</Text>
       {culto.escala.length === 0 ? <Texto suave>Ninguém escalado ainda.</Texto> : culto.escala.map((e) => (
         <View key={e.id} style={estilos.item}>
-          <Avatar nome={e.nome} tamanho={36} />
+          <Avatar nome={e.nome} pixel={e.avatar} tamanho={36} />
           <View style={{ flex: 1 }}>
             <Texto forte>{e.nome}</Texto>
             <View style={estilos.linhaFuncao}>
@@ -138,6 +210,14 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
 }
 
 const estilos = StyleSheet.create({
+  secao: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto, marginTop: espaco.p },
+  proximo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, paddingVertical: 4 },
+  dia: { width: 44, height: 48, borderRadius: 14, backgroundColor: cores.primariaFundo, alignItems: 'center', justifyContent: 'center' },
+  diaNumero: { fontFamily: fontes.tituloForte, fontSize: 18, color: cores.primariaTexto, lineHeight: 20 },
+  diaMes: { fontFamily: fontes.textoForte, fontSize: 11, color: cores.primariaTexto, textTransform: 'uppercase' },
+  rostos: { flexDirection: 'row', gap: -6 },
+  contagem: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, minWidth: 28, textAlign: 'right' },
+  bolinha: { width: 14, height: 14, borderRadius: 7 },
   linha: { flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' },
   destaque: { backgroundColor: cores.primariaClara, borderRadius: raio.campo + 4, padding: espaco.m, gap: espaco.p + 2 },
   subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },

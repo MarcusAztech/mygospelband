@@ -36,7 +36,7 @@ export function ProntidaoEquipe({ cultoId, igrejaId, token }: { cultoId: string;
         const falta = faltaTreinar(p);
         return (
           <View key={p.membroId} style={estilos.pessoa}>
-            <Avatar nome={p.nome} tamanho={36} />
+            <Avatar nome={p.nome} pixel={p.avatar} tamanho={36} />
             <View style={{ flex: 1, gap: 4 }}>
               <View style={estilos.linha}>
                 <View style={{ flex: 1 }}><Texto forte>{p.nome}</Texto></View>

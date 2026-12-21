@@ -7,7 +7,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
 import {
-  cultos, escalas, indisponibilidades, membros,
+  cultos, escalas, indisponibilidades, membros, ministerios,
 } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
@@ -39,7 +39,11 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
       description: 'Sem datas, mostra de ontem até daqui a 60 dias.',
       tags: ['ministério'], operationId: 'listarCultos', security: seguranca,
       params: ParamIgreja,
-      querystring: z.object({ de: z.iso.datetime({ offset: true }).optional(), ate: z.iso.datetime({ offset: true }).optional() }),
+      querystring: z.object({
+        de: z.iso.datetime({ offset: true }).optional(),
+        ate: z.iso.datetime({ offset: true }).optional(),
+        ministerioId: z.uuid().optional(),
+      }),
       response: { 200: ListaCultos, 401: Erro, 404: Erro },
     },
   }, async (req, res) => {
@@ -47,7 +51,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     if (!ctx) return;
     const de = req.query.de ? new Date(req.query.de) : new Date(Date.now() - DIA);
     const ate = req.query.ate ? new Date(req.query.ate) : new Date(Date.now() + 60 * DIA);
-    return { itens: await comContexto(app.banco, ctx, (tx) => listarCultos(tx, de, ate)) };
+    const opcoes = { ministerioId: req.query.ministerioId, verContato: PAPEIS_GESTAO.includes(ctx.papel) };
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarCultos(tx, de, ate, opcoes)) };
   });
 
   app.post('/igrejas/:igrejaId/cultos', {
@@ -61,20 +66,31 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const culto = await comContexto(app.banco, ctx, async (tx) => {
-      const [c] = await tx.insert(cultos)
-        .values({ igrejaId: ctx.igrejaId, data: new Date(req.body.data), local: req.body.local ?? null }).returning();
-      await auditar(tx, ctx, 'criar', 'cultos', c!.id, { data: req.body.data, local: req.body.local });
+      if (req.body.ministerioId) {
+        const [m] = await tx.select({ id: ministerios.id }).from(ministerios).where(eq(ministerios.id, req.body.ministerioId));
+        if (!m) return null;
+      }
+      const [c] = await tx.insert(cultos).values({
+        igrejaId: ctx.igrejaId, data: new Date(req.body.data), local: req.body.local ?? null,
+        ministerioId: req.body.ministerioId ?? null,
+      }).returning();
+      await auditar(tx, ctx, 'criar', 'cultos', c!.id, req.body);
       return c!;
     });
-    return res.code(201).send({ id: culto.id, data: culto.data.toISOString(), local: culto.local, escala: [], repertorio: [] });
+    if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return res.code(201).send({
+      id: culto.id, data: culto.data.toISOString(), local: culto.local, ministerioId: culto.ministerioId, escala: [], repertorio: [],
+    });
   });
 
   // ---------- Escala ----------
 
   app.post('/igrejas/:igrejaId/cultos/:cultoId/escala', {
     schema: {
-      summary: 'Escala um membro no culto (liderança)',
-      description: 'Se o membro marcou indisponibilidade na data, escala mesmo assim e avisa em "indisponivel".',
+      summary: 'Escala um membro, ou alguém de fora, no culto (liderança)',
+      description: 'Se o membro marcou indisponibilidade na data, escala mesmo assim e avisa em "indisponivel". '
+        + 'Para quem não é da igreja, mande "convidado" (nome e contato) no lugar de "membroId". '
+        + 'A mesma pessoa pode ser escalada em mais de uma função (uma chamada por função).',
       tags: ['ministério'], operationId: 'escalar', security: seguranca,
       params: ParamCulto, body: Escalar,
       response: { 201: Culto, 401: Erro, 403: Erro, 404: Erro },
@@ -84,18 +100,25 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     if (!ctx) return;
     const culto = await comContexto(app.banco, ctx, async (tx) => {
       const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId));
-      const [m] = await tx.select({ id: membros.id }).from(membros).where(eq(membros.id, req.body.membroId));
-      if (!c || !m) return null;
+      if (!c) return null;
+      const { membroId, convidado } = req.body;
+      if (membroId) {
+        const [m] = await tx.select({ id: membros.id }).from(membros).where(eq(membros.id, membroId));
+        if (!m) return null;
+      }
       // Escalar de novo a mesma pessoa na mesma função não duplica (toque repetido no app).
       const [repetida] = await tx.select({ id: escalas.id }).from(escalas).where(and(
-        eq(escalas.cultoId, c.id), eq(escalas.membroId, m.id), eq(escalas.funcao, req.body.funcao)));
+        eq(escalas.cultoId, c.id), eq(escalas.funcao, req.body.funcao),
+        membroId ? eq(escalas.membroId, membroId) : eq(escalas.convidadoNome, convidado!.nome)));
       if (!repetida) {
         const [e] = await tx.insert(escalas).values({
-          igrejaId: ctx.igrejaId, cultoId: c.id, membroId: m.id, funcao: req.body.funcao, tom: req.body.tom ?? null,
+          igrejaId: ctx.igrejaId, cultoId: c.id, membroId: membroId ?? null,
+          convidadoNome: convidado?.nome ?? null, convidadoContato: convidado?.contato || null,
+          funcao: req.body.funcao, tom: req.body.tom ?? null,
         }).returning();
         await auditar(tx, ctx, 'escalar', 'escalas', e!.id, req.body);
       }
-      return (await listarCultos(tx, c.data, c.data)).find((x) => x.id === c.id)!;
+      return (await listarCultos(tx, c.data, c.data, { verContato: true })).find((x) => x.id === c.id)!;
     });
     if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto ou membro não encontrado.' });
     return res.code(201).send(culto);

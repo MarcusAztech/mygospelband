@@ -31,7 +31,8 @@ export async function prontidaoDoCulto(tx: Transacao, ctx: Ctx & { papel: PapelM
   const itens = (await itensPorCulto(tx, [cultoId])).get(cultoId) ?? [];
   const lista = itens.filter((i, n) => itens.findIndex((x) => x.musicaId === i.musicaId) === n);
 
-  const escalados = await tx.select({ membroId: escalas.membroId, usuarioId: membros.usuarioId, nome: usuarios.nome, funcao: escalas.funcao })
+  // Convidado de fora não tem membro nem conta para marcar o preparo: o inner join o deixa de fora.
+  const escalados = await tx.select({ membroId: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome, avatar: usuarios.avatar, funcao: escalas.funcao })
     .from(escalas)
     .innerJoin(membros, eq(membros.id, escalas.membroId))
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
@@ -49,13 +50,13 @@ export async function prontidaoDoCulto(tx: Transacao, ctx: Ctx & { papel: PapelM
     : [];
 
   const pessoas = [...porMembro.values()].map((linhas) => {
-    const { membroId, usuarioId, nome } = linhas[0]!;
+    const { membroId, usuarioId, nome, avatar } = linhas[0]!;
     const doMembro = lista.map((i) => ({
       musicaId: i.musicaId, titulo: i.titulo, tom: i.tom,
       ...estadoAtual(marcacoes.find((m) => m.membroId === membroId && m.musicaId === i.musicaId)),
     }));
     return {
-      membroId, usuarioId, nome, funcoes: linhas.map((l) => l.funcao), musicas: doMembro,
+      membroId, usuarioId, nome, avatar, funcoes: linhas.map((l) => l.funcao), musicas: doMembro,
       exato: media(doMembro.map((m) => VALOR_PREPARO[m.estado])),
     };
   }).sort((a, b) => (a.exato ?? 0) - (b.exato ?? 0) || a.nome.localeCompare(b.nome, 'pt-BR'));
