@@ -1,0 +1,79 @@
+import { servicoDoLink, type LinkMusica, type Musica, type SalvarVersao, type VersaoMusica } from '@mgb/contratos';
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import type { z } from 'zod';
+import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
+import { musicas, musicaVersoes } from '../db/esquema/index.js';
+
+/** Catálogo público ("Nosso" e "Da comunidade"), sem login. */
+export async function listarMusicasPublicas(banco: Banco, limite: number): Promise<Musica[]> {
+  return comContexto(banco, {}, (tx) => buscar(tx, isNull(musicas.igrejaId), limite));
+}
+
+/** Catálogo que a igreja enxerga: o público mais o "Da igreja", com as versões que ela cadastrou. */
+export async function listarMusicasDaIgreja(tx: Transacao, igrejaId: string, limite: number): Promise<Musica[]> {
+  return buscar(tx, or(isNull(musicas.igrejaId), eq(musicas.igrejaId, igrejaId))!, limite);
+}
+
+export async function buscarMusica(tx: Transacao, id: string): Promise<Musica | null> {
+  return (await buscar(tx, eq(musicas.id, id), 1))[0] ?? null;
+}
+
+async function buscar(tx: Transacao, filtro: SQL, limite: number): Promise<Musica[]> {
+  const lista = await tx.select({
+    id: musicas.id, titulo: musicas.titulo, autores: musicas.autores, camada: musicas.camada,
+    tomOriginal: musicas.tomOriginal, bpm: musicas.bpm, temas: musicas.temas, origemDeclarada: musicas.origemDeclarada,
+  }).from(musicas).where(filtro).orderBy(asc(musicas.titulo)).limit(limite);
+  if (lista.length === 0) return [];
+  // O RLS só devolve versões da igreja do contexto; sem igreja, nenhuma.
+  const versoes = await tx.select().from(musicaVersoes)
+    .where(inArray(musicaVersoes.musicaId, lista.map((m) => m.id)))
+    .orderBy(desc(musicaVersoes.principal), asc(musicaVersoes.nome));
+  const porMusica = Map.groupBy(versoes, (v) => v.musicaId);
+  return lista.map((m) => ({ ...m, versoes: (porMusica.get(m.id) ?? []).map(paraVersao) }));
+}
+
+function paraVersao(v: typeof musicaVersoes.$inferSelect): VersaoMusica {
+  const { igrejaId: _i, musicaId: _m, criadoEm: _c, alteradoEm: _a, ...resto } = v;
+  return resto;
+}
+
+const comServico = (links: string[]): LinkMusica[] =>
+  [...new Set(links)].map((url) => ({ url, servico: servicoDoLink(url) ?? 'outro' }));
+
+type DadosVersao = z.output<typeof SalvarVersao>;
+
+/**
+ * Cria (sem versaoId) ou altera uma versão. Sempre sobra exatamente uma principal por música:
+ * a primeira nasce principal e, ao marcar outra, a anterior deixa de ser.
+ * Devolve nulo se a versão a alterar não existe nesta música.
+ */
+export async function salvarVersao(tx: Transacao, igrejaId: string, musicaId: string, dados: DadosVersao, versaoId?: string): Promise<string | null> {
+  const desta = and(eq(musicaVersoes.igrejaId, igrejaId), eq(musicaVersoes.musicaId, musicaId));
+  // Dois cadastros ao mesmo tempo na mesma música não podem disputar a principal: um espera o outro.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${igrejaId + musicaId}, 0))`);
+  const existentes = await tx.select({ id: musicaVersoes.id, principal: musicaVersoes.principal }).from(musicaVersoes).where(desta);
+  const atual = existentes.find((v) => v.id === versaoId);
+  if (versaoId && !atual) return null;
+  const principal = dados.principal || atual?.principal || existentes.length === 0;
+  if (principal && !atual?.principal) await tx.update(musicaVersoes).set({ principal: false }).where(and(desta, eq(musicaVersoes.principal, true)));
+  const valores = { ...dados, links: comServico(dados.links), principal };
+  if (atual) {
+    await tx.update(musicaVersoes).set(valores).where(eq(musicaVersoes.id, atual.id));
+    return atual.id;
+  }
+  const [nova] = await tx.insert(musicaVersoes).values({ ...valores, igrejaId, musicaId }).returning({ id: musicaVersoes.id });
+  return nova!.id;
+}
+
+/** Apaga a versão; se era a principal, a mais antiga que sobrou assume. */
+export async function apagarVersao(tx: Transacao, musicaId: string, versaoId: string): Promise<boolean> {
+  const [apagada] = await tx.delete(musicaVersoes)
+    .where(and(eq(musicaVersoes.id, versaoId), eq(musicaVersoes.musicaId, musicaId))).returning();
+  if (!apagada) return false;
+  if (apagada.principal) {
+    const [proxima] = await tx.select({ id: musicaVersoes.id }).from(musicaVersoes)
+      .where(eq(musicaVersoes.musicaId, musicaId)).orderBy(asc(musicaVersoes.criadoEm)).limit(1);
+    if (proxima) await tx.update(musicaVersoes).set({ principal: true }).where(eq(musicaVersoes.id, proxima.id));
+  }
+  return true;
+}
