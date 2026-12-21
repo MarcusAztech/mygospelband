@@ -15,6 +15,8 @@ export const usuarios = pgTable('usuarios', {
   avatar: text(),
   /** Recebe por e-mail os avisos da escala (escalado e lembrete). Desliga no Perfil ou pelo link do e-mail. */
   avisosEmail: boolean().notNull().default(true),
+  /** Versão do link da agenda (.ics); nula ou negativa = desligada. Sempre cresce em módulo, então um link antigo nunca volta a valer. */
+  agendaVersao: integer(),
   acessibilidade: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   ...carimbos,
 }, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`)]);
