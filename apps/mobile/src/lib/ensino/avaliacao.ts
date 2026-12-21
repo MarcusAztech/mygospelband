@@ -191,6 +191,49 @@ export function avaliarGolpes(bpm: number, golpes: Golpe[], inicio: number, toqu
   return { nota, acertos: doGolpe.size, sobras, desvioMs, retorno };
 }
 
+/**
+ * Acordes no tempo (teclado). Cada acorde vale as notas certas que chegaram a até 200 ms da hora, em qualquer
+ * oitava ou inversão; nota estranha e atraso acima de 40 ms descontam. Toque sem `nota` (tela) vale o acorde inteiro.
+ */
+export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; notas: number[]; tempo: number }[], inicio: number,
+  toques: { t: number; nota?: number }[]): { nota: number; retorno: string } {
+  const classe = (n: number) => ((n % 12) + 12) % 12;
+  const horas = acordes.map((a) => inicio + a.tempo * (60_000 / bpm));
+  const porAcorde = acordes.map(() => [] as { d: number; nota?: number }[]);
+  let sobras = 0;
+  for (const x of toques) {
+    const i = horas.reduce((m, h, k) => (Math.abs(x.t - h) < Math.abs(x.t - horas[m]!) ? k : m), 0);
+    if (Math.abs(x.t - horas[i]!) <= 200) porAcorde[i]!.push({ d: x.t - horas[i]!, nota: x.nota });
+    else sobras++;
+  }
+  const desvios: number[] = [];
+  const pontos = acordes.map((a, i) => {
+    const pedidas = new Set(a.notas.map(classe));
+    const certos = porAcorde[i]!.filter((x) => x.nota === undefined || pedidas.has(classe(x.nota)));
+    if (certos.length === 0) return 0;
+    const tocadas = certos.some((x) => x.nota === undefined) ? pedidas.size : new Set(certos.map((x) => classe(x.nota!))).size;
+    const ordenados = certos.map((x) => x.d).sort((p, q) => p - q);
+    const desvio = ordenados[Math.floor((ordenados.length - 1) / 2)]!;
+    desvios.push(desvio);
+    const erradas = porAcorde[i]!.length - certos.length;
+    return Math.max(0, (100 * tocadas) / pedidas.size - erradas * 20 - Math.max(0, Math.abs(desvio) - 40) / 2);
+  });
+  const nota = Math.max(0, Math.round((pontos.reduce((s, p) => s + p, 0) - sobras * 10) / acordes.length));
+  const media = Math.round(desvios.reduce((s, d) => s + d, 0) / Math.max(1, desvios.length));
+  // Falta de nota pesa mais do que atraso: abaixo de 70% das notas, o recado é sobre o acorde.
+  const pior = acordes.findIndex((a, i) => {
+    const pedidas = new Set(a.notas.map(classe));
+    const dele = porAcorde[i]!;
+    return !dele.some((x) => x.nota === undefined) && new Set(dele.flatMap((x) => (pedidas.has(classe(x.nota!)) ? [classe(x.nota!)] : []))).size < pedidas.size;
+  });
+  const retorno = toques.length === 0 ? 'Não ouvi nenhum acorde. Espere a contagem e toque junto com o clique.'
+    : pior >= 0 ? `Faltou nota no ${acordes[pior]!.nome}. Treine essa troca devagar, sem o tempo.`
+      : media < -25 ? `Você adiantou ${-media} ms em média. Respira e espera o tempo.`
+        : media > 25 ? `Você atrasou ${media} ms em média. Prepare a mão antes da troca.`
+          : nota >= 90 ? 'Trocas certas e no tempo. Pode acompanhar a banda.' : 'As trocas saíram, mas com toques a mais. Toque só na hora do acorde.';
+  return { nota, retorno };
+}
+
 /** Distância em cents entre a frequência cantada e a nota alvo, ignorando a oitava. */
 export function centsDaNota(frequencia: number, alvoMidi: number): number {
   const midi = 69 + 12 * Math.log2(frequencia / 440);

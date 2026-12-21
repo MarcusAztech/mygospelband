@@ -1,0 +1,193 @@
+import type { Aula } from '@mgb/contratos';
+
+// Notas em número MIDI: 60 = Dó central (C4), 62 = Ré, 64 = Mi, 65 = Fá, 67 = Sol, 69 = Lá, 71 = Si.
+const C = 60, D = 62, E = 64, F = 65, G = 67, A = 69, B = 71, C5 = 72;
+
+/** C, G, Am e F com a fundamental na mão esquerda. */
+const DUAS_MAOS = [
+  { nome: 'C', notas: [C - 12, C, E, G] }, { nome: 'G', notas: [G - 24, G - 12, B - 12, D] },
+  { nome: 'Am', notas: [A - 24, A - 12, C, E] }, { nome: 'F', notas: [F - 24, F - 12, A - 12, C] },
+];
+const EM_SOL = [
+  { nome: 'G', notas: [G - 12, B - 12, D] }, { nome: 'D', notas: [A - 12, D, F + 1] },
+  { nome: 'Em', notas: [G - 12, B - 12, E] }, { nome: 'C', notas: [G - 12, C, E] },
+];
+const EM_DO = [
+  { nome: 'C', notas: [C, E, G] }, { nome: 'G', notas: [G - 12, B - 12, D] },
+  { nome: 'Am', notas: [A - 12, C, E] }, { nome: 'F', notas: [F - 12, A - 12, C] },
+];
+
+/** Um acorde a cada `cada` tempos; o último soa pelo mesmo tanto. */
+const noTempo = (acordes: { nome: string; notas: number[] }[], cada: number) =>
+  ({ tempos: acordes.length * cada, acordes: acordes.map((a, i) => ({ ...a, tempo: i * cada })) });
+
+export const aulasTeclado: Aula[] = [
+  {
+    id: 'teclado-1-1', titulo: 'Onde fica o Dó', minutos: 5,
+    teoria: [
+      'As teclas pretas vêm em grupos de duas e de três. O Dó é a tecla branca logo à esquerda do grupo de duas pretas.',
+      'O Dó do meio do teclado se chama Dó central. É dele que a gente parte em quase tudo no louvor.',
+    ],
+    dica: 'Procure o grupo de duas pretas. O Dó está sempre do lado esquerdo dele. Sempre.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Toque o Dó central.', notas: [C] },
+      { id: 'b', tipo: 'notas', instrucao: 'Agora o Dó de cima (uma oitava acima) e volte ao central.', notas: [C5, C] },
+    ],
+  },
+  {
+    id: 'teclado-1-2', titulo: 'As cinco primeiras notas', minutos: 6,
+    teoria: [
+      'Depois do Dó vêm Ré, Mi, Fá e Sol, cada uma na tecla branca seguinte.',
+      'Na mão direita, polegar no Dó (dedo 1) e cada dedo numa tecla: é a posição de cinco dedos.',
+    ],
+    dica: 'Não olhe para cada tecla. Deixe os dedos parados em cima das cinco e só aperte.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Suba: Dó, Ré, Mi, Fá, Sol.', notas: [C, D, E, F, G] },
+      { id: 'b', tipo: 'notas', instrucao: 'Desça: Sol, Fá, Mi, Ré, Dó.', notas: [G, F, E, D, C] },
+    ],
+  },
+  {
+    id: 'teclado-1-3', titulo: 'A escala de Dó maior', minutos: 8,
+    teoria: [
+      'A escala de Dó maior usa só as teclas brancas, de um Dó até o próximo: Dó, Ré, Mi, Fá, Sol, Lá, Si, Dó.',
+      'Para caber em uma mão, o polegar passa por baixo depois do Mi (dedilhado 1-2-3-1-2-3-4-5).',
+    ],
+    dica: 'A passagem do polegar é onde todo mundo tropeça. Vá devagar. Ninguém está cronometrando.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Toque a escala subindo.', notas: [C, D, E, F, G, A, B, C5] },
+      { id: 'b', tipo: 'notas', instrucao: 'Agora descendo.', notas: [C5, B, A, G, F, E, D, C] },
+    ],
+  },
+  {
+    id: 'teclado-1-4', titulo: 'A mão esquerda no grave', minutos: 6,
+    teoria: [
+      'Na banda, a mão esquerda toca o grave: uma nota só, a que dá nome ao acorde. Essa nota se chama fundamental.',
+      'As teclas são as mesmas, só que à esquerda do Dó central. Comece com o dedo mindinho no Dó de baixo.',
+    ],
+    dica: 'Mão esquerda preguiçosa é o normal. Dê a ela cinco minutos só dela.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Com a mão esquerda: Dó, Ré, Mi, Fá, Sol, a partir do Dó de baixo.', notas: [C - 12, D - 12, E - 12, F - 12, G - 12] },
+      { id: 'b', tipo: 'notas', instrucao: 'As fundamentais de C, G, Am e F: Dó, Sol, Lá, Fá.', notas: [C - 12, G - 12, A - 12, F - 12] },
+    ],
+  },
+  {
+    id: 'teclado-2-1', titulo: 'Seu primeiro acorde: Dó', minutos: 6,
+    teoria: [
+      'Um acorde é um grupo de notas tocadas juntas. O acorde de Dó maior (C na cifra) é Dó, Mi e Sol.',
+      'Pule uma tecla branca entre cada nota: 1ª, 3ª e 5ª da escala.',
+    ],
+    dica: 'Aperte as três ao mesmo tempo, como se fosse uma só. Se uma chegar antes, eu percebo.',
+    exercicios: [
+      { id: 'a', tipo: 'acorde', instrucao: 'Toque o acorde de Dó (C).', nome: 'C', notas: [C, E, G] },
+    ],
+  },
+  {
+    id: 'teclado-2-2', titulo: 'Sol, Lá menor e Fá', minutos: 8,
+    teoria: [
+      'Com a mesma forma (pula uma, pula uma) você monta outros acordes: Sol (G) é Sol, Si e Ré; Lá menor (Am) é Lá, Dó e Mi; Fá (F) é Fá, Lá e Dó.',
+      'Esses quatro acordes (C, G, Am, F) tocam uma quantidade enorme de músicas de louvor.',
+    ],
+    dica: 'Para Lá menor e Fá, use a inversão perto do Dó central. A mão quase não precisa andar.',
+    exercicios: [
+      { id: 'a', tipo: 'acorde', instrucao: 'Toque Sol (G): Sol, Si, Ré.', nome: 'G', notas: [G - 12, B - 12, D] },
+      { id: 'b', tipo: 'acorde', instrucao: 'Toque Lá menor (Am): Lá, Dó, Mi.', nome: 'Am', notas: [A - 12, C, E] },
+      { id: 'c', tipo: 'acorde', instrucao: 'Toque Fá (F): Fá, Lá, Dó.', nome: 'F', notas: [F - 12, A - 12, C] },
+    ],
+  },
+  {
+    id: 'teclado-2-3', titulo: 'A progressão do louvor', minutos: 10,
+    teoria: [
+      'C, G, Am e F em sequência é a progressão I–V–vi–IV. Ela aparece em muitas músicas congregacionais.',
+      'Troque de acorde sem soltar tudo: mantenha a nota que se repete e mova só as outras.',
+    ],
+    dica: 'Se a troca demorar, tudo bem. Hoje é para acertar as notas; a velocidade vem com os dias.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Toque C, G, Am e F, um depois do outro.', acordes: [
+        { nome: 'C', notas: [C, E, G] }, { nome: 'G', notas: [G - 12, B - 12, D] },
+        { nome: 'Am', notas: [A - 12, C, E] }, { nome: 'F', notas: [F - 12, A - 12, C] },
+      ] },
+    ],
+  },
+  {
+    id: 'teclado-2-4', titulo: 'Inversões: a mesma turma, outra ordem', minutos: 8,
+    teoria: [
+      'O acorde continua o mesmo quando você muda a ordem das notas. Dó, Mi, Sol pode virar Mi, Sol, Dó ou Sol, Dó, Mi.',
+      'Na cifra, a barra diz qual nota fica embaixo: C/E é o acorde de Dó com o Mi no grave.',
+    ],
+    dica: 'Inversão serve para uma coisa: a mão andar pouco. Quem pula pelo teclado erra mais.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'O acorde de Dó nas três posições: C, C/E, C/G.', acordes: [
+        { nome: 'C', notas: [C, E, G] }, { nome: 'C/E', notas: [E, G, C5] }, { nome: 'C/G', notas: [G, C5, E + 12] },
+      ] },
+    ],
+  },
+  {
+    id: 'teclado-2-5', titulo: 'As duas mãos juntas', minutos: 9,
+    teoria: [
+      'Mão esquerda na fundamental, mão direita no acorde. É assim que o teclado enche o som da igreja pequena.',
+      'As duas chegam ao mesmo tempo. Se uma atrasar, treine só a troca dela.',
+    ],
+    dica: 'Olhe para a mão esquerda. A direita já sabe o caminho.',
+    exercicios: [
+      { id: 'a', tipo: 'acorde', instrucao: 'Dó no grave com a esquerda e o acorde C na direita.', nome: 'C', notas: [C - 12, C, E, G] },
+      { id: 'b', tipo: 'progressao', instrucao: 'Agora C, G, Am e F com as duas mãos.', acordes: DUAS_MAOS },
+    ],
+  },
+  {
+    id: 'teclado-2-6', titulo: 'Os acordes de Sol', minutos: 8,
+    teoria: [
+      'Sol maior é um dos tons mais usados no louvor. Os acordes principais são G, D, Em e C.',
+      'Aparece uma tecla preta: o Fá# do acorde de Ré, logo à direita do Fá.',
+    ],
+    dica: 'De G para Em só uma nota muda. Procure: o resto da mão fica parado.',
+    exercicios: [
+      { id: 'a', tipo: 'acorde', instrucao: 'Toque Ré (D): Lá, Ré, Fá#.', nome: 'D', notas: [A - 12, D, F + 1] },
+      { id: 'b', tipo: 'progressao', instrucao: 'Toque G, D, Em e C.', acordes: EM_SOL },
+    ],
+  },
+  {
+    id: 'teclado-3-1', titulo: 'Tocar no tempo', minutos: 6,
+    teoria: [
+      'Banda boa é banda junta. O metrônomo marca o pulso; você toca exatamente em cima dele.',
+      'Conte em voz alta: um, dois, três, quatro. Ajuda mais do que parece.',
+    ],
+    dica: 'Se você adiantar, eu vou dizer. Adiantar é o erro mais comum de quem está nervoso.',
+    exercicios: [
+      { id: 'a', tipo: 'ritmo', instrucao: 'Toque o Dó a cada clique, por 8 batidas.', nota: C, bpm: 70, batidas: 8 },
+      { id: 'b', tipo: 'ritmo', instrucao: 'Mais rápido: 90 batidas por minuto.', nota: C, bpm: 90, batidas: 8 },
+    ],
+  },
+  {
+    id: 'teclado-3-2', titulo: 'Trocar de acorde no tempo', minutos: 8,
+    teoria: [
+      'Acompanhar é chegar no acorde na hora. Vale mais um acorde simples no tempo 1 do que um bonito atrasado.',
+      'Aqui cada acorde dura um compasso de quatro tempos. Use o tempo 4 para preparar a mão.',
+    ],
+    dica: 'Pode usar qualquer inversão. Eu só quero as notas certas, na hora certa.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'C, G, Am e F, um por compasso.', bpm: 66, ...noTempo(EM_DO, 4) },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'Agora em Sol: G, D, Em e C.', bpm: 76, ...noTempo(EM_SOL, 4) },
+    ],
+  },
+  {
+    id: 'teclado-3-3', titulo: 'Duas trocas por compasso', minutos: 8,
+    teoria: ['Em muita música o acorde muda no meio do compasso, no tempo 3. A mão precisa andar mais cedo do que parece.'],
+    dica: 'Se embolou, tire a mão esquerda e volte com ela depois.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'Um acorde a cada dois tempos: C, G, Am, F.', bpm: 66, ...noTempo([...EM_DO, ...EM_DO], 2) },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'Com as duas mãos, um por compasso.', bpm: 66, ...noTempo(DUAS_MAOS, 4) },
+    ],
+  },
+  {
+    id: 'teclado-3-4', titulo: 'O balanço do 6/8', minutos: 8,
+    teoria: [
+      'Em 6/8 cada compasso tem seis colcheias, com apoio no 1 e no 4. É o compasso de muita música lenta de adoração.',
+      'Comece com um acorde por compasso, no 1. Depois toque também no 4.',
+    ],
+    dica: 'Conte até seis em voz baixa. Quando parar de contar, continue balançando.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'G, D, Em e C, um acorde no 1 de cada compasso.', compasso: '6/8', bpm: 50, ...noTempo(EM_SOL, 2) },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'Agora repita o acorde no 4.', compasso: '6/8', bpm: 50, ...noTempo(EM_SOL.flatMap((a) => [a, a]), 1) },
+    ],
+  },
+];

@@ -123,4 +123,16 @@ export const aulasViolao: Aula[] = [
       { id: 'b', tipo: 'batida', instrucao: 'No andamento de uma música: troque de acorde a cada compasso (Em, C, G, D).', bpm: 80, ...golpesDeMao('B.BC.CBC', 4) },
     ],
   },
+  {
+    id: 'violao-3-4', titulo: 'O balanço do 6/8', minutos: 8,
+    teoria: [
+      'Em 6/8 cada compasso tem seis colcheias, com apoio no 1 e no 4: UM, dois, três, QUATRO, cinco, seis.',
+      'É o compasso de muita música lenta de adoração. A mão balança, não marcha.',
+    ],
+    dica: 'Se você contar até quatro, a música escapa. Conte até seis.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Só o apoio: para baixo no 1 e no 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3) },
+      { id: 'b', tipo: 'batida', instrucao: 'A batida completa: baixo, espera, baixo, cima, baixo, cima.', compasso: '6/8', bpm: 44, ...golpesDeMao('B.BCBC', 2, 3) },
+    ],
+  },
 ];

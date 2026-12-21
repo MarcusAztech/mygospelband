@@ -108,4 +108,16 @@ export const aulasBaixo: Aula[] = [
       { id: 'b', tipo: 'cordas', instrucao: 'A linha: Dó, Si, Lá, Sol, Fá, Sol, Lá, Si, Dó.', afinacao, notas: noBraco([3, 3], [3, 2], [3, 0], [4, 3], [4, 1], [4, 3], [3, 0], [3, 2], [3, 3]) },
     ],
   },
+  {
+    id: 'baixo-3-4', titulo: 'O baixo no 6/8', minutos: 7,
+    teoria: [
+      'Em 6/8 conte até seis, com apoio no 1 e no 4. O baixo mora nesses dois lugares, junto com o bumbo e a caixa.',
+      'Uma nota curta no 6 empurra para o próximo compasso.',
+    ],
+    dica: 'Deixe a nota do 1 soar até o 4. Espaço também é música.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Uma nota no 1 e outra no 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora com a nota do 6.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B.B', 2, 3) },
+    ],
+  },
 ];

@@ -56,7 +56,7 @@ export const PapelMembro = z.enum(['lider', 'musico', 'aluno', 'professor', 'adm
 export type PapelMembro = z.infer<typeof PapelMembro>;
 
 export const Eu = z.object({
-  usuario: Usuario.extend({ avatar: z.string().nullable() }),
+  usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean() }),
   igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable() })),
 });
 export type Eu = z.infer<typeof Eu>;
@@ -184,6 +184,8 @@ export type InstrumentoEnsino = z.infer<typeof InstrumentoEnsino>;
 export const PecaBateria = z.enum(['bumbo', 'caixa', 'chimbal', 'prato']);
 export type PecaBateria = z.infer<typeof PecaBateria>;
 
+const Compasso = z.enum(['4/4', '6/8']);
+
 /** Notas MIDI das cordas soltas, da mais grossa para a mais fina (violão: 40, 45, 50, 55, 59, 64). */
 const Afinacao = z.array(z.number().int()).min(4).max(8);
 
@@ -200,6 +202,8 @@ const Afinacao = z.array(z.number().int()).min(4).max(8);
  * - cifras: um ou mais acordes; `casas` vai da corda mais grossa para a mais fina e null é corda que não soa.
  * - batida: tocar no tempo com a mão direita (baixo = para baixo). `tempo` conta em batidas a partir de 0.
  * - levada: bateria, cada golpe numa peça.
+ * - acompanhar: teclado, trocar de acorde no tempo. Vale qualquer inversão.
+ * Em batida, levada e acompanhar, `compasso` é 4/4 quando não vem. No 6/8 o tempo é a semínima pontuada, dividida em três.
  */
 export const Exercicio = z.discriminatedUnion('tipo', [
   z.object({ id: z.string(), tipo: z.literal('notas'), instrucao: z.string(), notas: z.array(z.number().int()) }),
@@ -215,10 +219,12 @@ export const Exercicio = z.discriminatedUnion('tipo', [
     notas: z.array(z.object({ corda: z.number().int().min(1), casa: z.number().int().min(0).max(24) })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('cifras'), instrucao: z.string(), afinacao: Afinacao,
     acordes: z.array(z.object({ nome: z.string(), casas: z.array(z.number().int().min(0).max(24).nullable()) })).min(1) }),
-  z.object({ id: z.string(), tipo: z.literal('batida'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(),
+  z.object({ id: z.string(), tipo: z.literal('batida'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: Compasso.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), sentido: z.enum(['baixo', 'cima']).optional() })).min(1) }),
-  z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(),
+  z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: Compasso.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
+  z.object({ id: z.string(), tipo: z.literal('acompanhar'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: Compasso.optional(),
+    acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()).min(1), tempo: z.number().min(0) })).min(1) }),
 ]);
 export type Exercicio = z.infer<typeof Exercicio>;
 
@@ -290,3 +296,7 @@ export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{
 export type IdentidadeIgreja = z.infer<typeof IdentidadeIgreja>;
 
 export * from './ministerios.js';
+
+/** Liga ou desliga os avisos da escala por e-mail (escalado e lembrete da véspera). */
+export const PreferenciasAvisos = z.object({ email: z.boolean() });
+export type PreferenciasAvisos = z.infer<typeof PreferenciasAvisos>;

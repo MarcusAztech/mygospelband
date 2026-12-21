@@ -9,6 +9,10 @@ export interface Config {
   emailHostingerToken: string | null;
   emailHostingerCaixa: string | null;
   pastaWeb: string | null;
+  /** Endereço público do app, usado nos links dos e-mails de aviso. */
+  urlPublica: string;
+  /** AVISOS=0 desliga o envio dos avisos da escala. */
+  avisos: boolean;
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -26,6 +30,8 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     emailHostingerToken: env.EMAIL_HOSTINGER_TOKEN || null,
     emailHostingerCaixa: env.EMAIL_HOSTINGER_CAIXA || null,
     pastaWeb: env.PASTA_WEB || null,
+    urlPublica: env.URL_PUBLICA || 'https://mygospelband.aztech.dev.br',
+    avisos: env.AVISOS !== '0',
     origensPermitidas: (env.ORIGENS_PERMITIDAS ?? 'http://localhost:8081').split(',').map((s) => s.trim()),
   };
 }

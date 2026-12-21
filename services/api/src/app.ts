@@ -15,6 +15,8 @@ import type { Banco } from './db/cliente.js';
 import type { Buscar } from './servicos/links.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasAvisos } from './rotas/avisos.js';
+import { iniciarAvisos } from './servicos/avisos.js';
 import { rotasComunidade } from './rotas/comunidade.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
@@ -40,6 +42,8 @@ export interface OpcoesApp {
   buscarLink?: Buscar;
   /** Pasta com o app web já exportado (expo export -p web). Servido na mesma origem da API. */
   pastaWeb?: string;
+  /** Liga o envio dos avisos da escala a cada minuto. Os links do e-mail apontam para urlPublica. */
+  avisos?: { urlPublica: string; intervaloMs?: number };
 }
 
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
@@ -90,6 +94,14 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasMinisterios, { prefix: '/v1' });
   await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
+  await app.register(rotasAvisos, { prefix: '/v1', segredo: opcoes.segredoLogin });
+  if (opcoes.avisos) {
+    const parar = iniciarAvisos(opcoes.banco, {
+      enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica: opcoes.avisos.urlPublica,
+      log: (msg, erro) => app.log.warn({ err: erro }, msg),
+    }, opcoes.avisos.intervaloMs);
+    app.addHook('onClose', async () => parar());
+  }
   await app.register(rotasMcp);
 
   if (opcoes.pastaWeb) {

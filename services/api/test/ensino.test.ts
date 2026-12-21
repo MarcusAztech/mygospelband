@@ -75,11 +75,29 @@ describe('conteúdo de cordas e bateria', () => {
   });
 
   it('golpes de batida e levada ficam dentro da duração e em ordem', () => {
-    for (const e of ['violao', 'guitarra', 'baixo', 'bateria'].flatMap(exerciciosDe)) {
-      if (e.tipo !== 'batida' && e.tipo !== 'levada') continue;
-      const tempos = e.golpes.map((g) => g.tempo);
+    for (const e of ['teclado', 'violao', 'guitarra', 'baixo', 'bateria'].flatMap(exerciciosDe)) {
+      if (e.tipo !== 'batida' && e.tipo !== 'levada' && e.tipo !== 'acompanhar') continue;
+      const tempos = (e.tipo === 'acompanhar' ? e.acordes : e.golpes).map((g) => g.tempo);
       expect(tempos).toEqual([...tempos].sort((a, b) => a - b));
       expect(Math.max(...tempos)).toBeLessThan(e.tempos);
+    }
+  });
+
+  it('6/8 aparece em cordas, bateria e teclado, com compassos inteiros', () => {
+    for (const i of ['violao', 'baixo', 'bateria', 'teclado']) {
+      const em68 = exerciciosDe(i).flatMap((e) => ('compasso' in e && e.compasso === '6/8' ? [e] : []));
+      expect([i, em68.length > 0]).toEqual([i, true]);
+      // Dois tempos por compasso, divididos em três.
+      for (const e of em68) expect(e.tempos % 2).toBe(0);
+    }
+  });
+
+  it('no teclado, todo acorde tem as notas do nome (a barra é o baixo)', () => {
+    const acordes = exerciciosDe('teclado').flatMap((e) => (e.tipo === 'acorde' ? [e] : e.tipo === 'progressao' || e.tipo === 'acompanhar' ? e.acordes : []));
+    for (const a of acordes) {
+      const [nome, baixo] = a.nome.split('/');
+      expect([a.nome, [...new Set(a.notas.map((n) => n % 12))].sort((x, y) => x - y)]).toEqual([a.nome, doNome(nome!)]);
+      if (baixo) expect([a.nome, Math.min(...a.notas) % 12]).toEqual([a.nome, PCS[baixo]]);
     }
   });
 
