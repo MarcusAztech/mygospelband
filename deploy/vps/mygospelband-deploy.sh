@@ -16,6 +16,7 @@
 #
 # Configuração opcional em /etc/default/mygospelband-deploy (mesmas variáveis abaixo).
 set -Eeuo pipefail
+umask 077
 
 PASTA="${PASTA:-/docker/mygospelband}"
 ARQ_ENV="${ARQ_ENV:-$PASTA/.env}"
@@ -125,7 +126,6 @@ else
   exit 1
 fi
 
-# Limpeza: mantém os últimos backups automáticos, .env.bak automáticos e imagens soltas
+# Limpeza: mantém os últimos backups automáticos e .env.bak automáticos
 ls -1t "$PASTA_BACKUP"/mygospelband-auto-pre-*.dump 2>/dev/null | tail -n +$((MANTER_BACKUPS + 1)) | xargs -r rm -f
 ls -1t "$ARQ_ENV".bak-auto-* 2>/dev/null | tail -n +$((MANTER_BACKUPS + 1)) | xargs -r rm -f
-docker image prune -f >/dev/null 2>&1 || true
