@@ -12,6 +12,7 @@ import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu } from '../servicos/consultas.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
+import { listarPublicacoes } from '../servicos/comunidade.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 
 /**
@@ -127,6 +128,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     if (!papel) return semIgreja;
     const prontidao = await comContexto(banco, { usuarioId, igrejaId }, (tx) => prontidaoDoCulto(tx, { usuarioId, igrejaId, papel }, cultoId));
     return prontidao ? resposta(prontidao) : { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado nesta igreja.' }] };
+  });
+
+  servidor.registerTool('publicacoes_listar', {
+    title: 'Listar músicas publicadas na comunidade',
+    description: 'Lista o que a igreja publicou no banco "Da comunidade": quem autorizou e a situação (publicada ou retirada). Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPublicacoes(tx)) });
   });
 
   return servidor;

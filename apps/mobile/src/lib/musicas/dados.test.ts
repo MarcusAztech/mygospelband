@@ -10,7 +10,7 @@ describe('dados da música', () => {
   it('a busca ignora acento e ordem, e olha o intérprete da versão', () => {
     const lista = [musica('Está feito', { versoes: [{
       id: 'v', nome: 'Ao vivo', interprete: 'Banda Tal', tom: null, bpm: null, compasso: null, duracaoSegundos: null,
-      links: [], mapa: [], observacoes: null, principal: true }] }), musica('Outra', { temas: ['ceia'] })];
+      links: [], mapa: [], observacoes: null, principal: true, daIgreja: true }] }), musica('Outra', { temas: ['ceia'] })];
     expect(filtrarMusicas(lista, 'banda esta').map((m) => m.titulo)).toEqual(['Está feito']);
     expect(filtrarMusicas(lista, '', 'ceia').map((m) => m.titulo)).toEqual(['Outra']);
   });

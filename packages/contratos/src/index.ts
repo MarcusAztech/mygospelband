@@ -8,6 +8,7 @@ import { ItemRepertorio } from './musicas.js';
 
 export * from './musicas.js';
 export * from './prontidao.js';
+export * from './comunidade.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),

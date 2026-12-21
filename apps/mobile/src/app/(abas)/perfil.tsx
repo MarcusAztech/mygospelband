@@ -18,6 +18,8 @@ export default function Perfil() {
   const { token, carregando, sair } = useSessao();
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
 
+  const revisao = useQuery({ queryKey: ['sou-revisor', token], queryFn: () => api.souRevisor(token!), enabled: !!token });
+
   // Sessão vencida ou encerrada em outro aparelho: limpa e volta para o estado de visitante.
   useEffect(() => {
     if (eu.error instanceof ErroApi && eu.error.status === 401) void sair();
@@ -64,6 +66,7 @@ export default function Perfil() {
         <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
       ))}
       <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
+      {revisao.data?.revisor && <Botao secundario titulo="Avisos da comunidade" onPress={() => router.push('/revisao')} />}
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
       <Botao secundario titulo="Sair" onPress={() => void sair()} />
     </Tela>
