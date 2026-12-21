@@ -174,6 +174,10 @@ export type CriarIndisponibilidade = z.infer<typeof CriarIndisponibilidade>;
 export const ListaIndisponibilidades = z.object({ itens: z.array(Indisponibilidade) });
 export type ListaIndisponibilidades = z.infer<typeof ListaIndisponibilidades>;
 
+/** Membros que marcaram que não podem tocar na data de um culto. */
+export const IndisponiveisNoCulto = z.object({ membroIds: z.array(z.uuid()) });
+export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;
+
 // ---------- Ensino (teclado e bateria pelo MIDI; canto e cordas pelo microfone) ----------
 
 /** Instrumentos com trilha. */

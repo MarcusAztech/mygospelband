@@ -1,8 +1,8 @@
 import {
   ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, Erro,
-  Escalar, ListaCultos, ListaIndisponibilidades,
+  Escalar, IndisponiveisNoCulto, ListaCultos, ListaIndisponibilidades,
 } from '@mgb/contratos';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
@@ -163,6 +163,28 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     });
     if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa escala não é sua ou não existe.' });
     return { confirmacao: req.body.confirmacao };
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/indisponiveis', {
+    schema: {
+      summary: 'Quem marcou que não pode tocar na data do culto (liderança)',
+      description: 'Para o líder ver, antes de escalar, quem já avisou que não pode.',
+      tags: ['ministério'], operationId: 'indisponiveisNoCulto', security: seguranca,
+      params: ParamCulto,
+      response: { 200: IndisponiveisNoCulto, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const ids = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select({ data: cultos.data }).from(cultos).where(eq(cultos.id, req.params.cultoId));
+      if (!c) return null;
+      const linhas = await tx.selectDistinct({ membroId: indisponibilidades.membroId }).from(indisponibilidades)
+        .where(and(lte(indisponibilidades.inicio, c.data), gte(indisponibilidades.fim, c.data)));
+      return linhas.map((l) => l.membroId);
+    });
+    if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return { membroIds: ids };
   });
 
   // ---------- Indisponibilidade (de cada um) ----------
