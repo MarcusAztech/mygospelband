@@ -1,0 +1,71 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao, Campo } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { useIgreja } from '@/lib/igreja-atual';
+import { Acao, Aviso, CamposMusica, CamposVersao, musicaVazia, paraMusicaNova, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
+import { simples } from '@/lib/musicas/dados';
+import { cores } from '@/lib/tema';
+import { BotaoVoltar } from '@/lib/voltar';
+
+/** Cadastro completo: acha a música nos serviços, cola o link e o app adianta título, artista e versão. */
+export default function MusicaNova() {
+  const params = useLocalSearchParams<{ igrejaId?: string; titulo?: string }>();
+  const router = useRouter();
+  const cliente = useQueryClient();
+  const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
+  const [musica, setMusica] = useState({ ...musicaVazia, titulo: params.titulo ?? '' });
+  const [versao, setVersao] = useState(versaoVazia);
+  const existentes = useQuery({
+    queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId,
+  });
+  const igual = musica.titulo.trim() ? existentes.data?.itens.find((m) => simples(m.titulo) === simples(musica.titulo)) : undefined;
+  const corpo = paraMusicaNova(musica, versao);
+
+  const salvar = useMutation({
+    mutationFn: () => api.criarMusica(token!, igrejaId!, corpo!),
+    onSuccess: async (m) => {
+      await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+      router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } });
+    },
+  });
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Nova música', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      {carregando && <ActivityIndicator color={cores.primaria} />}
+      {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para cadastrar músicas.</Texto></Cartao>}
+      {igrejaId && token && (
+        <>
+          <Cartao titulo="Que música é?">
+            <Rotulo>Título</Rotulo>
+            <Campo value={musica.titulo} onChangeText={(titulo) => setMusica((m) => ({ ...m, titulo }))} placeholder="Nome da música" />
+            {igual && (
+              <>
+                <Aviso>Já existe uma música com esse nome. Se for outra gravação, cadastre como versão dela.</Aviso>
+                <Acao titulo={`Abrir ${igual.titulo}`} aoTocar={() => router.replace({ pathname: '/musica/[id]', params: { id: igual.id, igrejaId } })} />
+              </>
+            )}
+          </Cartao>
+          <Cartao titulo="Que versão a igreja toca?">
+            <CamposVersao valor={versao} aoMudar={setVersao} token={token} termo={`${musica.titulo} ${versao.interprete}`}
+              aoLerLink={(d) => {
+                // Só preenche o que está vazio: o que a pessoa escreveu vale mais.
+                setMusica((m) => ({ ...m, titulo: m.titulo || d.titulo || '', origem: m.origem || (d.interprete ? `Gravação de outro artista: ${d.interprete}` : '') }));
+                setVersao((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }));
+              }} />
+          </Cartao>
+          <Cartao titulo="Sobre a música">
+            <CamposMusica valor={musica} aoMudar={setMusica} semTitulo />
+          </Cartao>
+          {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
+          {!corpo && <Texto suave>Para salvar, preencha o título e de onde a música veio.</Texto>}
+          <Botao titulo="Salvar música" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
+        </>
+      )}
+    </Tela>
+  );
+}

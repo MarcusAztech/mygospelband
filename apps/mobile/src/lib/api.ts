@@ -1,4 +1,5 @@
 import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaTrilhas, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -67,13 +68,10 @@ export const api = {
       { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined }, token }),
   desescalar: (token: string, igrejaId: string, escalaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}`, z.null(), { metodo: 'DELETE', token }),
-  definirRepertorio: (token: string, igrejaId: string, cultoId: string, itens: { musicaId: string; tom?: string }[]) =>
+  definirRepertorio: (token: string, igrejaId: string, cultoId: string, itens: DefinirRepertorio['itens']) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/repertorio`, Culto, { metodo: 'PUT', corpo: { itens }, token }),
   musicasDaIgreja: (token: string, igrejaId: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/musicas?limite=200`, ListaMusicas, { token }),
-  criarMusica: (token: string, igrejaId: string, titulo: string, origemDeclarada: string, tomOriginal?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica,
-      { metodo: 'POST', corpo: { titulo, origemDeclarada, tomOriginal: tomOriginal || undefined }, token }),
+    pedir(`/v1/igrejas/${igrejaId}/musicas?limite=1000`, ListaMusicas, { token }),
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
   // ---------- Ensino ----------
   trilhas: () => pedir('/v1/trilhas', ListaTrilhas),
@@ -85,4 +83,25 @@ export const api = {
     pedir('/v1/nivelamentos', Nivelamento, { metodo: 'POST', corpo, token }),
   definirIdentidade: (token: string, igrejaId: string, cor: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/identidade`, IdentidadeIgreja, { metodo: 'PUT', corpo: { cor }, token }),
+  // ---------- Músicas, versões e repertórios prontos ----------
+  lerLink: (token: string, url: string) => pedir(`/v1/links/dados?url=${encodeURIComponent(url)}`, DadosDoLink, { token }),
+  musica: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { token }),
+  criarMusica: (token: string, igrejaId: string, corpo: CriarMusicaIgreja) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica, { metodo: 'POST', corpo, token }),
+  alterarMusica: (token: string, igrejaId: string, id: string, corpo: SalvarMusica) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { metodo: 'PUT', corpo, token }),
+  apagarMusica: (token: string, igrejaId: string, id: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, z.null(), { metodo: 'DELETE', token }),
+  /** Cria a versão (sem versaoId) ou altera a que já existe. */
+  salvarVersao: (token: string, igrejaId: string, musicaId: string, corpo: SalvarVersao, versaoId?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes${versaoId ? `/${versaoId}` : ''}`, Musica,
+      { metodo: versaoId ? 'PUT' : 'POST', corpo, token }),
+  apagarVersao: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}`, Musica, { metodo: 'DELETE', token }),
+  repertorios: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/repertorios`, ListaRepertorios, { token }),
+  /** Cria o repertório pronto (sem id) ou altera o que já existe. */
+  salvarRepertorio: (token: string, igrejaId: string, corpo: SalvarRepertorio, id?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/repertorios${id ? `/${id}` : ''}`, Repertorio, { metodo: id ? 'PUT' : 'POST', corpo, token }),
+  apagarRepertorio: (token: string, igrejaId: string, id: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/repertorios/${id}`, z.null(), { metodo: 'DELETE', token }),
 };

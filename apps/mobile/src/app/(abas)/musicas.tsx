@@ -1,50 +1,87 @@
+import { TEMAS } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
-import { Campo } from '@/lib/campos';
+import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { useIgreja } from '@/lib/igreja-atual';
+import { filtrarMusicas, NOME_TEMA, resumoVersao, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 
 const nomeCamada = { nosso: 'Nosso', comunidade: 'Da comunidade', igreja: 'Da igreja' } as const;
 const tomCamada = { nosso: 'marca', comunidade: 'neutro', igreja: 'ambar' } as const;
+const PAGINA = 50;
 
 export default function Musicas() {
-  const musicas = useQuery({ queryKey: ['musicas'], queryFn: api.musicas });
+  const router = useRouter();
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const { token, igrejas, igrejaId, carregando } = useIgreja(escolhida);
+  // Com igreja, traz também o banco dela e as versões; sem igreja, só o catálogo público.
+  const musicas = useQuery({
+    queryKey: igrejaId ? ['musicas-igreja', igrejaId] : ['musicas'],
+    queryFn: () => (igrejaId ? api.musicasDaIgreja(token!, igrejaId) : api.musicas()),
+    enabled: !carregando,
+  });
   const [busca, setBusca] = useState('');
-  const lista = useMemo(() => {
-    const t = busca.trim().toLowerCase();
-    const itens = musicas.data?.itens ?? [];
-    return t ? itens.filter((m) => m.titulo.toLowerCase().includes(t) || m.autores.join(' ').toLowerCase().includes(t)) : itens;
-  }, [busca, musicas.data]);
+  const [tema, setTema] = useState<string | null>(null);
+  const [mostrar, setMostrar] = useState(PAGINA);
+  const todas = useMemo(() => musicas.data?.itens ?? [], [musicas.data]);
+  const lista = useMemo(() => filtrarMusicas(todas, busca, tema), [todas, busca, tema]);
+  // Só os temas que existem no catálogo viram filtro.
+  const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
 
   return (
-    <Tela titulo="Músicas" subtitulo="Catálogo oficial e da comunidade">
-      <Campo value={busca} onChangeText={setBusca} placeholder="Buscar música ou artista…" autoCorrect={false} />
-      {musicas.isPending && <ActivityIndicator color={cores.primaria} />}
-      {musicas.isError && <Cartao><Texto>Não consegui carregar o catálogo. Confira a internet e tente de novo.</Texto></Cartao>}
-      {musicas.data?.itens.length === 0 && (
-        <TicoDiz>O catálogo ainda tá vazio. As primeiras músicas vêm com a Igreja Cen.</TicoDiz>
+    <Tela titulo="Músicas" subtitulo={igrejaId ? 'Banco da igreja e catálogo público' : 'Catálogo oficial e da comunidade'}>
+      {igrejas.length > 1 && <Pilulas opcoes={igrejas.map((i) => ({ valor: i.id, rotulo: i.nome }))} valor={igrejaId} aoEscolher={setEscolhida} />}
+      {igrejaId && (
+        <View style={estilos.botoes}>
+          <View style={estilos.botao}><Botao titulo="Nova música" onPress={() => router.push({ pathname: '/musica-nova', params: { igrejaId } })} /></View>
+          <View style={estilos.botao}><Botao secundario titulo="Repertórios" onPress={() => router.push({ pathname: '/repertorios', params: { igrejaId } })} /></View>
+        </View>
       )}
-      {musicas.data && musicas.data.itens.length > 0 && lista.length === 0 && <Texto suave>Nada com esse nome.</Texto>}
-      {lista.map((m) => (
-        <Cartao key={m.id}>
-          <View style={estilos.linha}>
-            <View style={estilos.tom}><Text style={estilos.textoTom}>{m.tomOriginal ?? '–'}</Text></View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={estilos.titulo} numberOfLines={1}>{m.titulo}</Text>
-              <Texto suave>{[m.autores.join(', '), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ') || ' '}</Texto>
+      <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder="Buscar música, autor ou artista…" autoCorrect={false} />
+      {temas.length > 0 && (
+        <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
+      )}
+      {(carregando || musicas.isPending) && <ActivityIndicator color={cores.primaria} />}
+      {musicas.isError && <Cartao><Texto>Não consegui carregar as músicas. Confira a internet e tente de novo.</Texto></Cartao>}
+      {musicas.data && todas.length === 0 && (
+        <TicoDiz>{igrejaId ? 'Nenhuma música ainda. Cadastra a primeira que o repertório de domingo não se monta sozinho.'
+          : 'O catálogo ainda tá vazio. Entra na sua igreja pelo Perfil para cadastrar as músicas de vocês.'}</TicoDiz>
+      )}
+      {todas.length > 0 && lista.length === 0 && <Texto suave>Nada com essa busca.</Texto>}
+      {lista.slice(0, mostrar).map((m) => {
+        const v = versaoPrincipal(m);
+        const cartao = (
+          <Cartao>
+            <View style={estilos.linha}>
+              <View style={estilos.tom}><Text style={estilos.textoTom}>{tomSugerido(m, v) || '–'}</Text></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={estilos.titulo} numberOfLines={1}>{m.titulo}</Text>
+                <Texto suave>{(v ? resumoVersao(v) : [m.autores.join(', '), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ')) || 'Sem versão indicada'}</Texto>
+                {m.versoes.length > 1 && <Texto suave>{`${m.versoes.length} versões`}</Texto>}
+              </View>
+              <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>
             </View>
-            <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>
-          </View>
-        </Cartao>
-      ))}
+          </Cartao>
+        );
+        return igrejaId ? (
+          <Pressable key={m.id} accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`}
+            onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })}>{cartao}</Pressable>
+        ) : <View key={m.id}>{cartao}</View>;
+      })}
+      {lista.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
     </Tela>
   );
 }
 
 const estilos = StyleSheet.create({
+  botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  botao: { flexGrow: 1, flexBasis: 160 },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.m - 4 },
   tom: { width: 44, height: 44, borderRadius: 14, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.titulo, color: cores.primariaTexto, fontSize: 16 },
