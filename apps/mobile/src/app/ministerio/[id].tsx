@@ -1,6 +1,7 @@
 import type { Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
@@ -85,10 +86,56 @@ export default function TelaMinisterio() {
             {lider && (
               <Botao titulo="Nova escala" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId, ministerioId: id } })} />
             )}
+            {lider && m && <MontarMes igrejaId={igrejaId} ministerioId={id} token={token!} encontros={m.encontros.length} />}
           </Cartao>
         </>
       )}
     </Tela>
+  );
+}
+
+/** Cria de uma vez os cultos das próximas semanas pelos encontros e, se quiser, já escala em rodízio. */
+function MontarMes({ igrejaId, ministerioId, token, encontros }: { igrejaId: string; ministerioId: string; token: string; encontros: number }) {
+  const cliente = useQueryClient();
+  const [aberto, setAberto] = useState(false);
+  const [semanas, setSemanas] = useState(4);
+  const [escalar, setEscalar] = useState(true);
+  const gerar = useMutation({
+    mutationFn: () => api.gerarCultos(token, igrejaId, ministerioId, semanas, escalar),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos-ministerio', igrejaId, ministerioId] }),
+  });
+  if (!aberto) return <Botao secundario titulo="Montar as próximas semanas" onPress={() => { setAberto(true); gerar.reset(); }} />;
+  if (encontros === 0) {
+    return <Texto suave>Para montar as semanas de uma vez, cadastre os dias e horários dos encontros em "Editar".</Texto>;
+  }
+  const r = gerar.data;
+  return (
+    <View style={estilos.montar}>
+      <Texto forte>Montar as próximas semanas</Texto>
+      <Texto suave>Cria um culto para cada encontro do ministério e pula as datas que já têm escala.</Texto>
+      <View style={estilos.opcoes}>
+        {[2, 4, 8].map((n) => (
+          <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: semanas === n }} onPress={() => setSemanas(n)}
+            style={[estilos.opcao, semanas === n && estilos.opcaoAtiva]}>
+            <Text style={[estilos.textoOpcao, semanas === n && { color: cores.sobrePrimaria }]}>{`${n} semanas`}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: escalar }} onPress={() => setEscalar((v) => !v)} style={estilos.marcar}>
+        <Text style={estilos.caixa}>{escalar ? '☑' : '☐'}</Text>
+        <Texto>Já escalar em rodízio (quem tocou menos entra primeiro)</Texto>
+      </Pressable>
+      {gerar.isError && <Texto>{gerar.error.message}</Texto>}
+      {r && (
+        <Texto>{[
+          r.cultos.length === 0 ? 'Nenhum culto novo.' : `${r.cultos.length} ${r.cultos.length === 1 ? 'culto criado' : 'cultos criados'}.`,
+          r.jaExistiam ? `${r.jaExistiam} já existia${r.jaExistiam === 1 ? '' : 'm'}.` : '',
+          r.vagasSemGente ? `${r.vagasSemGente} ${r.vagasSemGente === 1 ? 'vaga ficou' : 'vagas ficaram'} sem ninguém.` : '',
+        ].filter(Boolean).join(' ')}</Texto>
+      )}
+      <Botao titulo="Criar" onPress={() => gerar.mutate()} carregando={gerar.isPending} />
+      <Botao secundario titulo="Fechar" onPress={() => setAberto(false)} />
+    </View>
   );
 }
 
@@ -161,6 +208,13 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
 }
 
 const estilos = StyleSheet.create({
+  montar: { gap: espaco.p, padding: espaco.m, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
+  opcoes: { flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' },
+  opcao: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: raio.pilula, backgroundColor: cores.primariaClara },
+  opcaoAtiva: { backgroundColor: cores.primaria },
+  textoOpcao: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 14 },
+  marcar: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
+  caixa: { fontSize: 22, color: cores.primariaTexto },
   link: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 14 },
   info: { gap: 2 },
   rotulo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, textTransform: 'uppercase', letterSpacing: 0.6 },
