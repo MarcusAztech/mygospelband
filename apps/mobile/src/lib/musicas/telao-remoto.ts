@@ -46,8 +46,11 @@ export function useComandoRemoto({ token, igrejaId, cultoId }: Alvo, ligado: boo
   return falhou;
 }
 
-/** Projetor: fica perguntando pela próxima tela. Sem internet, mantém a última e tenta de novo. */
-export function useTelaRemota({ token, igrejaId, cultoId }: Alvo, aoReceber: (tela: TelaTelao | null) => void) {
+export type Sinal = 'parado' | 'no ar' | 'sem internet';
+
+/** Projetor e banda: fica perguntando pela próxima tela. Sem internet, mantém a última e tenta de novo. Devolve se há alguém comandando. */
+export function useTelaRemota({ token, igrejaId, cultoId }: Alvo, aoReceber: (tela: TelaTelao | null) => void): Sinal {
+  const [sinal, setSinal] = useState<Sinal>('parado');
   const receber = useRef(aoReceber);
   useEffect(() => { receber.current = aoReceber; });
   useEffect(() => {
@@ -60,7 +63,11 @@ export function useTelaRemota({ token, igrejaId, cultoId }: Alvo, aoReceber: (te
           const e = await api.verTelao(token, igrejaId, cultoId, vista, fim.signal);
           if (e.versao !== vista && e.ativo && !fim.signal.aborted) receber.current(e.tela);
           vista = e.versao;
+          if (!fim.signal.aborted) setSinal(e.ativo ? 'no ar' : 'parado');
         } catch {
+          if (!fim.signal.aborted) setSinal('sem internet');
+          // Sem `vista`, a próxima resposta vem na hora: a volta da internet aparece logo.
+          vista = undefined;
           await esperar(2000, fim.signal);
         }
       }
@@ -68,4 +75,5 @@ export function useTelaRemota({ token, igrejaId, cultoId }: Alvo, aoReceber: (te
     void rodar();
     return () => fim.abort();
   }, [token, igrejaId, cultoId]);
+  return sinal;
 }

@@ -7,6 +7,8 @@ export const TelaTelao = z.object({
   parte: z.string().max(200).nullable(),
   linhas: z.array(z.string().max(1000)).min(1).max(8),
   abertura: z.boolean(),
+  /** Lugar da tela no culto: separa o refrão repetido para quem acompanha a cifra. */
+  indice: z.number().int().min(0).max(5000).optional(),
 });
 export type TelaTelao = z.infer<typeof TelaTelao>;
 

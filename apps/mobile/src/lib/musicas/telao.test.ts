@@ -1,6 +1,6 @@
 import type { ItemRepertorio, Letra } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { comandoDaTecla, tamanhoDaLetra, telasDaLetra, telasDoCulto } from './telao';
+import { acharTela, comandoDaTecla, fileirasDoCulto, tamanhoDaLetra, telasDaLetra, telasDoCulto } from './telao';
 
 describe('telasDaLetra', () => {
   it('tira os acordes e começa outra tela a cada parte e linha em branco', () => {
@@ -28,6 +28,19 @@ it('o culto abre cada música com o título, mesmo sem letra ou com a letra reti
   const telas = telasDoCulto([item(1, 'Uma', 'a'), item(2, 'Outra', 'b'), item(3, 'Mais', 'c')],
     [{ versaoId: 'a', conteudo: 'Letra' }, { versaoId: 'b', conteudo: null }] as Letra[]);
   expect(telas.map((t) => [t.musica, t.abertura, t.linhas[0]])).toEqual([[1, true, 'Uma'], [1, false, 'Letra'], [2, true, 'Outra'], [3, true, 'Mais']]);
+});
+
+it('quem acompanha acha a tela certa mesmo com refrão repetido, e a fileira na folha', () => {
+  const repertorio = [{ ordem: 1, titulo: 'Uma', versao: { id: 'a' } }] as ItemRepertorio[];
+  const letras = [{ versaoId: 'a', conteudo: '[Refrão]\nG\nCoro\n\n[Verso]\nVerso\n\n[Refrão]\nA\nCoro\n\n[Refrão]' }] as Letra[];
+  const telas = telasDoCulto(repertorio, letras);
+  // Título, coro em sol, verso, coro em lá e a repetição do último coro.
+  expect(fileirasDoCulto(repertorio, letras)).toEqual([[], [1], [4], [7], [7]]);
+  expect(acharTela(telas, telas[3]!)).toBe(3);
+  expect(acharTela(telas, { ...telas[3]!, indice: undefined })).toBe(1);
+  expect(acharTela(telas, { ...telas[2]!, indice: 9 })).toBe(2);
+  // Letra diferente da que este aparelho carregou: fica na música.
+  expect(acharTela(telas, { ...telas[2]!, linhas: ['Mudou'] })).toBe(0);
 });
 
 it('a letra cabe na tela e nunca fica pequena demais', () => {
