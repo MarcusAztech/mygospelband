@@ -1,4 +1,5 @@
 import cors from '@fastify/cors';
+import arquivos from '@fastify/static';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import Fastify from 'fastify';
@@ -29,6 +30,8 @@ export interface OpcoesApp {
   /** Atrás do Traefik/Cloudflare: usa o IP real do cabeçalho X-Forwarded-For no limite por IP. */
   confiarNoProxy?: boolean;
   log?: boolean;
+  /** Pasta com o app web já exportado (expo export -p web). Servido na mesma origem da API. */
+  pastaWeb?: string;
 }
 
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
@@ -75,6 +78,17 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasIgrejas, { prefix: '/v1' });
   await app.register(rotasMinisterio, { prefix: '/v1' });
   await app.register(rotasMcp);
+
+  if (opcoes.pastaWeb) {
+    const pastaWeb = opcoes.pastaWeb;
+    await app.register(arquivos, { root: pastaWeb, wildcard: false, index: ['index.html'] });
+    // Rotas do app (ex.: /perfil, /culto/123) caem no index.html; o resto continua 404 em JSON.
+    app.setNotFoundHandler((req, res) => {
+      const daApi = /^\/(v1|mcp|saude)(\/|$)/.test(req.url);
+      if (req.method === 'GET' && !daApi) return res.type('text/html').sendFile('index.html');
+      return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Rota não encontrada.' });
+    });
+  }
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 

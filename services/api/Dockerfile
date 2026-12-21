@@ -8,14 +8,18 @@ RUN pnpm install --frozen-lockfile \
  && pnpm --filter @mgb/contratos build \
  && pnpm --filter @mgb/api build \
  && pnpm --filter @mgb/api deploy --prod --legacy /saida
+# App web na mesma origem da API (EXPO_PUBLIC_API_URL vazio = chama /v1 do próprio endereço).
+RUN cd apps/mobile && EXPO_PUBLIC_API_URL= EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 npx expo export -p web --output-dir /web
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
     PASTA_MIGRACOES=/app/migracoes \
+    PASTA_WEB=/app/web \
     PORTA=3000
 WORKDIR /app
 COPY --from=construcao /saida /app
 COPY db/migrations /app/migracoes
+COPY --from=construcao /web /app/web
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
