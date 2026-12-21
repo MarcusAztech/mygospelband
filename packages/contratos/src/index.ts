@@ -315,6 +315,24 @@ export const Treino = z.object({
 });
 export type Treino = z.infer<typeof Treino>;
 
+const camposTreinoFeito = {
+  instrumento: InstrumentoEnsino,
+  /** Verdadeiro quando a pessoa passou a música do começo ao fim; falso nos exercícios. */
+  inteira: z.boolean(),
+  nota: z.number().int().min(0).max(100),
+  bpm: z.number().int().min(20).max(300).nullable(),
+};
+const NotaDaParte = z.object({ nome: z.string().trim().min(1).max(60), nota: z.number().int().min(0).max(100).nullable() });
+
+/** Guarda um treino terminado. Só a própria pessoa vê. */
+export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]) });
+export type RegistrarTreino = z.input<typeof RegistrarTreino>;
+
+export const TreinoFeito = z.object({ id: z.uuid(), ...camposTreinoFeito, partes: z.array(NotaDaParte), feitoEm: z.string() });
+export type TreinoFeito = z.infer<typeof TreinoFeito>;
+export const ListaTreinosFeitos = z.object({ itens: z.array(TreinoFeito) });
+export type ListaTreinosFeitos = z.infer<typeof ListaTreinosFeitos>;
+
 /** Identidade visual da igreja: a cor de destaque (#RRGGBB) que o app usa como tema dos membros. */
 export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable() });
 export type IdentidadeIgreja = z.infer<typeof IdentidadeIgreja>;

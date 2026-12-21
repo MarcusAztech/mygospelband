@@ -13,7 +13,7 @@ import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu } from '../servicos/consultas.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
-import { treinoDaMusica } from '../servicos/treino.js';
+import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 
@@ -146,6 +146,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, cultoId, musicaId, instrumento));
     return treino ? resposta(treino) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está no repertório deste culto.' }] };
+  });
+
+  servidor.registerTool('treinos_listar', {
+    title: 'Ver meus treinos de uma música',
+    description: 'Lista os treinos que a própria pessoa terminou numa música: nota, instrumento, BPM e a nota de cada parte. Não mostra os de outras pessoas. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      musicaId: z.uuid().describe('Id da música'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, musicaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinosDaPessoa(tx, { usuarioId, igrejaId }, musicaId)) });
   });
 
   servidor.registerTool('publicacoes_listar', {

@@ -1,5 +1,5 @@
-import { jsonb, pgEnum, pgTable, real, text, uuid } from 'drizzle-orm/pg-core';
-import { carimbos, id } from './comum.js';
+import { boolean, index, integer, jsonb, pgEnum, pgTable, real, text, uuid } from 'drizzle-orm/pg-core';
+import { carimbos, id, instrumento } from './comum.js';
 import { igrejas } from './igreja.js';
 import { usuarios } from './identidade.js';
 import { musicas } from './catalogo.js';
@@ -41,3 +41,17 @@ export const contestacoes = pgTable('contestacoes', {
   resultado: resultadoContestacao().notNull().default('aberta'),
   ...carimbos,
 });
+
+/** Treinos de música terminados no app. O RLS só mostra os da própria pessoa: nem a liderança vê as notas. */
+export const treinosMusica = pgTable('treinos_musica', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  musicaId: uuid().notNull().references(() => musicas.id, { onDelete: 'cascade' }),
+  instrumento: instrumento().notNull(),
+  inteira: boolean().notNull(),
+  nota: integer().notNull(),
+  bpm: integer(),
+  partes: jsonb().$type<{ nome: string; nota: number | null }[]>().notNull().default([]),
+  ...carimbos,
+}, (t) => [index('treinos_musica_usuario_musica').on(t.usuarioId, t.musicaId, t.criadoEm)]);

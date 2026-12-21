@@ -14,6 +14,8 @@ import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { audio, clique, tocarPeca } from './som';
 
 type Musica = Extract<Exercicio, { tipo: 'musica' }>;
+/** Como foi a última passada. `completa` é falso para quem parou no meio. */
+export interface Passada { completa: boolean; partes: { nome: string; nota: number | null }[] }
 type Resultado = ReturnType<typeof avaliarMusica>;
 
 const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
@@ -24,7 +26,9 @@ const FOLGA = 200;
 const MESMO_ACORDE = 60;
 
 /** A música do começo ao fim, com o mapa andando na tela. A pessoa toca a própria cifra; o app confere o tempo. */
-export function ExercicioMusica({ ex, aoTerminar, aoAparelho }: { ex: Musica; aoTerminar: (nota: number) => void; aoAparelho: (a: string) => void }) {
+export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
+  ex: Musica; aoTerminar: (nota: number) => void; aoAparelho: (a: string) => void; aoPassar?: (p: Passada) => void;
+}) {
   const bateria = ex.golpes.some((g) => g.peca);
   const m = medida(ex.compasso);
   const porTempo = 60_000 / ex.bpm;
@@ -80,6 +84,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho }: { ex: Musica; ao
     const fim = inicio.current + ate * porTempo;
     const r = avaliarMusica(ex.bpm, golpes, ex.partes.filter((p) => p.tempo < ate), inicio.current, toques.current.filter((x) => x.t < fim), peloMicrofone, ate < ex.tempos);
     setResultado(r);
+    aoPassar?.({ completa: ate >= ex.tempos, partes: r.porParte });
     aoTerminar(r.nota);
   };
 
