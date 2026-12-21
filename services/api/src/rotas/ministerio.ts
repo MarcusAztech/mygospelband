@@ -1,6 +1,6 @@
 import {
   ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
-  Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, SugestaoEscala,
+  Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -12,7 +12,7 @@ import {
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarHistorico } from '../servicos/historico.js';
-import { datasDosEncontros, sugestaoDoCulto } from '../servicos/sugestao.js';
+import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 
 const seguranca = [{ bearer: [] }];
@@ -252,6 +252,22 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     const s = await comContexto(app.banco, ctx, (tx) => sugestaoDoCulto(tx, req.params.cultoId));
     if (!s) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return s;
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/substitutos', {
+    schema: {
+      summary: 'Quem pode substituir numa função do culto (liderança)',
+      description: 'Para quando alguém recusou: até 5 pessoas livres que tocam o instrumento da função, em ordem de rodízio.',
+      tags: ['ministério'], operationId: 'substitutosNoCulto', security: seguranca,
+      params: ParamCulto, querystring: z.object({ funcao: z.string().trim().min(2).max(60) }),
+      response: { 200: Substitutos, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => substitutosDoCulto(tx, req.params.cultoId, req.query.funcao));
+    if (!itens) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return { itens };
   });
 
   // ---------- Histórico (auditoria) ----------
