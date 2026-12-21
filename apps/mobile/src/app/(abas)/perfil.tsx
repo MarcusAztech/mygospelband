@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api, ErroApi } from '@/lib/api';
 import { Botao } from '@/lib/campos';
-import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { Convidar, SemIgreja } from '@/lib/igreja-acoes';
 import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
 
 const nomePapel = { lider: 'Líder', musico: 'Músico', aluno: 'Aluno', professor: 'Professor', admin: 'Administrador' } as const;
 
@@ -20,12 +22,13 @@ export default function Perfil() {
     if (eu.error instanceof ErroApi && eu.error.status === 401) void sair();
   }, [eu.error, sair]);
 
-  if (carregando || (token && eu.isPending)) return <Tela><ActivityIndicator /></Tela>;
+  if (carregando || (token && eu.isPending)) return <Tela><ActivityIndicator color={cores.primaria} /></Tela>;
 
   if (!token || !eu.data) {
     return (
-      <Tela>
-        <Cartao titulo="Perfil">
+      <Tela titulo="Perfil">
+        <TicoDiz>Sem senha pra esquecer: você recebe um código de 6 números no e-mail e pronto.</TicoDiz>
+        <Cartao>
           <Texto>Entre para ver seus instrumentos, seu nível e as escalas da sua igreja.</Texto>
           <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
         </Cartao>
@@ -36,12 +39,21 @@ export default function Perfil() {
   const { usuario, igrejas } = eu.data;
   return (
     <Tela>
-      <Cartao titulo={usuario.nome}>
-        <Texto suave>{usuario.email}</Texto>
-      </Cartao>
+      <View style={estilos.topo}>
+        <View style={estilos.avatar}><Text style={estilos.letra}>{usuario.nome.slice(0, 1).toUpperCase()}</Text></View>
+        <View style={{ flex: 1 }}>
+          <Text style={estilos.nome} accessibilityRole="header">{usuario.nome}</Text>
+          <Text style={estilos.email}>{usuario.email}</Text>
+        </View>
+      </View>
       {igrejas.length === 0 ? <SemIgreja token={token} /> : (
         <Cartao titulo="Igrejas">
-          {igrejas.map((i) => <Texto key={i.id}>{`${i.nome} · ${nomePapel[i.papel]}`}</Texto>)}
+          {igrejas.map((i) => (
+            <View key={i.id} style={estilos.linha}>
+              <View style={{ flex: 1 }}><Texto forte>{i.nome}</Texto></View>
+              <Etiqueta tom={i.papel === 'lider' || i.papel === 'admin' ? 'marca' : 'neutro'}>{nomePapel[i.papel]}</Etiqueta>
+            </View>
+          ))}
         </Cartao>
       )}
       {igrejas.filter((i) => i.papel === 'lider' || i.papel === 'admin').map((i) => (
@@ -51,3 +63,12 @@ export default function Perfil() {
     </Tela>
   );
 }
+
+const estilos = StyleSheet.create({
+  topo: { flexDirection: 'row', alignItems: 'center', gap: espaco.m },
+  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: cores.ambar, alignItems: 'center', justifyContent: 'center' },
+  letra: { fontFamily: fontes.titulo, fontSize: 28, color: cores.texto },
+  nome: { fontFamily: fontes.titulo, fontSize: 24, color: cores.texto },
+  email: { fontFamily: fontes.texto, fontSize: 13, color: cores.textoSuave },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
+});

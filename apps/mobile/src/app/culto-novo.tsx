@@ -1,3 +1,4 @@
+import { BotaoVoltar } from '@/lib/voltar';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -28,7 +29,7 @@ export default function CultoNovo() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Novo culto' }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Novo culto', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       <Cartao titulo="Quando é?">
         <Texto suave>Data (dia/mês/ano)</Texto>
         <Campo value={data} onChangeText={setData} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" />

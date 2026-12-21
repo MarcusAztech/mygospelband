@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useSessao } from '@/lib/sessao';
+import { TicoDiz } from '@/lib/tico';
 
 /** Entrar com e-mail e código de 6 números (sem senha para esquecer). */
 export default function Entrar() {
@@ -32,6 +33,9 @@ export default function Entrar() {
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Entrar' }} />
+      <TicoDiz humor={etapa === 'codigo' ? 'animado' : 'sorrindo'}>
+        {etapa === 'email' ? 'Me diz teu e-mail que eu mando um código. Senha é coisa do passado.' : 'Mandei! Olha a caixa de entrada (e o spam, que às vezes ele se esconde lá).'}
+      </TicoDiz>
       {etapa === 'email' ? (
         <Cartao titulo="Qual é o seu e-mail?">
           <Texto suave>Vamos mandar um código de 6 números. Não precisa de senha.</Texto>
@@ -53,6 +57,7 @@ export default function Entrar() {
         <Cartao titulo="Digite o código">
           <Texto suave>{`Mandamos para ${email.trim()}. Ele vale por 10 minutos.`}</Texto>
           <Campo
+            style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center', fontFamily: 'Fredoka_600SemiBold' }}
             value={codigo}
             onChangeText={(t) => setCodigo(t.replace(/\D/g, '').slice(0, 6))}
             placeholder="000000"

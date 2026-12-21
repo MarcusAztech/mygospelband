@@ -1,3 +1,4 @@
+import { BotaoVoltar } from '@/lib/voltar';
 import type { Culto, Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -7,11 +8,12 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
+import { Avatar } from '@/lib/avatar';
+import { FUNCOES, IconeInstrumento } from '@/lib/instrumentos';
 import { Pilulas } from '@/lib/pilulas';
+import { SeletorTom } from '@/lib/seletor-tom';
 import { useSessao } from '@/lib/sessao';
-import { cores, espaco } from '@/lib/tema';
-
-const FUNCOES = ['Ministro', 'Voz', 'Teclado', 'Violão', 'Guitarra', 'Baixo', 'Bateria'];
+import { cores, espaco, fontes } from '@/lib/tema';
 
 /** Tela do líder: monta a escala e o repertório de um culto. */
 export default function MontarCulto() {
@@ -22,7 +24,7 @@ export default function MontarCulto() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Montar culto' }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Montar culto', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {cultos.isPending && <ActivityIndicator />}
       {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
       {culto && (
@@ -55,8 +57,13 @@ function Escala({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; to
       {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
       {culto.escala.map((e) => (
         <View key={e.id} style={estilos.linha}>
+          <Avatar nome={e.nome} tamanho={40} />
           <View style={{ flex: 1 }}>
-            <Texto>{`${e.funcao}: ${e.nome}${e.tom ? ` · tom ${e.tom}` : ''}`}</Texto>
+            <Texto forte>{e.nome}</Texto>
+            <View style={estilos.funcao}>
+              <IconeInstrumento funcao={e.funcao} cor={cores.primaria} tamanho={16} />
+              <Text style={estilos.textoFuncao}>{`${e.funcao}${e.tom ? ` · tom ${e.tom}` : ''}`}</Text>
+            </View>
             {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível nesta data</Text>}
           </View>
           <Pressable accessibilityLabel={`Tirar ${e.nome} da escala`} onPress={() => tirar.mutate(e.id)} style={estilos.remover}>
@@ -67,10 +74,12 @@ function Escala({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; to
 
       <Text style={estilos.subtitulo}>Escalar alguém</Text>
       {membros.data && (
-        <Pilulas opcoes={membros.data.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))} valor={membroId} aoEscolher={setMembroId} />
+        <Pilulas opcoes={membros.data.itens.map((m) => ({ valor: m.id, rotulo: m.nome, icone: () => <Avatar nome={m.nome} tamanho={26} /> }))} valor={membroId} aoEscolher={setMembroId} />
       )}
-      <Pilulas opcoes={FUNCOES.map((f) => ({ valor: f, rotulo: f }))} valor={funcao} aoEscolher={setFuncao} />
-      <Campo value={tom} onChangeText={setTom} placeholder="Tom (opcional, ex.: G)" autoCapitalize="characters" maxLength={8} />
+      <Pilulas opcoes={FUNCOES.map((f) => ({ valor: f as string, rotulo: f,
+        icone: (ativa: boolean) => <IconeInstrumento funcao={f} cor={ativa ? '#fff' : cores.primaria} tamanho={18} /> }))}
+        valor={funcao} aoEscolher={setFuncao} />
+      <SeletorTom valor={tom} aoMudar={setTom} rotulo="Tom (opcional)" />
       {escalar.isError && <Texto>{escalar.error.message}</Texto>}
       <Botao titulo="Escalar" onPress={() => escalar.mutate()} carregando={escalar.isPending} desabilitado={!membroId || !funcao} />
     </Cartao>
@@ -125,15 +134,18 @@ function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string
     <Cartao titulo="Repertório">
       {itens.length === 0 && <Texto suave>Nenhuma música ainda.</Texto>}
       {itens.map((i, n) => (
-        <View key={`${i.musicaId}-${n}`} style={estilos.linha}>
+        <View key={`${i.musicaId}-${n}`} style={estilos.itemRepertorio}>
+        <View style={estilos.linha}>
           <Text style={estilos.ordem}>{n + 1}.</Text>
           <View style={{ flex: 1 }}><Texto>{i.titulo}</Texto></View>
-          <Campo value={i.tom} onChangeText={(t) => setItens((v) => v.map((x, k) => (k === n ? { ...x, tom: t } : x)))}
-            placeholder="Tom" autoCapitalize="characters" maxLength={8} style={{ width: 64, paddingVertical: 6 }} />
-          <Pressable accessibilityLabel="Subir" onPress={() => mover(n, n - 1)} style={estilos.seta}><Text>↑</Text></Pressable>
-          <Pressable accessibilityLabel="Descer" onPress={() => mover(n, n + 1)} style={estilos.seta}><Text>↓</Text></Pressable>
+          <Pressable accessibilityLabel="Subir" onPress={() => mover(n, n - 1)} style={estilos.seta}><Text style={estilos.textoSeta}>↑</Text></Pressable>
+          <Pressable accessibilityLabel="Descer" onPress={() => mover(n, n + 1)} style={estilos.seta}><Text style={estilos.textoSeta}>↓</Text></Pressable>
           <Pressable accessibilityLabel={`Tirar ${i.titulo}`} onPress={() => setItens((v) => v.filter((_, k) => k !== n))}
             style={estilos.seta}><Text style={estilos.textoRemover}>✕</Text></Pressable>
+        </View>
+        <View style={{ paddingLeft: 30 }}>
+          <SeletorTom compacto valor={i.tom} aoMudar={(t) => setItens((v) => v.map((x, k) => (k === n ? { ...x, tom: t } : x)))} />
+        </View>
         </View>
       ))}
 
@@ -142,7 +154,7 @@ function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string
       {encontradas.map((m) => (
         <Pressable key={m.id} onPress={() => setItens((v) => [...v, { musicaId: m.id, titulo: m.titulo, tom: m.tomOriginal ?? '' }])}
           style={estilos.resultado} accessibilityRole="button">
-          <Texto>{`+ ${m.titulo}`}</Texto>
+          <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
         </Pressable>
       ))}
       {musicas.data?.itens.length === 0 && <Texto suave>O catálogo da igreja está vazio. Cadastre a primeira abaixo.</Texto>}
@@ -163,11 +175,16 @@ function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string
 
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
-  subtitulo: { fontSize: 14, fontWeight: '700', color: cores.texto, marginTop: espaco.p },
-  aviso: { color: cores.alerta, fontSize: 13 },
-  remover: { paddingHorizontal: 10, paddingVertical: 6 },
-  textoRemover: { color: cores.alerta, fontWeight: '600' },
-  ordem: { width: 22, color: cores.textoSuave, fontWeight: '700' },
-  seta: { paddingHorizontal: 8, paddingVertical: 6 },
-  resultado: { paddingVertical: 6 },
+  itemRepertorio: { gap: 6, paddingBottom: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.linha },
+  funcao: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  textoFuncao: { fontFamily: fontes.textoMedio, color: cores.textoSuave, fontSize: 13 },
+  subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
+  aviso: { fontFamily: fontes.textoMedio, color: cores.alerta, fontSize: 12 },
+  remover: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.alertaClaro },
+  textoRemover: { fontFamily: fontes.textoForte, color: cores.alerta },
+  ordem: { width: 22, fontFamily: fontes.titulo, color: cores.textoSuave },
+  seta: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F0EA', alignItems: 'center', justifyContent: 'center' },
+  textoSeta: { fontFamily: fontes.textoForte, color: cores.texto },
+  resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#F7F4FF' },
+  textoResultado: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 15 },
 });

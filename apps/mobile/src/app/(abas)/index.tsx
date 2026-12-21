@@ -1,33 +1,103 @@
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator } from 'react-native';
-import { api, API_URL } from '@/lib/api';
-import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { dataBonita } from '@/lib/datas';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+
+function saudacao() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
 
 export default function Hoje() {
+  const router = useRouter();
+  const { token } = useSessao();
   const saude = useQuery({ queryKey: ['saude'], queryFn: api.saude });
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const igrejaId = eu.data?.igrejas[0]?.id;
+  const cultos = useQuery({
+    queryKey: ['cultos', igrejaId],
+    queryFn: () => api.cultos(token!, igrejaId!),
+    enabled: !!token && !!igrejaId,
+  });
+  const meuId = eu.data?.usuario.id;
+  const proximo = cultos.data?.itens.find((c) => c.escala.some((e) => e.usuarioId === meuId));
+  const minha = proximo?.escala.find((e) => e.usuarioId === meuId);
+  const nome = eu.data?.usuario.nome.split(' ')[0];
+
+  const fala = !token
+    ? 'Oi! Eu sou o Tico, o metrônomo sincero. Entra aí que eu te mostro tua escala e o que falta treinar.'
+    : minha?.confirmacao === 'pendente'
+      ? 'Tem escala pra confirmar. O líder não lê mente, avisa logo.'
+      : proximo
+        ? 'Escala confirmada. Agora é treinar o repertório, que no culto não tem “tenta de novo”.'
+        : 'Nenhuma escala por enquanto. Ótimo momento pra treinar sem pressa.';
 
   return (
     <Tela>
-      <Cartao titulo="Bem-vindo ao MyGospelBand">
-        <Texto>
-          Aqui vão aparecer o seu treino do dia, a próxima escala e quanto a sua equipe está pronta para domingo.
-        </Texto>
+      <View style={estilos.topo}>
+        <View style={estilos.avatar}><Text style={estilos.letra}>{(nome ?? '?').slice(0, 1).toUpperCase()}</Text></View>
+        <View style={{ flex: 1 }}>
+          <Text style={estilos.ola} accessibilityRole="header">{nome ? `${saudacao()}, ${nome}` : saudacao()}</Text>
+          <Text style={estilos.sub}>{eu.data?.igrejas[0]?.nome ?? 'MyGospelBand'}</Text>
+        </View>
+      </View>
+
+      <Cartao destaque titulo="Trilha do dia">
+        <Texto claro suave>Teclado e canto · 15 min</Texto>
+        <Texto claro>As lições com o teclado ligado por MIDI e o canto avaliado chegam na próxima etapa.</Texto>
+        <View style={{ alignSelf: 'flex-start' }}><Etiqueta tom="ambar">Em breve</Etiqueta></View>
       </Cartao>
-      <Cartao titulo="Servidor">
-        {saude.isPending && <ActivityIndicator />}
-        {saude.isError && (
-          <>
-            <Texto>Não consegui falar com o servidor.</Texto>
-            <Texto suave>{`Endereço: ${API_URL}`}</Texto>
-          </>
-        )}
-        {saude.data && (
-          <>
-            <Texto>{saude.data.situacao === 'ok' ? 'Tudo certo.' : 'Funcionando com problemas.'}</Texto>
-            <Texto suave>{`Versão ${saude.data.versao} · banco ${saude.data.banco}`}</Texto>
-          </>
-        )}
-      </Cartao>
+
+      {token ? (
+        <Cartao titulo="Próximo culto" acao={proximo ? <Etiqueta tom={minha?.confirmacao === 'confirmado' ? 'marca' : 'ambar'}>
+          {minha?.confirmacao === 'confirmado' ? 'Confirmado' : minha?.confirmacao === 'recusado' ? 'Não vai' : 'Confirmar'}
+        </Etiqueta> : undefined}>
+          {proximo && minha ? (
+            <>
+              <Texto forte>{dataBonita(proximo.data)}</Texto>
+              <Texto suave>{`Você: ${minha.funcao}${minha.tom ? ` · tom ${minha.tom}` : ''}`}</Texto>
+              {proximo.repertorio.slice(0, 4).map((m) => (
+                <View key={`${m.ordem}-${m.musicaId}`} style={estilos.musica}>
+                  <View style={estilos.tom}><Text style={estilos.textoTom}>{m.tom ?? '–'}</Text></View>
+                  <Texto>{m.titulo}</Texto>
+                </View>
+              ))}
+              <Botao secundario titulo="Ver escala" onPress={() => router.push('/ministerio')} />
+            </>
+          ) : (
+            <Texto suave>{eu.data?.igrejas.length === 0 ? 'Entre numa igreja pelo Perfil para ver suas escalas.' : 'Você não está em nenhuma escala nos próximos 60 dias.'}</Texto>
+          )}
+        </Cartao>
+      ) : (
+        <Cartao titulo="Sua escala e seu treino">
+          <Texto>Entre com seu e-mail para ver as escalas da sua igreja e confirmar presença.</Texto>
+          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        </Cartao>
+      )}
+
+      <TicoDiz humor={minha?.confirmacao === 'pendente' ? 'desconfiado' : 'sorrindo'}>{fala}</TicoDiz>
+
+      <Text style={estilos.rodape}>
+        {saude.isError ? 'Sem conexão com o servidor' : saude.data ? `Servidor ok · versão ${saude.data.versao}` : 'Conferindo o servidor…'}
+      </Text>
     </Tela>
   );
 }
+
+const estilos = StyleSheet.create({
+  topo: { flexDirection: 'row', alignItems: 'center', gap: espaco.m - 4 },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: cores.ambar, alignItems: 'center', justifyContent: 'center' },
+  letra: { fontFamily: fontes.titulo, fontSize: 20, color: cores.texto },
+  ola: { fontFamily: fontes.titulo, fontSize: 26, color: cores.texto, letterSpacing: -0.5 },
+  sub: { fontFamily: fontes.texto, fontSize: 13, color: cores.textoSuave },
+  musica: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
+  tom: { minWidth: 36, height: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
+  textoTom: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 13 },
+  rodape: { fontFamily: fontes.texto, fontSize: 12, color: cores.textoSuave, textAlign: 'center' },
+});
