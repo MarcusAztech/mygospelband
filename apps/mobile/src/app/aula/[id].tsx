@@ -121,5 +121,5 @@ const estilos = StyleSheet.create({
   barra: { height: 12, borderRadius: 999, backgroundColor: cores.primariaClara, overflow: 'hidden' },
   cheio: { height: '100%', backgroundColor: cores.primaria, borderRadius: 999 },
   notaExercicio: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto, textAlign: 'center', marginTop: espaco.p },
-  notaFinal: { fontFamily: fontes.tituloForte, fontSize: 64, color: '#fff' },
+  notaFinal: { fontFamily: fontes.tituloForte, fontSize: 64, color: cores.sobrePrimaria },
 });

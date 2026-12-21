@@ -49,7 +49,7 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
     igrejaId = r.json().id;
     expect(r.json().subdominio).toBe(`igreja-cen-teste-${rodada}`);
     const eu = await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(lider) });
-    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider' }]);
+    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider', cor: null }]);
   });
 
   it('nome repetido ganha um subdomínio diferente', async () => {
@@ -110,5 +110,15 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
   it('as rotas de igreja exigem login', async () => {
     const r = await app.inject({ method: 'POST', url: '/v1/igrejas', payload: { nome: 'Sem login' } });
     expect(r.statusCode).toBe(401);
+  });
+  it('a liderança define a cor da igreja e os membros recebem no /eu', async () => {
+    const definir = (token: string, cor: string | null) =>
+      app.inject({ method: 'PUT', url: `/v1/igrejas/${igrejaId}/identidade`, headers: auth(token), payload: { cor } });
+    expect((await definir(lider, '#a3264b')).json()).toEqual({ cor: '#A3264B' });
+    const eu = (await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(musico) })).json();
+    expect(eu.igrejas.find((i: { id: string }) => i.id === igrejaId).cor).toBe('#A3264B');
+    expect((await definir(musico, '#000000')).statusCode).toBe(403);
+    expect((await definir(lider, 'vermelho')).statusCode).toBe(400);
+    expect((await definir(lider, null)).json()).toEqual({ cor: null });
   });
 });

@@ -1,11 +1,11 @@
 import {
-  AceitarConvite, Convite, CriarConvite, CriarIgreja, Erro, IgrejaCriada, ListaMembros,
+  AceitarConvite, Convite, CriarConvite, CriarIgreja, Erro, IdentidadeIgreja, IgrejaCriada, ListaMembros,
 } from '@mgb/contratos';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
-import { auditoria, convites, membros, usuarios } from '../db/esquema/index.js';
+import { auditoria, convites, igrejas, membros, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { gerarCodigoConvite, paraSubdominio, sufixoAleatorio } from '../servicos/texto.js';
 
@@ -67,6 +67,31 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
       return linha!;
     });
     return res.code(201).send({ codigo: convite.codigo, papel: convite.papel, expiraEm: convite.expiraEm.toISOString() });
+  });
+
+  app.put('/igrejas/:igrejaId/identidade', {
+    schema: {
+      summary: 'Define a cor da igreja (só liderança)',
+      description: 'O app tira a cor da logo e manda aqui; os membros passam a ver o app com essa cor. null volta ao padrão.',
+      tags: ['igrejas'],
+      operationId: 'definirIdentidadeIgreja',
+      security: seguranca,
+      params: ParamIgreja,
+      body: IdentidadeIgreja,
+      response: { 200: IdentidadeIgreja, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const cor = req.body.cor?.toUpperCase() ?? null;
+    await comContexto(app.banco, ctx, async (tx) => {
+      await tx.update(igrejas).set({ cor }).where(eq(igrejas.id, ctx.igrejaId));
+      await tx.insert(auditoria).values({
+        igrejaId: ctx.igrejaId, usuarioId: ctx.usuarioId, acao: 'alterar', entidade: 'igrejas',
+        entidadeId: ctx.igrejaId, depois: { cor }, via: 'api',
+      });
+    });
+    return { cor };
   });
 
   app.post('/convites/aceitar', {

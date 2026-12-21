@@ -11,6 +11,8 @@ export const igrejas = pgTable('igrejas', {
   /** 1 = comunidade (código aberto), 2 = self-host, 3 = hospedado. */
   hospedagem: smallint().notNull().default(3),
   plano: text().notNull().default('essencial'),
+  /** Cor de destaque da igreja (#RRGGBB), tirada da logo no app; o app usa como tema. */
+  cor: text(),
   ...carimbos,
 });
 

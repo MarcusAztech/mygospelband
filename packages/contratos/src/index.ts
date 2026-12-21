@@ -70,7 +70,7 @@ export type PapelMembro = z.infer<typeof PapelMembro>;
 
 export const Eu = z.object({
   usuario: Usuario,
-  igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro })),
+  igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable() })),
 });
 export type Eu = z.infer<typeof Eu>;
 
@@ -280,3 +280,7 @@ export const CriarNivelamento = z.object({
 export type CriarNivelamento = z.infer<typeof CriarNivelamento>;
 export const Nivelamento = z.object({ instrumento: InstrumentoEnsino, nivel: z.number().int().min(1).max(3), moduloInicial: z.string() });
 export type Nivelamento = z.infer<typeof Nivelamento>;
+
+/** Identidade visual da igreja: a cor de destaque (#RRGGBB) que o app usa como tema dos membros. */
+export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable() });
+export type IdentidadeIgreja = z.infer<typeof IdentidadeIgreja>;

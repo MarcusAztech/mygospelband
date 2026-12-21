@@ -2,27 +2,43 @@ import { Platform } from 'react-native';
 
 /**
  * Identidade visual do protótipo (theme-v2): "minimalista, quase infantil, mas profissional".
- * Papel quente no fundo, índigo da marca, âmbar de destaque, cartões sem borda e botões com "degrau".
- * Azul/laranja em vez de verde/vermelho por causa de daltonismo.
+ * Papel quente no fundo, cor de destaque da marca (ou da igreja), âmbar, cartões sem borda e botões com "degrau".
+ * Azul/laranja em vez de verde/vermelho para o que é erro, por causa de daltonismo.
+ *
+ * O tema muda na hora: no navegador, `cores` guarda variáveis CSS (var(--mgb-…)) e `aplicarTema`
+ * troca os valores. Os StyleSheet continuam estáticos. No app nativo o tema é o claro até a F2.
  */
-export const cores = {
-  fundo: '#FBF8F3',
-  cartao: '#FFFFFF',
-  texto: '#17162B',
-  textoSuave: '#5E5B70',
-  primaria: '#4B42DB',
-  primariaDegrau: '#2E27A8',
-  primariaClara: '#E9E6FF',
-  ambar: '#F2B544',
-  ambarDegrau: '#C98A12',
-  ambarClaro: '#FFF3D6',
-  alerta: '#C2410C',
-  alertaClaro: '#FDEBE1',
-  sucesso: '#3B34C4',
-  campoBorda: '#ECE7F7',
-  linha: '#EFEAE2',
-  rosto: '#FF9DB0',
-};
+
+import { DESTAQUES, FUNDO_ESCURO, paleta, type Paleta } from './cor';
+
+export { contraste, DESTAQUES, misturar, paleta, variacoesDestaque } from './cor';
+export type { Modo, Paleta } from './cor';
+
+type Chave = keyof Paleta;
+
+const PADRAO = paleta('claro', DESTAQUES[0].cor);
+const naWeb = Platform.OS === 'web' && typeof document !== 'undefined';
+const nomeVar = (k: string) => `--mgb-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
+
+/** Use sempre estas cores nos estilos: no navegador são variáveis CSS que mudam com o tema. */
+export const cores: Record<Chave, string> = naWeb
+  ? (Object.fromEntries(Object.keys(PADRAO).map((k) => [k, `var(${nomeVar(k)})`])) as Record<Chave, string>)
+  : PADRAO;
+
+/** Valores reais do tema atual (para o que não aceita variável CSS, como a barra de status). */
+export let paletaAtual: Paleta = PADRAO;
+
+export function aplicarTema(p: Paleta) {
+  paletaAtual = p;
+  if (!naWeb) return;
+  const raiz = document.documentElement.style;
+  for (const [k, v] of Object.entries(p)) raiz.setProperty(nomeVar(k), v);
+  raiz.setProperty('color-scheme', p.fundo === FUNDO_ESCURO ? 'dark' : 'light');
+  document.body?.style.setProperty('background-color', p.fundo);
+}
+
+// Aplica já ao carregar o módulo, antes da primeira tela, para não piscar.
+aplicarTema(PADRAO);
 
 export const espaco = { pp: 4, p: 8, m: 16, g: 24, gg: 32 };
 

@@ -28,7 +28,7 @@ export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
   return comContexto(banco, { usuarioId }, async (tx) => {
     const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email })
       .from(usuarios).where(eq(usuarios.id, usuarioId));
-    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel })
+    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor })
       .from(membros)
       .innerJoin(igrejas, eq(igrejas.id, membros.igrejaId))
       .where(eq(membros.usuarioId, usuarioId))

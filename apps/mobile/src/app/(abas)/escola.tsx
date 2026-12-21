@@ -56,7 +56,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
   return (
     <Cartao>
       <View style={estilos.topo}>
-        <View style={estilos.icone}><IconeInstrumento funcao={trilha.instrumento === 'voz' ? 'Voz' : 'Teclado'} cor={cores.primaria} tamanho={26} /></View>
+        <View style={estilos.icone}><IconeInstrumento funcao={trilha.instrumento === 'voz' ? 'Voz' : 'Teclado'} cor={cores.primariaTexto} tamanho={26} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={estilos.titulo}>{trilha.titulo}</Text>
           <Text style={estilos.sub}>{`${feitas} de ${aulas.length} aulas${nivel ? ` · nível ${nivel}` : ''}`}</Text>
@@ -74,7 +74,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
               <Pressable key={a.id} accessibilityRole="button" onPress={() => abrir(a.id)}
                 style={({ pressed }) => [estilos.aula, pressed && { backgroundColor: cores.primariaClara }]}>
                 <View style={[estilos.bolinha, p?.concluida && estilos.feita, a.id === proxima?.id && estilos.atual]}>
-                  <Text style={[estilos.marca, p?.concluida && { color: '#fff' }]}>{p?.concluida ? '✓' : a.id === proxima?.id ? '▶' : ''}</Text>
+                  <Text style={[estilos.marca, p?.concluida && { color: cores.sobrePrimaria }]}>{p?.concluida ? '✓' : a.id === proxima?.id ? '▶' : ''}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={estilos.nomeAula}>{a.titulo}</Text>
@@ -96,9 +96,9 @@ const estilos = StyleSheet.create({
   sub: { fontFamily: fontes.textoMedio, fontSize: 13, color: cores.textoSuave },
   modulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
   aula: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, padding: 8, borderRadius: 14 },
-  bolinha: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  feita: { backgroundColor: '#2E9E5B', borderColor: '#2E9E5B' },
+  bolinha: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.cartao },
+  feita: { backgroundColor: cores.certo, borderColor: cores.certo },
   atual: { borderColor: cores.primaria },
-  marca: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 13 },
+  marca: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 13 },
   nomeAula: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
 });

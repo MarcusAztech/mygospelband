@@ -31,7 +31,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
     <View style={{ gap: espaco.p }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${rotulo}: ${valor || 'sem tom'}. Toque para escolher`}
         onPress={() => setAberto((a) => !a)} style={[estilos.chip, compacto && estilos.chipCompacto, !!valor && estilos.chipCheio]}>
-        <Text style={[estilos.textoChip, !!valor && { color: cores.primaria }]}>{valor || (compacto ? 'Tom' : `${rotulo}: escolher`)}</Text>
+        <Text style={[estilos.textoChip, !!valor && { color: cores.primariaTexto }]}>{valor || (compacto ? 'Tom' : `${rotulo}: escolher`)}</Text>
       </Pressable>
       {aberto && (
         <View style={estilos.painel}>
@@ -40,7 +40,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
               <Pressable key={String(m)} accessibilityRole="button" accessibilityState={{ selected: menor === m }}
                 onPress={() => { setModoMenor(m); if (atual) escolher(atual.nota, m); }}
                 style={[estilos.botaoModo, menor === m && estilos.modoAtivo]}>
-                <Text style={[estilos.textoModo, menor === m && { color: '#fff' }]}>{m ? 'Menor' : 'Maior'}</Text>
+                <Text style={[estilos.textoModo, menor === m && { color: cores.sobrePrimaria }]}>{m ? 'Menor' : 'Maior'}</Text>
               </Pressable>
             ))}
           </View>
@@ -51,8 +51,8 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
                 <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}${menor ? ' menor' : ''}`}
                   accessibilityState={{ selected: ativa }}
                   onPress={() => { escolher(n, menor); setAberto(false); }} style={[estilos.nota, ativa && estilos.notaAtiva]}>
-                  <Text style={[estilos.textoNota, ativa && { color: '#fff' }]}>{n + (menor ? 'm' : '')}</Text>
-                  {SOLFEJO[n] && <Text style={[estilos.solfejo, ativa && { color: '#E3E0FF' }]}>{SOLFEJO[n]}</Text>}
+                  <Text style={[estilos.textoNota, ativa && { color: cores.sobrePrimaria }]}>{n + (menor ? 'm' : '')}</Text>
+                  {SOLFEJO[n] && <Text style={[estilos.solfejo, ativa && { color: cores.sobrePrimariaSuave }]}>{SOLFEJO[n]}</Text>}
                 </Pressable>
               );
             })}
@@ -70,17 +70,17 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
 
 const estilos = StyleSheet.create({
   chip: { alignSelf: 'flex-start', borderWidth: 2, borderColor: cores.campoBorda, borderRadius: raio.pilula,
-    paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#fff' },
+    paddingHorizontal: 16, paddingVertical: 10, backgroundColor: cores.cartao },
   chipCompacto: { paddingHorizontal: 10, paddingVertical: 6, minWidth: 56, alignItems: 'center' },
-  chipCheio: { borderColor: cores.primariaClara, backgroundColor: '#F7F4FF' },
+  chipCheio: { borderColor: cores.primariaClara, backgroundColor: cores.primariaFundo },
   textoChip: { fontFamily: fontes.textoForte, color: cores.textoSuave, fontSize: 15 },
-  painel: { gap: espaco.p, padding: espaco.p, borderRadius: 18, backgroundColor: '#F7F4FF' },
-  modo: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: raio.pilula, padding: 4, alignSelf: 'flex-start' },
+  painel: { gap: espaco.p, padding: espaco.p, borderRadius: 18, backgroundColor: cores.primariaFundo },
+  modo: { flexDirection: 'row', backgroundColor: cores.cartao, borderRadius: raio.pilula, padding: 4, alignSelf: 'flex-start' },
   botaoModo: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: raio.pilula },
   modoAtivo: { backgroundColor: cores.primaria },
   textoModo: { fontFamily: fontes.textoForte, color: cores.texto },
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  nota: { width: 52, height: 52, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  nota: { width: 52, height: 52, borderRadius: 14, backgroundColor: cores.cartao, alignItems: 'center', justifyContent: 'center' },
   notaAtiva: { backgroundColor: cores.primaria },
   textoNota: { fontFamily: fontes.titulo, fontSize: 16, color: cores.texto },
   solfejo: { fontFamily: fontes.textoMedio, fontSize: 10, color: cores.textoSuave },

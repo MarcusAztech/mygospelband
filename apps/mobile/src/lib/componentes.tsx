@@ -33,7 +33,7 @@ export function Cartao({ titulo, children, destaque, acao }: {
       {destaque && <View style={estilos.bolhaAmbar} pointerEvents="none" />}
       {(titulo || acao) && (
         <View style={estilos.cabecalho}>
-          {titulo && <Text style={[estilos.titulo, destaque && { color: '#fff' }]} accessibilityRole="header">{titulo}</Text>}
+          {titulo && <Text style={[estilos.titulo, destaque && { color: cores.sobrePrimaria }]} accessibilityRole="header">{titulo}</Text>}
           {acao}
         </View>
       )}
@@ -44,7 +44,7 @@ export function Cartao({ titulo, children, destaque, acao }: {
 
 export function Texto({ children, suave, claro, forte }: { children: ReactNode; suave?: boolean; claro?: boolean; forte?: boolean }) {
   return (
-    <Text style={[suave ? estilos.suave : estilos.texto, forte && { fontFamily: fontes.textoForte }, claro && { color: suave ? '#DCD9FF' : '#fff' }]}>
+    <Text style={[suave ? estilos.suave : estilos.texto, forte && { fontFamily: fontes.textoForte }, claro && { color: suave ? cores.sobrePrimariaSuave : cores.sobrePrimaria }]}>
       {children}
     </Text>
   );
@@ -53,9 +53,9 @@ export function Texto({ children, suave, claro, forte }: { children: ReactNode; 
 /** Etiqueta pequena e redonda (situação da escala, camada da música…). */
 export function Etiqueta({ children, tom = 'neutro' }: { children: string; tom?: 'neutro' | 'marca' | 'ambar' | 'alerta' }) {
   const paleta = {
-    neutro: { fundo: '#F3F0EA', texto: cores.textoSuave },
-    marca: { fundo: cores.primariaClara, texto: cores.primaria },
-    ambar: { fundo: cores.ambarClaro, texto: '#8A5A00' },
+    neutro: { fundo: cores.neutroSuave, texto: cores.textoSuave },
+    marca: { fundo: cores.primariaClara, texto: cores.primariaTexto },
+    ambar: { fundo: cores.ambarClaro, texto: cores.ambarTexto },
     alerta: { fundo: cores.alertaClaro, texto: cores.alerta },
   }[tom];
   return (

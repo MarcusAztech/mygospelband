@@ -47,6 +47,6 @@ export default function Musicas() {
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.m - 4 },
   tom: { width: 44, height: 44, borderRadius: 14, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
-  textoTom: { fontFamily: fontes.titulo, color: cores.primaria, fontSize: 16 },
+  textoTom: { fontFamily: fontes.titulo, color: cores.primariaTexto, fontSize: 16 },
   titulo: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.texto },
 });

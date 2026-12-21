@@ -30,9 +30,9 @@ export function Botao({ titulo, onPress, carregando, desabilitado, secundario, v
   const v: Variante = variante ?? (secundario ? 'secundario' : 'primario');
   const inativo = desabilitado || carregando;
   const p = {
-    primario: { fundo: cores.primaria, degrau: cores.primariaDegrau, texto: '#fff', borda: 'transparent' },
-    ambar: { fundo: cores.ambar, degrau: cores.ambarDegrau, texto: cores.texto, borda: 'transparent' },
-    secundario: { fundo: '#fff', degrau: cores.campoBorda, texto: cores.primaria, borda: cores.campoBorda },
+    primario: { fundo: cores.primaria, degrau: cores.primariaDegrau, texto: cores.sobrePrimaria, borda: 'transparent' },
+    ambar: { fundo: cores.ambar, degrau: cores.ambarDegrau, texto: '#17162B' /* âmbar é claro nos dois temas */, borda: 'transparent' },
+    secundario: { fundo: cores.cartao, degrau: cores.campoBorda, texto: cores.primariaTexto, borda: cores.campoBorda },
   }[v];
   const altura = v === 'secundario' ? 3 : 4;
   return (
@@ -67,7 +67,7 @@ const estilos = StyleSheet.create({
     fontSize: 16,
     fontFamily: fontes.textoMedio,
     color: cores.texto,
-    backgroundColor: '#fff',
+    backgroundColor: cores.cartao,
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
   } as object,
   campoFoco: {

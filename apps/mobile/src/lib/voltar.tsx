@@ -16,14 +16,14 @@ export function BotaoVoltar({ para = '/' }: { para?: Href }) {
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', gap: 4,
         paddingVertical: 6, paddingLeft: 8, paddingRight: 14, marginLeft: 8,
-        borderRadius: 999, backgroundColor: pressed ? cores.primariaClara : '#FFFFFF',
+        borderRadius: 999, backgroundColor: pressed ? cores.primariaClara : cores.cartao,
         borderWidth: 2, borderColor: cores.primariaClara,
       })}
     >
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-        <Path d="M15 5l-7 7 7 7" stroke={cores.primaria} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M15 5l-7 7 7 7" stroke={cores.primariaTexto} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
-      <Text style={{ fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 15 }}>Voltar</Text>
+      <Text style={{ fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 }}>Voltar</Text>
     </Pressable>
   );
 }

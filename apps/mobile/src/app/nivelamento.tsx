@@ -63,8 +63,8 @@ export default function TelaNivelamento() {
           <TicoDiz humor="sorrindo">Responde com sinceridade. Eu vou descobrir de qualquer jeito no primeiro exercício.</TicoDiz>
           <Cartao titulo="O que você quer aprender?">
             <Pilulas valor={instrumento} aoEscolher={setInstrumento} opcoes={[
-              { valor: 'teclado', rotulo: 'Teclado', icone: (a: boolean) => <IconeInstrumento funcao="Teclado" cor={a ? '#fff' : cores.primaria} tamanho={18} /> },
-              { valor: 'voz', rotulo: 'Canto', icone: (a: boolean) => <IconeInstrumento funcao="Voz" cor={a ? '#fff' : cores.primaria} tamanho={18} /> },
+              { valor: 'teclado', rotulo: 'Teclado', icone: (a: boolean) => <IconeInstrumento funcao="Teclado" cor={a ? cores.sobrePrimaria : cores.primariaTexto} tamanho={18} /> },
+              { valor: 'voz', rotulo: 'Canto', icone: (a: boolean) => <IconeInstrumento funcao="Voz" cor={a ? cores.sobrePrimaria : cores.primariaTexto} tamanho={18} /> },
             ]} />
           </Cartao>
           <Cartao titulo="Há quanto tempo você pratica?">

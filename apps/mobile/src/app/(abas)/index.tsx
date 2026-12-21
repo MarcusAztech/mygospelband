@@ -98,6 +98,6 @@ const estilos = StyleSheet.create({
   sub: { fontFamily: fontes.texto, fontSize: 13, color: cores.textoSuave },
   musica: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
   tom: { minWidth: 36, height: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
-  textoTom: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 13 },
+  textoTom: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 13 },
   rodape: { fontFamily: fontes.texto, fontSize: 12, color: cores.textoSuave, textAlign: 'center' },
 });

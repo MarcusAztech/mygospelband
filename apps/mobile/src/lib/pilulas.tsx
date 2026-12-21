@@ -16,7 +16,7 @@ export function Pilulas<T extends string>({ opcoes, valor, aoEscolher }: {
           <Pressable key={o.valor} onPress={() => aoEscolher(o.valor)} accessibilityRole="button"
             accessibilityState={{ selected: ativa }} style={[estilos.pilula, ativa && estilos.ativa]}>
             {o.icone?.(ativa)}
-            <Text style={[estilos.texto, ativa && { color: '#fff' }]}>{o.rotulo}</Text>
+            <Text style={[estilos.texto, ativa && { color: cores.sobrePrimaria }]}>{o.rotulo}</Text>
           </Pressable>
         );
       })}
@@ -27,7 +27,7 @@ export function Pilulas<T extends string>({ opcoes, valor, aoEscolher }: {
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   pilula: {
-    borderWidth: 2, borderColor: cores.campoBorda, backgroundColor: '#fff',
+    borderWidth: 2, borderColor: cores.campoBorda, backgroundColor: cores.cartao,
     borderRadius: raio.pilula, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center',
     flexDirection: 'row', alignItems: 'center', gap: 6,
   },
