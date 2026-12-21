@@ -1,0 +1,94 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco } from '../src/db/cliente.js';
+import { migrar } from '../src/db/migrar.js';
+import { dobrar, montarIcs } from '../src/servicos/agenda.js';
+import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
+
+describe('arquivo .ics', () => {
+  it('escapa o texto, usa UTC e dobra linhas longas', () => {
+    const ics = montarIcs('Ana Souza', [{
+      escala_id: 'e1', culto_id: 'c1', data: '2026-12-27T22:00:00Z', local: 'Templo; sala 2', funcao: 'Voz',
+      confirmacao: 'pendente', igreja: 'Igreja Cen', ministerio: 'Louvor, jovens', equipe: 'Ana (Voz), Bruno (Bateria)',
+      alterado_em: '2026-12-20T10:00:00Z',
+    }], 'https://app.teste/', new Date('2026-12-21T12:00:00Z'));
+    expect(ics).toContain('BEGIN:VCALENDAR\r\n');
+    expect(ics).toContain('DTSTART:20261227T220000Z');
+    expect(ics).toContain('DTEND:20261228T000000Z');
+    expect(ics).toContain('SUMMARY:Voz · Louvor\\, jovens');
+    expect(ics).toContain('LOCATION:Templo\\; sala 2');
+    expect(ics).toContain('STATUS:TENTATIVE');
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+    for (const linha of ics.split('\r\n')) expect(Buffer.byteLength(linha)).toBeLessThanOrEqual(75);
+  });
+  it('dobra sem cortar caracteres acentuados ao meio', () => {
+    const d = dobrar(`DESCRIPTION:${'ção '.repeat(40)}`);
+    expect(d.split('\r\n ').join('')).toBe(`DESCRIPTION:${'ção '.repeat(40)}`);
+  });
+});
+
+describe.skipIf(!temBanco)('agenda das escalas', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let fechar: () => Promise<void>;
+  const enviador = new EnviadorMemoria();
+  const rodada = randomUUID().slice(0, 8);
+  const pedir = (token: string, method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object) =>
+    app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
+  const caminho = (url: string) => new URL(url).pathname;
+  let lider: string;
+  let musico: string;
+
+  beforeAll(async () => {
+    await migrar(URL_DONO!);
+    const c = criarBanco(URL_APP!);
+    app = await criarApp({ banco: c.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, urlPublica: 'https://app.teste' });
+    fechar = async () => { await app.close(); await c.pool.end(); };
+    lider = await logar(app, enviador, `agenda-lider-${rodada}@exemplo.com`);
+    musico = await logar(app, enviador, `agenda-musico-${rodada}@exemplo.com`);
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Agenda ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    await pedir(musico, 'POST', '/convites/aceitar', { codigo });
+    const membro = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((m: { papel: string }) => m.papel === 'musico').id;
+    for (const [dias, funcao] of [[3, 'Violão'], [10, 'Voz']] as const) {
+      const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + dias * 86400_000).toISOString(), local: 'Templo' })).json().id;
+      await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: membro, funcao });
+    }
+  });
+  afterAll(async () => { await fechar?.(); });
+
+  it('começa desligada; ao ligar, o link traz as minhas escalas', async () => {
+    expect((await pedir(musico, 'GET', '/eu/agenda')).json()).toEqual({ url: null });
+    const { url } = (await pedir(musico, 'POST', '/eu/agenda')).json();
+    expect(url).toMatch(/^https:\/\/app\.teste\/v1\/agenda\/[0-9a-f-]{36}-[A-Za-z0-9_-]{32}\.ics$/);
+    expect((await pedir(musico, 'GET', '/eu/agenda')).json()).toEqual({ url });
+    const r = await app.inject({ method: 'GET', url: caminho(url) });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-type']).toContain('text/calendar');
+    expect(r.body.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(r.body).toContain('SUMMARY:Violão · Agenda');
+    // O líder não está nessas escalas.
+    const doLider = (await pedir(lider, 'POST', '/eu/agenda')).json().url;
+    expect((await app.inject({ method: 'GET', url: caminho(doLider) })).body).not.toContain('BEGIN:VEVENT');
+  });
+
+  it('trocar o link invalida o antigo; desligar e ligar de novo não ressuscita link velho', async () => {
+    const velho = (await pedir(musico, 'GET', '/eu/agenda')).json().url;
+    const novo = (await pedir(musico, 'POST', '/eu/agenda')).json().url;
+    expect(novo).not.toBe(velho);
+    expect((await app.inject({ method: 'GET', url: caminho(velho) })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: caminho(novo) })).statusCode).toBe(200);
+    expect((await pedir(musico, 'DELETE', '/eu/agenda')).json()).toEqual({ url: null });
+    expect((await app.inject({ method: 'GET', url: caminho(novo) })).statusCode).toBe(404);
+    const depois = (await pedir(musico, 'POST', '/eu/agenda')).json().url;
+    expect([velho, novo]).not.toContain(depois);
+    expect((await app.inject({ method: 'GET', url: caminho(velho) })).statusCode).toBe(404);
+  });
+
+  it('assinatura errada ou formato estranho dá 404', async () => {
+    const url = (await pedir(musico, 'GET', '/eu/agenda')).json().url as string;
+    const ruim = url.replace(/-([A-Za-z0-9_-])([A-Za-z0-9_-]{31})\.ics$/, (_t, a: string, b: string) => `-${a === 'A' ? 'B' : 'A'}${b}.ics`);
+    expect((await app.inject({ method: 'GET', url: caminho(ruim) })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: '/v1/agenda/qualquer.ics' })).statusCode).toBe(404);
+  });
+});

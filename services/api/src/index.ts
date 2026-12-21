@@ -25,7 +25,8 @@ const app = await criarApp({
   origensPermitidas: config.origensPermitidas,
   pastaWeb: config.pastaWeb && existsSync(config.pastaWeb) ? config.pastaWeb : undefined,
   log: true,
-  avisos: config.avisos ? { urlPublica: config.urlPublica } : undefined,
+  urlPublica: config.urlPublica,
+  avisos: config.avisos ? {} : undefined,
 });
 
 const encerrar = async () => {

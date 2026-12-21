@@ -5,7 +5,7 @@ import {
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
-import { PreferenciasAvisos } from '@mgb/contratos';
+import { LinkAgenda, PreferenciasAvisos } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -114,6 +114,9 @@ export const api = {
       { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao }, token }),
   definirAvatar: (token: string, avatar: string | null) =>
     pedir('/v1/eu/avatar', DefinirAvatar, { metodo: 'PUT', corpo: { avatar }, token }),
+  agenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { token }),
+  novoLinkAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'POST', token }),
+  desligarAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'DELETE', token }),
   definirAvisos: (token: string, email: boolean) =>
     pedir('/v1/eu/avisos', PreferenciasAvisos, { metodo: 'PUT', corpo: { email }, token }),
   // ---------- Músicas, versões e repertórios prontos ----------

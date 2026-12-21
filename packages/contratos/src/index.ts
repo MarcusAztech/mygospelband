@@ -318,3 +318,7 @@ export * from './ministerios.js';
 /** Liga ou desliga os avisos da escala por e-mail (escalado e lembrete da véspera). */
 export const PreferenciasAvisos = z.object({ email: z.boolean() });
 export type PreferenciasAvisos = z.infer<typeof PreferenciasAvisos>;
+
+/** Link para assinar as minhas escalas num aplicativo de calendário (.ics); nulo = desligado. */
+export const LinkAgenda = z.object({ url: z.string().nullable() });
+export type LinkAgenda = z.infer<typeof LinkAgenda>;
