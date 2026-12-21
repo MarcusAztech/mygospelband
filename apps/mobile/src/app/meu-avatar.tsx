@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Avatar, PixelArt } from '@/lib/avatar';
-import { fotoParaAvatar } from '@/lib/avatar-pixel';
+import { fotoParaAvatar, ORIGENS_SEPARADAS, type OrigemFoto } from '@/lib/avatar-foto';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useSessao } from '@/lib/sessao';
@@ -31,10 +31,10 @@ export default function MeuAvatar() {
     },
   });
 
-  async function escolher() {
+  async function escolher(origem: OrigemFoto = 'galeria') {
     setErro(null);
-    const a = await fotoParaAvatar();
-    if (a) setNovo(a); else setErro('Não consegui ler essa foto. Tenta outra?');
+    const a = await fotoParaAvatar(origem);
+    if (a) setNovo(a); else setErro('Não consegui usar essa foto. Confere a permissão e tenta outra?');
   }
 
   const mostrar = novo ?? atual;
@@ -48,18 +48,21 @@ export default function MeuAvatar() {
             <View style={estilos.moldura}><PixelArt avatar={mostrar} tamanho={192} /></View>
           ) : <Avatar nome={nome || '?'} tamanho={160} />}
         </View>
-        {Platform.OS !== 'web' && <Texto suave>Por enquanto, gerar o avatar funciona no app pelo navegador.</Texto>}
         {erro && <Texto>{erro}</Texto>}
         {salvar.isError && <Texto>{salvar.error.message}</Texto>}
         {novo ? (
           <>
             <Botao titulo="Usar este avatar" onPress={() => salvar.mutate(novo)} carregando={salvar.isPending} />
-            <Botao secundario titulo="Tentar outra foto" onPress={() => void escolher()} />
+            <Botao secundario titulo="Tentar outra foto" onPress={() => void escolher(ORIGENS_SEPARADAS ? 'camera' : 'galeria')} />
           </>
         ) : (
           <>
-            <Botao titulo={atual ? 'Trocar a foto' : 'Tirar ou escolher foto'} onPress={() => void escolher()}
-              desabilitado={Platform.OS !== 'web'} />
+            {ORIGENS_SEPARADAS ? (
+              <>
+                <Botao titulo={atual ? 'Tirar outra foto' : 'Tirar uma foto'} onPress={() => void escolher('camera')} />
+                <Botao secundario titulo="Escolher da galeria" onPress={() => void escolher('galeria')} />
+              </>
+            ) : <Botao titulo={atual ? 'Trocar a foto' : 'Tirar ou escolher foto'} onPress={() => void escolher()} />}
             {atual && <Botao secundario titulo="Voltar às iniciais" onPress={() => salvar.mutate(null)} carregando={salvar.isPending} />}
           </>
         )}
