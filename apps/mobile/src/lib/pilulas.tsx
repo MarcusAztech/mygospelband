@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { cores, espaco } from './tema';
+import { cores, espaco, fontes, raio } from './tema';
 
 /** Escolha rápida por toque (membros, funções, músicas). */
 export function Pilulas<T extends string>({ opcoes, valor, aoEscolher }: {
@@ -24,7 +24,10 @@ export function Pilulas<T extends string>({ opcoes, valor, aoEscolher }: {
 
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
-  pilula: { borderWidth: 1, borderColor: cores.primaria, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  ativa: { backgroundColor: cores.primaria },
-  texto: { color: cores.primaria, fontWeight: '600' },
+  pilula: {
+    borderWidth: 2, borderColor: cores.campoBorda, backgroundColor: '#fff',
+    borderRadius: raio.pilula, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center',
+  },
+  ativa: { backgroundColor: cores.primaria, borderColor: cores.primaria },
+  texto: { color: cores.texto, fontFamily: fontes.textoForte, fontSize: 14 },
 });

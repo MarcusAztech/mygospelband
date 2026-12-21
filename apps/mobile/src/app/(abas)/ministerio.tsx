@@ -2,16 +2,18 @@ import type { Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { dataBonita } from '@/lib/datas';
 import { Botao } from '@/lib/campos';
-import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { Pilulas } from '@/lib/pilulas';
+import { TicoDiz } from '@/lib/tico';
 import { useSessao } from '@/lib/sessao';
-import { cores, espaco } from '@/lib/tema';
+import { cores, espaco, fontes, raio } from '@/lib/tema';
 
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
-const corConfirmacao = { pendente: cores.textoSuave, confirmado: cores.sucesso, recusado: cores.alerta } as const;
+const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
 
 
 export default function Ministerio() {
@@ -31,44 +33,35 @@ export default function Ministerio() {
 
   if (!token) {
     return (
-      <Tela>
-        <Cartao titulo="Ministério">
+      <Tela titulo="Ministério">
+        <Cartao>
           <Texto>Entre para ver suas escalas, o repertório do culto e confirmar presença.</Texto>
           <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
         </Cartao>
       </Tela>
     );
   }
-  if (eu.isPending) return <Tela><ActivityIndicator /></Tela>;
+  if (eu.isPending) return <Tela><ActivityIndicator color={cores.primaria} /></Tela>;
   if (igrejas.length === 0) {
     return (
-      <Tela>
-        <Cartao titulo="Ministério">
-          <Texto>Você ainda não está em nenhuma igreja. Entre com o código de convite na aba Perfil.</Texto>
-        </Cartao>
+      <Tela titulo="Ministério">
+        <TicoDiz>Você ainda não está em nenhuma igreja. Pede o código de convite pro líder e cola lá no Perfil.</TicoDiz>
       </Tela>
     );
   }
 
   return (
-    <Tela>
+    <Tela titulo="Ministério" subtitulo="Escalas e repertório dos próximos 60 dias">
       {igrejas.length > 1 && (
-        <View style={estilos.linha}>
-          {igrejas.map((i) => (
-            <Pressable key={i.id} onPress={() => setEscolhida(i.id)}
-              style={[estilos.pilula, i.id === igrejaId && estilos.pilulaAtiva]}>
-              <Text style={[estilos.textoPilula, i.id === igrejaId && { color: '#fff' }]}>{i.nome}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Pilulas opcoes={igrejas.map((i) => ({ valor: i.id, rotulo: i.nome }))} valor={igrejaId} aoEscolher={setEscolhida} />
       )}
       {lider && (
         <Botao titulo="Novo culto ou ensaio" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
       )}
-      {cultos.isPending && <ActivityIndicator />}
+      {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Cartao titulo="Escalas"><Texto>Não consegui carregar os cultos.</Texto></Cartao>}
       {cultos.data?.itens.length === 0 && (
-        <Cartao titulo="Escalas"><Texto>Nenhum culto marcado nos próximos 60 dias.</Texto></Cartao>
+        <TicoDiz>{lider ? 'Nenhum culto marcado. Cria o próximo aí em cima que eu ajudo a montar a escala.' : 'Nenhum culto marcado nos próximos 60 dias. Folga merecida?'}</TicoDiz>
       )}
       {cultos.data?.itens.map((c) => (
         <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={eu.data!.usuario.id} lider={lider} />
@@ -95,7 +88,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
 
       {minha && (
         <View style={estilos.destaque}>
-          <Texto>{`Você está escalado: ${minha.funcao}${minha.tom ? ` · tom ${minha.tom}` : ''}`}</Texto>
+          <Texto forte>{`Você está escalado: ${minha.funcao}${minha.tom ? ` · tom ${minha.tom}` : ''}`}</Texto>
           {minha.confirmacao === 'pendente' ? (
             <View style={estilos.linha}>
               <View style={{ flex: 1 }}>
@@ -107,21 +100,27 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
                   onPress={() => confirmar.mutate({ escalaId: minha.id, confirmacao: 'recusado' })} />
               </View>
             </View>
-          ) : <Texto suave>{nomeConfirmacao[minha.confirmacao]}</Texto>}
+          ) : <Etiqueta tom={tomConfirmacao[minha.confirmacao]}>{nomeConfirmacao[minha.confirmacao]}</Etiqueta>}
         </View>
       )}
 
       <Text style={estilos.subtitulo}>Escala</Text>
       {culto.escala.length === 0 ? <Texto suave>Ninguém escalado ainda.</Texto> : culto.escala.map((e) => (
         <View key={e.id} style={estilos.item}>
-          <Texto>{`${e.funcao}: ${e.nome}${e.indisponivel ? ' (marcou indisponível)' : ''}`}</Texto>
-          <Text style={{ color: corConfirmacao[e.confirmacao], fontSize: 13 }}>{nomeConfirmacao[e.confirmacao]}</Text>
+          <View style={{ flex: 1 }}>
+            <Texto><Text style={estilos.funcao}>{e.funcao}</Text>{`  ${e.nome}`}</Texto>
+            {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível</Text>}
+          </View>
+          <Etiqueta tom={tomConfirmacao[e.confirmacao]}>{nomeConfirmacao[e.confirmacao]}</Etiqueta>
         </View>
       ))}
 
       <Text style={estilos.subtitulo}>Repertório</Text>
       {culto.repertorio.length === 0 ? <Texto suave>Repertório ainda não definido.</Texto> : culto.repertorio.map((m) => (
-        <Texto key={`${m.ordem}-${m.musicaId}`}>{`${m.ordem}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`}</Texto>
+        <View key={`${m.ordem}-${m.musicaId}`} style={estilos.item}>
+          <View style={estilos.tom}><Text style={estilos.textoTom}>{m.tom ?? '–'}</Text></View>
+          <View style={{ flex: 1 }}><Texto>{m.titulo}</Texto></View>
+        </View>
       ))}
       {lider && (
         <Botao secundario titulo="Montar escala e repertório"
@@ -133,10 +132,11 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
 
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' },
-  pilula: { borderWidth: 1, borderColor: cores.primaria, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
-  pilulaAtiva: { backgroundColor: cores.primaria },
-  textoPilula: { color: cores.primaria, fontWeight: '600' },
-  destaque: { backgroundColor: '#EEF2FF', borderRadius: 12, padding: espaco.m, gap: espaco.p },
-  subtitulo: { fontSize: 14, fontWeight: '700', color: cores.texto, marginTop: espaco.p },
-  item: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espaco.p },
+  destaque: { backgroundColor: cores.primariaClara, borderRadius: raio.campo + 4, padding: espaco.m, gap: espaco.p + 2 },
+  subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
+  item: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
+  funcao: { fontFamily: fontes.textoForte, color: cores.primaria },
+  aviso: { fontFamily: fontes.textoMedio, color: cores.alerta, fontSize: 12 },
+  tom: { minWidth: 36, height: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
+  textoTom: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 13 },
 });

@@ -1,48 +1,80 @@
-import type { ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput } from 'react-native';
-import { cores, espaco } from './tema';
+import { useState, type ComponentProps } from 'react';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { cores, espaco, fontes, raio } from './tema';
 
 export function Campo(props: ComponentProps<typeof TextInput>) {
-  return <TextInput placeholderTextColor={cores.textoSuave} {...props} style={[estilos.campo, props.style]} />;
+  const [foco, setFoco] = useState(false);
+  return (
+    <TextInput
+      placeholderTextColor="#9A97AB"
+      selectionColor={cores.primaria}
+      {...props}
+      onFocus={(e) => { setFoco(true); props.onFocus?.(e); }}
+      onBlur={(e) => { setFoco(false); props.onBlur?.(e); }}
+      style={[estilos.campo, foco && estilos.campoFoco, props.style]}
+    />
+  );
 }
 
-export function Botao({ titulo, onPress, carregando, desabilitado, secundario }: {
+type Variante = 'primario' | 'ambar' | 'secundario';
+
+/** Botão pílula com "degrau" embaixo, como um botão de brinquedo bem feito: afunda ao tocar. */
+export function Botao({ titulo, onPress, carregando, desabilitado, secundario, variante }: {
   titulo: string;
   onPress: () => void;
   carregando?: boolean;
   desabilitado?: boolean;
   secundario?: boolean;
+  variante?: Variante;
 }) {
+  const v: Variante = variante ?? (secundario ? 'secundario' : 'primario');
   const inativo = desabilitado || carregando;
+  const p = {
+    primario: { fundo: cores.primaria, degrau: cores.primariaDegrau, texto: '#fff', borda: 'transparent' },
+    ambar: { fundo: cores.ambar, degrau: cores.ambarDegrau, texto: cores.texto, borda: 'transparent' },
+    secundario: { fundo: '#fff', degrau: cores.campoBorda, texto: cores.primaria, borda: cores.campoBorda },
+  }[v];
+  const altura = v === 'secundario' ? 3 : 4;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!inativo, busy: !!carregando }}
       onPress={onPress}
       disabled={inativo}
-      style={({ pressed }) => [
-        estilos.botao,
-        secundario && estilos.secundario,
-        (pressed || inativo) && { opacity: 0.6 },
-      ]}>
-      {carregando
-        ? <ActivityIndicator color={secundario ? cores.primaria : '#fff'} />
-        : <Text style={[estilos.textoBotao, secundario && { color: cores.primaria }]}>{titulo}</Text>}
+      style={[estilos.base, { backgroundColor: p.degrau, paddingBottom: altura }, inativo && { opacity: 0.5 }]}>
+      {({ pressed }) => (
+        <View style={[
+          estilos.face,
+          { backgroundColor: p.fundo, borderColor: p.borda, borderWidth: v === 'secundario' ? 2 : 0 },
+          pressed && { transform: [{ translateY: altura - 1 }] },
+        ]}>
+          {carregando
+            ? <ActivityIndicator color={p.texto} />
+            : <Text style={[estilos.texto, { color: p.texto }]}>{titulo}</Text>}
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const estilos = StyleSheet.create({
   campo: {
-    borderWidth: 1,
-    borderColor: cores.borda,
-    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: cores.campoBorda,
+    borderRadius: raio.campo,
     paddingHorizontal: espaco.m,
     paddingVertical: 12,
     fontSize: 16,
+    fontFamily: fontes.textoMedio,
     color: cores.texto,
     backgroundColor: '#fff',
-  },
-  botao: { backgroundColor: cores.primaria, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  secundario: { backgroundColor: 'transparent', borderWidth: 1, borderColor: cores.primaria },
-  textoBotao: { color: '#fff', fontSize: 16, fontWeight: '600' },
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
+  } as object,
+  campoFoco: {
+    borderColor: cores.primaria,
+    ...(Platform.OS === 'web' ? { boxShadow: `0 0 0 4px #E3E0FF` } : {}),
+  } as object,
+  base: { borderRadius: raio.pilula, minHeight: 52 },
+  face: { borderRadius: raio.pilula, minHeight: 48, paddingHorizontal: espaco.g, alignItems: 'center', justifyContent: 'center' },
+  texto: { fontFamily: fontes.textoForte, fontSize: 16, letterSpacing: 0.2 },
 });

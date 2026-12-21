@@ -1,16 +1,29 @@
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import { Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ProvedorSessao } from '@/lib/sessao';
+import { cores } from '@/lib/tema';
 
 export default function RaizLayout() {
   const [cliente] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  // Enquanto as fontes não chegam, o texto aparece na fonte do sistema (não trava a tela).
+  useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });
   return (
     <QueryClientProvider client={cliente}>
       <ProvedorSessao>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: cores.fundo },
+          headerStyle: { backgroundColor: cores.fundo },
+          headerShadowVisible: false,
+          headerTintColor: cores.primaria,
+          headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto },
+        }} />
       </ProvedorSessao>
     </QueryClientProvider>
   );

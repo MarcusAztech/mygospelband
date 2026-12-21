@@ -9,7 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
-import { cores, espaco } from '@/lib/tema';
+import { cores, espaco, fontes } from '@/lib/tema';
 
 const FUNCOES = ['Ministro', 'Voz', 'Teclado', 'Violão', 'Guitarra', 'Baixo', 'Bateria'];
 
@@ -129,9 +129,9 @@ function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string
           <Text style={estilos.ordem}>{n + 1}.</Text>
           <View style={{ flex: 1 }}><Texto>{i.titulo}</Texto></View>
           <Campo value={i.tom} onChangeText={(t) => setItens((v) => v.map((x, k) => (k === n ? { ...x, tom: t } : x)))}
-            placeholder="Tom" autoCapitalize="characters" maxLength={8} style={{ width: 64, paddingVertical: 6 }} />
-          <Pressable accessibilityLabel="Subir" onPress={() => mover(n, n - 1)} style={estilos.seta}><Text>↑</Text></Pressable>
-          <Pressable accessibilityLabel="Descer" onPress={() => mover(n, n + 1)} style={estilos.seta}><Text>↓</Text></Pressable>
+            placeholder="Tom" autoCapitalize="characters" maxLength={8} style={{ width: 60, paddingVertical: 6, paddingHorizontal: 6, textAlign: 'center' }} />
+          <Pressable accessibilityLabel="Subir" onPress={() => mover(n, n - 1)} style={estilos.seta}><Text style={estilos.textoSeta}>↑</Text></Pressable>
+          <Pressable accessibilityLabel="Descer" onPress={() => mover(n, n + 1)} style={estilos.seta}><Text style={estilos.textoSeta}>↓</Text></Pressable>
           <Pressable accessibilityLabel={`Tirar ${i.titulo}`} onPress={() => setItens((v) => v.filter((_, k) => k !== n))}
             style={estilos.seta}><Text style={estilos.textoRemover}>✕</Text></Pressable>
         </View>
@@ -142,7 +142,7 @@ function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string
       {encontradas.map((m) => (
         <Pressable key={m.id} onPress={() => setItens((v) => [...v, { musicaId: m.id, titulo: m.titulo, tom: m.tomOriginal ?? '' }])}
           style={estilos.resultado} accessibilityRole="button">
-          <Texto>{`+ ${m.titulo}`}</Texto>
+          <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
         </Pressable>
       ))}
       {musicas.data?.itens.length === 0 && <Texto suave>O catálogo da igreja está vazio. Cadastre a primeira abaixo.</Texto>}
@@ -163,11 +163,13 @@ function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string
 
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
-  subtitulo: { fontSize: 14, fontWeight: '700', color: cores.texto, marginTop: espaco.p },
-  aviso: { color: cores.alerta, fontSize: 13 },
-  remover: { paddingHorizontal: 10, paddingVertical: 6 },
-  textoRemover: { color: cores.alerta, fontWeight: '600' },
-  ordem: { width: 22, color: cores.textoSuave, fontWeight: '700' },
-  seta: { paddingHorizontal: 8, paddingVertical: 6 },
-  resultado: { paddingVertical: 6 },
+  subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
+  aviso: { fontFamily: fontes.textoMedio, color: cores.alerta, fontSize: 12 },
+  remover: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.alertaClaro },
+  textoRemover: { fontFamily: fontes.textoForte, color: cores.alerta },
+  ordem: { width: 22, fontFamily: fontes.titulo, color: cores.textoSuave },
+  seta: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F0EA', alignItems: 'center', justifyContent: 'center' },
+  textoSeta: { fontFamily: fontes.textoForte, color: cores.texto },
+  resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#F7F4FF' },
+  textoResultado: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 15 },
 });
