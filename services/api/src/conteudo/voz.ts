@@ -1,0 +1,107 @@
+import type { Aula } from '@mgb/contratos';
+
+// Voz: alvos em Dó 3 (48) para caber na maioria das vozes; o app aceita a mesma nota uma oitava acima.
+export const aulasVoz: Aula[] = [
+  {
+    id: 'voz-1-1', titulo: 'Sua nota confortável', minutos: 4,
+    teoria: [
+      'Antes de cantar certo, a gente acha onde sua voz fica à vontade. Respire pela barriga, ombros soltos.',
+      'Cante um "uuu" numa altura que não force, e segure firme por alguns segundos.',
+    ],
+    dica: 'Não precisa ser bonito. Precisa ser firme. Eu escuto se a nota balança.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Cante e segure o Dó que você vai ouvir.', notas: [48], toleranciaCents: 50, segundosPorNota: 2 },
+    ],
+  },
+  {
+    id: 'voz-1-2', titulo: 'Dó, Ré, Mi', minutos: 6,
+    teoria: [
+      'Agora três notas em degraus: Dó, Ré e Mi. Cada degrau é um passo pequeno, sem pular.',
+      'Ouça a nota, imagine ela na cabeça e só então cante.',
+    ],
+    dica: 'Quem desafina quase sempre canta antes de ouvir por dentro. Escute primeiro.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Cante Dó, Ré e Mi.', notas: [48, 50, 52], toleranciaCents: 50, segundosPorNota: 1.5 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Agora descendo: Mi, Ré, Dó.', notas: [52, 50, 48], toleranciaCents: 50, segundosPorNota: 1.5 },
+    ],
+  },
+  {
+    id: 'voz-1-3', titulo: 'Até o Sol', minutos: 6,
+    teoria: ['Mais dois degraus: Fá e Sol. Cinco notas seguidas, como no teclado.'],
+    dica: 'No Fá muita gente sobe demais. Ele está pertinho do Mi.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Cante Dó, Ré, Mi, Fá, Sol.', notas: [48, 50, 52, 53, 55], toleranciaCents: 40, segundosPorNota: 1.2 },
+    ],
+  },
+  {
+    id: 'voz-2-1', titulo: 'A escala inteira', minutos: 7,
+    teoria: [
+      'De um Dó até o próximo são oito notas: Dó, Ré, Mi, Fá, Sol, Lá, Si, Dó.',
+      'Os degraus não são iguais. De Mi para Fá e de Si para Dó o passo é a metade dos outros.',
+    ],
+    dica: 'No Si, quase todo mundo para antes da hora. Suba até ele querer virar Dó.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Suba a escala de Dó.', notas: [48, 50, 52, 53, 55, 57, 59, 60], toleranciaCents: 45, segundosPorNota: 1 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Agora desça.', notas: [60, 59, 57, 55, 53, 52, 50, 48], toleranciaCents: 45, segundosPorNota: 1 },
+    ],
+  },
+  {
+    id: 'voz-2-2', titulo: 'Saltos do acorde', minutos: 7,
+    teoria: [
+      'Melodia não anda só de degrau em degrau. Ela salta, e quase sempre para uma nota do acorde.',
+      'No acorde de Dó, os saltos são Dó, Mi e Sol. Imagine a nota de chegada antes de sair da outra.',
+    ],
+    dica: 'Não escorregue até a nota. Pule e caia em cima dela.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Cante o acorde de Dó: Dó, Mi, Sol, Mi, Dó.', notas: [48, 52, 55, 52, 48], toleranciaCents: 45, segundosPorNota: 1.2 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Salto maior: Dó, Sol, Dó.', notas: [48, 55, 48], toleranciaCents: 45, segundosPorNota: 1.2 },
+    ],
+  },
+  {
+    id: 'voz-2-3', titulo: 'Ouvir a frase e repetir', minutos: 7,
+    teoria: [
+      'No ensaio, o líder canta uma frase e você repete. É treino de memória tanto quanto de voz.',
+      'Aqui você ouve a frase inteira uma vez. Depois canta sozinho, uma nota atrás da outra.',
+    ],
+    dica: 'Enquanto ouve, cante por dentro. Quem só espera a vez esquece a terceira nota.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Ouça e repita: Dó, Ré, Mi, Ré, Dó.', notas: [48, 50, 52, 50, 48], toleranciaCents: 50, segundosPorNota: 1, referencia: 'frase' },
+      { id: 'b', tipo: 'cantar', instrucao: 'Ouça e repita: Sol, Mi, Fá, Ré, Dó.', notas: [55, 52, 53, 50, 48], toleranciaCents: 50, segundosPorNota: 1, referencia: 'frase' },
+    ],
+  },
+  {
+    id: 'voz-3-1', titulo: 'Segurar a sua nota', minutos: 7,
+    teoria: [
+      'Segunda voz é cantar outra nota enquanto a melodia segue o caminho dela. O difícil não é a nota: é não ir atrás dos outros.',
+      'Comece parado. Você segura o Sol enquanto a melodia se mexe embaixo.',
+    ],
+    dica: 'Fone de ouvido, um lado só. Com o outro ouvido você se escuta.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Segure o Sol. A melodia canta Dó, Ré e Mi.', notas: [55, 55, 55], melodia: [48, 50, 52], toleranciaCents: 45, segundosPorNota: 2 },
+    ],
+  },
+  {
+    id: 'voz-3-2', titulo: 'A terça de cima', minutos: 8,
+    teoria: [
+      'A segunda voz mais comum no louvor é a terça: conte três notas a partir da melodia, incluindo a dela. Melodia no Dó, você no Mi.',
+      'Quando a melodia anda, você anda junto, sempre à mesma distância na escala.',
+    ],
+    dica: 'Se a sua voz sumiu no meio da outra, você está cantando a mesma nota. Volte para a sua.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Ouça a sua nota e cante junto com a melodia: Mi, Fá, Sol.', notas: [52, 53, 55], melodia: [48, 50, 52], toleranciaCents: 45, segundosPorNota: 1.8 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Descendo: Sol, Fá, Mi.', notas: [55, 53, 52], melodia: [52, 50, 48], toleranciaCents: 45, segundosPorNota: 1.8 },
+    ],
+  },
+  {
+    id: 'voz-3-3', titulo: 'Achar a terça sozinho', minutos: 8,
+    teoria: [
+      'No culto ninguém toca a sua nota antes. Você ouve a melodia e encontra a sua.',
+      'Suba dois degraus por dentro a partir da nota da melodia. Chegou na terça, cante.',
+    ],
+    dica: 'Agora eu não toco a sua nota. Você tem um segundo para achar. Respire e confie.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'A melodia canta Dó, Ré e Mi. Você canta a terça de cima.', notas: [52, 53, 55], melodia: [48, 50, 52], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
+      { id: 'b', tipo: 'cantar', instrucao: 'Terça de baixo: a melodia canta Dó, Si e Lá; você, Lá, Sol e Fá.', notas: [57, 55, 53], melodia: [60, 59, 57], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
+    ],
+  },
+];
