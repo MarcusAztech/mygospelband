@@ -8,6 +8,9 @@ import { nomeNota } from './avaliacao';
  * Alvo em índigo claro, acertada em verde, errada em laranja.
  */
 
+// Só existem no navegador: sem seleção de texto nem rolagem ao tocar na tecla.
+const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
+
 const PRETAS = new Set([1, 3, 6, 8, 10]);
 const ehPreta = (n: number) => PRETAS.has(((n % 12) + 12) % 12);
 
@@ -42,7 +45,7 @@ export function Tecladinho({ de, ate, alvo, acertadas, errada, aoTocar, aoSoltar
     // Eventos de ponteiro direto na tecla: o Pressable perde toques muito rápidos, comuns em teclado.
     <View key={n} role="button" aria-label={`${nomeNota(n)}${n === 60 ? ' central' : ''}`}
       onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
-      style={[preta ? estilos.preta : estilos.branca, estilo, { backgroundColor: cor(n, preta) }]}>
+      style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: cor(n, preta) }]}>
       {!preta && (n % 12 === 0 || alvo.includes(n)) && (
         <Text style={[estilos.rotulo, alvo.includes(n) && { color: cores.primaria }]}>{nomeNota(n)}</Text>
       )}
@@ -64,7 +67,7 @@ export function Tecladinho({ de, ate, alvo, acertadas, errada, aoTocar, aoSoltar
 const estilos = StyleSheet.create({
   caixa: { height: 150, position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: cores.texto, padding: 4 },
   linha: { flexDirection: 'row', flex: 1, gap: 2 },
-  branca: { flex: 1, cursor: 'pointer', userSelect: 'none', touchAction: 'none', borderRadius: 8, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 8 },
-  preta: { position: 'absolute', cursor: 'pointer', userSelect: 'none', touchAction: 'none', top: 4, height: '58%', borderRadius: 6, zIndex: 2 },
+  branca: { flex: 1, borderRadius: 8, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 8 },
+  preta: { position: 'absolute', top: 4, height: '58%', borderRadius: 6, zIndex: 2 },
   rotulo: { fontFamily: fontes.textoForte, fontSize: 11, color: cores.textoSuave },
 });
