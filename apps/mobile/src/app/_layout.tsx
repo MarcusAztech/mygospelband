@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ProvedorSessao } from '@/lib/sessao';
+import { BotaoVoltar } from '@/lib/voltar';
 import { cores } from '@/lib/tema';
 
 export default function RaizLayout() {
@@ -21,6 +22,8 @@ export default function RaizLayout() {
           contentStyle: { backgroundColor: cores.fundo },
           headerStyle: { backgroundColor: cores.fundo },
           headerShadowVisible: false,
+          headerBackVisible: false,
+          headerLeft: () => <BotaoVoltar />,
           headerTintColor: cores.primaria,
           headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto },
         }} />

@@ -1,3 +1,4 @@
+import { BotaoVoltar } from '@/lib/voltar';
 import type { Culto, Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -22,7 +23,7 @@ export default function MontarCulto() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Montar culto' }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Montar culto', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {cultos.isPending && <ActivityIndicator />}
       {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
       {culto && (
