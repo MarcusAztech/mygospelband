@@ -8,6 +8,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
+import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { NOME_TEMA, resumoVersao } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -46,21 +47,24 @@ export default function PaginaMusica() {
 
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
-            : <CartaoVersao key={v.id} versao={v} editar={() => setEditando(v.id)} />))}
+            : <CartaoVersao key={v.id} versao={v} editar={v.daIgreja ? () => setEditando(v.id) : undefined} />))}
 
           {editando === 'nova'
             ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
             : <Botao secundario titulo={m.versoes.length ? 'Cadastrar outra versão' : 'Indicar a versão que a igreja toca'} onPress={() => setEditando('nova')} />}
+
+          {m.camada === 'igreja' && lider && <CompartilharComunidade musica={m} token={token} igrejaId={igrejaId} />}
+          {m.camada === 'comunidade' && <AvisarProblema musicaId={m.id} token={token} />}
         </>
       )}
     </Tela>
   );
 }
 
-function CartaoVersao({ versao: v, editar }: { versao: VersaoMusica; editar: () => void }) {
+function CartaoVersao({ versao: v, editar }: { versao: VersaoMusica; editar?: () => void }) {
   return (
-    <Cartao titulo={v.nome} acao={<Acao titulo="Editar" aoTocar={editar} />}>
-      {v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta>}
+    <Cartao titulo={v.nome} acao={editar && <Acao titulo="Editar" aoTocar={editar} />}>
+      {v.daIgreja ? v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta> : <Etiqueta>Versão da comunidade</Etiqueta>}
       <View style={estilos.linha}>
         <View style={estilos.tom}><Text style={estilos.textoTom}>{v.tom ?? '–'}</Text></View>
         <View style={{ flex: 1 }}><Texto>{resumoVersao({ ...v, nome: '' }) || 'Sem detalhes ainda'}</Texto></View>
@@ -131,7 +135,7 @@ function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao
     <Cartao titulo={versao ? 'Editar versão' : 'Nova versão'} acao={<Acao titulo="Cancelar" aoTocar={fechar} />}>
       <CamposVersao valor={r} aoMudar={setR} token={token} termo={`${musica.titulo} ${r.interprete}`}
         aoLerLink={(d) => setR((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }))} />
-      {musica.versoes.length > 0 && !versao?.principal && (
+      {musica.versoes.some((v) => v.daIgreja) && !versao?.principal && (
         <Acao titulo={r.principal ? '✓ Será a versão principal' : 'Tornar a versão principal'} aoTocar={() => setR((v) => ({ ...v, principal: !v.principal }))} />
       )}
       {(salvar.error ?? apagar.error) && <Aviso>{(salvar.error ?? apagar.error)!.message}</Aviso>}

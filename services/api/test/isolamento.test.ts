@@ -50,11 +50,12 @@ describe.skipIf(!temBanco)('isolamento entre igrejas', () => {
   });
 
   it('toda tabela com alterado_em tem o gatilho que atualiza a data', async () => {
+    // Pelo catálogo do PostgreSQL: o information_schema esconde as tabelas em que o usuário da API não escreve.
     const { rows } = await app.query(`
-      select col.table_name from information_schema.columns col
-      where col.table_schema = 'public' and col.column_name = 'alterado_em'
-        and not exists (select 1 from information_schema.triggers t
-                        where t.event_object_table = col.table_name and t.trigger_name = 'tocar_alterado_em')`);
+      select c.relname as table_name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        join pg_attribute a on a.attrelid = c.oid and a.attname = 'alterado_em' and not a.attisdropped
+      where n.nspname = 'public' and c.relkind in ('r', 'p')
+        and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'tocar_alterado_em')`);
     expect(rows.map((r) => r.table_name)).toEqual([]);
   });
 

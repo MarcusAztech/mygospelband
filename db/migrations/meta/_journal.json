@@ -71,6 +71,13 @@
       "when": 1797889015513,
       "tag": "0009_ministerios",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797889349072,
+      "tag": "0010_comunidade",
+      "breakpoints": true
     }
   ]
 }

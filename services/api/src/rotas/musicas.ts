@@ -190,7 +190,7 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar }> = asyn
       if (!ctx) return;
       const { musicaId, versaoId } = req.params;
       const m = await comContexto(app.banco, ctx, async (tx) => {
-        if (!(await apagarVersao(tx, musicaId, versaoId))) return null;
+        if (!(await apagarVersao(tx, ctx.igrejaId, musicaId, versaoId))) return null;
         await auditar(tx, ctx, 'apagar', 'musica_versoes', versaoId);
         return buscarMusica(tx, musicaId);
       });

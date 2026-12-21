@@ -82,6 +82,8 @@ export const VersaoMusica = z.object({
   mapa: z.array(ParteMapa),
   observacoes: z.string().nullable(),
   principal: z.boolean(),
+  /** Falso = versão de referência que veio com a música da comunidade; a igreja não altera. */
+  daIgreja: z.boolean(),
 });
 export type VersaoMusica = z.infer<typeof VersaoMusica>;
 
@@ -94,7 +96,7 @@ export const Musica = z.object({
   bpm: z.number().int().nullable(),
   temas: z.array(z.string()),
   origemDeclarada: z.string(),
-  /** Versões cadastradas pela igreja do pedido (a principal vem primeiro). Vazio no catálogo público. */
+  /** Versões da igreja do pedido (a principal primeiro) e, depois, a de referência da música pública. */
   versoes: z.array(VersaoMusica),
 });
 export type Musica = z.infer<typeof Musica>;
