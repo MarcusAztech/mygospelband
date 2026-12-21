@@ -118,6 +118,26 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     expect(a.rows[0]).toMatchObject({ via: 'sistema', depois: { confirmacao: 'confirmado', por: 'e-mail' } });
   });
 
+  it('quando alguém recusa, a liderança recebe um aviso (depois de 2 minutos, uma vez só)', async () => {
+    const emailLider = `aviso-lider-${rodada}@exemplo.com`;
+    const doLider = () => enviador.mensagens.filter((m) => m.para === emailLider);
+    const e = await escalar(70, 1);
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/escalas/${e}/confirmacao`, { confirmacao: 'recusado' })).statusCode).toBe(200);
+    await rodar();
+    expect(doLider()).toHaveLength(0); // acabou de recusar: espera um pouco
+    await dono.query(`alter table escalas disable trigger tocar_alterado_em`);
+    try {
+      await dono.query(`update escalas set alterado_em = now() - interval '3 minutes' where id = $1`, [e]);
+    } finally { await dono.query(`alter table escalas enable trigger tocar_alterado_em`); }
+    await rodar();
+    await rodar();
+    expect(doLider()).toHaveLength(1);
+    const m = doLider()[0]!;
+    expect(m.assunto).toMatch(/^aviso-musico-.* não pode tocar /);
+    expect(m.texto).toContain('Achar substituto');
+    expect(m.texto).toContain('Função: Baixo');
+  });
+
   it('falha no envio volta a tentar depois', async () => {
     const falha = { enviarCodigo: async () => {}, enviar: async () => { throw new Error('caixa fora do ar'); } };
     const e = await escalar(80, 1);

@@ -8,7 +8,7 @@ export const FUSO_AVISOS = 'America/Sao_Paulo';
 
 export interface AvisoReservado {
   aviso_id: string;
-  tipo: 'escalado' | 'lembrete';
+  tipo: 'escalado' | 'lembrete' | 'recusou';
   escala_id: string;
   usuario_id: string;
   email: string;
@@ -19,6 +19,8 @@ export interface AvisoReservado {
   data: Date | string;
   local: string | null;
   funcao: string;
+  /** Quem está na escala (no aviso "recusou", quem recusou; o e-mail vai para a liderança). */
+  quem: string;
 }
 
 /** Assinatura curta dos links do e-mail (quem tem o link responde sem entrar no app). */
@@ -57,6 +59,14 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
   const grupo = a.ministerio ? ` (${a.ministerio})` : '';
   const primeiro = a.nome.split(' ')[0];
   const rodape = `\n\n—\nMyGospelBand · ${a.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`;
+  if (a.tipo === 'recusou') {
+    return {
+      para: a.email,
+      assunto: `${a.quem} não pode tocar ${quando}`,
+      texto: `Oi, ${primeiro}!\n\n${a.quem} avisou que não pode ir ao culto da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+        + `No app, abra o culto e toque em "Achar substituto": ele mostra quem está livre e toca ${a.funcao}, pelo rodízio.\n${l.culto}${rodape}`,
+    };
+  }
   if (a.tipo === 'escalado') {
     return {
       para: a.email,
