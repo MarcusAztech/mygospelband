@@ -2,6 +2,7 @@ import type { DecidirRetirada, Letra, LetraEncontrada, PedidoRetirada, PedirReti
 import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Transacao } from '../db/cliente.js';
+import { versaoRetirada } from './partituras.js';
 import { cultos, musicaVersoes, repertorioItens, repertorios, versaoLetras } from '../db/esquema/index.js';
 
 const colunas = {
@@ -39,7 +40,7 @@ export async function salvarLetra(tx: Transacao, ctx: { igrejaId: string; usuari
   const [v] = await tx.select({ id: musicaVersoes.id }).from(musicaVersoes)
     .where(and(desta(musicaId, versaoId), eq(musicaVersoes.igrejaId, ctx.igrejaId))).for('update');
   if (!v) return 'versao';
-  if ((await buscarLetra(tx, musicaId, versaoId))?.retirada) return 'retirada';
+  if (await versaoRetirada(tx, versaoId)) return 'retirada';
   const valores = { ...dados, enviadaPor: ctx.usuarioId };
   await tx.insert(versaoLetras).values({ ...valores, versaoId, igrejaId: ctx.igrejaId })
     .onConflictDoUpdate({ target: versaoLetras.versaoId, set: valores });

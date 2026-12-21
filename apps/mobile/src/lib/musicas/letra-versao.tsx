@@ -1,23 +1,16 @@
-import type { Letra, OrigemLetra, VersaoMusica } from '@mgb/contratos';
+import type { Letra, VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { api, ErroApi } from '../api';
 import { Botao, Campo } from '../campos';
 import { Texto } from '../componentes';
-import { Pilulas } from '../pilulas';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco } from '../tema';
 import { Acao, Aviso, Rotulo } from './campos-musica';
-import { Declaracao } from './comunidade';
 import { FolhaLetra } from './folha-letra';
+import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from './origem';
 
-const ORIGENS: { valor: OrigemLetra; rotulo: string; pergunta: string; exemplo: string }[] = [
-  { valor: 'composicao_propria', rotulo: 'Composição nossa', pergunta: 'Quem compôs', exemplo: 'Nome de quem compôs' },
-  { valor: 'dominio_publico', rotulo: 'Domínio público', pergunta: 'De onde veio', exemplo: 'Hinário, autor e ano' },
-  { valor: 'autorizada', rotulo: 'Autor ou editora liberou', pergunta: 'Quem autorizou', exemplo: 'Nome e como autorizou' },
-  { valor: 'licenca', rotulo: 'Licença da igreja', pergunta: 'Qual licença', exemplo: 'Nome e número da licença' },
-];
 const EXEMPLO = '[Verso]\nG         D/F#\nEscreva a letra aqui\nEm        C\ne os acordes em cima\n\n[Refrão]\n[G]Ou entre col[D]chetes';
 
 interface Props { versao: VersaoMusica; musicaId: string; igrejaId: string; token: string; lider: boolean }
@@ -55,7 +48,7 @@ export function LetraDaVersao(props: Props) {
   return (
     <View style={{ gap: espaco.p }}>
       <FolhaLetra letra={l} tom={versao.tom} />
-      <Texto suave>{`${ORIGENS.find((o) => o.valor === l.origem)!.rotulo}: ${l.detalheOrigem}`}</Texto>
+      <Texto suave>{textoDaOrigem(l.origem, l.detalheOrigem)}</Texto>
       {apagar.isError && <Aviso>{apagar.error.message}</Aviso>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
         <Acao titulo="Editar letra" aoTocar={() => setEditando(true)} />
@@ -69,15 +62,12 @@ export function LetraDaVersao(props: Props) {
 function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fechar }: Props & { letra: Letra | null; aoSalvar: (l: Letra) => void; fechar: () => void }) {
   const [conteudo, setConteudo] = useState(letra?.conteudo ?? '');
   const [tom, setTom] = useState(letra?.tom ?? versao.tom ?? '');
-  const [origem, setOrigem] = useState<OrigemLetra | null>(letra?.origem ?? null);
-  const [detalhe, setDetalhe] = useState(letra?.detalheOrigem ?? '');
-  const [declaro, setDeclaro] = useState(false);
+  const [origem, setOrigem] = useState<Origem>({ origem: letra?.origem ?? null, detalhe: letra?.detalheOrigem ?? '', declaro: false });
   const [conferindo, setConferindo] = useState(false);
   const salvar = useMutation({
-    mutationFn: () => api.salvarLetra(token, igrejaId, musicaId, versao.id, { conteudo, tom: tom || null, origem: origem!, detalheOrigem: detalhe, declaro: true }),
+    mutationFn: () => api.salvarLetra(token, igrejaId, musicaId, versao.id, { conteudo, tom: tom || null, origem: origem.origem!, detalheOrigem: origem.detalhe, declaro: true }),
     onSuccess: aoSalvar,
   });
-  const o = ORIGENS.find((x) => x.valor === origem);
   return (
     <View style={{ gap: espaco.p }}>
       <Rotulo>Letra e cifra</Rotulo>
@@ -89,18 +79,10 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
       )}
       {conteudo.trim() !== '' && <Acao titulo={conferindo ? 'Voltar a escrever' : 'Conferir como fica'} aoTocar={() => setConferindo((c) => !c)} />}
       <SeletorTom rotulo="Tom em que a cifra está" valor={tom} aoMudar={setTom} />
-      <Rotulo>Por que a igreja pode usar esta letra?</Rotulo>
-      <Pilulas opcoes={ORIGENS} valor={origem} aoEscolher={setOrigem} />
-      {o && (
-        <>
-          <Rotulo>{o.pergunta}</Rotulo>
-          <Campo accessibilityLabel={o.pergunta} value={detalhe} onChangeText={setDetalhe} placeholder={o.exemplo} maxLength={300} />
-        </>
-      )}
-      <Declaracao valor={declaro} aoMudar={setDeclaro}>Declaro que a igreja pode usar esta letra e que as informações são verdadeiras.</Declaracao>
+      <CamposOrigem valor={origem} aoMudar={setOrigem} oque="esta letra" />
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
       <Botao titulo="Salvar letra" onPress={() => salvar.mutate()} carregando={salvar.isPending}
-        desabilitado={!conteudo.trim() || !origem || detalhe.trim().length < 3 || !declaro} />
+        desabilitado={!conteudo.trim() || !origemPronta(origem)} />
       <Acao titulo="Cancelar" aoTocar={fechar} />
     </View>
   );

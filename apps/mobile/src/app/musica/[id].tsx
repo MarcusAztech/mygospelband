@@ -10,6 +10,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
+import { PartiturasDaVersao } from '@/lib/musicas/partituras';
 import { NOME_TEMA, resumoVersao } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -49,7 +50,12 @@ export default function PaginaMusica() {
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
             : <CartaoVersao key={v.id} versao={v} editar={v.daIgreja ? () => setEditando(v.id) : undefined}
-                letra={v.daIgreja && <LetraDaVersao versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />} />))}
+                anexos={v.daIgreja && (
+                  <>
+                    <LetraDaVersao versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
+                    <PartiturasDaVersao versaoId={v.id} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
+                  </>
+                )} />))}
 
           {editando === 'nova'
             ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
@@ -63,7 +69,7 @@ export default function PaginaMusica() {
   );
 }
 
-function CartaoVersao({ versao: v, editar, letra }: { versao: VersaoMusica; editar?: () => void; letra?: ReactNode }) {
+function CartaoVersao({ versao: v, editar, anexos }: { versao: VersaoMusica; editar?: () => void; anexos?: ReactNode }) {
   return (
     <Cartao titulo={v.nome} acao={editar && <Acao titulo="Editar" aoTocar={editar} />}>
       {v.daIgreja ? v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta> : <Etiqueta>Versão da comunidade</Etiqueta>}
@@ -87,7 +93,7 @@ function CartaoVersao({ versao: v, editar, letra }: { versao: VersaoMusica; edit
         </View>
       )}
       {v.observacoes && <Texto suave>{v.observacoes}</Texto>}
-      {letra}
+      {anexos}
     </Cartao>
   );
 }

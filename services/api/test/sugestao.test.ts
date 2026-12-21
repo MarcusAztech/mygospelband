@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sugerir, vagasQueFaltam, type Candidato } from '../src/servicos/sugestao.js';
+import { datasDosEncontros, sugerir, vagasQueFaltam, type Candidato } from '../src/servicos/sugestao.js';
 
 const c = (membroId: string, instrumentos: Candidato['instrumentos'], vezes = 0, ultima: Date | null = null): Candidato =>
   ({ membroId, nome: membroId, avatar: null, instrumentos, vezes, ultima });
@@ -25,5 +25,14 @@ describe('sugestão de escala por rodízio', () => {
     const r = sugerir(['teclado'], [c('x', ['teclado'], 0, new Date('2026-12-01')), c('y', ['teclado'], 0, new Date('2026-10-01'))]);
     expect(r.sugestoes[0]!.membroId).toBe('y');
     expect(r.sugestoes[0]!.motivo).toMatch(/^não toca desde /);
+  });
+
+  it('datas dos encontros semanais em Brasília', () => {
+    // Segunda, 21/12/2026, 23:00 em Brasília (02:00 UTC de terça).
+    const de = new Date('2026-12-22T02:00:00Z');
+    const d = datasDosEncontros([{ dia: 0, hora: '19:00' }, { dia: 2, hora: '20:00' }], de, 2);
+    expect(d.map((x) => x.toISOString())).toEqual([
+      '2026-12-22T23:00:00.000Z', '2026-12-27T22:00:00.000Z', '2026-12-29T23:00:00.000Z', '2027-01-03T22:00:00.000Z',
+    ]);
   });
 });

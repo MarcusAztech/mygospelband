@@ -1,5 +1,5 @@
 import {
-  ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, Erro,
+  ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, SugestaoEscala,
 } from '@mgb/contratos';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
@@ -12,7 +12,7 @@ import {
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarHistorico } from '../servicos/historico.js';
-import { sugestaoDoCulto } from '../servicos/sugestao.js';
+import { datasDosEncontros, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 
 const seguranca = [{ bearer: [] }];
@@ -83,6 +83,54 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     return res.code(201).send({
       id: culto.id, data: culto.data.toISOString(), local: culto.local, ministerioId: culto.ministerioId, escala: [], repertorio: [],
     });
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/cultos/gerar', {
+    schema: {
+      summary: 'Cria os cultos das próximas semanas pelos encontros do ministério (liderança)',
+      description: 'Usa os encontros semanais do ministério (dia e hora de Brasília) e pula datas que já têm culto dele. '
+        + 'Com "escalar", preenche a escala de cada culto novo pelo rodízio, em ordem de data (quem toca num não é '
+        + 'repetido logo no seguinte, se houver outra pessoa).',
+      tags: ['ministério'], operationId: 'gerarCultos', security: seguranca,
+      params: ParamIgreja.extend({ ministerioId: z.uuid() }), body: GerarCultos,
+      response: { 201: CultosGerados, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select().from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      if (!m) return 'nao_encontrado' as const;
+      if (m.encontros.length === 0) return 'sem_encontros' as const;
+      const agora = new Date();
+      const datas = datasDosEncontros(m.encontros, agora, req.body.semanas);
+      const existentes = await tx.select({ data: cultos.data }).from(cultos)
+        .where(and(eq(cultos.ministerioId, m.id), gte(cultos.data, agora)));
+      const ocupadas = new Set(existentes.map((c) => c.data.getTime()));
+      const novas = datas.filter((d) => !ocupadas.has(d.getTime()));
+      let vagasSemGente = 0;
+      for (const data of novas) {
+        const [c] = await tx.insert(cultos).values({ igrejaId: ctx.igrejaId, data, local: m.local, ministerioId: m.id }).returning();
+        await auditar(tx, ctx, 'criar', 'cultos', c!.id, { data: data.toISOString(), ministerioId: m.id, gerado: true });
+        if (!req.body.escalar) continue;
+        const s = (await sugestaoDoCulto(tx, c!.id))!;
+        vagasSemGente += s.semGente.length;
+        for (const e of s.sugestoes) {
+          const [linha] = await tx.insert(escalas).values({
+            igrejaId: ctx.igrejaId, cultoId: c!.id, membroId: e.membroId, funcao: e.funcao,
+          }).returning({ id: escalas.id });
+          await auditar(tx, ctx, 'escalar', 'escalas', linha!.id, { membroId: e.membroId, funcao: e.funcao, rodizio: true });
+        }
+      }
+      const lista = novas.length === 0 ? [] : (await listarCultos(tx, novas[0]!, novas.at(-1)!, { ministerioId: m.id, verContato: true }))
+        .filter((c) => novas.some((d) => d.toISOString() === c.data));
+      return { cultos: lista, jaExistiam: datas.length - novas.length, vagasSemGente };
+    });
+    if (r === 'nao_encontrado') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    if (r === 'sem_encontros') {
+      return res.code(422).send({ erro: 'sem_encontros', mensagem: 'Cadastre os dias e horários dos encontros do ministério primeiro.' });
+    }
+    return res.code(201).send(r);
   });
 
   // ---------- Escala ----------
