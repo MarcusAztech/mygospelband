@@ -1,0 +1,44 @@
+import type { Culto } from '@mgb/contratos';
+
+/*
+ * Texto pronto para o grupo do WhatsApp do ministério: data, local, quem toca o quê
+ * (agrupando as funções de cada pessoa) e o repertório com o tom. Sem React Native, para testar.
+ */
+
+const MARCA = { confirmado: '✅', pendente: '⏳', recusado: '❌' } as const;
+
+export function dataDoCulto(iso: string, fuso = 'America/Sao_Paulo'): string {
+  const d = new Date(iso);
+  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, hour: '2-digit', minute: '2-digit' }).format(d);
+  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${hora}`;
+}
+
+export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; link?: string | null } = {}): string {
+  const linhas: string[] = [`*${opcoes.titulo ? `${opcoes.titulo} · ` : ''}${dataDoCulto(culto.data)}*`];
+  if (culto.local) linhas.push(`📍 ${culto.local}`);
+
+  const pessoas = new Map<string, { nome: string; funcoes: string[]; confirmacao: keyof typeof MARCA }>();
+  for (const e of culto.escala) {
+    if (e.confirmacao === 'recusado') continue;
+    const chave = e.membroId ?? `convidado:${e.nome}`;
+    const p = pessoas.get(chave) ?? { nome: e.nome, funcoes: [], confirmacao: e.confirmacao };
+    p.funcoes.push(e.funcao);
+    if (e.confirmacao === 'pendente') p.confirmacao = 'pendente';
+    pessoas.set(chave, p);
+  }
+  if (pessoas.size) {
+    linhas.push('', '*Escala*');
+    for (const p of pessoas.values()) linhas.push(`${MARCA[p.confirmacao]} ${p.nome.split(' ')[0]}: ${p.funcoes.join(' e ')}`);
+  }
+
+  const musicas = [...culto.repertorio].sort((a, b) => a.ordem - b.ordem);
+  if (musicas.length) {
+    linhas.push('', '*Repertório*');
+    musicas.forEach((m, i) => linhas.push(`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`));
+  }
+  if (opcoes.link) linhas.push('', `Detalhes, cifras e confirmação: ${opcoes.link}`);
+  return linhas.join('\n');
+}
+
+export const linkWhatsappGrupo = (texto: string) => `https://wa.me/?text=${encodeURIComponent(texto)}`;
