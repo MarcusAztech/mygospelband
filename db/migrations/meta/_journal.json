@@ -43,6 +43,13 @@
       "when": 1797808643955,
       "tag": "0005_igrejas-e-convites",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797862554256,
+      "tag": "0006_ensino",
+      "breakpoints": true
     }
   ]
 }

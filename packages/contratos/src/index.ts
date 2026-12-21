@@ -195,3 +195,88 @@ export const CriarMusicaIgreja = z.object({
   origemDeclarada: z.string().trim().min(3).max(300),
 });
 export type CriarMusicaIgreja = z.infer<typeof CriarMusicaIgreja>;
+
+// ---------- Ensino (F1: teclado pelo MIDI e canto pelo microfone) ----------
+
+/** Instrumentos com trilha na F1. */
+export const InstrumentoEnsino = z.enum(['teclado', 'voz']);
+export type InstrumentoEnsino = z.infer<typeof InstrumentoEnsino>;
+
+/**
+ * Exercício que o app avalia na hora. Notas em número MIDI (60 = Dó central).
+ * - notas: tocar a sequência, uma de cada vez.
+ * - acorde: tocar as notas juntas.
+ * - progressao: uma sequência de acordes.
+ * - ritmo: tocar a nota no tempo do metrônomo.
+ * - cantar: cantar as notas (microfone), com tolerância em cents.
+ */
+export const Exercicio = z.discriminatedUnion('tipo', [
+  z.object({ id: z.string(), tipo: z.literal('notas'), instrucao: z.string(), notas: z.array(z.number().int()) }),
+  z.object({ id: z.string(), tipo: z.literal('acorde'), instrucao: z.string(), nome: z.string(), notas: z.array(z.number().int()) }),
+  z.object({ id: z.string(), tipo: z.literal('progressao'), instrucao: z.string(),
+    acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()) })) }),
+  z.object({ id: z.string(), tipo: z.literal('ritmo'), instrucao: z.string(), nota: z.number().int(), bpm: z.number().int(), batidas: z.number().int() }),
+  z.object({ id: z.string(), tipo: z.literal('cantar'), instrucao: z.string(), notas: z.array(z.number().int()),
+    toleranciaCents: z.number().int(), segundosPorNota: z.number() }),
+]);
+export type Exercicio = z.infer<typeof Exercicio>;
+
+export const Aula = z.object({
+  id: z.string(),
+  titulo: z.string(),
+  minutos: z.number().int(),
+  /** Teoria curta, em parágrafos. */
+  teoria: z.array(z.string()),
+  /** Dica do Tico no fim da teoria. */
+  dica: z.string(),
+  exercicios: z.array(Exercicio),
+});
+export type Aula = z.infer<typeof Aula>;
+
+export const ResumoAula = Aula.pick({ id: true, titulo: true, minutos: true });
+export const Modulo = z.object({ id: z.string(), titulo: z.string(), nivel: z.number().int(), aulas: z.array(ResumoAula) });
+export type Modulo = z.infer<typeof Modulo>;
+
+export const Trilha = z.object({
+  id: z.string(),
+  instrumento: InstrumentoEnsino,
+  titulo: z.string(),
+  descricao: z.string(),
+  /** Aparelho que o exercício usa: teclado MIDI ou microfone. */
+  entrada: z.enum(['midi', 'microfone']),
+  modulos: z.array(Modulo),
+});
+export type Trilha = z.infer<typeof Trilha>;
+export const ListaTrilhas = z.object({ itens: z.array(Trilha) });
+
+export const ProgressoAula = z.object({
+  aulaId: z.string(),
+  melhorNota: z.number().int().min(0).max(100),
+  tentativas: z.number().int(),
+  concluida: z.boolean(),
+});
+export type ProgressoAula = z.infer<typeof ProgressoAula>;
+
+export const Progresso = z.object({
+  aulas: z.array(ProgressoAula),
+  niveis: z.array(z.object({ instrumento: InstrumentoEnsino, nivel: z.number().int() })),
+});
+export type Progresso = z.infer<typeof Progresso>;
+
+/** Nota de 0 a 100 dada pelo app ao fim da aula. Conclui com 70 ou mais. */
+export const EnviarResultado = z.object({
+  nota: z.number().int().min(0).max(100),
+  aparelho: z.string().trim().max(80).optional(),
+});
+export const NOTA_PARA_CONCLUIR = 70;
+
+/** Nivelamento curto (F1): três perguntas; a prova tocada entra no app como primeira aula. */
+export const CriarNivelamento = z.object({
+  instrumento: InstrumentoEnsino,
+  experiencia: z.enum(['nunca', 'menos_de_1_ano', '1_a_3_anos', 'mais_de_3_anos']),
+  leCifra: z.boolean(),
+  tocaNoCulto: z.boolean(),
+});
+export type CriarNivelamento = z.infer<typeof CriarNivelamento>;
+export const Nivelamento = z.object({ instrumento: InstrumentoEnsino, nivel: z.number().int().min(1).max(3), moduloInicial: z.string() });
+export type Nivelamento = z.infer<typeof Nivelamento>;

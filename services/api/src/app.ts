@@ -14,6 +14,7 @@ import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
 import { rotasMinisterio } from './rotas/ministerio.js';
 import { rotasMusicas } from './rotas/musicas.js';
@@ -77,6 +78,7 @@ export async function criarApp(opcoes: OpcoesApp) {
 
   await app.register(rotasIgrejas, { prefix: '/v1' });
   await app.register(rotasMinisterio, { prefix: '/v1' });
+  await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasMcp);
 
   if (opcoes.pastaWeb) {

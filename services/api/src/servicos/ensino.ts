@@ -1,0 +1,54 @@
+import { NOTA_PARA_CONCLUIR, type Progresso, type ProgressoAula } from '@mgb/contratos';
+import { and, eq, sql } from 'drizzle-orm';
+import { comContexto, type Banco } from '../db/cliente.js';
+import { nivelamentos, perfisMusicais, progressoAulas } from '../db/esquema/index.js';
+
+/** Consultas de ensino usadas pela API REST e pelo MCP. */
+
+export async function buscarProgresso(banco: Banco, usuarioId: string): Promise<Progresso> {
+  return comContexto(banco, { usuarioId }, async (tx) => {
+    const aulas = await tx.select({
+      aulaId: progressoAulas.aulaId, melhorNota: progressoAulas.melhorNota,
+      tentativas: progressoAulas.tentativas, concluida: progressoAulas.concluida,
+    }).from(progressoAulas).where(eq(progressoAulas.usuarioId, usuarioId)).orderBy(progressoAulas.aulaId);
+    const perfis = await tx.select({ instrumento: perfisMusicais.instrumento, nivel: perfisMusicais.nivel })
+      .from(perfisMusicais).where(eq(perfisMusicais.usuarioId, usuarioId));
+    const niveis = perfis
+      .filter((p): p is { instrumento: 'teclado' | 'voz'; nivel: number } => p.instrumento === 'teclado' || p.instrumento === 'voz');
+    return { aulas, niveis };
+  });
+}
+
+/** Guarda a melhor nota da aula; conclui com 70 ou mais e nunca "desconclui". */
+export async function registrarResultado(banco: Banco, usuarioId: string, aulaId: string, nota: number): Promise<ProgressoAula> {
+  const concluiu = nota >= NOTA_PARA_CONCLUIR;
+  return comContexto(banco, { usuarioId }, async (tx) => {
+    const [linha] = await tx.insert(progressoAulas)
+      .values({ usuarioId, aulaId, melhorNota: nota, concluida: concluiu, concluidaEm: concluiu ? new Date() : null })
+      .onConflictDoUpdate({
+        target: [progressoAulas.usuarioId, progressoAulas.aulaId],
+        set: {
+          melhorNota: sql`greatest(${progressoAulas.melhorNota}, ${nota})`,
+          tentativas: sql`${progressoAulas.tentativas} + 1`,
+          concluida: sql`${progressoAulas.concluida} or ${concluiu}`,
+          concluidaEm: sql`coalesce(${progressoAulas.concluidaEm}, ${concluiu ? sql`now()` : sql`null`})`,
+        },
+      })
+      .returning({
+        aulaId: progressoAulas.aulaId, melhorNota: progressoAulas.melhorNota,
+        tentativas: progressoAulas.tentativas, concluida: progressoAulas.concluida,
+      });
+    return linha!;
+  });
+}
+
+export async function salvarNivelamento(banco: Banco, usuarioId: string, instrumento: 'teclado' | 'voz',
+  respostas: Record<string, unknown>, nivel: number) {
+  await comContexto(banco, { usuarioId }, async (tx) => {
+    await tx.insert(nivelamentos).values({ usuarioId, instrumento, respostas, nivelSugerido: nivel });
+    const [perfil] = await tx.select({ id: perfisMusicais.id }).from(perfisMusicais)
+      .where(and(eq(perfisMusicais.usuarioId, usuarioId), eq(perfisMusicais.instrumento, instrumento)));
+    if (perfil) await tx.update(perfisMusicais).set({ nivel }).where(eq(perfisMusicais.id, perfil.id));
+    else await tx.insert(perfisMusicais).values({ usuarioId, instrumento, nivel });
+  });
+}

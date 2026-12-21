@@ -1,0 +1,68 @@
+import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaTrilhas, Nivelamento, Progresso, ProgressoAula } from '@mgb/contratos';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
+import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
+
+const seguranca = [{ bearer: [] }];
+const ParamAula = z.object({ aulaId: z.string().regex(/^[a-z]+-\d+-\d+$/) });
+
+export const rotasEnsino: FastifyPluginAsyncZod = async (app) => {
+  // Conteúdo é aberto: quem ainda não entrou pode ver as trilhas e fazer a primeira aula.
+  app.get('/trilhas', {
+    schema: {
+      summary: 'Trilhas de ensino com módulos e aulas', tags: ['ensino'], operationId: 'listarTrilhas',
+      response: { 200: ListaTrilhas },
+    },
+  }, async () => ({ itens: TRILHAS }));
+
+  app.get('/aulas/:aulaId', {
+    schema: {
+      summary: 'Uma aula, com teoria e exercícios', tags: ['ensino'], operationId: 'buscarAula',
+      params: ParamAula, response: { 200: Aula, 404: Erro },
+    },
+  }, async (req, res) => {
+    const aula = buscarAula(req.params.aulaId);
+    if (!aula) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
+    return aula;
+  });
+
+  await app.register(rotasEnsinoLogado);
+};
+
+const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
+  logado.addHook('onRequest', logado.exigirLogin);
+
+  logado.get('/progresso', {
+    schema: {
+      summary: 'Meu progresso nas aulas e meu nível por instrumento', tags: ['ensino'],
+      operationId: 'meuProgresso', security: seguranca, response: { 200: Progresso, 401: Erro },
+    },
+  }, async (req) => buscarProgresso(logado.banco, req.usuarioId!));
+
+  logado.post('/aulas/:aulaId/resultado', {
+    schema: {
+      summary: 'Registra a nota de uma aula feita no app',
+      description: 'Guarda a melhor nota. Com 70 ou mais, a aula fica concluída.',
+      tags: ['ensino'], operationId: 'registrarResultado', security: seguranca,
+      params: ParamAula, body: EnviarResultado, response: { 200: ProgressoAula, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    if (!buscarAula(req.params.aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
+    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body.nota);
+  });
+
+  logado.post('/nivelamentos', {
+    schema: {
+      summary: 'Nivelamento curto: sugere o nível e o módulo de entrada', tags: ['ensino'],
+      operationId: 'criarNivelamento', security: seguranca,
+      body: CriarNivelamento, response: { 201: Nivelamento, 401: Erro },
+    },
+  }, async (req, res) => {
+    const { instrumento, ...respostas } = req.body;
+    const trilha = TRILHAS.find((t) => t.instrumento === instrumento)!;
+    const nivel = Math.min(nivelSugerido(respostas), trilha.modulos.length);
+    await salvarNivelamento(logado.banco, req.usuarioId!, instrumento, respostas, nivel);
+    return res.code(201).send({ instrumento, nivel, moduloInicial: trilha.modulos[nivel - 1]!.id });
+  });
+};
