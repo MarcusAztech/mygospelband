@@ -3,13 +3,13 @@ import type { Aula, PecaBateria } from '@mgb/contratos';
 const LETRAS: Record<string, PecaBateria> = { B: 'bumbo', C: 'caixa', H: 'chimbal', P: 'prato' };
 
 /**
- * Escreve uma levada como partitura de texto: um item por meio tempo, com as peças que soam juntas.
+ * Escreve uma levada como partitura de texto: um item por meio tempo (um terço no 6/8), com as peças que soam juntas.
  * Ex.: "HB H HC H" são dois tempos: chimbal com bumbo, chimbal, chimbal com caixa, chimbal. "." é pausa.
  */
-function levada(compassos: string[]) {
+function levada(compassos: string[], porTempo = 2) {
   const passos = compassos.join(' ').split(' ');
-  const golpes = passos.flatMap((passo, i) => (passo === '.' ? [] : [...passo].map((l) => ({ tempo: i / 2, peca: LETRAS[l]! }))));
-  return { tempos: passos.length / 2, golpes };
+  const golpes = passos.flatMap((passo, i) => (passo === '.' ? [] : [...passo].map((l) => ({ tempo: i / porTempo, peca: LETRAS[l]! }))));
+  return { tempos: passos.length / porTempo, golpes };
 }
 const vezes = (n: number, compasso: string) => Array.from({ length: n }, () => compasso);
 
@@ -104,6 +104,19 @@ export const aulasBateria: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'levada', instrucao: 'Estrofe, virada e refrão, sem parar.', bpm: 72,
         ...levada([BASICA, 'HB H HC H C C C C', 'PB H HC H HB HB HC H', 'HB H HC H HB HB HC H']) },
+    ],
+  },
+  {
+    id: 'bateria-3-4', titulo: 'O balanço do 6/8', minutos: 8,
+    teoria: [
+      'Muita música lenta de adoração é em 6/8. Conte até seis: um, dois, três, quatro, cinco, seis. O apoio é no 1 e no 4.',
+      'O chimbal toca as seis. O bumbo vai no 1 e a caixa no 4.',
+    ],
+    dica: 'Balance o corpo no 1 e no 4, como quem embala uma criança. É esse o tempo.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Chimbal nas seis, bumbo no 1.', compasso: '6/8', bpm: 44, ...levada(vezes(2, 'HB H H H H H'), 3) },
+      { id: 'b', tipo: 'levada', instrucao: 'Agora com a caixa no 4.', compasso: '6/8', bpm: 44, ...levada(vezes(2, 'HB H H HC H H'), 3) },
+      { id: 'c', tipo: 'levada', instrucao: 'Com um bumbo a mais no 6, quatro compassos.', compasso: '6/8', bpm: 50, ...levada(vezes(4, 'HB H H HC H HB'), 3) },
     ],
   },
 ];

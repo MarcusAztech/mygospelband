@@ -34,12 +34,12 @@ export const noBraco = (...pares: [corda: number, casa: number][]) => pares.map(
 type Batida = Extract<Exercicio, { tipo: 'batida' }>;
 
 /**
- * Repete um compasso de batida. Cada letra é meio tempo: "B" para baixo, "C" para cima, "." não toca.
- * Ex.: "B.BC.CBC" ocupa 4 tempos.
+ * Repete um compasso de batida: "B" para baixo, "C" para cima, "." não toca. Cada letra é meio tempo,
+ * ou um terço no 6/8 (`porTempo` = 3). Ex.: "B.BC.CBC" ocupa 4 tempos e "B.BCBC", com 3 por tempo, um compasso de 6/8.
  */
-export function golpesDeMao(compasso: string, vezes: number): Pick<Batida, 'tempos' | 'golpes'> {
-  const tempos = compasso.length / 2;
+export function golpesDeMao(compasso: string, vezes: number, porTempo = 2): Pick<Batida, 'tempos' | 'golpes'> {
+  const tempos = compasso.length / porTempo;
   const golpes = Array.from({ length: vezes }, (_, v) => [...compasso].flatMap((letra, i) => (
-    letra === '.' ? [] : [{ tempo: v * tempos + i / 2, sentido: letra === 'B' ? 'baixo' as const : 'cima' as const }]))).flat();
+    letra === '.' ? [] : [{ tempo: v * tempos + i / porTempo, sentido: letra === 'B' ? 'baixo' as const : 'cima' as const }]))).flat();
   return { tempos: tempos * vezes, golpes };
 }
