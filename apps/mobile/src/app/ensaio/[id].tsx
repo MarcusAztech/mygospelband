@@ -11,6 +11,7 @@ import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
 import { resumoVersao } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { Metronomo } from '@/lib/musicas/metronomo';
+import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
@@ -28,6 +29,7 @@ export default function Ensaio() {
   const banda = bandaDaEscala(culto?.escala ?? []);
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
+  const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
   // Só um metrônomo por vez.
   const [tocando, setTocando] = useState<number | null>(null);
 
@@ -45,7 +47,8 @@ export default function Ensaio() {
         </Cartao>
       )}
       {culto?.repertorio.map((item) => (
-        <Musica key={item.ordem} item={item} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} tocando={tocando === item.ordem}
+        <Musica key={item.ordem} item={item} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda}
+          partituras={<AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />} tocando={tocando === item.ordem}
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
             <>
@@ -70,8 +73,8 @@ function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
   return [...pessoas.values()];
 }
 
-function Musica({ item, letra, banda, tocando, aoAlternar, preparo }: {
-  item: ItemRepertorio; letra: Letra | undefined; banda: MembroDoMinisterio[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
+function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }: {
+  item: ItemRepertorio; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
 }) {
   const v = item.versao;
   const [luz, setLuz] = useState(false);
@@ -95,6 +98,7 @@ function Musica({ item, letra, banda, tocando, aoAlternar, preparo }: {
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}
       {letra && folha && <FolhaLetra letra={letra} tom={item.tom ?? v?.tom ?? null} />}
+      {partituras}
       {v && v.mapa.length > 0 && <Acao titulo={luz ? 'Fechar a luz do palco' : 'Ver a luz do palco'} aoTocar={() => setLuz((l) => !l)} />}
       {v && luz && <PreviaLuz mapa={v.mapa} bpm={v.bpm} membros={banda} />}
       {v && <Links links={v.links} />}

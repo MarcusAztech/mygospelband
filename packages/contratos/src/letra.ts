@@ -55,16 +55,16 @@ export const PedidoRetirada = PedirRetirada.omit({ declaro: true }).extend({ id:
 export type PedidoRetirada = z.infer<typeof PedidoRetirada>;
 export const ListaPedidosRetirada = z.object({ itens: z.array(PedidoRetirada) });
 
-/** O que o revisor vê para decidir. O texto da letra nunca aparece para ele. */
+/** O que o revisor vê para decidir. O texto da letra e o arquivo da partitura nunca aparecem para ele. */
 export const LetraEncontrada = z.object({
   versaoId: z.uuid(), titulo: z.string(), autores: z.array(z.string()), versao: z.string(), interprete: z.string().nullable(),
-  igreja: z.string(), origem: OrigemLetra, detalheOrigem: z.string(),
+  igreja: z.string(), letra: z.boolean(), partituras: z.number().int(), detalheOrigem: z.string(),
 });
 export type LetraEncontrada = z.infer<typeof LetraEncontrada>;
 export const ListaLetrasEncontradas = z.object({ itens: z.array(LetraEncontrada) });
 
 export const DecidirRetirada = z.object({
-  /** Letras a retirar. Vazio = o pedido foi conferido e nada saiu. */
+  /** Versões que perdem a letra e as partituras. Vazio = o pedido foi conferido e nada saiu. */
   versoes: z.array(z.uuid()).max(500),
   /** Por que decidiu assim; a igreja vê isto na letra retirada. */
   motivo: z.string().trim().min(3).max(300),
