@@ -1,4 +1,4 @@
-import type { DadosPublicados, LinkMusica, ParteMapa } from '@mgb/contratos';
+import type { DadosPublicados, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada } from '@mgb/contratos';
 import { boolean, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
@@ -116,5 +116,37 @@ export const denuncias = pgTable('denuncias', {
 /** Quem resolve os avisos de problema do banco "Da comunidade". Só o dono do banco inclui pessoas aqui. */
 export const revisores = pgTable('revisores', {
   usuarioId: uuid().primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),
+  ...carimbos,
+});
+
+/**
+ * Letra com cifra de uma versão da igreja. Só ela lê. Quando sai a pedido de quem tem o direito, o texto é apagado
+ * e a linha fica, para a igreja saber o motivo e não salvar de novo sem querer.
+ */
+export const versaoLetras = pgTable('versao_letras', {
+  versaoId: uuid().primaryKey().references(() => musicaVersoes.id, { onDelete: 'cascade' }),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  conteudo: text(),
+  tom: text(),
+  origem: text().$type<OrigemLetra>().notNull(),
+  detalheOrigem: text().notNull(),
+  enviadaPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  retiradaEm: timestamp({ withTimezone: true }),
+  retiradaMotivo: text(),
+  ...carimbos,
+});
+
+/** Pedido de retirada feito por quem tem o direito, sem conta. Só as funções da revisão leem. */
+export const pedidosRetirada = pgTable('pedidos_retirada', {
+  id: id(),
+  nome: text().notNull(),
+  email: text().notNull(),
+  vinculo: text().$type<PedirRetirada['vinculo']>().notNull(),
+  obra: text().notNull(),
+  autores: text().notNull(),
+  descricao: text().notNull(),
+  decididoEm: timestamp({ withTimezone: true }),
+  decididoPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  decisao: text(),
   ...carimbos,
 });
