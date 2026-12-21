@@ -395,3 +395,4 @@ export type PreferenciasAvisos = z.infer<typeof PreferenciasAvisos>;
 /** Link para assinar as minhas escalas num aplicativo de calendário (.ics); nulo = desligado. */
 export const LinkAgenda = z.object({ url: z.string().nullable() });
 export type LinkAgenda = z.infer<typeof LinkAgenda>;
+export * from './telao.js';

@@ -6,6 +6,7 @@ import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } 
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
+import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
@@ -32,6 +33,7 @@ interface Opcoes {
   metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   corpo?: unknown;
   token?: string | null;
+  sinal?: AbortSignal;
 }
 
 async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
@@ -41,6 +43,7 @@ async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
   const resposta = await fetch(`${API_URL}${caminho}`, {
     method: opcoes.metodo ?? 'GET',
     headers: cabecalhos,
+    signal: opcoes.sinal,
     body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
   });
   if (!resposta.ok) {
@@ -199,6 +202,10 @@ export const api = {
     const r = await chamar(`/v1/igrejas/${igrejaId}/partituras/${id}/arquivo`, { token });
     return r.blob();
   },
+  comandarTelao: (token: string, igrejaId: string, cultoId: string, corpo: ComandarTelao) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao`, EstadoTelao, { metodo: 'PUT', corpo, token }),
+  verTelao: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao${vista ? `?vista=${vista}` : ''}`, EstadoTelao, { token, sinal }),
   pedirRetirada: (corpo: PedirRetirada) => pedir('/v1/direitos/pedidos', z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo }),
   pedidosRetirada: (token: string) => pedir('/v1/revisao/pedidos', ListaPedidosRetirada, { token }),
   procurarLetras: (token: string, titulo: string) => pedir(`/v1/revisao/letras?titulo=${encodeURIComponent(titulo)}`, ListaLetrasEncontradas, { token }),

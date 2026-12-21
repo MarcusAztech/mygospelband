@@ -1,7 +1,6 @@
-import { lerLetra, type ItemRepertorio, type Letra } from '@mgb/contratos';
+import { lerLetra, type ItemRepertorio, type Letra, type TelaTelao } from '@mgb/contratos';
 
-/** Uma tela do telão: o título da música ou até quatro linhas de letra. */
-export interface TelaTelao { musica: number; titulo: string; parte: string | null; linhas: string[]; abertura: boolean }
+export type { TelaTelao };
 
 export const LINHAS_POR_TELA = 4;
 

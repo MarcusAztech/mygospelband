@@ -8,6 +8,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { BRANCO, LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { telasDoCulto, type Comando } from '@/lib/musicas/telao';
+import { useComandoRemoto } from '@/lib/musicas/telao-remoto';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -24,6 +25,7 @@ export default function Telao() {
   const [posicao, setPosicao] = useState(0);
   const [apagado, setApagado] = useState(false);
   const [cheia, setCheia] = useState(false);
+  const [remoto, setRemoto] = useState(false);
   const [largura, setLargura] = useState(0);
   const n = Math.min(posicao, Math.max(0, telas.length - 1));
   const noAr = apagado ? null : telas[n] ?? null;
@@ -40,6 +42,7 @@ export default function Telao() {
     if (r.tipo === 'comando') comando(r.comando);
   });
   useEffect(() => { enviar({ tipo: 'tela', tela: noAr }); }, [noAr]);
+  const semProjetor = useComandoRemoto({ token, igrejaId, cultoId: id }, remoto && telas.length > 0, noAr);
   useTeclado(comando);
   useTelaAcesa();
 
@@ -64,7 +67,10 @@ export default function Telao() {
               <View style={{ flex: 1 }}><Botao titulo="Próxima" onPress={() => irPara(n + 1)} desabilitado={!depois} /></View>
             </View>
             <Acao titulo={apagado ? 'Acender a tela' : 'Apagar a tela'} aoTocar={() => setApagado((a) => !a)} />
-            {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+            {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}&igrejaId=${igrejaId}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+            <Acao titulo={remoto ? 'Parar de comandar pela internet' : 'Comandar outro aparelho pela internet'} aoTocar={() => setRemoto((r) => !r)} />
+            {remoto && (semProjetor ? <Aviso>Sem internet. O projetor segue na última tela e eu continuo tentando.</Aviso>
+              : <Texto suave>No computador do projetor, entre no app, abra este mesmo telão e toque em "Abrir a janela do projetor". Ele segue o que você passar aqui.</Texto>)}
             <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
             {Platform.OS === 'web' && <Texto suave>Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.</Texto>}
           </Cartao>
