@@ -11,7 +11,7 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
   const enviador = new EnviadorMemoria();
   const rodada = randomUUID().slice(0, 8);
   const auth = (token: string) => ({ authorization: `Bearer ${token}` });
-  type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
+  type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   const pedir = (token: string, method: Metodo, url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: auth(token), ...(payload ? { payload } : {}) });
 
@@ -219,5 +219,37 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(vozes[0][0]).not.toBe(vozes[1][0]);
     const again = await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min.id}/cultos/gerar`, { semanas: 2 });
     expect(again.json()).toMatchObject({ cultos: [], jaExistiam: 2 });
+  });
+
+  it('ensaio com título: o líder cria, muda a data e cancela; o músico só vê', async () => {
+    const quarta = new Date(Date.now() + 9 * 86_400_000);
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: quarta.toISOString(), tipo: 'ensaio', titulo: 'Ensaio geral' });
+    expect(r.statusCode).toBe(201);
+    expect(r.json()).toMatchObject({ tipo: 'ensaio', titulo: 'Ensaio geral' });
+    const id = r.json().id as string;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${id}/escala`, { membroId: membroMusico, funcao: 'Violão' });
+
+    // Culto antigo continua como "culto" sem título.
+    const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
+    expect(lista.find((c: { id: string }) => c.id === cultoId)).toMatchObject({ tipo: 'culto', titulo: null });
+
+    expect((await pedir(musico, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { local: 'Sala 2' })).statusCode).toBe(403);
+    expect((await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, {})).statusCode).toBe(400);
+    const nova = new Date(quarta.getTime() + 86_400_000).toISOString();
+    const m = await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { data: nova, local: 'Sala 2', titulo: null });
+    expect(m.statusCode).toBe(200);
+    expect(m.json()).toMatchObject({ tipo: 'ensaio', titulo: null, local: 'Sala 2', data: nova });
+    expect(m.json().escala).toHaveLength(1);
+
+    expect((await pedir(outroLider, 'DELETE', `/igrejas/${outraIgreja}/cultos/${id}`)).statusCode).toBe(404);
+    expect((await pedir(musico, 'DELETE', `/igrejas/${igreja}/cultos/${id}`)).statusCode).toBe(403);
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/cultos/${id}`)).statusCode).toBe(204);
+    const depois = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
+    expect(depois.some((c: { id: string }) => c.id === id)).toBe(false);
+
+    const frases: string[] = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((h: { frase: string }) => h.frase);
+    expect(frases.some((f: string) => f.startsWith('cancelou um ensaio'))).toBe(true);
+    expect(frases.some((f: string) => f.startsWith('mudou a data de um ensaio'))).toBe(true);
+    expect(frases.some((f: string) => f.includes('criou um ensaio “Ensaio geral”'))).toBe(true);
   });
 });

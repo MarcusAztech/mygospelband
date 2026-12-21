@@ -3,11 +3,17 @@ import { carimbos, id } from './comum.js';
 import { igrejas, membros, ministerios } from './igreja.js';
 import { musicas, musicaVersoes } from './catalogo.js';
 
+/** O que é o encontro: culto, ensaio ou outro evento (casamento, congresso, vigília...). */
+export const tipoEvento = pgEnum('tipo_evento', ['culto', 'ensaio', 'evento']);
+
 export const cultos = pgTable('cultos', {
   id: id(),
   igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
   data: timestamp({ withTimezone: true }).notNull(),
   local: text(),
+  tipo: tipoEvento().notNull().default('culto'),
+  /** Nome opcional ("Culto da família", "Ensaio geral"). Sem ele, o app mostra o tipo. */
+  titulo: text(),
   ministerioId: uuid().references(() => ministerios.id, { onDelete: 'set null' }),
   ...carimbos,
 });

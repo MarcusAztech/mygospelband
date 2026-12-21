@@ -15,6 +15,7 @@ import { coresDosMinisterios, DIAS_CURTOS } from '@/lib/ministerio/cores';
 import { MapaIgreja } from '@/lib/ministerio/mapa';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { nomeDoEvento } from '@/lib/evento';
 
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
 const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
@@ -107,7 +108,7 @@ export default function Ministerio() {
                 <Text style={estilos.diaMes}>{new Date(c.data).toLocaleString('pt-BR', { month: 'short' }).replace('.', '')}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Texto forte>{nomeMinisterio(c.ministerioId) ?? 'Culto'}</Texto>
+                <Texto forte>{c.tipo === 'culto' && !c.titulo ? (nomeMinisterio(c.ministerioId) ?? 'Culto') : `${nomeDoEvento(c)}${nomeMinisterio(c.ministerioId) ? ` · ${nomeMinisterio(c.ministerioId)}` : ''}`}</Texto>
                 <Texto suave>{`${new Date(c.data).toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}${c.local ? ` · ${c.local}` : ''}`}</Texto>
               </View>
               <View style={estilos.rostos}>

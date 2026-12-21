@@ -1,5 +1,5 @@
 import {
-  ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
+  AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
@@ -74,15 +74,65 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
       }
       const [c] = await tx.insert(cultos).values({
         igrejaId: ctx.igrejaId, data: new Date(req.body.data), local: req.body.local ?? null,
-        ministerioId: req.body.ministerioId ?? null,
+        ministerioId: req.body.ministerioId ?? null, tipo: req.body.tipo ?? 'culto', titulo: req.body.titulo || null,
       }).returning();
       await auditar(tx, ctx, 'criar', 'cultos', c!.id, req.body);
       return c!;
     });
     if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     return res.code(201).send({
-      id: culto.id, data: culto.data.toISOString(), local: culto.local, ministerioId: culto.ministerioId, escala: [], repertorio: [],
+      id: culto.id, data: culto.data.toISOString(), local: culto.local, tipo: culto.tipo, titulo: culto.titulo,
+      ministerioId: culto.ministerioId, escala: [], repertorio: [],
     });
+  });
+
+  app.patch('/igrejas/:igrejaId/cultos/:cultoId', {
+    schema: {
+      summary: 'Muda data, local, tipo ou título de um culto ou ensaio (liderança)',
+      description: 'A escala e o repertório continuam. Se a data mudar, os lembretes passam a valer para a nova data.',
+      tags: ['ministério'], operationId: 'alterarCulto', security: seguranca,
+      params: ParamCulto, body: AlterarCulto,
+      response: { 200: Culto, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const b = req.body;
+    const culto = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.update(cultos).set({
+        ...(b.data !== undefined && { data: new Date(b.data) }),
+        ...(b.local !== undefined && { local: b.local || null }),
+        ...(b.tipo !== undefined && { tipo: b.tipo }),
+        ...(b.titulo !== undefined && { titulo: b.titulo || null }),
+      }).where(eq(cultos.id, req.params.cultoId)).returning();
+      if (!c) return null;
+      await auditar(tx, ctx, 'alterar', 'cultos', c.id, { ...b, tipo: c.tipo });
+      const verContato = PAPEIS_GESTAO.includes(ctx.papel);
+      return (await listarCultos(tx, c.data, c.data, { verContato })).find((x) => x.id === c.id)!;
+    });
+    if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return culto;
+  });
+
+  app.delete('/igrejas/:igrejaId/cultos/:cultoId', {
+    schema: {
+      summary: 'Cancela (apaga) um culto ou ensaio, com a escala e o repertório dele (liderança)',
+      tags: ['ministério'], operationId: 'cancelarCulto', security: seguranca,
+      params: ParamCulto,
+      response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const apagou = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.delete(cultos).where(eq(cultos.id, req.params.cultoId))
+        .returning({ id: cultos.id, data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo });
+      if (!c) return false;
+      await auditar(tx, ctx, 'apagar', 'cultos', c.id, { data: c.data.toISOString(), tipo: c.tipo, titulo: c.titulo });
+      return true;
+    });
+    if (!apagou) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return res.code(204).send(null);
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/cultos/gerar', {

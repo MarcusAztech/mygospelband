@@ -125,10 +125,16 @@ export const ItemEscala = z.object({
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
+/** Tipo do encontro: culto, ensaio ou outro evento. */
+export const TipoEvento = z.enum(['culto', 'ensaio', 'evento']);
+export type TipoEvento = z.infer<typeof TipoEvento>;
+
 export const Culto = z.object({
   id: z.uuid(),
   data: z.string(),
   local: z.string().nullable(),
+  tipo: TipoEvento,
+  titulo: z.string().nullable(),
   ministerioId: z.uuid().nullable(),
   escala: z.array(ItemEscala),
   repertorio: z.array(ItemRepertorio),
@@ -142,8 +148,19 @@ export const CriarCulto = z.object({
   data: z.iso.datetime({ offset: true }),
   local: z.string().trim().max(120).optional(),
   ministerioId: z.uuid().optional(),
+  tipo: TipoEvento.optional(),
+  titulo: z.string().trim().max(80).optional(),
 });
 export type CriarCulto = z.infer<typeof CriarCulto>;
+
+/** Muda data, local, tipo ou título. Local e título aceitam null para apagar. */
+export const AlterarCulto = z.object({
+  data: z.iso.datetime({ offset: true }).optional(),
+  local: z.string().trim().max(120).nullable().optional(),
+  tipo: TipoEvento.optional(),
+  titulo: z.string().trim().max(80).nullable().optional(),
+}).refine((c) => Object.values(c).some((v) => v !== undefined), { message: 'Diga o que mudar.' });
+export type AlterarCulto = z.infer<typeof AlterarCulto>;
 
 export const Escalar = z.object({
   /** Membro da igreja. Sem ele, informe o convidado de fora. */

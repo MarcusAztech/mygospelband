@@ -120,6 +120,13 @@
       "when": 1797895441158,
       "tag": "0016_aviso_recusa",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797896389294,
+      "tag": "0017_evento_tipo",
+      "breakpoints": true
     }
   ]
 }

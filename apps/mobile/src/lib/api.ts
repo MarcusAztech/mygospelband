@@ -11,6 +11,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
+import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -30,7 +31,7 @@ export class ErroApi extends Error {
 }
 
 interface Opcoes {
-  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   corpo?: unknown;
   token?: string | null;
   sinal?: AbortSignal;
@@ -79,8 +80,12 @@ export const api = {
   confirmarEscala: (token: string, igrejaId: string, escalaId: string, confirmacao: 'confirmado' | 'recusado') =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/confirmacao`, z.object({ confirmacao: z.string() }),
       { metodo: 'POST', corpo: { confirmacao }, token }),
-  criarCulto: (token: string, igrejaId: string, data: string, local?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local }, token }),
+  criarCulto: (token: string, igrejaId: string, data: string, local?: string, extra: { tipo?: TipoEvento; titulo?: string } = {}) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ...extra }, token }),
+  alterarCulto: (token: string, igrejaId: string, cultoId: string, mudancas: AlterarCulto) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, Culto, { metodo: 'PATCH', corpo: mudancas, token }),
+  cancelarCulto: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, z.null(), { metodo: 'DELETE', token }),
   escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
       { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined }, token }),
@@ -119,8 +124,9 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/instrumentos`, ListaInstrumentosIgreja, { metodo: 'PUT', corpo: { itens }, token }),
   cultosDoMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos?ministerioId=${ministerioId}`, ListaCultos, { token }),
-  criarCultoNoMinisterio: (token: string, igrejaId: string, data: string, ministerioId: string, local?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ministerioId }, token }),
+  criarCultoNoMinisterio: (token: string, igrejaId: string, data: string, ministerioId: string, local?: string,
+    extra: { tipo?: TipoEvento; titulo?: string } = {}) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ministerioId, ...extra }, token }),
   escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
       { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao }, token }),
