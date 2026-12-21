@@ -5,6 +5,7 @@ import {
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
+import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 import { z } from 'zod';
 
@@ -167,6 +168,20 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/publicacoes/${id}/retirada`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo: {}, token }),
   denunciarMusica: (token: string, musicaId: string, motivo: string) =>
     pedir(`/v1/musicas/${musicaId}/denuncias`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo: { motivo }, token }),
+  // ---------- Letra com cifra da igreja e pedidos de retirada ----------
+  letra: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, Letra, { token }),
+  salvarLetra: (token: string, igrejaId: string, musicaId: string, versaoId: string, corpo: SalvarLetra) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, Letra, { metodo: 'PUT', corpo, token }),
+  apagarLetra: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, z.null(), { metodo: 'DELETE', token }),
+  letrasDoCulto: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/letras`, ListaLetras, { token }),
+  pedirRetirada: (corpo: PedirRetirada) => pedir('/v1/direitos/pedidos', z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo }),
+  pedidosRetirada: (token: string) => pedir('/v1/revisao/pedidos', ListaPedidosRetirada, { token }),
+  procurarLetras: (token: string, titulo: string) => pedir(`/v1/revisao/letras?titulo=${encodeURIComponent(titulo)}`, ListaLetrasEncontradas, { token }),
+  decidirRetirada: (token: string, id: string, corpo: DecidirRetirada) =>
+    pedir(`/v1/revisao/pedidos/${id}`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo, token }),
   souRevisor: (token: string) => pedir('/v1/revisao/acesso', z.object({ revisor: z.boolean() }), { token }),
   revisao: (token: string) => pedir('/v1/revisao', FilaRevisao, { token }),
   decidirDenuncia: (token: string, id: string, retirar: boolean) =>

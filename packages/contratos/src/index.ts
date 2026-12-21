@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ItemRepertorio } from './musicas.js';
 
 export * from './luz.js';
+export * from './letra.js';
 export * from './musicas.js';
 export * from './prontidao.js';
 export * from './comunidade.js';

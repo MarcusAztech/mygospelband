@@ -41,6 +41,7 @@ export default function Perfil() {
           <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
         </Cartao>
         <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
+        <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
       </Tela>
     );
   }
@@ -85,8 +86,9 @@ export default function Perfil() {
       <Botao secundario titulo="Dias em que não posso tocar" onPress={() => router.push('/indisponibilidade')} />
       <Botao secundario titulo="Minhas escalas no calendário" onPress={() => router.push('/agenda')} />
       <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
-      {revisao.data?.revisor && <Botao secundario titulo="Avisos da comunidade" onPress={() => router.push('/revisao')} />}
+      {revisao.data?.revisor && <Botao secundario titulo="Avisos e pedidos de retirada" onPress={() => router.push('/revisao')} />}
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
+      <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
       <Botao secundario titulo="Sair" onPress={() => void sair()} />
     </Tela>
   );

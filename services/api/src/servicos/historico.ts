@@ -19,7 +19,7 @@ function dataCurta(v: unknown): string {
 
 const SUJEITO: Record<string, string> = {
   musicas: 'a música', musica_versoes: 'uma versão de música', repertorios: 'o repertório', ministerios: 'o ministério',
-  cultos: 'um culto', igrejas: 'a igreja', convites: 'um convite', publicacoes: 'uma música na comunidade',
+  cultos: 'um culto', igrejas: 'a igreja', convites: 'um convite', publicacoes: 'uma música na comunidade', versao_letras: 'a letra de uma música',
 };
 
 /**
@@ -48,6 +48,8 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
     case 'publicar_comunidade:publicacoes': return 'mandou uma música para a comunidade';
     case 'retirar_comunidade:publicacoes': return 'retirou uma música da comunidade';
+    case 'salvar_letra:versao_letras': return 'salvou a letra de uma música';
+    case 'retirar:versao_letras': return 'retirou a letra de uma música a pedido de quem tem o direito';
     default: break;
   }
   const sujeito = SUJEITO[entidade] ?? entidade.replace(/_/g, ' ');
