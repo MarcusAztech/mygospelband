@@ -19,6 +19,50 @@ export function linkWhatsapp(contato: string, mensagem: string): string | null {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
 }
 
+const STATUS = { pendente: '⏳ sem resposta', confirmado: '✓ confirmou', recusado: '✗ não pode ir' } as const;
+
+/** Quem recusou: lista quem pode entrar no lugar (rodízio) e troca com um toque. */
+function Substituir({ culto, igrejaId, token, escalaId, funcao, aoTrocar }: {
+  culto: Culto; igrejaId: string; token: string; escalaId: string; funcao: string; aoTrocar: () => Promise<unknown>;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const lista = useQuery({
+    queryKey: ['substitutos', culto.id, funcao], queryFn: () => api.substitutos(token, igrejaId, culto.id, funcao), enabled: aberto,
+  });
+  const trocar = useMutation({
+    mutationFn: async (membroId: string) => {
+      await api.escalar(token, igrejaId, culto.id, membroId, funcao);
+      await api.desescalar(token, igrejaId, escalaId);
+    },
+    onSuccess: aoTrocar,
+  });
+  if (!aberto) {
+    return (
+      <Pressable accessibilityRole="button" onPress={() => setAberto(true)} style={estilos.substituir}>
+        <Text style={estilos.textoSubstituir}>Achar substituto</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={{ gap: 6, marginTop: 4 }}>
+      {lista.isPending && <Texto suave>Procurando…</Texto>}
+      {lista.data?.itens.length === 0 && <Texto suave>Ninguém livre que toque isso. Dá para chamar alguém de fora.</Texto>}
+      {lista.data?.itens.map((p) => (
+        <Pressable key={p.membroId} accessibilityRole="button" accessibilityLabel={`Pôr ${p.nome} no lugar`}
+          disabled={trocar.isPending} onPress={() => trocar.mutate(p.membroId)} style={estilos.opcaoSub}>
+          <Avatar nome={p.nome} pixel={p.avatar} tamanho={28} />
+          <View style={{ flex: 1 }}>
+            <Texto forte>{p.nome}</Texto>
+            <Text style={estilos.textoLinhaFuncao}>{p.motivo}</Text>
+          </View>
+          <Text style={estilos.textoSubstituir}>Pôr no lugar</Text>
+        </Pressable>
+      ))}
+      {trocar.isError && <Texto>{trocar.error.message}</Texto>}
+    </View>
+  );
+}
+
 /** Escolhe uma ou mais funções por ícone. */
 function Funcoes({ escolhidas, aoMudar }: { escolhidas: string[]; aoMudar: (f: string[]) => void }) {
   return (
@@ -148,6 +192,11 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
               <Text style={estilos.textoLinhaFuncao}>{`${e.funcao}${e.tom ? ` · tom ${e.tom}` : ''}`}</Text>
             </View>
             {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível nesta data</Text>}
+            {!e.convidado && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
+              e.confirmacao === 'confirmado' && { color: cores.certo }]}>{STATUS[e.confirmacao]}</Text>}
+            {e.confirmacao === 'recusado' && (
+              <Substituir culto={culto} igrejaId={igrejaId} token={token} escalaId={e.id} funcao={e.funcao} aoTrocar={atualizar} />
+            )}
           </View>
           {e.convidado && e.contato && linkWhatsapp(e.contato, 'Oi!') && (
             <Pressable accessibilityRole="link" accessibilityLabel={`Chamar ${e.nome} no WhatsApp`} style={estilos.whats}
@@ -256,6 +305,10 @@ const estilos = StyleSheet.create({
   grupo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, textTransform: 'uppercase', letterSpacing: 0.6 },
   aviso: { fontFamily: fontes.textoMedio, color: cores.alerta, fontSize: 12 },
   naoPode: { fontFamily: fontes.textoForte, color: cores.alerta, fontSize: 11 },
+  status: { fontFamily: fontes.textoMedio, color: cores.textoSuave, fontSize: 12 },
+  substituir: { alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: raio.pilula, backgroundColor: cores.primariaClara },
+  textoSubstituir: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 13 },
+  opcaoSub: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, padding: 8, borderRadius: raio.campo, backgroundColor: cores.primariaFundo },
   marca: { fontFamily: fontes.titulo, fontSize: 18, color: cores.primariaTexto, width: 20, textAlign: 'center' },
   remover: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.alertaClaro },
   textoRemover: { fontFamily: fontes.textoForte, color: cores.alerta },

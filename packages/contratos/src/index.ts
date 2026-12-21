@@ -212,6 +212,12 @@ export const SugestaoEscala = z.object({
 });
 export type SugestaoEscala = z.infer<typeof SugestaoEscala>;
 
+/** Quem pode substituir numa função, em ordem de rodízio. */
+export const Substitutos = z.object({
+  itens: z.array(z.object({ membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), motivo: z.string() })),
+});
+export type Substitutos = z.infer<typeof Substitutos>;
+
 /** Criar de uma vez os cultos das próximas semanas pelos encontros do ministério. */
 export const GerarCultos = z.object({
   semanas: z.number().int().min(1).max(12).default(4),

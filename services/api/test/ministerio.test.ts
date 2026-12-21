@@ -183,6 +183,14 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
       .toEqual([['Voz', membroLider], ['Violão', membroMusico]]);
     expect(r.json().semGente).toEqual([]);
     expect((await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${culto.id}/sugestao`)).statusCode).toBe(403);
+
+    // Substituto de Voz: os dois cantam e ninguém está escalado ainda.
+    const sub = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto.id}/substitutos?funcao=Voz`)).json();
+    expect(sub.itens.map((i: { membroId: string }) => i.membroId).sort()).toEqual([membroLider, membroMusico].sort());
+    const esc = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/escala`, { membroId: membroMusico, funcao: 'Violão' })).json();
+    const sub2 = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto.id}/substitutos?funcao=Violão`)).json();
+    expect(sub2.itens).toEqual([]); // quem toca violão já está na escala
+    await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas/${esc.escala[0].id}`);
   });
 
   it('cria os cultos das próximas semanas pelos encontros e escala em rodízio', async () => {

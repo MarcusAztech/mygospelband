@@ -6,7 +6,7 @@ import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } 
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
-import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
+import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, Substitutos, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -126,6 +126,8 @@ export const api = {
   gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cultos/gerar`, CultosGerados,
       { metodo: 'POST', corpo: { semanas, escalar }, token }),
+  substitutos: (token: string, igrejaId: string, cultoId: string, funcao: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/substitutos?funcao=${encodeURIComponent(funcao)}`, Substitutos, { token }),
   sugestaoEscala: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/sugestao`, SugestaoEscala, { token }),
   indisponiveisNoCulto: (token: string, igrejaId: string, cultoId: string) =>
