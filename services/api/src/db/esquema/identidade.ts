@@ -13,6 +13,8 @@ export const usuarios = pgTable('usuarios', {
   eMenor: boolean().notNull().default(false),
   /** Avatar em pixel art gerado no aparelho a partir da foto (a foto não sai do aparelho). Formato em contratos. */
   avatar: text(),
+  /** Recebe por e-mail os avisos da escala (escalado e lembrete). Desliga no Perfil ou pelo link do e-mail. */
+  avisosEmail: boolean().notNull().default(true),
   acessibilidade: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   ...carimbos,
 }, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`)]);
