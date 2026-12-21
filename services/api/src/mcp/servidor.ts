@@ -18,6 +18,7 @@ import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
 import { letrasDoCulto } from '../servicos/letras.js';
+import { partiturasDoCulto } from '../servicos/partituras.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 
 /**
@@ -155,6 +156,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ igrejaId, cultoId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: (await comContexto(banco, { usuarioId, igrejaId }, (tx) => letrasDoCulto(tx, cultoId))) ?? [] });
+  });
+
+  servidor.registerTool('partituras_do_culto_ver', {
+    title: 'Ver as partituras do culto',
+    description: 'Lista as partituras que a igreja anexou às músicas do repertório de um culto: nome, tipo e tamanho, sem o arquivo. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: (await comContexto(banco, { usuarioId, igrejaId }, (tx) => partiturasDoCulto(tx, cultoId))) ?? [] });
   });
 
   servidor.registerTool('repertorios_listar', {

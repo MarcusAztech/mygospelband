@@ -34,8 +34,8 @@ export default function Direitos() {
       {enviar.isSuccess ? (
         <Cartao titulo="Pedido recebido"><Texto>{`Vamos conferir e responder para ${r.email.trim()}.`}</Texto></Cartao>
       ) : (
-        <Cartao titulo="Pedir a retirada de uma letra">
-          <Texto suave>As igrejas guardam letras só para uso delas e declaram de onde vieram. Se uma obra sua está aqui sem autorização, peça a retirada.</Texto>
+        <Cartao titulo="Pedir a retirada de letra ou partitura">
+          <Texto suave>As igrejas guardam letras e partituras só para uso delas e declaram de onde vieram. Se uma obra sua está aqui sem autorização, peça a retirada.</Texto>
           <Pilulas opcoes={VINCULOS} valor={vinculo} aoEscolher={setVinculo} />
           {campo('nome', 'Seu nome', { maxLength: 160, autoComplete: 'name' })}
           {campo('email', 'E-mail para resposta', { maxLength: 200, inputMode: 'email', autoCapitalize: 'none', autoComplete: 'email' })}
