@@ -17,6 +17,7 @@ import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musica
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
+import { letrasDoCulto } from '../servicos/letras.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 
 /**
@@ -141,6 +142,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ igrejaId, limite }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMusicasDaIgreja(tx, igrejaId, limite)) });
+  });
+
+  servidor.registerTool('letras_do_culto_ver', {
+    title: 'Ver as letras do culto',
+    description: 'Letras com cifra que a própria igreja escreveu para as músicas do repertório de um culto. O tom é o da cifra, não o do culto. Uso só da igreja: não publique. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: (await comContexto(banco, { usuarioId, igrejaId }, (tx) => letrasDoCulto(tx, cultoId))) ?? [] });
   });
 
   servidor.registerTool('repertorios_listar', {

@@ -1,0 +1,65 @@
+import type { DecidirRetirada, Letra, LetraEncontrada, PedidoRetirada, PedirRetirada, SalvarLetra } from '@mgb/contratos';
+import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
+import type { z } from 'zod';
+import type { Transacao } from '../db/cliente.js';
+import { cultos, musicaVersoes, repertorioItens, repertorios, versaoLetras } from '../db/esquema/index.js';
+
+const colunas = {
+  versaoId: versaoLetras.versaoId, musicaId: musicaVersoes.musicaId, conteudo: versaoLetras.conteudo, tom: versaoLetras.tom,
+  origem: versaoLetras.origem, detalheOrigem: versaoLetras.detalheOrigem, retiradaEm: versaoLetras.retiradaEm, retiradaMotivo: versaoLetras.retiradaMotivo,
+};
+interface Linha extends Omit<Letra, 'retirada'> { retiradaEm: Date | null; retiradaMotivo: string | null }
+
+const paraLetra = ({ retiradaEm, retiradaMotivo, ...l }: Linha): Letra =>
+  ({ ...l, retirada: retiradaEm && { em: retiradaEm.toISOString(), motivo: retiradaMotivo ?? '' } });
+
+const desta = (musicaId: string, versaoId: string): SQL => and(eq(musicaVersoes.id, versaoId), eq(musicaVersoes.musicaId, musicaId))!;
+
+export async function buscarLetra(tx: Transacao, musicaId: string, versaoId: string): Promise<Letra | null> {
+  const [l] = await tx.select(colunas).from(versaoLetras).innerJoin(musicaVersoes, eq(musicaVersoes.id, versaoLetras.versaoId)).where(desta(musicaId, versaoId));
+  return l ? paraLetra(l) : null;
+}
+
+/** Letras das versões escolhidas para o culto, na ordem do repertório. Nulo se o culto não é desta igreja. */
+export async function letrasDoCulto(tx: Transacao, cultoId: string): Promise<Letra[] | null> {
+  const [culto] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, cultoId));
+  if (!culto) return null;
+  const linhas = await tx.select(colunas).from(repertorioItens)
+    .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
+    .innerJoin(versaoLetras, eq(versaoLetras.versaoId, repertorioItens.versaoId))
+    .innerJoin(musicaVersoes, eq(musicaVersoes.id, versaoLetras.versaoId))
+    .where(eq(repertorios.cultoId, cultoId)).orderBy(asc(repertorioItens.ordem));
+  // A mesma versão pode aparecer duas vezes no culto; a letra vai uma vez só.
+  return [...new Map(linhas.map((l) => [l.versaoId, paraLetra(l)])).values()];
+}
+
+/** Cria ou troca a letra. 'versao' = não é uma versão desta igreja; 'retirada' = saiu a pedido de quem tem o direito. */
+export async function salvarLetra(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, musicaId: string, versaoId: string,
+  { declaro: _d, ...dados }: z.output<typeof SalvarLetra>): Promise<Letra | 'versao' | 'retirada'> {
+  const [v] = await tx.select({ id: musicaVersoes.id }).from(musicaVersoes)
+    .where(and(desta(musicaId, versaoId), eq(musicaVersoes.igrejaId, ctx.igrejaId))).for('update');
+  if (!v) return 'versao';
+  if ((await buscarLetra(tx, musicaId, versaoId))?.retirada) return 'retirada';
+  const valores = { ...dados, enviadaPor: ctx.usuarioId };
+  await tx.insert(versaoLetras).values({ ...valores, versaoId, igrejaId: ctx.igrejaId })
+    .onConflictDoUpdate({ target: versaoLetras.versaoId, set: valores });
+  return (await buscarLetra(tx, musicaId, versaoId))!;
+}
+
+/** O RLS não deixa apagar a que foi retirada. */
+export async function apagarLetra(tx: Transacao, musicaId: string, versaoId: string): Promise<boolean> {
+  if (!(await buscarLetra(tx, musicaId, versaoId))) return false;
+  return (await tx.delete(versaoLetras).where(eq(versaoLetras.versaoId, versaoId)).returning({ id: versaoLetras.versaoId })).length > 0;
+}
+
+// Daqui para baixo, funções do banco com os direitos do dono (migração "letras"); cada uma confere quem pediu.
+
+const primeira = async <T>(tx: Transacao, consulta: SQL) => ((await tx.execute(consulta)).rows[0] as { r: T }).r;
+
+/** Guarda o pedido e devolve os e-mails de quem revisa. */
+export const pedirRetirada = (tx: Transacao, { declaro: _d, ...p }: PedirRetirada) =>
+  primeira<string[]>(tx, sql`select mgb_pedir_retirada(${JSON.stringify(p)}::jsonb) as r`);
+export const listarPedidosRetirada = (tx: Transacao) => primeira<PedidoRetirada[]>(tx, sql`select mgb_pedidos_retirada() as r`);
+export const procurarLetras = (tx: Transacao, titulo: string) => primeira<LetraEncontrada[]>(tx, sql`select mgb_procurar_letras(${titulo}) as r`);
+export const decidirRetirada = (tx: Transacao, id: string, d: DecidirRetirada) =>
+  primeira<boolean>(tx, sql`select mgb_decidir_retirada(${id}::uuid, ${`{${d.versoes.join(',')}}`}::uuid[], ${d.motivo}) as r`);

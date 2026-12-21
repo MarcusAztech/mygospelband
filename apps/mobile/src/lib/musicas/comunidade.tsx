@@ -70,12 +70,7 @@ export function CompartilharComunidade({ musica, token, igrejaId }: { musica: Mu
           <Campo value={quem} onChangeText={setQuem} placeholder="Autor, editora ou quem compôs" maxLength={160} />
           <Rotulo>Como dá para conferir</Rotulo>
           <Campo value={como} onChangeText={setComo} multiline maxLength={1000} placeholder="Contato, link da autorização, contrato, ano da obra…" />
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: declaro }} onPress={() => setDeclaro((d) => !d)} style={estilos.linha}>
-            <View style={[estilos.caixa, declaro && { backgroundColor: cores.primaria, borderColor: cores.primaria }]}>
-              {declaro && <Text style={estilos.marca}>✓</Text>}
-            </View>
-            <View style={{ flex: 1 }}><Texto>Declaro que tenho essa autorização e que as informações são verdadeiras.</Texto></View>
-          </Pressable>
+          <Declaracao valor={declaro} aoMudar={setDeclaro}>Declaro que tenho essa autorização e que as informações são verdadeiras.</Declaracao>
           {enviar.isError && <Aviso>{enviar.error.message}</Aviso>}
           <Botao titulo="Publicar na comunidade" onPress={() => enviar.mutate()} carregando={enviar.isPending}
             desabilitado={!tipo || quem.trim().length < 3 || como.trim().length < 5 || !declaro} />
@@ -83,6 +78,18 @@ export function CompartilharComunidade({ musica, token, igrejaId }: { musica: Mu
         </>
       )}
     </Cartao>
+  );
+}
+
+/** Caixa de "declaro que…", usada onde alguém responde pelo direito de uma música. */
+export function Declaracao({ valor, aoMudar, children }: { valor: boolean; aoMudar: (v: boolean) => void; children: string }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: valor }} onPress={() => aoMudar(!valor)} style={estilos.linha}>
+      <View style={[estilos.caixa, valor && { backgroundColor: cores.primaria, borderColor: cores.primaria }]}>
+        {valor && <Text style={estilos.marca}>✓</Text>}
+      </View>
+      <View style={{ flex: 1 }}><Texto>{children}</Texto></View>
+    </Pressable>
   );
 }
 
