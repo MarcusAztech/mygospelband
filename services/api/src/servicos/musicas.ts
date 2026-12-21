@@ -1,19 +1,19 @@
-import { servicoDoLink, type LinkMusica, type Musica, type SalvarVersao, type VersaoMusica } from '@mgb/contratos';
-import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { servicoDoLink, type LinkMusica, type Musica, type SalvarVersao, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
-import { musicas, musicaVersoes, publicacoes } from '../db/esquema/index.js';
+import { cultos, musicas, musicaVersoes, publicacoes, repertorioItens, repertorios } from '../db/esquema/index.js';
 
 /** Catálogo público ("Nosso" e "Da comunidade"), sem login. */
 export async function listarMusicasPublicas(banco: Banco, limite: number): Promise<Musica[]> {
-  return comContexto(banco, {}, (tx) => buscar(tx, and(isNull(musicas.igrejaId), isNull(musicas.retiradaEm))!, limite));
+  return comContexto(banco, {}, (tx) => buscar(tx, and(isNull(musicas.igrejaId), isNull(musicas.retiradaEm))!, limite, { publico: true }));
 }
 
 /** Catálogo que a igreja enxerga: o público mais o "Da igreja", com as versões que ela cadastrou.
  * A cópia pública do que a própria igreja publicou fica de fora: ela já vê a original. */
 export async function listarMusicasDaIgreja(tx: Transacao, igrejaId: string, limite: number): Promise<Musica[]> {
   return buscar(tx, and(isNull(musicas.retiradaEm), or(isNull(musicas.igrejaId), eq(musicas.igrejaId, igrejaId)),
-    sql`not exists (select 1 from ${publicacoes} p where p.musica_publica_id = ${musicas.id} and p.igreja_id = ${igrejaId} and p.musica_id is not null)`)!, limite, true);
+    sql`not exists (select 1 from ${publicacoes} p where p.musica_publica_id = ${musicas.id} and p.igreja_id = ${igrejaId} and p.musica_id is not null)`)!, limite, { daIgrejaAntes: true });
 }
 
 export async function buscarMusica(tx: Transacao, id: string): Promise<Musica | null> {
@@ -21,7 +21,7 @@ export async function buscarMusica(tx: Transacao, id: string): Promise<Musica | 
 }
 
 /** `daIgrejaAntes`: com o catálogo grande, o limite corta o público e nunca o banco da igreja. */
-async function buscar(tx: Transacao, filtro: SQL, limite: number, daIgrejaAntes = false): Promise<Musica[]> {
+async function buscar(tx: Transacao, filtro: SQL, limite: number, { daIgrejaAntes = false, publico = false } = {}): Promise<Musica[]> {
   const lista = await tx.select({
     id: musicas.id, titulo: musicas.titulo, autores: musicas.autores, camada: musicas.camada,
     tomOriginal: musicas.tomOriginal, bpm: musicas.bpm, temas: musicas.temas, origemDeclarada: musicas.origemDeclarada,
@@ -32,7 +32,31 @@ async function buscar(tx: Transacao, filtro: SQL, limite: number, daIgrejaAntes 
     .where(inArray(musicaVersoes.musicaId, lista.map((m) => m.id)))
     .orderBy(sql`${musicaVersoes.igrejaId} is null`, desc(musicaVersoes.principal), asc(musicaVersoes.nome));
   const porMusica = Map.groupBy(versoes, (v) => v.musicaId);
-  return lista.map((m) => ({ ...m, versoes: (porMusica.get(m.id) ?? []).map(paraVersao) }));
+  const usos = publico ? null : await usoDasMusicas(tx, lista.map((m) => m.id));
+  return lista.map((m) => ({
+    ...m, versoes: (porMusica.get(m.id) ?? []).map(paraVersao), ...(usos ? { uso: usos.get(m.id) ?? SEM_USO } : {}),
+  }));
+}
+
+const SEM_USO: UsoMusica = { ultimaVez: null, ultimoTom: null, proximaVez: null, vezesRecentes: 0 };
+
+/** Resume os repertórios de culto e evento. O RLS só devolve os da igreja do contexto. */
+async function usoDasMusicas(tx: Transacao, ids: string[]): Promise<Map<string, UsoMusica>> {
+  const passado = sql`${cultos.data} <= now()`;
+  const linhas = await tx.select({
+    musicaId: repertorioItens.musicaId,
+    ultimaVez: sql<string | null>`max(${cultos.data}) filter (where ${passado})`,
+    ultimoTom: sql<string | null>`(array_agg(${repertorioItens.tom} order by ${cultos.data} desc, ${repertorioItens.ordem}) filter (where ${passado}))[1]`,
+    proximaVez: sql<string | null>`min(${cultos.data}) filter (where ${cultos.data} > now())`,
+    vezesRecentes: sql<number>`(count(distinct ${cultos.id}) filter (where ${passado} and ${cultos.data} > now() - interval '180 days'))::int`,
+  })
+    .from(repertorioItens)
+    .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
+    .innerJoin(cultos, eq(cultos.id, repertorios.cultoId))
+    .where(and(inArray(repertorioItens.musicaId, ids), ne(cultos.tipo, 'ensaio')))
+    .groupBy(repertorioItens.musicaId);
+  const iso = (d: string | null) => (d ? new Date(d).toISOString() : null);
+  return new Map(linhas.map(({ musicaId, ...u }) => [musicaId, { ...u, ultimaVez: iso(u.ultimaVez), proximaVez: iso(u.proximaVez) }]));
 }
 
 function paraVersao(v: typeof musicaVersoes.$inferSelect): VersaoMusica {

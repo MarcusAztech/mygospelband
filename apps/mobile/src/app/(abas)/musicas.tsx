@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
-import { daIgrejaPrimeiro, filtrarMusicas, NOME_TEMA, resumoVersao, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, NOME_TEMA, resumoVersao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -30,7 +30,10 @@ export default function Musicas() {
   const [tema, setTema] = useState<string | null>(null);
   const [mostrar, setMostrar] = useState(PAGINA);
   const todas = useMemo(() => daIgrejaPrimeiro(musicas.data?.itens ?? []), [musicas.data]);
-  const lista = useMemo(() => filtrarMusicas(todas, busca, tema), [todas, busca, tema]);
+  const esquecidas = useMemo(() => fazTempo(todas), [todas]);
+  const [soEsquecidas, setSoEsquecidas] = useState(false);
+  const base = soEsquecidas && esquecidas.length > 0 ? esquecidas : todas;
+  const lista = useMemo(() => filtrarMusicas(base, busca, tema), [base, busca, tema]);
   // Só os temas que existem no catálogo viram filtro.
   const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
 
@@ -53,6 +56,10 @@ export default function Musicas() {
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
       )}
+      {esquecidas.length > 0 && (
+        <Pilulas opcoes={[{ valor: 'esquecidas', rotulo: `Faz tempo que não toca (${esquecidas.length})` }]} valor={soEsquecidas ? 'esquecidas' : null}
+          aoEscolher={() => { setSoEsquecidas((s) => !s); setMostrar(PAGINA); }} />
+      )}
       {(carregando || musicas.isPending) && <ActivityIndicator color={cores.primaria} />}
       {musicas.isError && <Cartao><Texto>Não consegui carregar as músicas. Confira a internet e tente de novo.</Texto></Cartao>}
       {musicas.data && todas.length === 0 && (
@@ -62,6 +69,7 @@ export default function Musicas() {
       {todas.length > 0 && lista.length === 0 && <Texto suave>Nada com essa busca.</Texto>}
       {lista.slice(0, mostrar).map((m) => {
         const v = versaoPrincipal(m);
+        const uso = textoUso(m.uso);
         const cartao = (
           <Cartao>
             <View style={estilos.linha}>
@@ -69,6 +77,7 @@ export default function Musicas() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={estilos.titulo} numberOfLines={1}>{m.titulo}</Text>
                 <Texto suave>{(v ? resumoVersao(v) : [m.autores.join(', '), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ')) || 'Sem versão indicada'}</Texto>
+                {uso && <Texto suave>{uso}</Texto>}
                 {m.versoes.length > 1 && <Texto suave>{`${m.versoes.length} versões`}</Texto>}
               </View>
               <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>

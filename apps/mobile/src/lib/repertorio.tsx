@@ -8,7 +8,7 @@ import { Botao, Campo } from './campos';
 import { Cartao, Texto } from './componentes';
 import { dataBonita } from './datas';
 import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
-import { daIgrejaPrimeiro, filtrarMusicas, resumoVersao, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
@@ -30,10 +30,14 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
   const [busca, setBusca] = useState('');
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
+  const esquecidas = useMemo(() => fazTempo(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
+  const [soEsquecidas, setSoEsquecidas] = useState(false);
   const encontradas = useMemo(() => {
     const jaTem = new Set(itens.map((i) => i.musicaId));
-    return daIgrejaPrimeiro(filtrarMusicas(musicas.data?.itens ?? [], busca)).filter((m) => !jaTem.has(m.id)).slice(0, busca ? 8 : 5);
-  }, [busca, musicas.data, itens]);
+    // Quem digita procura em tudo: senão o app ofereceria cadastrar de novo uma música que já existe.
+    const base = soEsquecidas && !busca && esquecidas.length > 0 ? esquecidas : daIgrejaPrimeiro(musicas.data?.itens ?? []);
+    return filtrarMusicas(base, busca).filter((m) => !jaTem.has(m.id)).slice(0, busca ? 8 : 5);
+  }, [busca, musicas.data, itens, soEsquecidas, esquecidas]);
 
   const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
   const adicionar = useCallback((m: Musica) => {
@@ -53,6 +57,8 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {itens.map((i, n) => {
         const musica = porId.get(i.musicaId);
         const versao = musica?.versoes.find((v) => v.id === i.versaoId);
+        // Sem a data marcada: aqui ela quase sempre é a deste próprio culto.
+        const uso = musica?.uso && textoUso({ ...musica.uso, proximaVez: null });
         return (
           <View key={`${i.musicaId}-${n}`} style={estilos.item}>
             <View style={estilos.linha}>
@@ -60,6 +66,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
               <View style={{ flex: 1 }}>
                 <Texto forte>{i.titulo}</Texto>
                 {versao && <Texto suave>{resumoVersao(versao)}</Texto>}
+                {uso && <Texto suave>{uso}</Texto>}
               </View>
               <Redondo rotulo={`Subir ${i.titulo}`} texto="↑" aoTocar={() => aoMudar((v) => mover(v, n, n - 1))} />
               <Redondo rotulo={`Descer ${i.titulo}`} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
@@ -78,11 +85,16 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
 
       <Rotulo>Adicionar música</Rotulo>
       <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por título, autor ou artista…" autoCorrect={false} />
+      {esquecidas.length > 0 && !busca && (
+        <Pilulas opcoes={[{ valor: 'esquecidas', rotulo: 'Faz tempo que não toca' }]} valor={soEsquecidas ? 'esquecidas' : null}
+          aoEscolher={() => setSoEsquecidas((s) => !s)} />
+      )}
       {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
       {itens.length < 30 && encontradas.map((m) => (
         <Pressable key={m.id} onPress={() => adicionar(m)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
           <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
           {versaoPrincipal(m) && <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto>}
+          {textoUso(m.uso) && <Texto suave>{textoUso(m.uso)}</Texto>}
         </Pressable>
       ))}
       {musicas.data && encontradas.length === 0 && <Texto suave>{busca ? 'Nada com essa busca.' : 'Não há outras músicas no catálogo.'}</Texto>}
@@ -110,6 +122,9 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
     mutationFn: () => api.definirRepertorio(token, igrejaId, culto.id, paraEnviar(itens)),
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['repertorios', igrejaId] });
+      // A última vez e a próxima de cada música vêm dos repertórios.
+      void cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+      void cliente.invalidateQueries({ queryKey: ['musica', igrejaId] });
       return cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
     },
   });
