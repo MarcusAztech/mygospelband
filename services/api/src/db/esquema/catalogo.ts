@@ -1,5 +1,5 @@
-import type { DadosPublicados, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada } from '@mgb/contratos';
-import { boolean, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import type { DadosPublicados, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada, TipoPartitura } from '@mgb/contratos';
+import { boolean, customType, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 import { usuarios } from './identidade.js';
@@ -135,6 +135,26 @@ export const versaoLetras = pgTable('versao_letras', {
   retiradaMotivo: text(),
   ...carimbos,
 });
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+/** Partituras em PDF ou foto, com a mesma regra da letra. O arquivo fica no banco: entra no RLS e no backup. */
+export const versaoPartituras = pgTable('versao_partituras', {
+  id: id(),
+  versaoId: uuid().notNull().references(() => musicaVersoes.id, { onDelete: 'cascade' }),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  nome: text().notNull(),
+  tipo: text().$type<TipoPartitura>().notNull(),
+  tamanho: integer().notNull(),
+  /** Nulo quando foi retirada. */
+  conteudo: bytea(),
+  origem: text().$type<OrigemLetra>().notNull(),
+  detalheOrigem: text().notNull(),
+  enviadaPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  retiradaEm: timestamp({ withTimezone: true }),
+  retiradaMotivo: text(),
+  ...carimbos,
+}, (t) => [index('versao_partituras_versao_id_idx').on(t.versaoId), index('versao_partituras_igreja_id_idx').on(t.igrejaId)]);
 
 /** Pedido de retirada feito por quem tem o direito, sem conta. Só as funções da revisão leem. */
 export const pedidosRetirada = pgTable('pedidos_retirada', {

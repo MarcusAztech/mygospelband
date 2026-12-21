@@ -6,7 +6,10 @@ import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } 
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
-import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, Substitutos, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
+import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
+import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
+// Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
+import { Substitutos } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -31,7 +34,7 @@ interface Opcoes {
   token?: string | null;
 }
 
-async function pedir<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes = {}): Promise<z.infer<T>> {
+async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
   const cabecalhos: Record<string, string> = {};
   if (opcoes.corpo !== undefined) cabecalhos['content-type'] = 'application/json';
   if (opcoes.token) cabecalhos.authorization = `Bearer ${opcoes.token}`;
@@ -44,6 +47,11 @@ async function pedir<T extends z.ZodType>(caminho: string, esquema: T, opcoes: O
     const erro = await resposta.json().catch(() => null);
     throw new ErroApi(resposta.status, erro?.mensagem ?? `A API respondeu ${resposta.status}`);
   }
+  return resposta;
+}
+
+async function pedir<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes = {}): Promise<z.infer<T>> {
+  const resposta = await chamar(caminho, opcoes);
   if (resposta.status === 204) return esquema.parse(null);
   // Valida a resposta com o mesmo contrato do servidor.
   return esquema.parse(await resposta.json());
@@ -180,6 +188,17 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, z.null(), { metodo: 'DELETE', token }),
   letrasDoCulto: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/letras`, ListaLetras, { token }),
+  partituras: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/partituras`, ListaPartituras, { token }),
+  partiturasDoCulto: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/partituras`, ListaPartituras, { token }),
+  anexarPartitura: (token: string, igrejaId: string, musicaId: string, versaoId: string, corpo: AnexarPartitura) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/partituras`, Partitura, { metodo: 'POST', corpo, token }),
+  apagarPartitura: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/partituras/${id}`, z.null(), { metodo: 'DELETE', token }),
+  arquivoDaPartitura: async (token: string, igrejaId: string, id: string): Promise<Blob> => {
+    const r = await chamar(`/v1/igrejas/${igrejaId}/partituras/${id}/arquivo`, { token });
+    return r.blob();
+  },
   pedirRetirada: (corpo: PedirRetirada) => pedir('/v1/direitos/pedidos', z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo }),
   pedidosRetirada: (token: string) => pedir('/v1/revisao/pedidos', ListaPedidosRetirada, { token }),
   procurarLetras: (token: string, titulo: string) => pedir(`/v1/revisao/letras?titulo=${encodeURIComponent(titulo)}`, ListaLetrasEncontradas, { token }),

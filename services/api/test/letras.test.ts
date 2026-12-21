@@ -88,7 +88,7 @@ describe.skipIf(!temBanco)('letra com cifra da igreja', () => {
     const fila = (await pedir(revisor, 'GET', '/revisao/pedidos')).json().itens as { id: string }[];
     const id = fila.at(-1)!.id;
     const achadas = await pedir(revisor, 'GET', `/revisao/letras?titulo=${encodeURIComponent(`CANCAO do avo ${rodada}`)}`);
-    expect(achadas.json().itens).toMatchObject([{ versaoId: versao, titulo, igreja: `Letras ${rodada}`, origem: 'composicao_propria' }]);
+    expect(achadas.json().itens).toMatchObject([{ versaoId: versao, titulo, igreja: `Letras ${rodada}`, letra: true, partituras: 0, detalheOrigem: 'Nossa banda' }]);
     expect(achadas.body).not.toContain('segredo-da-letra');
 
     const decisao = { versoes: [versao], motivo: 'Pedido da autora' };

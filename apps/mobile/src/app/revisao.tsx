@@ -13,7 +13,7 @@ import { cores } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
-/** Avisos de problema do banco "Da comunidade" e pedidos de retirada de letra. */
+/** Avisos de problema do banco "Da comunidade" e pedidos de retirada de letra ou partitura. */
 export default function Revisao() {
   const { token } = useSessao();
   const fila = useQuery({ queryKey: ['revisao', token], queryFn: () => api.revisao(token!), enabled: !!token, retry: false });
@@ -51,7 +51,7 @@ function CartaoAviso({ aviso: d, token }: { aviso: FilaRevisao['denuncias'][numb
   );
 }
 
-/** Quem revisa procura a obra, marca as letras que saem e diz por quê. O texto das letras não aparece aqui. */
+/** Quem revisa procura a obra, marca as versões que perdem letra e partituras e diz por quê. O conteúdo não aparece aqui. */
 function CartaoPedido({ pedido: p, token }: { pedido: PedidoRetirada; token: string }) {
   const [titulo, setTitulo] = useState(p.obra);
   const [busca, setBusca] = useState(p.obra);
@@ -68,22 +68,22 @@ function CartaoPedido({ pedido: p, token }: { pedido: PedidoRetirada; token: str
       <Texto>{p.descricao}</Texto>
       <Texto suave>{`Autores: ${p.autores}`}</Texto>
       <Texto suave>{`${p.nome}, ${p.vinculo === 'titular' ? 'dono do direito' : 'representante'}. Responder para ${p.email}`}</Texto>
-      <Rotulo>Procurar letras pelo título</Rotulo>
+      <Rotulo>Procurar letras e partituras pelo título</Rotulo>
       <Campo accessibilityLabel="Procurar letras pelo título" value={titulo} onChangeText={setTitulo} onSubmitEditing={procurar} maxLength={160} />
       {titulo.trim() !== busca && titulo.trim().length >= 2 && <Acao titulo="Procurar" aoTocar={procurar} />}
       {letras.isPending && <ActivityIndicator color={cores.primaria} />}
       {letras.isError && <Aviso>{letras.error.message}</Aviso>}
-      {letras.data?.itens.length === 0 && <Texto suave>Nenhuma letra com esse título.</Texto>}
+      {letras.data?.itens.length === 0 && <Texto suave>Nada com esse título.</Texto>}
       {letras.data?.itens.map((l) => (
         <Declaracao key={l.versaoId} valor={marcadas.includes(l.versaoId)}
           aoMudar={(sim) => setMarcadas((m) => (sim ? [...m, l.versaoId] : m.filter((x) => x !== l.versaoId)))}>
-          {`${l.titulo}, ${[l.versao, l.interprete].filter(Boolean).join(' de ')}. ${l.igreja} declarou: ${l.detalheOrigem}`}
+          {`${l.titulo}, ${[l.versao, l.interprete].filter(Boolean).join(' de ')}. ${l.igreja} tem ${[l.letra && 'a letra', l.partituras > 0 && (l.partituras === 1 ? '1 partitura' : `${l.partituras} partituras`)].filter(Boolean).join(' e ')} e declarou: ${l.detalheOrigem}`}
         </Declaracao>
       ))}
       <Rotulo>Motivo da decisão (a igreja vê)</Rotulo>
       <Campo accessibilityLabel="Motivo da decisão" value={motivo} onChangeText={setMotivo} maxLength={300} placeholder="Pedido do autor, conferido em…" />
       {decidir.isError && <Aviso>{decidir.error.message}</Aviso>}
-      <Botao titulo={marcadas.length === 1 ? 'Retirar 1 letra' : `Retirar ${marcadas.length} letras`} onPress={() => decidir.mutate(marcadas)}
+      <Botao titulo={marcadas.length === 1 ? 'Retirar de 1 versão' : `Retirar de ${marcadas.length} versões`} onPress={() => decidir.mutate(marcadas)}
         carregando={decidir.isPending} desabilitado={marcadas.length === 0 || semMotivo} />
       {marcadas.length === 0 && !semMotivo && <Acao titulo="Encerrar sem retirar nada" aoTocar={() => decidir.mutate([])} />}
     </Cartao>
