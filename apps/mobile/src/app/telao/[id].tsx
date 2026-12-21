@@ -1,0 +1,109 @@
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { Acao, Aviso } from '@/lib/musicas/campos-musica';
+import { BRANCO, LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
+import { telasDoCulto, type Comando } from '@/lib/musicas/telao';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { BotaoVoltar } from '@/lib/voltar';
+
+/** Controle do telão: mostra o que está no ar e o que vem depois, e passa a letra. */
+export default function Telao() {
+  const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const { token } = useSessao();
+  // No meio do culto a internet pode cair: o que já foi carregado fica valendo.
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
+  const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
+  const culto = cultos.data?.itens.find((c) => c.id === id);
+  const telas = useMemo(() => (culto && letras.data ? telasDoCulto(culto.repertorio, letras.data.itens) : []), [culto, letras.data]);
+  const [posicao, setPosicao] = useState(0);
+  const [apagado, setApagado] = useState(false);
+  const [cheia, setCheia] = useState(false);
+  const [largura, setLargura] = useState(0);
+  const n = Math.min(posicao, Math.max(0, telas.length - 1));
+  const noAr = apagado ? null : telas[n] ?? null;
+
+  const irPara = (i: number) => { setPosicao(Math.max(0, Math.min(telas.length - 1, i))); setApagado(false); };
+  const comando = (c: Comando) => {
+    if (c === 'proxima') irPara(n + 1);
+    else if (c === 'anterior') irPara(n - 1);
+    else if (c === 'apagar') setApagado((a) => !a);
+    else setCheia(false);
+  };
+  const enviar = useCanalTelao(id, (r) => {
+    if (r.tipo === 'cheguei') enviar({ tipo: 'tela', tela: noAr });
+    if (r.tipo === 'comando') comando(r.comando);
+  });
+  useEffect(() => { enviar({ tipo: 'tela', tela: noAr }); }, [noAr]);
+  useTeclado(comando);
+  useTelaAcesa();
+
+  const semLetra = telas.filter((t) => t.abertura && !telas.some((o) => o.musica === t.musica && !o.abertura));
+  const depois = telas[n + 1];
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Telão', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo="Telão"><Texto>Entre com seu e-mail para abrir o telão.</Texto></Cartao>}
+      {!!token && (cultos.isPending || letras.isPending) && <ActivityIndicator color={cores.primaria} />}
+      {(cultos.isError || letras.isError) && telas.length === 0 && <Aviso>Não consegui carregar as letras do culto.</Aviso>}
+      {culto && letras.data && telas.length === 0 && <Cartao titulo="Telão"><Texto>Repertório ainda não definido.</Texto></Cartao>}
+      {telas.length > 0 && (
+        <>
+          <Cartao titulo="No ar">
+            <View accessibilityLabel="No ar agora" style={estilos.previa} onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+              {largura > 0 && <LetraNoTelao tela={noAr} largura={largura} altura={(largura * 9) / 16} />}
+            </View>
+            <Texto suave>{apagado ? 'Tela apagada' : depois ? `Depois: ${depois.linhas[0]}` : 'Esta é a última tela'}</Texto>
+            <View style={estilos.fila}>
+              <View style={{ flex: 1 }}><Botao secundario titulo="Anterior" onPress={() => irPara(n - 1)} desabilitado={n === 0} /></View>
+              <View style={{ flex: 1 }}><Botao titulo="Próxima" onPress={() => irPara(n + 1)} desabilitado={!depois} /></View>
+            </View>
+            <Acao titulo={apagado ? 'Acender a tela' : 'Apagar a tela'} aoTocar={() => setApagado((a) => !a)} />
+            {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+            <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
+            {Platform.OS === 'web' && <Texto suave>Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.</Texto>}
+          </Cartao>
+          {semLetra.length > 0 && <Texto suave>{`Sem letra guardada, só o título aparece: ${semLetra.map((t) => t.titulo).join(', ')}.`}</Texto>}
+          {culto!.repertorio.map((item) => (
+            <Cartao key={item.ordem} titulo={`${item.ordem}. ${item.titulo}`}>
+              {telas.map((t, i) => (t.musica !== item.ordem ? null : (
+                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: i === n }} onPress={() => irPara(i)} style={[estilos.item, i === n && estilos.itemAtivo]}>
+                  <Text style={estilos.parte}>{t.abertura ? 'Título' : t.parte ?? 'Letra'}</Text>
+                  <Text style={estilos.texto}>{t.linhas.join('\n')}</Text>
+                </Pressable>
+              )))}
+            </Cartao>
+          ))}
+        </>
+      )}
+      <Modal visible={cheia} animationType="none" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setCheia(false)}>
+        <View style={{ flex: 1, backgroundColor: PRETO }}>
+          <LetraNoTelao tela={noAr} />
+          <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Tela anterior" style={{ flex: 1 }} onPress={() => irPara(n - 1)} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Próxima tela" style={{ flex: 2 }} onPress={() => irPara(n + 1)} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fechar o telão" onPress={() => setCheia(false)} style={estilos.fechar}>
+            <Text style={estilos.textoFechar}>✕</Text>
+          </Pressable>
+        </View>
+      </Modal>
+    </Tela>
+  );
+}
+
+const estilos = StyleSheet.create({
+  previa: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: PRETO },
+  fila: { flexDirection: 'row', gap: espaco.p },
+  item: { padding: 12, borderRadius: 12, borderWidth: 2, borderColor: cores.primariaClara, gap: 2 },
+  itemAtivo: { borderColor: cores.primaria, backgroundColor: cores.primariaFundo },
+  parte: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.primariaTexto },
+  texto: { fontFamily: fontes.texto, fontSize: 15, lineHeight: 21, color: cores.texto },
+  fechar: { position: 'absolute', top: 12, right: 12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: 0.35 },
+  textoFechar: { color: BRANCO, fontSize: 22 },
+});

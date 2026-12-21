@@ -41,6 +41,7 @@ export default function Ensaio() {
       {culto && (
         <Cartao titulo={dataBonita(culto.data)}>
           <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
+          {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
         </Cartao>
       )}
       {culto?.repertorio.map((item) => (
