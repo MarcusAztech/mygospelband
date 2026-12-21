@@ -1,0 +1,105 @@
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR } from '@mgb/contratos';
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
+import { instrumentoNaEscala } from '@/lib/ensino/treino';
+import { Aviso } from '@/lib/musicas/campos-musica';
+import { Pilulas } from '@/lib/pilulas';
+import { PreparoNoEnsaio } from '@/lib/prontidao';
+import { useSessao } from '@/lib/sessao';
+import { cores, fontes } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+const semAparelho = () => {};
+
+/** Treino de uma música do culto: exercícios no tom, no BPM e no compasso dela, para o instrumento da pessoa. */
+export default function TelaTreino() {
+  const { id, igrejaId, cultoId } = useLocalSearchParams<{ id: string; igrejaId: string; cultoId: string }>();
+  const { token } = useSessao();
+  const router = useRouter();
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
+  const escala = cultos.data?.itens.find((c) => c.id === cultoId)?.escala;
+  const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
+  // Já abre no instrumento da escala; quem não está escalado escolhe.
+  const instrumento = escolhido ?? (eu.data && escala ? instrumentoNaEscala(escala, eu.data.usuario.id) : null);
+  const treino = useQuery({
+    queryKey: ['cultos', igrejaId, 'treino', cultoId, id, instrumento],
+    queryFn: () => api.treino(token!, igrejaId, cultoId, id, instrumento!), enabled: !!token && !!instrumento,
+  });
+  const [etapa, setEtapa] = useState(-1); // -1 abertura; 0..n-1 exercício; n resultado
+  const [notas, setNotas] = useState<(number | null)[]>([]);
+  const terminou = useCallback((nota: number) => {
+    setNotas((v) => { const c = [...v]; c[etapa] = nota; return c; });
+  }, [etapa]);
+
+  const t = treino.data;
+  const total = t?.exercicios.length ?? 0;
+  const media = mediaDasNotas(notas, total);
+  const recomecar = () => { setNotas([]); setEtapa(0); };
+  const voltar = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }));
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: t?.titulo ?? 'Treinar', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo="Treinar"><Texto>Entre com seu e-mail para treinar as músicas do culto.</Texto></Cartao>}
+      {!!token && (treino.isLoading || cultos.isPending || eu.isPending) && <ActivityIndicator />}
+      {treino.isError && <Aviso>{`Não consegui montar o treino. ${treino.error.message}`}</Aviso>}
+      {(cultos.isError || eu.isError) && <Aviso>Não consegui ver sua escala. Escolha o instrumento abaixo.</Aviso>}
+
+      {!!token && etapa === -1 && (
+        <Cartao titulo="Seu instrumento">
+          <Pilulas valor={instrumento} aoEscolher={setEscolhido}
+            opcoes={InstrumentoEnsino.options.map((i) => ({ valor: i, rotulo: INSTRUMENTOS_ENSINO[i].rotulo }))} />
+        </Cartao>
+      )}
+
+      {t && etapa === -1 && (
+        <>
+          <Cartao titulo={t.titulo}>
+            <Texto forte>{[t.tom && `Tom ${t.tom}`, t.bpm && `${t.bpm} BPM`, t.compasso].filter(Boolean).join(' · ') || 'Sem tom e sem BPM no cadastro.'}</Texto>
+            {t.exercicios.map((e, i) => <Texto key={e.id}>{`${i + 1}. ${e.instrucao}`}</Texto>)}
+            {t.avisos.map((a) => <Texto suave key={a}>{a}</Texto>)}
+          </Cartao>
+          {total > 0
+            ? <Botao titulo="Começar o treino" onPress={recomecar} />
+            : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
+        </>
+      )}
+
+      {t && etapa >= 0 && <BarraProgresso etapa={etapa} total={total} />}
+      {t && etapa >= 0 && etapa < total && (
+        <CartaoExercicio key={`${t.instrumento}-${etapa}`} ex={t.exercicios[etapa]!} etapa={etapa} total={total} nota={notas[etapa] ?? null}
+          aoTerminar={terminou} aoAparelho={semAparelho} aoAvancar={() => setEtapa(etapa + 1)} />
+      )}
+
+      {t && etapa >= 0 && etapa === total && (
+        <>
+          <Cartao destaque titulo="Resultado do treino"><Text style={estilos.nota}>{media}</Text></Cartao>
+          <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
+            {media >= 90 ? 'Tom e tempo na mão. Agora toque junto com a gravação.'
+              : media >= NOTA_PARA_CONCLUIR ? 'Está quase. Toque junto com a gravação e depois volte aqui.'
+                : 'Ainda não firmou. Repita o exercício devagar antes de ir para a gravação.'}
+          </TicoDiz>
+          {eu.data && escala?.some((e) => e.usuarioId === eu.data.usuario.id && e.confirmacao !== 'recusado') && (
+            <Cartao titulo="Como você está nesta música?">
+              <PreparoNoEnsaio cultoId={cultoId} musicaId={id} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />
+            </Cartao>
+          )}
+          <Botao titulo="Treinar de novo" onPress={recomecar} />
+          <Botao secundario titulo="Trocar de instrumento" onPress={() => { setNotas([]); setEtapa(-1); }} />
+          <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />
+        </>
+      )}
+    </Tela>
+  );
+}
+
+const estilos = StyleSheet.create({ nota: { fontFamily: fontes.tituloForte, fontSize: 64, color: cores.sobrePrimaria } });

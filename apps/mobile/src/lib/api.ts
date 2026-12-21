@@ -1,4 +1,4 @@
-import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaTrilhas, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaTrilhas, Treino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
@@ -81,6 +81,8 @@ export const api = {
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
   // ---------- Ensino ----------
   trilhas: () => pedir('/v1/trilhas', ListaTrilhas),
+  treino: (token: string, igrejaId: string, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/musicas/${musicaId}/treino?instrumento=${instrumento}`, Treino, { token }),
   aula: (aulaId: string) => pedir(`/v1/aulas/${aulaId}`, Aula),
   progresso: (token: string) => pedir('/v1/progresso', Progresso, { token }),
   enviarResultado: (token: string, aulaId: string, nota: number, aparelho?: string) =>

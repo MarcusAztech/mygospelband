@@ -28,6 +28,17 @@ const FORMAS = {
 
 export const formas = (...nomes: (keyof typeof FORMAS)[]) => nomes.map((nome) => ({ nome, casas: FORMAS[nome] }));
 
+/** Forma de um acorde maior ou menor qualquer: a das aulas, se houver; senão, a pestana na casa mais baixa. */
+export function formaDe(nome: string, raiz: number, menor: boolean): (number | null)[] {
+  if (nome in FORMAS) return FORMAS[nome as keyof typeof FORMAS];
+  const naSexta = (raiz - 4 + 12) % 12;
+  const naQuinta = (raiz - 9 + 12) % 12;
+  const c = Math.min(naSexta, naQuinta);
+  return naSexta < naQuinta
+    ? [c, c + 2, c + 2, menor ? c : c + 1, c, c]
+    : [null, c, c + 2, c + 2, menor ? c + 1 : c + 2, c];
+}
+
 /** Notas no braço escritas como pares [corda, casa]; corda 1 é a mais fina. */
 export const noBraco = (...pares: [corda: number, casa: number][]) => pares.map(([corda, casa]) => ({ corda, casa }));
 

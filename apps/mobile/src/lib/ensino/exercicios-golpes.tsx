@@ -88,7 +88,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     const intervalo = 60_000 / ex.bpm;
     const antes = 600;
     const porPasso = intervalo / m.passosPorTempo;
-    const contagem = m.passosPorCompasso;
+    const contagem = m.passosDaContagem;
     const passos = Math.round(ex.tempos * m.passosPorTempo);
     const inicio = performance.now() + antes + contagem * porPasso;
     // Sem fone, o microfone ouviria os cliques como se fossem golpes: depois da contagem, só a grade marca.
@@ -193,7 +193,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
 const acordeEm = <T extends { tempo: number }>(acordes: T[], tempo: number): T =>
   acordes.findLast((a) => a.tempo <= tempo + 0.01) ?? acordes[0]!;
 
-/** Um compasso por vez: "1 e 2 e 3 e 4 e" no 4/4, de 1 a 6 no 6/8. */
+/** Um compasso por vez: "1 e 2 e 3 e 4 e" no 4/4, de 1 a 6 no 6/8, e assim por diante. */
 function Grade({ ex, compasso, passo, pecas }: {
   ex: NoTempo; compasso: number; passo: number | null; pecas: PecaBateria[];
 }) {
@@ -203,7 +203,11 @@ function Grade({ ex, compasso, passo, pecas }: {
   const cai = (tempo: number, i: number) => Math.round(tempo * m.passosPorTempo) === compasso * m.passosPorCompasso + i;
   const linhas: { nome: string; marca: (i: number) => string | null }[] = ex.tipo === 'levada'
     ? [...pecas].reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => (ex.golpes.some((g) => g.peca === p && cai(g.tempo, i)) ? '●' : null) }))
-    : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => ex.acordes.find((a) => cai(a.tempo, i))?.nome ?? null }]
+    : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => {
+      // Com doze células por compasso o nome não cabe; ele aparece logo abaixo da grade.
+      const a = ex.acordes.find((x) => cai(x.tempo, i));
+      return a ? (passos.length > 8 ? '●' : a.nome) : null;
+    } }]
     : [{ nome: 'Mão', marca: (i) => {
       const g = ex.golpes.find((x) => cai(x.tempo, i));
       return g ? (g.sentido === 'cima' ? '↑' : '↓') : null;

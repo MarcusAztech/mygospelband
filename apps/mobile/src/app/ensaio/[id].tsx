@@ -1,6 +1,6 @@
 import type { ItemEscala, ItemRepertorio, MembroDoMinisterio } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -21,6 +21,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function Ensaio() {
   const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
   const { token } = useSessao();
+  const router = useRouter();
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const culto = cultos.data?.itens.find((c) => c.id === id);
   const banda = bandaDaEscala(culto?.escala ?? []);
@@ -43,7 +44,12 @@ export default function Ensaio() {
       {culto?.repertorio.map((item) => (
         <Musica key={item.ordem} item={item} banda={banda} tocando={tocando === item.ordem}
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
-          preparo={eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />} />
+          preparo={(
+            <>
+              <Acao titulo="Treinar esta música" aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+              {eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />}
+            </>
+          )} />
       ))}
     </Tela>
   );
