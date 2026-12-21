@@ -1,0 +1,46 @@
+import type { Exercicio } from '@mgb/contratos';
+
+/** Tempo para a voz firmar depois que a nota muda. Esse trecho não conta na nota. */
+export const FIRMAR = 0.25;
+
+export interface Roteiro {
+  /** Notas que o app toca, em segundos a partir do início. */
+  sons: { nota: number; em: number; dura: number }[];
+  /** Quando a voz é avaliada, e contra qual nota do exercício. */
+  janelas: { indice: number; de: number; ate: number }[];
+  fim: number;
+}
+
+/**
+ * Linha do tempo do exercício de canto. `referencia`:
+ * - nota (padrão): ouve cada nota antes de cantar;
+ * - frase: ouve a frase inteira e canta de memória;
+ * - nenhuma: só a melodia soa, e a pessoa acha a própria nota.
+ * Com `melodia` (segunda voz), a nota da melodia soa enquanto a pessoa canta a dela.
+ */
+export function roteiroCanto(ex: Extract<Exercicio, { tipo: 'cantar' }>, transpor = 0): Roteiro {
+  const { notas, melodia, segundosPorNota, referencia = 'nota' } = ex;
+  const sons: Roteiro['sons'] = [];
+  const janelas: Roteiro['janelas'] = [];
+  const tocar = (nota: number, em: number, dura: number) => sons.push({ nota: nota + transpor, em, dura });
+  let t = 0;
+
+  if (referencia === 'frase') {
+    const dura = Math.min(segundosPorNota, 0.8);
+    for (const n of notas) { tocar(n, t, dura); t += dura; }
+    t += 0.6;
+  }
+  notas.forEach((nota, indice) => {
+    const daMelodia = melodia?.[indice];
+    let comecaMelodia = t;
+    if (referencia === 'nota') { tocar(nota, t, 1); t += 1.2; comecaMelodia = t; }
+    // Um segundo só de melodia, para a pessoa imaginar a nota dela.
+    if (referencia === 'nenhuma') t += 1;
+    const de = t + FIRMAR;
+    const ate = de + segundosPorNota;
+    if (daMelodia !== undefined) tocar(daMelodia, comecaMelodia, ate - comecaMelodia);
+    janelas.push({ indice, de, ate });
+    t = ate;
+  });
+  return { sons, janelas, fim: t };
+}

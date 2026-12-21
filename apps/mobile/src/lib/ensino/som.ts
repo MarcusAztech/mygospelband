@@ -19,10 +19,10 @@ export function audio(): Ctx | null {
 
 export const frequenciaDe = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
-/** Toca uma nota (seno suave) por `segundos`, começando em `quando` (relógio do AudioContext). */
-export function tocarNota(midi: number, segundos = 1, quando?: number) {
+/** Toca uma nota (seno suave) por `segundos`, começando em `quando` (relógio do AudioContext). Devolve como parar antes. */
+export function tocarNota(midi: number, segundos = 1, quando?: number): () => void {
   const ctx = audio();
-  if (!ctx) return;
+  if (!ctx) return () => {};
   const t = quando ?? ctx.currentTime;
   const osc = ctx.createOscillator();
   const ganho = ctx.createGain();
@@ -35,6 +35,7 @@ export function tocarNota(midi: number, segundos = 1, quando?: number) {
   osc.connect(ganho).connect(ctx.destination);
   osc.start(t);
   osc.stop(t + segundos + 0.02);
+  return () => osc.stop();
 }
 
 /** Clique curto; `forte` marca o primeiro tempo. */

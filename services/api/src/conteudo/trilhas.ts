@@ -2,6 +2,7 @@ import type { Aula, Trilha } from '@mgb/contratos';
 import { aulasBaixo } from './baixo.js';
 import { aulasBateria } from './bateria.js';
 import { aulasGuitarra } from './guitarra.js';
+import { aulasVoz } from './voz.js';
 import { aulasViolao } from './violao.js';
 
 /*
@@ -101,41 +102,6 @@ const aulasTeclado: Aula[] = [
   },
 ];
 
-// Voz: alvos em Dó 3 (48) para caber na maioria das vozes; o app aceita a mesma nota uma oitava acima.
-const aulasVoz: Aula[] = [
-  {
-    id: 'voz-1-1', titulo: 'Sua nota confortável', minutos: 4,
-    teoria: [
-      'Antes de cantar certo, a gente acha onde sua voz fica à vontade. Respire pela barriga, ombros soltos.',
-      'Cante um "uuu" numa altura que não force, e segure firme por alguns segundos.',
-    ],
-    dica: 'Não precisa ser bonito. Precisa ser firme. Eu escuto se a nota balança.',
-    exercicios: [
-      { id: 'a', tipo: 'cantar', instrucao: 'Cante e segure o Dó que você vai ouvir.', notas: [48], toleranciaCents: 50, segundosPorNota: 2 },
-    ],
-  },
-  {
-    id: 'voz-1-2', titulo: 'Dó, Ré, Mi', minutos: 6,
-    teoria: [
-      'Agora três notas em degraus: Dó, Ré e Mi. Cada degrau é um passo pequeno, sem pular.',
-      'Ouça a nota, imagine ela na cabeça e só então cante.',
-    ],
-    dica: 'Quem desafina quase sempre canta antes de ouvir por dentro. Escute primeiro.',
-    exercicios: [
-      { id: 'a', tipo: 'cantar', instrucao: 'Cante Dó, Ré e Mi.', notas: [48, 50, 52], toleranciaCents: 50, segundosPorNota: 1.5 },
-      { id: 'b', tipo: 'cantar', instrucao: 'Agora descendo: Mi, Ré, Dó.', notas: [52, 50, 48], toleranciaCents: 50, segundosPorNota: 1.5 },
-    ],
-  },
-  {
-    id: 'voz-1-3', titulo: 'Até o Sol', minutos: 6,
-    teoria: ['Mais dois degraus: Fá e Sol. Cinco notas seguidas, como no teclado.'],
-    dica: 'No Fá muita gente sobe demais. Ele está pertinho do Mi.',
-    exercicios: [
-      { id: 'a', tipo: 'cantar', instrucao: 'Cante Dó, Ré, Mi, Fá, Sol.', notas: [48, 50, 52, 53, 55], toleranciaCents: 40, segundosPorNota: 1.2 },
-    ],
-  },
-];
-
 function modulos(aulas: Aula[], prefixo: string, titulos: string[]) {
   return titulos.map((titulo, i) => ({
     id: `${prefixo}-${i + 1}`,
@@ -154,9 +120,9 @@ export const TRILHAS: Trilha[] = [
   },
   {
     id: 'voz', instrumento: 'voz', entrada: 'microfone',
-    titulo: 'Canto: afinação',
-    descricao: 'Afinar a voz nota por nota, com o microfone do celular ou do computador.',
-    modulos: modulos(aulasVoz, 'voz', ['Primeiras notas']),
+    titulo: 'Canto: da afinação à segunda voz',
+    descricao: 'Afinar nota por nota, cantar frases de memória e segurar a segunda voz, com o microfone do celular ou do computador.',
+    modulos: modulos(aulasVoz, 'voz', ['Primeiras notas', 'Escala, saltos e frases', 'Segunda voz']),
   },
   {
     id: 'violao', instrumento: 'violao', entrada: 'microfone',

@@ -192,7 +192,8 @@ const Afinacao = z.array(z.number().int()).min(4).max(8);
  * - acorde: tocar as notas juntas.
  * - progressao: uma sequência de acordes.
  * - ritmo: tocar a nota no tempo do metrônomo.
- * - cantar: cantar as notas (microfone), com tolerância em cents.
+ * - cantar: cantar as notas (microfone), com tolerância em cents. `melodia` soa junto, para treinar a segunda voz;
+ *   `referencia` diz o que se ouve antes: cada nota (padrão), a frase inteira ou nenhuma.
  * - afinar: afinar corda por corda (microfone).
  * - cordas: sequência de notas no braço; corda 1 é a mais fina, casa 0 é a corda solta.
  * - cifras: um ou mais acordes; `casas` vai da corda mais grossa para a mais fina e null é corda que não soa.
@@ -206,7 +207,8 @@ export const Exercicio = z.discriminatedUnion('tipo', [
     acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()) })) }),
   z.object({ id: z.string(), tipo: z.literal('ritmo'), instrucao: z.string(), nota: z.number().int(), bpm: z.number().int(), batidas: z.number().int() }),
   z.object({ id: z.string(), tipo: z.literal('cantar'), instrucao: z.string(), notas: z.array(z.number().int()),
-    toleranciaCents: z.number().int(), segundosPorNota: z.number() }),
+    toleranciaCents: z.number().int(), segundosPorNota: z.number(),
+    melodia: z.array(z.number().int()).optional(), referencia: z.enum(['nota', 'frase', 'nenhuma']).optional() }),
   z.object({ id: z.string(), tipo: z.literal('afinar'), instrucao: z.string(), afinacao: Afinacao, toleranciaCents: z.number().int() }),
   z.object({ id: z.string(), tipo: z.literal('cordas'), instrucao: z.string(), afinacao: Afinacao,
     notas: z.array(z.object({ corda: z.number().int().min(1), casa: z.number().int().min(0).max(24) })).min(1) }),
