@@ -199,8 +199,11 @@ export function centsDaNota(frequencia: number, alvoMidi: number): number {
   return d > 600 ? d - 1200 : d;
 }
 
-/** Canto: fatia do tempo cantado dentro da tolerância, por nota. */
-export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number): { nota: number; retorno: string; porNota: number[] } {
+/**
+ * Canto: fatia do tempo cantado dentro da tolerância, por nota.
+ * `melodia` (segunda voz): distância em cents da melodia até cada alvo, para reconhecer quem foi atrás dela.
+ */
+export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number, melodia?: number[]): { nota: number; retorno: string; porNota: number[] } {
   const porNota = amostrasPorNota.map((cents) => {
     if (cents.length === 0) return 0;
     return Math.round(100 * cents.filter((c) => Math.abs(c) <= tolerancia).length / cents.length);
@@ -208,8 +211,10 @@ export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number): {
   const nota = Math.round(porNota.reduce((s, n) => s + n, 0) / Math.max(1, porNota.length));
   const todas = amostrasPorNota.flat();
   const media = todas.length ? todas.reduce((s, c) => s + c, 0) / todas.length : 0;
+  const naMelodia = melodia ? amostrasPorNota.flatMap((cents, i) => cents.filter((c) => Math.abs(c - melodia[i]!) <= tolerancia)).length : 0;
   const retorno = todas.length === 0 ? 'Não ouvi nada. Confira se o microfone está liberado e cante mais perto.'
     : nota >= 85 ? 'Afinadíssimo. Sério, não tenho do que reclamar.'
+      : naMelodia > todas.length / 3 ? 'Você foi atrás da melodia. Use fone, cante a sua nota mais forte por dentro e segure.'
       : media > 25 ? 'Ficou um pouco acima (sustenido). Relaxe a garganta e desça de leve.'
         : media < -25 ? 'Ficou um pouco abaixo (bemol). Apoie mais o ar e suba de leve.'
           : 'A nota balançou. Segure firme, com ar constante.';
