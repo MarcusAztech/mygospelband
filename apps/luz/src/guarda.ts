@@ -13,6 +13,7 @@ const Config = z.object({
   token: z.string().nullable().default(null),
   igrejaId: z.uuid().nullable().default(null),
   fitas: z.array(z.string()).default([]),
+  refletores: z.array(z.object({ ip: z.string(), universo: z.number().int(), canal: z.number().int(), canais: z.string() })).default([]),
   senha: z.string().nullable().default(null),
 });
 export type Config = z.infer<typeof Config>;
