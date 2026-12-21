@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { guardavel, redeOuCopia } from './rede-ou-copia';
+
+const id = '01a29aed-a862-737b-9ae0-a7ca1e0995ad';
+const copia = async () => ({ em: 5, dados: 'velho' });
+const nada = async () => null;
+const daApi = (e: unknown) => e === 'api';
+
+describe('cópia para usar sem internet', () => {
+  it('guarda só o que a banda usa no culto', () => {
+    for (const c of ['/v1/eu', `/v1/igrejas/${id}/cultos`, `/v1/igrejas/${id}/cultos/${id}/letras`]) expect(guardavel(c)).toBe(true);
+    for (const c of [`/v1/igrejas/${id}/cultos/${id}/telao`, `/v1/igrejas/${id}/membros`, '/v1/revisao/pedidos', `/v1/igrejas/${id}/musicas?limite=1000`]) expect(guardavel(c)).toBe(false);
+  });
+
+  it('a rede vale mais que a cópia, e a cópia vale quando a rede cai ou demora', async () => {
+    expect(await redeOuCopia(Promise.resolve('novo'), copia, daApi)).toEqual({ dados: 'novo', em: null });
+    expect(await redeOuCopia(Promise.reject('caiu'), copia, daApi)).toEqual({ dados: 'velho', em: 5 });
+    expect(await redeOuCopia(new Promise<string>(() => undefined), copia, daApi, 5)).toEqual({ dados: 'velho', em: 5 });
+  });
+
+  it('sem cópia, espera a rede ou mostra o erro; recusa da API nunca vira cópia', async () => {
+    const lenta = new Promise<string>((r) => { setTimeout(() => r('novo'), 20); });
+    expect(await redeOuCopia(lenta, nada, daApi, 5)).toEqual({ dados: 'novo', em: null });
+    await expect(redeOuCopia(Promise.reject('caiu'), nada, daApi)).rejects.toBe('caiu');
+    await expect(redeOuCopia(Promise.reject('api'), copia, daApi)).rejects.toBe('api');
+  });
+});

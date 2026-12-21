@@ -13,6 +13,8 @@ import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, Su
 import { Substitutos } from '@mgb/contratos';
 import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
 import { z } from 'zod';
+import { guardavel, redeOuCopia } from './rede-ou-copia';
+import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
 
 /**
  * Endereço da API. No celular com Expo Go, "localhost" é o próprio celular:
@@ -55,10 +57,28 @@ async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
 }
 
 async function pedir<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes = {}): Promise<z.infer<T>> {
+  if (opcoes.token && !opcoes.metodo && guardavel(caminho)) return pedirComCopia(caminho, esquema, opcoes);
   const resposta = await chamar(caminho, opcoes);
   if (resposta.status === 204) return esquema.parse(null);
   // Valida a resposta com o mesmo contrato do servidor.
   return esquema.parse(await resposta.json());
+}
+
+/** O que a banda usa no culto: guarda uma cópia e recorre a ela quando a internet falha. */
+async function pedirComCopia<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes): Promise<z.infer<T>> {
+  const geracao = geracaoAtual();
+  const rede = chamar(caminho, opcoes).then(async (r) => {
+    const dados: unknown = await r.json();
+    void guardarCopia(caminho, dados, geracao);
+    return dados;
+  }, async (e: unknown) => {
+    // Saiu da igreja, sessão encerrada ou culto apagado: a cópia não vale mais.
+    if (e instanceof ErroApi && [401, 403, 404].includes(e.status)) await apagarCopia(caminho);
+    throw e;
+  });
+  const { dados, em } = await redeOuCopia(rede, () => lerCopia(caminho), (e) => e instanceof ErroApi && e.status < 500);
+  if (geracao === geracaoAtual()) avisarRede(em);
+  return esquema.parse(dados);
 }
 
 export const api = {

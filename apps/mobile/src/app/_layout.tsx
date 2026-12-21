@@ -5,13 +5,15 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { FaixaSemInternet, GuardaCultos } from '@/lib/guarda-cultos';
 import { ProvedorSessao } from '@/lib/sessao';
 import { ProvedorTema, useTema } from '@/lib/tema-contexto';
 import { BotaoVoltar } from '@/lib/voltar';
 import { cores } from '@/lib/tema';
 
 export default function RaizLayout() {
-  const [cliente] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  const [cliente] = useState(() => new QueryClient({ defaultOptions: { // Sem internet, a consulta roda mesmo assim: é ela que busca a cópia guardada.
+    queries: { retry: 1, networkMode: 'always', refetchOnReconnect: true } } }));
   // Enquanto as fontes não chegam, o texto aparece na fonte do sistema (não trava a tela).
   useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });
   return (
@@ -19,6 +21,8 @@ export default function RaizLayout() {
       <ProvedorSessao>
         <ProvedorTema>
           <BarraDeStatus />
+          <GuardaCultos />
+          <FaixaSemInternet />
           <Stack screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: cores.fundo },
