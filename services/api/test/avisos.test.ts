@@ -106,7 +106,7 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     const ver = await app.inject({ method: 'GET', url: `/v1/avisos/escala/${escalaLonge}?t=${t}` });
     expect(ver.statusCode).toBe(200);
     expect(ver.body).toContain('Vou estar lá');
-    expect((await app.inject({ method: 'GET', url: `/v1/avisos/escala/${escalaLonge}?t=x${t.slice(1)}` })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: `/v1/avisos/escala/${escalaLonge}?t=${t.startsWith('x') ? 'y' : 'x'}${t.slice(1)}` })).statusCode).toBe(404);
     // Abrir o link não muda nada.
     expect((await dono.query(`select confirmacao from escalas where id = $1`, [escalaLonge])).rows[0].confirmacao).toBe('pendente');
     const r = await app.inject({ method: 'POST', url: `/v1/avisos/escala/${escalaLonge}?t=${t}&r=confirmado`,

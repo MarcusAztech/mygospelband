@@ -1,7 +1,8 @@
 import type { ComandarTelao, EstadoTelao } from '@mgb/contratos';
 
 const VALIDADE_MS = 3 * 60 * 60 * 1000;
-const ESPERAS_POR_CULTO = 30;
+/** Projetor, banda e coral, cada um no seu aparelho. */
+const ESPERAS_POR_CULTO = 60;
 const PARADO: EstadoTelao = { versao: '0', ativo: false, tela: null };
 
 /**

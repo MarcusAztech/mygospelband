@@ -20,6 +20,14 @@ export function semitons(de: string | null, para: string | null): number | null 
   return sobe > 6 ? sobe - 12 : sobe;
 }
 
+/** Tom dos acordes que a mão faz com o capotraste na casa dada. Nulo se o tom não é conhecido. */
+export function tomComCapo(tom: string | null, casa: number): string | null {
+  const t = lerTom(tom ?? '');
+  if (!t) return null;
+  const i = (NOTAS as readonly string[]).indexOf(t.nota);
+  return i < 0 ? null : `${NOTAS[(i - (casa % 12) + 12) % 12]}${t.menor ? 'm' : ''}`;
+}
+
 /** Como sair do tom da gravação para o tom do culto. Nulo quando não há o que mudar. */
 export function mudancaDeTom(gravacao: string | null, culto: string | null): string | null {
   const n = semitons(gravacao, culto);

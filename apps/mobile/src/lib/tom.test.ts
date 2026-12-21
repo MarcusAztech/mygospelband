@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mudancaDeTom, semitons } from './tom';
+import { mudancaDeTom, semitons, tomComCapo } from './tom';
 
 describe('mudança de tom', () => {
   it('conta semitons pelo caminho mais curto', () => {
@@ -20,5 +20,11 @@ describe('mudança de tom', () => {
     expect(mudancaDeTom('G', 'A')).toBe('A gravação está em G: 2 semitons acima para chegar em A. No violão, capotraste na casa 2 com os acordes de G.');
     expect(mudancaDeTom('A', 'G')).toBe('A gravação está em A: 2 semitons abaixo para chegar em G.');
     expect(mudancaDeTom('C', 'B')).toContain('1 semitom abaixo');
+  });
+
+  it('diz o tom dos acordes que a mão faz com o capotraste', () => {
+    expect([0, 2, 5].map((casa) => tomComCapo('A', casa))).toEqual(['A', 'G', 'E']);
+    expect(tomComCapo('Gm', 3)).toBe('Em');
+    expect(tomComCapo(null, 2)).toBeNull();
   });
 });

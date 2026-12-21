@@ -6,7 +6,7 @@ import { migrar } from '../src/db/migrar.js';
 import { Teloes } from '../src/servicos/telao.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
-const tela = { musica: 1, titulo: 'Canção', parte: 'Refrão', linhas: ['Linha de exemplo'], abertura: false };
+const tela = { musica: 1, titulo: 'Canção', parte: 'Refrão', linhas: ['Linha de exemplo'], abertura: false, indice: 3 };
 
 describe('Teloes', () => {
   const vivo = () => new AbortController().signal;
@@ -35,7 +35,7 @@ describe('Teloes', () => {
     t.comandar('c', { ativo: true, tela });
     const e = t.comandar('c', { ativo: false, tela });
     expect(e.tela).toBeNull();
-    const filas = Array.from({ length: 30 }, () => t.esperar('c', e.versao, vivo()));
+    const filas = Array.from({ length: 60 }, () => t.esperar('c', e.versao, vivo()));
     expect(await t.esperar('c', e.versao, vivo())).toBeNull();
     t.fechar();
     await Promise.all(filas);

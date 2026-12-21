@@ -40,7 +40,7 @@ export const rotasTelao: FastifyPluginAsyncZod<{ esperaMs?: number }> = async (a
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/telao', {
     schema: {
-      summary: 'O que está no projetor do culto',
+      summary: 'O que está no projetor do culto, para o telão e para a banda acompanhar a cifra',
       description: 'Com `vista`, segura a resposta por até 25 segundos, até a tela mudar.',
       tags: ['músicas'], operationId: 'verTelao', security: seguranca,
       params: Param, querystring: z.object({ vista: z.string().max(40).optional() }),
@@ -51,6 +51,6 @@ export const rotasTelao: FastifyPluginAsyncZod<{ esperaMs?: number }> = async (a
     const saiu = new AbortController();
     res.raw.once('close', () => saiu.abort());
     const e = await teloes.esperar(req.params.cultoId, req.query.vista, saiu.signal);
-    return e ?? res.code(429).send({ erro: 'muitos_teloes', mensagem: 'Já há projetores demais neste culto.' });
+    return e ?? res.code(429).send({ erro: 'muitos_teloes', mensagem: 'Já há aparelhos demais acompanhando este culto.' });
   });
 };
