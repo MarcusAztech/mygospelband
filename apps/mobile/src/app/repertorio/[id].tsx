@@ -54,6 +54,7 @@ function Formulario({ pronto, token, igrejaId }: { pronto?: Repertorio; token: s
       <Campo value={nome} onChangeText={setNome} placeholder="Ceia, Domingo à noite, Jovens…" maxLength={80} />
       <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} />
       {erro && <Aviso>{erro.message}</Aviso>}
+      {(nome.trim().length < 2 || itens.length === 0) && <Texto suave>Para salvar, dê um nome e ponha pelo menos uma música.</Texto>}
       <Botao titulo="Salvar repertório" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={nome.trim().length < 2 || itens.length === 0} />
       {pronto && <Acao alerta titulo={certeza ? 'Toque de novo para apagar' : 'Apagar repertório'} aoTocar={() => (certeza ? apagar.mutate() : setCerteza(true))} />}
     </Cartao>

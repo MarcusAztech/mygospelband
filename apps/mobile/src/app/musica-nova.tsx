@@ -6,19 +6,21 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
-import { Acao, Aviso, CamposMusica, CamposVersao, musicaVazia, paraMusicaNova, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, CampoOrigem, CamposVersao, DetalhesMusica, musicaVazia, paraMusicaNova, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
 import { simples } from '@/lib/musicas/dados';
+import { levarAoRepertorio } from '@/lib/musicas/recem-cadastrada';
 import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 /** Cadastro completo: acha a música nos serviços, cola o link e o app adianta título, artista e versão. */
 export default function MusicaNova() {
-  const params = useLocalSearchParams<{ igrejaId?: string; titulo?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; titulo?: string; repertorio?: string }>();
   const router = useRouter();
   const cliente = useQueryClient();
   const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
   const [musica, setMusica] = useState({ ...musicaVazia, titulo: params.titulo ?? '' });
   const [versao, setVersao] = useState(versaoVazia);
+  const [detalhes, setDetalhes] = useState(false);
   const existentes = useQuery({
     queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId,
   });
@@ -29,6 +31,11 @@ export default function MusicaNova() {
     mutationFn: () => api.criarMusica(token!, igrejaId!, corpo!),
     onSuccess: async (m) => {
       await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+      // Veio da montagem do repertório: volta para lá com a música já na lista.
+      if (params.repertorio && router.canGoBack()) {
+        levarAoRepertorio(igrejaId!, m);
+        return router.back();
+      }
       router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } });
     },
   });
@@ -51,7 +58,7 @@ export default function MusicaNova() {
             )}
           </Cartao>
           <Cartao titulo="Que versão a igreja toca?">
-            <CamposVersao valor={versao} aoMudar={setVersao} token={token} termo={`${musica.titulo} ${versao.interprete}`}
+            <CamposVersao resumido valor={versao} aoMudar={setVersao} token={token} termo={`${musica.titulo} ${versao.interprete}`}
               aoLerLink={(d) => {
                 // Só preenche o que está vazio: o que a pessoa escreveu vale mais.
                 setMusica((m) => ({ ...m, titulo: m.titulo || d.titulo || '', origem: m.origem || (d.interprete ? `Gravação de outro artista: ${d.interprete}` : '') }));
@@ -59,11 +66,13 @@ export default function MusicaNova() {
               }} />
           </Cartao>
           <Cartao titulo="Sobre a música">
-            <CamposMusica valor={musica} aoMudar={setMusica} semTitulo />
+            <CampoOrigem valor={musica} aoMudar={setMusica} />
+            {detalhes ? <DetalhesMusica valor={musica} aoMudar={setMusica} />
+              : <Acao titulo="Compositores, tom original e momento" aoTocar={() => setDetalhes(true)} />}
           </Cartao>
           {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
           {!corpo && <Texto suave>Para salvar, preencha o título e de onde a música veio.</Texto>}
-          <Botao titulo="Salvar música" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
+          <Botao titulo={params.repertorio ? 'Salvar e pôr no repertório' : 'Salvar música'} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
         </>
       )}
     </Tela>

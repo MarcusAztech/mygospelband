@@ -145,6 +145,17 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${musicaId}`)).statusCode).toBe(409);
   });
 
+  it('o banco da igreja vem antes do catálogo público, mesmo com limite curto', async () => {
+    const titulo = `Zzz última ${rodada}`;
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/musicas`, { titulo, origemDeclarada: 'Composição' })).statusCode).toBe(201);
+    const camadas = (await pedir(musico, 'GET', `/igrejas/${igreja}/musicas?limite=1000`)).json().itens.map((m: { camada: string }) => m.camada);
+    const daIgreja = camadas.lastIndexOf('igreja') + 1;
+    expect(camadas.slice(0, daIgreja).every((x: string) => x === 'igreja')).toBe(true);
+    expect(camadas.length).toBeGreaterThan(daIgreja);
+    const curta = (await pedir(musico, 'GET', `/igrejas/${igreja}/musicas?limite=${daIgreja}`)).json().itens;
+    expect(curta.at(-1).titulo).toBe(titulo);
+  });
+
   it('dado inválido responde 400 no formato de erro da API, com o nome do campo', async () => {
     const link = await pedir(lider, 'GET', '/links/dados?url=abc');
     expect([link.statusCode, link.json()]).toEqual([400, { erro: 'dados_invalidos', mensagem: 'Confira o que foi preenchido: url.' }]);

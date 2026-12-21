@@ -57,11 +57,24 @@ export function paraMusica(r: RascunhoMusica): SalvarMusica | null {
 
 const ORIGENS = ['Gravação de outro artista', 'Composição da igreja', 'Domínio público', 'Autorizada pelo autor'];
 
-export function CamposMusica({ valor, aoMudar, semTitulo }: { valor: RascunhoMusica; aoMudar: (r: RascunhoMusica) => void; semTitulo?: boolean }) {
+interface PropsMusica { valor: RascunhoMusica; aoMudar: (r: RascunhoMusica) => void }
+
+export function CamposMusica({ valor, aoMudar }: PropsMusica) {
+  return (
+    <>
+      <Rotulo>Título</Rotulo>
+      <Campo value={valor.titulo} onChangeText={(titulo) => aoMudar({ ...valor, titulo })} placeholder="Nome da música" />
+      <DetalhesMusica valor={valor} aoMudar={aoMudar} />
+      <CampoOrigem valor={valor} aoMudar={aoMudar} />
+    </>
+  );
+}
+
+/** O que dá para deixar para depois: compositores, tom original e momento do culto. */
+export function DetalhesMusica({ valor, aoMudar }: PropsMusica) {
   const por = (p: Partial<RascunhoMusica>) => aoMudar({ ...valor, ...p });
   return (
     <>
-      {!semTitulo && (<><Rotulo>Título</Rotulo><Campo value={valor.titulo} onChangeText={(titulo) => por({ titulo })} placeholder="Nome da música" /></>)}
       <Rotulo>Quem compôs (separe por vírgula)</Rotulo>
       <Campo value={valor.autores} onChangeText={(autores) => por({ autores })} placeholder="Compositores" />
       <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom original" />
@@ -77,6 +90,14 @@ export function CamposMusica({ valor, aoMudar, semTitulo }: { valor: RascunhoMus
           );
         })}
       </View>
+    </>
+  );
+}
+
+export function CampoOrigem({ valor, aoMudar }: PropsMusica) {
+  const por = (p: Partial<RascunhoMusica>) => aoMudar({ ...valor, ...p });
+  return (
+    <>
       <Rotulo>De onde veio e quem liberou (obrigatório)</Rotulo>
       <Pilulas opcoes={ORIGENS.map((o) => ({ valor: o, rotulo: o }))} valor={ORIGENS.find((o) => valor.origem.startsWith(o)) ?? null}
         aoEscolher={(origem) => por({ origem })} />
@@ -126,13 +147,16 @@ export function paraMusicaNova(m: RascunhoMusica, v: RascunhoVersao): CriarMusic
 const NOMES_VERSAO = ['Ao vivo', 'Estúdio', 'Acústica', 'Playback', 'Do nosso jeito'];
 const PARTES = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Instrumental', 'Ministração', 'Final'];
 
-export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink }: {
+export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido }: {
   valor: RascunhoVersao; aoMudar: (r: RascunhoVersao) => void; token: string;
   /** Texto da busca nos serviços (título e artista). */
   termo: string;
   aoLerLink?: (d: DadosDoLink) => void;
+  /** Começa só com o essencial; o resto abre num toque. */
+  resumido?: boolean;
 }) {
   const por = (p: Partial<RascunhoVersao>) => aoMudar({ ...valor, ...p });
+  const [tudo, setTudo] = useState(!resumido);
   return (
     <>
       <BuscaELinks links={valor.links} aoMudar={(links) => por({ links })} token={token} termo={termo} aoLerLink={aoLerLink} />
@@ -142,6 +166,14 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink }: {
       <Pilulas opcoes={NOMES_VERSAO.map((n) => ({ valor: n, rotulo: n }))} valor={valor.nome} aoEscolher={(nome) => por({ nome })} />
       <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder="Ou escreva: Ao vivo 2024, Versão da ceia…" />
       <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom desta versão" />
+      {tudo ? <DetalhesVersao valor={valor} por={por} /> : <Acao titulo="Andamento, compasso, duração e mapa" aoTocar={() => setTudo(true)} />}
+    </>
+  );
+}
+
+function DetalhesVersao({ valor, por }: { valor: RascunhoVersao; por: (p: Partial<RascunhoVersao>) => void }) {
+  return (
+    <>
       <Rotulo>Andamento (BPM)</Rotulo>
       <CampoBpm valor={valor.bpm} aoMudar={(bpm) => por({ bpm })} />
       <Rotulo>Compasso</Rotulo>

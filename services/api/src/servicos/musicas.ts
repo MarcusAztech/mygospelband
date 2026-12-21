@@ -13,18 +13,19 @@ export async function listarMusicasPublicas(banco: Banco, limite: number): Promi
  * A cópia pública do que a própria igreja publicou fica de fora: ela já vê a original. */
 export async function listarMusicasDaIgreja(tx: Transacao, igrejaId: string, limite: number): Promise<Musica[]> {
   return buscar(tx, and(isNull(musicas.retiradaEm), or(isNull(musicas.igrejaId), eq(musicas.igrejaId, igrejaId)),
-    sql`not exists (select 1 from ${publicacoes} p where p.musica_publica_id = ${musicas.id} and p.igreja_id = ${igrejaId} and p.musica_id is not null)`)!, limite);
+    sql`not exists (select 1 from ${publicacoes} p where p.musica_publica_id = ${musicas.id} and p.igreja_id = ${igrejaId} and p.musica_id is not null)`)!, limite, true);
 }
 
 export async function buscarMusica(tx: Transacao, id: string): Promise<Musica | null> {
   return (await buscar(tx, eq(musicas.id, id), 1))[0] ?? null;
 }
 
-async function buscar(tx: Transacao, filtro: SQL, limite: number): Promise<Musica[]> {
+/** `daIgrejaAntes`: com o catálogo grande, o limite corta o público e nunca o banco da igreja. */
+async function buscar(tx: Transacao, filtro: SQL, limite: number, daIgrejaAntes = false): Promise<Musica[]> {
   const lista = await tx.select({
     id: musicas.id, titulo: musicas.titulo, autores: musicas.autores, camada: musicas.camada,
     tomOriginal: musicas.tomOriginal, bpm: musicas.bpm, temas: musicas.temas, origemDeclarada: musicas.origemDeclarada,
-  }).from(musicas).where(filtro).orderBy(asc(musicas.titulo)).limit(limite);
+  }).from(musicas).where(filtro).orderBy(...(daIgrejaAntes ? [sql`${musicas.igrejaId} is null`] : []), asc(musicas.titulo)).limit(limite);
   if (lista.length === 0) return [];
   // O RLS só devolve as versões da igreja do contexto e as de referência; as da igreja vêm primeiro.
   const versoes = await tx.select().from(musicaVersoes)

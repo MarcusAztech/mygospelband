@@ -68,6 +68,7 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
     mutationFn: () => api.salvarLetra(token, igrejaId, musicaId, versao.id, { conteudo, tom: tom || null, origem: origem.origem!, detalheOrigem: origem.detalhe, declaro: true }),
     onSuccess: aoSalvar,
   });
+  const falta = !conteudo.trim() ? 'Para salvar, escreva a letra.' : !origemPronta(origem) ? 'Para salvar, diga por que a igreja pode usar esta letra e marque a declaração.' : null;
   return (
     <View style={{ gap: espaco.p }}>
       <Rotulo>Letra e cifra</Rotulo>
@@ -81,8 +82,9 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
       <SeletorTom rotulo="Tom em que a cifra está" valor={tom} aoMudar={setTom} />
       <CamposOrigem valor={origem} aoMudar={setOrigem} oque="esta letra" />
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
+      {falta && <Texto suave>{falta}</Texto>}
       <Botao titulo="Salvar letra" onPress={() => salvar.mutate()} carregando={salvar.isPending}
-        desabilitado={!conteudo.trim() || !origemPronta(origem)} />
+        desabilitado={!!falta} />
       <Acao titulo="Cancelar" aoTocar={fechar} />
     </View>
   );
