@@ -53,6 +53,17 @@ export const ParteMapa = z.object({
 });
 export type ParteMapa = z.infer<typeof ParteMapa>;
 
+/** Pulsos de cada compasso no metrônomo. Nos compostos (6/8, 12/8) o BPM conta a semínima pontuada. */
+export function pulsosDoCompasso(compasso: string | null): number {
+  const [cima, baixo] = (compasso ?? '4/4').split('/').map(Number);
+  return baixo === 8 && cima! % 3 === 0 ? cima! / 3 : cima!;
+}
+
+/** Quanto dura uma parte, em ms, com as repetições. Nulo se falta o BPM ou os compassos. */
+export function msDaParte(p: Pick<ParteMapa, 'vezes' | 'compassos'>, bpm: number | null, compasso: string | null): number | null {
+  return bpm && p.compassos ? (p.vezes * p.compassos * pulsosDoCompasso(compasso) * 60_000) / bpm : null;
+}
+
 const camposVersao = {
   /** Como a igreja chama a versão: "Ao vivo", "Acústica", "Do nosso jeito". */
   nome: z.string().trim().min(1).max(80),

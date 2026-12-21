@@ -6,6 +6,7 @@ import { PAGINA } from './pagina.js';
 const Comando = z.discriminatedUnion('acao', [
   z.object({ acao: z.enum(['proxima', 'anterior', 'geral']) }),
   z.object({ acao: z.literal('ir'), musica: z.number().int().min(0), parte: z.number().int().min(0) }),
+  z.object({ acao: z.literal('automatico'), ligar: z.boolean() }),
   z.object({ acao: z.literal('culto'), id: z.uuid() }),
 ]);
 export type Comando = z.infer<typeof Comando>;
