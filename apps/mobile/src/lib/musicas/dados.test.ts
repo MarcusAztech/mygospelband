@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, duracaoTexto, filtrarMusicas, lerBpm, lerDuracao } from './dados';
+import { bpmDosToques, BUSCAS, duracaoTexto, filtrarMusicas, lerBpm, lerDuracao, pulsosDoCompasso } from './dados';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
   id: titulo, titulo, autores: [], camada: 'igreja', tomOriginal: null, bpm: null, temas: [], origemDeclarada: 'teste', versoes: [], ...extra,
@@ -33,5 +33,9 @@ describe('dados da música', () => {
   it('a busca nos serviços protege o texto digitado', () => {
     for (const b of BUSCAS) expect(new URL(b.endereco('a & b/ç?')).protocol).toBe('https:');
     expect(BUSCAS[0]!.endereco('a & b')).toBe('https://www.cifraclub.com.br/?q=a%20%26%20b');
+  });
+
+  it('conta os pulsos do compasso', () => {
+    expect([null, '3/4', '6/8', '12/8', '7/8'].map(pulsosDoCompasso)).toEqual([4, 3, 2, 4, 7]);
   });
 });

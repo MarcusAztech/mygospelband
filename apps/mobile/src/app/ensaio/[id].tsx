@@ -1,0 +1,77 @@
+import type { ItemRepertorio } from '@mgb/contratos';
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { dataBonita } from '@/lib/datas';
+import { Aviso, Links } from '@/lib/musicas/campos-musica';
+import { resumoVersao } from '@/lib/musicas/dados';
+import { Metronomo } from '@/lib/musicas/metronomo';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { mudancaDeTom } from '@/lib/tom';
+import { BotaoVoltar } from '@/lib/voltar';
+
+/** Tela do músico: o repertório do culto com tudo o que precisa para ensaiar em casa. */
+export default function Ensaio() {
+  const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const { token } = useSessao();
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
+  const culto = cultos.data?.itens.find((c) => c.id === id);
+  // Só um metrônomo por vez.
+  const [tocando, setTocando] = useState<number | null>(null);
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Ensaiar', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo="Ensaiar"><Texto>Entre com seu e-mail para ver o repertório.</Texto></Cartao>}
+      {!!token && cultos.isPending && <ActivityIndicator />}
+      {cultos.isError && <Aviso>Não consegui carregar o repertório.</Aviso>}
+      {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
+      {culto && (
+        <Cartao titulo={dataBonita(culto.data)}>
+          <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
+        </Cartao>
+      )}
+      {culto?.repertorio.map((item) => (
+        <Musica key={item.ordem} item={item} tocando={tocando === item.ordem}
+          aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))} />
+      ))}
+    </Tela>
+  );
+}
+
+function Musica({ item, tocando, aoAlternar }: { item: ItemRepertorio; tocando: boolean; aoAlternar: () => void }) {
+  const v = item.versao;
+  const mudanca = mudancaDeTom(v?.tom ?? null, item.tom);
+  return (
+    <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{item.tom ?? v?.tom ?? '–'}</Text></View>}>
+      {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
+      {mudanca && <Texto>{mudanca}</Texto>}
+      {v && v.mapa.length > 0 && (
+        <View style={estilos.mapa}>
+          {v.mapa.map((p, n) => (
+            <View key={n} style={estilos.parte}>
+              <Text style={estilos.nomeParte}>{p.vezes > 1 ? `${p.parte} ×${p.vezes}` : p.parte}</Text>
+              {p.observacao && <Text style={estilos.nota}>{p.observacao}</Text>}
+            </View>
+          ))}
+        </View>
+      )}
+      {v?.observacoes && <Texto>{v.observacoes}</Texto>}
+      {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
+      {v && <Links links={v.links} />}
+    </Cartao>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tom: { minWidth: 48, height: 36, paddingHorizontal: espaco.p, borderRadius: 12, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
+  textoTom: { fontFamily: fontes.titulo, fontSize: 18, color: cores.sobrePrimaria },
+  mapa: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  parte: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: cores.primariaFundo, maxWidth: '100%' },
+  nomeParte: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
+  nota: { fontFamily: fontes.texto, fontSize: 12, color: cores.textoSuave },
+});

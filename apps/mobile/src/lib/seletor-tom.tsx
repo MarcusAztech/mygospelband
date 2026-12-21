@@ -1,17 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from './tema';
+import { lerTom, NOTAS } from './tom';
 
-export const NOTAS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
 const SOLFEJO: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
-
-/** Lê "F#m" → { nota: 'F#', menor: true }. Texto que não é tom conhecido volta como nulo. */
-export function lerTom(tom: string): { nota: string; menor: boolean } | null {
-  const m = /^([A-G](?:#|b)?)(m?)$/.exec(tom.trim());
-  if (!m) return null;
-  const equivalentes: Record<string, string> = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', 'G#': 'Ab', 'A#': 'Bb' };
-  return { nota: equivalentes[m[1]!] ?? m[1]!, menor: m[2] === 'm' };
-}
 
 /**
  * Tom escolhido por toque: Maior/Menor e as 12 notas. O valor continua sendo texto

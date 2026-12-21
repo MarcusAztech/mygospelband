@@ -8,8 +8,9 @@ async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio 
     repertorioId: repertorioItens.repertorioId, cultoId: repertorios.cultoId,
     musicaId: repertorioItens.musicaId, titulo: musicas.titulo, tom: repertorioItens.tom, ordem: repertorioItens.ordem,
     versao: {
-      id: musicaVersoes.id, nome: musicaVersoes.nome, interprete: musicaVersoes.interprete,
-      bpm: musicaVersoes.bpm, links: musicaVersoes.links,
+      id: musicaVersoes.id, nome: musicaVersoes.nome, interprete: musicaVersoes.interprete, tom: musicaVersoes.tom,
+      bpm: musicaVersoes.bpm, compasso: musicaVersoes.compasso, duracaoSegundos: musicaVersoes.duracaoSegundos,
+      links: musicaVersoes.links, mapa: musicaVersoes.mapa, observacoes: musicaVersoes.observacoes,
     },
   })
     .from(repertorioItens)

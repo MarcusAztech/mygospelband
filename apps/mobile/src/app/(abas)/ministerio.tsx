@@ -201,6 +201,9 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
           <View style={{ flex: 1 }}><Texto>{m.titulo}</Texto></View>
         </View>
       ))}
+      {culto.repertorio.length > 0 && (
+        <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
+      )}
       {lider && (
         <Botao secundario titulo="Montar escala e repertório"
           onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
