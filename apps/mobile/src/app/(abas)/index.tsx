@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
+import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -62,12 +63,7 @@ export default function Hoje() {
             <>
               <Texto forte>{dataBonita(proximo.data)}</Texto>
               <Texto suave>{`Você: ${minha.funcao}${minha.tom ? ` · tom ${minha.tom}` : ''}`}</Texto>
-              {proximo.repertorio.slice(0, 4).map((m) => (
-                <View key={`${m.ordem}-${m.musicaId}`} style={estilos.musica}>
-                  <View style={estilos.tom}><Text style={estilos.textoTom}>{m.tom ?? '–'}</Text></View>
-                  <Texto>{m.titulo}</Texto>
-                </View>
-              ))}
+              <MeuPreparo cultoId={proximo.id} igrejaId={igrejaId!} token={token} usuarioId={meuId!} repertorio={proximo.repertorio} />
               <Botao secundario titulo="Ver escala" onPress={() => router.push('/ministerio')} />
             </>
           ) : (
@@ -96,8 +92,5 @@ const estilos = StyleSheet.create({
   letra: { fontFamily: fontes.titulo, fontSize: 20, color: cores.texto },
   ola: { fontFamily: fontes.titulo, fontSize: 26, color: cores.texto, letterSpacing: -0.5 },
   sub: { fontFamily: fontes.texto, fontSize: 13, color: cores.textoSuave },
-  musica: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
-  tom: { minWidth: 36, height: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
-  textoTom: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 13 },
   rodape: { fontFamily: fontes.texto, fontSize: 12, color: cores.textoSuave, textAlign: 'center' },
 });

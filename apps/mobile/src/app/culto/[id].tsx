@@ -11,6 +11,7 @@ import { dataBonita } from '@/lib/datas';
 import { Avatar } from '@/lib/avatar';
 import { FUNCOES, IconeInstrumento } from '@/lib/instrumentos';
 import { Pilulas } from '@/lib/pilulas';
+import { ProntidaoEquipe } from '@/lib/prontidao';
 import { Repertorio } from '@/lib/repertorio';
 import { SeletorTom } from '@/lib/seletor-tom';
 import { useSessao } from '@/lib/sessao';
@@ -32,6 +33,7 @@ export default function MontarCulto() {
         <>
           <Cartao titulo={dataBonita(culto.data)}>{culto.local && <Texto suave>{culto.local}</Texto>}</Cartao>
           <Escala culto={culto} igrejaId={igrejaId} token={token!} />
+          <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
           <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />
         </>
       )}

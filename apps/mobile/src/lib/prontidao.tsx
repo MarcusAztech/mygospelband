@@ -1,0 +1,137 @@
+import type { ItemRepertorio, Preparo } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from './api';
+import { Avatar } from './avatar';
+import { Cartao, Etiqueta, Texto } from './componentes';
+import { ESTADOS, faltaTreinar, fraseDaEquipe, juntar } from './prontidao-dados';
+import { cores, espaco, fontes, raio } from './tema';
+
+/** Fica embaixo de ['cultos', igrejaId]: mudar a escala ou o repertório também atualiza a prontidão. */
+const chave = (igrejaId: string, cultoId: string) => ['cultos', igrejaId, 'prontidao', cultoId];
+
+function useProntidao(token: string, igrejaId: string, cultoId: string) {
+  return useQuery({ queryKey: chave(igrejaId, cultoId), queryFn: () => api.prontidao(token, igrejaId, cultoId) });
+}
+
+function Barra({ percentual, rotulo }: { percentual: number; rotulo: string }) {
+  return (
+    <View style={estilos.trilho} accessibilityRole="progressbar" accessibilityLabel={rotulo}
+      accessibilityValue={{ min: 0, max: 100, now: percentual }}>
+      <View style={[estilos.barra, { width: `${percentual}%` }, percentual === 100 && { backgroundColor: cores.primaria }]} />
+    </View>
+  );
+}
+
+/** Para a liderança, na tela do culto: o quanto a equipe está pronta e quem precisa treinar o quê. */
+export function ProntidaoEquipe({ cultoId, igrejaId, token }: { cultoId: string; igrejaId: string; token: string }) {
+  const { data, isError } = useProntidao(token, igrejaId, cultoId);
+  if (!data) return isError ? <Cartao titulo="Prontidão da equipe"><Texto suave>Não consegui carregar a prontidão.</Texto></Cartao> : null;
+  return (
+    <Cartao titulo="Prontidão da equipe" acao={data.percentual === null ? undefined : <Text style={estilos.numero}>{`${data.percentual}%`}</Text>}>
+      {data.percentual !== null && <Barra percentual={data.percentual} rotulo="Prontidão da equipe" />}
+      <Texto>{fraseDaEquipe(data)}</Texto>
+      {data.percentual !== null && data.pessoas.map((p) => {
+        const falta = faltaTreinar(p);
+        return (
+          <View key={p.membroId} style={estilos.pessoa}>
+            <Avatar nome={p.nome} tamanho={36} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <View style={estilos.linha}>
+                <View style={{ flex: 1 }}><Texto forte>{p.nome}</Texto></View>
+                <Text style={estilos.percentual}>{`${p.percentual}%`}</Text>
+              </View>
+              <Barra percentual={p.percentual ?? 0} rotulo={`Prontidão de ${p.nome}`} />
+              <Texto suave>{`${juntar(p.funcoes)} · ${falta.length ? `falta ${juntar(falta.map((m) => m.titulo))}` : 'tudo pronto'}`}</Texto>
+            </View>
+          </View>
+        );
+      })}
+      {data.pessoas.length > 0 && <Texto suave>Cada pessoa marca o próprio preparo na tela Hoje.</Texto>}
+    </Cartao>
+  );
+}
+
+/** Para quem está escalado, na tela Hoje: marca como está em cada música do culto. */
+export function MeuPreparo({ cultoId, igrejaId, token, usuarioId, repertorio }: {
+  cultoId: string; igrejaId: string; token: string; usuarioId: string; repertorio: ItemRepertorio[];
+}) {
+  const { data } = useProntidao(token, igrejaId, cultoId);
+  const eu = data?.pessoas.find((p) => p.usuarioId === usuarioId);
+  // Quem recusou não aparece na prontidão, e enquanto carrega (ou sem conexão) as músicas continuam à vista.
+  const musicas = eu?.musicas ?? repertorio.filter((m, n) => repertorio.findIndex((x) => x.musicaId === m.musicaId) === n);
+  if (musicas.length === 0) return <Texto suave>As músicas ainda não foram escolhidas.</Texto>;
+  return (
+    <>
+      {eu && eu.percentual !== null && (
+        <>
+          <Texto forte>{`Seu preparo: ${eu.percentual}%`}</Texto>
+          <Barra percentual={eu.percentual} rotulo="Seu preparo" />
+        </>
+      )}
+      {musicas.map((m) => (
+        <LinhaMusica key={m.musicaId} musica={m} preparo={eu ? (m as Preparo) : null} cultoId={cultoId} igrejaId={igrejaId} token={token} />
+      ))}
+    </>
+  );
+}
+
+function LinhaMusica({ musica, preparo, cultoId, igrejaId, token }: {
+  musica: { musicaId: string; titulo: string; tom: string | null }; preparo: Preparo | null; cultoId: string; igrejaId: string; token: string;
+}) {
+  const router = useRouter();
+  const cliente = useQueryClient();
+  const marcar = useMutation({
+    mutationFn: (estado: Preparo['estado']) => api.marcarPreparo(token, igrejaId, musica.musicaId, estado),
+    // Espera a recarga, para a marcação não piscar de volta. A mesma música pode estar em outros cultos.
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId], predicate: (q) => q.queryKey[2] === 'prontidao' }),
+  });
+  const estado = marcar.isPending ? marcar.variables : preparo?.estado;
+  return (
+    <View style={estilos.musica}>
+      <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${musica.titulo}`} style={estilos.linha}
+        onPress={() => router.push({ pathname: '/musica/[id]', params: { id: musica.musicaId, igrejaId } })}>
+        <View style={estilos.tom}><Text style={estilos.textoTom}>{musica.tom ?? '–'}</Text></View>
+        <View style={{ flex: 1 }}><Texto>{musica.titulo}</Texto></View>
+        {preparo?.rever && !marcar.isPending && <Etiqueta tom="ambar">Rever</Etiqueta>}
+        <Text style={estilos.seta}>›</Text>
+      </Pressable>
+      {preparo && (
+        <View style={estilos.opcoes} accessibilityRole="radiogroup" accessibilityLabel={`Como você está em ${musica.titulo}`}>
+          {ESTADOS.map((o) => {
+            const ativa = o.valor === estado;
+            return (
+              <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ checked: ativa }} disabled={marcar.isPending}
+                accessibilityLabel={`${musica.titulo}: ${o.rotulo}`} onPress={() => marcar.mutate(o.valor)}
+                style={[estilos.opcao, ativa && estilos[o.valor]]}>
+                <Text style={[estilos.textoOpcao, ativa && { color: cores.texto }, ativa && o.valor === 'pronta' && { color: cores.sobrePrimaria },
+                  ativa && o.valor === 'treinando' && { color: cores.ambarTexto }]}>{o.rotulo}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      {marcar.isError && <Texto suave>{`Não salvou: ${marcar.error.message}`}</Texto>}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  numero: { fontFamily: fontes.tituloForte, fontSize: 24, color: cores.primariaTexto },
+  percentual: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
+  trilho: { height: 8, borderRadius: raio.pilula, backgroundColor: cores.neutroSuave, overflow: 'hidden' },
+  barra: { height: 8, borderRadius: raio.pilula, backgroundColor: cores.ambar },
+  pessoa: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
+  musica: { gap: espaco.p },
+  tom: { minWidth: 36, height: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
+  textoTom: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 13 },
+  seta: { fontFamily: fontes.titulo, fontSize: 20, color: cores.textoSuave },
+  opcoes: { flexDirection: 'row', backgroundColor: cores.neutroSuave, borderRadius: raio.campo, padding: 3 },
+  opcao: { flex: 1, minHeight: 40, borderRadius: raio.campo - 3, alignItems: 'center', justifyContent: 'center' },
+  nao_comecei: { backgroundColor: cores.cartao },
+  treinando: { backgroundColor: cores.ambarClaro },
+  pronta: { backgroundColor: cores.primaria },
+  textoOpcao: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.textoSuave },
+});

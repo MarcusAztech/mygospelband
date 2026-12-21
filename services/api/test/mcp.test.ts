@@ -47,7 +47,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
   it('só oferece ferramentas de leitura', async () => {
     const cliente = await conectar(token);
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'eu', 'musicas_da_igreja_listar', 'musicas_listar', 'progresso_ver', 'repertorios_listar', 'trilhas_listar']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'eu', 'musicas_da_igreja_listar', 'musicas_listar', 'progresso_ver', 'prontidao_ver', 'repertorios_listar', 'trilhas_listar']);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
@@ -69,6 +69,15 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect(ids).not.toContain(c.cultoB);
     const outra = await cliente.callTool({ name: 'cultos_listar', arguments: { igrejaId: c.igrejaB } });
     expect(outra.isError).toBe(true);
+    await cliente.close();
+  });
+
+  it('prontidao_ver mostra a prontidão do culto e recusa outra igreja', async () => {
+    const cliente = await conectar(token);
+    const r = await cliente.callTool({ name: 'prontidao_ver', arguments: { igrejaId: c.igrejaA, cultoId: c.cultoA } });
+    expect((r.structuredContent as { dados: { cultoId: string } }).dados.cultoId).toBe(c.cultoA);
+    expect((await cliente.callTool({ name: 'prontidao_ver', arguments: { igrejaId: c.igrejaB, cultoId: c.cultoB } })).isError).toBe(true);
+    expect((await cliente.callTool({ name: 'prontidao_ver', arguments: { igrejaId: c.igrejaA, cultoId: c.cultoB } })).isError).toBe(true);
     await cliente.close();
   });
 
