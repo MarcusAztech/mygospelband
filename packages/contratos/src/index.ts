@@ -184,7 +184,9 @@ export type InstrumentoEnsino = z.infer<typeof InstrumentoEnsino>;
 export const PecaBateria = z.enum(['bumbo', 'caixa', 'chimbal', 'prato']);
 export type PecaBateria = z.infer<typeof PecaBateria>;
 
-const Compasso = z.enum(['4/4', '6/8']);
+/** Compassos que os exercícios de tempo sabem contar. */
+export const CompassoExercicio = z.enum(['4/4', '3/4', '2/4', '5/4', '6/8', '12/8']);
+export type CompassoExercicio = z.infer<typeof CompassoExercicio>;
 
 /** Notas MIDI das cordas soltas, da mais grossa para a mais fina (violão: 40, 45, 50, 55, 59, 64). */
 const Afinacao = z.array(z.number().int()).min(4).max(8);
@@ -203,7 +205,7 @@ const Afinacao = z.array(z.number().int()).min(4).max(8);
  * - batida: tocar no tempo com a mão direita (baixo = para baixo). `tempo` conta em batidas a partir de 0.
  * - levada: bateria, cada golpe numa peça.
  * - acompanhar: teclado, trocar de acorde no tempo. Vale qualquer inversão.
- * Em batida, levada e acompanhar, `compasso` é 4/4 quando não vem. No 6/8 o tempo é a semínima pontuada, dividida em três.
+ * Em batida, levada e acompanhar, `compasso` é 4/4 quando não vem. No 6/8 e no 12/8 o tempo é a semínima pontuada, dividida em três.
  */
 export const Exercicio = z.discriminatedUnion('tipo', [
   z.object({ id: z.string(), tipo: z.literal('notas'), instrucao: z.string(), notas: z.array(z.number().int()) }),
@@ -219,11 +221,11 @@ export const Exercicio = z.discriminatedUnion('tipo', [
     notas: z.array(z.object({ corda: z.number().int().min(1), casa: z.number().int().min(0).max(24) })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('cifras'), instrucao: z.string(), afinacao: Afinacao,
     acordes: z.array(z.object({ nome: z.string(), casas: z.array(z.number().int().min(0).max(24).nullable()) })).min(1) }),
-  z.object({ id: z.string(), tipo: z.literal('batida'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: Compasso.optional(),
+  z.object({ id: z.string(), tipo: z.literal('batida'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), sentido: z.enum(['baixo', 'cima']).optional() })).min(1) }),
-  z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: Compasso.optional(),
+  z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
-  z.object({ id: z.string(), tipo: z.literal('acompanhar'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: Compasso.optional(),
+  z.object({ id: z.string(), tipo: z.literal('acompanhar'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()).min(1), tempo: z.number().min(0) })).min(1) }),
 ]);
 export type Exercicio = z.infer<typeof Exercicio>;
@@ -290,6 +292,22 @@ export const CriarNivelamento = z.object({
 export type CriarNivelamento = z.infer<typeof CriarNivelamento>;
 export const Nivelamento = z.object({ instrumento: InstrumentoEnsino, nivel: z.number().int().min(1).max(3), moduloInicial: z.string() });
 export type Nivelamento = z.infer<typeof Nivelamento>;
+
+/**
+ * Treino de uma música do culto para um instrumento: exercícios no tom do culto, no BPM e no compasso da versão.
+ * Não traz cifra nem letra. `avisos` diz o que falta no cadastro ou o que a pessoa precisa saber antes de começar.
+ */
+export const Treino = z.object({
+  musicaId: z.uuid(),
+  titulo: z.string(),
+  instrumento: InstrumentoEnsino,
+  tom: z.string().nullable(),
+  bpm: z.number().int().nullable(),
+  compasso: z.string().nullable(),
+  avisos: z.array(z.string()),
+  exercicios: z.array(Exercicio),
+});
+export type Treino = z.infer<typeof Treino>;
 
 /** Identidade visual da igreja: a cor de destaque (#RRGGBB) que o app usa como tema dos membros. */
 export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable() });

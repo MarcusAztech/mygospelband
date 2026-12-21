@@ -6,7 +6,7 @@ const LETRAS: Record<string, PecaBateria> = { B: 'bumbo', C: 'caixa', H: 'chimba
  * Escreve uma levada como partitura de texto: um item por meio tempo (um terço no 6/8), com as peças que soam juntas.
  * Ex.: "HB H HC H" são dois tempos: chimbal com bumbo, chimbal, chimbal com caixa, chimbal. "." é pausa.
  */
-function levada(compassos: string[], porTempo = 2) {
+export function levada(compassos: string[], porTempo = 2) {
   const passos = compassos.join(' ').split(' ');
   const golpes = passos.flatMap((passo, i) => (passo === '.' ? [] : [...passo].map((l) => ({ tempo: i / porTempo, peca: LETRAS[l]! }))));
   return { tempos: passos.length / porTempo, golpes };

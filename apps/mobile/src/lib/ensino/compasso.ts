@@ -1,34 +1,38 @@
-/*
- * Compassos dos exercícios de tempo. O bpm conta o pulso: a semínima no 4/4 e a semínima pontuada no 6/8.
- * O passo é a menor divisão da grade: meio tempo no 4/4 e um terço (a colcheia) no 6/8.
- */
+import type { CompassoExercicio } from '@mgb/contratos';
 
-export type Compasso = '4/4' | '6/8';
+/*
+ * Compassos dos exercícios de tempo. O bpm conta o pulso: a semínima nos simples (4/4, 3/4…) e a semínima
+ * pontuada nos compostos (6/8, 12/8). O passo é a menor divisão da grade: meio tempo ou um terço (a colcheia).
+ */
 
 export interface Medida {
   passosPorTempo: number;
   passosPorCompasso: number;
   /** O que escrever embaixo de cada passo da grade. */
   rotulos: string[];
-  /** Quantos cliques tem a contagem, que dura um compasso. */
+  /** Um compasso de contagem; dois no 2/4, que sozinho seria curto demais. */
+  passosDaContagem: number;
   cliquesDaContagem: number;
   /** Número que se conta em voz alta neste passo. Aceita passo negativo (contagem). */
   numero: (passo: number) => number;
   clique: (passo: number) => 'forte' | 'fraco' | null;
 }
 
-const MEDIDAS: Record<Compasso, { passosPorTempo: number; rotulos: string[]; cliqueACada: number; forteACada: number }> = {
-  '4/4': { passosPorTempo: 2, rotulos: ['1', 'e', '2', 'e', '3', 'e', '4', 'e'], cliqueACada: 2, forteACada: 8 },
-  '6/8': { passosPorTempo: 3, rotulos: ['1', '2', '3', '4', '5', '6'], cliqueACada: 1, forteACada: 3 },
-};
-
-export function medida(compasso: Compasso = '4/4'): Medida {
-  const { passosPorTempo, rotulos, cliqueACada, forteACada } = MEDIDAS[compasso];
-  const total = rotulos.length;
+export function medida(compasso: CompassoExercicio = '4/4'): Medida {
+  const [cima, baixo] = compasso.split('/').map(Number) as [number, number];
+  const composto = baixo === 8;
+  // Simples: clique em cada tempo, forte no 1. Composto: clique em cada colcheia, forte de três em três.
+  const cliqueACada = composto ? 1 : 2;
+  const total = cima * cliqueACada;
+  const forteACada = composto ? 3 : total;
+  const passosDaContagem = compasso === '2/4' ? total * 2 : total;
   const noCompasso = (passo: number) => ((passo % total) + total) % total;
   return {
-    passosPorTempo, passosPorCompasso: total, rotulos,
-    cliquesDaContagem: total / cliqueACada,
+    passosPorTempo: composto ? 3 : 2,
+    passosPorCompasso: total,
+    rotulos: Array.from({ length: total }, (_, i) => (i % cliqueACada ? 'e' : String(i / cliqueACada + 1))),
+    passosDaContagem,
+    cliquesDaContagem: passosDaContagem / cliqueACada,
     numero: (passo) => Math.floor(noCompasso(passo) / cliqueACada) + 1,
     clique: (passo) => (noCompasso(passo) % cliqueACada ? null : noCompasso(passo) % forteACada ? 'fraco' : 'forte'),
   };
