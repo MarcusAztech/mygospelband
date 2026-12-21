@@ -22,3 +22,14 @@ A especificação (p11) prevê tabelas `trilhas`, `modulos`, `aulas` e `exercici
 - Revisar e corrigir uma aula é um PR, com histórico e revisão, sem painel de edição na F1.
 - Quando chegarem aulas de professores (F3), entram as tabelas de conteúdo; as aulas oficiais podem ser importadas
   para elas com os mesmos ids.
+
+## Atualização (21/12/2026): cordas e bateria
+
+- Violão, guitarra, baixo e bateria seguem a mesma decisão, com um arquivo por instrumento em `conteudo/`.
+- Cordas são ouvidas pelo microfone, no próprio aparelho (`apps/mobile/src/lib/ensino/ouvido.ts`): altura por
+  autocorrelação, ataque pelo aumento dos agudos e acorde por comparação das 12 notas com os acordes maiores e
+  menores (ou só com power chords). Na dúvida, o app pede para tocar de novo e não desconta.
+- No ritmo pelo microfone, o atraso constante de até 120 ms é descontado: é do aparelho, não do aluno. Sem fone, o
+  clique toca só na contagem, para o microfone não contar o clique como golpe.
+- Os testes usam cordas sintéticas. Os limites (clareza do acorde, ataque) precisam ser conferidos com instrumentos
+  reais no piloto antes de a nota valer para o selo de prontidão.

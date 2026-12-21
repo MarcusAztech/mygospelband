@@ -6,6 +6,7 @@ import { StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -29,14 +30,16 @@ export default function TelaNivelamento() {
   const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas });
   const [instrumento, setInstrumento] = useState<InstrumentoEnsino | null>(null);
   const [experiencia, setExperiencia] = useState<CriarNivelamento['experiencia'] | null>(null);
-  const [leCifra, setLeCifra] = useState<'sim' | 'nao' | null>(null);
+  // Lê cifra ou, na bateria, toca com metrônomo.
+  const [base, setBase] = useState<'sim' | 'nao' | null>(null);
   const [tocaNoCulto, setTocaNoCulto] = useState<'sim' | 'nao' | null>(null);
 
   const nivelar = useMutation({
-    mutationFn: () => api.nivelar(token!, { instrumento: instrumento!, experiencia: experiencia!, leCifra: leCifra === 'sim', tocaNoCulto: tocaNoCulto === 'sim' }),
+    mutationFn: () => api.nivelar(token!, { instrumento: instrumento!, experiencia: experiencia!,
+      ...(instrumento === 'bateria' ? { tocaComMetronomo: base === 'sim' } : { leCifra: base === 'sim' }), tocaNoCulto: tocaNoCulto === 'sim' }),
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['progresso'] }),
   });
-  const pronto = instrumento && experiencia && leCifra && tocaNoCulto;
+  const pronto = instrumento && experiencia && base && tocaNoCulto;
   const modulo = trilhas.data?.itens.flatMap((t) => t.modulos).find((m) => m.id === nivelar.data?.moduloInicial);
 
   return (
@@ -62,16 +65,17 @@ export default function TelaNivelamento() {
         <>
           <TicoDiz humor="sorrindo">Responde com sinceridade. Eu vou descobrir de qualquer jeito no primeiro exercício.</TicoDiz>
           <Cartao titulo="O que você quer aprender?">
-            <Pilulas valor={instrumento} aoEscolher={setInstrumento} opcoes={[
-              { valor: 'teclado', rotulo: 'Teclado', icone: (a: boolean) => <IconeInstrumento funcao="Teclado" cor={a ? cores.sobrePrimaria : cores.primariaTexto} tamanho={18} /> },
-              { valor: 'voz', rotulo: 'Canto', icone: (a: boolean) => <IconeInstrumento funcao="Voz" cor={a ? cores.sobrePrimaria : cores.primariaTexto} tamanho={18} /> },
-            ]} />
+            <Pilulas valor={instrumento} aoEscolher={(v) => { setInstrumento(v); setBase(null); }}
+              opcoes={(Object.keys(INSTRUMENTOS_ENSINO) as InstrumentoEnsino[]).map((valor) => ({
+                valor, rotulo: INSTRUMENTOS_ENSINO[valor].rotulo,
+                icone: (a: boolean) => <IconeInstrumento funcao={INSTRUMENTOS_ENSINO[valor].funcao} cor={a ? cores.sobrePrimaria : cores.primariaTexto} tamanho={18} />,
+              }))} />
           </Cartao>
           <Cartao titulo="Há quanto tempo você pratica?">
             <Pilulas valor={experiencia} aoEscolher={setExperiencia} opcoes={EXPERIENCIAS} />
           </Cartao>
-          <Cartao titulo="Você lê cifra (C, G, Am…)?">
-            <Pilulas valor={leCifra} aoEscolher={setLeCifra} opcoes={[...SIM_NAO]} />
+          <Cartao titulo={instrumento === 'bateria' ? 'Você toca com metrônomo sem se perder?' : 'Você lê cifra (C, G, Am…)?'}>
+            <Pilulas valor={base} aoEscolher={setBase} opcoes={[...SIM_NAO]} />
           </Cartao>
           <Cartao titulo="Já toca ou canta no culto?">
             <Pilulas valor={tocaNoCulto} aoEscolher={setTocaNoCulto} opcoes={[...SIM_NAO]} />

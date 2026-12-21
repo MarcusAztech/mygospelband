@@ -6,15 +6,14 @@ import { audio } from './som';
  * o áudio não sai do aparelho.
  */
 
-/** Frequência fundamental de um trecho de áudio, ou null se for silêncio/ruído. */
-export function detectarFrequencia(buf: Float32Array, taxa: number): number | null {
+/** Frequência fundamental de um trecho de áudio, ou null se for silêncio/ruído. O padrão cobre a voz humana. */
+export function detectarFrequencia(buf: Float32Array, taxa: number, minHz = 70, maxHz = 1100): number | null {
   let rms = 0;
   for (const v of buf) rms += v * v;
   rms = Math.sqrt(rms / buf.length);
   if (rms < 0.01) return null;
-  // Voz humana: ~70 Hz a ~1100 Hz.
-  const minLag = Math.floor(taxa / 1100);
-  const maxLag = Math.min(Math.floor(taxa / 70), buf.length - 1);
+  const minLag = Math.floor(taxa / maxHz);
+  const maxLag = Math.min(Math.floor(taxa / minHz), buf.length - 1);
   let melhorLag = -1;
   let melhor = 0;
   const corr = new Float32Array(maxLag + 2);
@@ -39,6 +38,64 @@ export function detectarFrequencia(buf: Float32Array, taxa: number): number | nu
   return taxa / (melhorLag + ajuste);
 }
 
+/**
+ * Liga o microfone sem filtros de voz e entrega o trecho mais recente a cada quadro (cerca de 60 por segundo).
+ * `tamanho` é o número de amostras do trecho (potência de 2).
+ */
+export async function abrirMicrofone(tamanho: number, aoQuadro: (buf: Float32Array, taxa: number, t: number) => void):
+  Promise<{ parar: () => void } | { erro: string }> {
+  const ctx = audio();
+  if (!ctx || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    return { erro: 'Este aparelho não deixa o app usar o microfone pelo navegador.' };
+  }
+  try {
+    const fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const fonte = ctx.createMediaStreamSource(fluxo);
+    const analisador = ctx.createAnalyser();
+    analisador.fftSize = tamanho;
+    fonte.connect(analisador);
+    const buf = new Float32Array(tamanho);
+    let quadro = 0;
+    const ler = () => {
+      analisador.getFloatTimeDomainData(buf);
+      aoQuadro(buf, ctx.sampleRate, performance.now());
+      quadro = requestAnimationFrame(ler);
+    };
+    ler();
+    return { parar: () => { cancelAnimationFrame(quadro); fluxo.getTracks().forEach((t) => t.stop()); fonte.disconnect(); } };
+  } catch {
+    return { erro: 'O microfone não foi liberado. Toque no cadeado do navegador e permita o microfone.' };
+  }
+}
+
+/** Escuta um instrumento: cada quadro vai para `aoQuadro`. Desliga sozinho ao sair da tela. */
+export function useEscuta(tamanho: number, aoQuadro: (buf: Float32Array, taxa: number, t: number) => void) {
+  const [ligado, setLigado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const ref = useRef(aoQuadro);
+  ref.current = aoQuadro;
+  const parar = useRef<(() => void) | null>(null);
+  const vivo = useRef(true);
+
+  const ligar = useCallback(async () => {
+    if (parar.current) return true;
+    const r = await abrirMicrofone(tamanho, (buf, taxa, t) => ref.current(buf, taxa, t));
+    if ('erro' in r) { setErro(r.erro); return false; }
+    if (!vivo.current) { r.parar(); return false; } // saiu da tela enquanto o navegador pedia a permissão
+    parar.current = r.parar;
+    setLigado(true);
+    setErro(null);
+    return true;
+  }, [tamanho]);
+
+  useEffect(() => {
+    vivo.current = true;
+    return () => { vivo.current = false; parar.current?.(); parar.current = null; };
+  }, []);
+
+  return { ligado, erro, ligar };
+}
+
 export function useMicrofone() {
   const [ligado, setLigado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -47,35 +104,16 @@ export function useMicrofone() {
   const ouvinte = useRef<((f: number | null) => void) | null>(null);
 
   const ligar = useCallback(async () => {
-    const ctx = audio();
-    if (!ctx || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setErro('Este aparelho não deixa o app usar o microfone pelo navegador.');
-      return false;
-    }
-    try {
-      const fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      const fonte = ctx.createMediaStreamSource(fluxo);
-      const analisador = ctx.createAnalyser();
-      analisador.fftSize = 2048;
-      fonte.connect(analisador);
-      const buf = new Float32Array(analisador.fftSize);
-      let quadro = 0;
-      const ler = () => {
-        analisador.getFloatTimeDomainData(buf);
-        const f = detectarFrequencia(buf, ctx.sampleRate);
-        setFrequencia(f);
-        ouvinte.current?.(f);
-        quadro = requestAnimationFrame(ler);
-      };
-      ler();
-      parar.current = () => { cancelAnimationFrame(quadro); fluxo.getTracks().forEach((t) => t.stop()); fonte.disconnect(); };
-      setLigado(true);
-      setErro(null);
-      return true;
-    } catch {
-      setErro('O microfone não foi liberado. Toque no cadeado do navegador e permita o microfone.');
-      return false;
-    }
+    const r = await abrirMicrofone(2048, (buf, taxa) => {
+      const f = detectarFrequencia(buf, taxa);
+      setFrequencia(f);
+      ouvinte.current?.(f);
+    });
+    if ('erro' in r) { setErro(r.erro); return false; }
+    parar.current = r.parar;
+    setLigado(true);
+    setErro(null);
+    return true;
   }, []);
 
   useEffect(() => () => parar.current?.(), []);

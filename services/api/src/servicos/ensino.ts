@@ -1,4 +1,4 @@
-import { NOTA_PARA_CONCLUIR, type Progresso, type ProgressoAula } from '@mgb/contratos';
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Progresso, type ProgressoAula } from '@mgb/contratos';
 import { and, eq, sql } from 'drizzle-orm';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { nivelamentos, perfisMusicais, progressoAulas } from '../db/esquema/index.js';
@@ -13,8 +13,11 @@ export async function buscarProgresso(banco: Banco, usuarioId: string): Promise<
     }).from(progressoAulas).where(eq(progressoAulas.usuarioId, usuarioId)).orderBy(progressoAulas.aulaId);
     const perfis = await tx.select({ instrumento: perfisMusicais.instrumento, nivel: perfisMusicais.nivel })
       .from(perfisMusicais).where(eq(perfisMusicais.usuarioId, usuarioId));
-    const niveis = perfis
-      .filter((p): p is { instrumento: 'teclado' | 'voz'; nivel: number } => p.instrumento === 'teclado' || p.instrumento === 'voz');
+    // O perfil também aceita "outro", que não tem trilha.
+    const niveis = perfis.flatMap(({ instrumento, nivel }) => {
+      const comTrilha = InstrumentoEnsino.safeParse(instrumento);
+      return comTrilha.success ? [{ instrumento: comTrilha.data, nivel }] : [];
+    });
     return { aulas, niveis };
   });
 }
@@ -42,7 +45,7 @@ export async function registrarResultado(banco: Banco, usuarioId: string, aulaId
   });
 }
 
-export async function salvarNivelamento(banco: Banco, usuarioId: string, instrumento: 'teclado' | 'voz',
+export async function salvarNivelamento(banco: Banco, usuarioId: string, instrumento: InstrumentoEnsino,
   respostas: Record<string, unknown>, nivel: number) {
   await comContexto(banco, { usuarioId }, async (tx) => {
     await tx.insert(nivelamentos).values({ usuarioId, instrumento, respostas, nivelSugerido: nivel });
