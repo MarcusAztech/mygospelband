@@ -53,6 +53,8 @@ export async function listarCultos(
     id: c.id,
     data: c.data.toISOString(),
     local: c.local,
+    tipo: c.tipo,
+    titulo: c.titulo,
     ministerioId: c.ministerioId,
     escala: escala.filter((e) => e.cultoId === c.id).map(({ cultoId: _c, dataCulto, ...e }) => ({
       ...e, indisponivel: estaIndisponivel(e.membroId, dataCulto),

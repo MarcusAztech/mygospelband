@@ -71,7 +71,7 @@ export async function criarApp(opcoes: OpcoesApp) {
 
   await app.register(cors, {
     origin: opcoes.origensPermitidas ?? false,
-    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
   await app.register(rateLimit, {
     global: false,

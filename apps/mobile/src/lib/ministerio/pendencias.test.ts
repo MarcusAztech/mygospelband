@@ -9,7 +9,7 @@ const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmac
   funcao, tom: null, confirmacao, indisponivel: false, ...extra,
 });
 const culto = (id: string, dias: number, escala: ItemEscala[], musicas = 1): Culto => ({
-  id, data: em(dias), local: null, ministerioId: null, escala,
+  id, data: em(dias), local: null, tipo: 'culto', titulo: null, ministerioId: null, escala,
   repertorio: Array.from({ length: musicas }, (_, i) => ({ musicaId: `m${i}`, titulo: 'x', tom: null, ordem: i + 1, versao: null })),
 });
 

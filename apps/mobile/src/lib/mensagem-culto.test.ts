@@ -4,7 +4,7 @@ import { linkWhatsappGrupo, mensagemDoCulto } from './mensagem-culto';
 
 const base = { membroId: null, usuarioId: null, avatar: null, convidado: false, contato: null, tom: null, indisponivel: false };
 const culto: Culto = {
-  id: '01a29a9f-0000-7000-8000-000000000001', data: '2026-12-27T22:00:00Z', local: 'Templo principal', ministerioId: null,
+  id: '01a29a9f-0000-7000-8000-000000000001', data: '2026-12-27T22:00:00Z', local: 'Templo principal', tipo: 'culto', titulo: null, ministerioId: null,
   escala: [
     { ...base, id: '01a29a9f-0000-7000-8000-000000000002', membroId: '01a29a9f-0000-7000-8000-00000000000a', nome: 'Ana Souza', funcao: 'Voz', confirmacao: 'confirmado' },
     { ...base, id: '01a29a9f-0000-7000-8000-000000000003', membroId: '01a29a9f-0000-7000-8000-00000000000a', nome: 'Ana Souza', funcao: 'Violão', confirmacao: 'pendente' },
