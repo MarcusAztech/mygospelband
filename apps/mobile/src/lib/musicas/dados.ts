@@ -1,4 +1,6 @@
-import type { Musica, ParteMapa, ServicoMusica, Tema, VersaoMusica } from '@mgb/contratos';
+import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type Tema, type VersaoMusica } from '@mgb/contratos';
+
+export { pulsosDoCompasso };
 
 /** Nomes e contas do cadastro de música, sem React, para poder testar. */
 
@@ -67,12 +69,6 @@ export const tomSugerido = (m: Musica, v: VersaoMusica | null) => v?.tom ?? m.to
 /** "Ao vivo · Banda Tal · 72 BPM · 6/8 · 5:12" */
 export function resumoVersao(v: Pick<VersaoMusica, 'nome' | 'interprete' | 'bpm'> & Partial<Pick<VersaoMusica, 'compasso' | 'duracaoSegundos'>>): string {
   return [v.nome, v.interprete, v.bpm && `${v.bpm} BPM`, v.compasso, v.duracaoSegundos && duracaoTexto(v.duracaoSegundos)].filter(Boolean).join(' · ');
-}
-
-/** Pulsos de cada compasso no metrônomo. Nos compostos (6/8, 12/8) o BPM conta a semínima pontuada. */
-export function pulsosDoCompasso(compasso: string | null): number {
-  const [cima, baixo] = (compasso ?? '4/4').split('/').map(Number);
-  return baixo === 8 && cima! % 3 === 0 ? cima! / 3 : cima!;
 }
 
 /** Segundos da música pelo mapa. Nulo se falta o BPM ou os compassos de alguma parte. */

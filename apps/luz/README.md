@@ -25,7 +25,8 @@ O Art-Net não confirma a chegada: "recebendo" na página quer dizer só que o c
 ## Como funciona
 
 - Baixa os cultos a cada 5 minutos e guarda uma cópia. Sem internet, usa a última cópia. A escala (nomes e contatos) não é guardada.
-- Trocar de culto, música ou parte é sempre de quem opera. O programa só escolhe o culto ao abrir ou quando o atual já passou.
+- Trocar de culto ou de música é sempre de quem opera. O programa só escolhe o culto ao abrir ou quando o atual já passou.
+- Com o **Automático** ligado, a parte passa sozinha pelo BPM e pelos compassos do mapa. O programa não ouve a banda: toque na parte bem no começo dela para acertar o tempo. Na última parte ele espera. Parte sem compassos também espera o toque.
 - O movimento é feito daqui, só com o brilho, e nunca passa de 2 piscadas por segundo, para proteger quem é fotossensível. Os efeitos prontos do WLED não são usados.
 - A fita que cai ou reinicia recebe de novo a cena da vez. Se o programa parar, a fita continua na última luz; com refletor DMX, isso depende do conversor.
 - O programa muda a luz do momento, sem gravar nada na configuração da fita.

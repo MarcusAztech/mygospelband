@@ -14,7 +14,7 @@ import { fitaSimulada } from './fita-simulada.js';
 const cena = (x: Partial<CenaLuz> = {}): CenaLuz => ({ cores: ['azul'], intensidade: 80, movimento: 'parado', transicaoSegundos: 1, ...x });
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const musica = (n: number, partes: object[], bpm: number | null = 120) =>
-  ({ musicaId: id(n), titulo: `Música ${n}`, tom: 'G', versao: { bpm, mapa: partes } });
+  ({ musicaId: id(n), titulo: `Música ${n}`, tom: 'G', versao: { bpm, compasso: '4/4', mapa: partes } });
 const culto = (n: number, repertorio: object[], data = '2026-12-27T21:00:00.000Z') =>
   ({ id: id(n), data, local: null, ministerioId: null, escala: [], repertorio }) as unknown as Culto;
 const parte = (nome: string, c?: CenaLuz) => ({ parte: nome, vezes: 1, ...(c && { cena: c }) });
@@ -117,6 +117,79 @@ describe('motor', () => {
       expect(quedas).toBeLessThanOrEqual(21);
       m.parar();
     }
+  });
+});
+
+describe('automático', () => {
+  // 120 BPM em 4/4: um compasso dura 2 segundos.
+  const comTempo = (nome: string, compassos?: number, vezes = 1) => ({ parte: nome, vezes, ...(compassos && { compassos }) });
+  const preparar = (partes: object[]) => {
+    vi.useFakeTimers();
+    const m = new Motor([espiao()]);
+    const c = culto(1, [musica(1, partes), musica(2, partes)]);
+    m.usar(c);
+    m.andarSozinha(true);
+    return { m, c, onde: () => { const e = m.estado(); return e.geral ? 'geral' : `${e.musica}-${e.parte}`; } };
+  };
+
+  it('passa as partes no tempo, com as repetições, e para na última', () => {
+    const { m, onde } = preparar([comTempo('Intro', 2), comTempo('Refrão', 4, 2), comTempo('Final', 1)]);
+    vi.advanceTimersByTime(60_000);
+    expect([onde(), m.estado().espera]).toEqual(['geral', 'toque']);
+    m.proxima();
+    expect(m.estado().faltaMs).toBe(4000);
+    vi.advanceTimersByTime(3999);
+    expect(onde()).toBe('0-0');
+    vi.advanceTimersByTime(1);
+    expect(onde()).toBe('0-1');
+    vi.advanceTimersByTime(16_000);
+    expect(onde()).toBe('0-2');
+    vi.advanceTimersByTime(60_000);
+    expect([onde(), m.estado().espera, m.estado().faltaMs]).toEqual(['0-2', 'ultima', null]);
+    m.parar();
+  });
+  it('o toque logo depois da troca acerta o tempo sem pular parte; mais tarde, passa', () => {
+    const { m, onde } = preparar([comTempo('Intro', 2), comTempo('Verso', 4), comTempo('Refrão', 4), comTempo('Final', 1)]);
+    m.proxima();
+    vi.advanceTimersByTime(4500);
+    m.proxima();
+    expect([onde(), m.estado().faltaMs]).toEqual(['0-1', 8000]);
+    vi.advanceTimersByTime(3000);
+    m.proxima();
+    expect([onde(), m.estado().faltaMs]).toEqual(['0-2', 8000]);
+    // Na última parte também: acertar o tempo não pode começar a próxima música.
+    vi.advanceTimersByTime(8200);
+    m.proxima();
+    expect(onde()).toBe('0-3');
+    m.proxima();
+    expect(onde()).toBe('1-0');
+    m.parar();
+  });
+  it('parte sem compassos espera o toque; luz geral e desligar param a contagem', () => {
+    const { m, onde } = preparar([comTempo('Ministração'), comTempo('Refrão', 4), comTempo('Final', 1)]);
+    m.proxima();
+    vi.advanceTimersByTime(60_000);
+    expect([onde(), m.estado().espera]).toEqual(['0-0', 'sem_tempo']);
+    m.proxima();
+    m.luzGeral();
+    vi.advanceTimersByTime(60_000);
+    expect(onde()).toBe('geral');
+    m.ir(0, 1);
+    m.andarSozinha(false);
+    vi.advanceTimersByTime(60_000);
+    expect([onde(), m.estado().espera]).toEqual(['0-1', null]);
+    m.parar();
+  });
+  it('baixar o mesmo culto de novo não mexe na contagem; computador que travou não solta trocas atrasadas', () => {
+    const { m, c, onde } = preparar([comTempo('Intro', 2), comTempo('Verso', 4), comTempo('Final', 1)]);
+    m.proxima();
+    vi.advanceTimersByTime(1000);
+    m.usar(structuredClone(c));
+    expect(m.estado().faltaMs).toBe(3000);
+    vi.setSystemTime(Date.now() + 60_000);
+    vi.advanceTimersByTime(60_000);
+    expect([onde(), m.estado().espera]).toEqual(['0-0', 'toque']);
+    m.parar();
   });
 });
 
