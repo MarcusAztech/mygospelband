@@ -3,6 +3,7 @@ import { buscarProgresso } from '../servicos/ensino.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
+import { InstrumentoEnsino } from '@mgb/contratos';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
@@ -12,6 +13,7 @@ import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu } from '../servicos/consultas.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
+import { treinoDaMusica } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 
@@ -128,6 +130,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     if (!papel) return semIgreja;
     const prontidao = await comContexto(banco, { usuarioId, igrejaId }, (tx) => prontidaoDoCulto(tx, { usuarioId, igrejaId, papel }, cultoId));
     return prontidao ? resposta(prontidao) : { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado nesta igreja.' }] };
+  });
+
+  servidor.registerTool('treino_ver', {
+    title: 'Ver o treino de uma música do culto',
+    description: 'Monta os exercícios de uma música do repertório para um instrumento, no tom do culto e no BPM e compasso da versão. Não traz cifra nem letra. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja a ferramenta "cultos_listar")'),
+      musicaId: z.uuid().describe('Id da música no repertório do culto'),
+      instrumento: InstrumentoEnsino,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId, musicaId, instrumento }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, cultoId, musicaId, instrumento));
+    return treino ? resposta(treino) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está no repertório deste culto.' }] };
   });
 
   servidor.registerTool('publicacoes_listar', {

@@ -4,10 +4,11 @@ FROM node:22-bookworm-slim AS construcao
 WORKDIR /repo
 RUN corepack enable
 COPY . .
+# O deploy com --legacy ignora o pnpm-lock.yaml e baixa a versão mais nova de tudo; assim ele segue o lockfile.
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter @mgb/contratos build \
  && pnpm --filter @mgb/api build \
- && pnpm --filter @mgb/api deploy --prod --legacy /saida
+ && pnpm --config.inject-workspace-packages=true --filter @mgb/api deploy --prod /saida
 # App web na mesma origem da API (EXPO_PUBLIC_API_URL vazio = chama /v1 do próprio endereço).
 RUN cd apps/mobile && EXPO_PUBLIC_API_URL= EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 npx expo export -p web --output-dir /web
 
