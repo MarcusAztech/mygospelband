@@ -1,10 +1,10 @@
-import { CompassoExercicio, type Exercicio, type InstrumentoEnsino, type ParteMapa, type Treino } from '@mgb/contratos';
+import { acordesPorParte, CompassoExercicio, transporAcorde, type Exercicio, type InstrumentoEnsino, type ParteMapa, type Treino } from '@mgb/contratos';
 import { levada } from './bateria.js';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formaDe, golpesDeMao } from './cordas.js';
 
 /*
- * Treino de uma música do culto, montado só com tom, BPM e compasso. A cifra da música não entra:
- * os acordes são os quatro mais comuns do tom, e a pessoa confere a cifra no link da versão.
+ * Treino de uma música do culto. Os acordes vêm da cifra que a igreja salvou, no tom do culto. Sem ela,
+ * são os quatro mais comuns do tom, e a pessoa confere a cifra no link da versão. A letra nunca entra.
  */
 
 type Dados = Pick<Treino, 'tom' | 'bpm' | 'compasso'>;
@@ -30,6 +30,41 @@ function lerTom(tom: string): { tonica: number; menor: boolean; nomes: string[] 
   return tonica < 0 ? null : { tonica, menor: m[2] === 'm', nomes };
 }
 
+/** Acordes da cifra na ordem, no tom do culto. Nulo se falta cifra ou não dá para saber de quantos semitons ela muda. */
+export function acordesNoTom(letra: { conteudo: string | null; tom: string | null }, tom: string): string[] | null {
+  const de = letra.tom ? lerTom(letra.tom) : null;
+  const para = lerTom(tom);
+  if (!letra.conteudo || !de || !para || de.menor !== para.menor) return null;
+  const semitons = (para.tonica - de.tonica + 12) % 12;
+  return acordesPorParte(letra.conteudo).flatMap((p) => p.acordes).map((a) => transporAcorde(a, semitons, tom));
+}
+
+const ACORDES_MAX = 6;
+const NATURAIS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const classeDe = (nota: string) => (NATURAIS[nota[0]!]! + (nota[1] === '#' ? 1 : nota[1] === 'b' ? 11 : 0)) % 12;
+/** Suspenso, diminuto, aumentado e quinta sozinha não têm forma simples maior ou menor. */
+const SEM_FORMA_SIMPLES = /sus|dim|aug|[º°ø+4]|[b#]5|^5/;
+
+/** Os acordes mais tocados da cifra, em forma simples, na ordem em que aparecem. No baixo, a nota de baixo de cada um. */
+function daCifra(cifra: string[], instrumento: InstrumentoEnsino): Acorde[] {
+  const vistos = new Map<string, Acorde & { vezes: number }>();
+  for (const texto of cifra) {
+    const m = /^\(?([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?/.exec(texto);
+    if (!m) continue;
+    const [, fundamental, tipo, baixo] = m as unknown as [string, string, string, string | undefined];
+    if (instrumento !== 'baixo' && SEM_FORMA_SIMPLES.test(tipo)) continue;
+    const menor = instrumento !== 'baixo' && /^(m(?!aj)|-)/.test(tipo);
+    const nota = instrumento === 'baixo' ? baixo ?? fundamental : fundamental;
+    const nome = nota + (menor ? 'm' : '');
+    const visto = vistos.get(nome);
+    if (visto) visto.vezes++;
+    else vistos.set(nome, { nome, raiz: classeDe(nota), menor, vezes: 1 });
+  }
+  const todos = [...vistos.values()];
+  const ficam = new Set([...todos].sort((a, b) => b.vezes - a.vezes).slice(0, ACORDES_MAX));
+  return todos.filter((a) => ficam.has(a)).map(({ nome, raiz, menor }) => ({ nome, raiz, menor }));
+}
+
 /** Compassos de cada instrumento. Batida: cada letra é meio tempo (um terço nos compostos). */
 const COMPASSOS: Record<CompassoExercicio, { tempos: number; porTempo: 2 | 3; batida: string; levada: string }> = {
   '4/4': { tempos: 4, porTempo: 2, batida: 'B.BC.CBC', levada: 'HB H HC H HB H HC H' },
@@ -43,12 +78,14 @@ const VEZES = 4;
 /** Acima disto, as divisões do tempo ficam rápidas demais para um aquecimento: só o tempo principal. */
 const BPM_RAPIDO = 130;
 
-export function montarTreino(instrumento: InstrumentoEnsino, { tom, bpm, compasso }: Dados): Pick<Treino, 'avisos' | 'exercicios'> {
+export function montarTreino(instrumento: InstrumentoEnsino, { tom, bpm, compasso, cifra }: Dados & { cifra?: string[] | null }): Pick<Treino, 'avisos' | 'exercicios'> {
   const avisos: string[] = [];
   const exercicios: Exercicio[] = [];
 
   const lido = tom ? lerTom(tom) : null;
-  const acordes: Acorde[] = lido
+  const salvos = lido && cifra ? daCifra(cifra, instrumento) : [];
+  const temCifra = salvos.length > 1;
+  const acordes: Acorde[] = temCifra ? salvos : lido
     ? GRAUS[lido.menor ? 'menor' : 'maior'].map(([semitons, m]) => {
       const raiz = (lido.tonica + semitons) % 12;
       return { nome: lido.nomes[raiz]! + m, raiz, menor: m === 'm' };
@@ -58,18 +95,20 @@ export function montarTreino(instrumento: InstrumentoEnsino, { tom, bpm, compass
 
   if (instrumento !== 'bateria') {
     if (!lido) avisos.push('A música está sem tom. Peça para a liderança preencher.');
+    else if (temCifra && instrumento === 'baixo') avisos.push('As notas saíram da cifra da igreja. Onde há inversão, como G/B, vale a nota depois da barra.');
+    else if (temCifra && instrumento !== 'voz') avisos.push('Os acordes saíram da cifra da igreja. Os que têm enfeite, como Bm7, estão na forma simples.');
     else if (instrumento !== 'voz') avisos.push(`${nomes} são os acordes mais comuns do tom, não são a cifra da música. A cifra está nos links da versão.`);
   }
 
   if (lido && instrumento === 'teclado') {
-    exercicios.push({ id: 'acordes', tipo: 'progressao', instrucao: `Os acordes do tom, sem pressa: ${nomes}.`, acordes: acordes.map(noTeclado) });
+    exercicios.push({ id: 'acordes', tipo: 'progressao', instrucao: `Os acordes ${temCifra ? 'da música' : 'do tom'}, sem pressa: ${nomes}.`, acordes: acordes.map(noTeclado) });
   }
   if (lido && (instrumento === 'violao' || instrumento === 'guitarra')) {
-    exercicios.push({ id: 'acordes', tipo: 'cifras', instrucao: `Os acordes do tom, sem pressa: ${nomes}.`, afinacao: AFINACAO_VIOLAO,
+    exercicios.push({ id: 'acordes', tipo: 'cifras', instrucao: `Os acordes ${temCifra ? 'da música' : 'do tom'}, sem pressa: ${nomes}.`, afinacao: AFINACAO_VIOLAO,
       acordes: acordes.map((a) => ({ nome: a.nome, casas: formaDe(a.nome, a.raiz, a.menor) })) });
   }
   if (lido && instrumento === 'baixo') {
-    exercicios.push({ id: 'fundamentais', tipo: 'cordas', instrucao: `As fundamentais dos acordes do tom: ${acordes.map((a) => a.nome.replace('m', '')).join(', ')}.`,
+    exercicios.push({ id: 'fundamentais', tipo: 'cordas', instrucao: `${temCifra ? 'As notas do baixo na cifra' : 'As fundamentais dos acordes do tom'}: ${acordes.map((a) => a.nome.replace('m', '')).join(', ')}.`,
       afinacao: AFINACAO_BAIXO, notas: acordes.map((a) => noBaixo(a.raiz)) });
   }
   if (lido && instrumento === 'voz') exercicios.push(...canto(tom!, lido.tonica, lido.menor));

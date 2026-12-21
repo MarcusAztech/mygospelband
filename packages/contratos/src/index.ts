@@ -197,6 +197,21 @@ export const ListaHistorico = z.object({
 });
 export type ListaHistorico = z.infer<typeof ListaHistorico>;
 
+/** Escala sugerida por rodízio: quem tocou menos nos últimos 60 dias, sem quem não pode. */
+export const SugestaoEscala = z.object({
+  sugestoes: z.array(z.object({
+    funcao: z.string(),
+    membroId: z.uuid(),
+    nome: z.string(),
+    avatar: z.string().nullable(),
+    /** Por que essa pessoa (ex.: "tocou 1 vez nos últimos 60 dias"). */
+    motivo: z.string(),
+  })),
+  /** Funções da formação para as quais não sobrou ninguém. */
+  semGente: z.array(z.string()),
+});
+export type SugestaoEscala = z.infer<typeof SugestaoEscala>;
+
 /** Membros que marcaram que não podem tocar na data de um culto. */
 export const IndisponiveisNoCulto = z.object({ membroIds: z.array(z.uuid()) });
 export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;
@@ -335,7 +350,7 @@ export type Nivelamento = z.infer<typeof Nivelamento>;
 
 /**
  * Treino de uma música do culto para um instrumento: exercícios no tom do culto, no BPM e no compasso da versão.
- * Não traz cifra nem letra. `avisos` diz o que falta no cadastro ou o que a pessoa precisa saber antes de começar.
+ * Os acordes vêm da cifra da igreja, se houver; a letra nunca vem. `avisos` diz o que falta no cadastro ou o que a pessoa precisa saber antes de começar.
  */
 export const Treino = z.object({
   musicaId: z.uuid(),

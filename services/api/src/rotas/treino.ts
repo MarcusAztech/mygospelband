@@ -12,7 +12,7 @@ export const rotasTreino: FastifyPluginAsyncZod = async (app) => {
     schema: {
       summary: 'Treino de uma música do culto',
       description: 'Exercícios para o instrumento, no tom do culto e no BPM e compasso da versão. '
-        + 'Os acordes são os mais comuns do tom, não a cifra da música.',
+        + 'Os acordes vêm da cifra que a igreja salvou, no tom do culto; sem ela, são os mais comuns do tom.',
       tags: ['ensino'], operationId: 'verTreino', security: [{ bearer: [] }],
       params: z.object({ igrejaId: z.uuid(), cultoId: z.uuid(), musicaId: z.uuid() }),
       querystring: z.object({ instrumento: InstrumentoEnsino }),

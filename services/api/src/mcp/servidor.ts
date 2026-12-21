@@ -9,6 +9,7 @@ import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { PAPEIS_GESTAO, papelNaIgreja } from '../servicos/acesso.js';
 import { listarHistorico } from '../servicos/historico.js';
+import { sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu } from '../servicos/consultas.js';
@@ -99,6 +100,25 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarHistorico(tx, { limite, antes })));
   });
 
+  servidor.registerTool('escala_sugerir', {
+    title: 'Sugerir a escala de um culto',
+    description: 'Sugere quem tocar em cada função do culto por rodízio (quem tocou menos nos últimos 60 dias), sem quem marcou que não pode. Só para a liderança. Não grava nada: para escalar, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança monta a escala.' }] };
+    }
+    const s = await comContexto(banco, { usuarioId, igrejaId }, (tx) => sugestaoDoCulto(tx, cultoId));
+    if (!s) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(s);
+  });
+
   servidor.registerTool('ministerios_listar', {
     title: 'Listar ministérios da igreja',
     description: 'Lista os ministérios de uma igreja de que a conta participa: local, encontros, formação, nível, quem participa e com quais instrumentos, e o próximo culto. Só leitura.',
@@ -167,7 +187,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
 
   servidor.registerTool('treino_ver', {
     title: 'Ver o treino de uma música do culto',
-    description: 'Monta os exercícios de uma música do repertório para um instrumento, no tom do culto e no BPM e compasso da versão. Não traz cifra nem letra. Só leitura.',
+    description: 'Monta os exercícios de uma música do repertório para um instrumento, no tom do culto e no BPM e compasso da versão. Os acordes vêm da cifra que a igreja salvou; sem ela, são os mais comuns do tom. Não traz a letra. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       cultoId: z.uuid().describe('Id do culto (veja a ferramenta "cultos_listar")'),

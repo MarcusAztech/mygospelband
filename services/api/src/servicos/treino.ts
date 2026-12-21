@@ -1,8 +1,9 @@
 import { InstrumentoEnsino, type RegistrarTreino, type Treino, type TreinoFeito } from '@mgb/contratos';
 import { and, desc, eq } from 'drizzle-orm';
-import { montarMusica, montarTreino } from '../conteudo/treino.js';
+import { acordesNoTom, montarMusica, montarTreino } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
 import { musicas, treinosMusica } from '../db/esquema/index.js';
+import { buscarLetra } from './letras.js';
 import { itensPorCulto } from './repertorios.js';
 
 /**
@@ -13,7 +14,13 @@ export async function treinoDaMusica(tx: Transacao, cultoId: string, musicaId: s
   const item = (await itensPorCulto(tx, [cultoId])).get(cultoId)?.find((i) => i.musicaId === musicaId);
   if (!item) return null;
   const dados = { tom: item.tom ?? item.versao?.tom ?? null, bpm: item.versao?.bpm ?? null, compasso: item.versao?.compasso ?? null };
-  const { exercicios, avisos } = montarTreino(instrumento, dados);
+  const letra = item.versao && dados.tom ? await buscarLetra(tx, musicaId, item.versao.id) : null;
+  const cifra = letra && acordesNoTom(letra, dados.tom!);
+  const { exercicios, avisos } = montarTreino(instrumento, { ...dados, cifra });
+  if (letra?.conteudo && !cifra && instrumento !== 'bateria' && instrumento !== 'voz') {
+    avisos.push(letra.tom ? `A cifra está em ${letra.tom} e o culto em ${dados.tom}, por isso não usei os acordes dela.`
+      : 'A cifra salva não diz em que tom foi escrita. Com o tom, o treino usa os acordes dela.');
+  }
   const inteira = montarMusica(instrumento, { ...dados, mapa: item.versao?.mapa ?? [] });
   return { musicaId, titulo: item.titulo, instrumento, ...dados, exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira };
 }

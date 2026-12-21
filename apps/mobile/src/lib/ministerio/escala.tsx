@@ -1,4 +1,4 @@
-import type { Culto, Membro } from '@mgb/contratos';
+import type { Culto, Membro, SugestaoEscala } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -116,6 +116,20 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
       return atualizar();
     },
   });
+  const [sugestao, setSugestao] = useState<SugestaoEscala | null>(null);
+  const [fora, setFora] = useState<Set<number>>(new Set());
+  const sugerir = useMutation({
+    mutationFn: () => api.sugestaoEscala(token, igrejaId, culto.id),
+    onSuccess: (s) => { setSugestao(s); setFora(new Set()); },
+  });
+  const aceitar = useMutation({
+    mutationFn: async () => {
+      for (const [k, s] of (sugestao?.sugestoes ?? []).entries()) {
+        if (!fora.has(k)) await api.escalar(token, igrejaId, culto.id, s.membroId, s.funcao);
+      }
+    },
+    onSuccess: () => { setSugestao(null); return atualizar(); },
+  });
   const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSuccess: atualizar });
 
   return (
@@ -153,6 +167,43 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           <Botao titulo="Chamar no WhatsApp" onPress={() => { void Linking.openURL(chamar.link); setChamar(null); }} />
         </View>
       )}
+
+      {!sugestao ? (
+        <Botao secundario titulo="Sugerir a escala (rodízio)" onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />
+      ) : (
+        <View style={estilos.escolha}>
+          <Texto forte>Sugestão por rodízio</Texto>
+          <Texto suave>Quem tocou menos nos últimos 60 dias, sem quem marcou que não pode. Toque para tirar alguém.</Texto>
+          {sugestao.sugestoes.length === 0 && <Texto>Não sobrou ninguém para sugerir.</Texto>}
+          {sugestao.sugestoes.map((s, k) => {
+            const ativa = !fora.has(k);
+            return (
+              <Pressable key={`${s.funcao}-${s.membroId}`} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }}
+                accessibilityLabel={`${s.nome} em ${s.funcao}`}
+                onPress={() => setFora((f) => { const n = new Set(f); if (ativa) n.add(k); else n.delete(k); return n; })}
+                style={[estilos.linha, !ativa && { opacity: 0.4 }]}>
+                <Avatar nome={s.nome} pixel={s.avatar} tamanho={36} />
+                <View style={{ flex: 1 }}>
+                  <View style={estilos.linhaFuncao}>
+                    <IconeInstrumento funcao={s.funcao} cor={cores.primariaTexto} tamanho={16} />
+                    <Texto forte>{`${s.funcao}: ${s.nome}`}</Texto>
+                  </View>
+                  <Text style={estilos.textoLinhaFuncao}>{s.motivo}</Text>
+                </View>
+                <Text style={estilos.marca}>{ativa ? '✓' : ''}</Text>
+              </Pressable>
+            );
+          })}
+          {sugestao.semGente.length > 0 && (
+            <Text style={estilos.aviso}>{`Ninguém livre para: ${sugestao.semGente.join(', ')}. Dá para chamar alguém de fora.`}</Text>
+          )}
+          {aceitar.isError && <Texto>{aceitar.error.message}</Texto>}
+          <Botao titulo={`Escalar ${sugestao.sugestoes.length - fora.size} ${sugestao.sugestoes.length - fora.size === 1 ? 'pessoa' : 'pessoas'}`}
+            onPress={() => aceitar.mutate()} carregando={aceitar.isPending} desabilitado={sugestao.sugestoes.length - fora.size === 0} />
+          <Botao secundario titulo="Fechar a sugestão" onPress={() => setSugestao(null)} />
+        </View>
+      )}
+      {sugerir.isError && <Texto>{sugerir.error.message}</Texto>}
 
       <Text style={estilos.subtitulo}>Quem vai tocar?</Text>
       {grupos.map((g) => (
@@ -205,6 +256,7 @@ const estilos = StyleSheet.create({
   grupo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, textTransform: 'uppercase', letterSpacing: 0.6 },
   aviso: { fontFamily: fontes.textoMedio, color: cores.alerta, fontSize: 12 },
   naoPode: { fontFamily: fontes.textoForte, color: cores.alerta, fontSize: 11 },
+  marca: { fontFamily: fontes.titulo, fontSize: 18, color: cores.primariaTexto, width: 20, textAlign: 'center' },
   remover: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.alertaClaro },
   textoRemover: { fontFamily: fontes.textoForte, color: cores.alerta },
   whats: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.certoClaro },
