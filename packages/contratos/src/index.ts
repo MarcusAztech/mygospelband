@@ -171,11 +171,18 @@ export type CriarIndisponibilidade = z.infer<typeof CriarIndisponibilidade>;
 export const ListaIndisponibilidades = z.object({ itens: z.array(Indisponibilidade) });
 export type ListaIndisponibilidades = z.infer<typeof ListaIndisponibilidades>;
 
-// ---------- Ensino (F1: teclado pelo MIDI e canto pelo microfone) ----------
+// ---------- Ensino (teclado e bateria pelo MIDI; canto e cordas pelo microfone) ----------
 
-/** Instrumentos com trilha na F1. */
-export const InstrumentoEnsino = z.enum(['teclado', 'voz']);
+/** Instrumentos com trilha. */
+export const InstrumentoEnsino = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria']);
 export type InstrumentoEnsino = z.infer<typeof InstrumentoEnsino>;
+
+/** Peças da bateria usadas nas levadas. */
+export const PecaBateria = z.enum(['bumbo', 'caixa', 'chimbal', 'prato']);
+export type PecaBateria = z.infer<typeof PecaBateria>;
+
+/** Notas MIDI das cordas soltas, da mais grossa para a mais fina (violão: 40, 45, 50, 55, 59, 64). */
+const Afinacao = z.array(z.number().int()).min(4).max(8);
 
 /**
  * Exercício que o app avalia na hora. Notas em número MIDI (60 = Dó central).
@@ -184,6 +191,11 @@ export type InstrumentoEnsino = z.infer<typeof InstrumentoEnsino>;
  * - progressao: uma sequência de acordes.
  * - ritmo: tocar a nota no tempo do metrônomo.
  * - cantar: cantar as notas (microfone), com tolerância em cents.
+ * - afinar: afinar corda por corda (microfone).
+ * - cordas: sequência de notas no braço; corda 1 é a mais fina, casa 0 é a corda solta.
+ * - cifras: um ou mais acordes; `casas` vai da corda mais grossa para a mais fina e null é corda que não soa.
+ * - batida: tocar no tempo com a mão direita (baixo = para baixo). `tempo` conta em batidas a partir de 0.
+ * - levada: bateria, cada golpe numa peça.
  */
 export const Exercicio = z.discriminatedUnion('tipo', [
   z.object({ id: z.string(), tipo: z.literal('notas'), instrucao: z.string(), notas: z.array(z.number().int()) }),
@@ -193,6 +205,15 @@ export const Exercicio = z.discriminatedUnion('tipo', [
   z.object({ id: z.string(), tipo: z.literal('ritmo'), instrucao: z.string(), nota: z.number().int(), bpm: z.number().int(), batidas: z.number().int() }),
   z.object({ id: z.string(), tipo: z.literal('cantar'), instrucao: z.string(), notas: z.array(z.number().int()),
     toleranciaCents: z.number().int(), segundosPorNota: z.number() }),
+  z.object({ id: z.string(), tipo: z.literal('afinar'), instrucao: z.string(), afinacao: Afinacao, toleranciaCents: z.number().int() }),
+  z.object({ id: z.string(), tipo: z.literal('cordas'), instrucao: z.string(), afinacao: Afinacao,
+    notas: z.array(z.object({ corda: z.number().int().min(1), casa: z.number().int().min(0).max(24) })).min(1) }),
+  z.object({ id: z.string(), tipo: z.literal('cifras'), instrucao: z.string(), afinacao: Afinacao,
+    acordes: z.array(z.object({ nome: z.string(), casas: z.array(z.number().int().min(0).max(24).nullable()) })).min(1) }),
+  z.object({ id: z.string(), tipo: z.literal('batida'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(),
+    golpes: z.array(z.object({ tempo: z.number().min(0), sentido: z.enum(['baixo', 'cima']).optional() })).min(1) }),
+  z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(),
+    golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
 ]);
 export type Exercicio = z.infer<typeof Exercicio>;
 
@@ -217,8 +238,8 @@ export const Trilha = z.object({
   instrumento: InstrumentoEnsino,
   titulo: z.string(),
   descricao: z.string(),
-  /** Aparelho que o exercício usa: teclado MIDI ou microfone. */
-  entrada: z.enum(['midi', 'microfone']),
+  /** Aparelho que o exercício usa: teclado MIDI, microfone ou bateria (eletrônica por MIDI, ou a da tela). */
+  entrada: z.enum(['midi', 'microfone', 'bateria']),
   modulos: z.array(Modulo),
 });
 export type Trilha = z.infer<typeof Trilha>;
@@ -249,7 +270,10 @@ export const NOTA_PARA_CONCLUIR = 70;
 export const CriarNivelamento = z.object({
   instrumento: InstrumentoEnsino,
   experiencia: z.enum(['nunca', 'menos_de_1_ano', '1_a_3_anos', 'mais_de_3_anos']),
-  leCifra: z.boolean(),
+  /** Para quem lê cifra (todos menos a bateria). */
+  leCifra: z.boolean().optional(),
+  /** Para a bateria, no lugar da cifra. */
+  tocaComMetronomo: z.boolean().optional(),
   tocaNoCulto: z.boolean(),
 });
 export type CriarNivelamento = z.infer<typeof CriarNivelamento>;

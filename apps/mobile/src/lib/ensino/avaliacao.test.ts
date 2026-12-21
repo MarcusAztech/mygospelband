@@ -1,6 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque } from './avaliacao';
+import { avaliarCanto, avaliarGolpes, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque } from './avaliacao';
 
 const toque = (nota: number, t: number): Toque => ({ tipo: 'toque', nota, t });
 const solta = (nota: number, t: number): Toque => ({ tipo: 'solta', nota, t });
@@ -65,5 +65,75 @@ describe('canto', () => {
   it('nota é a fatia dentro da tolerância', () => {
     expect(avaliarCanto([[0, 10, 80, -5]], 50).nota).toBe(75);
     expect(avaliarCanto([[]], 50).retorno).toContain('microfone');
+  });
+});
+
+const VIOLAO = [40, 45, 50, 55, 59, 64];
+
+describe('cordas', () => {
+  const ex: Exercicio = { id: 'a', tipo: 'cordas', instrucao: '', afinacao: VIOLAO, notas: [{ corda: 6, casa: 0 }, { corda: 5, casa: 3 }] };
+  it('corda e casa viram a nota certa (corda 6 é a mais grossa)', () => {
+    expect(avaliarSequencia(ex, []).alvo).toEqual([40]);
+    expect(avaliarSequencia(ex, [toque(40, 0), toque(48, 500)])).toMatchObject({ terminou: true, nota: 100 });
+  });
+  it('nota certa em outra oitava é erro, com explicação própria', () => {
+    const e = avaliarSequencia(ex, [toque(64, 0)]);
+    expect(e.passo).toBe(0);
+    expect(e.retorno).toContain('oitava');
+  });
+});
+
+describe('cifras', () => {
+  const ex: Exercicio = { id: 'a', tipo: 'cifras', instrucao: '', afinacao: VIOLAO, acordes: [
+    { nome: 'Em', casas: [0, 2, 2, 0, 0, 0] }, { nome: 'D', casas: [null, null, 0, 2, 3, 2] },
+  ] };
+  it('o alvo são as notas das cordas que soam', () => {
+    expect(avaliarSequencia(ex, []).alvo).toEqual([40, 47, 52, 55, 59, 64]);
+  });
+  it('outro acorde ouvido pelo microfone conta como erro e diz qual soou', () => {
+    const e = avaliarSequencia(ex, [{ tipo: 'toque', nota: -1, t: 0, acordeOuvido: 'G' }]);
+    expect(e).toMatchObject({ passo: 0, errada: null });
+    expect(e.retorno).toContain('G');
+    const fim = [...[40, 47, 52, 55, 59, 64], ...[50, 57, 62, 66]].map((n) => toque(n, 100));
+    expect(avaliarSequencia(ex, [{ tipo: 'toque', nota: -1, t: 0, acordeOuvido: 'G' }, ...fim])).toMatchObject({ terminou: true, nota: 67 });
+  });
+});
+
+describe('golpes no tempo (batida e levada)', () => {
+  const levada = [{ tempo: 0, peca: 'bumbo' as const }, { tempo: 0, peca: 'chimbal' as const }, { tempo: 1, peca: 'caixa' as const }];
+  it('tudo no lugar vale 100', () => {
+    const r = avaliarGolpes(60, levada, 1000, [{ t: 1000, peca: 'bumbo' }, { t: 1010, peca: 'chimbal' }, { t: 1990, peca: 'caixa' }]);
+    expect(r).toMatchObject({ nota: 100, acertos: 3, sobras: 0 });
+  });
+  it('sem tocar nada vale 0', () => {
+    expect(avaliarGolpes(60, levada, 0, []).nota).toBe(0);
+  });
+  it('peça trocada não conta e ainda sobra', () => {
+    const r = avaliarGolpes(60, levada, 0, [{ t: 0, peca: 'bumbo' }, { t: 0, peca: 'chimbal' }, { t: 1000, peca: 'bumbo' }]);
+    expect(r).toMatchObject({ acertos: 2, sobras: 1 });
+    expect(r.nota).toBeLessThan(70);
+    expect(r.retorno).toContain('caixa');
+  });
+  it('um toque só não serve para dois golpes', () => {
+    expect(avaliarGolpes(120, [{ tempo: 0 }, { tempo: 0.5 }], 0, [{ t: 125 }]).acertos).toBe(1);
+  });
+  it('bater sem parar não passa', () => {
+    const metralhadora = Array.from({ length: 80 }, (_, i) => ({ t: i * 50 }));
+    expect(avaliarGolpes(60, [{ tempo: 0 }, { tempo: 1 }, { tempo: 2 }, { tempo: 3 }], 0, metralhadora).nota).toBe(0);
+  });
+  it('toques da contagem, antes do início, não contam', () => {
+    expect(avaliarGolpes(60, [{ tempo: 0 }], 4000, [{ t: 1000 }, { t: 2000 }, { t: 4000 }])).toMatchObject({ nota: 100, sobras: 0 });
+  });
+  it('adianta 100 ms: aponta a tendência', () => {
+    const r = avaliarGolpes(60, [{ tempo: 0 }, { tempo: 1 }], 1000, [{ t: 900 }, { t: 1900 }]);
+    expect(r.nota).toBe(70);
+    expect(r.retorno).toContain('adiantou');
+  });
+  it('pelo microfone, desconta o atraso constante do aparelho, mas não a irregularidade', () => {
+    const golpes = [0, 1, 2, 3].map((tempo) => ({ tempo }));
+    const atrasado = golpes.map((g) => ({ t: g.tempo * 1000 + 90 }));
+    expect(avaliarGolpes(60, golpes, 0, atrasado, true).nota).toBe(100);
+    const torto = [0, 1130, 2000, 3130].map((t) => ({ t }));
+    expect(avaliarGolpes(60, golpes, 0, torto, true).nota).toBeLessThan(100);
   });
 });

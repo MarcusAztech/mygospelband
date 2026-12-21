@@ -1,0 +1,78 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { cores, fontes } from '../tema';
+import { nomeNota, notaDaCorda } from './avaliacao';
+
+/*
+ * Braço do instrumento, na posição de uma tablatura: a corda 1 (mais fina) em cima.
+ * Mostra onde apertar e serve para treinar sem instrumento.
+ */
+
+const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' } as object;
+const COM_BOLINHA = new Set([3, 5, 7, 9, 12]);
+
+export interface Posicao { corda: number; casa: number }
+
+/** Casas mostradas: do começo do braço até a 4ª, ou o trecho onde estão as notas. */
+export function casasPara(posicoes: Posicao[]): number[] {
+  const apertadas = posicoes.map((p) => p.casa).filter((c) => c > 0);
+  const ate = Math.max(4, ...apertadas);
+  const de = ate <= 5 ? 1 : Math.min(...apertadas);
+  const casas = Array.from({ length: Math.max(ate, de + 3) - de + 1 }, (_, i) => de + i);
+  return de === 1 || posicoes.some((p) => p.casa === 0) ? [0, ...casas] : casas;
+}
+
+export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar }: {
+  afinacao: number[]; casas: number[]; alvo: Posicao[]; abafadas?: number[]; acertadas: number[]; errada: number | null;
+  aoTocar: (nota: number) => void;
+}) {
+  const cordas = afinacao.map((_, i) => i + 1);
+  return (
+    <View style={estilos.caixa} accessibilityLabel="Braço do instrumento na tela">
+      {cordas.map((corda) => (
+        <View key={corda} style={estilos.linha}>
+          <Text style={estilos.nome}>{nomeNota(notaDaCorda(afinacao, corda, 0))}</Text>
+          {casas.map((casa) => {
+            const nota = notaDaCorda(afinacao, corda, casa);
+            const pedida = alvo.some((p) => p.corda === corda && p.casa === casa);
+            const certa = pedida && acertadas.includes(nota);
+            const erro = nota === errada;
+            const muda = casa === 0 && abafadas.includes(corda);
+            return (
+              <View key={casa} role="button" aria-label={`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nomeNota(nota)}`}
+                onPointerDown={() => aoTocar(nota)} style={[estilos.casa, casa === 0 && estilos.solta, SO_WEB]}>
+                <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
+                {(pedida || erro) && (
+                  <View style={[estilos.dedo, { backgroundColor: erro ? cores.alerta : certa ? cores.certo : cores.primaria }]}>
+                    <Text style={estilos.textoDedo}>{nomeNota(nota)}</Text>
+                  </View>
+                )}
+                {muda && <Text style={estilos.muda}>✕</Text>}
+              </View>
+            );
+          })}
+        </View>
+      ))}
+      <View style={estilos.linha}>
+        <Text style={estilos.nome} />
+        {casas.map((casa) => (
+          <Text key={casa} style={[estilos.numero, COM_BOLINHA.has(casa) && { color: cores.primariaTexto }]}>
+            {casa === 0 ? 'solta' : `${casa}${COM_BOLINHA.has(casa) ? ' •' : ''}`}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  caixa: { borderRadius: 16, backgroundColor: cores.neutroSuave, paddingVertical: 8, paddingRight: 8 },
+  linha: { flexDirection: 'row', alignItems: 'center' },
+  nome: { width: 36, textAlign: 'center', fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
+  casa: { flex: 1, height: 36, justifyContent: 'center', alignItems: 'center', borderRightWidth: 2, borderColor: cores.campoBorda },
+  solta: { borderRightWidth: 5 },
+  corda: { position: 'absolute', left: 0, right: 0, backgroundColor: cores.textoSuave },
+  dedo: { minWidth: 30, height: 28, paddingHorizontal: 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  textoDedo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.sobrePrimaria },
+  muda: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.alerta, backgroundColor: cores.neutroSuave, paddingHorizontal: 4 },
+  numero: { flex: 1, textAlign: 'center', fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave, paddingTop: 4 },
+});

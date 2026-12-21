@@ -1,0 +1,45 @@
+import type { Exercicio } from '@mgb/contratos';
+
+/** Atalhos para escrever aulas de violão, guitarra e baixo. */
+
+export const AFINACAO_VIOLAO = [40, 45, 50, 55, 59, 64]; // Mi Lá Ré Sol Si Mi
+export const AFINACAO_BAIXO = [28, 33, 38, 43]; // Mi Lá Ré Sol
+
+/** Formas de acorde, da corda mais grossa para a mais fina; null é corda que não se toca. */
+const FORMAS = {
+  C: [null, 3, 2, 0, 1, 0],
+  G: [3, 2, 0, 0, 0, 3],
+  D: [null, null, 0, 2, 3, 2],
+  A: [null, 0, 2, 2, 2, 0],
+  E: [0, 2, 2, 1, 0, 0],
+  Em: [0, 2, 2, 0, 0, 0],
+  Am: [null, 0, 2, 2, 1, 0],
+  Dm: [null, null, 0, 2, 3, 1],
+  // Fá sem pestana inteira: as quatro cordas finas.
+  F: [null, null, 3, 2, 1, 1],
+  Bm: [null, 2, 4, 4, 3, 2],
+  E5: [0, 2, 2, null, null, null],
+  A5: [null, 0, 2, 2, null, null],
+  F5: [1, 3, 3, null, null, null],
+  G5: [3, 5, 5, null, null, null],
+  C5: [null, 3, 5, 5, null, null],
+  D5: [null, 5, 7, 7, null, null],
+} satisfies Record<string, (number | null)[]>;
+
+export const formas = (...nomes: (keyof typeof FORMAS)[]) => nomes.map((nome) => ({ nome, casas: FORMAS[nome] }));
+
+/** Notas no braço escritas como pares [corda, casa]; corda 1 é a mais fina. */
+export const noBraco = (...pares: [corda: number, casa: number][]) => pares.map(([corda, casa]) => ({ corda, casa }));
+
+type Batida = Extract<Exercicio, { tipo: 'batida' }>;
+
+/**
+ * Repete um compasso de batida. Cada letra é meio tempo: "B" para baixo, "C" para cima, "." não toca.
+ * Ex.: "B.BC.CBC" ocupa 4 tempos.
+ */
+export function golpesDeMao(compasso: string, vezes: number): Pick<Batida, 'tempos' | 'golpes'> {
+  const tempos = compasso.length / 2;
+  const golpes = Array.from({ length: vezes }, (_, v) => [...compasso].flatMap((letra, i) => (
+    letra === '.' ? [] : [{ tempo: v * tempos + i / 2, sentido: letra === 'B' ? 'baixo' as const : 'cima' as const }]))).flat();
+  return { tempos: tempos * vezes, golpes };
+}

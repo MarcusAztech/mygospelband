@@ -1,16 +1,18 @@
 import type { ProgressoAula, Trilha } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 
-/** Escola: trilhas de teclado e canto, com o progresso de cada aula. */
+/** Escola: as trilhas de cada instrumento, com o progresso de cada aula. */
 export default function Escola() {
   const router = useRouter();
   const { token } = useSessao();
@@ -38,7 +40,7 @@ export default function Escola() {
           abrir={(aulaId) => router.push(`/aula/${aulaId}`)} />
       ))}
       {token && niveis.length > 0 && (
-        <Botao secundario titulo="Refazer o nivelamento" onPress={() => router.push('/nivelamento')} />
+        <Botao secundario titulo="Nivelar outro instrumento ou refazer" onPress={() => router.push('/nivelamento')} />
       )}
     </Tela>
   );
@@ -53,19 +55,26 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
   const inicio = trilha.modulos.slice((nivel ?? 1) - 1).flatMap((m) => m.aulas);
   const proxima = inicio.find((a) => !porAula.get(a.id)?.concluida) ?? aulas.find((a) => !porAula.get(a.id)?.concluida);
 
+  // Com seis trilhas, só abre a lista de quem já começou ou se nivelou.
+  const [mostrar, setMostrar] = useState<boolean | null>(null);
+  const aberta = mostrar ?? (nivel !== undefined || aulas.some((a) => porAula.has(a.id)));
+
   return (
     <Cartao>
       <View style={estilos.topo}>
-        <View style={estilos.icone}><IconeInstrumento funcao={trilha.instrumento === 'voz' ? 'Voz' : 'Teclado'} cor={cores.primariaTexto} tamanho={26} /></View>
+        <View style={estilos.icone}><IconeInstrumento funcao={INSTRUMENTOS_ENSINO[trilha.instrumento].funcao} cor={cores.primariaTexto} tamanho={26} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={estilos.titulo}>{trilha.titulo}</Text>
           <Text style={estilos.sub}>{`${feitas} de ${aulas.length} aulas${nivel ? ` · nível ${nivel}` : ''}`}</Text>
         </View>
-        <Etiqueta tom={trilha.entrada === 'midi' ? 'marca' : 'ambar'}>{trilha.entrada === 'midi' ? 'Teclado USB' : 'Microfone'}</Etiqueta>
+        <Etiqueta tom={trilha.entrada === 'microfone' ? 'ambar' : 'marca'}>{ENTRADAS[trilha.entrada]}</Etiqueta>
       </View>
       <Texto suave>{trilha.descricao}</Texto>
-      {proxima && <Botao titulo={`Continuar: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
-      {trilha.modulos.map((m) => (
+      {proxima && <Botao titulo={`${feitas ? 'Continuar' : 'Começar'}: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberta }} onPress={() => setMostrar(!aberta)} style={estilos.abrir}>
+        <Text style={estilos.textoAbrir}>{aberta ? 'Esconder as aulas' : `Ver as ${aulas.length} aulas`}</Text>
+      </Pressable>
+      {aberta && trilha.modulos.map((m) => (
         <View key={m.id} style={{ gap: 6 }}>
           <Text style={estilos.modulo}>{m.titulo}</Text>
           {m.aulas.map((a) => {
@@ -94,6 +103,8 @@ const estilos = StyleSheet.create({
   icone: { width: 48, height: 48, borderRadius: 16, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
   titulo: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto },
   sub: { fontFamily: fontes.textoMedio, fontSize: 13, color: cores.textoSuave },
+  abrir: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  textoAbrir: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   modulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
   aula: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, padding: 8, borderRadius: 14 },
   bolinha: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.cartao },

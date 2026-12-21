@@ -1,13 +1,16 @@
-import type { Exercicio } from '@mgb/contratos';
+import type { Exercicio, PecaBateria } from '@mgb/contratos';
 
 /*
- * Avaliação dos exercícios de teclado. Funções puras: recebem os toques (nota MIDI e
- * instante em ms) e devolvem o que mostrar e a nota de 0 a 100. A mesma lógica serve
- * para o teclado MIDI e para o tecladinho da tela.
+ * Avaliação dos exercícios. Funções puras: recebem os toques (nota MIDI e instante em ms)
+ * e devolvem o que mostrar e a nota de 0 a 100. A mesma lógica serve para o MIDI, para o
+ * microfone e para os instrumentos da tela.
  */
 
-/** `tela`: veio do tecladinho da tela, onde não dá para segurar várias teclas com o mouse. */
-export type Toque = { tipo: 'toque' | 'solta'; nota: number; t: number; tela?: boolean };
+/**
+ * `tela`: veio do instrumento da tela, onde não dá para segurar várias notas com o mouse.
+ * `acordeOuvido`: o microfone ouviu com clareza outro acorde (a nota vem -1).
+ */
+export type Toque = { tipo: 'toque' | 'solta'; nota: number; t: number; tela?: boolean; acordeOuvido?: string };
 
 export interface Estado {
   /** Notas que o aluno deve tocar agora (para acender no tecladinho). */
@@ -29,8 +32,18 @@ export interface Estado {
 const NOMES = ['Dó', 'Dó#', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
 export const nomeNota = (n: number) => NOMES[((n % 12) + 12) % 12]!;
 
+/** Distância máxima entre o golpe e o tempo certo. */
+const JANELA_GOLPE_MS = 150;
+
 /** Tolerância para considerar notas de um acorde "juntas". */
 const JANELA_ACORDE_MS = 150;
+
+/** Nota MIDI de uma corda (1 = a mais fina) numa casa (0 = solta). */
+export const notaDaCorda = (afinacao: number[], corda: number, casa: number) => afinacao[afinacao.length - corda]! + casa;
+
+/** Notas que soam numa forma de acorde, da corda mais grossa para a mais fina. */
+export const notasDaForma = (afinacao: number[], casas: (number | null)[]) =>
+  casas.flatMap((casa, i) => (casa === null ? [] : [afinacao[i]! + casa]));
 
 /** Passos de notas ou de acordes: cada passo é um conjunto de notas que precisam soar juntas. */
 function passosDe(ex: Exercicio): number[][] {
@@ -38,6 +51,8 @@ function passosDe(ex: Exercicio): number[][] {
     case 'notas': return ex.notas.map((n) => [n]);
     case 'acorde': return [ex.notas];
     case 'progressao': return ex.acordes.map((a) => a.notas);
+    case 'cordas': return ex.notas.map((n) => [notaDaCorda(ex.afinacao, n.corda, n.casa)]);
+    case 'cifras': return ex.acordes.map((a) => notasDaForma(ex.afinacao, a.casas));
     default: return [];
   }
 }
@@ -61,10 +76,17 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
     if (passo >= passos.length) break;
     if (tq.tipo === 'solta') { if (!tq.tela) presas.delete(tq.nota); continue; }
     const alvo = passos[passo]!;
+    if (tq.acordeOuvido) {
+      erros++;
+      errada = null;
+      retorno = `Soou ${tq.acordeOuvido}. Confira os dedos e toque de novo.`;
+      continue;
+    }
     if (!alvo.includes(tq.nota)) {
       erros++;
       errada = tq.nota;
-      retorno = `Essa foi ${nomeNota(tq.nota)}. Procure ${alvo.map(nomeNota).join(', ')}.`;
+      const outraOitava = alvo.length === 1 && (tq.nota - alvo[0]!) % 12 === 0;
+      retorno = outraOitava ? `É ${nomeNota(tq.nota)}, mas em outra oitava. Confira a corda.` : `Essa foi ${nomeNota(tq.nota)}. Procure ${alvo.map(nomeNota).join(', ')}.`;
       continue;
     }
     errada = null;
@@ -122,6 +144,51 @@ export function avaliarRitmo(bpm: number, batidas: number, inicio: number, toque
         : tendenciaMs > 25 ? `Você atrasou ${tendenciaMs} ms em média. Antecipe um tiquinho.`
           : `Erro médio de ${erroMedioMs} ms. Está perto, mais uma vez.`;
   return { nota: pontos, erroMedioMs, tendenciaMs, acertos, retorno };
+}
+
+export interface Golpe { tempo: number; peca?: PecaBateria }
+export interface Batido { t: number; peca?: PecaBateria }
+export interface Golpes { nota: number; acertos: number; sobras: number; desvioMs: number; retorno: string }
+
+const DA_PECA: Record<PecaBateria, string> = { bumbo: 'do bumbo', caixa: 'da caixa', chimbal: 'do chimbal', prato: 'do prato' };
+
+/**
+ * Batida (mão direita) e levada (bateria): cada golpe casa com um só toque, da mesma peça, a até 150 ms.
+ * Até 40 ms de erro vale 100; depois, cada 2 ms tira 1 ponto. Golpe que faltou vale 0 e toque a mais desconta.
+ * `microfone`: o som chega com atraso do aparelho; o atraso constante (até 120 ms) é descontado.
+ */
+export function avaliarGolpes(bpm: number, golpes: Golpe[], inicio: number, toques: Batido[], microfone = false): Golpes {
+  const intervalo = 60_000 / bpm;
+  const alvos = golpes.map((g) => ({ t: inicio + g.tempo * intervalo, peca: g.peca }));
+  const livres = toques.filter((x) => x.t >= inicio - JANELA_GOLPE_MS);
+  // Pares do mais perto para o mais longe: um toque nunca serve para dois golpes.
+  const pares = alvos.flatMap((a, i) => livres.flatMap((x, j) => (
+    a.peca === x.peca && Math.abs(x.t - a.t) <= JANELA_GOLPE_MS ? [{ i, j, d: x.t - a.t }] : [])))
+    .sort((x, y) => Math.abs(x.d) - Math.abs(y.d));
+  const doGolpe = new Map<number, number>();
+  const usados = new Set<number>();
+  for (const p of pares) if (!doGolpe.has(p.i) && !usados.has(p.j)) { doGolpe.set(p.i, p.d); usados.add(p.j); }
+
+  const brutos = [...doGolpe.values()].sort((a, b) => a - b);
+  const mediana = brutos.length ? (brutos[Math.floor((brutos.length - 1) / 2)]! + brutos[Math.floor(brutos.length / 2)]!) / 2 : 0;
+  const atraso = microfone ? Math.max(0, Math.min(120, mediana)) : 0;
+  const desvios = brutos.map((d) => d - atraso);
+  const sobras = livres.length - usados.size;
+  const pontos = desvios.reduce((s, d) => s + 100 - Math.max(0, Math.abs(d) - 40) / 2, 0) - sobras * 50;
+  const nota = Math.max(0, Math.round(pontos / golpes.length));
+
+  const desvioMs = Math.round(desvios.reduce((s, d) => s + d, 0) / Math.max(1, desvios.length));
+  const faltou = golpes.filter((_, i) => !doGolpe.has(i));
+  const pecas = faltou.flatMap((g) => (g.peca ? [g.peca] : []));
+  const maisFaltou = [...new Set(pecas)].sort((a, b) => pecas.filter((p) => p === b).length - pecas.filter((p) => p === a).length)[0];
+  const retorno = doGolpe.size === 0 ? 'Não ouvi nenhum golpe no tempo. Espere a contagem e toque junto.'
+    : faltou.length > 0 && maisFaltou ? `Faltou golpe ${DA_PECA[maisFaltou]}. Treine essa peça sozinha e depois junte.`
+      : faltou.length > 0 ? `Faltaram ${faltou.length} de ${golpes.length} golpes. Toque todos, mesmo errando.`
+        : sobras > golpes.length / 4 ? 'Você tocou golpes a mais. Menos é mais: só o que está na grade.'
+          : desvioMs < -25 ? `Você adiantou ${-desvioMs} ms em média. Respira e espera o tempo.`
+            : desvioMs > 25 ? `Você atrasou ${desvioMs} ms em média. Antecipe um tiquinho.`
+              : nota >= 90 ? 'Cravado no tempo. Pode tocar com a banda.' : 'Uns golpes saíram tortos. Mais uma vez, contando em voz alta.';
+  return { nota, acertos: doGolpe.size, sobras, desvioMs, retorno };
 }
 
 /** Distância em cents entre a frequência cantada e a nota alvo, ignorando a oitava. */

@@ -1,7 +1,11 @@
 import type { Aula, Trilha } from '@mgb/contratos';
+import { aulasBaixo } from './baixo.js';
+import { aulasBateria } from './bateria.js';
+import { aulasGuitarra } from './guitarra.js';
+import { aulasViolao } from './violao.js';
 
 /*
- * Conteúdo das trilhas da F1 (licença CC BY-SA 4.0, como as demais aulas do projeto).
+ * Conteúdo das trilhas (licença CC BY-SA 4.0, como as demais aulas do projeto).
  * Os ids das aulas são estáveis: o progresso de cada pessoa é guardado por eles.
  * Notas em número MIDI: 60 = Dó central (C4), 62 = Ré, 64 = Mi, 65 = Fá, 67 = Sol, 69 = Lá, 71 = Si.
  */
@@ -154,9 +158,33 @@ export const TRILHAS: Trilha[] = [
     descricao: 'Afinar a voz nota por nota, com o microfone do celular ou do computador.',
     modulos: modulos(aulasVoz, 'voz', ['Primeiras notas']),
   },
+  {
+    id: 'violao', instrumento: 'violao', entrada: 'microfone',
+    titulo: 'Violão para o louvor',
+    descricao: 'De afinar as cordas a acompanhar a congregação com batida firme. O app ouve seu violão pelo microfone.',
+    modulos: modulos(aulasViolao, 'violao', ['Conhecendo o violão', 'Acordes do louvor', 'Batida e troca no tempo']),
+  },
+  {
+    id: 'guitarra', instrumento: 'guitarra', entrada: 'microfone',
+    titulo: 'Guitarra na banda',
+    descricao: 'Power chords, pentatônica e o lugar da guitarra na banda. Toque perto do microfone, com som limpo.',
+    modulos: modulos(aulasGuitarra, 'guitarra', ['Primeiras notas', 'Power chords', 'Base e solo']),
+  },
+  {
+    id: 'baixo', instrumento: 'baixo', entrada: 'microfone',
+    titulo: 'Baixo: a base da banda',
+    descricao: 'Tocar a nota certa do acorde, junto com o bumbo. Use o amplificador perto do microfone.',
+    modulos: modulos(aulasBaixo, 'baixo', ['Cordas soltas e primeiras casas', 'A nota do acorde', 'Linhas de baixo']),
+  },
+  {
+    id: 'bateria', instrumento: 'bateria', entrada: 'bateria',
+    titulo: 'Bateria no tempo',
+    descricao: 'Da primeira levada às variações do culto. Use bateria eletrônica (USB), a tela ou o teclado do computador.',
+    modulos: modulos(aulasBateria, 'bateria', ['Mãos e pé no tempo', 'A levada básica', 'Variações e viradas']),
+  },
 ];
 
-const AULAS = new Map([...aulasTeclado, ...aulasVoz].map((a) => [a.id, a]));
+const AULAS = new Map([...aulasTeclado, ...aulasVoz, ...aulasViolao, ...aulasGuitarra, ...aulasBaixo, ...aulasBateria].map((a) => [a.id, a]));
 
 export function buscarAula(id: string): Aula | undefined {
   return AULAS.get(id);
@@ -166,9 +194,11 @@ export function buscarAula(id: string): Aula | undefined {
  * Nível sugerido pelo nivelamento curto: 1 começa do zero, 2 já conhece as notas, 3 já toca acordes no tempo.
  * O nível aponta o módulo de entrada; a pessoa pode voltar a qualquer aula.
  */
-export function nivelSugerido(r: { experiencia: string; leCifra: boolean; tocaNoCulto: boolean }): 1 | 2 | 3 {
+export function nivelSugerido(r: { experiencia: string; leCifra?: boolean; tocaComMetronomo?: boolean; tocaNoCulto: boolean }): 1 | 2 | 3 {
+  // Na bateria, manter o tempo com o metrônomo pesa o que a cifra pesa nos outros instrumentos.
+  const base = r.leCifra || r.tocaComMetronomo;
   if (r.experiencia === 'nunca') return 1;
-  if (r.tocaNoCulto && r.leCifra && (r.experiencia === '1_a_3_anos' || r.experiencia === 'mais_de_3_anos')) return 3;
-  if (r.leCifra || r.tocaNoCulto || r.experiencia !== 'menos_de_1_ano') return 2;
+  if (r.tocaNoCulto && base && (r.experiencia === '1_a_3_anos' || r.experiencia === 'mais_de_3_anos')) return 3;
+  if (base || r.tocaNoCulto || r.experiencia !== 'menos_de_1_ano') return 2;
   return 1;
 }
