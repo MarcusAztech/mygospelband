@@ -1,4 +1,4 @@
-import { Convite, Culto, Eu, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { Aula, Convite, Culto, Eu, ListaTrilhas, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -75,4 +75,12 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica,
       { metodo: 'POST', corpo: { titulo, origemDeclarada, tomOriginal: tomOriginal || undefined }, token }),
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
+  // ---------- Ensino ----------
+  trilhas: () => pedir('/v1/trilhas', ListaTrilhas),
+  aula: (aulaId: string) => pedir(`/v1/aulas/${aulaId}`, Aula),
+  progresso: (token: string) => pedir('/v1/progresso', Progresso, { token }),
+  enviarResultado: (token: string, aulaId: string, nota: number, aparelho?: string) =>
+    pedir(`/v1/aulas/${aulaId}/resultado`, ProgressoAula, { metodo: 'POST', corpo: { nota, aparelho }, token }),
+  nivelar: (token: string, corpo: CriarNivelamento) =>
+    pedir('/v1/nivelamentos', Nivelamento, { metodo: 'POST', corpo, token }),
 };

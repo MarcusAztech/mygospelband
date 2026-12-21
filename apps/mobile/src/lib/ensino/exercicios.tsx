@@ -1,0 +1,215 @@
+import type { Exercicio } from '@mgb/contratos';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Botao } from '../campos';
+import { Texto } from '../componentes';
+import { cores, fontes } from '../tema';
+import { TicoDiz } from '../tico';
+import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
+import { useMicrofone } from './microfone';
+import { useMidi } from './midi';
+import { audio, clique, tocarNota } from './som';
+import { faixaPara, Tecladinho } from './tecladinho';
+
+type AoTerminar = (nota: number) => void;
+
+/** Escolhe o exercício pelo tipo. `aoTerminar` recebe a nota de 0 a 100. */
+export function ExercicioNaTela({ ex, aoTerminar, aoAparelho }: { ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+  if (ex.tipo === 'cantar') return <ExercicioCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'ritmo') return <ExercicioRitmo ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+}
+
+function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado: boolean }) {
+  return (
+    <Text style={estilos.aparelho}>
+      {aparelho ? `Teclado ligado: ${aparelho}` : suportado
+        ? 'Ligue o teclado no USB para tocar nele, ou use o teclado da tela.'
+        : 'Este navegador não lê teclado MIDI (use Chrome ou Edge). Dá para treinar no teclado da tela.'}
+    </Text>
+  );
+}
+
+// ---------- Notas, acordes e progressões ----------
+
+function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+  const [toques, setToques] = useState<Toque[]>([]);
+  const registrar = (t: Toque) => setToques((v) => [...v, t]);
+  const midi = useMidi(registrar);
+  const estado = useMemo(() => avaliarSequencia(ex, toques), [ex, toques]);
+  const todas = ex.tipo === 'progressao' ? ex.acordes.flatMap((a) => a.notas) : 'notas' in ex ? ex.notas : [];
+  const [de, ate] = faixaPara(todas);
+  const avisou = useRef(false);
+
+  useEffect(() => { if (midi.aparelho) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, aoAparelho]);
+  useEffect(() => {
+    if (estado.terminou && !avisou.current) { avisou.current = true; aoTerminar(estado.nota); }
+  }, [estado.terminou, estado.nota, aoTerminar]);
+
+  const passoAtual = ex.tipo === 'progressao' && !estado.terminou ? ex.acordes[estado.passo]?.nome : ex.tipo === 'acorde' ? ex.nome : null;
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={estilos.placar}>
+        <Text style={estilos.grande}>{passoAtual ?? (estado.terminou ? '✓' : nomeNota(estado.alvo[0] ?? 60))}</Text>
+        <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
+      </View>
+      <Tecladinho de={de} ate={ate} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada}
+        aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now(), tela: true })}
+        aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
+      {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
+      <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
+      {!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}
+      {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
+    </View>
+  );
+}
+
+// ---------- Ritmo ----------
+
+function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'ritmo' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+  const [fase, setFase] = useState<'parado' | 'contando' | 'tocando' | 'fim'>('parado');
+  const [batida, setBatida] = useState(0);
+  const [resultado, setResultado] = useState<ReturnType<typeof avaliarRitmo> | null>(null);
+  const toques = useRef<Toque[]>([]);
+  const inicio = useRef(0);
+  const registrar = (t: Toque) => { if (fase === 'tocando' || fase === 'contando') toques.current.push(t); };
+  const midi = useMidi((t) => registrar(t));
+  const intervalo = 60_000 / ex.bpm;
+  useEffect(() => { if (midi.aparelho) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, aoAparelho]);
+
+  const comecar = () => {
+    const ctx = audio();
+    toques.current = [];
+    setResultado(null);
+    setBatida(-3);
+    const contagem = 4;
+    const agoraMs = performance.now();
+    const agoraCtx = ctx?.currentTime ?? 0;
+    const primeiro = 0.6; // segundos até o primeiro clique
+    for (let i = 0; i < contagem + ex.batidas; i++) clique(agoraCtx + primeiro + (i * intervalo) / 1000, i % 4 === 0);
+    inicio.current = agoraMs + primeiro * 1000 + contagem * intervalo;
+    setFase('contando');
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (let i = 0; i < contagem + ex.batidas; i++) {
+      timers.push(setTimeout(() => { setBatida(i - contagem + 1); if (i === contagem) setFase('tocando'); },
+        primeiro * 1000 + i * intervalo));
+    }
+    timers.push(setTimeout(() => {
+      const r = avaliarRitmo(ex.bpm, ex.batidas, inicio.current, toques.current, ex.nota);
+      setResultado(r);
+      setFase('fim');
+      aoTerminar(r.nota);
+    }, primeiro * 1000 + (contagem + ex.batidas) * intervalo + 300));
+  };
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={estilos.placar}>
+        <Text style={estilos.grande}>{fase === 'contando' ? `${batida + 4}…` : fase === 'tocando' ? String(batida) : `${ex.bpm}`}</Text>
+        <Text style={estilos.passo}>{fase === 'parado' ? 'batidas por minuto' : fase === 'contando' ? 'prepare' : fase === 'tocando' ? `de ${ex.batidas}` : 'pronto'}</Text>
+      </View>
+      <Tecladinho {...(() => { const [de, ate] = faixaPara([ex.nota]); return { de, ate }; })()} alvo={[ex.nota]} acertadas={[]} errada={null}
+        aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now() })} aoSoltar={() => {}} />
+      <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
+      {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {(fase === 'parado' || fase === 'fim') && (
+        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques de contagem)'} onPress={comecar}
+          variante={fase === 'fim' ? 'secundario' : 'primario'} />
+      )}
+    </View>
+  );
+}
+
+// ---------- Canto ----------
+
+function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'cantar' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+  const mic = useMicrofone();
+  const [fase, setFase] = useState<'parado' | 'ouvindo' | 'cantando' | 'fim'>('parado');
+  const [indice, setIndice] = useState(0);
+  const [resultado, setResultado] = useState<ReturnType<typeof avaliarCanto> | null>(null);
+  const amostras = useRef<number[][]>([]);
+  const alvoAtual = useRef<number | null>(null);
+
+  useEffect(() => {
+    mic.ouvir((f) => {
+      if (alvoAtual.current === null || f === null) return;
+      amostras.current[amostras.current.length - 1]!.push(centsDaNota(f, alvoAtual.current));
+    });
+    return () => mic.ouvir(null);
+  }, [mic.ouvir]);
+
+  const comecar = async () => {
+    if (!mic.ligado && !(await mic.ligar())) return;
+    aoAparelho('microfone');
+    amostras.current = [];
+    setResultado(null);
+    const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < ex.notas.length; i++) {
+      const alvo = ex.notas[i]!;
+      setIndice(i);
+      setFase('ouvindo');
+      alvoAtual.current = null;
+      tocarNota(alvo, 1);
+      await espera(1200);
+      setFase('cantando');
+      amostras.current.push([]);
+      // Ignora o primeiro quarto de segundo: é o tempo de a voz firmar.
+      await espera(250);
+      alvoAtual.current = alvo;
+      await espera(ex.segundosPorNota * 1000);
+      alvoAtual.current = null;
+    }
+    const r = avaliarCanto(amostras.current, ex.toleranciaCents);
+    setResultado(r);
+    setFase('fim');
+    aoTerminar(r.nota);
+  };
+
+  const alvo = ex.notas[indice]!;
+  const cents = fase === 'cantando' && mic.frequencia ? centsDaNota(mic.frequencia, alvo) : null;
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={estilos.placar}>
+        <Text style={estilos.grande}>{nomeNota(alvo)}</Text>
+        <Text style={estilos.passo}>{fase === 'ouvindo' ? 'escute' : fase === 'cantando' ? 'cante agora' : `${ex.notas.length} nota(s)`}</Text>
+      </View>
+      <Medidor cents={cents} tolerancia={ex.toleranciaCents} />
+      {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
+      {resultado && <TicoDiz humor={resultado.nota >= 70 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {(fase === 'parado' || fase === 'fim') && (
+        <Botao titulo={fase === 'fim' ? 'Cantar de novo' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
+      )}
+      <Text style={estilos.aparelho}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>
+    </View>
+  );
+}
+
+/** Ponteiro do afinador: centro = afinado; esquerda bemol, direita sustenido. */
+export function Medidor({ cents, tolerancia }: { cents: number | null; tolerancia: number }) {
+  const limitado = cents === null ? 0 : Math.max(-100, Math.min(100, cents));
+  const afinado = cents !== null && Math.abs(cents) <= tolerancia;
+  return (
+    <View style={estilos.medidor} accessibilityLabel={cents === null ? 'Sem som' : `${Math.round(cents)} cents`}>
+      <View style={[estilos.faixa, { left: `${50 - tolerancia / 2}%`, width: `${tolerancia}%` }]} />
+      <View style={estilos.centro} />
+      {cents !== null && <View style={[estilos.ponteiro, { left: `${50 + limitado / 2}%`, backgroundColor: afinado ? '#2E9E5B' : cores.alerta }]} />}
+      <Text style={[estilos.legenda, { left: 8 }]}>♭</Text>
+      <Text style={[estilos.legenda, { right: 8 }]}>♯</Text>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  placar: { alignItems: 'center', paddingVertical: 8 },
+  grande: { fontFamily: fontes.tituloForte, fontSize: 48, color: cores.primaria },
+  passo: { fontFamily: fontes.textoForte, color: cores.textoSuave },
+  aparelho: { fontFamily: fontes.textoMedio, color: cores.textoSuave, fontSize: 13, textAlign: 'center' },
+  erro: { fontFamily: fontes.textoForte, color: cores.alerta },
+  medidor: { height: 56, borderRadius: 16, backgroundColor: '#F3F0EA', position: 'relative', overflow: 'hidden' },
+  faixa: { position: 'absolute', top: 0, bottom: 0, backgroundColor: '#DDF3E4' },
+  centro: { position: 'absolute', left: '50%', top: 8, bottom: 8, width: 2, backgroundColor: cores.textoSuave },
+  ponteiro: { position: 'absolute', top: 6, bottom: 6, width: 8, marginLeft: -4, borderRadius: 4 },
+  legenda: { position: 'absolute', top: 14, fontFamily: fontes.titulo, fontSize: 20, color: cores.textoSuave },
+});
