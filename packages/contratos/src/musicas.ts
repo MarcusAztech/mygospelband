@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CenaLuz } from './luz.js';
 
 /**
  * Músicas, versões e repertórios.
@@ -45,6 +46,8 @@ export const ParteMapa = z.object({
   parte: z.string().trim().min(1).max(30),
   vezes: z.number().int().min(1).max(16).default(1),
   observacao: z.string().trim().max(120).optional(),
+  /** Luz desta parte. Sem ela, o app sugere uma pela parte e pelo andamento. */
+  cena: CenaLuz.optional(),
 });
 export type ParteMapa = z.infer<typeof ParteMapa>;
 

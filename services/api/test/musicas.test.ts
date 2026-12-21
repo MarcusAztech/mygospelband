@@ -45,7 +45,8 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
       versao: {
         nome: 'Ao vivo', interprete: 'Banda', tom: 'F#m', compasso: '6/8', duracaoSegundos: 312,
         links: ['https://open.spotify.com/track/abc', 'https://www.cifraclub.com.br/banda/cancao/'],
-        mapa: [{ parte: 'Introdução' }, { parte: 'Refrão', vezes: 2, observacao: 'Só voz e bateria' }],
+        mapa: [{ parte: 'Introdução' }, { parte: 'Refrão', vezes: 2, observacao: 'Só voz e bateria',
+          cena: { cores: ['ambar', 'branco'], intensidade: 90, movimento: 'pulsar', transicaoSegundos: 0 } }],
       },
     });
     expect(r.statusCode).toBe(201);
@@ -57,8 +58,17 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(m.versoes[0]).toMatchObject({
       principal: true, tom: 'F#m', compasso: '6/8',
       links: [{ servico: 'spotify', url: 'https://open.spotify.com/track/abc' }, { servico: 'cifraclub', url: 'https://www.cifraclub.com.br/banda/cancao/' }],
-      mapa: [{ parte: 'Introdução', vezes: 1 }, { parte: 'Refrão', vezes: 2, observacao: 'Só voz e bateria' }],
+      mapa: [{ parte: 'Introdução', vezes: 1 }, { parte: 'Refrão', vezes: 2, observacao: 'Só voz e bateria',
+        cena: { cores: ['ambar', 'branco'], intensidade: 90, movimento: 'pulsar', transicaoSegundos: 0 } }],
     });
+  });
+
+  it('recusa cena de luz com cor desconhecida ou intensidade fora da faixa', async () => {
+    const com = (cena: object) => pedir(lider, 'POST', `/igrejas/${igreja}/musicas`,
+      { titulo: 'Luz', origemDeclarada: 'Composição própria', versao: { nome: 'A', mapa: [{ parte: 'Verso', cena }] } });
+    expect((await com({ cores: ['neon'], intensidade: 50 })).statusCode).toBe(400);
+    expect((await com({ cores: ['azul'], intensidade: 120 })).statusCode).toBe(400);
+    expect((await com({ cores: [], intensidade: 50 })).statusCode).toBe(400);
   });
 
   it('recusa tom que não existe e link que não é https', async () => {

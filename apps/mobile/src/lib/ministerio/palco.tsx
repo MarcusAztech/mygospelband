@@ -1,5 +1,5 @@
 import type { MembroDoMinisterio } from '@mgb/contratos';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Avatar } from '../avatar';
@@ -179,7 +179,11 @@ function MeiaCortina({ lado }: { lado: 'esq' | 'dir' }) {
  * A cortina abre quando o palco aparece; tocar num músico faz ele tocar no ritmo do palco;
  * "Luzes" troca a cor dos refletores (prévia da iluminação automática).
  */
-export function Palco({ membros, cor }: { membros: MembroDoMinisterio[]; cor: string }) {
+export function Palco({ membros, cor, luzes }: {
+  membros: MembroDoMinisterio[]; cor: string;
+  /** Luz de uma cena (prévia por música). Entra no lugar dos refletores coloridos e do botão "Luzes". */
+  luzes?: ReactNode;
+}) {
   const [tocando, setTocando] = useState<Set<string>>(new Set());
   const [luz, setLuz] = useState(0);
   const [aberta, setAberta] = useState(false);
@@ -260,23 +264,29 @@ export function Palco({ membros, cor }: { membros: MembroDoMinisterio[]; cor: st
         <Rect x={0} y={0} width={360} height={260} fill={FUNDO_PALCO} />
         {/* treliça com refletores */}
         <Rect x={0} y={10} width={360} height={6} fill="#4A4270" />
-        {[50, 130, 230, 310].map((x, i) => (
+        {!luzes && [50, 130, 230, 310].map((x, i) => (
           <Rect key={x} x={x - 7} y={14} width={14} height={10} fill={i % 2 ? l2 : l1} />
         ))}
-        <Path d="M50 24 L10 230 L130 230 Z" fill="url(#luz1)" />
-        <Path d="M130 24 L90 230 L200 230 Z" fill="url(#luz2)" />
-        <Path d="M230 24 L170 230 L280 230 Z" fill="url(#luz1)" />
-        <Path d="M310 24 L250 230 L350 230 Z" fill="url(#luz2)" />
+        {!luzes && (
+          <>
+            <Path d="M50 24 L10 230 L130 230 Z" fill="url(#luz1)" />
+            <Path d="M130 24 L90 230 L200 230 Z" fill="url(#luz2)" />
+            <Path d="M230 24 L170 230 L280 230 Z" fill="url(#luz1)" />
+            <Path d="M310 24 L250 230 L350 230 Z" fill="url(#luz2)" />
+          </>
+        )}
         {/* tablado */}
         <Rect x={0} y={214} width={360} height={46} fill={TABLADO} />
         <Rect x={0} y={214} width={360} height={4} fill={cor} />
         {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => <Rect key={i} x={i * 40 + 18} y={226} width={20} height={3} fill="#4E4178" />)}
       </Svg>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: l1,
-        opacity: brilho.interpolate({ inputRange: [0, 1], outputRange: [0, alguem ? 0.08 : 0.03] }) }]} />
+      {luzes ?? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: l1,
+          opacity: brilho.interpolate({ inputRange: [0, 1], outputRange: [0, alguem ? 0.08 : 0.03] }) }]} />
+      )}
 
       <View style={estilos.cena}>
-        {membros.length === 0 && <Text style={estilos.vazio}>Palco vazio. A liderança adiciona os músicos em "Editar ministério".</Text>}
+        {membros.length === 0 && !luzes && <Text style={estilos.vazio}>Palco vazio. A liderança adiciona os músicos em "Editar ministério".</Text>}
         {fileiras.map((f, n) => (
           <View key={n} style={[estilos.fileira, n === 0 && fileiras.length > 1 && estilos.fundo]}>
             {f.map((p) => <Musico key={p.membroId} pessoa={p} cor={cor} batida={batida}
@@ -320,7 +330,7 @@ export function Palco({ membros, cor }: { membros: MembroDoMinisterio[]; cor: st
             <Text style={estilos.textoControle}>{todos ? '■ Parar' : '▶ Todos tocam'}</Text>
           </Pressable>
         )}
-        {aberta && (
+        {aberta && !luzes && (
           <Pressable accessibilityRole="button" accessibilityLabel="Trocar a cor das luzes" style={estilos.controle} onPress={() => setLuz((l) => l + 1)}>
             <Text style={estilos.textoControle}>✦ Luzes</Text>
           </Pressable>
