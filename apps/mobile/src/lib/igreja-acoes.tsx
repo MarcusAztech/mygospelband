@@ -73,3 +73,38 @@ export function Convidar({ token, igrejaId, igrejaNome }: { token: string; igrej
     </Cartao>
   );
 }
+
+/** O próprio membro sai da igreja (com confirmação). A API não deixa a igreja ficar sem liderança. */
+export function SairDaIgreja({ token, usuarioId, igrejas }: {
+  token: string; usuarioId: string; igrejas: { id: string; nome: string }[];
+}) {
+  const cliente = useQueryClient();
+  const [qual, setQual] = useState<string | null>(null);
+  const sair = useMutation({
+    mutationFn: async (igrejaId: string) => {
+      const eu = (await api.membros(token, igrejaId)).itens.find((m) => m.usuarioId === usuarioId);
+      if (!eu) throw new Error('Você já não está nessa igreja.');
+      await api.removerMembro(token, igrejaId, eu.id);
+    },
+    onSuccess: async () => { setQual(null); await cliente.invalidateQueries({ queryKey: ['eu'] }); },
+  });
+  const escolhida = igrejas.find((i) => i.id === qual);
+  if (!escolhida) {
+    return (
+      <>
+        {igrejas.map((i) => (
+          <Botao key={i.id} secundario titulo={igrejas.length > 1 ? `Sair da ${i.nome}` : 'Sair da igreja'}
+            onPress={() => { sair.reset(); setQual(i.id); }} />
+        ))}
+      </>
+    );
+  }
+  return (
+    <Cartao titulo={`Sair da ${escolhida.nome}?`}>
+      <Texto>Você sai das escalas de lá e deixa de ver o ministério. Para voltar, precisa de um convite novo.</Texto>
+      {sair.isError && <Texto>{sair.error.message}</Texto>}
+      <Botao variante="ambar" titulo="Sim, sair" onPress={() => sair.mutate(escolhida.id)} carregando={sair.isPending} />
+      <Botao secundario titulo="Não" onPress={() => setQual(null)} />
+    </Cartao>
+  );
+}

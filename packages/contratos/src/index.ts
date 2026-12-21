@@ -101,6 +101,10 @@ export type Membro = z.infer<typeof Membro>;
 export const ListaMembros = z.object({ itens: z.array(Membro) });
 export type ListaMembros = z.infer<typeof ListaMembros>;
 
+/** Liderança muda o papel de alguém. "admin" só quem já é admin pode dar. */
+export const AlterarPapel = z.object({ papel: PapelMembro });
+export type AlterarPapel = z.infer<typeof AlterarPapel>;
+
 // ---------- Ministério: cultos, escala, repertório e indisponibilidade ----------
 
 export const Confirmacao = z.enum(['pendente', 'confirmado', 'recusado']);

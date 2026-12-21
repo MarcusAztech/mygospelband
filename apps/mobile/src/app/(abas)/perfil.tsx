@@ -5,13 +5,14 @@ import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 're
 import { api, ErroApi } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
-import { Convidar, SemIgreja } from '@/lib/igreja-acoes';
+import { NOME_PAPEL } from '@/lib/papeis';
+import { Convidar, SairDaIgreja, SemIgreja } from '@/lib/igreja-acoes';
 import { Avatar } from '@/lib/avatar';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 
-const nomePapel = { lider: 'Líder', musico: 'Músico', aluno: 'Aluno', professor: 'Professor', admin: 'Administrador' } as const;
+const nomePapel = NOME_PAPEL;
 
 export default function Perfil() {
   const router = useRouter();
@@ -89,7 +90,8 @@ export default function Perfil() {
       {revisao.data?.revisor && <Botao secundario titulo="Avisos e pedidos de retirada" onPress={() => router.push('/revisao')} />}
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
       <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
-      <Botao secundario titulo="Sair" onPress={() => void sair()} />
+      {igrejas.length > 0 && <SairDaIgreja token={token} usuarioId={usuario.id} igrejas={igrejas} />}
+      <Botao secundario titulo="Sair da conta" onPress={() => void sair()} />
     </Tela>
   );
 }
