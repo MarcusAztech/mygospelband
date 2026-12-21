@@ -1,4 +1,4 @@
-import { cenaDaParte, LUZ_GERAL, msDoPulso, type CenaLuz, type Culto, type ItemRepertorio } from '@mgb/contratos';
+import { cenaDaParte, LUZ_GERAL, msDaParte, msDoPulso, type CenaLuz, type Culto, type ItemRepertorio, type ParteMapa } from '@mgb/contratos';
 
 /** O que o motor precisa de um aparelho. A fita WLED é o primeiro; refletor DMX entra pela mesma porta. */
 export interface Aparelho {
@@ -7,8 +7,13 @@ export interface Aparelho {
 }
 
 /** Sem mapa cadastrado, a música inteira usa a luz de um verso. */
-const SEM_MAPA = [{ parte: 'Música', vezes: 1 }];
+const SEM_MAPA: ParteMapa[] = [{ parte: 'Música', vezes: 1 }];
 const mapaDe = (m: ItemRepertorio) => (m.versao?.mapa.length ? m.versao.mapa : SEM_MAPA);
+
+/** Toque logo depois da troca automática: a pessoa está acertando o tempo, não pulando uma parte. */
+const ACERTO_MS = 1500;
+/** Atraso que só acontece se o computador dormiu ou travou. */
+const TRAVOU_MS = 1000;
 
 /** Guarda em que música e parte o culto está e mantém a luz viva. */
 export class Motor {
@@ -16,6 +21,10 @@ export class Motor {
   private parte = 0;
   private geral = true;
   private relogio: NodeJS.Timeout | null = null;
+  private automatico = false;
+  /** Contagem da parte: hora de passar para a próxima e quando foi a última passagem sozinha. */
+  private contagem: { relogio: NodeJS.Timeout; fim: number } | null = null;
+  private passouSozinhaEm = 0;
 
   constructor(private readonly aparelhos: Aparelho[], private culto: Culto | null = null) {}
 
@@ -25,10 +34,10 @@ export class Motor {
     const mesmo = culto.id === this.culto?.id;
     const tocando = this.culto?.repertorio[this.musica]?.musicaId;
     this.culto = culto;
-    if (!mesmo) { this.musica = 0; this.parte = 0; this.geral = true; this.acender(); return; }
+    if (!mesmo) { this.musica = 0; this.parte = 0; this.geral = true; this.pararContagem(); this.acender(); return; }
     const onde = culto.repertorio.findIndex((m) => m.musicaId === tocando);
     this.musica = Math.max(0, onde >= 0 ? onde : Math.min(this.musica, culto.repertorio.length - 1));
-    if (onde < 0) this.parte = 0;
+    if (onde < 0) { this.parte = 0; this.pararContagem(); }
     const m = culto.repertorio[this.musica];
     this.parte = m ? Math.min(this.parte, mapaDe(m).length - 1) : 0;
     if (JSON.stringify(this.cena()) !== antes) this.acender();
@@ -39,33 +48,46 @@ export class Motor {
   proxima() {
     const m = this.culto?.repertorio[this.musica];
     if (!m) return;
+    const acerto = this.automatico && !this.geral && Date.now() - this.passouSozinhaEm < ACERTO_MS;
+    this.passouSozinhaEm = 0;
+    if (acerto) { this.contar(Date.now()); return; }
     // Saindo da luz geral, volta para a parte em que estava.
     if (this.geral) this.geral = false;
     else if (this.parte < mapaDe(m).length - 1) this.parte += 1;
     else if (this.musica < this.culto!.repertorio.length - 1) { this.musica += 1; this.parte = 0; }
     else this.geral = true;
     this.acender();
+    this.contar(Date.now());
   }
 
   anterior() {
     if (!this.culto?.repertorio.length) return;
+    this.passouSozinhaEm = 0;
     if (this.geral) this.geral = false;
     else if (this.parte > 0) this.parte -= 1;
     else if (this.musica > 0) { this.musica -= 1; this.parte = mapaDe(this.culto.repertorio[this.musica]!).length - 1; }
     this.acender();
+    this.contar(Date.now());
   }
 
   ir(musica: number, parte: number): boolean {
     const m = this.culto?.repertorio[musica];
     if (!m || !mapaDe(m)[parte]) return false;
-    Object.assign(this, { musica, parte, geral: false });
+    Object.assign(this, { musica, parte, geral: false, passouSozinhaEm: 0 });
     this.acender();
+    this.contar(Date.now());
     return true;
   }
 
-  luzGeral() { this.geral = true; this.acender(); }
+  luzGeral() { this.geral = true; this.pararContagem(); this.acender(); }
 
-  parar() { if (this.relogio) clearTimeout(this.relogio); this.relogio = null; }
+  /** Ligado no meio de uma parte, só começa a contar no próximo toque: o programa não ouve a música. */
+  andarSozinha(ligar: boolean) {
+    this.automatico = ligar;
+    if (!ligar) this.pararContagem();
+  }
+
+  parar() { this.pararMovimento(); this.pararContagem(); }
 
   estado() {
     const m = this.culto?.repertorio[this.musica];
@@ -75,6 +97,7 @@ export class Motor {
         titulo: x.titulo, tom: x.tom, partes: mapaDe(x).map((p) => ({ nome: p.parte, vezes: p.vezes, cena: cenaDaParte(p, x.versao?.bpm ?? null) })),
       })),
       musica: this.musica, parte: this.parte, geral: this.geral || !m, cena: this.cena(),
+      automatico: this.automatico, espera: this.espera(), faltaMs: this.contagem && Math.max(0, this.contagem.fim - Date.now()),
     };
   }
 
@@ -83,8 +106,45 @@ export class Motor {
     return this.geral || !m ? LUZ_GERAL : cenaDaParte(mapaDe(m)[this.parte]!, m.versao?.bpm ?? null);
   }
 
+  /** O que a pessoa precisa fazer quando o automático está ligado, mas não está contando. */
+  private espera(): 'toque' | 'sem_tempo' | 'ultima' | null {
+    if (!this.automatico || this.contagem) return null;
+    const m = this.culto?.repertorio[this.musica];
+    if (!m || this.geral) return 'toque';
+    if (this.parte === mapaDe(m).length - 1) return 'ultima';
+    return this.duracao(m) === null ? 'sem_tempo' : 'toque';
+  }
+
+  private duracao(m: ItemRepertorio) {
+    return msDaParte(mapaDe(m)[this.parte]!, m.versao?.bpm ?? null, m.versao?.compasso ?? null);
+  }
+
+  private pararContagem() { if (this.contagem) clearTimeout(this.contagem.relogio); this.contagem = null; }
+
+  /** Conta a parte a partir da hora em que ela começou. A última fica acesa: quem começa a próxima música é sempre a pessoa. */
+  private contar(inicio: number) {
+    this.pararContagem();
+    const m = this.culto?.repertorio[this.musica];
+    if (!this.automatico || this.geral || !m || this.parte >= mapaDe(m).length - 1) return;
+    const dura = this.duracao(m);
+    if (dura === null) return;
+    const fim = inicio + dura;
+    this.contagem = { fim, relogio: setTimeout(() => {
+      this.contagem = null;
+      const atual = this.culto?.repertorio[this.musica];
+      if (Date.now() - fim > TRAVOU_MS || !atual || this.parte >= mapaDe(atual).length - 1) return;
+      this.parte += 1;
+      this.passouSozinhaEm = Date.now();
+      this.acender();
+      // Da hora marcada, e não de agora, para o atraso não crescer de parte em parte.
+      this.contar(fim);
+    }, fim - Date.now()) };
+  }
+
+  private pararMovimento() { if (this.relogio) clearTimeout(this.relogio); this.relogio = null; }
+
   private acender() {
-    this.parar();
+    this.pararMovimento();
     const cena = this.cena();
     const troca = cena.transicaoSegundos * 1000;
     for (const a of this.aparelhos) a.aplicar(cena, troca);

@@ -1,0 +1,105 @@
+import type { ItemHistorico, ListaHistorico } from '@mgb/contratos';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
+import type { Transacao } from '../db/cliente.js';
+import { auditoria, membros, usuarios } from '../db/esquema/index.js';
+
+type Dados = Record<string, unknown> | null;
+
+const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const aspas = (v: unknown) => (texto(v) ? ` “${texto(v)}”` : '');
+
+function dataCurta(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return '';
+  return ` para ${d.toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  })}`;
+}
+
+const SUJEITO: Record<string, string> = {
+  musicas: 'a música', musica_versoes: 'uma versão de música', repertorios: 'o repertório', ministerios: 'o ministério',
+  cultos: 'um culto', igrejas: 'a igreja', convites: 'um convite', publicacoes: 'uma música na comunidade',
+};
+
+/**
+ * Frase do histórico a partir da linha de auditoria. Usa só campos conhecidos de `depois`:
+ * nunca devolve o JSON cru (o contato de convidado, por exemplo, não sai daqui).
+ */
+export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, nomes: Map<string, string>): string {
+  const d = depois ?? {};
+  const nomeMembro = typeof d.membroId === 'string' ? nomes.get(d.membroId) : undefined;
+  const convidado = d.convidado && typeof d.convidado === 'object' ? texto((d.convidado as Dados)?.nome) : null;
+  const porEmail = d.por === 'e-mail' ? ' pelo e-mail' : '';
+  switch (`${acao}:${entidade}`) {
+    case 'escalar:escalas':
+      return `escalou ${nomeMembro ?? (convidado ? `${convidado} (de fora)` : 'alguém')}${texto(d.funcao) ? ` em ${texto(d.funcao)}` : ''}`;
+    case 'desescalar:escalas': return 'tirou alguém da escala';
+    case 'confirmado:escalas': return `confirmou a escala${porEmail}`;
+    case 'recusado:escalas': return `recusou a escala${porEmail}`;
+    case 'criar:cultos': return `criou um culto${dataCurta(d.data)}`;
+    case 'criar:igrejas': return `criou a igreja${aspas(d.nome)}`;
+    case 'alterar:igrejas': return d.cor !== undefined ? 'mudou a cor da igreja' : 'alterou a igreja';
+    case 'definir_instrumentos:igrejas': return 'atualizou os instrumentos da igreja';
+    case 'criar:convites': return 'gerou um convite para a igreja';
+    case 'aceitar_convite:membros': return 'entrou na igreja pelo convite';
+    case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
+    case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
+    case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
+    case 'publicar_comunidade:publicacoes': return 'mandou uma música para a comunidade';
+    case 'retirar_comunidade:publicacoes': return 'retirou uma música da comunidade';
+    default: break;
+  }
+  const sujeito = SUJEITO[entidade] ?? entidade.replace(/_/g, ' ');
+  const nome = aspas(d.titulo ?? d.nome);
+  if (acao === 'criar') return `criou ${sujeito}${nome}`.replace(/^criou a música/, 'cadastrou a música');
+  if (acao === 'alterar') return `alterou ${sujeito}${nome}`;
+  if (acao === 'apagar') return `apagou ${sujeito}${nome}`;
+  return `${acao.replace(/_/g, ' ')} (${sujeito})`;
+}
+
+/**
+ * Histórico da igreja, do mais novo para o mais velho. Roda dentro de comContexto (o RLS
+ * só deixa ler a auditoria da igreja do contexto).
+ */
+export async function listarHistorico(tx: Transacao, opcoes: { antes?: string; limite: number }): Promise<ListaHistorico> {
+  // Cursor "data|id" com a hora exata do banco (microssegundos): várias linhas da mesma transação têm a mesma hora.
+  const [quandoCursor, idCursor] = (opcoes.antes ?? '').split('|');
+  const cursorValido = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(quandoCursor ?? '')
+    && /^[0-9a-f-]{36}$/i.test(idCursor ?? '');
+  const filtro = cursorValido
+    ? sql`(${auditoria.criadoEm}, ${auditoria.id}) < (${quandoCursor}::timestamptz, ${idCursor}::uuid)`
+    : undefined;
+  const linhas = await tx.select({
+    id: auditoria.id, quando: auditoria.criadoEm, cursor: sql<string>`to_char(${auditoria.criadoEm} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`, acao: auditoria.acao, entidade: auditoria.entidade,
+    depois: auditoria.depois, via: auditoria.via, nome: usuarios.nome, avatar: usuarios.avatar,
+  })
+    .from(auditoria)
+    .leftJoin(usuarios, eq(usuarios.id, auditoria.usuarioId))
+    .where(filtro)
+    .orderBy(desc(auditoria.criadoEm), desc(auditoria.id))
+    .limit(opcoes.limite + 1);
+  const pagina = linhas.slice(0, opcoes.limite);
+
+  const ids = [...new Set(pagina.flatMap((l) => {
+    const m = (l.depois as Dados)?.membroId;
+    return typeof m === 'string' ? [m] : [];
+  }))];
+  const nomes = new Map<string, string>();
+  if (ids.length) {
+    const ms = await tx.select({ id: membros.id, nome: usuarios.nome }).from(membros)
+      .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(inArray(membros.id, ids));
+    for (const m of ms) nomes.set(m.id, m.nome);
+  }
+
+  const itens: ItemHistorico[] = pagina.map((l) => ({
+    id: l.id,
+    quando: l.quando.toISOString(),
+    quem: l.nome ? { nome: l.nome, avatar: l.avatar } : null,
+    frase: fraseDoHistorico(l.acao, l.entidade, l.depois as Dados, nomes),
+    acao: l.acao,
+    entidade: l.entidade,
+    via: l.via,
+  }));
+  return { itens, proximo: linhas.length > opcoes.limite ? `${pagina.at(-1)!.cursor}|${pagina.at(-1)!.id}` : null };
+}

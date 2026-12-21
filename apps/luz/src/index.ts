@@ -152,6 +152,7 @@ async function iniciar() {
     }),
     comandar: (c) => {
       if (c.acao === 'ir') motor.ir(c.musica, c.parte);
+      else if (c.acao === 'automatico') motor.andarSozinha(c.ligar);
       else if (c.acao === 'culto') {
         const culto = baixado?.cultos.find((x) => x.id === c.id);
         if (culto) { emUso = culto.id; motor.usar(culto); }

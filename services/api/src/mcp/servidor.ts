@@ -7,7 +7,8 @@ import { InstrumentoEnsino } from '@mgb/contratos';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
-import { papelNaIgreja } from '../servicos/acesso.js';
+import { PAPEIS_GESTAO, papelNaIgreja } from '../servicos/acesso.js';
+import { listarHistorico } from '../servicos/historico.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu } from '../servicos/consultas.js';
@@ -77,6 +78,24 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     const de = new Date(Date.now() - 86_400_000);
     const ate = new Date(Date.now() + dias * 86_400_000);
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate)) });
+  });
+
+  servidor.registerTool('historico_ver', {
+    title: 'Ver o histórico da igreja',
+    description: 'Mostra quem fez o quê na igreja (escalas, cultos, músicas, repertórios, ministérios), do mais novo para o mais velho. Só para a liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      limite: z.number().int().min(1).max(100).default(40).describe('Quantas linhas, de 1 a 100'),
+      antes: z.string().max(80).optional().describe('O "proximo" da resposta anterior, para ver mais antigas'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, limite, antes }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o histórico da igreja.' }] };
+    }
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarHistorico(tx, { limite, antes })));
   });
 
   servidor.registerTool('ministerios_listar', {
