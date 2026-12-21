@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Share } from 'react-native';
-import { api } from './api';
+import { Linking, Platform, Share } from 'react-native';
+import { api, API_URL } from './api';
+import { linkDoConvite, mensagemDoConvite } from './convite';
 import { Botao, Campo } from './campos';
 import { Cartao, Texto } from './componentes';
 
@@ -35,22 +36,40 @@ export function SemIgreja({ token }: { token: string }) {
   );
 }
 
-/** Para a liderança: gera o código e abre o compartilhar do celular (WhatsApp, por exemplo). */
+/** Para a liderança: gera o convite e manda o link no grupo (WhatsApp ou o compartilhar do celular). */
 export function Convidar({ token, igrejaId, igrejaNome }: { token: string; igrejaId: string; igrejaNome: string }) {
-  const convite = useMutation({
-    mutationFn: () => api.criarConvite(token, igrejaId),
-    onSuccess: (c) => {
-      void Share.share({
-        message: `Entre no ministério da ${igrejaNome} no MyGospelBand com o código ${c.codigo}`,
-      }).catch(() => undefined);
-    },
-  });
+  const [copiado, setCopiado] = useState(false);
+  const convite = useMutation({ mutationFn: () => api.criarConvite(token, igrejaId) });
+  const base = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+  const link = convite.data ? linkDoConvite(base, convite.data.codigo) : null;
+  const mensagem = convite.data && link ? mensagemDoConvite(igrejaNome, convite.data.codigo, link, convite.data.expiraEm) : null;
+
+  const copiar = async () => {
+    if (!link) return;
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(link).catch(() => undefined);
+      setCopiado(true);
+    } else {
+      await Share.share({ message: mensagem ?? link }).catch(() => undefined);
+    }
+  };
+
   return (
     <Cartao titulo="Convidar músicos">
-      <Texto suave>O código vale por 7 dias e serve para todo o grupo.</Texto>
-      {convite.data && <Texto>{`Código: ${convite.data.codigo}`}</Texto>}
+      <Texto suave>O convite vale por 7 dias e serve para todo o grupo. Quem tocar no link entra direto na igreja.</Texto>
       {convite.isError && <Texto>{convite.error.message}</Texto>}
-      <Botao titulo="Gerar código" onPress={() => convite.mutate()} carregando={convite.isPending} />
+      {!convite.data ? (
+        <Botao titulo="Gerar convite" onPress={() => convite.mutate()} carregando={convite.isPending} />
+      ) : (
+        <>
+          <Texto>{`Código: ${convite.data.codigo}`}</Texto>
+          <Texto suave>{link}</Texto>
+          <Botao titulo="Mandar no grupo do WhatsApp"
+            onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(mensagem!)}`)} />
+          <Botao secundario titulo={copiado ? 'Link copiado ✓' : Platform.OS === 'web' ? 'Copiar o link' : 'Compartilhar'}
+            onPress={() => void copiar()} />
+        </>
+      )}
     </Cartao>
   );
 }
