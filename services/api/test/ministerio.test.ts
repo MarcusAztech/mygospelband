@@ -184,4 +184,32 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(r.json().semGente).toEqual([]);
     expect((await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${culto.id}/sugestao`)).statusCode).toBe(403);
   });
+
+  it('cria os cultos das próximas semanas pelos encontros e escala em rodízio', async () => {
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens;
+    const membroLider = membros.find((m: { papel: string }) => m.papel !== 'musico').id;
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, {
+      nome: `Semanal ${rodada}`, tipoBanda: 'Voz e violão', local: 'Salão', encontros: [{ dia: 3, hora: '20:00', nome: 'Culto de quarta' }],
+    })).json();
+    const semEncontros = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: `Vazio ${rodada}` })).json();
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${semEncontros.id}/cultos/gerar`, {})).statusCode).toBe(422);
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min.id}/membros`, { membros: [
+      { membroId: membroMusico, instrumentos: ['voz'] }, { membroId: membroLider, instrumentos: ['voz'] },
+    ] });
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/ministerios/${min.id}/cultos/gerar`, {})).statusCode).toBe(403);
+
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min.id}/cultos/gerar`, { semanas: 2, escalar: true });
+    expect(r.statusCode).toBe(201);
+    const { cultos, jaExistiam, vagasSemGente } = r.json();
+    expect(cultos).toHaveLength(2);
+    expect(jaExistiam).toBe(0);
+    expect(vagasSemGente).toBe(2); // ninguém toca violão
+    expect(cultos.every((c: { local: string; data: string }) => c.local === 'Salão' && new Date(c.data).getUTCDay() === 3)).toBe(true);
+    // "Voz e violão" tem uma voz: quem cantou na primeira semana não repete na segunda.
+    const vozes = cultos.map((c: { escala: { membroId: string; funcao: string }[] }) => c.escala.filter((e) => e.funcao === 'Voz').map((e) => e.membroId));
+    expect(vozes.map((v: string[]) => v.length)).toEqual([1, 1]);
+    expect(vozes[0][0]).not.toBe(vozes[1][0]);
+    const again = await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min.id}/cultos/gerar`, { semanas: 2 });
+    expect(again.json()).toMatchObject({ cultos: [], jaExistiam: 2 });
+  });
 });
