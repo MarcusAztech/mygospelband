@@ -35,6 +35,7 @@ export default function TelaAparencia() {
           { valor: 'auto', rotulo: 'Automático' }, { valor: 'claro', rotulo: 'Claro' }, { valor: 'escuro', rotulo: 'Escuro' },
         ]} />
         <Texto suave>No automático, o app segue o modo claro ou escuro do seu aparelho.</Texto>
+        {Platform.OS !== 'web' && <Texto suave>No celular, o app recarrega num instante para trocar as cores.</Texto>}
       </Cartao>
 
       <Cartao titulo="Cor de destaque">
