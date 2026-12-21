@@ -12,12 +12,14 @@ import {
 import { autenticacao } from './auth/plugin.js';
 import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
+import type { Buscar } from './servicos/links.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
 import { rotasMinisterio } from './rotas/ministerio.js';
 import { rotasMusicas } from './rotas/musicas.js';
+import { rotasRepertorios } from './rotas/repertorios.js';
 import { rotasSaude } from './rotas/saude.js';
 import { VERSAO } from './config.js';
 
@@ -31,6 +33,8 @@ export interface OpcoesApp {
   /** Atrás do Traefik/Cloudflare: usa o IP real do cabeçalho X-Forwarded-For no limite por IP. */
   confiarNoProxy?: boolean;
   log?: boolean;
+  /** Quem busca os dados de um link colado (padrão: fetch). Os testes trocam para não usar a internet. */
+  buscarLink?: Buscar;
   /** Pasta com o app web já exportado (expo export -p web). Servido na mesma origem da API. */
   pastaWeb?: string;
 }
@@ -74,7 +78,8 @@ export async function criarApp(opcoes: OpcoesApp) {
     enviador: opcoes.enviador,
     limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
   });
-  await app.register(rotasMusicas, { prefix: '/v1' });
+  await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink });
+  await app.register(rotasRepertorios, { prefix: '/v1' });
 
   await app.register(rotasIgrejas, { prefix: '/v1' });
   await app.register(rotasMinisterio, { prefix: '/v1' });

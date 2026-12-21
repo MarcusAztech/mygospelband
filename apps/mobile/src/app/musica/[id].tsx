@@ -1,0 +1,164 @@
+import type { Musica, VersaoMusica } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { useIgreja } from '@/lib/igreja-atual';
+import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
+import { NOME_TEMA, resumoVersao } from '@/lib/musicas/dados';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { BotaoVoltar } from '@/lib/voltar';
+
+/** Página da música: dados, versões da igreja, links para ouvir e mapa da canção. */
+export default function PaginaMusica() {
+  const params = useLocalSearchParams<{ id: string; igrejaId?: string }>();
+  const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
+  const musica = useQuery({
+    queryKey: ['musica', igrejaId, params.id], queryFn: () => api.musica(token!, igrejaId!, params.id), enabled: !!igrejaId,
+  });
+  // Qual formulário está aberto: a música, uma versão (id) ou uma versão nova.
+  const [editando, setEditando] = useState<string | null>(null);
+  const m = musica.data;
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Música', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      {(carregando || (!!igrejaId && musica.isPending)) && <ActivityIndicator color={cores.primaria} />}
+      {!carregando && !igrejaId && <Cartao><Texto>Entre com a conta da sua igreja para ver esta música.</Texto></Cartao>}
+      {musica.isError && <Cartao><Texto>{musica.error.message}</Texto></Cartao>}
+      {m && token && igrejaId && (
+        <>
+          {editando === 'musica'
+            ? <EditarMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
+            : (
+              <Cartao titulo={m.titulo} acao={m.camada === 'igreja' ? <Acao titulo="Editar" aoTocar={() => setEditando('musica')} /> : undefined}>
+                {m.autores.length > 0 && <Texto>{m.autores.join(', ')}</Texto>}
+                <Texto suave>{[m.tomOriginal && `Tom original ${m.tomOriginal}`, m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ') || 'Tom original não informado'}</Texto>
+                {m.temas.length > 0 && (
+                  <View style={estilos.fila}>{m.temas.map((t) => <Etiqueta key={t} tom="marca">{NOME_TEMA[t as keyof typeof NOME_TEMA] ?? t}</Etiqueta>)}</View>
+                )}
+                <Texto suave>{`Origem: ${m.origemDeclarada}`}</Texto>
+              </Cartao>
+            )}
+
+          {m.versoes.map((v) => (editando === v.id
+            ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
+            : <CartaoVersao key={v.id} versao={v} editar={() => setEditando(v.id)} />))}
+
+          {editando === 'nova'
+            ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
+            : <Botao secundario titulo={m.versoes.length ? 'Cadastrar outra versão' : 'Indicar a versão que a igreja toca'} onPress={() => setEditando('nova')} />}
+        </>
+      )}
+    </Tela>
+  );
+}
+
+function CartaoVersao({ versao: v, editar }: { versao: VersaoMusica; editar: () => void }) {
+  return (
+    <Cartao titulo={v.nome} acao={<Acao titulo="Editar" aoTocar={editar} />}>
+      {v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta>}
+      <View style={estilos.linha}>
+        <View style={estilos.tom}><Text style={estilos.textoTom}>{v.tom ?? '–'}</Text></View>
+        <View style={{ flex: 1 }}><Texto>{resumoVersao({ ...v, nome: '' }) || 'Sem detalhes ainda'}</Texto></View>
+      </View>
+      <Links links={v.links} />
+      {v.mapa.length > 0 && (
+        <View style={{ gap: 4 }}>
+          <Text style={estilos.subtitulo}>Mapa da canção</Text>
+          {v.mapa.map((p, n) => (
+            <View key={n} style={estilos.linha}>
+              <Text style={estilos.ordem}>{n + 1}</Text>
+              <Texto forte>{`${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`}</Texto>
+              {p.observacao && <View style={{ flex: 1 }}><Texto suave>{p.observacao}</Texto></View>}
+            </View>
+          ))}
+        </View>
+      )}
+      {v.observacoes && <Texto suave>{v.observacoes}</Texto>}
+    </Cartao>
+  );
+}
+
+interface Edicao { musica: Musica; token: string; igrejaId: string; lider: boolean; fechar: () => void }
+
+/** Guarda a resposta na página e atualiza as listas que mostram a música. */
+function useGuardar(igrejaId: string, fechar: () => void) {
+  const cliente = useQueryClient();
+  return (m: Musica) => {
+    cliente.setQueryData(['musica', igrejaId, m.id], m);
+    void cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+    void cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
+    void cliente.invalidateQueries({ queryKey: ['repertorios', igrejaId] });
+    fechar();
+  };
+}
+
+function EditarMusica({ musica, token, igrejaId, lider, fechar }: Edicao) {
+  const router = useRouter();
+  const cliente = useQueryClient();
+  const guardar = useGuardar(igrejaId, fechar);
+  const [r, setR] = useState(() => rascunhoDaMusica(musica));
+  const corpo = paraMusica(r);
+  const salvar = useMutation({ mutationFn: () => api.alterarMusica(token, igrejaId, musica.id, corpo!), onSuccess: guardar });
+  const apagar = useMutation({
+    mutationFn: () => api.apagarMusica(token, igrejaId, musica.id),
+    onSuccess: async () => {
+      await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+      router.replace('/musicas');
+    },
+  });
+  return (
+    <Cartao titulo="Editar música" acao={<Acao titulo="Cancelar" aoTocar={fechar} />}>
+      <CamposMusica valor={r} aoMudar={setR} />
+      {(salvar.error ?? apagar.error) && <Aviso>{(salvar.error ?? apagar.error)!.message}</Aviso>}
+      <Botao titulo="Salvar" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
+      {lider && <Apagar titulo="Apagar música" aoConfirmar={() => apagar.mutate()} />}
+    </Cartao>
+  );
+}
+
+function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao & { versao?: VersaoMusica }) {
+  const guardar = useGuardar(igrejaId, fechar);
+  const [r, setR] = useState(() => (versao ? rascunhoDaVersao(versao) : versaoVazia));
+  const corpo = paraVersao(r);
+  const salvar = useMutation({ mutationFn: () => api.salvarVersao(token, igrejaId, musica.id, corpo!, versao?.id), onSuccess: guardar });
+  const apagar = useMutation({ mutationFn: () => api.apagarVersao(token, igrejaId, musica.id, versao!.id), onSuccess: guardar });
+  return (
+    <Cartao titulo={versao ? 'Editar versão' : 'Nova versão'} acao={<Acao titulo="Cancelar" aoTocar={fechar} />}>
+      <CamposVersao valor={r} aoMudar={setR} token={token} termo={`${musica.titulo} ${r.interprete}`}
+        aoLerLink={(d) => setR((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }))} />
+      {musica.versoes.length > 0 && !versao?.principal && (
+        <Acao titulo={r.principal ? '✓ Será a versão principal' : 'Tornar a versão principal'} aoTocar={() => setR((v) => ({ ...v, principal: !v.principal }))} />
+      )}
+      {(salvar.error ?? apagar.error) && <Aviso>{(salvar.error ?? apagar.error)!.message}</Aviso>}
+      <Botao titulo="Salvar versão" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
+      {lider && versao && <Apagar titulo="Apagar versão" aoConfirmar={() => apagar.mutate()} />}
+    </Cartao>
+  );
+}
+
+/** Apagar em dois toques, sem janela do navegador. */
+function Apagar({ titulo, aoConfirmar }: { titulo: string; aoConfirmar: () => void }) {
+  const [certeza, setCerteza] = useState(false);
+  return certeza
+    ? (
+      <View style={estilos.fila}>
+        <Acao alerta titulo="Sim, apagar" aoTocar={() => { setCerteza(false); aoConfirmar(); }} />
+        <Acao titulo="Não" aoTocar={() => setCerteza(false)} />
+      </View>
+    )
+    : <View style={estilos.fila}><Acao alerta titulo={titulo} aoTocar={() => setCerteza(true)} /></View>;
+}
+
+const estilos = StyleSheet.create({
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
+  tom: { width: 44, height: 44, borderRadius: 14, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
+  textoTom: { fontFamily: fontes.titulo, color: cores.primariaTexto, fontSize: 16 },
+  subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
+  ordem: { width: 20, fontFamily: fontes.titulo, color: cores.textoSuave },
+});

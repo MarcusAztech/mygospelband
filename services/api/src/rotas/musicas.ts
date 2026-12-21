@@ -1,11 +1,23 @@
-import { ListaMusicas } from '@mgb/contratos';
+import { CriarMusicaIgreja, DadosDoLink, Erro, Link, ListaMusicas, Musica, SalvarMusica, SalvarVersao } from '@mgb/contratos';
+import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { listarMusicasPublicas } from '../servicos/consultas.js';
+import { comContexto } from '../db/cliente.js';
+import { musicas, repertorioItens } from '../db/esquema/index.js';
+import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { auditar } from '../servicos/auditoria.js';
+import { lerLink, type Buscar } from '../servicos/links.js';
+import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, salvarVersao } from '../servicos/musicas.js';
 
-export const rotasMusicas: FastifyPluginAsyncZod = async (app) => {
+const seguranca = [{ bearer: [] }];
+const ParamIgreja = z.object({ igrejaId: z.uuid() });
+const ParamMusica = ParamIgreja.extend({ musicaId: z.uuid() });
+const ParamVersao = ParamMusica.extend({ versaoId: z.uuid() });
+const semMusica = { erro: 'nao_encontrado', mensagem: 'Música não encontrada.' };
+const semVersao = { erro: 'nao_encontrado', mensagem: 'Versão não encontrada.' };
+
+export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar }> = async (app, opcoes) => {
   // Catálogo público ("Nosso" e "Da comunidade"). Não precisa de login.
-  // As músicas "Da igreja" entram com o login, no próximo PR.
   app.get('/musicas', {
     schema: {
       summary: 'Lista o catálogo público de músicas',
@@ -15,4 +27,174 @@ export const rotasMusicas: FastifyPluginAsyncZod = async (app) => {
       response: { 200: ListaMusicas },
     },
   }, async (req) => ({ itens: await listarMusicasPublicas(app.banco, req.query.limite) }));
+
+  await app.register(async (privado: typeof app) => {
+    privado.addHook('onRequest', app.exigirLogin);
+
+    privado.get('/links/dados', {
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      schema: {
+        summary: 'Lê título, artista e versão de um link (Cifra Club, Spotify, YouTube)',
+        description: 'Só dados da música, para preencher o cadastro. Não copia letra, cifra nem áudio.',
+        tags: ['músicas'], operationId: 'lerLinkDeMusica', security: seguranca,
+        querystring: z.object({ url: Link }),
+        response: { 200: DadosDoLink, 400: Erro, 401: Erro },
+      },
+    }, async (req, res) => {
+      const dados = await lerLink(req.query.url, opcoes.buscarLink);
+      return dados ?? res.code(400).send({ erro: 'link_invalido', mensagem: 'Esse link não é válido.' });
+    });
+
+    privado.get('/igrejas/:igrejaId/musicas', {
+      schema: {
+        summary: 'Catálogo que a igreja enxerga: público mais o da igreja, com as versões',
+        tags: ['músicas'], operationId: 'listarMusicasDaIgreja', security: seguranca,
+        params: ParamIgreja,
+        querystring: z.object({ limite: z.coerce.number().int().min(1).max(1000).default(100) }),
+        response: { 200: ListaMusicas, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return { itens: await comContexto(app.banco, ctx, (tx) => listarMusicasDaIgreja(tx, ctx.igrejaId, req.query.limite)) };
+    });
+
+    privado.get('/igrejas/:igrejaId/musicas/:musicaId', {
+      schema: {
+        summary: 'Uma música com as versões da igreja',
+        tags: ['músicas'], operationId: 'verMusica', security: seguranca,
+        params: ParamMusica, response: { 200: Musica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const m = await comContexto(app.banco, ctx, (tx) => buscarMusica(tx, req.params.musicaId));
+      return m ?? res.code(404).send(semMusica);
+    });
+
+    privado.post('/igrejas/:igrejaId/musicas', {
+      schema: {
+        summary: 'Cadastra uma música no banco "Da igreja" (qualquer membro)',
+        description: 'A origem é obrigatória: diz de onde veio a música e quem liberou. Aceita a primeira versão junto.',
+        tags: ['músicas'], operationId: 'criarMusicaDaIgreja', security: seguranca,
+        params: ParamIgreja, body: CriarMusicaIgreja,
+        response: { 201: Musica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const { versao, ...dados } = req.body;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        const [linha] = await tx.insert(musicas).values({ ...dados, igrejaId: ctx.igrejaId, camada: 'igreja' }).returning({ id: musicas.id });
+        if (versao) await salvarVersao(tx, ctx.igrejaId, linha!.id, { ...versao, principal: true });
+        await auditar(tx, ctx, 'criar', 'musicas', linha!.id, req.body);
+        return (await buscarMusica(tx, linha!.id))!;
+      });
+      return res.code(201).send(m);
+    });
+
+    privado.put('/igrejas/:igrejaId/musicas/:musicaId', {
+      schema: {
+        summary: 'Altera uma música da igreja (qualquer membro)',
+        description: 'Músicas do catálogo público não mudam aqui; para elas, cadastre uma versão da igreja.',
+        tags: ['músicas'], operationId: 'alterarMusica', security: seguranca,
+        params: ParamMusica, body: SalvarMusica,
+        response: { 200: Musica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        // O RLS impede alterar o catálogo público e músicas de outra igreja: aí nenhuma linha muda.
+        const r = await tx.update(musicas).set(req.body).where(eq(musicas.id, req.params.musicaId)).returning({ id: musicas.id });
+        if (!r.length) return null;
+        await auditar(tx, ctx, 'alterar', 'musicas', req.params.musicaId, req.body);
+        return buscarMusica(tx, req.params.musicaId);
+      });
+      return m ?? res.code(404).send(semMusica);
+    });
+
+    privado.delete('/igrejas/:igrejaId/musicas/:musicaId', {
+      schema: {
+        summary: 'Apaga uma música da igreja (liderança)',
+        description: 'Recusa se a música está em algum repertório.',
+        tags: ['músicas'], operationId: 'apagarMusica', security: seguranca,
+        params: ParamMusica, response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+      if (!ctx) return;
+      const r = await comContexto(app.banco, ctx, async (tx) => {
+        const [usada] = await tx.select({ id: repertorioItens.id }).from(repertorioItens)
+          .where(eq(repertorioItens.musicaId, req.params.musicaId)).limit(1);
+        if (usada) return 'usada' as const;
+        const apagadas = await tx.delete(musicas).where(eq(musicas.id, req.params.musicaId)).returning({ titulo: musicas.titulo });
+        if (!apagadas.length) return 'nada' as const;
+        await auditar(tx, ctx, 'apagar', 'musicas', req.params.musicaId, apagadas[0]);
+        return 'ok' as const;
+      });
+      if (r === 'usada') return res.code(409).send({ erro: 'em_uso', mensagem: 'Essa música está em um repertório. Tire de lá antes de apagar.' });
+      if (r === 'nada') return res.code(404).send(semMusica);
+      return res.code(204).send(null);
+    });
+
+    // ---------- Versões ----------
+
+    privado.post('/igrejas/:igrejaId/musicas/:musicaId/versoes', {
+      schema: {
+        summary: 'Cadastra uma versão da igreja para a música (qualquer membro)',
+        description: 'Vale também para músicas do catálogo público. A primeira versão vira a principal.',
+        tags: ['músicas'], operationId: 'criarVersao', security: seguranca,
+        params: ParamMusica, body: SalvarVersao, response: { 201: Musica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const { musicaId } = req.params;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        if (!(await buscarMusica(tx, musicaId))) return null;
+        const id = await salvarVersao(tx, ctx.igrejaId, musicaId, req.body);
+        await auditar(tx, ctx, 'criar', 'musica_versoes', id!, req.body);
+        return buscarMusica(tx, musicaId);
+      });
+      return m ? res.code(201).send(m) : res.code(404).send(semMusica);
+    });
+
+    privado.put('/igrejas/:igrejaId/musicas/:musicaId/versoes/:versaoId', {
+      schema: {
+        summary: 'Altera uma versão da igreja (qualquer membro)',
+        tags: ['músicas'], operationId: 'alterarVersao', security: seguranca,
+        params: ParamVersao, body: SalvarVersao, response: { 200: Musica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const { musicaId, versaoId } = req.params;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        if (!(await salvarVersao(tx, ctx.igrejaId, musicaId, req.body, versaoId))) return null;
+        await auditar(tx, ctx, 'alterar', 'musica_versoes', versaoId, req.body);
+        return buscarMusica(tx, musicaId);
+      });
+      return m ?? res.code(404).send(semVersao);
+    });
+
+    privado.delete('/igrejas/:igrejaId/musicas/:musicaId/versoes/:versaoId', {
+      schema: {
+        summary: 'Apaga uma versão da igreja (liderança)',
+        description: 'Repertórios que usavam a versão continuam com a música, sem versão indicada.',
+        tags: ['músicas'], operationId: 'apagarVersao', security: seguranca,
+        params: ParamVersao, response: { 200: Musica, 401: Erro, 403: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+      if (!ctx) return;
+      const { musicaId, versaoId } = req.params;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        if (!(await apagarVersao(tx, musicaId, versaoId))) return null;
+        await auditar(tx, ctx, 'apagar', 'musica_versoes', versaoId);
+        return buscarMusica(tx, musicaId);
+      });
+      return m ?? res.code(404).send(semVersao);
+    });
+  });
 };

@@ -1,0 +1,169 @@
+import { z } from 'zod';
+
+/**
+ * Músicas, versões e repertórios.
+ * Regra de direitos: guardamos dados da música e links; nunca letra, cifra ou áudio copiado de outros sites.
+ */
+
+/** As três camadas do catálogo: "Nosso" (oficial), "Da comunidade" e "Da igreja". */
+export const CamadaMusica = z.enum(['nosso', 'comunidade', 'igreja']);
+export type CamadaMusica = z.infer<typeof CamadaMusica>;
+
+/** Tom em texto curto: "G", "F#m", "Bb". */
+export const Tom = z.string().trim().regex(/^[A-G](#|b)?m?$/, 'Tom inválido (exemplos: G, F#m, Bb)');
+
+export const COMPASSOS = ['4/4', '3/4', '2/4', '6/8', '12/8', '5/4', '7/8'] as const;
+export const Compasso = z.enum(COMPASSOS);
+
+/** Momento do culto ou assunto da música, para achar rápido na hora de montar o repertório. */
+export const TEMAS = ['adoracao', 'celebracao', 'ceia', 'oferta', 'oracao', 'cruz', 'espirito_santo', 'missoes', 'natal', 'pascoa', 'infantil', 'hino'] as const;
+export const Tema = z.enum(TEMAS);
+export type Tema = z.infer<typeof Tema>;
+
+export const ServicoMusica = z.enum(['cifraclub', 'spotify', 'youtube', 'youtube_music', 'outro']);
+export type ServicoMusica = z.infer<typeof ServicoMusica>;
+
+/** Endereço https de verdade (javascript: e afins não passam). */
+export const Link = z.url({ protocol: /^https$/, hostname: z.regexes.domain, error: 'Link inválido: use um endereço que comece com https://' }).max(500);
+export const LinkMusica = z.object({ servico: ServicoMusica, url: Link });
+export type LinkMusica = z.infer<typeof LinkMusica>;
+
+/** Descobre o serviço pelo endereço do link. Nulo se não for um link https válido. */
+export function servicoDoLink(url: string): ServicoMusica | null {
+  if (!Link.safeParse(url).success) return null;
+  const casa = new URL(url).hostname.toLowerCase();
+  const de = (dominio: string) => casa === dominio || casa.endsWith(`.${dominio}`);
+  if (casa === 'music.youtube.com') return 'youtube_music';
+  if (de('youtube.com') || casa === 'youtu.be') return 'youtube';
+  if (casa === 'open.spotify.com') return 'spotify';
+  if (de('cifraclub.com.br') || de('cifraclub.com')) return 'cifraclub';
+  return 'outro';
+}
+
+/** Um pedaço do mapa da canção: "Refrão, 2 vezes, só voz e bateria". Sem letra. */
+export const ParteMapa = z.object({
+  parte: z.string().trim().min(1).max(30),
+  vezes: z.number().int().min(1).max(16).default(1),
+  observacao: z.string().trim().max(120).optional(),
+});
+export type ParteMapa = z.infer<typeof ParteMapa>;
+
+const camposVersao = {
+  /** Como a igreja chama a versão: "Ao vivo", "Acústica", "Do nosso jeito". */
+  nome: z.string().trim().min(1).max(80),
+  /** Quem gravou a versão de referência. */
+  interprete: z.string().trim().max(120).nullable().default(null),
+  tom: Tom.nullable().default(null),
+  bpm: z.number().int().min(30).max(300).nullable().default(null),
+  compasso: Compasso.nullable().default(null),
+  duracaoSegundos: z.number().int().min(10).max(3600).nullable().default(null),
+  /** Só o endereço: a API descobre o serviço. */
+  links: z.array(Link).max(8).default([]),
+  mapa: z.array(ParteMapa).max(40).default([]),
+  observacoes: z.string().trim().max(1000).nullable().default(null),
+};
+
+export const SalvarVersao = z.object({
+  ...camposVersao,
+  /** A versão principal é a que entra no repertório quando ninguém escolhe outra. */
+  principal: z.boolean().default(false),
+});
+export type SalvarVersao = z.input<typeof SalvarVersao>;
+
+export const VersaoMusica = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  interprete: z.string().nullable(),
+  tom: z.string().nullable(),
+  bpm: z.number().int().nullable(),
+  compasso: z.string().nullable(),
+  duracaoSegundos: z.number().int().nullable(),
+  links: z.array(LinkMusica),
+  mapa: z.array(ParteMapa),
+  observacoes: z.string().nullable(),
+  principal: z.boolean(),
+});
+export type VersaoMusica = z.infer<typeof VersaoMusica>;
+
+export const Musica = z.object({
+  id: z.uuid(),
+  titulo: z.string(),
+  autores: z.array(z.string()),
+  camada: CamadaMusica,
+  tomOriginal: z.string().nullable(),
+  bpm: z.number().int().nullable(),
+  temas: z.array(z.string()),
+  origemDeclarada: z.string(),
+  /** Versões cadastradas pela igreja do pedido (a principal vem primeiro). Vazio no catálogo público. */
+  versoes: z.array(VersaoMusica),
+});
+export type Musica = z.infer<typeof Musica>;
+
+export const ListaMusicas = z.object({ itens: z.array(Musica) });
+export type ListaMusicas = z.infer<typeof ListaMusicas>;
+
+export const SalvarMusica = z.object({
+  titulo: z.string().trim().min(1).max(160),
+  autores: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
+  tomOriginal: Tom.nullable().optional(),
+  bpm: z.number().int().min(30).max(300).nullable().optional(),
+  temas: z.array(Tema).max(TEMAS.length).default([]),
+  /** De onde veio a música (exigência de direitos): gravação, partitura, autor que liberou etc. */
+  origemDeclarada: z.string().trim().min(3).max(300),
+});
+export type SalvarMusica = z.input<typeof SalvarMusica>;
+
+export const CriarMusicaIgreja = SalvarMusica.extend({
+  /** Primeira versão, criada junto e marcada como principal. */
+  versao: z.object(camposVersao).optional(),
+});
+export type CriarMusicaIgreja = z.input<typeof CriarMusicaIgreja>;
+
+/** Título, artista e versão lidos de um link colado, para preencher o cadastro. */
+export const DadosDoLink = z.object({
+  servico: ServicoMusica,
+  url: z.string(),
+  titulo: z.string().nullable(),
+  interprete: z.string().nullable(),
+  versao: z.string().nullable(),
+});
+export type DadosDoLink = z.infer<typeof DadosDoLink>;
+
+// ---------- Repertórios ----------
+
+export const ItemRepertorio = z.object({
+  musicaId: z.uuid(),
+  titulo: z.string(),
+  tom: z.string().nullable(),
+  ordem: z.number().int(),
+  /** Versão escolhida para este repertório. Nula = a igreja não indicou. */
+  versao: z.object({
+    id: z.uuid(), nome: z.string(), interprete: z.string().nullable(),
+    bpm: z.number().int().nullable(), links: z.array(LinkMusica),
+  }).nullable(),
+});
+export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
+
+const itens = z.array(z.object({
+  musicaId: z.uuid(),
+  versaoId: z.uuid().nullable().optional(),
+  tom: z.string().trim().max(8).optional(),
+})).max(30);
+
+export const DefinirRepertorio = z.object({ itens });
+export type DefinirRepertorio = z.infer<typeof DefinirRepertorio>;
+
+export const SalvarRepertorio = z.object({ nome: z.string().trim().min(2).max(80), itens });
+export type SalvarRepertorio = z.infer<typeof SalvarRepertorio>;
+
+/** Repertório pronto (sem culto) ou o que já foi usado num culto; os dois servem de ponto de partida. */
+export const Repertorio = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  cultoId: z.uuid().nullable(),
+  cultoData: z.string().nullable(),
+  itens: z.array(ItemRepertorio),
+});
+export type Repertorio = z.infer<typeof Repertorio>;
+export const ListaRepertorios = z.object({ itens: z.array(Repertorio) });
+export type ListaRepertorios = z.infer<typeof ListaRepertorios>;

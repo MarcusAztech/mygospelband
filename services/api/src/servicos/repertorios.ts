@@ -1,0 +1,74 @@
+import type { DefinirRepertorio, ItemRepertorio, Repertorio } from '@mgb/contratos';
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import type { Transacao } from '../db/cliente.js';
+import { cultos, musicas, musicaVersoes, repertorioItens, repertorios } from '../db/esquema/index.js';
+
+async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio & { repertorioId: string; cultoId: string | null })[]> {
+  const linhas = await tx.select({
+    repertorioId: repertorioItens.repertorioId, cultoId: repertorios.cultoId,
+    musicaId: repertorioItens.musicaId, titulo: musicas.titulo, tom: repertorioItens.tom, ordem: repertorioItens.ordem,
+    versao: {
+      id: musicaVersoes.id, nome: musicaVersoes.nome, interprete: musicaVersoes.interprete,
+      bpm: musicaVersoes.bpm, links: musicaVersoes.links,
+    },
+  })
+    .from(repertorioItens)
+    .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
+    .innerJoin(musicas, eq(musicas.id, repertorioItens.musicaId))
+    .leftJoin(musicaVersoes, eq(musicaVersoes.id, repertorioItens.versaoId))
+    .where(filtro)
+    .orderBy(asc(repertorioItens.ordem));
+  return linhas;
+}
+
+export async function itensPorCulto(tx: Transacao, cultoIds: string[]): Promise<Map<string, ItemRepertorio[]>> {
+  const mapa = new Map<string, ItemRepertorio[]>();
+  for (const { repertorioId: _r, cultoId, ...item } of await buscarItens(tx, inArray(repertorios.cultoId, cultoIds))) {
+    mapa.set(cultoId!, [...(mapa.get(cultoId!) ?? []), item]);
+  }
+  return mapa;
+}
+
+/** Prontos primeiro (por nome), depois os usados em cultos, do mais recente ao mais antigo. */
+export async function listarRepertorios(tx: Transacao, limite: number, id?: string): Promise<Repertorio[]> {
+  const lista = await tx.select({ id: repertorios.id, nome: repertorios.nome, cultoId: repertorios.cultoId, data: cultos.data })
+    .from(repertorios)
+    .leftJoin(cultos, eq(cultos.id, repertorios.cultoId))
+    .where(and(
+      id ? eq(repertorios.id, id) : undefined,
+      // Culto com repertório vazio não serve de ponto de partida.
+      id ? undefined : sql`(${repertorios.cultoId} is null or exists (select 1 from ${repertorioItens} where ${repertorioItens.repertorioId} = ${repertorios.id}))`,
+    ))
+    .orderBy(sql`${repertorios.cultoId} is not null`, desc(cultos.data), asc(repertorios.nome))
+    .limit(limite);
+  if (lista.length === 0) return [];
+  const porRepertorio = Map.groupBy(await buscarItens(tx, inArray(repertorioItens.repertorioId, lista.map((r) => r.id))), (i) => i.repertorioId);
+  return lista.map((r) => ({
+    id: r.id, nome: r.nome, cultoId: r.cultoId, cultoData: r.data?.toISOString() ?? null,
+    itens: (porRepertorio.get(r.id) ?? []).map(({ repertorioId: _r, cultoId: _c, ...i }) => i),
+  }));
+}
+
+type Itens = DefinirRepertorio['itens'];
+
+/** Confere se a igreja enxerga todas as músicas e se cada versão é da música indicada. */
+export async function itensValidos(tx: Transacao, itens: Itens): Promise<boolean> {
+  const ids = [...new Set(itens.map((i) => i.musicaId))];
+  // O RLS só devolve o que a igreja enxerga; o que é de outra igreja some aqui.
+  const visiveis = ids.length ? await tx.select({ id: musicas.id }).from(musicas).where(inArray(musicas.id, ids)) : [];
+  if (visiveis.length !== ids.length) return false;
+  const comVersao = itens.filter((i) => i.versaoId);
+  if (comVersao.length === 0) return true;
+  const versoes = await tx.select({ id: musicaVersoes.id, musicaId: musicaVersoes.musicaId }).from(musicaVersoes)
+    .where(inArray(musicaVersoes.id, comVersao.map((i) => i.versaoId!)));
+  return comVersao.every((i) => versoes.some((v) => v.id === i.versaoId && v.musicaId === i.musicaId));
+}
+
+/** Troca a lista inteira de itens do repertório, na ordem recebida. */
+export async function gravarItens(tx: Transacao, igrejaId: string, repertorioId: string, itens: Itens): Promise<void> {
+  await tx.delete(repertorioItens).where(eq(repertorioItens.repertorioId, repertorioId));
+  if (itens.length === 0) return;
+  await tx.insert(repertorioItens).values(itens.map((i, n) => ({
+    igrejaId, repertorioId, musicaId: i.musicaId, versaoId: i.versaoId ?? null, tom: i.tom || null, ordem: n + 1,
+  })));
+}
