@@ -2,105 +2,14 @@ import type { Aula, Trilha } from '@mgb/contratos';
 import { aulasBaixo } from './baixo.js';
 import { aulasBateria } from './bateria.js';
 import { aulasGuitarra } from './guitarra.js';
+import { aulasTeclado } from './teclado.js';
 import { aulasVoz } from './voz.js';
 import { aulasViolao } from './violao.js';
 
 /*
  * Conteúdo das trilhas (licença CC BY-SA 4.0, como as demais aulas do projeto).
  * Os ids das aulas são estáveis: o progresso de cada pessoa é guardado por eles.
- * Notas em número MIDI: 60 = Dó central (C4), 62 = Ré, 64 = Mi, 65 = Fá, 67 = Sol, 69 = Lá, 71 = Si.
  */
-
-const C = 60, D = 62, E = 64, F = 65, G = 67, A = 69, B = 71, C5 = 72;
-
-const aulasTeclado: Aula[] = [
-  {
-    id: 'teclado-1-1', titulo: 'Onde fica o Dó', minutos: 5,
-    teoria: [
-      'As teclas pretas vêm em grupos de duas e de três. O Dó é a tecla branca logo à esquerda do grupo de duas pretas.',
-      'O Dó do meio do teclado se chama Dó central. É dele que a gente parte em quase tudo no louvor.',
-    ],
-    dica: 'Procure o grupo de duas pretas. O Dó está sempre do lado esquerdo dele. Sempre.',
-    exercicios: [
-      { id: 'a', tipo: 'notas', instrucao: 'Toque o Dó central.', notas: [C] },
-      { id: 'b', tipo: 'notas', instrucao: 'Agora o Dó de cima (uma oitava acima) e volte ao central.', notas: [C5, C] },
-    ],
-  },
-  {
-    id: 'teclado-1-2', titulo: 'As cinco primeiras notas', minutos: 6,
-    teoria: [
-      'Depois do Dó vêm Ré, Mi, Fá e Sol, cada uma na tecla branca seguinte.',
-      'Na mão direita, polegar no Dó (dedo 1) e cada dedo numa tecla: é a posição de cinco dedos.',
-    ],
-    dica: 'Não olhe para cada tecla. Deixe os dedos parados em cima das cinco e só aperte.',
-    exercicios: [
-      { id: 'a', tipo: 'notas', instrucao: 'Suba: Dó, Ré, Mi, Fá, Sol.', notas: [C, D, E, F, G] },
-      { id: 'b', tipo: 'notas', instrucao: 'Desça: Sol, Fá, Mi, Ré, Dó.', notas: [G, F, E, D, C] },
-    ],
-  },
-  {
-    id: 'teclado-1-3', titulo: 'A escala de Dó maior', minutos: 8,
-    teoria: [
-      'A escala de Dó maior usa só as teclas brancas, de um Dó até o próximo: Dó, Ré, Mi, Fá, Sol, Lá, Si, Dó.',
-      'Para caber em uma mão, o polegar passa por baixo depois do Mi (dedilhado 1-2-3-1-2-3-4-5).',
-    ],
-    dica: 'A passagem do polegar é onde todo mundo tropeça. Vá devagar. Ninguém está cronometrando.',
-    exercicios: [
-      { id: 'a', tipo: 'notas', instrucao: 'Toque a escala subindo.', notas: [C, D, E, F, G, A, B, C5] },
-      { id: 'b', tipo: 'notas', instrucao: 'Agora descendo.', notas: [C5, B, A, G, F, E, D, C] },
-    ],
-  },
-  {
-    id: 'teclado-2-1', titulo: 'Seu primeiro acorde: Dó', minutos: 6,
-    teoria: [
-      'Um acorde é um grupo de notas tocadas juntas. O acorde de Dó maior (C na cifra) é Dó, Mi e Sol.',
-      'Pule uma tecla branca entre cada nota: 1ª, 3ª e 5ª da escala.',
-    ],
-    dica: 'Aperte as três ao mesmo tempo, como se fosse uma só. Se uma chegar antes, eu percebo.',
-    exercicios: [
-      { id: 'a', tipo: 'acorde', instrucao: 'Toque o acorde de Dó (C).', nome: 'C', notas: [C, E, G] },
-    ],
-  },
-  {
-    id: 'teclado-2-2', titulo: 'Sol, Lá menor e Fá', minutos: 8,
-    teoria: [
-      'Com a mesma forma (pula uma, pula uma) você monta outros acordes: Sol (G) é Sol, Si e Ré; Lá menor (Am) é Lá, Dó e Mi; Fá (F) é Fá, Lá e Dó.',
-      'Esses quatro acordes (C, G, Am, F) tocam uma quantidade enorme de músicas de louvor.',
-    ],
-    dica: 'Para Lá menor e Fá, use a inversão perto do Dó central. A mão quase não precisa andar.',
-    exercicios: [
-      { id: 'a', tipo: 'acorde', instrucao: 'Toque Sol (G): Sol, Si, Ré.', nome: 'G', notas: [G - 12, B - 12, D] },
-      { id: 'b', tipo: 'acorde', instrucao: 'Toque Lá menor (Am): Lá, Dó, Mi.', nome: 'Am', notas: [A - 12, C, E] },
-      { id: 'c', tipo: 'acorde', instrucao: 'Toque Fá (F): Fá, Lá, Dó.', nome: 'F', notas: [F - 12, A - 12, C] },
-    ],
-  },
-  {
-    id: 'teclado-2-3', titulo: 'A progressão do louvor', minutos: 10,
-    teoria: [
-      'C, G, Am e F em sequência é a progressão I–V–vi–IV. Ela aparece em muitas músicas congregacionais.',
-      'Troque de acorde sem soltar tudo: mantenha a nota que se repete e mova só as outras.',
-    ],
-    dica: 'Se a troca demorar, tudo bem. Hoje é para acertar as notas; a velocidade vem com os dias.',
-    exercicios: [
-      { id: 'a', tipo: 'progressao', instrucao: 'Toque C, G, Am e F, um depois do outro.', acordes: [
-        { nome: 'C', notas: [C, E, G] }, { nome: 'G', notas: [G - 12, B - 12, D] },
-        { nome: 'Am', notas: [A - 12, C, E] }, { nome: 'F', notas: [F - 12, A - 12, C] },
-      ] },
-    ],
-  },
-  {
-    id: 'teclado-3-1', titulo: 'Tocar no tempo', minutos: 6,
-    teoria: [
-      'Banda boa é banda junta. O metrônomo marca o pulso; você toca exatamente em cima dele.',
-      'Conte em voz alta: um, dois, três, quatro. Ajuda mais do que parece.',
-    ],
-    dica: 'Se você adiantar, eu vou dizer. Adiantar é o erro mais comum de quem está nervoso.',
-    exercicios: [
-      { id: 'a', tipo: 'ritmo', instrucao: 'Toque o Dó a cada clique, por 8 batidas.', nota: C, bpm: 70, batidas: 8 },
-      { id: 'b', tipo: 'ritmo', instrucao: 'Mais rápido: 90 batidas por minuto.', nota: C, bpm: 90, batidas: 8 },
-    ],
-  },
-];
 
 function modulos(aulas: Aula[], prefixo: string, titulos: string[]) {
   return titulos.map((titulo, i) => ({
@@ -115,8 +24,8 @@ export const TRILHAS: Trilha[] = [
   {
     id: 'teclado', instrumento: 'teclado', entrada: 'midi',
     titulo: 'Teclado para o louvor',
-    descricao: 'Do Dó central à progressão que toca metade do repertório. Precisa de um teclado com USB (MIDI).',
-    modulos: modulos(aulasTeclado, 'teclado', ['Conhecendo o teclado', 'Primeiros acordes', 'Tocar no tempo']),
+    descricao: 'Do Dó central a acompanhar com as duas mãos, no tempo e em 6/8. Precisa de um teclado com USB (MIDI).',
+    modulos: modulos(aulasTeclado, 'teclado', ['Conhecendo o teclado', 'Primeiros acordes', 'Acompanhar no tempo']),
   },
   {
     id: 'voz', instrumento: 'voz', entrada: 'microfone',

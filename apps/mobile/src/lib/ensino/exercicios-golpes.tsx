@@ -5,45 +5,49 @@ import { Botao } from '../campos';
 import { Pilulas } from '../pilulas';
 import { cores, fontes } from '../tema';
 import { TicoDiz } from '../tico';
-import { avaliarGolpes, type Batido, type Golpes } from './avaliacao';
+import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
+import { medida } from './compasso';
 import { useEscuta } from './microfone';
 import { useMidi } from './midi';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
-import { audio, clique, tocarPeca } from './som';
+import { audio, clique, tocarNota, tocarPeca } from './som';
+import { faixaPara, Tecladinho } from './tecladinho';
 
 /*
- * Tocar no tempo: a batida das cordas (microfone ou toque na tela) e a levada da bateria
- * (bateria eletrônica por MIDI, peças da tela ou teclas do computador).
+ * Tocar no tempo: a batida das cordas (microfone ou toque na tela), a levada da bateria
+ * (bateria eletrônica por MIDI, peças da tela ou teclas do computador) e os acordes do teclado (MIDI ou tela).
  */
 
 const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
-const CONTAGEM = 4;
-const PASSOS_POR_COMPASSO = 8;
 
 type Fase = 'parado' | 'contando' | 'tocando' | 'fim';
 type Entrada = 'instrumento' | 'tela';
+type NoTempo = Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>;
 
 export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
-  ex: Extract<Exercicio, { tipo: 'batida' | 'levada' }>; aoTerminar: (nota: number) => void; aoAparelho: (a: string) => void;
+  ex: NoTempo; aoTerminar: (nota: number) => void; aoAparelho: (a: string) => void;
 }) {
   const bateria = ex.tipo === 'levada';
+  const teclado = ex.tipo === 'acompanhar';
+  const m = medida(ex.compasso);
   const [fase, setFase] = useState<Fase>('parado');
-  /** Meio tempo atual; negativo durante a contagem. */
+  /** Passo atual da grade; negativo durante a contagem. */
   const [passo, setPasso] = useState(0);
-  const [resultado, setResultado] = useState<Golpes | null>(null);
+  const [resultado, setResultado] = useState<{ nota: number; retorno: string } | null>(null);
   const [entrada, setEntrada] = useState<Entrada>('instrumento');
   const [fone, setFone] = useState<'sim' | 'nao'>('nao');
-  const batidos = useRef<Batido[]>([]);
+  const batidos = useRef<(Batido & { nota?: number })[]>([]);
   const valendo = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ataques = useRef(new OuvinteAtaques());
-  const peloMicrofone = !bateria && entrada === 'instrumento';
+  const peloMicrofone = !bateria && !teclado && entrada === 'instrumento';
 
-  const registrar = (b: Batido) => { if (valendo.current) batidos.current.push(b); };
+  const registrar = (b: Batido & { nota?: number }) => { if (valendo.current) batidos.current.push(b); };
 
   const midi = useMidi((e) => {
     if (e.tipo !== 'toque') return;
+    if (teclado) registrar({ t: e.t, nota: e.nota });
     if (!bateria) return;
     const peca = pecaDoMidi(e.nota);
     if (peca) registrar({ t: e.t, peca });
@@ -55,11 +59,12 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const tocarNaTela = (peca?: PecaBateria) => {
     registrar({ t: performance.now(), peca });
     if (peca) tocarPeca(peca);
+    if (teclado) acordeEm(ex.acordes, passo / m.passosPorTempo).notas.forEach((n) => tocarNota(n, 0.8));
   };
   const naTela = useRef(tocarNaTela);
   naTela.current = tocarNaTela;
 
-  useEffect(() => { if (midi.aparelho && bateria) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, bateria, aoAparelho]);
+  useEffect(() => { if (midi.aparelho && (bateria || teclado)) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, bateria, teclado, aoAparelho]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener || (!bateria && entrada !== 'tela')) return;
@@ -82,25 +87,31 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     setResultado(null);
     const intervalo = 60_000 / ex.bpm;
     const antes = 600;
-    const inicio = performance.now() + antes + CONTAGEM * intervalo;
+    const porPasso = intervalo / m.passosPorTempo;
+    const contagem = m.passosPorCompasso;
+    const passos = Math.round(ex.tempos * m.passosPorTempo);
+    const inicio = performance.now() + antes + contagem * porPasso;
     // Sem fone, o microfone ouviria os cliques como se fossem golpes: depois da contagem, só a grade marca.
     const comClique = !peloMicrofone || fone === 'sim';
-    for (let i = 0; i < CONTAGEM + (comClique ? ex.tempos : 0); i++) {
-      clique((ctx?.currentTime ?? 0) + (antes + i * intervalo) / 1000, i % 4 === 0);
+    for (let i = -contagem; i < (comClique ? passos : 0); i++) {
+      const som = m.clique(i);
+      if (som) clique((ctx?.currentTime ?? 0) + (antes + (i + contagem) * porPasso) / 1000, som === 'forte');
     }
-    setPasso(-CONTAGEM * 2);
+    setPasso(-contagem);
     setFase('contando');
     valendo.current = true;
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    for (let i = -CONTAGEM * 2; i < ex.tempos * 2; i++) {
-      timers.current.push(setTimeout(() => { setPasso(i); if (i === 0) setFase('tocando'); }, inicio - performance.now() + (i * intervalo) / 2));
+    for (let i = -contagem; i < passos; i++) {
+      timers.current.push(setTimeout(() => { setPasso(i); if (i === 0) setFase('tocando'); }, inicio - performance.now() + i * porPasso));
     }
     timers.current.push(setTimeout(() => {
       valendo.current = false;
       // O que veio depois do último tempo (deixar soar, soltar a mão) não conta.
-      const fim = inicio + ex.tempos * intervalo - intervalo / 4 + (peloMicrofone ? 120 : 0);
-      const r = avaliarGolpes(ex.bpm, ex.golpes, inicio, batidos.current.filter((b) => b.t < fim), peloMicrofone);
+      const fim = inicio + ex.tempos * intervalo - porPasso / 2 + (peloMicrofone ? 120 : 0);
+      const valem = batidos.current.filter((b) => b.t < fim);
+      const r = ex.tipo === 'acompanhar' ? avaliarAcompanhamento(ex.bpm, ex.acordes, inicio, valem)
+        : avaliarGolpes(ex.bpm, ex.golpes, inicio, valem, peloMicrofone);
       setResultado(r);
       setFase('fim');
       aoTerminar(r.nota);
@@ -108,17 +119,30 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   };
 
   const parado = fase === 'parado' || fase === 'fim';
-  const compasso = fase === 'tocando' ? Math.floor(passo / PASSOS_POR_COMPASSO) : 0;
-  const compassos = Math.ceil((ex.tempos * 2) / PASSOS_POR_COMPASSO);
+  const compasso = fase === 'tocando' ? Math.floor(passo / m.passosPorCompasso) : 0;
+  const compassos = Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso);
   const pecas = ex.tipo === 'levada' ? PecaBateria.options.filter((p) => ex.golpes.some((g) => g.peca === p)) : [];
 
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
-        <Text style={estilos.grande}>{fase === 'contando' ? `${Math.floor(passo / 2) + CONTAGEM + 1}` : fase === 'tocando' ? `${(Math.floor(passo / 2) % 4) + 1}` : `${ex.bpm}`}</Text>
-        <Text style={estilos.passo}>{fase === 'contando' ? 'prepare' : fase === 'tocando' ? `compasso ${compasso + 1} de ${compassos}` : `batidas por minuto · ${compassos} compasso${compassos > 1 ? 's' : ''}`}</Text>
+        <Text style={estilos.grande}>{fase === 'contando' || fase === 'tocando' ? m.numero(passo) : ex.bpm}</Text>
+        <Text style={estilos.passo}>{fase === 'contando' ? 'prepare' : fase === 'tocando' ? `compasso ${compasso + 1} de ${compassos}` : `batidas por minuto · ${ex.compasso ?? '4/4'} · ${compassos} compasso${compassos > 1 ? 's' : ''}`}</Text>
       </View>
-      <Grade ex={ex} compasso={compasso} passo={fase === 'tocando' ? passo % PASSOS_POR_COMPASSO : null} pecas={pecas} />
+      <Grade ex={ex} compasso={compasso} passo={fase === 'tocando' ? passo % m.passosPorCompasso : null} pecas={pecas} />
+      {teclado && fase !== 'fim' && (() => {
+        // O próximo acorde aparece antes, para a mão se preparar.
+        const tempo = fase === 'tocando' ? passo / m.passosPorTempo : 0;
+        const atual = acordeEm(ex.acordes, tempo);
+        const proximo = ex.acordes.find((a) => a.tempo > tempo + 0.01 && a.nome !== atual.nome);
+        return <Text style={estilos.passo}>{proximo ? `${atual.nome} agora, depois ${proximo.nome}` : `${atual.nome} até o fim`}</Text>;
+      })()}
+      {teclado && (() => {
+        const [de, ate] = faixaPara(ex.acordes.flatMap((a) => a.notas));
+        const atual = acordeEm(ex.acordes, fase === 'tocando' ? passo / m.passosPorTempo : 0);
+        return <Tecladinho de={de} ate={ate} alvo={atual.notas} acertadas={[]} errada={null}
+          aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={() => {}} />;
+      })()}
 
       {bateria ? (
         <>
@@ -135,11 +159,14 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
         </>
       ) : (
         <>
-          {parado && <Pilulas valor={entrada} aoEscolher={setEntrada} opcoes={[{ valor: 'instrumento', rotulo: 'Com o instrumento' }, { valor: 'tela', rotulo: 'Tocando na tela' }]} />}
-          {parado && entrada === 'instrumento' && (
+          {parado && <Pilulas valor={entrada} aoEscolher={setEntrada} opcoes={[{ valor: 'instrumento', rotulo: teclado ? 'Com o teclado' : 'Com o instrumento' }, { valor: 'tela', rotulo: 'Tocando na tela' }]} />}
+          {parado && peloMicrofone && (
             <Pilulas valor={fone} aoEscolher={setFone} opcoes={[{ valor: 'nao', rotulo: 'Sem fone' }, { valor: 'sim', rotulo: 'Estou de fone' }]} />
           )}
-          {entrada === 'instrumento' && (
+          {teclado && entrada === 'instrumento' && (
+            <Text style={estilos.aviso}>{midi.aparelho ? `Teclado ligado: ${midi.aparelho}` : 'Ligue o teclado no USB. Sem teclado, escolha “Tocando na tela” para treinar só o tempo das trocas.'}</Text>
+          )}
+          {peloMicrofone && (
             <Text style={estilos.aviso}>{fone === 'sim' ? 'Com fone, o clique toca até o fim.' : 'Sem fone, o clique toca só na contagem. Depois, siga a grade.'}</Text>
           )}
           {entrada === 'tela' && (
@@ -155,23 +182,30 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
 
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
       {parado && (
-        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques de contagem)'} onPress={comecar}
+        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques de contagem)`} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
       )}
     </View>
   );
 }
 
-/** Um compasso por vez, em meios tempos: "1 e 2 e 3 e 4 e". */
+/** O acorde que está valendo num tempo (antes do primeiro, o primeiro). */
+const acordeEm = <T extends { tempo: number }>(acordes: T[], tempo: number): T =>
+  acordes.findLast((a) => a.tempo <= tempo + 0.01) ?? acordes[0]!;
+
+/** Um compasso por vez: "1 e 2 e 3 e 4 e" no 4/4, de 1 a 6 no 6/8. */
 function Grade({ ex, compasso, passo, pecas }: {
-  ex: Extract<Exercicio, { tipo: 'batida' | 'levada' }>; compasso: number; passo: number | null; pecas: PecaBateria[];
+  ex: NoTempo; compasso: number; passo: number | null; pecas: PecaBateria[];
 }) {
-  const passos = Array.from({ length: PASSOS_POR_COMPASSO }, (_, i) => i);
-  const tempoDe = (i: number) => (compasso * PASSOS_POR_COMPASSO + i) / 2;
+  const m = medida(ex.compasso);
+  const passos = m.rotulos.map((_, i) => i);
+  // Terços de tempo não são exatos em ponto flutuante: compara pelo passo mais perto.
+  const cai = (tempo: number, i: number) => Math.round(tempo * m.passosPorTempo) === compasso * m.passosPorCompasso + i;
   const linhas: { nome: string; marca: (i: number) => string | null }[] = ex.tipo === 'levada'
-    ? [...pecas].reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => (ex.golpes.some((g) => g.peca === p && g.tempo === tempoDe(i)) ? '●' : null) }))
+    ? [...pecas].reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => (ex.golpes.some((g) => g.peca === p && cai(g.tempo, i)) ? '●' : null) }))
+    : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => ex.acordes.find((a) => cai(a.tempo, i))?.nome ?? null }]
     : [{ nome: 'Mão', marca: (i) => {
-      const g = ex.golpes.find((x) => x.tempo === tempoDe(i));
+      const g = ex.golpes.find((x) => cai(x.tempo, i));
       return g ? (g.sentido === 'cima' ? '↑' : '↓') : null;
     } }];
   return (
@@ -188,7 +222,7 @@ function Grade({ ex, compasso, passo, pecas }: {
       ))}
       <View style={estilos.linha}>
         <Text style={estilos.nomeLinha} />
-        {passos.map((i) => <Text key={i} style={estilos.contagem}>{i % 2 === 0 ? i / 2 + 1 : 'e'}</Text>)}
+        {passos.map((i) => <Text key={i} style={estilos.contagem}>{m.rotulos[i]}</Text>)}
       </View>
     </View>
   );
@@ -197,7 +231,7 @@ function Grade({ ex, compasso, passo, pecas }: {
 const estilos = StyleSheet.create({
   placar: { alignItems: 'center', paddingVertical: 8 },
   grande: { fontFamily: fontes.tituloForte, fontSize: 48, color: cores.primariaTexto },
-  passo: { fontFamily: fontes.textoForte, color: cores.textoSuave },
+  passo: { fontFamily: fontes.textoForte, color: cores.textoSuave, textAlign: 'center' },
   aviso: { fontFamily: fontes.textoMedio, color: cores.textoSuave, fontSize: 13, textAlign: 'center' },
   erro: { fontFamily: fontes.textoForte, color: cores.alerta },
   grade: { gap: 4 },
