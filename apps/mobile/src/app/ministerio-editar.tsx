@@ -1,0 +1,220 @@
+import type { Encontro, NivelMinisterio, SalvarMinisterio } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Avatar } from '@/lib/avatar';
+import { Botao, Campo } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { IconeInstrumento } from '@/lib/instrumentos';
+import {
+  DIAS_CURTOS, FUNCAO_DO_INSTRUMENTO, INSTRUMENTOS, type InstrumentoApi, NOMES_NIVEL, TIPOS_BANDA,
+} from '@/lib/ministerio/cores';
+import { Pilulas } from '@/lib/pilulas';
+import { useSessao } from '@/lib/sessao';
+import { cores, DESTAQUES, espaco, fontes, raio } from '@/lib/tema';
+import { BotaoVoltar } from '@/lib/voltar';
+
+type EncontroForm = { dia: number; hora: string; nome: string };
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Cadastro do ministério (criar ou editar): onde, quando, formação, nível, cor e quem toca o quê. */
+export default function EditarMinisterio() {
+  const { igrejaId, id } = useLocalSearchParams<{ igrejaId: string; id?: string }>();
+  const router = useRouter();
+  const cliente = useQueryClient();
+  const { token } = useSessao();
+  const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId), enabled: !!token });
+  const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token!, igrejaId), enabled: !!token });
+  const atual = id ? ministerios.data?.itens.find((m) => m.id === id) : undefined;
+
+  const [nome, setNome] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [local, setLocal] = useState('');
+  const [encontros, setEncontros] = useState<EncontroForm[]>([{ dia: 0, hora: '19:00', nome: 'Culto de domingo' }]);
+  const [tipoBanda, setTipoBanda] = useState('');
+  const [nivel, setNivel] = useState<NivelMinisterio | null>(null);
+  const [cor, setCor] = useState<string | null>(null);
+  const [quem, setQuem] = useState<Map<string, InstrumentoApi[]>>(new Map());
+  const [carregado, setCarregado] = useState(!id);
+
+  // Ao editar, começa com o que está salvo.
+  useEffect(() => {
+    if (!atual || carregado) return;
+    setNome(atual.nome); setDescricao(atual.descricao ?? ''); setLocal(atual.local ?? '');
+    setEncontros(atual.encontros); setTipoBanda(atual.tipoBanda ?? ''); setNivel(atual.nivel); setCor(atual.cor);
+    setQuem(new Map(atual.membros.map((p) => [p.membroId, p.instrumentos])));
+    setCarregado(true);
+  }, [atual, carregado]);
+
+  const encontrosValidos = encontros.every((e) => HORA.test(e.hora) && e.nome.trim().length >= 2);
+  const salvar = useMutation({
+    mutationFn: async () => {
+      const corpo: SalvarMinisterio = {
+        nome: nome.trim(), descricao: descricao.trim() || null, local: local.trim() || null,
+        encontros: encontros.map((e): Encontro => ({ ...e, nome: e.nome.trim() })),
+        tipoBanda: tipoBanda.trim() || null, nivel, cor,
+      };
+      const m = id ? await api.alterarMinisterio(token!, igrejaId, id, corpo) : await api.criarMinisterio(token!, igrejaId, corpo);
+      await api.definirMembrosMinisterio(token!, igrejaId, m.id, [...quem].map(([membroId, instrumentos]) => ({ membroId, instrumentos })));
+      return m;
+    },
+    onSuccess: async (m) => {
+      await cliente.invalidateQueries({ queryKey: ['ministerios', igrejaId] });
+      router.replace({ pathname: '/ministerio/[id]', params: { id: m.id, igrejaId } });
+    },
+  });
+  const apagar = useMutation({
+    mutationFn: () => api.apagarMinisterio(token!, igrejaId, id!),
+    onSuccess: async () => {
+      await cliente.invalidateQueries({ queryKey: ['ministerios', igrejaId] });
+      router.replace('/ministerio');
+    },
+  });
+  const [confirmarApagar, setConfirmarApagar] = useState(false);
+
+  const mudarEncontro = (n: number, parte: Partial<EncontroForm>) => setEncontros((v) => v.map((e, i) => (i === n ? { ...e, ...parte } : e)));
+  const alternarPessoa = (membroId: string, instrumentos: InstrumentoApi[]) => setQuem((q) => {
+    const n = new Map(q);
+    if (n.has(membroId)) n.delete(membroId); else n.set(membroId, instrumentos);
+    return n;
+  });
+  const alternarInstrumento = (membroId: string, i: InstrumentoApi) => setQuem((q) => {
+    const n = new Map(q);
+    const lista = n.get(membroId) ?? [];
+    n.set(membroId, lista.includes(i) ? lista.filter((x) => x !== i) : [...lista, i]);
+    return n;
+  });
+
+  if (id && !carregado) return <Tela><ActivityIndicator color={cores.primaria} /></Tela>;
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: id ? 'Editar ministério' : 'Novo ministério',
+        headerLeft: () => <BotaoVoltar para={id ? `/ministerio/${id}?igrejaId=${igrejaId}` : '/ministerio'} /> }} />
+
+      <Cartao titulo="O ministério">
+        <Texto suave>Nome</Texto>
+        <Campo value={nome} onChangeText={setNome} placeholder="Louvor de domingo" />
+        <Texto suave>Sobre (opcional)</Texto>
+        <Campo value={descricao} onChangeText={setDescricao} placeholder="O que esse ministério faz…" multiline />
+        <Texto suave>Onde se reúne</Texto>
+        <Campo value={local} onChangeText={setLocal} placeholder="Templo principal, salão, congregação…" />
+        <Texto suave>Cor no mapa</Texto>
+        <View style={estilos.cores}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Automática" accessibilityState={{ selected: cor === null }}
+            onPress={() => setCor(null)} style={[estilos.cor, { backgroundColor: cores.neutroSuave }, cor === null && estilos.corAtiva]}>
+            <Text style={estilos.auto}>Auto</Text>
+          </Pressable>
+          {DESTAQUES.map((d) => (
+            <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.nome} accessibilityState={{ selected: cor === d.cor }}
+              onPress={() => setCor(d.cor)} style={[estilos.cor, { backgroundColor: d.cor }, cor === d.cor && estilos.corAtiva]} />
+          ))}
+        </View>
+      </Cartao>
+
+      <Cartao titulo="Quando (cultos e ensaios fixos)">
+        {encontros.map((e, n) => (
+          <View key={n} style={estilos.encontro}>
+            <Pilulas<string> valor={String(e.dia)} aoEscolher={(d) => mudarEncontro(n, { dia: Number(d) })}
+              opcoes={DIAS_CURTOS.map((d, i) => ({ valor: String(i), rotulo: d }))} />
+            <View style={estilos.linha}>
+              <View style={{ width: 96 }}>
+                <Campo value={e.hora} onChangeText={(hora) => mudarEncontro(n, { hora })} placeholder="19:00" keyboardType="numbers-and-punctuation" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Campo value={e.nome} onChangeText={(t) => mudarEncontro(n, { nome: t })} placeholder="Culto da família, Ensaio…" />
+              </View>
+              <Pressable accessibilityLabel="Tirar este horário" onPress={() => setEncontros((v) => v.filter((_, i) => i !== n))} style={estilos.tirar}>
+                <Text style={estilos.textoTirar}>✕</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+        {!encontrosValidos && <Texto>Confira os horários (HH:MM) e dê um nome a cada encontro.</Texto>}
+        <Botao secundario titulo="Adicionar horário" onPress={() => setEncontros((v) => [...v, { dia: 4, hora: '20:00', nome: 'Ensaio' }])} />
+      </Cartao>
+
+      <Cartao titulo="Formação e nível">
+        <Texto suave>Tipo de banda</Texto>
+        <Pilulas<string> valor={(TIPOS_BANDA as readonly string[]).includes(tipoBanda) ? tipoBanda : null} aoEscolher={setTipoBanda}
+          opcoes={TIPOS_BANDA.map((t) => ({ valor: t, rotulo: t }))} />
+        <Campo value={tipoBanda} onChangeText={setTipoBanda} placeholder="Ou escreva outro" />
+        <Texto suave>Nível dos músicos</Texto>
+        <Pilulas<NivelMinisterio> valor={nivel} aoEscolher={(v) => setNivel(v === nivel ? null : v)}
+          opcoes={(Object.keys(NOMES_NIVEL) as NivelMinisterio[]).map((k) => ({ valor: k, rotulo: NOMES_NIVEL[k] }))} />
+      </Cartao>
+
+      <Cartao titulo={`Quem toca (${quem.size})`}>
+        <Texto suave>Toque na pessoa para pôr no ministério e marque os instrumentos de cada uma.</Texto>
+        {membros.isPending && <ActivityIndicator color={cores.primaria} />}
+        <View style={estilos.grade}>
+          {membros.data?.itens.map((p) => {
+            const dentro = quem.has(p.id);
+            return (
+              <Pressable key={p.id} accessibilityRole="checkbox" accessibilityState={{ checked: dentro }} accessibilityLabel={p.nome}
+                onPress={() => alternarPessoa(p.id, p.instrumentos as InstrumentoApi[])} style={[estilos.pessoa, dentro && estilos.pessoaDentro]}>
+                <Avatar nome={p.nome} pixel={p.avatar} tamanho={44} />
+                <Text style={estilos.nomePessoa} numberOfLines={2}>{p.nome}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {membros.data?.itens.filter((p) => quem.has(p.id)).map((p) => (
+          <View key={p.id} style={estilos.instrumentos}>
+            <View style={estilos.linha}>
+              <Avatar nome={p.nome} pixel={p.avatar} tamanho={28} />
+              <Texto forte>{p.nome}</Texto>
+            </View>
+            <View style={estilos.linhaIcones}>
+              {INSTRUMENTOS.map((i) => {
+                const ativo = quem.get(p.id)?.includes(i) ?? false;
+                return (
+                  <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }}
+                    accessibilityLabel={`${p.nome}: ${FUNCAO_DO_INSTRUMENTO[i]}`}
+                    onPress={() => alternarInstrumento(p.id, i)} style={[estilos.instrumento, ativo && estilos.instrumentoAtivo]}>
+                    <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[i]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+      </Cartao>
+
+      {salvar.isError && <Texto>{salvar.error.message}</Texto>}
+      <Botao titulo={id ? 'Salvar' : 'Criar ministério'} onPress={() => salvar.mutate()} carregando={salvar.isPending}
+        desabilitado={nome.trim().length < 2 || !encontrosValidos} />
+      {id && (confirmarApagar ? (
+        <Cartao titulo="Apagar mesmo?">
+          <Texto>As escalas já marcadas continuam, só que sem ministério.</Texto>
+          {apagar.isError && <Texto>{apagar.error.message}</Texto>}
+          <Botao variante="secundario" titulo="Sim, apagar" onPress={() => apagar.mutate()} carregando={apagar.isPending} />
+          <Botao secundario titulo="Não" onPress={() => setConfirmarApagar(false)} />
+        </Cartao>
+      ) : <Botao secundario titulo="Apagar ministério" onPress={() => setConfirmarApagar(true)} />)}
+    </Tela>
+  );
+}
+
+const estilos = StyleSheet.create({
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
+  cores: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  cor: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  corAtiva: { borderWidth: 3, borderColor: cores.texto },
+  auto: { fontFamily: fontes.textoForte, fontSize: 11, color: cores.texto },
+  encontro: { gap: espaco.p, paddingBottom: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.linha },
+  tirar: { width: 40, height: 40, borderRadius: 20, backgroundColor: cores.alertaClaro, alignItems: 'center', justifyContent: 'center' },
+  textoTirar: { fontFamily: fontes.textoForte, color: cores.alerta },
+  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  pessoa: { width: 80, alignItems: 'center', gap: 4, paddingVertical: espaco.p, borderRadius: raio.campo, borderWidth: 2,
+    borderColor: cores.campoBorda, backgroundColor: cores.cartao },
+  pessoaDentro: { borderColor: cores.primaria, backgroundColor: cores.primariaFundo },
+  nomePessoa: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.texto, textAlign: 'center', paddingHorizontal: 4 },
+  instrumentos: { gap: 6, padding: espaco.p, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
+  linhaIcones: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  instrumento: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.cartao,
+    borderWidth: 2, borderColor: cores.campoBorda },
+  instrumentoAtivo: { backgroundColor: cores.primaria, borderColor: cores.primaria },
+});

@@ -1,0 +1,171 @@
+import type { Culto } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Avatar } from '@/lib/avatar';
+import { Botao } from '@/lib/campos';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { dataBonita } from '@/lib/datas';
+import { IconeInstrumento } from '@/lib/instrumentos';
+import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
+import { Palco } from '@/lib/ministerio/palco';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
+const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
+
+/** Um ministério: o palco com os músicos, o cadastro e a lista de escalas. */
+export default function TelaMinisterio() {
+  const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const router = useRouter();
+  const { token } = useSessao();
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId), enabled: !!token });
+  const cultos = useQuery({
+    queryKey: ['cultos-ministerio', igrejaId, id], queryFn: () => api.cultosDoMinisterio(token!, igrejaId, id), enabled: !!token,
+  });
+  const posicao = ministerios.data?.itens.findIndex((m) => m.id === id) ?? -1;
+  const m = posicao >= 0 ? ministerios.data!.itens[posicao] : undefined;
+  const papel = eu.data?.igrejas.find((i) => i.id === igrejaId)?.papel;
+  const lider = papel === 'lider' || papel === 'admin';
+  const meuId = eu.data?.usuario.id;
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: m?.nome ?? 'Ministério', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {ministerios.isPending && <ActivityIndicator color={cores.primaria} />}
+      {ministerios.data && !m && <TicoDiz humor="desconfiado">Esse ministério não existe mais. Ou nunca existiu. Suspeito.</TicoDiz>}
+      {m && (
+        <>
+          <Palco membros={m.membros} cor={coresDosMinisterios(ministerios.data!.itens).get(m.id)!} />
+
+          <Cartao titulo={m.nome} acao={lider ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId, id } })}>
+              <Text style={estilos.link}>Editar</Text>
+            </Pressable>
+          ) : undefined}>
+            {m.descricao && <Texto>{m.descricao}</Texto>}
+            <Info rotulo="Onde" valor={m.local} />
+            <Info rotulo="Quando" valor={m.encontros.map((e) => `${DIAS[e.dia]} ${e.hora} · ${e.nome}`).join('\n') || null} />
+            <Info rotulo="Formação" valor={m.tipoBanda} />
+            <Info rotulo="Nível dos músicos" valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
+          </Cartao>
+
+          <Cartao titulo={`Quem toca (${m.membros.length})`}>
+            {m.membros.length === 0 && <Texto suave>Ninguém ainda.</Texto>}
+            {m.membros.map((p) => (
+              <View key={p.membroId} style={estilos.linha}>
+                <Avatar nome={p.nome} pixel={p.avatar} tamanho={36} />
+                <View style={{ flex: 1 }}><Texto forte>{p.nome}</Texto></View>
+                <View style={estilos.icones}>
+                  {p.instrumentos.map((i) => (
+                    <View key={i} accessibilityLabel={FUNCAO_DO_INSTRUMENTO[i]} style={estilos.icone}>
+                      <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[i]} cor={cores.primariaTexto} tamanho={18} />
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))}
+            {meuId && !m.membros.some((p) => p.usuarioId === meuId) && !lider && (
+              <Texto suave>Quer entrar neste ministério? Fala com a liderança.</Texto>
+            )}
+          </Cartao>
+
+          <Cartao titulo="Escalas">
+            {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
+            {cultos.data?.itens.length === 0 && <Texto suave>{lider ? 'Nenhuma escala marcada. Cria a próxima aqui embaixo.' : 'Nenhuma escala marcada nos próximos 60 dias.'}</Texto>}
+            {cultos.data?.itens.map((c) => (
+              <LinhaEscala key={c.id} culto={c} igrejaId={igrejaId} token={token!} meuId={meuId} lider={lider}
+                aoAbrir={() => router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId } })} />
+            ))}
+            {lider && (
+              <Botao titulo="Nova escala" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId, ministerioId: id } })} />
+            )}
+          </Cartao>
+        </>
+      )}
+    </Tela>
+  );
+}
+
+function Info({ rotulo, valor }: { rotulo: string; valor: string | null }) {
+  if (!valor) return null;
+  return (
+    <View style={estilos.info}>
+      <Text style={estilos.rotulo}>{rotulo}</Text>
+      <Text style={estilos.valor}>{valor}</Text>
+    </View>
+  );
+}
+
+function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
+  culto: Culto; igrejaId: string; token: string; meuId?: string; lider: boolean; aoAbrir: () => void;
+}) {
+  const cliente = useQueryClient();
+  const minhas = culto.escala.filter((e) => e.usuarioId === meuId);
+  const pendente = minhas.find((e) => e.confirmacao === 'pendente');
+  const confirmar = useMutation({
+    mutationFn: async (confirmacao: 'confirmado' | 'recusado') => {
+      for (const e of minhas) await api.confirmarEscala(token, igrejaId, e.id, confirmacao);
+    },
+    onSuccess: () => Promise.all([
+      cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] }), cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
+    ]),
+  });
+  return (
+    <View style={estilos.escala}>
+      <Pressable accessibilityRole={lider ? 'button' : undefined} disabled={!lider} onPress={aoAbrir} style={{ gap: 6 }}>
+        <View style={estilos.linha}>
+          <View style={{ flex: 1 }}>
+            <Texto forte>{dataBonita(culto.data)}</Texto>
+            {culto.local && <Texto suave>{culto.local}</Texto>}
+          </View>
+          {lider && <Text style={estilos.link}>Montar ›</Text>}
+        </View>
+        <View style={estilos.rostos}>
+          {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
+          {culto.escala.map((e) => (
+            <View key={e.id} style={estilos.rosto} accessibilityLabel={`${e.nome}, ${e.funcao}, ${nomeConfirmacao[e.confirmacao]}`}>
+              <Avatar nome={e.nome} pixel={e.avatar} tamanho={32} />
+              <View style={[estilos.selo, { backgroundColor: e.confirmacao === 'confirmado' ? cores.certo : e.confirmacao === 'recusado' ? cores.alerta : cores.textoSuave }]}>
+                <IconeInstrumento funcao={e.funcao} cor="#FFFFFF" tamanho={11} />
+              </View>
+            </View>
+          ))}
+        </View>
+        {culto.repertorio.length > 0 && <Texto suave>{`${culto.repertorio.length} música${culto.repertorio.length > 1 ? 's' : ''}: ${culto.repertorio.map((r) => r.titulo).join(', ')}`}</Texto>}
+      </Pressable>
+      {minhas.length > 0 && (pendente ? (
+        <View style={estilos.linha}>
+          <Text style={[estilos.valor, { flex: 1 }]}>{`Você: ${minhas.map((e) => e.funcao).join(' e ')}`}</Text>
+          <Pressable accessibilityRole="button" style={[estilos.botaoMini, { backgroundColor: cores.primaria }]} onPress={() => confirmar.mutate('confirmado')}>
+            <Text style={[estilos.textoMini, { color: cores.sobrePrimaria }]}>Confirmo</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={[estilos.botaoMini, { backgroundColor: cores.neutroSuave }]} onPress={() => confirmar.mutate('recusado')}>
+            <Text style={estilos.textoMini}>Não posso</Text>
+          </Pressable>
+        </View>
+      ) : <Etiqueta tom={tomConfirmacao[minhas[0]!.confirmacao]}>{`Você: ${nomeConfirmacao[minhas[0]!.confirmacao]}`}</Etiqueta>)}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  link: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 14 },
+  info: { gap: 2 },
+  rotulo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, textTransform: 'uppercase', letterSpacing: 0.6 },
+  valor: { fontFamily: fontes.textoMedio, fontSize: 15, color: cores.texto },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
+  icones: { flexDirection: 'row', gap: 4 },
+  icone: { width: 30, height: 30, borderRadius: 15, backgroundColor: cores.primariaFundo, alignItems: 'center', justifyContent: 'center' },
+  escala: { gap: espaco.p, padding: espaco.m, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
+  rostos: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  rosto: { width: 36, height: 36 },
+  selo: { position: 'absolute', right: -2, bottom: -2, width: 17, height: 17, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: cores.cartao },
+  botaoMini: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  textoMini: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
+});

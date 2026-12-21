@@ -10,7 +10,7 @@ import { igrejas, membros, usuarios } from '../db/esquema/index.js';
 
 export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
   return comContexto(banco, { usuarioId }, async (tx) => {
-    const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email })
+    const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, avatar: usuarios.avatar })
       .from(usuarios).where(eq(usuarios.id, usuarioId));
     const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor })
       .from(membros)

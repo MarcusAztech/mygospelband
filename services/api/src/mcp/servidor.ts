@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { papelNaIgreja } from '../servicos/acesso.js';
+import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu } from '../servicos/consultas.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
@@ -72,6 +73,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     const de = new Date(Date.now() - 86_400_000);
     const ate = new Date(Date.now() + dias * 86_400_000);
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate)) });
+  });
+
+  servidor.registerTool('ministerios_listar', {
+    title: 'Listar ministérios da igreja',
+    description: 'Lista os ministérios de uma igreja de que a conta participa: local, encontros, formação, nível, quem participa e com quais instrumentos, e o próximo culto. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Igreja não encontrada para esta conta.' }] };
+    }
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMinisterios(tx)) });
   });
 
   servidor.registerTool('musicas_da_igreja_listar', {

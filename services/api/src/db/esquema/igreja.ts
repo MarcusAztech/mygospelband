@@ -1,4 +1,4 @@
-import { pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 import { usuarios } from './identidade.js';
@@ -18,11 +18,45 @@ export const igrejas = pgTable('igrejas', {
 
 export const papelMembro = pgEnum('papel_membro', ['lider', 'musico', 'aluno', 'professor', 'admin']);
 
+/** Encontro fixo do ministério: dia da semana (0 = domingo), hora "HH:MM" e nome (ex.: "Culto da família"). */
+export interface Encontro { dia: number; hora: string; nome: string }
+
 export const ministerios = pgTable('ministerios', {
   id: id(),
   igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
   nome: text().notNull(),
   liderId: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  descricao: text(),
+  /** Onde o ministério se reúne (templo, salão, congregação…). */
+  local: text(),
+  encontros: jsonb().$type<Encontro[]>().notNull().default([]),
+  /** Formação: banda completa, acústico, coral, louvor infantil… (texto livre com sugestões no app). */
+  tipoBanda: text(),
+  /** Nível esperado dos músicos: iniciante, intermediario, avancado ou misto. */
+  nivel: text(),
+  /** Cor do ministério no mapa (#RRGGBB). */
+  cor: text(),
+  ...carimbos,
+});
+
+/** Quem participa de cada ministério (uma pessoa pode estar em vários) e com quais instrumentos. */
+export const ministerioMembros = pgTable('ministerio_membros', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  ministerioId: uuid().notNull().references(() => ministerios.id, { onDelete: 'cascade' }),
+  membroId: uuid().notNull().references(() => membros.id, { onDelete: 'cascade' }),
+  instrumentos: instrumento().array().notNull().default(sql`'{}'`),
+  ...carimbos,
+}, (t) => [uniqueIndex('ministerio_membros_unico').on(t.ministerioId, t.membroId)]);
+
+/** Instrumentos que a igreja tem (cada um com ícone pelo tipo). */
+export const igrejaInstrumentos = pgTable('igreja_instrumentos', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  instrumento: instrumento().notNull(),
+  /** Nome que a igreja usa: "Teclado Yamaha", "Bateria do templo"… */
+  nome: text().notNull(),
+  quantidade: smallint().notNull().default(1),
   ...carimbos,
 });
 

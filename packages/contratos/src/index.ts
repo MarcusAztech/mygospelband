@@ -53,7 +53,7 @@ export const PapelMembro = z.enum(['lider', 'musico', 'aluno', 'professor', 'adm
 export type PapelMembro = z.infer<typeof PapelMembro>;
 
 export const Eu = z.object({
-  usuario: Usuario,
+  usuario: Usuario.extend({ avatar: z.string().nullable() }),
   igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable() })),
 });
 export type Eu = z.infer<typeof Eu>;
@@ -89,6 +89,7 @@ export const Membro = z.object({
   nome: z.string(),
   papel: PapelMembro,
   instrumentos: z.array(Instrumento),
+  avatar: z.string().nullable(),
 });
 export type Membro = z.infer<typeof Membro>;
 
@@ -102,9 +103,15 @@ export type Confirmacao = z.infer<typeof Confirmacao>;
 
 export const ItemEscala = z.object({
   id: z.uuid(),
-  membroId: z.uuid(),
-  usuarioId: z.uuid(),
+  /** Vazio quando é convidado de fora. */
+  membroId: z.uuid().nullable(),
+  usuarioId: z.uuid().nullable(),
   nome: z.string(),
+  avatar: z.string().nullable(),
+  /** Alguém de fora da igreja, chamado pelo líder. */
+  convidado: z.boolean(),
+  /** Contato do convidado (só aparece para quem monta a escala). */
+  contato: z.string().nullable(),
   funcao: z.string(),
   tom: z.string().nullable(),
   confirmacao: Confirmacao,
@@ -117,6 +124,7 @@ export const Culto = z.object({
   id: z.uuid(),
   data: z.string(),
   local: z.string().nullable(),
+  ministerioId: z.uuid().nullable(),
   escala: z.array(ItemEscala),
   repertorio: z.array(ItemRepertorio),
 });
@@ -128,14 +136,20 @@ export type ListaCultos = z.infer<typeof ListaCultos>;
 export const CriarCulto = z.object({
   data: z.iso.datetime({ offset: true }),
   local: z.string().trim().max(120).optional(),
+  ministerioId: z.uuid().optional(),
 });
 export type CriarCulto = z.infer<typeof CriarCulto>;
 
 export const Escalar = z.object({
-  membroId: z.uuid(),
+  /** Membro da igreja. Sem ele, informe o convidado de fora. */
+  membroId: z.uuid().optional(),
+  convidado: z.object({
+    nome: z.string().trim().min(2).max(80),
+    contato: z.string().trim().max(120).optional(),
+  }).optional(),
   funcao: z.string().trim().min(2).max(60),
   tom: z.string().trim().max(8).optional(),
-});
+}).refine((e) => !!e.membroId !== !!e.convidado, { message: 'Informe o membro ou o convidado (um dos dois).' });
 export type Escalar = z.infer<typeof Escalar>;
 
 export const ConfirmarEscala = z.object({ confirmacao: z.enum(['confirmado', 'recusado']) });
@@ -269,3 +283,5 @@ export type Nivelamento = z.infer<typeof Nivelamento>;
 /** Identidade visual da igreja: a cor de destaque (#RRGGBB) que o app usa como tema dos membros. */
 export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable() });
 export type IdentidadeIgreja = z.infer<typeof IdentidadeIgreja>;
+
+export * from './ministerios.js';

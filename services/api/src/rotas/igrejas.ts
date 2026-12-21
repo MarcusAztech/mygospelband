@@ -129,7 +129,7 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
     const itens = await comContexto(app.banco, ctx, (tx) =>
       tx.select({
         id: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome,
-        papel: membros.papel, instrumentos: membros.instrumentos,
+        papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar,
       })
         .from(membros)
         .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))

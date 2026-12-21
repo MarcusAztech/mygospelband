@@ -1,4 +1,7 @@
 import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaTrilhas, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import {
+  DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
+} from '@mgb/contratos';
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { z } from 'zod';
 
@@ -83,6 +86,29 @@ export const api = {
     pedir('/v1/nivelamentos', Nivelamento, { metodo: 'POST', corpo, token }),
   definirIdentidade: (token: string, igrejaId: string, cor: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/identidade`, IdentidadeIgreja, { metodo: 'PUT', corpo: { cor }, token }),
+  // ---------- Ministérios, instrumentos da igreja, convidados e avatar ----------
+  ministerios: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/ministerios`, ListaMinisterios, { token }),
+  criarMinisterio: (token: string, igrejaId: string, corpo: SalvarMinisterio) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios`, Ministerio, { metodo: 'POST', corpo, token }),
+  alterarMinisterio: (token: string, igrejaId: string, ministerioId: string, corpo: SalvarMinisterio) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, Ministerio, { metodo: 'PUT', corpo, token }),
+  apagarMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, z.null(), { metodo: 'DELETE', token }),
+  definirMembrosMinisterio: (token: string, igrejaId: string, ministerioId: string, membros: { membroId: string; instrumentos: Instrumento[] }[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/membros`, Ministerio, { metodo: 'PUT', corpo: { membros }, token }),
+  instrumentosIgreja: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/instrumentos`, ListaInstrumentosIgreja, { token }),
+  definirInstrumentosIgreja: (token: string, igrejaId: string, itens: { instrumento: Instrumento; nome: string; quantidade: number }[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/instrumentos`, ListaInstrumentosIgreja, { metodo: 'PUT', corpo: { itens }, token }),
+  cultosDoMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos?ministerioId=${ministerioId}`, ListaCultos, { token }),
+  criarCultoNoMinisterio: (token: string, igrejaId: string, data: string, ministerioId: string, local?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ministerioId }, token }),
+  escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
+      { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao }, token }),
+  definirAvatar: (token: string, avatar: string | null) =>
+    pedir('/v1/eu/avatar', DefinirAvatar, { metodo: 'PUT', corpo: { avatar }, token }),
   // ---------- Músicas, versões e repertórios prontos ----------
   lerLink: (token: string, url: string) => pedir(`/v1/links/dados?url=${encodeURIComponent(url)}`, DadosDoLink, { token }),
   musica: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { token }),
