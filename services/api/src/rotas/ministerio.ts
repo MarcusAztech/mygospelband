@@ -1,16 +1,17 @@
 import {
-  ConfirmarEscala, CriarCulto, CriarIndisponibilidade, CriarMusicaIgreja, Culto, DefinirRepertorio, Erro,
-  Escalar, ListaCultos, ListaIndisponibilidades, ListaMusicas, Musica,
+  ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, Erro,
+  Escalar, ListaCultos, ListaIndisponibilidades,
 } from '@mgb/contratos';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
 import {
-  auditoria, cultos, escalas, indisponibilidades, membros, musicas, repertorioItens, repertorios,
+  cultos, escalas, indisponibilidades, membros,
 } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { listarCultos, listarMusicasDaIgreja } from '../servicos/ministerio.js';
+import { auditar } from '../servicos/auditoria.js';
+import { listarCultos } from '../servicos/ministerio.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -20,12 +21,6 @@ const ParamIndisp = ParamIgreja.extend({ indisponibilidadeId: z.uuid() });
 const DIA = 86_400_000;
 
 type Ctx = { igrejaId: string; usuarioId: string };
-
-async function auditar(tx: Transacao, ctx: Ctx, acao: string, entidade: string, entidadeId: string, depois?: unknown) {
-  await tx.insert(auditoria).values({
-    igrejaId: ctx.igrejaId, usuarioId: ctx.usuarioId, acao, entidade, entidadeId, depois: depois ?? null, via: 'api',
-  });
-}
 
 async function meuMembroId(tx: Transacao, ctx: Ctx): Promise<string> {
   const [m] = await tx.select({ id: membros.id }).from(membros)
@@ -145,88 +140,6 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     });
     if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa escala não é sua ou não existe.' });
     return { confirmacao: req.body.confirmacao };
-  });
-
-  // ---------- Repertório ----------
-
-  app.put('/igrejas/:igrejaId/cultos/:cultoId/repertorio', {
-    schema: {
-      summary: 'Define o repertório do culto, na ordem (liderança)',
-      description: 'Substitui a lista inteira. Aceita músicas do catálogo público e da igreja.',
-      tags: ['ministério'], operationId: 'definirRepertorio', security: seguranca,
-      params: ParamCulto, body: DefinirRepertorio,
-      response: { 200: Culto, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
-    },
-  }, async (req, res) => {
-    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
-    if (!ctx) return;
-    const resultado = await comContexto(app.banco, ctx, async (tx) => {
-      const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId));
-      if (!c) return 'culto' as const;
-      const ids = [...new Set(req.body.itens.map((i) => i.musicaId))];
-      // O RLS só devolve músicas que a igreja enxerga; as de outra igreja somem aqui.
-      const visiveis = ids.length === 0 ? [] : await tx.select({ id: musicas.id }).from(musicas).where(inArray(musicas.id, ids));
-      if (visiveis.length !== ids.length) return 'musica' as const;
-
-      let [rep] = await tx.select().from(repertorios).where(eq(repertorios.cultoId, c.id));
-      if (!rep) {
-        [rep] = await tx.insert(repertorios)
-          .values({ igrejaId: ctx.igrejaId, cultoId: c.id, nome: `Culto ${c.data.toISOString().slice(0, 10)}` }).returning();
-      }
-      await tx.delete(repertorioItens).where(eq(repertorioItens.repertorioId, rep!.id));
-      if (req.body.itens.length) {
-        await tx.insert(repertorioItens).values(req.body.itens.map((i, n) => ({
-          igrejaId: ctx.igrejaId, repertorioId: rep!.id, musicaId: i.musicaId, tom: i.tom ?? null, ordem: n + 1,
-        })));
-      }
-      await auditar(tx, ctx, 'definir_repertorio', 'repertorios', rep!.id, req.body);
-      return (await listarCultos(tx, c.data, c.data)).find((x) => x.id === c.id)!;
-    });
-    if (resultado === 'culto') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
-    if (resultado === 'musica') {
-      return res.code(422).send({ erro: 'musica_invalida', mensagem: 'Alguma música não existe no catálogo da igreja.' });
-    }
-    return resultado;
-  });
-
-  // ---------- Músicas da igreja ----------
-
-  app.get('/igrejas/:igrejaId/musicas', {
-    schema: {
-      summary: 'Catálogo que a igreja enxerga: público mais o da igreja',
-      tags: ['músicas'], operationId: 'listarMusicasDaIgreja', security: seguranca,
-      params: ParamIgreja,
-      querystring: z.object({ limite: z.coerce.number().int().min(1).max(200).default(100) }),
-      response: { 200: ListaMusicas, 401: Erro, 404: Erro },
-    },
-  }, async (req, res) => {
-    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
-    if (!ctx) return;
-    return { itens: await comContexto(app.banco, ctx, (tx) => listarMusicasDaIgreja(tx, ctx.igrejaId, req.query.limite)) };
-  });
-
-  app.post('/igrejas/:igrejaId/musicas', {
-    schema: {
-      summary: 'Cadastra uma música no banco "Da igreja" (qualquer membro)',
-      description: 'A origem é obrigatória: diz de onde veio a música e quem liberou.',
-      tags: ['músicas'], operationId: 'criarMusicaDaIgreja', security: seguranca,
-      params: ParamIgreja, body: CriarMusicaIgreja,
-      response: { 201: Musica, 401: Erro, 404: Erro },
-    },
-  }, async (req, res) => {
-    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
-    if (!ctx) return;
-    const m = await comContexto(app.banco, ctx, async (tx) => {
-      const [linha] = await tx.insert(musicas).values({
-        igrejaId: ctx.igrejaId, camada: 'igreja', titulo: req.body.titulo, autores: req.body.autores,
-        tomOriginal: req.body.tomOriginal ?? null, bpm: req.body.bpm ?? null, origemDeclarada: req.body.origemDeclarada,
-      }).returning();
-      await auditar(tx, ctx, 'criar', 'musicas', linha!.id, req.body);
-      return linha!;
-    });
-    return res.code(201).send({
-      id: m.id, titulo: m.titulo, autores: m.autores, camada: m.camada, tomOriginal: m.tomOriginal, bpm: m.bpm,
-    });
   });
 
   // ---------- Indisponibilidade (de cada um) ----------

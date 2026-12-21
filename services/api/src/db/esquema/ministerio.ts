@@ -1,7 +1,7 @@
 import { integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, membros } from './igreja.js';
-import { musicas } from './catalogo.js';
+import { musicas, musicaVersoes } from './catalogo.js';
 
 export const cultos = pgTable('cultos', {
   id: id(),
@@ -48,6 +48,7 @@ export const repertorioItens = pgTable('repertorio_itens', {
   igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
   repertorioId: uuid().notNull().references(() => repertorios.id, { onDelete: 'cascade' }),
   musicaId: uuid().notNull().references(() => musicas.id, { onDelete: 'restrict' }),
+  versaoId: uuid().references(() => musicaVersoes.id, { onDelete: 'set null' }),
   ordem: integer().notNull(),
   tom: text(),
   ...carimbos,

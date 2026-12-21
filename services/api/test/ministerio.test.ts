@@ -116,7 +116,7 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/repertorio`,
       { itens: [{ musicaId: minha.id, tom: 'E' }] });
     expect(r.statusCode).toBe(200);
-    expect(r.json().repertorio).toEqual([{ musicaId: minha.id, titulo: `Canção ${rodada}`, tom: 'E', ordem: 1 }]);
+    expect(r.json().repertorio).toEqual([{ musicaId: minha.id, titulo: `Canção ${rodada}`, tom: 'E', ordem: 1, versao: null }]);
     expect((await pedir(musico, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/repertorio`, { itens: [] })).statusCode).toBe(403);
   });
 

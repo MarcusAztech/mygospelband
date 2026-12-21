@@ -1,0 +1,142 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco } from '../src/db/cliente.js';
+import { EnviadorMemoria, logar, prepararCenario, SEGREDO_TESTE, temBanco, URL_APP, type Cenario } from './ajuda.js';
+
+describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let fechar: () => Promise<void>;
+  let c: Cenario;
+  const enviador = new EnviadorMemoria();
+  const rodada = randomUUID().slice(0, 8);
+  let lider: string;
+  let musico: string;
+  let outro: string;
+  let igreja: string;
+  let outraIgreja: string;
+  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
+    app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
+  type Versao = { id: string; nome: string; principal: boolean };
+  let musicaId: string;
+  let versoes: Versao[];
+
+  beforeAll(async () => {
+    c = await prepararCenario();
+    const { banco, pool } = criarBanco(URL_APP!);
+    app = await criarApp({
+      banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000,
+      buscarLink: async () => ({ ok: true, json: async () => ({ title: 'Banda - Canção', author_name: 'Banda' }) }),
+    });
+    fechar = async () => { await app.close(); await pool.end(); };
+    lider = await logar(app, enviador, `ml-${rodada}@exemplo.com`);
+    musico = await logar(app, enviador, `mm-${rodada}@exemplo.com`);
+    outro = await logar(app, enviador, `mo-${rodada}@exemplo.com`);
+    igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Musicas ${rodada}` })).json().id;
+    outraIgreja = (await pedir(outro, 'POST', '/igrejas', { nome: `Outra M ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    await pedir(musico, 'POST', '/convites/aceitar', { codigo });
+  });
+  afterAll(async () => { await fechar?.(); });
+
+  it('cadastro completo cria a música com a primeira versão como principal', async () => {
+    const r = await pedir(musico, 'POST', `/igrejas/${igreja}/musicas`, {
+      titulo: 'Nova canção', autores: ['Fulano'], tomOriginal: 'G', bpm: 72, temas: ['adoracao', 'ceia'], origemDeclarada: 'Gravação da Banda',
+      versao: {
+        nome: 'Ao vivo', interprete: 'Banda', tom: 'F#m', compasso: '6/8', duracaoSegundos: 312,
+        links: ['https://open.spotify.com/track/abc', 'https://www.cifraclub.com.br/banda/cancao/'],
+        mapa: [{ parte: 'Introdução' }, { parte: 'Refrão', vezes: 2, observacao: 'Só voz e bateria' }],
+      },
+    });
+    expect(r.statusCode).toBe(201);
+    const m = r.json();
+    musicaId = m.id;
+    versoes = m.versoes;
+    expect(m).toMatchObject({ camada: 'igreja', temas: ['adoracao', 'ceia'] });
+    expect(m.versoes).toHaveLength(1);
+    expect(m.versoes[0]).toMatchObject({
+      principal: true, tom: 'F#m', compasso: '6/8',
+      links: [{ servico: 'spotify', url: 'https://open.spotify.com/track/abc' }, { servico: 'cifraclub', url: 'https://www.cifraclub.com.br/banda/cancao/' }],
+      mapa: [{ parte: 'Introdução', vezes: 1 }, { parte: 'Refrão', vezes: 2, observacao: 'Só voz e bateria' }],
+    });
+  });
+
+  it('recusa tom que não existe e link que não é https', async () => {
+    const base = { titulo: 'X', origemDeclarada: 'teste' };
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { ...base, tomOriginal: 'H' })).statusCode).toBe(400);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`,
+      { ...base, versao: { nome: 'A', links: ['javascript:alert(1)'] } })).statusCode).toBe(400);
+  });
+
+  it('trocar a principal deixa só uma; apagar a principal passa a vez', async () => {
+    const url = `/igrejas/${igreja}/musicas/${musicaId}/versoes`;
+    const r = await pedir(musico, 'POST', url, { nome: 'Acústica', principal: true });
+    expect(r.statusCode).toBe(201);
+    expect(r.json().versoes.map((v: Versao) => [v.nome, v.principal])).toEqual([['Acústica', true], ['Ao vivo', false]]);
+    const acustica = r.json().versoes[0].id;
+    expect((await pedir(musico, 'DELETE', `${url}/${acustica}`)).statusCode).toBe(403);
+    const apagou = await pedir(lider, 'DELETE', `${url}/${acustica}`);
+    expect(apagou.json().versoes.map((v: Versao) => [v.nome, v.principal])).toEqual([['Ao vivo', true]]);
+  });
+
+  it('dois cadastros ao mesmo tempo não criam duas principais', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Corrida', origemDeclarada: 'teste' })).json();
+    const url = `/igrejas/${igreja}/musicas/${m.id}/versoes`;
+    const rs = await Promise.all(['A', 'B', 'C'].map((nome) => pedir(lider, 'POST', url, { nome })));
+    expect(rs.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    const final = (await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${m.id}`)).json();
+    expect(final.versoes).toHaveLength(3);
+    expect(final.versoes.filter((v: Versao) => v.principal)).toHaveLength(1);
+  });
+
+  it('a igreja põe versão em música pública, que não muda e não aparece para outra igreja', async () => {
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${c.musicaPublica}/versoes`, { nome: 'Do nosso jeito' });
+    expect(r.json().versoes).toHaveLength(1);
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/musicas/${c.musicaPublica}`)).json().versoes).toEqual([]);
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/musicas/${c.musicaPublica}`,
+      { titulo: 'Mudada', origemDeclarada: 'teste' })).statusCode).toBe(404);
+  });
+
+  it('outra igreja não vê nem altera a música e as versões', async () => {
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/musicas/${musicaId}`)).statusCode).toBe(404);
+    expect((await pedir(outro, 'POST', `/igrejas/${outraIgreja}/musicas/${musicaId}/versoes`, { nome: 'X' })).statusCode).toBe(404);
+    expect((await pedir(outro, 'PUT', `/igrejas/${outraIgreja}/musicas/${musicaId}/versoes/${versoes[0]!.id}`, { nome: 'X' })).statusCode).toBe(404);
+  });
+
+  it('repertório pronto: cria, usa no culto com a versão, altera e apaga', async () => {
+    const itens = [{ musicaId, versaoId: versoes[0]!.id, tom: 'A' }, { musicaId: c.musicaPublica }];
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/repertorios`, { nome: 'Ceia', itens })).statusCode).toBe(403);
+    const pronto = await pedir(lider, 'POST', `/igrejas/${igreja}/repertorios`, { nome: 'Ceia', itens });
+    expect(pronto.statusCode).toBe(201);
+    expect(pronto.json()).toMatchObject({ nome: 'Ceia', cultoId: null });
+    expect(pronto.json().itens[0]).toMatchObject({ tom: 'A', versao: { nome: 'Ao vivo', interprete: 'Banda' } });
+
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 86_400_000).toISOString() })).json();
+    const noCulto = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto.id}/repertorio`, { itens });
+    expect(noCulto.json().repertorio[0].versao.nome).toBe('Ao vivo');
+
+    const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/repertorios`)).json().itens;
+    expect(lista.map((r: { cultoId: string | null }) => r.cultoId)).toEqual([null, culto.id]);
+
+    // O repertório do culto não se altera nem apaga pela rota dos prontos.
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/repertorios/${lista[1].id}`)).statusCode).toBe(404);
+    const url = `/igrejas/${igreja}/repertorios/${pronto.json().id}`;
+    const alterado = await pedir(lider, 'PUT', url, { nome: 'Ceia curta', itens: [itens[0]] });
+    expect(alterado.json()).toMatchObject({ nome: 'Ceia curta' });
+    expect(alterado.json().itens).toHaveLength(1);
+    expect((await pedir(lider, 'DELETE', url)).statusCode).toBe(204);
+  });
+
+  it('recusa versão de outra música e música em uso não é apagada', async () => {
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/repertorios`,
+      { nome: 'Errado', itens: [{ musicaId: c.musicaPublica, versaoId: versoes[0]!.id }] });
+    expect(r.statusCode).toBe(422);
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${musicaId}`)).statusCode).toBe(409);
+  });
+
+  it('lê os dados de um link só com login', async () => {
+    const url = `/links/dados?url=${encodeURIComponent('https://youtu.be/abc')}`;
+    expect((await app.inject({ method: 'GET', url: `/v1${url}` })).statusCode).toBe(401);
+    expect((await pedir(lider, 'GET', url)).json()).toMatchObject({ servico: 'youtube', titulo: 'Canção', interprete: 'Banda' });
+  });
+});

@@ -4,6 +4,9 @@
  * então o app e a documentação nunca divergem do servidor.
  */
 import { z } from 'zod';
+import { ItemRepertorio } from './musicas.js';
+
+export * from './musicas.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -11,25 +14,6 @@ export const Saude = z.object({
   banco: z.enum(['ok', 'fora']),
 });
 export type Saude = z.infer<typeof Saude>;
-
-/** As três camadas do catálogo: "Nosso" (oficial), "Da comunidade" e "Da igreja". */
-export const CamadaMusica = z.enum(['nosso', 'comunidade', 'igreja']);
-export type CamadaMusica = z.infer<typeof CamadaMusica>;
-
-export const Musica = z.object({
-  id: z.uuid(),
-  titulo: z.string(),
-  autores: z.array(z.string()),
-  camada: CamadaMusica,
-  tomOriginal: z.string().nullable(),
-  bpm: z.number().int().nullable(),
-});
-export type Musica = z.infer<typeof Musica>;
-
-export const ListaMusicas = z.object({
-  itens: z.array(Musica),
-});
-export type ListaMusicas = z.infer<typeof ListaMusicas>;
 
 export const Erro = z.object({
   erro: z.string(),
@@ -129,14 +113,6 @@ export const ItemEscala = z.object({
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
-export const ItemRepertorio = z.object({
-  musicaId: z.uuid(),
-  titulo: z.string(),
-  tom: z.string().nullable(),
-  ordem: z.number().int(),
-});
-export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
-
 export const Culto = z.object({
   id: z.uuid(),
   data: z.string(),
@@ -165,11 +141,6 @@ export type Escalar = z.infer<typeof Escalar>;
 export const ConfirmarEscala = z.object({ confirmacao: z.enum(['confirmado', 'recusado']) });
 export type ConfirmarEscala = z.infer<typeof ConfirmarEscala>;
 
-export const DefinirRepertorio = z.object({
-  itens: z.array(z.object({ musicaId: z.uuid(), tom: z.string().trim().max(8).optional() })).max(30),
-});
-export type DefinirRepertorio = z.infer<typeof DefinirRepertorio>;
-
 export const Indisponibilidade = z.object({
   id: z.uuid(),
   inicio: z.string(),
@@ -185,16 +156,6 @@ export type CriarIndisponibilidade = z.infer<typeof CriarIndisponibilidade>;
 
 export const ListaIndisponibilidades = z.object({ itens: z.array(Indisponibilidade) });
 export type ListaIndisponibilidades = z.infer<typeof ListaIndisponibilidades>;
-
-export const CriarMusicaIgreja = z.object({
-  titulo: z.string().trim().min(1).max(160),
-  autores: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
-  tomOriginal: z.string().trim().max(8).optional(),
-  bpm: z.number().int().min(30).max(300).optional(),
-  /** De onde veio a música (exigência de direitos): gravação, partitura, autor que liberou etc. */
-  origemDeclarada: z.string().trim().min(3).max(300),
-});
-export type CriarMusicaIgreja = z.infer<typeof CriarMusicaIgreja>;
 
 // ---------- Ensino (teclado e bateria pelo MIDI; canto e cordas pelo microfone) ----------
 

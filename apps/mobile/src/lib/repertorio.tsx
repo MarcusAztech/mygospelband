@@ -1,0 +1,159 @@
+import type { Culto, ItemRepertorio, Musica } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from './api';
+import { Botao, Campo } from './campos';
+import { Cartao, Texto } from './componentes';
+import { dataBonita } from './datas';
+import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
+import { filtrarMusicas, resumoVersao, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { Pilulas } from './pilulas';
+import { SeletorTom } from './seletor-tom';
+import { cores, espaco, fontes } from './tema';
+
+export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null }
+
+export const paraRascunho = (itens: ItemRepertorio[]): ItemRascunho[] =>
+  itens.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '', versaoId: r.versao?.id ?? null }));
+
+export const paraEnviar = (itens: ItemRascunho[]) =>
+  itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined }));
+
+/** Lista de músicas do repertório: ordem, versão e tom de cada uma, e a busca para adicionar. */
+export function EditorItens({ itens, aoMudar, igrejaId, token }: {
+  itens: ItemRascunho[]; aoMudar: (f: (v: ItemRascunho[]) => ItemRascunho[]) => void; igrejaId: string; token: string;
+}) {
+  const router = useRouter();
+  const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
+  const [busca, setBusca] = useState('');
+  const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
+  const encontradas = useMemo(() => {
+    const jaTem = new Set(itens.map((i) => i.musicaId));
+    return filtrarMusicas(musicas.data?.itens ?? [], busca).filter((m) => !jaTem.has(m.id)).slice(0, 8);
+  }, [busca, musicas.data, itens]);
+
+  const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
+  const adicionar = (m: Musica) => {
+    const v = versaoPrincipal(m);
+    aoMudar((l) => [...l, { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null }]);
+    setBusca('');
+  };
+
+  return (
+    <>
+      {itens.length === 0 && <Texto suave>Nenhuma música ainda.</Texto>}
+      {itens.map((i, n) => {
+        const musica = porId.get(i.musicaId);
+        const versao = musica?.versoes.find((v) => v.id === i.versaoId);
+        return (
+          <View key={`${i.musicaId}-${n}`} style={estilos.item}>
+            <View style={estilos.linha}>
+              <Text style={estilos.ordem}>{n + 1}.</Text>
+              <View style={{ flex: 1 }}>
+                <Texto forte>{i.titulo}</Texto>
+                {versao && <Texto suave>{resumoVersao(versao)}</Texto>}
+              </View>
+              <Redondo rotulo={`Subir ${i.titulo}`} texto="↑" aoTocar={() => aoMudar((v) => mover(v, n, n - 1))} />
+              <Redondo rotulo={`Descer ${i.titulo}`} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
+              <Redondo rotulo={`Tirar ${i.titulo}`} texto="✕" alerta aoTocar={() => aoMudar((v) => v.filter((_, k) => k !== n))} />
+            </View>
+            <View style={{ paddingLeft: 30, gap: espaco.p }}>
+              {musica && musica.versoes.length > 1 && (
+                <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
+                  aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
+              )}
+              <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
+            </View>
+          </View>
+        );
+      })}
+
+      <Rotulo>Adicionar música</Rotulo>
+      <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por título, autor ou artista…" autoCorrect={false} />
+      {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
+      {itens.length < 30 && encontradas.map((m) => (
+        <Pressable key={m.id} onPress={() => adicionar(m)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
+          <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
+          {versaoPrincipal(m) && <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto>}
+        </Pressable>
+      ))}
+      {musicas.data && encontradas.length === 0 && <Texto suave>{busca ? 'Nada com essa busca.' : 'Não há outras músicas no catálogo.'}</Texto>}
+      <Acao titulo="Não achou? Cadastrar música" aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca } })} />
+    </>
+  );
+}
+
+/** Repertório do culto: do zero, de um pronto ou de um culto passado. */
+export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+  const cliente = useQueryClient();
+  const [itens, setItens] = useState<ItemRascunho[]>([]);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [nomePronto, setNomePronto] = useState<string | null>(null);
+  const prontos = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId) });
+  const opcoes = (prontos.data?.itens ?? []).filter((r) => r.cultoId !== culto.id && r.itens.length > 0);
+
+  // Começa com o que já está salvo. Compara o conteúdo: recarregar a tela não apaga o que ainda não foi salvo.
+  const salvo = JSON.stringify(paraRascunho(culto.repertorio));
+  useEffect(() => { setItens(JSON.parse(salvo) as ItemRascunho[]); }, [salvo]);
+  const mudou = JSON.stringify(itens) !== salvo;
+
+  const salvar = useMutation({
+    mutationFn: () => api.definirRepertorio(token, igrejaId, culto.id, paraEnviar(itens)),
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['repertorios', igrejaId] });
+      return cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
+    },
+  });
+  const guardarPronto = useMutation({
+    mutationFn: () => api.salvarRepertorio(token, igrejaId, { nome: nomePronto!.trim(), itens: paraEnviar(itens) }),
+    onSuccess: () => { setNomePronto(null); return cliente.invalidateQueries({ queryKey: ['repertorios', igrejaId] }); },
+  });
+
+  return (
+    <Cartao titulo="Repertório">
+      {opcoes.length > 0 && (
+        <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um repertório pronto'} aoTocar={() => setEscolhendo((e) => !e)} />
+      )}
+      {escolhendo && (
+        <>
+          <Texto suave>{itens.length ? 'O escolhido entra no lugar da lista atual. Só vale depois de salvar.' : 'Escolha e ajuste como quiser.'}</Texto>
+          {opcoes.map((r) => (
+            <Pressable key={r.id} accessibilityRole="button" style={estilos.resultado}
+              onPress={() => { setItens(paraRascunho(r.itens)); setEscolhendo(false); }}>
+              <Text style={estilos.textoResultado}>{r.cultoData ? `Culto de ${dataBonita(r.cultoData)}` : r.nome}</Text>
+              <Texto suave>{r.itens.map((i) => i.titulo).join(', ')}</Texto>
+            </Pressable>
+          ))}
+        </>
+      )}
+
+      <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} />
+
+      {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
+      {mudou && <Aviso>Há mudanças que ainda não foram salvas.</Aviso>}
+      {salvar.isSuccess && !mudou && <Texto suave>Repertório salvo.</Texto>}
+      <Botao titulo="Salvar repertório" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!mudou} />
+
+      {itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
+      {nomePronto !== null && (
+        <>
+          <Campo value={nomePronto} onChangeText={setNomePronto} placeholder="Nome: Ceia, Domingo à noite…" maxLength={80} />
+          {guardarPronto.isError && <Aviso>{guardarPronto.error.message}</Aviso>}
+          <Botao secundario titulo="Guardar como pronta" onPress={() => guardarPronto.mutate()} carregando={guardarPronto.isPending}
+            desabilitado={nomePronto.trim().length < 2} />
+        </>
+      )}
+      {guardarPronto.isSuccess && nomePronto === null && <Texto suave>Lista guardada nos repertórios prontos.</Texto>}
+    </Cartao>
+  );
+}
+
+const estilos = StyleSheet.create({
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
+  item: { gap: 6, paddingBottom: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.linha },
+  ordem: { width: 22, fontFamily: fontes.titulo, color: cores.textoSuave },
+  resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: cores.primariaFundo, gap: 2 },
+  textoResultado: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
+});

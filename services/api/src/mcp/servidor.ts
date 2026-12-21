@@ -8,7 +8,9 @@ import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { papelNaIgreja } from '../servicos/acesso.js';
 import { listarCultos } from '../servicos/ministerio.js';
-import { buscarEu, listarMusicasPublicas } from '../servicos/consultas.js';
+import { buscarEu } from '../servicos/consultas.js';
+import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
+import { listarRepertorios } from '../servicos/repertorios.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -22,6 +24,8 @@ function resposta(dados: unknown) {
     structuredContent: { aviso: AVISO, dados } as Record<string, unknown>,
   };
 }
+
+const semIgreja = { isError: true, content: [{ type: 'text' as const, text: 'Igreja não encontrada para esta conta.' }] };
 
 /**
  * Servidor MCP só de leitura (ADR 0001 da revisão crítica): na F1 nenhuma ferramenta grava nada.
@@ -64,12 +68,36 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId, dias }) => {
-    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) {
-      return { isError: true, content: [{ type: 'text' as const, text: 'Igreja não encontrada para esta conta.' }] };
-    }
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const de = new Date(Date.now() - 86_400_000);
     const ate = new Date(Date.now() + dias * 86_400_000);
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate)) });
+  });
+
+  servidor.registerTool('musicas_da_igreja_listar', {
+    title: 'Listar músicas da igreja com as versões',
+    description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links e mapa da canção. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      limite: z.number().int().min(1).max(200).default(100).describe('Quantas músicas, de 1 a 200'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, limite }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMusicasDaIgreja(tx, igrejaId, limite)) });
+  });
+
+  servidor.registerTool('repertorios_listar', {
+    title: 'Listar repertórios da igreja',
+    description: 'Lista os repertórios prontos (cultoId nulo) e os já usados em cultos, com músicas, tom e versão. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      limite: z.number().int().min(1).max(100).default(30).describe('Quantos repertórios, de 1 a 100'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, limite }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRepertorios(tx, limite)) });
   });
 
   return servidor;

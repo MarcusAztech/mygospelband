@@ -1,28 +1,12 @@
-import type { Eu, Musica } from '@mgb/contratos';
-import { asc, eq, isNull } from 'drizzle-orm';
+import type { Eu } from '@mgb/contratos';
+import { eq } from 'drizzle-orm';
 import { comContexto, type Banco } from '../db/cliente.js';
-import { igrejas, membros, musicas, usuarios } from '../db/esquema/index.js';
+import { igrejas, membros, usuarios } from '../db/esquema/index.js';
 
 /**
  * Consultas usadas tanto pela API REST quanto pelo MCP, para os dois nunca divergirem.
  * Toda consulta passa por comContexto, então o RLS vale igual nos dois caminhos.
  */
-
-export async function listarMusicasPublicas(banco: Banco, limite: number): Promise<Musica[]> {
-  return comContexto(banco, {}, (tx) =>
-    tx.select({
-      id: musicas.id,
-      titulo: musicas.titulo,
-      autores: musicas.autores,
-      camada: musicas.camada,
-      tomOriginal: musicas.tomOriginal,
-      bpm: musicas.bpm,
-    })
-      .from(musicas)
-      .where(isNull(musicas.igrejaId))
-      .orderBy(asc(musicas.titulo))
-      .limit(limite));
-}
 
 export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
   return comContexto(banco, { usuarioId }, async (tx) => {

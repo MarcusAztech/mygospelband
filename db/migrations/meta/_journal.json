@@ -57,6 +57,13 @@
       "when": 1797864046274,
       "tag": "0007_cor-da-igreja",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797888239045,
+      "tag": "0008_musicas-versoes",
+      "breakpoints": true
     }
   ]
 }
