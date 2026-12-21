@@ -39,10 +39,9 @@ services:
       EMAIL_SMTP_URL: ${EMAIL_SMTP_URL:-}
       EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
       ORIGENS_PERMITIDAS: ${ORIGENS_PERMITIDAS:-https://${HOST_API}}  # o app web é servido na mesma origem
-    # Porta só no localhost do servidor, para o túnel da Cloudflare (o firewall fecha 80/443 de fora).
-    ports:
-      - "127.0.0.1:${PORTA_LOCAL:-18410}:3000"
-    networks: [interna, coolify]
+    # O túnel da Cloudflare (rede mgb_tunel, só túnel + API) aponta para http://mygospelband-api:3000;
+    # por isso o nome do contêiner não pode mudar. O firewall fecha 80/443 de fora.
+    networks: [interna, coolify, mgb_tunel]
     labels:
       - traefik.enable=true
       - traefik.docker.network=coolify
@@ -65,4 +64,6 @@ volumes:
 networks:
   interna:
   coolify:
+    external: true
+  mgb_tunel:
     external: true
