@@ -52,7 +52,7 @@ function mostrar(d){
   $('cor').style.background='linear-gradient(90deg,'+c[0]+','+(c[1]||c[0])+')';
   $('cor').style.opacity=0.2+0.8*d.cena.intensidade/100;
   $('nota').textContent=d.aviso;
-  $('fitas').textContent=d.fitas.map((f)=>f.endereco.replace('http://','')+(f.ligada?' ligada':' sem resposta')).join(' · ');
+  $('fitas').textContent=d.luzes.join(' · ');
   const lista=JSON.stringify(d.cultos);
   if(lista!==listados){listados=lista;$('culto').replaceChildren(...d.cultos.map((x)=>{const o=el('option',new Date(x.data).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(x.local?', '+x.local:''));o.value=x.id;return o}))}
   if(d.culto&&document.activeElement!==$('culto'))$('culto').value=d.culto.id;

@@ -1,6 +1,8 @@
 import { randomInt } from 'node:crypto';
+import { isIPv4 } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { createInterface } from 'node:readline/promises';
+import { erroNoRefletor, LETRAS, Universo, universos, type Refletor } from './artnet.js';
 import { gravarBaixado, gravarConfig, lerBaixado, lerConfig, PASTA, type Baixado } from './guarda.js';
 import { Motor } from './motor.js';
 import { cultoDaVez, cultosPorPerto, Nuvem } from './nuvem.js';
@@ -12,8 +14,15 @@ const AJUDA = `Luz do culto, MyGospelBand
 
   entrar          entra na sua conta e escolhe a igreja
   fita <IP>       cadastra uma fita LED com WLED (exemplo: fita 192.168.0.50)
-  tirar <IP>      tira uma fita
+  refletor <IP do conversor> <canal inicial> <canais> [universo]
+                  cadastra um refletor DMX ligado num conversor Art-Net
+                  (exemplo: refletor 192.168.0.60 1 drgbw--)
+  tirar <IP>      tira a fita ou os refletores desse endereço
+  lista           mostra o que está cadastrado
   iniciar         liga a luz e abre a página de quem opera
+
+Canais do refletor, uma letra para cada um, na ordem do manual:
+${Object.entries(LETRAS).map(([l, nome]) => `  ${l}  ${nome}`).join('\n')}
 
 Os dados ficam em ${PASTA}`;
 
@@ -52,24 +61,60 @@ async function cadastrarFita(texto: string) {
   console.log(`Fita cadastrada: ${endereco}, ${leds} LEDs.`);
 }
 
-async function tirarFita(texto: string) {
-  const endereco = enderecoDaFita(texto);
+async function cadastrarRefletor([ip, canal, canais, universo = '0']: string[]) {
+  if (!ip || !canal || !canais) throw new Error('Faltou informação. Exemplo: refletor 192.168.0.60 1 drgbw--');
+  if (!isIPv4(ip)) throw new Error(`${ip} não é um endereço IP.`);
+  const novo: Refletor = { ip, universo: Number(universo), canal: Number(canal), canais: canais.toLowerCase() };
+  const erro = erroNoRefletor(novo);
+  if (erro) throw new Error(erro);
   const config = await lerConfig();
-  if (!config.fitas.includes(endereco)) throw new Error(`${endereco} não está cadastrada.`);
-  await gravarConfig({ ...config, fitas: config.fitas.filter((f) => f !== endereco) });
-  console.log(`Fita tirada: ${endereco}.`);
+  // Refletores no mesmo canal inicial são o mesmo cadastro: a luz deles é igual.
+  const outros = config.refletores.filter((r) => r.ip !== ip || r.universo !== novo.universo || r.canal !== novo.canal);
+  const invadido = outros.find((r) => r.ip === ip && r.universo === novo.universo
+    && r.canal < novo.canal + novo.canais.length && novo.canal < r.canal + r.canais.length);
+  if (invadido) throw new Error(`Esses canais batem com o refletor do canal ${invadido.canal}, que usa ${invadido.canais.length} canais.`);
+  await gravarConfig({ ...config, refletores: [...outros, novo] });
+
+  console.log('Refletor cadastrado. Olhe para ele: deve acender vermelho, verde e azul, nessa ordem.');
+  const teste = new Universo(novo.ip, novo.universo, [novo]);
+  for (const cor of ['vermelho', 'verde', 'azul'] as const) {
+    teste.aplicar({ cores: [cor], intensidade: 60, movimento: 'parado', transicaoSegundos: 0 }, 300);
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  teste.brilhar(0, 0);
+  await new Promise((r) => setTimeout(r, 100));
+  teste.fechar();
+  console.log(teste.enviando ? 'Se a cor saiu trocada, confira no manual a ordem dos canais e cadastre de novo.'
+    : 'Não consegui mandar a luz pela rede. Confira o IP e o cabo.');
+}
+
+async function tirar(texto: string) {
+  const config = await lerConfig();
+  const fitas = config.fitas.filter((f) => f !== enderecoDaFita(texto));
+  const refletores = config.refletores.filter((r) => r.ip !== texto);
+  if (fitas.length === config.fitas.length && refletores.length === config.refletores.length) throw new Error(`${texto} não está cadastrado.`);
+  await gravarConfig({ ...config, fitas, refletores });
+  console.log(`${texto} tirado.`);
+}
+
+async function listar() {
+  const { fitas, refletores } = await lerConfig();
+  if (fitas.length + refletores.length === 0) console.log('Nada cadastrado ainda.');
+  for (const f of fitas) console.log(`Fita ${f}`);
+  for (const r of refletores) console.log(`Refletor ${r.ip}, universo ${r.universo}, canal ${r.canal}, canais ${r.canais}`);
 }
 
 async function iniciar() {
   const config = await lerConfig();
   if (!config.token || !config.igrejaId) throw new Error('Entre na sua conta primeiro: use o comando entrar.');
-  if (config.fitas.length === 0) throw new Error('Cadastre uma fita primeiro: use o comando fita, com o IP dela.');
+  if (config.fitas.length + config.refletores.length === 0) throw new Error('Cadastre uma luz primeiro: use o comando fita ou o comando refletor.');
   const { token, igrejaId } = config;
   const senha = config.senha ?? String(randomInt(1_000_000)).padStart(6, '0');
   if (!config.senha) await gravarConfig({ ...config, senha });
 
   const fitas = config.fitas.map((f) => new Fita(f));
-  const motor = new Motor(fitas);
+  const mesas = universos(config.refletores);
+  const motor = new Motor([...fitas, ...mesas]);
   let baixado: Baixado | null = await lerBaixado();
   let aviso = '';
   let emUso: string | null = null;
@@ -100,7 +145,10 @@ async function iniciar() {
     estado: () => ({
       ...motor.estado(), aviso,
       cultos: cultosPorPerto(baixado?.cultos ?? []).map((c) => ({ id: c.id, data: c.data, local: c.local })),
-      fitas: fitas.map((f) => ({ endereco: f.endereco, ligada: f.ligada })),
+      luzes: [
+        ...fitas.map((f) => `Fita ${f.endereco.replace('http://', '')} ${f.ligada ? 'ligada' : 'sem resposta'}`),
+        ...mesas.map((m) => `${m.refletores.length} ${m.refletores.length === 1 ? 'refletor' : 'refletores'} em ${m.ip} ${m.enviando ? 'recebendo' : 'sem rede'}`),
+      ],
     }),
     comandar: (c) => {
       if (c.acao === 'ir') motor.ir(c.musica, c.parte);
@@ -124,11 +172,14 @@ async function iniciar() {
   });
 }
 
-const [comando, valor] = process.argv.slice(2);
+const [comando, ...valores] = process.argv.slice(2);
+const valor = valores[0];
 try {
   if (comando === 'entrar') await entrar();
   else if (comando === 'fita' && valor) await cadastrarFita(valor);
-  else if (comando === 'tirar' && valor) await tirarFita(valor);
+  else if (comando === 'refletor') await cadastrarRefletor(valores);
+  else if (comando === 'tirar' && valor) await tirar(valor);
+  else if (comando === 'lista') await listar();
   else if (comando === 'iniciar') await iniciar();
   else console.log(AJUDA);
 } catch (e) {
