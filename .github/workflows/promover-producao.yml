@@ -1,0 +1,59 @@
+name: Promover para produção
+
+# Quando o CI e a imagem do mesmo commit do main terminam verdes, a imagem
+# desse commit ganha a tag :producao. A VPS só sobe o que tem essa tag.
+on:
+  workflow_run:
+    workflows: [CI, Imagem da API]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+  packages: write
+
+concurrency:
+  group: promover-producao
+  cancel-in-progress: false
+
+jobs:
+  promover:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir se os dois workflows passaram neste commit
+        id: conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          ok=1
+          for arquivo in ci.yml imagem-api.yml; do
+            conclusao=$(gh api "repos/${{ github.repository }}/actions/workflows/$arquivo/runs?head_sha=$SHA&event=push&per_page=1" \
+              --jq '.workflow_runs[0].conclusion // "nenhum"')
+            echo "$arquivo: $conclusao"
+            [ "$conclusao" = "success" ] || ok=0
+          done
+          # O commit precisa ser o mais novo do main: não promover um commit antigo por cima de um novo.
+          topo=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
+          echo "topo do main: $topo"
+          [ "$topo" = "$SHA" ] || ok=0
+          echo "promover=$ok" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+        if: steps.conferir.outputs.promover == '1'
+      - uses: docker/login-action@v3
+        if: steps.conferir.outputs.promover == '1'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Marcar a imagem como :producao
+        if: steps.conferir.outputs.promover == '1'
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          docker buildx imagetools create \
+            -t ghcr.io/marcusaztech/mygospelband-api:producao \
+            ghcr.io/marcusaztech/mygospelband-api:$SHA
+          echo "Promovida: $SHA"

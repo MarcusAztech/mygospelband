@@ -37,5 +37,8 @@ jobs:
           tags: |
             ghcr.io/marcusaztech/mygospelband-api:${{ github.sha }}
             ghcr.io/marcusaztech/mygospelband-api:main
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

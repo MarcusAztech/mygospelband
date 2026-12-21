@@ -1,0 +1,11 @@
+[Unit]
+Description=MyGospelBand: sobe a imagem :producao da API (backup, saúde e volta automática)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/mygospelband-deploy
+ExecStart=/usr/local/sbin/mygospelband-deploy
+TimeoutStartSec=15min
