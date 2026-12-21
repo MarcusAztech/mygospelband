@@ -2,13 +2,13 @@ import { NOTA_PARA_CONCLUIR } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
-import { ExercicioNaTela } from '@/lib/ensino/exercicios';
+import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { useSessao } from '@/lib/sessao';
-import { cores, espaco, fontes } from '@/lib/tema';
+import { cores, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -40,14 +40,12 @@ export default function TelaAula() {
   const proxima = ids[ids.indexOf(id) + 1];
   const mesmaTrilha = proxima?.split('-')[0] === id.split('-')[0];
 
+  const media = mediaDasNotas(notas, total);
   const avancar = () => {
     if (etapa + 1 < total) { setEtapa(etapa + 1); return; }
     setEtapa(total);
-    const media = Math.round(notas.reduce<number>((s, n) => s + (n ?? 0), 0) / Math.max(1, total));
     if (token) enviar.mutate(media);
   };
-
-  const media = Math.round(notas.reduce<number>((s, n) => s + (n ?? 0), 0) / Math.max(1, total));
 
   return (
     <Tela>
@@ -56,7 +54,7 @@ export default function TelaAula() {
       {aula.isError && <Cartao titulo="Aula"><Texto>Não consegui abrir esta aula. {aula.error.message}</Texto></Cartao>}
       {aula.data && (
         <>
-          <Progresso etapa={etapa} total={total} />
+          <BarraProgresso etapa={etapa} total={total} />
 
           {etapa === -1 && (
             <>
@@ -70,16 +68,8 @@ export default function TelaAula() {
           )}
 
           {etapa >= 0 && etapa < total && (
-            <Cartao titulo={`Exercício ${etapa + 1}`}>
-              <Texto forte>{aula.data.exercicios[etapa]!.instrucao}</Texto>
-              <ExercicioNaTela key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} aoTerminar={terminouExercicio} aoAparelho={aoAparelho} />
-              {notas[etapa] != null && (
-                <>
-                  <Text style={estilos.notaExercicio}>{`Nota: ${notas[etapa]}`}</Text>
-                  <Botao titulo={etapa + 1 < total ? 'Próximo exercício' : 'Ver resultado'} onPress={avancar} />
-                </>
-              )}
-            </Cartao>
+            <CartaoExercicio key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} nota={notas[etapa] ?? null}
+              aoTerminar={terminouExercicio} aoAparelho={aoAparelho} aoAvancar={avancar} />
           )}
 
           {etapa === total && (
@@ -108,18 +98,6 @@ export default function TelaAula() {
   );
 }
 
-function Progresso({ etapa, total }: { etapa: number; total: number }) {
-  const feito = Math.max(0, Math.min(etapa + 1, total + 1)) / (total + 1);
-  return (
-    <View style={estilos.barra} accessibilityLabel={`Progresso da aula: ${Math.round(feito * 100)}%`}>
-      <View style={[estilos.cheio, { width: `${feito * 100}%` }]} />
-    </View>
-  );
-}
-
 const estilos = StyleSheet.create({
-  barra: { height: 12, borderRadius: 999, backgroundColor: cores.primariaClara, overflow: 'hidden' },
-  cheio: { height: '100%', backgroundColor: cores.primaria, borderRadius: 999 },
-  notaExercicio: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto, textAlign: 'center', marginTop: espaco.p },
   notaFinal: { fontFamily: fontes.tituloForte, fontSize: 64, color: cores.sobrePrimaria },
 });

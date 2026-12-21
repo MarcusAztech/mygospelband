@@ -20,6 +20,18 @@ describe('compasso', () => {
     expect([0, 1, 2, 3, 4, 5].map(m.clique)).toEqual(['forte', 'fraco', 'fraco', 'forte', 'fraco', 'fraco']);
     expect(m.passosPorTempo).toBe(3);
   });
+
+  it('3/4, 5/4 e 12/8 seguem a mesma conta', () => {
+    expect(medida('3/4').rotulos).toEqual(['1', 'e', '2', 'e', '3', 'e']);
+    expect([0, 2, 4, 6].map(medida('3/4').clique)).toEqual(['forte', 'fraco', 'fraco', 'forte']);
+    expect(medida('5/4').cliquesDaContagem).toBe(5);
+    expect(medida('12/8')).toMatchObject({ passosPorTempo: 3, passosPorCompasso: 12, cliquesDaContagem: 12 });
+  });
+
+  it('no 2/4 a contagem dura dois compassos, para dar tempo de entrar', () => {
+    expect(medida('2/4')).toMatchObject({ passosPorCompasso: 4, passosDaContagem: 8, cliquesDaContagem: 4 });
+    expect(medida('4/4').passosDaContagem).toBe(8);
+  });
 });
 
 describe('acordes no tempo', () => {

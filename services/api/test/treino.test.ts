@@ -1,0 +1,154 @@
+import { randomUUID } from 'node:crypto';
+import { Exercicio, InstrumentoEnsino, Treino } from '@mgb/contratos';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { montarTreino } from '../src/conteudo/treino.js';
+import { criarBanco } from '../src/db/cliente.js';
+import { EnviadorMemoria, logar, prepararCenario, SEGREDO_TESTE, temBanco, URL_APP } from './ajuda.js';
+
+type Tipo<T extends Exercicio['tipo']> = Extract<Exercicio, { tipo: T }>;
+const dados = { tom: 'G', bpm: 100, compasso: '4/4' };
+const achar = <T extends Exercicio['tipo']>(t: { exercicios: Exercicio[] }, tipo: T) =>
+  t.exercicios.filter((e) => e.tipo === tipo) as Tipo<T>[];
+const acordesDe = (tom: string) => achar(montarTreino('teclado', { ...dados, tom }), 'progressao')[0]!.acordes.map((a) => a.nome);
+
+describe('montar o treino da música', () => {
+  it('usa os acordes do tom, com o nome escrito do jeito certo', () => {
+    expect(acordesDe('G')).toEqual(['G', 'D', 'Em', 'C']);
+    expect(acordesDe('B')).toEqual(['B', 'F#', 'G#m', 'E']);
+    expect(acordesDe('Eb')).toEqual(['Eb', 'Bb', 'Cm', 'Ab']);
+    expect(acordesDe('Am')).toEqual(['Am', 'F', 'C', 'G']);
+    expect(acordesDe('F#m')).toEqual(['F#m', 'D', 'A', 'E']);
+    expect(acordesDe('Gm')).toEqual(['Gm', 'Eb', 'Bb', 'F']);
+  });
+
+  it('no teclado, cada acorde tem as três notas certas', () => {
+    const [p] = achar(montarTreino('teclado', { ...dados, tom: 'Bb' }), 'progressao');
+    expect(p!.acordes.map((a) => new Set(a.notas.map((n) => n % 12)))).toEqual(
+      [new Set([10, 2, 5]), new Set([5, 9, 0]), new Set([7, 10, 2]), new Set([3, 7, 10])]);
+  });
+
+  it('no violão, toda forma soa exatamente o acorde, em qualquer tom', () => {
+    const terca: Record<string, number> = { '': 4, m: 3 };
+    const nota: Record<string, number> = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+    for (const raiz of Object.keys(nota)) {
+      for (const tom of [raiz, `${raiz}m`]) {
+        const [c] = achar(montarTreino('violao', { ...dados, tom }), 'cifras');
+        for (const a of c!.acordes) {
+          const [, r, m] = /^([A-G][#b]?)(m?)$/.exec(a.nome)!;
+          const soam = a.casas.flatMap((casa, i) => (casa === null ? [] : [(c!.afinacao[i]! + casa) % 12]));
+          expect(new Set(soam), `${tom}: ${a.nome}`).toEqual(new Set([0, terca[m!]!, 7].map((x) => (nota[r!]! + x) % 12)));
+        }
+      }
+    }
+  });
+
+  it('no baixo, as fundamentais dos acordes do tom', () => {
+    const [c] = achar(montarTreino('baixo', dados), 'cordas');
+    expect(c!.notas).toEqual([{ corda: 4, casa: 3 }, { corda: 3, casa: 5 }, { corda: 4, casa: 0 }, { corda: 3, casa: 3 }]);
+  });
+
+  it('começa devagar e termina no andamento da música', () => {
+    for (const [instrumento, tipo] of [['violao', 'batida'], ['baixo', 'batida'], ['bateria', 'levada'], ['teclado', 'acompanhar']] as const) {
+      expect(achar(montarTreino(instrumento, dados), tipo).map((e) => e.bpm), instrumento).toEqual([70, 100]);
+    }
+  });
+
+  it('todo compasso aceito fecha em compassos inteiros, sem golpe fora', () => {
+    const tempos: Record<string, number> = { '4/4': 4, '3/4': 3, '2/4': 2, '5/4': 5, '6/8': 2, '12/8': 4 };
+    for (const [compasso, n] of Object.entries(tempos)) {
+      for (const instrumento of ['violao', 'baixo', 'bateria', 'teclado'] as const) {
+        const e = montarTreino(instrumento, { ...dados, compasso }).exercicios.at(-1)!;
+        if (e.tipo !== 'batida' && e.tipo !== 'levada' && e.tipo !== 'acompanhar') throw new Error(`${instrumento}: ${e.tipo}`);
+        expect(e.compasso).toBe(compasso);
+        expect(e.tempos % n, `${instrumento} ${compasso}`).toBe(0);
+        const golpes = e.tipo === 'acompanhar' ? e.acordes : e.golpes;
+        expect(golpes.some((g) => g.tempo === 0)).toBe(true);
+        expect(golpes.every((g) => g.tempo < e.tempos)).toBe(true);
+      }
+    }
+  });
+
+  it('em música muito rápida, só o tempo principal', () => {
+    const [, rapido] = achar(montarTreino('violao', { ...dados, bpm: 150 }), 'batida');
+    expect(rapido!.golpes.every((g) => Number.isInteger(g.tempo))).toBe(true);
+  });
+
+  it('no canto, a segunda voz fica uma terça acima da melodia, dentro do tom', () => {
+    const t = montarTreino('voz', { ...dados, tom: 'Am' });
+    const segunda = achar(t, 'cantar').find((e) => e.melodia)!;
+    const escala = new Set([9, 11, 0, 2, 4, 5, 7]);
+    segunda.notas.forEach((n, i) => {
+      expect([3, 4]).toContain(n - segunda.melodia![i]!);
+      expect(escala.has(n % 12)).toBe(true);
+    });
+  });
+
+  it('sem tom, sem BPM ou com compasso torto, avisa e monta o que dá', () => {
+    const semTom = montarTreino('teclado', { ...dados, tom: null });
+    expect(semTom.exercicios).toEqual([]);
+    expect(semTom.avisos.join(' ')).toContain('tom');
+    const semBpm = montarTreino('violao', { ...dados, bpm: null });
+    expect(semBpm.exercicios.map((e) => e.tipo)).toEqual(['cifras']);
+    expect(semBpm.avisos.join(' ')).toContain('BPM');
+    const torto = montarTreino('bateria', { ...dados, compasso: '7/8' });
+    expect(torto.exercicios).toEqual([]);
+    expect(torto.avisos.join(' ')).toContain('7/8');
+    expect(montarTreino('bateria', { ...dados, tom: null }).avisos).toEqual([]);
+    expect(montarTreino('bateria', { ...dados, compasso: null }).avisos.join(' ')).toContain('4/4');
+  });
+
+  it('deixa claro que os acordes não são a cifra da música', () => {
+    expect(montarTreino('violao', dados).avisos.join(' ')).toContain('não são a cifra');
+  });
+
+  it('os exercícios seguem o contrato e não repetem id', () => {
+    for (const i of InstrumentoEnsino.options) {
+      const { exercicios } = montarTreino(i, dados);
+      exercicios.forEach((e) => Exercicio.parse(e));
+      expect(new Set(exercicios.map((e) => e.id)).size).toBe(exercicios.length);
+    }
+  });
+});
+
+describe.skipIf(!temBanco)('treino da música do culto', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let fechar: () => Promise<void>;
+  const enviador = new EnviadorMemoria();
+  const rodada = randomUUID().slice(0, 8);
+  let lider: string, outro: string, igreja: string, culto: string, musica: string, fora: string;
+  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
+    app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
+  const url = (m = musica, i = 'violao') => `/igrejas/${igreja}/cultos/${culto}/musicas/${m}/treino?instrumento=${i}`;
+
+  beforeAll(async () => {
+    await prepararCenario();
+    const { banco, pool } = criarBanco(URL_APP!);
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    fechar = async () => { await app.close(); await pool.end(); };
+    lider = await logar(app, enviador, `tl-${rodada}@exemplo.com`);
+    outro = await logar(app, enviador, `to-${rodada}@exemplo.com`);
+    igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Treino ${rodada}` })).json().id;
+    culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 86_400_000).toISOString() })).json().id;
+    musica = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Canção T', origemDeclarada: 'teste',
+      versao: { nome: 'Ao vivo', tom: 'E', bpm: 72, compasso: '6/8' } })).json().id;
+    fora = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Fora do culto', origemDeclarada: 'teste' })).json().id;
+    const v = (await pedir(lider, 'GET', `/igrejas/${igreja}/musicas`)).json().itens.find((m: { id: string }) => m.id === musica).versoes[0].id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto}/repertorio`, { itens: [{ musicaId: musica, versaoId: v, tom: 'D' }] });
+  });
+  afterAll(async () => { await fechar?.(); });
+
+  it('vale o tom do culto, não o da gravação, com BPM e compasso da versão', async () => {
+    const r = await pedir(lider, 'GET', url());
+    expect(r.statusCode).toBe(200);
+    const t = Treino.parse(r.json());
+    expect(t).toMatchObject({ musicaId: musica, titulo: 'Canção T', instrumento: 'violao', tom: 'D', bpm: 72, compasso: '6/8' });
+    expect(achar(t, 'cifras')[0]!.acordes[0]!.nome).toBe('D');
+  });
+
+  it('música fora do repertório dá 404, instrumento desconhecido 400 e outra igreja não entra', async () => {
+    expect((await pedir(lider, 'GET', url(fora))).statusCode).toBe(404);
+    expect((await pedir(lider, 'GET', url(musica, 'harpa'))).statusCode).toBe(400);
+    expect((await pedir(outro, 'GET', url())).statusCode).toBeGreaterThanOrEqual(403);
+  });
+});
