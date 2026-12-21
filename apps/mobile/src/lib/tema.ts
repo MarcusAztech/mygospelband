@@ -6,17 +6,25 @@ import { Platform } from 'react-native';
  * Azul/laranja em vez de verde/vermelho para o que é erro, por causa de daltonismo.
  *
  * O tema muda na hora: no navegador, `cores` guarda variáveis CSS (var(--mgb-…)) e `aplicarTema`
- * troca os valores. Os StyleSheet continuam estáticos. No app nativo o tema é o claro até a F2.
+ * troca os valores. Os StyleSheet continuam estáticos. No celular, o tema é lido da preferência
+ * guardada antes da primeira tela; quando muda, o app recarrega (ver tema-contexto).
  */
 
-import { DESTAQUES, FUNDO_ESCURO, paleta, type Paleta } from './cor';
+import { FUNDO_ESCURO, paleta, type Paleta } from './cor';
+import { corResolvida, escuroNoAparelho, lerPreferencia, modoResolvido } from './preferencia-tema';
 
 export { contraste, DESTAQUES, misturar, paleta, variacoesDestaque } from './cor';
 export type { Modo, Paleta } from './cor';
 
 type Chave = keyof Paleta;
 
-const PADRAO = paleta('claro', DESTAQUES[0].cor);
+const PREF_INICIAL = lerPreferencia();
+/** Modo e cor com que o app abriu (no celular, os estilos ficam com eles até recarregar). */
+export const TEMA_INICIAL = {
+  modo: modoResolvido(PREF_INICIAL, escuroNoAparelho()),
+  cor: corResolvida(PREF_INICIAL, PREF_INICIAL.corIgreja),
+};
+const PADRAO = paleta(TEMA_INICIAL.modo, TEMA_INICIAL.cor);
 const naWeb = Platform.OS === 'web' && typeof document !== 'undefined';
 const nomeVar = (k: string) => `--mgb-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
 
