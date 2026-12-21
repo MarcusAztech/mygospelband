@@ -68,3 +68,9 @@ export const tomSugerido = (m: Musica, v: VersaoMusica | null) => v?.tom ?? m.to
 export function resumoVersao(v: Pick<VersaoMusica, 'nome' | 'interprete' | 'bpm'> & Partial<Pick<VersaoMusica, 'compasso' | 'duracaoSegundos'>>): string {
   return [v.nome, v.interprete, v.bpm && `${v.bpm} BPM`, v.compasso, v.duracaoSegundos && duracaoTexto(v.duracaoSegundos)].filter(Boolean).join(' · ');
 }
+
+/** Pulsos de cada compasso no metrônomo. Nos compostos (6/8, 12/8) o BPM conta a semínima pontuada. */
+export function pulsosDoCompasso(compasso: string | null): number {
+  const [cima, baixo] = (compasso ?? '4/4').split('/').map(Number);
+  return baixo === 8 && cima! % 3 === 0 ? cima! / 3 : cima!;
+}

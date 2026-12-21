@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Botao } from '@/lib/campos';
+import { audio, clique } from '@/lib/ensino/som';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { pulsosDoCompasso } from './dados';
+
+/**
+ * Metrônomo da música. Os cliques são marcados no relógio do áudio com folga de 0,3 s,
+ * para o tempo não balançar quando a tela está ocupada.
+ */
+export function Metronomo({ bpm, compasso, tocando, aoAlternar }: {
+  bpm: number; compasso: string | null; tocando: boolean; aoAlternar: () => void;
+}) {
+  const pulsos = pulsosDoCompasso(compasso);
+  const [pulso, setPulso] = useState(-1);
+
+  useEffect(() => {
+    if (!tocando) return;
+    const ctx = audio();
+    if (!ctx) return;
+    const passo = 60 / bpm;
+    const inicio = ctx.currentTime + 0.1;
+    let n = 0;
+    const marcar = () => {
+      // Aba parada em segundo plano: pula os pulsos que já passaram em vez de tocar todos juntos.
+      n = Math.max(n, Math.ceil((ctx.currentTime - inicio) / passo));
+      while (inicio + n * passo < ctx.currentTime + 0.3) { clique(inicio + n * passo, n % pulsos === 0); n += 1; }
+      const agora = Math.floor((ctx.currentTime - inicio) / passo);
+      setPulso(agora < 0 ? -1 : agora % pulsos);
+    };
+    marcar();
+    const relogio = setInterval(marcar, 50);
+    return () => { clearInterval(relogio); setPulso(-1); };
+  }, [tocando, bpm, pulsos]);
+
+  // No app nativo ainda não há som.
+  if (Platform.OS !== 'web') return null;
+
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Botao secundario titulo={tocando ? 'Parar o metrônomo' : `Metrônomo em ${bpm} BPM`} onPress={aoAlternar} />
+      {tocando && (
+        <View style={estilos.fila} accessibilityLabel={`Compasso de ${pulsos} pulsos`}>
+          {Array.from({ length: pulsos }, (_, i) => (
+            <View key={i} style={[estilos.pulso, i === pulso && estilos.aceso]}>
+              <Text style={[estilos.numero, i === pulso && { color: cores.sobrePrimaria }]}>{i + 1}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  fila: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: espaco.p },
+  pulso: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.primariaClara },
+  aceso: { backgroundColor: cores.primaria },
+  numero: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
+});

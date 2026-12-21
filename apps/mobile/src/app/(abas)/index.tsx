@@ -68,6 +68,9 @@ export default function Hoje() {
                   <Texto>{m.titulo}</Texto>
                 </View>
               ))}
+              {proximo.repertorio.length > 0 && (
+                <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: proximo.id, igrejaId: igrejaId! } })} />
+              )}
               <Botao secundario titulo="Ver escala" onPress={() => router.push('/ministerio')} />
             </>
           ) : (

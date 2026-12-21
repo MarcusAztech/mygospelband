@@ -1,0 +1,31 @@
+/** Contas de tom, sem React, para poder testar. */
+
+export const NOTAS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
+
+/** Lê "F#m" → { nota: 'F#', menor: true }. Texto que não é tom conhecido volta como nulo. */
+export function lerTom(tom: string): { nota: string; menor: boolean } | null {
+  const m = /^([A-G](?:#|b)?)(m?)$/.exec(tom.trim());
+  if (!m) return null;
+  const equivalentes: Record<string, string> = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', 'G#': 'Ab', 'A#': 'Bb' };
+  return { nota: equivalentes[m[1]!] ?? m[1]!, menor: m[2] === 'm' };
+}
+
+/** Semitons de um tom ao outro pelo caminho mais curto (-5 a 6). Nulo se falta um tom ou se um é maior e o outro menor. */
+export function semitons(de: string | null, para: string | null): number | null {
+  const a = lerTom(de ?? '');
+  const b = lerTom(para ?? '');
+  if (!a || !b || a.menor !== b.menor) return null;
+  const i = (nota: string) => (NOTAS as readonly string[]).indexOf(nota);
+  const sobe = (i(b.nota) - i(a.nota) + 12) % 12;
+  return sobe > 6 ? sobe - 12 : sobe;
+}
+
+/** Como sair do tom da gravação para o tom do culto. Nulo quando não há o que mudar. */
+export function mudancaDeTom(gravacao: string | null, culto: string | null): string | null {
+  const n = semitons(gravacao, culto);
+  if (!n) return null;
+  const quanto = Math.abs(n) === 1 ? '1 semitom' : `${Math.abs(n)} semitons`;
+  const casa = (n + 12) % 12;
+  const capo = casa <= 7 ? ` No violão, capotraste na casa ${casa} com os acordes de ${gravacao}.` : '';
+  return `A gravação está em ${gravacao}: ${quanto} ${n > 0 ? 'acima' : 'abaixo'} para chegar em ${culto}.${capo}`;
+}
