@@ -91,7 +91,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
 
   servidor.registerTool('musicas_da_igreja_listar', {
     title: 'Listar músicas da igreja com as versões',
-    description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links e mapa da canção. Só leitura.',
+    description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links, mapa da canção e a luz de cada parte. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       limite: z.number().int().min(1).max(200).default(100).describe('Quantas músicas, de 1 a 200'),

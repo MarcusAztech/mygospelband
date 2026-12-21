@@ -1,4 +1,4 @@
-import type { ItemRepertorio } from '@mgb/contratos';
+import type { ItemEscala, ItemRepertorio, MembroDoMinisterio } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -6,9 +6,11 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
-import { Aviso, Links } from '@/lib/musicas/campos-musica';
+import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
+import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
 import { resumoVersao } from '@/lib/musicas/dados';
 import { Metronomo } from '@/lib/musicas/metronomo';
+import { PreviaLuz } from '@/lib/musicas/previa-luz';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { mudancaDeTom } from '@/lib/tom';
@@ -20,6 +22,7 @@ export default function Ensaio() {
   const { token } = useSessao();
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const culto = cultos.data?.itens.find((c) => c.id === id);
+  const banda = bandaDaEscala(culto?.escala ?? []);
   // Só um metrônomo por vez.
   const [tocando, setTocando] = useState<number | null>(null);
 
@@ -36,15 +39,28 @@ export default function Ensaio() {
         </Cartao>
       )}
       {culto?.repertorio.map((item) => (
-        <Musica key={item.ordem} item={item} tocando={tocando === item.ordem}
+        <Musica key={item.ordem} item={item} banda={banda} tocando={tocando === item.ordem}
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))} />
       ))}
     </Tela>
   );
 }
 
-function Musica({ item, tocando, aoAlternar }: { item: ItemRepertorio; tocando: boolean; aoAlternar: () => void }) {
+/** Quem está na escala vira a banda do palco; a mesma pessoa em duas funções aparece uma vez só. */
+function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
+  const pessoas = new Map<string, MembroDoMinisterio>();
+  for (const e of escala) {
+    if (e.confirmacao === 'recusado') continue;
+    const id = e.membroId ?? e.id;
+    const p = pessoas.get(id) ?? { membroId: id, usuarioId: e.usuarioId ?? id, nome: e.nome, avatar: e.avatar, instrumentos: [] };
+    pessoas.set(id, { ...p, instrumentos: [...p.instrumentos, INSTRUMENTO_DA_FUNCAO[e.funcao] ?? 'outro'] });
+  }
+  return [...pessoas.values()];
+}
+
+function Musica({ item, banda, tocando, aoAlternar }: { item: ItemRepertorio; banda: MembroDoMinisterio[]; tocando: boolean; aoAlternar: () => void }) {
   const v = item.versao;
+  const [luz, setLuz] = useState(false);
   const mudanca = mudancaDeTom(v?.tom ?? null, item.tom);
   return (
     <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{item.tom ?? v?.tom ?? '–'}</Text></View>}>
@@ -62,6 +78,8 @@ function Musica({ item, tocando, aoAlternar }: { item: ItemRepertorio; tocando: 
       )}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
+      {v && v.mapa.length > 0 && <Acao titulo={luz ? 'Fechar a luz do palco' : 'Ver a luz do palco'} aoTocar={() => setLuz((l) => !l)} />}
+      {v && luz && <PreviaLuz mapa={v.mapa} bpm={v.bpm} membros={banda} />}
       {v && <Links links={v.links} />}
     </Cartao>
   );

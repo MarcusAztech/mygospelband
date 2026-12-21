@@ -9,6 +9,8 @@ import { Pilulas } from '../pilulas';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
 import { bpmDosToques, BUSCAS, duracaoTexto, lerBpm, lerDuracao, NOME_SERVICO, NOME_TEMA } from './dados';
+import { EditorCena } from './editor-cena';
+import { PreviaLuz } from './previa-luz';
 
 export function Rotulo({ children }: { children: string }) {
   return <Text style={estilos.rotulo}>{children}</Text>;
@@ -149,7 +151,7 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink }: {
       <Campo value={valor.duracao} onChangeText={(duracao) => por({ duracao })} placeholder="5:12" keyboardType="numbers-and-punctuation" />
       {lerDuracao(valor.duracao) === undefined && <Aviso>Use minutos e segundos, como 5:12.</Aviso>}
       <Rotulo>Mapa da canção</Rotulo>
-      <EditorMapa mapa={valor.mapa} aoMudar={(mapa) => por({ mapa })} />
+      <EditorMapa mapa={valor.mapa} bpm={lerBpm(valor.bpm) ?? null} aoMudar={(mapa) => por({ mapa })} />
       <Rotulo>Observações para a banda</Rotulo>
       <Campo value={valor.observacoes} onChangeText={(observacoes) => por({ observacoes })} multiline placeholder="Entrada só com violão, sobe um tom no fim…" />
     </>
@@ -231,7 +233,8 @@ function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => v
   );
 }
 
-function EditorMapa({ mapa, aoMudar }: { mapa: ParteMapa[]; aoMudar: (m: ParteMapa[]) => void }) {
+function EditorMapa({ mapa, bpm, aoMudar }: { mapa: ParteMapa[]; bpm: number | null; aoMudar: (m: ParteMapa[]) => void }) {
+  const [previa, setPrevia] = useState(false);
   const trocar = (n: number, p: Partial<ParteMapa>) => aoMudar(mapa.map((x, k) => (k === n ? { ...x, ...p } : x)));
   return (
     <>
@@ -246,12 +249,15 @@ function EditorMapa({ mapa, aoMudar }: { mapa: ParteMapa[]; aoMudar: (m: ParteMa
             <Redondo rotulo={`Tirar ${p.parte}`} texto="✕" alerta aoTocar={() => aoMudar(mapa.filter((_, k) => k !== n))} />
           </View>
           <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder="Dinâmica: só voz, cresce, todos…" />
+          <EditorCena parte={p} bpm={bpm} aoMudar={(cena) => trocar(n, { cena })} />
         </View>
       ))}
       <Texto suave>Toque nas partes na ordem em que a banda toca. Não precisa de letra.</Texto>
       <View style={estilos.fila}>
         {PARTES.map((parte) => <Acao key={parte} titulo={`+ ${parte}`} aoTocar={() => { if (mapa.length < 40) aoMudar([...mapa, { parte, vezes: 1 }]); }} />)}
       </View>
+      {mapa.length > 0 && <Acao titulo={previa ? 'Fechar a prévia da luz' : 'Ver a luz no palco'} aoTocar={() => setPrevia((v) => !v)} />}
+      {previa && <PreviaLuz mapa={mapa} bpm={bpm} />}
     </>
   );
 }
