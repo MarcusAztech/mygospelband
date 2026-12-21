@@ -38,7 +38,7 @@ services:
       EMAIL_HOSTINGER_CAIXA: ${EMAIL_HOSTINGER_CAIXA:-}
       EMAIL_SMTP_URL: ${EMAIL_SMTP_URL:-}
       EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
-      ORIGENS_PERMITIDAS: ${ORIGENS_PERMITIDAS:-https://${HOST_API}}
+      ORIGENS_PERMITIDAS: ${ORIGENS_PERMITIDAS:-https://${HOST_API}}  # o app web é servido na mesma origem
     # Porta só no localhost do servidor, para o túnel da Cloudflare (o firewall fecha 80/443 de fora).
     ports:
       - "127.0.0.1:${PORTA_LOCAL:-18410}:3000"

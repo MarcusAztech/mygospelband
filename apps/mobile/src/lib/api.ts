@@ -5,7 +5,11 @@ import { z } from 'zod';
  * Endereço da API. No celular com Expo Go, "localhost" é o próprio celular:
  * use o IP do computador na rede ou o endereço publicado da API.
  */
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
+/**
+ * Endereço da API. Sem EXPO_PUBLIC_API_URL, usa a API publicada (o celular não enxerga o localhost).
+ * Vazio ("") = mesma origem: é assim que o app web servido pela própria API chama /v1.
+ */
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://mygospelband.aztech.dev.br';
 
 export class ErroApi extends Error {
   constructor(readonly status: number, mensagem: string) {

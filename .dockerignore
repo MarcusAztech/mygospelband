@@ -6,4 +6,5 @@
 .env
 .env.*
 !.env.example
-apps/mobile
+apps/mobile/dist
+apps/mobile/.env

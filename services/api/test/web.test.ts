@@ -1,0 +1,36 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco } from '../src/db/cliente.js';
+import { EnviadorMemoria, SEGREDO_TESTE, temBanco, URL_APP } from './ajuda.js';
+
+describe.skipIf(!temBanco)('app web servido pela API', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let fechar: () => Promise<void>;
+  beforeAll(async () => {
+    const pasta = mkdtempSync(join(tmpdir(), 'mgb-web-'));
+    writeFileSync(join(pasta, 'index.html'), '<html>app</html>');
+    writeFileSync(join(pasta, 'favicon.ico'), 'ico');
+    const { banco, pool } = criarBanco(URL_APP!);
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador: new EnviadorMemoria(), pastaWeb: pasta });
+    fechar = async () => { await app.close(); await pool.end(); };
+  });
+  afterAll(async () => fechar());
+
+  it('serve o index na raiz e nas rotas do app', async () => {
+    expect((await app.inject({ url: '/' })).body).toContain('app');
+    const r = await app.inject({ url: '/culto/123' });
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toContain('app');
+    expect((await app.inject({ url: '/favicon.ico' })).body).toBe('ico');
+  });
+
+  it('rotas da API continuam respondendo JSON, inclusive 404', async () => {
+    expect((await app.inject({ url: '/saude' })).json().situacao).toBe('ok');
+    const r = await app.inject({ url: '/v1/nao-existe' });
+    expect(r.statusCode).toBe(404);
+    expect(r.json().erro).toBe('nao_encontrado');
+  });
+});

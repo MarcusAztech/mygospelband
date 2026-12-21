@@ -8,6 +8,7 @@ export interface Config {
   emailRemetente: string;
   emailHostingerToken: string | null;
   emailHostingerCaixa: string | null;
+  pastaWeb: string | null;
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -24,6 +25,7 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     emailRemetente: env.EMAIL_REMETENTE ?? 'MyGospelBand <nao-responda@localhost>',
     emailHostingerToken: env.EMAIL_HOSTINGER_TOKEN || null,
     emailHostingerCaixa: env.EMAIL_HOSTINGER_CAIXA || null,
+    pastaWeb: env.PASTA_WEB || null,
     origensPermitidas: (env.ORIGENS_PERMITIDAS ?? 'http://localhost:8081').split(',').map((s) => s.trim()),
   };
 }

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { criarApp } from './app.js';
 import { lerConfig } from './config.js';
 import { EnviadorConsole, EnviadorHostingerMail, EnviadorSmtp, type EnviadorEmail } from './auth/email.js';
@@ -22,6 +23,7 @@ const app = await criarApp({
   enviador,
   confiarNoProxy: config.producao,
   origensPermitidas: config.origensPermitidas,
+  pastaWeb: config.pastaWeb && existsSync(config.pastaWeb) ? config.pastaWeb : undefined,
   log: true,
 });
 
