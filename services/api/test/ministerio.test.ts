@@ -139,4 +139,32 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     const cultos = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
     expect(cultos[0].escala).toEqual([]);
   });
+
+  it('o líder vê o histórico em frases, página por página; o músico não', async () => {
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${cultoId}/escala`,
+      { convidado: { nome: 'Zé de Fora', contato: '11 99999-0000' }, funcao: 'Baixo' });
+    const r = await pedir(lider, 'GET', `/igrejas/${igreja}/historico`);
+    expect(r.statusCode).toBe(200);
+    const frases = r.json().itens.map((i: { frase: string }) => i.frase);
+    expect(frases[0]).toBe('escalou Zé de Fora (de fora) em Baixo');
+    expect(frases).toContain('tirou alguém da escala');
+    expect(frases.some((f: string) => /^escalou musico-.* em Teclado$/.test(f))).toBe(true);
+    expect(frases.some((f: string) => f.startsWith('criou um culto para '))).toBe(true);
+    expect(JSON.stringify(r.json())).not.toContain('99999');
+    expect(r.json().itens[0].quem.nome).toMatch(/^lider-/);
+
+    // Uma linha por página percorre tudo, sem repetir.
+    const vistos: string[] = [];
+    let antes: string | null = null;
+    do {
+      const q: string = antes ? `&antes=${encodeURIComponent(antes)}` : '';
+      const p = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico?limite=1${q}`)).json();
+      vistos.push(...p.itens.map((i: { id: string }) => i.id));
+      antes = p.proximo;
+    } while (antes && vistos.length < 200);
+    expect(vistos).toEqual(r.json().itens.map((i: { id: string }) => i.id));
+
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/historico`)).statusCode).toBe(403);
+    expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/historico`)).statusCode).toBe(404);
+  });
 });
