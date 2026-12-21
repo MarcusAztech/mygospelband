@@ -5,6 +5,7 @@ import { ActivityIndicator } from 'react-native';
 import { api } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
+import { ProntidaoEquipe } from '@/lib/prontidao';
 import { Repertorio } from '@/lib/repertorio';
 import { EscalaDoCulto } from '@/lib/ministerio/escala';
 import { useSessao } from '@/lib/sessao';
@@ -25,6 +26,7 @@ export default function MontarCulto() {
         <>
           <Cartao titulo={dataBonita(culto.data)}>{culto.local && <Texto suave>{culto.local}</Texto>}</Cartao>
           <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} />
+          <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
           <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />
         </>
       )}

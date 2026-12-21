@@ -11,6 +11,7 @@ import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu } from '../servicos/consultas.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
+import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 
@@ -112,6 +113,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ igrejaId, limite }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRepertorios(tx, limite)) });
+  });
+
+  servidor.registerTool('prontidao_ver', {
+    title: 'Ver a prontidão para um culto',
+    description: 'Mostra o quanto a equipe escalada está pronta para as músicas do culto. A liderança vê todos, com percentual por pessoa e por música; os demais veem só o próprio preparo. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja a ferramenta "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const prontidao = await comContexto(banco, { usuarioId, igrejaId }, (tx) => prontidaoDoCulto(tx, { usuarioId, igrejaId, papel }, cultoId));
+    return prontidao ? resposta(prontidao) : { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado nesta igreja.' }] };
   });
 
   servidor.registerTool('publicacoes_listar', {

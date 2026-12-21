@@ -4,6 +4,7 @@ import {
 } from '@mgb/contratos';
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
+import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -131,6 +132,11 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/repertorios${id ? `/${id}` : ''}`, Repertorio, { metodo: id ? 'PUT' : 'POST', corpo, token }),
   apagarRepertorio: (token: string, igrejaId: string, id: string) =>
     pedir(`/v1/igrejas/${igrejaId}/repertorios/${id}`, z.null(), { metodo: 'DELETE', token }),
+  // ---------- Prontidão ----------
+  prontidao: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/prontidao`, ProntidaoCulto, { token }),
+  marcarPreparo: (token: string, igrejaId: string, musicaId: string, estado: EstadoPreparo) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/preparo`, Preparo, { metodo: 'PUT', corpo: { estado }, token }),
   // ---------- Banco da comunidade ----------
   publicacoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/publicacoes`, ListaPublicacoes, { token }),
   enviarParaComunidade: (token: string, igrejaId: string, musicaId: string, corpo: EnviarParaComunidade) =>

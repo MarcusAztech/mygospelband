@@ -78,6 +78,13 @@
       "when": 1797889349072,
       "tag": "0010_comunidade",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797889791330,
+      "tag": "0011_prontidao",
+      "breakpoints": true
     }
   ]
 }
