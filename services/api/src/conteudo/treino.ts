@@ -1,4 +1,4 @@
-import { CompassoExercicio, type Exercicio, type InstrumentoEnsino, type Treino } from '@mgb/contratos';
+import { CompassoExercicio, type Exercicio, type InstrumentoEnsino, type ParteMapa, type Treino } from '@mgb/contratos';
 import { levada } from './bateria.js';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formaDe, golpesDeMao } from './cordas.js';
 
@@ -104,8 +104,7 @@ function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm
   }
   const soTempos = bpm > BPM_RAPIDO;
   if (instrumento === 'bateria') {
-    const passos = c.levada.split(' ').map((p, i) => (soTempos && i % c.porTempo ? '.' : p)).join(' ');
-    return { ...base, tipo: 'levada', instrucao: `${andamento}: a levada do ${compasso}.`, ...levada(Array.from({ length: VEZES }, () => passos), c.porTempo) };
+    return { ...base, tipo: 'levada', instrucao: `${andamento}: a levada do ${compasso}.`, ...levadaDe(compasso, bpm, VEZES) };
   }
   if (instrumento === 'baixo') {
     return { ...base, tipo: 'batida', instrucao: `${andamento}: uma nota por tempo, na fundamental que quiser.`,
@@ -113,6 +112,40 @@ function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm
   }
   const batida = [...c.batida].map((l, i) => (soTempos ? (i % c.porTempo ? '.' : 'B') : l)).join('');
   return { ...base, tipo: 'batida', instrucao: `${andamento}: a batida do ${compasso}, com o acorde que quiser.`, ...golpesDeMao(batida, VEZES, c.porTempo) };
+}
+
+function levadaDe(compasso: CompassoExercicio, bpm: number, vezes: number) {
+  const c = COMPASSOS[compasso];
+  const passos = c.levada.split(' ').map((p, i) => (bpm > BPM_RAPIDO && i % c.porTempo ? '.' : p)).join(' ');
+  return levada(Array.from({ length: vezes }, () => passos), c.porTempo);
+}
+
+const MINUTOS_MAX = 20;
+
+/** A música do começo ao fim, pelo mapa. Conta o tempo 1 de cada compasso; na bateria, a levada do compasso. */
+export function montarMusica(instrumento: InstrumentoEnsino, { bpm, compasso, mapa }: Dados & { mapa: ParteMapa[] }): Pick<Treino, 'avisos' | 'musicaInteira'> {
+  const nada = (...avisos: string[]) => ({ musicaInteira: null, avisos });
+  const aceito = CompassoExercicio.safeParse(compasso ?? '4/4');
+  if (instrumento === 'voz' || !bpm || !aceito.success) return nada();
+  if (mapa.length === 0) return nada('Com o mapa da música e os compassos de cada parte, o app também passa a música inteira.');
+  const sem = [...new Set(mapa.filter((p) => !p.compassos).map((p) => p.parte))];
+  if (sem.length) return nada(`Para passar a música inteira, falta dizer no mapa quantos compassos tem: ${sem.join(', ')}.`);
+
+  const { tempos: porCompasso } = COMPASSOS[aceito.data];
+  let feitos = 0;
+  const partes = mapa.flatMap((p) => Array.from({ length: p.vezes }, (_, v) => {
+    const tempo = feitos * porCompasso;
+    feitos += p.compassos!;
+    return { nome: p.vezes > 1 ? `${p.parte} (${v + 1} de ${p.vezes})` : p.parte, tempo, compassos: p.compassos!,
+      ...(p.observacao ? { observacao: p.observacao } : {}) };
+  }));
+  const tempos = feitos * porCompasso;
+  if (tempos / bpm > MINUTOS_MAX) return nada(`Pelo mapa, a música passaria de ${MINUTOS_MAX} minutos. Confira os compassos de cada parte.`);
+  const golpes = instrumento === 'bateria' ? levadaDe(aceito.data, bpm, feitos).golpes
+    : Array.from({ length: feitos }, (_, i) => ({ tempo: i * porCompasso }));
+  return { avisos: [], musicaInteira: { id: 'musica-inteira', tipo: 'musica', bpm, compasso: aceito.data, tempos, partes, golpes,
+    instrucao: instrumento === 'bateria' ? 'Siga o mapa do começo ao fim. Conta a levada; virada não desconta.'
+      : 'Siga o mapa com a sua cifra. Conta quem marca o tempo 1 de cada compasso; o resto é por sua conta.' } };
 }
 
 /** As três notas entre o Sol 55 e o Fá sustenido 66: assim a mão quase não anda de um acorde para o outro. */

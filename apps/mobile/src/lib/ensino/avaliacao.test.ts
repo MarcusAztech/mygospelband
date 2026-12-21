@@ -1,6 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { avaliarCanto, avaliarGolpes, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque } from './avaliacao';
+import { avaliarCanto, avaliarGolpes, avaliarMusica, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque } from './avaliacao';
 
 const toque = (nota: number, t: number): Toque => ({ tipo: 'toque', nota, t });
 const solta = (nota: number, t: number): Toque => ({ tipo: 'solta', nota, t });
@@ -135,5 +135,41 @@ describe('golpes no tempo (batida e levada)', () => {
     expect(avaliarGolpes(60, golpes, 0, atrasado, true).nota).toBe(100);
     const torto = [0, 1130, 2000, 3130].map((t) => ({ t }));
     expect(avaliarGolpes(60, golpes, 0, torto, true).nota).toBeLessThan(100);
+  });
+});
+
+describe('música inteira', () => {
+  // 60 bpm, 4/4: um golpe por compasso, 4 s cada. Verso de 0 a 16 s e ponte de 16 a 32 s.
+  const golpes = Array.from({ length: 8 }, (_, i) => ({ tempo: i * 4 }));
+  const partes = [{ nome: 'Verso', tempo: 0 }, { nome: 'Ponte', tempo: 16 }];
+  const avaliar = (toques: number[], microfone = false) => avaliarMusica(60, golpes, partes, 0, toques.map((t) => ({ t })), microfone);
+  const certo = golpes.map((g) => g.tempo * 1000);
+
+  it('dá nota por parte e não desconta o que a pessoa toca a mais', () => {
+    const r = avaliar(certo.flatMap((t) => [t, t + 1000, t + 1500, t + 3000]));
+    expect(r.nota).toBe(100);
+    expect(r.porParte).toEqual([{ nome: 'Verso', nota: 100 }, { nome: 'Ponte', nota: 100 }]);
+  });
+  it('aponta a parte mais fraca', () => {
+    const r = avaliar(certo.map((t) => (t >= 16000 ? t + 120 : t)));
+    expect(r.porParte.map((p) => p.nota)).toEqual([100, 60]);
+    expect(r.retorno).toContain('Ponte');
+  });
+  it('parte em que a pessoa não tocou nada fica fora da conta', () => {
+    const r = avaliar(certo.slice(0, 4));
+    expect(r).toMatchObject({ nota: 100, porParte: [{ nota: 100 }, { nome: 'Ponte', nota: null }] });
+  });
+  it('quem para no meio não ouve que a música está pronta', () => {
+    const toques = certo.slice(0, 4).map((t) => ({ t }));
+    expect(avaliarMusica(60, golpes.slice(0, 4), partes.slice(0, 1), 0, toques, false, true)).toMatchObject({ nota: 100, retorno: expect.stringContaining('Até aqui') });
+    expect(avaliar(certo).retorno).toContain('Do começo ao fim');
+  });
+  it('sem tocar nada vale 0', () => {
+    expect(avaliar([])).toMatchObject({ nota: 0, retorno: expect.stringContaining('Não ouvi') });
+  });
+  it('pelo microfone, desconta o atraso constante do aparelho, não o de uma parte só', () => {
+    expect(avaliar(certo.map((t) => t + 90), true).nota).toBe(100);
+    const r = avaliar([...certo.slice(0, 4), ...certo.slice(4).map((t) => t + 120)], true);
+    expect(r.porParte[1]!.nota!).toBeLessThan(100);
   });
 });

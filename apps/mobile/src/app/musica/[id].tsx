@@ -77,7 +77,9 @@ function CartaoVersao({ versao: v, editar }: { versao: VersaoMusica; editar?: ()
             <View key={n} style={estilos.linha}>
               <Text style={estilos.ordem}>{n + 1}</Text>
               <Texto forte>{`${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`}</Texto>
-              {p.observacao && <View style={{ flex: 1 }}><Texto suave>{p.observacao}</Texto></View>}
+              {(p.compassos || p.observacao) && (
+                <View style={{ flex: 1 }}><Texto suave>{[p.compassos && `${p.compassos} ${p.compassos === 1 ? 'compasso' : 'compassos'}`, p.observacao].filter(Boolean).join(' · ')}</Texto></View>
+              )}
             </View>
           ))}
         </View>

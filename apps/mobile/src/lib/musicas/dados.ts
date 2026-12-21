@@ -1,4 +1,4 @@
-import type { Musica, ServicoMusica, Tema, VersaoMusica } from '@mgb/contratos';
+import type { Musica, ParteMapa, ServicoMusica, Tema, VersaoMusica } from '@mgb/contratos';
 
 /** Nomes e contas do cadastro de música, sem React, para poder testar. */
 
@@ -73,4 +73,11 @@ export function resumoVersao(v: Pick<VersaoMusica, 'nome' | 'interprete' | 'bpm'
 export function pulsosDoCompasso(compasso: string | null): number {
   const [cima, baixo] = (compasso ?? '4/4').split('/').map(Number);
   return baixo === 8 && cima! % 3 === 0 ? cima! / 3 : cima!;
+}
+
+/** Segundos da música pelo mapa. Nulo se falta o BPM ou os compassos de alguma parte. */
+export function duracaoDoMapa(mapa: ParteMapa[], bpm: number | null, compasso: string | null): number | null {
+  if (!bpm || mapa.length === 0 || mapa.some((p) => !p.compassos)) return null;
+  const compassos = mapa.reduce((s, p) => s + p.vezes * p.compassos!, 0);
+  return Math.round((compassos * pulsosDoCompasso(compasso) * 60) / bpm);
 }

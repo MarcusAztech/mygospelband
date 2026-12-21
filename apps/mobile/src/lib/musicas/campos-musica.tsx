@@ -8,7 +8,7 @@ import { Texto } from '../componentes';
 import { Pilulas } from '../pilulas';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
-import { bpmDosToques, BUSCAS, duracaoTexto, lerBpm, lerDuracao, NOME_SERVICO, NOME_TEMA } from './dados';
+import { bpmDosToques, BUSCAS, duracaoDoMapa, duracaoTexto, lerBpm, lerDuracao, NOME_SERVICO, NOME_TEMA } from './dados';
 import { EditorCena } from './editor-cena';
 import { PreviaLuz } from './previa-luz';
 
@@ -151,7 +151,7 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink }: {
       <Campo value={valor.duracao} onChangeText={(duracao) => por({ duracao })} placeholder="5:12" keyboardType="numbers-and-punctuation" />
       {lerDuracao(valor.duracao) === undefined && <Aviso>Use minutos e segundos, como 5:12.</Aviso>}
       <Rotulo>Mapa da canção</Rotulo>
-      <EditorMapa mapa={valor.mapa} bpm={lerBpm(valor.bpm) ?? null} aoMudar={(mapa) => por({ mapa })} />
+      <EditorMapa mapa={valor.mapa} bpm={lerBpm(valor.bpm) ?? null} compasso={valor.compasso} aoMudar={(mapa) => por({ mapa })} />
       <Rotulo>Observações para a banda</Rotulo>
       <Campo value={valor.observacoes} onChangeText={(observacoes) => por({ observacoes })} multiline placeholder="Entrada só com violão, sobe um tom no fim…" />
     </>
@@ -233,8 +233,9 @@ function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => v
   );
 }
 
-function EditorMapa({ mapa, bpm, aoMudar }: { mapa: ParteMapa[]; bpm: number | null; aoMudar: (m: ParteMapa[]) => void }) {
+function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: number | null; compasso: string | null; aoMudar: (m: ParteMapa[]) => void }) {
   const [previa, setPrevia] = useState(false);
+  const duracao = duracaoDoMapa(mapa, bpm, compasso);
   const trocar = (n: number, p: Partial<ParteMapa>) => aoMudar(mapa.map((x, k) => (k === n ? { ...x, ...p } : x)));
   return (
     <>
@@ -248,11 +249,19 @@ function EditorMapa({ mapa, bpm, aoMudar }: { mapa: ParteMapa[]; bpm: number | n
             <Redondo rotulo={`Subir ${p.parte}`} texto="↑" aoTocar={() => aoMudar(mover(mapa, n, n - 1))} />
             <Redondo rotulo={`Tirar ${p.parte}`} texto="✕" alerta aoTocar={() => aoMudar(mapa.filter((_, k) => k !== n))} />
           </View>
+          <View style={estilos.linha}>
+            <View style={{ width: 72 }}>
+              <Campo value={p.compassos ? String(p.compassos) : ''} maxLength={2} keyboardType="number-pad" placeholder="–" accessibilityLabel={`Compassos: ${p.parte}`}
+                onChangeText={(t) => { const c = Number(t.replace(/\D/g, '')); trocar(n, { compassos: c ? Math.min(64, c) : undefined }); }} />
+            </View>
+            <View style={{ flex: 1 }}><Texto suave>{p.vezes > 1 ? 'compassos em cada vez' : 'compassos'}</Texto></View>
+          </View>
           <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder="Dinâmica: só voz, cresce, todos…" />
           <EditorCena parte={p} bpm={bpm} aoMudar={(cena) => trocar(n, { cena })} />
         </View>
       ))}
-      <Texto suave>Toque nas partes na ordem em que a banda toca. Não precisa de letra.</Texto>
+      <Texto suave>Toque nas partes na ordem em que a banda toca. Não precisa de letra. Com os compassos de cada parte, o músico treina a música inteira.</Texto>
+      {duracao !== null && <Texto suave>{`Pelo mapa, a música dura ${duracaoTexto(duracao)}. Compare com a gravação.`}</Texto>}
       <View style={estilos.fila}>
         {PARTES.map((parte) => <Acao key={parte} titulo={`+ ${parte}`} aoTocar={() => { if (mapa.length < 40) aoMudar([...mapa, { parte, vezes: 1 }]); }} />)}
       </View>

@@ -8,6 +8,7 @@ import { Pilulas } from '../pilulas';
 import { TicoDiz } from '../tico';
 import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
 import { ExercicioGolpes } from './exercicios-golpes';
+import { ExercicioMusica } from './exercicio-musica';
 import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
@@ -24,6 +25,7 @@ export function ExercicioNaTela({ ex, aoTerminar, aoAparelho }: { ex: Exercicio;
   if (ex.tipo === 'ritmo') return <ExercicioRitmo ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'afinar') return <ExercicioAfinar ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'musica') return <ExercicioMusica ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'batida' || ex.tipo === 'levada' || ex.tipo === 'acompanhar') return <ExercicioGolpes ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
 }

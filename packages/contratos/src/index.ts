@@ -204,6 +204,7 @@ const Afinacao = z.array(z.number().int()).min(4).max(8);
  * - cifras: um ou mais acordes; `casas` vai da corda mais grossa para a mais fina e null é corda que não soa.
  * - batida: tocar no tempo com a mão direita (baixo = para baixo). `tempo` conta em batidas a partir de 0.
  * - levada: bateria, cada golpe numa peça.
+ * - musica: a música inteira, seguindo o mapa. Só os `golpes` contam; o que a pessoa toca a mais não desconta.
  * - acompanhar: teclado, trocar de acorde no tempo. Vale qualquer inversão.
  * Em batida, levada e acompanhar, `compasso` é 4/4 quando não vem. No 6/8 e no 12/8 o tempo é a semínima pontuada, dividida em três.
  */
@@ -225,6 +226,9 @@ export const Exercicio = z.discriminatedUnion('tipo', [
     golpes: z.array(z.object({ tempo: z.number().min(0), sentido: z.enum(['baixo', 'cima']).optional() })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
+  z.object({ id: z.string(), tipo: z.literal('musica'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
+    partes: z.array(z.object({ nome: z.string(), tempo: z.number().int().min(0), compassos: z.number().int().min(1), observacao: z.string().optional() })).min(1),
+    golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria.optional() })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('acompanhar'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()).min(1), tempo: z.number().min(0) })).min(1) }),
 ]);
@@ -306,6 +310,8 @@ export const Treino = z.object({
   compasso: z.string().nullable(),
   avisos: z.array(z.string()),
   exercicios: z.array(Exercicio),
+  /** A música do começo ao fim, pelo mapa. Nulo se falta BPM ou os compassos de alguma parte. */
+  musicaInteira: Exercicio.nullable(),
 });
 export type Treino = z.infer<typeof Treino>;
 
