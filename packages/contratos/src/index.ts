@@ -212,6 +212,24 @@ export const SugestaoEscala = z.object({
 });
 export type SugestaoEscala = z.infer<typeof SugestaoEscala>;
 
+/** Criar de uma vez os cultos das próximas semanas pelos encontros do ministério. */
+export const GerarCultos = z.object({
+  semanas: z.number().int().min(1).max(12).default(4),
+  /** Já preenche a escala de cada culto novo pelo rodízio, em ordem de data. */
+  escalar: z.boolean().default(false),
+});
+export type GerarCultos = z.infer<typeof GerarCultos>;
+
+export const CultosGerados = z.object({
+  /** Os cultos criados agora, com a escala (se pediu para escalar). */
+  cultos: z.array(Culto),
+  /** Datas que já tinham culto deste ministério e foram puladas. */
+  jaExistiam: z.number().int(),
+  /** Funções que ficaram sem ninguém, somando todos os cultos. */
+  vagasSemGente: z.number().int(),
+});
+export type CultosGerados = z.infer<typeof CultosGerados>;
+
 /** Membros que marcaram que não podem tocar na data de um culto. */
 export const IndisponiveisNoCulto = z.object({ membroIds: z.array(z.uuid()) });
 export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;
