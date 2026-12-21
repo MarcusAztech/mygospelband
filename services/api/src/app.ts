@@ -15,6 +15,7 @@ import type { Banco } from './db/cliente.js';
 import type { Buscar } from './servicos/links.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasComunidade } from './rotas/comunidade.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
 import { rotasMinisterio } from './rotas/ministerio.js';
@@ -80,6 +81,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
   });
   await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink });
+  await app.register(rotasComunidade, { prefix: '/v1' });
   await app.register(rotasRepertorios, { prefix: '/v1' });
 
   await app.register(rotasIgrejas, { prefix: '/v1' });

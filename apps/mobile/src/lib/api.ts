@@ -2,6 +2,7 @@ import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaTrilhas, Nivelamento, 
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
+import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { z } from 'zod';
 
@@ -130,4 +131,16 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/repertorios${id ? `/${id}` : ''}`, Repertorio, { metodo: id ? 'PUT' : 'POST', corpo, token }),
   apagarRepertorio: (token: string, igrejaId: string, id: string) =>
     pedir(`/v1/igrejas/${igrejaId}/repertorios/${id}`, z.null(), { metodo: 'DELETE', token }),
+  // ---------- Banco da comunidade ----------
+  publicacoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/publicacoes`, ListaPublicacoes, { token }),
+  enviarParaComunidade: (token: string, igrejaId: string, musicaId: string, corpo: EnviarParaComunidade) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/publicacao`, Publicacao, { metodo: 'POST', corpo, token }),
+  retirarPublicacao: (token: string, igrejaId: string, id: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/publicacoes/${id}/retirada`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo: {}, token }),
+  denunciarMusica: (token: string, musicaId: string, motivo: string) =>
+    pedir(`/v1/musicas/${musicaId}/denuncias`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo: { motivo }, token }),
+  souRevisor: (token: string) => pedir('/v1/revisao/acesso', z.object({ revisor: z.boolean() }), { token }),
+  revisao: (token: string) => pedir('/v1/revisao', FilaRevisao, { token }),
+  decidirDenuncia: (token: string, id: string, retirar: boolean) =>
+    pedir(`/v1/revisao/denuncias/${id}`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo: { retirar }, token }),
 };

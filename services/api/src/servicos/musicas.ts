@@ -2,16 +2,18 @@ import { servicoDoLink, type LinkMusica, type Musica, type SalvarVersao, type Ve
 import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
-import { musicas, musicaVersoes } from '../db/esquema/index.js';
+import { musicas, musicaVersoes, publicacoes } from '../db/esquema/index.js';
 
 /** Catálogo público ("Nosso" e "Da comunidade"), sem login. */
 export async function listarMusicasPublicas(banco: Banco, limite: number): Promise<Musica[]> {
-  return comContexto(banco, {}, (tx) => buscar(tx, isNull(musicas.igrejaId), limite));
+  return comContexto(banco, {}, (tx) => buscar(tx, and(isNull(musicas.igrejaId), isNull(musicas.retiradaEm))!, limite));
 }
 
-/** Catálogo que a igreja enxerga: o público mais o "Da igreja", com as versões que ela cadastrou. */
+/** Catálogo que a igreja enxerga: o público mais o "Da igreja", com as versões que ela cadastrou.
+ * A cópia pública do que a própria igreja publicou fica de fora: ela já vê a original. */
 export async function listarMusicasDaIgreja(tx: Transacao, igrejaId: string, limite: number): Promise<Musica[]> {
-  return buscar(tx, or(isNull(musicas.igrejaId), eq(musicas.igrejaId, igrejaId))!, limite);
+  return buscar(tx, and(isNull(musicas.retiradaEm), or(isNull(musicas.igrejaId), eq(musicas.igrejaId, igrejaId)),
+    sql`not exists (select 1 from ${publicacoes} p where p.musica_publica_id = ${musicas.id} and p.igreja_id = ${igrejaId} and p.musica_id is not null)`)!, limite);
 }
 
 export async function buscarMusica(tx: Transacao, id: string): Promise<Musica | null> {
@@ -24,17 +26,17 @@ async function buscar(tx: Transacao, filtro: SQL, limite: number): Promise<Music
     tomOriginal: musicas.tomOriginal, bpm: musicas.bpm, temas: musicas.temas, origemDeclarada: musicas.origemDeclarada,
   }).from(musicas).where(filtro).orderBy(asc(musicas.titulo)).limit(limite);
   if (lista.length === 0) return [];
-  // O RLS só devolve versões da igreja do contexto; sem igreja, nenhuma.
+  // O RLS só devolve as versões da igreja do contexto e as de referência; as da igreja vêm primeiro.
   const versoes = await tx.select().from(musicaVersoes)
     .where(inArray(musicaVersoes.musicaId, lista.map((m) => m.id)))
-    .orderBy(desc(musicaVersoes.principal), asc(musicaVersoes.nome));
+    .orderBy(sql`${musicaVersoes.igrejaId} is null`, desc(musicaVersoes.principal), asc(musicaVersoes.nome));
   const porMusica = Map.groupBy(versoes, (v) => v.musicaId);
   return lista.map((m) => ({ ...m, versoes: (porMusica.get(m.id) ?? []).map(paraVersao) }));
 }
 
 function paraVersao(v: typeof musicaVersoes.$inferSelect): VersaoMusica {
-  const { igrejaId: _i, musicaId: _m, criadoEm: _c, alteradoEm: _a, ...resto } = v;
-  return resto;
+  const { igrejaId, musicaId: _m, criadoEm: _c, alteradoEm: _a, ...resto } = v;
+  return { ...resto, daIgreja: igrejaId !== null };
 }
 
 const comServico = (links: string[]): LinkMusica[] =>
@@ -66,13 +68,13 @@ export async function salvarVersao(tx: Transacao, igrejaId: string, musicaId: st
 }
 
 /** Apaga a versão; se era a principal, a mais antiga que sobrou assume. */
-export async function apagarVersao(tx: Transacao, musicaId: string, versaoId: string): Promise<boolean> {
+export async function apagarVersao(tx: Transacao, igrejaId: string, musicaId: string, versaoId: string): Promise<boolean> {
   const [apagada] = await tx.delete(musicaVersoes)
     .where(and(eq(musicaVersoes.id, versaoId), eq(musicaVersoes.musicaId, musicaId))).returning();
   if (!apagada) return false;
   if (apagada.principal) {
     const [proxima] = await tx.select({ id: musicaVersoes.id }).from(musicaVersoes)
-      .where(eq(musicaVersoes.musicaId, musicaId)).orderBy(asc(musicaVersoes.criadoEm)).limit(1);
+      .where(and(eq(musicaVersoes.igrejaId, igrejaId), eq(musicaVersoes.musicaId, musicaId))).orderBy(asc(musicaVersoes.criadoEm)).limit(1);
     if (proxima) await tx.update(musicaVersoes).set({ principal: true }).where(eq(musicaVersoes.id, proxima.id));
   }
   return true;

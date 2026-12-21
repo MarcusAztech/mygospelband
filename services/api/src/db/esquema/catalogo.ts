@@ -1,7 +1,8 @@
-import type { LinkMusica, ParteMapa } from '@mgb/contratos';
-import { boolean, integer, jsonb, pgEnum, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import type { DadosPublicados, LinkMusica, ParteMapa } from '@mgb/contratos';
+import { boolean, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
+import { usuarios } from './identidade.js';
 import { igrejas } from './igreja.js';
 
 export const camadaMusica = pgEnum('camada_musica', ['nosso', 'comunidade', 'igreja']);
@@ -24,16 +25,19 @@ export const musicas = pgTable('musicas', {
   origemDeclarada: text().notNull(),
   licenca: text(),
   impressaoDigital: text(),
+  /** Saiu do catálogo público: some das listas, mas repertórios antigos continuam com o título. */
+  retiradaEm: timestamp({ withTimezone: true }),
   ...carimbos,
 });
 
 /**
  * Versões de uma música que a igreja toca (gravação de referência, tom, andamento, links e mapa).
- * A música pode ser do catálogo público; a versão é sempre da igreja.
+ * A música pode ser do catálogo público. Sem igreja_id = versão de referência de uma música pública,
+ * que só a publicação na comunidade cria.
  */
 export const musicaVersoes = pgTable('musica_versoes', {
   id: id(),
-  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  igrejaId: uuid().references(() => igrejas.id, { onDelete: 'cascade' }),
   musicaId: uuid().notNull().references(() => musicas.id, { onDelete: 'cascade' }),
   nome: text().notNull(),
   interprete: text(),
@@ -67,5 +71,50 @@ export const arranjos = pgTable('arranjos', {
   /** Acordes em graus (I, IV, V…) para transpor para o tom da igreja. */
   acordesGraus: jsonb().$type<unknown[]>(),
   versao: integer().notNull().default(1),
+  ...carimbos,
+});
+
+export const tipoAutorizacao = pgEnum('tipo_autorizacao', ['composicao_propria', 'autor', 'editora', 'dominio_publico']);
+export const situacaoPublicacao = pgEnum('situacao_publicacao', ['publicada', 'retirada']);
+
+/**
+ * Música da igreja levada ao banco "Da comunidade", com quem autorizou.
+ * Fica guardado mesmo se a música ou a igreja for apagada: é a prova da autorização.
+ */
+export const publicacoes = pgTable('publicacoes', {
+  id: id(),
+  igrejaId: uuid().references(() => igrejas.id, { onDelete: 'set null' }),
+  usuarioId: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  musicaId: uuid().references(() => musicas.id, { onDelete: 'set null' }),
+  /** A cópia pública, criada junto com o envio. */
+  musicaPublicaId: uuid().references(() => musicas.id, { onDelete: 'set null' }),
+  dados: jsonb().$type<DadosPublicados>().notNull(),
+  tipo: tipoAutorizacao().notNull(),
+  autorizadoPor: text().notNull(),
+  comprovacao: text().notNull(),
+  situacao: situacaoPublicacao().notNull().default('publicada'),
+  motivo: text(),
+  /** Quem retirou, quando foi pela revisão. */
+  revisadaPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  revisadaEm: timestamp({ withTimezone: true }),
+  ...carimbos,
+}, (t) => [
+  // Uma música fica publicada no máximo uma vez.
+  uniqueIndex('publicacoes_ativa').on(t.musicaId).where(sql`${t.situacao} = 'publicada'`),
+]);
+
+/** Aviso de problema numa música pública (direito autoral, dado errado). */
+export const denuncias = pgTable('denuncias', {
+  id: id(),
+  musicaId: uuid().notNull().references(() => musicas.id, { onDelete: 'cascade' }),
+  usuarioId: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  motivo: text().notNull(),
+  resolvidaEm: timestamp({ withTimezone: true }),
+  ...carimbos,
+}, (t) => [uniqueIndex('denuncias_aberta').on(t.musicaId, t.usuarioId).where(sql`${t.resolvidaEm} is null`)]);
+
+/** Quem resolve os avisos de problema do banco "Da comunidade". Só o dono do banco inclui pessoas aqui. */
+export const revisores = pgTable('revisores', {
+  usuarioId: uuid().primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),
   ...carimbos,
 });
