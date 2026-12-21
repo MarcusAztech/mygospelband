@@ -67,7 +67,7 @@ function quantizar(cores: Rgb[], k: number): { paleta: Rgb[]; indices: number[] 
  * Recebe os pixels RGBA da foto já reduzida para 16x16 e devolve o avatar codificado:
  * cores reduzidas, recorte redondo e contorno escuro, como um personagem de jogo.
  */
-export function gerarAvatar(rgba: Uint8ClampedArray | number[]): string {
+export function gerarAvatar(rgba: ArrayLike<number>): string {
   if (rgba.length !== LADO * LADO * 4) throw new Error('A imagem precisa ter 16x16 pixels.');
   const cores: Rgb[] = [];
   for (let i = 0; i < LADO * LADO; i++) cores.push(realcar([rgba[i * 4]!, rgba[i * 4 + 1]!, rgba[i * 4 + 2]!]));
@@ -93,41 +93,19 @@ export function gerarAvatar(rgba: Uint8ClampedArray | number[]): string {
   return codificarAvatar(paletaFinal, pixels);
 }
 
-/** Abre o seletor de foto (ou câmera, no celular) e gera o avatar. Só no navegador. */
-export function fotoParaAvatar(): Promise<string | null> {
-  return new Promise((resolver) => {
-    if (typeof document === 'undefined') { resolver(null); return; }
-    const entrada = document.createElement('input');
-    entrada.type = 'file';
-    entrada.accept = 'image/*';
-    entrada.setAttribute('capture', 'user');
-    entrada.onchange = () => {
-      const arquivo = entrada.files?.[0];
-      if (!arquivo) { resolver(null); return; }
-      const url = URL.createObjectURL(arquivo);
-      const img = new Image();
-      img.onload = () => {
-        // Corta o quadrado do meio (um pouco acima, onde costuma estar o rosto) e reduz em duas etapas.
-        const lado = Math.min(img.width, img.height);
-        const sx = (img.width - lado) / 2;
-        const sy = Math.max(0, (img.height - lado) / 2 - lado * 0.08);
-        const meio = document.createElement('canvas');
-        meio.width = meio.height = 64;
-        const c1 = meio.getContext('2d');
-        const final = document.createElement('canvas');
-        final.width = final.height = LADO;
-        const c2 = final.getContext('2d');
-        if (!c1 || !c2) { resolver(null); return; }
-        c1.imageSmoothingQuality = 'high';
-        c1.drawImage(img, sx, sy, lado, lado, 0, 0, 64, 64);
-        c2.imageSmoothingQuality = 'high';
-        c2.drawImage(meio, 0, 0, 64, 64, 0, 0, LADO, LADO);
-        URL.revokeObjectURL(url);
-        resolver(gerarAvatar(c2.getImageData(0, 0, LADO, LADO).data));
-      };
-      img.onerror = () => resolver(null);
-      img.src = url;
-    };
-    entrada.click();
-  });
+/** Converte base64 (como devolvem os módulos nativos) em bytes, sem depender de atob/Buffer. */
+export function base64ParaBytes(b64: string): Uint8Array {
+  const alfabeto = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const limpo = b64.replace(/^data:[^,]*,/, '').replace(/[^A-Za-z0-9+/]/g, '');
+  const saida = new Uint8Array(Math.floor((limpo.length * 3) / 4));
+  let n = 0;
+  for (let i = 0; i < limpo.length; i += 4) {
+    const v = [0, 1, 2, 3].map((k) => (i + k < limpo.length ? alfabeto.indexOf(limpo[i + k]!) : 0));
+    const trio = (v[0]! << 18) | (v[1]! << 12) | (v[2]! << 6) | v[3]!;
+    const tem = Math.min(3, limpo.length - i - 1);
+    if (tem >= 1) saida[n++] = (trio >> 16) & 255;
+    if (tem >= 2) saida[n++] = (trio >> 8) & 255;
+    if (tem >= 3) saida[n++] = trio & 255;
+  }
+  return saida.subarray(0, n);
 }

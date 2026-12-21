@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { codificarAvatar, decodificarAvatar, gerarAvatar, LADO } from './avatar-pixel';
+import { decode, encode } from 'jpeg-js';
+import { base64ParaBytes, codificarAvatar, decodificarAvatar, gerarAvatar, LADO } from './avatar-pixel';
 
 const FORMATO_API = /^p1:[0-9A-F]{6}(,[0-9A-F]{6}){0,7}:[0-7.]{256}$/;
 
@@ -37,5 +38,34 @@ describe('avatar em pixel art', () => {
     expect(decodificarAvatar('p1:112233:' + '5'.repeat(256))).toBeNull(); // índice fora da paleta
     expect(decodificarAvatar('qualquer coisa')).toBeNull();
     expect(decodificarAvatar(null)).toBeNull();
+  });
+});
+
+describe('base64ParaBytes', () => {
+  it('decodifica igual ao Buffer, com e sem preenchimento', () => {
+    for (const texto of ['', 'a', 'ab', 'abc', 'abcd', 'MyGospelBand ♪', '\u0000\u00ff\u0080x']) {
+      const bytes = Buffer.from(texto, 'utf8');
+      const b64 = bytes.toString('base64');
+      expect([...base64ParaBytes(b64)]).toEqual([...bytes]);
+      expect([...base64ParaBytes(`data:image/jpeg;base64,${b64}`)]).toEqual([...bytes]);
+    }
+  });
+});
+
+describe('caminho do celular (JPEG 16x16 em base64)', () => {
+  it('gera um avatar válido a partir do JPEG reduzido', () => {
+    const rgba = new Uint8Array(LADO * LADO * 4);
+    for (let i = 0; i < LADO * LADO; i++) {
+      const x = i % LADO, y = Math.floor(i / LADO);
+      const rosto = (x - 7.5) ** 2 + (y - 7) ** 2 < 25;
+      rgba.set(rosto ? [224, 172, 130, 255] : [40, 90, 200, 255], i * 4);
+    }
+    const jpeg = encode({ data: rgba, width: LADO, height: LADO }, 100).data;
+    const b64 = Buffer.from(jpeg).toString('base64');
+    const img = decode(base64ParaBytes(b64), { useTArray: true, formatAsRGBA: true });
+    expect(img.width).toBe(LADO);
+    const avatar = gerarAvatar(img.data);
+    expect(avatar).toMatch(FORMATO_API);
+    expect(decodificarAvatar(avatar)).not.toBeNull();
   });
 });

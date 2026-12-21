@@ -7,7 +7,10 @@
     "icon": "./assets/icon.png",
     "scheme": "mygospelband",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "br.dev.aztech.mygospelband" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.dev.aztech.mygospelband"
+    },
     "android": {
       "package": "br.dev.aztech.mygospelband",
       "adaptiveIcon": {
@@ -17,8 +20,23 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-    "web": { "output": "single", "favicon": "./assets/favicon.png" },
-    "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": true }
+    "web": {
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O MyGospelBand usa uma foto sua para criar o seu avatar em pixel art. A foto fica no aparelho.",
+          "cameraPermission": "O MyGospelBand usa a câmera para tirar a foto do seu avatar em pixel art. A foto fica no aparelho.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
