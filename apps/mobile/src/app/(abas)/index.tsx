@@ -49,9 +49,9 @@ export default function Hoje() {
       </View>
 
       <Cartao destaque titulo="Trilha do dia">
-        <Texto claro suave>Teclado e canto · 15 min</Texto>
-        <Texto claro>As lições com o teclado ligado por MIDI e o canto avaliado chegam na próxima etapa.</Texto>
-        <View style={{ alignSelf: 'flex-start' }}><Etiqueta tom="ambar">Em breve</Etiqueta></View>
+        <Texto claro suave>Teclado e canto · 5 a 10 min</Texto>
+        <Texto claro>Uma aula curta com nota na hora: teclado pelo USB (MIDI) ou canto pelo microfone.</Texto>
+        <Botao variante="ambar" titulo="Ir para a Escola" onPress={() => router.push('/escola')} />
       </Cartao>
 
       {token ? (
