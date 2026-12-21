@@ -82,6 +82,7 @@ export default function Perfil() {
         </View>
         {avisos.isError && <Texto>{avisos.error.message}</Texto>}
       </Cartao>
+      <Botao secundario titulo="Dias em que não posso tocar" onPress={() => router.push('/indisponibilidade')} />
       <Botao secundario titulo="Minhas escalas no calendário" onPress={() => router.push('/agenda')} />
       <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
       {revisao.data?.revisor && <Botao secundario titulo="Avisos da comunidade" onPress={() => router.push('/revisao')} />}

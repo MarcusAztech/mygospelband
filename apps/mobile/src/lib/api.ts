@@ -5,7 +5,7 @@ import {
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
-import { LinkAgenda, PreferenciasAvisos } from '@mgb/contratos';
+import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -118,6 +118,14 @@ export const api = {
       { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao }, token }),
   definirAvatar: (token: string, avatar: string | null) =>
     pedir('/v1/eu/avatar', DefinirAvatar, { metodo: 'PUT', corpo: { avatar }, token }),
+  indisponibilidades: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, ListaIndisponibilidades, { token }),
+  marcarIndisponivel: (token: string, igrejaId: string, inicio: string, fim: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, Indisponibilidade, { metodo: 'POST', corpo: { inicio, fim }, token }),
+  apagarIndisponibilidade: (token: string, igrejaId: string, id: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades/${id}`, z.null(), { metodo: 'DELETE', token }),
+  indisponiveisNoCulto: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/indisponiveis`, IndisponiveisNoCulto, { token }),
   agenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { token }),
   novoLinkAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'POST', token }),
   desligarAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'DELETE', token }),
