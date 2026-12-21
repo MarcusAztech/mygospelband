@@ -197,6 +197,21 @@ export const ListaHistorico = z.object({
 });
 export type ListaHistorico = z.infer<typeof ListaHistorico>;
 
+/** Escala sugerida por rodízio: quem tocou menos nos últimos 60 dias, sem quem não pode. */
+export const SugestaoEscala = z.object({
+  sugestoes: z.array(z.object({
+    funcao: z.string(),
+    membroId: z.uuid(),
+    nome: z.string(),
+    avatar: z.string().nullable(),
+    /** Por que essa pessoa (ex.: "tocou 1 vez nos últimos 60 dias"). */
+    motivo: z.string(),
+  })),
+  /** Funções da formação para as quais não sobrou ninguém. */
+  semGente: z.array(z.string()),
+});
+export type SugestaoEscala = z.infer<typeof SugestaoEscala>;
+
 /** Membros que marcaram que não podem tocar na data de um culto. */
 export const IndisponiveisNoCulto = z.object({ membroIds: z.array(z.uuid()) });
 export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;

@@ -1,6 +1,6 @@
 import {
   ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, Erro,
-  Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades,
+  Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, SugestaoEscala,
 } from '@mgb/contratos';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -12,6 +12,7 @@ import {
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarHistorico } from '../servicos/historico.js';
+import { sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 
 const seguranca = [{ bearer: [] }];
@@ -186,6 +187,23 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     });
     if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { membroIds: ids };
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/sugestao', {
+    schema: {
+      summary: 'Sugere a escala do culto por rodízio (liderança)',
+      description: 'Preenche as vagas da formação do ministério com quem toca o instrumento e tocou menos nos últimos 60 dias. '
+        + 'Deixa de fora quem já está na escala, quem marcou que não pode e quem já toca em outro culto no mesmo dia. Não grava nada.',
+      tags: ['ministério'], operationId: 'sugerirEscala', security: seguranca,
+      params: ParamCulto,
+      response: { 200: SugestaoEscala, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const s = await comContexto(app.banco, ctx, (tx) => sugestaoDoCulto(tx, req.params.cultoId));
+    if (!s) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return s;
   });
 
   // ---------- Histórico (auditoria) ----------
