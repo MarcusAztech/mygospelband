@@ -132,6 +132,19 @@ describe('montar a música inteira', () => {
     expect(bateria.golpes.every((g) => g.peca && g.tempo < 64)).toBe(true);
   });
 
+  it('no canto, leva o mapa e as notas do tom, sem melodia', () => {
+    const { musicaInteira } = musica('voz', { tom: 'D' });
+    expect(musicaInteira).toMatchObject({ tipo: 'musica-canto', tom: 'D', tonica: 50, tempos: 64 });
+    const canto = Exercicio.parse(musicaInteira) as Tipo<'musica-canto'>;
+    expect(canto.partes).toHaveLength(3);
+    expect(new Set(canto.escala)).toEqual(new Set([2, 4, 6, 7, 9, 11, 1]));
+  });
+
+  it('no tom menor, aceita também a sétima maior, comum no acorde que prepara a volta', () => {
+    const canto = musica('voz', { tom: 'Am' }).musicaInteira as Tipo<'musica-canto'>;
+    expect(new Set(canto.escala)).toEqual(new Set([9, 11, 0, 2, 4, 5, 7, 8]));
+  });
+
   it('se falta compasso em alguma parte, diz qual', () => {
     const r = musica('baixo', { mapa: [mapa[0]!, { parte: 'Ponte', vezes: 1 }] });
     expect(r.musicaInteira).toBeNull();
@@ -142,7 +155,7 @@ describe('montar a música inteira', () => {
     expect(musica('baixo', { mapa: [] }).avisos.join(' ')).toContain('mapa');
     expect(musica('baixo', { bpm: null as never })).toEqual({ musicaInteira: null, avisos: [] });
     expect(musica('baixo', { compasso: '7/8' })).toEqual({ musicaInteira: null, avisos: [] });
-    expect(musica('voz')).toEqual({ musicaInteira: null, avisos: [] });
+    expect(musica('voz', { tom: null as never })).toEqual({ musicaInteira: null, avisos: [] });
   });
 
   it('mapa que passa de 20 minutos é engano de cadastro', () => {

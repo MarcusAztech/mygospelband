@@ -217,6 +217,11 @@ export type CompassoExercicio = z.infer<typeof CompassoExercicio>;
 /** Notas MIDI das cordas soltas, da mais grossa para a mais fina (violão: 40, 45, 50, 55, 59, 64). */
 const Afinacao = z.array(z.number().int()).min(4).max(8);
 
+/** O mapa já aberto, com as repetições em separado. `tempo` é onde a parte começa. */
+const PartesDaMusica = z.array(z.object({
+  nome: z.string(), tempo: z.number().int().min(0), compassos: z.number().int().min(1), observacao: z.string().optional(),
+})).min(1);
+
 /**
  * Exercício que o app avalia na hora. Notas em número MIDI (60 = Dó central).
  * - notas: tocar a sequência, uma de cada vez.
@@ -231,6 +236,8 @@ const Afinacao = z.array(z.number().int()).min(4).max(8);
  * - batida: tocar no tempo com a mão direita (baixo = para baixo). `tempo` conta em batidas a partir de 0.
  * - levada: bateria, cada golpe numa peça.
  * - musica: a música inteira, seguindo o mapa. Só os `golpes` contam; o que a pessoa toca a mais não desconta.
+ * - musica-canto: a música inteira para quem canta. O app confere se cada nota segurada cai na `escala` do tom (classes 0 a 11),
+ *   em qualquer oitava. Não conhece a melodia. `tonica` é a nota de referência.
  * - acompanhar: teclado, trocar de acorde no tempo. Vale qualquer inversão.
  * Em batida, levada e acompanhar, `compasso` é 4/4 quando não vem. No 6/8 e no 12/8 o tempo é a semínima pontuada, dividida em três.
  */
@@ -253,8 +260,10 @@ export const Exercicio = z.discriminatedUnion('tipo', [
   z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('musica'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
-    partes: z.array(z.object({ nome: z.string(), tempo: z.number().int().min(0), compassos: z.number().int().min(1), observacao: z.string().optional() })).min(1),
+    partes: PartesDaMusica,
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria.optional() })).min(1) }),
+  z.object({ id: z.string(), tipo: z.literal('musica-canto'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
+    partes: PartesDaMusica, tom: z.string(), tonica: z.number().int(), escala: z.array(z.number().int().min(0).max(11)).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('acompanhar'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()).min(1), tempo: z.number().min(0) })).min(1) }),
 ]);

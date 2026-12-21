@@ -122,11 +122,17 @@ function levadaDe(compasso: CompassoExercicio, bpm: number, vezes: number) {
 
 const MINUTOS_MAX = 20;
 
-/** A música do começo ao fim, pelo mapa. Conta o tempo 1 de cada compasso; na bateria, a levada do compasso. */
-export function montarMusica(instrumento: InstrumentoEnsino, { bpm, compasso, mapa }: Dados & { mapa: ParteMapa[] }): Pick<Treino, 'avisos' | 'musicaInteira'> {
+/** Notas do tom. No menor entram as duas sétimas: a maior aparece no acorde que prepara a volta para a tônica. */
+const ESCALAS = { maior: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10, 11] };
+/** Tônica entre 44 e 55, que serve de base para voz grave. O app sobe uma oitava para voz aguda. */
+const tonicaParaVoz = (tonica: number) => 44 + ((tonica - 44) % 12 + 12) % 12;
+
+/** A música do começo ao fim, pelo mapa. Conta o tempo 1 de cada compasso; na bateria, a levada; no canto, as notas do tom. */
+export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compasso, mapa }: Dados & { mapa: ParteMapa[] }): Pick<Treino, 'avisos' | 'musicaInteira'> {
   const nada = (...avisos: string[]) => ({ musicaInteira: null, avisos });
   const aceito = CompassoExercicio.safeParse(compasso ?? '4/4');
-  if (instrumento === 'voz' || !bpm || !aceito.success) return nada();
+  const lido = tom ? lerTom(tom) : null;
+  if (!bpm || !aceito.success || (instrumento === 'voz' && !lido)) return nada();
   if (mapa.length === 0) return nada('Com o mapa da música e os compassos de cada parte, o app também passa a música inteira.');
   const sem = [...new Set(mapa.filter((p) => !p.compassos).map((p) => p.parte))];
   if (sem.length) return nada(`Para passar a música inteira, falta dizer no mapa quantos compassos tem: ${sem.join(', ')}.`);
@@ -141,9 +147,16 @@ export function montarMusica(instrumento: InstrumentoEnsino, { bpm, compasso, ma
   }));
   const tempos = feitos * porCompasso;
   if (tempos / bpm > MINUTOS_MAX) return nada(`Pelo mapa, a música passaria de ${MINUTOS_MAX} minutos. Confira os compassos de cada parte.`);
+  const base = { id: 'musica-inteira', bpm, compasso: aceito.data, tempos, partes };
+  if (instrumento === 'voz') {
+    return { avisos: ['No canto, o app confere se a voz fica no tom. Ele não conhece a melodia. Se a música muda de tom no caminho, a nota dessa parte não vale.'],
+      musicaInteira: { ...base, tipo: 'musica-canto', tom: tom!, tonica: tonicaParaVoz(lido!.tonica),
+        escala: ESCALAS[lido!.menor ? 'menor' : 'maior'].map((i) => (lido!.tonica + i) % 12),
+        instrucao: 'Cante a música do começo ao fim, seguindo o mapa. Conta cada nota segurada dentro do tom.' } };
+  }
   const golpes = instrumento === 'bateria' ? levadaDe(aceito.data, bpm, feitos).golpes
     : Array.from({ length: feitos }, (_, i) => ({ tempo: i * porCompasso }));
-  return { avisos: [], musicaInteira: { id: 'musica-inteira', tipo: 'musica', bpm, compasso: aceito.data, tempos, partes, golpes,
+  return { avisos: [], musicaInteira: { ...base, tipo: 'musica', golpes,
     instrucao: instrumento === 'bateria' ? 'Siga o mapa do começo ao fim. Conta a levada; virada não desconta.'
       : 'Siga o mapa com a sua cifra. Conta quem marca o tempo 1 de cada compasso; o resto é por sua conta.' } };
 }
@@ -161,8 +174,7 @@ function noBaixo(raiz: number) {
 }
 
 function canto(tom: string, tonica: number, menor: boolean): Exercicio[] {
-  // Tônica entre 44 e 55: a quinta fica no máximo em 62. O app sobe uma oitava para voz aguda.
-  const base = 44 + ((tonica - 44) % 12 + 12) % 12;
+  const base = tonicaParaVoz(tonica); // a quinta fica no máximo em 62
   const [um, dois, tres, quatro, cinco] = [0, 2, menor ? 3 : 4, 5, 7].map((i) => base + i) as [number, number, number, number, number];
   const melodia = [um, dois, tres, dois, um];
   return [

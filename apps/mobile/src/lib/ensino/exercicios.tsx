@@ -9,12 +9,14 @@ import { TicoDiz } from '../tico';
 import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
 import { ExercicioGolpes } from './exercicios-golpes';
 import { ExercicioMusica, type Passada } from './exercicio-musica';
+import { ExercicioMusicaCanto } from './exercicio-musica-canto';
 import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
 import { useMicrofone } from './microfone';
 import { useMidi } from './midi';
 import { audio, clique, tocarNota } from './som';
+import { escolherVozAguda, vozAguda } from './voz';
 import { faixaPara, Tecladinho } from './tecladinho';
 
 type AoTerminar = (nota: number) => void;
@@ -28,6 +30,7 @@ export function ExercicioNaTela({ ex, aoTerminar, aoAparelho, aoPassar }: {
   if (ex.tipo === 'afinar') return <ExercicioAfinar ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'musica') return <ExercicioMusica ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
+  if (ex.tipo === 'musica-canto') return <ExercicioMusicaCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
   if (ex.tipo === 'batida' || ex.tipo === 'levada' || ex.tipo === 'acompanhar') return <ExercicioGolpes ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
 }
@@ -135,9 +138,6 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
 
 // ---------- Canto ----------
 
-/** Vale até fechar o app: quem tem voz aguda não precisa escolher a cada exercício. */
-let vozAguda = false;
-
 function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'cantar' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
   const mic = useMicrofone();
   const [fase, setFase] = useState<'parado' | 'ouvindo' | 'cantando' | 'fim'>('parado');
@@ -212,7 +212,7 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
       {parado && (
         <>
           <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
-            aoEscolher={(v) => { vozAguda = v === 'aguda'; setAguda(vozAguda); }} />
+            aoEscolher={(v) => { escolherVozAguda(v === 'aguda'); setAguda(v === 'aguda'); }} />
           <Botao titulo={fase === 'fim' ? 'Cantar de novo' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
         </>
       )}

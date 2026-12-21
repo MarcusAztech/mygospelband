@@ -1,6 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { avaliarCanto, avaliarGolpes, avaliarMusica, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque } from './avaliacao';
+import { avaliarCanto, avaliarCantoMusica, avaliarGolpes, avaliarMusica, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque } from './avaliacao';
 
 const toque = (nota: number, t: number): Toque => ({ tipo: 'toque', nota, t });
 const solta = (nota: number, t: number): Toque => ({ tipo: 'solta', nota, t });
@@ -171,5 +171,53 @@ describe('música inteira', () => {
     expect(avaliar(certo.map((t) => t + 90), true).nota).toBe(100);
     const r = avaliar([...certo.slice(0, 4), ...certo.slice(4).map((t) => t + 120)], true);
     expect(r.porParte[1]!.nota!).toBeLessThan(100);
+  });
+});
+
+describe('cantar a música inteira', () => {
+  const escala = [0, 2, 4, 5, 7, 9, 11]; // Dó maior
+  const partes = [{ nome: 'Verso', tempo: 0 }, { nome: 'Refrão', tempo: 8 }];
+  const bpm = 120; // o refrão começa em 4 s
+  /** Leituras a cada 16 ms de uma nota segurada; `treme` é a largura do vibrato em semitons. */
+  const nota = (de: number, dura: number, midi: number, treme = 0) => Array.from({ length: Math.round(dura / 16) }, (_, i) => {
+    const t = de + i * 16;
+    return { t, hz: 440 * 2 ** ((midi + treme * Math.sin((2 * Math.PI * 5.5 * t) / 1000) - 69) / 12) };
+  });
+  const avaliar = (leituras: { t: number; hz: number }[], parou = false) => avaliarCantoMusica(bpm, partes, escala, 0, leituras, parou);
+
+  it('nota do tom vale 100 em qualquer oitava, com ou sem vibrato', () => {
+    const r = avaliar([...nota(100, 1000, 60), ...nota(1200, 1000, 76, 0.4), ...nota(4500, 1000, 55)]);
+    expect(r.porParte).toEqual([{ nome: 'Verso', nota: 100 }, { nome: 'Refrão', nota: 100 }]);
+    expect(r.nota).toBe(100);
+  });
+
+  it('nota fora da escala derruba só a parte dela', () => {
+    const r = avaliar([...nota(100, 1000, 60), ...nota(4500, 1000, 61)]);
+    expect(r.porParte.map((p) => p.nota)).toEqual([100, 0]);
+    expect(r.retorno).toContain('Refrão');
+  });
+
+  it('diz se a voz ficou acima ou abaixo', () => {
+    expect(avaliar(nota(100, 2000, 60.35)).retorno).toContain('acima');
+    expect(avaliar(nota(100, 2000, 59.65)).retorno).toContain('abaixo');
+  });
+
+  it('passagem rápida entre duas notas e erro de oitava do microfone não descontam', () => {
+    const sobe = Array.from({ length: 5 }, (_, i) => nota(1100 + i * 16, 16, 60 + i * 0.4)[0]!);
+    const oitava = nota(1600, 48, 74);
+    const r = avaliar([...nota(100, 1000, 60), ...sobe, ...nota(1180, 420, 62), ...oitava, ...nota(1648, 500, 62)]);
+    expect(r.nota).toBe(100);
+  });
+
+  it('parte sem canto fica fora da conta, e silêncio não ganha nota', () => {
+    expect(avaliar(nota(100, 1000, 60)).porParte[1]!.nota).toBeNull();
+    const nada = avaliar([]);
+    expect(nada.nota).toBe(0);
+    expect(nada.retorno).toContain('Não ouvi');
+  });
+
+  it('o que soou na contagem não entra, e parar no meio não ganha elogio de música completa', () => {
+    expect(avaliar(nota(-1500, 1000, 61)).nota).toBe(0);
+    expect(avaliar(nota(100, 1000, 60), true).retorno).toContain('Até aqui');
   });
 });
