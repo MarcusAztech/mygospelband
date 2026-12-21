@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ErroApi } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { Convidar, SemIgreja } from '@/lib/igreja-acoes';
+import { Avatar } from '@/lib/avatar';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -41,7 +42,9 @@ export default function Perfil() {
   return (
     <Tela>
       <View style={estilos.topo}>
-        <View style={estilos.avatar}><Text style={estilos.letra}>{usuario.nome.slice(0, 1).toUpperCase()}</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Meu avatar" onPress={() => router.push('/meu-avatar')}>
+          <Avatar nome={usuario.nome} pixel={usuario.avatar} tamanho={64} />
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={estilos.nome} accessibilityRole="header">{usuario.nome}</Text>
           <Text style={estilos.email}>{usuario.email}</Text>
@@ -60,6 +63,7 @@ export default function Perfil() {
       {igrejas.filter((i) => i.papel === 'lider' || i.papel === 'admin').map((i) => (
         <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
       ))}
+      <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
       <Botao secundario titulo="Sair" onPress={() => void sair()} />
     </Tela>
@@ -68,8 +72,6 @@ export default function Perfil() {
 
 const estilos = StyleSheet.create({
   topo: { flexDirection: 'row', alignItems: 'center', gap: espaco.m },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: cores.ambar, alignItems: 'center', justifyContent: 'center' },
-  letra: { fontFamily: fontes.titulo, fontSize: 28, color: cores.texto },
   nome: { fontFamily: fontes.titulo, fontSize: 24, color: cores.texto },
   email: { fontFamily: fontes.texto, fontSize: 13, color: cores.textoSuave },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },

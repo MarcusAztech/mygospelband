@@ -1,0 +1,199 @@
+import {
+  DefinirAvatar, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
+  ListaMinisterios, Ministerio, SalvarMinisterio,
+} from '@mgb/contratos';
+import { asc, eq, inArray } from 'drizzle-orm';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { comContexto } from '../db/cliente.js';
+import {
+  igrejaInstrumentos, membros, ministerioMembros, ministerios, usuarios,
+} from '../db/esquema/index.js';
+import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { auditar } from '../servicos/auditoria.js';
+import { listarMinisterios } from '../servicos/ministerios.js';
+
+const seguranca = [{ bearer: [] }];
+const ParamIgreja = z.object({ igrejaId: z.uuid() });
+const ParamMinisterio = ParamIgreja.extend({ ministerioId: z.uuid() });
+/** Campos do corpo que vão para a tabela (só os que vieram). */
+function camposMinisterio(b: SalvarMinisterio) {
+  const c: Partial<typeof ministerios.$inferInsert> = { nome: b.nome };
+  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId'] as const) {
+    if (b[k] !== undefined) (c as Record<string, unknown>)[k] = b[k];
+  }
+  return c;
+}
+
+/** Ministérios, seus membros, instrumentos da igreja e o avatar de cada um. */
+export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('onRequest', app.exigirLogin);
+
+  // ---------- Ministérios ----------
+
+  app.get('/igrejas/:igrejaId/ministerios', {
+    schema: {
+      summary: 'Ministérios da igreja com quem participa e o próximo culto',
+      tags: ['ministério'], operationId: 'listarMinisterios', security: seguranca,
+      params: ParamIgreja,
+      response: { 200: ListaMinisterios, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarMinisterios(tx)) };
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios', {
+    schema: {
+      summary: 'Cria um ministério (liderança)',
+      tags: ['ministério'], operationId: 'criarMinisterio', security: seguranca,
+      params: ParamIgreja, body: SalvarMinisterio,
+      response: { 201: Ministerio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const m = await comContexto(app.banco, ctx, async (tx) => {
+      const [linha] = await tx.insert(ministerios)
+        .values({ ...camposMinisterio(req.body), nome: req.body.nome, igrejaId: ctx.igrejaId }).returning();
+      await auditar(tx, ctx, 'criar', 'ministerios', linha!.id, req.body);
+      return (await listarMinisterios(tx, linha!.id))[0]!;
+    });
+    return res.code(201).send(m);
+  });
+
+  app.put('/igrejas/:igrejaId/ministerios/:ministerioId', {
+    schema: {
+      summary: 'Altera o cadastro do ministério (liderança)',
+      description: 'Campos que não vierem ficam como estão.',
+      tags: ['ministério'], operationId: 'alterarMinisterio', security: seguranca,
+      params: ParamMinisterio, body: SalvarMinisterio,
+      response: { 200: Ministerio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const m = await comContexto(app.banco, ctx, async (tx) => {
+      const r = await tx.update(ministerios).set(camposMinisterio(req.body))
+        .where(eq(ministerios.id, req.params.ministerioId)).returning({ id: ministerios.id });
+      if (!r.length) return null;
+      await auditar(tx, ctx, 'alterar', 'ministerios', req.params.ministerioId, req.body);
+      return (await listarMinisterios(tx, req.params.ministerioId))[0]!;
+    });
+    if (!m) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return m;
+  });
+
+  app.delete('/igrejas/:igrejaId/ministerios/:ministerioId', {
+    schema: {
+      summary: 'Apaga o ministério (liderança)',
+      description: 'Os cultos dele continuam, sem ministério.',
+      tags: ['ministério'], operationId: 'apagarMinisterio', security: seguranca,
+      params: ParamMinisterio,
+      response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const r = await tx.delete(ministerios).where(eq(ministerios.id, req.params.ministerioId)).returning({ id: ministerios.id });
+      if (r.length) await auditar(tx, ctx, 'apagar', 'ministerios', req.params.ministerioId);
+      return r.length > 0;
+    });
+    if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return res.code(204).send(null);
+  });
+
+  app.put('/igrejas/:igrejaId/ministerios/:ministerioId/membros', {
+    schema: {
+      summary: 'Define quem participa do ministério e com quais instrumentos (liderança)',
+      description: 'Substitui a lista inteira. Uma pessoa pode estar em vários ministérios.',
+      tags: ['ministério'], operationId: 'definirMembrosMinisterio', security: seguranca,
+      params: ParamMinisterio, body: DefinirMembrosMinisterio,
+      response: { 200: Ministerio, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const resultado = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ id: ministerios.id }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      if (!m) return 'ministerio' as const;
+      const ids = [...new Set(req.body.membros.map((x) => x.membroId))];
+      // O RLS só devolve membros desta igreja.
+      const achados = ids.length === 0 ? [] : await tx.select({ id: membros.id }).from(membros).where(inArray(membros.id, ids));
+      if (achados.length !== ids.length) return 'membro' as const;
+      await tx.delete(ministerioMembros).where(eq(ministerioMembros.ministerioId, m.id));
+      const unicos = new Map(req.body.membros.map((x) => [x.membroId, [...new Set(x.instrumentos)]]));
+      if (unicos.size) {
+        await tx.insert(ministerioMembros).values([...unicos].map(([membroId, instrumentos]) => ({
+          igrejaId: ctx.igrejaId, ministerioId: m.id, membroId, instrumentos,
+        })));
+      }
+      await auditar(tx, ctx, 'definir_membros', 'ministerios', m.id, req.body);
+      return (await listarMinisterios(tx, m.id))[0]!;
+    });
+    if (resultado === 'ministerio') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    if (resultado === 'membro') return res.code(422).send({ erro: 'membro_invalido', mensagem: 'Alguém da lista não é membro desta igreja.' });
+    return resultado;
+  });
+
+  // ---------- Instrumentos da igreja ----------
+
+  app.get('/igrejas/:igrejaId/instrumentos', {
+    schema: {
+      summary: 'Instrumentos que a igreja tem',
+      tags: ['ministério'], operationId: 'listarInstrumentosIgreja', security: seguranca,
+      params: ParamIgreja,
+      response: { 200: ListaInstrumentosIgreja, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) =>
+      tx.select({ id: igrejaInstrumentos.id, instrumento: igrejaInstrumentos.instrumento, nome: igrejaInstrumentos.nome,
+        quantidade: igrejaInstrumentos.quantidade })
+        .from(igrejaInstrumentos).orderBy(asc(igrejaInstrumentos.instrumento), asc(igrejaInstrumentos.nome)));
+    return { itens };
+  });
+
+  app.put('/igrejas/:igrejaId/instrumentos', {
+    schema: {
+      summary: 'Define a lista de instrumentos da igreja (liderança)',
+      description: 'Substitui a lista inteira.',
+      tags: ['ministério'], operationId: 'definirInstrumentosIgreja', security: seguranca,
+      params: ParamIgreja, body: DefinirInstrumentosIgreja,
+      response: { 200: ListaInstrumentosIgreja, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, async (tx) => {
+      await tx.delete(igrejaInstrumentos).where(eq(igrejaInstrumentos.igrejaId, ctx.igrejaId));
+      if (req.body.itens.length) {
+        await tx.insert(igrejaInstrumentos).values(req.body.itens.map((i) => ({ ...i, igrejaId: ctx.igrejaId })));
+      }
+      await auditar(tx, ctx, 'definir_instrumentos', 'igrejas', ctx.igrejaId, req.body);
+      return tx.select({ id: igrejaInstrumentos.id, instrumento: igrejaInstrumentos.instrumento, nome: igrejaInstrumentos.nome,
+        quantidade: igrejaInstrumentos.quantidade })
+        .from(igrejaInstrumentos).orderBy(asc(igrejaInstrumentos.instrumento), asc(igrejaInstrumentos.nome));
+    });
+    return { itens };
+  });
+
+  // ---------- Avatar ----------
+
+  app.put('/eu/avatar', {
+    schema: {
+      summary: 'Salva (ou apaga, com null) o meu avatar em pixel art',
+      description: 'O avatar é gerado no aparelho a partir da foto; a foto não é enviada.',
+      tags: ['login'], operationId: 'definirAvatar', security: seguranca,
+      body: DefinirAvatar,
+      response: { 200: DefinirAvatar, 401: Erro },
+    },
+  }, async (req) => {
+    await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
+      tx.update(usuarios).set({ avatar: req.body.avatar }).where(eq(usuarios.id, req.usuarioId!)));
+    return { avatar: req.body.avatar };
+  });
+};

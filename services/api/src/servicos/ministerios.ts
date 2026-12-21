@@ -1,0 +1,45 @@
+import type { Ministerio, NivelMinisterio } from '@mgb/contratos';
+import { and, asc, eq, gte, inArray, min } from 'drizzle-orm';
+import type { Transacao } from '../db/cliente.js';
+import { cultos, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+
+/**
+ * Ministérios da igreja com quem participa (avatar e instrumentos) e o próximo culto marcado.
+ * Roda dentro de comContexto com a igreja definida. Usado pela rota REST e pelo MCP.
+ */
+export async function listarMinisterios(tx: Transacao, apenasId?: string): Promise<Ministerio[]> {
+  const lista = await tx.select().from(ministerios)
+    .where(apenasId ? eq(ministerios.id, apenasId) : undefined)
+    .orderBy(asc(ministerios.nome));
+  if (lista.length === 0) return [];
+  const ids = lista.map((m) => m.id);
+
+  const participantes = await tx.select({
+    ministerioId: ministerioMembros.ministerioId, membroId: ministerioMembros.membroId, usuarioId: membros.usuarioId,
+    nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos,
+  })
+    .from(ministerioMembros)
+    .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
+    .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(inArray(ministerioMembros.ministerioId, ids))
+    .orderBy(asc(usuarios.nome));
+
+  const proximos = await tx.select({ ministerioId: cultos.ministerioId, data: min(cultos.data) })
+    .from(cultos)
+    .where(and(inArray(cultos.ministerioId, ids), gte(cultos.data, new Date(Date.now() - 6 * 3_600_000))))
+    .groupBy(cultos.ministerioId);
+
+  return lista.map((m) => ({
+    id: m.id,
+    nome: m.nome,
+    descricao: m.descricao,
+    local: m.local,
+    encontros: m.encontros,
+    tipoBanda: m.tipoBanda,
+    nivel: m.nivel as NivelMinisterio | null,
+    cor: m.cor,
+    liderId: m.liderId,
+    membros: participantes.filter((p) => p.ministerioId === m.id).map(({ ministerioId: _m, ...p }) => p),
+    proximoCulto: ((d) => (d ? new Date(d).toISOString() : null))(proximos.find((p) => p.ministerioId === m.id)?.data),
+  }));
+}

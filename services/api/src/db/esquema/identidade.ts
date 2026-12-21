@@ -11,6 +11,8 @@ export const usuarios = pgTable('usuarios', {
   nascimento: date(),
   /** Menor de 16: exige consentimento do responsável e fica fora de busca, mapa e cachê (ADR 0003). */
   eMenor: boolean().notNull().default(false),
+  /** Avatar em pixel art gerado no aparelho a partir da foto (a foto não sai do aparelho). Formato em contratos. */
+  avatar: text(),
   acessibilidade: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   ...carimbos,
 }, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`)]);

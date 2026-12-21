@@ -47,7 +47,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
   it('só oferece ferramentas de leitura', async () => {
     const cliente = await conectar(token);
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'eu', 'musicas_da_igreja_listar', 'musicas_listar', 'progresso_ver', 'repertorios_listar', 'trilhas_listar']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'eu', 'ministerios_listar', 'musicas_da_igreja_listar', 'musicas_listar', 'progresso_ver', 'repertorios_listar', 'trilhas_listar']);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
