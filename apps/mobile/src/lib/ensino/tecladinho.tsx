@@ -36,7 +36,7 @@ export function Tecladinho({ de, ate, alvo, acertadas, errada, aoTocar, aoSoltar
 
   const cor = (n: number, preta: boolean) => {
     if (n === errada) return cores.alerta;
-    if (acertadas.includes(n)) return '#2E9E5B';
+    if (acertadas.includes(n)) return cores.certo;
     if (alvo.includes(n)) return preta ? cores.primaria : cores.primariaClara;
     return preta ? cores.texto : '#FFFFFF';
   };
@@ -47,7 +47,7 @@ export function Tecladinho({ de, ate, alvo, acertadas, errada, aoTocar, aoSoltar
       onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
       style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: cor(n, preta) }]}>
       {!preta && (n % 12 === 0 || alvo.includes(n)) && (
-        <Text style={[estilos.rotulo, alvo.includes(n) && { color: cores.primaria }]}>{nomeNota(n)}</Text>
+        <Text style={[estilos.rotulo, alvo.includes(n) && { color: cores.primariaTexto }]}>{nomeNota(n)}</Text>
       )}
     </View>
   );

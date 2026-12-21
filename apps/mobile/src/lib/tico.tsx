@@ -19,18 +19,18 @@ export function Tico({ tamanho = 64, humor = 'sorrindo' }: { tamanho?: number; h
       {desconfiado ? (
         <>
           <Path d="M80 104 L110 74" stroke={cores.ambar} strokeWidth={5} strokeLinecap="round" />
-          <Rect x={94} y={77} width={14} height={12} rx={3} fill={cores.ambar} stroke={cores.texto} strokeWidth={1.5} />
+          <Rect x={94} y={77} width={14} height={12} rx={3} fill={cores.ambar} stroke="#17162B" strokeWidth={1.5} />
         </>
       ) : (
         <>
           <Path d="M80 104 L108 52" stroke={cores.ambar} strokeWidth={5} strokeLinecap="round" />
-          <Rect x={92.6} y={61.6} width={14} height={12} rx={3} fill={cores.ambar} stroke={cores.texto} strokeWidth={1.5} />
+          <Rect x={92.6} y={61.6} width={14} height={12} rx={3} fill={cores.ambar} stroke="#17162B" strokeWidth={1.5} />
         </>
       )}
       <Ellipse cx={50} cy={62} rx={8.5} ry={9.5} fill="#fff" />
       <Ellipse cx={70} cy={62} rx={8.5} ry={9.5} fill="#fff" />
-      <Circle cx={52} cy={64} r={4.2} fill={cores.texto} />
-      <Circle cx={72} cy={64} r={4.2} fill={cores.texto} />
+      <Circle cx={52} cy={64} r={4.2} fill="#17162B" />
+      <Circle cx={72} cy={64} r={4.2} fill="#17162B" />
       <Circle cx={53.5} cy={62.5} r={1.3} fill="#fff" />
       <Circle cx={73.5} cy={62.5} r={1.3} fill="#fff" />
       <Circle cx={42} cy={76} r={4} fill={cores.rosto} opacity={0.55} />
@@ -73,6 +73,6 @@ const estilos = StyleSheet.create({
     gap: 2,
     ...sombraCartao,
   },
-  nome: { fontFamily: fontes.titulo, fontSize: 13, color: cores.primaria },
+  nome: { fontFamily: fontes.titulo, fontSize: 13, color: cores.primariaTexto },
   fala: { fontFamily: fontes.textoMedio, fontSize: 15, lineHeight: 21, color: cores.texto },
 });

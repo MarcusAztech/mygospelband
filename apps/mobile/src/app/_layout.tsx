@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ProvedorSessao } from '@/lib/sessao';
+import { ProvedorTema, useTema } from '@/lib/tema-contexto';
 import { BotaoVoltar } from '@/lib/voltar';
 import { cores } from '@/lib/tema';
 
@@ -16,18 +17,25 @@ export default function RaizLayout() {
   return (
     <QueryClientProvider client={cliente}>
       <ProvedorSessao>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: cores.fundo },
-          headerStyle: { backgroundColor: cores.fundo },
-          headerShadowVisible: false,
-          headerBackVisible: false,
-          headerLeft: () => <BotaoVoltar />,
-          headerTintColor: cores.primaria,
-          headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto },
-        }} />
+        <ProvedorTema>
+          <BarraDeStatus />
+          <Stack screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: cores.fundo },
+            headerStyle: { backgroundColor: cores.fundo },
+            headerShadowVisible: false,
+            headerBackVisible: false,
+            headerLeft: () => <BotaoVoltar />,
+            headerTintColor: cores.primariaTexto,
+            headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto },
+          }} />
+        </ProvedorTema>
       </ProvedorSessao>
     </QueryClientProvider>
   );
+}
+
+function BarraDeStatus() {
+  const { modoAtual } = useTema();
+  return <StatusBar style={modoAtual === 'escuro' ? 'light' : 'dark'} />;
 }

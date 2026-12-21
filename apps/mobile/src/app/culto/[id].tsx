@@ -61,7 +61,7 @@ function Escala({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; to
           <View style={{ flex: 1 }}>
             <Texto forte>{e.nome}</Texto>
             <View style={estilos.funcao}>
-              <IconeInstrumento funcao={e.funcao} cor={cores.primaria} tamanho={16} />
+              <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={16} />
               <Text style={estilos.textoFuncao}>{`${e.funcao}${e.tom ? ` · tom ${e.tom}` : ''}`}</Text>
             </View>
             {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível nesta data</Text>}
@@ -77,7 +77,7 @@ function Escala({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; to
         <Pilulas opcoes={membros.data.itens.map((m) => ({ valor: m.id, rotulo: m.nome, icone: () => <Avatar nome={m.nome} tamanho={26} /> }))} valor={membroId} aoEscolher={setMembroId} />
       )}
       <Pilulas opcoes={FUNCOES.map((f) => ({ valor: f as string, rotulo: f,
-        icone: (ativa: boolean) => <IconeInstrumento funcao={f} cor={ativa ? '#fff' : cores.primaria} tamanho={18} /> }))}
+        icone: (ativa: boolean) => <IconeInstrumento funcao={f} cor={ativa ? cores.sobrePrimaria : cores.primariaTexto} tamanho={18} /> }))}
         valor={funcao} aoEscolher={setFuncao} />
       <SeletorTom valor={tom} aoMudar={setTom} rotulo="Tom (opcional)" />
       {escalar.isError && <Texto>{escalar.error.message}</Texto>}
@@ -183,8 +183,8 @@ const estilos = StyleSheet.create({
   remover: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.alertaClaro },
   textoRemover: { fontFamily: fontes.textoForte, color: cores.alerta },
   ordem: { width: 22, fontFamily: fontes.titulo, color: cores.textoSuave },
-  seta: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F0EA', alignItems: 'center', justifyContent: 'center' },
+  seta: { width: 36, height: 36, borderRadius: 18, backgroundColor: cores.neutroSuave, alignItems: 'center', justifyContent: 'center' },
   textoSeta: { fontFamily: fontes.textoForte, color: cores.texto },
-  resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#F7F4FF' },
-  textoResultado: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 15 },
+  resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: cores.primariaFundo },
+  textoResultado: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
 });

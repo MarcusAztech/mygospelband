@@ -32,6 +32,7 @@ export default function Perfil() {
           <Texto>Entre para ver seus instrumentos, seu nível e as escalas da sua igreja.</Texto>
           <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
         </Cartao>
+        <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
       </Tela>
     );
   }
@@ -59,6 +60,7 @@ export default function Perfil() {
       {igrejas.filter((i) => i.papel === 'lider' || i.papel === 'admin').map((i) => (
         <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
       ))}
+      <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
       <Botao secundario titulo="Sair" onPress={() => void sair()} />
     </Tela>
   );

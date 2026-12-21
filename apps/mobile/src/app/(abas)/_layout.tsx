@@ -21,10 +21,10 @@ export default function AbasLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: cores.primaria,
+        tabBarActiveTintColor: cores.primariaTexto,
         tabBarInactiveTintColor: cores.textoSuave,
         tabBarLabelStyle: { fontFamily: fontes.textoForte, fontSize: 11 },
-        tabBarStyle: { backgroundColor: '#fff', borderTopColor: cores.linha, height: 64, paddingTop: 6 },
+        tabBarStyle: { backgroundColor: cores.barra, borderTopColor: cores.linha, height: 64, paddingTop: 6 },
         sceneStyle: { backgroundColor: cores.fundo },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Hoje', tabBarIcon: iconeDaAba('hoje') }} />
