@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Exercicio, InstrumentoEnsino, Treino } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
-import { montarTreino } from '../src/conteudo/treino.js';
+import { montarMusica, montarTreino } from '../src/conteudo/treino.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { EnviadorMemoria, logar, prepararCenario, SEGREDO_TESTE, temBanco, URL_APP } from './ajuda.js';
 
@@ -111,6 +111,47 @@ describe('montar o treino da música', () => {
   });
 });
 
+describe('montar a música inteira', () => {
+  const mapa = [{ parte: 'Verso', vezes: 1, compassos: 8 }, { parte: 'Refrão', vezes: 2, compassos: 4, observacao: 'todos' }];
+  const musica = (i: InstrumentoEnsino, d: Partial<typeof dados> & { mapa?: Parameters<typeof montarMusica>[1]['mapa'] } = {}) => montarMusica(i, { ...dados, mapa, ...d });
+
+  it('segue o mapa na ordem, com as repetições em separado', () => {
+    const { musicaInteira } = musica('violao');
+    expect(musicaInteira).toMatchObject({ tipo: 'musica', bpm: 100, compasso: '4/4', tempos: 64, partes: [
+      { nome: 'Verso', tempo: 0, compassos: 8 },
+      { nome: 'Refrão (1 de 2)', tempo: 32, compassos: 4, observacao: 'todos' },
+      { nome: 'Refrão (2 de 2)', tempo: 48, compassos: 4, observacao: 'todos' },
+    ] });
+    Exercicio.parse(musicaInteira);
+  });
+
+  it('conta o primeiro tempo de cada compasso; na bateria, a levada inteira', () => {
+    expect((musica('violao', { compasso: '6/8' }).musicaInteira as Tipo<'musica'>).golpes.map((g) => g.tempo)).toEqual(Array.from({ length: 16 }, (_, i) => i * 2));
+    const bateria = musica('bateria').musicaInteira as Tipo<'musica'>;
+    expect(bateria.golpes.filter((g) => g.peca === 'caixa')).toHaveLength(32);
+    expect(bateria.golpes.every((g) => g.peca && g.tempo < 64)).toBe(true);
+  });
+
+  it('se falta compasso em alguma parte, diz qual', () => {
+    const r = musica('baixo', { mapa: [mapa[0]!, { parte: 'Ponte', vezes: 1 }] });
+    expect(r.musicaInteira).toBeNull();
+    expect(r.avisos.join(' ')).toContain('Ponte');
+  });
+
+  it('sem mapa, avisa; sem BPM ou em 7/8, o treino já avisou', () => {
+    expect(musica('baixo', { mapa: [] }).avisos.join(' ')).toContain('mapa');
+    expect(musica('baixo', { bpm: null as never })).toEqual({ musicaInteira: null, avisos: [] });
+    expect(musica('baixo', { compasso: '7/8' })).toEqual({ musicaInteira: null, avisos: [] });
+    expect(musica('voz')).toEqual({ musicaInteira: null, avisos: [] });
+  });
+
+  it('mapa que passa de 20 minutos é engano de cadastro', () => {
+    const r = musica('violao', { mapa: [{ parte: 'Refrão', vezes: 16, compassos: 64 }] });
+    expect(r.musicaInteira).toBeNull();
+    expect(r.avisos.join(' ')).toContain('20 minutos');
+  });
+});
+
 describe.skipIf(!temBanco)('treino da música do culto', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
   let fechar: () => Promise<void>;
@@ -131,7 +172,7 @@ describe.skipIf(!temBanco)('treino da música do culto', () => {
     igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Treino ${rodada}` })).json().id;
     culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 86_400_000).toISOString() })).json().id;
     musica = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Canção T', origemDeclarada: 'teste',
-      versao: { nome: 'Ao vivo', tom: 'E', bpm: 72, compasso: '6/8' } })).json().id;
+      versao: { nome: 'Ao vivo', tom: 'E', bpm: 72, compasso: '6/8', mapa: [{ parte: 'Refrão', vezes: 1, compassos: 4 }] } })).json().id;
     fora = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Fora do culto', origemDeclarada: 'teste' })).json().id;
     const v = (await pedir(lider, 'GET', `/igrejas/${igreja}/musicas`)).json().itens.find((m: { id: string }) => m.id === musica).versoes[0].id;
     await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto}/repertorio`, { itens: [{ musicaId: musica, versaoId: v, tom: 'D' }] });
@@ -144,6 +185,7 @@ describe.skipIf(!temBanco)('treino da música do culto', () => {
     const t = Treino.parse(r.json());
     expect(t).toMatchObject({ musicaId: musica, titulo: 'Canção T', instrumento: 'violao', tom: 'D', bpm: 72, compasso: '6/8' });
     expect(achar(t, 'cifras')[0]!.acordes[0]!.nome).toBe('D');
+    expect(t.musicaInteira).toMatchObject({ tipo: 'musica', tempos: 8 });
   });
 
   it('música fora do repertório dá 404, instrumento desconhecido 400 e outra igreja não entra', async () => {

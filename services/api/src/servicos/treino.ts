@@ -1,5 +1,5 @@
 import type { InstrumentoEnsino, Treino } from '@mgb/contratos';
-import { montarTreino } from '../conteudo/treino.js';
+import { montarMusica, montarTreino } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
 import { itensPorCulto } from './repertorios.js';
 
@@ -11,5 +11,7 @@ export async function treinoDaMusica(tx: Transacao, cultoId: string, musicaId: s
   const item = (await itensPorCulto(tx, [cultoId])).get(cultoId)?.find((i) => i.musicaId === musicaId);
   if (!item) return null;
   const dados = { tom: item.tom ?? item.versao?.tom ?? null, bpm: item.versao?.bpm ?? null, compasso: item.versao?.compasso ?? null };
-  return { musicaId, titulo: item.titulo, instrumento, ...dados, ...montarTreino(instrumento, dados) };
+  const { exercicios, avisos } = montarTreino(instrumento, dados);
+  const inteira = montarMusica(instrumento, { ...dados, mapa: item.versao?.mapa ?? [] });
+  return { musicaId, titulo: item.titulo, instrumento, ...dados, exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira };
 }

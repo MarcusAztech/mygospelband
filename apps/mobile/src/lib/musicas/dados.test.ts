@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, duracaoTexto, filtrarMusicas, lerBpm, lerDuracao, pulsosDoCompasso } from './dados';
+import { bpmDosToques, BUSCAS, duracaoDoMapa, duracaoTexto, filtrarMusicas, lerBpm, lerDuracao, pulsosDoCompasso } from './dados';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
   id: titulo, titulo, autores: [], camada: 'igreja', tomOriginal: null, bpm: null, temas: [], origemDeclarada: 'teste', versoes: [], ...extra,
@@ -37,5 +37,14 @@ describe('dados da música', () => {
 
   it('conta os pulsos do compasso', () => {
     expect([null, '3/4', '6/8', '12/8', '7/8'].map(pulsosDoCompasso)).toEqual([4, 3, 2, 4, 7]);
+  });
+
+  it('duração pelo mapa, para conferir com a gravação', () => {
+    const mapa = [{ parte: 'Verso', vezes: 1, compassos: 8 }, { parte: 'Refrão', vezes: 2, compassos: 8 }];
+    expect(duracaoDoMapa(mapa, 60, '4/4')).toBe(96);
+    expect(duracaoDoMapa(mapa, 60, '6/8')).toBe(48);
+    expect(duracaoDoMapa([...mapa, { parte: 'Ponte', vezes: 1 }], 60, '4/4')).toBeNull();
+    expect(duracaoDoMapa(mapa, null, '4/4')).toBeNull();
+    expect(duracaoDoMapa([], 60, '4/4')).toBeNull();
   });
 });

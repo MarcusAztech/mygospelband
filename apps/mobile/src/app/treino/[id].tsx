@@ -35,15 +35,18 @@ export default function TelaTreino() {
     queryFn: () => api.treino(token!, igrejaId, cultoId, id, instrumento!), enabled: !!token && !!instrumento,
   });
   const [etapa, setEtapa] = useState(-1); // -1 abertura; 0..n-1 exercício; n resultado
+  const [inteira, setInteira] = useState(false); // a música toda, no lugar dos exercícios
   const [notas, setNotas] = useState<(number | null)[]>([]);
   const terminou = useCallback((nota: number) => {
     setNotas((v) => { const c = [...v]; c[etapa] = nota; return c; });
   }, [etapa]);
 
   const t = treino.data;
-  const total = t?.exercicios.length ?? 0;
+  const lista = (inteira ? t?.musicaInteira && [t.musicaInteira] : t?.exercicios) || [];
+  const total = lista.length;
   const media = mediaDasNotas(notas, total);
-  const recomecar = () => { setNotas([]); setEtapa(0); };
+  const comecar = (aMusicaInteira: boolean) => { setInteira(aMusicaInteira); setNotas([]); setEtapa(0); };
+  const passarInteira = t?.musicaInteira && <Botao secundario titulo="Passar a música inteira" onPress={() => comecar(true)} />;
   const voltar = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }));
 
   return (
@@ -68,21 +71,22 @@ export default function TelaTreino() {
             {t.exercicios.map((e, i) => <Texto key={e.id}>{`${i + 1}. ${e.instrucao}`}</Texto>)}
             {t.avisos.map((a) => <Texto suave key={a}>{a}</Texto>)}
           </Cartao>
-          {total > 0
-            ? <Botao titulo="Começar o treino" onPress={recomecar} />
+          {t.exercicios.length > 0
+            ? <Botao titulo="Começar o treino" onPress={() => comecar(false)} />
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
+          {passarInteira}
         </>
       )}
 
       {t && etapa >= 0 && <BarraProgresso etapa={etapa} total={total} />}
       {t && etapa >= 0 && etapa < total && (
-        <CartaoExercicio key={`${t.instrumento}-${etapa}`} ex={t.exercicios[etapa]!} etapa={etapa} total={total} nota={notas[etapa] ?? null}
+        <CartaoExercicio key={`${t.instrumento}-${inteira}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} nota={notas[etapa] ?? null}
           aoTerminar={terminou} aoAparelho={semAparelho} aoAvancar={() => setEtapa(etapa + 1)} />
       )}
 
       {t && etapa >= 0 && etapa === total && (
         <>
-          <Cartao destaque titulo="Resultado do treino"><Text style={estilos.nota}>{media}</Text></Cartao>
+          <Cartao destaque titulo={inteira ? 'Resultado da música inteira' : 'Resultado do treino'}><Text style={estilos.nota}>{media}</Text></Cartao>
           <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
             {media >= 90 ? 'Tom e tempo na mão. Agora toque junto com a gravação.'
               : media >= NOTA_PARA_CONCLUIR ? 'Está quase. Toque junto com a gravação e depois volte aqui.'
@@ -93,8 +97,9 @@ export default function TelaTreino() {
               <PreparoNoEnsaio cultoId={cultoId} musicaId={id} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />
             </Cartao>
           )}
-          <Botao titulo="Treinar de novo" onPress={recomecar} />
-          <Botao secundario titulo="Trocar de instrumento" onPress={() => { setNotas([]); setEtapa(-1); }} />
+          <Botao titulo={inteira ? 'Passar de novo' : 'Treinar de novo'} onPress={() => comecar(inteira)} />
+          {!inteira && passarInteira}
+          <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />
         </>
       )}
