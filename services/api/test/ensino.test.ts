@@ -34,7 +34,7 @@ describe('conteúdo de cordas e bateria', () => {
   const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
     .flatMap((t) => t.modulos.flatMap((m) => m.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)));
 
-  it.each(['violao', 'guitarra', 'baixo', 'bateria'])('%s tem três módulos, um por nível', (instrumento) => {
+  it.each(['voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem três módulos, um por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
     expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3]);
   });
@@ -52,6 +52,20 @@ describe('conteúdo de cordas e bateria', () => {
       const soam = new Set(f.casas.flatMap((c, i) => (c === null ? [] : [(f.afinacao[i]! + c) % 12])));
       expect([f.nome, [...soam].sort((a, b) => a - b)]).toEqual([f.nome, doNome(f.nome)]);
     }
+  });
+
+  it('no canto, tudo cabe numa oitava e a segunda voz anda em terças ou segura a nota', () => {
+    const cantos = exerciciosDe('voz').flatMap((e) => (e.tipo === 'cantar' ? [e] : []));
+    for (const e of cantos) for (const n of e.notas) expect(n >= 48 && n <= 60).toBe(true);
+    const duetos = cantos.filter((e) => e.melodia);
+    expect(duetos.length).toBeGreaterThan(0);
+    for (const e of duetos) {
+      expect(e.melodia).toHaveLength(e.notas.length);
+      const pedal = new Set(e.notas).size === 1;
+      if (!pedal) e.notas.forEach((n, i) => expect([3, 4]).toContain(Math.abs(n - e.melodia![i]!)));
+    }
+    // Sem ouvir a própria nota só faz sentido quando a melodia dá a referência.
+    for (const e of cantos) if (e.referencia === 'nenhuma') expect(e.melodia).toBeDefined();
   });
 
   it('as cordas citadas existem no instrumento', () => {
@@ -127,12 +141,11 @@ describe.skipIf(!temBanco)('ensino pela API', () => {
       payload: { instrumento: 'teclado', experiencia: '1_a_3_anos', leCifra: true, tocaNoCulto: false } });
     expect(r.statusCode).toBe(201);
     expect(r.json()).toEqual({ instrumento: 'teclado', nivel: 2, moduloInicial: 'teclado-2' });
-    // A voz só tem um módulo na F1: o nível fica limitado a ele.
     const voz = await app.inject({ method: 'POST', url: '/v1/nivelamentos', headers: auth(bruno),
       payload: { instrumento: 'voz', experiencia: 'mais_de_3_anos', leCifra: true, tocaNoCulto: true } });
-    expect(voz.json()).toEqual({ instrumento: 'voz', nivel: 1, moduloInicial: 'voz-1' });
+    expect(voz.json()).toEqual({ instrumento: 'voz', nivel: 3, moduloInicial: 'voz-3' });
     const p = (await app.inject({ url: '/v1/progresso', headers: auth(bruno) })).json();
-    expect(p.niveis).toEqual(expect.arrayContaining([{ instrumento: 'teclado', nivel: 2 }, { instrumento: 'voz', nivel: 1 }]));
+    expect(p.niveis).toEqual(expect.arrayContaining([{ instrumento: 'teclado', nivel: 2 }, { instrumento: 'voz', nivel: 3 }]));
   });
 
   it('nivelamento e progresso valem para os instrumentos novos', async () => {

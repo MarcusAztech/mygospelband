@@ -4,11 +4,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { cores, fontes } from '../tema';
+import { Pilulas } from '../pilulas';
 import { TicoDiz } from '../tico';
 import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
 import { ExercicioGolpes } from './exercicios-golpes';
 import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
+import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
 import { useMicrofone } from './microfone';
 import { useMidi } from './midi';
 import { audio, clique, tocarNota } from './som';
@@ -129,63 +131,86 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
 
 // ---------- Canto ----------
 
+/** Vale até fechar o app: quem tem voz aguda não precisa escolher a cada exercício. */
+let vozAguda = false;
+
 function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'cantar' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
   const mic = useMicrofone();
   const [fase, setFase] = useState<'parado' | 'ouvindo' | 'cantando' | 'fim'>('parado');
   const [indice, setIndice] = useState(0);
+  const [aguda, setAguda] = useState(vozAguda);
   const [resultado, setResultado] = useState<ReturnType<typeof avaliarCanto> | null>(null);
   const amostras = useRef<number[][]>([]);
-  const alvoAtual = useRef<number | null>(null);
+  const rodada = useRef<{ inicio: number; roteiro: Roteiro } | null>(null);
+  const cancelar = useRef<(() => void)[]>([]);
 
   useEffect(() => {
     mic.ouvir((f) => {
-      if (alvoAtual.current === null || f === null) return;
-      amostras.current[amostras.current.length - 1]!.push(centsDaNota(f, alvoAtual.current));
+      if (f === null || !rodada.current) return;
+      const t = (performance.now() - rodada.current.inicio) / 1000;
+      const janela = rodada.current.roteiro.janelas.find((j) => t >= j.de && t < j.ate);
+      if (janela) amostras.current[janela.indice]!.push(centsDaNota(f, ex.notas[janela.indice]!));
     });
     return () => mic.ouvir(null);
-  }, [mic.ouvir]);
+  }, [mic.ouvir, ex]);
+  useEffect(() => () => cancelar.current.forEach((f) => f()), []);
 
   const comecar = async () => {
     if (!mic.ligado && !(await mic.ligar())) return;
     aoAparelho('microfone');
-    amostras.current = [];
+    const roteiro = roteiroCanto(ex, aguda ? 12 : 0);
+    const agora = audio()?.currentTime ?? 0;
+    amostras.current = ex.notas.map(() => []);
+    rodada.current = { inicio: performance.now(), roteiro };
     setResultado(null);
-    const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i < ex.notas.length; i++) {
-      const alvo = ex.notas[i]!;
-      setIndice(i);
-      setFase('ouvindo');
-      alvoAtual.current = null;
-      tocarNota(alvo, 1);
-      await espera(1200);
-      setFase('cantando');
-      amostras.current.push([]);
-      // Ignora o primeiro quarto de segundo: é o tempo de a voz firmar.
-      await espera(250);
-      alvoAtual.current = alvo;
-      await espera(ex.segundosPorNota * 1000);
-      alvoAtual.current = null;
-    }
-    const r = avaliarCanto(amostras.current, ex.toleranciaCents);
-    setResultado(r);
-    setFase('fim');
-    aoTerminar(r.nota);
+    setIndice(0);
+    setFase('ouvindo');
+    const em = (s: number, f: () => void) => { const id = setTimeout(f, s * 1000); return () => clearTimeout(id); };
+    cancelar.current = [
+      ...roteiro.sons.map((s) => tocarNota(s.nota, s.dura, agora + s.em)),
+      ...roteiro.janelas.flatMap((j, i) => {
+        const proxima = roteiro.janelas[i + 1];
+        return [
+          em(j.de - FIRMAR, () => { setIndice(j.indice); setFase('cantando'); }),
+          // Entre as notas, volta a escutar só quando há mesmo uma pausa.
+          ...(proxima && proxima.de - FIRMAR > j.ate ? [em(j.ate, () => { setIndice(proxima.indice); setFase('ouvindo'); })] : []),
+        ];
+      }),
+      em(roteiro.fim, () => {
+        rodada.current = null;
+        const r = avaliarCanto(amostras.current, ex.toleranciaCents, ex.melodia?.map((m, i) => (m - ex.notas[i]!) * 100));
+        setResultado(r);
+        setFase('fim');
+        aoTerminar(r.nota);
+      }),
+    ];
   };
 
   const alvo = ex.notas[indice]!;
   const cents = fase === 'cantando' && mic.frequencia ? centsDaNota(mic.frequencia, alvo) : null;
+  const melodia = ex.melodia?.[indice];
+  const parado = fase === 'parado' || fase === 'fim';
 
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
-        <Text style={estilos.grande}>{nomeNota(alvo)}</Text>
-        <Text style={estilos.passo}>{fase === 'ouvindo' ? 'escute' : fase === 'cantando' ? 'cante agora' : `${ex.notas.length} nota(s)`}</Text>
+        <Text style={estilos.grande}>{fase === 'ouvindo' && ex.referencia === 'frase' ? '♪' : nomeNota(alvo)}</Text>
+        <Text style={estilos.passo}>
+          {fase === 'ouvindo' ? (ex.referencia === 'nenhuma' ? 'ouça a melodia e ache a sua nota' : 'escute')
+            : fase === 'cantando' ? 'cante agora' : `${ex.notas.length} nota(s)`}
+        </Text>
+        {melodia !== undefined && <Text style={estilos.passo}>{`Melodia: ${nomeNota(melodia)}`}</Text>}
       </View>
       <Medidor cents={cents} tolerancia={ex.toleranciaCents} />
+      {ex.melodia && parado && <Texto>Use fone de ouvido: sem ele, o microfone escuta a melodia junto com você.</Texto>}
       {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
       {resultado && <TicoDiz humor={resultado.nota >= 70 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
-      {(fase === 'parado' || fase === 'fim') && (
-        <Botao titulo={fase === 'fim' ? 'Cantar de novo' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
+      {parado && (
+        <>
+          <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
+            aoEscolher={(v) => { vozAguda = v === 'aguda'; setAguda(vozAguda); }} />
+          <Botao titulo={fase === 'fim' ? 'Cantar de novo' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
+        </>
       )}
       <Text style={estilos.aparelho}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>
     </View>

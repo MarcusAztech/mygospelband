@@ -1,7 +1,7 @@
 import type { ItemEscala, ItemRepertorio, MembroDoMinisterio } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -11,6 +11,7 @@ import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
 import { resumoVersao } from '@/lib/musicas/dados';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
+import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { mudancaDeTom } from '@/lib/tom';
@@ -23,6 +24,7 @@ export default function Ensaio() {
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const culto = cultos.data?.itens.find((c) => c.id === id);
   const banda = bandaDaEscala(culto?.escala ?? []);
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   // Só um metrônomo por vez.
   const [tocando, setTocando] = useState<number | null>(null);
 
@@ -40,7 +42,8 @@ export default function Ensaio() {
       )}
       {culto?.repertorio.map((item) => (
         <Musica key={item.ordem} item={item} banda={banda} tocando={tocando === item.ordem}
-          aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))} />
+          aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
+          preparo={eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />} />
       ))}
     </Tela>
   );
@@ -58,7 +61,9 @@ function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
   return [...pessoas.values()];
 }
 
-function Musica({ item, banda, tocando, aoAlternar }: { item: ItemRepertorio; banda: MembroDoMinisterio[]; tocando: boolean; aoAlternar: () => void }) {
+function Musica({ item, banda, tocando, aoAlternar, preparo }: {
+  item: ItemRepertorio; banda: MembroDoMinisterio[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
+}) {
   const v = item.versao;
   const [luz, setLuz] = useState(false);
   const mudanca = mudancaDeTom(v?.tom ?? null, item.tom);
@@ -81,6 +86,7 @@ function Musica({ item, banda, tocando, aoAlternar }: { item: ItemRepertorio; ba
       {v && v.mapa.length > 0 && <Acao titulo={luz ? 'Fechar a luz do palco' : 'Ver a luz do palco'} aoTocar={() => setLuz((l) => !l)} />}
       {v && luz && <PreviaLuz mapa={v.mapa} bpm={v.bpm} membros={banda} />}
       {v && <Links links={v.links} />}
+      {preparo}
     </Cartao>
   );
 }

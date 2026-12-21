@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { Avatar } from './avatar';
-import { Cartao, Etiqueta, Texto } from './componentes';
+import { Cartao, Texto } from './componentes';
 import { ESTADOS, faltaTreinar, fraseDaEquipe, juntar } from './prontidao-dados';
 import { cores, espaco, fontes, raio } from './tema';
 
@@ -71,47 +71,62 @@ export function MeuPreparo({ cultoId, igrejaId, token, usuarioId, repertorio }: 
         </>
       )}
       {musicas.map((m) => (
-        <LinhaMusica key={m.musicaId} musica={m} preparo={eu ? (m as Preparo) : null} cultoId={cultoId} igrejaId={igrejaId} token={token} />
+        <LinhaMusica key={m.musicaId} musica={m} preparo={eu ? (m as Preparo) : null} igrejaId={igrejaId} token={token} />
       ))}
     </>
   );
 }
 
-function LinhaMusica({ musica, preparo, cultoId, igrejaId, token }: {
-  musica: { musicaId: string; titulo: string; tom: string | null }; preparo: Preparo | null; cultoId: string; igrejaId: string; token: string;
+function LinhaMusica({ musica, preparo, igrejaId, token }: {
+  musica: { musicaId: string; titulo: string; tom: string | null }; preparo: Preparo | null; igrejaId: string; token: string;
 }) {
   const router = useRouter();
-  const cliente = useQueryClient();
-  const marcar = useMutation({
-    mutationFn: (estado: Preparo['estado']) => api.marcarPreparo(token, igrejaId, musica.musicaId, estado),
-    // Espera a recarga, para a marcação não piscar de volta. A mesma música pode estar em outros cultos.
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId], predicate: (q) => q.queryKey[2] === 'prontidao' }),
-  });
-  const estado = marcar.isPending ? marcar.variables : preparo?.estado;
   return (
     <View style={estilos.musica}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${musica.titulo}`} style={estilos.linha}
         onPress={() => router.push({ pathname: '/musica/[id]', params: { id: musica.musicaId, igrejaId } })}>
         <View style={estilos.tom}><Text style={estilos.textoTom}>{musica.tom ?? '–'}</Text></View>
         <View style={{ flex: 1 }}><Texto>{musica.titulo}</Texto></View>
-        {preparo?.rever && !marcar.isPending && <Etiqueta tom="ambar">Rever</Etiqueta>}
         <Text style={estilos.seta}>›</Text>
       </Pressable>
-      {preparo && (
-        <View style={estilos.opcoes} accessibilityRole="radiogroup" accessibilityLabel={`Como você está em ${musica.titulo}`}>
-          {ESTADOS.map((o) => {
-            const ativa = o.valor === estado;
-            return (
-              <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ checked: ativa }} disabled={marcar.isPending}
-                accessibilityLabel={`${musica.titulo}: ${o.rotulo}`} onPress={() => marcar.mutate(o.valor)}
-                style={[estilos.opcao, ativa && estilos[o.valor]]}>
-                <Text style={[estilos.textoOpcao, ativa && { color: cores.texto }, ativa && o.valor === 'pronta' && { color: cores.sobrePrimaria },
-                  ativa && o.valor === 'treinando' && { color: cores.ambarTexto }]}>{o.rotulo}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
+      {preparo && <MarcarPreparo preparo={preparo} titulo={musica.titulo} igrejaId={igrejaId} token={token} />}
+    </View>
+  );
+}
+
+/** Na tela de ensaio: marca a música ali mesmo. Só aparece para quem está escalado no culto. */
+export function PreparoNoEnsaio({ cultoId, musicaId, igrejaId, token, usuarioId }: {
+  cultoId: string; musicaId: string; igrejaId: string; token: string; usuarioId: string;
+}) {
+  const { data } = useProntidao(token, igrejaId, cultoId);
+  const m = data?.pessoas.find((p) => p.usuarioId === usuarioId)?.musicas.find((x) => x.musicaId === musicaId);
+  return m ? <MarcarPreparo preparo={m} titulo={m.titulo} igrejaId={igrejaId} token={token} /> : null;
+}
+
+function MarcarPreparo({ preparo, titulo, igrejaId, token }: { preparo: Preparo; titulo: string; igrejaId: string; token: string }) {
+  const cliente = useQueryClient();
+  const marcar = useMutation({
+    mutationFn: (estado: Preparo['estado']) => api.marcarPreparo(token, igrejaId, preparo.musicaId, estado),
+    // Espera a recarga, para a marcação não piscar de volta. A mesma música pode estar em outros cultos.
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId], predicate: (q) => q.queryKey[2] === 'prontidao' }),
+  });
+  const estado = marcar.isPending ? marcar.variables : preparo.estado;
+  return (
+    <View style={{ gap: espaco.pp }}>
+      <View style={estilos.opcoes} accessibilityRole="radiogroup" accessibilityLabel={`Como você está em ${titulo}`}>
+        {ESTADOS.map((o) => {
+          const ativa = o.valor === estado;
+          return (
+            <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ checked: ativa }} disabled={marcar.isPending}
+              accessibilityLabel={`${titulo}: ${o.rotulo}`} onPress={() => marcar.mutate(o.valor)}
+              style={[estilos.opcao, ativa && estilos[o.valor]]}>
+              <Text style={[estilos.textoOpcao, ativa && { color: cores.texto }, ativa && o.valor === 'pronta' && { color: cores.sobrePrimaria },
+                ativa && o.valor === 'treinando' && { color: cores.ambarTexto }]}>{o.rotulo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {preparo.rever && !marcar.isPending && <Texto suave>Faz tempo que você marcou como pronta. Passe de novo e confirme.</Texto>}
       {marcar.isError && <Texto suave>{`Não salvou: ${marcar.error.message}`}</Texto>}
     </View>
   );
