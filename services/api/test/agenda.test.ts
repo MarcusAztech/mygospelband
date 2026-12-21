@@ -22,6 +22,14 @@ describe('arquivo .ics', () => {
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
     for (const linha of ics.split('\r\n')) expect(Buffer.byteLength(linha)).toBeLessThanOrEqual(75);
   });
+  it('ensaio aparece no título do evento da agenda', () => {
+    const ics = montarIcs('Ana', [{
+      escala_id: 'e1', culto_id: 'c1', data: '2026-12-23T23:00:00Z', local: null, funcao: 'Violão', confirmacao: 'pendente',
+      igreja: 'Igreja Cen', ministerio: 'Louvor', equipe: null, alterado_em: '2026-12-20T00:00:00Z', tipo_evento: 'ensaio', titulo: null,
+    }], 'https://x');
+    expect(ics).toContain('SUMMARY:Violão · Ensaio · Louvor');
+  });
+
   it('dobra sem cortar caracteres acentuados ao meio', () => {
     const d = dobrar(`DESCRIPTION:${'ção '.repeat(40)}`);
     expect(d.split('\r\n ').join('')).toBe(`DESCRIPTION:${'ção '.repeat(40)}`);

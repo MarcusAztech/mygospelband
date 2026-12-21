@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { assinar, conferir, dataPorExtenso, rodarAvisos } from '../src/servicos/avisos.js';
+import { assinar, conferir, dataPorExtenso, mensagemDoAviso, rodarAvisos } from '../src/servicos/avisos.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('assinatura dos links', () => {
@@ -19,6 +19,22 @@ describe('assinatura dos links', () => {
   });
   it('escreve a data no horário de Brasília', () => {
     expect(dataPorExtenso('2026-12-27T22:00:00Z')).toBe('domingo, 27 de dezembro, às 19:00');
+  });
+  it('chama de ensaio ou pelo nome quando não é culto', () => {
+    const base = {
+      aviso_id: randomUUID(), escala_id: randomUUID(), usuario_id: randomUUID(), email: 'ana@exemplo.com', nome: 'Ana Souza',
+      igreja: 'Igreja Cen', ministerio: 'Louvor', culto_id: randomUUID(), data: '2026-12-23T23:00:00Z', local: null,
+      funcao: 'Violão', quem: 'Bia',
+    };
+    const lembrete = mensagemDoAviso({ ...base, tipo: 'lembrete', tipo_evento: 'ensaio' }, 'https://x', SEGREDO_TESTE);
+    expect(lembrete.assunto).toBe('Amanhã tem ensaio: Violão, quarta-feira, 23 de dezembro, às 20:00');
+    const escalado = mensagemDoAviso({ ...base, tipo: 'escalado', tipo_evento: 'ensaio', titulo: 'Ensaio de Natal' }, 'https://x', SEGREDO_TESTE);
+    expect(escalado.texto).toContain('para tocar no ensaio “Ensaio de Natal” da Igreja Cen (Louvor)');
+    const recusou = mensagemDoAviso({ ...base, tipo: 'recusou', tipo_evento: 'evento', titulo: 'Casamento' }, 'https://x', SEGREDO_TESTE);
+    expect(recusou.texto).toContain('Bia avisou que não pode ir ao evento “Casamento” da Igreja Cen');
+    expect(recusou.texto).toContain('abra “Casamento” e toque');
+    // Sem tipo (culto) continua como antes.
+    expect(mensagemDoAviso({ ...base, tipo: 'lembrete' }, 'https://x', SEGREDO_TESTE).assunto).toMatch(/^Amanhã tem culto: /);
   });
 });
 

@@ -127,6 +127,13 @@
       "when": 1797896389294,
       "tag": "0017_evento_tipo",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797896665078,
+      "tag": "0018_aviso_tipo_evento",
+      "breakpoints": true
     }
   ]
 }

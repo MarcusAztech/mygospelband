@@ -28,6 +28,8 @@ export interface EventoAgenda {
   ministerio: string | null;
   equipe: string | null;
   alterado_em: Date | string;
+  tipo_evento?: 'culto' | 'ensaio' | 'evento';
+  titulo?: string | null;
 }
 
 /** Texto do iCalendar: escapa \, ; , e quebras de linha (RFC 5545, 3.3.11). */
@@ -65,7 +67,8 @@ export function montarIcs(nome: string, eventos: EventoAgenda[], urlPublica: str
   for (const e of eventos) {
     const inicio = new Date(e.data);
     const fim = new Date(inicio.getTime() + 2 * 3600_000);
-    const grupo = e.ministerio ?? e.igreja;
+    const encontro = e.titulo?.trim() || (e.tipo_evento === 'ensaio' ? 'Ensaio' : e.tipo_evento === 'evento' ? 'Evento' : null);
+    const grupo = [encontro, e.ministerio ?? e.igreja].filter(Boolean).join(' · ');
     const situacao = e.confirmacao === 'confirmado' ? 'confirmado' : 'ainda sem resposta';
     const descricao = [`Sua função: ${e.funcao} (${situacao})`, e.equipe ? `Equipe: ${e.equipe}` : null,
       `Repertório e escala: ${base}/culto/${e.culto_id}`].filter(Boolean).join('\n');
