@@ -174,6 +174,28 @@ export type CriarIndisponibilidade = z.infer<typeof CriarIndisponibilidade>;
 export const ListaIndisponibilidades = z.object({ itens: z.array(Indisponibilidade) });
 export type ListaIndisponibilidades = z.infer<typeof ListaIndisponibilidades>;
 
+/** Uma linha do histórico da igreja (auditoria), já em frase. */
+export const ItemHistorico = z.object({
+  id: z.uuid(),
+  quando: z.string(),
+  /** Quem fez. Nulo quando a conta foi apagada. */
+  quem: z.object({ nome: z.string(), avatar: z.string().nullable() }).nullable(),
+  /** O que aconteceu, em português, sem a pessoa (ex.: "escalou Ana em Teclado"). */
+  frase: z.string(),
+  acao: z.string(),
+  entidade: z.string(),
+  /** "api" = pelo app; "sistema" = pelo link do e-mail; "mcp" = por um assistente. */
+  via: z.string(),
+});
+export type ItemHistorico = z.infer<typeof ItemHistorico>;
+
+export const ListaHistorico = z.object({
+  itens: z.array(ItemHistorico),
+  /** Passe em "antes" para a próxima página; nulo quando acabou. */
+  proximo: z.string().nullable(),
+});
+export type ListaHistorico = z.infer<typeof ListaHistorico>;
+
 /** Membros que marcaram que não podem tocar na data de um culto. */
 export const IndisponiveisNoCulto = z.object({ membroIds: z.array(z.uuid()) });
 export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;

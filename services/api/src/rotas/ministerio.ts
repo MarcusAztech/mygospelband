@@ -1,6 +1,6 @@
 import {
   ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, Erro,
-  Escalar, IndisponiveisNoCulto, ListaCultos, ListaIndisponibilidades,
+  Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades,
 } from '@mgb/contratos';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -11,6 +11,7 @@ import {
 } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
+import { listarHistorico } from '../servicos/historico.js';
 import { listarCultos } from '../servicos/ministerio.js';
 
 const seguranca = [{ bearer: [] }];
@@ -185,6 +186,26 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     });
     if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { membroIds: ids };
+  });
+
+  // ---------- Histórico (auditoria) ----------
+
+  app.get('/igrejas/:igrejaId/historico', {
+    schema: {
+      summary: 'Histórico da igreja: quem fez o quê (liderança)',
+      description: 'Do mais novo para o mais velho, em frases. Para a próxima página, mande em "antes" o "proximo" da resposta.',
+      tags: ['ministério'], operationId: 'historicoIgreja', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({
+        antes: z.string().max(80).optional(),
+        limite: z.coerce.number().int().min(1).max(100).default(40),
+      }),
+      response: { 200: ListaHistorico, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => listarHistorico(tx, req.query));
   });
 
   // ---------- Indisponibilidade (de cada um) ----------
