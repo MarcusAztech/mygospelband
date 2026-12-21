@@ -1,3 +1,5 @@
+import { TRILHAS } from '../conteudo/trilhas.js';
+import { buscarProgresso } from '../servicos/ensino.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
@@ -40,6 +42,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     inputSchema: { limite: z.number().int().min(1).max(100).default(50).describe('Quantas músicas, de 1 a 100') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ limite }) => resposta({ itens: await listarMusicasPublicas(banco, limite) }));
+
+  servidor.registerTool('trilhas_listar', {
+    title: 'Listar trilhas de ensino',
+    description: 'Lista as trilhas de ensino (teclado e canto na F1), com módulos e aulas. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta({ itens: TRILHAS }));
+
+  servidor.registerTool('progresso_ver', {
+    title: 'Ver meu progresso no ensino',
+    description: 'Mostra as aulas feitas pela conta (melhor nota, tentativas, se concluiu) e o nível por instrumento. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await buscarProgresso(banco, usuarioId)));
 
   servidor.registerTool('cultos_listar', {
     title: 'Listar cultos com escala e repertório',
