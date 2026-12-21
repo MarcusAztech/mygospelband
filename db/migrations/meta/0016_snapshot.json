@@ -1,5 +1,5 @@
 {
-  "id": "1dc52b74-5d92-4a1a-85ec-6da35246ee90",
+  "id": "835f123b-8192-4cd8-a88a-069212cd4355",
   "prevId": "8dff6d2b-2bb5-45b2-aa0e-75528847f38c",
   "version": "7",
   "dialect": "postgresql",
@@ -3371,158 +3371,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.treinos_musica": {
-      "name": "treinos_musica",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuid_generate_v7()"
-        },
-        "igreja_id": {
-          "name": "igreja_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "usuario_id": {
-          "name": "usuario_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "musica_id": {
-          "name": "musica_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "instrumento": {
-          "name": "instrumento",
-          "type": "instrumento",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "inteira": {
-          "name": "inteira",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nota": {
-          "name": "nota",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bpm": {
-          "name": "bpm",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "partes": {
-          "name": "partes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "alterado_em": {
-          "name": "alterado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "treinos_musica_usuario_musica": {
-          "name": "treinos_musica_usuario_musica",
-          "columns": [
-            {
-              "expression": "usuario_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "musica_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "criado_em",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "treinos_musica_igreja_id_igrejas_id_fk": {
-          "name": "treinos_musica_igreja_id_igrejas_id_fk",
-          "tableFrom": "treinos_musica",
-          "tableTo": "igrejas",
-          "columnsFrom": [
-            "igreja_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "treinos_musica_usuario_id_usuarios_id_fk": {
-          "name": "treinos_musica_usuario_id_usuarios_id_fk",
-          "tableFrom": "treinos_musica",
-          "tableTo": "usuarios",
-          "columnsFrom": [
-            "usuario_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "treinos_musica_musica_id_musicas_id_fk": {
-          "name": "treinos_musica_musica_id_musicas_id_fk",
-          "tableFrom": "treinos_musica",
-          "tableTo": "musicas",
-          "columnsFrom": [
-            "musica_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.auditoria": {
       "name": "auditoria",
       "schema": "",
@@ -4026,7 +3874,8 @@
       "schema": "public",
       "values": [
         "escalado",
-        "lembrete"
+        "lembrete",
+        "recusou"
       ]
     },
     "public.resultado_contestacao": {

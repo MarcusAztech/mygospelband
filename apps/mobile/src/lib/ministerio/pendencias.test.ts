@@ -1,0 +1,31 @@
+import type { Culto, ItemEscala } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { pendenciasDaEscala } from './pendencias';
+
+const agora = new Date('2026-12-21T12:00:00Z');
+const em = (dias: number) => new Date(agora.getTime() + dias * 86_400_000).toISOString();
+const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao'], extra: Partial<ItemEscala> = {}): ItemEscala => ({
+  id: `${nome}-${funcao}`, membroId: nome, usuarioId: nome, nome, avatar: null, convidado: false, contato: null,
+  funcao, tom: null, confirmacao, indisponivel: false, ...extra,
+});
+const culto = (id: string, dias: number, escala: ItemEscala[], musicas = 1): Culto => ({
+  id, data: em(dias), local: null, tipo: 'culto', titulo: null, ministerioId: null, escala,
+  repertorio: Array.from({ length: musicas }, (_, i) => ({ musicaId: `m${i}`, titulo: 'x', tom: null, ordem: i + 1, versao: null })),
+});
+
+describe('pendências da escala', () => {
+  it('junta o que falta resolver, em ordem de data e urgência', () => {
+    const r = pendenciasDaEscala([
+      culto('a', 2, [pessoa('Ana', 'Voz', 'recusado'), pessoa('Bia', 'Teclado', 'pendente'), pessoa('Bia', 'Voz', 'pendente')], 0),
+      culto('b', 5, []),
+      culto('c', 6, [pessoa('Caio', 'Baixo', 'pendente', { indisponivel: true }), pessoa('Dani', 'Bateria', 'pendente')]),
+      culto('velho', -1, []),
+      culto('longe', 30, []),
+    ], agora);
+    expect(r.map((p) => [p.cultoId, p.texto])).toEqual([
+      ['a', 'Ana não pode ir (Voz)'], ['a', '1 pessoa sem resposta'], ['a', 'sem repertório'],
+      ['b', 'ninguém escalado'],
+      ['c', 'Caio marcou que não pode (Baixo)'],
+    ]);
+  });
+});

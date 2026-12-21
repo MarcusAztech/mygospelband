@@ -43,6 +43,7 @@ export default function Ensaio() {
       {culto && (
         <Cartao titulo={dataBonita(culto.data)}>
           <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
+          {culto.repertorio.length > 0 && <Acao titulo="Acompanhar no culto" aoTocar={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
         </Cartao>
       )}
@@ -52,6 +53,7 @@ export default function Ensaio() {
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
             <>
+              <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
               <Acao titulo="Treinar esta música" aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
               {eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />}
             </>

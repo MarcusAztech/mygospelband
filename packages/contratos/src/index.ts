@@ -125,10 +125,16 @@ export const ItemEscala = z.object({
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
+/** Tipo do encontro: culto, ensaio ou outro evento. */
+export const TipoEvento = z.enum(['culto', 'ensaio', 'evento']);
+export type TipoEvento = z.infer<typeof TipoEvento>;
+
 export const Culto = z.object({
   id: z.uuid(),
   data: z.string(),
   local: z.string().nullable(),
+  tipo: TipoEvento,
+  titulo: z.string().nullable(),
   ministerioId: z.uuid().nullable(),
   escala: z.array(ItemEscala),
   repertorio: z.array(ItemRepertorio),
@@ -142,8 +148,19 @@ export const CriarCulto = z.object({
   data: z.iso.datetime({ offset: true }),
   local: z.string().trim().max(120).optional(),
   ministerioId: z.uuid().optional(),
+  tipo: TipoEvento.optional(),
+  titulo: z.string().trim().max(80).optional(),
 });
 export type CriarCulto = z.infer<typeof CriarCulto>;
+
+/** Muda data, local, tipo ou título. Local e título aceitam null para apagar. */
+export const AlterarCulto = z.object({
+  data: z.iso.datetime({ offset: true }).optional(),
+  local: z.string().trim().max(120).nullable().optional(),
+  tipo: TipoEvento.optional(),
+  titulo: z.string().trim().max(80).nullable().optional(),
+}).refine((c) => Object.values(c).some((v) => v !== undefined), { message: 'Diga o que mudar.' });
+export type AlterarCulto = z.infer<typeof AlterarCulto>;
 
 export const Escalar = z.object({
   /** Membro da igreja. Sem ele, informe o convidado de fora. */
@@ -212,6 +229,12 @@ export const SugestaoEscala = z.object({
   semGente: z.array(z.string()),
 });
 export type SugestaoEscala = z.infer<typeof SugestaoEscala>;
+
+/** Quem pode substituir numa função, em ordem de rodízio. */
+export const Substitutos = z.object({
+  itens: z.array(z.object({ membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), motivo: z.string() })),
+});
+export type Substitutos = z.infer<typeof Substitutos>;
 
 /** Criar de uma vez os cultos das próximas semanas pelos encontros do ministério. */
 export const GerarCultos = z.object({
@@ -416,3 +439,4 @@ export type PreferenciasAvisos = z.infer<typeof PreferenciasAvisos>;
 /** Link para assinar as minhas escalas num aplicativo de calendário (.ics); nulo = desligado. */
 export const LinkAgenda = z.object({ url: z.string().nullable() });
 export type LinkAgenda = z.infer<typeof LinkAgenda>;
+export * from './telao.js';

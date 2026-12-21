@@ -1,5 +1,5 @@
 import { lerLetra, transporAcorde, type Letra, type Trecho } from '@mgb/contratos';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
 import { cores, espaco, fontes } from '../tema';
@@ -7,7 +7,23 @@ import { semitons } from '../tom';
 import { Acao } from './campos-musica';
 
 /** Letra com os acordes em cima da sílaba, já no tom pedido. A linha quebra entre palavras, então serve em tela pequena. */
-export function FolhaLetra({ letra, tom }: { letra: Pick<Letra, 'conteudo' | 'tom'>; tom: string | null }) {
+export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar }: {
+  letra: Pick<Letra, 'conteudo' | 'tom'>; tom: string | null;
+  /** Aumenta a letra para ler de longe, no pedestal. */
+  escala?: number;
+  /** Fileiras (linhas de `lerLetra`) que estão sendo cantadas agora. */
+  destaque?: number[];
+  /** Altura da primeira fileira em destaque dentro da folha, para a tela rolar até ela. */
+  aoDestacar?: (y: number) => void;
+}) {
+  const alturas = useRef(new Map<number, number>());
+  const primeira = destaque?.[0];
+  const avisar = useRef(aoDestacar);
+  useEffect(() => { avisar.current = aoDestacar; });
+  useEffect(() => {
+    const y = primeira === undefined ? undefined : alturas.current.get(primeira);
+    if (y !== undefined) avisar.current?.(y);
+  }, [primeira]);
   const [cifra, setCifra] = useState(true);
   const linhas = useMemo(() => lerLetra(letra.conteudo ?? ''), [letra.conteudo]);
   const mover = semitons(letra.tom, tom);
@@ -27,10 +43,11 @@ export function FolhaLetra({ letra, tom }: { letra: Pick<Letra, 'conteudo' | 'to
         const comAcorde = cifra && l.palavras.some((p) => p.some((t) => t.acorde));
         if (!cifra && l.palavras.every((p) => p.every((t) => !t.texto.trim()))) return null;
         return (
-          <View key={n} style={estilos.linha}>
+          <View key={n} aria-current={destaque?.includes(n) || undefined} style={[estilos.linha, destaque?.includes(n) && estilos.agora]}
+            onLayout={(e) => { const { y } = e.nativeEvent.layout; if (alturas.current.get(n) === y) return; alturas.current.set(n, y); if (n === primeira) avisar.current?.(y); }}>
             {l.palavras.map((p, i) => (
               <View key={i} style={estilos.palavra}>
-                {p.map((t, k) => <Pedaco key={k} trecho={t} comAcorde={comAcorde} mover={mover ?? 0} chegada={chegada} />)}
+                {p.map((t, k) => <Pedaco key={k} trecho={t} comAcorde={comAcorde} mover={mover ?? 0} chegada={chegada} escala={escala} />)}
               </View>
             ))}
           </View>
@@ -40,12 +57,12 @@ export function FolhaLetra({ letra, tom }: { letra: Pick<Letra, 'conteudo' | 'to
   );
 }
 
-function Pedaco({ trecho: t, comAcorde, mover, chegada }: { trecho: Trecho; comAcorde: boolean; mover: number; chegada: string | null }) {
+function Pedaco({ trecho: t, comAcorde, mover, chegada, escala }: { trecho: Trecho; comAcorde: boolean; mover: number; chegada: string | null; escala: number }) {
   return (
     <View>
-      {comAcorde && <Text style={estilos.acorde}>{t.acorde ? transporAcorde(t.acorde, mover, chegada) : ' '}</Text>}
+      {comAcorde && <Text style={[estilos.acorde, escala !== 1 && { fontSize: 14 * escala, lineHeight: 20 * escala }]}>{t.acorde ? transporAcorde(t.acorde, mover, chegada) : ' '}</Text>}
       {/* Espaço comum some no fim do bloco; o que não quebra mantém a distância entre as palavras. */}
-      <Text style={estilos.letra}>{t.texto.replaceAll(' ', '\u00a0')}</Text>
+      <Text style={[estilos.letra, escala !== 1 && { fontSize: 17 * escala, lineHeight: 25 * escala }]}>{t.texto.replaceAll(' ', '\u00a0')}</Text>
     </View>
   );
 }
@@ -55,7 +72,8 @@ const estilos = StyleSheet.create({
   topo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, marginBottom: espaco.p },
   vazia: { height: 12 },
   secao: { fontFamily: fontes.titulo, fontSize: 15, color: cores.primariaTexto, marginTop: espaco.p },
-  linha: { flexDirection: 'row', flexWrap: 'wrap' },
+  linha: { flexDirection: 'row', flexWrap: 'wrap', borderLeftWidth: 4, borderLeftColor: 'transparent', paddingLeft: 6, marginLeft: -10 },
+  agora: { borderLeftColor: cores.primaria, backgroundColor: cores.primariaFundo },
   palavra: { flexDirection: 'row' },
   acorde: { fontFamily: fontes.textoForte, fontSize: 14, lineHeight: 20, color: cores.primariaTexto, paddingRight: 5 },
   letra: { fontFamily: fontes.texto, fontSize: 17, lineHeight: 25, color: cores.texto },

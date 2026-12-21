@@ -1,6 +1,6 @@
 import { BotaoVoltar } from '@/lib/voltar';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Linking } from 'react-native';
 import { Botao } from '@/lib/campos';
 import { linkWhatsappGrupo, mensagemDoCulto } from '@/lib/mensagem-culto';
@@ -10,6 +10,9 @@ import { dataBonita } from '@/lib/datas';
 import { ProntidaoEquipe } from '@/lib/prontidao';
 import { Repertorio } from '@/lib/repertorio';
 import { EscalaDoCulto } from '@/lib/ministerio/escala';
+import { EditarCulto } from '@/lib/ministerio/editar-culto';
+import { nomeDoEvento } from '@/lib/evento';
+import { useIgreja } from '@/lib/igreja-atual';
 import { useSessao } from '@/lib/sessao';
 
 /** Tela do líder: monta a escala e o repertório de um culto. */
@@ -34,18 +37,23 @@ export default function MontarCulto() {
   const ministerios = useQuery({
     queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId), enabled: !!token && !!culto?.ministerioId,
   });
-  const titulo = ministerios.data?.itens.find((m) => m.id === culto?.ministerioId)?.nome ?? null;
+  const nomeMin = ministerios.data?.itens.find((m) => m.id === culto?.ministerioId)?.nome ?? null;
+  const titulo = culto ? [culto.tipo !== 'culto' || culto.titulo ? nomeDoEvento(culto) : null, nomeMin].filter(Boolean).join(' · ') || null : null;
+  const { lider } = useIgreja(igrejaId || null);
+  const router = useRouter();
+  const voltarPara = culto?.ministerioId ? `/ministerio/${culto.ministerioId}?igrejaId=${igrejaId}` : '/ministerio';
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Montar culto', headerLeft: () => <BotaoVoltar para={culto?.ministerioId ? `/ministerio/${culto.ministerioId}?igrejaId=${igrejaId}` : '/ministerio'} /> }} />
+      <Stack.Screen options={{ headerShown: true, title: culto && culto.tipo === 'ensaio' ? 'Montar ensaio' : 'Montar culto', headerLeft: () => <BotaoVoltar para={voltarPara} /> }} />
       {(cultos.isPending || achada.isFetching) && token && <ActivityIndicator />}
       {!token && <Cartao titulo="Culto"><Texto>Entre no app para ver a escala e o repertório.</Texto></Cartao>}
       {achada.data === null && <Cartao titulo="Culto"><Texto>Não achei esse culto nas suas igrejas.</Texto></Cartao>}
       {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
       {culto && (
         <>
-          <Cartao titulo={dataBonita(culto.data)}>
+          <Cartao titulo={titulo ? `${titulo}` : dataBonita(culto.data)}>
+            {titulo && <Texto forte>{dataBonita(culto.data)}</Texto>}
             {culto.local && <Texto suave>{culto.local}</Texto>}
             <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
               mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
@@ -53,6 +61,8 @@ export default function MontarCulto() {
           <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} />
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
           <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />
+          {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}`} culto={culto} igrejaId={igrejaId} token={token!}
+            aoCancelar={() => router.replace(voltarPara as never)} />}
         </>
       )}
     </Tela>

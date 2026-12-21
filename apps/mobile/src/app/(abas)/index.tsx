@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
+import { pendenciasDaEscala } from '@/lib/ministerio/pendencias';
 import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -30,6 +31,9 @@ export default function Hoje() {
   const proximo = cultos.data?.itens.find((c) => c.escala.some((e) => e.usuarioId === meuId));
   const minha = proximo?.escala.find((e) => e.usuarioId === meuId);
   const nome = eu.data?.usuario.nome.split(' ')[0];
+  const papel = eu.data?.igrejas[0]?.papel;
+  const lider = papel === 'lider' || papel === 'admin';
+  const pendencias = lider && cultos.data ? pendenciasDaEscala(cultos.data.itens, new Date()) : [];
 
   const fala = !token
     ? 'Oi! Eu sou o Tico, o metrônomo sincero. Entra aí que eu te mostro tua escala e o que falta treinar.'
@@ -80,6 +84,25 @@ export default function Hoje() {
         </Cartao>
       )}
 
+      {lider && cultos.data && (
+        <Cartao titulo="Para resolver na escala" acao={pendencias.length ? <Etiqueta tom="alerta">{String(pendencias.length)}</Etiqueta> : undefined}>
+          {pendencias.length === 0 && <Texto suave>Tudo certo nas escalas das próximas duas semanas.</Texto>}
+          {pendencias.slice(0, 6).map((p, k) => (
+            <Pressable key={`${p.cultoId}-${k}`} accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/culto/[id]', params: { id: p.cultoId, igrejaId: igrejaId! } })}
+              style={estilos.pendencia}>
+              <View style={[estilos.ponto, { backgroundColor: p.peso === 0 ? cores.alerta : cores.ambar }]} />
+              <View style={{ flex: 1 }}>
+                <Text style={estilos.quando}>{dataBonita(p.data)}</Text>
+                <Texto>{p.texto}</Texto>
+              </View>
+              <Text style={estilos.seta}>›</Text>
+            </Pressable>
+          ))}
+          {pendencias.length > 6 && <Texto suave>{`E mais ${pendencias.length - 6}. Veja no Ministério.`}</Texto>}
+        </Cartao>
+      )}
+
       <TicoDiz humor={minha?.confirmacao === 'pendente' ? 'desconfiado' : 'sorrindo'}>{fala}</TicoDiz>
 
       <Text style={estilos.rodape}>
@@ -90,6 +113,10 @@ export default function Hoje() {
 }
 
 const estilos = StyleSheet.create({
+  pendencia: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingVertical: 4 },
+  ponto: { width: 10, height: 10, borderRadius: 5 },
+  quando: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
+  seta: { fontFamily: fontes.titulo, fontSize: 20, color: cores.primariaTexto },
   topo: { flexDirection: 'row', alignItems: 'center', gap: espaco.m - 4 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: cores.ambar, alignItems: 'center', justifyContent: 'center' },
   letra: { fontFamily: fontes.titulo, fontSize: 20, color: cores.texto },

@@ -36,6 +36,11 @@ function motivo(c: Candidato): string {
   return `${c.vezes === 1 ? 'tocou 1 vez' : `tocou ${c.vezes} vezes`} nos últimos 60 dias`;
 }
 
+/** Quem tocou menos primeiro; empate: há mais tempo sem tocar; depois o nome. */
+const ordemRodizio = (a: Candidato, b: Candidato) => a.vezes - b.vezes
+  || (a.ultima?.getTime() ?? 0) - (b.ultima?.getTime() ?? 0)
+  || a.nome.localeCompare(b.nome, 'pt-BR');
+
 /** Vagas que faltam: as da formação menos as funções já preenchidas na escala. */
 export function vagasQueFaltam(tipoBanda: string | null, tocados: Instrumento[], preenchidas: string[]): Instrumento[] {
   const base = FORMACOES[(tipoBanda ?? '').trim().toLowerCase()]
@@ -54,9 +59,7 @@ export function vagasQueFaltam(tipoBanda: string | null, tocados: Instrumento[],
  * As vagas mais difíceis (menos gente que toca) são preenchidas primeiro.
  */
 export function sugerir(vagas: Instrumento[], candidatos: Candidato[]): SugestaoEscala {
-  const ordem = (a: Candidato, b: Candidato) => a.vezes - b.vezes
-    || (a.ultima?.getTime() ?? 0) - (b.ultima?.getTime() ?? 0)
-    || a.nome.localeCompare(b.nome, 'pt-BR');
+  const ordem = ordemRodizio;
   const quantos = (i: Instrumento) => candidatos.filter((c) => c.instrumentos.includes(i)).length;
   const indices = vagas.map((v, k) => ({ v, k })).sort((a, b) => quantos(a.v) - quantos(b.v) || a.k - b.k);
   const usados = new Set<string>();
@@ -74,8 +77,8 @@ export function sugerir(vagas: Instrumento[], candidatos: Candidato[]): Sugestao
   return { sugestoes, semGente: semGente.sort((a, b) => a - b).map((k) => FUNCAO[vagas[k]!]) };
 }
 
-/** Monta a sugestão do culto com os dados do banco. Roda dentro de comContexto (liderança). */
-export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<SugestaoEscala | null> {
+/** Quem está livre para o culto, com o histórico de cada um. Roda dentro de comContexto (liderança). */
+async function candidatosDoCulto(tx: Transacao, cultoId: string) {
   const [culto] = await tx.select().from(cultos).where(eq(cultos.id, cultoId));
   if (!culto) return null;
   const [ministerio] = culto.ministerioId
@@ -113,9 +116,27 @@ export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<S
     const ultima = meus.reduce<Date | null>((m, h) => (!m || h.data > m ? h.data : m), null);
     return { membroId: p.membroId, nome: p.nome, avatar: p.avatar, instrumentos: p.instrumentos as Instrumento[], vezes: dias.size, ultima };
   });
+  return { ministerio, pessoas, naEscala, candidatos };
+}
+
+/** Monta a sugestão do culto com os dados do banco. Roda dentro de comContexto (liderança). */
+export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<SugestaoEscala | null> {
+  const dados = await candidatosDoCulto(tx, cultoId);
+  if (!dados) return null;
+  const { ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
     naEscala.map((e) => e.funcao));
   return sugerir(vagas, candidatos);
+}
+
+/** Quem pode substituir numa função (ex.: alguém recusou), em ordem de rodízio. Até 5 nomes. */
+export async function substitutosDoCulto(tx: Transacao, cultoId: string, funcao: string) {
+  const dados = await candidatosDoCulto(tx, cultoId);
+  if (!dados) return null;
+  const instrumento = (Object.keys(FUNCAO) as Instrumento[]).find((i) => FUNCAO[i] === funcao);
+  const lista = dados.candidatos.filter((c) => !instrumento || c.instrumentos.includes(instrumento));
+  return lista.sort(ordemRodizio).slice(0, 5)
+    .map((c) => ({ membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: motivo(c) }));
 }
 
 /** Brasília não tem horário de verão desde 2019: os encontros são em -03:00. */

@@ -1,0 +1,124 @@
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
+import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { useTelaAcesa } from '@/lib/musicas/tela-telao';
+import { acharTela, fileirasDoCulto, telasDoCulto } from '@/lib/musicas/telao';
+import { useTelaRemota } from '@/lib/musicas/telao-remoto';
+import { Pilulas } from '@/lib/pilulas';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { semitons, tomComCapo } from '@/lib/tom';
+import { BotaoVoltar } from '@/lib/voltar';
+
+const TAMANHOS = [1, 1.25, 1.5, 1.8];
+
+/** Tela do músico durante o culto: a cifra no tom do culto, que anda junto com quem comanda o telão. */
+export default function Acompanhar() {
+  const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const { token } = useSessao();
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
+  const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
+  const repertorio = cultos.data?.itens.find((c) => c.id === id)?.repertorio;
+  const telas = useMemo(() => telasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
+  const fileiras = useMemo(() => fileirasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
+
+  const [noAr, setNoAr] = useState<Parameters<typeof acharTela>[1] | null>(null);
+  // Escolheu uma música na mão: para de seguir até a pessoa pedir de volta.
+  const [naMao, setNaMao] = useState<number | null>(null);
+  const [tamanho, setTamanho] = useState(0);
+  // Cada música tem o seu capotraste.
+  const [capos, setCapos] = useState<Record<number, number>>({});
+  // Tela apagada não muda nada aqui: a banda continua tocando.
+  const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t) setNoAr(t); });
+  useTelaAcesa();
+
+  const atual = noAr && telas.length > 0 ? acharTela(telas, noAr) : -1;
+  const ordem = naMao ?? telas[atual]?.musica ?? repertorio?.[0]?.ordem;
+  const item = repertorio?.find((r) => r.ordem === ordem);
+  const seguindo = naMao === null && sinal !== 'parado' && atual >= 0;
+  const proxima = repertorio?.[repertorio.findIndex((r) => r.ordem === ordem) + 1];
+  const letra = letras.data?.itens.find((l) => l.versaoId === item?.versao?.id && l.conteudo);
+  const tom = item?.tom ?? item?.versao?.tom ?? null;
+  // Sem saber o tom em que a cifra foi escrita, não dá para mudar os acordes com segurança.
+  const podeCapo = !!letra && semitons(letra.tom, tom) !== null;
+  const capo = (podeCapo && ordem !== undefined && capos[ordem]) || 0;
+  const tomDaMao = capo ? tomComCapo(tom, capo) : tom;
+  const mudarCapo = (casa: number) => setCapos((c) => ({ ...c, [ordem!]: Math.max(0, Math.min(9, casa)) }));
+
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const topoDaFolha = useRef(0);
+  const irPara = (y: number) => rolagem.current?.scrollTo({ y: Math.max(0, topoDaFolha.current + y - 60), animated: true });
+  const noTitulo = seguindo && !!telas[atual]?.abertura;
+  useEffect(() => { if (noTitulo) rolagem.current?.scrollTo({ y: 0, animated: true }); }, [noTitulo, ordem]);
+
+  if (!repertorio?.length || !letras.data) {
+    return (
+      <Tela>
+        <Cabecalho igrejaId={igrejaId} id={id} />
+        {!token && <Cartao titulo="Acompanhar"><Texto>Entre com seu e-mail para acompanhar o culto.</Texto></Cartao>}
+        {!!token && (cultos.isPending || letras.isPending) && <ActivityIndicator color={cores.primaria} />}
+        {(cultos.isError || letras.isError) && <Aviso>Não consegui carregar as cifras do culto.</Aviso>}
+        {cultos.data && letras.data && <Cartao titulo="Acompanhar"><Texto>Repertório ainda não definido.</Texto></Cartao>}
+      </Tela>
+    );
+  }
+  return (
+    <View style={estilos.tela}>
+      <Cabecalho igrejaId={igrejaId} id={id} />
+      <View style={estilos.barra}>
+        <View style={estilos.linha}>
+          <View style={{ flex: 1 }}>
+            <Text style={estilos.titulo} numberOfLines={1} accessibilityRole="header">{item?.titulo}</Text>
+            <Texto suave>{proxima ? `A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : 'Última música'}</Texto>
+          </View>
+          <View style={estilos.tom} accessibilityLabel={`Tom ${tom ?? 'não informado'}`}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>
+        </View>
+        <View style={estilos.linha}>
+          <View style={{ flex: 1 }}>
+            {sinal === 'sem internet' ? <Aviso>Sem internet. Role a cifra com o dedo.</Aviso>
+              : <Texto suave>{seguindo ? 'Seguindo quem comanda o telão' : sinal === 'no ar' && naMao !== null ? 'Você saiu do lugar' : 'Esperando alguém transmitir pelo telão'}</Texto>}
+          </View>
+          {sinal !== 'parado' && naMao !== null && noAr && <Acao titulo="Voltar a seguir" aoTocar={() => setNaMao(null)} />}
+          <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => setTamanho((t) => Math.max(0, t - 1))} />
+          <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => setTamanho((t) => Math.min(TAMANHOS.length - 1, t + 1))} />
+        </View>
+      </View>
+      {/* Música nova começa do topo: a chave refaz a rolagem. */}
+      <ScrollView key={ordem} ref={rolagem} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
+        <View style={estilos.folha} onLayout={(e) => { topoDaFolha.current = e.nativeEvent.layout.y; }}>
+          {letra
+            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} />
+            : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
+        </View>
+        {podeCapo && (
+          <View style={estilos.linha}>
+            <View style={{ flex: 1 }}><Texto suave>{capo ? `Capotraste na casa ${capo}: acordes de ${tomDaMao}` : 'Capotraste: sem'}</Texto></View>
+            <Redondo rotulo="Capotraste uma casa para baixo" texto="−" aoTocar={() => mudarCapo(capo - 1)} />
+            <Redondo rotulo="Capotraste uma casa para cima" texto="+" aoTocar={() => mudarCapo(capo + 1)} />
+          </View>
+        )}
+        <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />
+      </ScrollView>
+    </View>
+  );
+}
+
+function Cabecalho({ id, igrejaId }: { id: string; igrejaId: string }) {
+  return <Stack.Screen options={{ headerShown: true, title: 'Acompanhar', headerLeft: () => <BotaoVoltar para={`/ensaio/${id}?igrejaId=${igrejaId}`} /> }} />;
+}
+
+const estilos = StyleSheet.create({
+  tela: { flex: 1, backgroundColor: cores.fundo },
+  barra: { paddingHorizontal: espaco.m, paddingVertical: espaco.p, gap: espaco.p, backgroundColor: cores.cartao, borderBottomWidth: 1, borderBottomColor: cores.linha },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
+  titulo: { fontFamily: fontes.titulo, fontSize: 20, color: cores.texto },
+  tom: { minWidth: 48, height: 40, paddingHorizontal: espaco.p, borderRadius: 12, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
+  textoTom: { fontFamily: fontes.titulo, fontSize: 20, color: cores.sobrePrimaria },
+  conteudo: { padding: espaco.m, gap: espaco.m, paddingBottom: 240, width: '100%', maxWidth: 900, alignSelf: 'center' },
+  folha: { paddingLeft: 10 },
+});

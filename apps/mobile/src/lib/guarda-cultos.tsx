@@ -1,0 +1,62 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { Platform, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { api } from './api';
+import { ligarAppSemInternet, limparCultos, useCopiaNaTela } from './sem-internet';
+import { useSessao } from './sessao';
+import { cores, espaco, fontes } from './tema';
+
+const HORA = 60 * 60 * 1000;
+
+/** Com internet, adianta as cifras dos próximos 8 dias, para o culto abrir mesmo onde o sinal não chega. */
+export function GuardaCultos() {
+  const { token } = useSessao();
+  useEffect(ligarAppSemInternet, []);
+  useQuery({
+    queryKey: ['guardar-cultos', token], enabled: !!token && Platform.OS === 'web', staleTime: HORA, refetchInterval: HORA, retry: false,
+    queryFn: async () => {
+      const agora = Date.now();
+      const ficam: string[] = [];
+      for (const igreja of (await api.eu(token!)).igrejas) {
+        const { itens } = await api.cultos(token!, igreja.id);
+        await api.ministerios(token!, igreja.id);
+        for (const c of itens) {
+          const em = new Date(c.data).getTime();
+          if (em < agora - 12 * HORA || em > agora + 8 * 24 * HORA) continue;
+          ficam.push(c.id);
+          if (c.repertorio.length === 0) continue;
+          await Promise.all([api.letrasDoCulto(token!, igreja.id, c.id), api.partiturasDoCulto(token!, igreja.id, c.id)]);
+        }
+      }
+      await limparCultos(ficam);
+      return ficam.length;
+    },
+  });
+  return null;
+}
+
+export function FaixaSemInternet() {
+  const em = useCopiaNaTela();
+  const cliente = useQueryClient();
+  const usandoCopia = em !== null;
+  // Quem abriu o app já sem sinal não recebe o aviso de "voltou" do react-query: tenta de novo por conta própria.
+  useEffect(() => {
+    if (!usandoCopia || Platform.OS !== 'web') return;
+    const tentar = () => void cliente.refetchQueries({ type: 'active' });
+    const relogio = setInterval(tentar, 20_000);
+    window.addEventListener('online', tentar);
+    return () => { clearInterval(relogio); window.removeEventListener('online', tentar); };
+  }, [usandoCopia, cliente]);
+  const margens = useSafeAreaInsets();
+  if (em === null) return null;
+  return (
+    <Text accessibilityRole="alert" style={[estilos.faixa, { paddingTop: margens.top + 6 }]}>
+      {`Sem internet. Cópia de ${new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`}
+    </Text>
+  );
+}
+
+const estilos = StyleSheet.create({
+  faixa: { paddingBottom: 6, paddingHorizontal: espaco.m, textAlign: 'center', fontFamily: fontes.textoForte, fontSize: 13, color: cores.ambarTexto, backgroundColor: cores.ambarClaro },
+});

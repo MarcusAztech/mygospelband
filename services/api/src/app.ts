@@ -27,6 +27,7 @@ import { rotasMinisterios } from './rotas/ministerios.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasPartituras } from './rotas/partituras.js';
 import { rotasProntidao } from './rotas/prontidao.js';
+import { rotasTelao } from './rotas/telao.js';
 import { rotasTreino } from './rotas/treino.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
 import { rotasSaude } from './rotas/saude.js';
@@ -70,7 +71,7 @@ export async function criarApp(opcoes: OpcoesApp) {
 
   await app.register(cors, {
     origin: opcoes.origensPermitidas ?? false,
-    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
   await app.register(rateLimit, {
     global: false,
@@ -113,6 +114,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasTreino, { prefix: '/v1' });
   const urlPublica = opcoes.urlPublica ?? 'https://mygospelband.aztech.dev.br';
   await app.register(rotasPartituras, { prefix: '/v1' });
+  await app.register(rotasTelao, { prefix: '/v1' });
   await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
   await app.register(rotasAvisos, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasAgenda, { prefix: '/v1', segredo: opcoes.segredoLogin, urlPublica });

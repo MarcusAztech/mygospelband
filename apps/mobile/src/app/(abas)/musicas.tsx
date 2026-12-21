@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
-import { filtrarMusicas, NOME_TEMA, resumoVersao, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { daIgrejaPrimeiro, filtrarMusicas, NOME_TEMA, resumoVersao, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -29,7 +29,7 @@ export default function Musicas() {
   const [busca, setBusca] = useState('');
   const [tema, setTema] = useState<string | null>(null);
   const [mostrar, setMostrar] = useState(PAGINA);
-  const todas = useMemo(() => musicas.data?.itens ?? [], [musicas.data]);
+  const todas = useMemo(() => daIgrejaPrimeiro(musicas.data?.itens ?? []), [musicas.data]);
   const lista = useMemo(() => filtrarMusicas(todas, busca, tema), [todas, busca, tema]);
   // Só os temas que existem no catálogo viram filtro.
   const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
@@ -42,6 +42,12 @@ export default function Musicas() {
           <View style={estilos.botao}><Botao titulo="Nova música" onPress={() => router.push({ pathname: '/musica-nova', params: { igrejaId } })} /></View>
           <View style={estilos.botao}><Botao secundario titulo="Repertórios" onPress={() => router.push({ pathname: '/repertorios', params: { igrejaId } })} /></View>
         </View>
+      )}
+      {!carregando && !!token && !igrejaId && (
+        <Cartao>
+          <Texto>Para cadastrar músicas e montar repertórios, entre na sua igreja ou crie uma.</Texto>
+          <Botao titulo="Entrar ou criar igreja" onPress={() => router.navigate('/perfil')} />
+        </Cartao>
       )}
       <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder="Buscar música, autor ou artista…" autoCorrect={false} />
       {temas.length > 0 && (

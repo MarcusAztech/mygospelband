@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './api';
 import { armazenamento } from './armazenamento';
+import { apagarCopias } from './sem-internet';
 
 const CHAVE = 'mgb.token';
 
@@ -22,6 +23,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   }, []);
 
   const guardar = useCallback(async (novo: string) => {
+    await apagarCopias();
     await armazenamento.gravar(CHAVE, novo);
     setToken(novo);
   }, []);
@@ -29,6 +31,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   const sair = useCallback(async () => {
     if (token) await api.sair(token).catch(() => undefined);
     await armazenamento.apagar(CHAVE);
+    await apagarCopias();
     setToken(null);
   }, [token]);
 

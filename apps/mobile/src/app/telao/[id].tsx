@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -8,6 +8,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { BRANCO, LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { telasDoCulto, type Comando } from '@/lib/musicas/telao';
+import { useComandoRemoto } from '@/lib/musicas/telao-remoto';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -16,6 +17,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function Telao() {
   const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
   const { token } = useSessao();
+  const router = useRouter();
   // No meio do culto a internet pode cair: o que já foi carregado fica valendo.
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
@@ -24,6 +26,7 @@ export default function Telao() {
   const [posicao, setPosicao] = useState(0);
   const [apagado, setApagado] = useState(false);
   const [cheia, setCheia] = useState(false);
+  const [remoto, setRemoto] = useState(false);
   const [largura, setLargura] = useState(0);
   const n = Math.min(posicao, Math.max(0, telas.length - 1));
   const noAr = apagado ? null : telas[n] ?? null;
@@ -40,6 +43,7 @@ export default function Telao() {
     if (r.tipo === 'comando') comando(r.comando);
   });
   useEffect(() => { enviar({ tipo: 'tela', tela: noAr }); }, [noAr]);
+  const semProjetor = useComandoRemoto({ token, igrejaId, cultoId: id }, remoto && telas.length > 0, noAr);
   useTeclado(comando);
   useTelaAcesa();
 
@@ -64,7 +68,10 @@ export default function Telao() {
               <View style={{ flex: 1 }}><Botao titulo="Próxima" onPress={() => irPara(n + 1)} desabilitado={!depois} /></View>
             </View>
             <Acao titulo={apagado ? 'Acender a tela' : 'Apagar a tela'} aoTocar={() => setApagado((a) => !a)} />
-            {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+            {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}&igrejaId=${igrejaId}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+            <Acao titulo={remoto ? 'Parar de transmitir' : 'Transmitir para a banda e o projetor'} aoTocar={() => setRemoto((r) => !r)} />
+            {remoto && (semProjetor ? <Aviso>Sem internet. Quem acompanha segue na última tela e eu continuo tentando.</Aviso>
+              : <Texto suave>A banda abre o ensaio deste culto e toca em "Acompanhar no culto". No computador do projetor, entre no app, abra este mesmo telão e toque em "Abrir a janela do projetor". Ele segue o que você passar aqui.</Texto>)}
             <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
             {Platform.OS === 'web' && <Texto suave>Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.</Texto>}
           </Cartao>
@@ -77,6 +84,9 @@ export default function Telao() {
                   <Text style={estilos.texto}>{t.linhas.join('\n')}</Text>
                 </Pressable>
               )))}
+              {semLetra.some((t) => t.musica === item.ordem) && (
+                <Acao titulo="Escrever a letra" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
+              )}
             </Cartao>
           ))}
         </>

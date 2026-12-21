@@ -61,6 +61,8 @@ export default function PaginaMusica() {
             ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
             : <Botao secundario titulo={m.versoes.length ? 'Cadastrar outra versão' : 'Indicar a versão que a igreja toca'} onPress={() => setEditando('nova')} />}
 
+          {!m.versoes.some((v) => v.daIgreja) && editando !== 'nova' && <Texto suave>A letra, a cifra e as partituras ficam guardadas na versão que a igreja toca.</Texto>}
+
           {m.camada === 'igreja' && lider && <CompartilharComunidade musica={m} token={token} igrejaId={igrejaId} />}
           {m.camada === 'comunidade' && <AvisarProblema musicaId={m.id} token={token} />}
         </>

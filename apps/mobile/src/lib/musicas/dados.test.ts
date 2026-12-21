@@ -1,6 +1,7 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, duracaoDoMapa, duracaoTexto, filtrarMusicas, lerBpm, lerDuracao, pulsosDoCompasso } from './dados';
+import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, filtrarMusicas, lerBpm, lerDuracao, pulsosDoCompasso } from './dados';
+import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
   id: titulo, titulo, autores: [], camada: 'igreja', tomOriginal: null, bpm: null, temas: [], origemDeclarada: 'teste', versoes: [], ...extra,
@@ -13,6 +14,19 @@ describe('dados da música', () => {
       links: [], mapa: [], observacoes: null, principal: true, daIgreja: true }] }), musica('Outra', { temas: ['ceia'] })];
     expect(filtrarMusicas(lista, 'banda esta').map((m) => m.titulo)).toEqual(['Está feito']);
     expect(filtrarMusicas(lista, '', 'ceia').map((m) => m.titulo)).toEqual(['Outra']);
+  });
+
+  it('o que é da igreja vem antes do catálogo público, sem mudar a ordem de cada grupo', () => {
+    const lista = [musica('A', { camada: 'comunidade' }), musica('B'), musica('C', { camada: 'nosso' }), musica('D')];
+    expect(daIgrejaPrimeiro(lista).map((m) => m.titulo)).toEqual(['B', 'D', 'A', 'C']);
+  });
+
+  it('a música recém-cadastrada é entregue uma vez só, e só para a igreja certa', () => {
+    levarAoRepertorio('i1', musica('Nova'));
+    expect(pegarRecemCadastrada('i1')?.titulo).toBe('Nova');
+    expect(pegarRecemCadastrada('i1')).toBeNull();
+    levarAoRepertorio('i1', musica('Nova'));
+    expect(pegarRecemCadastrada('i2')).toBeNull();
   });
 
   it('duração e BPM: vazio é nulo, errado é undefined', () => {

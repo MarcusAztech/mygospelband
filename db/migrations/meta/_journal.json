@@ -117,8 +117,29 @@
     {
       "idx": 16,
       "version": "7",
-      "when": 1797894600607,
-      "tag": "0016_treinos-musica",
+      "when": 1797895441158,
+      "tag": "0016_aviso_recusa",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797896389294,
+      "tag": "0017_evento_tipo",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797896665078,
+      "tag": "0018_aviso_tipo_evento",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797897404354,
+      "tag": "0019_treinos-musica",
       "breakpoints": true
     }
   ]

@@ -64,6 +64,7 @@ describe.skipIf(!temBanco)('CORS', () => {
     expect(r.statusCode).toBe(204);
     expect(r.headers['access-control-allow-methods']).toContain('PUT');
     expect(r.headers['access-control-allow-methods']).toContain('DELETE');
+    expect(r.headers['access-control-allow-methods']).toContain('PATCH');
     await app.close();
     await pool.end();
   });

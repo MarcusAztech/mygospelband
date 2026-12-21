@@ -1,0 +1,21 @@
+/** Regras da cópia para usar sem internet, sem nada do navegador, para poder testar. */
+const ESPERA_MS = 6000;
+
+const UUID = '[0-9a-f-]{36}';
+const GUARDAVEIS = new RegExp(`^/v1/(eu|igrejas/${UUID}/(cultos|ministerios|cultos/${UUID}/(letras|partituras)))$`);
+export const guardavel = (caminho: string) => GUARDAVEIS.test(caminho);
+
+/** Rede primeiro; sem ela, a cópia. Erro que a API respondeu é resposta, e não falta de internet. */
+export async function redeOuCopia<T>(rede: Promise<T>, copia: () => Promise<{ em: number; dados: T } | null>, respondeu: (e: unknown) => boolean, esperaMs = ESPERA_MS): Promise<{ dados: T; em: number | null }> {
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const demorou = new Promise<'demorou'>((r) => { relogio = setTimeout(() => r('demorou'), esperaMs); });
+  try {
+    const primeiro = await Promise.race([rede.then((dados) => ({ dados, em: null })), demorou]);
+    if (primeiro !== 'demorou') return primeiro;
+  } catch (e) {
+    const guardada = respondeu(e) ? null : await copia();
+    if (guardada) return guardada;
+    throw e;
+  } finally { clearTimeout(relogio); }
+  return (await copia()) ?? { dados: await rede, em: null };
+}

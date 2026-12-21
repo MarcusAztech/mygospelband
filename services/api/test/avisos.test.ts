@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { assinar, conferir, dataPorExtenso, rodarAvisos } from '../src/servicos/avisos.js';
+import { assinar, conferir, dataPorExtenso, mensagemDoAviso, rodarAvisos } from '../src/servicos/avisos.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('assinatura dos links', () => {
@@ -19,6 +19,22 @@ describe('assinatura dos links', () => {
   });
   it('escreve a data no horário de Brasília', () => {
     expect(dataPorExtenso('2026-12-27T22:00:00Z')).toBe('domingo, 27 de dezembro, às 19:00');
+  });
+  it('chama de ensaio ou pelo nome quando não é culto', () => {
+    const base = {
+      aviso_id: randomUUID(), escala_id: randomUUID(), usuario_id: randomUUID(), email: 'ana@exemplo.com', nome: 'Ana Souza',
+      igreja: 'Igreja Cen', ministerio: 'Louvor', culto_id: randomUUID(), data: '2026-12-23T23:00:00Z', local: null,
+      funcao: 'Violão', quem: 'Bia',
+    };
+    const lembrete = mensagemDoAviso({ ...base, tipo: 'lembrete', tipo_evento: 'ensaio' }, 'https://x', SEGREDO_TESTE);
+    expect(lembrete.assunto).toBe('Amanhã tem ensaio: Violão, quarta-feira, 23 de dezembro, às 20:00');
+    const escalado = mensagemDoAviso({ ...base, tipo: 'escalado', tipo_evento: 'ensaio', titulo: 'Ensaio de Natal' }, 'https://x', SEGREDO_TESTE);
+    expect(escalado.texto).toContain('para tocar no ensaio “Ensaio de Natal” da Igreja Cen (Louvor)');
+    const recusou = mensagemDoAviso({ ...base, tipo: 'recusou', tipo_evento: 'evento', titulo: 'Casamento' }, 'https://x', SEGREDO_TESTE);
+    expect(recusou.texto).toContain('Bia avisou que não pode ir ao evento “Casamento” da Igreja Cen');
+    expect(recusou.texto).toContain('abra “Casamento” e toque');
+    // Sem tipo (culto) continua como antes.
+    expect(mensagemDoAviso({ ...base, tipo: 'lembrete' }, 'https://x', SEGREDO_TESTE).assunto).toMatch(/^Amanhã tem culto: /);
   });
 });
 
@@ -106,7 +122,7 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     const ver = await app.inject({ method: 'GET', url: `/v1/avisos/escala/${escalaLonge}?t=${t}` });
     expect(ver.statusCode).toBe(200);
     expect(ver.body).toContain('Vou estar lá');
-    expect((await app.inject({ method: 'GET', url: `/v1/avisos/escala/${escalaLonge}?t=x${t.slice(1)}` })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: `/v1/avisos/escala/${escalaLonge}?t=${t.startsWith('x') ? 'y' : 'x'}${t.slice(1)}` })).statusCode).toBe(404);
     // Abrir o link não muda nada.
     expect((await dono.query(`select confirmacao from escalas where id = $1`, [escalaLonge])).rows[0].confirmacao).toBe('pendente');
     const r = await app.inject({ method: 'POST', url: `/v1/avisos/escala/${escalaLonge}?t=${t}&r=confirmado`,
@@ -116,6 +132,26 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     expect((await dono.query(`select confirmacao from escalas where id = $1`, [escalaLonge])).rows[0].confirmacao).toBe('confirmado');
     const a = await dono.query(`select via, depois from auditoria where entidade_id = $1 order by criado_em desc limit 1`, [escalaLonge]);
     expect(a.rows[0]).toMatchObject({ via: 'sistema', depois: { confirmacao: 'confirmado', por: 'e-mail' } });
+  });
+
+  it('quando alguém recusa, a liderança recebe um aviso (depois de 2 minutos, uma vez só)', async () => {
+    const emailLider = `aviso-lider-${rodada}@exemplo.com`;
+    const doLider = () => enviador.mensagens.filter((m) => m.para === emailLider);
+    const e = await escalar(70, 1);
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/escalas/${e}/confirmacao`, { confirmacao: 'recusado' })).statusCode).toBe(200);
+    await rodar();
+    expect(doLider()).toHaveLength(0); // acabou de recusar: espera um pouco
+    await dono.query(`alter table escalas disable trigger tocar_alterado_em`);
+    try {
+      await dono.query(`update escalas set alterado_em = now() - interval '3 minutes' where id = $1`, [e]);
+    } finally { await dono.query(`alter table escalas enable trigger tocar_alterado_em`); }
+    await rodar();
+    await rodar();
+    expect(doLider()).toHaveLength(1);
+    const m = doLider()[0]!;
+    expect(m.assunto).toMatch(/^aviso-musico-.* não pode tocar /);
+    expect(m.texto).toContain('Achar substituto');
+    expect(m.texto).toContain('Função: Baixo');
   });
 
   it('falha no envio volta a tentar depois', async () => {

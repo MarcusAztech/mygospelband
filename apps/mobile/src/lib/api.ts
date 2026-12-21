@@ -6,9 +6,15 @@ import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } 
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
+import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
+// Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
+import { Substitutos } from '@mgb/contratos';
+import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
 import { z } from 'zod';
+import { guardavel, redeOuCopia } from './rede-ou-copia';
+import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
 
 /**
  * Endereço da API. No celular com Expo Go, "localhost" é o próprio celular:
@@ -27,9 +33,10 @@ export class ErroApi extends Error {
 }
 
 interface Opcoes {
-  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   corpo?: unknown;
   token?: string | null;
+  sinal?: AbortSignal;
 }
 
 async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
@@ -39,6 +46,7 @@ async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
   const resposta = await fetch(`${API_URL}${caminho}`, {
     method: opcoes.metodo ?? 'GET',
     headers: cabecalhos,
+    signal: opcoes.sinal,
     body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
   });
   if (!resposta.ok) {
@@ -49,10 +57,28 @@ async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
 }
 
 async function pedir<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes = {}): Promise<z.infer<T>> {
+  if (opcoes.token && !opcoes.metodo && guardavel(caminho)) return pedirComCopia(caminho, esquema, opcoes);
   const resposta = await chamar(caminho, opcoes);
   if (resposta.status === 204) return esquema.parse(null);
   // Valida a resposta com o mesmo contrato do servidor.
   return esquema.parse(await resposta.json());
+}
+
+/** O que a banda usa no culto: guarda uma cópia e recorre a ela quando a internet falha. */
+async function pedirComCopia<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes): Promise<z.infer<T>> {
+  const geracao = geracaoAtual();
+  const rede = chamar(caminho, opcoes).then(async (r) => {
+    const dados: unknown = await r.json();
+    void guardarCopia(caminho, dados, geracao);
+    return dados;
+  }, async (e: unknown) => {
+    // Saiu da igreja, sessão encerrada ou culto apagado: a cópia não vale mais.
+    if (e instanceof ErroApi && [401, 403, 404].includes(e.status)) await apagarCopia(caminho);
+    throw e;
+  });
+  const { dados, em } = await redeOuCopia(rede, () => lerCopia(caminho), (e) => e instanceof ErroApi && e.status < 500);
+  if (geracao === geracaoAtual()) avisarRede(em);
+  return esquema.parse(dados);
 }
 
 export const api = {
@@ -74,8 +100,12 @@ export const api = {
   confirmarEscala: (token: string, igrejaId: string, escalaId: string, confirmacao: 'confirmado' | 'recusado') =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/confirmacao`, z.object({ confirmacao: z.string() }),
       { metodo: 'POST', corpo: { confirmacao }, token }),
-  criarCulto: (token: string, igrejaId: string, data: string, local?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local }, token }),
+  criarCulto: (token: string, igrejaId: string, data: string, local?: string, extra: { tipo?: TipoEvento; titulo?: string } = {}) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ...extra }, token }),
+  alterarCulto: (token: string, igrejaId: string, cultoId: string, mudancas: AlterarCulto) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, Culto, { metodo: 'PATCH', corpo: mudancas, token }),
+  cancelarCulto: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, z.null(), { metodo: 'DELETE', token }),
   escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
       { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined }, token }),
@@ -118,8 +148,9 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/instrumentos`, ListaInstrumentosIgreja, { metodo: 'PUT', corpo: { itens }, token }),
   cultosDoMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos?ministerioId=${ministerioId}`, ListaCultos, { token }),
-  criarCultoNoMinisterio: (token: string, igrejaId: string, data: string, ministerioId: string, local?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ministerioId }, token }),
+  criarCultoNoMinisterio: (token: string, igrejaId: string, data: string, ministerioId: string, local?: string,
+    extra: { tipo?: TipoEvento; titulo?: string } = {}) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ministerioId, ...extra }, token }),
   escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
       { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao }, token }),
@@ -136,6 +167,8 @@ export const api = {
   gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cultos/gerar`, CultosGerados,
       { metodo: 'POST', corpo: { semanas, escalar }, token }),
+  substitutos: (token: string, igrejaId: string, cultoId: string, funcao: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/substitutos?funcao=${encodeURIComponent(funcao)}`, Substitutos, { token }),
   sugestaoEscala: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/sugestao`, SugestaoEscala, { token }),
   indisponiveisNoCulto: (token: string, igrejaId: string, cultoId: string) =>
@@ -199,6 +232,10 @@ export const api = {
     const r = await chamar(`/v1/igrejas/${igrejaId}/partituras/${id}/arquivo`, { token });
     return r.blob();
   },
+  comandarTelao: (token: string, igrejaId: string, cultoId: string, corpo: ComandarTelao) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao`, EstadoTelao, { metodo: 'PUT', corpo, token }),
+  verTelao: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao${vista ? `?vista=${vista}` : ''}`, EstadoTelao, { token, sinal }),
   pedirRetirada: (corpo: PedirRetirada) => pedir('/v1/direitos/pedidos', z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo }),
   pedidosRetirada: (token: string) => pedir('/v1/revisao/pedidos', ListaPedidosRetirada, { token }),
   procurarLetras: (token: string, titulo: string) => pedir(`/v1/revisao/letras?titulo=${encodeURIComponent(titulo)}`, ListaLetrasEncontradas, { token }),

@@ -37,7 +37,9 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'desescalar:escalas': return 'tirou alguém da escala';
     case 'confirmado:escalas': return `confirmou a escala${porEmail}`;
     case 'recusado:escalas': return `recusou a escala${porEmail}`;
-    case 'criar:cultos': return `criou um culto${dataCurta(d.data)}`;
+    case 'criar:cultos': return `criou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}${dataCurta(d.data)}`;
+    case 'alterar:cultos': return d.data ? `mudou a data de ${nomeDoEncontro(d.tipo)}${dataCurta(d.data)}` : `alterou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}`;
+    case 'apagar:cultos': return `cancelou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'criar:igrejas': return `criou a igreja${aspas(d.nome)}`;
     case 'alterar:igrejas': return d.cor !== undefined ? 'mudou a cor da igreja' : 'alterou a igreja';
     case 'definir_instrumentos:igrejas': return 'atualizou os instrumentos da igreja';
@@ -60,6 +62,10 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
   if (acao === 'alterar') return `alterou ${sujeito}${nome}`;
   if (acao === 'apagar') return `apagou ${sujeito}${nome}`;
   return `${acao.replace(/_/g, ' ')} (${sujeito})`;
+}
+
+function nomeDoEncontro(tipo: unknown): string {
+  return tipo === 'ensaio' ? 'um ensaio' : tipo === 'evento' ? 'um evento' : 'um culto';
 }
 
 /**
