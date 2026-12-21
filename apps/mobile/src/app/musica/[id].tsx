@@ -1,7 +1,7 @@
 import type { Musica, VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
@@ -9,6 +9,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
+import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { NOME_TEMA, resumoVersao } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -47,7 +48,8 @@ export default function PaginaMusica() {
 
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
-            : <CartaoVersao key={v.id} versao={v} editar={v.daIgreja ? () => setEditando(v.id) : undefined} />))}
+            : <CartaoVersao key={v.id} versao={v} editar={v.daIgreja ? () => setEditando(v.id) : undefined}
+                letra={v.daIgreja && <LetraDaVersao versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />} />))}
 
           {editando === 'nova'
             ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
@@ -61,7 +63,7 @@ export default function PaginaMusica() {
   );
 }
 
-function CartaoVersao({ versao: v, editar }: { versao: VersaoMusica; editar?: () => void }) {
+function CartaoVersao({ versao: v, editar, letra }: { versao: VersaoMusica; editar?: () => void; letra?: ReactNode }) {
   return (
     <Cartao titulo={v.nome} acao={editar && <Acao titulo="Editar" aoTocar={editar} />}>
       {v.daIgreja ? v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta> : <Etiqueta>Versão da comunidade</Etiqueta>}
@@ -85,6 +87,7 @@ function CartaoVersao({ versao: v, editar }: { versao: VersaoMusica; editar?: ()
         </View>
       )}
       {v.observacoes && <Texto suave>{v.observacoes}</Texto>}
+      {letra}
     </Cartao>
   );
 }

@@ -1,0 +1,191 @@
+import { z } from 'zod';
+import { Tom } from './musicas.js';
+
+/**
+ * Letra com cifra que a própria igreja escreveu ou colou. Fica só no banco dela: não vai para a comunidade,
+ * não aparece para outra igreja e pode ser retirada a pedido de quem tem o direito.
+ */
+
+export const OrigemLetra = z.enum(['composicao_propria', 'dominio_publico', 'autorizada', 'licenca']);
+export type OrigemLetra = z.infer<typeof OrigemLetra>;
+
+export const SalvarLetra = z.object({
+  conteudo: z.string().max(20_000).transform((t) => t.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, ''))
+    .refine((t) => t.length > 0, { message: 'Escreva a letra.' }),
+  /** Tom em que a cifra foi escrita. Sem ele, o app mostra os acordes como estão. */
+  tom: Tom.nullable().default(null),
+  origem: OrigemLetra,
+  /** Quem compôs, quem autorizou ou qual licença a igreja tem. */
+  detalheOrigem: z.string().trim().min(3).max(300),
+  /** Quem salva declara que a igreja pode usar esta letra. */
+  declaro: z.literal(true),
+});
+export type SalvarLetra = z.input<typeof SalvarLetra>;
+
+export const Letra = z.object({
+  versaoId: z.uuid(),
+  musicaId: z.uuid(),
+  /** Nulo quando foi retirada. */
+  conteudo: z.string().nullable(),
+  tom: z.string().nullable(),
+  origem: OrigemLetra,
+  detalheOrigem: z.string(),
+  /** Retirada a pedido de quem tem o direito: a igreja não consegue salvar de novo nesta versão. */
+  retirada: z.object({ em: z.string(), motivo: z.string() }).nullable(),
+});
+export type Letra = z.infer<typeof Letra>;
+export const ListaLetras = z.object({ itens: z.array(Letra) });
+export type ListaLetras = z.infer<typeof ListaLetras>;
+
+// ---------- Pedido de retirada (quem tem o direito não precisa de conta) ----------
+
+export const PedirRetirada = z.object({
+  nome: z.string().trim().min(3).max(160),
+  email: z.email().max(200),
+  vinculo: z.enum(['titular', 'representante']),
+  obra: z.string().trim().min(2).max(160),
+  autores: z.string().trim().min(2).max(300),
+  descricao: z.string().trim().min(10).max(2000),
+  /** Declara que as informações são verdadeiras. */
+  declaro: z.literal(true),
+});
+export type PedirRetirada = z.infer<typeof PedirRetirada>;
+
+export const PedidoRetirada = PedirRetirada.omit({ declaro: true }).extend({ id: z.uuid(), criadoEm: z.string() });
+export type PedidoRetirada = z.infer<typeof PedidoRetirada>;
+export const ListaPedidosRetirada = z.object({ itens: z.array(PedidoRetirada) });
+
+/** O que o revisor vê para decidir. O texto da letra nunca aparece para ele. */
+export const LetraEncontrada = z.object({
+  versaoId: z.uuid(), titulo: z.string(), autores: z.array(z.string()), versao: z.string(), interprete: z.string().nullable(),
+  igreja: z.string(), origem: OrigemLetra, detalheOrigem: z.string(),
+});
+export type LetraEncontrada = z.infer<typeof LetraEncontrada>;
+export const ListaLetrasEncontradas = z.object({ itens: z.array(LetraEncontrada) });
+
+export const DecidirRetirada = z.object({
+  /** Letras a retirar. Vazio = o pedido foi conferido e nada saiu. */
+  versoes: z.array(z.uuid()).max(500),
+  /** Por que decidiu assim; a igreja vê isto na letra retirada. */
+  motivo: z.string().trim().min(3).max(300),
+});
+export type DecidirRetirada = z.infer<typeof DecidirRetirada>;
+
+// ---------- Leitura da cifra ----------
+
+const ACORDE = /^\(?([A-G](?:#|b)?)((?:maj|min|dim|aug|sus|add|m|M|[0-9]|#|b|\+|-|º|°|ø|[(),])*)(?:\/([A-G](?:#|b)?))?\)?$/;
+/** Sinais que aparecem na linha dos acordes sem ser acorde: compasso, repetição, "2x". */
+const SINAL = /^(?:\||\|\||%|-|\d+x|x\d+|\.\.\.|\(\d+x\))$/i;
+
+export const ehAcorde = (t: string) => ACORDE.test(t);
+
+export interface Trecho { acorde: string | null; texto: string }
+export type LinhaLetra =
+  | { tipo: 'secao'; nome: string }
+  | { tipo: 'vazia' }
+  /** Cada palavra não se quebra no meio; pode ter mais de um acorde. */
+  | { tipo: 'verso'; palavras: Trecho[][] };
+
+function ehLinhaDeAcordes(linha: string): boolean {
+  const partes = linha.trim().split(/\s+/);
+  return partes.some(ehAcorde) && partes.every((p) => ehAcorde(p) || SINAL.test(p));
+}
+
+/** Junta os trechos em palavras, para a tela quebrar a linha entre elas com o acorde no lugar certo. */
+function emPalavras(trechos: Trecho[]): Trecho[][] {
+  const palavras: Trecho[][] = [];
+  let aberta = false;
+  for (const t of trechos) {
+    // Cada pedaço leva junto o espaço que vem depois dele.
+    const pedacos = t.texto.match(/\s*\S+\s*|\s+/g) ?? [''];
+    pedacos.forEach((texto, i) => {
+      const novo = { acorde: i === 0 ? t.acorde : null, texto };
+      if (aberta && !/^\s/.test(texto)) palavras.at(-1)!.push(novo);
+      else palavras.push([novo]);
+      aberta = texto !== '' && !/\s$/.test(texto);
+    });
+  }
+  return palavras;
+}
+
+/** Acordes numa linha e letra na de baixo: a coluna do acorde diz em que sílaba ele cai. */
+function juntar(acordes: string, letra: string): Trecho[] {
+  const marcas = [...acordes.matchAll(/\S+/g)].map((m) => ({ em: m.index, acorde: m[0] }));
+  const trechos: Trecho[] = [];
+  if (marcas[0]!.em > 0 && letra.slice(0, marcas[0]!.em)) trechos.push({ acorde: null, texto: letra.slice(0, marcas[0]!.em) });
+  marcas.forEach((m, i) => {
+    const texto = letra.slice(m.em, marcas[i + 1]?.em);
+    trechos.push({ acorde: m.acorde, texto: texto || ' ' });
+  });
+  return trechos;
+}
+
+/** "Quão [G]grande" → trechos com o acorde antes da sílaba. */
+function comColchetes(linha: string): Trecho[] {
+  const trechos: Trecho[] = [];
+  let acorde: string | null = null;
+  let texto = '';
+  for (const p of linha.split(/(\[[^\]]+\])/)) {
+    const dentro = /^\[([^\]]+)\]$/.exec(p)?.[1]?.trim();
+    if (dentro && ehAcorde(dentro)) {
+      if (acorde || texto) trechos.push({ acorde, texto: texto || ' ' });
+      acorde = dentro;
+      texto = '';
+    } else texto += p;
+  }
+  trechos.push({ acorde, texto: texto || ' ' });
+  return trechos;
+}
+
+/** Entende os dois jeitos comuns: acordes na linha de cima ou entre colchetes. "[Refrão]" sozinho é o nome da parte. */
+export function lerLetra(conteudo: string): LinhaLetra[] {
+  const linhas = conteudo.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+  const saida: LinhaLetra[] = [];
+  for (let i = 0; i < linhas.length; i += 1) {
+    const linha = linhas[i]!;
+    const nome = /^\s*\[([^\]]+)\]\s*$/.exec(linha)?.[1]?.trim();
+    if (!linha.trim()) saida.push({ tipo: 'vazia' });
+    else if (nome && !ehAcorde(nome)) saida.push({ tipo: 'secao', nome });
+    else if (ehLinhaDeAcordes(linha)) {
+      const abaixo = linhas[i + 1] ?? '';
+      const temLetra = abaixo.trim() !== '' && !ehLinhaDeAcordes(abaixo) && !/\[[^\]]+\]/.test(abaixo);
+      saida.push({ tipo: 'verso', palavras: emPalavras(juntar(linha, temLetra ? abaixo : '')) });
+      if (temLetra) i += 1;
+    } else saida.push({ tipo: 'verso', palavras: emPalavras(comColchetes(linha)) });
+  }
+  return saida;
+}
+
+const SUSTENIDOS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const BEMOIS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+/** Tons que se escrevem com bemol. */
+const TONS_COM_BEMOL = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm']);
+
+/** Move o acorde e o baixo, escrevendo as notas do jeito do tom de chegada. O que não é acorde volta igual. */
+export function transporAcorde(acorde: string, semitons: number, tomDeChegada: string | null): string {
+  if (!semitons || !ehAcorde(acorde)) return acorde;
+  const nomes = TONS_COM_BEMOL.has(tomDeChegada ?? '') ? BEMOIS : SUSTENIDOS;
+  const mover = (nota: string) => {
+    const i = nota.endsWith('b') ? BEMOIS.indexOf(nota) : SUSTENIDOS.indexOf(nota);
+    // Cb, Fb, E# e B#: raros, mas existem.
+    const base = i >= 0 ? i : { Cb: 11, Fb: 4, 'E#': 5, 'B#': 0 }[nota]!;
+    return nomes[(((base + semitons) % 12) + 12) % 12]!;
+  };
+  const [, raiz, tipo, baixo] = ACORDE.exec(acorde)!;
+  const abre = acorde.startsWith('(') ? '(' : '';
+  const fecha = abre && acorde.endsWith(')') ? ')' : '';
+  const resto = fecha && !baixo && tipo!.endsWith(')') && !tipo!.includes('(') ? tipo!.slice(0, -1) : tipo;
+  return `${abre}${mover(raiz!)}${resto}${baixo ? `/${mover(baixo)}` : ''}${fecha}`;
+}
+
+/** Acordes de cada parte da cifra, na ordem e com as repetições, no tom em que ela foi escrita. Antes da primeira "[Parte]", o nome é nulo. */
+export function acordesPorParte(conteudo: string): { parte: string | null; acordes: string[] }[] {
+  const partes: { parte: string | null; acordes: string[] }[] = [];
+  for (const l of lerLetra(conteudo)) {
+    if (l.tipo === 'secao') partes.push({ parte: l.nome, acordes: [] });
+    if (l.tipo !== 'verso') continue;
+    if (partes.length === 0) partes.push({ parte: null, acordes: [] });
+    partes.at(-1)!.acordes.push(...l.palavras.flat().flatMap((t) => (t.acorde && ehAcorde(t.acorde) ? [t.acorde] : [])));
+  }
+  return partes.filter((p) => p.acordes.length > 0);
+}
