@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { nivelSugerido, TRILHAS } from '../src/conteudo/trilhas.js';
+import { buscarAula, nivelSugerido, TRILHAS } from '../src/conteudo/trilhas.js';
 import { Aula } from '@mgb/contratos';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
@@ -21,6 +21,57 @@ describe('conteúdo das trilhas', () => {
     expect(nivelSugerido({ experiencia: 'menos_de_1_ano', leCifra: false, tocaNoCulto: false })).toBe(1);
     expect(nivelSugerido({ experiencia: 'menos_de_1_ano', leCifra: true, tocaNoCulto: false })).toBe(2);
     expect(nivelSugerido({ experiencia: 'mais_de_3_anos', leCifra: true, tocaNoCulto: true })).toBe(3);
+  });
+});
+
+describe('conteúdo de cordas e bateria', () => {
+  const PCS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const doNome = (nome: string) => {
+    const [, letra, acidente, tipo] = /^([A-G])(#|b)?(m|5)?$/.exec(nome)!;
+    const raiz = PCS[letra!]! + (acidente === '#' ? 1 : acidente === 'b' ? -1 : 0);
+    return (tipo === '5' ? [0, 7] : tipo === 'm' ? [0, 3, 7] : [0, 4, 7]).map((i) => (raiz + i + 12) % 12).sort((a, b) => a - b);
+  };
+  const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
+    .flatMap((t) => t.modulos.flatMap((m) => m.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)));
+
+  it.each(['violao', 'guitarra', 'baixo', 'bateria'])('%s tem três módulos, um por nível', (instrumento) => {
+    const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3]);
+  });
+
+  it('a primeira aula de cada instrumento de corda ensina a afinar', () => {
+    for (const i of ['violao', 'guitarra', 'baixo']) expect(exerciciosDe(i)[0]?.tipo).toBe('afinar');
+  });
+
+  it('toda forma de acorde soa exatamente as notas do nome da cifra', () => {
+    const formas = ['violao', 'guitarra', 'baixo'].flatMap(exerciciosDe)
+      .flatMap((e) => (e.tipo === 'cifras' ? e.acordes.map((a) => ({ ...a, afinacao: e.afinacao })) : []));
+    expect(formas.length).toBeGreaterThan(0);
+    for (const f of formas) {
+      expect(f.casas).toHaveLength(f.afinacao.length);
+      const soam = new Set(f.casas.flatMap((c, i) => (c === null ? [] : [(f.afinacao[i]! + c) % 12])));
+      expect([f.nome, [...soam].sort((a, b) => a - b)]).toEqual([f.nome, doNome(f.nome)]);
+    }
+  });
+
+  it('as cordas citadas existem no instrumento', () => {
+    for (const e of ['violao', 'guitarra', 'baixo'].flatMap(exerciciosDe)) {
+      if (e.tipo === 'cordas') for (const n of e.notas) expect(n.corda).toBeLessThanOrEqual(e.afinacao.length);
+    }
+  });
+
+  it('golpes de batida e levada ficam dentro da duração e em ordem', () => {
+    for (const e of ['violao', 'guitarra', 'baixo', 'bateria'].flatMap(exerciciosDe)) {
+      if (e.tipo !== 'batida' && e.tipo !== 'levada') continue;
+      const tempos = e.golpes.map((g) => g.tempo);
+      expect(tempos).toEqual([...tempos].sort((a, b) => a - b));
+      expect(Math.max(...tempos)).toBeLessThan(e.tempos);
+    }
+  });
+
+  it('na bateria, quem toca com metrônomo entra um nível acima', () => {
+    expect(nivelSugerido({ experiencia: 'menos_de_1_ano', tocaComMetronomo: true, tocaNoCulto: false })).toBe(2);
+    expect(nivelSugerido({ experiencia: 'mais_de_3_anos', tocaComMetronomo: true, tocaNoCulto: true })).toBe(3);
   });
 });
 
@@ -46,7 +97,7 @@ describe.skipIf(!temBanco)('ensino pela API', () => {
   it('trilhas e aulas abrem sem login', async () => {
     const trilhas = await app.inject({ url: '/v1/trilhas' });
     expect(trilhas.statusCode).toBe(200);
-    expect(trilhas.json().itens.map((t: { id: string }) => t.id)).toEqual(['teclado', 'voz']);
+    expect(trilhas.json().itens.map((t: { id: string }) => t.id)).toEqual(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria']);
     const aula = await app.inject({ url: '/v1/aulas/teclado-1-1' });
     expect(aula.json().exercicios[0].notas).toEqual([60]);
     expect((await app.inject({ url: '/v1/aulas/teclado-9-9' })).statusCode).toBe(404);
@@ -82,5 +133,15 @@ describe.skipIf(!temBanco)('ensino pela API', () => {
     expect(voz.json()).toEqual({ instrumento: 'voz', nivel: 1, moduloInicial: 'voz-1' });
     const p = (await app.inject({ url: '/v1/progresso', headers: auth(bruno) })).json();
     expect(p.niveis).toEqual(expect.arrayContaining([{ instrumento: 'teclado', nivel: 2 }, { instrumento: 'voz', nivel: 1 }]));
+  });
+
+  it('nivelamento e progresso valem para os instrumentos novos', async () => {
+    const carla = await logar(app, enviador, `carla-ensino-${rodada}@exemplo.com`);
+    const nivelar = (payload: object) => app.inject({ method: 'POST', url: '/v1/nivelamentos', headers: auth(carla), payload });
+    const bateria = await nivelar({ instrumento: 'bateria', experiencia: 'mais_de_3_anos', tocaComMetronomo: true, tocaNoCulto: true });
+    expect(bateria.json()).toEqual({ instrumento: 'bateria', nivel: 3, moduloInicial: 'bateria-3' });
+    await nivelar({ instrumento: 'baixo', experiencia: 'nunca', leCifra: false, tocaNoCulto: false });
+    const p = (await app.inject({ url: '/v1/progresso', headers: auth(carla) })).json();
+    expect(p.niveis).toEqual(expect.arrayContaining([{ instrumento: 'bateria', nivel: 3 }, { instrumento: 'baixo', nivel: 1 }]));
   });
 });

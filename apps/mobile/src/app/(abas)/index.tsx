@@ -49,8 +49,8 @@ export default function Hoje() {
       </View>
 
       <Cartao destaque titulo="Trilha do dia">
-        <Texto claro suave>Teclado e canto · 5 a 10 min</Texto>
-        <Texto claro>Uma aula curta com nota na hora: teclado pelo USB (MIDI) ou canto pelo microfone.</Texto>
+        <Texto claro suave>Seis instrumentos · 5 a 10 min</Texto>
+        <Texto claro>Uma aula curta com nota na hora: teclado, canto, violão, guitarra, baixo ou bateria.</Texto>
         <Botao variante="ambar" titulo="Ir para a Escola" onPress={() => router.push('/escola')} />
       </Cartao>
 

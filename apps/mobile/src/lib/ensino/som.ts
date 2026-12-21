@@ -1,3 +1,5 @@
+import type { PecaBateria } from '@mgb/contratos';
+
 /*
  * Som no navegador (Web Audio): clique do metrônomo e nota de referência para o canto.
  * No app nativo ainda não há som; as telas avisam e seguem sem ele.
@@ -47,4 +49,35 @@ export function clique(quando: number, forte = false) {
   osc.connect(ganho).connect(ctx.destination);
   osc.start(quando);
   osc.stop(quando + 0.06);
+}
+
+/** Som curto de cada peça, para a bateria da tela. */
+export function tocarPeca(peca: PecaBateria) {
+  const ctx = audio();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const ganho = ctx.createGain();
+  ganho.connect(ctx.destination);
+  const dura = { bumbo: 0.25, caixa: 0.18, chimbal: 0.06, prato: 0.9 }[peca];
+  ganho.gain.setValueAtTime(peca === 'bumbo' ? 0.8 : 0.3, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dura);
+  if (peca === 'bumbo') {
+    const osc = ctx.createOscillator();
+    osc.frequency.setValueAtTime(140, t);
+    osc.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    osc.connect(ganho);
+    osc.start(t);
+    osc.stop(t + dura);
+    return;
+  }
+  const ruido = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dura), ctx.sampleRate);
+  const dados = ruido.getChannelData(0);
+  for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+  const fonte = ctx.createBufferSource();
+  fonte.buffer = ruido;
+  const filtro = ctx.createBiquadFilter();
+  filtro.type = 'highpass';
+  filtro.frequency.value = peca === 'caixa' ? 900 : 6000;
+  fonte.connect(filtro).connect(ganho);
+  fonte.start(t);
 }

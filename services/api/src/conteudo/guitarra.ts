@@ -1,0 +1,111 @@
+import type { Aula } from '@mgb/contratos';
+import { AFINACAO_VIOLAO as afinacao, formas, golpesDeMao, noBraco } from './cordas.js';
+
+export const aulasGuitarra: Aula[] = [
+  {
+    id: 'guitarra-1-1', titulo: 'Afinar a guitarra', minutos: 6,
+    teoria: [
+      'Da 6ª corda (mais grossa) para a 1ª (mais fina): Mi, Lá, Ré, Sol, Si, Mi. É a mesma afinação do violão.',
+      'Use som limpo, sem distorção nem eco, e deixe o amplificador perto do microfone. Assim eu ouço cada nota.',
+    ],
+    dica: 'Afine com o volume da guitarra aberto e as outras cordas abafadas com a mão.',
+    exercicios: [
+      { id: 'a', tipo: 'afinar', instrucao: 'Toque uma corda de cada vez e ajuste até o ponteiro parar no meio.', afinacao, toleranciaCents: 10 },
+    ],
+  },
+  {
+    id: 'guitarra-1-2', titulo: 'Palhetada alternada', minutos: 6,
+    teoria: [
+      'Segure a palheta entre o polegar e o lado do indicador, com só a pontinha para fora.',
+      'Alterne sempre: uma para baixo, uma para cima. O movimento vem do punho, não do braço.',
+    ],
+    dica: 'Palheta apertada demais trava a mão. Segure como se fosse um passarinho.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Na 6ª corda solta: baixo, cima, baixo, cima.', bpm: 70, ...golpesDeMao('BCBCBCBC', 2) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Um dedo por casa na 6ª corda: casas 1, 2, 3 e 4.', afinacao, notas: noBraco([6, 1], [6, 2], [6, 3], [6, 4]) },
+    ],
+  },
+  {
+    id: 'guitarra-1-3', titulo: 'As notas da 6ª e da 5ª corda', minutos: 8,
+    teoria: [
+      'Quem sabe as notas das duas cordas grossas acha qualquer acorde no braço.',
+      'Na 6ª corda: Mi (solta), Fá (1), Sol (3) e Lá (5). Na 5ª: Lá (solta), Si (2), Dó (3) e Ré (5).',
+    ],
+    dica: 'As bolinhas do braço ficam nas casas 3, 5, 7 e 9. São suas placas de rua.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Na 6ª corda: Mi, Fá, Sol, Lá.', afinacao, notas: noBraco([6, 0], [6, 1], [6, 3], [6, 5]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Na 5ª corda: Lá, Si, Dó, Ré.', afinacao, notas: noBraco([5, 0], [5, 2], [5, 3], [5, 5]) },
+    ],
+  },
+  {
+    id: 'guitarra-2-1', titulo: 'O primeiro power chord', minutos: 7,
+    teoria: [
+      'O power chord tem só duas notas diferentes: a que dá nome ao acorde e a quinta. Na cifra ele leva um 5: E5, A5.',
+      'Como não tem terça, ele não é maior nem menor. Por isso combina com quase tudo e aguenta distorção.',
+    ],
+    dica: 'Abafe as cordas finas com o indicador deitado de leve. Power chord sujo é só barulho.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque o E5 nas três cordas grossas.', afinacao, acordes: formas('E5') },
+      { id: 'b', tipo: 'cifras', instrucao: 'Toque o A5, começando na 5ª corda.', afinacao, acordes: formas('A5') },
+    ],
+  },
+  {
+    id: 'guitarra-2-2', titulo: 'A forma que anda', minutos: 9,
+    teoria: [
+      'Com o indicador apertando a primeira nota, a mesma forma anda pelo braço inteiro. Na casa 3 é G5; na casa 1 é F5.',
+      'Na 5ª corda vale a mesma ideia: casa 3 é C5 e casa 5 é D5.',
+    ],
+    dica: 'Deslize sem desmontar a mão. A forma é a mesma; só o endereço muda.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Na 6ª corda: F5 e depois G5.', afinacao, acordes: formas('F5', 'G5') },
+      { id: 'b', tipo: 'cifras', instrucao: 'Na 5ª corda: C5 e depois D5.', afinacao, acordes: formas('C5', 'D5') },
+    ],
+  },
+  {
+    id: 'guitarra-2-3', titulo: 'A sequência do louvor em power chords', minutos: 9,
+    teoria: [
+      'Em, C, G e D viram E5, C5, G5 e D5. O violão ou o teclado faz o acorde completo e você dá o peso.',
+      'Se o violão já está cheio, toque menos. Uma batida longa por compasso costuma bastar.',
+    ],
+    dica: 'Guitarrista maduro é o que sabe a hora de não tocar.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque E5, C5, G5, D5.', afinacao, acordes: formas('E5', 'C5', 'G5', 'D5') },
+    ],
+  },
+  {
+    id: 'guitarra-3-1', titulo: 'Base em colcheias', minutos: 8,
+    teoria: [
+      'Para crescer no refrão, use só palhetadas para baixo, em colcheias: um e dois e três e quatro e.',
+      'Apoie o lado da mão direita perto da ponte para abafar um pouco. É o "palm mute".',
+    ],
+    dica: 'Comece abafado na estrofe e abra no refrão. A congregação sente a diferença.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Em E5, só para baixo.', bpm: 70, ...golpesDeMao('BBBBBBBB', 2) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora com pausa: toque só onde a grade marca.', bpm: 84, ...golpesDeMao('B.BB.BB.', 4) },
+    ],
+  },
+  {
+    id: 'guitarra-3-2', titulo: 'Pentatônica de Lá menor', minutos: 10,
+    teoria: [
+      'A pentatônica tem cinco notas e é o ponto de partida dos solos. Em Lá menor: Lá, Dó, Ré, Mi e Sol.',
+      'O desenho começa na casa 5. Indicador na casa 5, anelar na 7 e mínimo na 8.',
+    ],
+    dica: 'Decore com o som, não só com o desenho. Cante a nota enquanto toca.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Nas três cordas grossas, subindo.', afinacao, notas: noBraco([6, 5], [6, 8], [5, 5], [5, 7], [4, 5], [4, 7]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Nas três cordas finas, subindo.', afinacao, notas: noBraco([3, 5], [3, 7], [2, 5], [2, 8], [1, 5], [1, 8]) },
+    ],
+  },
+  {
+    id: 'guitarra-3-3', titulo: 'Frase para a introdução', minutos: 9,
+    teoria: [
+      'Uma boa introdução tem poucas notas e se repete. Esta frase usa a pentatônica que você acabou de aprender.',
+      'Deixe a última nota soar. O espaço depois dela é da banda.',
+    ],
+    dica: 'Toque três vezes igual antes de inventar. Repetir também é tocar bem.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'A frase: Lá, Dó, Lá, Sol, Mi.', afinacao, notas: noBraco([1, 5], [1, 8], [1, 5], [2, 8], [2, 5]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'A resposta: Ré, Mi, Sol, Lá.', afinacao, notas: noBraco([3, 7], [2, 5], [2, 8], [1, 5]) },
+    ],
+  },
+];

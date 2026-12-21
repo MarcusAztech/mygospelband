@@ -49,7 +49,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
 
   servidor.registerTool('trilhas_listar', {
     title: 'Listar trilhas de ensino',
-    description: 'Lista as trilhas de ensino (teclado e canto na F1), com módulos e aulas. Só leitura.',
+    description: 'Lista as trilhas de ensino (teclado, canto, violão, guitarra, baixo e bateria), com módulos e aulas. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: TRILHAS }));
 

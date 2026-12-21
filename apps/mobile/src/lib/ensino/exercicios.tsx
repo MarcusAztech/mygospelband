@@ -5,6 +5,9 @@ import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { cores, fontes } from '../tema';
 import { TicoDiz } from '../tico';
+import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
+import { ExercicioGolpes } from './exercicios-golpes';
+import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { useMicrofone } from './microfone';
 import { useMidi } from './midi';
@@ -17,6 +20,9 @@ type AoTerminar = (nota: number) => void;
 export function ExercicioNaTela({ ex, aoTerminar, aoAparelho }: { ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
   if (ex.tipo === 'cantar') return <ExercicioCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'ritmo') return <ExercicioRitmo ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'afinar') return <ExercicioAfinar ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'batida' || ex.tipo === 'levada') return <ExercicioGolpes ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
 }
 
@@ -32,7 +38,7 @@ function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado
 
 // ---------- Notas, acordes e progressões ----------
 
-function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'notas' | 'acorde' | 'progressao' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
   const [toques, setToques] = useState<Toque[]>([]);
   const registrar = (t: Toque) => setToques((v) => [...v, t]);
   const midi = useMidi(registrar);
@@ -186,30 +192,10 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
   );
 }
 
-/** Ponteiro do afinador: centro = afinado; esquerda bemol, direita sustenido. */
-export function Medidor({ cents, tolerancia }: { cents: number | null; tolerancia: number }) {
-  const limitado = cents === null ? 0 : Math.max(-100, Math.min(100, cents));
-  const afinado = cents !== null && Math.abs(cents) <= tolerancia;
-  return (
-    <View style={estilos.medidor} accessibilityLabel={cents === null ? 'Sem som' : `${Math.round(cents)} cents`}>
-      <View style={[estilos.faixa, { left: `${50 - tolerancia / 2}%`, width: `${tolerancia}%` }]} />
-      <View style={estilos.centro} />
-      {cents !== null && <View style={[estilos.ponteiro, { left: `${50 + limitado / 2}%`, backgroundColor: afinado ? cores.certo : cores.alerta }]} />}
-      <Text style={[estilos.legenda, { left: 8 }]}>♭</Text>
-      <Text style={[estilos.legenda, { right: 8 }]}>♯</Text>
-    </View>
-  );
-}
-
 const estilos = StyleSheet.create({
   placar: { alignItems: 'center', paddingVertical: 8 },
   grande: { fontFamily: fontes.tituloForte, fontSize: 48, color: cores.primariaTexto },
   passo: { fontFamily: fontes.textoForte, color: cores.textoSuave },
   aparelho: { fontFamily: fontes.textoMedio, color: cores.textoSuave, fontSize: 13, textAlign: 'center' },
   erro: { fontFamily: fontes.textoForte, color: cores.alerta },
-  medidor: { height: 56, borderRadius: 16, backgroundColor: cores.neutroSuave, position: 'relative', overflow: 'hidden' },
-  faixa: { position: 'absolute', top: 0, bottom: 0, backgroundColor: cores.certoClaro },
-  centro: { position: 'absolute', left: '50%', top: 8, bottom: 8, width: 2, backgroundColor: cores.textoSuave },
-  ponteiro: { position: 'absolute', top: 6, bottom: 6, width: 8, marginLeft: -4, borderRadius: 4 },
-  legenda: { position: 'absolute', top: 14, fontFamily: fontes.titulo, fontSize: 20, color: cores.textoSuave },
 });
