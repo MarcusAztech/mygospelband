@@ -39,15 +39,17 @@ function Funcoes({ escolhidas, aoMudar }: { escolhidas: string[]; aoMudar: (f: s
 }
 
 /** Cartão de pessoa para escolher por avatar e nome. */
-function Pessoa({ nome, avatar, ativa, escalada, aoEscolher }: {
-  nome: string; avatar: string | null; ativa: boolean; escalada: boolean; aoEscolher: () => void;
+function Pessoa({ nome, avatar, ativa, escalada, naoPode, aoEscolher }: {
+  nome: string; avatar: string | null; ativa: boolean; escalada: boolean; naoPode: boolean; aoEscolher: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: ativa }} accessibilityLabel={nome} onPress={aoEscolher}
-      style={[estilos.pessoa, ativa && estilos.pessoaAtiva]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: ativa }}
+      accessibilityLabel={`${nome}${naoPode ? ', marcou que não pode' : ''}`} onPress={aoEscolher}
+      style={[estilos.pessoa, ativa && estilos.pessoaAtiva, naoPode && !ativa && { opacity: 0.6 }]}>
       <Avatar nome={nome} pixel={avatar} tamanho={48} />
       <Text style={estilos.nomePessoa} numberOfLines={2}>{nome}</Text>
       {escalada && <Text style={estilos.jaEscalada}>✓ escalado</Text>}
+      {naoPode && !escalada && <Text style={estilos.naoPode}>não pode</Text>}
     </Pressable>
   );
 }
@@ -61,6 +63,10 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token, igrejaId) });
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token, igrejaId) });
   const ministerio = ministerios.data?.itens.find((m) => m.id === culto.ministerioId);
+  const indisponiveis = useQuery({
+    queryKey: ['indisponiveis', igrejaId, culto.id], queryFn: () => api.indisponiveisNoCulto(token, igrejaId, culto.id),
+  });
+  const naoPodem = new Set(indisponiveis.data?.membroIds ?? []);
   const [membroId, setMembroId] = useState<string | null>(null);
   const [funcoes, setFuncoes] = useState<string[]>([]);
   const [tom, setTom] = useState('');
@@ -154,7 +160,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           <Text style={estilos.grupo}>{g.titulo}</Text>
           <View style={estilos.grade}>
             {g.pessoas.map((m) => (
-              <Pessoa key={m.id} nome={m.nome} avatar={m.avatar} ativa={membroId === m.id} escalada={escalados.has(m.id)}
+              <Pessoa key={m.id} nome={m.nome} avatar={m.avatar} ativa={membroId === m.id} escalada={escalados.has(m.id)} naoPode={naoPodem.has(m.id)}
                 aoEscolher={() => (membroId === m.id ? setMembroId(null) : escolher(m))} />
             ))}
           </View>
@@ -198,6 +204,7 @@ const estilos = StyleSheet.create({
   subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
   grupo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, textTransform: 'uppercase', letterSpacing: 0.6 },
   aviso: { fontFamily: fontes.textoMedio, color: cores.alerta, fontSize: 12 },
+  naoPode: { fontFamily: fontes.textoForte, color: cores.alerta, fontSize: 11 },
   remover: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.alertaClaro },
   textoRemover: { fontFamily: fontes.textoForte, color: cores.alerta },
   whats: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999, backgroundColor: cores.certoClaro },

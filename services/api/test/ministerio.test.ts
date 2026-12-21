@@ -68,9 +68,16 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(item).toMatchObject({ funcao: 'Teclado', tom: 'G', confirmacao: 'pendente', indisponivel: true });
     escalaId = item.id;
 
+    // Antes de escalar, o líder vê quem não pode; o músico não vê a lista.
+    const ind = await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/indisponiveis`);
+    expect(ind.json()).toEqual({ membroIds: [membroMusico] });
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/indisponiveis`)).statusCode).toBe(403);
+    expect((await pedir(outroLider, 'GET', `/igrejas/${outraIgreja}/cultos/${cultoId}/indisponiveis`)).statusCode).toBe(404);
+
     await pedir(musico, 'DELETE', `/igrejas/${igreja}/indisponibilidades/${i.json().id}`);
     const cultos = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
     expect(cultos.find((c: { id: string }) => c.id === cultoId).escala[0].indisponivel).toBe(false);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/indisponiveis`)).json().membroIds).toEqual([]);
   });
 
   it('indisponibilidade com fim antes do início é recusada', async () => {
