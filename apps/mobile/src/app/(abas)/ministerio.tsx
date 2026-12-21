@@ -9,6 +9,8 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { Pilulas } from '@/lib/pilulas';
 import { TicoDiz } from '@/lib/tico';
+import { Avatar } from '@/lib/avatar';
+import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 
@@ -107,8 +109,13 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider }: {
       <Text style={estilos.subtitulo}>Escala</Text>
       {culto.escala.length === 0 ? <Texto suave>Ninguém escalado ainda.</Texto> : culto.escala.map((e) => (
         <View key={e.id} style={estilos.item}>
+          <Avatar nome={e.nome} tamanho={36} />
           <View style={{ flex: 1 }}>
-            <Texto><Text style={estilos.funcao}>{e.funcao}</Text>{`  ${e.nome}`}</Texto>
+            <Texto forte>{e.nome}</Texto>
+            <View style={estilos.linhaFuncao}>
+              <IconeInstrumento funcao={e.funcao} cor={cores.primaria} tamanho={15} />
+              <Text style={estilos.funcao}>{`${e.funcao}${e.tom ? ` · ${e.tom}` : ''}`}</Text>
+            </View>
             {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível</Text>}
           </View>
           <Etiqueta tom={tomConfirmacao[e.confirmacao]}>{nomeConfirmacao[e.confirmacao]}</Etiqueta>
@@ -135,7 +142,8 @@ const estilos = StyleSheet.create({
   destaque: { backgroundColor: cores.primariaClara, borderRadius: raio.campo + 4, padding: espaco.m, gap: espaco.p + 2 },
   subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
   item: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
-  funcao: { fontFamily: fontes.textoForte, color: cores.primaria },
+  funcao: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 13 },
+  linhaFuncao: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   aviso: { fontFamily: fontes.textoMedio, color: cores.alerta, fontSize: 12 },
   tom: { minWidth: 36, height: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.textoForte, color: cores.primaria, fontSize: 13 },
