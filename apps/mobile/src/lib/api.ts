@@ -5,7 +5,7 @@ import {
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
 import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
-import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
+import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 import { z } from 'zod';
 
 /**
@@ -122,6 +122,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades/${id}`, z.null(), { metodo: 'DELETE', token }),
   historico: (token: string, igrejaId: string, antes?: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/historico?limite=40${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`, ListaHistorico, { token }),
+  sugestaoEscala: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/sugestao`, SugestaoEscala, { token }),
   indisponiveisNoCulto: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/indisponiveis`, IndisponiveisNoCulto, { token }),
   agenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { token }),

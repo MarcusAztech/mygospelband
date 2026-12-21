@@ -167,4 +167,21 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect((await pedir(musico, 'GET', `/igrejas/${igreja}/historico`)).statusCode).toBe(403);
     expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/historico`)).statusCode).toBe(404);
   });
+
+  it('a sugestão por rodízio preenche a formação sem repetir pessoa', async () => {
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens;
+    const membroLider = membros.find((m: { papel: string }) => m.papel !== 'musico').id;
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: `Rodízio ${rodada}`, tipoBanda: 'Voz e violão' })).json();
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min.id}/membros`, { membros: [
+      { membroId: membroMusico, instrumentos: ['voz', 'violao'] }, { membroId: membroLider, instrumentos: ['voz'] },
+    ] });
+    const data = new Date(Date.now() + 9 * 86_400_000).toISOString();
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, ministerioId: min.id })).json();
+    const r = await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto.id}/sugestao`);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().sugestoes.map((s: { funcao: string; membroId: string }) => [s.funcao, s.membroId]))
+      .toEqual([['Voz', membroLider], ['Violão', membroMusico]]);
+    expect(r.json().semGente).toEqual([]);
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${culto.id}/sugestao`)).statusCode).toBe(403);
+  });
 });

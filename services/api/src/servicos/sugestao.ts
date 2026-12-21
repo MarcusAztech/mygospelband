@@ -1,0 +1,119 @@
+import type { Instrumento, SugestaoEscala } from '@mgb/contratos';
+import { and, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import type { Transacao } from '../db/cliente.js';
+import { cultos, escalas, indisponibilidades, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+
+const FUNCAO: Record<Instrumento, string> = {
+  teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro',
+};
+
+/** Vagas por formação. Sem formação conhecida: uma por instrumento que alguém toca, e duas vozes. */
+const FORMACOES: Record<string, Instrumento[]> = {
+  'banda completa': ['voz', 'voz', 'teclado', 'violao', 'guitarra', 'baixo', 'bateria'],
+  'acústico': ['voz', 'voz', 'violao', 'teclado'],
+  'voz e violão': ['voz', 'violao'],
+  'coral': ['voz', 'voz', 'voz', 'voz', 'teclado'],
+  'jovens': ['voz', 'voz', 'teclado', 'violao', 'guitarra', 'baixo', 'bateria'],
+  'louvor infantil': ['voz', 'voz', 'violao'],
+};
+
+export interface Candidato {
+  membroId: string;
+  nome: string;
+  avatar: string | null;
+  instrumentos: Instrumento[];
+  /** Escalas nos últimos 60 dias. */
+  vezes: number;
+  /** Data do último culto em que tocou (antes deste), ou null. */
+  ultima: Date | null;
+}
+
+const DIA = 86_400_000;
+const dataCurta = (d: Date) => d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+
+function motivo(c: Candidato): string {
+  if (c.vezes === 0) return c.ultima ? `não toca desde ${dataCurta(c.ultima)}` : 'ainda não tocou';
+  return `${c.vezes === 1 ? 'tocou 1 vez' : `tocou ${c.vezes} vezes`} nos últimos 60 dias`;
+}
+
+/** Vagas que faltam: as da formação menos as funções já preenchidas na escala. */
+export function vagasQueFaltam(tipoBanda: string | null, tocados: Instrumento[], preenchidas: string[]): Instrumento[] {
+  const base = FORMACOES[(tipoBanda ?? '').trim().toLowerCase()]
+    ?? [...new Set(tocados.filter((i) => i !== 'outro'))].flatMap((i) => (i === 'voz' ? ['voz', 'voz'] as Instrumento[] : [i]));
+  const restantes = [...preenchidas];
+  return base.filter((i) => {
+    const k = restantes.indexOf(FUNCAO[i]);
+    if (k >= 0) { restantes.splice(k, 1); return false; }
+    return true;
+  });
+}
+
+/**
+ * Rodízio: para cada vaga, quem toca aquele instrumento e tocou menos nos últimos 60 dias
+ * (empate: quem está há mais tempo sem tocar; depois o nome). Cada pessoa entra uma vez.
+ * As vagas mais difíceis (menos gente que toca) são preenchidas primeiro.
+ */
+export function sugerir(vagas: Instrumento[], candidatos: Candidato[]): SugestaoEscala {
+  const ordem = (a: Candidato, b: Candidato) => a.vezes - b.vezes
+    || (a.ultima?.getTime() ?? 0) - (b.ultima?.getTime() ?? 0)
+    || a.nome.localeCompare(b.nome, 'pt-BR');
+  const quantos = (i: Instrumento) => candidatos.filter((c) => c.instrumentos.includes(i)).length;
+  const indices = vagas.map((v, k) => ({ v, k })).sort((a, b) => quantos(a.v) - quantos(b.v) || a.k - b.k);
+  const usados = new Set<string>();
+  const escolhas = new Map<number, Candidato>();
+  const semGente: number[] = [];
+  for (const { v, k } of indices) {
+    const c = candidatos.filter((x) => x.instrumentos.includes(v) && !usados.has(x.membroId)).sort(ordem)[0];
+    if (!c) { semGente.push(k); continue; }
+    usados.add(c.membroId);
+    escolhas.set(k, c);
+  }
+  const sugestoes = [...escolhas.entries()].sort(([a], [b]) => a - b).map(([k, c]) => ({
+    funcao: FUNCAO[vagas[k]!], membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: motivo(c),
+  }));
+  return { sugestoes, semGente: semGente.sort((a, b) => a - b).map((k) => FUNCAO[vagas[k]!]) };
+}
+
+/** Monta a sugestão do culto com os dados do banco. Roda dentro de comContexto (liderança). */
+export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<SugestaoEscala | null> {
+  const [culto] = await tx.select().from(cultos).where(eq(cultos.id, cultoId));
+  if (!culto) return null;
+  const [ministerio] = culto.ministerioId
+    ? await tx.select().from(ministerios).where(eq(ministerios.id, culto.ministerioId)) : [];
+
+  // Quem pode: do ministério (com os instrumentos de lá) ou, sem ministério, a igreja toda.
+  const pessoas = ministerio
+    ? await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos })
+      .from(ministerioMembros).innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
+      .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(eq(ministerioMembros.ministerioId, ministerio.id))
+    : await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos })
+      .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId));
+
+  const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao }).from(escalas)
+    .where(eq(escalas.cultoId, culto.id));
+  const inicioDia = new Date(culto.data.getTime() - DIA / 2);
+  const fimDia = new Date(culto.data.getTime() + DIA / 2);
+  const ocupados = await tx.select({ membroId: escalas.membroId }).from(escalas)
+    .innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+    .where(and(ne(cultos.id, culto.id), gte(cultos.data, inicioDia), lte(cultos.data, fimDia)));
+  const indisp = await tx.select({ membroId: indisponibilidades.membroId }).from(indisponibilidades)
+    .where(and(lte(indisponibilidades.inicio, culto.data), gte(indisponibilidades.fim, culto.data)));
+  const fora = new Set([...naEscala, ...ocupados, ...indisp].flatMap((x) => (x.membroId ? [x.membroId] : [])));
+
+  const livres = pessoas.filter((p) => !fora.has(p.membroId));
+  const historico = livres.length === 0 ? [] : await tx.select({ membroId: escalas.membroId, data: cultos.data })
+    .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+    .where(and(inArray(escalas.membroId, livres.map((p) => p.membroId)), lt(cultos.data, culto.data), ne(escalas.confirmacao, 'recusado')));
+  const desde = culto.data.getTime() - 60 * DIA;
+
+  const candidatos: Candidato[] = livres.map((p) => {
+    const meus = historico.filter((h) => h.membroId === p.membroId);
+    // Duas funções no mesmo culto contam uma vez.
+    const dias = new Set(meus.filter((h) => h.data.getTime() >= desde).map((h) => h.data.getTime()));
+    const ultima = meus.reduce<Date | null>((m, h) => (!m || h.data > m ? h.data : m), null);
+    return { membroId: p.membroId, nome: p.nome, avatar: p.avatar, instrumentos: p.instrumentos as Instrumento[], vezes: dias.size, ultima };
+  });
+  const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
+    naEscala.map((e) => e.funcao));
+  return sugerir(vagas, candidatos);
+}
