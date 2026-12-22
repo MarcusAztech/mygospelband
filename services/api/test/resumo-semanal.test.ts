@@ -52,6 +52,14 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).toContain('Culto · Louvor · 27/12: 🤩 2,7 de 3 (3 de 4 contaram)');
     expect(m.texto).toContain('Melhorar: Passar o som antes');
   });
+
+  it('lembra quem pediu para entrar e quem da equipe precisa de atenção', () => {
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], new Date('2026-12-28T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [],
+      { pedidosEntrar: 2, cuidado: [{ ministerio: 'Louvor', frase: 'Ana não toca há 60 dias e não tem nada marcado.' }] });
+    expect(m.texto).toContain('2 pessoas pediram para entrar num ministério');
+    expect(m.texto).toContain('Cuidar da equipe:\n• Louvor: Ana não toca há 60 dias e não tem nada marcado.');
+  });
 });
 
 describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
