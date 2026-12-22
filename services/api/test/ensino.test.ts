@@ -38,7 +38,7 @@ describe('conteúdo de cordas e bateria', () => {
 
   it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem um módulo por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual(instrumento === 'voz' || instrumento === 'bateria' ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('semicolcheia só aparece no módulo "Quatro por tempo", devagar o bastante para a nota separar uma da outra', () => {
@@ -72,6 +72,33 @@ describe('conteúdo de cordas e bateria', () => {
     }
     // Quem não toca em 3/4 no módulo anterior aprende aqui.
     expect(exerciciosDe('guitarra').some((e) => 'compasso' in e && e.compasso === '3/4')).toBe(true);
+  });
+
+  it('o módulo "Tons menores" só usa notas do tom menor e a sensível que puxa para casa', () => {
+    // Dó maior e Lá menor têm as mesmas notas, como Sol maior e Mi menor. Sol# e Ré# são as que puxam.
+    const DE_LA = [9, 11, 0, 2, 4, 5, 7], DE_MI = [4, 6, 7, 9, 11, 0, 2];
+    for (const t of TRILHAS.filter((x) => !['voz', 'bateria'].includes(x.instrumento))) {
+      const modulo = t.modulos[6]!;
+      expect([t.instrumento, modulo.titulo, modulo.aulas.length >= 3]).toEqual([t.instrumento, 'Tons menores', true]);
+      const cabe = (n: number[], escala: number[], puxa: number) => n.every((x) => escala.includes(x % 12) || x % 12 === puxa);
+      const sensivel = new Set<number>();
+      for (const a of modulo.aulas) for (const e of buscarAula(a.id)!.exercicios) {
+        const notas = e.tipo === 'cordas' ? e.notas.map((n) => e.afinacao[e.afinacao.length - n.corda]! + n.casa)
+          : e.tipo === 'cifras' ? e.acordes.flatMap((x) => x.casas.flatMap((c, i) => (c === null ? [] : [e.afinacao[i]! + c])))
+            : e.tipo === 'progressao' || e.tipo === 'acompanhar' ? e.acordes.flatMap((x) => x.notas) : [];
+        expect([a.id, e.id, cabe(notas, DE_LA, 8) || cabe(notas, DE_MI, 3)]).toEqual([a.id, e.id, true]);
+        for (const n of notas) if (n % 12 === 8 || n % 12 === 3) sensivel.add(n % 12);
+      }
+      expect([t.instrumento, sensivel.size > 0]).toEqual([t.instrumento, true]);
+    }
+  });
+
+  it('nenhuma aula fala em bemol: a tela escreve as notas delas sempre com sustenido', () => {
+    const achados = TRILHAS.flatMap((t) => t.modulos).flatMap((m) => m.aulas).map((r) => buscarAula(r.id)!).filter((a) => {
+      const acordes = a.exercicios.flatMap((e) => (e.tipo === 'acorde' ? [e.nome] : 'acordes' in e ? e.acordes.map((x) => x.nome) : []));
+      return /♭|\bbemol/.test([...a.teoria, a.dica, ...a.exercicios.map((e) => e.instrucao)].join(' ')) || acordes.some((n) => /[A-G]b/.test(n));
+    }).map((a) => a.id);
+    expect(achados).toEqual([]);
   });
 
   it('a mão alcança: cada forma e cada trecho de notas cabem em poucas casas', () => {

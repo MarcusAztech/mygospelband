@@ -264,4 +264,40 @@ export const aulasBaixo: Aula[] = [
       { id: 'b', tipo: 'batida', instrucao: 'Junto com o bumbo que empurra.', bpm: 68, ...golpesDeMao('B......BB...B.BB', 2, 4) },
     ],
   },
+  {
+    id: 'baixo-7-1', titulo: 'Quando a música descansa no menor', minutos: 8,
+    teoria: [
+      'Mi menor usa as mesmas notas de Sol maior, e Lá menor as mesmas de Dó. O que muda é onde a música descansa.',
+      'Quem mostra isso é você. Se o baixo volta sempre para o Mi, a igreja ouve Mi menor.',
+    ],
+    dica: 'Na dúvida entre Sol e Mi menor, olhe o último acorde da música. Quase sempre é ele.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Em Mi menor: Mi, Dó, Sol, Ré, Mi.', afinacao, notas: noBraco([4, 0], [3, 3], [4, 3], [3, 5], [4, 0]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Em Lá menor: Lá, Fá, Dó, Sol, Lá.', afinacao, notas: noBraco([3, 0], [4, 1], [3, 3], [4, 3], [3, 0]) },
+    ],
+  },
+  {
+    id: 'baixo-7-2', titulo: 'A escala de Lá menor', minutos: 9,
+    teoria: [
+      'De um Lá até o próximo: Lá, Si, Dó, Ré, Mi, Fá, Sol, Lá. São as notas de Dó maior, começando em outro lugar.',
+      'Dela saem as ligações. De Am para F, desça Lá, Sol, Fá.',
+    ],
+    dica: 'Se a sua linha soou alegre demais, veja se o Dó não virou Dó#.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'A escala, subindo.', afinacao, notas: noBraco([3, 0], [3, 2], [3, 3], [2, 0], [2, 2], [2, 3], [1, 0], [1, 2]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'De Am para F e de volta: Lá, Sol, Fá, Sol, Lá.', afinacao, notas: noBraco([3, 0], [4, 3], [4, 1], [4, 3], [3, 0]) },
+    ],
+  },
+  {
+    id: 'baixo-7-3', titulo: 'O Sol# que chama o Lá', minutos: 8,
+    teoria: [
+      'Em Lá menor, o acorde que traz a música de volta costuma ser o E maior. A terça dele é o Sol#, uma nota que não é do tom.',
+      'Toque o Mi no tempo 1 e passe pelo Sol# logo antes do Am. Ele fica meio tom abaixo do Lá.',
+    ],
+    dica: 'Se a cifra diz Em, e não E, o Sol# briga com a banda. Leia antes de caprichar.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Mi, Sol#, Lá.', afinacao, notas: noBraco([4, 0], [4, 4], [3, 0]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Am, F, E, Am: Lá, Fá, Mi, Sol#, Lá.', afinacao, notas: noBraco([3, 0], [4, 1], [4, 0], [4, 4], [3, 0]) },
+    ],
+  },
 ];

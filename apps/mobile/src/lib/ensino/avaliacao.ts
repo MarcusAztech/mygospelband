@@ -33,6 +33,9 @@ export interface Estado {
 
 const NOMES = ['Dó', 'Dó#', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
 export const nomeNota = (n: number) => NOMES[((n % 12) + 12) % 12]!;
+/** As aulas ficam em tons de sustenido: o Ré# do B7 não pode aparecer como Mi♭ no desenho. */
+const COM_SUSTENIDO: Record<number, string> = { 3: 'Ré#', 8: 'Sol#', 10: 'Lá#' };
+export const nomeNaAula = (n: number) => COM_SUSTENIDO[((n % 12) + 12) % 12] ?? nomeNota(n);
 
 /** Erro até aqui não desconta: ninguém ouve. */
 export const TOLERANCIA_MS = 40;

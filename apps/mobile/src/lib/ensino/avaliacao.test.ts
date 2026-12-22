@@ -1,6 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { avaliarCanto, avaliarCantoMusica, avaliarGolpes, avaliarMusica, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque } from './avaliacao';
+import { avaliarCanto, avaliarCantoMusica, avaliarGolpes, avaliarMusica, avaliarRitmo, avaliarSequencia, centsDaNota, type Toque, nomeNaAula } from './avaliacao';
 
 const toque = (nota: number, t: number): Toque => ({ tipo: 'toque', nota, t });
 const solta = (nota: number, t: number): Toque => ({ tipo: 'solta', nota, t });
@@ -310,5 +310,11 @@ describe('semicolcheias', () => {
     expect(tocar(golpes.map((g) => g.tempo)).nota).toBe(100);
     expect(tocar([0, 0.5, 1.5, 2, 3, 3.5]).nota).toBeLessThan(70);
     expect(tocar([0, 1, 1.5, 2.5, 3, 3.5]).nota).toBeLessThan(70);
+  });
+});
+
+describe('nome da nota nas aulas', () => {
+  it('é sempre com sustenido, como o texto delas diz: Ré# no B7 e Sol# no E', () => {
+    expect([63, 56, 70, 66, 61, 60].map(nomeNaAula)).toEqual(['Ré#', 'Sol#', 'Lá#', 'Fá#', 'Dó#', 'Dó']);
   });
 });

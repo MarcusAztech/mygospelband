@@ -27,6 +27,10 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'teclado-6-1': { tipo: 'ritmo', motivo: 'Leia e toque ritmos. No nível difícil eles têm quatro por tempo.' },
   'teclado-6-2': { tipo: 'ritmo', motivo: 'A pontuada também aparece escrita, no nível difícil.' },
   'teclado-6-3': { tipo: 'eco', motivo: 'Ouça um ritmo e responda no compasso seguinte, no lugar certo.' },
+  'teclado-7-1': { tipo: 'tonica', motivo: 'Descubra de ouvido em que nota a música descansa.' },
+  'teclado-7-2': { tipo: 'ouvido', motivo: 'Maior ou menor? Diga só de ouvir.' },
+  'teclado-7-3': { tipo: 'graus', motivo: 'Escolha um tom menor e veja o papel de cada acorde.' },
+  'teclado-7-4': { tipo: 'escalas', motivo: 'Toque a escala de Mi menor e ache o Fá# dela.' },
 
   'voz-1-1': { tipo: 'aquecer', motivo: 'Dois minutos de aquecimento, dentro da altura que não força a sua voz.' },
   'voz-1-2': { tipo: 'intervalos', motivo: 'Degrau ou salto? Diga só de ouvir.' },
@@ -67,6 +71,10 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'violao-6-1': { tipo: 'ritmo', motivo: 'Leia e toque ritmos. No nível difícil eles têm quatro por tempo.' },
   'violao-6-2': { tipo: 'batidas', motivo: 'Treine a batida lenta no andamento de uma música do culto.' },
   'violao-6-3': { tipo: 'eco', motivo: 'Ouça um ritmo e responda no compasso seguinte, no lugar certo.' },
+  'violao-7-1': { tipo: 'tonica', motivo: 'Descubra de ouvido em que nota a música descansa.' },
+  'violao-7-2': { tipo: 'trocas', motivo: 'Fazer o acorde é metade. A outra metade é trocar sem parar.' },
+  'violao-7-3': { tipo: 'graus', motivo: 'Escolha um tom menor e veja o papel de cada acorde.' },
+  'violao-7-4': { tipo: 'ouvido', motivo: 'Maior ou menor? Diga só de ouvir.' },
 
   'guitarra-1-2': { tipo: 'pulso', motivo: 'Aqui o metrônomo some no meio e você continua sozinho.' },
   'guitarra-1-3': { tipo: 'leitura', motivo: 'As notas que você achou no braço, agora escritas na pauta.' },
@@ -84,6 +92,9 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'guitarra-6-1': { tipo: 'ritmo', motivo: 'Leia e toque ritmos. No nível difícil eles têm quatro por tempo.' },
   'guitarra-6-2': { tipo: 'eco', motivo: 'Ouça um ritmo e responda no compasso seguinte, no lugar certo.' },
   'guitarra-6-3': { tipo: 'ritmo', motivo: 'A pontuada também aparece escrita, no nível difícil.' },
+  'guitarra-7-1': { tipo: 'graus', motivo: 'Escolha um tom menor e veja o papel de cada acorde.' },
+  'guitarra-7-2': { tipo: 'escalas', motivo: 'Veja a pentatônica de Mi menor em outros lugares do braço.' },
+  'guitarra-7-3': { tipo: 'intervalos', motivo: 'Meio tom é a menor distância. Ele entra a partir do nível normal.' },
 
   'baixo-1-2': { tipo: 'pulso', motivo: 'Aqui o metrônomo some no meio e você continua sozinho.' },
   'baixo-1-3': { tipo: 'leitura', motivo: 'As notas que você achou no braço, agora escritas na pauta.' },
@@ -104,6 +115,9 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'baixo-6-1': { tipo: 'ritmo', motivo: 'Leia e toque ritmos. No nível difícil eles têm quatro por tempo.' },
   'baixo-6-2': { tipo: 'batidas', motivo: 'Veja outras linhas que andam junto com o bumbo.' },
   'baixo-6-3': { tipo: 'ritmo', motivo: 'Leia e toque ritmos. No nível difícil eles têm quatro por tempo.' },
+  'baixo-7-1': { tipo: 'tonica', motivo: 'Descubra de ouvido em que nota a música descansa.' },
+  'baixo-7-2': { tipo: 'escalas', motivo: 'Leve o mesmo desenho para outros tons menores.' },
+  'baixo-7-3': { tipo: 'graus', motivo: 'Escolha um tom menor e veja o papel de cada acorde.' },
 
   'bateria-1-1': { tipo: 'eco', motivo: 'Conte por dentro: ouça um ritmo e responda no compasso seguinte.' },
   'bateria-1-2': { tipo: 'pulso', motivo: 'Se o chimbal é o relógio, veja se ele anda sem o metrônomo.' },

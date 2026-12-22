@@ -10,6 +10,7 @@ const outras = escolher({
   D7: [null, null, 0, 2, 1, 2],
   G7: [3, 2, 0, 0, 0, 1],
   E7: [0, 2, 0, 1, 0, 0],
+  B7: [null, 2, 1, 2, 0, 2],
   'D/F#': [2, null, 0, 2, 3, 2],
   'G/B': [null, 2, 0, 0, 0, 3],
 });
@@ -312,6 +313,54 @@ export const aulasViolao: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'batida', instrucao: 'Uma por tempo. Nos dois primeiros compassos, mais uma no "a" do 4, e o 1 seguinte fica soando.', bpm: 60, ...golpesDeMao('B...B...B...B..C....B...B...B..C....B...B...B...', 1, 4) },
       { id: 'b', tipo: 'batida', instrucao: 'Com a batida cheia em volta.', bpm: 66, ...golpesDeMao('B.......B.BCB..C....B.BCB.BCB...', 1, 4) },
+    ],
+  },
+  {
+    id: 'violao-7-1', titulo: 'Quando a música descansa em Lá menor', minutos: 9,
+    teoria: [
+      'Lá menor usa as mesmas notas de Dó maior. O que muda é onde a música descansa: em Am, e não em C.',
+      'Am, F, C, G são acordes que você já toca, começando pelo Am. A mesma turma soa mais recolhida.',
+    ],
+    dica: 'Termine no Am e escute. Se deu vontade de parar ali, o tom é menor.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Am, F, C, G e volte para o Am.', afinacao, acordes: formas('Am', 'F', 'C', 'G', 'Am') },
+      { id: 'b', tipo: 'batida', instrucao: 'Segure o Am e bata no 1 e no 3, deixando soar.', bpm: 66, ...golpesDeMao('B...B...', 4) },
+    ],
+  },
+  {
+    id: 'violao-7-2', titulo: 'O Ré menor', minutos: 9,
+    teoria: [
+      'O Dm usa as quatro cordas finas, como o D. Muda a corda mais fina: casa 1, com o indicador.',
+      'O médio fica na 3ª corda, casa 2, e o anelar na 2ª corda, casa 3. O Dm aparece em Lá menor e também em Dó maior.',
+    ],
+    dica: 'O que separa D de Dm é uma casa na corda mais fina. Uma casa muda a cor da música toda.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque o Dm. Confira se a corda mais fina soa limpa.', afinacao, acordes: formas('Dm') },
+      { id: 'b', tipo: 'cifras', instrucao: 'Am, Dm, G, C.', afinacao, acordes: formas('Am', 'Dm', 'G', 'C') },
+    ],
+  },
+  {
+    id: 'violao-7-3', titulo: 'O Mi maior que leva ao Lá menor', minutos: 9,
+    teoria: [
+      'Para voltar ao Am com força, muita música usa o E maior, ou o E7. Ele traz uma nota que não é do tom: o Sol#, na 3ª corda, casa 1.',
+      'O Sol# fica colado no Lá e quer chegar nele. E a mão ajuda: Am é a forma do E, com cada dedo na corda mais fina ao lado.',
+    ],
+    dica: 'Se na cifra de Lá menor aparecer E em vez de Em, não é erro. É ele chamando o Am.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'E e Am; depois E7 e Am.', afinacao, acordes: [...formas('E', 'Am'), ...outras('E7'), ...formas('Am')] },
+      { id: 'b', tipo: 'cifras', instrucao: 'Am, F, E, Am.', afinacao, acordes: formas('Am', 'F', 'E', 'Am') },
+    ],
+  },
+  {
+    id: 'violao-7-4', titulo: 'Mi menor, o vizinho de Sol', minutos: 10,
+    teoria: [
+      'Mi menor usa as mesmas notas de Sol maior. Em, C, G, D são os acordes de Sol começando pelo Em.',
+      'Quem chama o Em é o B7. Toque da 5ª corda até a 1ª: casas 2, 1, 2, solta e 2.',
+    ],
+    dica: 'Do B7 para o Em, o dedo da 5ª corda não sai do lugar. Use ele de apoio.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque B7 e descanse em Em.', afinacao, acordes: [...outras('B7'), ...formas('Em')] },
+      { id: 'b', tipo: 'cifras', instrucao: 'Em, Am, B7, Em.', afinacao, acordes: [...formas('Em', 'Am'), ...outras('B7'), ...formas('Em')] },
     ],
   },
 ];
