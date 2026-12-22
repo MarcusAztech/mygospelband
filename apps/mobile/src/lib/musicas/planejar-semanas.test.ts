@@ -9,7 +9,7 @@ const musica = (id: string, extra: Partial<Musica> = {}) => ({
 }) as Musica;
 const culto = (id: string, dias: number, ids: string[] = [], tipo: Culto['tipo'] = 'culto') =>
   ({ id, tipo, data: em(dias), repertorio: ids.map((musicaId) => ({ musicaId })) }) as unknown as Culto;
-const regras: Regras = { quantas: 2, semanasSemRepetir: 2, vez: 0 };
+const regras: Regras = { quantas: 2, momentos: [], semanasSemRepetir: 2, vez: 0 };
 const nomes = (p: ReturnType<typeof planejar>) => p.map((x) => x.escolhidas.map((e) => e.musica.id).sort().join(''));
 
 describe('planejar as próximas semanas', () => {
@@ -33,6 +33,18 @@ describe('planejar as próximas semanas', () => {
     const p = planejar([musica('A'), musica('B'), musica('C'), pedida], [culto('1', 6), culto('2', 20)], agora, { ...regras, quantas: 1 });
     expect(nomes(p)).toEqual(['Z', 'A']);
     expect(p[0]!.escolhidas[0]!.musica).toBe(pedida);
+  });
+
+  it('por momentos: uma música para cada um, em cada culto, e a troca fica no mesmo momento', () => {
+    const musicas = [musica('A', { temas: ['adoracao'] }), musica('B', { temas: ['celebracao'] }), musica('C', { temas: ['adoracao'] }), musica('D', { temas: ['celebracao'] }), musica('E', { temas: ['adoracao'] })];
+    const cultos = [culto('1', 6), culto('2', 13)];
+    const r: Regras = { ...regras, momentos: ['celebracao', 'adoracao', 'ceia'] };
+    const p = planejar(musicas, cultos, agora, r);
+    expect(p.map((x) => x.escolhidas.map((e) => [e.momento, e.musica.id]))).toEqual([[['celebracao', 'B'], ['adoracao', 'A']], [['celebracao', 'D'], ['adoracao', 'C']]]);
+    expect(p[0]!.faltou).toEqual(['ceia']);
+    const q = trocarNoPlano(p, '1', 'A', [], musicas, cultos, r)!;
+    expect(q[0]!.escolhidas.map((e) => [e.momento, e.musica.id])).toEqual([['celebracao', 'B'], ['adoracao', 'E']]);
+    expect(trocarNoPlano(q, '1', 'B', [], musicas, cultos, r)).toBeNull();
   });
 
   it('troca uma música sem mexer nos outros cultos nem repetir a recusada', () => {

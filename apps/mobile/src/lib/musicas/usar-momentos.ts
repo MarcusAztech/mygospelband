@@ -15,10 +15,13 @@ function ler(igrejaId: string): Tema[] {
 
 /** A ordem dos momentos do culto, lembrada neste aparelho de um culto para o outro. */
 export function useMomentos(igrejaId: string): [Tema[], (m: Tema[]) => void] {
-  const [momentos, setMomentos] = useState(() => ler(igrejaId));
-  return [momentos, (m) => {
+  const [guardado, setGuardado] = useState(() => ({ igrejaId, momentos: ler(igrejaId) }));
+  let atual = guardado;
+  // A igreja pode chegar depois de a tela abrir.
+  if (guardado.igrejaId !== igrejaId) setGuardado(atual = { igrejaId, momentos: ler(igrejaId) });
+  return [atual.momentos, (m) => {
     const novos = m.slice(0, MAXIMO_MOMENTOS);
-    setMomentos(novos);
+    setGuardado({ igrejaId, momentos: novos });
     try {
       if (naWeb) window.localStorage.setItem(chave(igrejaId), novos.join(','));
       else if (Platform.OS !== 'web') SecureStore.setItem(chave(igrejaId), novos.join(','));
