@@ -15,6 +15,7 @@ import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { quandoFoi, recadosDoHoje } from '@/lib/recados';
 import { PedirTroca, VagasParaAssumir } from '@/lib/ministerio/trocas';
+import { PedidoNoHoje } from '@/lib/ministerio/disponibilidade';
 
 function saudacao() {
   const h = new Date().getHours();
@@ -120,6 +121,8 @@ export default function Hoje() {
           <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
+
+      {token && igrejaId && <PedidoNoHoje igrejaId={igrejaId} token={token} lider={lider} />}
 
       {token && igrejaId && <VagasParaAssumir igrejaId={igrejaId} token={token} />}
 

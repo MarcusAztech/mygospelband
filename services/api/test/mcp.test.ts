@@ -51,6 +51,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       'conquistas_ver',
       'cultos_listar',
+      'disponibilidade_pedidos_ver',
       'escala_relatorio_ver',
       'escala_sugerir',
       'eu',

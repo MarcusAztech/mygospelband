@@ -27,6 +27,7 @@ import { letrasDoCulto } from '../servicos/letras.js';
 import { partiturasDoCulto } from '../servicos/partituras.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
+import { listarPedidos } from '../servicos/disponibilidade.js';
 import { descreverDiaFixo } from '@mgb/contratos';
 
 /**
@@ -186,6 +187,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
         ...i, descricao: i.recorrencia ? descreverDiaFixo({ ...i, recorrencia: i.recorrencia }) : null,
       })),
     });
+  });
+
+  servidor.registerTool('disponibilidade_pedidos_ver', {
+    title: 'Ver os pedidos de disponibilidade do mês',
+    description: 'Pedidos da liderança para todos marcarem os dias em que não podem num mês, com o prazo e se a conta já respondeu. Para a liderança, traz quem respondeu e quem falta. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
+      listarPedidos(tx, igrejaId, usuarioId, papel === 'lider' || papel === 'admin'));
+    return resposta({ itens });
   });
 
   servidor.registerTool('membros_listar', {

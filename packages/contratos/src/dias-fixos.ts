@@ -106,3 +106,18 @@ export function descreverDiaFixo(i: { inicio: Date | string; fim: Date | string;
     : `, das ${hora(a)} às ${hora(b)}`;
   return quando + periodo;
 }
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/** "2027-01" → "janeiro" (ou "janeiro de 2027" com o ano). */
+export function nomeDoMes(mes: string, comAno = false): string {
+  const [ano, m] = mes.split('-').map(Number);
+  const nome = MESES[(m ?? 1) - 1] ?? mes;
+  return comAno ? `${nome} de ${ano}` : nome;
+}
+
+/** O mês de Brasília da data, "2027-01". */
+export function mesDe(data: Date): string {
+  const l = new Date(data.getTime() - FUSO_MS);
+  return `${l.getUTCFullYear()}-${String(l.getUTCMonth() + 1).padStart(2, '0')}`;
+}

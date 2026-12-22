@@ -204,6 +204,13 @@
       "when": 1797903869966,
       "tag": "0028_notas-contestadas",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797904261306,
+      "tag": "0029_disponibilidade_do_mes",
+      "breakpoints": true
     }
   ]
 }
