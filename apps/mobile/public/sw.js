@@ -106,8 +106,8 @@ self.addEventListener('notificationclick', (e) => {
   const acao = e.action && (e.notification.data?.acoes || []).find((a) => a.acao === e.action);
   if (acao) {
     e.waitUntil(fetch(acao.url, { method: 'POST', credentials: 'omit' })
-      .then((r) => self.registration.showNotification(r.ok ? 'Resposta enviada' : 'Não deu para responder', {
-        body: r.ok ? (e.action === 'confirmado' ? 'A liderança já vê que você confirmou.' : 'Tudo bem, a liderança já foi avisada.') : 'Abra o app para responder.',
+      .then((r) => self.registration.showNotification(r.ok ? (acao.feito ? 'Anotado' : 'Resposta enviada') : 'Não deu para responder', {
+        body: r.ok ? acao.feito || (e.action === 'confirmado' ? 'A liderança já vê que você confirmou.' : 'Tudo bem, a liderança já foi avisada.') : 'Abra o app para responder.',
         tag: e.notification.tag, icon: '/favicon.ico', lang: 'pt-BR', data: { url: '/' },
       }))
       .catch(() => self.registration.showNotification('Sem internet agora', { body: 'Abra o app para responder.', tag: e.notification.tag, data: { url: '/' } })));

@@ -65,18 +65,27 @@ describe.skipIf(!temBanco)('como foi o encontro', () => {
   afterAll(async () => { await fechar?.(); });
 
   it('pede o "como foi" no celular uma vez, horas depois do encontro', async () => {
-    await rodarPedidosDeRetorno(banco, { push: criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' }) });
+    await rodarPedidosDeRetorno(banco, { push: criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' }), segredo: SEGREDO_TESTE });
     const meus = push.enviados.filter((e) => e.endpoint.endsWith(`rt-ana-${rodada}`));
     expect(meus).toHaveLength(1);
     expect(meus[0]!.carga.titulo).toBe('Como foi o culto?');
     expect(meus[0]!.carga.url).toContain(recente);
     await rodarPedidosDeRetorno(banco, { push: criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' }) });
     expect(push.enviados.filter((e) => e.endpoint.endsWith(`rt-ana-${rodada}`))).toHaveLength(1);
+    // Botão da notificação: grava a nota pelo link assinado; link adulterado não vale.
+    const botao = meus[0]!.carga.acoes!.find((a) => a.acao === 'nota-3')!;
+    expect((await app.inject({ method: 'POST', url: botao.url.replace('n=3', 'n=1') })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: botao.url })).statusCode).toBe(200);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/cultos/${recente}/retorno`)).json().retorno.nota).toBe(3);
+    // Apertar o outro botão depois não troca o que já está.
+    const outro = meus[0]!.carga.acoes!.find((a) => a.acao === 'nota-2')!;
+    expect((await app.inject({ method: 'POST', url: outro.url })).statusCode).toBe(200);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/cultos/${recente}/retorno`)).json().retorno.nota).toBe(3);
   });
 
   it('aparece como pendente para quem tocou', async () => {
     const r = (await pedir(ana, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json();
-    expect(r.itens.map((i: { cultoId: string }) => i.cultoId)).toEqual([recente, passado]);
+    expect(r.itens.map((i: { cultoId: string }) => i.cultoId)).toEqual([passado]);
     expect((await pedir(caio, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json().itens).toEqual([]);
   });
 
@@ -87,7 +96,7 @@ describe.skipIf(!temBanco)('como foi o encontro', () => {
     const de_novo = await pedir(ana, 'PUT', `/igrejas/${igreja}/cultos/${passado}/retorno`, { nota: 3, funcionou: 'A abertura', melhorar: 'Passar som mais cedo' });
     expect(de_novo.json().retorno).toMatchObject({ nota: 3, melhorar: 'Passar som mais cedo' });
     await pedir(bia, 'PUT', `/igrejas/${igreja}/cultos/${passado}/retorno`, { nota: 2 });
-    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json().itens.map((i: { cultoId: string }) => i.cultoId)).toEqual([recente]);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json().itens).toEqual([]);
   });
 
   it('barra antes do encontro, depois de 14 dias e quem não tocou', async () => {
