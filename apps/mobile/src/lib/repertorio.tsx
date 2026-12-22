@@ -10,6 +10,7 @@ import { dataBonita } from './datas';
 import { linkWhatsappGrupo } from './mensagem-culto';
 import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
+import { aproximarTons, moverTom } from './musicas/ajustar-lista';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { usePelaLetra } from './musicas/pela-letra';
@@ -111,9 +112,10 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       })}
 
       {tempo && <Texto forte>{tempo}</Texto>}
+      {itens.length > 1 && <AjustarLista itens={itens} aoMudar={aoMudar} />}
 
       <Rotulo>Adicionar música</Rotulo>
-      <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por nome, autor ou pedaço da letra…" autoCorrect={false} />
+      <Campo value={busca} onChangeText={setBusca} placeholder="Nome, autor ou pedaço da letra…" autoCorrect={false} />
       {pedidas.length + esquecidas.length > 0 && !busca && (
         <Pilulas valor={grupo} aoEscolher={(g) => setGrupo(g === grupo ? null : g)}
           opcoes={[
@@ -140,6 +142,30 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : 'Não há outras músicas no catálogo.'}</Texto>}
       <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
     </>
+  );
+}
+
+/** Mexe em todas as músicas de uma vez. Dá para desfazer até a próxima mudança na lista. */
+function AjustarLista({ itens, aoMudar }: { itens: ItemRascunho[]; aoMudar: (f: (v: ItemRascunho[]) => ItemRascunho[]) => void }) {
+  const [aberto, setAberto] = useState(false);
+  const [feito, setFeito] = useState<{ antes: ItemRascunho[]; depois: ItemRascunho[] } | null>(null);
+  const comTom = itens.some((i) => moverTom(i.tom, 1) !== i.tom);
+  const aproximada = useMemo(() => (aberto ? aproximarTons(itens) : null), [aberto, itens]);
+  if (!comTom) return null;
+  if (!aberto) return <Fila><Acao titulo="Ajustar a lista toda" aoTocar={() => setAberto(true)} /></Fila>;
+  const aplicar = (depois: ItemRascunho[]) => { setFeito({ antes: itens, depois }); aoMudar(() => depois); };
+  const mover = (n: number) => aplicar(itens.map((i) => ({ ...i, tom: moverTom(i.tom, n) })));
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Fila>
+        <Acao titulo="Tudo meio tom abaixo" aoTocar={() => mover(-1)} />
+        <Acao titulo="Tudo meio tom acima" aoTocar={() => mover(1)} />
+        {aproximada && <Acao titulo="Aproximar os tons" aoTocar={() => aplicar(aproximada)} />}
+        {feito?.depois === itens && <Acao titulo="Desfazer" rotulo="Desfazer o ajuste da lista" aoTocar={() => { setFeito(null); aoMudar(() => feito.antes); }} />}
+        <Acao titulo="Fechar" rotulo="Fechar os ajustes da lista" aoTocar={() => setAberto(false)} />
+      </Fila>
+      {aproximada && <Texto suave>Aproximar os tons troca a ordem das músicas do meio, para uma passar para a outra mais fácil. A primeira e a última ficam no lugar.</Texto>}
+    </View>
   );
 }
 
