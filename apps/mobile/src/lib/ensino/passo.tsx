@@ -10,9 +10,10 @@ import {
   aparelhoInicial, avaliar, esperaOuvir, FRASE_CONFIANCA, MOTIVOS, naoMeOuviu, notaQueVale, podeContestar, somDoExercicio, type Avaliado,
 } from './confianca';
 import { partesDoExercicio } from './batidas';
+import { maisDevagar } from './devagar';
 import type { Passada } from './exercicio-musica';
 import { ExercicioNaTela } from './exercicios';
-import { TreinarPorPartes } from './por-partes';
+import { type PorOnde, TreinarAntes } from './por-partes';
 
 /** Peças comuns da aula e do treino de uma música: um exercício por vez, com a barra de progresso. */
 
@@ -34,19 +35,19 @@ export function BarraProgresso({ etapa, total }: { etapa: number; total: number 
 const ESPERA_SEM_OUVIR_MS = 20_000;
 
 /** Quem usa passa `key` diferente por exercício, para começar cada um do zero. */
-export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar, titulo, seguinte, nome, porPartes }: {
+export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar, titulo, seguinte, nome, comAjuda }: {
   ex: Exercicio; etapa: number; total: number; avaliado: Avaliado | null;
   aoAvaliar: (a: Avaliado) => void; aoAparelho?: (aparelho: string) => void; aoPassar?: (p: Passada) => void; aoAvancar: () => void;
   /** No lugar de "Exercício 1" e de "Próximo exercício". */
   titulo?: string; seguinte?: string;
   /** Como escrever as notas. Precisa ser sempre a mesma função. */
   nome?: (nota: number) => string;
-  /** Oferece montar a levada por partes quando a nota sai baixa. */
-  porPartes?: boolean;
+  /** Com nota baixa, oferece montar a levada por partes e treinar mais devagar. */
+  comAjuda?: boolean;
 }) {
   const aparelho = useRef(aparelhoInicial(ex.tipo));
   const [preso, setPreso] = useState(false);
-  const [montando, setMontando] = useState(false);
+  const [antes, setAntes] = useState<PorOnde | null>(null);
   const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { somDoExercicio.zerar(); return () => clearTimeout(espera.current); }, []);
 
@@ -62,8 +63,9 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
   }, [aoAvaliar, ex.tipo]);
 
   const cabecalho = titulo ?? `Exercício ${etapa + 1}`;
-  const partes = porPartes && (notaQueVale(avaliado) ?? NOTA_PARA_CONCLUIR) < NOTA_PARA_CONCLUIR ? partesDoExercicio(ex) : [];
-  if (montando && partes.length) return <Cartao titulo={cabecalho}><TreinarPorPartes partes={partes} aoVoltar={() => setMontando(false)} /></Cartao>;
+  const comPouco = comAjuda && (notaQueVale(avaliado) ?? NOTA_PARA_CONCLUIR) < NOTA_PARA_CONCLUIR;
+  const ajudas = { partes: comPouco ? partesDoExercicio(ex) : [], devagar: comPouco ? maisDevagar(ex) : [] };
+  if (antes && ajudas[antes].length) return <Cartao titulo={cabecalho}><TreinarAntes por={antes} partes={ajudas[antes]} aoVoltar={() => { somDoExercicio.zerar(); setAntes(null); }} /></Cartao>;
 
   return (
     <Cartao titulo={cabecalho}>
@@ -76,7 +78,8 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
         <>
           <Text style={estilos.nota}>{`Nota: ${notaQueVale(avaliado)}`}</Text>
           <Contestar avaliado={avaliado} aoMudar={aoAvaliar} />
-          {partes.length > 0 && <Botao secundario titulo="Treinar por partes" onPress={() => setMontando(true)} />}
+          {ajudas.partes.length > 0 && <Botao secundario titulo="Treinar por partes" onPress={() => setAntes('partes')} />}
+          {ajudas.devagar.length > 0 && <Botao secundario titulo="Treinar mais devagar" onPress={() => setAntes('devagar')} />}
           <Botao titulo={etapa + 1 < total ? seguinte ?? 'Próximo exercício' : 'Ver resultado'} onPress={aoAvancar} />
         </>
       )}

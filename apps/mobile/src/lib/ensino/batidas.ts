@@ -66,10 +66,12 @@ function juntandoAsPecas<G extends { peca?: PecaBateria }>(golpes: G[]): { rotul
   ];
 }
 
+/** Um passo antes do exercício pedido: só algumas peças ou mais devagar. */
+export type ParteParaTreinar<E extends Exercicio = Exercicio> = { rotulo: string; ex: E };
 type Levada = Extract<Exercicio, { tipo: 'levada' }>;
 
 /** A levada de uma aula ou de uma música em partes, sem a inteira. Vazio quando a mão some num compasso: aí a parte teria um buraco. */
-export function partesDoExercicio(ex: Exercicio): { rotulo: string; ex: Levada }[] {
+export function partesDoExercicio(ex: Exercicio): ParteParaTreinar<Levada>[] {
   if (ex.tipo !== 'levada') return [];
   const m = medidaDoExercicio(ex);
   const compassoDe = (tempo: number) => Math.floor(Math.round(tempo * m.passosPorTempo) / m.passosPorCompasso);

@@ -134,7 +134,7 @@ export default function TelaTreino() {
 
       {t && etapa >= 0 && <BarraProgresso etapa={etapa} total={total} />}
       {t && etapa >= 0 && etapa < total && (
-        <CartaoExercicio porPartes key={`${t.instrumento}-${inteira}-${rodada}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
+        <CartaoExercicio comAjuda key={`${t.instrumento}-${inteira}-${rodada}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
           aoAvaliar={avaliou} aoPassar={aoPassar} aoAvancar={avancar} />
       )}
 

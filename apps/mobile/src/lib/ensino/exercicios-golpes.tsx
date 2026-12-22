@@ -31,6 +31,9 @@ type Fase = 'parado' | 'contando' | 'tocando' | 'fim';
 type Entrada = 'instrumento' | 'tela';
 type NoTempo = Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>;
 
+/** Como a pessoa tocou no último exercício: o seguinte já abre assim, até fechar o app. */
+const jeito: { entrada: Entrada; fone: 'sim' | 'nao' } = { entrada: 'instrumento', fone: 'nao' };
+
 export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   ex: NoTempo; aoTerminar: (nota: number) => void; aoAparelho: (a: string) => void;
 }) {
@@ -41,8 +44,8 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   /** Passo atual da grade; negativo durante a contagem. */
   const [passo, setPasso] = useState(0);
   const [resultado, setResultado] = useState<{ nota: number; retorno: string; mapa: Grupo[] } | null>(null);
-  const [entrada, setEntrada] = useState<Entrada>('instrumento');
-  const [fone, setFone] = useState<'sim' | 'nao'>('nao');
+  const [entrada, setEntrada] = useState<Entrada>(jeito.entrada);
+  const [fone, setFone] = useState<'sim' | 'nao'>(jeito.fone);
   const batidos = useRef<(Batido & { nota?: number; solta?: boolean })[]>([]);
   const valendo = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -181,9 +184,9 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
         </>
       ) : (
         <>
-          {parado && <Pilulas valor={entrada} aoEscolher={setEntrada} opcoes={[{ valor: 'instrumento', rotulo: teclado ? 'Com o teclado' : 'Com o instrumento' }, { valor: 'tela', rotulo: 'Tocando na tela' }]} />}
+          {parado && <Pilulas valor={entrada} aoEscolher={(e) => { jeito.entrada = e; setEntrada(e); }} opcoes={[{ valor: 'instrumento', rotulo: teclado ? 'Com o teclado' : 'Com o instrumento' }, { valor: 'tela', rotulo: 'Tocando na tela' }]} />}
           {parado && peloMicrofone && (
-            <Pilulas valor={fone} aoEscolher={setFone} opcoes={[{ valor: 'nao', rotulo: 'Sem fone' }, { valor: 'sim', rotulo: 'Estou de fone' }]} />
+            <Pilulas valor={fone} aoEscolher={(f) => { jeito.fone = f; setFone(f); }} opcoes={[{ valor: 'nao', rotulo: 'Sem fone' }, { valor: 'sim', rotulo: 'Estou de fone' }]} />
           )}
           {teclado && entrada === 'instrumento' && (
             <Text style={estilos.aviso}>{midi.aparelho ? `Teclado ligado: ${midi.aparelho}` : 'Ligue o teclado no USB. Sem teclado, escolha “Tocando na tela” para treinar só o tempo das trocas.'}</Text>
