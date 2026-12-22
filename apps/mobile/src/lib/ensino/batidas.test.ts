@@ -1,6 +1,6 @@
 import type { Batida } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -54,5 +54,10 @@ describe('batidas', () => {
     expect(serveNaMusica(mao, { ...musica, compasso: '3/4' })).toBe(false);
     expect(serveNaMusica({ ...mao, bpmDe: 95 }, musica)).toBe(false);
     expect(serveNaMusica(mao, {})).toBe(false);
+  });
+  it('batida de vários compassos mostra o último, que é onde está a virada', () => {
+    expect(ultimoCompasso(mao)).toBe(0);
+    expect(ultimoCompasso({ ...levada, tempos: 16 })).toBe(3);
+    expect(ultimoCompasso({ ...seis, tempos: 8 })).toBe(3);
   });
 });

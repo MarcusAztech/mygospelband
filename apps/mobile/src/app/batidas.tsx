@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
-import { andamentoDaBatida, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida } from '@/lib/ensino/batidas';
+import { andamentoDaBatida, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from '@/lib/ensino/batidas';
 import { BaterAndamento, ControleBpm } from '@/lib/ensino/controle-bpm';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { Grade } from '@/lib/ensino/exercicios-golpes';
@@ -56,7 +56,8 @@ export default function TelaBatidas() {
   const cartao = (x: Batida) => (
     <Cartao key={x.id} titulo={x.nome}>
       <Texto>{x.quando}</Texto>
-      <Grade ex={exercicioDaBatida(x, bpm)} compasso={0} passo={null} />
+      {ultimoCompasso(x) > 0 && <Texto suave>{`Compasso ${ultimoCompasso(x) + 1} de ${ultimoCompasso(x) + 1}:`}</Texto>}
+      <Grade ex={exercicioDaBatida(x, bpm)} compasso={ultimoCompasso(x)} passo={null} />
       <Texto suave>{`Funciona de ${x.bpmDe} a ${x.bpmAte} BPM.`}</Texto>
       <Fila>
         <Acao titulo={tocando === x.id ? 'Parar' : 'Ouvir'} rotulo={`${tocando === x.id ? 'Parar' : 'Ouvir'}: ${x.nome}`}

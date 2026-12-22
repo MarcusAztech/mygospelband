@@ -39,6 +39,19 @@ describe('batidas e levadas', () => {
       expect(new Set(desenhos).size, i).toBe(desenhos.length);
     }
   });
+  it('a bateria tem virada em cada compasso: três de levada, com prato na volta, e a virada no quarto', () => {
+    const viradas = BATIDAS.filter((b) => b.id.startsWith('bateria-virada-'));
+    expect(new Set(viradas.map((b) => b.compasso))).toEqual(new Set(['4/4', '3/4', '6/8']));
+    for (const b of viradas) {
+      const um = TEMPOS[b.compasso];
+      expect(b.tempos, b.id).toBe(um * 4);
+      const compasso = (n: number) => b.golpes.filter((g) => g.tempo >= n * um && g.tempo < (n + 1) * um).map((g) => [Math.round((g.tempo - n * um) * 12), g.peca]);
+      expect(compasso(2), b.id).toEqual(compasso(1));
+      expect(compasso(3), b.id).not.toEqual(compasso(1));
+      expect(compasso(0)[0], b.id).toEqual([0, 'prato']);
+      expect(compasso(3).filter(([, p]) => p === 'caixa').length, b.id).toBeGreaterThan(compasso(1).filter(([, p]) => p === 'caixa').length);
+    }
+  });
   it('2/4 conta como 4/4 e 12/8 como 6/8; o que o app não conta fica de fora', () => {
     expect(['4/4', '3/4', '6/8', '2/4', '12/8', '5/4', '7/8', null].map(compassoDaBatida)).toEqual(['4/4', '3/4', '6/8', '4/4', '6/8', null, null, '4/4']);
   });
