@@ -85,7 +85,8 @@ export const rotasAgenda: FastifyPluginAsyncZod<OpcoesRotasAgenda> = async (app,
   const ParamIgreja = z.object({ igrejaId: z.uuid() });
 
   app.get('/agenda-igreja/:arquivo', {
-    schema: { hide: true, params: z.object({ arquivo: z.string().max(120) }) },
+    // ?ministerio=<nome>: só os encontros desse ministério (mesmo link assinado da igreja, só filtra).
+    schema: { hide: true, params: z.object({ arquivo: z.string().max(120) }), querystring: z.object({ ministerio: z.string().trim().min(1).max(120).optional() }) },
     config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
   }, async (req, res) => {
     const m = /^([0-9a-f-]{36})-([A-Za-z0-9_-]{32})\.ics$/.exec(req.params.arquivo);
@@ -94,8 +95,10 @@ export const rotasAgenda: FastifyPluginAsyncZod<OpcoesRotasAgenda> = async (app,
       return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Agenda não encontrada. Peça o link novo à liderança.' });
     }
     const encontros = await app.banco.execute<EncontroAgenda & Record<string, unknown>>(sql`select * from mgb_agenda_da_igreja(${m[1]!})`);
+    const so = req.query.ministerio;
+    const lista = so ? encontros.rows.filter((e) => e.ministerio?.trim().toLowerCase() === so.toLowerCase()) : encontros.rows;
     return res.type('text/calendar; charset=utf-8').header('cache-control', 'private, max-age=300')
-      .send(montarIcsIgreja(i.nome, encontros.rows, urlPublica));
+      .send(montarIcsIgreja(so ? `${i.nome} · ${lista[0]?.ministerio ?? so}` : i.nome, lista, urlPublica));
   });
 
   app.get('/igrejas/:igrejaId/agenda', {
