@@ -17,13 +17,16 @@ import { useMomentos } from './usar-momentos';
 
 /** Painel que completa o repertório. As músicas que a pessoa pôs na lista não saem. */
 export function PainelSugerir({ data, igrejaId, token, naLista, aoSugerir }: {
-  data: string; igrejaId: string; token: string; naLista: string[];
+  /** Nula num repertório pronto, que serve para qualquer dia. */
+  data: string | null; igrejaId: string; token: string; naLista: string[];
   /** Tira as da sugestão anterior e põe as novas no fim. */
   aoSugerir: (tirar: string[], por: Musica[]) => void;
 }) {
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
   const [quantas, setQuantas] = useState('5');
   const [tema, setTema] = useState<Tema | null>(null);
+  const [agora] = useState(() => new Date());
+  const quando = data ? new Date(data) : agora;
   const [vez, setVez] = useState(0);
   const [ultima, setUltima] = useState<Escolhida[] | null>(null);
   const [momentos, setMomentos] = useMomentos(igrejaId);
@@ -36,16 +39,16 @@ export function PainelSugerir({ data, igrejaId, token, naLista, aoSugerir }: {
   const daPessoa = naLista.filter((id) => !dasSugeridas.includes(id));
 
   function sugerir() {
-    const vagas = porMomento ? sugerirPelosMomentos(todas, { data: new Date(data), momentos, jaTem: daPessoa, vez }) : [];
+    const vagas = porMomento ? sugerirPelosMomentos(todas, { data: quando, momentos, jaTem: daPessoa, vez }) : [];
     const escolhidas = porMomento ? vagas.flatMap((v) => (v.escolhida ? [v.escolhida] : []))
-      : sugerirLista(todas, { data: new Date(data), quantas: Number(quantas), tema, jaTem: daPessoa, vez });
+      : sugerirLista(todas, { data: quando, quantas: Number(quantas), tema, jaTem: daPessoa, vez });
     setSemMusica([...new Set(vagas.filter((v) => !v.escolhida).map((v) => v.momento))]);
     aoSugerir(dasSugeridas, escolhidas.map((e) => e.musica));
     setUltima(escolhidas);
     setVez((v) => v + 1);
   }
   const recomecar = () => setVez(0);
-  const epoca = epocaDe(new Date(data));
+  const epoca = data ? epocaDe(quando) : null;
   const mudarMomentos = (m: Tema[]) => { setMomentos(m); recomecar(); };
   const cheia = !porMomento && daPessoa.length >= Number(quantas);
 
