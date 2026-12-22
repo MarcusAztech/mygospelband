@@ -6,6 +6,7 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { cultos, membros } from '../db/esquema/index.js';
 import type { CargaPush, Push } from './push.js';
 import { substitutosDoCulto } from './sugestao.js';
+import { itensPorCulto } from './repertorios.js';
 
 /** Fuso usado nos e-mails. As igrejas do piloto estão no horário de Brasília. */
 export const FUSO_AVISOS = 'America/Sao_Paulo';
@@ -33,6 +34,8 @@ export interface AvisoReservado {
   observacao?: string | null;
   /** No aviso "recusou": quem está livre e toca a função, pelo rodízio (até 3 nomes). */
   substitutos?: string[];
+  /** No lembrete da véspera: o repertório do encontro, para a pessoa chegar sabendo o que vai tocar. */
+  repertorio?: ItemRepertorio[];
 }
 
 /** Como o e-mail chama o encontro: "culto", "ensaio", "evento" ou o nome entre aspas. */
@@ -122,7 +125,8 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
     para: a.email,
     assunto: `Amanhã tem ${chamar.curto}: ${a.funcao}, ${quando}`,
     texto: `Oi, ${primeiro}!\n\nLembrete: você está na escala da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\n`
-      + `Repertório e escala completa: ${l.culto}\n\nSe não puder mais ir, avise por aqui para a liderança se organizar:\n${l.responder}${rodape}`,
+      + (a.repertorio?.length ? `Repertório:\n${linhasDoRepertorio(a.repertorio).join('\n')}\n\n` : '')
+      + `${a.repertorio?.length ? 'Letra, cifra e escala completa' : 'Repertório e escala completa'}: ${l.culto}\n\nSe não puder mais ir, avise por aqui para a liderança se organizar:\n${l.responder}${rodape}`,
   };
 }
 
@@ -143,7 +147,8 @@ export function cargaDoAviso(a: AvisoReservado, segredo?: string): CargaPush {
   if (a.tipo === 'sem_resposta') return { titulo: 'Falta sua resposta na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}.`, url: '/', etiqueta, ...(acoes ? { acoes } : {}) };
   if (a.tipo === 'escalado') return { titulo: 'Você está na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para confirmar.`, url: '/', etiqueta, ...(acoes ? { acoes } : {}) };
   const chegada = fraseDaChegada(a.data, a.chegada_min);
-  return { titulo: `Amanhã tem ${chamar.curto}`, corpo: `${a.funcao}, ${quando}.${chegada ? ` ${chegada}.` : ''}`, url: '/', etiqueta };
+  const musicas = a.repertorio?.length ? ` ${a.repertorio.length === 1 ? '1 música' : `${a.repertorio.length} músicas`} no repertório.` : '';
+  return { titulo: `Amanhã tem ${chamar.curto}`, corpo: `${a.funcao}, ${quando}.${chegada ? ` ${chegada}.` : ''}${musicas}`, url: `/culto/${a.culto_id}`, etiqueta };
 }
 
 export interface OpcoesAvisos {
@@ -165,6 +170,7 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
     let erro: string | null = null;
     try {
       if (a.tipo === 'recusou') a.substitutos = await substitutosParaRecusa(banco, a).catch(() => []);
+      if (a.tipo === 'lembrete') a.repertorio = await repertorioDoAviso(banco, a).catch(() => []);
       await o.enviador.enviar(mensagemDoAviso(a, o.urlPublica, o.segredo));
       enviados++;
       // Push é extra: se falhar, o e-mail já saiu.
@@ -192,6 +198,20 @@ async function substitutosParaRecusa(banco: Banco, a: AvisoReservado): Promise<s
       return ((await substitutosDoCulto(tx, a.culto_id, a.funcao)) ?? []).slice(0, 3).map((x) => x.nome);
     });
     if (nomes) return nomes;
+  }
+  return [];
+}
+
+/** Repertório do encontro do aviso, lido no contexto de quem recebe (achando a igreja do encontro entre as igrejas dessa pessoa). */
+async function repertorioDoAviso(banco: Banco, a: AvisoReservado): Promise<ItemRepertorio[]> {
+  const minhas = await comContexto(banco, { usuarioId: a.usuario_id }, (tx) =>
+    tx.select({ igrejaId: membros.igrejaId }).from(membros).where(eq(membros.usuarioId, a.usuario_id)));
+  for (const { igrejaId } of minhas) {
+    const itens = await comContexto(banco, { usuarioId: a.usuario_id, igrejaId }, async (tx) => {
+      const [c] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, a.culto_id));
+      return c ? (await itensPorCulto(tx, [a.culto_id])).get(a.culto_id) ?? [] : null;
+    });
+    if (itens) return itens;
   }
   return [];
 }
