@@ -107,7 +107,7 @@ export default function Musicas() {
           <Botao titulo="Colar a lista" onPress={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
         </Cartao>
       )}
-      <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder={igrejaId ? 'Buscar por nome, autor ou pedaço da letra…' : 'Buscar música, autor ou artista…'} autoCorrect={false} />
+      <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder={igrejaId ? 'Nome, autor ou pedaço da letra…' : 'Buscar música, autor ou artista…'} autoCorrect={false} />
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
       )}
