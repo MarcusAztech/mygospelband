@@ -1,0 +1,53 @@
+import { Erro, ExcluirConta, PreviaExclusao } from '@mgb/contratos';
+import { eq, sql } from 'drizzle-orm';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { comContexto, type Banco } from '../db/cliente.js';
+import { usuarios } from '../db/esquema/index.js';
+import { encerrarAssinaturaDaIgreja } from '../servicos/cobranca.js';
+
+const seguranca = [{ bearer: [] }];
+
+async function verPrevia(banco: Banco, usuarioId: string): Promise<PreviaExclusao> {
+  const { rows } = await comContexto(banco, { usuarioId }, (tx) =>
+    tx.execute<{ id: string; nome: string; sozinho: boolean }>(sql`select igreja_id as id, nome, sozinho from mgb_exclusao_previa()`));
+  const lista = (sozinho: boolean) => rows.filter((i) => i.sozinho === sozinho).map(({ id, nome }) => ({ id, nome }));
+  return { igrejasApagadas: lista(true), igrejasSemLider: lista(false) };
+}
+
+export const rotasConta: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('onRequest', app.exigirLogin);
+
+  app.get('/eu/exclusao', {
+    schema: {
+      summary: 'O que acontece se eu excluir a minha conta',
+      tags: ['login'], operationId: 'verExclusao', security: seguranca,
+      response: { 200: PreviaExclusao, 401: Erro },
+    },
+  }, async (req) => verPrevia(app.banco, req.usuarioId!));
+
+  app.delete('/eu', {
+    schema: {
+      summary: 'Exclui a minha conta, na hora e sem volta',
+      description: 'Apaga o cadastro, o progresso, as escalas e as sessões. A igreja em que só a pessoa participa sai junto, com a assinatura cancelada na hora; numa igreja com mais gente, é preciso haver outra pessoa na liderança.',
+      tags: ['login'], operationId: 'excluirConta', security: seguranca,
+      body: ExcluirConta,
+      response: { 204: z.null(), 400: Erro, 401: Erro, 409: Erro, 503: Erro },
+    },
+  }, async (req, res) => {
+    const usuarioId = req.usuarioId!;
+    const semLider = { erro: 'sem_lideranca', mensagem: 'Uma igreja ficaria sem liderança. Passe a liderança para outra pessoa antes.' };
+    const [eu] = await comContexto(app.banco, { usuarioId }, (tx) =>
+      tx.select({ email: usuarios.email }).from(usuarios).where(eq(usuarios.id, usuarioId)));
+    if (eu?.email.toLowerCase() !== req.body.email.toLowerCase()) {
+      return res.code(400).send({ erro: 'email_diferente', mensagem: 'O e-mail digitado não é o desta conta.' });
+    }
+    const previa = await verPrevia(app.banco, usuarioId);
+    if (previa.igrejasSemLider.length > 0) return res.code(409).send(semLider);
+    // Antes de apagar: sem a igreja no banco, ninguém mais conseguiria cancelar. Se o Stripe falhar, nada é apagado.
+    for (const i of previa.igrejasApagadas) await encerrarAssinaturaDaIgreja(app.banco, app.cobranca, i.id);
+    // A função confere a liderança de novo, com as igrejas travadas.
+    const { rows } = await comContexto(app.banco, { usuarioId }, (tx) => tx.execute<{ ok: boolean }>(sql`select mgb_excluir_conta() as ok`));
+    return rows[0]!.ok ? res.code(204).send(null) : res.code(409).send(semLider);
+  });
+};

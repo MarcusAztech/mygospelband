@@ -10,6 +10,7 @@ import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type E
 import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
+import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
@@ -108,6 +109,8 @@ export const api = {
     pedir('/v1/auth/entrar', Sessao, { metodo: 'POST', corpo: { email, codigo, aparelho } }),
   sair: (token: string) => pedir('/v1/auth/sair', z.null(), { metodo: 'POST', token }),
   eu: (token: string) => pedir('/v1/eu', Eu, { token }),
+  previaExclusao: (token: string) => pedir('/v1/eu/exclusao', PreviaExclusao, { token }),
+  excluirConta: (token: string, email: string) => pedir('/v1/eu', z.null(), { metodo: 'DELETE', corpo: { email }, token }),
   criarIgreja: (token: string, nome: string) =>
     pedir('/v1/igrejas', IgrejaCriada, { metodo: 'POST', corpo: { nome }, token }),
   criarConvite: (token: string, igrejaId: string) =>
