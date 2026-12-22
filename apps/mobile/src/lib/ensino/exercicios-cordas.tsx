@@ -10,6 +10,8 @@ import { Braco, casasPara, type Posicao } from './braco';
 import { Medidor } from './medidor';
 import { mapaDaSequencia } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
+import { conferirCorda, conferirForma, JANELA_DA_BATIDA_MS } from './cordas-modulo';
+import { useMidi } from './midi';
 import { useEscuta } from './microfone';
 import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, volume } from './ouvido';
 import { tocarNota } from './som';
@@ -113,8 +115,36 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
 
   const registrar = (...novos: Toque[]) => { setOuvi(null); setToques((v) => [...v, ...novos]); };
 
+  const soaram = useRef(new Map<number, number>());
+  const batida = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(batida.current), []);
+  const conferirBatida = useRef(() => {});
+  conferirBatida.current = () => {
+    const cordas = soaram.current;
+    soaram.current = new Map();
+    if (ex.tipo !== 'cifras' || estado.terminou) return;
+    const r = conferirForma(ex.afinacao, ex.acordes[estado.passo]!.casas, cordas);
+    const t = performance.now();
+    if (!r.aviso) { registrar(...estado.alvo.map((nota) => ({ tipo: 'toque' as const, nota, t }))); return; }
+    // A nota errada de uma corda pode ser certa em outra: aí só avisa.
+    if (r.errada !== null && !estado.alvo.includes(r.errada)) registrar({ tipo: 'toque', nota: r.errada, t });
+    setOuvi(r.aviso);
+  };
+  const midi = useMidi((e) => {
+    if (e.tipo !== 'toque' || !e.corda || estado.terminou) return;
+    if (ex.tipo === 'cordas') {
+      const r = conferirCorda(ex.afinacao, ex.notas[estado.passo]!, e.corda, e.nota);
+      if (r.aviso) setOuvi(r.aviso);
+      else registrar({ tipo: 'toque', nota: e.nota, t: e.t });
+      return;
+    }
+    if (soaram.current.size === 0) batida.current = setTimeout(() => conferirBatida.current(), JANELA_DA_BATIDA_MS);
+    soaram.current.set(e.corda, e.nota);
+  }, ['corda'], { semPedir: true });
+  useEffect(() => { if (midi.captador) aoAparelho(`midi:${midi.captador}`); }, [midi.captador, aoAparelho]);
+
   const escuta = useEscuta(ex.tipo === 'cifras' ? TRECHO_ACORDE : ajuste.tamanho, (buf, taxa, t) => {
-    if (estado.terminou || t < mudoAte.current) return;
+    if (estado.terminou || t < mudoAte.current || midi.captador) return;
     const fim = buf.subarray(buf.length - 1024);
     if (ex.tipo === 'cordas') {
       const nota = notas.current.quadro(t, alturaDe(buf, taxa, ajuste), volume(fim), brilho(fim));
@@ -163,16 +193,17 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
         acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>
-      {!estado.terminou && (escuta.ligado
+      {!estado.terminou && midi.captador && <Text style={estilos.aviso}>{`Ouvindo as cordas por: ${midi.captador}`}</Text>}
+      {!estado.terminou && !midi.captador && (escuta.ligado
         ? <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Estou ouvindo. Toque o acorde e deixe soar.' : 'Estou ouvindo. Uma nota por vez.'}</Text>
         : <Botao titulo="Ouvir meu instrumento" onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />)}
       {!estado.terminou && <Botao secundario titulo="Escutar como soa" onPress={ouvirComoSoa} />}
-      {!escuta.ligado && !estado.terminou && (
+      {!escuta.ligado && !midi.captador && !estado.terminou && (
         <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Sem instrumento? Toque as bolinhas do desenho, uma de cada vez.' : 'Sem instrumento? Toque no desenho.'}</Text>
       )}
       {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
-      <Privacidade />
+      {!midi.captador && <Privacidade />}
     </View>
   );
 }
