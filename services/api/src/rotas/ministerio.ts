@@ -25,6 +25,7 @@ import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { indisponiveisEm, minhasIndisponibilidades } from '../servicos/indisponivel.js';
+import { csvDoMes, folhaDoMes, limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -404,6 +405,33 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     });
     if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { membroIds: ids };
+  });
+
+  app.get('/igrejas/:igrejaId/escala-do-mes', {
+    schema: {
+      summary: 'Escala do mês em planilha (CSV) ou folha para imprimir (HTML)',
+      description: 'Uma linha por pessoa e função, com a resposta de cada um. formato=html devolve uma página pronta para imprimir. Sem contatos.',
+      tags: ['ministério'], operationId: 'escalaDoMes', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({
+        mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês no formato AAAA-MM'),
+        formato: z.enum(['csv', 'html']).default('csv'),
+        ministerioId: z.uuid().optional(),
+      }),
+      response: { 200: z.string(), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const { de, ate } = limitesDoMes(req.query.mes);
+    const { lista, igreja } = await comContexto(app.banco, ctx, async (tx) => ({
+      lista: await listarCultos(tx, de, ate, { ministerioId: req.query.ministerioId }),
+      igreja: (await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId)))[0]?.nome ?? '',
+    }));
+    res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff');
+    if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').send(folhaDoMes(igreja, req.query.mes, lista));
+    return res.header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="escala-${req.query.mes}.csv"`).send(csvDoMes(linhasDoMes(lista)));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/roteiro', {

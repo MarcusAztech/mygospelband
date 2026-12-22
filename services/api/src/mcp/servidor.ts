@@ -30,6 +30,7 @@ import { listarRepertorios } from '../servicos/repertorios.js';
 import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
 import { listarPedidos } from '../servicos/disponibilidade.js';
 import { listarEquipes } from '../servicos/equipes.js';
+import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo } from '@mgb/contratos';
 
 /**
@@ -219,6 +220,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ igrejaId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarEquipes(tx, igrejaId)) });
+  });
+
+  servidor.registerTool('escala_do_mes_ver', {
+    title: 'Ver a escala do mês',
+    description: 'Todos os cultos, ensaios e eventos de um mês, uma linha por pessoa e função, com a resposta de cada um. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).describe('Mês no formato AAAA-MM, ex.: 2027-01'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, mes }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const { de, ate } = limitesDoMes(mes);
+    const cultos = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate));
+    return resposta({ mes, linhas: linhasDoMes(cultos) });
   });
 
   servidor.registerTool('membros_listar', {

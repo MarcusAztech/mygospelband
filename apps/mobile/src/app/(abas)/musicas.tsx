@@ -73,6 +73,9 @@ export default function Musicas() {
             ...(faltando.length > 0 ? [{ valor: 'faltando' as const, rotulo: `Falta completar (${faltando.length})` }] : []),
           ]} />
       )}
+      {grupo === 'faltando' && faltando.length > 0 && igrejaId && (
+        <Botao secundario titulo="Completar em sequência" onPress={() => router.push({ pathname: '/musicas-completar', params: { igrejaId } })} />
+      )}
       {(carregando || musicas.isPending) && <ActivityIndicator color={cores.primaria} />}
       {musicas.isError && <Cartao><Texto>Não consegui carregar as músicas. Confira a internet e tente de novo.</Texto></Cartao>}
       {musicas.data && todas.length === 0 && (
