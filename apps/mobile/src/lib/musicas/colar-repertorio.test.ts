@@ -1,6 +1,6 @@
 import type { Musica, VersaoMusica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { casarLista, versaoDoArtista } from './colar-repertorio';
+import { casarLista, chaveDoLink, linksDesconhecidos, versaoDoArtista } from './colar-repertorio';
 
 const versao = (nome: string, interprete: string | null): VersaoMusica => ({
   id: nome, nome, interprete, tom: null, bpm: null, compasso: null, duracaoSegundos: null, links: [], mapa: [], observacoes: null, principal: false, daIgreja: true,
@@ -12,6 +12,21 @@ const lista = ['Canção da Manhã', 'Canção da Manhã Clara', 'Porto Seguro',
 const curto = (texto: string, musicas = lista) => casarLista(texto, musicas).map((l) => [l.certa ? l.opcoes[0]!.titulo : l.opcoes.map((m) => m.titulo), l.tom]);
 
 describe('colar o repertório', () => {
+  it('reconhece a música pelo link, sozinho ou depois de outro nome, e já escolhe a versão', () => {
+    const v = { ...versao('Ao vivo', 'Banda'), links: [{ servico: 'youtube' as const, url: 'https://www.youtube.com/watch?v=abcdefghijk' }] };
+    const musicas = [...lista, musica('Farol', { versoes: [versao('Original', null), v] })];
+    const texto = '1. https://youtu.be/abcdefghijk?si=xyz\n2. Porto Seguro - G\n3. https://youtu.be/zzzzzzzzzzz';
+    expect(casarLista(texto, musicas).map((l) => [l.opcoes[0]!.titulo, l.certa, l.versaoId])).toEqual([['Farol', true, 'Ao vivo'], ['Porto Seguro', true, null]]);
+    expect(linksDesconhecidos(texto, musicas)).toEqual(['https://youtu.be/zzzzzzzzzzz']);
+    expect(casarLista('Aquela nova (A) https://youtu.be/abcdefghijk', musicas)[0]).toMatchObject({ tom: 'A', certa: true, versaoId: 'Ao vivo' });
+  });
+
+  it('compara links do mesmo lugar escritos de jeitos diferentes', () => {
+    expect(chaveDoLink('https://open.spotify.com/intl-pt/track/1a2b?si=9')).toBe(chaveDoLink('https://open.spotify.com/track/1a2b'));
+    expect(chaveDoLink('https://www.cifraclub.com.br/banda/cancao/#tom=2')).toBe(chaveDoLink('https://cifraclub.com.br/banda/cancao'));
+    expect(chaveDoLink('https://exemplo.com/a/b')).toBeNull();
+  });
+
   it('acha sem ligar para acento, maiúscula, pontuação e "(Ao vivo)", e lê o tom', () => {
     expect(curto('porto seguro! - G\nLUZ DO VALE (Ao Vivo)\nRio Calmo (F#m)')).toEqual([['Porto Seguro', 'G'], ['Luz do Vale', null], ['Rio Calmo', 'F#m']]);
   });

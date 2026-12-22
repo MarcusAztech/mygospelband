@@ -145,7 +145,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       <Rotulo>Adicionar música</Rotulo>
       {itens.length < MAXIMO_ITENS && !colando && musicas.data && <Fila><Acao titulo="Colar a lista do grupo" aoTocar={() => setColando(true)} /></Fila>}
       {colando && (
-        <ColarRepertorio musicas={musicas.data?.itens ?? NENHUMA} naLista={itens.map((i) => i.musicaId)} cabem={MAXIMO_ITENS - itens.length} igrejaId={igrejaId} aoFechar={() => setColando(false)}
+        <ColarRepertorio musicas={musicas.data?.itens ?? NENHUMA} naLista={itens.map((i) => i.musicaId)} cabem={MAXIMO_ITENS - itens.length} igrejaId={igrejaId} token={token} aoFechar={() => setColando(false)}
           aoColar={(coladas) => { aoMudar((l) => [...l, ...coladas.map(itemColado)]); setColando(false); }} />
       )}
       <Campo value={busca} onChangeText={setBusca} placeholder="Nome, autor ou pedaço da letra…" autoCorrect={false} />

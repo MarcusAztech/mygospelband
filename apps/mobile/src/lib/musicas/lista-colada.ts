@@ -32,6 +32,9 @@ const lerLink = (t: string) => (/^https:\/\/\S+\.\S+$/.test(t) && t.length <= 50
 /** A linha é só um link, com ou sem marcador na frente. */
 const soLink = (linha: string) => lerLink(linha.replace(MARCADOR, '').trim());
 
+/** "3. https://…" é um item da lista, e não o link do item de cima. O "▶" acompanha o nome. */
+const ITEM = /^\s*(?:\d{1,3}\s*[.)ºª°-]|[-–—•*▪✓✅]\s)/u;
+
 /**
  * No grupo é comum o nome vir numa linha e o link na de baixo: aqui os dois viram uma linha só.
  * "Músicas de domingo:" é título da lista, e não o nome da música do link que vem depois.
@@ -41,7 +44,7 @@ function juntarLinks(linhas: string[]): string[] {
   for (const l of linhas) {
     const anterior = saida[saida.length - 1];
     const link = soLink(l);
-    if (link && anterior && !/https:\/\//.test(anterior) && !/:\s*$/.test(anterior)) saida[saida.length - 1] = `${anterior} ${link}`;
+    if (link && anterior && !ITEM.test(l) && !/https:\/\//.test(anterior) && !/:\s*$/.test(anterior)) saida[saida.length - 1] = `${anterior} ${link}`;
     else saida.push(l);
   }
   return saida;
