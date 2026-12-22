@@ -8,7 +8,7 @@ const LENTA = 80;
 const RAPIDA = 110;
 
 const ORDEM: Andamento[] = ['lentas', 'medias', 'animadas'];
-const ROTULO: Record<Andamento, string> = { lentas: 'Lentas', medias: 'Médias', animadas: 'Animadas' };
+export const ROTULO_ANDAMENTO: Record<Andamento, string> = { lentas: 'Lentas', medias: 'Médias', animadas: 'Animadas' };
 
 export const andamentoDoBpm = (bpm: number | null | undefined): Andamento | null =>
   !bpm ? null : bpm <= LENTA ? 'lentas' : bpm >= RAPIDA ? 'animadas' : 'medias';
@@ -20,5 +20,5 @@ export const andamentoDaMusica = (m: Musica): Andamento | null => andamentoDoBpm
 export function opcoesDeAndamento(lista: Musica[]): { valor: Andamento; rotulo: string }[] {
   const ha = new Set(lista.map(andamentoDaMusica));
   const opcoes = ORDEM.filter((a) => ha.has(a));
-  return opcoes.length > 1 ? opcoes.map((a) => ({ valor: a, rotulo: ROTULO[a] })) : [];
+  return opcoes.length > 1 ? opcoes.map((a) => ({ valor: a, rotulo: ROTULO_ANDAMENTO[a] })) : [];
 }
