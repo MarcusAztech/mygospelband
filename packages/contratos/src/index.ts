@@ -385,7 +385,11 @@ export const MesPreenchido = z.object({
   /** Os encontros que ficaram com rascunho, para publicar de uma vez. */
   cultoIds: z.array(z.uuid()),
   /** Onde ficou faltando gente, para chamar alguém de fora ou pegar a vaga: um item por encontro. */
-  semGente: z.array(z.object({ cultoId: z.uuid(), data: z.iso.datetime({ offset: true }), funcoes: z.array(z.string()) })).optional(),
+  semGente: z.array(z.object({
+    cultoId: z.uuid(), data: z.iso.datetime({ offset: true }), funcoes: z.array(z.string()),
+    /** Gente da igreja, fora do ministério, livre no dia e que toca essas funções (até 3 por função). */
+    deFora: z.array(z.object({ funcao: z.string(), membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), motivo: z.string() })).optional(),
+  })).optional(),
 });
 export type MesPreenchido = z.infer<typeof MesPreenchido>;
 

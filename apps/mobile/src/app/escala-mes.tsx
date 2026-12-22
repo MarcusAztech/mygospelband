@@ -58,6 +58,12 @@ export default function TelaEscalaMes() {
     mutationFn: () => api.preencherMes(token!, igrejaId!, `${mes.ano}-${String(mes.mes + 1).padStart(2, '0')}`, doMinisterio ?? undefined),
     onSuccess: atualizarMes,
   });
+  // Gente de outro ministério para a vaga sem ninguém: entra em rascunho, como o resto do mês.
+  const [chamados, setChamados] = useState<Set<string>>(new Set());
+  const chamarDeFora = useMutation({
+    mutationFn: (p: { cultoId: string; membroId: string; funcao: string }) => api.escalar(token!, igrejaId!, p.cultoId, p.membroId, p.funcao, undefined, true),
+    onSuccess: (_c, p) => { setChamados((s) => new Set(s).add(`${p.cultoId}:${p.funcao}`)); return atualizarMes(); },
+  });
   const base = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
   const texto = () => mensagemDoMes(cultos.data ? cultosDoMes(cultos.data.itens, mes, { ministerioId: doMinisterio }) : [], mes, igreja?.nome, `${base}/escala-mes`);
   const copiar = async () => {
@@ -129,10 +135,18 @@ export default function TelaEscalaMes() {
                 + (preencher.data.vagasSemGente ? ` ${preencher.data.vagasSemGente} ${preencher.data.vagasSemGente === 1 ? 'vaga ficou' : 'vagas ficaram'} sem ninguém livre.` : '')}</Texto>
           )}
           {preencher.isSuccess && (preencher.data.semGente ?? []).map((f) => (
-            <Pressable key={f.cultoId} accessibilityRole="link" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: f.cultoId, igrejaId: igrejaId! } })}>
-              <Texto suave>{`Falta ${f.funcoes.join(', ')} em ${diaCurto(f.data)}: toque para chamar alguém de fora.`}</Texto>
-            </Pressable>
+            <View key={f.cultoId} style={{ gap: 4 }}>
+              <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: f.cultoId, igrejaId: igrejaId! } })}>
+                <Texto suave>{`Falta ${f.funcoes.join(', ')} em ${diaCurto(f.data)}: toque para chamar alguém de fora.`}</Texto>
+              </Pressable>
+              {(f.deFora ?? []).filter((d) => !chamados.has(`${f.cultoId}:${d.funcao}`)).map((d) => (
+                <Botao key={`${d.funcao}-${d.membroId}`} secundario titulo={`${d.funcao}: chamar ${d.nome.split(' ')[0]} (de outro ministério)`}
+                  carregando={chamarDeFora.isPending && chamarDeFora.variables?.membroId === d.membroId && chamarDeFora.variables?.cultoId === f.cultoId}
+                  onPress={() => chamarDeFora.mutate({ cultoId: f.cultoId, membroId: d.membroId, funcao: d.funcao })} />
+              ))}
+            </View>
           ))}
+          {chamarDeFora.isError && <Texto>{chamarDeFora.error.message}</Texto>}
           {preencher.isError && <Texto>{preencher.error.message}</Texto>}
           <Botao secundario titulo={`Preencher as vagas de ${nomeDoMes(mes)}`} onPress={() => preencher.mutate()} carregando={preencher.isPending} />
           <PublicarRascunho cultos={lista} igrejaId={igrejaId!} token={token!} aoPublicar={atualizarMes} />
