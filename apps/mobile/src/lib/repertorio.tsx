@@ -192,6 +192,8 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
         </View>
       )}
 
+      {!mudou && itens.length > 0 && <AvisarBanda culto={culto} igrejaId={igrejaId} token={token} />}
+
       {itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
       {nomePronto !== null && (
         <>
@@ -203,6 +205,25 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
       )}
       {guardarPronto.isSuccess && nomePronto === null && <Texto suave>Lista guardada nos repertórios prontos.</Texto>}
     </Cartao>
+  );
+}
+
+/** E-mail para a escala com o repertório salvo. Só sai quando a liderança toca. */
+function AvisarBanda({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+  const avisar = useMutation({ mutationFn: () => api.avisarRepertorio(token, igrejaId, culto.id) });
+  if (new Date(culto.data) <= new Date() || !culto.escala.some((e) => e.confirmacao !== 'recusado')) return null;
+  const r = avisar.data;
+  if (r) {
+    return (
+      <Texto>{(r.avisados === 0 ? 'Ninguém da escala recebe e-mail.' : `✓ ${r.avisados === 1 ? '1 pessoa vai receber' : `${r.avisados} pessoas vão receber`} o repertório por e-mail.`)
+        + (r.semEmail.length ? ` Sem e-mail: ${r.semEmail.join(', ')}. Vale mandar no WhatsApp.` : '')}</Texto>
+    );
+  }
+  return (
+    <>
+      <Botao secundario titulo="Avisar a banda por e-mail" onPress={() => avisar.mutate()} carregando={avisar.isPending} />
+      {avisar.isError && <Aviso>{avisar.error.message}</Aviso>}
+    </>
   );
 }
 

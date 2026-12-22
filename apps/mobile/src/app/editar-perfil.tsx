@@ -8,6 +8,8 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { FUNCAO_DO_INSTRUMENTO, INSTRUMENTOS } from '@/lib/ministerio/cores';
+import { descreverAniversario } from '@mgb/contratos';
+import { MESES_CURTOS, montarAniversario } from '@/lib/aniversario-dados';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -40,6 +42,7 @@ export default function EditarPerfil() {
             <Botao titulo="Salvar nome" onPress={() => salvarNome.mutate()} carregando={salvarNome.isPending}
               desabilitado={!nomeMudou || nome.trim().length < 2} />
           </Cartao>
+          <MeuAniversario token={token!} atual={eu.data.usuario.aniversario} />
           {eu.data.igrejas.map((i) => (
             <MeusInstrumentos key={i.id} token={token!} igrejaId={i.id} igrejaNome={i.nome} atuais={i.instrumentos}
               varias={eu.data.igrejas.length > 1} />
@@ -85,7 +88,50 @@ function MeusInstrumentos({ token, igrejaId, igrejaNome, atuais, varias }: {
   );
 }
 
+/** Só dia e mês: a igreja vê no Hoje na semana do aniversário. */
+function MeuAniversario({ token, atual }: { token: string; atual: string | null }) {
+  const cliente = useQueryClient();
+  const [mes, setMes] = useState<number | null>(atual ? Number(atual.slice(0, 2)) : null);
+  const [dia, setDia] = useState(atual ? String(Number(atual.slice(3, 5))) : '');
+  const novo = montarAniversario(dia, mes);
+  const salvar = useMutation({
+    mutationFn: (valor: string | null) => api.definirAniversario(token, valor),
+    onSuccess: (r) => {
+      if (!r.aniversario) { setMes(null); setDia(''); }
+      return Promise.all([cliente.invalidateQueries({ queryKey: ['eu'] }), cliente.invalidateQueries({ queryKey: ['aniversariantes'] })]);
+    },
+  });
+  return (
+    <Cartao titulo="Meu aniversário">
+      <Texto suave>{atual
+        ? `A igreja vê: ${descreverAniversario(atual)}. Só o dia e o mês, nunca o ano.`
+        : 'Se quiser, conte o dia e o mês. A igreja vê na semana do seu aniversário. O ano não é pedido.'}</Texto>
+      <View style={estilos.grade}>
+        {MESES_CURTOS.map((m, i) => {
+          const ativo = mes === i + 1;
+          return (
+            <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: ativo }} accessibilityLabel={`Mês ${m}`}
+              onPress={() => setMes(i + 1)} style={[estilos.opcao, estilos.mes, ativo && estilos.ativa]}>
+              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{m}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Campo value={dia} onChangeText={(t) => setDia(t.replace(/\D/g, '').slice(0, 2))} placeholder="Dia (1 a 31)"
+        keyboardType="number-pad" inputMode="numeric" maxLength={2} accessibilityLabel="Dia do aniversário" />
+      {dia !== '' && mes !== null && !novo && <Texto>Esse dia não existe nesse mês.</Texto>}
+      {salvar.isError && <Texto>{salvar.error.message}</Texto>}
+      {salvar.isSuccess && !salvar.isPending && novo === atual && <Texto suave>Salvo ✓</Texto>}
+      <Botao titulo="Salvar aniversário" onPress={() => salvar.mutate(novo)} carregando={salvar.isPending && salvar.variables !== null}
+        desabilitado={!novo || novo === atual} />
+      {atual && <Botao secundario titulo="Não mostrar meu aniversário" onPress={() => salvar.mutate(null)}
+        carregando={salvar.isPending && salvar.variables === null} />}
+    </Cartao>
+  );
+}
+
 const estilos = StyleSheet.create({
+  mes: { minWidth: 56, justifyContent: 'center' },
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   opcao: {
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14,

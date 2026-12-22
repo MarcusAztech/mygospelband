@@ -49,6 +49,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     const { tools } = await cliente.listTools();
     // Uma por linha, em ordem alfabética: assim duas mudanças ao mesmo tempo raramente conflitam.
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'aniversariantes_listar',
       'conquistas_ver',
       'cultos_listar',
       'disponibilidade_pedidos_ver',

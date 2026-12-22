@@ -225,6 +225,13 @@
       "when": 1797904932515,
       "tag": "0031_equipes",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797905690505,
+      "tag": "0032_aniversario",
+      "breakpoints": true
     }
   ]
 }

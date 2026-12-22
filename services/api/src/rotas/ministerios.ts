@@ -1,4 +1,5 @@
 import {
+  DefinirAniversario, ListaAniversariantes,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
@@ -12,6 +13,7 @@ import {
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
+import { listarAniversariantes } from '../servicos/aniversarios.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -209,6 +211,35 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
       tx.update(usuarios).set({ nome: req.body.nome }).where(eq(usuarios.id, req.usuarioId!)));
     return { nome: req.body.nome };
+  });
+
+  app.put('/eu/aniversario', {
+    schema: {
+      summary: 'Marca o meu aniversário (só dia e mês) para a igreja ver',
+      description: 'Envie {"aniversario":"03-12"} para 12 de março, ou null para esconder. O ano nunca é guardado aqui.',
+      tags: ['login'], operationId: 'definirAniversario', security: seguranca,
+      body: DefinirAniversario, response: { 200: DefinirAniversario, 401: Erro },
+    },
+  }, async (req) => {
+    await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
+      tx.update(usuarios).set({ aniversario: req.body.aniversario }).where(eq(usuarios.id, req.usuarioId!)));
+    return { aniversario: req.body.aniversario };
+  });
+
+  app.get('/igrejas/:igrejaId/aniversariantes', {
+    schema: {
+      summary: 'Quem faz aniversário nos próximos dias',
+      description: 'Só quem marcou o aniversário no perfil (dia e mês) e não é menor de 16. dias=0 mostra só hoje.',
+      tags: ['igrejas'], operationId: 'listarAniversariantes', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(0).max(366).default(30) }),
+      response: { 200: ListaAniversariantes, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => listarAniversariantes(tx, ctx.igrejaId, new Date(), req.query.dias));
+    return { dias: req.query.dias, itens };
   });
 
   app.put('/igrejas/:igrejaId/eu/instrumentos', {

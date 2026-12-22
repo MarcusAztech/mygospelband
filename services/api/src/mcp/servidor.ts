@@ -31,6 +31,7 @@ import { listarRepertorios } from '../servicos/repertorios.js';
 import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
 import { listarPedidos } from '../servicos/disponibilidade.js';
 import { listarEquipes } from '../servicos/equipes.js';
+import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo } from '@mgb/contratos';
 
@@ -242,6 +243,20 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     const { de, ate } = limitesDoMes(mes);
     const cultos = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate));
     return resposta({ mes, linhas: linhasDoMes(cultos) });
+  });
+
+  servidor.registerTool('aniversariantes_listar', {
+    title: 'Ver quem faz aniversário',
+    description: 'Quem da igreja faz aniversário nos próximos dias (só dia e mês, de quem marcou no perfil; menores de 16 ficam de fora). Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(0).max(366).default(30).describe('Quantos dias à frente olhar; 0 = só hoje'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias));
+    return resposta({ dias, itens: itens.map(({ avatar: _a, ...a }) => a) });
   });
 
   servidor.registerTool('membros_listar', {
