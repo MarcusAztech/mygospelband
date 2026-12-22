@@ -14,14 +14,20 @@ const DIA = 86_400_000;
 /**
  * O que a liderança precisa resolver nas escalas dos próximos `dias`: culto sem ninguém,
  * quem recusou, quem marcou que não pode, quem está em dois encontros no mesmo horário, vagas do ministério sem gente, quem não respondeu (perto do culto), escala ainda em rascunho e culto sem repertório.
+ * Também lembra a chamada de um encontro que já começou nas últimas 24 horas, quando há gente confirmada e ninguém foi marcado.
  */
 export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14, vagasPorMinisterio: Map<string, Vaga[]> = new Map()): Pendencia[] {
   const fim = agora.getTime() + dias * DIA;
   const lista: Pendencia[] = [];
   for (const c of cultos) {
     const t = new Date(c.data).getTime();
-    if (t < agora.getTime() || t > fim) continue;
     const add = (texto: string, peso: 0 | 1) => lista.push({ cultoId: c.id, data: c.data, texto, peso });
+    if (t < agora.getTime()) {
+      const confirmados = c.escala.filter((e) => !e.rascunho && e.confirmacao === 'confirmado');
+      if (t >= agora.getTime() - DIA && confirmados.length > 0 && confirmados.every((e) => e.presente == null)) add('falta fazer a chamada: quem veio?', 1);
+      continue;
+    }
+    if (t > fim) continue;
     if (c.escala.length === 0) { add('ninguém escalado', 0); continue; }
     for (const e of c.escala) {
       if (e.confirmacao === 'recusado') add(`${e.nome} não pode ir (${e.funcao})`, 0);
