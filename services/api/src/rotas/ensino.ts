@@ -1,4 +1,4 @@
-import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaRitmo, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaRitmo, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -9,6 +9,7 @@ import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { registrarPraticaLivre } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
+import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { conquistasDaPessoa, definirLembrete, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
@@ -173,9 +174,20 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req) => rodadaDeRitmo(logado.banco, req.usuarioId!, req.query));
 
+  logado.get('/leitura/rodada', {
+    schema: {
+      summary: 'Uma rodada de leitura de notas na pauta',
+      description: 'Seis exercícios: dois de dar o nome da nota e quatro de tocar quatro notas em ordem, sem tempo marcado. `passo` é o lugar na pauta (sete por oitava, Dó central 28). '
+        + 'Sem nível, vale o que as minhas últimas notas de leitura pedem: duas boas seguidas sobem, duas ruins descem. A mesma semente e o mesmo nível dão a mesma rodada.',
+      tags: ['ensino'], operationId: 'verRodadaLeitura', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      response: { 200: RodadaLeitura, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDeLeitura(logado.banco, req.usuarioId!, req.query));
+
   logado.post('/praticas-livres', {
     schema: {
-      summary: 'Guarda uma prática fora das aulas: ouvido, ritmo, graus ou vozes',
+      summary: 'Guarda uma prática fora das aulas: ouvido, ritmo, leitura, graus ou vozes',
       description: 'Conta os minutos e o dia na minha prática. Não muda nível nem progresso de aula.',
       tags: ['ensino'], operationId: 'registrarPraticaLivre', security: seguranca,
       body: RegistrarPraticaLivre, response: { 201: OuvidoFeito, 400: Erro, 401: Erro },

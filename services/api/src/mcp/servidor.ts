@@ -13,6 +13,7 @@ import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
+import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -135,6 +136,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta seis exercícios com figuras de ritmo no nível da conta: dois de ouvir e quatro de ler e tocar no tempo. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeRitmo(banco, usuarioId)));
+
+  servidor.registerTool('leitura_rodada_ver', {
+    title: 'Ver uma rodada de leitura de notas',
+    description: 'Monta seis exercícios de notas na pauta no nível da conta: dois de dar o nome e quatro de tocar. A rodada se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeLeitura(banco, usuarioId)));
 
   servidor.registerTool('professor_ver', {
     title: 'Ver se o professor de IA está ligado',

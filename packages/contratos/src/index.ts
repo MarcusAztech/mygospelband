@@ -19,6 +19,7 @@ export * from './roteiro.js';
 export * from './dias-fixos.js';
 export * from './ouvido.js';
 export * from './ritmo.js';
+export * from './leitura.js';
 export * from './instrumento-ensino.js';
 export * from './aulas-indicadas.js';
 export * from './voz.js';
