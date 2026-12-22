@@ -53,6 +53,7 @@ export default function FichaDoMembro() {
                 <Texto suave>{[NOME_PAPEL[f.membro.papel], ...f.membro.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i])].join(' · ')}</Texto>
                 {f.membro.maxPorMes !== null && <Texto suave>{`Topa tocar até ${f.membro.maxPorMes === 1 ? '1 vez' : `${f.membro.maxPorMes} vezes`} por mês`}</Texto>}
                 {f.vaiJuntoCom.length > 0 && <Texto suave>{`Vai junto com ${f.vaiJuntoCom.map((p) => p.nome).join(', ')}`}</Texto>}
+                {(f.lugaresFixos ?? []).map((l) => <Texto key={l} suave>{`📌 ${l}`}</Texto>)}
               </View>
             </View>
           </Cartao>

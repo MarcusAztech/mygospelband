@@ -1,7 +1,7 @@
-import { descreverIndisponibilidade, type FichaCompleta } from '@mgb/contratos';
+import { descreverIndisponibilidade, descreverRegraFixa, lerRegraFixa, type FichaCompleta } from '@mgb/contratos';
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, membros } from '../db/esquema/index.js';
+import { cultos, escalas, escalasFixas, membros, ministerios } from '../db/esquema/index.js';
 import { listarMembros } from './consultas.js';
 import { marcacoesDosMembros } from './indisponivel.js';
 import { meuHistoricoEscala } from './meu-historico.js';
@@ -37,5 +37,14 @@ export async function fichaDoMembro(tx: Transacao, igrejaId: string, membroId: s
     .filter((i) => i.recorrencia || i.fim.getTime() >= agora.getTime())
     .sort((a, b) => Number(!!b.recorrencia) - Number(!!a.recorrencia) || a.inicio.getTime() - b.inicio.getTime())
     .map(descreverIndisponibilidade);
-  return { membroId, membro, historico, proximas: proximas.slice(0, 20), naoPode, vaiJuntoCom };
+  const FUNCAO: Record<string, string> = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' };
+  const lugaresFixos = (await tx.select({ instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia, ministerio: ministerios.nome })
+    .from(escalasFixas).innerJoin(ministerios, eq(ministerios.id, escalasFixas.ministerioId))
+    .where(eq(escalasFixas.membroId, membroId)).orderBy(asc(ministerios.nome), asc(escalasFixas.criadoEm)))
+    .map((l) => {
+      const regra = lerRegraFixa(l.recorrencia);
+      const quando = regra ? descreverRegraFixa(regra) : 'Dia fixo';
+      return `${FUNCAO[l.instrumento] ?? 'Instrumento'} · ${l.ministerio}: ${quando.charAt(0).toLowerCase()}${quando.slice(1)}`;
+    });
+  return { membroId, membro, historico, proximas: proximas.slice(0, 20), naoPode, vaiJuntoCom, lugaresFixos };
 }
