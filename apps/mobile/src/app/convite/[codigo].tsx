@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '@/lib/api';
+import { Apresentacao } from '@/lib/apresentacao-cartao';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
@@ -31,6 +32,7 @@ export default function ConvitePorLink() {
           <TicoDiz humor="animado">
             {igrejaNova ? `Pronto! Você agora faz parte da ${igrejaNova.nome}.` : 'Pronto! Você entrou na igreja.'}
           </TicoDiz>
+          <Apresentacao igrejaId={aceitar.data.igrejaId} token={token!} />
           <Cartao titulo="E agora?">
             <Texto suave>Marque os dias em que não pode tocar, assim a liderança já monta a escala certa.</Texto>
             <Botao titulo="Ver o ministério" onPress={() => router.replace('/ministerio')} />

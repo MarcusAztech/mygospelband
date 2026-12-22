@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { Apresentacao } from '@/lib/apresentacao-cartao';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
@@ -85,6 +86,8 @@ export default function Hoje() {
           <Text style={estilos.sub}>{eu.data?.igrejas[0]?.nome ?? 'MyGospelBand'}</Text>
         </View>
       </View>
+
+      {token && igrejaId && <Apresentacao igrejaId={igrejaId} token={token} />}
 
       {lider && token && igrejaId && cultos.data && <PrimeirosPassos cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
 
