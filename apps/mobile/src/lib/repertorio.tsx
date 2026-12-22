@@ -11,6 +11,7 @@ import { linkWhatsappGrupo } from './mensagem-culto';
 import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { aproximarTons, moverTom } from './musicas/ajustar-lista';
+import { ColarRepertorio, type Colada } from './musicas/colar-repertorio-tela';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { usePelaLetra } from './musicas/pela-letra';
@@ -30,11 +31,19 @@ export const paraRascunho = (itens: ItemRepertorio[]): ItemRascunho[] =>
 export const paraEnviar = (itens: ItemRascunho[]) =>
   itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId, recado: i.recado.trim() || null }));
 
+const MAXIMO_ITENS = 30;
 const NENHUMA: Musica[] = [];
 
 export const itemDaMusica = (m: Musica): ItemRascunho => {
   const v = versaoPrincipal(m);
   return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null, recado: '' };
+};
+
+/** O tom e a versão escritos na lista valem mais que os de sempre. */
+const itemColado = ({ musica, tom, versaoId }: Colada): ItemRascunho => {
+  const base = itemDaMusica(musica);
+  const versao = musica.versoes.find((v) => v.id === versaoId);
+  return versao ? { ...base, versaoId: versao.id, tom: tom ?? tomSugerido(musica, versao) } : { ...base, tom: tom ?? base.tom };
 };
 
 /** Lista de músicas do repertório: ordem, versão e tom de cada uma, e a busca para adicionar. */
@@ -44,6 +53,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const router = useRouter();
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
   const [busca, setBusca] = useState('');
+  const [colando, setColando] = useState(false);
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
   const pedidas = useMemo(() => sugeridas(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
@@ -115,6 +125,11 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {itens.length > 1 && <AjustarLista itens={itens} aoMudar={aoMudar} />}
 
       <Rotulo>Adicionar música</Rotulo>
+      {itens.length < MAXIMO_ITENS && !colando && musicas.data && <Fila><Acao titulo="Colar a lista do grupo" aoTocar={() => setColando(true)} /></Fila>}
+      {colando && (
+        <ColarRepertorio musicas={musicas.data?.itens ?? NENHUMA} naLista={itens.map((i) => i.musicaId)} cabem={MAXIMO_ITENS - itens.length} igrejaId={igrejaId} aoFechar={() => setColando(false)}
+          aoColar={(coladas) => { aoMudar((l) => [...l, ...coladas.map(itemColado)]); setColando(false); }} />
+      )}
       <Campo value={busca} onChangeText={setBusca} placeholder="Nome, autor ou pedaço da letra…" autoCorrect={false} />
       {pedidas.length + esquecidas.length > 0 && !busca && (
         <Pilulas valor={grupo} aoEscolher={(g) => setGrupo(g === grupo ? null : g)}
@@ -124,7 +139,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
           ]} />
       )}
       {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
-      {itens.length < 30 && encontradas.map((m) => (
+      {itens.length < MAXIMO_ITENS && encontradas.map((m) => (
         <Pressable key={m.id} onPress={() => adicionar(m)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
           <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
           {m.situacao && <Texto suave>{NOME_SITUACAO[m.situacao]}</Texto>}
@@ -133,7 +148,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
           {m.sugestao && <Texto suave>{textoSugestao(m.sugestao)}</Texto>}
         </Pressable>
       ))}
-      {itens.length < 30 && pelaLetra.map(({ musica, trecho }) => (
+      {itens.length < MAXIMO_ITENS && pelaLetra.map(({ musica, trecho }) => (
         <Pressable key={musica.id} onPress={() => adicionar(musica)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${musica.titulo}`}>
           <Text style={estilos.textoResultado}>{`+  ${musica.titulo}`}</Text>
           <Texto suave>{`Na letra: “${trecho}”`}</Texto>
