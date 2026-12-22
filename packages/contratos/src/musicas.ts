@@ -55,6 +55,8 @@ export const ParteMapa = z.object({
   cena: CenaLuz.optional(),
   /** Quem toca nesta parte. Sem isto, tocam todos. */
   tocam: z.array(z.enum(QUEM_TOCA)).min(1).max(QUEM_TOCA.length).optional(),
+  /** Segundo em que a parte começa no primeiro vídeo do YouTube da versão. */
+  noVideo: z.number().int().min(0).max(7200).optional(),
 });
 export type ParteMapa = z.infer<typeof ParteMapa>;
 
