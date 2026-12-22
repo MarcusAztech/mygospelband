@@ -72,6 +72,9 @@ importers:
       expo-image-picker:
         specifier: ~58.0.10
         version: 58.0.10(expo@58.1.4)
+      expo-keep-awake:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.1.4)(react@19.3.0)
       expo-linking:
         specifier: ~58.0.17
         version: 58.0.17(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
@@ -79,6 +82,9 @@ importers:
         specifier: ~58.1.1
         version: 58.1.1(e6118e9d0a1b0df8053892b5f8ee938e)
       expo-secure-store:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.1.4)
+      expo-speech:
         specifier: ~58.0.4
         version: 58.0.4(expo@58.1.4)
       expo-splash-screen:
@@ -102,6 +108,9 @@ importers:
       react-native:
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)
+      react-native-audio-api:
+        specifier: 1.0.2
+        version: 1.0.2(@expo/config-plugins@58.0.14(typescript@6.0.3))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       react-native-safe-area-context:
         specifier: ~5.11.1
         version: 5.11.1(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
@@ -2740,6 +2749,11 @@ packages:
     resolution: {integrity: sha512-scpiqNAaRtWYfLIgRPECPg5qsclbLZrdGyVCZH7yFZPZBA1jEwxswyOqo6cNUlr0kfjL/4RpENldrvxYqvrJIg==}
     engines: {node: ^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0}
 
+  expo-speech@58.0.4:
+    resolution: {integrity: sha512-AOwi6VkWfLh4OVUlK1bpvMqTgXHVMqcb+sqBu+mHfiCp4DZpsdDC7JGJEterXz7jdF9qPFwqwrtIarA2EaDHuQ==}
+    peerDependencies:
+      expo: '*'
+
   expo-splash-screen@58.0.15:
     resolution: {integrity: sha512-yPgRWGhmhdbvF7kVPOymQXtiB6l3yuDYaGM24wQY39QYPDXk004CZul2f0DWZxJwgKcmPKC65LbBrcosqnmmxQ==}
     peerDependencies:
@@ -3720,6 +3734,18 @@ packages:
 
   react-is@19.3.1:
     resolution: {integrity: sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==}
+
+  react-native-audio-api@1.0.2:
+    resolution: {integrity: sha512-OgPnxEHuAtQ/UgARKqESFSftLjmgq4FDUly/GVnkNa+31xpdr6H2kxO2n273mCb3nu/KNhaYOtQ1A8De3yHuNQ==}
+    engines: {node: '>=22.0.0'}
+    hasBin: true
+    peerDependencies:
+      '@expo/config-plugins': '*'
+      react: '*'
+      react-native: '*'
+    peerDependenciesMeta:
+      '@expo/config-plugins':
+        optional: true
 
   react-native-drawer-layout@4.2.14:
     resolution: {integrity: sha512-T9MQp6aqUiA/qSyScJIcvqE2rQ7neX12SV6Z5tCeDOZWp127qjpUObN/3jkORwzrBDNZnA0k0PTKOkSczkE5YA==}
@@ -5983,7 +6009,9 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 
@@ -6894,6 +6922,10 @@ snapshots:
       expo: 58.1.4(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.1)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 
   expo-server@58.1.2: {}
+
+  expo-speech@58.0.4(expo@58.1.4):
+    dependencies:
+      expo: 58.1.4(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.1)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 
   expo-splash-screen@58.0.15(expo@58.1.4)(typescript@6.0.3):
     dependencies:
@@ -8103,6 +8135,14 @@ snapshots:
   react-is@18.3.1: {}
 
   react-is@19.3.1: {}
+
+  react-native-audio-api@1.0.2(@expo/config-plugins@58.0.14(typescript@6.0.3))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)
+      semver: 7.8.6
+    optionalDependencies:
+      '@expo/config-plugins': 58.0.14(typescript@6.0.3)
 
   react-native-drawer-layout@4.2.14(react-native-gesture-handler@3.5.1(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.1(react-native-worklets@0.14.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
     dependencies:

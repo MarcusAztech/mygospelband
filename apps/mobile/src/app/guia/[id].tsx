@@ -2,12 +2,13 @@ import { comecarAndamento, irParaParte, partesDoAndamento, segurarParte, type An
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { CartaoFaixas } from '@/lib/banda/cartao-faixas';
 import { useFaixas, useTocarFaixas } from '@/lib/banda/usar-faixas';
 import { PainelDaBanda, rotuloDaParte } from '@/lib/banda/painel';
-import { ADIANTA_MAXIMO, liberarSom, usePrefsGuia, useSomGuia, useTemVoz } from '@/lib/banda/som-guia';
+import { ADIANTA_MAXIMO, liberarSom, usePrefsGuia, useSomGuia } from '@/lib/banda/som-guia';
+import { useTemVoz } from '@/lib/banda/voz-aparelho';
 import { relogioDaBanda, relogioSolo, useBanda, useLugar } from '@/lib/banda/usar-banda';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -124,7 +125,7 @@ export default function Guia() {
                 : comando
                   ? <Botao secundario titulo={naBanda ? 'Parar a banda' : 'Parar'} onPress={() => mandar(null)} />
                   : <Acao titulo="Assumir o comando" aoTocar={() => setAssumi(true)} />}
-            {tocando && !ouvindo && Platform.OS === 'web' && <Botao titulo="Ouvir o guia neste aparelho" onPress={() => { liberarSom(); setOuvindo(true); }} />}
+            {tocando && !ouvindo && <Botao titulo="Ouvir o guia neste aparelho" onPress={() => { liberarSom(); setOuvindo(true); }} />}
           </Cartao>
 
           {item.versao?.bpm && (tocando ? comando : true) && (tocando ? andamento.partes : partes).length > 1 && (
@@ -149,22 +150,20 @@ export default function Guia() {
 
           {item.versao?.bpm && <CartaoFaixas f={faixas} tocando={tocando} mapaCompleto={!semCompassos} segundosDoMapa={duracaoDoMapa(item.versao.mapa, item.versao.bpm, item.versao.compasso)} dividir={prefs.dividir} aoDividir={(dividir) => mudarPrefs({ dividir })} />}
 
-          {Platform.OS === 'web' ? (
-            <Cartao titulo="O que ouvir neste aparelho">
-              <View style={estilos.fila}>
-                <Pilulas valor={prefs.clique ? 'clique' : null} aoEscolher={() => mudarPrefs({ clique: !prefs.clique })} opcoes={[{ valor: 'clique', rotulo: `${prefs.clique ? '✓' : '✕'} Clique` }]} />
-                {temVoz && !prefs.dividir && <Pilulas valor={prefs.voz ? 'voz' : null} aoEscolher={() => mudarPrefs({ voz: !prefs.voz })} opcoes={[{ valor: 'voz', rotulo: `${prefs.voz ? '✓' : '✕'} Voz que diz a próxima parte` }]} />}
-              </View>
-              {!temVoz && <Texto suave>Este navegador não tem voz em português. O clique e a tela funcionam igual.</Texto>}
-              <View style={estilos.linha}>
-                <View style={{ flex: 1 }}><Texto>Adiantar o som</Texto></View>
-                <Redondo rotulo="Adiantar menos" texto="−" aoTocar={() => mudarPrefs({ adianta: Math.max(-ADIANTA_MAXIMO, prefs.adianta - 10) })} />
-                <Text style={estilos.valor}>{`${prefs.adianta} ms`}</Text>
-                <Redondo rotulo="Adiantar mais" texto="+" aoTocar={() => mudarPrefs({ adianta: Math.min(ADIANTA_MAXIMO, prefs.adianta + 10) })} />
-              </View>
-              <Texto suave>Use fone com fio: o sem fio atrasa. Se mesmo assim o clique chegar depois da luz da tela, adiante aqui.</Texto>
-            </Cartao>
-          ) : <Texto suave>No aplicativo, por enquanto só a tela marca o tempo. O som funciona pelo navegador.</Texto>}
+          <Cartao titulo="O que ouvir neste aparelho">
+            <View style={estilos.fila}>
+              <Pilulas valor={prefs.clique ? 'clique' : null} aoEscolher={() => mudarPrefs({ clique: !prefs.clique })} opcoes={[{ valor: 'clique', rotulo: `${prefs.clique ? '✓' : '✕'} Clique` }]} />
+              {temVoz && !prefs.dividir && <Pilulas valor={prefs.voz ? 'voz' : null} aoEscolher={() => mudarPrefs({ voz: !prefs.voz })} opcoes={[{ valor: 'voz', rotulo: `${prefs.voz ? '✓' : '✕'} Voz que diz a próxima parte` }]} />}
+            </View>
+            {!temVoz && <Texto suave>Este aparelho não tem voz em português. O clique e a tela funcionam igual.</Texto>}
+            <View style={estilos.linha}>
+              <View style={{ flex: 1 }}><Texto>Adiantar o som</Texto></View>
+              <Redondo rotulo="Adiantar menos" texto="−" aoTocar={() => mudarPrefs({ adianta: Math.max(-ADIANTA_MAXIMO, prefs.adianta - 10) })} />
+              <Text style={estilos.valor}>{`${prefs.adianta} ms`}</Text>
+              <Redondo rotulo="Adiantar mais" texto="+" aoTocar={() => mudarPrefs({ adianta: Math.min(ADIANTA_MAXIMO, prefs.adianta + 10) })} />
+            </View>
+            <Texto suave>Use fone com fio: o sem fio atrasa. Se mesmo assim o clique chegar depois da luz da tela, adiante aqui.</Texto>
+          </Cartao>
         </>
       )}
     </Tela>

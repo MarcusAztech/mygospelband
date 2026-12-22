@@ -1,12 +1,12 @@
 import { avisoDaVoz, msDoPulsoDe, pulsosEntre, type Andamento } from '@mgb/contratos';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { audio, clique } from '../ensino/som';
 import type { Relogio } from './relogio';
 import { emPerformance } from './usar-banda';
+import { calar, falar, liberarVoz } from './voz-aparelho';
 
 /*
- * O som da faixa guia: cliques e a voz do próprio aparelho dizendo a próxima parte. Só no navegador, por enquanto.
+ * O som da faixa guia: cliques e a voz do próprio aparelho dizendo a próxima parte.
  */
 
 export interface PrefsGuia { clique: boolean; voz: boolean; /** Ouve este tanto antes, em ms, para compensar fone sem fio. */ adianta: number;
@@ -39,43 +39,10 @@ export function usePrefsGuia(): [PrefsGuia, (p: Partial<PrefsGuia>) => void] {
   }];
 }
 
-const sintese = () => (Platform.OS === 'web' && typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
-const vozEmPortugues = () => {
-  const vozes = sintese()?.getVoices() ?? [];
-  return vozes.find((v) => /^pt[-_]BR/i.test(v.lang)) ?? vozes.find((v) => /^pt/i.test(v.lang)) ?? null;
-};
-
-/** Se o aparelho tem voz em português. O navegador carrega a lista aos poucos. */
-export function useTemVoz(): boolean {
-  const [tem, setTem] = useState(() => !!vozEmPortugues());
-  useEffect(() => {
-    const s = sintese();
-    if (!s) return;
-    const ver = () => setTem(!!vozEmPortugues());
-    ver();
-    s.addEventListener?.('voiceschanged', ver);
-    return () => s.removeEventListener?.('voiceschanged', ver);
-  }, []);
-  return tem;
-}
-
-function falar(texto: string) {
-  const s = sintese();
-  const voz = vozEmPortugues();
-  if (!s || !voz) return;
-  const fala = new SpeechSynthesisUtterance(texto);
-  fala.voice = voz;
-  fala.lang = voz.lang;
-  fala.rate = 1.15;
-  s.cancel();
-  s.speak(fala);
-}
-
 /** Chamar dentro do toque da pessoa: sem isso, o iPhone não deixa o som nem a voz começarem depois. */
 export function liberarSom() {
   audio();
-  const s = sintese();
-  if (s && !s.speaking) { const nada = new SpeechSynthesisUtterance(' '); nada.volume = 0; s.speak(nada); }
+  liberarVoz();
 }
 
 /** Os sons são marcados com esta folga, para não balançarem com a tela ocupada nem com fone que atrasa. */
@@ -96,9 +63,10 @@ export class RelogioDoSom {
     const semDemora = ctx.currentTime - performance.now() / 1000;
     const t = ctx.getOutputTimestamp?.();
     const comDemora = t?.performanceTime ? t.contextTime! - t.performanceTime / 1000 : null;
-    const demora = comDemora === null ? 0 : semDemora - comDemora;
+    // O app do celular não tem getOutputTimestamp, mas sabe a demora.
+    const demora = comDemora === null ? ctx.outputLatency || 0 : semDemora - comDemora;
     // Fora disso é erro do navegador, e não demora de fone.
-    this.medidas = [...this.medidas.slice(-14), demora >= 0 && demora < 0.5 ? comDemora ?? semDemora : semDemora];
+    this.medidas = [...this.medidas.slice(-14), demora >= 0 && demora < 0.5 ? semDemora - demora : semDemora];
     const meio = [...this.medidas].sort((a, b) => a - b)[Math.floor(this.medidas.length / 2)]!;
     return perf / 1000 + meio;
   }
@@ -110,7 +78,8 @@ export function saidaDe(ctx: AudioContext, lado: 'esquerda' | 'direita' | 'ambos
   if (lado === 'ambos') return ctx.destination;
   let no = saidas.get(lado);
   if (no?.context !== ctx) {
-    no = new StereoPannerNode(ctx, { pan: lado === 'esquerda' ? -1 : 1 });
+    no = ctx.createStereoPanner();
+    no.pan.value = lado === 'esquerda' ? -1 : 1;
     no.connect(ctx.destination);
     saidas.set(lado, no);
   }
@@ -123,13 +92,13 @@ export function useSomGuia(andamento: Andamento | null, relogio: Relogio, ligado
   const marcadoAte = useRef(0);
   const dita = useRef('');
   useEffect(() => {
-    if (Platform.OS !== 'web' || !ligado || !andamento) return;
+    if (!ligado || !andamento) return;
     const som = new RelogioDoSom();
     const marcar = () => {
       const agora = relogio.agora();
       const ctx = p.clique ? audio() : null;
       if (ctx?.state === 'running') {
-        const ate = agora + p.adianta + (document.hidden ? FOLGA_ESCONDIDA_MS : FOLGA_MS);
+        const ate = agora + p.adianta + (globalThis.document?.hidden ? FOLGA_ESCONDIDA_MS : FOLGA_MS);
         // Relógio acertado para trás não repete clique; plano de outra música não herda o que já passou.
         const de = Math.max(marcadoAte.current > ate + 5000 ? 0 : marcadoAte.current, agora);
         for (const { em, forte } of pulsosEntre(andamento, de, ate)) {
@@ -149,7 +118,7 @@ export function useSomGuia(andamento: Andamento | null, relogio: Relogio, ligado
     return () => clearInterval(t);
   }, [andamento, relogio, ligado, p]);
   useEffect(() => {
-    if (!ligado || !andamento) sintese()?.cancel();
+    if (!ligado || !andamento) calar();
   }, [ligado, andamento]);
-  useEffect(() => () => { sintese()?.cancel(); }, []);
+  useEffect(() => () => { calar(); }, []);
 }

@@ -1,19 +1,17 @@
 import type { PecaBateria } from '@mgb/contratos';
+import { criarContexto } from './contexto-som';
 
 /*
- * Som no navegador (Web Audio): clique do metrônomo e nota de referência para o canto.
- * No app nativo ainda não há som; as telas avisam e seguem sem ele.
+ * Todo som feito pelo app (Web Audio): clique do metrônomo, notas e bateria. Vale no navegador e no app do celular;
+ * só a criação do contexto muda, em contexto-som.ts e contexto-som.native.ts.
  */
 
 type Ctx = AudioContext;
 let contexto: Ctx | null = null;
 
 export function audio(): Ctx | null {
-  if (typeof window === 'undefined') return null;
-  const Classe = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Classe) return null;
-  contexto ??= new Classe();
-  if (contexto.state === 'suspended') void contexto.resume();
+  contexto ??= criarContexto();
+  if (contexto?.state === 'suspended') void contexto.resume();
   return contexto;
 }
 

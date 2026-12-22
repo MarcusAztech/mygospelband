@@ -2,7 +2,7 @@ import type { Exercicio } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -40,12 +40,11 @@ export default function TelaBanda() {
       {!token && <Cartao titulo="Banda de apoio"><Texto>Entre com seu e-mail para tocar as músicas do culto.</Texto></Cartao>}
       {!!token && (acordes.isPending || bateria.isPending) && <ActivityIndicator />}
       {!!erro && <Aviso>{`Não consegui montar a banda. ${erro.message}`}</Aviso>}
-      {Platform.OS !== 'web' ? <Cartao titulo="Banda de apoio"><Texto>Por enquanto só toca no navegador.</Texto></Cartao>
-        : acordes.data && bateria.data && (musica && levada ? <Banda musica={musica} levada={levada} musicaId={id} /> : (
-          <Cartao titulo="Ainda não dá para montar a banda">
-            <Texto>Falta o BPM, o compasso ou os compassos de cada parte no mapa. Peça para a liderança completar a música.</Texto>
-          </Cartao>
-        ))}
+      {acordes.data && bateria.data && (musica && levada ? <Banda musica={musica} levada={levada} musicaId={id} /> : (
+        <Cartao titulo="Ainda não dá para montar a banda">
+          <Texto>Falta o BPM, o compasso ou os compassos de cada parte no mapa. Peça para a liderança completar a música.</Texto>
+        </Cartao>
+      ))}
     </Tela>
   );
 }

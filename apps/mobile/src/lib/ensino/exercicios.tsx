@@ -1,6 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { cores, fontes } from '../tema';
@@ -43,7 +43,7 @@ function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado
     <Text style={estilos.aparelho}>
       {aparelho ? `Teclado ligado: ${aparelho}` : suportado
         ? 'Ligue o teclado no USB para tocar nele, ou use o teclado da tela.'
-        : 'Este navegador não lê teclado MIDI (use Chrome ou Edge). Dá para treinar no teclado da tela.'}
+        : `${Platform.OS === 'web' ? 'Este navegador não lê teclado MIDI (use Chrome ou Edge).' : 'O app do celular ainda não lê teclado MIDI.'} Dá para treinar no teclado da tela.`}
     </Text>
   );
 }
