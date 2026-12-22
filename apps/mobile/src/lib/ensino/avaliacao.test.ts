@@ -220,6 +220,23 @@ describe('música inteira', () => {
     expect(avaliarMusica(60, golpes.slice(0, 4), partes.slice(0, 1), 0, toques, false, true)).toMatchObject({ nota: 100, retorno: expect.stringContaining('Até aqui') });
     expect(avaliar(certo).retorno).toContain('Do começo ao fim');
   });
+  it('na bateria, uma peça que não saiu segura a nota da parte e a geral, e o Tico diz qual', () => {
+    // Dois compassos por parte: chimbal em toda colcheia, bumbo no 1 e no 3, caixa no 2 e no 4.
+    const levada = [...Array.from({ length: 32 }, (_, i) => ({ tempo: i / 2, peca: 'chimbal' as const })),
+      ...Array.from({ length: 16 }, (_, i) => ({ tempo: i, peca: i % 2 ? 'caixa' as const : 'bumbo' as const }))];
+    const duas = [{ nome: 'Verso', tempo: 0 }, { nome: 'Refrão', tempo: 8 }];
+    const tocar = (deixa: (g: (typeof levada)[number]) => boolean) =>
+      avaliarMusica(60, levada, duas, 0, levada.filter((g) => !deixa(g)).map((g) => ({ t: g.tempo * 1000, peca: g.peca })));
+    const semBumbo = tocar((g) => g.peca === 'bumbo');
+    expect(semBumbo.nota).toBe(20);
+    expect(semBumbo.porParte.map((p) => p.nota)).toEqual([20, 20]);
+    const soNoRefrao = tocar((g) => g.peca === 'bumbo' && g.tempo >= 8);
+    expect(soNoRefrao.porParte.map((p) => p.nota)).toEqual([100, 20]);
+    expect(soNoRefrao.nota).toBe(70);
+    expect(soNoRefrao.retorno).toContain('Refrão');
+    expect(soNoRefrao.retorno).toContain('do bumbo');
+    expect(tocar(() => false).nota).toBe(100);
+  });
   it('sem tocar nada vale 0', () => {
     expect(avaliar([])).toMatchObject({ nota: 0, retorno: expect.stringContaining('Não ouvi') });
   });

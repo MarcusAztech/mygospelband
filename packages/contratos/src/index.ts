@@ -652,6 +652,8 @@ export const Treino = z.object({
   tom: z.string().nullable(),
   bpm: z.number().int().nullable(),
   compasso: z.string().nullable(),
+  /** A batida ou levada da biblioteca que a pessoa pediu para esta música. Nulo na comum do compasso. */
+  batida: z.object({ id: z.string(), nome: z.string() }).nullable(),
   avisos: z.array(z.string()),
   exercicios: z.array(Exercicio),
   /** A música do começo ao fim, pelo mapa. Nulo se falta BPM ou os compassos de alguma parte. */

@@ -1,4 +1,4 @@
-import type { Batida, CompassoBatida, InstrumentoBatida } from '@mgb/contratos';
+import { type Batida, type CompassoBatida, compassoDaBatida, type InstrumentoBatida, type InstrumentoEnsino } from '@mgb/contratos';
 import { levada } from './bateria.js';
 import { golpesDeMao } from './cordas.js';
 
@@ -56,3 +56,16 @@ export const BATIDAS: Batida[] = [
 
 /** Andamento para começar quando nenhuma música diz qual. */
 export const BPM_COMUM: Record<CompassoBatida, number> = { '4/4': 72, '3/4': 80, '6/8': 56 };
+
+/** A batida pedida, se ela é do instrumento e serve para o compasso e o andamento da música. */
+export function batidaQueServe(id: string, instrumento: InstrumentoEnsino, { bpm, compasso }: { bpm: number | null; compasso: string | null }): Batida | null {
+  const c = compassoDaBatida(compasso);
+  return BATIDAS.find((b) => b.id === id && b.compasso === c && b.instrumentos.some((i) => i === instrumento)
+    && bpm !== null && bpm >= b.bpmDe && bpm <= b.bpmAte) ?? null;
+}
+
+/** Repete o desenho por tantos tempos; o que passar do fim fica de fora. */
+export function repetirBatida({ tempos, golpes }: Batida, total: number): Batida['golpes'] {
+  return Array.from({ length: Math.ceil(total / tempos) }, (_, v) => golpes.map((g) => ({ ...g, tempo: v * tempos + g.tempo }))).flat()
+    .filter((g) => g.tempo < total);
+}

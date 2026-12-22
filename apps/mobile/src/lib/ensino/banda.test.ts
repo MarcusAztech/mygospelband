@@ -30,6 +30,27 @@ describe('quanto dura cada acorde da parte', () => {
   });
 });
 
+describe('o baixo na batida que a pessoa escolheu', () => {
+  const baixo = (partes: Musica['partes'], duracoes: Parameters<typeof montarBanda>[2], ritmo: number[]) =>
+    montarBanda(musica(partes), [], duracoes, { tempos: 4, golpes: ritmo.map((tempo) => ({ tempo })) }).sons.filter((s) => s.quem === 'baixo').map((s) => [s.tempo, s.dura, s.notas![0]! % 12]);
+  const doSol = { nome: 'Verso', tempo: 0, compassos: 2, acordes: ['C', 'G'] };
+
+  it('toca nos tempos do desenho, com a fundamental do acorde da hora, e cada nota vai até a seguinte', () => {
+    expect(baixo([doSol], { Verso: 1 }, [0, 1.5, 2.5])).toEqual([[0, 1.5, 0], [1.5, 1, 0], [2.5, 1.5, 0], [4, 1.5, 7], [5.5, 1, 7], [6.5, 1.5, 7]]);
+  });
+  it('a nota não invade o acorde seguinte', () => {
+    expect(baixo([{ ...doSol, compassos: 1 }], { Verso: 0.5 }, [0, 1.5, 2.5])).toEqual([[0, 1.5, 0], [1.5, 0.5, 0], [2.5, 1.5, 7]]);
+  });
+  it('acorde em que o desenho não toca ganha uma nota no começo dele', () => {
+    expect(baixo([{ ...doSol, compassos: 1 }], { Verso: 0.5 }, [0])).toEqual([[0, 2, 0], [2, 2, 7]]);
+  });
+  it('o desenho recomeça em cada parte', () => {
+    const partes = [{ ...doSol, compassos: 1, acordes: ['C'] }, { nome: 'Refrão', tempo: 4, compassos: 1, acordes: ['G'] }];
+    const oito = montarBanda(musica(partes), [], { Verso: 1, Refrão: 1 }, { tempos: 8, golpes: [{ tempo: 0 }, { tempo: 5 }] });
+    expect(oito.sons.filter((s) => s.quem === 'baixo').map((s) => s.tempo)).toEqual([0, 4]);
+  });
+});
+
 describe('a banda de apoio', () => {
   it('troca de acorde no tempo certo e volta ao começo quando a sequência acaba', () => {
     const { acordes } = montarBanda(musica([{ ...verso, compassos: 6 }]), [], { Verso: 1 });

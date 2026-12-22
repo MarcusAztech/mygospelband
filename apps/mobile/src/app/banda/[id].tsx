@@ -6,8 +6,9 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { MapaAndando, useAndamento } from '@/lib/ensino/andamento';
-import { acordeAgora, duracaoProvavel, duracoesPossiveis, montarBanda, type Duracao, type Musico, type Som } from '@/lib/ensino/banda';
+import { acordeAgora, duracaoProvavel, duracoesPossiveis, montarBanda, type Desenho, type Duracao, type Musico, type Som } from '@/lib/ensino/banda';
 import { tocarNota, tocarPeca } from '@/lib/ensino/som';
 import { nomeDaParte, partesParaRepetir, trechoDaMusica, VELOCIDADES, type Velocidade } from '@/lib/ensino/trecho';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -24,13 +25,19 @@ export default function TelaBanda() {
   const { id, igrejaId, cultoId } = useLocalSearchParams<{ id: string; igrejaId: string; cultoId: string }>();
   const { token } = useSessao();
   // O treino do teclado traz os acordes de cada parte; o da bateria, a levada.
-  const pedir = (instrumento: 'teclado' | 'bateria') => ({
-    queryKey: ['cultos', igrejaId, 'treino', cultoId, id, instrumento],
-    queryFn: () => api.treino(token!, igrejaId, cultoId, id, instrumento), enabled: !!token,
+  const daBateria = useBatidaDaMusica(id, 'bateria');
+  const doBaixo = useBatidaDaMusica(id, 'baixo');
+  const pedir = (instrumento: 'teclado' | 'bateria' | 'baixo', batida: string | null = null) => ({
+    queryKey: ['cultos', igrejaId, 'treino', cultoId, id, instrumento, batida],
+    queryFn: () => api.treino(token!, igrejaId, cultoId, id, instrumento, batida), enabled: !!token,
   });
   const acordes = useQuery(pedir('teclado'));
-  const bateria = useQuery(pedir('bateria'));
-  const erro = acordes.error ?? bateria.error;
+  const bateria = useQuery(pedir('bateria', daBateria));
+  // O baixo só muda quando há uma batida escolhida: aí o exercício no andamento traz o desenho dela.
+  const baixo = useQuery({ ...pedir('baixo', doBaixo), enabled: !!token && !!doBaixo });
+  const linha = baixo.data?.batida ? baixo.data.exercicios.find((e) => e.id === 'no-andamento') : undefined;
+  const erro = acordes.error ?? bateria.error ?? baixo.error;
+  const carregando = acordes.isPending || bateria.isPending || baixo.isLoading;
   const musica = soMusica(acordes.data?.musicaInteira);
   const levada = soMusica(bateria.data?.musicaInteira);
 
@@ -38,9 +45,10 @@ export default function TelaBanda() {
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: acordes.data?.titulo ?? 'Banda de apoio', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {!token && <Cartao titulo="Banda de apoio"><Texto>Entre com seu e-mail para tocar as músicas do culto.</Texto></Cartao>}
-      {!!token && (acordes.isPending || bateria.isPending) && <ActivityIndicator />}
+      {!!token && carregando && <ActivityIndicator />}
       {!!erro && <Aviso>{`Não consegui montar a banda. ${erro.message}`}</Aviso>}
-      {acordes.data && bateria.data && (musica && levada ? <Banda musica={musica} levada={levada} musicaId={id} /> : (
+      {acordes.data && bateria.data && !carregando && (musica && levada ? <Banda musica={musica} levada={levada} musicaId={id} nomeDaLevada={bateria.data.batida?.nome}
+        linha={linha?.tipo === 'batida' ? linha : null} nomeDaLinha={baixo.data?.batida?.nome} /> : (
         <Cartao titulo="Ainda não dá para montar a banda">
           <Texto>Falta o BPM, o compasso ou os compassos de cada parte no mapa. Peça para a liderança completar a música.</Texto>
         </Cartao>
@@ -59,7 +67,9 @@ function lerDuracoes(musicaId: string): Record<string, Duracao> {
   try { return JSON.parse(globalThis.localStorage?.getItem(chave(musicaId)) ?? '{}') as Record<string, Duracao>; } catch { return {}; }
 }
 
-function Banda({ musica, levada, musicaId }: { musica: Musica; levada: Musica; musicaId: string }) {
+function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
+  musica: Musica; levada: Musica; musicaId: string; nomeDaLevada?: string; linha: Desenho | null; nomeDaLinha?: string;
+}) {
   const [parte, setParte] = useState(TUDO);
   const [velocidade, setVelocidade] = useState<Velocidade>(100);
   const [calados, setCalados] = useState<Musico[]>([]);
@@ -82,9 +92,9 @@ function Banda({ musica, levada, musicaId }: { musica: Musica; levada: Musica; m
     const recorte = recortar(musica) ?? musica;
     const valem = Object.fromEntries(comAcordes.map((p) => [nomeDaParte(p.nome), vale(p)]));
     const doRecorte = parte === TUDO || !valem[parte] ? valem : Object.fromEntries(recorte.partes.map((p) => [nomeDaParte(p.nome), valem[parte]!]));
-    return { ex: recorte, banda: montarBanda(recorte, recortar(levada)?.golpes ?? [], doRecorte) };
+    return { ex: recorte, banda: montarBanda(recorte, recortar(levada)?.golpes ?? [], doRecorte, linha) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [musica, levada, parte, velocidade, duracoes]);
+  }, [musica, levada, linha, parte, velocidade, duracoes]);
 
   const andamento = useAndamento(ex);
   const mudos = useRef(calados);
@@ -119,7 +129,7 @@ function Banda({ musica, levada, musicaId }: { musica: Musica; levada: Musica; m
   return (
     <>
       <Cartao titulo="Banda de apoio">
-        <Texto suave>{`${ex.bpm} BPM · ${ex.compasso}`}</Texto>
+        <Texto suave>{`${ex.bpm} BPM · ${ex.compasso}${nomeDaLevada ? ` · Levada: ${nomeDaLevada}` : ''}${nomeDaLinha ? ` · Baixo: ${nomeDaLinha}` : ''}`}</Texto>
         <MapaAndando ex={ex} tempo={andamento.tempo} semAcordes={!!acorde} />
         {acorde && (
           <View accessible accessibilityLabel={`Acorde ${acorde.agora}${acorde.depois ? `, depois ${acorde.depois}` : ''}`} style={estilos.acorde}>

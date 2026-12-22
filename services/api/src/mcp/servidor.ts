@@ -1125,11 +1125,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       cultoId: z.uuid().describe('Id do culto (veja a ferramenta "cultos_listar")'),
       musicaId: z.uuid().describe('Id da música no repertório do culto'),
       instrumento: InstrumentoEnsino,
+      batida: z.string().max(60).optional().describe('Id de uma batida ou levada (veja a ferramenta "batidas_ver"), no lugar da comum'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async ({ igrejaId, cultoId, musicaId, instrumento }) => {
+  }, async ({ igrejaId, cultoId, musicaId, instrumento, batida }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, usuarioId, cultoId, musicaId, instrumento));
+    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, usuarioId, cultoId, musicaId, instrumento, batida));
     return treino ? resposta(treino) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está no repertório deste culto.' }] };
   });
 

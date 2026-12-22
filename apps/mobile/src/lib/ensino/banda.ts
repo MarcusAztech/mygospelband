@@ -15,6 +15,8 @@ export type Musico = 'bateria' | 'baixo' | 'acordes';
 export type Duracao = 0.5 | 1 | 2;
 /** `tempo` e `dura` em tempos, a partir do começo. */
 export interface Som { quem: Musico; tempo: number; dura: number; peca?: PecaBateria; notas?: number[] }
+/** Uma batida que se repete a cada tantos tempos. */
+export interface Desenho { tempos: number; golpes: { tempo: number }[] }
 export interface AcordeNoTempo { nome: string; tempo: number; dura: number }
 
 const temposDo = (compasso: CompassoExercicio) => { const m = medida(compasso); return m.passosPorCompasso / m.passosPorTempo; };
@@ -29,11 +31,22 @@ export function duracaoProvavel(acordes: number, compassos: number, compasso: Co
 
 /** Põe a nota na oitava que começa em `base`: assim a mão quase não anda de um acorde para o outro. */
 const naOitava = (base: number, classe: number) => base + ((((classe - base) % 12) + 12) % 12);
+/** Terço de tempo não é exato em ponto flutuante. */
+const FOLGA = 0.01;
 const GRAVE = 33;
 const MEIO = 55;
 
-/** `duracoes` vai pelo nome da parte, sem o "(1 de 2)". */
-export function montarBanda(ex: Pick<Musica, 'compasso' | 'tempos' | 'partes'>, golpes: Musica['golpes'], duracoes: Record<string, Duracao>) {
+/** Os tempos em que o desenho do baixo toca, recomeçando em cada parte. */
+function temposDoDesenho(ex: Pick<Musica, 'tempos' | 'partes'>, { tempos, golpes }: Desenho): number[] {
+  return ex.partes.flatMap((parte, i) => {
+    const fim = ex.partes[i + 1]?.tempo ?? ex.tempos;
+    return Array.from({ length: Math.ceil((fim - parte.tempo) / tempos) }, (_, v) => golpes.map((g) => parte.tempo + v * tempos + g.tempo)).flat()
+      .filter((t) => t < fim - FOLGA);
+  });
+}
+
+/** `duracoes` vai pelo nome da parte, sem o "(1 de 2)". `doBaixo` é a batida que a pessoa escolheu; sem ela, o baixo toca a cada dois tempos. */
+export function montarBanda(ex: Pick<Musica, 'compasso' | 'tempos' | 'partes'>, golpes: Musica['golpes'], duracoes: Record<string, Duracao>, doBaixo?: Desenho | null) {
   const porCompasso = temposDo(ex.compasso);
   const acordes: AcordeNoTempo[] = ex.partes.flatMap((parte, i) => {
     if (!parte.acordes?.length) return [];
@@ -49,13 +62,17 @@ export function montarBanda(ex: Pick<Musica, 'compasso' | 'tempos' | 'partes'>, 
   const sons: Som[] = golpes.flatMap((g) => (g.peca ? [{ quem: 'bateria' as const, tempo: g.tempo, dura: 0, peca: g.peca }] : []));
   const semSom = new Set<string>();
   const passoDoBaixo = porCompasso % 2 ? porCompasso : 2;
+  const desenho = doBaixo ? temposDoDesenho(ex, doBaixo) : null;
   for (const { nome, tempo, dura } of acordes) {
     const lido = lerAcorde(nome);
     if (!lido) { semSom.add(nome); continue; }
     sons.push({ quem: 'acordes', tempo, dura, notas: lido.intervalos.map((n) => naOitava(MEIO, lido.raiz + n)).sort((a, b) => a - b) });
-    for (let t = 0; t < dura; t += passoDoBaixo) {
-      sons.push({ quem: 'baixo', tempo: tempo + t, dura: Math.min(passoDoBaixo, dura - t), notas: [naOitava(GRAVE, lido.baixo)] });
-    }
+    const fim = tempo + dura;
+    const doAcorde = desenho?.filter((t) => t >= tempo - FOLGA && t < fim - FOLGA)
+      ?? Array.from({ length: Math.ceil(dura / passoDoBaixo) }, (_, k) => tempo + k * passoDoBaixo);
+    // Sem nota do desenho neste acorde, o baixo marca ao menos a troca.
+    const entradas = doAcorde.length ? doAcorde : [tempo];
+    entradas.forEach((t, k) => sons.push({ quem: 'baixo', tempo: t, dura: (entradas[k + 1] ?? fim) - t, notas: [naOitava(GRAVE, lido.baixo)] }));
   }
   return { acordes, sons, semSom: [...semSom] };
 }
