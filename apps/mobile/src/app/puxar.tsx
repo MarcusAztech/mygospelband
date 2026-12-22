@@ -1,6 +1,6 @@
 import type { NivelOuvido, RodadaPuxar } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -21,12 +21,13 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function TelaPuxar() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
   // Cada visita e cada "outra rodada" sorteia de novo; voltar para a aba do navegador não pode trocar a rodada no meio.
   const [vez, setVez] = useState(0);
   // Sem escolha, o nível sai das últimas notas.
   const [nivel, setNivel] = useState<NivelOuvido>();
   const rodada = useQuery({
-    queryKey: ['puxar', token, vez, nivel], queryFn: () => api.rodadaPuxar(token!, nivel), enabled: !!token, staleTime: Infinity, gcTime: 0,
+    queryKey: ['puxar', token, vez, nivel, musicaId, cultoId], queryFn: () => api.rodadaPuxar(token!, nivel, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity, gcTime: 0,
   });
   return (
     <Tela>

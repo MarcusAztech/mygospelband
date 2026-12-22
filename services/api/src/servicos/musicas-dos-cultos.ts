@@ -49,8 +49,8 @@ async function deTodasAsIgrejas<T>(banco: Banco, usuarioId: string, aproveitar: 
 }
 
 /** Músicas com andamento dos cultos, na mesma ordem. Quem só marca o tempo não precisa que a música tenha tom. */
-export const musicasComAndamento = (banco: Banco, usuarioId: string) =>
-  deTodasAsIgrejas(banco, usuarioId, ({ titulo, bpm, compasso }) => (bpm ? { titulo, bpm, compasso } : null));
+export const musicasComAndamento = (banco: Banco, usuarioId: string, comecar?: MusicaDoTreinoRapido) =>
+  deTodasAsIgrejas(banco, usuarioId, ({ titulo, bpm, compasso, pedida }) => (bpm ? { titulo, bpm, compasso, pedida } : null), comecar);
 
 /** Músicas com tom dos cultos das minhas igrejas, o culto mais próximo de hoje primeiro. O que `aproveitar` devolve nulo não conta no limite. `comecar` põe uma música na frente. */
 export function musicasDosCultos<T>(banco: Banco, usuarioId: string, aproveitar: (m: MusicaDoCulto) => T | null, comecar?: MusicaDoTreinoRapido): Promise<T[]> {

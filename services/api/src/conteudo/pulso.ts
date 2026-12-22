@@ -11,7 +11,7 @@ const BPM_MINIMO = 50, BPM_MAXIMO = 160;
 const MAXIMO = 4;
 const COMUNS = [60, 80, 110];
 
-export interface MusicaComBpm { titulo: string; bpm: number | null; compasso: string | null }
+export interface MusicaComBpm { titulo: string; bpm: number | null; compasso: string | null; /** A música com que a pessoa pediu para começar. */ pedida?: boolean }
 
 /** A música que dá para bater um toque por pulso, ou nada. Sem compasso no cadastro, vale 4/4. */
 export function paraBater({ titulo, bpm, compasso }: MusicaComBpm): { titulo: string; bpm: number; compasso: AndamentoDoPulso['compasso'] }[] {

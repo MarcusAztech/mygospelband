@@ -212,7 +212,7 @@ export const api = {
   dicionario: () => pedir('/v1/dicionario', Dicionario),
   evolucaoDosTreinos: (token: string) => pedir('/v1/praticas-livres/evolucao', EvolucaoDosTreinos, { token }),
   treinosRapidos: (token: string) => pedir('/v1/praticas-livres', TreinosRapidos, { token }),
-  escala: (token: string, pedido: { tom?: string; tipo?: TipoEscala; instrumento?: InstrumentoEscala }) => {
+  escala: (token: string, pedido: { tom?: string; tipo?: TipoEscala; instrumento?: InstrumentoEscala } & MusicaDoTreinoRapido) => {
     const q = Object.entries(pedido).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
     return pedir(`/v1/escalas${q && `?${q}`}`, EscalaDoTom, { token });
   },
@@ -235,8 +235,8 @@ export const api = {
   rodadaTonica: (token: string, nivel?: NivelOuvido) => pedir(`/v1/tonica/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaTonica, { token }),
   rodadaTom: (token: string, nivel?: NivelOuvido) => pedir(`/v1/tom/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaTom, { token }),
   rodadaCompasso: (token: string, nivel?: NivelOuvido) => pedir(`/v1/compasso/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaCompasso, { token }),
-  rodadaPuxar: (token: string, nivel?: NivelOuvido) => pedir(`/v1/puxar/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaPuxar, { token }),
-  pulso: (token: string, nivel?: NivelOuvido) => pedir(`/v1/pulso${nivel ? `?nivel=${nivel}` : ''}`, TreinoDePulso, { token }),
+  rodadaPuxar: (token: string, nivel?: NivelOuvido, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/puxar/rodada${consulta({ nivel, ...comecar })}`, RodadaPuxar, { token }),
+  pulso: (token: string, nivel?: NivelOuvido, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/pulso${consulta({ nivel, ...comecar })}`, TreinoDePulso, { token }),
   rodadaLeitura: (token: string, nivel?: NivelOuvido) => pedir(`/v1/leitura/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaLeitura, { token }),
   rodadaEco: (token: string, nivel?: NivelOuvido) => pedir(`/v1/eco/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaEco, { token }),
   rodadaRitmo: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ritmo/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaRitmo, { token }),
