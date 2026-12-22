@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
+import { diaCurto } from '../escala-mes';
+import { nomeDoEvento } from '../evento';
 import { Botao, Campo } from '../campos';
 import { Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
-import { fraseDaEquipe } from './equipes-dados';
+import { encontrosParaCopiar, fraseDaEquipe } from './equipes-dados';
 
 /** Na escala do culto (liderança): escalar uma equipe salva, ou salvar a escala atual como equipe. */
 export function EquipesNoCulto({ culto, igrejaId, token, aoMudar }: { culto: Culto; igrejaId: string; token: string; aoMudar: () => unknown }) {
@@ -21,6 +23,15 @@ export function EquipesNoCulto({ culto, igrejaId, token, aoMudar }: { culto: Cul
     onSuccess: (r) => { setResultado(fraseDaEquipe(r)); return aoMudar(); },
   });
   const doCulto = culto.escala.flatMap((e) => (e.membroId ? [{ membroId: e.membroId, funcao: e.funcao }] : []));
+  const anteriores = useQuery({
+    queryKey: ['cultos-antes', igrejaId, culto.id],
+    queryFn: () => api.cultosEntre(token, igrejaId, new Date(new Date(culto.data).getTime() - 60 * 86_400_000), new Date(culto.data)),
+  });
+  const deOnde = anteriores.data ? encontrosParaCopiar(anteriores.data.itens, culto) : [];
+  const copiar = useMutation({
+    mutationFn: (deCultoId: string) => api.copiarEscala(token, igrejaId, culto.id, deCultoId),
+    onSuccess: (r) => { setResultado(fraseDaEquipe(r)); return aoMudar(); },
+  });
   const salvar = useMutation({
     mutationFn: () => api.criarEquipe(token, igrejaId, { nome: nome.trim(), ministerioId: culto.ministerioId, itens: doCulto }),
     onSuccess: (e) => {
@@ -44,8 +55,24 @@ export function EquipesNoCulto({ culto, igrejaId, token, aoMudar }: { culto: Cul
           </View>
         </>
       )}
+      {deOnde.length > 0 && (
+        <>
+          <Text style={estilos.rotulo}>Copiar a escala de</Text>
+          <View style={estilos.chips}>
+            {deOnde.map((c) => {
+              const pessoas = new Set(c.escala.flatMap((e) => (e.membroId && e.confirmacao !== 'recusado' ? [e.membroId] : []))).size;
+              return (
+                <Pressable key={c.id} accessibilityRole="button" onPress={() => copiar.mutate(c.id)} disabled={copiar.isPending} style={estilos.chip}
+                  accessibilityLabel={`Copiar a escala de ${diaCurto(c.data)}: ${c.escala.filter((e) => e.membroId && e.confirmacao !== 'recusado').map((e) => `${e.nome} (${e.funcao})`).join(', ')}`}>
+                  <Text style={estilos.textoChip}>{`${diaCurto(c.data)} · ${nomeDoEvento(c)} (${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'})`}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
       {resultado && <Texto>{resultado}</Texto>}
-      {(escalar.isError || salvar.isError) && <Texto>{(escalar.error ?? salvar.error)!.message}</Texto>}
+      {(escalar.isError || salvar.isError || copiar.isError) && <Texto>{(escalar.error ?? salvar.error ?? copiar.error)!.message}</Texto>}
       {doCulto.length > 0 && (salvando ? (
         <View style={{ gap: espaco.p }}>
           <Campo value={nome} onChangeText={setNome} placeholder="Nome da equipe (ex.: Equipe A)" maxLength={60} />

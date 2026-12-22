@@ -8,3 +8,15 @@ export function fraseDaEquipe(r: Pick<EquipeEscalada, 'escalados' | 'pulados'>):
   const fora = r.pulados.filter((p) => p.motivo !== 'ja_escalado');
   return fora.length ? `${entraram} Ficou de fora: ${fora.map((p) => `${p.nome.split(' ')[0]} (${p.funcao}, ${MOTIVO[p.motivo]})`).join(', ')}.` : entraram;
 }
+
+/** Encontros anteriores de onde dá para copiar a escala: do mesmo ministério, com gente da igreja escalada, os 3 mais recentes. */
+export function encontrosParaCopiar<C extends { id: string; data: string; ministerioId: string | null; escala: { membroId: string | null; confirmacao: string }[] }>(
+  lista: C[], atual: { id: string; data: string; ministerioId: string | null },
+): C[] {
+  return lista
+    .filter((c) => c.id !== atual.id && c.data < atual.data)
+    .filter((c) => !atual.ministerioId || c.ministerioId === atual.ministerioId)
+    .filter((c) => c.escala.some((e) => e.membroId && e.confirmacao !== 'recusado'))
+    .sort((a, b) => b.data.localeCompare(a.data))
+    .slice(0, 3);
+}

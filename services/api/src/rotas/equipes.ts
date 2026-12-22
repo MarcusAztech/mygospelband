@@ -3,14 +3,12 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { cultos, equipes, escalas, membros } from '../db/esquema/index.js';
+import { cultos, equipes, membros } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarEquipes } from '../servicos/equipes.js';
-import { indisponiveisEm } from '../servicos/indisponivel.js';
 import { listarCultos } from '../servicos/ministerio.js';
-import { mesDe } from '@mgb/contratos';
-import { encontrosPorMes, limitesDosMembros, noLimite } from '../servicos/limite.js';
+import { escalarEmLote } from '../servicos/escalar-lote.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -115,28 +113,41 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
       const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId));
       const [equipe] = (await listarEquipes(tx, ctx.igrejaId)).filter((e) => e.id === req.params.equipeId);
       if (!c || !equipe) return null;
-      const ja = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao }).from(escalas).where(eq(escalas.cultoId, c.id));
-      const naoPodem = await indisponiveisEm(tx, c.data, equipe.itens.map((i) => i.membroId));
-      const limites = await limitesDosMembros(tx, equipe.itens.map((i) => i.membroId));
-      const noMes = await encontrosPorMes(tx, [...limites.keys()], [mesDe(c.data)]);
-      const pulados: { nome: string; funcao: string; motivo: 'ja_escalado' | 'indisponivel' | 'no_limite' }[] = [];
-      let escalados = 0;
-      for (const i of equipe.itens) {
-        if (ja.some((j) => j.membroId === i.membroId && j.funcao === i.funcao)) { pulados.push({ nome: i.nome, funcao: i.funcao, motivo: 'ja_escalado' }); continue; }
-        if (naoPodem.has(i.membroId)) { pulados.push({ nome: i.nome, funcao: i.funcao, motivo: 'indisponivel' }); continue; }
-        // Já está neste encontro em outra função: não conta de novo no limite.
-        const jaNoEncontro = ja.some((j) => j.membroId === i.membroId);
-        if (!jaNoEncontro && noLimite(limites.get(i.membroId), noMes.get(i.membroId)?.get(mesDe(c.data)), c.data)) {
-          pulados.push({ nome: i.nome, funcao: i.funcao, motivo: 'no_limite' }); continue;
-        }
-        const [e] = await tx.insert(escalas).values({ igrejaId: ctx.igrejaId, cultoId: c.id, membroId: i.membroId, funcao: i.funcao }).returning();
-        await auditar(tx, ctx, 'escalar', 'escalas', e!.id, { membroId: i.membroId, funcao: i.funcao, equipe: equipe.nome });
-        escalados++;
-      }
+      const { escalados, pulados } = await escalarEmLote(tx, ctx, c, equipe.itens, { equipe: equipe.nome });
       const culto = (await listarCultos(tx, c.data, c.data, { verContato: true })).find((x) => x.id === c.id)!;
       return { escalados, pulados, culto };
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto ou equipe não encontrado.' });
+    return res.code(201).send(r);
+  });
+
+  app.post('/igrejas/:igrejaId/cultos/:cultoId/copiar-escala/:deCultoId', {
+    schema: {
+      summary: 'Copiar a escala de outro encontro (liderança)',
+      description: 'Escala as mesmas pessoas nas mesmas funções do outro encontro (sem convidados de fora e sem quem recusou). '
+        + 'Pula quem já está na escala nessa função, quem marcou que não pode na data e quem chegou no limite do mês.',
+      tags: ['ministério'], operationId: 'copiarEscala', security: seguranca,
+      params: z.object({ igrejaId: z.uuid(), cultoId: z.uuid(), deCultoId: z.uuid() }),
+      response: { 201: EquipeEscalada, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    if (req.params.cultoId === req.params.deCultoId) {
+      return res.code(422).send({ erro: 'mesmo_culto', mensagem: 'Escolha outro encontro para copiar.' });
+    }
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId));
+      const [de] = await tx.select().from(cultos).where(eq(cultos.id, req.params.deCultoId));
+      if (!c || !de) return null;
+      const origem = (await listarCultos(tx, de.data, de.data)).find((x) => x.id === de.id)!;
+      const itens = origem.escala.flatMap((e) => (e.membroId && e.confirmacao !== 'recusado'
+        ? [{ membroId: e.membroId, nome: e.nome, funcao: e.funcao }] : []));
+      const { escalados, pulados } = await escalarEmLote(tx, ctx, c, itens, { copiadoDe: de.id });
+      const culto = (await listarCultos(tx, c.data, c.data, { verContato: true })).find((x) => x.id === c.id)!;
+      return { escalados, pulados, culto };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Encontro não encontrado.' });
     return res.code(201).send(r);
   });
 };
