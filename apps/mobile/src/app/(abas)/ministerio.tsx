@@ -1,3 +1,4 @@
+import { DatasQueVem } from '@/lib/ministerio/datas-especiais';
 import { PedidosParaEntrar } from '@/lib/ministerio/pedidos';
 import { ministraNoCulto, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -103,6 +104,7 @@ export default function Ministerio() {
       ))}
 
       {lider && token && igrejaId && <PedidosParaEntrar igrejaId={igrejaId} token={token} />}
+      {lider && token && igrejaId && <DatasQueVem igrejaId={igrejaId} token={token} />}
 
       <Cartao titulo="Próximos cultos e ensaios">
         {cultos.data && proximos.length === 0 && <Texto suave>Nenhum culto marcado nos próximos 60 dias.</Texto>}

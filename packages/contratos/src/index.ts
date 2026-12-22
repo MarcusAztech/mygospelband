@@ -843,6 +843,7 @@ export * from './retornos.js';
 export * from './cuidado.js';
 export * from './plano-ensaio.js';
 export * from './retrospectiva.js';
+export * from './datas-especiais.js';
 
 /** Repetir um encontro em outra data, levando o que a liderança escolher. */
 export const DuplicarCulto = z.object({

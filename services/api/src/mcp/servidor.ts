@@ -40,6 +40,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { datasEspeciais } from '../servicos/datas-especiais.js';
 import { retrospectivaDoAno } from '../servicos/retrospectiva.js';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
 import { fichaDoEncontro } from '../servicos/ficha-encontro.js';
@@ -781,6 +782,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => guiaDoCulto(tx, cultoId, bandas));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('datas_especiais_ver', {
+    title: 'Ver as datas especiais que vêm aí',
+    description: 'Páscoa, Sexta-feira Santa, Pentecostes, Dia das Mães e dos Pais, Reforma, Dia da Bíblia, Natal e culto da virada nos próximos dias, com dica de repertório e os encontros já marcados em cada data. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(366).default(120).describe('Quantos dias à frente'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => datasEspeciais(tx, dias)) });
   });
 
   servidor.registerTool('retrospectiva_ver', {

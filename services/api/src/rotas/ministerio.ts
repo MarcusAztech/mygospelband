@@ -6,7 +6,8 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
-import { nomeDoEncontro, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
+import { ListaDatasEspeciais, nomeDoEncontro, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
+import { datasEspeciais } from '../servicos/datas-especiais.js';
 import { retrospectivaDoAno } from '../servicos/retrospectiva.js';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
 import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, RECUSAS_SEGUIDAS } from '@mgb/contratos';
@@ -492,6 +493,21 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').send(folhaDoMes(igreja, req.query.mes, lista));
     return res.header('content-type', 'text/csv; charset=utf-8')
       .header('content-disposition', `attachment; filename="escala-${req.query.mes}.csv"`).send(csvDoMes(linhasDoMes(lista)));
+  });
+
+  app.get('/igrejas/:igrejaId/datas-especiais', {
+    schema: {
+      summary: 'Datas especiais que vêm aí (Páscoa, Dia das Mães, Natal…)',
+      description: 'Calendário cristão e brasileiro dos próximos dias, com uma dica de repertório e os encontros já marcados em cada data. Para a liderança planejar com antecedência.',
+      tags: ['ministério'], operationId: 'datasEspeciais', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(366).default(120) }),
+      response: { 200: ListaDatasEspeciais, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => datasEspeciais(tx, req.query.dias)) };
   });
 
   app.get('/igrejas/:igrejaId/retrospectiva', {
