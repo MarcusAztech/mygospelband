@@ -11,6 +11,7 @@ import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
 import { INSTRUMENTOS_ENSINO } from './instrumentos';
 import { instrumentoDeclarado } from './treino';
+import { rapidoParaSeguir } from './treinos-rapidos';
 
 const ROTULO: Record<ItemDoDia['tipo'], string> = { aula: 'Aula nova', revisao: 'Revisão', reforco: 'Reforço', musica: 'Música do culto' };
 
@@ -19,12 +20,18 @@ export function useTreinoDoDia() {
   return useQuery({ queryKey: ['treino-do-dia', token], queryFn: () => api.treinoDoDia(token!), enabled: !!token });
 }
 
+export function useTreinosRapidos() {
+  const { token } = useSessao();
+  return useQuery({ queryKey: ['treinos-rapidos', token], queryFn: () => api.treinosRapidos(token!), enabled: !!token });
+}
+
 /** O plano de hoje, com a meta, os dias seguidos e o que falta. `curto` mostra só os dois próximos, para não empurrar a escala na tela Hoje. */
 export function TreinoDeHoje({ curto }: { curto?: boolean }) {
   const router = useRouter();
   const { token } = useSessao();
   const treino = useTreinoDoDia();
   const t = treino.data;
+  const rapido = rapidoParaSeguir(t, useTreinosRapidos().data);
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const declarado = instrumentoDeclarado(eu.data?.igrejas);
 
@@ -49,7 +56,8 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
       <Texto claro>{fraseSequencia(t)}</Texto>
       <View>{visiveis.map((i) => <LinhaDoDia key={`${i.tipo}-${i.tipo === 'musica' ? i.musicaId : i.aulaId}`} item={i} abrir={() => router.push(rotaDoItem(i))} />)}</View>
       {bateuMeta ? <Texto claro forte>Meta de hoje batida. O que vier agora é lucro.</Texto>
-        : !proximo && <Texto claro>Por hoje, o plano acabou. Repita uma aula ou escolha outra na Escola.</Texto>}
+        : !proximo && <Texto claro>{rapido ? `O plano de hoje acabou e faltam ${t.metaMinutos - t.minutosFeitos} min para a meta. Um treino rápido ajuda.` : 'Por hoje, o plano acabou. Repita uma aula ou escolha outra na Escola.'}</Texto>}
+      {rapido && <Botao variante="ambar" titulo={`${rapido.nome}, ${rapido.minutos} min`} onPress={() => router.push(rapido.rota)} />}
       {proximo && <Botao variante="ambar" titulo={t.minutosFeitos ? 'Seguir o treino' : 'Começar o treino'} onPress={() => router.push(rotaDoItem(proximo))} />}
       <Pressable accessibilityRole="link" onPress={() => router.push('/minha-pratica')} style={estilos.ver}>
         <Text style={estilos.textoVer}>Minha meta e conquistas ›</Text>
@@ -95,9 +103,19 @@ export function Semana({ semana }: { semana: TreinoDoDia['semana'] }) {
 export function SeguirTreino({ depoisDe, jaNaTela }: { depoisDe: string; jaNaTela?: string }) {
   const router = useRouter();
   const { data: t, isFetching } = useTreinoDoDia();
+  const rapidos = useTreinosRapidos();
   if (!t || isFetching || t.precisaNivelar) return null;
   const { bateuMeta, proximo } = resumoDoDia(t);
   if (bateuMeta) return <Cartao titulo="Meta de hoje batida"><Texto>{fraseSequencia(t)}</Texto></Cartao>;
+  const rapido = rapidos.isFetching ? null : rapidoParaSeguir(t, rapidos.data);
+  if (rapido) {
+    return (
+      <Cartao titulo={`Faltam ${t.metaMinutos - t.minutosFeitos} min para a meta`}>
+        <Texto suave>{`O plano de hoje acabou. ${rapido.nome}: ${rapido.explica}`}</Texto>
+        <Botao variante="ambar" titulo={`${rapido.nome}, ${rapido.minutos} min`} onPress={() => router.replace(rapido.rota)} />
+      </Cartao>
+    );
+  }
   const id = proximo && (proximo.tipo === 'musica' ? proximo.musicaId : proximo.aulaId);
   if (!proximo || id === depoisDe) return null;
   return (

@@ -1,4 +1,5 @@
-import type { NivelOuvido, PraticaLivre, TreinosRapidos } from '@mgb/contratos';
+import type { NivelOuvido, PraticaLivre, TreinoDoDia, TreinosRapidos } from '@mgb/contratos';
+import { resumoDoDia } from './dia';
 
 /** Nome, texto e tela de cada treino fora das aulas. */
 export const RAPIDOS = {
@@ -20,4 +21,12 @@ function quando(dia: string, hoje: string): string {
 export function situacaoDoTreino({ minutos, nivel, ultima }: TreinosRapidos['itens'][number], hoje: string): string {
   if (!ultima) return `${minutos} min · ainda não fez`;
   return [`${minutos} min`, ...(nivel ? [`nível ${NIVEL[nivel]}`] : []), `nota ${ultima.nota} ${quando(ultima.dia, hoje)}`].join(' · ');
+}
+
+/** O plano de hoje acabou e a meta ainda não: um treino rápido completa o dia. */
+export function rapidoParaSeguir(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos' | 'itens' | 'precisaNivelar'> | undefined, rapidos: TreinosRapidos | undefined) {
+  if (!t || t.precisaNivelar) return null;
+  const { bateuMeta, proximo } = resumoDoDia(t);
+  const item = rapidos?.itens.find((i) => i.tipo === rapidos.sugestao);
+  return bateuMeta || proximo || !item ? null : { ...item, ...RAPIDOS[item.tipo] };
 }
