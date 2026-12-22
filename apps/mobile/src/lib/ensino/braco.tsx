@@ -21,9 +21,11 @@ export function casasPara(posicoes: Posicao[]): number[] {
   return de === 1 || posicoes.some((p) => p.casa === 0) ? [0, ...casas] : casas;
 }
 
-export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar }: {
+export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota }: {
   afinacao: number[]; casas: number[]; alvo: Posicao[]; abafadas?: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void;
+  /** Nome da nota apertada, quando o acorde pede outro: Sol# em vez de Lá♭. */
+  nome?: (nota: number) => string;
 }) {
   const cordas = afinacao.map((_, i) => i + 1);
   return (
@@ -38,12 +40,12 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const erro = nota === errada;
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" aria-label={`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nomeNota(nota)}`}
+              <View key={casa} role="button" aria-label={`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`}
                 onPointerDown={() => aoTocar(nota)} style={[estilos.casa, casa === 0 && estilos.solta, SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {(pedida || erro) && (
                   <View style={[estilos.dedo, { backgroundColor: erro ? cores.alerta : certa ? cores.certo : cores.primaria }]}>
-                    <Text style={estilos.textoDedo}>{nomeNota(nota)}</Text>
+                    <Text style={estilos.textoDedo}>{nome(nota)}</Text>
                   </View>
                 )}
                 {muda && <Text style={estilos.muda}>✕</Text>}
