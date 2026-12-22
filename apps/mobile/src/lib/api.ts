@@ -190,8 +190,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.object({ fixado: z.boolean() }), { metodo: 'PATCH', corpo: { fixado }, token }),
   apagarRecado: (token: string, igrejaId: string, recadoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.null(), { metodo: 'DELETE', token }),
-  relatorioEscala: (token: string, igrejaId: string, dias: number) =>
-    pedir(`/v1/igrejas/${igrejaId}/relatorio-escala?dias=${dias}`, RelatorioEscala, { token }),
+  relatorioEscala: (token: string, igrejaId: string, dias: number, ministerioId?: string | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/relatorio-escala?dias=${dias}${ministerioId ? `&ministerioId=${ministerioId}` : ''}`, RelatorioEscala, { token }),
   gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cultos/gerar`, CultosGerados,
       { metodo: 'POST', corpo: { semanas, escalar }, token }),

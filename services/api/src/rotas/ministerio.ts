@@ -385,13 +385,13 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         + 'em quais funções e quando tocou por último. Quem não tocou aparece com zero. Conta só cultos que já passaram.',
       tags: ['ministério'], operationId: 'relatorioEscala', security: seguranca,
       params: ParamIgreja,
-      querystring: z.object({ dias: z.coerce.number().int().min(7).max(365).default(90) }),
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(365).default(90), ministerioId: z.uuid().optional() }),
       response: { 200: RelatorioEscala, 401: Erro, 403: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    return comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias));
+    return comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias, new Date(), req.query.ministerioId));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/sugestao', {

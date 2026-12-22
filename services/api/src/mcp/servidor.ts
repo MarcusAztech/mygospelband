@@ -184,15 +184,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       dias: z.number().int().min(7).max(365).default(90).describe('Quantos dias para trás'),
+      ministerioId: z.uuid().optional().describe('Só um ministério (veja "ministerios_listar")'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async ({ igrejaId, dias }) => {
+  }, async ({ igrejaId, dias, ministerioId }) => {
     const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
     if (!papel) return semIgreja;
     if (!PAPEIS_GESTAO.includes(papel)) {
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o relatório da escala.' }] };
     }
-    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioEscala(tx, igrejaId, dias));
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioEscala(tx, igrejaId, dias, new Date(), ministerioId));
     return resposta({ ...r, pessoas: r.pessoas.map(({ avatar: _a, ...p }) => p) });
   });
 
