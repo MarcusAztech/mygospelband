@@ -20,6 +20,9 @@ import { CoberturaMinisterio, IndicadoresMinisterio, MesPreenchido, PreencherMes
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
 import { escalarEmLote } from '../servicos/escalar-lote.js';
+import { fixosQueCaem } from '../servicos/escala-fixa.js';
+
+const FUNCAO_INSTRUMENTO = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' } as const;
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
 import { aplicarTarefasPadrao } from '../servicos/tarefas.js';
@@ -540,7 +543,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const { de, ate } = limitesDoMes(req.body.mes);
     return comContexto(app.banco, ctx, async (tx) => {
       const agora = new Date();
-      const lista = await tx.select({ id: cultos.id, data: cultos.data }).from(cultos)
+      const lista = await tx.select({ id: cultos.id, data: cultos.data, ministerioId: cultos.ministerioId }).from(cultos)
         .where(and(gte(cultos.data, de > agora ? de : agora), lte(cultos.data, ate),
           req.body.ministerioId ? eq(cultos.ministerioId, req.body.ministerioId) : undefined))
         .orderBy(asc(cultos.data));
@@ -562,7 +565,23 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         }
         if (faltou.length) semGente.push({ cultoId: c.id, data: c.data.toISOString(), funcoes: faltou, deFora: await deForaDoCulto(tx, c.id, faltou) });
       }
-      return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds, semGente };
+      // Quem tem lugar fixo e ficou de fora (não estava livre): a liderança fica sabendo por quê.
+      const fixosFora: NonNullable<MesPreenchido['fixosFora']> = [];
+      for (const c of lista) {
+        if (!c.ministerioId) continue;
+        const fixos = await fixosQueCaem(tx, c.ministerioId, c.data);
+        if (fixos.length === 0) continue;
+        const estao = new Set((await tx.select({ membroId: escalas.membroId }).from(escalas)
+          .where(and(eq(escalas.cultoId, c.id), ne(escalas.confirmacao, 'recusado')))).map((e) => e.membroId));
+        const fora = fixos.filter((f) => !estao.has(f.membroId));
+        if (fora.length === 0) continue;
+        const naoPodem = await indisponiveisEm(tx, c.data, fora.map((f) => f.membroId));
+        for (const f of fora) {
+          fixosFora.push({ cultoId: c.id, data: c.data.toISOString(), nome: f.nome, funcao: FUNCAO_INSTRUMENTO[f.instrumento],
+            motivo: naoPodem.has(f.membroId) ? 'nao_pode' : 'outro' });
+        }
+      }
+      return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds, semGente, fixosFora };
     });
   });
 

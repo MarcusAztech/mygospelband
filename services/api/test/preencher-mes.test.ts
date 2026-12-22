@@ -50,7 +50,7 @@ describe.skipIf(!temBanco)('preencher as vagas do mês pelo rodízio', () => {
     expect((await pedir(ana, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes })).statusCode).toBe(403);
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes, ministerioId: ministerio });
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toEqual({ encontros: 2, escalados: 4, vagasSemGente: 0, cultoIds: cultosIds, semGente: [] });
+    expect(r.json()).toEqual({ encontros: 2, escalados: 4, vagasSemGente: 0, cultoIds: cultosIds, semGente: [], fixosFora: [] });
     const lista = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos?ministerioId=${ministerio}`)).json().itens as Culto[];
     const [c1, c2] = cultosIds.map((id) => lista.find((c) => c.id === id)!);
     for (const c of [c1!, c2!]) {

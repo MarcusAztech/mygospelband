@@ -407,6 +407,11 @@ export const MesPreenchido = z.object({
     /** Gente da igreja, fora do ministério, livre no dia e que toca essas funções (até 3 por função). */
     deFora: z.array(z.object({ funcao: z.string(), membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), motivo: z.string() })).optional(),
   })).optional(),
+  /** Escala fixa que não entrou: a pessoa tem lugar fixo no encontro, mas não entrou: nao_pode = marcou que não pode; outro = limite do mês, outro encontro perto ou vaga já ocupada. */
+  fixosFora: z.array(z.object({
+    cultoId: z.uuid(), data: z.iso.datetime({ offset: true }), nome: z.string(), funcao: z.string(),
+    motivo: z.enum(['nao_pode', 'outro']),
+  })).optional(),
 });
 export type MesPreenchido = z.infer<typeof MesPreenchido>;
 

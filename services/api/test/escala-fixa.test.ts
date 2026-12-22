@@ -70,9 +70,14 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     expect(s!.membroId).toBe(mAna);
     expect(s!.motivo).toMatch(/^escala fixa: tod[oa] /);
 
+    // Bia também tem lugar fixo nesse dia, mas marcou que não pode: o "Montar o mês" conta por quê ficou de fora.
+    await pedir(lider, 'POST', url, { membroId: mBia, instrumento: 'violao', recorrencia: regra });
+    await pedir(bia, 'POST', `/igrejas/${igreja}/indisponibilidades`, {
+      inicio: new Date(data.getTime() - 3600_000).toISOString(), fim: new Date(data.getTime() + 3600_000).toISOString() });
     const mes = new Date(data.getTime() - 3 * 3600_000).toISOString().slice(0, 7);
     const p = await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes, ministerioId: min });
     expect(p.statusCode).toBe(200);
+    expect(p.json().fixosFora).toEqual([expect.objectContaining({ cultoId: culto, funcao: 'Violão', motivo: 'nao_pode' })]);
     const escala = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens.find((c: { id: string }) => c.id === culto).escala;
     expect(escala.map((e: { membroId: string }) => e.membroId)).toEqual([mAna]);
 
@@ -80,7 +85,8 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     expect(historico.some((f: string) => /lugar fixo no violão: tod[oa] /.test(f))).toBe(true);
     const ficha = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros/${mAna}/ficha`)).json();
     expect(ficha.lugaresFixos).toEqual([expect.stringMatching(/^Violão · Louvor: tod[oa] /)]);
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/lugares-fixos`)).json().itens).toHaveLength(1);
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas-fixas/${r.json().id}`)).statusCode).toBe(204);
-    expect((await pedir(lider, 'GET', url)).json().itens).toEqual([]);
+    expect((await pedir(lider, 'GET', url)).json().itens).toHaveLength(1);
   });
 });
