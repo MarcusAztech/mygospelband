@@ -9,7 +9,7 @@ import { itensPorCulto } from './repertorios.js';
 const DIAS = 30;
 const MUSICAS_POR_IGREJA = 6;
 
-interface MusicaDoCulto { id: string; titulo: string; tom: string; letra: Awaited<ReturnType<typeof buscarLetra>> | null }
+interface MusicaDoCulto { id: string; titulo: string; tom: string; bpm: number | null; compasso: string | null; letra: Awaited<ReturnType<typeof buscarLetra>> | null }
 
 async function daIgreja<T>(tx: Transacao, aproveitar: (m: MusicaDoCulto) => T | null): Promise<T[]> {
   const agora = Date.now();
@@ -25,7 +25,7 @@ async function daIgreja<T>(tx: Transacao, aproveitar: (m: MusicaDoCulto) => T | 
     const tom = item.tom ?? item.versao?.tom ?? null;
     if (!tom || achadas.has(item.musicaId)) continue;
     const letra = (item.versao && await buscarLetra(tx, item.musicaId, item.versao.id)) ?? null;
-    const achada = aproveitar({ id: item.musicaId, titulo: item.titulo, tom, letra });
+    const achada = aproveitar({ id: item.musicaId, titulo: item.titulo, tom, bpm: item.versao?.bpm ?? null, compasso: item.versao?.compasso ?? null, letra });
     if (achada) achadas.set(item.musicaId, achada);
   }
   return [...achadas.values()];

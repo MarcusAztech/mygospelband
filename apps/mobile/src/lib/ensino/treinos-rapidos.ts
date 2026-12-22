@@ -5,6 +5,7 @@ import { resumoDoDia } from './dia';
 export const RAPIDOS = {
   ouvido: { icone: '👂', nome: 'Treino de ouvido', explica: 'Diga que acorde tocou.', rota: '/ouvido' },
   ritmo: { icone: '🥁', nome: 'Ler ritmo', explica: 'Leia as figuras e toque no tempo.', rota: '/ritmo' },
+  pulso: { icone: '🧭', nome: 'Segurar o tempo', explica: 'O metrônomo some e você continua.', rota: '/pulso' },
   leitura: { icone: '🎼', nome: 'Ler notas', explica: 'Leia a pauta e toque no tecladinho.', rota: '/notas' },
   tom: { icone: '🔀', nome: 'Mudar de tom', explica: 'Troque os acordes de cabeça.', rota: '/mudar-tom' },
   escalas: { icone: '🎶', nome: 'Escalas', explica: 'Ache as notas do tom no instrumento.', rota: '/escalas' },
