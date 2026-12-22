@@ -1,4 +1,4 @@
-import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, SalvarMusica, SalvarVersao, SugerirMusica } from '@mgb/contratos';
+import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, RelatorioMusicas, SalvarMusica, SalvarVersao, SugerirMusica } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { auditar } from '../servicos/auditoria.js';
 import { BuscaMusicas, type BuscarComAgente } from '../servicos/busca-musicas.js';
 import { juntarMusicas } from '../servicos/juntar-musicas.js';
 import { lerLink, type Buscar } from '../servicos/links.js';
-import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, salvarVersao } from '../servicos/musicas.js';
+import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, salvarVersao } from '../servicos/musicas.js';
 import { sugerir, tirarSugestao } from '../servicos/sugestoes-musica.js';
 
 const seguranca = [{ bearer: [] }];
@@ -76,6 +76,21 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
       const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
       if (!ctx) return;
       return { itens: await comContexto(app.banco, ctx, (tx) => listarMusicasDaIgreja(tx, ctx.igrejaId, req.query.limite)) };
+    });
+
+    privado.get('/igrejas/:igrejaId/relatorio-musicas', {
+      schema: {
+        summary: 'O que a igreja tocou nos últimos dias, com autores e quantas vezes',
+        description: 'Conta os cultos e eventos que já passaram; ensaio não entra. Música repetida no mesmo culto conta uma vez.',
+        tags: ['músicas'], operationId: 'relatorioMusicas', security: seguranca,
+        params: ParamIgreja,
+        querystring: z.object({ dias: z.coerce.number().int().min(7).max(366).default(90) }),
+        response: { 200: RelatorioMusicas, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return comContexto(app.banco, ctx, (tx) => relatorioMusicas(tx, ctx.igrejaId, req.query.dias));
     });
 
     privado.get('/igrejas/:igrejaId/musicas/:musicaId', {

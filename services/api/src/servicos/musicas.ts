@@ -1,5 +1,5 @@
-import { servicoDoLink, type LinkMusica, type Musica, type SalvarVersao, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { servicoDoLink, type LinkMusica, type Musica, type RelatorioMusicas, type SalvarVersao, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
+import { and, asc, countDistinct, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { sugestoesDasMusicas } from './sugestoes-musica.js';
@@ -62,6 +62,32 @@ async function usoDasMusicas(tx: Transacao, ids: string[]): Promise<Map<string, 
     .groupBy(repertorioItens.musicaId);
   const iso = (d: string | null) => (d ? new Date(d).toISOString() : null);
   return new Map(linhas.map(({ musicaId, ...u }) => [musicaId, { ...u, ultimaVez: iso(u.ultimaVez), proximaVez: iso(u.proximaVez) }]));
+}
+
+/** O que a igreja tocou nos últimos dias. Inclui música que já saiu do catálogo: ela foi tocada. */
+export async function relatorioMusicas(tx: Transacao, igrejaId: string, dias: number, agora = new Date()): Promise<RelatorioMusicas> {
+  const de = new Date(agora.getTime() - dias * 86_400_000);
+  const noPeriodo = and(eq(cultos.igrejaId, igrejaId), gte(cultos.data, de), lte(cultos.data, agora), ne(cultos.tipo, 'ensaio'));
+  const vezes = countDistinct(cultos.id);
+  const linhas = await tx.select({
+    musicaId: musicas.id, titulo: musicas.titulo, autores: musicas.autores, origemDeclarada: musicas.origemDeclarada, vezes,
+    ultimaVez: sql<string>`max(${cultos.data})`,
+    ultimoTom: sql<string | null>`(array_agg(${repertorioItens.tom} order by ${cultos.data} desc, ${repertorioItens.ordem}))[1]`,
+  })
+    .from(repertorioItens)
+    .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
+    .innerJoin(cultos, eq(cultos.id, repertorios.cultoId))
+    .innerJoin(musicas, eq(musicas.id, repertorioItens.musicaId))
+    .where(noPeriodo).groupBy(musicas.id).orderBy(desc(vezes), asc(musicas.titulo));
+  const [total] = await tx.select({ n: countDistinct(cultos.id) })
+    .from(cultos)
+    .innerJoin(repertorios, eq(repertorios.cultoId, cultos.id))
+    .innerJoin(repertorioItens, eq(repertorioItens.repertorioId, repertorios.id))
+    .where(noPeriodo);
+  return {
+    de: de.toISOString(), ate: agora.toISOString(), cultos: total?.n ?? 0,
+    musicas: linhas.map((l) => ({ ...l, ultimaVez: new Date(l.ultimaVez).toISOString() })),
+  };
 }
 
 /** O tom mais novo de cada pessoa em cada música, contando os cultos já marcados. */
