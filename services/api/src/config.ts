@@ -13,6 +13,14 @@ export interface Config {
   urlPublica: string;
   /** AVISOS=0 desliga o envio dos avisos da escala. */
   avisos: boolean;
+  /** Professor de IA. Nulo sem ANTHROPIC_API_KEY: nada é enviado nem cobrado. */
+  professor: { chave: string; porDia: number; porMes: number } | null;
+}
+
+function inteiro(env: NodeJS.ProcessEnv, nome: string, padrao: number): number {
+  const n = Number(env[nome] || padrao);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${nome} precisa ser um número inteiro (veja .env.example).`);
+  return n;
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -32,6 +40,9 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pastaWeb: env.PASTA_WEB || null,
     urlPublica: env.URL_PUBLICA || 'https://mygospelband.aztech.dev.br',
     avisos: env.AVISOS !== '0',
+    professor: env.ANTHROPIC_API_KEY
+      ? { chave: env.ANTHROPIC_API_KEY, porDia: inteiro(env, 'PROFESSOR_POR_DIA', 10), porMes: inteiro(env, 'PROFESSOR_POR_MES', 500) }
+      : null,
     origensPermitidas: (env.ORIGENS_PERMITIDAS ?? 'http://localhost:8081').split(',').map((s) => s.trim()),
   };
 }

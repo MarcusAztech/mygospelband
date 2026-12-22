@@ -14,6 +14,7 @@ import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
 import type { BuscarComAgente } from './servicos/busca-musicas.js';
 import type { Buscar } from './servicos/links.js';
+import type { Professor } from './servicos/professor.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasAgenda } from './rotas/agenda.js';
@@ -31,6 +32,7 @@ import { rotasDisponibilidade } from './rotas/disponibilidade.js';
 import { rotasEquipes } from './rotas/equipes.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasPartituras } from './rotas/partituras.js';
+import { rotasProfessor } from './rotas/professor.js';
 import { rotasProntidao } from './rotas/prontidao.js';
 import { rotasVoz } from './rotas/voz.js';
 import { rotasTelao } from './rotas/telao.js';
@@ -60,6 +62,8 @@ export interface OpcoesApp {
   urlPublica?: string;
   /** Liga o envio dos avisos da escala (padrão: a cada minuto). */
   avisos?: { intervaloMs?: number };
+  /** Professor de IA e os limites dele. Sem isto, fica desligado. */
+  professor?: Professor;
 }
 
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
@@ -105,6 +109,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   });
 
   app.decorate('banco', opcoes.banco);
+  app.decorate('professor', opcoes.professor ?? null);
   await app.register(autenticacao);
   await app.register(rotasSaude);
   await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
@@ -117,6 +122,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasIgrejas, { prefix: '/v1' });
   await app.register(rotasMinisterios, { prefix: '/v1' });
   await app.register(rotasEnsino, { prefix: '/v1' });
+  await app.register(rotasProfessor, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
   await app.register(rotasTreino, { prefix: '/v1' });
   await app.register(rotasVoz, { prefix: '/v1' });
@@ -161,5 +167,6 @@ export async function criarApp(opcoes: OpcoesApp) {
 declare module 'fastify' {
   interface FastifyInstance {
     banco: Banco;
+    professor: Professor | null;
   }
 }

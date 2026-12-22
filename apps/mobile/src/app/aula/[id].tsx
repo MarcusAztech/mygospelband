@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
+import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
@@ -67,6 +68,7 @@ export default function TelaAula() {
               </Cartao>
               <TicoDiz humor="sorrindo">{aula.data.dica}</TicoDiz>
               <Botao titulo="Bora praticar" onPress={() => setEtapa(0)} />
+              <ConviteProfessor aulaId={id} />
             </>
           )}
 
@@ -92,6 +94,7 @@ export default function TelaAula() {
               {media >= NOTA_PARA_CONCLUIR && proxima && mesmaTrilha
                 ? <Botao titulo="Próxima aula" onPress={() => router.replace(`/aula/${proxima}`)} />
                 : <Botao titulo="Fazer a aula de novo" onPress={() => { setNotas([]); setEtapa(0); }} />}
+              <ConviteProfessor aulaId={id} />
               <Botao secundario titulo="Voltar para a Escola" onPress={() => router.replace('/escola')} />
               {!token && <Botao variante="ambar" titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />}
             </>

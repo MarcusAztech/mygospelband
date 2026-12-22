@@ -59,3 +59,15 @@ export const metasPratica = pgTable('metas_pratica', {
   minutos: integer().notNull(),
   ...carimbos,
 }, (t) => [check('metas_pratica_minutos', sql`${t.minutos} between 10 and 30`)]);
+
+/** Uma linha por pergunta ao professor de IA: serve para os limites e o custo. A pergunta e a resposta não são guardadas. */
+export const professorUsos = pgTable('professor_usos', {
+  id: id(),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  /** Dia em São Paulo. */
+  dia: date({ mode: 'string' }).notNull(),
+  /** Zero enquanto a resposta não chega. */
+  tokensEntrada: integer().notNull().default(0),
+  tokensSaida: integer().notNull().default(0),
+  ...carimbos,
+}, (t) => [index('professor_usos_dia_usuario').on(t.dia, t.usuarioId)]);
