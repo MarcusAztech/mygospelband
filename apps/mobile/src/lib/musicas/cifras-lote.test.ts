@@ -43,6 +43,12 @@ it('cria o que falta e salva a letra na versão nova', async () => {
   expect(p.salvarLetra).toHaveBeenLastCalledWith('m1', 'v9', expect.anything());
 });
 
+it('a música nova já entra com o mapa das partes', async () => {
+  const p = porta();
+  await guardarCifra(p, cifrasDoArquivo('a.cho', '{t: Nova}\n{c: Verso}\n[G]la\n{soc}\n[C]la\n{eoc}')[0]!, { tipo: 'nova' }, ORIGEM);
+  expect(p.criarMusica).toHaveBeenLastCalledWith(expect.objectContaining({ versao: expect.objectContaining({ mapa: [{ parte: 'Verso', vezes: 1 }, { parte: 'Refrão', vezes: 1 }] }) }));
+});
+
 it('não troca a cifra que a igreja já tem', async () => {
   const p = porta({ versaoId: 'v1' } as Letra);
   const m = musica('m1', 'Um', [versao('v1', null, true)]);

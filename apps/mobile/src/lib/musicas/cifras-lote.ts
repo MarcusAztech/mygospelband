@@ -1,6 +1,7 @@
 import type { CriarMusicaIgreja, Letra, Musica, SalvarLetra, SalvarVersao, VersaoMusica } from '@mgb/contratos';
 import { lerChordPro, lerFicha, separarMusicas, TAMANHO_MAXIMO_CIFRA, type CifraLida, type FichaDoArquivo } from './chordpro';
 import { simples, versaoPrincipal } from './dados';
+import { mapaDaCifra } from './mapa-da-cifra';
 
 /** Traz várias cifras de arquivos. Sem React, para poder testar. */
 
@@ -61,7 +62,7 @@ export interface OrigemDoLote { origem: SalvarLetra['origem']; detalhe: string; 
 /** Guarda uma cifra e devolve a música como ficou. Nunca troca a cifra que a igreja já tem. */
 export async function guardarCifra(porta: PortaCifras, c: CifraDoArquivo, destino: Destino, origem: OrigemDoLote): Promise<{ jaTinha: boolean; musica: Musica }> {
   if (destino.tipo === 'repetida' || destino.tipo === 'grande') throw new Error('Esta cifra não pode entrar.');
-  const versao = { nome: c.interprete?.slice(0, 80) || 'Original', interprete: c.interprete, tom: c.tom, bpm: c.bpm, compasso: c.compasso as SalvarVersao['compasso'] };
+  const versao = { nome: c.interprete?.slice(0, 80) || 'Original', interprete: c.interprete, tom: c.tom, bpm: c.bpm, compasso: c.compasso as SalvarVersao['compasso'], mapa: mapaDaCifra(c.conteudo).mapa };
   let musica: Musica;
   let versaoId: string;
   if (destino.tipo === 'versao') {
