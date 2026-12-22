@@ -1,6 +1,7 @@
-import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, ListaTrilhas, MetaPratica, Nivelamento, Progresso, ProgressoAula, QualidadeNotas, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { provasDe } from '../conteudo/prova.js';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -29,6 +30,15 @@ export const rotasEnsino: FastifyPluginAsyncZod = async (app) => {
     return aula;
   });
 
+  app.get('/nivelamentos/prova/:instrumento', {
+    schema: {
+      summary: 'A prova tocada do nivelamento',
+      description: 'Um exercício por degrau. Passar no do nível 1 mostra que a pessoa já está no 2; no do nível 2, que já está no 3.',
+      tags: ['ensino'], operationId: 'verProvaNivelamento',
+      params: z.object({ instrumento: InstrumentoEnsino }), response: { 200: ProvaNivelamento, 400: Erro },
+    },
+  }, async (req) => ({ instrumento: req.params.instrumento, provas: provasDe(req.params.instrumento) }));
+
   await app.register(rotasEnsinoLogado);
 };
 
@@ -56,14 +66,16 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
 
   logado.post('/nivelamentos', {
     schema: {
-      summary: 'Nivelamento curto: sugere o nível e o módulo de entrada', tags: ['ensino'],
+      summary: 'Nivelamento curto: sugere o nível e o módulo de entrada',
+      description: 'O nível sai das três perguntas. Se a prova tocada vier junto, ela vale mais do que as respostas.', tags: ['ensino'],
       operationId: 'criarNivelamento', security: seguranca,
       body: CriarNivelamento, response: { 201: Nivelamento, 401: Erro },
     },
   }, async (req, res) => {
     const { instrumento, ...respostas } = req.body;
+    const { prova = [], ...perguntas } = respostas;
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento)!;
-    const nivel = Math.min(nivelSugerido(respostas), trilha.modulos.length);
+    const nivel = Math.min(nivelDaProva(nivelSugerido(perguntas), prova), trilha.modulos.length);
     await salvarNivelamento(logado.banco, req.usuarioId!, instrumento, respostas, nivel);
     return res.code(201).send({ instrumento, nivel, moduloInicial: trilha.modulos[nivel - 1]!.id });
   });

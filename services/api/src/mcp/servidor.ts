@@ -6,6 +6,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { InstrumentoEnsino } from '@mgb/contratos';
+import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
@@ -69,6 +70,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     description: 'Lista as trilhas de ensino (teclado, canto, violão, guitarra, baixo e bateria), com módulos e aulas. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: TRILHAS }));
+
+  servidor.registerTool('prova_nivelamento_ver', {
+    title: 'Ver a prova tocada do nivelamento',
+    description: 'Mostra os exercícios que confirmam o nível da pessoa em um instrumento. A prova se faz no app. Só leitura.',
+    inputSchema: { instrumento: InstrumentoEnsino },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ instrumento }) => resposta({ instrumento, provas: provasDe(instrumento) }));
 
   servidor.registerTool('progresso_ver', {
     title: 'Ver meu progresso no ensino',

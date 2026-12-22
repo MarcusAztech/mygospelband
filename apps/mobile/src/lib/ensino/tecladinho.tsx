@@ -4,6 +4,9 @@ import { cores, fontes } from '../tema';
 import { nomeNota } from './avaliacao';
 import { ehPreta, type Fileira, fileirasDe } from './teclas';
 
+/** Teclado é preto e branco nos dois temas: com a cor do texto, no escuro as pretas ficavam claras. */
+const TECLA = { preta: '#17162B', branca: '#FFFFFF', rotulo: '#5E5B70' };
+
 /*
  * Tecladinho na tela: mostra onde tocar e serve de teclado para quem não tem MIDI.
  * Alvo em índigo claro, acertada em verde, errada em laranja.
@@ -33,7 +36,7 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }
     if (n === errada) return cores.alerta;
     if (acertadas.includes(n)) return cores.certo;
     if (alvo.includes(n)) return preta ? cores.primaria : cores.primariaClara;
-    return preta ? cores.texto : '#FFFFFF';
+    return preta ? TECLA.preta : TECLA.branca;
   };
 
   const tecla = (n: number, preta: boolean, estilo: object) => (
@@ -74,11 +77,11 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }
 }
 
 const estilos = StyleSheet.create({
-  caixa: { height: 150, position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: cores.texto, padding: 4 },
+  caixa: { height: 150, position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: TECLA.preta, padding: 4 },
   baixa: { height: 120 },
   oitava: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
   linha: { flexDirection: 'row', flex: 1, gap: 2 },
   branca: { flex: 1, borderRadius: 8, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 8 },
   preta: { position: 'absolute', top: 4, height: '58%', borderRadius: 6, zIndex: 2 },
-  rotulo: { fontFamily: fontes.textoForte, fontSize: 11, color: cores.textoSuave },
+  rotulo: { fontFamily: fontes.textoForte, fontSize: 11, color: TECLA.rotulo },
 });
