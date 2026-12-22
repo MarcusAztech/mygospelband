@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { faltamNasVagas, fraseDasVagas } from '@mgb/contratos';
-import { datasDosEncontros, sugerir, vagasQueFaltam, type Candidato } from '../src/servicos/sugestao.js';
+import { datasDosEncontros, substitutosEmOrdem, sugerir, vagasQueFaltam, type Candidato } from '../src/servicos/sugestao.js';
 
 const c = (membroId: string, instrumentos: Candidato['instrumentos'], vezes = 0, ultima: Date | null = null): Candidato =>
   ({ membroId, nome: membroId, avatar: null, instrumentos, vezes, ultima });
@@ -27,6 +27,16 @@ describe('sugestão de escala por rodízio', () => {
     const r = sugerir(['teclado'], [c('x', ['teclado'], 0, new Date('2026-12-01')), c('y', ['teclado'], 0, new Date('2026-10-01'))]);
     expect(r.sugestoes[0]!.membroId).toBe('y');
     expect(r.sugestoes[0]!.motivo).toMatch(/^não toca desde /);
+  });
+
+  it('substitutos: quem vai junto com alguém do encontro sobe, se não estiver bem atrás no rodízio', () => {
+    const noEncontro = new Map([['ana', 'Ana Souza']]);
+    const lista = [c('bia', ['violao'], 0), { ...c('caio', ['violao'], 1), junto: ['ana'] }, { ...c('dani', ['violao'], 3), junto: ['ana'] }];
+    const r = substitutosEmOrdem(lista, noEncontro);
+    expect(r.map((x) => x.membroId)).toEqual(['caio', 'bia', 'dani']);
+    expect(r[0]!.motivo).toBe('vai junto com Ana; tocou 1 vez nos últimos 60 dias');
+    expect(r[2]!.motivo).toBe('tocou 3 vezes nos últimos 60 dias');
+    expect(substitutosEmOrdem(lista, new Map()).map((x) => x.membroId)).toEqual(['bia', 'caio', 'dani']);
   });
 
   it('vamos juntos: quem vai junto com alguém do encontro passa à frente, se não estiver bem atrás na fila', () => {
