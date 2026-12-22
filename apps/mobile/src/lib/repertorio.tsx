@@ -10,6 +10,7 @@ import { dataBonita } from './datas';
 import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
+import { PainelSugerir } from './musicas/sugerir-lista-tela';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
@@ -22,6 +23,11 @@ export const paraRascunho = (itens: ItemRepertorio[]): ItemRascunho[] =>
 
 export const paraEnviar = (itens: ItemRascunho[]) =>
   itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined }));
+
+const itemDaMusica = (m: Musica): ItemRascunho => {
+  const v = versaoPrincipal(m);
+  return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null };
+};
 
 /** Lista de músicas do repertório: ordem, versão e tom de cada uma, e a busca para adicionar. */
 export function EditorItens({ itens, aoMudar, igrejaId, token }: {
@@ -44,8 +50,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
 
   const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
   const adicionar = useCallback((m: Musica) => {
-    const v = versaoPrincipal(m);
-    aoMudar((l) => [...l, { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null }]);
+    aoMudar((l) => [...l, itemDaMusica(m)]);
     setBusca('');
   }, [aoMudar]);
   // Voltou do cadastro feito daqui: a música nova já entra na lista.
@@ -122,6 +127,7 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
   const router = useRouter();
   const [itens, setItens] = useState<ItemRascunho[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
+  const [sugerindo, setSugerindo] = useState(false);
   const [nomePronto, setNomePronto] = useState<string | null>(null);
   const prontos = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId) });
   const opcoes = (prontos.data?.itens ?? []).filter((r) => r.cultoId !== culto.id && r.itens.length > 0);
@@ -162,6 +168,12 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
             </Pressable>
           ))}
         </>
+      )}
+
+      {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
+      {sugerindo && (
+        <PainelSugerir data={culto.data} igrejaId={igrejaId} token={token} naLista={itens.map((i) => i.musicaId)}
+          aoSugerir={(tirar, por) => setItens((v) => [...v.filter((i) => !tirar.includes(i.musicaId)), ...por.map(itemDaMusica)])} />
       )}
 
       <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} />
