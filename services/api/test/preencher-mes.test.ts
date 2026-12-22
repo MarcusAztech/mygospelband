@@ -72,7 +72,13 @@ describe.skipIf(!temBanco)('preencher as vagas do mês pelo rodízio', () => {
     const data = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth(), 5, 22)).toISOString();
     const c = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, ministerioId: ministerio })).json().id;
     await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${ministerio}`, { nome: 'Banda da noite', vagas: [{ instrumento: 'baixo', quantidade: 1 }, { instrumento: 'voz', quantidade: 1 }, { instrumento: 'bateria', quantidade: 1 }] });
+    // Davi toca bateria, mas não está no ministério: aparece como opção de fora.
+    const davi = await logar(app, enviador, `pm-davi-${rodada}@exemplo.com`);
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    await pedir(davi, 'POST', '/convites/aceitar', { codigo });
+    await pedir(davi, 'PUT', `/igrejas/${igreja}/eu/instrumentos`, { instrumentos: ['bateria'] });
     const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes: mes3 })).json();
-    expect(r.semGente).toEqual([{ cultoId: c, data: new Date(data).toISOString(), funcoes: ['Bateria'] }]);
+    expect(r.semGente).toMatchObject([{ cultoId: c, data: new Date(data).toISOString(), funcoes: ['Bateria'], deFora: [{ funcao: 'Bateria' }] }]);
+    expect(r.semGente[0].deFora).toHaveLength(1);
   });
 });

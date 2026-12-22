@@ -38,7 +38,7 @@ import { dataPorExtenso, mensagensDeCobranca, mensagensDeMudanca, type EscaladoA
 import type { Push } from '../servicos/push.js';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
-import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
+import { datasDosEncontros, deForaDoCulto, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { entraEmRascunho, publicarEscala } from '../servicos/rascunho.js';
 import { indisponiveisEm, minhasIndisponibilidades } from '../servicos/indisponivel.js';
@@ -522,7 +522,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         .orderBy(asc(cultos.data));
       let escalados = 0; let vagasSemGente = 0;
       const cultoIds: string[] = [];
-      const semGente: { cultoId: string; data: string; funcoes: string[] }[] = [];
+      const semGente: NonNullable<MesPreenchido['semGente']> = [];
       // Em ordem de data: o rodízio de cada encontro já enxerga quem entrou nos anteriores.
       for (const c of lista) {
         const s = await sugestaoDoCulto(tx, c.id);
@@ -536,7 +536,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
           faltou.push(...r.pulados.map((p) => p.funcao));
           if (r.escalados) { escalados += r.escalados; cultoIds.push(c.id); }
         }
-        if (faltou.length) semGente.push({ cultoId: c.id, data: c.data.toISOString(), funcoes: faltou });
+        if (faltou.length) semGente.push({ cultoId: c.id, data: c.data.toISOString(), funcoes: faltou, deFora: await deForaDoCulto(tx, c.id, faltou) });
       }
       return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds, semGente };
     });

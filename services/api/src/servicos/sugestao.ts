@@ -156,6 +156,13 @@ export async function sugestaoDoCulto(tx: Transacao, cultoId: string, comDeFora 
   return { ...s, deFora: deOutrosMinisterios(s.semGente, fora) };
 }
 
+/** Gente da igreja, fora do ministério do encontro, livre e que toca as funções pedidas (até 3 por função). Sem ministério: nada. */
+export async function deForaDoCulto(tx: Transacao, cultoId: string, funcoes: string[]): Promise<NonNullable<SugestaoEscala['deFora']>> {
+  const dados = await candidatosDoCulto(tx, cultoId, true);
+  if (!dados?.ministerio) return [];
+  return deOutrosMinisterios(funcoes, dados.candidatos);
+}
+
 /** Para cada função sem gente (uma vez cada), até 3 pessoas de fora do ministério que tocam o instrumento, em ordem de rodízio. */
 export function deOutrosMinisterios(semGente: string[], fora: Candidato[]): NonNullable<SugestaoEscala['deFora']> {
   return [...new Set(semGente)].flatMap((funcao) => {
