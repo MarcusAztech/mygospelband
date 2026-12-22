@@ -6,7 +6,7 @@ RUN corepack enable
 COPY . .
 # O deploy com --legacy ignora o pnpm-lock.yaml e baixa a versão mais nova de tudo; assim ele segue o lockfile.
 RUN pnpm install --frozen-lockfile \
- && pnpm --filter @mgb/contratos build \
+ && pnpm --filter @mgb/contratos --filter @mgb/protocolo build \
  && pnpm --filter @mgb/api build \
  && pnpm --config.inject-workspace-packages=true --filter @mgb/api deploy --prod /saida
 # App web na mesma origem da API (EXPO_PUBLIC_API_URL vazio = chama /v1 do próprio endereço).

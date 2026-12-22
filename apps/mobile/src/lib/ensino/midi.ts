@@ -1,25 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
+import { horaDoEvento, lerEvento, type EventoMidi, type InstrumentoMidi } from './midi-eventos';
 
 /*
  * Teclado pelo MIDI no navegador (Web MIDI: Chrome, Edge e Android com Chrome).
  * Safari e iPhone não têm Web MIDI: aí o aluno usa o tecladinho da tela.
  */
 
-export type EventoMidi = { tipo: 'toque' | 'solta'; nota: number; t: number };
+export type { EventoMidi };
 
-interface EntradaMidi { name?: string | null; onmidimessage: ((e: { data: Uint8Array | null }) => void) | null }
+interface EntradaMidi { name?: string | null; onmidimessage: ((e: { data: Uint8Array | null; timeStamp?: number }) => void) | null }
 interface AcessoMidi { inputs: Map<string, EntradaMidi>; onstatechange: (() => void) | null }
 
 export function midiSuportado() {
   return typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator;
 }
 
-/** Liga todas as entradas MIDI e chama `aoEvento` a cada nota. Devolve o nome do aparelho ligado. */
-export function useMidi(aoEvento: (e: EventoMidi) => void) {
+/** Liga todas as entradas MIDI e chama `aoEvento` a cada nota dos instrumentos `aceitos`. Devolve o nome do aparelho ligado. */
+export function useMidi(aoEvento: (e: EventoMidi) => void, aceitos: InstrumentoMidi[] = ['teclado']) {
   const [aparelho, setAparelho] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const ref = useRef(aoEvento);
   ref.current = aoEvento;
+  const quais = useRef(aceitos);
+  quais.current = aceitos;
 
   useEffect(() => {
     if (!midiSuportado()) return;
@@ -32,11 +35,8 @@ export function useMidi(aoEvento: (e: EventoMidi) => void) {
         nomes.push(entrada.name ?? 'Teclado MIDI');
         entrada.onmidimessage = (m) => {
           if (!m.data) return;
-          const [status = 0, nota = 0, forca = 0] = m.data;
-          const comando = status & 0xf0;
-          const t = performance.now();
-          if (comando === 0x90 && forca > 0) ref.current({ tipo: 'toque', nota, t });
-          else if (comando === 0x80 || (comando === 0x90 && forca === 0)) ref.current({ tipo: 'solta', nota, t });
+          const evento = lerEvento(m.data, entrada.name ?? '', quais.current, horaDoEvento(m.timeStamp, performance.now()));
+          if (evento) ref.current(evento);
         };
       });
       setAparelho(nomes[0] ?? null);

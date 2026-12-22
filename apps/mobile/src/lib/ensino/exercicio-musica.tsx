@@ -40,7 +40,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
     if (bateria) { const peca = pecaDoMidi(e.nota); if (peca) registrar({ t: e.t, peca }); return; }
     const ultimo = toques.current.at(-1);
     if (!ultimo || e.t - ultimo.t > MESMO_ACORDE) registrar({ t: e.t });
-  });
+  }, bateria ? ['bateria'] : ['teclado', 'corda']);
   const peloMicrofone = !bateria && !midi.aparelho && entrada === 'instrumento';
   const naTela = !bateria && entrada === 'tela';
   const escuta = useEscuta(1024, (buf, _taxa, t) => {

@@ -51,7 +51,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     if (!bateria) return;
     const peca = pecaDoMidi(e.nota);
     if (peca) registrar({ t: e.t, peca });
-  });
+  }, [bateria ? 'bateria' : 'teclado']);
   const escuta = useEscuta(1024, (buf, _taxa, t) => {
     if (ataques.current.quadro(t, volume(buf), brilho(buf)) && peloMicrofone) registrar({ t });
   });

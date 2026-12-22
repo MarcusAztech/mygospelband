@@ -51,6 +51,9 @@ importers:
       '@mgb/contratos':
         specifier: workspace:*
         version: link:../../packages/contratos
+      '@mgb/protocolo':
+        specifier: workspace:*
+        version: link:../../packages/protocolo
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.0)
