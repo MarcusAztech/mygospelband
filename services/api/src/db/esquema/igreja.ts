@@ -1,4 +1,4 @@
-import { integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 import { usuarios } from './identidade.js';
@@ -52,6 +52,8 @@ export const ministerioMembros = pgTable('ministerio_membros', {
   ministerioId: uuid().notNull().references(() => ministerios.id, { onDelete: 'cascade' }),
   membroId: uuid().notNull().references(() => membros.id, { onDelete: 'cascade' }),
   instrumentos: instrumento().array().notNull().default(sql`'{}'`),
+  /** A pessoa desligou o aviso no celular da conversa deste ministério (as mensagens continuam lá). */
+  conversaMuda: boolean().notNull().default(false),
   ...carimbos,
 }, (t) => [uniqueIndex('ministerio_membros_unico').on(t.ministerioId, t.membroId)]);
 

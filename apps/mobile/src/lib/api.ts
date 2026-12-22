@@ -401,6 +401,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/pedidos-ministerio/${pedidoId}/decidir`, PedidoMinisterio, { metodo: 'POST', corpo: { aceitar }, token }),
   semRetorno: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/sem-retorno`, ListaSemRetorno, { token }),
+  avisoDaConversa: (token: string, igrejaId: string, ministerioId: string, ligado: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/aviso`, z.object({ ligado: z.boolean() }), { metodo: 'PUT', corpo: { ligado }, token }),
   conversas: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversas`, ListaConversas, { token }),
   conversa: (token: string, igrejaId: string, ministerioId: string, o: { antes?: string; depois?: string } = {}) => {

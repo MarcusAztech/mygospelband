@@ -1,0 +1,1 @@
+ALTER TABLE "ministerio_membros" ADD COLUMN "conversa_muda" boolean DEFAULT false NOT NULL;
