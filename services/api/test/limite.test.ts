@@ -106,4 +106,14 @@ describe.skipIf(!temBanco)('limite de escalas por mês', () => {
     expect(r.escalados).toBe(0);
     expect(r.pulados[0].motivo).toBe('no_limite');
   });
+
+  it('"Montar o mês" conta quem pediu para tocar mais e ficou abaixo do mínimo', async () => {
+    await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/limite`, { maxPorMes: null });
+    await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/minimo`, { minPorMes: 5 });
+    const mes = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 2, 12, 22)).toISOString().slice(0, 7);
+    const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes })).json();
+    const daAna = r.abaixoDoMinimo.find((p: { membroId: string }) => p.membroId === membroAna);
+    expect(daAna).toMatchObject({ min: 5 });
+    expect(daAna.tem).toBeLessThan(5);
+  });
 });

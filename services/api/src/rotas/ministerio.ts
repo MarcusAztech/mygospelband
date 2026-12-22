@@ -21,6 +21,7 @@ import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
 import { escalarEmLote } from '../servicos/escalar-lote.js';
 import { fixosForaDosEncontros, fixosQueAMarcacaoTira } from '../servicos/escala-fixa.js';
+import { abaixoDoMinimo } from '../servicos/limite.js';
 
 const FUNCAO_INSTRUMENTO = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' } as const;
 import { roteiroMomentos } from '../db/esquema/index.js';
@@ -567,7 +568,9 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       }
       // Quem tem lugar fixo e ficou de fora (não estava livre): a liderança fica sabendo por quê.
       const fixosFora = await fixosForaDosEncontros(tx, lista);
-      return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds, semGente, fixosFora };
+      // Quem pediu para tocar mais e, mesmo assim, ficou abaixo do mínimo no mês.
+      const abaixo = await abaixoDoMinimo(tx, req.body.mes, req.body.ministerioId);
+      return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds, semGente, fixosFora, abaixoDoMinimo: abaixo };
     });
   });
 

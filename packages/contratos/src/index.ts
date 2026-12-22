@@ -423,6 +423,8 @@ export const MesPreenchido = z.object({
     cultoId: z.uuid(), data: z.iso.datetime({ offset: true }), nome: z.string(), funcao: z.string(),
     motivo: z.enum(['nao_pode', 'outro']),
   })).optional(),
+  /** Quem pediu "pelo menos N vezes por mês" e, mesmo depois de preencher, ficou abaixo disso no mês (contando a igreja toda). */
+  abaixoDoMinimo: z.array(z.object({ membroId: z.uuid(), nome: z.string(), min: z.number().int(), tem: z.number().int() })).optional(),
 });
 export type MesPreenchido = z.infer<typeof MesPreenchido>;
 
