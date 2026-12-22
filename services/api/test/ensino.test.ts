@@ -38,7 +38,7 @@ describe('conteúdo de cordas e bateria', () => {
 
   it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem um módulo por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual(instrumento === 'voz' || instrumento === 'bateria' ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual(instrumento === 'voz' ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('semicolcheia só aparece no módulo "Quatro por tempo", devagar o bastante para a nota separar uma da outra', () => {
@@ -183,6 +183,18 @@ describe('conteúdo de cordas e bateria', () => {
       expect([i, em68.length > 0]).toEqual([i, true]);
       // Dois tempos por compasso, divididos em três.
       for (const e of em68) expect(e.tempos % 2).toBe(0);
+    }
+  });
+
+  it('o módulo 7 da bateria é inteiro em 6/8, no andamento das levadas de 6/8 da biblioteca', () => {
+    const modulo = TRILHAS.find((t) => t.instrumento === 'bateria')!.modulos[6]!;
+    expect([modulo.titulo, modulo.aulas.length]).toEqual(['O 6/8 por dentro', 4]);
+    for (const e of modulo.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)) {
+      expect(e).toMatchObject({ tipo: 'levada', compasso: '6/8' });
+      if (e.tipo !== 'levada') continue;
+      expect(e.bpm >= 40 && e.bpm <= 75).toBe(true);
+      // Todo golpe cai numa das seis colcheias do compasso.
+      for (const g of e.golpes) expect(Math.abs(g.tempo * 3 - Math.round(g.tempo * 3))).toBeLessThan(1e-9);
     }
   });
 

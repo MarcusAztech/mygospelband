@@ -28,6 +28,15 @@ describe('aulas que a música pede', () => {
     for (const i of ['teclado', 'violao', 'guitarra', 'baixo', 'bateria'] as const) expect([i, ids(i, { compasso: '3/4' }).length]).toEqual([i, 1]);
   });
 
+  it('na bateria, quem já fez a primeira aula de 6/8 recebe a seguinte, uma de cada vez', () => {
+    const em68 = (pessoa: Partial<typeof nada>) => ids('bateria', { compasso: '6/8' }, pessoa);
+    expect(em68({})).toEqual(['bateria-3-4']);
+    expect(em68({ concluidas: ['bateria-3-4'] })).toEqual(['bateria-4-6']);
+    expect(em68({ nivel: 5 })).toEqual(['bateria-7-1']);
+    expect(em68({ concluidas: ['bateria-3-4', 'bateria-4-6', 'bateria-7-1', 'bateria-7-2'] })).toEqual(['bateria-7-3']);
+    expect(em68({ concluidas: ['bateria-3-4', 'bateria-4-6', 'bateria-7-1', 'bateria-7-2', 'bateria-7-3', 'bateria-7-4'] })).toEqual([]);
+  });
+
   it('lê o jeito brasileiro de escrever: D4 é Dsus4 e C9 é Cadd9', () => {
     expect(ids('violao', { cifra: ['D4', 'C9'] })).toEqual(['violao-4-3']);
     expect(ids('teclado', { cifra: ['D4'] })).toEqual(['teclado-4-1']);

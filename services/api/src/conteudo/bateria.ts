@@ -18,6 +18,7 @@ const BASICA = 'HB H HC H HB H HC H';
 const ANTECIPA = 'HB H HC H HB H HC PB';
 const SEM_O_UM = '. H HC H HB H HC H';
 const PARADA = 'PB . . . . . . .';
+const SEIS = 'HB H H HC H H';
 
 export const aulasBateria: Aula[] = [
   {
@@ -287,6 +288,54 @@ export const aulasBateria: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'levada', instrucao: 'Levada, virada no tempo 4 e prato no 1.', bpm: 66, ...levada(['HB . H . HC . H . HB . H . C C C C', 'PB . . . . . . . . . . . . . . .'], 4) },
       { id: 'b', tipo: 'levada', instrucao: 'Virada no 3 e no 4, e a levada continua.', bpm: 72, ...levada(['HB . H . HC . H . C C C C C C C C', 'PB . H . HC . H . HB . H . HC . H .'], 4) },
+    ],
+  },
+  {
+    id: 'bateria-7-1', titulo: 'A estrofe em 6/8', minutos: 8,
+    teoria: [
+      'O 6/8 tem dois apoios por compasso: o 1 e o 4. Na estrofe, toque só esses dois e deixe os outros quatro em silêncio.',
+      'Sem o chimbal nas seis, quem conta é você. A caixa entra depois, no 4, e a música já cresce.',
+    ],
+    dica: 'Conte as seis em voz baixa. Se você contar só até dois, o compasso encurta.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Chimbal no 1 e no 4, bumbo no 1. Nada no meio.', compasso: '6/8', bpm: 46, ...levada(vezes(2, 'HB . . H . .'), 3) },
+      { id: 'b', tipo: 'levada', instrucao: 'Dois compassos vazios; nos outros dois entram a caixa e o chimbal nas seis.', compasso: '6/8', bpm: 50, ...levada(['HB . . H . .', 'HB . . H . .', SEIS, SEIS], 3) },
+    ],
+  },
+  {
+    id: 'bateria-7-2', titulo: 'O bumbo que anda no 6/8', minutos: 9,
+    teoria: [
+      'Um bumbo no 3 empurra para a caixa do 4. Um bumbo no 6 empurra para o 1 do compasso seguinte.',
+      'O chimbal continua nas seis, igual. Só o pé muda.',
+    ],
+    dica: 'Aprenda primeiro o bumbo do 3 e só depois junte o do 6. Combine com o baixo qual dos dois vocês usam.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Bumbo no 1 e no 3, caixa no 4.', compasso: '6/8', bpm: 44, ...levada(vezes(2, 'HB H HB HC H H'), 3) },
+      { id: 'b', tipo: 'levada', instrucao: 'Agora com o bumbo do 6 também.', compasso: '6/8', bpm: 50, ...levada(vezes(4, 'HB H HB HC H HB'), 3) },
+    ],
+  },
+  {
+    id: 'bateria-7-3', titulo: 'Parar e voltar no 6/8', minutos: 8,
+    teoria: [
+      'Na parada, a banda toca o 1 e silencia até o fim do compasso. No 6/8 isso são cinco colcheias de silêncio.',
+      'Para avisar a volta, a caixa toca o 5 e o 6. O prato cai no 1, com todo mundo.',
+    ],
+    dica: 'Continue balançando no 1 e no 4 durante o silêncio. É o corpo que segura o compasso.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Levada, parada no 1 e volta com o prato.', compasso: '6/8', bpm: 48, ...levada([SEIS, 'PB . . . . .', 'PB H H HC H H'], 3) },
+      { id: 'b', tipo: 'levada', instrucao: 'Agora a caixa chama a volta no 5 e no 6.', compasso: '6/8', bpm: 52, ...levada([SEIS, 'PB . . . C C', 'PB H H HC H H', SEIS], 3) },
+    ],
+  },
+  {
+    id: 'bateria-7-4', titulo: 'Da estrofe ao refrão em 6/8', minutos: 10,
+    teoria: [
+      'A virada grande do 6/8 ocupa o compasso inteiro: seis toques de caixa, com o bumbo marcando o 1 e o 4 por baixo.',
+      'Ela separa a estrofe vazia do refrão cheio, com prato no 1 e bumbo no 6.',
+    ],
+    dica: 'Comece a virada baixinho e cresça até o prato. O volume sobe, o andamento não.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Só a virada e o prato no 1.', compasso: '6/8', bpm: 44, ...levada(['CB C C CB C C', 'PB . . . . .'], 3) },
+      { id: 'b', tipo: 'levada', instrucao: 'Dois compassos de estrofe, a virada e dois de refrão.', compasso: '6/8', bpm: 50, ...levada(['HB . . H . .', 'HB . . H . .', 'CB C C CB C C', 'PB H H HC H HB', 'HB H H HC H HB'], 3) },
     ],
   },
 ];

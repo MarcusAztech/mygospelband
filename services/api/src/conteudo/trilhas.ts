@@ -55,7 +55,7 @@ export const TRILHAS: Trilha[] = [
     id: 'bateria', instrumento: 'bateria', entrada: 'bateria',
     titulo: 'Bateria no tempo',
     descricao: 'Da primeira levada às variações do culto. Use bateria eletrônica (USB), a tela ou o teclado do computador.',
-    modulos: modulos(aulasBateria, 'bateria', ['Mãos e pé no tempo', 'A levada básica', 'Variações e viradas', 'No culto', 'Com a banda', 'Quatro por tempo']),
+    modulos: modulos(aulasBateria, 'bateria', ['Mãos e pé no tempo', 'A levada básica', 'Variações e viradas', 'No culto', 'Com a banda', 'Quatro por tempo', 'O 6/8 por dentro']),
   },
 ];
 

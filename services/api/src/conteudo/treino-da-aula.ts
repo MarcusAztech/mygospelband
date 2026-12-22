@@ -138,6 +138,10 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'bateria-6-2': { tipo: 'batidas', motivo: 'Treine o chimbal de quatro por tempo no andamento de uma música.' },
   'bateria-6-3': { tipo: 'ritmo', motivo: 'Leia e toque ritmos. No nível difícil eles têm quatro por tempo.' },
   'bateria-6-4': { tipo: 'eco', motivo: 'Ouça um ritmo e responda no compasso seguinte, no lugar certo.' },
+  'bateria-7-1': { tipo: 'pulso', motivo: 'Com tão poucas notas, o tempo tem de andar dentro de você.' },
+  'bateria-7-2': { tipo: 'batidas', motivo: 'Há levadas de 6/8 prontas para tocar no andamento de uma música.' },
+  'bateria-7-3': { tipo: 'pulso', motivo: 'Na parada ninguém marca. Veja se você volta na hora certa.' },
+  'bateria-7-4': { tipo: 'batidas', motivo: 'Treine uma levada de 6/8 que já vem com virada.' },
 };
 
 export const treinoDaAula = (aulaId: string): TreinoDaAula | null => TREINO_DA_AULA[aulaId] ?? null;
