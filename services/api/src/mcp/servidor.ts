@@ -47,7 +47,8 @@ import { listarEquipes } from '../servicos/equipes.js';
 import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
-import { descreverDiaFixo } from '@mgb/contratos';
+import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
+import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -401,6 +402,33 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async ({ igrejaId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => ministracoesDe(tx, usuarioId)) });
+  });
+
+  servidor.registerTool('tarefas_do_culto_ver', {
+    title: 'Ver as tarefas de um encontro',
+    description: 'Tarefas do encontro (levar os cabos, ligar o som...) na ordem, com o responsável, se já foi feita e por quem, e se a conta pode marcar. Sem responsável, qualquer pessoa da escala pode fazer. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarTarefas(tx, cultoId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }));
+    if (!itens) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta({ resumo: fraseDasTarefas(itens), itens: itens.map(({ responsavel, ...t }) => ({ ...t, responsavel: responsavel?.nome ?? null })) });
+  });
+
+  servidor.registerTool('minhas_tarefas_ver', {
+    title: 'Ver as minhas tarefas dos próximos encontros',
+    description: 'Próximos 14 dias: tarefas no meu nome e as sem responsável dos encontros em que estou na escala, com o encontro de cada uma e se já foi feita. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasTarefas(tx, usuarioId));
+    return resposta({ itens: itens.map(({ responsavel, possoMarcar: _p, ...t }) => ({ ...t, responsavel: responsavel?.nome ?? null })) });
   });
 
   servidor.registerTool('push_aparelhos_ver', {

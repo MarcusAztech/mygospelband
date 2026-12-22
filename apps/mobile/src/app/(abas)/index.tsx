@@ -20,6 +20,7 @@ import { quandoFoi, recadosDoHoje } from '@/lib/recados';
 import { PedirTroca, VagasParaAssumir } from '@/lib/ministerio/trocas';
 import { PedidoNoHoje } from '@/lib/ministerio/disponibilidade';
 import { MinistracoesNoHoje } from '@/lib/ministerio/ministracoes';
+import { TarefasNoHoje } from '@/lib/ministerio/tarefas';
 import { AniversariantesNoHoje } from '@/lib/ministerio/aniversarios';
 
 function saudacao() {
@@ -134,6 +135,7 @@ export default function Hoje() {
       )}
 
       {token && igrejaId && <MinistracoesNoHoje igrejaId={igrejaId} token={token} />}
+      {token && igrejaId && <TarefasNoHoje igrejaId={igrejaId} token={token} />}
 
       {token && igrejaId && <PedidoNoHoje igrejaId={igrejaId} token={token} lider={lider} />}
 

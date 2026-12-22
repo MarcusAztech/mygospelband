@@ -13,3 +13,4 @@ export * from './roteiro.js';
 export * from './disponibilidade.js';
 export * from './equipes.js';
 export * from './push.js';
+export * from './tarefas.js';
