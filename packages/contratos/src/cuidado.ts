@@ -25,7 +25,12 @@ export interface DadosPessoa {
   membroId: string; usuarioId: string | null; nome: string; avatar: string | null; entrouEm: Date;
   /** Escalas deste ministério nos últimos 90 dias e nas próximas semanas, mais recentes primeiro. */
   escalas: { data: Date; confirmacao: 'pendente' | 'confirmado' | 'recusado' }[];
+  /** Marcou que não pode por um período longo (7 dias ou mais) que cobre hoje: férias, licença. Não conta como parado nem recusando. */
+  pausaAte?: Date | null;
 }
+
+/** Período sem poder tocar a partir do qual a pessoa está "de pausa". */
+export const DIAS_PAUSA = 7;
 
 const DIA = 86_400_000;
 
@@ -55,6 +60,8 @@ export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { m
       ultimaVez: c.ultima?.toISOString() ?? null, vezes30: c.vezes30, vezes90: c.vezes90,
     };
     const primeiro = c.p.nome.split(' ')[0];
+    const emPausa = !!c.p.pausaAte && c.p.pausaAte.getTime() > agora.getTime();
+    if (emPausa && !(c.vezes30 >= 4 && c.vezes30 >= mediaVezes30 * 2)) continue;
     if (c.respostas.length >= RECUSAS_SEGUIDAS && c.respostas.slice(0, RECUSAS_SEGUIDAS).every((e) => e.confirmacao === 'recusado')) {
       itens.push({ ...base, alerta: 'recusando', frase: `${primeiro} recusou as últimas ${RECUSAS_SEGUIDAS} escalas. Vale uma conversa.` });
     } else if (c.vezes30 >= 4 && c.vezes30 >= mediaVezes30 * 2) {

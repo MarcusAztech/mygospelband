@@ -71,18 +71,25 @@ export function DetalhesMusica({ valor, aoMudar }: PropsMusica) {
       <Campo value={valor.autores} onChangeText={(autores) => por({ autores })} placeholder="Compositores" />
       <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom original" />
       <Rotulo>Momento e assunto</Rotulo>
-      <View style={estilos.fila}>
-        {TEMAS.map((t) => {
-          const ativo = valor.temas.includes(t);
-          return (
-            <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo} style={[estilos.tema, ativo && estilos.temaAtivo]}
-              onPress={() => por({ temas: ativo ? valor.temas.filter((x) => x !== t) : [...valor.temas, t] })}>
-              <Text style={[estilos.textoTema, ativo && { color: cores.sobrePrimaria }]}>{NOME_TEMA[t]}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <EscolherTemas valor={valor.temas} aoMudar={(temas) => por({ temas })} />
     </>
+  );
+}
+
+/** Momentos do culto e assuntos em que a música serve. Pode ser mais de um. */
+export function EscolherTemas({ valor, aoMudar }: { valor: string[]; aoMudar: (temas: string[]) => void }) {
+  return (
+    <View style={estilos.fila}>
+      {TEMAS.map((t) => {
+        const ativo = valor.includes(t);
+        return (
+          <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo} style={[estilos.tema, ativo && estilos.temaAtivo]}
+            onPress={() => aoMudar(ativo ? valor.filter((x) => x !== t) : [...valor, t])}>
+            <Text style={[estilos.textoTema, ativo && { color: cores.sobrePrimaria }]}>{NOME_TEMA[t]}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -200,11 +207,12 @@ function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
   );
 }
 
-function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => void }) {
+/** Andamento digitado ou tirado dos toques no ritmo da música. */
+export function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => void }) {
   const toques = useRef<number[]>([]);
   const tocar = () => {
     const agora = Date.now();
-    const ultimo = toques.current.at(-1);
+    const ultimo = toques.current[toques.current.length - 1];
     // Parou por mais de 2 s: começa uma contagem nova.
     toques.current = ultimo && agora - ultimo < 2000 ? [...toques.current, agora].slice(-8) : [agora];
     const bpm = bpmDosToques(toques.current);
@@ -213,7 +221,7 @@ function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => v
   return (
     <>
       <View style={estilos.linha}>
-        <View style={{ width: 110 }}><Campo value={valor} onChangeText={aoMudar} placeholder="72" keyboardType="number-pad" /></View>
+        <View style={{ width: 110 }}><Campo accessibilityLabel="Andamento em BPM" value={valor} onChangeText={aoMudar} placeholder="72" keyboardType="number-pad" /></View>
         <Acao titulo="Toque no ritmo" aoTocar={tocar} />
       </View>
       {lerBpm(valor) === undefined && <Aviso>O andamento vai de 30 a 300.</Aviso>}

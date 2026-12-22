@@ -27,6 +27,15 @@ describe('regra do cuidado com a equipe', () => {
     expect(r.itens.find((i) => i.nome === 'Fê')!.frase).toBe('Fê ainda não tocou nos últimos 90 dias. Que tal escalar como aprendiz junto com alguém?');
     expect(r.mediaVezes30).toBe(0.9);
   });
+
+  it('quem está de pausa (férias) não aparece como parado nem recusando', () => {
+    const r = cuidadoDaEquipe([
+      { ...pessoa('Fê', []), pausaAte: dias(20) },
+      { ...pessoa('Bia', [-5, -12, -19].map((d) => ({ data: dias(d), confirmacao: 'recusado' as const }))), pausaAte: dias(3) },
+      { ...pessoa('Ana', []), pausaAte: dias(-1) },
+    ], agora);
+    expect(r.itens.map((i) => i.nome)).toEqual(['Ana']);
+  });
 });
 
 describe.skipIf(!temBanco)('rota do cuidado com a equipe', () => {
@@ -76,5 +85,9 @@ describe.skipIf(!temBanco)('rota do cuidado com a equipe', () => {
     expect(r.json().itens.map((i: { alerta: string }) => i.alerta)).toEqual(['recusando']);
     expect((await pedir(ana, 'GET', `/igrejas/${igreja}/ministerios/${min}/cuidado`)).statusCode).toBe(403);
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${randomUUID()}/cuidado`)).statusCode).toBe(404);
+    // De férias (não pode por 7 dias ou mais, cobrindo hoje): sai da lista.
+    const hoje = Date.now();
+    await pedir(ana, 'POST', `/igrejas/${igreja}/indisponibilidades`, { inicio: new Date(hoje - 86_400_000).toISOString(), fim: new Date(hoje + 30 * 86_400_000).toISOString() });
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${min}/cuidado`)).json().itens).toEqual([]);
   });
 });
