@@ -6,17 +6,21 @@ import { api } from '../api';
 import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { cores, fontes } from '../tema';
-import { Aviso } from './campos-musica';
+import { Acao, Aviso, Fila } from './campos-musica';
 import { duracaoTexto } from './dados';
 
-interface Busca { token: string; inicial: string; aoEscolher: (m: MusicaEncontrada) => void }
+interface Busca {
+  token: string; inicial: string; aoEscolher: (m: MusicaEncontrada) => void;
+  /** Não achou: o nome digitado vai para o título, sem escrever de novo. */
+  aoUsarNome?: (nome: string) => void;
+}
 
 export function AcharMusica(p: Busca) {
   return <Cartao titulo="Procurar a música"><CamposDaBusca {...p} /></Cartao>;
 }
 
 /** Procura a gravação pelo nome e devolve a escolhida, para preencher o cadastro. */
-export function CamposDaBusca({ token, inicial, aoEscolher }: Busca) {
+export function CamposDaBusca({ token, inicial, aoEscolher, aoUsarNome }: Busca) {
   const [termo, setTermo] = useState(inicial);
   const busca = useMutation({ mutationFn: () => api.buscarMusicas(token, termo.trim()) });
   const procurar = () => { if (termo.trim().length >= 3) busca.mutate(); };
@@ -32,6 +36,9 @@ export function CamposDaBusca({ token, inicial, aoEscolher }: Busca) {
           <Texto suave>{[m.interprete, m.versao, m.duracaoSegundos && duracaoTexto(m.duracaoSegundos)].filter(Boolean).join(' · ')}</Texto>
         </Pressable>
       ))}
+      {aoUsarNome && (busca.isError || busca.data) && termo.trim() !== '' && (
+        <Fila><Acao titulo={busca.data?.itens.length ? 'Nenhuma: usar o que escrevi' : 'Usar este nome como título'} rotulo={`Usar ${termo.trim()} como título`} aoTocar={() => { aoUsarNome(termo.trim()); busca.reset(); }} /></Fila>
+      )}
       {!!busca.data?.itens.length && <Texto suave>Dados do MusicBrainz.</Texto>}
     </>
   );
