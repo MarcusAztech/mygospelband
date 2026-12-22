@@ -13,6 +13,10 @@ const ids = (l: Musica[], p?: Partial<Pedido>) => sugerirLista(l, pedido(p)).map
 const sugestao = { minha: false, por: [{ nome: 'Ana Lima', recado: null }] } as Musica['sugestao'];
 
 describe('sugestão de repertório', () => {
+  it('não sugere a guardada nem a que a banda ainda aprende', () => {
+    expect(ids([musica('a', 60), musica('b', 60, { situacao: 'guardada' }), musica('c', 60, { situacao: 'aprendendo' })])).toEqual(['a']);
+  });
+
   it('prefere o que a banda pediu e o que não toca há tempo, e deixa a da semana passada por último', () => {
     const l = [musica('semana passada', 7), musica('antiga', 80), musica('nova', null), musica('pedida', 20, { sugestao })];
     expect(ids(l, { quantas: 1 })).toEqual(['pedida']);

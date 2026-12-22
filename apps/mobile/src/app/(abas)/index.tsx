@@ -11,6 +11,7 @@ import { pendenciasDaEscala } from '@/lib/ministerio/pendencias';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { minhasProximas } from '@/lib/minhas-escalas';
 import { nomeDoEvento } from '@/lib/evento';
+import { AprendendoNoHoje } from '@/lib/musicas/aprendendo-cartao';
 import { FaltaNoRepertorio } from '@/lib/musicas/falta-no-culto-cartao';
 import { SugeridasNoHoje } from '@/lib/musicas/sugeridas-cartao';
 import { PrimeirosPassos } from '@/lib/primeiros-passos-cartao';
@@ -146,6 +147,8 @@ export default function Hoje() {
       {token && igrejaId && <ComoFoiNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <TarefasNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <VagasNoHoje igrejaId={igrejaId} token={token} />}
+
+      {token && igrejaId && <AprendendoNoHoje igrejaId={igrejaId} token={token} />}
 
       {token && igrejaId && <PedidoNoHoje igrejaId={igrejaId} token={token} lider={lider} />}
 

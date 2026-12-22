@@ -1,4 +1,4 @@
-import { TEMAS } from '@mgb/contratos';
+import { TEMAS, type Musica } from '@mgb/contratos';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
@@ -11,7 +11,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -20,6 +20,7 @@ import { TicoDiz } from '@/lib/tico';
 const nomeCamada = { nosso: 'Nosso', comunidade: 'Da comunidade', igreja: 'Da igreja' } as const;
 const tomCamada = { nosso: 'marca', comunidade: 'neutro', igreja: 'ambar' } as const;
 const PAGINA = 50;
+const NENHUMA: Musica[] = [];
 
 export default function Musicas() {
   const router = useRouter();
@@ -38,6 +39,8 @@ export default function Musicas() {
   const esquecidas = useMemo(() => fazTempo(todas), [todas]);
   const pedidas = useMemo(() => sugeridas(todas), [todas]);
   const faltando = useMemo(() => (igrejaId ? incompletas(todas) : []), [igrejaId, todas]);
+  const novas = useMemo(() => aprendendo(todas), [todas]);
+  const guardadas = useMemo(() => todas.filter((m) => m.situacao === 'guardada'), [todas]);
   const daPlanilha = useMemo(() => (igrejaId ? musicasDaPlanilha(todas) : []), [igrejaId, todas]);
   const iguais = useMemo(() => (lider ? mesmoNome(todas).length : 0), [lider, todas]);
   const copia = useMutation({
@@ -45,10 +48,11 @@ export default function Musicas() {
     onSuccess: (letras) => { if (letras.length > 0) baixar(livroDaIgreja(todas, letras), `cifras-da-igreja-${new Date().toLocaleDateString('sv-SE')}.cho`, 'text/plain'); },
   });
   const [mais, setMais] = useState(false);
-  const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'faltando' | null>(null);
-  const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : grupo === 'faltando' ? faltando : [];
+  const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'faltando' | 'aprendendo' | 'guardadas' | null>(null);
+  const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : grupo === 'faltando' ? faltando : grupo === 'aprendendo' ? novas : grupo === 'guardadas' ? guardadas : NENHUMA;
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
-  const base = doGrupo.length > 0 ? doGrupo : todas;
+  // Guardada só aparece no filtro dela ou para quem procura pelo nome.
+  const base = useMemo(() => (doGrupo.length > 0 ? doGrupo : busca.trim() ? todas : todas.filter(emUso)), [doGrupo, busca, todas]);
   const lista = useMemo(() => filtrarMusicas(base, busca, tema), [base, busca, tema]);
   // Sem busca nem filtro, o catálogo público fica fechado: a igreja vê primeiro o que é dela.
   const nossas = useMemo(() => lista.filter(nossa), [lista]);
@@ -103,12 +107,14 @@ export default function Musicas() {
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
       )}
-      {pedidas.length + esquecidas.length + faltando.length > 0 && (
+      {pedidas.length + esquecidas.length + faltando.length + novas.length + guardadas.length > 0 && (
         <Pilulas valor={grupo} aoEscolher={(g) => { setGrupo(g === grupo ? null : g); setMostrar(PAGINA); }}
           opcoes={[
             ...(pedidas.length > 0 ? [{ valor: 'sugeridas' as const, rotulo: `Sugeridas (${pedidas.length})` }] : []),
+            ...(novas.length > 0 ? [{ valor: 'aprendendo' as const, rotulo: `Aprendendo (${novas.length})` }] : []),
             ...(esquecidas.length > 0 ? [{ valor: 'esquecidas' as const, rotulo: `Faz tempo que não toca (${esquecidas.length})` }] : []),
             ...(faltando.length > 0 ? [{ valor: 'faltando' as const, rotulo: `Falta completar (${faltando.length})` }] : []),
+            ...(guardadas.length > 0 ? [{ valor: 'guardadas' as const, rotulo: `Guardadas (${guardadas.length})` }] : []),
           ]} />
       )}
       {grupo === 'faltando' && faltando.length > 0 && igrejaId && (
@@ -139,6 +145,7 @@ export default function Musicas() {
                 {pedido && <Texto suave>{pedido}</Texto>}
                 {m.versoes.length > 1 && <Texto suave>{`${m.versoes.length} versões`}</Texto>}
               </View>
+              {m.situacao && <Etiqueta tom={m.situacao === 'aprendendo' ? 'ambar' : 'neutro'}>{NOME_SITUACAO[m.situacao]}</Etiqueta>}
               {!(igrejaId && m.camada === 'igreja') && <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>}
             </View>
           </Cartao>

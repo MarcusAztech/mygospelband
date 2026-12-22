@@ -1,9 +1,9 @@
-import { servicoDoLink, type LinkMusica, type Musica, type RelatorioMusicas, type SalvarVersao, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
+import { servicoDoLink, type LinkMusica, type Musica, type RelatorioMusicas, type SalvarVersao, type SituacaoMusica, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
 import { and, asc, countDistinct, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { sugestoesDasMusicas } from './sugestoes-musica.js';
-import { cultos, membros, musicas, musicaVersoes, publicacoes, repertorioItens, repertorios, usuarios } from '../db/esquema/index.js';
+import { cultos, membros, musicas, musicasIgreja, musicaVersoes, publicacoes, repertorioItens, repertorios, usuarios } from '../db/esquema/index.js';
 
 /** Catálogo público ("Nosso" e "Da comunidade"), sem login. */
 export async function listarMusicasPublicas(banco: Banco, limite: number): Promise<Musica[]> {
@@ -36,11 +36,24 @@ async function buscar(tx: Transacao, filtro: SQL, limite: number, { daIgrejaAnte
   const usos = publico ? null : await usoDasMusicas(tx, lista.map((m) => m.id));
   const sugestoes = publico ? null : await sugestoesDasMusicas(tx, lista.map((m) => m.id));
   const tons = publico ? null : await tonsDeQuemCanta(tx, lista.map((m) => m.id));
+  const situacoes = publico ? null : await situacaoDasMusicas(tx, lista.map((m) => m.id));
   return lista.map((m) => ({
     ...m, versoes: (porMusica.get(m.id) ?? []).map(paraVersao), ...(usos ? { uso: usos.get(m.id) ?? SEM_USO } : {}),
     ...(sugestoes ? { sugestao: sugestoes.get(m.id) ?? null } : {}),
     ...(tons ? { tons: tons.get(m.id) ?? [] } : {}),
+    ...(situacoes ? { situacao: situacoes.get(m.id) ?? null } : {}),
   }));
+}
+
+/** O RLS só devolve as da igreja do contexto. */
+async function situacaoDasMusicas(tx: Transacao, ids: string[]): Promise<Map<string, SituacaoMusica | null>> {
+  const linhas = await tx.select({ id: musicasIgreja.musicaOrigemId, situacao: musicasIgreja.situacao }).from(musicasIgreja).where(inArray(musicasIgreja.musicaOrigemId, ids));
+  return new Map(linhas.map((l) => [l.id, l.situacao]));
+}
+
+export async function definirSituacao(tx: Transacao, igrejaId: string, musicaId: string, situacao: SituacaoMusica | null): Promise<void> {
+  await tx.insert(musicasIgreja).values({ igrejaId, musicaOrigemId: musicaId, situacao })
+    .onConflictDoUpdate({ target: [musicasIgreja.igrejaId, musicasIgreja.musicaOrigemId], set: { situacao } });
 }
 
 const SEM_USO: UsoMusica = { ultimaVez: null, ultimoTom: null, proximaVez: null, vezesRecentes: 0 };

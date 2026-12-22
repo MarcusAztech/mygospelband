@@ -1,4 +1,4 @@
-import { AnotacaoMusica, CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaAnotacoes, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, RelatorioMusicas, SalvarAnotacao, SalvarMusica, SalvarVersao, SugerirMusica, VezesDaMusica } from '@mgb/contratos';
+import { AnotacaoMusica, CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, DefinirSituacao, Erro, Link, ListaAnotacoes, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, RelatorioMusicas, SalvarAnotacao, SalvarMusica, SalvarVersao, SugerirMusica, VezesDaMusica } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import { auditar } from '../servicos/auditoria.js';
 import { BuscaMusicas, type BuscarComAgente } from '../servicos/busca-musicas.js';
 import { juntarMusicas } from '../servicos/juntar-musicas.js';
 import { lerLink, type Buscar } from '../servicos/links.js';
-import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, salvarVersao, vezesDaMusica } from '../servicos/musicas.js';
+import { apagarVersao, buscarMusica, definirSituacao, listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, salvarVersao, vezesDaMusica } from '../servicos/musicas.js';
 import { sugerir, tirarSugestao } from '../servicos/sugestoes-musica.js';
 
 const seguranca = [{ bearer: [] }];
@@ -207,7 +207,7 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
         await auditar(tx, ctx, 'apagar', 'musicas', req.params.musicaId, apagadas[0]);
         return 'ok' as const;
       });
-      if (r === 'usada') return res.code(409).send({ erro: 'em_uso', mensagem: 'Essa música está em um repertório. Tire de lá antes de apagar.' });
+      if (r === 'usada') return res.code(409).send({ erro: 'em_uso', mensagem: 'Essa música está em um repertório. Tire de lá antes de apagar ou, se a igreja não toca mais, marque como "Guardada".' });
       if (r === 'nada') return res.code(404).send(semMusica);
       return res.code(204).send(null);
     });
@@ -234,6 +234,28 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
       if (r === 'nada') return res.code(404).send(semMusica);
       if (r === 'publicada') return res.code(409).send({ erro: 'publicada', mensagem: 'A repetida está publicada na comunidade. Escolha ela para ficar ou retire da comunidade antes.' });
       return r;
+    });
+
+    privado.put('/igrejas/:igrejaId/musicas/:musicaId/situacao', {
+      schema: {
+        summary: 'Marca a música como "aprendendo" ou "guardada" na igreja (liderança)',
+        description: 'Vale só para esta igreja, também em música do catálogo público. Nula = no repertório da igreja. Guardar não apaga nada.',
+        tags: ['músicas'], operationId: 'definirSituacaoDaMusica', security: seguranca,
+        params: ParamMusica, body: DefinirSituacao, response: { 200: Musica, 401: Erro, 403: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+      if (!ctx) return;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        const antes = await buscarMusica(tx, req.params.musicaId);
+        if (!antes) return null;
+        const { situacao } = req.body;
+        if (antes.situacao === situacao) return antes;
+        await definirSituacao(tx, ctx.igrejaId, antes.id, situacao);
+        await auditar(tx, ctx, 'situacao', 'musicas', antes.id, { titulo: antes.titulo, situacao });
+        return buscarMusica(tx, antes.id);
+      });
+      return m ?? res.code(404).send(semMusica);
     });
 
     // ---------- Sugestões ----------

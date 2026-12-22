@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { AulasIndicadasParaMim } from '@/lib/ensino/aulas-indicadas';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { IconeInstrumento } from '@/lib/instrumentos';
@@ -35,6 +36,7 @@ export default function Escola() {
           <Botao variante="ambar" titulo="Fazer o nivelamento" onPress={() => router.push('/nivelamento')} />
         </Cartao>
       )}
+      <AulasIndicadasParaMim />
       {token && (
         <Cartao titulo="Treino de ouvido">
           <Texto>Ouça os acordes das músicas da sua igreja e diga o que tocou. São oito perguntas, uns 5 minutos.</Texto>
@@ -45,6 +47,12 @@ export default function Escola() {
         <Cartao titulo="Ler ritmo">
           <Texto>Leia as figuras e toque no tempo, só com o dedo na tela. São seis exercícios, uns 4 minutos.</Texto>
           <Botao secundario titulo="Treinar o ritmo" onPress={() => router.push('/ritmo')} />
+        </Cartao>
+      )}
+      {token && (
+        <Cartao titulo="Ler notas">
+          <Texto>Leia a pauta e toque no tecladinho, na clave de sol e na de fá. São seis exercícios, uns 3 minutos.</Texto>
+          <Botao secundario titulo="Treinar a leitura" onPress={() => router.push('/notas')} />
         </Cartao>
       )}
       {token && (

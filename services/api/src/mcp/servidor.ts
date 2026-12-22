@@ -12,6 +12,8 @@ import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
+import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -124,11 +126,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeOuvido(banco, usuarioId)));
 
+  servidor.registerTool('aulas_indicadas_ver', {
+    title: 'Ver as aulas que a liderança me indicou',
+    description: 'Lista as aulas indicadas à conta que ela ainda não fez, com quem indicou, o recado e a igreja. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await minhasAulasIndicadas(banco, usuarioId)));
+
   servidor.registerTool('ritmo_rodada_ver', {
     title: 'Ver uma rodada de leitura de ritmo',
     description: 'Monta seis exercícios com figuras de ritmo no nível da conta: dois de ouvir e quatro de ler e tocar no tempo. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeRitmo(banco, usuarioId)));
+
+  servidor.registerTool('leitura_rodada_ver', {
+    title: 'Ver uma rodada de leitura de notas',
+    description: 'Monta seis exercícios de notas na pauta no nível da conta: dois de dar o nome e quatro de tocar. A rodada se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeLeitura(banco, usuarioId)));
 
   servidor.registerTool('professor_ver', {
     title: 'Ver se o professor de IA está ligado',
@@ -718,7 +732,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('musicas_da_igreja_listar', {
     title: 'Listar músicas da igreja com as versões',
-    description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links, mapa da canção e a luz de cada parte. Também diz quando a igreja tocou cada música pela última vez, em que tom, quantas vezes em 180 dias, se já está marcada, quem da banda sugeriu e o tom de cada pessoa que canta. Só leitura.',
+    description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links, mapa da canção e a luz de cada parte. Também diz quando a igreja tocou cada música pela última vez, em que tom, quantas vezes em 180 dias, se já está marcada, quem da banda sugeriu, o tom de cada pessoa que canta e a situação (aprendendo, guardada ou, sem nada, no repertório). Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       limite: z.number().int().min(1).max(200).default(100).describe('Quantas músicas, de 1 a 200'),

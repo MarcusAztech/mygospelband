@@ -1,0 +1,52 @@
+import { type Clave, LINHA_DE_BAIXO, midiEscrito, type NivelOuvido, type NotaEscrita } from '@mgb/contratos';
+
+/** Regras da leitura de notas no app, sem som nem tela. Posição na pauta: 0 é a linha de baixo, 1 o espaço acima dela, 8 a linha de cima. */
+
+export const posicao = ({ passo }: NotaEscrita, clave: Clave) => passo - LINHA_DE_BAIXO[clave];
+
+/** `erros`: quantas vezes errou a nota da vez. `deprimeira`: uma por nota já lida. */
+export interface Leitura { em: number; erros: number; errada: number | null; deprimeira: boolean[] }
+export const COMECO: Leitura = { em: 0, erros: 0, errada: null, deprimeira: [] };
+
+export function lerTecla(e: Leitura, tecla: number, notas: NotaEscrita[]): Leitura {
+  const alvo = notas[e.em];
+  if (!alvo) return e;
+  if (tecla !== midiEscrito(alvo)) return { ...e, erros: e.erros + 1, errada: tecla };
+  return { em: e.em + 1, erros: 0, errada: null, deprimeira: [...e.deprimeira, e.erros === 0] };
+}
+
+export const notaDaLeitura = ({ deprimeira }: Leitura, total: number) => Math.round((deprimeira.filter(Boolean).length / total) * 100);
+
+/** Linhas curtas que a nota de fora da pauta precisa, da mais perto para a mais longe. */
+export function suplementares(pos: number): number[] {
+  const linhas: number[] = [];
+  for (let l = -2; l >= pos; l -= 2) linhas.push(l);
+  for (let l = 10; l <= pos; l += 2) linhas.push(l);
+  return linhas;
+}
+
+/** O lugar em palavras: vale de dica e de leitura de tela, sem dizer o nome da nota. */
+export function ondeFica(nota: NotaEscrita, clave: Clave): string {
+  const pos = posicao(nota, clave);
+  const lado = pos < 0 ? 'abaixo' : 'acima';
+  const fora = pos < 0 ? -pos : pos - 8;
+  const lugar = fora <= 0 || (pos >= 0 && pos <= 8) ? (pos % 2 === 0 ? `na ${pos / 2 + 1}ª linha` : `no ${(pos + 1) / 2}º espaço`)
+    : fora === 1 ? `logo ${lado} da pauta`
+      : fora % 2 === 0 ? `na ${fora / 2}ª linha extra ${lado} da pauta` : `${lado} da ${(fora - 1) / 2}ª linha extra ${lado} da pauta`;
+  return `${lugar}${nota.acidente === 1 ? ', com sustenido' : nota.acidente === -1 ? ', com bemol' : ''}`;
+}
+
+export const teclasDaLeitura = (notas: NotaEscrita[]) => [60, ...notas.map(midiEscrito)];
+
+export const NOME_CLAVE: Record<Clave, string> = { sol: 'Clave de sol', fa: 'Clave de fá' };
+/** Como achar qualquer nota a partir do desenho da clave. */
+export const DICA_CLAVE: Record<Clave, string> = {
+  sol: 'A volta da clave abraça a 2ª linha: ali é o Sol. De linha para espaço, a nota anda uma tecla branca.',
+  fa: 'Os dois pontos abraçam a 4ª linha: ali é o Fá. De linha para espaço, a nota anda uma tecla branca.',
+};
+
+export const NIVEIS_LEITURA: Record<NivelOuvido, { nome: string; explica: string }> = {
+  1: { nome: 'Fácil', explica: 'Cinco notas na clave de sol, do Dó ao Sol.' },
+  2: { nome: 'Normal', explica: 'Uma oitava em cada clave, de sol e de fá.' },
+  3: { nome: 'Difícil', explica: 'Linhas extras, sustenidos e bemóis nas duas claves.' },
+};

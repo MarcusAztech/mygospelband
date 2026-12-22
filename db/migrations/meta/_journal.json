@@ -400,6 +400,27 @@
       "when": 1797942897852,
       "tag": "0056_excluir_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797944238407,
+      "tag": "0057_situacao_musica",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797944498015,
+      "tag": "0058_aulas_indicadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797944778302,
+      "tag": "0059_pedir_como_foi",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@
  */
 import { FichaMembro } from './ficha.js';
 import { z } from 'zod';
+import { InstrumentoEnsino } from './instrumento-ensino.js';
 import { ItemRepertorio } from './musicas.js';
 import { REGRA_FIXA } from './dias-fixos.js';
 
@@ -18,6 +19,9 @@ export * from './roteiro.js';
 export * from './dias-fixos.js';
 export * from './ouvido.js';
 export * from './ritmo.js';
+export * from './leitura.js';
+export * from './instrumento-ensino.js';
+export * from './aulas-indicadas.js';
 export * from './voz.js';
 export * from './graus.js';
 export * from './vozes.js';
@@ -328,9 +332,6 @@ export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;
 
 // ---------- Ensino (teclado e bateria pelo MIDI; canto e cordas pelo microfone) ----------
 
-/** Instrumentos com trilha. */
-export const InstrumentoEnsino = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria']);
-export type InstrumentoEnsino = z.infer<typeof InstrumentoEnsino>;
 
 /** Peças da bateria usadas nas levadas. */
 export const PecaBateria = z.enum(['bumbo', 'caixa', 'chimbal', 'prato']);

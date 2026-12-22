@@ -27,10 +27,12 @@ import { criarPush, type EnviadorPush } from './servicos/push.js';
 import { rotasPush } from './rotas/push.js';
 import { rodarLembretesDePratica } from './servicos/lembrete-pratica.js';
 import { rodarResumoSemanal } from './servicos/resumo-semanal.js';
+import { rodarPedidosDeRetorno } from './servicos/retornos.js';
 import { rotaAvisoStripe, rotasCobranca } from './rotas/cobranca.js';
 import { rodarAvisosDeRenovacao } from './servicos/cobranca.js';
 import { PagamentoForaDoAr, type Cobranca } from './servicos/cobranca-stripe.js';
 import { rotasComunidade } from './rotas/comunidade.js';
+import { rotasAulasIndicadas } from './rotas/aulas-indicadas.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
 import { rotasLetras } from './rotas/letras.js';
@@ -193,6 +195,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTarefas, { prefix: '/v1', push });
+  await app.register(rotasAulasIndicadas, { prefix: '/v1', push });
   await app.register(rotasConversa, { prefix: '/v1', push });
   await app.register(rotasRetornos, { prefix: '/v1' });
   await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
@@ -208,7 +211,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     const parar = iniciarAvisos(opcoes.banco, {
       enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
-    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o),
+    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o), (b, o) => rodarPedidosDeRetorno(b, o),
       ...(cobranca ? [(b: Banco, o: OpcoesAvisos) => rodarAvisosDeRenovacao(b, o, cobranca.teste)] : [])]);
     app.addHook('onClose', async () => parar());
   }
