@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aproveitar, lerMapaEscrito } from './mapa-da-cifra';
-import { lerMomento, linkDoTrecho, mapaComLinks, momentoTexto, semMomentos, videoDaVersao } from './trechos-do-video';
+import { lerMomento, linkDoTrecho, mapaComLinks, marcarNoMapa, momentoTexto, semMomentos, videoDaVersao } from './trechos-do-video';
 
 describe('trechos do vídeo', () => {
   it('lê e escreve o momento', () => {
@@ -33,5 +33,11 @@ describe('trechos do vídeo', () => {
     const video = 'https://youtu.be/abcdefghijk';
     expect(mapaComLinks(mapa, [video], [video, 'https://open.spotify.com/track/1'])).toBe(mapa);
     expect(mapaComLinks(mapa, [video, 'https://youtu.be/zzzzzzzzzzz'], ['https://youtu.be/zzzzzzzzzzz'])).toEqual([{ parte: 'Refrão', vezes: 1 }]);
+  });
+
+  it('marca uma parte e tira das seguintes o tempo que ficou para trás', () => {
+    const mapa = [{ parte: 'Verso', vezes: 1 }, { parte: 'Refrão', vezes: 1, noVideo: 20 }, { parte: 'Ponte', vezes: 1, noVideo: 90 }];
+    expect(marcarNoMapa(mapa, 0, 30).map((p) => p.noVideo)).toEqual([30, undefined, 90]);
+    expect(marcarNoMapa(mapa, 1, 9000)[1]!.noVideo).toBe(7200);
   });
 });

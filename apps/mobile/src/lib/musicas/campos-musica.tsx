@@ -11,6 +11,7 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { bpmDosToques, BUSCAS, duracaoDoMapa, duracaoTexto, lerBpm, lerDuracao, NOME_SERVICO, NOME_TEMA } from './dados';
 import { EditorQuemToca } from './quem-toca';
 import { EditorCena } from './editor-cena';
+import { MarcarOuvindo } from './marcar-ouvindo';
 import { aproveitar, lerMapaEscrito, mapaEscrito } from './mapa-da-cifra';
 import { PreviaLuz } from './previa-luz';
 import { lerMomento, mapaComLinks, momentoTexto, semMomentos, videoDosLinks } from './trechos-do-video';
@@ -238,6 +239,8 @@ function EditorMapa({ mapa, temVideo, bpm, compasso, aoMudar }: { mapa: ParteMap
   const trocar = (n: number, p: Partial<ParteMapa>) => aoMudar(mapa.map((x, k) => (k === n ? { ...x, ...p } : x)));
   return (
     <>
+      {/* Antes da lista: ela cresce a cada toque e empurraria os botões para longe do dedo. */}
+      {temVideo && <MarcarOuvindo mapa={mapa} partes={PARTES} maximo={40} aoMudar={aoMudar} />}
       {mapa.map((p, n) => (
         <View key={n} style={estilos.parte}>
           <View style={estilos.linha}>
