@@ -1,11 +1,17 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type AvaliacaoExercicio, type Progresso, type ProgressoAula } from '@mgb/contratos';
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type AulaAberta, type AvaliacaoExercicio, type Progresso, type ProgressoAula } from '@mgb/contratos';
 import { and, eq, sql } from 'drizzle-orm';
 import { buscarAula, TRILHAS } from '../conteudo/trilhas.js';
+import { treinoDaAula } from '../conteudo/treino-da-aula.js';
 import { diaLocal, proximaRevisao } from '../conteudo/dia.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { nivelamentos, perfisMusicais, praticas, progressoAulas } from '../db/esquema/index.js';
 
 /** Consultas de ensino usadas pela API REST e pelo MCP. */
+
+export function abrirAula(aulaId: string): AulaAberta | null {
+  const aula = buscarAula(aulaId);
+  return aula ? { ...aula, treino: treinoDaAula(aulaId) } : null;
+}
 
 export async function buscarProgresso(banco: Banco, usuarioId: string): Promise<Progresso> {
   return comContexto(banco, { usuarioId }, async (tx) => {

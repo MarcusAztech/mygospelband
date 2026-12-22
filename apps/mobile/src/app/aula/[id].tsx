@@ -11,7 +11,7 @@ import { AvisarErro } from '@/lib/ensino/avisar-erro';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
-import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
+import { FirmarAula, SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
@@ -93,6 +93,7 @@ export default function TelaAula() {
                     : 'Não passou ainda. Normal: ninguém aprende na primeira. Repete comigo.'}
               </TicoDiz>
               {enviar.isSuccess && <SeguirTreino depoisDe={id} jaNaTela={media >= NOTA_PARA_CONCLUIR && mesmaTrilha ? proxima : undefined} />}
+              {enviar.isSuccess && media >= NOTA_PARA_CONCLUIR && <FirmarAula treino={aula.data.treino} />}
               {!token && <Texto suave>Entre com seu e-mail para guardar a nota e seguir a trilha de onde parou.</Texto>}
               {enviar.isError && <Texto suave>{`Não consegui guardar a nota agora: ${enviar.error.message}`}</Texto>}
               {media >= NOTA_PARA_CONCLUIR && proxima && mesmaTrilha

@@ -61,6 +61,7 @@ const SERVE_PARA: Partial<Record<PraticaLivre, InstrumentoEnsino[]>> = {
   batidas: ['bateria', 'violao', 'guitarra', 'baixo'],
   trocas: ['violao', 'guitarra'], vozes: ['voz'], aquecer: ['voz'],
 };
+export const serveParaInstrumento = (tipo: PraticaLivre, i: InstrumentoEnsino) => SERVE_PARA[tipo]?.includes(i) ?? true;
 
 /** O que a pessoa disse tocar nas igrejas ou escolheu no nivelamento. */
 async function instrumentosDaPessoa(banco: Banco, usuarioId: string): Promise<InstrumentoEnsino[]> {
@@ -106,7 +107,7 @@ export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<T
     const dele = feitas.filter((f) => f.tipo === t);
     const nomes = temNivel(t) ? COM_NIVEL[t] : null;
     return {
-      tipo: t, minutos: MINUTOS[t], paraMim: !meus.length || !SERVE_PARA[t] || SERVE_PARA[t].some((i) => meus.includes(i)), vezes: dele[0]?.vezes ?? 0,
+      tipo: t, minutos: MINUTOS[t], paraMim: !meus.length || meus.some((i) => serveParaInstrumento(t, i)), vezes: dele[0]?.vezes ?? 0,
       nivel: nomes && nivelDoOuvido(dele.map((f) => ({ nivel: nivelDoNome(nomes, f.aulaId), nota: f.nota }))),
       ultima: dele[0] ? { nota: dele[0].nota, dia: dele[0].dia } : null,
     };

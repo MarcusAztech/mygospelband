@@ -1,6 +1,6 @@
 import { PraticaLivre, type TreinosRapidos } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { fraseDaEvolucao, porAssunto, rapidoParaSeguir, RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
+import { fraseDaEvolucao, porAssunto, rapidoParaFirmar, rapidoParaSeguir, RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
 
 const item = (x: Partial<TreinosRapidos['itens'][number]>): TreinosRapidos['itens'][number] => ({ tipo: 'tom', minutos: 2, paraMim: true, nivel: 1, ultima: null, vezes: 0, ...x });
 
@@ -69,5 +69,24 @@ describe('treino rápido quando o plano do dia acaba', () => {
     expect(rapidoParaSeguir(plano, { ...rapidos, sugestao: null })).toBeNull();
     expect(rapidoParaSeguir(plano, undefined)).toBeNull();
     expect(rapidoParaSeguir(undefined, rapidos)).toBeNull();
+  });
+});
+
+describe('treino que firma a aula', () => {
+  const treino = { tipo: 'trocas' as const, motivo: 'Trocar sem parar.' };
+  const rapidos: TreinosRapidos = { hoje: '2026-12-22', sugestao: 'tom', itens: [item({ tipo: 'tom' }), item({ tipo: 'trocas', minutos: 1, nivel: null, ultima: { nota: 60, dia: '2026-12-21' } })] };
+
+  it('traz o nome, os minutos, a tela e o motivo', () => {
+    expect(rapidoParaFirmar(treino, rapidos)).toMatchObject({ nome: 'Troca de acordes', minutos: 1, rota: '/trocas-acordes', motivo: 'Trocar sem parar.' });
+  });
+  it('não oferece de novo o que já foi feito hoje', () => {
+    const feito = { ...rapidos, itens: [item({ tipo: 'trocas', ultima: { nota: 60, dia: '2026-12-22' } })] };
+    expect(rapidoParaFirmar(treino, feito)).toBeNull();
+  });
+  it('não oferece nada quando a aula não tem treino, a lista não chegou ou o plano já mostra o mesmo', () => {
+    expect(rapidoParaFirmar(null, rapidos)).toBeNull();
+    expect(rapidoParaFirmar(undefined, rapidos)).toBeNull();
+    expect(rapidoParaFirmar(treino, undefined)).toBeNull();
+    expect(rapidoParaFirmar(treino, rapidos, 'trocas')).toBeNull();
   });
 });

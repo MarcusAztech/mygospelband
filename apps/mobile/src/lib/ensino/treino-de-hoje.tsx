@@ -1,4 +1,4 @@
-import type { ItemDoDia, PassarRepertorio, TreinoDoDia } from '@mgb/contratos';
+import type { AulaAberta, ItemDoDia, PassarRepertorio, TreinoDoDia } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,7 +11,7 @@ import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
 import { INSTRUMENTOS_ENSINO } from './instrumentos';
 import { instrumentoDeclarado } from './treino';
-import { rapidoParaSeguir } from './treinos-rapidos';
+import { rapidoParaFirmar, rapidoParaSeguir } from './treinos-rapidos';
 
 const ROTULO: Record<ItemDoDia['tipo'], string> = { aula: 'Aula nova', revisao: 'Revisão', reforco: 'Reforço', musica: 'Música do culto' };
 
@@ -142,6 +142,22 @@ export function SeguirTreino({ depoisDe, jaNaTela }: { depoisDe: string; jaNaTel
     <Cartao titulo={`Faltam ${t.metaMinutos - t.minutosFeitos} min para a meta`}>
       <Texto suave>{`${ROTULO[proximo.tipo]}: ${proximo.titulo}. ${proximo.motivo}`}</Texto>
       {id !== jaNaTela && <Botao variante="ambar" titulo={proximo.titulo} onPress={() => router.replace(rotaDoItem(proximo))} />}
+    </Cartao>
+  );
+}
+
+/** Depois de passar na aula: o treino rápido que firma o que ela ensinou. Voltar traz de novo para o resultado. */
+export function FirmarAula({ treino }: { treino: AulaAberta['treino'] | undefined }) {
+  const router = useRouter();
+  const dia = useTreinoDoDia();
+  const rapidos = useTreinosRapidos();
+  if (dia.isFetching || rapidos.isFetching) return null;
+  const firmar = rapidoParaFirmar(treino, rapidos.data, rapidoParaSeguir(dia.data, rapidos.data)?.tipo);
+  if (!firmar) return null;
+  return (
+    <Cartao titulo="Para firmar esta aula">
+      <Texto suave>{firmar.motivo}</Texto>
+      <Botao secundario titulo={`${firmar.nome}, ${firmar.minutos} min`} onPress={() => router.push(firmar.rota)} />
     </Cartao>
   );
 }

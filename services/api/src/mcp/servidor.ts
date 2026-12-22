@@ -4,7 +4,7 @@ import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/ind
 import { indisponiveisEm } from '../servicos/indisponivel.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { avisosDeAulas } from '../servicos/avisos-aula.js';
-import { buscarProgresso } from '../servicos/ensino.js';
+import { abrirAula, buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
 import { escalasFixasDoMinisterio } from '../servicos/escala-fixa.js';
@@ -127,6 +127,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Lista as trilhas de ensino (teclado, canto, violão, guitarra, baixo e bateria), com módulos e aulas. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: TRILHAS }));
+
+  servidor.registerTool('aula_ver', {
+    title: 'Ver uma aula',
+    description: 'Mostra uma aula das trilhas: a teoria, os exercícios e o treino rápido que firma o que ela ensina. A aula se faz no app. Só leitura.',
+    inputSchema: { aulaId: z.string().max(40).describe('O id que vem em trilhas_listar, como violao-2-2') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ aulaId }) => {
+    const aula = abrirAula(aulaId);
+    return aula ? resposta(aula) : { isError: true, content: [{ type: 'text' as const, text: 'Aula não encontrada.' }] };
+  });
 
   servidor.registerTool('dicionario_ver', {
     title: 'Ver o dicionário do músico',
