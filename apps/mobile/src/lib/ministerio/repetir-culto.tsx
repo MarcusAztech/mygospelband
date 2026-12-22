@@ -21,32 +21,36 @@ export function Marcar({ rotulo, ligado, aoTrocar }: { rotulo: string; ligado: b
   );
 }
 
-/** Liderança: repetir este encontro em outra data, levando escala, repertório, roteiro e tarefas (cada um opcional). */
-export function RepetirCulto({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+/**
+ * Liderança: repetir este encontro em outra data, levando escala, repertório, roteiro e tarefas (cada um opcional).
+ * ensaio: marca o ensaio deste encontro (3 dias antes por padrão, com a escala e o repertório).
+ */
+export function RepetirCulto({ culto, igrejaId, token, ensaio = false }: { culto: Culto; igrejaId: string; token: string; ensaio?: boolean }) {
   const router = useRouter();
   const cliente = useQueryClient();
-  const semana = partesDaData(new Date(new Date(culto.data).getTime() + 7 * 86_400_000).toISOString());
+  const semana = partesDaData(new Date(new Date(culto.data).getTime() + (ensaio ? -3 : 7) * 86_400_000).toISOString());
+  const titulo = ensaio ? 'Marcar o ensaio' : 'Repetir em outra data';
   const [aberto, setAberto] = useState(false);
   const [data, setData] = useState(semana.data);
   const [hora, setHora] = useState(semana.hora);
-  const [leva, setLeva] = useState({ escala: true, repertorio: true, roteiro: true, tarefas: true });
+  const [leva, setLeva] = useState({ escala: true, repertorio: true, roteiro: !ensaio, tarefas: !ensaio });
   const iso = paraIso(data, hora);
   const repetir = useMutation({
-    mutationFn: () => api.duplicarCulto(token, igrejaId, culto.id, { data: iso!, ...leva }),
+    mutationFn: () => api.duplicarCulto(token, igrejaId, culto.id, { data: iso!, ...leva, ...(ensaio ? { tipo: 'ensaio' as const } : {}) }),
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
       void cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] });
     },
   });
-  if (!aberto) return <Botao secundario titulo="Repetir em outra data" onPress={() => setAberto(true)} />;
+  if (!aberto) return <Botao secundario titulo={titulo} onPress={() => setAberto(true)} />;
   const r = repetir.data;
   return (
-    <Cartao titulo="Repetir em outra data">
+    <Cartao titulo={titulo}>
       {r ? (
         <>
-          <Texto>{`Pronto! Encontro criado com ${r.escalados} ${r.escalados === 1 ? 'pessoa' : 'pessoas'} na escala, ${r.copiado.musicas} ${r.copiado.musicas === 1 ? 'música' : 'músicas'}, ${r.copiado.momentos} momentos no roteiro e ${r.copiado.tarefas} tarefas.`}</Texto>
+          <Texto>{`Pronto! ${ensaio ? 'Ensaio marcado' : 'Encontro criado'} com ${r.escalados} ${r.escalados === 1 ? 'pessoa' : 'pessoas'} na escala, ${r.copiado.musicas} ${r.copiado.musicas === 1 ? 'música' : 'músicas'}, ${r.copiado.momentos} momentos no roteiro e ${r.copiado.tarefas} tarefas.`}</Texto>
           {r.pulados.map((p, i) => <Texto key={i} suave>{`${p.nome} (${p.funcao}) ficou de fora: ${MOTIVOS[p.motivo]}.`}</Texto>)}
-          <Botao titulo="Abrir o encontro novo" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: r.culto.id, igrejaId } })} />
+          <Botao titulo={ensaio ? 'Abrir o ensaio' : 'Abrir o encontro novo'} onPress={() => router.push({ pathname: '/culto/[id]', params: { id: r.culto.id, igrejaId } })} />
         </>
       ) : (
         <>

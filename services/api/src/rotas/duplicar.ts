@@ -10,16 +10,23 @@ import { escalarEmLote } from '../servicos/escalar-lote.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { aplicarTarefasPadrao } from '../servicos/tarefas.js';
 
+/** "Ensaio para o culto de 28/12" ou "Ensaio para Culto da família (28/12)". */
+export function tituloDoEnsaio(de: { tipo: string; titulo: string | null; data: Date }): string {
+  const dia = de.data.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+  const t = de.titulo ? `Ensaio para ${de.titulo} (${dia})` : `Ensaio para o ${de.tipo === 'culto' ? 'culto' : 'evento'} de ${dia}`;
+  return t.slice(0, 80);
+}
+
 /** Repetir um encontro em outra data: mesmos dados, e (se quiser) escala, repertório, roteiro e tarefas. */
 export const rotasDuplicar: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', app.exigirLogin);
 
   app.post('/igrejas/:igrejaId/cultos/:cultoId/duplicar', {
     schema: {
-      summary: 'Repetir um encontro em outra data (liderança)',
+      summary: 'Repetir um encontro em outra data, ou marcar o ensaio dele (liderança)',
       description: 'Cria um encontro novo com o mesmo tipo, nome, local, ministério, chegada e recado. Por padrão leva também a escala '
         + '(mesmas regras de "copiar escala": pula quem recusou, quem não pode na data, quem chegou no limite e quem está em outro encontro perto), '
-        + 'o repertório com tons e quem canta, o roteiro e as tarefas (sem marcar como feitas).',
+        + 'o repertório com tons e quem canta, o roteiro e as tarefas (sem marcar como feitas). Com tipo "ensaio", vira o ensaio daquele encontro.',
       tags: ['ministério'], operationId: 'duplicarCulto', security: [{ bearer: [] }],
       params: z.object({ igrejaId: z.uuid(), cultoId: z.uuid() }), body: DuplicarCulto,
       response: { 201: CultoDuplicado, 401: Erro, 403: Erro, 404: Erro },
@@ -31,9 +38,11 @@ export const rotasDuplicar: FastifyPluginAsyncZod = async (app) => {
     const r = await comContexto(app.banco, ctx, async (tx) => {
       const [de] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId));
       if (!de) return null;
+      const tipo = b.tipo ?? de.tipo;
+      const titulo = b.titulo !== undefined ? b.titulo : tipo === 'ensaio' && de.tipo !== 'ensaio' ? tituloDoEnsaio(de) : de.titulo;
       const [novo] = await tx.insert(cultos).values({
-        igrejaId: ctx.igrejaId, data: new Date(b.data), local: de.local, ministerioId: de.ministerioId, tipo: de.tipo,
-        titulo: de.titulo, chegadaMin: de.chegadaMin, observacao: de.observacao,
+        igrejaId: ctx.igrejaId, data: new Date(b.data), local: de.local, ministerioId: de.ministerioId, tipo,
+        titulo, chegadaMin: de.chegadaMin, observacao: de.observacao,
       }).returning();
       const c = novo!;
       await auditar(tx, ctx, 'criar', 'cultos', c.id, { data: b.data, duplicadoDe: de.id });

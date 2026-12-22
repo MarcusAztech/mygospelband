@@ -885,6 +885,10 @@ export const DuplicarCulto = z.object({
   roteiro: z.boolean().default(true),
   tarefas: z.boolean().default(true),
   rascunho: z.boolean().optional(),
+  /** Outro tipo para o encontro novo (ex.: "ensaio" para ensaiar o culto). Sem ele, o mesmo tipo. */
+  tipo: TipoEvento.optional(),
+  /** Outro nome. Sem ele: o mesmo nome; virando ensaio, "Ensaio para o culto de 28/12". */
+  titulo: z.string().trim().max(80).nullable().optional(),
 });
 export type DuplicarCulto = z.infer<typeof DuplicarCulto>;
 export const CultoDuplicado = EquipeEscalada.extend({
