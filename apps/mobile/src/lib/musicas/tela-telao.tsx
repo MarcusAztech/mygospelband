@@ -32,6 +32,8 @@ export function useTeclado(aoComando: (c: Comando) => void) {
     if (Platform.OS !== 'web') return;
     const ouvir = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Escrevendo um aviso, o espaço e a letra B são texto.
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const c = comandoDaTecla(e.key);
       if (!c) return;
       // Antes dos botões: a barra de espaço avança a letra em vez de apertar o último botão tocado.

@@ -416,7 +416,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       if (req.body.momentos.length) {
         await tx.insert(roteiroMomentos).values(req.body.momentos.map((m, ordem) => ({
           igrejaId: ctx.igrejaId, cultoId: c.id, ordem, posicao: m.posicao, titulo: m.titulo,
-          duracaoMin: m.duracaoMin ?? null, responsavel: m.responsavel || null, notas: m.notas || null,
+          duracaoMin: m.duracaoMin ?? null, responsavel: m.responsavel || null, notas: m.notas || null, telao: m.telao || null,
         })));
       }
       await auditar(tx, ctx, 'definir_roteiro', 'cultos', c.id, {

@@ -1,13 +1,14 @@
 import { z } from 'zod';
 
-/** Uma tela do telão: o título da música ou algumas linhas de letra. */
+/** Uma tela do telão: o título da música, algumas linhas de letra ou o texto de um momento do culto. */
 export const TelaTelao = z.object({
+  /** Ordem da música no repertório. Zero = não é música (aviso, versículo). */
   musica: z.number().int(),
   titulo: z.string().max(200),
   parte: z.string().max(200).nullable(),
   linhas: z.array(z.string().max(1000)).min(1).max(8),
   abertura: z.boolean(),
-  /** Lugar da tela no culto: separa o refrão repetido para quem acompanha a cifra. */
+  /** Lugar da tela no culto: separa o refrão repetido para quem acompanha a cifra. Conta só as telas de música. */
   indice: z.number().int().min(0).max(5000).optional(),
 });
 export type TelaTelao = z.infer<typeof TelaTelao>;

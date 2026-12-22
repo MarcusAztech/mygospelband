@@ -8,7 +8,7 @@ import { itensPorCulto } from './repertorios.js';
 export async function momentosDoCulto(tx: Transacao, cultoId: string): Promise<Roteiro['momentos']> {
   const linhas = await tx.select().from(roteiroMomentos).where(eq(roteiroMomentos.cultoId, cultoId)).orderBy(asc(roteiroMomentos.ordem));
   return linhas.map((l) => ({
-    id: l.id, posicao: l.posicao, titulo: l.titulo, duracaoMin: l.duracaoMin, responsavel: l.responsavel, notas: l.notas,
+    id: l.id, posicao: l.posicao, titulo: l.titulo, duracaoMin: l.duracaoMin, responsavel: l.responsavel, notas: l.notas, telao: l.telao,
   }));
 }
 
