@@ -39,6 +39,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { retrospectivaDoAno } from '../servicos/retrospectiva.js';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
 import { fichaDoEncontro } from '../servicos/ficha-encontro.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
@@ -772,6 +773,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => guiaDoCulto(tx, cultoId, bandas));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('retrospectiva_ver', {
+    title: 'Ver a retrospectiva do ano',
+    description: 'Números do ano no ministério para a conta (encontros em que serviu, funções, músicas mais tocadas, ministérios, mês mais corrido) e para a igreja (encontros, pessoas servindo, músicas mais tocadas; quem mais serviu só para a liderança). Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ano: z.number().int().min(2020).max(2100).optional().describe('Ano (padrão: o atual)'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ano }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
+      retrospectivaDoAno(tx, ano ?? new Date(Date.now() - 3 * 3600_000).getUTCFullYear(), usuarioId, PAPEIS_GESTAO.includes(papel)));
     return resposta(r);
   });
 

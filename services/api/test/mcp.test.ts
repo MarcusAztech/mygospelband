@@ -107,6 +107,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'qualidade_notas_ver',
       'recados_listar',
       'repertorios_listar',
+      'retrospectiva_ver',
       'ritmo_rodada_ver',
       'roteiro_do_culto_ver',
       'semana_resumo_ver',

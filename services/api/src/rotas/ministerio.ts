@@ -6,7 +6,8 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
-import { nomeDoEncontro, PlanoEnsaio } from '@mgb/contratos';
+import { nomeDoEncontro, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
+import { retrospectivaDoAno } from '../servicos/retrospectiva.js';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
 import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, RECUSAS_SEGUIDAS } from '@mgb/contratos';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
@@ -491,6 +492,22 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').send(folhaDoMes(igreja, req.query.mes, lista));
     return res.header('content-type', 'text/csv; charset=utf-8')
       .header('content-disposition', `attachment; filename="escala-${req.query.mes}.csv"`).send(csvDoMes(linhasDoMes(lista)));
+  });
+
+  app.get('/igrejas/:igrejaId/retrospectiva', {
+    schema: {
+      summary: 'Retrospectiva do ano: seus números e os da igreja',
+      description: 'Encontros em que a pessoa serviu (sem recusa e sem falta marcada), funções, músicas mais tocadas, ministérios e mês mais corrido; e os números da igreja. "Quem mais serviu" só para a liderança. Só encontros que já aconteceram.',
+      tags: ['ministério'], operationId: 'retrospectiva', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ ano: z.coerce.number().int().min(2020).max(2100).optional() }),
+      response: { 200: Retrospectiva, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const ano = req.query.ano ?? new Date(Date.now() - 3 * 3600_000).getUTCFullYear();
+    return comContexto(app.banco, ctx, (tx) => retrospectivaDoAno(tx, ano, ctx.usuarioId, PAPEIS_GESTAO.includes(ctx.papel)));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/plano-ensaio', {
