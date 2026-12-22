@@ -89,6 +89,7 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     expect(p.json().fixosFora).toEqual([expect.objectContaining({ cultoId: culto, funcao: 'Violão', motivo: 'nao_pode' })]);
     const escala = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens.find((c: { id: string }) => c.id === culto).escala;
     expect(escala.map((e: { membroId: string }) => e.membroId)).toEqual([mAna]);
+    expect(escala[0].fixo).toMatch(/^Tod[oa] /);
 
     const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
     expect(historico.some((f: string) => /lugar fixo no violão: tod[oa] /.test(f))).toBe(true);

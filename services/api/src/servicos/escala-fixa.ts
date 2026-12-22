@@ -69,3 +69,22 @@ export async function fixosQueAMarcacaoTira(
   }
   return saida;
 }
+
+const FUNCAO = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' } as const;
+
+/**
+ * Para a lista de encontros: quem está escalado no próprio lugar fixo. Devolve (ministerioId, membroId, funcao, data) →
+ * descrição da regra ("Todo 1º domingo do mês") ou null. Roda dentro de comContexto.
+ */
+export async function lugarFixoNaEscala(tx: Transacao, ministerioIds: string[]): Promise<(ministerioId: string | null, membroId: string | null, funcao: string, data: Date) => string | null> {
+  if (ministerioIds.length === 0) return () => null;
+  const fixas = (await tx.select({ ministerioId: escalasFixas.ministerioId, membroId: escalasFixas.membroId, instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia })
+    .from(escalasFixas).where(inArray(escalasFixas.ministerioId, ministerioIds)))
+    .flatMap((f) => { const regra = lerRegraFixa(f.recorrencia); return regra ? [{ ...f, regra }] : []; });
+  if (fixas.length === 0) return () => null;
+  return (ministerioId, membroId, funcao, data) => {
+    const f = fixas.find((x) => x.ministerioId === ministerioId && x.membroId === membroId
+      && FUNCAO[x.instrumento as keyof typeof FUNCAO] === funcao && caiNaRegra(x.regra, data));
+    return f ? descreverRegraFixa(f.regra) : null;
+  };
+}

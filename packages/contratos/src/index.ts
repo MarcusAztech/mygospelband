@@ -207,6 +207,8 @@ export const ItemEscala = z.object({
   choque: z.string().nullable().optional(),
   /** "Vamos juntos": quem a pessoa costuma levar junto e não está neste encontro: "Costuma vir junto com Bia, que não está neste encontro". */
   semJunto: z.string().nullable().optional(),
+  /** Está aqui pela escala fixa: tem lugar fixo nesta função neste dia ("todo 1º domingo do mês"). */
+  fixo: z.string().nullable().optional(),
   /** Ainda não publicada: só a liderança recebe esta linha, e a pessoa não foi avisada. */
   rascunho: z.boolean().optional(),
   /** Aprendiz (estágio): toca junto com alguém da função para aprender; não ocupa vaga. */
