@@ -195,7 +195,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasProfessor, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasResponsavel, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
-  await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasTarefas, { prefix: '/v1', push });
   await app.register(rotasAulasIndicadas, { prefix: '/v1', push });
   await app.register(rotasConversa, { prefix: '/v1', push });
