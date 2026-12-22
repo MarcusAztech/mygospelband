@@ -22,3 +22,13 @@ export function proximosEncontros(cultos: Culto[], agora: Date): ProximoEncontro
     })),
   }));
 }
+
+/** Quantas músicas cabem num encontro. */
+export const MAXIMO = 30;
+
+/** Próximos encontros que ainda não têm a música e têm lugar na lista, do mais perto ao mais longe. */
+export function encontrosSemAMusica(cultos: Culto[], musicaId: string, agora: Date): Culto[] {
+  return cultos
+    .filter((c) => new Date(c.data) >= agora && c.repertorio.length < MAXIMO && !c.repertorio.some((i) => i.musicaId === musicaId))
+    .sort((a, b) => a.data.localeCompare(b.data));
+}
