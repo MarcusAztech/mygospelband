@@ -29,6 +29,13 @@ describe('pendências da escala', () => {
     ]);
   });
 
+  it('lembra quem passa do limite de vezes por mês (aprendiz não conta)', () => {
+    const r = pendenciasDaEscala([
+      culto('a', 4, [pessoa('Ana', 'Voz', 'confirmado', { passouDoLimite: true }), pessoa('Bia', 'Baixo', 'confirmado', { passouDoLimite: true, aprendiz: true })]),
+    ], agora);
+    expect(r.map((p) => [p.texto, p.peso])).toEqual([['Ana (Voz): passa do tanto de vezes por mês que topa tocar', 1]]);
+  });
+
   it('lembra a chamada de um encontro das últimas 24 horas sem ninguém marcado', () => {
     const r = pendenciasDaEscala([
       culto('ontem', -0.5, [pessoa('Ana', 'Voz', 'confirmado'), pessoa('Bia', 'Baixo', 'recusado')]),
