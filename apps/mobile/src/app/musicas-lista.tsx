@@ -1,7 +1,7 @@
 import { MAXIMO_LOTE_MUSICAS } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
@@ -10,6 +10,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { Aviso, CampoOrigem, musicaVazia } from '@/lib/musicas/campos-musica';
 import { Declaracao } from '@/lib/musicas/comunidade';
 import { completarPelaLista } from '@/lib/musicas/completar-pela-lista';
+import { guardarNaAba, lerDaAba, tirarDaAba } from '@/lib/musicas/guardar-na-aba';
 import { comNomes, lerListaColada, linksSemNome, musicaDaLinha, situacoes } from '@/lib/musicas/lista-colada';
 import { NomesDosLinks } from '@/lib/musicas/nomes-dos-links';
 import { parecidasCom } from '@/lib/musicas/nomes-parecidos';
@@ -23,8 +24,15 @@ export default function MusicasPorLista() {
   const router = useRouter();
   const cliente = useQueryClient();
   const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
-  const [texto, setTexto] = useState('');
-  const [ordem, setOrdem] = useState<'titulo' | 'artista'>('titulo');
+  // Quem foi buscar o resto da lista em outro lugar e voltou encontra o que já tinha colado.
+  const chave = `musicas-lista.${params.igrejaId ?? ''}`;
+  const [aberta] = useState(() => lerDaAba<{ texto: string; ordem: 'titulo' | 'artista' }>(chave));
+  const [texto, setTexto] = useState(aberta?.texto ?? '');
+  const [ordem, setOrdem] = useState<'titulo' | 'artista'>(aberta?.ordem ?? 'titulo');
+  useEffect(() => {
+    if (texto.trim()) guardarNaAba(chave, { texto, ordem });
+    else tirarDaAba(chave);
+  }, [chave, texto, ordem]);
   // O que a pessoa marcou ou desmarcou na mão, pela posição na lista. Mudou o texto, recomeça.
   const [escolhas, setEscolhas] = useState<Record<number, boolean>>({});
   // As que a igreja já tem e a pessoa não quer completar.
@@ -54,6 +62,7 @@ export default function MusicasPorLista() {
     // Parou no meio: relê as músicas, e as que já foram completadas saem da lista antes de tentar de novo.
     onError: () => cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] }),
     onSuccess: async () => {
+      tirarDaAba(chave);
       for (const chave of ['musica', 'cultos', 'repertorios']) void cliente.invalidateQueries({ queryKey: [chave, igrejaId] });
       await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
       if (router.canGoBack()) router.back();

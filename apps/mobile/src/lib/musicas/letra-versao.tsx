@@ -1,6 +1,6 @@
 import type { Letra, LetraAnterior, Musica, VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { api, ErroApi } from '../api';
 import { Botao, Campo } from '../campos';
@@ -12,6 +12,7 @@ import { baixar } from '../baixar';
 import { escolherArquivo, temArquivos } from './arquivo-partitura';
 import { Acao, Aviso, paraVersao, rascunhoDaVersao, Rotulo } from './campos-musica';
 import { ehChordPro, gravarChordPro, lerArquivoDeCifra, lerChordPro, nomeDeArquivo, TAMANHO_MAXIMO_CIFRA } from './chordpro';
+import { guardarNaAba, lerDaAba, tirarDaAba } from './guardar-na-aba';
 import { FolhaLetra } from './folha-letra';
 import { mapaDaCifra, mapaEscrito } from './mapa-da-cifra';
 import { outroTom, tomDaCifra } from './tom-da-cifra';
@@ -137,11 +138,23 @@ export function LetraDaVersao(props: Props) {
 }
 
 function EditorLetra({ versao, outras, musicaId, igrejaId, token, letra, anterior, aoSalvar, fechar }: Props & { letra: Letra | null; anterior: LetraAnterior | null; aoSalvar: (l: Letra) => void; fechar: () => void }) {
-  const [conteudo, setConteudo] = useState(anterior?.conteudo ?? letra?.conteudo ?? '');
-  const [tom, setTom] = useState((anterior ? anterior.tom : letra?.tom ?? versao.tom) ?? '');
-  const [origem, setOrigem] = useState<Origem>({ origem: letra?.origem ?? null, detalhe: letra?.detalheOrigem ?? '', declaro: false });
+  // Saiu no meio da escrita: continua de onde parou, se a letra salva ainda é a mesma. Voltar a um texto antigo é outra escolha.
+  const chave = `letra.${versao.id}`;
+  const salva = letra?.conteudo ?? '';
+  const [aberta] = useState(() => {
+    const a = anterior ? null : lerDaAba<{ salva: string; conteudo: string; tom: string; origem: Origem }>(chave);
+    return a?.salva === salva ? a : null;
+  });
+  const [conteudo, setConteudo] = useState(aberta?.conteudo ?? anterior?.conteudo ?? salva);
+  const [tom, setTom] = useState(aberta?.tom ?? (anterior ? anterior.tom : letra?.tom ?? versao.tom) ?? '');
+  const [origem, setOrigem] = useState<Origem>(aberta?.origem ?? { origem: letra?.origem ?? null, detalhe: letra?.detalheOrigem ?? '', declaro: false });
+  useEffect(() => {
+    if (conteudo !== salva) guardarNaAba(chave, { salva, conteudo, tom, origem: { ...origem, declaro: false } });
+    else tirarDaAba(chave);
+  }, [chave, salva, conteudo, tom, origem]);
   const [conferindo, setConferindo] = useState(false);
-  const [recado, setRecado] = useState<{ texto: string; erro?: boolean } | null>(anterior && { texto: 'Este é o texto antigo. Confira e salve para ele valer. O de agora continua em "Como estava antes".' });
+  const [recado, setRecado] = useState<{ texto: string; erro?: boolean } | null>(anterior && { texto: 'Este é o texto antigo. Confira e salve para ele valer. O de agora continua em "Como estava antes".' }
+    || aberta && { texto: 'Continuei de onde você parou. Para deixar como estava, toque em Cancelar.' });
   /** Só preenche os campos: quem está escrevendo confere, diz a origem e salva. */
   const trazer = (texto: string) => {
     const lida = lerChordPro(texto);
@@ -161,7 +174,7 @@ function EditorLetra({ versao, outras, musicaId, igrejaId, token, letra, anterio
   const provavel = useMemo(() => outroTom(tom, tomDaCifra(conteudo)), [conteudo, tom]);
   const salvar = useMutation({
     mutationFn: () => api.salvarLetra(token, igrejaId, musicaId, versao.id, { conteudo, tom: tom || null, origem: origem.origem!, detalheOrigem: origem.detalhe, declaro: true }),
-    onSuccess: aoSalvar,
+    onSuccess: (l) => { tirarDaAba(chave); aoSalvar(l); },
   });
   const falta = !conteudo.trim() ? 'Para salvar, escreva a letra.' : !origemPronta(origem) ? 'Para salvar, diga por que a igreja pode usar esta letra e marque a declaração.' : null;
   return (
@@ -197,7 +210,7 @@ function EditorLetra({ versao, outras, musicaId, igrejaId, token, letra, anterio
       {falta && <Texto suave>{falta}</Texto>}
       <Botao titulo="Salvar letra" onPress={() => salvar.mutate()} carregando={salvar.isPending}
         desabilitado={!!falta} />
-      <Acao titulo="Cancelar" aoTocar={fechar} />
+      <Acao titulo="Cancelar" aoTocar={() => { tirarDaAba(chave); fechar(); }} />
     </View>
   );
 }
