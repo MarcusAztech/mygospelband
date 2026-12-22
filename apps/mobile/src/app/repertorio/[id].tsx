@@ -14,30 +14,33 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 /** Monta ou altera um repertório pronto. O id "novo" começa do zero. */
 export default function EditarRepertorio() {
-  const params = useLocalSearchParams<{ id: string; igrejaId?: string }>();
+  const params = useLocalSearchParams<{ id: string; igrejaId?: string; copiar?: string }>();
   const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
   const novo = params.id === 'novo';
   const lista = useQuery({
-    queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token!, igrejaId!), enabled: !!igrejaId && !novo,
+    queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token!, igrejaId!), enabled: !!igrejaId && (!novo || !!params.copiar),
   });
   const pronto = lista.data?.itens.find((r) => r.id === params.id && !r.cultoId);
+  const modelo = novo && params.copiar ? lista.data?.itens.find((r) => r.id === params.copiar) : undefined;
+  const esperando = !!igrejaId && (!novo || !!params.copiar) && lista.isPending;
 
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: novo ? 'Novo repertório' : 'Repertório', headerLeft: () => <BotaoVoltar para="/repertorios" /> }} />
-      {(carregando || (!novo && !!igrejaId && lista.isPending)) && <ActivityIndicator color={cores.primaria} />}
+      {(carregando || esperando) && <ActivityIndicator color={cores.primaria} />}
       {!carregando && !lider && <Cartao><Texto>Só a liderança do ministério monta repertórios.</Texto></Cartao>}
       {lider && !novo && lista.data && !pronto && <Cartao><Texto>Repertório não encontrado.</Texto></Cartao>}
-      {lider && (novo || pronto) && <Formulario key={params.id} pronto={pronto} token={token!} igrejaId={igrejaId!} />}
+      {lider && !esperando && (novo || pronto) && <Formulario key={params.id} pronto={pronto} modelo={modelo} token={token!} igrejaId={igrejaId!} />}
     </Tela>
   );
 }
 
-function Formulario({ pronto, token, igrejaId }: { pronto?: Repertorio; token: string; igrejaId: string }) {
+/** O modelo é a lista copiada: as músicas entram no formulário e a original não muda. */
+function Formulario({ pronto, modelo, token, igrejaId }: { pronto?: Repertorio; modelo?: Repertorio; token: string; igrejaId: string }) {
   const router = useRouter();
   const cliente = useQueryClient();
-  const [nome, setNome] = useState(pronto?.nome ?? '');
-  const [itens, setItens] = useState(() => paraRascunho(pronto?.itens ?? []));
+  const [nome, setNome] = useState(pronto?.nome ?? (modelo?.nome ? `${modelo.nome} (cópia)`.slice(0, 80) : ''));
+  const [itens, setItens] = useState(() => paraRascunho((pronto ?? modelo)?.itens ?? []));
   const [certeza, setCerteza] = useState(false);
   const voltar = async () => {
     await cliente.invalidateQueries({ queryKey: ['repertorios', igrejaId] });
