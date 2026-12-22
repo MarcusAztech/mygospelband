@@ -28,6 +28,7 @@ export default function Repertorios() {
   const lista = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token!, igrejaId!), enabled: !!igrejaId });
   const [quantos, setQuantos] = useState(10);
   const abrir = (r: Repertorio) => router.push({ pathname: '/repertorio/[id]', params: { id: r.id, igrejaId: igrejaId! } });
+  const tocar = (r: Repertorio) => router.push({ pathname: '/tocar', params: { igrejaId: igrejaId!, repertorio: r.id } });
   const [busca, setBusca] = useState('');
   const achados = filtrarRepertorios(lista.data?.itens ?? [], busca);
   const prontos = achados.filter((r) => !r.cultoId);
@@ -77,21 +78,22 @@ export default function Repertorios() {
         <TicoDiz>{lider ? 'Monta uma lista pronta para a ceia ou o domingo à noite. Na hora do culto é só puxar.' : 'A liderança ainda não guardou nenhum repertório pronto.'}</TicoDiz>
       )}
       {prontos.map((r) => (
-        <Cartao key={r.id} titulo={r.nome} acao={lider ? <Acao titulo="Editar" aoTocar={() => abrir(r)} /> : undefined}><Itens r={r} /><AcoesDaLista r={r} aoCopiar={lider ? () => router.push({ pathname: '/repertorio/[id]', params: { id: 'novo', igrejaId: igrejaId!, copiar: r.id } }) : undefined} />{usarEm(r)}</Cartao>
+        <Cartao key={r.id} titulo={r.nome} acao={lider ? <Acao titulo="Editar" aoTocar={() => abrir(r)} /> : undefined}><Itens r={r} /><AcoesDaLista r={r} aoTocarTudo={() => tocar(r)} aoCopiar={lider ? () => router.push({ pathname: '/repertorio/[id]', params: { id: 'novo', igrejaId: igrejaId!, copiar: r.id } }) : undefined} />{usarEm(r)}</Cartao>
       ))}
       {tocados.length > 0 && <Texto forte>Usados nos cultos</Texto>}
-      {tocados.slice(0, quantos).map((r) => <Cartao key={r.id} titulo={dataBonita(r.cultoData!)}><Itens r={r} /><AcoesDaLista r={r} />{usarEm(r)}</Cartao>)}
+      {tocados.slice(0, quantos).map((r) => <Cartao key={r.id} titulo={dataBonita(r.cultoData!)}><Itens r={r} /><AcoesDaLista r={r} aoTocarTudo={() => tocar(r)} />{usarEm(r)}</Cartao>)}
       {tocados.length > quantos && <Botao secundario titulo="Mostrar mais" onPress={() => setQuantos((q) => q + 10)} />}
     </Tela>
   );
 }
 
-function AcoesDaLista({ r, aoCopiar }: { r: Repertorio; aoCopiar?: () => void }) {
+function AcoesDaLista({ r, aoTocarTudo, aoCopiar }: { r: Repertorio; aoTocarTudo: () => void; aoCopiar?: () => void }) {
   if (r.itens.length === 0) return null;
   const nome = r.nome ?? (r.cultoData ? dataBonita(r.cultoData) : 'repertório');
   const tudo = ouvirTudo(r.itens);
   return (
     <Fila>
+      <Acao titulo="Tocar" rotulo={`Tocar ${nome}, com as cifras em tela cheia`} aoTocar={aoTocarTudo} />
       {tudo && <Acao titulo="Ouvir em sequência" rotulo={`Ouvir ${nome} em sequência no YouTube`} aoTocar={() => void Linking.openURL(tudo.url)} />}
       <Acao titulo="WhatsApp" rotulo={`Mandar ${nome} pelo WhatsApp`} aoTocar={() => void Linking.openURL(linkWhatsappGrupo([`*${nome}*`, ...linhasDoRepertorio(r.itens)].join('\n')))} />
       {aoCopiar && <Acao titulo="Fazer uma cópia" rotulo={`Fazer uma cópia de ${nome}`} aoTocar={aoCopiar} />}
