@@ -1,7 +1,7 @@
 import { TEMAS } from '@mgb/contratos';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { baixar } from '@/lib/baixar';
@@ -11,7 +11,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_TEMA, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -50,6 +50,13 @@ export default function Musicas() {
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
   const base = doGrupo.length > 0 ? doGrupo : todas;
   const lista = useMemo(() => filtrarMusicas(base, busca, tema), [base, busca, tema]);
+  // Sem busca nem filtro, o catálogo público fica fechado: a igreja vê primeiro o que é dela.
+  const nossas = useMemo(() => lista.filter(nossa), [lista]);
+  const publicas = lista.length - nossas.length;
+  const [catalogo, setCatalogo] = useState(false);
+  const separado = !!igrejaId && doGrupo.length === 0 && nossas.length > 0 && publicas > 0;
+  const fechado = separado && !catalogo && !busca.trim() && !tema;
+  const visiveis = fechado ? nossas : lista;
   // Só os temas que existem no catálogo viram filtro.
   const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
 
@@ -108,7 +115,8 @@ export default function Musicas() {
           : 'O catálogo ainda tá vazio. Entra na sua igreja pelo Perfil para cadastrar as músicas de vocês.'}</TicoDiz>
       )}
       {todas.length > 0 && lista.length === 0 && <Texto suave>Nada com essa busca.</Texto>}
-      {lista.slice(0, mostrar).map((m) => {
+      {separado && <Texto forte>{`Da igreja (${nossas.length})`}</Texto>}
+      {visiveis.slice(0, mostrar).map((m, n) => {
         const v = versaoPrincipal(m);
         const uso = textoUso(m.uso);
         const falta = grupo === 'faltando' ? oQueFalta(m) : null;
@@ -125,16 +133,20 @@ export default function Musicas() {
                 {pedido && <Texto suave>{pedido}</Texto>}
                 {m.versoes.length > 1 && <Texto suave>{`${m.versoes.length} versões`}</Texto>}
               </View>
-              <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>
+              {!(igrejaId && m.camada === 'igreja') && <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>}
             </View>
           </Cartao>
         );
         return igrejaId ? (
-          <Pressable key={m.id} accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`}
-            onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })}>{cartao}</Pressable>
+          <Fragment key={m.id}>
+            {separado && n === nossas.length && <Texto forte>{`Catálogo público (${publicas})`}</Texto>}
+            <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`}
+              onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })}>{cartao}</Pressable>
+          </Fragment>
         ) : <View key={m.id}>{cartao}</View>;
       })}
-      {lista.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
+      {fechado && nossas.length <= mostrar && <Acao titulo={`Ver o catálogo público (${publicas})`} aoTocar={() => setCatalogo(true)} />}
+      {visiveis.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
     </Tela>
   );
 }

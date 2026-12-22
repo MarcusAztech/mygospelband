@@ -5,7 +5,7 @@ import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View }
 import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { Acao, Aviso } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { ImagensDoTelao, useImagemTelao } from '@/lib/musicas/imagem-telao';
 import { BRANCO, LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { blocosDoCulto, telaDoAviso, fundosDoTelao, telasDoCulto, vestir, type Comando, type TelaTelao, type VisualTelao } from '@/lib/musicas/telao';
@@ -82,12 +82,14 @@ export default function Telao() {
               <View style={{ flex: 1 }}><Botao secundario titulo="Anterior" onPress={() => passar(-1)} desabilitado={n === 0 && !avulso} /></View>
               <View style={{ flex: 1 }}><Botao titulo={avulso ? 'Tirar o aviso' : 'Próxima'} onPress={() => passar(1)} desabilitado={!depois && !avulso} /></View>
             </View>
-            <Acao titulo={apagado ? 'Acender a tela' : 'Apagar a tela'} aoTocar={() => setApagado((a) => !a)} />
-            {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}&igrejaId=${igrejaId}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
-            <Acao titulo={remoto ? 'Parar de transmitir' : 'Transmitir para a banda e o projetor'} aoTocar={() => setRemoto((r) => !r)} />
+            <Fila>
+              <Acao titulo={apagado ? 'Acender a tela' : 'Apagar a tela'} aoTocar={() => setApagado((a) => !a)} />
+              {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}&igrejaId=${igrejaId}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+              <Acao titulo={remoto ? 'Parar de transmitir' : 'Transmitir para a banda e o projetor'} aoTocar={() => setRemoto((r) => !r)} />
+              <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
+            </Fila>
             {remoto && (semProjetor ? <Aviso>Sem internet. Quem acompanha segue na última tela e eu continuo tentando.</Aviso>
               : <Texto suave>A banda abre o ensaio deste culto e toca em "Acompanhar no culto". No computador do projetor, entre no app, abra este mesmo telão e toque em "Abrir a janela do projetor". Ele segue o que você passar aqui.</Texto>)}
-            <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
             {Platform.OS === 'web' && <Texto suave>Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.</Texto>}
           </Cartao>
           <Cartao titulo="Aviso na hora">
