@@ -577,6 +577,17 @@ export const ItemDoDia = z.discriminatedUnion('tipo', [
 ]);
 export type ItemDoDia = z.infer<typeof ItemDoDia>;
 
+/** O convite para passar o repertório inteiro, no dia do culto e na véspera, a quem está na escala. */
+export const PassarRepertorio = z.object({
+  igrejaId: z.uuid(), cultoId: z.uuid(), instrumento: InstrumentoEnsino,
+  /** 0 é hoje, 1 é amanhã. */
+  dias: z.number().int(),
+  /** Quantas músicas do culto dá para tocar inteiras no app. */
+  musicas: z.number().int(),
+  passadasHoje: z.number().int(),
+});
+export type PassarRepertorio = z.infer<typeof PassarRepertorio>;
+
 /** O treino de hoje: revisões, aula nova e música do culto até encher a meta. Só a própria pessoa vê. */
 export const TreinoDoDia = z.object({
   /** Dia em São Paulo, AAAA-MM-DD. */
@@ -590,6 +601,8 @@ export const TreinoDoDia = z.object({
   precisaNivelar: z.boolean(),
   /** Hora do lembrete no celular (Brasília); nula é desligado. */
   lembreteHora: z.number().int().nullable(),
+  /** Só no dia do culto e na véspera, com pelo menos duas músicas para tocar inteiras. */
+  passar: PassarRepertorio.nullable(),
   itens: z.array(ItemDoDia),
 });
 export type TreinoDoDia = z.infer<typeof TreinoDoDia>;

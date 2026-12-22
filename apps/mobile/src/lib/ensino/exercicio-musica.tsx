@@ -26,6 +26,8 @@ type Resultado = ReturnType<typeof avaliarMusica>;
 const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
 /** As notas de um mesmo acorde chegam pelo MIDI com poucos ms de diferença: contam como um toque. */
 const MESMO_ACORDE = 60;
+/** Como a pessoa tocou a última música: passar o repertório não pergunta de novo a cada uma. Vale enquanto o app está aberto. */
+const ultimoJeito: { entrada: 'instrumento' | 'tela'; fone: 'sim' | 'nao' } = { entrada: 'instrumento', fone: 'nao' };
 
 /** A música do começo ao fim, com o mapa andando na tela. A pessoa toca a própria cifra; o app confere o tempo. */
 export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
@@ -36,8 +38,8 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
   const m = medida(ex.compasso);
   const andamento = useAndamento(ex);
   const [resultado, setResultado] = useState<Resultado | null>(null);
-  const [entrada, setEntrada] = useState<'instrumento' | 'tela'>('instrumento');
-  const [fone, setFone] = useState<'sim' | 'nao'>('nao');
+  const [entrada, setEntrada] = useState(ultimoJeito.entrada);
+  const [fone, setFone] = useState(ultimoJeito.fone);
   const toques = useRef<Batido[]>([]);
   const { valendo } = andamento;
   const ataques = useRef(new OuvinteAtaques());
@@ -87,6 +89,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
   const comecar = async () => {
     if (peloMicrofone && !(await escuta.ligar())) return;
     aoAparelho(peloMicrofone ? 'microfone' : midi.aparelho ? `midi:${midi.aparelho}` : 'tela');
+    Object.assign(ultimoJeito, { entrada, fone });
     toques.current = [];
     setResultado(null);
     // Sem fone, o microfone ouviria os cliques como se fossem toques: depois da contagem, só a tela marca.

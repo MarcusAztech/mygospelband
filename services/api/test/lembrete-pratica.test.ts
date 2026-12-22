@@ -10,7 +10,7 @@ import { avisarPorPush, EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
-  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: 19, itens: [], ...mais });
+  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: 19, passar: null, itens: [], ...mais });
 
 describe('lembrete de treino (texto)', () => {
   it('diz quanto falta, o que vem e a sequência', () => {
@@ -20,6 +20,12 @@ describe('lembrete de treino (texto)', () => {
   });
   it('sem plano e sem sequência, fica só a meta', () => {
     expect(mensagemDoLembrete(dia({})).corpo).toBe('Faltam 10 min para a sua meta.');
+  });
+  it('na véspera, lembra de passar o repertório até a pessoa passar todas', () => {
+    const passar = { igrejaId: 'i', cultoId: 'c', instrumento: 'baixo' as const, dias: 1, musicas: 3, passadasHoje: 1 };
+    expect(mensagemDoLembrete(dia({ passar })).corpo).toBe('Você está na escala amanhã: passe o repertório inteiro. Faltam 10 min para a sua meta.');
+    expect(mensagemDoLembrete(dia({ passar: { ...passar, dias: 0 } })).corpo).toMatch(/^Você está na escala hoje/);
+    expect(mensagemDoLembrete(dia({ passar: { ...passar, passadasHoje: 3 } })).corpo).toBe('Faltam 10 min para a sua meta.');
   });
 });
 

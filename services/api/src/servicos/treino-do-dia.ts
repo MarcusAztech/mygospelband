@@ -1,5 +1,5 @@
-import { InstrumentoEnsino, motivoDaIndicacao, NOTA_PARA_CONCLUIR, type AulaIndicada, type Conquista, type LembretePratica, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
-import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
+import { InstrumentoEnsino, motivoDaIndicacao, NOTA_PARA_CONCLUIR, type AulaIndicada, type Conquista, type LembretePratica, type MetaPratica, type PassarRepertorio, type TreinoDoDia } from '@mgb/contratos';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
 import { conquistas, diaLocal, montarDia, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
@@ -17,6 +17,9 @@ const DIAS_DE_CULTO = 14;
 /** Instrumento parado há mais tempo que isto não é cobrado na revisão. */
 const DIAS_RECENTE = 30;
 const MUSICAS_NO_DIA = 2;
+/** Passar o repertório é coisa da véspera e do dia; uma música só já está no plano. */
+const DIAS_PARA_PASSAR = 1;
+const MUSICAS_PARA_PASSAR = 2;
 
 /** Função da escala que tem trilha, no nome que o app usa. */
 const INSTRUMENTO_DA_FUNCAO: Record<string, InstrumentoEnsino> = {
@@ -25,8 +28,24 @@ const INSTRUMENTO_DA_FUNCAO: Record<string, InstrumentoEnsino> = {
 
 const diasEntre = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 86_400_000);
 
-/** Músicas do próximo culto em que a pessoa está na escala desta igreja: as treinadas hoje e até duas para treinar, a mais esquecida primeiro. */
-async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, hoje: string): Promise<MusicaDoDia[]> {
+/** Quantas músicas dá para tocar inteiras e quantas a pessoa já tocou hoje, do começo ao fim. */
+async function convitePassar(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, culto: { cultoId: string; instrumento: InstrumentoEnsino; dias: number },
+  musicaIds: string[], hoje: string): Promise<PassarRepertorio | null> {
+  if (culto.dias > DIAS_PARA_PASSAR || musicaIds.length < MUSICAS_PARA_PASSAR) return null;
+  const inteiras: string[] = [];
+  for (const id of musicaIds) if ((await treinoDaMusica(tx, ctx, culto.cultoId, id, culto.instrumento))?.musicaInteira) inteiras.push(id);
+  if (inteiras.length < MUSICAS_PARA_PASSAR) return null;
+  const feitas = await tx.select({ musicaId: treinosMusica.musicaId, ultima: max(treinosMusica.criadoEm) }).from(treinosMusica)
+    .where(and(eq(treinosMusica.usuarioId, ctx.usuarioId), eq(treinosMusica.instrumento, culto.instrumento), eq(treinosMusica.inteira, true),
+      inArray(treinosMusica.musicaId, inteiras))).groupBy(treinosMusica.musicaId);
+  return { igrejaId: ctx.igrejaId, ...culto, musicas: inteiras.length, passadasHoje: feitas.filter((f) => f.ultima && diaLocal(f.ultima) === hoje).length };
+}
+
+/**
+ * Do próximo culto em que a pessoa está na escala desta igreja: as músicas treinadas hoje, até duas para treinar (a mais esquecida primeiro)
+ * e, perto do dia, o convite para passar o repertório.
+ */
+async function doProximoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, hoje: string): Promise<{ musicas: MusicaDoDia[]; passar: PassarRepertorio | null }> {
   const agora = new Date();
   const naEscala = await tx.select({ cultoId: cultos.id, data: cultos.data, funcao: escalas.funcao }).from(escalas)
     .innerJoin(membros, eq(membros.id, escalas.membroId))
@@ -35,9 +54,10 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
       gte(cultos.data, agora), lte(cultos.data, new Date(agora.getTime() + DIAS_DE_CULTO * 86_400_000))))
     .orderBy(asc(cultos.data), asc(escalas.criadoEm));
   const proximo = naEscala.find((e) => INSTRUMENTO_DA_FUNCAO[e.funcao]);
-  if (!proximo) return [];
+  if (!proximo) return { musicas: [], passar: null };
   const { cultoId } = proximo;
   const instrumento = INSTRUMENTO_DA_FUNCAO[proximo.funcao]!;
+  const dias = diasEntre(hoje, diaLocal(proximo.data));
 
   const treinos = await tx.select({ musicaId: treinosMusica.musicaId, ultimo: max(treinosMusica.criadoEm) }).from(treinosMusica)
     .where(and(eq(treinosMusica.usuarioId, ctx.usuarioId), eq(treinosMusica.instrumento, instrumento))).groupBy(treinosMusica.musicaId);
@@ -61,9 +81,9 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
         .orderBy(desc(treinosMusica.criadoEm)).limit(50);
       nota = Math.max(...feitos.filter((f) => diaLocal(f.criadoEm) === hoje).map((f) => f.nota));
     }
-    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: diasEntre(hoje, diaLocal(proximo.data)), treinadaHoje, nota, aulas: treino?.aulas });
+    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: dias, treinadaHoje, nota, aulas: treino?.aulas });
   }
-  return lista;
+  return { musicas: lista, passar: await convitePassar(tx, ctx, { cultoId, instrumento, dias }, unicas.map((i) => i.musicaId), hoje) };
 }
 
 /** O treino de hoje da própria pessoa, juntando as igrejas dela. */
@@ -73,10 +93,13 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
   const { igrejas } = await buscarEu(banco, usuarioId);
   const musicas: MusicaDoDia[] = [];
   const indicadas: AulaIndicada[] = [];
+  let passar: PassarRepertorio | null = null;
   for (const { id: igrejaId } of igrejas) {
     const ctx = { igrejaId, usuarioId };
     await comContexto(banco, ctx, async (tx) => {
-      musicas.push(...await musicasDoCulto(tx, ctx, hoje));
+      const culto = await doProximoCulto(tx, ctx, hoje);
+      musicas.push(...culto.musicas);
+      if (culto.passar && (!passar || culto.passar.dias < passar.dias)) passar = culto.passar;
       indicadas.push(...await indicadasDoMembro(tx, { usuarioId, soAbertas: true }));
     });
   }
@@ -108,6 +131,7 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
       semana: Array.from({ length: 7 }, (_, i) => somarDias(hoje, i - 6)).map((dia) => ({ dia, minutos: minutosDoDia.get(dia) ?? 0 })),
       precisaNivelar: foco === null,
       lembreteHora: metaSalva?.lembreteHora ?? null,
+      passar,
       itens: montarDia({
         hoje, meta, minutosFeitos, trilhas: TRILHAS, foco,
         recentes: praticados.filter((p) => p.dia >= somarDias(hoje, -DIAS_RECENTE)).map((p) => p.instrumento),

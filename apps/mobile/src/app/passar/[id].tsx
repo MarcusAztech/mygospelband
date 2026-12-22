@@ -78,7 +78,7 @@ export default function TelaPassar() {
     setEtapa(etapa + 1);
   };
   const resumo = resumoDaPassada(feitas);
-  const treinar = (musicaId: string) => router.push({ pathname: '/treino/[id]', params: { id: musicaId, igrejaId, cultoId } });
+  const treinar = (musicaId: string) => router.push({ pathname: '/treino/[id]', params: { id: musicaId, igrejaId, cultoId, ...(escolhido && { instrumento: escolhido }) } });
 
   return (
     <Tela>
