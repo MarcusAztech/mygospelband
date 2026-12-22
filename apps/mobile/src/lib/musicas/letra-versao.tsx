@@ -10,20 +10,11 @@ import { cores, espaco } from '../tema';
 import { baixar } from '../baixar';
 import { escolherArquivo, temArquivos } from './arquivo-partitura';
 import { Acao, Aviso, Rotulo } from './campos-musica';
-import { decodificar, ehChordPro, gravarChordPro, lerChordPro, nomeDeArquivo } from './chordpro';
+import { ehChordPro, gravarChordPro, lerArquivoDeCifra, lerChordPro, nomeDeArquivo, TAMANHO_MAXIMO_CIFRA } from './chordpro';
 import { FolhaLetra } from './folha-letra';
 import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from './origem';
 
 const EXEMPLO = '[Verso]\nG         D/F#\nEscreva a letra aqui\nEm        C\ne os acordes em cima\n\n[Refrão]\n[G]Ou entre col[D]chetes';
-
-const TAMANHO_MAXIMO = 20_000;
-
-/** O formato tem várias extensões (.cho, .chopro, .crd, .txt): em vez de filtrar pelo nome, confere se é texto. */
-async function lerArquivo(arquivo: File): Promise<string> {
-  const bytes = arquivo.size > 200_000 ? null : await arquivo.arrayBuffer();
-  if (!bytes || new Uint8Array(bytes).includes(0)) throw new Error('Não consegui ler. Escolha um arquivo ChordPro (.cho, .chopro, .crd) ou de texto (.txt).');
-  return decodificar(bytes);
-}
 
 interface Props { versao: VersaoMusica; musicaId: string; titulo: string; autores: string[]; igrejaId: string; token: string; lider: boolean }
 
@@ -85,7 +76,7 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
   const trazer = (texto: string) => {
     const lida = lerChordPro(texto);
     if (!lida.conteudo) { setRecado({ texto: 'Este arquivo não tem letra nem acordes.', erro: true }); return; }
-    if (lida.conteudo.length > TAMANHO_MAXIMO) { setRecado({ texto: 'Este texto é grande demais para uma música só.', erro: true }); return; }
+    if (lida.conteudo.length > TAMANHO_MAXIMO_CIFRA) { setRecado({ texto: 'Este texto é grande demais para uma música só.', erro: true }); return; }
     setConteudo(lida.conteudo);
     if (lida.tom) setTom(lida.tom);
     setConferindo(true);
@@ -95,7 +86,7 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
   };
   const abrirArquivo = () => {
     setRecado(null);
-    escolherArquivo('', lerArquivo).then((texto) => { if (texto !== null) trazer(texto); }, (e: Error) => setRecado({ texto: e.message, erro: true }));
+    escolherArquivo('', lerArquivoDeCifra).then((texto) => { if (texto !== null) trazer(texto); }, (e: Error) => setRecado({ texto: e.message, erro: true }));
   };
   const salvar = useMutation({
     mutationFn: () => api.salvarLetra(token, igrejaId, musicaId, versao.id, { conteudo, tom: tom || null, origem: origem.origem!, detalheOrigem: origem.detalhe, declaro: true }),
@@ -109,7 +100,7 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
       {temArquivos && <Acao titulo="Trazer de um arquivo" aoTocar={abrirArquivo} />}
       {recado && (recado.erro ? <Aviso>{recado.texto}</Aviso> : <Texto suave>{recado.texto}</Texto>)}
       {conferindo ? <FolhaLetra letra={{ conteudo, tom: tom || null }} tom={tom || null} /> : (
-        <Campo accessibilityLabel="Letra e cifra" value={conteudo} onChangeText={setConteudo} multiline maxLength={TAMANHO_MAXIMO} placeholder={EXEMPLO}
+        <Campo accessibilityLabel="Letra e cifra" value={conteudo} onChangeText={setConteudo} multiline maxLength={TAMANHO_MAXIMO_CIFRA} placeholder={EXEMPLO}
           autoCorrect={false} autoCapitalize="sentences"
           style={{ minHeight: 260, textAlignVertical: 'top', fontSize: 14, lineHeight: 20, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }} />
       )}

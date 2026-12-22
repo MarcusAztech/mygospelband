@@ -1,0 +1,82 @@
+import type { CriarMusicaIgreja, Letra, Musica, SalvarLetra, SalvarVersao, VersaoMusica } from '@mgb/contratos';
+import { lerChordPro, lerFicha, separarMusicas, TAMANHO_MAXIMO_CIFRA, type CifraLida, type FichaDoArquivo } from './chordpro';
+import { simples, versaoPrincipal } from './dados';
+
+/** Traz várias cifras de arquivos. Sem React, para poder testar. */
+
+export type CifraDoArquivo = CifraLida & Omit<FichaDoArquivo, 'titulo'> & { titulo: string };
+
+/** Sem título dentro do arquivo, vale o nome dele. */
+export function cifrasDoArquivo(nome: string, texto: string): CifraDoArquivo[] {
+  const partes = separarMusicas(texto);
+  const doNome = nome.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim().slice(0, 150) || 'Sem nome';
+  return partes.flatMap((parte, n) => {
+    const lida = lerChordPro(parte);
+    if (!lida.conteudo) return [];
+    const { titulo, ...ficha } = lerFicha(parte);
+    return [{ ...lida, ...ficha, titulo: titulo ?? (partes.length > 1 ? `${doNome} ${n + 1}` : doNome) }];
+  });
+}
+
+export type Destino =
+  | { tipo: 'nova' }
+  /** A música existe, mas nenhuma versão da igreja é deste artista. */
+  | { tipo: 'outra versao'; musica: Musica }
+  | { tipo: 'versao'; musica: Musica; versao: VersaoMusica }
+  | { tipo: 'repetida' }
+  | { tipo: 'grande' };
+
+const chave = (c: Pick<CifraDoArquivo, 'titulo' | 'interprete'>) => `${simples(c.titulo)}|${simples(c.interprete ?? '')}`;
+
+/** Onde cada cifra entra: na versão do mesmo artista, na principal quando o arquivo não diz o artista, ou numa nova. */
+export function destinos(cifras: CifraDoArquivo[], daIgreja: Musica[]): Destino[] {
+  const vistas = new Set<string>();
+  return cifras.map((c) => {
+    if (c.conteudo.length > TAMANHO_MAXIMO_CIFRA) return { tipo: 'grande' };
+    if (vistas.has(chave(c))) return { tipo: 'repetida' };
+    vistas.add(chave(c));
+    const iguais = daIgreja.filter((m) => simples(m.titulo) === simples(c.titulo));
+    const musica = iguais.find((m) => m.camada === 'igreja') ?? iguais[0];
+    if (!musica) return { tipo: 'nova' };
+    const minhas = musica.versoes.filter((v) => v.daIgreja);
+    const principal = versaoPrincipal(musica);
+    const versao = c.interprete
+      ? minhas.find((v) => simples(v.interprete ?? '') === simples(c.interprete!))
+      : minhas.find((v) => v.id === principal?.id) ?? minhas[0];
+    return versao ? { tipo: 'versao', musica, versao } : { tipo: 'outra versao', musica };
+  });
+}
+
+/** O que esta parte usa da API, para o teste trocar por uma de mentira. */
+export interface PortaCifras {
+  criarMusica(corpo: CriarMusicaIgreja): Promise<Musica>;
+  criarVersao(musicaId: string, corpo: SalvarVersao): Promise<Musica>;
+  /** Nulo quando a versão ainda não tem letra. */
+  letra(musicaId: string, versaoId: string): Promise<Letra | null>;
+  salvarLetra(musicaId: string, versaoId: string, corpo: SalvarLetra): Promise<unknown>;
+}
+
+export interface OrigemDoLote { origem: SalvarLetra['origem']; detalhe: string; texto: string }
+
+/** Guarda uma cifra e devolve a música como ficou. Nunca troca a cifra que a igreja já tem. */
+export async function guardarCifra(porta: PortaCifras, c: CifraDoArquivo, destino: Destino, origem: OrigemDoLote): Promise<{ jaTinha: boolean; musica: Musica }> {
+  if (destino.tipo === 'repetida' || destino.tipo === 'grande') throw new Error('Esta cifra não pode entrar.');
+  const versao = { nome: c.interprete?.slice(0, 80) || 'Original', interprete: c.interprete, tom: c.tom, bpm: c.bpm, compasso: c.compasso as SalvarVersao['compasso'] };
+  let musica: Musica;
+  let versaoId: string;
+  if (destino.tipo === 'versao') {
+    musica = destino.musica;
+    versaoId = destino.versao.id;
+    // Letra retirada também conta: ela não pode voltar.
+    if (await porta.letra(musica.id, versaoId)) return { jaTinha: true, musica };
+  } else if (destino.tipo === 'nova') {
+    musica = await porta.criarMusica({ titulo: c.titulo, autores: c.autores, bpm: c.bpm, origemDeclarada: origem.texto.slice(0, 300), versao });
+    versaoId = musica.versoes[0]!.id;
+  } else {
+    const antes = new Set(destino.musica.versoes.map((v) => v.id));
+    musica = await porta.criarVersao(destino.musica.id, versao);
+    versaoId = musica.versoes.find((v) => !antes.has(v.id))!.id;
+  }
+  await porta.salvarLetra(musica.id, versaoId, { conteudo: c.conteudo, tom: c.tom, origem: origem.origem, detalheOrigem: origem.detalhe, declaro: true });
+  return { jaTinha: false, musica };
+}

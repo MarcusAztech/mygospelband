@@ -1,0 +1,157 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { api, ErroApi } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { useIgreja } from '@/lib/igreja-atual';
+import { escolherVarios, temArquivos } from '@/lib/musicas/arquivo-partitura';
+import { Aviso } from '@/lib/musicas/campos-musica';
+import { lerArquivoDeCifra } from '@/lib/musicas/chordpro';
+import { cifrasDoArquivo, destinos, guardarCifra, type CifraDoArquivo, type Destino, type PortaCifras } from '@/lib/musicas/cifras-lote';
+import { Declaracao } from '@/lib/musicas/comunidade';
+import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from '@/lib/musicas/origem';
+import { cores, espaco } from '@/lib/tema';
+import { BotaoVoltar } from '@/lib/voltar';
+
+const MAXIMO = 100;
+const SEM_ORIGEM: Origem = { origem: null, detalhe: '', declaro: false };
+
+const EXPLICA: Record<Destino['tipo'], (d: Destino) => string> = {
+  nova: () => 'Música nova.',
+  'outra versao': () => 'A igreja já tem a música. Entra como outra versão.',
+  versao: (d) => (d.tipo === 'versao' ? `A igreja já tem a música. A cifra entra na versão "${d.versao.nome}", se ela ainda não tiver.` : ''),
+  repetida: () => 'Repetida nos arquivos: fica de fora.',
+  grande: () => 'Texto grande demais para uma música só: fica de fora.',
+};
+
+/** Escolhe vários arquivos de cifra, confere e guarda tudo. Quem já tem cifra não muda. */
+export default function MusicasPorCifra() {
+  const params = useLocalSearchParams<{ igrejaId?: string }>();
+  const cliente = useQueryClient();
+  const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
+  const [cifras, setCifras] = useState<CifraDoArquivo[]>([]);
+  const [fora, setFora] = useState<ReadonlySet<CifraDoArquivo>>(new Set());
+  const [ilegiveis, setIlegiveis] = useState<string[]>([]);
+  const [origem, setOrigem] = useState<Origem>(SEM_ORIGEM);
+  const [feitas, setFeitas] = useState(0);
+  const [resultado, setResultado] = useState<{ guardadas: number; jaTinham: string[]; erro: string | null } | null>(null);
+  const existentes = useQuery({
+    queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId,
+  });
+  const onde = useMemo(() => destinos(cifras, existentes.data?.itens ?? []), [cifras, existentes.data]);
+  const podeEntrar = (n: number) => onde[n]!.tipo !== 'repetida' && onde[n]!.tipo !== 'grande';
+  const vao = cifras.filter((c, n) => podeEntrar(n) && !fora.has(c));
+
+  const escolher = async () => {
+    const arquivos = await escolherVarios();
+    if (arquivos.length === 0) return;
+    const naoLidos: string[] = [];
+    const lidas: CifraDoArquivo[] = [];
+    for (const a of arquivos) {
+      try {
+        const novas = cifrasDoArquivo(a.name, await lerArquivoDeCifra(a));
+        if (novas.length === 0) naoLidos.push(a.name);
+        lidas.push(...novas);
+      } catch { naoLidos.push(a.name); }
+    }
+    setIlegiveis(naoLidos);
+    setCifras(lidas);
+    setFora(new Set());
+    setOrigem((o) => ({ ...o, declaro: false }));
+    setResultado(null);
+  };
+
+  const salvar = useMutation({
+    mutationFn: async () => {
+      const porta: PortaCifras = {
+        criarMusica: (corpo) => api.criarMusica(token!, igrejaId!, corpo),
+        criarVersao: (id, corpo) => api.salvarVersao(token!, igrejaId!, id, corpo),
+        letra: (id, versaoId) => api.letra(token!, igrejaId!, id, versaoId).catch((e: unknown) => {
+          if (e instanceof ErroApi && e.status === 404) return null;
+          throw e;
+        }),
+        salvarLetra: (id, versaoId, corpo) => api.salvarLetra(token!, igrejaId!, id, versaoId, corpo),
+      };
+      const prontas = new Set<CifraDoArquivo>();
+      const jaTinham: string[] = [];
+      let erro: string | null = null;
+      setFeitas(0);
+      // Duas cifras da mesma música nova, de artistas diferentes: a segunda vira versão da que acabou de entrar.
+      let lista = existentes.data?.itens ?? [];
+      // Uma de cada vez: se a internet cair no meio, o que entrou fica e o resto continua na lista.
+      for (const c of vao) {
+        try {
+          const r = await guardarCifra(porta, c, destinos([c], lista)[0]!, { origem: origem.origem!, detalhe: origem.detalhe, texto: textoDaOrigem(origem.origem!, origem.detalhe) });
+          if (r.jaTinha) jaTinham.push(c.titulo);
+          lista = [r.musica, ...lista.filter((m) => m.id !== r.musica.id)];
+          prontas.add(c);
+          setFeitas(prontas.size);
+        } catch (e) { erro = `"${c.titulo}". ${e instanceof ErroApi ? e.message : 'Confira a internet e tente de novo.'}`; break; }
+      }
+      // A lista nova vem antes: tentar de novo não pode criar a mesma música outra vez.
+      await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+      await cliente.invalidateQueries({ queryKey: ['letras-culto', igrejaId] });
+      return { prontas, jaTinham, erro };
+    },
+    onSuccess: ({ prontas, jaTinham, erro }) => {
+      setCifras((cs) => cs.filter((c) => !prontas.has(c)));
+      setResultado({ guardadas: prontas.size - jaTinham.length, jaTinham, erro });
+    },
+  });
+
+  const falta = vao.length > MAXIMO ? `Entram até ${MAXIMO} cifras por vez. Desmarque algumas.`
+    : !origemPronta(origem) ? 'Para guardar, diga por que a igreja pode usar estas cifras e marque a declaração.' : null;
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Trazer cifras', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      {carregando && <ActivityIndicator color={cores.primaria} />}
+      {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para trazer cifras.</Texto></Cartao>}
+      {!temArquivos && <Cartao><Texto>Para trazer arquivos, abra o MyGospelBand no navegador.</Texto></Cartao>}
+      {igrejaId && token && temArquivos && (
+        <>
+          <Cartao titulo="Escolha os arquivos">
+            <Texto suave>Arquivos ChordPro (.cho, .chopro, .crd) ou de texto. Só a sua igreja vê as cifras, e quem já tem cifra não muda.</Texto>
+            <Botao secundario={cifras.length > 0} titulo={cifras.length > 0 ? 'Escolher outros arquivos' : 'Escolher arquivos'} onPress={() => void escolher()} desabilitado={salvar.isPending} />
+            {ilegiveis.length > 0 && <Aviso>{`Não consegui ler: ${ilegiveis.join(', ')}`}</Aviso>}
+          </Cartao>
+          {existentes.isError && <Aviso>Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.</Aviso>}
+          {resultado && (
+            <Cartao titulo={resultado.guardadas === 1 ? '1 cifra guardada' : `${resultado.guardadas} cifras guardadas`}>
+              {resultado.jaTinham.length > 0 && <Texto>{`Já tinham cifra e ficaram como estavam: ${resultado.jaTinham.join(', ')}.`}</Texto>}
+              {resultado.erro && <Aviso>{`Parei em ${resultado.erro} As que faltam continuam abaixo.`}</Aviso>}
+            </Cartao>
+          )}
+          {cifras.length > 0 && existentes.data && (
+            <Cartao titulo={`Confira: ${vao.length} de ${cifras.length} vão entrar`}>
+              {cifras.map((c, n) => {
+                const texto = [c.titulo, c.interprete, c.tom, c.capotraste && `capotraste na casa ${c.capotraste}`].filter(Boolean).join(' · ');
+                return (
+                  <View key={n} style={{ gap: espaco.p / 2 }}>
+                    {podeEntrar(n)
+                      ? <Declaracao valor={!fora.has(c)} aoMudar={(v) => setFora((f) => { const novo = new Set(f); if (v) novo.delete(c); else novo.add(c); return novo; })}>{texto}</Declaracao>
+                      : <Texto>{texto}</Texto>}
+                    <Texto suave>{EXPLICA[onde[n]!.tipo](onde[n]!)}</Texto>
+                  </View>
+                );
+              })}
+            </Cartao>
+          )}
+          {existentes.data && vao.length > 0 && (
+            <>
+              <Cartao>
+                <Texto suave>Vale para todas as marcadas. Se o motivo muda de uma para outra, traga em partes.</Texto>
+                <CamposOrigem valor={origem} aoMudar={setOrigem} oque="estas cifras" />
+              </Cartao>
+              {falta && <Texto suave>{falta}</Texto>}
+              {salvar.isPending && <Texto suave>{`Guardando ${feitas} de ${vao.length}. Deixe esta tela aberta.`}</Texto>}
+              <Botao titulo={`Guardar ${vao.length} ${vao.length === 1 ? 'cifra' : 'cifras'}`} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!!falta} />
+            </>
+          )}
+        </>
+      )}
+    </Tela>
+  );
+}

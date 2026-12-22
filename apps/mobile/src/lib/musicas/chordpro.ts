@@ -1,10 +1,14 @@
-import { ehAcorde, lerLetra, Tom } from '@mgb/contratos';
+import { Compasso, ehAcorde, lerLetra, Tom } from '@mgb/contratos';
+import { lerBpm } from './dados';
 
 /** ChordPro: o formato de cifra em texto que OnSong, SongBook Pro, OpenSong e outros programas abrem e gravam. */
+/** O mesmo limite da API para uma letra. */
+export const TAMANHO_MAXIMO_CIFRA = 20_000;
+
 export interface CifraLida { conteudo: string; tom: string | null; capotraste: number | null }
 
 const DIRETIVA = /^\s*\{\s*([a-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}\s*$/i;
-const CONHECIDAS = /^\s*\{\s*(?:title|t|subtitle|st|artist|composer|lyricist|key|capo|tempo|time|meta|comment|c|ci|cb|chorus|(?:start|end)_of_\w+|so[a-z]|eo[a-z])\s*[:}\s]/im;
+const CONHECIDAS = /^\s*\{\s*(?:new_song|ns|title|t|subtitle|st|artist|composer|lyricist|key|capo|tempo|time|meta|comment|c|ci|cb|chorus|(?:start|end)_of_\w+|so[a-z]|eo[a-z])\s*[:}\s]/im;
 
 export const ehChordPro = (texto: string) => CONHECIDAS.test(texto);
 
@@ -97,6 +101,37 @@ export function gravarChordPro(d: DadosDaCifra): string {
   }
   fecharRefrao();
   return `${saida.join('\n').trimEnd()}\n`;
+}
+
+export interface FichaDoArquivo { titulo: string | null; interprete: string | null; autores: string[]; bpm: number | null; compasso: string | null }
+
+/** Título, artista, compositores, andamento e compasso escritos no arquivo. */
+export function lerFicha(texto: string): FichaDoArquivo {
+  const ficha: FichaDoArquivo = { titulo: null, interprete: null, autores: [], bpm: null, compasso: null };
+  for (const linha of texto.replace(/^\uFEFF/, '').split(/\r\n?|\n/)) {
+    const d = DIRETIVA.exec(linha);
+    if (!d) continue;
+    let nome = d[1]!.toLowerCase();
+    let valor = (d[2] ?? '').trim();
+    if (nome === 'meta') [, nome, valor] = (/^(\S+)\s*(.*)$/.exec(valor) ?? ['', '', '']) as [string, string, string];
+    if (!valor) continue;
+    if (nome === 'title' || nome === 't') ficha.titulo ??= valor.slice(0, 160);
+    else if (nome === 'artist') ficha.interprete ??= valor.slice(0, 120);
+    else if ((nome === 'composer' || nome === 'lyricist') && ficha.autores.length < 10 && !ficha.autores.includes(valor.slice(0, 120))) ficha.autores.push(valor.slice(0, 120));
+    else if (nome === 'tempo') ficha.bpm ??= lerBpm(valor.replace(/\s*bpm$/i, '')) ?? null;
+    else if (nome === 'time') ficha.compasso ??= Compasso.safeParse(valor).data ?? null;
+  }
+  return ficha;
+}
+
+/** Um arquivo pode trazer várias músicas, separadas por "{new_song}". */
+export const separarMusicas = (texto: string): string[] => texto.split(/^\s*\{\s*(?:new_song|ns)\b[^}\n]*\}\s*$/im).filter((t) => t.trim());
+
+/** O formato tem várias extensões (.cho, .chopro, .crd, .txt): em vez de filtrar pelo nome, confere se é texto. */
+export async function lerArquivoDeCifra(arquivo: File): Promise<string> {
+  const bytes = arquivo.size > 1_000_000 ? null : await arquivo.arrayBuffer();
+  if (!bytes || new Uint8Array(bytes).includes(0)) throw new Error('Não consegui ler. Escolha um arquivo ChordPro (.cho, .chopro, .crd) ou de texto (.txt).');
+  return decodificar(bytes);
 }
 
 /** Arquivo antigo de Windows não vem em UTF-8; sem isto, "ção" viraria símbolos. */
