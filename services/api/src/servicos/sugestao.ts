@@ -166,14 +166,19 @@ export function deOutrosMinisterios(semGente: string[], fora: Candidato[]): NonN
   });
 }
 
-/** Quem pode substituir numa função (ex.: alguém recusou), em ordem de rodízio. Até 5 nomes. */
+/** Quem pode substituir numa função (ex.: alguém recusou), em ordem de rodízio. Até 5 nomes. Sem ninguém no ministério, procura na igreja. */
 export async function substitutosDoCulto(tx: Transacao, cultoId: string, funcao: string) {
   const dados = await candidatosDoCulto(tx, cultoId);
   if (!dados) return null;
   const instrumento = (Object.keys(FUNCAO) as Instrumento[]).find((i) => FUNCAO[i] === funcao);
   const lista = dados.candidatos.filter((c) => !instrumento || c.instrumentos.includes(instrumento));
-  return lista.sort(ordemRodizio).slice(0, 5)
+  const doMinisterio = lista.sort(ordemRodizio).slice(0, 5)
     .map((c) => ({ membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: motivo(c) }));
+  // Ninguém livre no ministério: gente da igreja que toca o instrumento (pelo cadastro) e está livre no dia.
+  if (doMinisterio.length || !dados.ministerio || !instrumento) return doMinisterio;
+  const fora = (await candidatosDoCulto(tx, cultoId, true))?.candidatos ?? [];
+  return fora.filter((c) => c.instrumentos.includes(instrumento)).sort(ordemRodizio).slice(0, 5)
+    .map((c) => ({ membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: `de outro ministério, ${motivo(c)}` }));
 }
 
 /** Brasília não tem horário de verão desde 2019: os encontros são em -03:00. */

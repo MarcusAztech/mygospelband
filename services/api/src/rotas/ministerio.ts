@@ -784,7 +784,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
   app.get('/igrejas/:igrejaId/cultos/:cultoId/substitutos', {
     schema: {
       summary: 'Quem pode substituir numa função do culto (liderança)',
-      description: 'Para quando alguém recusou: até 5 pessoas livres que tocam o instrumento da função, em ordem de rodízio.',
+      description: 'Para quando alguém recusou: até 5 pessoas livres que tocam o instrumento da função, em ordem de rodízio. '
+        + 'Se ninguém do ministério está livre, traz gente da igreja que marcou o instrumento no cadastro ("de outro ministério").',
       tags: ['ministério'], operationId: 'substitutosNoCulto', security: seguranca,
       params: ParamCulto, querystring: z.object({ funcao: z.string().trim().min(2).max(60) }),
       response: { 200: Substitutos, 401: Erro, 403: Erro, 404: Erro },
