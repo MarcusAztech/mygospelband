@@ -1,4 +1,4 @@
-import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, Musica, MusicasCriadas, SalvarMusica, SalvarVersao, SugerirMusica } from '@mgb/contratos';
+import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, SalvarMusica, SalvarVersao, SugerirMusica } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -6,6 +6,7 @@ import { comContexto } from '../db/cliente.js';
 import { musicas, repertorioItens } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
+import { BuscaMusicas, type BuscarComAgente } from '../servicos/busca-musicas.js';
 import { juntarMusicas } from '../servicos/juntar-musicas.js';
 import { lerLink, type Buscar } from '../servicos/links.js';
 import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, salvarVersao } from '../servicos/musicas.js';
@@ -18,7 +19,9 @@ const ParamVersao = ParamMusica.extend({ versaoId: z.uuid() });
 const semMusica = { erro: 'nao_encontrado', mensagem: 'Música não encontrada.' };
 const semVersao = { erro: 'nao_encontrado', mensagem: 'Versão não encontrada.' };
 
-export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar }> = async (app, opcoes) => {
+export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMusicas?: BuscarComAgente }> = async (app, opcoes) => {
+  const busca = new BuscaMusicas(opcoes.buscarMusicas);
+
   // Catálogo público ("Nosso" e "Da comunidade"). Não precisa de login.
   app.get('/musicas', {
     schema: {
@@ -45,6 +48,20 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar }> = asyn
     }, async (req, res) => {
       const dados = await lerLink(req.query.url, opcoes.buscarLink);
       return dados ?? res.code(400).send({ erro: 'link_invalido', mensagem: 'Esse link não é válido.' });
+    });
+
+    privado.get('/musicas/busca', {
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      schema: {
+        summary: 'Procura gravações por nome ou artista (MusicBrainz)',
+        description: 'Só dados da música, para preencher o cadastro. Não traz letra, cifra nem áudio.',
+        tags: ['músicas'], operationId: 'buscarMusicas', security: seguranca,
+        querystring: z.object({ termo: z.string().trim().min(3).max(100) }),
+        response: { 200: ListaMusicasEncontradas, 400: Erro, 401: Erro, 429: Erro, 503: Erro },
+      },
+    }, async (req, res) => {
+      const itens = await busca.procurar(req.query.termo);
+      return itens ? { itens } : res.code(503).send({ erro: 'busca_fora', mensagem: 'A busca não respondeu agora. Tente de novo ou preencha à mão.' });
     });
 
     privado.get('/igrejas/:igrejaId/musicas', {

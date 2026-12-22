@@ -3,7 +3,7 @@ import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
-import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
+import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
@@ -269,6 +269,7 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao`, EstadoTelao, { metodo: 'PUT', corpo, token }),
   verTelao: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao${vista ? `?vista=${vista}` : ''}`, EstadoTelao, { token, sinal }),
+  buscarMusicas: (token: string, termo: string) => pedir(`/v1/musicas/busca?termo=${encodeURIComponent(termo)}`, ListaMusicasEncontradas, { token }),
   pedirRetirada: (corpo: PedirRetirada) => pedir('/v1/direitos/pedidos', z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo }),
   pedidosRetirada: (token: string) => pedir('/v1/revisao/pedidos', ListaPedidosRetirada, { token }),
   procurarLetras: (token: string, titulo: string) => pedir(`/v1/revisao/letras?titulo=${encodeURIComponent(titulo)}`, ListaLetrasEncontradas, { token }),
