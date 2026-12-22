@@ -1,0 +1,39 @@
+import { ehMinistro, type ItemEscala, type Musica } from '@mgb/contratos';
+import { INSTRUMENTO_DA_FUNCAO } from '../ministerio/cores';
+
+/** Divide as músicas ainda sem dono entre quem canta no encontro. Sem IA e sem React. */
+
+export interface Voz { id: string; nome: string }
+
+/** Quem está na escala para cantar, uma vez cada um. Quem recusou, quem é de fora e quem só aprende não entram. */
+export function vozesDaEscala(escala: Pick<ItemEscala, 'membroId' | 'nome' | 'funcao' | 'confirmacao' | 'aprendiz'>[]): Voz[] {
+  const vozes = new Map<string, Voz>();
+  for (const e of escala) {
+    if (!e.membroId || e.confirmacao === 'recusado' || e.aprendiz) continue;
+    if (INSTRUMENTO_DA_FUNCAO[e.funcao] === 'voz' || ehMinistro(e.funcao)) vozes.set(e.membroId, { id: e.membroId, nome: e.nome.split(' ')[0]! });
+  }
+  return [...vozes.values()];
+}
+
+interface Item { musicaId: string; cantaId: string | null; tom: string }
+
+/**
+ * Quem já cantou a música fica com ela, no tom em que cantou. As outras vão para quem tem menos,
+ * de preferência sem a mesma pessoa em duas seguidas. O que já tem dono não muda.
+ */
+export function dividirVozes<T extends Item>(itens: T[], musicas: Map<string, Pick<Musica, 'tons'>>, vozes: Voz[]): T[] {
+  if (vozes.length === 0) return itens;
+  const lista = [...itens];
+  const cabem = Math.ceil(lista.length / vozes.length);
+  const quantas = (id: string) => lista.filter((i) => i.cantaId === id).length;
+  const tomDe = (i: Item, id: string) => musicas.get(i.musicaId)?.tons?.find((t) => t.membroId === id)?.tom;
+  const vizinha = (n: number, id: string) => (lista[n - 1]?.cantaId === id ? 1 : 0) + (lista[n + 1]?.cantaId === id ? 1 : 0);
+  const dar = (n: number, candidatas: Voz[]) => {
+    const [voz] = [...candidatas].sort((a, b) => quantas(a.id) - quantas(b.id) || vizinha(n, a.id) - vizinha(n, b.id));
+    if (voz) lista[n] = { ...lista[n]!, cantaId: voz.id, tom: tomDe(lista[n]!, voz.id) ?? lista[n]!.tom };
+  };
+  const semDono = (f: (i: T, n: number) => void) => lista.forEach((i, n) => { if (!i.cantaId) f(i, n); });
+  semDono((i, n) => dar(n, vozes.filter((v) => tomDe(i, v.id) && quantas(v.id) < cabem)));
+  semDono((_, n) => dar(n, vozes));
+  return lista;
+}

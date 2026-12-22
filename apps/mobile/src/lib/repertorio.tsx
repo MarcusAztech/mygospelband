@@ -18,6 +18,7 @@ import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from './musicas/andamento';
 import { alternarCombinado, COMBINADOS, temCombinado } from './musicas/combinados';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { dividirVozes, vozesDaEscala } from './musicas/dividir-vozes';
 import { fecharAberta, guardarAberta, retomarAberta } from './musicas/lista-aberta';
 import { parecidas } from './musicas/parecidas';
 import { usePelaLetra } from './musicas/pela-letra';
@@ -302,7 +303,15 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
 
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token, igrejaId) });
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
-  const atencao = useMemo(() => conferirLista(itens, new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), culto, cultos.data?.itens ?? []), [itens, musicas.data, culto, cultos.data]);
+  const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
+  const atencao = useMemo(() => conferirLista(itens, porId, culto, cultos.data?.itens ?? []), [itens, porId, culto, cultos.data]);
+  const vozes = vozesDaEscala(culto.escala);
+  const [divididas, setDivididas] = useState<{ antes: ItemRascunho[]; depois: ItemRascunho[] } | null>(null);
+  const dividir = () => {
+    const depois = dividirVozes(itens, porId, vozes);
+    setDivididas({ antes: itens, depois });
+    setItens(depois);
+  };
   const preparado = culto.tipo === 'ensaio' ? cultoDoEnsaio(culto, cultos.data?.itens ?? []) : null;
   const trazer = preparado && !mesmasMusicas(itens, preparado.repertorio) ? preparado : null;
 
@@ -364,6 +373,15 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
       )}
 
       <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} />
+
+      {divididas?.depois === itens ? (
+        <>
+          <Texto suave>Músicas divididas entre quem canta. Quem já cantou uma ficou com ela, no tom da última vez.</Texto>
+          <Fila><Acao titulo="Desfazer a divisão" aoTocar={() => { setItens(divididas.antes); setDivididas(null); }} /></Fila>
+        </>
+      ) : musicas.data && vozes.length > 0 && itens.some((i) => !i.cantaId) && (
+        <Fila><Acao titulo={vozes.length === 1 ? `${vozes[0]!.nome} canta as que faltam` : `Dividir entre ${vozes.slice(0, -1).map((v) => v.nome).join(', ')} e ${vozes[vozes.length - 1]!.nome}`} aoTocar={dividir} /></Fila>
+      )}
 
       {atencao.length > 0 && (
         <View style={estilos.atencao}>
