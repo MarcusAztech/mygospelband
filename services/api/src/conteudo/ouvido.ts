@@ -1,4 +1,4 @@
-import type { PerguntaOuvido, RodadaOuvido } from '@mgb/contratos';
+import type { NivelOuvido, PerguntaOuvido, RodadaOuvido } from '@mgb/contratos';
 import { daCifra, GRAUS, lerTom, noTeclado, simplificar, type Acorde, type PartesDaCifra } from './treino.js';
 
 /** Treino de ouvido com os acordes das músicas da igreja. Sem banco: a mesma semente dá sempre a mesma rodada. */
@@ -95,16 +95,36 @@ function explicar(a: Acorde, { escala, tom }: FonteOuvido): string {
   return grau ? `Era ${a.nome}, o ${grau}º grau de ${tom}.` : `Era ${a.nome}, um acorde de fora do tom de ${tom}.`;
 }
 
-function perguntaDeModo(fonte: FonteOuvido, certo: Acorde): Omit<PerguntaOuvido, 'id'> {
+/** `opcoes`: quantas aparecem em acorde e em caminho. `semBaixo`: em maior ou menor, tira a fundamental de baixo, que ajuda o ouvido. */
+interface Nivel { modos: number; acordes: number; sequencias: number; opcoesAcorde: number; opcoesSequencia: number; semBaixo: boolean }
+const NIVEIS: Record<NivelOuvido, Nivel> = {
+  1: { modos: 4, acordes: 4, sequencias: 0, opcoesAcorde: 2, opcoesSequencia: 2, semBaixo: false },
+  2: { modos: 3, acordes: 3, sequencias: 2, opcoesAcorde: 4, opcoesSequencia: 3, semBaixo: false },
+  3: { modos: 2, acordes: 2, sequencias: 4, opcoesAcorde: 4, opcoesSequencia: 4, semBaixo: true },
+};
+const NOTA_SOBE = 80, NOTA_DESCE = 50;
+
+/** O nível da próxima rodada, pelas últimas (a mais nova primeiro): duas boas seguidas no mesmo nível sobem, duas ruins descem. */
+export function nivelDoOuvido(ultimas: { nivel: NivelOuvido; nota: number }[]): NivelOuvido {
+  const [a, b] = ultimas;
+  if (!a) return 1;
+  if (b?.nivel !== a.nivel) return a.nivel;
+  if (a.nota >= NOTA_SOBE && b.nota >= NOTA_SOBE) return a.nivel === 1 ? 2 : 3;
+  if (a.nota < NOTA_DESCE && b.nota < NOTA_DESCE) return a.nivel === 3 ? 2 : 1;
+  return a.nivel;
+}
+
+function perguntaDeModo(fonte: FonteOuvido, certo: Acorde, { semBaixo }: Nivel): Omit<PerguntaOuvido, 'id'> {
+  const som = (menor: boolean) => tocar({ ...certo, menor }).slice(semBaixo ? 1 : 0);
   return {
     tipo: 'modo', pergunta: 'Este acorde é maior ou menor?', contexto: situar(fonte, [certo]), tonica: null,
-    opcoes: [{ rotulo: 'Maior', acordes: [tocar({ ...certo, menor: false })] }, { rotulo: 'Menor', acordes: [tocar({ ...certo, menor: true })] }],
+    opcoes: [{ rotulo: 'Maior', acordes: [som(false)] }, { rotulo: 'Menor', acordes: [som(true)] }],
     certa: certo.menor ? 1 : 0, explicacao: explicar(certo, fonte),
   };
 }
 
-function perguntaDeAcorde(fonte: FonteOuvido, certo: Acorde, embaralhar: Embaralhar): Omit<PerguntaOuvido, 'id'> {
-  const opcoes = embaralhar([certo, ...embaralhar(fonte.acordes.filter((a) => !mesmo(a, certo))).slice(0, 3)]);
+function perguntaDeAcorde(fonte: FonteOuvido, certo: Acorde, { opcoesAcorde }: Nivel, embaralhar: Embaralhar): Omit<PerguntaOuvido, 'id'> {
+  const opcoes = embaralhar([certo, ...embaralhar(fonte.acordes.filter((a) => !mesmo(a, certo))).slice(0, opcoesAcorde - 1)]);
   return {
     tipo: 'acorde', pergunta: `Primeiro toca ${fonte.tonica.nome}, a casa. Qual acorde vem depois?`, contexto: situar(fonte, [certo]), tonica: tocar(fonte.tonica),
     opcoes: opcoes.map((a) => ({ rotulo: a.nome, acordes: [tocar(a)] })), certa: opcoes.indexOf(certo), explicacao: explicar(certo, fonte),
@@ -115,20 +135,21 @@ const escrever = (s: Acorde[]) => s.map((a) => a.nome).join(' → ');
 const igual = (a: Acorde[], b: Acorde[]) => a.every((x, i) => mesmo(x, b[i]!));
 
 /** As erradas trocam um acorde só, nunca o primeiro, e não podem ser outro trecho da mesma música. */
-function perguntaDeSequencia(fonte: FonteOuvido, certa: Acorde[], embaralhar: Embaralhar): Omit<PerguntaOuvido, 'id'> {
+function perguntaDeSequencia(fonte: FonteOuvido, certa: Acorde[], { opcoesSequencia }: Nivel, embaralhar: Embaralhar): Omit<PerguntaOuvido, 'id'> {
   const trocadas = certa.flatMap((atual, i) => (i === 0 ? [] : fonte.acordes
     .filter((a) => !mesmo(a, atual) && !mesmo(a, certa[i - 1]!) && !(certa[i + 1] && mesmo(a, certa[i + 1]!)))
     .map((a) => certa.map((c, j) => (j === i ? a : c)))));
   const servem = trocadas.filter((t) => !fonte.sequencias.some((s) => igual(s, t)));
-  const opcoes = embaralhar([certa, ...embaralhar(servem.length ? servem : trocadas).slice(0, 2)]);
+  const opcoes = embaralhar([certa, ...embaralhar(servem.length ? servem : trocadas).slice(0, opcoesSequencia - 1)]);
   return {
     tipo: 'sequencia', pergunta: 'Qual destes caminhos tocou?', contexto: situar(fonte, certa), tonica: null,
     opcoes: opcoes.map((s) => ({ rotulo: escrever(s), acordes: s.map(tocar) })), certa: opcoes.indexOf(certa), explicacao: `Era ${escrever(certa)}.`,
   };
 }
 
-/** Três de maior ou menor, três de acorde e duas de caminho, revezando as músicas. */
-export function montarRodada(musicas: FonteOuvido[], semente: number): RodadaOuvido {
+/** Oito perguntas do nível, revezando as músicas. */
+export function montarRodada(musicas: FonteOuvido[], semente: number, nivel: NivelOuvido = 2): RodadaOuvido {
+  const n = NIVEIS[nivel];
   const embaralhar = sorteio(semente);
   const fontes = embaralhar(musicas.length ? musicas : TONS_COMUNS.map((t) => montarFonte(null, t, null)!));
   const usados = new Set<string>();
@@ -142,13 +163,16 @@ export function montarRodada(musicas: FonteOuvido[], semente: number): RodadaOuv
   };
   const daVez = () => fontes[vez++ % fontes.length]!;
 
-  const modos = embaralhar([true, false, embaralhar([true, false])[0]!]).map((menor) => {
+  const vezes = (quantas: number) => Array.from({ length: quantas });
+  // Maior e menor sempre aparecem os dois; quando sobra um, ele é sorteado.
+  const misturados = [true, false, ...(n.modos === 3 ? embaralhar([true, false]).slice(0, 1) : n.modos === 4 ? [true, false] : [])];
+  const modos = embaralhar(misturados).map((menor) => {
     const fonte = daVez();
     const servem = [...fonte.acordes, ...montarFonte(null, fonte.tom, null)!.acordes].filter((a) => a.menor === menor);
-    return perguntaDeModo(fonte, escolher('modo', servem, chave));
+    return perguntaDeModo(fonte, escolher('modo', servem, chave), n);
   });
-  const acordes = [1, 2, 3].map(() => { const fonte = daVez(); return perguntaDeAcorde(fonte, escolher('acorde', fonte.acordes, chave), embaralhar); });
-  const sequencias = [1, 2].map(() => { const fonte = daVez(); return perguntaDeSequencia(fonte, escolher('sequencia', fonte.sequencias, escrever), embaralhar); });
+  const acordes = vezes(n.acordes).map(() => { const fonte = daVez(); return perguntaDeAcorde(fonte, escolher('acorde', fonte.acordes, chave), n, embaralhar); });
+  const sequencias = vezes(n.sequencias).map(() => { const fonte = daVez(); return perguntaDeSequencia(fonte, escolher('sequencia', fonte.sequencias, escrever), n, embaralhar); });
   const perguntas = [...modos, ...acordes, ...sequencias].map((p, i) => ({ id: String(i + 1), ...p }));
-  return { musicas: fontes.slice(0, perguntas.length).flatMap((f) => (f.musica ? [f.musica] : [])), perguntas };
+  return { nivel, musicas: fontes.slice(0, perguntas.length).flatMap((f) => (f.musica ? [f.musica] : [])), perguntas };
 }

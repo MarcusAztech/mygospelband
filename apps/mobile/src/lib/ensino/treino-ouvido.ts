@@ -1,4 +1,4 @@
-import type { PerguntaOuvido } from '@mgb/contratos';
+import type { NivelOuvido, PerguntaOuvido } from '@mgb/contratos';
 
 /** Regras do treino de ouvido no app, sem som nem tela. */
 
@@ -33,3 +33,9 @@ export function sinalDaOpcao(p: PerguntaOuvido, resposta: number | null, opcao: 
   if (resposta === null) return null;
   return opcao === p.certa ? 'certa' : opcao === resposta ? 'errada' : null;
 }
+
+export const NIVEIS_OUVIDO: Record<NivelOuvido, { nome: string; explica: string }> = {
+  1: { nome: 'Fácil', explica: 'Maior ou menor, e um de dois acordes.' },
+  2: { nome: 'Normal', explica: 'Quatro acordes para escolher e dois caminhos.' },
+  3: { nome: 'Difícil', explica: 'Mais caminhos, opções parecidas e acorde sem a nota de baixo.' },
+};

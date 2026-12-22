@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { RodadaOuvido, TreinoDoDia } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
-import { fonteDaMusica, montarRodada } from '../src/conteudo/ouvido.js';
+import { fonteDaMusica, montarRodada, nivelDoOuvido } from '../src/conteudo/ouvido.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { EnviadorMemoria, logar, prepararCenario, SEGREDO_TESTE, temBanco, URL_APP } from './ajuda.js';
 
@@ -70,6 +70,46 @@ describe('rodada de ouvido', () => {
       expect(p.contexto).toBe(/^Era [GC],/.test(p.explicacao) ? 'No tom de G, com os acordes de "Curta".' : 'No tom de G, o mesmo de "Curta".');
     }
     expect(new Set(perguntas.map((p) => p.contexto)).size).toBe(2);
+  });
+
+  it('fácil: só maior ou menor e um de dois acordes', () => {
+    for (const semente of SEMENTES) {
+      const { nivel, perguntas } = RodadaOuvido.parse(montarRodada([comCifra], semente, 1));
+      expect(nivel).toBe(1);
+      expect(perguntas.map((p) => p.tipo)).toEqual([...Array(4).fill('modo'), ...Array(4).fill('acorde')]);
+      expect(perguntas.every((p) => p.opcoes.length === 2)).toBe(true);
+      const certas = perguntas.slice(0, 4).map((p) => p.opcoes[p.certa]!.rotulo).sort();
+      expect(certas).toEqual(['Maior', 'Maior', 'Menor', 'Menor']);
+    }
+  });
+
+  it('difícil: mais caminhos, quatro opções e maior ou menor sem a nota de baixo', () => {
+    for (const fontes of [[comCifra], []]) {
+      for (const semente of SEMENTES) {
+        const { nivel, perguntas } = RodadaOuvido.parse(montarRodada(fontes, semente, 3));
+        expect(nivel).toBe(3);
+        expect(perguntas.map((p) => p.tipo)).toEqual(['modo', 'modo', 'acorde', 'acorde', ...Array(4).fill('sequencia')]);
+        expect(perguntas.slice(0, 2).every((p) => p.opcoes.every((o) => o.acordes[0]!.length === 3))).toBe(true);
+        for (const p of perguntas.slice(2)) {
+          expect(p.opcoes).toHaveLength(4);
+          const sons = p.opcoes.map((o) => o.acordes.map(classes).join('|'));
+          expect(new Set(sons).size).toBe(4);
+        }
+      }
+    }
+  });
+
+  it.each([
+    ['começa no fácil', [], 1],
+    ['uma nota boa ainda não sobe', [[1, 90]], 1],
+    ['duas boas seguidas sobem', [[1, 90], [1, 80]], 2],
+    ['a boa de outro nível não vale', [[2, 90], [1, 90]], 2],
+    ['uma no meio segura', [[2, 90], [2, 60], [2, 90]], 2],
+    ['duas ruins seguidas descem', [[3, 40], [3, 25]], 2],
+    ['não passa do difícil nem cai do fácil', [[3, 100], [3, 100]], 3],
+    ['não cai do fácil', [[1, 0], [1, 0]], 1],
+  ])('%s', (_, ultimas, esperado) => {
+    expect(nivelDoOuvido(ultimas.map(([nivel, nota]) => ({ nivel: nivel as 1 | 2 | 3, nota: nota! })))).toBe(esperado);
   });
 
   it('música sem tom que o app entenda não vira fonte', () => {
@@ -151,5 +191,23 @@ describe.skipIf(!temBanco)('ouvido pela API', () => {
     expect([depois.minutosFeitos, depois.sequencia.atual]).toEqual([7, 1]);
     expect(depois.itens[0]).toEqual(antes.itens[0]);
     expect((await pedir(bia, 'GET', '/conquistas')).json().itens.filter((c: { ganha: boolean }) => c.ganha)).toEqual([]);
+  });
+
+  it('o nível sobe com as notas, e a pessoa pode escolher outro', async () => {
+    const caio = await logar(app, enviador, `ouvido-caio-${rodada}@exemplo.com`);
+    const nivel = async (q = '') => (await pedir(caio, 'GET', `/ouvido/rodada${q}`)).json().nivel;
+    expect(await nivel()).toBe(1);
+    expect(await nivel('?nivel=3')).toBe(3);
+    expect((await pedir(caio, 'GET', '/ouvido/rodada?nivel=4')).statusCode).toBe(400);
+    for (let i = 0; i < 2; i++) expect((await pedir(caio, 'POST', '/praticas-livres', { tipo: 'ouvido', nota: 100, nivel: 1 })).statusCode).toBe(201);
+    // Graus e vozes não mexem no nível do ouvido.
+    await pedir(caio, 'POST', '/praticas-livres', { tipo: 'graus', nota: 10 });
+    expect(await nivel()).toBe(2);
+    await pedir(caio, 'POST', '/praticas-livres', { tipo: 'ouvido', nota: 60, nivel: 3 });
+    expect(await nivel()).toBe(3);
+    expect((await pedir(caio, 'GET', '/conquistas')).json().itens.filter((c: { ganha: boolean }) => c.ganha)).toEqual([]);
+    // O app antigo não manda o nível: valia o normal.
+    await pedir(caio, 'POST', '/ouvido/resultados', { nota: 60 });
+    expect(await nivel()).toBe(2);
   });
 });

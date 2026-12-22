@@ -1,4 +1,4 @@
-import type { PerguntaOuvido, RodadaOuvido } from '@mgb/contratos';
+import type { NivelOuvido, PerguntaOuvido, RodadaOuvido } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -9,8 +9,9 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarAcordes } from '@/lib/ensino/som';
-import { notaDaRodada, paraRevisar, partitura, sinalDaOpcao } from '@/lib/ensino/treino-ouvido';
+import { NIVEIS_OUVIDO, notaDaRodada, paraRevisar, partitura, sinalDaOpcao } from '@/lib/ensino/treino-ouvido';
 import { Aviso } from '@/lib/musicas/campos-musica';
+import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -22,8 +23,10 @@ export default function TelaOuvido() {
   const { token } = useSessao();
   // Cada visita e cada "outra rodada" sorteia de novo; voltar para a aba do navegador não pode trocar a rodada no meio.
   const [vez, setVez] = useState(0);
+  // Sem escolha, o nível sai das últimas notas.
+  const [nivel, setNivel] = useState<NivelOuvido>();
   const rodada = useQuery({
-    queryKey: ['ouvido', token, vez], queryFn: () => api.rodadaOuvido(token!), enabled: !!token, staleTime: Infinity, gcTime: 0,
+    queryKey: ['ouvido', token, vez, nivel], queryFn: () => api.rodadaOuvido(token!, nivel), enabled: !!token, staleTime: Infinity, gcTime: 0,
   });
   return (
     <Tela>
@@ -41,15 +44,17 @@ export default function TelaOuvido() {
           <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
         </>
       )}
-      {rodada.data && <Rodada key={vez} rodada={rodada.data} aoRepetir={() => setVez(vez + 1)} />}
+      {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
     </Tela>
   );
 }
 
-function Rodada({ rodada: { perguntas, musicas }, aoRepetir }: { rodada: RodadaOuvido; aoRepetir: () => void }) {
+function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepetir }: {
+  rodada: RodadaOuvido; aoEscolherNivel: (n: NivelOuvido) => void; aoRepetir: () => void;
+}) {
   const [etapa, setEtapa] = useState(0);
   const [respostas, setRespostas] = useState<number[]>([]);
-  const guardar = useGuardarPratica('ouvido');
+  const guardar = useGuardarPratica('ouvido', nivel);
   const nota = notaDaRodada(perguntas, respostas);
   const avancar = () => {
     if (etapa + 1 === perguntas.length) guardar.mutate(nota);
@@ -60,6 +65,13 @@ function Rodada({ rodada: { perguntas, musicas }, aoRepetir }: { rodada: RodadaO
     return (
       <>
         <BarraProgresso etapa={etapa} total={perguntas.length} />
+        {etapa === 0 && respostas.length === 0 && (
+          <View style={{ gap: espaco.p }}>
+            <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_OUVIDO[n].nome }))} valor={String(nivel)}
+              aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
+            <Texto suave>{`${NIVEIS_OUVIDO[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+          </View>
+        )}
         {etapa === 0 && (
           <TicoDiz humor="sorrindo">
             {musicas.length ? 'Separei acordes das músicas dos seus cultos. Use fone, se tiver.' : 'Quando a sua igreja montar o repertório de um culto, eu uso as músicas dela. Use fone, se tiver.'}
@@ -72,7 +84,7 @@ function Rodada({ rodada: { perguntas, musicas }, aoRepetir }: { rodada: RodadaO
   }
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}`}>
+      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_OUVIDO[nivel].nome.toLowerCase()}`}>
         {paraRevisar(perguntas, respostas).map((r) => <Texto claro key={r.rotulo}>{`${r.rotulo}: ${r.certas} de ${r.total}`}</Texto>)}
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
