@@ -9,6 +9,7 @@ import { dataBonita } from '@/lib/datas';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
+import { Capotraste } from '@/lib/musicas/capotraste';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
@@ -19,7 +20,7 @@ import { PreviaLuz } from '@/lib/musicas/previa-luz';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
-import { mudancaDeTom } from '@/lib/tom';
+import { mudancaDeTom, semitons, tomComCapo } from '@/lib/tom';
 import { BotaoVoltar } from '@/lib/voltar';
 
 /** Tela do músico: o repertório do culto com tudo o que precisa para ensaiar em casa. */
@@ -87,9 +88,12 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
   const v = item.versao;
   const [luz, setLuz] = useState(false);
   const [folha, setFolha] = useState(false);
+  const [capo, setCapo] = useState(0);
+  const tom = item.tom ?? v?.tom ?? null;
+  const comCapo = capo > 0 && !!letra && semitons(letra.tom, tom) !== null;
   const mudanca = mudancaDeTom(v?.tom ?? null, item.tom);
   return (
-    <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{item.tom ?? v?.tom ?? '–'}</Text></View>}>
+    <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>}>
       {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {mudanca && <Texto>{mudanca}</Texto>}
@@ -97,7 +101,8 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}
-      {letra && folha && <FolhaLetra letra={letra} tom={item.tom ?? v?.tom ?? null} />}
+      {letra && folha && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCapo} />}
+      {letra && folha && <FolhaLetra letra={letra} tom={comCapo ? tomComCapo(tom, capo) : tom} />}
       {partituras}
       {v && v.mapa.length > 0 && <Acao titulo={luz ? 'Fechar a luz do palco' : 'Ver a luz do palco'} aoTocar={() => setLuz((l) => !l)} />}
       {v && luz && <PreviaLuz mapa={v.mapa} bpm={v.bpm} membros={banda} />}
