@@ -146,7 +146,7 @@ describe('ouvinte de ataques', () => {
     });
     return total;
   };
-  it.each([0.86, 0.43, 0.33])('conta cada batida do acorde, a cada %s s', (intervalo) => {
+  it.each([0.86, 0.43, 0.33, 0.2])('conta cada batida do acorde, a cada %s s', (intervalo) => {
     expect(contar(batidas(FORMAS.Em!, 8, intervalo))).toBe(8);
   });
 });

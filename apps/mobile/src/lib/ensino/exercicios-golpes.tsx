@@ -9,7 +9,7 @@ import { AvisoDoAtraso } from './ajuste-do-som';
 import { atrasoDoSom } from './atraso-do-som';
 import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
-import { medida } from './compasso';
+import { medidaDoExercicio } from './compasso';
 import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
@@ -36,7 +36,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
 }) {
   const bateria = ex.tipo === 'levada';
   const teclado = ex.tipo === 'acompanhar';
-  const m = medida(ex.compasso);
+  const m = medidaDoExercicio(ex);
   const [fase, setFase] = useState<Fase>('parado');
   /** Passo atual da grade; negativo durante a contagem. */
   const [passo, setPasso] = useState(0);
@@ -222,7 +222,7 @@ const acordeEm = <T extends { tempo: number }>(acordes: T[], tempo: number): T =
 function Grade({ ex, compasso, passo, pecas }: {
   ex: NoTempo; compasso: number; passo: number | null; pecas: PecaBateria[];
 }) {
-  const m = medida(ex.compasso);
+  const m = medidaDoExercicio(ex);
   const passos = m.rotulos.map((_, i) => i);
   // Terços de tempo não são exatos em ponto flutuante: compara pelo passo mais perto.
   const cai = (tempo: number, i: number) => Math.round(tempo * m.passosPorTempo) === compasso * m.passosPorCompasso + i;
@@ -237,21 +237,22 @@ function Grade({ ex, compasso, passo, pecas }: {
       const g = ex.golpes.find((x) => cai(x.tempo, i));
       return g ? (g.sentido === 'cima' ? '↑' : '↓') : null;
     } }];
+  const fina = passos.length > 12;
   return (
-    <View style={estilos.grade}>
+    <View style={[estilos.grade, fina && { gap: 6 }]}>
       {linhas.map((l) => (
-        <View key={l.nome} style={estilos.linha}>
-          <Text style={estilos.nomeLinha}>{l.nome}</Text>
+        <View key={l.nome} style={[estilos.linha, fina && estilos.linhaFina]}>
+          <Text style={[estilos.nomeLinha, fina && estilos.nomeFino]}>{l.nome}</Text>
           {passos.map((i) => (
-            <View key={i} style={[estilos.celula, l.marca(i) !== null && estilos.cheia, i === passo && estilos.agora]}>
-              <Text style={estilos.marca}>{l.marca(i) ?? ''}</Text>
+            <View key={i} style={[estilos.celula, l.marca(i) !== null && estilos.cheia, i === passo && estilos.agora, fina && estilos.celulaFina, fina && i % m.passosPorTempo === 0 && i > 0 && estilos.outroTempo]}>
+              <Text style={[estilos.marca, fina && estilos.marcaFina]}>{l.marca(i) ?? ''}</Text>
             </View>
           ))}
         </View>
       ))}
-      <View style={estilos.linha}>
-        <Text style={estilos.nomeLinha} />
-        {passos.map((i) => <Text key={i} style={estilos.contagem}>{m.rotulos[i]}</Text>)}
+      <View style={[estilos.linha, fina && estilos.linhaFina]}>
+        <Text style={[estilos.nomeLinha, fina && estilos.nomeFino]} />
+        {passos.map((i) => <Text key={i} style={[estilos.contagem, fina && estilos.contagemFina, fina && i % m.passosPorTempo === 0 && i > 0 && estilos.outroTempo]}>{m.rotulos[i]}</Text>)}
       </View>
     </View>
   );
@@ -267,6 +268,13 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   nomeLinha: { width: 58, fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
   celula: { flex: 1, height: 36, borderRadius: 8, backgroundColor: cores.neutroSuave, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  // Dezesseis casas no celular: tudo mais estreito, com um respiro entre os tempos.
+  linhaFina: { gap: 2 },
+  nomeFino: { width: 44, fontSize: 10 },
+  celulaFina: { borderRadius: 4, borderWidth: 1 },
+  outroTempo: { marginLeft: 4 },
+  marcaFina: { fontSize: 12 },
+  contagemFina: { fontSize: 11 },
   cheia: { backgroundColor: cores.primariaClara },
   agora: { borderColor: cores.primaria },
   marca: { fontFamily: fontes.tituloForte, fontSize: 16, color: cores.primariaTexto },

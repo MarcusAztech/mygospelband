@@ -278,4 +278,40 @@ export const aulasViolao: Aula[] = [
       { id: 'b', tipo: 'batida', instrucao: 'Ida e volta: estrofe, refrão, estrofe, refrão.', bpm: 80, ...golpesDeMao('B.......B.......B.BC.CBCB.BC.CBC', 2) },
     ],
   },
+  {
+    id: 'violao-6-1', titulo: 'Quatro batidas por tempo', minutos: 8,
+    teoria: [
+      'A semicolcheia divide o tempo em quatro. Conte em voz alta, bem igual: um i e a, dois i e a.',
+      'A mão desce no número e no "e", e sobe no "i" e no "a". Encoste a mão esquerda nas cordas, sem apertar, e treine só o ritmo.',
+    ],
+    dica: 'O braço mexe pouco: quem faz semicolcheia é o pulso, solto.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Uma batida no 1, quatro no 2, uma no 3, quatro no 4.', bpm: 60, ...golpesDeMao('B...BCBCB...BCBC', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Desce, desce, sobe: o número, o "e" e o "a", em todos os tempos.', bpm: 60, ...golpesDeMao('B.BCB.BCB.BCB.BC', 2, 4) },
+    ],
+  },
+  {
+    id: 'violao-6-2', titulo: 'A batida de música lenta', minutos: 9,
+    teoria: [
+      'Em música lenta, a batida em colcheias fica vazia. Com semicolcheias ela enche sem acelerar.',
+      'No meio do compasso a mão desce no 3 sem tocar e volta no "i". É esse vazio que dá o balanço.',
+    ],
+    dica: 'A mão nunca para. Quando não toca, ela passa por cima das cordas.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Metade do desenho: 1, depois 2, "e", "a". Repita no 3 e no 4.', bpm: 60, ...golpesDeMao('B...B.BCB...B.BC', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'A batida inteira, com o 3 vazio.', bpm: 66, ...golpesDeMao('B...B.BC.CBCB.BC', 2, 4) },
+    ],
+  },
+  {
+    id: 'violao-6-3', titulo: 'Trocar no "a" do 4', minutos: 9,
+    teoria: [
+      'Aqui o acorde novo chega uma semicolcheia antes do 1, na subida da mão, e o 1 fica só soando.',
+      'É mais em cima do que antecipar no "e". Combine com o baixo e a bateria: ou todos empurram, ou ninguém.',
+    ],
+    dica: 'Conte: quatro i e "A". O "A" já é o acorde seguinte.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Uma por tempo, a última no "a" do 4. O 1 seguinte fica soando.', bpm: 60, ...golpesDeMao('B...B...B...B..C....B...B...B...', 1, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Com a batida cheia em volta.', bpm: 66, ...golpesDeMao('B.......B.BCB..C....B.BCB.BCB...', 1, 4) },
+    ],
+  },
 ];

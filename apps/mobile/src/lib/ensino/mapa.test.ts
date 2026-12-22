@@ -33,6 +33,10 @@ describe('mapa do tempo', () => {
     const g = mapaDeGolpes(ex, avaliarGolpes(60, ex.golpes, 0, [{ t: 0, peca: 'bumbo' }, { t: 1000, peca: 'caixa' }]).desvios);
     expect(g.map((x) => [x.titulo, x.pontos.map((p) => `${p.rotulo}:${p.estado}`)])).toEqual([['Bumbo', ['1:certo', '2e:faltou']], ['Caixa', ['2:certo']]]);
   });
+  it('na semicolcheia, diz em que parte do tempo foi: "2a" é a última do 2', () => {
+    const ex = { id: 'a', tipo: 'batida', instrucao: '', bpm: 60, tempos: 4, golpes: [0, 0.25, 1.5, 1.75].map((tempo) => ({ tempo })) } as De<'batida'>;
+    expect(mapaDeGolpes(ex, [0, 0, 0, 0])[0]!.pontos.map((p) => p.rotulo)).toEqual(['1', '1i', '2e', '2a']);
+  });
   it('ritmo numera cada batida', () => {
     const r = avaliarRitmo(60, 3, 0, [toque(60, 0), toque(60, 1100)], 60);
     expect(mapaDeRitmo(r.desvios)[0]!.pontos).toEqual([{ rotulo: '1', estado: 'certo' }, { rotulo: '2', estado: 'tarde', detalhe: '100 ms' }, { rotulo: '3', estado: 'faltou' }]);

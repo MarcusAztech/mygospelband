@@ -52,6 +52,10 @@ const ESCADA_EM_DO = [
 const noTempo = (acordes: { nome: string; notas: number[] }[], cada: number) =>
   ({ tempos: acordes.length * cada, acordes: acordes.map((a, i) => ({ ...a, tempo: i * cada })) });
 
+/** Um acorde por compasso, tocado de novo em cada um dos `golpes` (em tempos). */
+const repetindo = (acordes: { nome: string; notas: number[] }[], golpes: number[]) =>
+  ({ tempos: acordes.length * 4, acordes: acordes.flatMap((a, i) => golpes.map((g) => ({ ...a, tempo: i * 4 + g }))) });
+
 export const aulasTeclado: Aula[] = [
   {
     id: 'teclado-1-1', titulo: 'Onde fica o Dó', minutos: 5,
@@ -339,6 +343,41 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'acompanhar', instrucao: 'G e C longos na estrofe; no refrão, G, D, Em, C a cada dois tempos.', bpm: 72, tempos: 24,
         acordes: [{ ...EM_SOL[0]!, tempo: 0 }, { ...EM_SOL[3]!, tempo: 8 }, ...EM_SOL.map((a, i) => ({ ...a, tempo: 16 + i * 2 }))] },
+    ],
+  },
+  {
+    id: 'teclado-6-1', titulo: 'O acorde que empurra', minutos: 8,
+    teoria: [
+      'A semicolcheia divide o tempo em quatro. Conte em voz alta, bem igual: um i e a, dois i e a.',
+      'Toque o acorde no 1 e repita no "a" do 2, logo antes do 3. É onde o bumbo costuma empurrar.',
+    ],
+    dica: 'Conte: dois i e A. A mão já está pronta em cima das teclas.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'Só o G: no 1 e no "a" do 2.', bpm: 60, ...repetindo([EM_SOL[0]!, EM_SOL[0]!], [0, 1.75]) },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'G, D, Em, C, um por compasso, com o mesmo desenho.', bpm: 66, ...repetindo(EM_SOL, [0, 1.75]) },
+    ],
+  },
+  {
+    id: 'teclado-6-2', titulo: 'A colcheia pontuada', minutos: 9,
+    teoria: [
+      'Um acorde a cada três semicolcheias: 1, "a" do 1, "e" do 2. Ele balança por cima do tempo sem sair dele.',
+      'Depois dos três toques, deixe soar até o compasso seguinte.',
+    ],
+    dica: 'Três, três, dois. Conte assim que a mão encontra o lugar.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'Só o C: 1, "a" do 1, "e" do 2.', bpm: 60, ...repetindo([EM_SOL[3]!, EM_SOL[3]!], [0, 0.75, 1.5]) },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'G, D, Em, C, um por compasso.', bpm: 66, ...repetindo(EM_SOL, [0, 0.75, 1.5]) },
+    ],
+  },
+  {
+    id: 'teclado-6-3', titulo: 'Chegar no "a" do 4', minutos: 9,
+    teoria: [
+      'O acorde novo chega uma semicolcheia antes do 1 e o 1 fica só soando. É o empurrão mais curto que existe.',
+      'Combine com a banda: se só o teclado antecipa, parece erro.',
+    ],
+    dica: 'Solte o acorde antigo no 4. A mão precisa desse tempo para viajar.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'G no 1. Depois D, Em e C, cada um no "a" do 4.', bpm: 60, tempos: 16, acordes: EM_SOL.map((a, i) => ({ ...a, tempo: i ? i * 4 - 0.25 : 0 })) },
     ],
   },
 ];

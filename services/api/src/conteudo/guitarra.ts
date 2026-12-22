@@ -221,4 +221,40 @@ export const aulasGuitarra: Aula[] = [
       { id: 'b', tipo: 'batida', instrucao: 'Dois compassos abafados e dois abertos, no 1 e no 3.', bpm: 76, ...golpesDeMao('BBBBBBBBBBBBBBBBB...B...B...B...', 1) },
     ],
   },
+  {
+    id: 'guitarra-6-1', titulo: 'Palhetada de ida e volta', minutos: 8,
+    teoria: [
+      'A semicolcheia divide o tempo em quatro. Conte em voz alta, bem igual: um i e a, dois i e a.',
+      'A palheta desce no número e no "e", e sobe no "i" e no "a". Abafe as cordas com a mão esquerda e treine só o ritmo.',
+    ],
+    dica: 'Segure a palheta com a pontinha para fora. Palheta funda engancha na volta.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Uma no 1, quatro no 2, uma no 3, quatro no 4.', bpm: 60, ...golpesDeMao('B...BCBCB...BCBC', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Quatro por tempo, sem parar.', bpm: 60, ...golpesDeMao('BCBCBCBCBCBCBCBC', 2, 4) },
+    ],
+  },
+  {
+    id: 'guitarra-6-2', titulo: 'O galope', minutos: 8,
+    teoria: [
+      'O galope é o número, o "e" e o "a": baixo, baixo, cima. Abafado com a mão da palheta, ele empurra o refrão.',
+      'Entre o número e o "e" a mão sobe sem tocar. É ela que segura o tempo.',
+    ],
+    dica: 'Se virou tercina, você perdeu o tamanho do primeiro. Ele dura o dobro dos outros dois.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Galope no 1 e no 3. No 2 e no 4, uma só.', bpm: 62, ...golpesDeMao('B.BCB...B.BCB...', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Galope em todos os tempos.', bpm: 68, ...golpesDeMao('B.BCB.BCB.BCB.BC', 2, 4) },
+    ],
+  },
+  {
+    id: 'guitarra-6-3', titulo: 'A colcheia pontuada', minutos: 10,
+    teoria: [
+      'Uma nota a cada três semicolcheias: ela passa por cima dos tempos e volta a encontrar o 1. É a colcheia pontuada.',
+      'Muita guitarra de louvor usa esse desenho, com ou sem pedal de eco. Sem pedal, quem conta é você.',
+    ],
+    dica: 'Conte até três bem rápido, repetindo. A nota sai sempre no um.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Em dois tempos: 1, "a" do 1, "e" do 2. Repita no 3 e no 4.', bpm: 62, ...golpesDeMao('B..C..B.B..C..B.', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Atravessando o compasso: 1, "a" do 1, "e" do 2, "i" do 3, 4 e "e" do 4.', bpm: 68, ...golpesDeMao('B..C..B..C..B.B.', 2, 4) },
+    ],
+  },
 ];

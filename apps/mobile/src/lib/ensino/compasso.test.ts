@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avaliarAcompanhamento } from './avaliacao';
-import { medida } from './compasso';
+import { medida, medidaDoExercicio } from './compasso';
 
 describe('compasso', () => {
   it('4/4 conta quatro tempos em meios tempos', () => {
@@ -31,6 +31,23 @@ describe('compasso', () => {
   it('no 2/4 a contagem dura dois compassos, para dar tempo de entrar', () => {
     expect(medida('2/4')).toMatchObject({ passosPorCompasso: 4, passosDaContagem: 8, cliquesDaContagem: 4 });
     expect(medida('4/4').passosDaContagem).toBe(8);
+  });
+});
+
+describe('semicolcheias', () => {
+  it('na grade fina, cada tempo se divide em quatro e o clique continua um por tempo', () => {
+    const m = medida('4/4', true);
+    expect(m.rotulos.slice(0, 8)).toEqual(['1', 'i', 'e', 'a', '2', 'i', 'e', 'a']);
+    expect(m).toMatchObject({ passosPorTempo: 4, passosPorCompasso: 16, passosDaContagem: 16, cliquesDaContagem: 4 });
+    expect([0, 1, 2, 4, 15, 16].map(m.clique)).toEqual(['forte', null, null, 'fraco', null, 'forte']);
+    expect([-16, -12, 0, 3, 7, 15].map(m.numero)).toEqual([1, 2, 1, 1, 2, 4]);
+  });
+  it('só fica fina quando algum golpe cai no meio de uma colcheia', () => {
+    const passos = (tempos: number[], compasso?: '4/4' | '6/8') => medidaDoExercicio({ compasso, golpes: tempos.map((tempo) => ({ tempo })) }).passosPorCompasso;
+    expect(passos([0, 0.5, 1.5])).toBe(8);
+    expect(passos([0, 0.75])).toBe(16);
+    expect(passos([0, 1 / 3, 2 / 3], '6/8')).toBe(6);
+    expect(medidaDoExercicio({ acordes: [{ tempo: 0 }, { tempo: 3.75 }] }).passosPorCompasso).toBe(16);
   });
 });
 

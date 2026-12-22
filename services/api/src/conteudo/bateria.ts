@@ -3,7 +3,7 @@ import type { Aula, PecaBateria } from '@mgb/contratos';
 const LETRAS: Record<string, PecaBateria> = { B: 'bumbo', C: 'caixa', H: 'chimbal', P: 'prato' };
 
 /**
- * Escreve uma levada como partitura de texto: um item por meio tempo (um terço no 6/8), com as peças que soam juntas.
+ * Escreve uma levada como partitura de texto: um item por meio tempo (um terço no 6/8, um quarto nas semicolcheias), com as peças que soam juntas.
  * Ex.: "HB H HC H" são dois tempos: chimbal com bumbo, chimbal, chimbal com caixa, chimbal. "." é pausa.
  */
 export function levada(compassos: string[], porTempo = 2) {
@@ -239,6 +239,54 @@ export const aulasBateria: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'levada', instrucao: 'Só a virada, no 3 e no 4, e o prato no 1.', bpm: 66, ...levada(['. . . . C C B C', 'PB . . . . . . .']) },
       { id: 'b', tipo: 'levada', instrucao: 'Levada, virada e prato no 1.', bpm: 76, ...levada([BASICA, 'HB H HC H C C B C', 'PB H HC H HB H HC H']) },
+    ],
+  },
+  {
+    id: 'bateria-6-1', titulo: 'Contar um i e a', minutos: 8,
+    teoria: [
+      'A semicolcheia divide o tempo em quatro. Conte em voz alta, bem igual: um i e a, dois i e a.',
+      'As mãos se alternam sem parar: direita no número, esquerda no "i", direita no "e", esquerda no "a".',
+    ],
+    dica: 'Comece mais devagar do que você acha que precisa. O "a" é o primeiro a sumir.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Na caixa: uma no tempo 1, quatro no 2, uma no 3, quatro no 4.', bpm: 60, ...levada(vezes(2, 'C . . . C C C C C . . . C C C C'), 4) },
+      { id: 'b', tipo: 'levada', instrucao: 'No chimbal, quatro por tempo, sem parar.', bpm: 60, ...levada(vezes(2, 'H H H H H H H H H H H H H H H H'), 4) },
+    ],
+  },
+  {
+    id: 'bateria-6-2', titulo: 'Chimbal com as duas mãos', minutos: 9,
+    teoria: [
+      'Em música lenta, o chimbal em semicolcheias enche o espaço sem ninguém correr.',
+      'As duas mãos ficam no chimbal. No 2 e no 4, a direita desce para a caixa e volta logo.',
+    ],
+    dica: 'Quem bate na caixa é a mão direita. A esquerda nem percebe que ela saiu.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Chimbal em semicolcheias, com a caixa no 2 e no 4.', bpm: 60, ...levada(vezes(2, 'H H H H C H H H H H H H C H H H'), 4) },
+      { id: 'b', tipo: 'levada', instrucao: 'Agora com o bumbo no 1 e no 3.', bpm: 66, ...levada(vezes(2, 'HB H H H C H H H HB H H H C H H H'), 4) },
+    ],
+  },
+  {
+    id: 'bateria-6-3', titulo: 'O bumbo que empurra', minutos: 9,
+    teoria: [
+      'O chimbal volta às colcheias, e quem usa a semicolcheia é o bumbo: ele cai no "a" do 2, logo antes do 3.',
+      'São dois bumbos seguidos, um curto e um no tempo. O baixista costuma tocar junto com eles.',
+    ],
+    dica: 'Diga: dois i e a TRÊS. O pé fala o "a" e o três.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Só bumbo e caixa: bumbo no 1, no "a" do 2 e no 3.', bpm: 60, ...levada(vezes(2, 'B . . . C . . B B . . . C . . .'), 4) },
+      { id: 'b', tipo: 'levada', instrucao: 'Com o chimbal em colcheias.', bpm: 66, ...levada(vezes(2, 'HB . H . HC . H B HB . H . HC . H .'), 4) },
+    ],
+  },
+  {
+    id: 'bateria-6-4', titulo: 'Virada em semicolcheias', minutos: 9,
+    teoria: [
+      'Esta é uma das viradas mais usadas: quatro semicolcheias na caixa, no tempo 4, e o prato no 1.',
+      'Quando ela estiver firme, comece no 3: são oito toques seguidos.',
+    ],
+    dica: 'A virada não é corrida. Ela acaba na mesma hora em que acabaria a levada.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Levada, virada no tempo 4 e prato no 1.', bpm: 66, ...levada(['HB . H . HC . H . HB . H . C C C C', 'PB . . . . . . . . . . . . . . .'], 4) },
+      { id: 'b', tipo: 'levada', instrucao: 'Virada no 3 e no 4, e a levada continua.', bpm: 72, ...levada(['HB . H . HC . H . C C C C C C C C', 'PB . H . HC . H . HB . H . HC . H .'], 4) },
     ],
   },
 ];
