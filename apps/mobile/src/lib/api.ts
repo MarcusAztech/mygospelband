@@ -8,7 +8,7 @@ import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
-import { RelatorioEscala } from '@mgb/contratos';
+import { RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
@@ -219,6 +219,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.null(), { metodo: 'DELETE', token }),
   relatorioEscala: (token: string, igrejaId: string, dias: number, ministerioId?: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/relatorio-escala?dias=${dias}${ministerioId ? `&ministerioId=${ministerioId}` : ''}`, RelatorioEscala, { token }),
+  relatorioMusicas: (token: string, igrejaId: string, dias: number) =>
+    pedir(`/v1/igrejas/${igrejaId}/relatorio-musicas?dias=${dias}`, RelatorioMusicas, { token }),
   gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cultos/gerar`, CultosGerados,
       { metodo: 'POST', corpo: { semanas, escalar }, token }),

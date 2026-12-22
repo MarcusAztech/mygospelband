@@ -115,6 +115,19 @@ export const UsoMusica = z.object({
 });
 export type UsoMusica = z.infer<typeof UsoMusica>;
 
+/** Músicas que a igreja tocou no período (culto e evento; ensaio não conta), da mais tocada para a menos. */
+export const RelatorioMusicas = z.object({
+  de: z.string(), ate: z.string(),
+  /** Quantos cultos e eventos do período tinham repertório. */
+  cultos: z.number().int(),
+  musicas: z.array(z.object({
+    musicaId: z.uuid(), titulo: z.string(), autores: z.array(z.string()), origemDeclarada: z.string(),
+    /** Em quantos cultos e eventos entrou. */
+    vezes: z.number().int(), ultimaVez: z.string(), ultimoTom: z.string().nullable(),
+  })),
+});
+export type RelatorioMusicas = z.infer<typeof RelatorioMusicas>;
+
 /** Quem da igreja pediu para tocar a música. Some quando ela entra num culto depois do pedido. */
 export const SugestaoMusica = z.object({
   por: z.array(z.object({ nome: z.string(), recado: z.string().nullable() })),

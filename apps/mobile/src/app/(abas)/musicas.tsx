@@ -53,6 +53,7 @@ export default function Musicas() {
         </View>
       )}
       {igrejaId && <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />}
+      {igrejaId && <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />}
       {igrejaId && iguais > 0 && <Acao titulo={`Ver músicas com o mesmo nome (${iguais})`} aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}
       {!carregando && !!token && !igrejaId && (
         <Cartao>

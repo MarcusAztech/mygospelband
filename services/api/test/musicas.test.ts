@@ -189,6 +189,31 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(semLogin.every((x: object) => !('uso' in x))).toBe(true);
   });
 
+  it('relatório: conta por culto, do mais tocado para o menos, sem ensaio, futuro nem outra igreja', async () => {
+    const ig = (await pedir(outro, 'POST', '/igrejas', { nome: `Relatório ${rodada}` })).json().id;
+    const nova = async (titulo: string, autores: string[] = []) => (await pedir(outro, 'POST', `/igrejas/${ig}/musicas`, { titulo, autores, origemDeclarada: 'Composição' })).json().id;
+    const [a, b, d] = [await nova('A', ['Fulana']), await nova('B'), await nova('D')];
+    const quando = (dias: number) => new Date(Date.now() + dias * 864e5).toISOString();
+    const tocar = async (data: string, itens: [string, string][], tipo = 'culto') => {
+      const culto = (await pedir(outro, 'POST', `/igrejas/${ig}/cultos`, { data, tipo, ...(tipo === 'evento' ? { titulo: 'Festa' } : {}) })).json();
+      expect((await pedir(outro, 'PUT', `/igrejas/${ig}/cultos/${culto.id}/repertorio`, { itens: itens.map(([musicaId, tom]) => ({ musicaId, tom })) })).statusCode).toBeLessThan(300);
+    };
+    const ultima = quando(-2);
+    await tocar(quando(-20), [[a, 'G'], [b, 'C']]);
+    await tocar(ultima, [[b, 'D'], [b, 'E']], 'evento');
+    await tocar(quando(-100), [[a, 'G']]);
+    await tocar(quando(-1), [[d, 'G']], 'ensaio');
+    await tocar(quando(3), [[d, 'G']]);
+    const r = await pedir(outro, 'GET', `/igrejas/${ig}/relatorio-musicas?dias=30`);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().cultos).toBe(2);
+    expect(r.json().musicas).toMatchObject([
+      { titulo: 'B', vezes: 2, ultimaVez: ultima, ultimoTom: 'D' }, { titulo: 'A', autores: ['Fulana'], vezes: 1, ultimoTom: 'G' },
+    ]);
+    expect((await pedir(outro, 'GET', `/igrejas/${ig}/relatorio-musicas?dias=365`)).json().musicas.map((m: { vezes: number }) => m.vezes)).toEqual([2, 2]);
+    expect((await pedir(lider, 'GET', `/igrejas/${ig}/relatorio-musicas`)).statusCode).toBe(404);
+  });
+
   it('cadastra a lista inteira de uma vez, com uma linha no histórico; com um item errado, nada entra', async () => {
     const titulos = async (token: string, ig: string) =>
       (await pedir(token, 'GET', `/igrejas/${ig}/musicas?limite=1000`)).json().itens.map((m: { titulo: string }) => m.titulo) as string[];

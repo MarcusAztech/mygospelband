@@ -20,7 +20,7 @@ import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
 import { listarTrocas } from '../servicos/trocas.js';
-import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
+import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
@@ -307,6 +307,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
       return { isError: true, content: [{ type: 'text' as const, text: 'Igreja não encontrada para esta conta.' }] };
     }
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMinisterios(tx)) });
+  });
+
+  servidor.registerTool('musicas_relatorio_ver', {
+    title: 'Ver as músicas mais tocadas',
+    description: 'O que a igreja tocou nos últimos N dias: título, autores, em quantos cultos e eventos, última vez e tom. Ensaio não conta. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(366).default(90).describe('Quantos dias para trás'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioMusicas(tx, igrejaId, dias)));
   });
 
   servidor.registerTool('musicas_da_igreja_listar', {
