@@ -1,6 +1,7 @@
 import { janelaDeRetorno, resumirNotas, DIAS_PARA_CONTAR, type MeuRetorno, type NotaEncontro, type RetornosDoEncontro } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
-import type { Transacao } from '../db/cliente.js';
+import type { Banco, Transacao } from '../db/cliente.js';
+import type { OpcoesAvisos } from './avisos.js';
 import { estaNaEscala } from './tarefas.js';
 
 type LinhaRetorno = { nota: number; funcionou: string | null; melhorar: string | null; alterado_em: Date | string };
@@ -47,4 +48,48 @@ export async function semRetorno(tx: Transacao, usuarioId: string, agora = new D
       AND NOT EXISTS (SELECT 1 FROM culto_retornos r WHERE r.culto_id = c.id AND r.usuario_id = ${usuarioId})
     ORDER BY c.data DESC LIMIT 3`);
   return rows.map((r) => ({ cultoId: r.id, data: new Date(r.data).toISOString(), titulo: r.titulo, tipo: r.tipo }));
+}
+
+/** Para o aviso no celular depois do encontro. */
+export interface PedidoDeRetorno { culto_id: string; usuario_id: string; igreja_id: string; tipo: string; titulo: string | null }
+
+export function cargaDoPedidoDeRetorno(p: PedidoDeRetorno) {
+  const nome = p.titulo ? `“${p.titulo}”` : p.tipo === 'ensaio' ? 'o ensaio' : p.tipo === 'evento' ? 'o evento' : 'o culto';
+  return {
+    titulo: `Como foi ${nome}?`,
+    corpo: 'Um toque: dá para melhorar, foi bem ou foi demais. Só a liderança vê.',
+    url: `/culto/${p.culto_id}?igrejaId=${p.igreja_id}`,
+    etiqueta: `retorno-${p.culto_id}`,
+  };
+}
+
+/**
+ * De 2 a 8 horas depois que o encontro começou, pede o "como foi" no celular de quem tocou e ainda não contou.
+ * Uma vez por pessoa e encontro (mgb_retornos_pedir marca as linhas da escala). Devolve quantos avisos saíram.
+ */
+export async function rodarPedidosDeRetorno(banco: Banco, o: Pick<OpcoesAvisos, 'push' | 'limite' | 'log'>): Promise<number> {
+  if (!o.push) return 0;
+  const r = await banco.execute<PedidoDeRetorno & Record<string, unknown>>(sql`select * from mgb_retornos_pedir(${o.limite ?? 50})`);
+  let n = 0;
+  for (const p of r.rows) {
+    try { if (await o.push.avisar([p.usuario_id], cargaDoPedidoDeRetorno(p))) n++; } catch (e) { o.log?.('pedido de "como foi" não saiu', e); }
+  }
+  return n;
+}
+
+export interface NotaDoEncontro { cultoId: string; data: string; tipo: string; titulo: string | null; ministerioId: string | null; responderam: number; naEscala: number; media: number | null; melhorar: string[] }
+
+/** Notas dos encontros de um período (para o resumo semanal da liderança). Roda dentro de comContexto como liderança. */
+export async function notasDoPeriodo(tx: Transacao, desde: Date, ate: Date): Promise<NotaDoEncontro[]> {
+  const { rows } = await tx.execute<{ id: string; data: Date | string; tipo: string; titulo: string | null; ministerio_id: string | null; notas: number[] | null; melhorar: string[] | null; na_escala: number }>(sql`
+    SELECT c.id, c.data, c.tipo, c.titulo, c.ministerio_id,
+      (SELECT array_agg(r.nota ORDER BY r.criado_em) FROM culto_retornos r WHERE r.culto_id = c.id) AS notas,
+      (SELECT array_agg(r.melhorar ORDER BY r.criado_em) FROM culto_retornos r WHERE r.culto_id = c.id AND r.melhorar IS NOT NULL) AS melhorar,
+      (SELECT count(DISTINCT m.usuario_id)::int FROM escalas e JOIN membros m ON m.id = e.membro_id
+        WHERE e.culto_id = c.id AND e.confirmacao <> 'recusado' AND m.usuario_id IS NOT NULL) AS na_escala
+    FROM cultos c WHERE c.data >= ${desde.toISOString()} AND c.data < ${ate.toISOString()} ORDER BY c.data`);
+  return rows.filter((r) => r.notas?.length).map((r) => ({
+    cultoId: r.id, data: new Date(r.data).toISOString(), tipo: r.tipo, titulo: r.titulo, ministerioId: r.ministerio_id,
+    responderam: r.notas!.length, naEscala: r.na_escala, media: resumirNotas(r.notas!).media, melhorar: (r.melhorar ?? []).slice(0, 3),
+  }));
 }

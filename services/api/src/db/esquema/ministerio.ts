@@ -42,6 +42,8 @@ export const escalas = pgTable('escalas', {
   trocaRecado: text(),
   /** Chamada feita pela liderança depois do culto/ensaio: veio (true), faltou (false), não marcada (nulo). */
   presente: boolean(),
+  /** Quando o app pediu o "como foi" desta pessoa depois do encontro (um aviso só por encontro). */
+  retornoPedidoEm: timestamp({ withTimezone: true }),
   ...carimbos,
 });
 
