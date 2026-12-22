@@ -47,6 +47,14 @@ describe('sugestão de repertório', () => {
     expect(ids(l, { data: new Date('2026-12-20T22:00:00Z'), quantas: 9 })).toContain('natal');
   });
 
+  it('na semana da data a música da época vem na frente e diz por quê', () => {
+    const quando = new Date('2026-12-20T22:00:00Z');
+    const uso = { ultimaVez: '2026-09-20T22:00:00Z', ultimoTom: null, proximaVez: null, vezesRecentes: 5 };
+    const l = [musica('livre', null, { uso }), musica('natal', null, { temas: ['natal'], uso: { ...uso, ultimaVez: '2026-11-29T22:00:00Z', vezesRecentes: 1 } })];
+    expect(sugerirLista(l, pedido({ data: quando, quantas: 1 })).map((e) => [e.musica.id, e.motivo])).toEqual([['natal', 'Combina com o Natal']]);
+    expect(ids(l, { data: new Date('2026-12-28T22:00:00Z'), quantas: 9 })).toEqual(['livre']);
+  });
+
   it('abre com as animadas e termina com as calmas; outra vez muda a escolha, sempre do mesmo jeito', () => {
     expect(ids([musica('calma', 50, { bpm: 66, temas: ['adoracao'] }), musica('sem bpm', 50), musica('festa', 50, { bpm: 128, temas: ['celebracao'] })]))
       .toEqual(['festa', 'sem bpm', 'calma']);

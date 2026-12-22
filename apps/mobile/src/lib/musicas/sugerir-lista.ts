@@ -1,5 +1,6 @@
 import type { Musica, Tema } from '@mgb/contratos';
 import { textoSugestao, versaoPrincipal } from './dados';
+import { epocaDe } from './epoca';
 
 /** Sugere músicas para um culto com o que o app já sabe. Conta simples e explicável, sem IA e sem React. */
 
@@ -15,12 +16,8 @@ export interface Pedido {
 export interface Escolhida { musica: Musica; motivo: string }
 
 const DIA = 86_400_000;
-/** Músicas de época ou de público próprio só entram na época certa ou quando a pessoa pede o tema. */
-const NA_EPOCA: Partial<Record<string, (d: Date) => boolean>> = {
-  natal: (d) => d.getMonth() === 11 && d.getDate() <= 26,
-  pascoa: (d) => d.getMonth() === 2 || d.getMonth() === 3,
-  infantil: () => false,
-};
+/** Músicas de época só entram na época certa, e as infantis só quando a pessoa pede o tema. */
+const SO_NA_EPOCA: string[] = ['natal', 'pascoa', 'infantil'];
 
 /** Número entre 0 e 1 que é sempre o mesmo para o mesmo texto. */
 function sorte(texto: string): number {
@@ -39,10 +36,14 @@ function avaliar(m: Musica, p: Pedido): Escolhida & { pontos: number } {
   if (pedidos) pontos += 40 + Math.min(pedidos, 3) * 10;
   if (dias !== null && dias < 14) pontos -= 60;
   if (emOutro) pontos -= 60;
+  // Na semana da data ela vem na frente; em volta, só ganha uma ajuda para não tomar o mês inteiro.
+  const epoca = p.tema ? null : epocaDe(p.data);
+  const daEpoca = !!epoca && m.temas.includes(epoca.tema);
+  if (daEpoca) pontos += epoca.naSemana ? 60 : 20;
   if (p.vez > 0) pontos += sorte(`${m.id}:${p.vez}`) * 45;
   const semanas = dias === null ? 0 : Math.floor(dias / 7);
   const motivo = textoSugestao(m.sugestao)
-    ?? (dias === null ? 'Ainda não tocada nos cultos do app' : semanas >= 2 ? `Vai fazer ${semanas} semanas sem tocar` : 'Tocada há pouco tempo');
+    ?? (daEpoca ? `Combina com ${epoca.nome}` : dias === null ? 'Ainda não tocada nos cultos do app' : semanas >= 2 ? `Vai fazer ${semanas} semanas sem tocar` : 'Tocada há pouco tempo');
   return { musica: m, motivo, pontos };
 }
 
@@ -59,7 +60,7 @@ export function sugerirLista(lista: Musica[], p: Pedido): Escolhida[] {
     .filter((m) => (m.camada === 'igreja' || m.versoes.some((v) => v.daIgreja)) && !p.jaTem.includes(m.id))
     // A que a banda ainda aprende só entra quando a liderança decide.
     .filter((m) => !m.situacao)
-    .filter((m) => (p.tema ? m.temas.includes(p.tema) : m.temas.every((t) => NA_EPOCA[t]?.(p.data) ?? true)))
+    .filter((m) => (p.tema ? m.temas.includes(p.tema) : m.temas.every((t) => !SO_NA_EPOCA.includes(t) || epocaDe(p.data)?.tema === t)))
     .map((m) => avaliar(m, p))
     .sort((a, b) => b.pontos - a.pontos || a.musica.titulo.localeCompare(b.musica.titulo))
     .slice(0, faltam)
