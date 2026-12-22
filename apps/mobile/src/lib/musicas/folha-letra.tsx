@@ -1,13 +1,14 @@
-import { lerLetra, transporAcorde, type Letra, type Trecho } from '@mgb/contratos';
+import { ehAcorde, lerLetra, transporAcorde, type Letra, type Trecho } from '@mgb/contratos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
 import { cores, espaco, fontes } from '../tema';
 import { semitons } from '../tom';
 import { Acao } from './campos-musica';
+import { VerAcorde } from './ver-acorde';
 
 /** Letra com os acordes em cima da sílaba, já no tom pedido. A linha quebra entre palavras, então serve em tela pequena. */
-export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar }: {
+export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar, mudo }: {
   letra: Pick<Letra, 'conteudo' | 'tom'>; tom: string | null;
   /** Aumenta a letra para ler de longe, no pedestal. */
   escala?: number;
@@ -15,6 +16,8 @@ export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar }: {
   destaque?: number[];
   /** Altura da primeira fileira em destaque dentro da folha, para a tela rolar até ela. */
   aoDestacar?: (y: number) => void;
+  /** No meio do culto, o acorde aberto não faz som. */
+  mudo?: boolean;
 }) {
   const alturas = useRef(new Map<number, number>());
   const primeira = destaque?.[0];
@@ -25,6 +28,7 @@ export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar }: {
     if (y !== undefined) avisar.current?.(y);
   }, [primeira]);
   const [cifra, setCifra] = useState(true);
+  const [aberto, setAberto] = useState<string | null>(null);
   const linhas = useMemo(() => lerLetra(letra.conteudo ?? ''), [letra.conteudo]);
   const mover = semitons(letra.tom, tom);
   const chegada = mover === null ? letra.tom : tom;
@@ -33,7 +37,7 @@ export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar }: {
     <View style={estilos.folha}>
       {temAcorde && (
         <View style={estilos.topo}>
-          <View style={{ flex: 1 }}><Texto suave>{!cifra ? 'Só a letra' : chegada ? `Cifra em ${chegada}` : 'Cifra como foi escrita, sem tom informado'}</Texto></View>
+          <View style={{ flex: 1 }}><Texto suave>{!cifra ? 'Só a letra' : `${chegada ? `Cifra em ${chegada}` : 'Cifra como foi escrita, sem tom informado'}. Toque num acorde para ver como se faz.`}</Texto></View>
           <Acao titulo={cifra ? 'Só a letra' : 'Com cifra'} aoTocar={() => setCifra((c) => !c)} />
         </View>
       )}
@@ -47,20 +51,25 @@ export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar }: {
             onLayout={(e) => { const { y } = e.nativeEvent.layout; if (alturas.current.get(n) === y) return; alturas.current.set(n, y); if (n === primeira) avisar.current?.(y); }}>
             {l.palavras.map((p, i) => (
               <View key={i} style={estilos.palavra}>
-                {p.map((t, k) => <Pedaco key={k} trecho={t} comAcorde={comAcorde} mover={mover ?? 0} chegada={chegada} escala={escala} />)}
+                {p.map((t, k) => <Pedaco key={k} trecho={t} comAcorde={comAcorde} mover={mover ?? 0} chegada={chegada} escala={escala} aoAbrir={setAberto} />)}
               </View>
             ))}
           </View>
         );
       })}
+      {aberto && <VerAcorde key={aberto} acorde={aberto} mudo={mudo} aoFechar={() => setAberto(null)} />}
     </View>
   );
 }
 
-function Pedaco({ trecho: t, comAcorde, mover, chegada, escala }: { trecho: Trecho; comAcorde: boolean; mover: number; chegada: string | null; escala: number }) {
+function Pedaco({ trecho: t, comAcorde, mover, chegada, escala, aoAbrir }: {
+  trecho: Trecho; comAcorde: boolean; mover: number; chegada: string | null; escala: number; aoAbrir: (acorde: string) => void;
+}) {
+  const acorde = t.acorde && transporAcorde(t.acorde, mover, chegada);
+  const abre = acorde && ehAcorde(acorde) ? { onPress: () => aoAbrir(acorde), accessibilityRole: 'button' as const, accessibilityLabel: `Ver o acorde ${acorde}` } : {};
   return (
     <View>
-      {comAcorde && <Text style={[estilos.acorde, escala !== 1 && { fontSize: 14 * escala, lineHeight: 20 * escala }]}>{t.acorde ? transporAcorde(t.acorde, mover, chegada) : ' '}</Text>}
+      {comAcorde && <Text {...abre} style={[estilos.acorde, escala !== 1 && { fontSize: 14 * escala, lineHeight: 20 * escala }]}>{acorde || ' '}</Text>}
       {/* Espaço comum some no fim do bloco; o que não quebra mantém a distância entre as palavras. */}
       <Text style={[estilos.letra, escala !== 1 && { fontSize: 17 * escala, lineHeight: 25 * escala }]}>{t.texto.replaceAll(' ', '\u00a0')}</Text>
     </View>

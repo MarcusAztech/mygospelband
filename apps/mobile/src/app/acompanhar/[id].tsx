@@ -128,7 +128,7 @@ export default function Acompanhar() {
         {pulsando !== ordem && metronomo}
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; topoDaFolha.current = y; fimDaFolha.current = y + height; }}>
           {letra
-            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} />
+            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} mudo />
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         </View>
         {podeCapo && (
