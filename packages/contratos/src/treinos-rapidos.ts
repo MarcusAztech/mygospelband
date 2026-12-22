@@ -8,12 +8,14 @@ export const TreinosRapidos = z.object({
   itens: z.array(z.object({
     tipo: PraticaLivre,
     minutos: z.number().int(),
+    /** Serve para algum instrumento que a pessoa toca. Verdadeiro em todas quando ela ainda não disse o que toca. */
+    paraMim: z.boolean(),
     /** O nível da próxima rodada; nulo nas que não têm nível. */
     nivel: NivelOuvido.nullable(),
     ultima: z.object({ nota: z.number().int(), dia: z.iso.date() }).nullable(),
     vezes: z.number().int(),
   })),
-  /** A que nunca foi feita ou está parada há mais tempo; nula quando todas já foram feitas hoje. */
+  /** Entre as que servem para mim, a que nunca foi feita ou está parada há mais tempo; nula quando todas já foram feitas hoje. */
   sugestao: PraticaLivre.nullable(),
 });
 export type TreinosRapidos = z.infer<typeof TreinosRapidos>;

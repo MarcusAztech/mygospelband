@@ -27,6 +27,11 @@ export function situacaoDoTreino({ minutos, nivel, ultima }: TreinosRapidos['ite
   return [`${minutos} min`, ...(nivel ? [`nível ${NIVEL[nivel]}`] : []), `nota ${ultima.nota} ${quando(ultima.dia, hoje)}`].join(' · ');
 }
 
+type Item = TreinosRapidos['itens'][number];
+
+/** Os que servem para o instrumento da pessoa vêm na frente; os outros continuam à mão. */
+export const separarTreinos = (itens: Item[]) => ({ meus: itens.filter((i) => i.paraMim), outros: itens.filter((i) => !i.paraMim) });
+
 /** O plano de hoje acabou e a meta ainda não: um treino rápido completa o dia. */
 export function rapidoParaSeguir(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos' | 'itens' | 'precisaNivelar'> | undefined, rapidos: TreinosRapidos | undefined) {
   if (!t || t.precisaNivelar) return null;
