@@ -254,7 +254,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
 
   servidor.registerTool('membros_listar', {
     title: 'Listar as pessoas da igreja',
-    description: 'Lista quem está na igreja, com o papel (líder, músico, professor, aluno) e o que cada um toca. Só leitura.',
+    description: 'Lista quem está na igreja, com o papel (líder, músico, professor, aluno), o que cada um toca e até quantas vezes por mês topa tocar (maxPorMes). Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {

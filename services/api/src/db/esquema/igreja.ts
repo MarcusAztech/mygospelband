@@ -1,4 +1,4 @@
-import { jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 import { usuarios } from './identidade.js';
@@ -75,6 +75,8 @@ export const membros = pgTable('membros', {
   ministerioId: uuid().references(() => ministerios.id, { onDelete: 'set null' }),
   papel: papelMembro().notNull().default('musico'),
   instrumentos: instrumento().array().notNull().default(sql`'{}'`),
+  /** Quantas vezes por mês a pessoa topa ser escalada nesta igreja; nulo = sem limite. O rodízio respeita. */
+  maxPorMes: integer(),
   ...carimbos,
 }, (t) => [uniqueIndex('membros_igreja_usuario').on(t.igrejaId, t.usuarioId)]);
 

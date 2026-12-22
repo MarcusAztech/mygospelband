@@ -70,6 +70,8 @@ export const Eu = z.object({
     id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable(),
     /** O que eu toco nesta igreja (eu mesmo marco; o rodízio usa quando o culto não é de um ministério). */
     instrumentos: z.array(Instrumento),
+    /** Até quantas vezes por mês eu topo ser escalado nesta igreja; nulo = sem limite. */
+    maxPorMes: z.number().int().nullable(),
   })),
 });
 export type Eu = z.infer<typeof Eu>;
@@ -81,6 +83,9 @@ export const MeusInstrumentos = z.object({
   instrumentos: z.array(Instrumento).max(7).refine((l) => new Set(l).size === l.length, { message: 'Instrumento repetido.' }),
 });
 export type MeusInstrumentos = z.infer<typeof MeusInstrumentos>;
+
+export const MeuLimite = z.object({ maxPorMes: z.number().int().min(1).max(31).nullable() });
+export type MeuLimite = z.infer<typeof MeuLimite>;
 
 // ---------- Igrejas, convites e membros ----------
 
@@ -112,6 +117,8 @@ export const Membro = z.object({
   papel: PapelMembro,
   instrumentos: z.array(Instrumento),
   avatar: z.string().nullable(),
+  /** Até quantas vezes por mês a pessoa topa ser escalada; nulo = sem limite. */
+  maxPorMes: z.number().int().nullable(),
 });
 export type Membro = z.infer<typeof Membro>;
 
@@ -147,6 +154,8 @@ export const ItemEscala = z.object({
   troca: z.object({ pedidaEm: z.iso.datetime({ offset: true }), recado: z.string().nullable() }).nullable(),
   /** Chamada da liderança depois do encontro: veio, faltou ou nulo (não marcada). */
   presente: z.boolean().nullable(),
+  /** A pessoa marcou "até N vezes por mês" e este encontro passa disso. */
+  passouDoLimite: z.boolean(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -726,7 +735,7 @@ export type ListaEquipes = z.infer<typeof ListaEquipes>;
 /** Resultado de escalar uma equipe no culto: quem entrou e quem ficou de fora, com o motivo. */
 export const EquipeEscalada = z.object({
   escalados: z.number().int(),
-  pulados: z.array(z.object({ nome: z.string(), funcao: z.string(), motivo: z.enum(['ja_escalado', 'indisponivel']) })),
+  pulados: z.array(z.object({ nome: z.string(), funcao: z.string(), motivo: z.enum(['ja_escalado', 'indisponivel', 'no_limite']) })),
   culto: Culto,
 });
 export type EquipeEscalada = z.infer<typeof EquipeEscalada>;

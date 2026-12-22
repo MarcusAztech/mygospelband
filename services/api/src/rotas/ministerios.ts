@@ -1,5 +1,5 @@
 import {
-  DefinirAniversario, ListaAniversariantes,
+  DefinirAniversario, ListaAniversariantes, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
@@ -240,6 +240,22 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     if (!ctx) return;
     const itens = await comContexto(app.banco, ctx, (tx) => listarAniversariantes(tx, ctx.igrejaId, new Date(), req.query.dias));
     return { dias: req.query.dias, itens };
+  });
+
+  app.put('/igrejas/:igrejaId/eu/limite', {
+    schema: {
+      summary: 'Até quantas vezes por mês eu topo ser escalado nesta igreja',
+      description: 'O rodízio, os substitutos e as equipes deixam de fora quem já chegou no limite do mês; a escala avisa quando passa. null = sem limite.',
+      tags: ['igrejas'], operationId: 'definirMeuLimite', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), body: MeuLimite,
+      response: { 200: MeuLimite, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    await comContexto(app.banco, ctx, (tx) => tx.update(membros).set({ maxPorMes: req.body.maxPorMes })
+      .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId))));
+    return { maxPorMes: req.body.maxPorMes };
   });
 
   app.put('/igrejas/:igrejaId/eu/instrumentos', {

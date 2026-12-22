@@ -9,6 +9,8 @@ import { auditar } from '../servicos/auditoria.js';
 import { listarEquipes } from '../servicos/equipes.js';
 import { indisponiveisEm } from '../servicos/indisponivel.js';
 import { listarCultos } from '../servicos/ministerio.js';
+import { mesDe } from '@mgb/contratos';
+import { encontrosPorMes, limitesDosMembros, noLimite } from '../servicos/limite.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -115,11 +117,18 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
       if (!c || !equipe) return null;
       const ja = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao }).from(escalas).where(eq(escalas.cultoId, c.id));
       const naoPodem = await indisponiveisEm(tx, c.data, equipe.itens.map((i) => i.membroId));
-      const pulados: { nome: string; funcao: string; motivo: 'ja_escalado' | 'indisponivel' }[] = [];
+      const limites = await limitesDosMembros(tx, equipe.itens.map((i) => i.membroId));
+      const noMes = await encontrosPorMes(tx, [...limites.keys()], [mesDe(c.data)]);
+      const pulados: { nome: string; funcao: string; motivo: 'ja_escalado' | 'indisponivel' | 'no_limite' }[] = [];
       let escalados = 0;
       for (const i of equipe.itens) {
         if (ja.some((j) => j.membroId === i.membroId && j.funcao === i.funcao)) { pulados.push({ nome: i.nome, funcao: i.funcao, motivo: 'ja_escalado' }); continue; }
         if (naoPodem.has(i.membroId)) { pulados.push({ nome: i.nome, funcao: i.funcao, motivo: 'indisponivel' }); continue; }
+        // Já está neste encontro em outra função: não conta de novo no limite.
+        const jaNoEncontro = ja.some((j) => j.membroId === i.membroId);
+        if (!jaNoEncontro && noLimite(limites.get(i.membroId), noMes.get(i.membroId)?.get(mesDe(c.data)), c.data)) {
+          pulados.push({ nome: i.nome, funcao: i.funcao, motivo: 'no_limite' }); continue;
+        }
         const [e] = await tx.insert(escalas).values({ igrejaId: ctx.igrejaId, cultoId: c.id, membroId: i.membroId, funcao: i.funcao }).returning();
         await auditar(tx, ctx, 'escalar', 'escalas', e!.id, { membroId: i.membroId, funcao: i.funcao, equipe: equipe.nome });
         escalados++;

@@ -164,7 +164,7 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
         entidadeId: m.id, depois: { membroId: m.id, de: m.papel, papel: req.body.papel }, via: 'api',
       });
       const [u] = await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, m.usuarioId));
-      return { id: m.id, usuarioId: m.usuarioId, nome: u?.nome ?? '', papel: req.body.papel, instrumentos: m.instrumentos, avatar: u?.avatar ?? null };
+      return { id: m.id, usuarioId: m.usuarioId, nome: u?.nome ?? '', papel: req.body.papel, instrumentos: m.instrumentos, avatar: u?.avatar ?? null, maxPorMes: m.maxPorMes };
     });
     if (r === 'nao_achou') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Membro não encontrado.' });
     if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só um administrador muda o papel de outro administrador.' });
