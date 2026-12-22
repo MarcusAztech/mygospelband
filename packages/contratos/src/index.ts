@@ -303,6 +303,8 @@ export const CriarIndisponibilidade = z.object({
   fim: z.iso.datetime({ offset: true }),
   /** Para repetir: FREQ=WEEKLY;BYDAY=SU, FREQ=MONTHLY;BYDAY=1SU (1º a 4º) ou FREQ=MONTHLY;BYDAY=-1SU (último). */
   recorrencia: z.string().regex(REGRA_FIXA, 'Regra de repetição não aceita').optional(),
+  /** Só liderança: marcar por outra pessoa da igreja (avisou por WhatsApp, não usa o app). Sem isso, é para mim. */
+  membroId: z.uuid().optional(),
 }).refine((v) => new Date(v.fim) > new Date(v.inicio), { message: 'O fim precisa ser depois do início', path: ['fim'] })
   .refine((v) => !v.recorrencia || new Date(v.fim).getTime() - new Date(v.inicio).getTime() < 24 * 3600_000,
     { message: 'Num dia fixo, o horário cabe num dia só', path: ['fim'] });

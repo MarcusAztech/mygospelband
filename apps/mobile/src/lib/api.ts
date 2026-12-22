@@ -288,10 +288,11 @@ export const api = {
       { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao, rascunho }, token }),
   definirAvatar: (token: string, avatar: string | null) =>
     pedir('/v1/eu/avatar', DefinirAvatar, { metodo: 'PUT', corpo: { avatar }, token }),
-  indisponibilidades: (token: string, igrejaId: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, ListaIndisponibilidades, { token }),
-  marcarIndisponivel: (token: string, igrejaId: string, inicio: string, fim: string, recorrencia?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, Indisponibilidade, { metodo: 'POST', corpo: { inicio, fim, recorrencia }, token }),
+  /** Com membroId (só liderança): os dias de outra pessoa da igreja. */
+  indisponibilidades: (token: string, igrejaId: string, membroId?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades${membroId ? `?membroId=${membroId}` : ''}`, ListaIndisponibilidades, { token }),
+  marcarIndisponivel: (token: string, igrejaId: string, inicio: string, fim: string, recorrencia?: string, membroId?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, Indisponibilidade, { metodo: 'POST', corpo: { inicio, fim, recorrencia, membroId }, token }),
   pedidosDisponibilidade: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/disponibilidade/pedidos`, ListaPedidosDisponibilidade, { token }),
   pedirDisponibilidade: (token: string, igrejaId: string, mes: string, prazo: string) =>

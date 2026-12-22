@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
+import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { nomeDoEvento } from '@/lib/evento';
 import { IndicarAulas } from '@/lib/ensino/aulas-indicadas';
@@ -72,6 +73,8 @@ export default function FichaDoMembro() {
 
           <Cartao titulo="Avisou que não pode">
             {f.naoPode.length === 0 ? <Texto suave>Nenhum dia marcado.</Texto> : f.naoPode.map((t) => <Texto key={t}>{`• ${t}`}</Texto>)}
+            <Botao secundario titulo="Marcar ou apagar por essa pessoa"
+              onPress={() => router.push({ pathname: '/indisponibilidade', params: { igrejaId: igrejaId!, membroId: params.membroId!, nome: f.membro.nome } })} />
           </Cartao>
 
           <IndicarAulas key={params.membroId} token={token!} igrejaId={igrejaId!} membro={{ ...f.membro, id: params.membroId! }} />
