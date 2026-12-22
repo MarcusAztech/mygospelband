@@ -115,7 +115,7 @@ function Treino({ de, para }: { de: LadoDaPassagem; para: LadoDaPassagem }) {
         <Botao secundario titulo="Só ouvir a passagem" onPress={() => comecar('ouvindo')} />
         <Texto suave>É um treino livre: a nota aparece só para você e não fica guardada.</Texto>
       </Cartao>
-      {feito && router.canGoBack() && <Botao secundario titulo="Voltar para o ensaio" onPress={() => router.back()} />}
+      {feito && router.canGoBack() && <Botao secundario titulo="Voltar" onPress={() => router.back()} />}
     </>
   );
 }
