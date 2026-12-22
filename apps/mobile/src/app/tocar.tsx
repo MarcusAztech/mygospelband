@@ -71,6 +71,8 @@ export default function Tocar() {
             )}
             aviso={[`${n + 1} de ${itens.length}`, item.canta && `${item.canta.nome.split(' ')[0]} canta`, item.recado].filter(Boolean).join(' · ')}
             andar={{
+              n, itens: itens.map((i) => ({ ordem: i.ordem, nome: i.titulo, tom: i.tom })),
+              irPara: (ordem) => router.setParams({ ordem: String(ordem) }),
               anterior: n > 0 ? () => router.setParams({ ordem: String(itens[n - 1]!.ordem) }) : undefined,
               proxima: proxima && (() => router.setParams({ ordem: String(proxima.ordem) })),
               aSeguir: proxima ? `A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : 'Última música',
@@ -148,7 +150,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
   /** Volta para a busca. */
   aoTrocar?: () => void;
   /** Tocando um repertório: vai de uma música para a outra. */
-  andar?: { anterior?: () => void; proxima?: () => void; aSeguir: string };
+  andar?: { anterior?: () => void; proxima?: () => void; aSeguir: string; n: number; itens: { ordem: number; nome: string; tom: string | null }[]; irPara: (ordem: number) => void };
   aviso?: string;
   rodape?: (versaoId: string | null, tom: string | null) => ReactNode;
 }) {
@@ -160,6 +162,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
   const partituras = useQuery({ queryKey: ['partituras', igrejaId, versaoId], queryFn: () => api.partituras(token, igrejaId, musica.id, versaoId!), enabled: !!versaoId });
   const cifra = letra.data?.conteudo && !letra.data.retirada ? letra.data : null;
   const [ajuste, setAjuste] = useState(0);
+  const [verLista, setVerLista] = useState(false);
   const [pulsando, setPulsando] = useState(false);
   const [tamanho, mudarTamanho] = useTamanho();
   // Escolheu outra versão: vale o tom dela, e não o combinado.
@@ -195,6 +198,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
             {aoTrocar && <Acao titulo="Outra música" aoTocar={aoTrocar} />}
             {andar?.anterior && <Acao titulo="Anterior" rotulo="Música anterior" aoTocar={andar.anterior} />}
             {andar?.proxima && <Acao titulo="Próxima" rotulo="Próxima música" aoTocar={andar.proxima} />}
+            {andar && andar.itens.length > 2 && <Acao titulo={verLista ? 'Fechar' : 'Lista'} rotulo={verLista ? 'Fechar a lista de músicas' : 'Ver a lista de músicas'} aoTocar={() => setVerLista((a) => !a)} />}
           </View>
           <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => mudarTamanho(-1)} />
           <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => mudarTamanho(1)} />
@@ -208,6 +212,16 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
           </View>
         )}
       </View>
+      {andar && verLista && (
+        <ScrollView style={estilos.lista} contentContainerStyle={{ padding: espaco.m, gap: espaco.p }}>
+          {andar.itens.map((i, k) => (
+            <Pressable key={i.ordem} accessibilityRole="button" aria-current={k === andar.n ? 'true' : undefined} style={[estilos.resultado, k === andar.n && estilos.aberta]}
+              onPress={() => (k === andar.n ? setVerLista(false) : andar.irPara(i.ordem))}>
+              <Text style={[estilos.textoResultado, k === andar.n && { color: cores.sobrePrimaria }]}>{`${k + 1}. ${i.nome}${i.tom ? ` · ${i.tom}` : ''}`}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       <ScrollView key={versaoId} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
         {versoes.length > 1 && <Pilulas opcoes={versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={versaoId} aoEscolher={(v) => { setVersaoId(v); setAjuste(0); setPulsando(false); }} />}
         <LerAnotacao musicaId={musica.id} igrejaId={igrejaId} token={token} />
@@ -242,6 +256,9 @@ const estilos = StyleSheet.create({
   tom: { minWidth: 48, height: 40, paddingHorizontal: espaco.p, borderRadius: 12, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.titulo, fontSize: 20, color: cores.sobrePrimaria },
   conteudo: { padding: espaco.m, gap: espaco.m, paddingBottom: 240, width: '100%', maxWidth: 900, alignSelf: 'center' },
+  // Cobre só um pedaço: a cifra continua à vista embaixo.
+  lista: { flexGrow: 0, maxHeight: '45%', backgroundColor: cores.cartao, borderBottomWidth: 1, borderBottomColor: cores.linha },
+  aberta: { backgroundColor: cores.primaria },
   folha: { paddingLeft: 10 },
   resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: cores.primariaFundo, gap: 2 },
   textoResultado: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
