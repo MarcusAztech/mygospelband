@@ -10,6 +10,9 @@ export const TelaTelao = z.object({
   abertura: z.boolean(),
   /** Lugar da tela no culto: separa o refrão repetido para quem acompanha a cifra. Conta só as telas de música. */
   indice: z.number().int().min(0).max(5000).optional(),
+  /** Cor de fundo (#RRGGBB). Sem ela, preto. A letra é sempre branca. */
+  fundo: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  maiusculas: z.boolean().optional(),
 });
 export type TelaTelao = z.infer<typeof TelaTelao>;
 

@@ -7,16 +7,17 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { BRANCO, LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
-import { blocosDoCulto, telaDoAviso, telasDoCulto, type Comando, type TelaTelao } from '@/lib/musicas/telao';
+import { blocosDoCulto, telaDoAviso, fundosDoTelao, telasDoCulto, vestir, type Comando, type TelaTelao, type VisualTelao } from '@/lib/musicas/telao';
 import { useComandoRemoto } from '@/lib/musicas/telao-remoto';
-import { useSessao } from '@/lib/sessao';
+import { gravarVisual, lerVisual } from '@/lib/musicas/visual-telao';
+import { useIgreja } from '@/lib/igreja-atual';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 /** Controle do telão: mostra o que está no ar e o que vem depois, e passa a letra. */
 export default function Telao() {
   const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
-  const { token } = useSessao();
+  const { token, igreja } = useIgreja(igrejaId);
   const router = useRouter();
   // No meio do culto a internet pode cair: o que já foi carregado fica valendo.
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
@@ -34,7 +35,11 @@ export default function Telao() {
   const [remoto, setRemoto] = useState(false);
   const [largura, setLargura] = useState(0);
   const n = Math.min(posicao, Math.max(0, telas.length - 1));
-  const noAr = apagado ? null : avulso ?? telas[n] ?? null;
+  const [visual, setVisual] = useState(lerVisual);
+  const mudarVisual = (v: VisualTelao) => { setVisual(v); gravarVisual(v); };
+  const corIgreja = igreja?.cor;
+  const crua = apagado ? null : avulso ?? telas[n] ?? null;
+  const noAr = useMemo(() => crua && vestir(crua, visual, corIgreja), [crua, visual, corIgreja]);
 
   const irPara = (i: number) => { setPosicao(Math.max(0, Math.min(telas.length - 1, i))); setAvulso(null); setApagado(false); };
   // Com um aviso no ar, passar volta para o ponto do culto em que estava.
@@ -87,6 +92,17 @@ export default function Telao() {
             <Botao secundario titulo="Mostrar no telão" desabilitado={!aviso.trim()} onPress={() => { setAvulso(telaDoAviso(aviso)); setApagado(false); }} />
             <Texto suave>Versículos e avisos já combinados entram pelo roteiro do culto, no campo "No telão".</Texto>
           </Cartao>
+          <Cartao titulo="Aparência">
+            <View style={[estilos.fila, { flexWrap: 'wrap' }]}>
+              {fundosDoTelao(corIgreja).map((f) => (
+                <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Fundo: ${f.nome}`} accessibilityState={{ selected: f.id === visual.fundo }}
+                  onPress={() => mudarVisual({ ...visual, fundo: f.id })} style={[estilos.fundo, { backgroundColor: f.cor }, f.id === visual.fundo && estilos.fundoAtivo]}>
+                  <Text style={estilos.textoFundo}>{f.id === visual.fundo ? '✓' : 'A'}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Acao titulo={visual.maiusculas ? '✓ Tudo em maiúsculas' : 'Tudo em maiúsculas'} aoTocar={() => mudarVisual({ ...visual, maiusculas: !visual.maiusculas })} />
+          </Cartao>
           {semLetra.length > 0 && <Texto suave>{`Sem letra guardada, só o título aparece: ${semLetra.map((t) => t.titulo).join(', ')}.`}</Texto>}
           {blocosDoCulto(telas).map((b) => (
             <Cartao key={b.telas[0]!.lugar} titulo={b.musica ? `${b.musica}. ${b.titulo}` : b.titulo}>
@@ -124,6 +140,9 @@ const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', gap: espaco.p },
   item: { padding: 12, borderRadius: 12, borderWidth: 2, borderColor: cores.primariaClara, gap: 2 },
   itemAtivo: { borderColor: cores.primaria, backgroundColor: cores.primariaFundo },
+  fundo: { width: 52, height: 44, borderRadius: 12, borderWidth: 3, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center' },
+  fundoAtivo: { borderColor: cores.primaria },
+  textoFundo: { fontFamily: fontes.textoForte, fontSize: 16, color: BRANCO },
   parte: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.primariaTexto },
   texto: { fontFamily: fontes.texto, fontSize: 15, lineHeight: 21, color: cores.texto },
   fechar: { position: 'absolute', top: 12, right: 12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: 0.35 },

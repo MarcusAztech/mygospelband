@@ -1,6 +1,31 @@
 import { lerLetra, type ItemRepertorio, type Letra, type MomentoRoteiro, type TelaTelao } from '@mgb/contratos';
 
+import { contraste, DESTAQUES, misturar } from '../cor';
+
 export type { TelaTelao };
+
+/** Como a letra aparece no projetor. `fundo` é 'preto', 'igreja' ou uma das cores do app. */
+export interface VisualTelao { fundo: string; maiusculas: boolean }
+
+/** Escurece a cor até a letra branca ler bem lá do fundo (contraste 10). */
+export function fundoEscuro(cor: string): string {
+  let c = cor.toUpperCase();
+  for (let i = 0; i < 40 && contraste(c, '#FFFFFF') < 10; i++) c = misturar(c, '#000000', 0.1);
+  return c;
+}
+
+/** Fundos que a pessoa pode escolher. O da igreja só entra quando ela tem cor. */
+export const fundosDoTelao = (corIgreja: string | null | undefined): { id: string; nome: string; cor: string }[] => [
+  { id: 'preto', nome: 'Preto', cor: '#000000' },
+  ...(corIgreja ? [{ id: 'igreja', nome: 'Cor da igreja', cor: fundoEscuro(corIgreja) }] : []),
+  ...DESTAQUES.filter((d) => d.id !== 'laranja').map((d) => ({ id: d.id, nome: d.nome, cor: fundoEscuro(d.cor) })),
+];
+
+/** A tela com a aparência escolhida. Fundo preto e letra normal não acrescentam nada. */
+export function vestir(tela: TelaTelao, visual: VisualTelao, corIgreja: string | null | undefined): TelaTelao {
+  const fundo = fundosDoTelao(corIgreja).find((f) => f.id === visual.fundo);
+  return { ...tela, ...(fundo && fundo.id !== 'preto' ? { fundo: fundo.cor } : {}), ...(visual.maiusculas ? { maiusculas: true } : {}) };
+}
 
 export const LINHAS_POR_TELA = 4;
 
@@ -127,9 +152,9 @@ export function telasDoCulto(repertorio: ItemRepertorio[], letras: Letra[], mome
 }
 
 /** Maior letra que cabe na tela. Linha comprida demais quebra em vez de ficar ilegível de longe. */
-export function tamanhoDaLetra(linhas: string[], largura: number, altura: number): number {
+export function tamanhoDaLetra(linhas: string[], largura: number, altura: number, maiusculas = false): number {
   const maior = Math.max(1, ...linhas.map((l) => l.length));
-  const pelaLargura = (largura * 0.9) / (maior * 0.56);
+  const pelaLargura = (largura * 0.9) / (maior * (maiusculas ? 0.7 : 0.56));
   const pelaAltura = (altura * 0.84) / (Math.max(1, linhas.length) * 1.3);
   return Math.round(Math.max(Math.min(largura, altura) * 0.06, Math.min(pelaLargura, pelaAltura, altura * 0.13)));
 }
