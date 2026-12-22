@@ -2,9 +2,11 @@ import type { Culto } from '@mgb/contratos';
 import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import {
-  cultos, escalas, indisponibilidades, membros, usuarios,
+  cultos, escalas, membros, usuarios,
 } from '../db/esquema/index.js';
 import { itensPorCulto } from './repertorios.js';
+import { indisponivelEm } from '@mgb/contratos';
+import { marcacoesDosMembros } from './indisponivel.js';
 
 /**
  * Cultos da igreja no período, com escala e repertório. Usado pela rota REST e pelo MCP.
@@ -43,10 +45,9 @@ export async function listarCultos(
   }));
 
   const membrosEscalados = [...new Set(escala.flatMap((e) => (e.membroId ? [e.membroId] : [])))];
-  const indisp = membrosEscalados.length === 0 ? [] : await tx.select().from(indisponibilidades)
-    .where(inArray(indisponibilidades.membroId, membrosEscalados));
+  const indisp = await marcacoesDosMembros(tx, membrosEscalados);
   const estaIndisponivel = (membroId: string | null, data: Date) =>
-    !!membroId && indisp.some((i) => i.membroId === membroId && i.inicio <= data && data <= i.fim);
+    !!membroId && indisp.some((i) => i.membroId === membroId && indisponivelEm(i, data));
 
   const itens = await itensPorCulto(tx, ids);
 

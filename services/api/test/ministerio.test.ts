@@ -4,6 +4,7 @@ import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
+import { novoDiaFixo } from '@mgb/contratos';
 
 describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
@@ -84,6 +85,25 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     const r = await pedir(musico, 'POST', `/igrejas/${igreja}/indisponibilidades`,
       { inicio: domingo.toISOString(), fim: new Date(domingo.getTime() - 1000).toISOString() });
     expect(r.statusCode).toBe(400);
+  });
+
+  it('dia fixo: "todo dia da semana do culto" vale para o culto, e regra estranha é recusada', async () => {
+    const semana = new Date(domingo.getTime() - 3 * 3_600_000).getUTCDay();
+    const corpo = novoDiaFixo({ semana, ordem: null }, 'dia');
+    const i = await pedir(musico, 'POST', `/igrejas/${igreja}/indisponibilidades`, corpo);
+    expect(i.statusCode).toBe(201);
+    expect(i.json().recorrencia).toBe(corpo.recorrencia);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/indisponiveis`)).json().membroIds).toEqual([membroMusico]);
+    const outro = novoDiaFixo({ semana: (semana + 1) % 7, ordem: null }, 'dia');
+    const j = await pedir(musico, 'POST', `/igrejas/${igreja}/indisponibilidades`, outro);
+    await pedir(musico, 'DELETE', `/igrejas/${igreja}/indisponibilidades/${i.json().id}`);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/indisponiveis`)).json().membroIds).toEqual([]);
+    await pedir(musico, 'DELETE', `/igrejas/${igreja}/indisponibilidades/${j.json().id}`);
+
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/indisponibilidades`,
+      { ...corpo, recorrencia: 'FREQ=DAILY' })).statusCode).toBe(400);
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/indisponibilidades`,
+      { ...corpo, fim: new Date(new Date(corpo.inicio).getTime() + 3 * 86_400_000).toISOString() })).statusCode).toBe(400);
   });
 
   it('escalar de novo a mesma pessoa na mesma função não duplica', async () => {
