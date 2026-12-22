@@ -69,8 +69,7 @@ function Grupo({ grupo, token, igrejaId }: { grupo: Musica[]; token: string; igr
           )}
           {sai?.id === m.id && (
             <View style={{ gap: espaco.p }}>
-              <Texto>As versões, letras, partituras e repertórios desta passam para a que fica, e este cadastro é apagado. Não dá para desfazer.</Texto>
-              {!!m.sugestao?.por.length && <Texto>As sugestões da banda feitas neste cadastro saem. Quem sugeriu pode sugerir de novo na que fica.</Texto>}
+              <Texto>As versões, letras, partituras, repertórios, treinos e sugestões desta passam para a que fica, e este cadastro é apagado. Não dá para desfazer.</Texto>
               <Botao titulo="Sim, juntar" onPress={() => juntar.mutate(m.id)} carregando={juntar.isPending} />
               <Acao titulo="Cancelar" aoTocar={() => setSai(null)} />
             </View>
