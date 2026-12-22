@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { emSequencia, explicarGrau, falar, montarPerguntas, PAPEIS } from '@/lib/ensino/graus';
+import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarAcordes } from '@/lib/ensino/som';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { SeletorTom } from '@/lib/seletor-tom';
@@ -153,14 +154,20 @@ function Pratica({ tom, graus }: { tom: string; graus: GrauDoTom[] }) {
   const [perguntas, setPerguntas] = useState(() => montarPerguntas(tom, graus));
   const [respostas, setRespostas] = useState<number[]>([]);
   const [etapa, setEtapa] = useState(0);
+  const guardar = useGuardarPratica('graus');
   const p = perguntas[etapa];
+  const certas = perguntas.filter((x, i) => x.certa === respostas[i]).length;
+  const avancar = () => {
+    if (etapa + 1 === perguntas.length) guardar.mutate(Math.round((certas / perguntas.length) * 100));
+    setEtapa(etapa + 1);
+  };
   if (!p) {
-    const certas = perguntas.filter((x, i) => x.certa === respostas[i]).length;
     return (
       <Cartao titulo="Pratique">
         <Texto forte>{`Você acertou ${certas} de ${perguntas.length} em ${tom}.`}</Texto>
         <Texto>{certas === perguntas.length ? 'Agora troque de tom e tente de novo.' : 'Olhe os sete acordes lá em cima e faça mais uma vez.'}</Texto>
-        <Botao titulo="Fazer de novo" onPress={() => { setPerguntas(montarPerguntas(tom, graus)); setRespostas([]); setEtapa(0); }} />
+        <DepoisDaPratica tipo="graus" guardar={guardar} />
+        <Botao secundario titulo="Fazer de novo" desabilitado={guardar.isPending} onPress={() => { setPerguntas(montarPerguntas(tom, graus)); setRespostas([]); setEtapa(0); }} />
       </Cartao>
     );
   }
@@ -182,7 +189,7 @@ function Pratica({ tom, graus }: { tom: string; graus: GrauDoTom[] }) {
       {resposta !== undefined && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
           <Texto forte>{resposta === p.certa ? 'Isso!' : `Quase. Era ${p.opcoes[p.certa]}.`}</Texto>
-          <Botao titulo={etapa + 1 < perguntas.length ? 'Próxima' : 'Ver resultado'} onPress={() => setEtapa(etapa + 1)} />
+          <Botao titulo={etapa + 1 < perguntas.length ? 'Próxima' : 'Ver resultado'} onPress={avancar} />
         </View>
       )}
     </Cartao>

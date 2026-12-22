@@ -1,15 +1,14 @@
 import type { PerguntaOuvido, RodadaOuvido } from '@mgb/contratos';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { BarraProgresso } from '@/lib/ensino/passo';
+import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarAcordes } from '@/lib/ensino/som';
-import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { notaDaRodada, paraRevisar, partitura, sinalDaOpcao } from '@/lib/ensino/treino-ouvido';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { useSessao } from '@/lib/sessao';
@@ -48,14 +47,9 @@ export default function TelaOuvido() {
 }
 
 function Rodada({ rodada: { perguntas, musicas }, aoRepetir }: { rodada: RodadaOuvido; aoRepetir: () => void }) {
-  const { token } = useSessao();
-  const cliente = useQueryClient();
   const [etapa, setEtapa] = useState(0);
   const [respostas, setRespostas] = useState<number[]>([]);
-  const guardar = useMutation({
-    mutationFn: (nota: number) => api.registrarOuvido(token!, nota),
-    onSuccess: () => Promise.all(CHAVES_DA_PRATICA.map((queryKey) => cliente.invalidateQueries({ queryKey }))),
-  });
+  const guardar = useGuardarPratica('ouvido');
   const nota = notaDaRodada(perguntas, respostas);
   const avancar = () => {
     if (etapa + 1 === perguntas.length) guardar.mutate(nota);
@@ -84,13 +78,7 @@ function Rodada({ rodada: { perguntas, musicas }, aoRepetir }: { rodada: RodadaO
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
         {nota === 100 ? 'Ouvido afinado. Na próxima, feche os olhos.' : nota >= 70 ? 'Bom ouvido. Repita outro dia para firmar.' : 'Ouvido se treina igual a dedo: um pouco por dia. Eu também comecei só fazendo tique.'}
       </TicoDiz>
-      {guardar.isError && (
-        <>
-          <Aviso>{`Não consegui guardar a rodada. ${guardar.error.message}`}</Aviso>
-          <Botao titulo="Guardar de novo" onPress={() => guardar.mutate(nota)} />
-        </>
-      )}
-      {guardar.isSuccess && <SeguirTreino depoisDe="ouvido" />}
+      <DepoisDaPratica tipo="ouvido" guardar={guardar} />
       <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );

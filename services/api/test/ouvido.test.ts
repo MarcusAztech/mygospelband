@@ -134,4 +134,22 @@ describe.skipIf(!temBanco)('ouvido pela API', () => {
     const ganhas = (await pedir(ana, 'GET', '/conquistas')).json().itens.filter((c: { ganha: boolean }) => c.ganha);
     expect(ganhas).toEqual([]);
   });
+
+  it('graus e vozes também contam no dia, sem mudar o instrumento nem dar conquista de nota', async () => {
+    const bia = await logar(app, enviador, `ouvido-bia-${rodada}@exemplo.com`);
+    await pedir(bia, 'POST', '/nivelamentos', { instrumento: 'baixo', experiencia: 'nunca', leCifra: false, tocaNoCulto: false });
+    const antes = TreinoDoDia.parse((await pedir(bia, 'GET', '/treino-do-dia')).json());
+    expect((await app.inject({ method: 'POST', url: '/v1/praticas-livres', payload: { tipo: 'graus', nota: 80 } })).statusCode).toBe(401);
+    for (const ruim of [{ tipo: 'teclado-1-1', nota: 80 }, { tipo: 'graus', nota: 101 }, { tipo: 'graus' }]) {
+      expect((await pedir(bia, 'POST', '/praticas-livres', ruim)).statusCode).toBe(400);
+    }
+    for (const [tipo, minutos] of [['graus', 1], ['vozes', 1], ['ouvido', 5]] as const) {
+      const r = await pedir(bia, 'POST', '/praticas-livres', { tipo, nota: 100 });
+      expect([r.statusCode, r.json()]).toEqual([201, { nota: 100, minutos }]);
+    }
+    const depois = TreinoDoDia.parse((await pedir(bia, 'GET', '/treino-do-dia')).json());
+    expect([depois.minutosFeitos, depois.sequencia.atual]).toEqual([7, 1]);
+    expect(depois.itens[0]).toEqual(antes.itens[0]);
+    expect((await pedir(bia, 'GET', '/conquistas')).json().itens.filter((c: { ganha: boolean }) => c.ganha)).toEqual([]);
+  });
 });

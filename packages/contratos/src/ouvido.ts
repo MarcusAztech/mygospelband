@@ -31,3 +31,9 @@ export type RegistrarOuvido = z.infer<typeof RegistrarOuvido>;
 
 export const OuvidoFeito = z.object({ nota: z.number().int(), minutos: z.number().int() });
 export type OuvidoFeito = z.infer<typeof OuvidoFeito>;
+
+/** Prática fora das aulas: conta minutos e dias seguidos, mas não é aula de nenhuma trilha nem muda nível. */
+export const PraticaLivre = z.enum(['ouvido', 'graus', 'vozes']);
+export type PraticaLivre = z.infer<typeof PraticaLivre>;
+export const RegistrarPraticaLivre = RegistrarOuvido.extend({ tipo: PraticaLivre });
+export type RegistrarPraticaLivre = z.infer<typeof RegistrarPraticaLivre>;

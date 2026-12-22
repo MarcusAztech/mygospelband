@@ -1,5 +1,5 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Conquista, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
-import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, sql, sum } from 'drizzle-orm';
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, PraticaLivre, type Conquista, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
+import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
 import { conquistas, diaLocal, montarDia, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
@@ -7,7 +7,6 @@ import { cultos, escalas, membros, metasPratica, praticas, progressoAulas, trein
 import { buscarEu } from './consultas.js';
 import { buscarProgresso } from './ensino.js';
 import { itensPorCulto } from './repertorios.js';
-import { PRATICA_OUVIDO } from './ouvido.js';
 import { treinoDaMusica } from './treino.js';
 
 const META_PADRAO = 10;
@@ -124,7 +123,7 @@ export async function conquistasDaPessoa(banco: Banco, usuarioId: string): Promi
     const minhas = eq(praticas.usuarioId, usuarioId);
     const contar = (filtro: ReturnType<typeof sql>) => sql<number>`count(*) filter (where ${filtro})`.mapWith(Number);
     const [numeros] = await tx.select({
-      notasCem: contar(sql`${praticas.nota} = 100 and ${praticas.aulaId} is distinct from ${PRATICA_OUVIDO}`),
+      notasCem: contar(sql`${praticas.nota} = 100 and (${praticas.aulaId} is null or ${notInArray(praticas.aulaId, PraticaLivre.options)})`),
       musicasInteiras: contar(sql`${praticas.inteira} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
       revisoes: contar(sql`${praticas.revisao} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
     }).from(praticas).where(minhas);
