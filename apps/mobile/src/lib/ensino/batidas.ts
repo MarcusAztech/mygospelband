@@ -52,8 +52,12 @@ export function sonsDaBatida(b: Batida, instrumento: InstrumentoBatida, bpm: num
 }
 
 /** O que levar do treino de uma música para a biblioteca. Nulo quando não há batida para ela. */
-export function batidasDaMusica({ titulo, instrumento, compasso, bpm }: Pick<Treino, 'titulo' | 'instrumento' | 'compasso' | 'bpm'>) {
+export function batidasDaMusica({ musicaId, titulo, instrumento, compasso, bpm }: Pick<Treino, 'musicaId' | 'titulo' | 'instrumento' | 'compasso' | 'bpm'>) {
   const qual = InstrumentoBatida.safeParse(instrumento).data;
   const c = compassoDaBatida(compasso);
-  return qual && c && bpm ? { instrumento: qual, compasso: c, bpm, musica: titulo } : null;
+  return qual && c && bpm ? { instrumento: qual, compasso: c, bpm, musica: titulo, musicaId } : null;
 }
+
+/** `musica` é o que veio do treino pelo endereço da tela. Fora do andamento da batida, o treino voltaria para a comum. */
+export const serveNaMusica = (b: Batida, musica: { compasso?: string; bpm?: string }) =>
+  b.compasso === musica.compasso && andamentoDaBatida(b, Number(musica.bpm)) === Number(musica.bpm);

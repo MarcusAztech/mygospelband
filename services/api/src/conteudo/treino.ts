@@ -1,4 +1,5 @@
-import { acordesPorParte, CompassoExercicio, transporAcorde, type Exercicio, type InstrumentoEnsino, type ParteMapa, type Treino } from '@mgb/contratos';
+import { acordesPorParte, type Batida, CompassoExercicio, transporAcorde, type Exercicio, type InstrumentoEnsino, type ParteMapa, type Treino } from '@mgb/contratos';
+import { repetirBatida } from './batidas.js';
 import { levada } from './bateria.js';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formaDe, golpesDeMao } from './cordas.js';
 
@@ -7,7 +8,8 @@ import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formaDe, golpesDeMao } from './cordas.
  * são os quatro mais comuns do tom, e a pessoa confere a cifra no link da versão. A letra nunca entra.
  */
 
-type Dados = Pick<Treino, 'tom' | 'bpm' | 'compasso'>;
+/** `batida`: a que a pessoa escolheu na biblioteca, já conferida; sem ela, a comum do compasso. */
+type Dados = Pick<Treino, 'tom' | 'bpm' | 'compasso'> & { batida?: Batida | null };
 
 const SUSTENIDOS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const BEMOIS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -103,7 +105,7 @@ const VEZES = 4;
 /** Acima disto, as divisões do tempo ficam rápidas demais para um aquecimento: só o tempo principal. */
 const BPM_RAPIDO = 130;
 
-export function montarTreino(instrumento: InstrumentoEnsino, { tom, bpm, compasso, cifra }: Dados & { cifra?: string[] | null }): Pick<Treino, 'avisos' | 'exercicios'> {
+export function montarTreino(instrumento: InstrumentoEnsino, { tom, bpm, compasso, cifra, batida }: Dados & { cifra?: string[] | null }): Pick<Treino, 'avisos' | 'exercicios'> {
   const avisos: string[] = [];
   const exercicios: Exercicio[] = [];
 
@@ -153,18 +155,26 @@ export function montarTreino(instrumento: InstrumentoEnsino, { tom, bpm, compass
   if (!compasso) avisos.push('A versão não diz o compasso, então usei 4/4.');
 
   const lento = Math.max(40, Math.round(bpm * 0.7));
-  if (lento < bpm) exercicios.push(noTempo(instrumento, 'devagar', lento, aceito.data, acordes));
-  exercicios.push(noTempo(instrumento, 'no-andamento', bpm, aceito.data, acordes));
+  if (lento < bpm) exercicios.push(noTempo(instrumento, 'devagar', lento, aceito.data, acordes, batida));
+  exercicios.push(noTempo(instrumento, 'no-andamento', bpm, aceito.data, acordes, batida));
   return { avisos, exercicios };
 }
 
-function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm: number, compasso: CompassoExercicio, acordes: Acorde[]): Exercicio {
+function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm: number, compasso: CompassoExercicio, acordes: Acorde[],
+  batida?: Batida | null): Exercicio {
   const c = COMPASSOS[compasso];
   const andamento = id === 'devagar' ? `Devagar, a ${bpm} BPM` : `No andamento da música, ${bpm} BPM`;
   const base = { id, bpm, compasso };
   if (instrumento === 'teclado') {
     return { ...base, tipo: 'acompanhar', instrucao: `${andamento}: um acorde por compasso.`, tempos: c.tempos * acordes.length,
       acordes: acordes.map((a, i) => ({ ...noTeclado(a), tempo: i * c.tempos })) };
+  }
+  if (batida) {
+    const tempos = c.tempos * VEZES;
+    const golpes = repetirBatida(batida, tempos);
+    const escolhida = { ...base, instrucao: `${andamento}: ${batida.nome}, a ${instrumento === 'bateria' ? 'levada' : 'batida'} que você escolheu.`, tempos };
+    return instrumento === 'bateria' ? { ...escolhida, tipo: 'levada', golpes: soPecas(golpes) }
+      : { ...escolhida, tipo: 'batida', golpes: golpes.map(({ tempo, sentido }) => ({ tempo, sentido })) };
   }
   const soTempos = bpm > BPM_RAPIDO;
   if (instrumento === 'bateria') {
@@ -174,9 +184,11 @@ function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm
     return { ...base, tipo: 'batida', instrucao: `${andamento}: uma nota por tempo, na fundamental que quiser.`,
       ...golpesDeMao('B'.padEnd(c.porTempo, '.').repeat(c.tempos), VEZES, c.porTempo) };
   }
-  const batida = [...c.batida].map((l, i) => (soTempos ? (i % c.porTempo ? '.' : 'B') : l)).join('');
-  return { ...base, tipo: 'batida', instrucao: `${andamento}: a batida do ${compasso}, com o acorde que quiser.`, ...golpesDeMao(batida, VEZES, c.porTempo) };
+  const comum = [...c.batida].map((l, i) => (soTempos ? (i % c.porTempo ? '.' : 'B') : l)).join('');
+  return { ...base, tipo: 'batida', instrucao: `${andamento}: a batida do ${compasso}, com o acorde que quiser.`, ...golpesDeMao(comum, VEZES, c.porTempo) };
 }
+
+const soPecas = (golpes: Batida['golpes']) => golpes.flatMap(({ tempo, peca }) => (peca ? [{ tempo, peca }] : []));
 
 function levadaDe(compasso: CompassoExercicio, bpm: number, vezes: number) {
   const c = COMPASSOS[compasso];
@@ -192,7 +204,7 @@ const ESCALAS = { maior: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10, 1
 const tonicaParaVoz = (tonica: number) => 44 + ((tonica - 44) % 12 + 12) % 12;
 
 /** A música do começo ao fim, pelo mapa. Conta o tempo 1 de cada compasso; na bateria, a levada; no canto, as notas do tom. */
-export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compasso, mapa, cifra }: Dados & { mapa: ParteMapa[]; cifra?: PartesDaCifra | null }): Pick<Treino, 'avisos' | 'musicaInteira'> {
+export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compasso, mapa, cifra, batida }: Dados & { mapa: ParteMapa[]; cifra?: PartesDaCifra | null }): Pick<Treino, 'avisos' | 'musicaInteira'> {
   const nada = (...avisos: string[]) => ({ musicaInteira: null, avisos });
   const aceito = CompassoExercicio.safeParse(compasso ?? '4/4');
   const lido = tom ? lerTom(tom) : null;
@@ -223,7 +235,10 @@ export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compass
         escala: ESCALAS[lido!.menor ? 'menor' : 'maior'].map((i) => (lido!.tonica + i) % 12),
         instrucao: 'Cante a música do começo ao fim, seguindo o mapa. Conta cada nota segurada dentro do tom.' } };
   }
-  const golpes = instrumento === 'bateria' ? levadaDe(aceito.data, bpm, feitos).golpes
+  // O desenho recomeça em cada parte, como a banda faz, mesmo quando ele dura mais de um compasso.
+  const golpes = instrumento === 'bateria' ? (batida
+    ? partes.flatMap((p) => soPecas(repetirBatida(batida, p.compassos * porCompasso)).map((g) => ({ ...g, tempo: p.tempo + g.tempo })))
+    : levadaDe(aceito.data, bpm, feitos).golpes)
     : Array.from({ length: feitos }, (_, i) => ({ tempo: i * porCompasso }));
   return { avisos: [], musicaInteira: { ...base, tipo: 'musica', golpes,
     instrucao: instrumento === 'bateria' ? 'Siga o mapa do começo ao fim. Conta a levada; virada não desconta.'

@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { batidasDaMusica } from '@/lib/ensino/batidas';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
@@ -37,9 +38,10 @@ export default function TelaTreino() {
   const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
   // Já abre no instrumento da escala; sem escala, no que a pessoa disse tocar.
   const instrumento = escolhido ?? (eu.data && escala ? instrumentoNaEscala(escala, eu.data.usuario.id) ?? instrumentoDeclarado(eu.data.igrejas) : null);
+  const batida = useBatidaDaMusica(id, instrumento);
   const treino = useQuery({
-    queryKey: ['cultos', igrejaId, 'treino', cultoId, id, instrumento],
-    queryFn: () => api.treino(token!, igrejaId, cultoId, id, instrumento!), enabled: !!token && !!instrumento,
+    queryKey: ['cultos', igrejaId, 'treino', cultoId, id, instrumento, batida],
+    queryFn: () => api.treino(token!, igrejaId, cultoId, id, instrumento!, batida), enabled: !!token && !!instrumento,
   });
   const [etapa, setEtapa] = useState(-1); // -1 abertura; 0..n-1 exercício; n resultado
   const [inteira, setInteira] = useState(false); // a música toda, no lugar dos exercícios
@@ -121,6 +123,7 @@ export default function TelaTreino() {
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
           {passarInteira}
           {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
+          {batida && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Voltar para a levada comum' : 'Voltar para a batida comum'} onPress={() => escolherBatida(id, t.instrumento, null)} />}
           {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: batidas })} />}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}

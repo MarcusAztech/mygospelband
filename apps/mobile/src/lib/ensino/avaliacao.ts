@@ -246,13 +246,20 @@ export const pontosDoDesvio = (d: number) => 100 - Math.max(0, Math.abs(d) - TOL
 
 /**
  * A música inteira: nota por parte e geral. Toque a mais não desconta, porque cada um preenche do seu jeito;
- * parte em que a pessoa não tocou nada fica fora da conta (pode ser só voz).
+ * parte em que a pessoa não tocou nada fica fora da conta (pode ser só voz). Na bateria, a peça mais fraca segura a nota.
  */
 export function avaliarMusica(bpm: number, golpes: Golpe[], partes: { nome: string; tempo: number }[], inicio: number, toques: Batido[],
   microfone = false, parouNoMeio = false): { nota: number; retorno: string; porParte: { nome: string; nota: number | null }[]; desvios: (number | null)[] } {
   const { desvio } = casarGolpes(bpm, golpes, inicio, toques, microfone);
   const doTempo = (tempo: number) => partes.findLastIndex((p) => p.tempo <= tempo + 0.01);
   const tocadas = new Set(toques.map((x) => doTempo((x.t - inicio + JANELA_GOLPE_MS) / (60_000 / bpm))));
+  /** A peça mais fraca segura a nota destes golpes; `peca` diz qual foi. Virada não desconta, então as sobras não entram. */
+  const segurarNota = (indices: number[], media: number): { nota: number; peca?: PecaBateria } => {
+    const deles = new Map(indices.flatMap((i, k) => (desvio.has(i) ? [[k, desvio.get(i)!] as const] : [])));
+    const fraca = parteMaisFraca(indices.map((i) => golpes[i]!), deles, []);
+    const teto = fraca ? Math.round(fraca.nota + FOLGA_DA_PARTE_FRACA) : 100;
+    return teto < media ? { nota: teto, peca: fraca!.peca } : { nota: media };
+  };
   const dados = partes.map((p, k) => {
     const indices = golpes.flatMap((g, i) => (doTempo(g.tempo) === k ? [i] : []));
     const erros = indices.flatMap((i) => (desvio.has(i) ? [desvio.get(i)!] : []));
@@ -260,14 +267,15 @@ export function avaliarMusica(bpm: number, golpes: Golpe[], partes: { nome: stri
     const conta = tocadas.has(k) && indices.length > 0;
     return { nome: p.nome, pontos, total: conta ? indices.length : 0, faltou: indices.length - erros.length,
       desvioMs: Math.round(erros.reduce((s, d) => s + d, 0) / Math.max(1, erros.length)),
-      nota: conta ? Math.round(pontos / indices.length) : null };
+      ...(conta ? segurarNota(indices, Math.round(pontos / indices.length)) : { nota: null }) };
   });
   const total = dados.reduce((s, d) => s + d.total, 0);
-  const nota = total ? Math.round(dados.reduce((s, d) => s + (d.total ? d.pontos : 0), 0) / total) : 0;
+  const contam = golpes.flatMap((g, i) => (dados[doTempo(g.tempo)]?.total ? [i] : []));
+  const nota = total ? segurarNota(contam, Math.round(dados.reduce((s, d) => s + (d.total ? d.pontos : 0), 0) / total)).nota : 0;
   const fraca = dados.filter((d) => d.nota !== null).sort((a, b) => a.nota! - b.nota!)[0];
   const retorno = !fraca ? 'Não ouvi você tocar. Espere a contagem e siga o mapa.'
     : fraca.nota! >= 90 ? (parouNoMeio ? 'Até aqui, no tempo. Agora passe a música até o fim.' : 'Do começo ao fim no tempo. Essa pode ir para o culto.')
-      : `A parte mais fraca foi ${fraca.nome}: ${fraca.faltou > fraca.total / 3 ? 'faltou marcar o tempo 1 dos compassos'
+      : `A parte mais fraca foi ${fraca.nome}: ${fraca.peca ? `o golpe ${DA_PECA[fraca.peca]} não saiu firme` : fraca.faltou > fraca.total / 3 ? 'faltou marcar o tempo 1 dos compassos'
         : fraca.desvioMs < -25 ? 'você adiantou' : fraca.desvioMs > 25 ? 'você atrasou' : 'o tempo balançou'}. Treine esse pedaço sozinho.`;
   return { nota, retorno, porParte: dados.map(({ nome, nota: n }) => ({ nome, nota: n })), desvios: golpes.map((_, i) => desvio.get(i) ?? null) };
 }

@@ -171,8 +171,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}`, z.null(), { metodo: 'DELETE', token }),
   // ---------- Ensino ----------
   trilhas: () => pedir('/v1/trilhas', ListaTrilhas),
-  treino: (token: string, igrejaId: string, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino) =>
-    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/musicas/${musicaId}/treino?instrumento=${instrumento}`, Treino, { token }),
+  treino: (token: string, igrejaId: string, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino, batida?: string | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/musicas/${musicaId}/treino?instrumento=${instrumento}${batida ? `&batida=${encodeURIComponent(batida)}` : ''}`, Treino, { token }),
   treinosFeitos: (token: string, igrejaId: string, musicaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/treinos`, ListaTreinosFeitos, { token }),
   registrarTreino: (token: string, igrejaId: string, musicaId: string, treino: RegistrarTreino) =>

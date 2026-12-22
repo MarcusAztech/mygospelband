@@ -1,6 +1,6 @@
 import type { Batida } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, sonsDaBatida } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -41,11 +41,18 @@ describe('batidas', () => {
     expect(sonsDaBatida(levada, 'bateria', 120).map((s) => ('peca' in s ? [s.peca, s.em] : null))).toEqual([['bumbo', 0], ['caixa', 1], ['bumbo', 2], ['caixa', 3]]);
   });
   it('do treino da música, leva o instrumento, o compasso e o andamento; sem algum deles, não oferece', () => {
-    const t = { titulo: 'Canção', instrumento: 'violao' as const, compasso: '12/8', bpm: 50 };
-    expect(batidasDaMusica(t)).toEqual({ instrumento: 'violao', compasso: '6/8', bpm: 50, musica: 'Canção' });
+    const t = { musicaId: 'm1', titulo: 'Canção', instrumento: 'violao' as const, compasso: '12/8', bpm: 50 };
+    expect(batidasDaMusica(t)).toEqual({ instrumento: 'violao', compasso: '6/8', bpm: 50, musica: 'Canção', musicaId: 'm1' });
     expect(batidasDaMusica({ ...t, compasso: null })).toMatchObject({ compasso: '4/4' });
     expect(batidasDaMusica({ ...t, compasso: '5/4' })).toBeNull();
     expect(batidasDaMusica({ ...t, instrumento: 'voz' })).toBeNull();
     expect(batidasDaMusica({ ...t, bpm: null })).toBeNull();
+  });
+  it('só oferece usar na música a batida do compasso e do andamento dela', () => {
+    const musica = { compasso: '4/4', bpm: '80' };
+    expect(serveNaMusica(mao, musica)).toBe(true);
+    expect(serveNaMusica(mao, { ...musica, compasso: '3/4' })).toBe(false);
+    expect(serveNaMusica({ ...mao, bpmDe: 95 }, musica)).toBe(false);
+    expect(serveNaMusica(mao, {})).toBe(false);
   });
 });

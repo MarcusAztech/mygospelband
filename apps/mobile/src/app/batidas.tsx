@@ -6,7 +6,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { andamentoDaBatida, exercicioDaBatida, porAndamento, sonsDaBatida } from '@/lib/ensino/batidas';
+import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
+import { andamentoDaBatida, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida } from '@/lib/ensino/batidas';
 import { BaterAndamento, ControleBpm } from '@/lib/ensino/controle-bpm';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { Grade } from '@/lib/ensino/exercicios-golpes';
@@ -30,7 +31,7 @@ export default function TelaBatidas() {
   const router = useRouter();
   const { token } = useSessao();
   // Quem vem do treino de uma música traz o instrumento, o compasso e o andamento dela.
-  const vindo = useLocalSearchParams<{ instrumento?: string; compasso?: string; bpm?: string; musica?: string }>();
+  const vindo = useLocalSearchParams<{ instrumento?: string; compasso?: string; bpm?: string; musica?: string; musicaId?: string }>();
   const [instrumento, setInstrumento] = useState(InstrumentoBatida.safeParse(vindo.instrumento).data);
   const [compasso, setCompasso] = useState(CompassoBatida.safeParse(vindo.compasso).data);
   // Sem escolha, vale o andamento que o servidor sugere para o compasso.
@@ -42,6 +43,12 @@ export default function TelaBatidas() {
     queryKey: ['batidas', token, instrumento, compasso], queryFn: () => api.batidas(token!, { instrumento, compasso }), enabled: !!token, placeholderData: keepPreviousData, staleTime: Infinity,
   });
   const b = batidas.data;
+  const emUso = useBatidaDaMusica(vindo.musicaId, b?.instrumento);
+  const usar = (id: string | null) => {
+    calar();
+    escolherBatida(vindo.musicaId!, b!.instrumento, id);
+    if (id && router.canGoBack()) router.back();
+  };
   const bpm = escolhido ?? b?.bpm ?? 72;
   const mudarBpm = (n: number) => { calar(); setEscolhido(n); };
   const { servem, outras } = porAndamento(b?.itens ?? [], bpm);
@@ -56,6 +63,13 @@ export default function TelaBatidas() {
           aoTocar={() => (tocando === x.id ? calar() : ouvir(x, b!.instrumento, andamentoDaBatida(x, bpm)))} />
         <Acao titulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM`} rotulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM: ${x.nome}`} aoTocar={() => { calar(); setTreinando(x.id); }} />
       </Fila>
+      {vindo.musicaId && emUso === x.id && <Texto forte>{`Em uso em ${vindo.musica}.`}</Texto>}
+      {vindo.musicaId && (emUso === x.id || serveNaMusica(x, vindo)) && (
+        <Fila>
+          <Acao titulo={emUso === x.id ? 'Deixar de usar' : 'Usar nesta música'} rotulo={`${emUso === x.id ? 'Deixar de usar' : 'Usar nesta música'}: ${x.nome}`}
+            aoTocar={() => usar(emUso === x.id ? null : x.id)} />
+        </Fila>
+      )}
     </Cartao>
   );
 

@@ -3,6 +3,7 @@ import { Exercicio, InstrumentoEnsino, Treino } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { acordesNoTom, montarMusica, montarTreino, partesNoTom } from '../src/conteudo/treino.js';
+import { BATIDAS, batidaQueServe } from '../src/conteudo/batidas.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { EnviadorMemoria, logar, prepararCenario, SEGREDO_TESTE, temBanco, URL_APP } from './ajuda.js';
 
@@ -143,6 +144,56 @@ describe('montar o treino da música', () => {
   });
 });
 
+describe('com a batida que a pessoa escolheu', () => {
+  const batida = (id: string) => BATIDAS.find((b) => b.id === id)!;
+
+  it('só vale no instrumento, no compasso e no andamento dela', () => {
+    expect(batidaQueServe('bateria-prato', 'bateria', dados)?.id).toBe('bateria-prato');
+    expect(batidaQueServe('bateria-prato', 'violao', dados)).toBeNull();
+    expect(batidaQueServe('bateria-prato', 'bateria', { ...dados, compasso: '3/4' })).toBeNull();
+    expect(batidaQueServe('bateria-chimbal-fino', 'bateria', dados)).toBeNull();
+    expect(batidaQueServe('bateria-prato', 'bateria', { ...dados, bpm: null })).toBeNull();
+    expect(batidaQueServe('bateria-prato', 'bateria', { ...dados, compasso: '2/4' })?.id).toBe('bateria-prato');
+    expect(batidaQueServe('nao-existe', 'bateria', dados)).toBeNull();
+  });
+
+  it('os exercícios no tempo usam o desenho dela, devagar e no andamento, e dizem o nome', () => {
+    const t = montarTreino('violao', { ...dados, batida: batida('mao-louvor') });
+    const [devagar, normal] = achar(t, 'batida');
+    expect([devagar!.bpm, normal!.bpm]).toEqual([70, 100]);
+    expect(normal!.instrucao).toContain('Passa por cima do 3');
+    expect(normal!.tempos).toBe(16);
+    expect(normal!.golpes.filter((g) => g.tempo < 4).map((g) => g.tempo)).toEqual([0, 1, 1.5, 2.5, 3, 3.5]);
+    expect(normal!.golpes).toHaveLength(24);
+    t.exercicios.forEach((e) => Exercicio.parse(e));
+  });
+
+  it('toda batida que serve cabe inteira no exercício, em qualquer compasso', () => {
+    for (const compasso of ['4/4', '2/4', '3/4', '6/8', '12/8']) for (const b of BATIDAS) for (const i of b.instrumentos) {
+      const serve = batidaQueServe(b.id, i, { bpm: b.bpmDe, compasso });
+      if (!serve) continue;
+      const e = montarTreino(i, { tom: 'G', bpm: b.bpmDe, compasso, batida: serve }).exercicios.at(-1)! as Tipo<'batida'>;
+      Exercicio.parse(e);
+      expect(e.golpes.length * b.tempos, `${b.id} ${compasso}`).toBe(b.golpes.length * e.tempos);
+    }
+  });
+
+  it('na música inteira da bateria, o desenho recomeça em cada parte', () => {
+    const mapa = [{ parte: 'Verso', vezes: 1, compassos: 3 }, { parte: 'Refrão', vezes: 1, compassos: 2 }];
+    const m = montarMusica('bateria', { ...dados, compasso: '2/4', mapa, batida: batida('bateria-meio-tempo') }).musicaInteira as Tipo<'musica'>;
+    const de = (peca: string) => m.golpes.filter((g) => g.peca === peca).map((g) => g.tempo);
+    // Verso de 0 a 6, refrão de 6 a 10: bumbo no 1 do desenho, caixa no 3.
+    expect(de('bumbo')).toEqual([0, 4, 6]);
+    expect(de('caixa')).toEqual([2, 8]);
+    Exercicio.parse(m);
+  });
+
+  it('nas cordas, a música inteira continua contando só o tempo 1', () => {
+    const m = montarMusica('violao', { ...dados, mapa: [{ parte: 'Verso', vezes: 1, compassos: 2 }], batida: batida('mao-louvor') }).musicaInteira as Tipo<'musica'>;
+    expect(m.golpes.map((g) => g.tempo)).toEqual([0, 4]);
+  });
+});
+
 describe('montar a música inteira', () => {
   const mapa = [{ parte: 'Verso', vezes: 1, compassos: 8 }, { parte: 'Refrão', vezes: 2, compassos: 4, observacao: 'todos' }];
   const musica = (i: InstrumentoEnsino, d: Partial<typeof dados> & { mapa?: Parameters<typeof montarMusica>[1]['mapa'] } = {}) => montarMusica(i, { ...dados, mapa, ...d });
@@ -271,6 +322,17 @@ describe.skipIf(!temBanco)('treino da música do culto', () => {
       { conteudo: 'E      F#m7', origem: 'composicao_propria', detalheOrigem: 'Nossa banda', declaro: true });
     expect((await pedir(lider, 'GET', url())).json().avisos.join(' ')).toContain('não diz em que tom');
     expect((await pedir(lider, 'GET', url(musica, 'bateria'))).json().avisos).toEqual([]);
+  });
+
+  it('monta com a batida pedida e avisa quando ela não serve para a música', async () => {
+    const com = async (id: string) => Treino.parse((await pedir(lider, 'GET', `${url(musica, 'bateria')}&batida=${id}`)).json());
+    const passagem = await com('bateria-seis-passagem');
+    expect(passagem).toMatchObject({ batida: { id: 'bateria-seis-passagem', nome: 'Seis com bumbo no 6' }, avisos: [] });
+    expect((passagem.musicaInteira as Tipo<'musica'>).golpes.filter((g) => g.peca === 'bumbo')).toHaveLength(8);
+    const outra = await com('bateria-prato');
+    expect(outra.batida).toBeNull();
+    expect(outra.avisos.join(' ')).toContain('não serve');
+    expect(Treino.parse((await pedir(lider, 'GET', url(musica, 'bateria'))).json())).toMatchObject({ batida: null, avisos: [] });
   });
 
   it('indica a aula do que a música pede, até a pessoa concluir', async () => {
