@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 /**
- * Cópia, no navegador, do que a banda precisa durante o culto: conta, cultos, letras e lista de partituras.
+ * Cópia, no navegador, do que a banda precisa durante o culto: conta, cultos, músicas, letras e lista de partituras.
  * É sempre a rede primeiro. A cópia só aparece quando a internet falha ou demora demais, e some ao sair da conta.
  */
 const CACHE = 'mgb-dados';
@@ -49,6 +49,16 @@ export async function limparCultos(ficam: string[]) {
   for (const pedido of await c.keys()) {
     const culto = /\/cultos\/([0-9a-f-]{36})\//.exec(pedido.url)?.[1];
     if (culto && !ficam.includes(culto)) await c.delete(pedido);
+  }
+}
+
+/** Cópia vencida já não é usada: sai do aparelho também. */
+export async function limparVencidas() {
+  if (!temCache()) return;
+  const c = await caches.open(CACHE);
+  for (const pedido of await c.keys()) {
+    const copia = await c.match(pedido).then((r) => r?.json() as Promise<{ em: number }> | undefined).catch(() => undefined);
+    if (!copia || Date.now() - copia.em >= DIAS_14) await c.delete(pedido);
   }
 }
 

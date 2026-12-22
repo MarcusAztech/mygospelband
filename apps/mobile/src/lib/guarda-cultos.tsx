@@ -3,7 +3,9 @@ import { useEffect } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from './api';
-import { ligarAppSemInternet, limparCultos, useCopiaNaTela } from './sem-internet';
+import { cifrasParaAdiantar } from './musicas/adiantar-cifras';
+import { buscarLetra } from './musicas/buscar-letra';
+import { ligarAppSemInternet, limparCultos, limparVencidas, useCopiaNaTela } from './sem-internet';
 import { useSessao } from './sessao';
 import { cores, espaco, fontes } from './tema';
 
@@ -31,6 +33,22 @@ export function GuardaCultos() {
       }
       await limparCultos(ficam);
       return ficam.length;
+    },
+  });
+  // As mais tocadas também, para quando pedem uma fora da lista. De três em três, para não disputar a internet com a tela.
+  useQuery({
+    queryKey: ['guardar-cifras', token], enabled: !!token && Platform.OS === 'web', staleTime: 6 * HORA, refetchInterval: 6 * HORA, retry: false,
+    queryFn: async () => {
+      let guardadas = 0;
+      for (const igreja of (await api.eu(token!)).igrejas) {
+        const cifras = cifrasParaAdiantar((await api.musicasDaIgreja(token!, igreja.id)).itens);
+        for (let i = 0; i < cifras.length; i += 3) {
+          const vieram = await Promise.all(cifras.slice(i, i + 3).map((c) => buscarLetra(token!, igreja.id, c.musicaId, c.versaoId)));
+          guardadas += vieram.filter(Boolean).length;
+        }
+      }
+      await limparVencidas();
+      return guardadas;
     },
   });
   return null;
