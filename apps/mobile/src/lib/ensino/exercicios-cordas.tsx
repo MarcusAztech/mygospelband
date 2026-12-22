@@ -123,8 +123,8 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
     if (ataques.current.quadro(t, volume(fim), brilho(fim))) analisarEm.current = t + ESPERA_ACORDE_MS;
     if (analisarEm.current === null || t < analisarEm.current) return;
     analisarEm.current = null;
-    const r = reconhecerAcorde(cromaDe(buf, taxa), estado.alvo);
     const pedido = ex.acordes[estado.passo]!.nome;
+    const r = reconhecerAcorde(cromaDe(buf, taxa), estado.alvo, pedido);
     if (r.certo) registrar(...estado.alvo.map((nota) => ({ tipo: 'toque' as const, nota, t })));
     else if (r.nome !== pedido && r.clareza >= CLAREZA_MINIMA) registrar({ tipo: 'toque', nota: -1, t, acordeOuvido: r.nome });
     else setOuvi('Quase. Alguma corda não soou. Confira uma por uma e toque de novo.');

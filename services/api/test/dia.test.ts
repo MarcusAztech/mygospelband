@@ -115,6 +115,13 @@ describe('conquistas', () => {
     expect(por['sequencia-7']).toMatchObject({ atual: 4, alvo: 7, ganha: false });
     expect(por['musica-inteira']).toMatchObject({ atual: 0, ganha: false });
   });
+  it('módulo novo no fim da trilha não tira a conquista de quem já tinha', () => {
+    const modulo = (n: number) => ({ id: `violao-${n}`, aulas: [{ id: `violao-${n}-1`, titulo: '', minutos: 5 }] });
+    const quatro = [{ instrumento: 'violao' as const, modulos: [1, 2, 3, 4].map(modulo) }];
+    const ganha = (n: number) => conquistas({ ...nada, trilhas: quatro, progresso: [1, 2, 3, 4].slice(0, n).map((i) => feita(`violao-${i}-1`)) })
+      .filter((c) => c.ganha && ['trilha-1', 'no-culto'].includes(c.id)).map((c) => c.id);
+    expect([ganha(2), ganha(3), ganha(4)]).toEqual([[], ['trilha-1'], ['trilha-1', 'no-culto']]);
+  });
   it('ids não se repetem e ninguém começa com conquista', () => {
     const lista = conquistas(nada);
     expect(new Set(lista.map((c) => c.id)).size).toBe(lista.length);

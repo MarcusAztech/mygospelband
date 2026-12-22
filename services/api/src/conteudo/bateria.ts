@@ -119,4 +119,74 @@ export const aulasBateria: Aula[] = [
       { id: 'c', tipo: 'levada', instrucao: 'Com um bumbo a mais no 6, quatro compassos.', compasso: '6/8', bpm: 50, ...levada(vezes(4, 'HB H H HC H HB'), 3) },
     ],
   },
+  {
+    id: 'bateria-4-1', titulo: 'Música rápida, chimbal pela metade', minutos: 7,
+    teoria: [
+      'Quando a música é rápida, colcheias no chimbal cansam e correm. Toque o chimbal só nos números: um, dois, três, quatro.',
+      'Bumbo e caixa continuam no mesmo lugar da levada básica.',
+    ],
+    dica: 'Se a sua mão está travando, a levada está cheia demais. Tire notas, não acelere.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Chimbal em semínimas, bumbo no 1 e 3, caixa no 2 e 4.', bpm: 100, ...levada(vezes(4, 'HB . HC . HB . HC .')) },
+      { id: 'b', tipo: 'levada', instrucao: 'Mais rápido.', bpm: 124, ...levada(vezes(4, 'HB . HC . HB . HC .')) },
+    ],
+  },
+  {
+    id: 'bateria-4-2', titulo: 'Bumbo nos quatro tempos', minutos: 8,
+    teoria: [
+      'Bumbo em todos os tempos dá vontade de bater palma. Serve para celebração e para o último refrão.',
+      'A caixa segue no 2 e no 4, agora junto com o bumbo.',
+    ],
+    dica: 'O bumbo da celebração é firme e igual. Quem tem que pular é a congregação, não o andamento.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Só bumbo e caixa.', bpm: 90, ...levada(vezes(2, 'B . BC . B . BC .')) },
+      { id: 'b', tipo: 'levada', instrucao: 'Com o chimbal em colcheias.', bpm: 90, ...levada(vezes(4, 'HB H HBC H HB H HBC H')) },
+    ],
+  },
+  {
+    id: 'bateria-4-3', titulo: 'Caixa no 3: a levada larga', minutos: 7,
+    teoria: [
+      'Com a caixa só no tempo 3, a mesma velocidade parece mais lenta e maior. É a levada das pontes de adoração.',
+      'O chimbal não muda. Quem muda a sensação é a caixa.',
+    ],
+    dica: 'Avise a banda antes de usar. Na primeira vez, metade acha que você errou.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Bumbo no 1, caixa no 3.', bpm: 72, ...levada(vezes(2, 'HB H H H HC H H H')) },
+      { id: 'b', tipo: 'levada', instrucao: 'Da levada básica para a larga, sem mudar o andamento.', bpm: 72, ...levada([BASICA, BASICA, 'PB H H H HC H H H', 'HB H H H HC H H H']) },
+    ],
+  },
+  {
+    id: 'bateria-4-4', titulo: 'Crescer antes do refrão', minutos: 9,
+    teoria: [
+      'Para avisar que vem o refrão, toque a caixa em todas as colcheias, com o bumbo nos tempos. Comece baixinho e vá subindo.',
+      'O app confere o tempo, não o volume. O crescendo é com você.',
+    ],
+    dica: 'Comece mais baixo do que acha que precisa. Quem começa forte não tem para onde crescer.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Dois compassos crescendo e o prato no 1.', bpm: 72, ...levada(['CB C CB C CB C CB C', 'CB C CB C CB C CB C', 'PB H HC H HB H HC H']) },
+    ],
+  },
+  {
+    id: 'bateria-4-5', titulo: 'Três tempos', minutos: 7,
+    teoria: [
+      'Em 3/4 o bumbo marca o 1 e a caixa responde. Conte: UM, dois, três.',
+      'Com a caixa só no 3 fica mais leve; no 2 e no 3 fica com cara de valsa.',
+    ],
+    dica: 'Se o corpo balança para um lado e para o outro, está certo.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Bumbo no 1, caixa no 3.', compasso: '3/4', bpm: 84, ...levada(vezes(4, 'HB H H H HC H')) },
+      { id: 'b', tipo: 'levada', instrucao: 'Bumbo no 1, caixa no 2 e no 3.', compasso: '3/4', bpm: 84, ...levada(vezes(4, 'HB H HC H HC H')) },
+    ],
+  },
+  {
+    id: 'bateria-4-6', titulo: 'Virada no 6/8', minutos: 8,
+    teoria: [
+      'No 6/8 a virada mais simples ocupa a segunda metade do compasso: três toques de caixa no 4, no 5 e no 6.',
+      'Depois dela, prato e bumbo no 1, como no 4/4.',
+    ],
+    dica: 'São três toques, não quatro. Conte até seis durante a virada.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Levada, virada no 4-5-6 e prato no 1.', compasso: '6/8', bpm: 46, ...levada(['HB H H HC H H', 'HB H H C C C', 'PB H H HC H H', 'HB H H HC H H'], 3) },
+    ],
+  },
 ];

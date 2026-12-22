@@ -164,12 +164,16 @@ export interface DadosConquistas {
   revisoes: number;
 }
 
+const MODULOS_DA_BASE = 3;
+
 /** Tudo calculado do que a pessoa já fez: nada para guardar e nada que se perca. */
 export function conquistas(d: DadosConquistas): Conquista[] {
   const feitas = new Set(d.progresso.filter((p) => p.concluida).map((p) => p.aulaId));
   const completo = (m: { aulas: { id: string }[] }) => m.aulas.every((a) => feitas.has(a.id));
   const modulos = d.trilhas.flatMap((t) => t.modulos).filter(completo).length;
-  const trilhas = d.trilhas.filter((t) => t.modulos.every(completo)).length;
+  // A base são os três primeiros módulos: aula nova no fim da trilha não tira a conquista de ninguém.
+  const bases = d.trilhas.filter((t) => t.modulos.slice(0, MODULOS_DA_BASE).every(completo)).length;
+  const noCulto = d.trilhas.filter((t) => t.modulos.length > MODULOS_DA_BASE && t.modulos.every(completo)).length;
   const c = (id: string, titulo: string, descricao: string, valor: number, alvo: number): Conquista =>
     ({ id, titulo, descricao, atual: Math.min(valor, alvo), alvo, ganha: valor >= alvo });
   return [
@@ -184,6 +188,7 @@ export function conquistas(d: DadosConquistas): Conquista[] {
     c('musicas-10', 'Repertório na mão', `Passe dez vezes uma música inteira com ${NOTA_PARA_CONCLUIR} ou mais.`, d.musicasInteiras, 10),
     c('revisoes-20', 'Memória firme', 'Faça vinte revisões no prazo.', d.revisoes, 20),
     c('sequencia-30', 'Um mês sem falhar', 'Pratique trinta dias seguidos.', d.melhorSequencia, 30),
-    c('trilha-1', 'Trilha completa', 'Conclua a trilha inteira de um instrumento.', trilhas, 1),
+    c('trilha-1', 'Base completa', 'Conclua os três primeiros módulos de um instrumento.', bases, 1),
+    c('no-culto', 'Trilha completa', 'Conclua também o módulo "No culto" de um instrumento.', noCulto, 1),
   ];
 }
