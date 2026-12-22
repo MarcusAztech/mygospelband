@@ -414,13 +414,6 @@
       "when": 1797944498015,
       "tag": "0058_aulas_indicadas",
       "breakpoints": true
-    },
-    {
-      "idx": 60,
-      "version": "7",
-      "when": 1797944975282,
-      "tag": "0060_escala_rascunho",
-      "breakpoints": true
     }
   ]
 }
