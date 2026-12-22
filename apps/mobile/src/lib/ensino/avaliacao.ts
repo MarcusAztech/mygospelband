@@ -242,10 +242,12 @@ export function avaliarMusica(bpm: number, golpes: Golpe[], partes: { nome: stri
 /**
  * Acordes no tempo (teclado). Cada acorde vale as notas certas que chegaram a até 200 ms da hora, em qualquer
  * oitava ou inversão; nota estranha e atraso acima de 40 ms descontam. Toque sem `nota` (tela) vale o acorde inteiro.
+ * A tecla que se repete pode ficar presa, desde que alguma nota do acorde seja tocada na hora. `solta` marca a tecla que subiu.
  */
 export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; notas: number[]; tempo: number }[], inicio: number,
-  toques: { t: number; nota?: number }[]): { nota: number; retorno: string; porAcorde: { desvio: number | null; problema?: string }[] } {
+  eventos: { t: number; nota?: number; solta?: boolean }[]): { nota: number; retorno: string; porAcorde: { desvio: number | null; problema?: string }[] } {
   const classe = (n: number) => ((n % 12) + 12) % 12;
+  const toques = eventos.filter((x) => !x.solta);
   const horas = acordes.map((a) => inicio + a.tempo * (60_000 / bpm));
   const porAcorde = acordes.map(() => [] as { d: number; nota?: number }[]);
   let sobras = 0;
@@ -254,13 +256,29 @@ export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; nota
     if (Math.abs(x.t - horas[i]!) <= 200) porAcorde[i]!.push({ d: x.t - horas[i]!, nota: x.nota });
     else sobras++;
   }
+  /** Notas que já estavam apertadas quando chegou a hora do acorde. */
+  const presas = horas.map((h) => {
+    const embaixo = new Set<number>();
+    for (const x of eventos) {
+      if (x.nota === undefined || x.t >= h) continue;
+      if (x.solta) embaixo.delete(x.nota); else embaixo.add(x.nota);
+    }
+    return [...embaixo].map(classe);
+  });
+  /** Quantas notas pedidas soaram: as tocadas na hora e, se houve alguma, as que ficaram presas. */
+  const soaram = acordes.map((a, i) => {
+    const pedidas = new Set(a.notas.map(classe));
+    if (porAcorde[i]!.some((x) => x.nota === undefined)) return pedidas.size;
+    const novas = porAcorde[i]!.map((x) => classe(x.nota!)).filter((n) => pedidas.has(n));
+    return novas.length ? new Set([...novas, ...presas[i]!.filter((n) => pedidas.has(n))]).size : 0;
+  });
   const desvios: number[] = [];
   const mapa: { desvio: number | null; problema?: string }[] = [];
   const pontos = acordes.map((a, i) => {
     const pedidas = new Set(a.notas.map(classe));
     const certos = porAcorde[i]!.filter((x) => x.nota === undefined || pedidas.has(classe(x.nota)));
     if (certos.length === 0) { mapa.push(porAcorde[i]!.length ? { desvio: porAcorde[i]![0]!.d, problema: 'outras notas' } : { desvio: null }); return 0; }
-    const tocadas = certos.some((x) => x.nota === undefined) ? pedidas.size : new Set(certos.map((x) => classe(x.nota!))).size;
+    const tocadas = soaram[i]!;
     const ordenados = certos.map((x) => x.d).sort((p, q) => p - q);
     const desvio = ordenados[Math.floor((ordenados.length - 1) / 2)]!;
     desvios.push(desvio);
@@ -271,11 +289,7 @@ export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; nota
   const nota = Math.max(0, Math.round((pontos.reduce((s, p) => s + p, 0) - sobras * 10) / acordes.length));
   const media = Math.round(desvios.reduce((s, d) => s + d, 0) / Math.max(1, desvios.length));
   // Falta de nota pesa mais do que atraso: abaixo de 70% das notas, o recado é sobre o acorde.
-  const pior = acordes.findIndex((a, i) => {
-    const pedidas = new Set(a.notas.map(classe));
-    const dele = porAcorde[i]!;
-    return !dele.some((x) => x.nota === undefined) && new Set(dele.flatMap((x) => (pedidas.has(classe(x.nota!)) ? [classe(x.nota!)] : []))).size < pedidas.size;
-  });
+  const pior = acordes.findIndex((a, i) => soaram[i]! < new Set(a.notas.map(classe)).size);
   const retorno = toques.length === 0 ? 'Não ouvi nenhum acorde. Espere a contagem e toque junto com o clique.'
     : pior >= 0 ? `Faltou nota no ${acordes[pior]!.nome}. Treine essa troca devagar, sem o tempo.`
       : media < -25 ? `Você adiantou ${-media} ms em média. Respira e espera o tempo.`
