@@ -32,6 +32,8 @@ export interface Candidato {
   ultima: Date | null;
   /** "Vamos juntos" nos dois sentidos: ids de membro de quem a pessoa quer ir junto ou quem quer ir junto com ela. */
   junto?: string[];
+  /** Pediu "pelo menos N vezes por mês" e ainda não chegou no mês do encontro: quantas quer e quantas tem. */
+  querMais?: { min: number; tem: number };
 }
 
 /** Instrumento da função da escala ("Violão" → violao); null se a função não é de instrumento (Som, Ministro…). */
@@ -42,12 +44,14 @@ const DIA = 86_400_000;
 const dataCurta = (d: Date) => d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 
 function motivo(c: Candidato): string {
+  if (c.querMais) return `quer tocar pelo menos ${c.querMais.min} ${c.querMais.min === 1 ? 'vez' : 'vezes'} por mês e ${c.querMais.tem === 0 ? 'ainda não tocou' : c.querMais.tem === 1 ? 'tem 1' : `tem ${c.querMais.tem}`} neste mês`;
   if (c.vezes === 0) return c.ultima ? `não toca desde ${dataCurta(c.ultima)}` : 'ainda não tocou';
   return `${c.vezes === 1 ? 'tocou 1 vez' : `tocou ${c.vezes} vezes`} nos últimos 60 dias`;
 }
 
-/** Quem tocou menos primeiro; empate: há mais tempo sem tocar; depois o nome. */
-const ordemRodizio = (a: Candidato, b: Candidato) => a.vezes - b.vezes
+/** Quem pediu mais vezes e ainda não chegou no mínimo do mês vem antes; depois quem tocou menos; empate: há mais tempo sem tocar; depois o nome. */
+const ordemRodizio = (a: Candidato, b: Candidato) => Number(!!b.querMais) - Number(!!a.querMais)
+  || a.vezes - b.vezes
   || (a.ultima?.getTime() ?? 0) - (b.ultima?.getTime() ?? 0)
   || a.nome.localeCompare(b.nome, 'pt-BR');
 
@@ -114,10 +118,10 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
     ? (await tx.select({ membroId: ministerioMembros.membroId }).from(ministerioMembros).where(eq(ministerioMembros.ministerioId, ministerio.id))).map((x) => x.membroId)
     : [];
   const pessoas = deFora && !ministerio ? [] : ministerio && !deFora
-    ? await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos, maxPorMes: membros.maxPorMes })
+    ? await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos, maxPorMes: membros.maxPorMes, minPorMes: membros.minPorMes })
       .from(ministerioMembros).innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
       .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(eq(ministerioMembros.ministerioId, ministerio.id))
-    : await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes })
+    : await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes, minPorMes: membros.minPorMes })
       .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
       .where(doMinisterio.length ? notInArray(membros.id, doMinisterio) : undefined);
 
@@ -133,10 +137,11 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
   const fora = new Set([...naEscala, ...ocupados, ...indisp].flatMap((x) => (x.membroId ? [x.membroId] : [])));
 
   // Quem marcou "até N vezes por mês" e já tem N encontros no mês fica de fora.
-  const comLimite = pessoas.filter((p) => p.maxPorMes && !fora.has(p.membroId));
+  const comLimite = pessoas.filter((p) => (p.maxPorMes || p.minPorMes) && !fora.has(p.membroId));
   const noMes = await encontrosPorMes(tx, comLimite.map((p) => p.membroId), [mesDe(culto.data)]);
+  const noMesSemEste = (membroId: string) => (noMes.get(membroId)?.get(mesDe(culto.data)) ?? []).filter((h) => h !== culto.data.getTime()).length;
   for (const p of comLimite) {
-    if (noLimite(p.maxPorMes!, noMes.get(p.membroId)?.get(mesDe(culto.data)), culto.data)) fora.add(p.membroId);
+    if (p.maxPorMes && noLimite(p.maxPorMes, noMes.get(p.membroId)?.get(mesDe(culto.data)), culto.data)) fora.add(p.membroId);
   }
   const livres = pessoas.filter((p) => !fora.has(p.membroId));
   const historico = livres.length === 0 ? [] : await tx.select({ membroId: escalas.membroId, data: cultos.data })
@@ -157,7 +162,8 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
     const dias = new Set(meus.filter((h) => h.data.getTime() >= desde).map((h) => h.data.getTime()));
     const ultima = meus.reduce<Date | null>((m, h) => (!m || h.data > m ? h.data : m), null);
     return { membroId: p.membroId, nome: p.nome, avatar: p.avatar, instrumentos: p.instrumentos as Instrumento[], vezes: dias.size, ultima,
-      junto: [...(junto.get(p.membroId) ?? [])] };
+      junto: [...(junto.get(p.membroId) ?? [])],
+      ...(p.minPorMes && noMesSemEste(p.membroId) < p.minPorMes && { querMais: { min: p.minPorMes, tem: noMesSemEste(p.membroId) } }) };
   });
   return { culto, ministerio, pessoas, naEscala, candidatos };
 }

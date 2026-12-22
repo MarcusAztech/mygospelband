@@ -23,6 +23,12 @@ describe('sugestão de escala por rodízio', () => {
     expect(r.sugestoes[0]!.motivo).toBe('tocou 1 vez nos últimos 60 dias');
   });
 
+  it('quem pediu "pelo menos N vezes por mês" e ainda não chegou vem na frente, mesmo tendo tocado mais', () => {
+    const r = sugerir(['voz'], [c('ana', ['voz'], 0), { ...c('bia', ['voz'], 4), querMais: { min: 3, tem: 1 } }]);
+    expect(r.sugestoes[0]!.membroId).toBe('bia');
+    expect(r.sugestoes[0]!.motivo).toBe('quer tocar pelo menos 3 vezes por mês e tem 1 neste mês');
+  });
+
   it('empate: quem está há mais tempo sem tocar', () => {
     const r = sugerir(['teclado'], [c('x', ['teclado'], 0, new Date('2026-12-01')), c('y', ['teclado'], 0, new Date('2026-10-01'))]);
     expect(r.sugestoes[0]!.membroId).toBe('y');

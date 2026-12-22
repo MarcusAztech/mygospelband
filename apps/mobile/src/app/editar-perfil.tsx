@@ -48,6 +48,7 @@ export default function EditarPerfil() {
               <MeusInstrumentos token={token!} igrejaId={i.id} igrejaNome={i.nome} atuais={i.instrumentos}
                 varias={eu.data.igrejas.length > 1} />
               <MeuLimite token={token!} igrejaId={i.id} igrejaNome={i.nome} atual={i.maxPorMes} varias={eu.data.igrejas.length > 1} />
+              <MeuMinimo token={token!} igrejaId={i.id} igrejaNome={i.nome} atual={i.minPorMes ?? null} limite={i.maxPorMes} varias={eu.data.igrejas.length > 1} />
               <VamosJuntos token={token!} igrejaId={i.id} igrejaNome={i.nome} atuais={i.juntoCom} meuUsuarioId={eu.data.usuario.id}
                 varias={eu.data.igrejas.length > 1} />
             </View>
@@ -115,6 +116,42 @@ function MeuLimite({ token, igrejaId, igrejaNome, atual, varias }: {
         {OPCOES_LIMITE.map((n) => {
           const ativo = marcado === n;
           const rotulo = n === null ? 'Sem limite' : n === 1 ? '1 vez' : `${n} vezes`;
+          return (
+            <Pressable key={rotulo} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={rotulo}
+              onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>
+              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{rotulo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {salvar.isError && <Texto>{salvar.error.message}</Texto>}
+    </Cartao>
+  );
+}
+
+const OPCOES_MINIMO: (number | null)[] = [null, 1, 2, 3, 4];
+
+/** "Quero tocar pelo menos N vezes por mês": enquanto não chega nisso no mês, o rodízio põe a pessoa na frente. */
+function MeuMinimo({ token, igrejaId, igrejaNome, atual, limite, varias }: {
+  token: string; igrejaId: string; igrejaNome: string; atual: number | null; limite: number | null; varias: boolean;
+}) {
+  const cliente = useQueryClient();
+  const salvar = useMutation({
+    mutationFn: (n: number | null) => api.definirMeuMinimo(token, igrejaId, n),
+    onSuccess: () => Promise.all([
+      cliente.invalidateQueries({ queryKey: ['eu'] }),
+      cliente.invalidateQueries({ queryKey: ['membros', igrejaId] }),
+    ]),
+  });
+  const marcado = salvar.isPending ? salvar.variables : atual;
+  const opcoes = OPCOES_MINIMO.filter((n) => n === null || limite === null || n <= limite);
+  return (
+    <Cartao titulo={varias ? `Quero tocar mais na ${igrejaNome}` : 'Quero tocar mais'}>
+      <Texto suave>Enquanto você não chega nesse número no mês, o rodízio da liderança põe você na frente da fila.</Texto>
+      <View style={estilos.grade}>
+        {opcoes.map((n) => {
+          const ativo = marcado === n;
+          const rotulo = n === null ? 'Tanto faz' : n === 1 ? 'Pelo menos 1 vez' : `Pelo menos ${n} vezes`;
           return (
             <Pressable key={rotulo} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={rotulo}
               onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>
