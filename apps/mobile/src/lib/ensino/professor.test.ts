@@ -1,6 +1,6 @@
 import { PerguntarAoProfessor } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { fraseRestantes, mensagemAoResponsavel, montarNascimento, montarPergunta, sugestoesDePergunta } from './professor';
+import { avisoDoProfessor, fraseRestantes, mensagemAoResponsavel, montarNascimento, montarPergunta, sugestoesDePergunta } from './professor';
 
 const troca = (n: number, resposta = `r${n}`) => ({ pergunta: `p${n}`, resposta });
 
@@ -14,6 +14,17 @@ describe('montarPergunta', () => {
   it('resposta comprida é cortada para caber no que o servidor aceita', () => {
     expect(PerguntarAoProfessor.safeParse(montarPergunta('E agora?', [troca(1, 'a'.repeat(9000))])).success).toBe(true);
   });
+});
+
+it('antes de perguntar, a pessoa sabe que é IA, para onde vai a pergunta e por quanto tempo fica lá', () => {
+  for (const temAula of [true, false]) {
+    const aviso = avisoDoProfessor(temAula);
+    expect(aviso).toContain('inteligência artificial');
+    expect(aviso).toContain('Anthropic');
+    expect(aviso).toContain('30 dias');
+  }
+  expect(avisoDoProfessor(true)).toContain('a sua nota');
+  expect(avisoDoProfessor(false)).not.toContain('a sua nota');
 });
 
 it('frase das perguntas que restam', () => {

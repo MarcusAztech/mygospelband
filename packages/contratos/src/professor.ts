@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+/**
+ * Prazo da API da Anthropic (privacy.claude.com, artigos 7996866 e 15425996, lidos em 22/12/2026).
+ * A mesma frase aparece no app, na página do responsável e na documentação da API.
+ */
+export const PRAZO_NA_ANTHROPIC =
+  'A Anthropic apaga a pergunta e a resposta em até 30 dias, mas pode guardar por mais tempo o que for sinalizado por segurança ou exigido por lei.';
+
 /** Professor de IA por texto. A pergunta vai para a Anthropic (Claude); o servidor não guarda nem a pergunta nem a resposta. */
 export const SituacaoProfessor = z.object({
   /** Falso quando o servidor não tem chave de IA. O app esconde o professor. */

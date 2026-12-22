@@ -8,7 +8,7 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { DizerNascimento, PedirAoResponsavel } from '@/lib/ensino/acesso-professor';
 import { useProfessor } from '@/lib/ensino/convite-professor';
-import { fraseRestantes, montarPergunta, sugestoesDePergunta } from '@/lib/ensino/professor';
+import { avisoDoProfessor, fraseRestantes, montarPergunta, sugestoesDePergunta } from '@/lib/ensino/professor';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -60,7 +60,7 @@ export default function TelaProfessor() {
       {professor.data?.ligado && professor.data.acesso === 'liberado' && (
         <>
           <Cartao titulo={aula.data ? `Sobre a aula: ${aula.data.titulo}` : 'Pergunte sobre música'}>
-            <Texto>{`Quem responde é uma inteligência artificial, e ela pode errar. ${aulaId ? 'Sua pergunta vai para a Anthropic com o conteúdo da aula, a sua nota e o seu nível.' : 'Sua pergunta vai para a Anthropic, a empresa da IA.'} Não escreva nome, telefone nem endereço.`}</Texto>
+            <Texto>{avisoDoProfessor(!!aulaId)}</Texto>
           </Cartao>
           {trocas.map((t, i) => (
             <View key={i} style={{ gap: espaco.p }} accessibilityLiveRegion={i === trocas.length - 1 ? 'polite' : 'none'}>
