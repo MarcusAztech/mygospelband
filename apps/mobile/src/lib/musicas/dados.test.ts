@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, mesmoNome, oQueFalta, pulsosDoCompasso, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso } from './dados';
+import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, mesmoNome, oQueFalta, pulsosDoCompasso, recadosDaSugestao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso } from './dados';
 import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -129,4 +129,10 @@ describe('dados da música', () => {
     expect(duracaoDoMapa(mapa, null, '4/4')).toBeNull();
     expect(duracaoDoMapa([], 60, '4/4')).toBeNull();
   });
+});
+
+it('mostra até dois recados de quem sugeriu', () => {
+  const por = [{ nome: 'Ana Souza', recado: 'para a ceia' }, { nome: 'Beto', recado: null }, { nome: 'Caio', recado: 'no tom de G' }, { nome: 'Duda', recado: 'oi' }];
+  expect(recadosDaSugestao({ por, minha: false })).toEqual(['Ana: “para a ceia”', 'Caio: “no tom de G”']);
+  expect(recadosDaSugestao(null)).toEqual([]);
 });
