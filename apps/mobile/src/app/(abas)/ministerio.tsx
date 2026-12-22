@@ -1,4 +1,4 @@
-import type { Culto } from '@mgb/contratos';
+import { ministraNoCulto, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -223,6 +223,10 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
       ))}
       {culto.repertorio.length > 0 && (
         <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
+      )}
+      {!lider && ministraNoCulto(culto, meuId) && (
+        <Botao secundario titulo={culto.repertorio.length ? 'Mudar o repertório (você ministra)' : 'Montar o repertório (você ministra)'}
+          onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
       )}
       {lider && (
         <Botao secundario titulo="Montar escala e repertório"

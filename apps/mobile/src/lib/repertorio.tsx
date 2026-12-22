@@ -127,7 +127,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
 }
 
 /** Repertório do culto: do zero, de um pronto ou de um culto passado. */
-export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Culto; igrejaId: string; token: string; lider?: boolean }) {
   const cliente = useQueryClient();
   const router = useRouter();
   const [itens, setItens] = useState<ItemRascunho[]>([]);
@@ -149,6 +149,7 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
       // A última vez e a próxima de cada música vêm dos repertórios.
       void cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
       void cliente.invalidateQueries({ queryKey: ['musica', igrejaId] });
+      void cliente.invalidateQueries({ queryKey: ['minhas-ministracoes', igrejaId] });
       return cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
     },
   });
@@ -195,9 +196,9 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
       )}
 
       {!mudou && itens.length > 0 && <AvisarBanda culto={culto} igrejaId={igrejaId} token={token} />}
-      {!mudou && itens.length > 0 && <MandarAoConvidado culto={culto} igrejaId={igrejaId} token={token} />}
+      {lider && !mudou && itens.length > 0 && <MandarAoConvidado culto={culto} igrejaId={igrejaId} token={token} />}
 
-      {itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
+      {lider && itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
       {nomePronto !== null && (
         <>
           <Campo value={nomePronto} onChangeText={setNomePronto} placeholder="Nome: Ceia, Domingo à noite…" maxLength={80} />
@@ -211,7 +212,7 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
   );
 }
 
-/** E-mail para a escala com o repertório salvo. Só sai quando a liderança toca. */
+/** E-mail para a escala com o repertório salvo. Só sai quando a liderança ou quem ministra toca. */
 function AvisarBanda({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
   const avisar = useMutation({ mutationFn: () => api.avisarRepertorio(token, igrejaId, culto.id) });
   if (new Date(culto.data) <= new Date() || !culto.escala.some((e) => e.confirmacao !== 'recusado')) return null;
@@ -262,3 +263,14 @@ const estilos = StyleSheet.create({
   resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: cores.primariaFundo, gap: 2 },
   textoResultado: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
 });
+
+/** Repertório só para ler: quem não é da liderança nem ministra neste encontro. */
+export function RepertorioLido({ culto }: { culto: Culto }) {
+  return (
+    <Cartao titulo="Repertório">
+      {culto.repertorio.length === 0
+        ? <Texto suave>Ainda não tem músicas. Quem monta é a liderança ou quem ministra.</Texto>
+        : culto.repertorio.map((m, i) => <Texto key={`${m.ordem}-${m.musicaId}`}>{`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`}</Texto>)}
+    </Cartao>
+  );
+}
