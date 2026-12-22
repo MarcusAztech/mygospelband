@@ -62,6 +62,8 @@ export const repertorioItens = pgTable('repertorio_itens', {
   versaoId: uuid().references(() => musicaVersoes.id, { onDelete: 'set null' }),
   ordem: integer().notNull(),
   tom: text(),
+  /** Quem canta. O tom de cada cantor sai daqui, sem outra tabela. */
+  cantaId: uuid().references(() => membros.id, { onDelete: 'set null' }),
   ...carimbos,
 });
 
