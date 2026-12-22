@@ -19,6 +19,7 @@ import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
+import { MudouDesdeAUltimaVez } from '@/lib/musicas/mudancas-cartao';
 import { ouvirTudo } from '@/lib/musicas/ouvir-tudo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
@@ -65,6 +66,7 @@ export default function Ensaio() {
           </Fila>
         </Cartao>
       )}
+      {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}
       {culto?.repertorio.map((item) => (
         <Musica key={item.ordem} item={item} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda}
           partituras={<AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />} tocando={tocando === item.ordem}
