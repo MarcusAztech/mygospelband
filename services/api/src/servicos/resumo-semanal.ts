@@ -1,4 +1,4 @@
-import { fraseDaChegada, fraseDoMarco, nomeDoEncontro, nomeDoMes, pendenciasDaEscala, type Culto, type Vaga } from '@mgb/contratos';
+import { encontrosSemCulto, fraseDaChegada, fraseDoMarco, nomeDoEncontro, nomeDoMes, pendenciasDaEscala, type Culto, type Vaga } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { contarSugestoesEsperando } from './sugestoes-musica.js';
 import type { Mensagem } from '../auth/email.js';
@@ -49,6 +49,19 @@ export function mesQueVem(
   });
 }
 
+/** Por ministério com horário fixo: encontros das próximas 2 semanas que ainda não foram criados. */
+export function faltaCriarNosMinisterios(
+  ministerios: { id: string; nome: string; encontros: { dia: number; hora: string; nome: string }[] }[],
+  cultos: Pick<Culto, 'ministerioId' | 'data'>[], agora: Date,
+): { ministerio: string; frase: string }[] {
+  return ministerios.flatMap((m) => {
+    const faltam = encontrosSemCulto(m.encontros, cultos.filter((c) => c.ministerioId === m.id), agora);
+    if (!faltam.length) return [];
+    const quais = faltam.map((f) => `${f.encontro.nome} ${diaCurto(f.data)}`).join(', ');
+    return [{ ministerio: m.nome, frase: `${faltam.length === 1 ? 'falta criar 1 encontro' : `faltam criar ${faltam.length} encontros`} (${quais})` }];
+  });
+}
+
 export interface DestinoResumo { igreja_id: string; igreja: string; usuario_id: string; email: string; nome: string }
 
 /** O e-mail da semana: o que falta resolver primeiro, depois cada encontro com quem toca. */
@@ -56,7 +69,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[] } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[] } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -85,6 +98,10 @@ export function mensagemDoResumo(
   if (extras.mesPassado?.length) {
     linhas.push('', 'Como a escala andou no mês passado:');
     for (const c of extras.mesPassado) linhas.push(`• ${c.ministerio}: ${c.frase}`);
+  }
+  if (extras.faltaCriar?.length) {
+    linhas.push('', 'Encontros fixos das próximas 2 semanas que ainda não têm escala (no app, na página do ministério → Montar as próximas semanas):');
+    for (const c of extras.faltaCriar) linhas.push(`• ${c.ministerio}: ${c.frase}`);
   }
   if (extras.mesQueVem?.length) {
     linhas.push('', 'Escala do mês que vem (no app, na página do ministério → Montar o mês):');
@@ -137,7 +154,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
@@ -161,7 +178,10 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
         const inicioProx = new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + 1, 1, 3));
         const fimProx = new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + 2, 1, 3) - 1);
         const proximoMes = l.getUTCDate() >= 20 ? mesQueVem(await listarCultos(tx, inicioProx, fimProx), ministerios, agora) : [];
+        const duasSemanas = await listarCultos(tx, agora, new Date(agora.getTime() + 14 * DIA));
+        const faltaCriar = faltaCriarNosMinisterios(ministerios, duasSemanas, agora);
         return {
+          faltaCriar,
           proximoMes,
           celebrar: (await listarMarcos(tx, agora, 6)).slice(0, 8).map(fraseDoMarco),
           mesPassado,
@@ -176,7 +196,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);

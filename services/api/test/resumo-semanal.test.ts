@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { mensagemDoResumo, mesQueVem, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
+import { faltaCriarNosMinisterios, mensagemDoResumo, mesQueVem, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao']): ItemEscala => ({
@@ -30,6 +30,22 @@ describe('resumo semanal (texto)', () => {
     ]);
     expect(mesQueVem([{ ministerioId: 'm2', escala: [] }], ministerios.slice(1, 2), new Date('2026-12-28T11:00:00Z')))
       .toEqual([{ ministerio: 'Jovens', frase: 'o encontro de janeiro ainda não tem gente escalada' }]);
+  });
+  it('lembra os encontros fixos das próximas 2 semanas que ainda não foram criados', () => {
+    const ministerios = [
+      { id: 'm1', nome: 'Louvor', encontros: [{ dia: 0, hora: '19:00', nome: 'Culto' }] },
+      { id: 'm2', nome: 'Jovens', encontros: [{ dia: 6, hora: '19:00', nome: 'Culto jovem' }] },
+      { id: 'm3', nome: 'Coral', encontros: [] },
+    ];
+    const agora = new Date('2026-12-28T11:00:00Z'); // segunda
+    const cultos = [{ ministerioId: 'm1', data: '2027-01-03T22:00:00.000Z' }, { ministerioId: 'm1', data: '2027-01-10T22:00:00.000Z' }];
+    expect(faltaCriarNosMinisterios(ministerios, cultos, agora)).toEqual([
+      { ministerio: 'Jovens', frase: 'faltam criar 2 encontros (Culto jovem 02/01, Culto jovem 09/01)' },
+    ]);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: 'u', email: 'a@b.c', nome: 'Ana' }, [], agora, 'https://x', 's',
+      new Map(), new Map(), 0, [], { faltaCriar: faltaCriarNosMinisterios(ministerios, cultos, agora) });
+    expect(m.texto).toContain('Encontros fixos das próximas 2 semanas que ainda não têm escala');
+    expect(m.texto).toContain('• Jovens: faltam criar 2 encontros');
   });
   it('só a partir das 8h de segunda, no horário de Brasília', () => {
     expect(semanaDoResumo(new Date('2026-12-28T10:59:00Z'))).toBeNull(); // segunda, 07:59
