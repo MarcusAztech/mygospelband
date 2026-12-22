@@ -839,6 +839,7 @@ export * from './vagas-abertas.js';
 export * from './conversa.js';
 export * from './retornos.js';
 export * from './cuidado.js';
+export * from './plano-ensaio.js';
 
 /** Repetir um encontro em outra data, levando o que a liderança escolher. */
 export const DuplicarCulto = z.object({

@@ -38,6 +38,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { planoDoEncontro } from '../servicos/plano-ensaio.js';
 import { fichaDoEncontro } from '../servicos/ficha-encontro.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
 import { guiaDoCulto, type Bandas } from '../servicos/banda-ao-vivo.js';
@@ -764,6 +765,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => guiaDoCulto(tx, cultoId, bandas));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('ensaio_plano_ver', {
+    title: 'Ver o plano de ensaio',
+    description: 'Quanto tempo dar a cada música no ensaio, conforme a equipe já conhece (nova, tocada poucas vezes, faz tempo, conhecida), com a ordem sugerida e o tempo para passar tudo no fim. Ensaio sem repertório usa o do próximo culto do ministério. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do ensaio ou culto (veja "cultos_listar")'),
+      minutos: z.number().int().min(20).max(300).default(90).describe('Duração do ensaio em minutos'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId, minutos }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => planoDoEncontro(tx, cultoId, minutos));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Encontro não encontrado.' }] };
     return resposta(r);
   });
 

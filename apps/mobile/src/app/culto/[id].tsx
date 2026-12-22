@@ -17,6 +17,7 @@ import { ComoFoi } from '@/lib/ministerio/como-foi';
 import { TarefasDoCulto } from '@/lib/ministerio/tarefas';
 import { EscalaDoCulto } from '@/lib/ministerio/escala';
 import { EditarCulto } from '@/lib/ministerio/editar-culto';
+import { PlanoDeEnsaio } from '@/lib/ministerio/plano-ensaio';
 import { ImprimirFicha } from '@/lib/ministerio/ficha-culto';
 import { RepetirCulto } from '@/lib/ministerio/repetir-culto';
 import { nomeDoEvento } from '@/lib/evento';
@@ -83,6 +84,7 @@ export default function MontarCulto() {
             ? <Repertorio culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
             : <RepertorioLido culto={culto} />}
           <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
+          {culto.tipo === 'ensaio' && <PlanoDeEnsaio culto={culto} igrejaId={igrejaId} token={token!} />}
           <ComoFoi culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
           <TarefasDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
           {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}-${culto.chegadaMin}-${culto.observacao}`} culto={culto} igrejaId={igrejaId} token={token!}
