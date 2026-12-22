@@ -30,3 +30,9 @@ export const CriarEscalaFixa = z.object({
   recorrencia: z.string().regex(REGRA_FIXA),
 });
 export type CriarEscalaFixa = z.infer<typeof CriarEscalaFixa>;
+
+/** Os lugares fixos da própria pessoa na igreja, em todos os ministérios. */
+export const MeusLugaresFixos = z.object({
+  itens: z.array(z.object({ id: z.uuid(), ministerioId: z.uuid(), ministerio: z.string(), instrumento: Instrumento, descricao: z.string() })),
+});
+export type MeusLugaresFixos = z.infer<typeof MeusLugaresFixos>;

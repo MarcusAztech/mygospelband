@@ -13,7 +13,7 @@ import { Pilulas } from '@/lib/pilulas';
 import { TicoDiz } from '@/lib/tico';
 import { Avatar } from '@/lib/avatar';
 import { IconeInstrumento } from '@/lib/instrumentos';
-import { coresDosMinisterios, DIAS_CURTOS } from '@/lib/ministerio/cores';
+import { coresDosMinisterios, DIAS_CURTOS, FUNCAO_DO_INSTRUMENTO } from '@/lib/ministerio/cores';
 import { MapaIgreja } from '@/lib/ministerio/mapa';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -101,6 +101,7 @@ export default function Ministerio() {
         <TicoDiz humor="desconfiado">{pendentes.length === 1 ? 'Tem uma escala esperando você confirmar. Não me deixa no vácuo.' : `Tem ${pendentes.length} escalas esperando você confirmar.`}</TicoDiz>
       )}
       {paraConfirmar > 1 && token && igrejaId && <ConfirmarTodas token={token} igrejaId={igrejaId} quantas={paraConfirmar} />}
+      {token && igrejaId && <MeusLugaresFixos token={token} igrejaId={igrejaId} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Cartao titulo="Escalas"><Texto>Não consegui carregar os cultos.</Texto></Cartao>}
       {minhas.slice(0, 3).map((c) => (
@@ -327,5 +328,20 @@ function ConfirmarTodas({ token, igrejaId, quantas }: { token: string; igrejaId:
       <Botao titulo={confirmar.isPending ? 'Confirmando…' : `Confirmar as ${quantas} de uma vez`} onPress={() => confirmar.mutate()} desabilitado={confirmar.isPending} />
       {confirmar.isError && <Texto>Não consegui confirmar agora. Tenta de novo daqui a pouco.</Texto>}
     </View>
+  );
+}
+
+/** "Seus lugares fixos": onde a pessoa tem lugar certo na escala. Some quando não tem nenhum. */
+function MeusLugaresFixos({ token, igrejaId }: { token: string; igrejaId: string }) {
+  const q = useQuery({ queryKey: ['meus-lugares-fixos', igrejaId], queryFn: () => api.meusLugaresFixos(token, igrejaId) });
+  const itens = q.data?.itens ?? [];
+  if (itens.length === 0) return null;
+  return (
+    <Cartao titulo="Seus lugares fixos">
+      {itens.map((f) => (
+        <Texto key={f.id}>{`📌 ${FUNCAO_DO_INSTRUMENTO[f.instrumento]} · ${f.ministerio}: ${f.descricao.charAt(0).toLowerCase()}${f.descricao.slice(1)}`}</Texto>
+      ))}
+      <Texto suave>Nesses dias a escala põe você primeiro, se estiver livre. Se não puder, marque em "Dias em que não posso".</Texto>
+    </Cartao>
   );
 }

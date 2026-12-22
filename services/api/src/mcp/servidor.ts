@@ -7,7 +7,7 @@ import { avisosDeAulas } from '../servicos/avisos-aula.js';
 import { abrirAula, buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
-import { escalasFixasDoMinisterio } from '../servicos/escala-fixa.js';
+import { escalasFixasDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
@@ -929,6 +929,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async ({ igrejaId, ministerioId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => escalasFixasDoMinisterio(tx, ministerioId));
+    return resposta({ itens });
+  });
+
+  servidor.registerTool('meus_lugares_fixos_ver', {
+    title: 'Ver meus lugares fixos na escala',
+    description: 'Em que instrumento e em que dias a conta tem lugar fixo, em cada ministério da igreja (ex.: "Teclado · Louvor: todo 1º domingo do mês"). Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => meusLugaresFixos(tx, igrejaId, usuarioId));
     return resposta({ itens });
   });
 
