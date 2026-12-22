@@ -53,6 +53,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'cultos_listar',
       'disponibilidade_pedidos_ver',
       'equipes_listar',
+      'escala_do_mes_ver',
       'escala_relatorio_ver',
       'escala_sugerir',
       'eu',

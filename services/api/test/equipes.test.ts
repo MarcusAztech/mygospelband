@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { novoDiaFixo } from '@mgb/contratos';
+import { mesDe, novoDiaFixo } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
@@ -62,6 +62,18 @@ describe.skipIf(!temBanco)('equipes fixas', () => {
     expect(r.json().pulados.map((p: { funcao: string; motivo: string }) => `${p.funcao}:${p.motivo}`).sort())
       .toEqual(['Teclado:indisponivel', 'Voz:ja_escalado']);
     expect(r.json().culto.escala).toHaveLength(2);
+  });
+
+  it('a escala do mês sai em planilha e em folha para imprimir, para qualquer membro', async () => {
+    const c = (await pedir(ana, 'GET', `/igrejas/${igreja}/cultos`)).json().itens[0];
+    const mes = mesDe(new Date(c.data));
+    const csv = await pedir(ana, 'GET', `/igrejas/${igreja}/escala-do-mes?mes=${mes}`);
+    expect(csv.statusCode).toBe(200);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    expect(csv.body).toContain(';Voz;');
+    const folha = await pedir(ana, 'GET', `/igrejas/${igreja}/escala-do-mes?mes=${mes}&formato=html`);
+    expect(folha.headers['content-type']).toContain('text/html');
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/escala-do-mes?mes=2027-13`)).statusCode).toBe(400);
   });
 
   it('muda e apaga', async () => {
