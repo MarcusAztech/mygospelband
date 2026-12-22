@@ -440,7 +440,7 @@ export const api = {
       { metodo: versaoId ? 'PUT' : 'POST', corpo, token }),
   apagarVersao: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}`, Musica, { metodo: 'DELETE', token }),
-  repertorios: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/repertorios`, ListaRepertorios, { token }),
+  repertorios: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/repertorios?limite=100`, ListaRepertorios, { token }),
   /** Cria o repertório pronto (sem id) ou altera o que já existe. */
   salvarRepertorio: (token: string, igrejaId: string, corpo: SalvarRepertorio, id?: string) =>
     pedir(`/v1/igrejas/${igrejaId}/repertorios${id ? `/${id}` : ''}`, Repertorio, { metodo: id ? 'PUT' : 'POST', corpo, token }),
