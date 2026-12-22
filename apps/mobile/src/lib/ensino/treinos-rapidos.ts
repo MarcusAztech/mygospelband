@@ -1,0 +1,23 @@
+import type { NivelOuvido, PraticaLivre, TreinosRapidos } from '@mgb/contratos';
+
+/** Nome, texto e tela de cada treino fora das aulas. */
+export const RAPIDOS = {
+  ouvido: { icone: '👂', nome: 'Treino de ouvido', explica: 'Diga que acorde tocou.', rota: '/ouvido' },
+  ritmo: { icone: '🥁', nome: 'Ler ritmo', explica: 'Leia as figuras e toque no tempo.', rota: '/ritmo' },
+  leitura: { icone: '🎼', nome: 'Ler notas', explica: 'Leia a pauta e toque no tecladinho.', rota: '/notas' },
+  tom: { icone: '🔀', nome: 'Mudar de tom', explica: 'Troque os acordes de cabeça.', rota: '/mudar-tom' },
+  graus: { icone: '🔢', nome: 'Acordes em graus', explica: 'Entenda por que a música soa assim.', rota: '/graus' },
+  vozes: { icone: '🎤', nome: 'Cantar em vozes', explica: 'Aprenda a linha da sua voz.', rota: '/vozes' },
+} as const satisfies Record<PraticaLivre, { icone: string; nome: string; explica: string; rota: string }>;
+
+const NIVEL: Record<NivelOuvido, string> = { 1: 'fácil', 2: 'normal', 3: 'difícil' };
+
+function quando(dia: string, hoje: string): string {
+  const dias = Math.round((Date.parse(hoje) - Date.parse(dia)) / 86_400_000);
+  return dias <= 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`;
+}
+
+export function situacaoDoTreino({ minutos, nivel, ultima }: TreinosRapidos['itens'][number], hoje: string): string {
+  if (!ultima) return `${minutos} min · ainda não fez`;
+  return [`${minutos} min`, ...(nivel ? [`nível ${NIVEL[nivel]}`] : []), `nota ${ultima.nota} ${quando(ultima.dia, hoje)}`].join(' · ');
+}
