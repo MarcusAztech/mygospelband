@@ -8,7 +8,7 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
-import { Acao, Aviso, Rotulo } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, CampoBpm, EscolherTemas, Rotulo } from '@/lib/musicas/campos-musica';
 import { paraGravar, perguntas, semResposta } from '@/lib/musicas/completar';
 import { duracaoTexto, lerDuracao, paraCompletar, resumoVersao, textoUso, versaoPrincipal } from '@/lib/musicas/dados';
 import { SeletorTom } from '@/lib/seletor-tom';
@@ -85,6 +85,12 @@ function Completar({ musica, onde, token, igrejaId, seguir }: { musica: Musica; 
         }} />
       ) : <Acao titulo="Procurar artista e duração" aoTocar={() => setProcurando(true)} />)}
       {falta.tom && <SeletorTom valor={r.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom em que a igreja toca" />}
+      {falta.bpm && (
+        <>
+          <Rotulo>Andamento (BPM)</Rotulo>
+          <CampoBpm valor={r.bpm} aoMudar={(bpm) => por({ bpm })} />
+        </>
+      )}
       {falta.interprete && (
         <>
           <Rotulo>Quem canta na gravação</Rotulo>
@@ -102,6 +108,12 @@ function Completar({ musica, onde, token, igrejaId, seguir }: { musica: Musica; 
         <>
           <Rotulo>Quem compôs (separe por vírgula)</Rotulo>
           <Campo accessibilityLabel="Quem compôs" value={r.autores} onChangeText={(autores) => por({ autores })} placeholder="Compositores" />
+        </>
+      )}
+      {falta.temas && (
+        <>
+          <Rotulo>Momento e assunto</Rotulo>
+          <EscolherTemas valor={r.temas} aoMudar={(temas) => por({ temas })} />
         </>
       )}
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}

@@ -178,10 +178,13 @@ export function oQueFalta(m: Musica): string | null {
 /** As da igreja que faltam completar: primeiro as marcadas para os próximos cultos, depois as mais tocadas. */
 export const incompletas = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => emUso(m) && oQueFalta(m)));
 
-/** Na sequência de completar entram também as da igreja sem compositor: ele é pedido ali, mas não trava o repertório. */
-export const paraCompletar = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => emUso(m) && (oQueFalta(m) || semAutor(m))));
+/** Na sequência de completar entram também as sem compositor e as sem andamento: são pedidos ali, mas não travam o repertório. */
+export const paraCompletar = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => emUso(m) && (oQueFalta(m) || semAutor(m) || (nossa(m) && semAndamento(m)))));
 
 export const semAutor = (m: Musica): boolean => m.camada === 'igreja' && m.autores.length === 0;
+
+/** O andamento serve ao metrônomo, à troca por parecidas e à ordem das sugestões. */
+export const semAndamento = (m: Musica): boolean => !(versaoPrincipal(m)?.bpm ?? m.bpm);
 
 function porUrgencia(lista: Musica[]): Musica[] {
   const marcada = (m: Musica) => m.uso?.proximaVez ?? '9999';
