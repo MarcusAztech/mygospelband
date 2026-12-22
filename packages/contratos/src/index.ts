@@ -275,9 +275,13 @@ export type CompassoExercicio = z.infer<typeof CompassoExercicio>;
 /** Notas MIDI das cordas soltas, da mais grossa para a mais fina (violão: 40, 45, 50, 55, 59, 64). */
 const Afinacao = z.array(z.number().int()).min(4).max(8);
 
-/** O mapa já aberto, com as repetições em separado. `tempo` é onde a parte começa. */
+/**
+ * O mapa já aberto, com as repetições em separado. `tempo` é onde a parte começa. `acordes` são os da cifra da igreja
+ * nesta parte, na ordem; a cifra não diz em que compasso cada um cai.
+ */
 const PartesDaMusica = z.array(z.object({
   nome: z.string(), tempo: z.number().int().min(0), compassos: z.number().int().min(1), observacao: z.string().optional(),
+  acordes: z.array(z.string()).optional(),
 })).min(1);
 
 /**

@@ -30,13 +30,32 @@ function lerTom(tom: string): { tonica: number; menor: boolean; nomes: string[] 
   return tonica < 0 ? null : { tonica, menor: m[2] === 'm', nomes };
 }
 
-/** Acordes da cifra na ordem, no tom do culto. Nulo se falta cifra ou não dá para saber de quantos semitons ela muda. */
-export function acordesNoTom(letra: { conteudo: string | null; tom: string | null }, tom: string): string[] | null {
+type PartesDaCifra = ReturnType<typeof acordesPorParte>;
+
+/** Acordes de cada parte da cifra, no tom do culto. Nulo se falta cifra ou não dá para saber de quantos semitons ela muda. */
+export function partesNoTom(letra: { conteudo: string | null; tom: string | null }, tom: string): PartesDaCifra | null {
   const de = letra.tom ? lerTom(letra.tom) : null;
   const para = lerTom(tom);
   if (!letra.conteudo || !de || !para || de.menor !== para.menor) return null;
   const semitons = (para.tonica - de.tonica + 12) % 12;
-  return acordesPorParte(letra.conteudo).flatMap((p) => p.acordes).map((a) => transporAcorde(a, semitons, tom));
+  return acordesPorParte(letra.conteudo).map((p) => ({ ...p, acordes: p.acordes.map((a) => transporAcorde(a, semitons, tom)) }));
+}
+
+export const acordesNoTom = (...args: Parameters<typeof partesNoTom>) => partesNoTom(...args)?.flatMap((p) => p.acordes) ?? null;
+
+/** "Refrão 2x:" e "REFRAO" são a mesma parte. O número do verso fica separado. */
+function lerNomeDaParte(nome: string) {
+  const limpo = nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\(?\b(\d+\s*x|x\s*\d+)\b\)?/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const m = /^(.*?)\s*(\d+)?$/.exec(limpo)!;
+  return { base: m[1]!, numero: m[2] ?? null };
+}
+
+/** Acordes da cifra para a parte do mapa; `vez` conta quantas vezes a mesma parte já apareceu. Na dúvida, nenhum. */
+function acordesDaParte(cifra: PartesDaCifra, parte: string, vez: number): string[] | undefined {
+  const alvo = lerNomeDaParte(parte);
+  const secoes = cifra.flatMap((s) => (s.parte ? [{ ...lerNomeDaParte(s.parte), acordes: s.acordes }] : [])).filter((s) => s.base === alvo.base);
+  const servem = alvo.numero === null ? secoes : [secoes.filter((s) => s.numero === alvo.numero), secoes.filter((s) => s.numero === null)].find((l) => l.length);
+  return (servem?.[vez] ?? servem?.at(-1))?.acordes.filter((a, i, todos) => a !== todos[i - 1]);
 }
 
 const ACORDES_MAX = 6;
@@ -167,7 +186,7 @@ const ESCALAS = { maior: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10, 1
 const tonicaParaVoz = (tonica: number) => 44 + ((tonica - 44) % 12 + 12) % 12;
 
 /** A música do começo ao fim, pelo mapa. Conta o tempo 1 de cada compasso; na bateria, a levada; no canto, as notas do tom. */
-export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compasso, mapa }: Dados & { mapa: ParteMapa[] }): Pick<Treino, 'avisos' | 'musicaInteira'> {
+export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compasso, mapa, cifra }: Dados & { mapa: ParteMapa[]; cifra?: PartesDaCifra | null }): Pick<Treino, 'avisos' | 'musicaInteira'> {
   const nada = (...avisos: string[]) => ({ musicaInteira: null, avisos });
   const aceito = CompassoExercicio.safeParse(compasso ?? '4/4');
   const lido = tom ? lerTom(tom) : null;
@@ -178,12 +197,17 @@ export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compass
 
   const { tempos: porCompasso } = COMPASSOS[aceito.data];
   let feitos = 0;
-  const partes = mapa.flatMap((p) => Array.from({ length: p.vezes }, (_, v) => {
-    const tempo = feitos * porCompasso;
-    feitos += p.compassos!;
-    return { nome: p.vezes > 1 ? `${p.parte} (${v + 1} de ${p.vezes})` : p.parte, tempo, compassos: p.compassos!,
-      ...(p.observacao ? { observacao: p.observacao } : {}) };
-  }));
+  const comAcordes = cifra && instrumento !== 'bateria' && instrumento !== 'voz';
+  const partes = mapa.flatMap((p, i) => {
+    const vez = mapa.slice(0, i).filter((q) => q.parte === p.parte).length;
+    const acordes = comAcordes ? acordesDaParte(cifra, p.parte, vez) : undefined;
+    return Array.from({ length: p.vezes }, (_, v) => {
+      const tempo = feitos * porCompasso;
+      feitos += p.compassos!;
+      return { nome: p.vezes > 1 ? `${p.parte} (${v + 1} de ${p.vezes})` : p.parte, tempo, compassos: p.compassos!,
+        ...(p.observacao ? { observacao: p.observacao } : {}), ...(acordes ? { acordes } : {}) };
+    });
+  });
   const tempos = feitos * porCompasso;
   if (tempos / bpm > MINUTOS_MAX) return nada(`Pelo mapa, a música passaria de ${MINUTOS_MAX} minutos. Confira os compassos de cada parte.`);
   const base = { id: 'musica-inteira', bpm, compasso: aceito.data, tempos, partes };

@@ -74,10 +74,11 @@ export function MapaAndando({ ex, tempo }: { ex: MusicaInteira; tempo: number | 
         <Text style={estilos.legenda}>{!tocando ? 'Começa em' : tempo < 0 ? 'Prepare' : `Compasso ${compasso} de ${parte.compassos}`}</Text>
         <Text style={estilos.parte}>{parte.nome}</Text>
         {parte.observacao && <Text style={estilos.legenda}>{parte.observacao}</Text>}
+        {parte.acordes && <Text style={estilos.acordes} accessibilityLabel={`Acordes desta parte: ${parte.acordes.join(', ')}`}>{parte.acordes.join('   ')}</Text>}
         <View style={estilos.pulsos}>
           {Array.from({ length: temposDoCompasso }, (_, i) => <View key={i} style={[estilos.pulso, i === pulso && (i === 0 ? estilos.um : estilos.outro)]} />)}
         </View>
-        <Text style={estilos.legenda}>{proxima ? `Depois: ${proxima.nome}` : 'Última parte'}</Text>
+        <Text style={estilos.legenda}>{proxima ? `Depois: ${proxima.nome}${proxima.acordes ? `, começa em ${proxima.acordes[0]}` : ''}` : 'Última parte'}</Text>
       </View>
       <View style={estilos.trilho} accessibilityRole="progressbar" accessibilityLabel="Quanto da música já passou">
         <View style={[estilos.barra, { width: `${(Math.max(0, tempo ?? 0) / ex.tempos) * 100}%` }]} />
@@ -107,6 +108,7 @@ export function BotaoAndamento({ andamento, deNovo, aoComecar, aoParar }: {
 const estilos = StyleSheet.create({
   agora: { alignItems: 'center', gap: espaco.p, paddingVertical: espaco.p },
   parte: { fontFamily: fontes.tituloForte, fontSize: 34, color: cores.primariaTexto, textAlign: 'center' },
+  acordes: { fontFamily: fontes.titulo, fontSize: 20, lineHeight: 28, color: cores.texto, textAlign: 'center' },
   legenda: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.textoSuave, textAlign: 'center' },
   pulsos: { flexDirection: 'row', gap: 10 },
   pulso: { width: 26, height: 26, borderRadius: 13, backgroundColor: cores.neutroSuave },
