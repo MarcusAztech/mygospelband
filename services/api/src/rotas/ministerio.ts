@@ -6,6 +6,8 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
+import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, RECUSAS_SEGUIDAS } from '@mgb/contratos';
+import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mgb/contratos';
 import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
 import { DefinirPresenca } from '@mgb/contratos';
@@ -536,6 +538,22 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { momentos: r };
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/cuidado', {
+    schema: {
+      summary: 'Cuidar da equipe: quem está parado, recusando ou puxado demais (liderança)',
+      description: `Uma linha por pessoa do ministério que precisa de atenção, com uma frase pronta. Parado: sem tocar há ${DIAS_PARADO} dias e sem nada marcado (quem entrou há menos de ${DIAS_NOVATO} dias não conta). Recusando: as últimas ${RECUSAS_SEGUIDAS} respostas foram recusa. Puxado: 4 ou mais vezes em 30 dias e o dobro da média.`,
+      tags: ['ministério'], operationId: 'cuidadoDaEquipe', security: seguranca,
+      params: ParamIgreja.extend({ ministerioId: z.uuid() }),
+      response: { 200: CuidadoEquipe, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => cuidadoDoMinisterio(tx, req.params.ministerioId));
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return r;
   });
 
   app.get('/igrejas/:igrejaId/relatorio-escala', {

@@ -14,6 +14,7 @@ import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
+import { CuidadoEquipe } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RelatorioEncontros, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
@@ -313,6 +314,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/relatorio-encontros?dias=${dias}${ministerioId ? `&ministerioId=${ministerioId}` : ''}`, RelatorioEncontros, { token }),
   duplicarCulto: (token: string, igrejaId: string, cultoId: string, corpo: Partial<DuplicarCulto> & { data: string }) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/duplicar`, CultoDuplicado, { metodo: 'POST', corpo, token }),
+  cuidadoEquipe: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cuidado`, CuidadoEquipe, { token }),
   pedidosMinisterio: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/pedidos-ministerio`, ListaPedidosMinisterio, { token }),
   pedirMinisterio: (token: string, igrejaId: string, ministerioId: string, instrumentos: InstrumentoPedido[], recado: string) =>
