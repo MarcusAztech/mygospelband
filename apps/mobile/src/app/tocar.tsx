@@ -13,6 +13,7 @@ import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { filtrarMusicas, nossa, resumoVersao, versaoPrincipal } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { Imprimir } from '@/lib/musicas/imprimir';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { usePelaLetra } from '@/lib/musicas/pela-letra';
@@ -62,6 +63,10 @@ export default function Tocar() {
           {/* A música pode ter saído da lista da igreja: o nome e o lugar no repertório continuam. */}
           <Folha key={item.ordem} musica={musicas.data.itens.find((m) => m.id === item.musicaId) ?? { id: item.musicaId, titulo: item.titulo, versoes: [] }}
             versaoPedida={item.versao?.id} tomPedido={item.tom} token={token} igrejaId={igrejaId}
+            rodape={() => (
+              <Imprimir titulo="Imprimir o repertório" lista={{ nome: lista.nome, detalhe: '', arquivo: `Repertório - ${lista.nome}`, itens }}
+                letras={async () => (await Promise.all(itens.map((i) => (i.versao ? buscarLetra(token, igrejaId, i.musicaId, i.versao.id) : null)))).filter((l) => l !== null)} />
+            )}
             aviso={[`${n + 1} de ${itens.length}`, item.canta && `${item.canta.nome.split(' ')[0]} canta`, item.recado].filter(Boolean).join(' · ')}
             andar={{
               anterior: n > 0 ? () => router.setParams({ ordem: String(itens[n - 1]!.ordem) }) : undefined,
@@ -210,6 +215,10 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; fimDaFolha.current = y + height; }}>
           {cifra && <FolhaLetra letra={cifra} tom={capo ? tomComCapo(tom, capo) : tom} escala={tamanho} mudo />}
         </View>
+        {cifra && versao && (
+          <Imprimir titulo="Imprimir esta música" letras={[cifra]}
+            lista={{ nome: null, detalhe: '', arquivo: musica.titulo, itens: [{ musicaId: musica.id, titulo: musica.titulo, tom, ordem: 1, versao }] }} />
+        )}
         {rodape?.(versaoId, tom)}
         {andar && <Texto suave>{andar.aSeguir}</Texto>}
         {cifra && <Capotraste letra={cifra} tom={tom} casa={capo} aoMudar={setCasa} />}
