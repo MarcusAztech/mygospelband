@@ -34,6 +34,7 @@ import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
 import { CobrancaEscala, EscalaPublicada } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
+import { MesPreenchido } from '@mgb/contratos';
 import { DefinirPresenca } from '@mgb/contratos';
 import { PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlano } from '@mgb/contratos';
 import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
@@ -138,6 +139,8 @@ export const api = {
   escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string, rascunho?: boolean, aprendiz?: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
       { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined, rascunho, aprendiz: aprendiz || undefined }, token }),
+  preencherMes: (token: string, igrejaId: string, mes: string, ministerioId?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/escala-do-mes/preencher`, MesPreenchido, { metodo: 'POST', corpo: { mes, ministerioId }, token }),
   publicarEscala: (token: string, igrejaId: string, cultoIds: string[]) =>
     pedir(`/v1/igrejas/${igrejaId}/escala/publicar`, EscalaPublicada, { metodo: 'POST', corpo: { cultoIds }, token }),
   desescalar: (token: string, igrejaId: string, escalaId: string) =>

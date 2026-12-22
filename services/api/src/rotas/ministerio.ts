@@ -16,6 +16,8 @@ import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mg
 import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
 import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
+import { MesPreenchido, PreencherMes } from '@mgb/contratos';
+import { escalarEmLote } from '../servicos/escalar-lote.js';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
 import { aplicarTarefasPadrao } from '../servicos/tarefas.js';
@@ -494,6 +496,43 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').send(folhaDoMes(igreja, req.query.mes, lista));
     return res.header('content-type', 'text/csv; charset=utf-8')
       .header('content-disposition', `attachment; filename="escala-${req.query.mes}.csv"`).send(csvDoMes(linhasDoMes(lista)));
+  });
+
+  app.post('/igrejas/:igrejaId/escala-do-mes/preencher', {
+    schema: {
+      summary: 'Preencher as vagas do mês pelo rodízio, em rascunho (liderança)',
+      description: 'Para cada encontro futuro do mês (de um ministério, se informado), em ordem de data, escala pelo rodízio quem está livre '
+        + 'nas vagas que faltam. Pula quem marcou que não pode, quem chegou no limite do mês e quem está em outro encontro perto. '
+        + 'Tudo fica em rascunho: ninguém é avisado até a liderança publicar. Quem já está escalado continua.',
+      tags: ['ministério'], operationId: 'preencherMes', security: seguranca,
+      params: ParamIgreja, body: PreencherMes,
+      response: { 200: MesPreenchido, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const { de, ate } = limitesDoMes(req.body.mes);
+    return comContexto(app.banco, ctx, async (tx) => {
+      const agora = new Date();
+      const lista = await tx.select({ id: cultos.id, data: cultos.data }).from(cultos)
+        .where(and(gte(cultos.data, de > agora ? de : agora), lte(cultos.data, ate),
+          req.body.ministerioId ? eq(cultos.ministerioId, req.body.ministerioId) : undefined))
+        .orderBy(asc(cultos.data));
+      let escalados = 0; let vagasSemGente = 0;
+      const cultoIds: string[] = [];
+      // Em ordem de data: o rodízio de cada encontro já enxerga quem entrou nos anteriores.
+      for (const c of lista) {
+        const s = await sugestaoDoCulto(tx, c.id);
+        if (!s) continue;
+        vagasSemGente += s.semGente.length;
+        if (s.sugestoes.length === 0) continue;
+        const r = await escalarEmLote(tx, ctx, c, s.sugestoes.map((x) => ({ membroId: x.membroId, nome: x.nome, funcao: x.funcao })),
+          { rodizio: true, mes: req.body.mes }, true);
+        vagasSemGente += r.pulados.length;
+        if (r.escalados) { escalados += r.escalados; cultoIds.push(c.id); }
+      }
+      return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds };
+    });
   });
 
   app.get('/igrejas/:igrejaId/datas-especiais', {

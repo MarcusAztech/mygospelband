@@ -102,7 +102,7 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string) {
     : await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes })
       .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId));
 
-  const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao }).from(escalas)
+  const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, aprendiz: escalas.aprendiz }).from(escalas)
     .where(eq(escalas.cultoId, culto.id));
   const inicioDia = new Date(culto.data.getTime() - DIA / 2);
   const fimDia = new Date(culto.data.getTime() + DIA / 2);
@@ -140,7 +140,7 @@ export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<S
   if (!dados) return null;
   const { ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
-    naEscala.map((e) => e.funcao), ministerio?.vagas);
+    naEscala.filter((e) => !e.aprendiz).map((e) => e.funcao), ministerio?.vagas);
   return sugerir(vagas, candidatos);
 }
 

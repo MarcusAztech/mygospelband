@@ -361,6 +361,25 @@ export const CultosGerados = z.object({
 });
 export type CultosGerados = z.infer<typeof CultosGerados>;
 
+/** Preencher as vagas de todos os encontros do mês pelo rodízio, em rascunho. */
+export const PreencherMes = z.object({
+  mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês no formato AAAA-MM'),
+  ministerioId: z.uuid().optional(),
+});
+export type PreencherMes = z.infer<typeof PreencherMes>;
+
+export const MesPreenchido = z.object({
+  /** Encontros futuros do mês que receberam alguém. */
+  encontros: z.number().int(),
+  /** Pessoas-função colocadas em rascunho, somando todos os encontros. */
+  escalados: z.number().int(),
+  /** Funções que ficaram sem ninguém livre, somando todos os encontros. */
+  vagasSemGente: z.number().int(),
+  /** Os encontros que ficaram com rascunho, para publicar de uma vez. */
+  cultoIds: z.array(z.uuid()),
+});
+export type MesPreenchido = z.infer<typeof MesPreenchido>;
+
 /** Membros que marcaram que não podem tocar na data de um culto. */
 export const IndisponiveisNoCulto = z.object({ membroIds: z.array(z.uuid()) });
 export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;
