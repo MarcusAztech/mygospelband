@@ -158,6 +158,20 @@ export const versaoPartituras = pgTable('versao_partituras', {
   ...carimbos,
 }, (t) => [index('versao_partituras_versao_id_idx').on(t.versaoId), index('versao_partituras_igreja_id_idx').on(t.igrejaId)]);
 
+/** Imagem que a igreja usa atrás da letra no telão. */
+export const telaoImagens = pgTable('telao_imagens', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  nome: text().notNull(),
+  tipo: text().$type<'image/png' | 'image/jpeg'>().notNull(),
+  tamanho: integer().notNull(),
+  conteudo: bytea().notNull(),
+  /** JPG pequeno em base64. */
+  miniatura: text().notNull(),
+  enviadaPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  ...carimbos,
+}, (t) => [index('telao_imagens_igreja_id_idx').on(t.igrejaId)]);
+
 /** Pedido de retirada feito por quem tem o direito, sem conta. Só as funções da revisão leem. */
 export const pedidosRetirada = pgTable('pedidos_retirada', {
   id: id(),

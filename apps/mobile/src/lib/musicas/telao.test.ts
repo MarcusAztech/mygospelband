@@ -1,7 +1,7 @@
 import type { ItemRepertorio, Letra } from '@mgb/contratos';
 import { contraste } from '../cor';
 import { describe, expect, it } from 'vitest';
-import { acharTela, blocosDoCulto, comandoDaTecla, fileirasDoCulto, fundosDoTelao, tamanhoDaLetra, telaDoAviso, telasDaLetra, telasDoCulto, telasDoTexto, vestir } from './telao';
+import { acharTela, blocosDoCulto, comandoDaTecla, fileirasDoCulto, fundoDaImagem, fundosDoTelao, tamanhoDaLetra, telaDoAviso, telasDaLetra, telasDoCulto, telasDoTexto, vestir } from './telao';
 
 describe('telasDaLetra', () => {
   it('tira os acordes e começa outra tela a cada parte e linha em branco', () => {
@@ -81,6 +81,7 @@ it('a aparência vai junto com a tela; sem escolha, a tela fica igual', () => {
   const tela = telasDoTexto('Aviso', 'Olá')[0]!;
   expect(vestir(tela, { fundo: 'preto', maiusculas: false }, null)).toEqual(tela);
   expect(vestir(tela, { fundo: 'azul', maiusculas: true }, null)).toMatchObject({ fundo: expect.stringMatching(/^#[0-9A-F]{6}$/), maiusculas: true });
+  expect(vestir(tela, { fundo: fundoDaImagem('abc'), maiusculas: false }, null)).toEqual({ ...tela, imagem: 'abc' });
   // Fundo da igreja escolhido e a igreja tirou a cor: volta ao preto.
   expect(vestir(tela, { fundo: 'igreja', maiusculas: false }, null)).toEqual(tela);
 });

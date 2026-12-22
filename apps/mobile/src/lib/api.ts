@@ -6,7 +6,7 @@ import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelament
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
-import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
+import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
@@ -340,6 +340,14 @@ export const api = {
   apagarPartitura: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/partituras/${id}`, z.null(), { metodo: 'DELETE', token }),
   arquivoDaPartitura: async (token: string, igrejaId: string, id: string): Promise<Blob> => {
     const r = await chamar(`/v1/igrejas/${igrejaId}/partituras/${id}/arquivo`, { token });
+    return r.blob();
+  },
+  imagensTelao: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/telao/imagens`, ListaImagensTelao, { token }),
+  guardarImagemTelao: (token: string, igrejaId: string, corpo: EnviarImagemTelao) =>
+    pedir(`/v1/igrejas/${igrejaId}/telao/imagens`, ImagemTelao, { metodo: 'POST', corpo, token }),
+  apagarImagemTelao: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/telao/imagens/${id}`, z.null(), { metodo: 'DELETE', token }),
+  arquivoDaImagemTelao: async (token: string, igrejaId: string, id: string): Promise<Blob> => {
+    const r = await chamar(`/v1/igrejas/${igrejaId}/telao/imagens/${id}/arquivo`, { token });
     return r.blob();
   },
   comandarTelao: (token: string, igrejaId: string, cultoId: string, corpo: ComandarTelao) =>

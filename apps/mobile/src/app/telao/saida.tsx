@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
+import { useImagemTelao } from '@/lib/musicas/imagem-telao';
 import { LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { useTelaRemota } from '@/lib/musicas/telao-remoto';
 import { useSessao } from '@/lib/sessao';
@@ -15,12 +16,13 @@ export default function SaidaTelao() {
   useEffect(() => { enviar({ tipo: 'cheguei' }); }, [culto]);
   useTeclado((comando) => { if (comando !== 'sair') enviar({ tipo: 'comando', comando }); });
   useTelaRemota({ token, igrejaId, cultoId: culto }, setTela);
+  const imagem = useImagemTelao(token, igrejaId, tela);
   useTelaAcesa();
   return (
     <Pressable accessibilityLabel="Telão. Toque para usar a tela cheia." style={{ flex: 1, backgroundColor: PRETO }}
       onPress={() => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined); }}>
       <Stack.Screen options={{ headerShown: false, title: 'Telão' }} />
-      <LetraNoTelao tela={tela} />
+      <LetraNoTelao tela={tela} imagem={imagem} />
     </Pressable>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { fontes } from '../tema';
 import { comandoDaTecla, tamanhoDaLetra, type Comando, type TelaTelao } from './telao';
 
@@ -66,14 +66,21 @@ export function useTelaAcesa() {
   }, []);
 }
 
-/** A letra no maior tamanho que cabe. `null` é a tela apagada. */
-export function LetraNoTelao({ tela, largura, altura }: { tela: TelaTelao | null; largura?: number; altura?: number }) {
+/** A letra no maior tamanho que cabe. `null` é a tela apagada. `imagem` é o arquivo já baixado; sem ele, fica a cor. */
+export function LetraNoTelao({ tela, imagem, largura, altura }: { tela: TelaTelao | null; imagem?: string; largura?: number; altura?: number }) {
   const janela = useWindowDimensions();
   const l = largura ?? janela.width;
   const a = altura ?? janela.height;
   const fontSize = tela ? tamanhoDaLetra(tela.linhas, l, a, tela.maiusculas) : 0;
   return (
     <View style={[estilos.tela, { width: l, height: a, backgroundColor: tela?.fundo ?? PRETO }]}>
+      {tela?.imagem && imagem && (
+        <>
+          <Image source={{ uri: imagem }} resizeMode="cover" accessible={false} style={{ position: 'absolute', width: l, height: a }} />
+          {/* Mesmo sobre uma foto toda branca, a letra branca continua legível. */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} />
+        </>
+      )}
       {tela?.linhas.map((linha, n) => <Text key={n} style={[estilos.linha, { fontSize, lineHeight: fontSize * 1.3 }, tela.maiusculas && { textTransform: 'uppercase' }]}>{linha}</Text>)}
     </View>
   );
