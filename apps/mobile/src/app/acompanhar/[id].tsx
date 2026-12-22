@@ -13,6 +13,7 @@ import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { acharTela, fileirasDoCulto, telasDoCulto } from '@/lib/musicas/telao';
+import { useCapo } from '@/lib/musicas/usar-capo';
 import { useRolagem } from '@/lib/musicas/usar-rolagem';
 import { useTelaRemota } from '@/lib/musicas/telao-remoto';
 import { Pilulas } from '@/lib/pilulas';
@@ -40,8 +41,6 @@ export default function Acompanhar() {
   // A música em que o metrônomo está ligado: trocar de música desliga.
   const [pulsando, setPulsando] = useState<number | null>(null);
   const [tamanho, setTamanho] = useState(0);
-  // Cada música tem o seu capotraste.
-  const [capos, setCapos] = useState<Record<number, number>>({});
   // Tela apagada, aviso e versículo não mudam nada aqui: a banda fica na cifra em que estava.
   const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t && t.musica > 0) setNoAr(t); });
   useTelaAcesa();
@@ -55,7 +54,9 @@ export default function Acompanhar() {
   const tom = item?.tom ?? item?.versao?.tom ?? null;
   // Sem saber o tom em que a cifra foi escrita, não dá para mudar os acordes com segurança.
   const podeCapo = !!letra && semitons(letra.tom, tom) !== null;
-  const capo = (podeCapo && ordem !== undefined && capos[ordem]) || 0;
+  // Cada música tem o seu capotraste, o mesmo escolhido no ensaio.
+  const [casa, setCasa] = useCapo(item?.versao?.id, tom);
+  const capo = podeCapo ? casa : 0;
   const tomDaMao = capo ? tomComCapo(tom, capo) : tom;
 
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -131,7 +132,7 @@ export default function Acompanhar() {
             ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} mudo />
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         </View>
-        {letra && ordem !== undefined && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={(casa) => setCapos((c) => ({ ...c, [ordem]: casa }))} />}
+        {letra && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}
         <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />
         {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}
       </ScrollView>

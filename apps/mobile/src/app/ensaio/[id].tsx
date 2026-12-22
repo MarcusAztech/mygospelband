@@ -17,6 +17,7 @@ import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
+import { useCapo } from '@/lib/musicas/usar-capo';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -88,8 +89,8 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
   const v = item.versao;
   const [luz, setLuz] = useState(false);
   const [folha, setFolha] = useState(false);
-  const [capo, setCapo] = useState(0);
   const tom = item.tom ?? v?.tom ?? null;
+  const [capo, setCapo] = useCapo(v?.id, tom);
   const comCapo = capo > 0 && !!letra && semitons(letra.tom, tom) !== null;
   const mudanca = mudancaDeTom(v?.tom ?? null, item.tom);
   return (

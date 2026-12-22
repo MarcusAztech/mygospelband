@@ -34,3 +34,26 @@ export function sugerirCapo(conteudo: string, tomEscrito: string | null, tomDoCu
   if (melhor.casa === 0 || melhor.pesados > sem / 2) return null;
   return { casa: melhor.casa, tom: tomComCapo(tomDoCulto, melhor.casa)!, semPestana: melhor.pesados === 0 };
 }
+
+/** Casa escolhida em cada versão e tom. No tom novo a casa antiga não serve, por isso o tom entra na chave. */
+export type Capos = Record<string, number>;
+
+/** O cofre do celular aceita pouco texto por chave: basta o fim do código da versão (o começo é a hora, igual em músicas cadastradas juntas), e saem as escolhas mais antigas. */
+const MAXIMO_GUARDADO = 80;
+
+export function chaveDoCapo(versaoId: string | undefined, tom: string | null): string | null {
+  return versaoId && tom ? `${versaoId.slice(-8)}|${tom}` : null;
+}
+
+export function lembrarCapo(capos: Capos, chave: string, casa: number): Capos {
+  const outros = Object.entries(capos).filter(([c]) => c !== chave);
+  return Object.fromEntries((casa > 0 ? [...outros, [chave, casa] as const] : outros).slice(-MAXIMO_GUARDADO));
+}
+
+export function lerCapos(texto: string | null): Capos {
+  try {
+    const v: unknown = JSON.parse(texto ?? 'null');
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v).filter(([, casa]) => Number.isInteger(casa) && casa >= 1 && casa <= 9)) as Capos;
+  } catch { return {}; }
+}
