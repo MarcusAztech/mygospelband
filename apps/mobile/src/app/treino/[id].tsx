@@ -16,7 +16,7 @@ import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { RepetirParte, tituloProxima, type Repeticao } from '@/lib/ensino/repetir-parte';
 import { proximaVelocidade, trechoDaMusica } from '@/lib/ensino/trecho';
-import { instrumentoNaEscala } from '@/lib/ensino/treino';
+import { instrumentoDeclarado, instrumentoNaEscala } from '@/lib/ensino/treino';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
@@ -34,8 +34,8 @@ export default function TelaTreino() {
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const escala = cultos.data?.itens.find((c) => c.id === cultoId)?.escala;
   const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
-  // Já abre no instrumento da escala; quem não está escalado escolhe.
-  const instrumento = escolhido ?? (eu.data && escala ? instrumentoNaEscala(escala, eu.data.usuario.id) : null);
+  // Já abre no instrumento da escala; sem escala, no que a pessoa disse tocar.
+  const instrumento = escolhido ?? (eu.data && escala ? instrumentoNaEscala(escala, eu.data.usuario.id) ?? instrumentoDeclarado(eu.data.igrejas) : null);
   const treino = useQuery({
     queryKey: ['cultos', igrejaId, 'treino', cultoId, id, instrumento],
     queryFn: () => api.treino(token!, igrejaId, cultoId, id, instrumento!), enabled: !!token && !!instrumento,
