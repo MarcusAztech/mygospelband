@@ -1,7 +1,7 @@
 import type { Musica } from '@mgb/contratos';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Campo } from '@/lib/campos';
@@ -30,17 +30,65 @@ const NENHUMA: Musica[] = [];
 
 /** Cifra em tela cheia de qualquer música da igreja: para quando pedem uma que não está na lista. */
 export default function Tocar() {
-  const params = useLocalSearchParams<{ igrejaId?: string; musica?: string; versao?: string; culto?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; musica?: string; versao?: string; culto?: string; repertorio?: string; ordem?: string }>();
   const router = useRouter();
   const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!token && !!igrejaId });
   const musica = musicas.data?.itens.find((m) => m.id === params.musica);
 
+  const repertorios = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token!, igrejaId!), enabled: !!token && !!igrejaId && !!params.repertorio });
+  const lista = repertorios.data?.itens.find((r) => r.id === params.repertorio);
+
+  // Traz as cifras da lista toda ao abrir: a próxima entra na hora, mesmo se o sinal cair no meio.
+  const cliente = useQueryClient();
+  useEffect(() => {
+    if (!lista || !token || !igrejaId) return;
+    void (async () => {
+      for (const { musicaId, versao } of lista.itens) {
+        if (versao) await cliente.prefetchQuery({ queryKey: ['letra', igrejaId, versao.id], queryFn: () => buscarLetra(token, igrejaId, musicaId, versao.id), staleTime: 60_000 });
+      }
+    })();
+  }, [lista, token, igrejaId, cliente]);
+
+  if (params.repertorio) {
+    const itens = lista?.itens ?? [];
+    const n = Math.max(0, itens.findIndex((i) => String(i.ordem) === params.ordem));
+    const item = itens[n];
+    const proxima = itens[n + 1];
+    if (lista && item && musicas.data && token && igrejaId) {
+      return (
+        <>
+          <Cabecalho titulo={lista.nome} para="/repertorios" />
+          {/* A música pode ter saído da lista da igreja: o nome e o lugar no repertório continuam. */}
+          <Folha key={item.ordem} musica={musicas.data.itens.find((m) => m.id === item.musicaId) ?? { id: item.musicaId, titulo: item.titulo, versoes: [] }}
+            versaoPedida={item.versao?.id} tomPedido={item.tom} token={token} igrejaId={igrejaId}
+            aviso={[`${n + 1} de ${itens.length}`, item.canta && `${item.canta.nome.split(' ')[0]} canta`, item.recado].filter(Boolean).join(' · ')}
+            andar={{
+              anterior: n > 0 ? () => router.setParams({ ordem: String(itens[n - 1]!.ordem) }) : undefined,
+              proxima: proxima && (() => router.setParams({ ordem: String(proxima.ordem) })),
+              aSeguir: proxima ? `A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : 'Última música',
+            }} />
+        </>
+      );
+    }
+    const erro = repertorios.isError || musicas.isError;
+    return (
+      <Tela>
+        <Cabecalho titulo="Tocar o repertório" para="/repertorios" />
+        {erro ? <Aviso>Não consegui carregar o repertório.</Aviso>
+          : !carregando && !igrejaId ? <Cartao><Texto>Entre com a conta da sua igreja para abrir as cifras.</Texto></Cartao>
+            : repertorios.data && musicas.data ? <Texto>{lista ? 'Este repertório ainda não tem músicas.' : 'Este repertório não existe mais.'}</Texto>
+              : <ActivityIndicator color={cores.primaria} />}
+      </Tela>
+    );
+  }
+
   if (musica && token && igrejaId) {
     return (
       <>
         <Cabecalho />
-        <Folha key={musica.id} musica={musica} versaoPedida={params.versao} cultoId={lider ? params.culto : undefined} token={token} igrejaId={igrejaId} aoTrocar={() => router.setParams({ musica: '', versao: '' })} />
+        <Folha key={musica.id} musica={musica} versaoPedida={params.versao} token={token} igrejaId={igrejaId} aoTrocar={() => router.setParams({ musica: '', versao: '' })}
+          rodape={(versaoId, tom) => !!params.culto && lider && <PorNaLista musica={musica} versaoId={versaoId} tom={tom} cultoId={params.culto} igrejaId={igrejaId} token={token} />} />
       </>
     );
   }
@@ -57,7 +105,9 @@ export default function Tocar() {
   );
 }
 
-const Cabecalho = () => <Stack.Screen options={{ headerShown: true, title: 'Tocar uma música', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />;
+const Cabecalho = ({ titulo = 'Tocar uma música', para = '/musicas' }: { titulo?: string; para?: '/musicas' | '/repertorios' }) => (
+  <Stack.Screen options={{ headerShown: true, title: titulo, headerLeft: () => <BotaoVoltar para={para} /> }} />
+);
 
 function Escolher({ musicas, token, igrejaId, aoEscolher }: { musicas: Musica[]; token: string; igrejaId: string; aoEscolher: (id: string) => void }) {
   const [busca, setBusca] = useState('');
@@ -83,7 +133,18 @@ function Escolher({ musicas, token, igrejaId, aoEscolher }: { musicas: Musica[];
   );
 }
 
-function Folha({ musica, versaoPedida, cultoId, token, igrejaId, aoTrocar }: { musica: Musica; versaoPedida?: string; /** Só para a liderança que veio de um encontro. */ cultoId?: string; token: string; igrejaId: string; aoTrocar: () => void }) {
+function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, andar, aviso, rodape }: {
+  musica: Pick<Musica, 'id' | 'titulo' | 'versoes'>; versaoPedida?: string;
+  /** Tom combinado no repertório, para a versão pedida. */
+  tomPedido?: string | null;
+  token: string; igrejaId: string;
+  /** Volta para a busca. */
+  aoTrocar?: () => void;
+  /** Tocando um repertório: vai de uma música para a outra. */
+  andar?: { anterior?: () => void; proxima?: () => void; aSeguir: string };
+  aviso?: string;
+  rodape?: (versaoId: string | null, tom: string | null) => ReactNode;
+}) {
   const versoes = musica.versoes.filter((v) => v.daIgreja);
   const [versaoId, setVersaoId] = useState(() => (versoes.find((v) => v.id === versaoPedida) ?? versoes.find((v) => v.principal) ?? versoes[0])?.id ?? null);
   const versao = versoes.find((v) => v.id === versaoId);
@@ -92,7 +153,10 @@ function Folha({ musica, versaoPedida, cultoId, token, igrejaId, aoTrocar }: { m
   const [ajuste, setAjuste] = useState(0);
   const [pulsando, setPulsando] = useState(false);
   const [tamanho, mudarTamanho] = useTamanho();
-  const deSempre = versao?.tom ?? cifra?.tom ?? null;
+  // Escolheu outra versão: vale o tom dela, e não o combinado.
+  const [primeira] = useState(versaoId);
+  const daLista = versaoId === primeira ? tomPedido : null;
+  const deSempre = daLista ?? versao?.tom ?? cifra?.tom ?? null;
   const tom = deSempre && moverTom(deSempre, ajuste);
   // Sem saber o tom em que a cifra foi escrita, não dá para mudar os acordes com segurança.
   const muda = !!cifra && semitons(cifra.tom, tom) !== null;
@@ -101,7 +165,7 @@ function Folha({ musica, versaoPedida, cultoId, token, igrejaId, aoTrocar }: { m
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const fimDaFolha = useRef(0);
   const rolar = useRolagem(rolagem, { duracaoSegundos: versao?.duracaoSegundos, musica: undefined, guiada: false });
-  useTeclado((c) => { if (c === 'proxima' || c === 'anterior') rolar.virar(c, fimDaFolha.current); }, { umaPorVez: true });
+  useTeclado((c) => { if ((c === 'proxima' || c === 'anterior') && !rolar.virar(c, fimDaFolha.current)) andar?.[c]?.(); }, { umaPorVez: true });
   useTelaAcesa();
 
   return (
@@ -110,14 +174,19 @@ function Folha({ musica, versaoPedida, cultoId, token, igrejaId, aoTrocar }: { m
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
             <Text style={estilos.titulo} numberOfLines={1} accessibilityRole="header">{musica.titulo}</Text>
-            {!!ajuste && <Texto suave>{`O tom de sempre é ${deSempre}`}</Texto>}
+            {!!aviso && <Texto suave>{aviso}</Texto>}
+            {!!ajuste && <Texto suave>{`O tom ${daLista ? 'do repertório' : 'de sempre'} é ${deSempre}`}</Texto>}
           </View>
           {muda && <Redondo rotulo="Descer meio tom" texto="−" aoTocar={() => setAjuste((a) => (a - 1) % 12)} />}
           <View style={estilos.tom} accessibilityLabel={`Tom ${tom ?? 'não informado'}`}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>
           {muda && <Redondo rotulo="Subir meio tom" texto="+" aoTocar={() => setAjuste((a) => (a + 1) % 12)} />}
         </View>
         <View style={estilos.linha}>
-          <View style={{ flex: 1, flexDirection: 'row' }}><Acao titulo="Outra música" aoTocar={aoTrocar} /></View>
+          <View style={{ flex: 1, flexDirection: 'row', gap: espaco.p }}>
+            {aoTrocar && <Acao titulo="Outra música" aoTocar={aoTrocar} />}
+            {andar?.anterior && <Acao titulo="Anterior" rotulo="Música anterior" aoTocar={andar.anterior} />}
+            {andar?.proxima && <Acao titulo="Próxima" rotulo="Próxima música" aoTocar={andar.proxima} />}
+          </View>
           <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => mudarTamanho(-1)} />
           <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => mudarTamanho(1)} />
         </View>
@@ -141,7 +210,8 @@ function Folha({ musica, versaoPedida, cultoId, token, igrejaId, aoTrocar }: { m
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; fimDaFolha.current = y + height; }}>
           {cifra && <FolhaLetra letra={cifra} tom={capo ? tomComCapo(tom, capo) : tom} escala={tamanho} mudo />}
         </View>
-        {!!cultoId && <PorNaLista musica={musica} versaoId={versaoId} tom={tom} cultoId={cultoId} igrejaId={igrejaId} token={token} />}
+        {rodape?.(versaoId, tom)}
+        {andar && <Texto suave>{andar.aSeguir}</Texto>}
         {cifra && <Capotraste letra={cifra} tom={tom} casa={capo} aoMudar={setCasa} />}
       </ScrollView>
     </View>
