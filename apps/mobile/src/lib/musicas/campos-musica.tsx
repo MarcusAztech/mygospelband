@@ -163,6 +163,9 @@ function DetalhesVersao({ valor, por }: { valor: RascunhoVersao; por: (p: Partia
 /** Só o Android oferece um app instalado pelo navegador na lista de Compartilhar. */
 const NO_ANDROID = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
+/** O navegador deixa ler o que foi copiado; o iPhone mostra um aviso de "Colar" antes. */
+const PODE_COLAR = Platform.OS === 'web' && typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
+
 /** Busca nos sites e links colados. Com `aoLerLink`, lê o nome e o artista do link. */
 export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
   links: string[]; aoMudar: (l: string[]) => void; token: string; termo: string; aoLerLink?: (d: DadosDoLink) => void;
@@ -184,6 +187,13 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
     if (aoLerLink) ler.mutate(url);
   };
 
+  const colar = async () => {
+    const copiado = await navigator.clipboard.readText().catch(() => null);
+    if (copiado === null) return setErro('O navegador não deixou ler o que você copiou. Toque no campo e cole.');
+    if (!/https:\/\//.test(copiado)) return setErro('O que você copiou não é um link. No site, toque em Compartilhar e em Copiar link.');
+    adicionar(copiado);
+  };
+
   return (
     <>
       <Rotulo>Procurar nos sites</Rotulo>
@@ -203,6 +213,7 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
             onSubmitEditing={() => adicionar(texto)}
             onChangeText={(t) => (t.length - texto.length > 10 && /https:\/\//.test(t) ? adicionar(t) : setTexto(t))} />
         </View>
+        {!texto && PODE_COLAR && <Acao titulo="Colar" rotulo="Colar o link copiado" aoTocar={() => void colar()} />}
         {!!texto && <Acao titulo="Adicionar" aoTocar={() => adicionar(texto)} />}
         {ler.isPending && <ActivityIndicator color={cores.primaria} />}
       </View>

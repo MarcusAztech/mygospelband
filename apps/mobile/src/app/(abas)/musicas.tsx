@@ -9,7 +9,7 @@ import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
-import { Acao, Aviso } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from '@/lib/musicas/andamento';
 import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, paraCompletar, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
@@ -88,7 +88,12 @@ export default function Musicas() {
           <View style={estilos.botao}><Botao secundario titulo="Repertórios" onPress={() => router.push({ pathname: '/repertorios', params: { igrejaId } })} /></View>
         </View>
       )}
-      {igrejaId && <Acao titulo={mais ? 'Fechar as opções' : 'Trazer, baixar e relatórios'} aoTocar={() => setMais((m) => !m)} />}
+      {igrejaId && (
+        <Fila>
+          {todas.some((m) => m.versoes.some((v) => v.daIgreja)) && <Acao titulo="Abrir uma cifra" aoTocar={() => router.push({ pathname: '/tocar', params: { igrejaId } })} />}
+          <Acao titulo={mais ? 'Fechar as opções' : 'Trazer, baixar e relatórios'} aoTocar={() => setMais((m) => !m)} />
+        </Fila>
+      )}
       {igrejaId && mais && (
         <Cartao>
           <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
