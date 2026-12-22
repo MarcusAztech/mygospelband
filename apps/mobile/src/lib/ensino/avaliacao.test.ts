@@ -34,6 +34,23 @@ describe('acorde', () => {
     const e = avaliarSequencia(ex, [tela('toque', 60, 0), tela('solta', 60, 80), tela('toque', 64, 900), tela('solta', 64, 950), tela('toque', 67, 1800)]);
     expect(e).toMatchObject({ terminou: true, nota: 100 });
   });
+  describe('na troca de acorde, a tecla que se repete pode ficar presa', () => {
+    const prog = { id: 'p', tipo: 'progressao' as const, instrucao: '', acordes: [{ nome: 'Gsus4', notas: [55, 60, 62] }, { nome: 'G', notas: [55, 59, 62] }] };
+    const sus = [toque(55, 0), toque(60, 10), toque(62, 20)];
+    it('só o dedo que muda precisa tocar', () => {
+      expect(avaliarSequencia(prog, [...sus, solta(60, 900), toque(59, 1000)])).toMatchObject({ terminou: true, nota: 100 });
+    });
+    it('quem soltou precisa tocar de novo', () => {
+      expect(avaliarSequencia(prog, [...sus, solta(62, 800), solta(60, 900), toque(59, 1000)])).toMatchObject({ terminou: false, passo: 1, acertadas: [55, 59] });
+    });
+    it('as teclas novas ainda precisam chegar juntas', () => {
+      expect(avaliarSequencia(prog, [...sus, solta(60, 800), solta(62, 800), toque(59, 1000), toque(62, 1600)])).toMatchObject({ terminou: true, nota: 92 });
+    });
+    it('no violão cada acorde é tocado inteiro', () => {
+      const cifras = { id: 'c', tipo: 'cifras' as const, instrucao: '', afinacao: [55, 60, 62, 64], acordes: [{ nome: 'x', casas: [0, 0, 0, null] }, { nome: 'y', casas: [0, 0, null, 0] }] };
+      expect(avaliarSequencia(cifras, [...sus, toque(64, 1000)]).terminou).toBe(false);
+    });
+  });
   it('soltar antes de completar desmonta o acorde', () => {
     const e = avaliarSequencia(ex, [toque(60, 0), solta(60, 50), toque(64, 60), toque(67, 70)]);
     expect(e.terminou).toBe(false);
