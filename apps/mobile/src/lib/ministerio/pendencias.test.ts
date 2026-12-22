@@ -6,7 +6,7 @@ const agora = new Date('2026-12-21T12:00:00Z');
 const em = (dias: number) => new Date(agora.getTime() + dias * 86_400_000).toISOString();
 const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao'], extra: Partial<ItemEscala> = {}): ItemEscala => ({
   id: `${nome}-${funcao}`, membroId: nome, usuarioId: nome, nome, avatar: null, convidado: false, contato: null,
-  funcao, tom: null, confirmacao, indisponivel: false, ...extra,
+  funcao, tom: null, confirmacao, indisponivel: false, troca: null, ...extra,
 });
 const culto = (id: string, dias: number, escala: ItemEscala[], musicas = 1): Culto => ({
   id, data: em(dias), local: null, tipo: 'culto', titulo: null, ministerioId: null, escala,
@@ -27,5 +27,12 @@ describe('pendências da escala', () => {
       ['b', 'ninguém escalado'],
       ['c', 'Caio marcou que não pode (Baixo)'],
     ]);
+  });
+
+  it('troca pedida sem ninguém assumir é urgente e não conta como sem resposta', () => {
+    const r = pendenciasDaEscala([
+      culto('t', 1, [pessoa('Ana', 'Violão', 'pendente', { troca: { pedidaEm: agora.toISOString(), recado: null } })]),
+    ], agora);
+    expect(r.map((p) => [p.texto, p.peso])).toEqual([['Ana pediu troca (Violão): ninguém assumiu ainda', 0]]);
   });
 });

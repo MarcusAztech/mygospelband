@@ -7,12 +7,13 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
+import { CamposDaBusca } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
 import { SugestaoDaMusica } from '@/lib/musicas/sugestao';
-import { NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
+import { duracaoTexto, NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -145,11 +146,19 @@ function EditarMusica({ musica, token, igrejaId, lider, fechar }: Edicao) {
 function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao & { versao?: VersaoMusica }) {
   const guardar = useGuardar(igrejaId, fechar);
   const [r, setR] = useState(() => (versao ? rascunhoDaVersao(versao) : versaoVazia));
+  const [procurando, setProcurando] = useState(false);
   const corpo = paraVersao(r);
   const salvar = useMutation({ mutationFn: () => api.salvarVersao(token, igrejaId, musica.id, corpo!, versao?.id), onSuccess: guardar });
   const apagar = useMutation({ mutationFn: () => api.apagarVersao(token, igrejaId, musica.id, versao!.id), onSuccess: guardar });
   return (
     <Cartao titulo={versao ? 'Editar versão' : 'Nova versão'} acao={<Acao titulo="Cancelar" aoTocar={fechar} />}>
+      {procurando ? (
+        <CamposDaBusca token={token} inicial={`${musica.titulo} ${r.interprete}`.trim()} aoEscolher={(e) => {
+          // Quem escolhe diz "é esta gravação": troca artista e duração. O nome que a igreja deu à versão fica.
+          setR((v) => ({ ...v, interprete: e.interprete ?? v.interprete, nome: v.nome || e.versao || '', duracao: e.duracaoSegundos ? duracaoTexto(e.duracaoSegundos) : v.duracao }));
+          setProcurando(false);
+        }} />
+      ) : <Acao titulo="Procurar artista e duração" aoTocar={() => setProcurando(true)} />}
       <CamposVersao valor={r} aoMudar={setR} token={token} termo={`${musica.titulo} ${r.interprete}`}
         aoLerLink={(d) => setR((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }))} />
       {musica.versoes.some((v) => v.daIgreja) && !versao?.principal && (

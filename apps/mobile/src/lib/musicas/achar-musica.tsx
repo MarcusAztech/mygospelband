@@ -9,13 +9,19 @@ import { cores, fontes } from '../tema';
 import { Aviso } from './campos-musica';
 import { duracaoTexto } from './dados';
 
+interface Busca { token: string; inicial: string; aoEscolher: (m: MusicaEncontrada) => void }
+
+export function AcharMusica(p: Busca) {
+  return <Cartao titulo="Procurar a música"><CamposDaBusca {...p} /></Cartao>;
+}
+
 /** Procura a gravação pelo nome e devolve a escolhida, para preencher o cadastro. */
-export function AcharMusica({ token, inicial, aoEscolher }: { token: string; inicial: string; aoEscolher: (m: MusicaEncontrada) => void }) {
+export function CamposDaBusca({ token, inicial, aoEscolher }: Busca) {
   const [termo, setTermo] = useState(inicial);
   const busca = useMutation({ mutationFn: () => api.buscarMusicas(token, termo.trim()) });
   const procurar = () => { if (termo.trim().length >= 3) busca.mutate(); };
   return (
-    <Cartao titulo="Procurar a música">
+    <>
       <Campo accessibilityLabel="Nome da música ou artista" value={termo} onChangeText={setTermo} onSubmitEditing={procurar} placeholder="Nome da música e artista" maxLength={100} />
       <Botao secundario titulo="Procurar" onPress={procurar} carregando={busca.isPending} desabilitado={termo.trim().length < 3} />
       {busca.isError && <Aviso>{busca.error.message}</Aviso>}
@@ -27,7 +33,7 @@ export function AcharMusica({ token, inicial, aoEscolher }: { token: string; ini
         </Pressable>
       ))}
       {!!busca.data?.itens.length && <Texto suave>Dados do MusicBrainz.</Texto>}
-    </Cartao>
+    </>
   );
 }
 

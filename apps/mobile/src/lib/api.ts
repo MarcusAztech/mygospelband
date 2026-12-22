@@ -11,6 +11,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { RelatorioEscala } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
+import { ListaTrocas } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
@@ -185,6 +186,13 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/roteiro`, Roteiro, { token }),
   definirRoteiro: (token: string, igrejaId: string, cultoId: string, momentos: MomentoRoteiro[]) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/roteiro`, Roteiro, { metodo: 'PUT', corpo: { momentos }, token }),
+  trocas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/trocas`, ListaTrocas, { token }),
+  pedirTroca: (token: string, igrejaId: string, escalaId: string, recado?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/troca`, z.object({ avisados: z.number() }), { metodo: 'POST', corpo: { recado: recado || undefined }, token }),
+  cancelarTroca: (token: string, igrejaId: string, escalaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/troca`, z.null(), { metodo: 'DELETE', token }),
+  assumirTroca: (token: string, igrejaId: string, escalaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/assumir`, z.object({ funcao: z.string(), cultoId: z.string() }), { metodo: 'POST', token }),
   recados: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>

@@ -50,7 +50,7 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Mural ${rodada}` })).json().id;
     const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
     await pedir(musico, 'POST', '/convites/aceitar', { codigo });
-    musicoId = (await pedir(musico, 'GET', '/eu')).json().id;
+    musicoId = (await pedir(musico, 'GET', '/eu')).json().usuario.id;
   });
   afterAll(async () => { await fechar?.(); });
 

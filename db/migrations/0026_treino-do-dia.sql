@@ -24,7 +24,8 @@ ALTER TABLE "progresso_aulas" ADD COLUMN "revisar_em" date;--> statement-breakpo
 ALTER TABLE "progresso_aulas" ADD COLUMN "intervalo_dias" integer;--> statement-breakpoint
 ALTER TABLE "metas_pratica" ADD CONSTRAINT "metas_pratica_usuario_id_usuarios_id_fk" FOREIGN KEY ("usuario_id") REFERENCES "public"."usuarios"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "praticas" ADD CONSTRAINT "praticas_usuario_id_usuarios_id_fk" FOREIGN KEY ("usuario_id") REFERENCES "public"."usuarios"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "praticas_usuario_dia" ON "praticas" USING btree ("usuario_id","dia");--> statement-breakpoint
+CREATE INDEX "praticas_usuario_dia" ON "praticas" USING btree ("usuario_id","dia");
+--> statement-breakpoint
 -- Escrito à mão: prática e meta são só da própria pessoa, como o progresso.
 ALTER TABLE praticas ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint

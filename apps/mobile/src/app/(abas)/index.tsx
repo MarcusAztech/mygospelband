@@ -14,6 +14,7 @@ import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { quandoFoi, recadosDoHoje } from '@/lib/recados';
+import { PedirTroca, VagasParaAssumir } from '@/lib/ministerio/trocas';
 
 function saudacao() {
   const h = new Date().getHours();
@@ -84,13 +85,14 @@ export default function Hoje() {
               <Texto forte>{dataBonita(proximo.data)}</Texto>
               {proximo.local && <Texto suave>{proximo.local}</Texto>}
               <Texto suave>{`Você: ${funcoes}`}</Texto>
-              {minha.confirmacao === 'pendente' && (
+              {minha.confirmacao === 'pendente' && !atual!.minhas.some((e) => e.troca) && (
                 <View style={estilos.responder}>
                   <View style={{ flex: 1 }}><Botao titulo="Vou tocar" onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
                   <View style={{ flex: 1 }}><Botao secundario titulo="Não posso" onPress={() => responder.mutate('recusado')} carregando={responder.isPending && responder.variables === 'recusado'} /></View>
                 </View>
               )}
               {minha.confirmacao === 'recusado' && <Texto suave>Você avisou que não pode. A liderança já foi avisada.</Texto>}
+              {minha.confirmacao !== 'recusado' && <PedirTroca minhas={atual!.minhas} igrejaId={igrejaId!} token={token} />}
               {responder.isError && <Texto>{responder.error.message}</Texto>}
               <MeuPreparo cultoId={proximo.id} igrejaId={igrejaId!} token={token} usuarioId={meuId!} repertorio={proximo.repertorio} />
               {proximo.repertorio.length > 0 && (
@@ -118,6 +120,8 @@ export default function Hoje() {
           <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
+
+      {token && igrejaId && <VagasParaAssumir igrejaId={igrejaId} token={token} />}
 
       {recadosHoje.length > 0 && (
         <Cartao titulo="Recados da liderança" acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>

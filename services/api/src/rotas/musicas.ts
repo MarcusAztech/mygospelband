@@ -186,7 +186,7 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
     privado.post('/igrejas/:igrejaId/musicas/:musicaId/juntar', {
       schema: {
         summary: 'Junta uma música repetida nesta e apaga a repetida (liderança)',
-        description: 'Versões, letras, partituras, repertórios e treino da repetida passam para esta. As sugestões da repetida saem. Não tem volta.',
+        description: 'Versões, letras, partituras, repertórios, treinos e sugestões da repetida passam para esta. Não tem volta.',
         tags: ['músicas'], operationId: 'juntarMusicas', security: seguranca,
         params: ParamMusica, body: z.object({ repetidaId: z.uuid() }),
         response: { 200: Musica, 401: Erro, 403: Erro, 404: Erro, 409: Erro },

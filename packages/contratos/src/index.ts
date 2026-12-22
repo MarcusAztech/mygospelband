@@ -140,6 +140,8 @@ export const ItemEscala = z.object({
   confirmacao: Confirmacao,
   /** O membro marcou indisponibilidade que cobre a data do culto. */
   indisponivel: z.boolean(),
+  /** A pessoa não pode e ofereceu a vaga para outro membro assumir. */
+  troca: z.object({ pedidaEm: z.iso.datetime({ offset: true }), recado: z.string().nullable() }).nullable(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -555,3 +557,29 @@ export type CriarRecado = z.infer<typeof CriarRecado>;
 
 export const AlterarRecado = z.object({ fixado: z.boolean() });
 export type AlterarRecado = z.infer<typeof AlterarRecado>;
+
+/** O músico não pode ir e oferece a vaga para alguém da igreja assumir. */
+export const PedirTroca = z.object({ recado: z.string().trim().max(200).optional() });
+export type PedirTroca = z.infer<typeof PedirTroca>;
+
+/** Vagas oferecidas em cultos que ainda vão acontecer. */
+export const ListaTrocas = z.object({
+  itens: z.array(z.object({
+    escalaId: z.uuid(),
+    cultoId: z.uuid(),
+    data: z.iso.datetime({ offset: true }),
+    tipo: TipoEvento,
+    titulo: z.string().nullable(),
+    local: z.string().nullable(),
+    funcao: z.string(),
+    tom: z.string().nullable(),
+    quem: z.object({ nome: z.string(), avatar: z.string().nullable() }),
+    recado: z.string().nullable(),
+    pedidaEm: z.iso.datetime({ offset: true }),
+    /** A vaga é minha (fui eu que pedi a troca). */
+    minha: z.boolean(),
+    /** Eu toco o instrumento da função (ou a função não é de instrumento). */
+    possoAssumir: z.boolean(),
+  })),
+});
+export type ListaTrocas = z.infer<typeof ListaTrocas>;

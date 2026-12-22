@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { musicas, musicaVersoes, preparos, publicacoes, repertorioItens, sessoesPratica } from '../db/esquema/index.js';
 
@@ -7,7 +7,7 @@ type Junta = { resultado: 'ok'; repetida: typeof musicas.$inferSelect } | { resu
 /**
  * Passa tudo da música repetida para a que fica e apaga a repetida. Letras e partituras vão com as versões.
  * A repetida precisa ser do banco da igreja; a que fica pode ser do catálogo público.
- * As sugestões da repetida saem com ela: cada pessoa só mexe na própria sugestão (RLS).
+ * Treinos e sugestões são de cada pessoa (RLS): quem os passa é a função mgb_juntar_musicas, no banco.
  */
 export async function juntarMusicas(tx: Transacao, igrejaId: string, ficaId: string, repetidaId: string): Promise<Junta> {
   if (ficaId === repetidaId) return { resultado: 'nada' };
@@ -34,6 +34,8 @@ export async function juntarMusicas(tx: Transacao, igrejaId: string, ficaId: str
   await tx.update(preparos).set({ musicaId: ficaId }).where(and(eq(preparos.musicaId, repetidaId), notInArray(preparos.membroId,
     tx.select({ id: preparos.membroId }).from(preparos).where(eq(preparos.musicaId, ficaId)))));
   await tx.update(sessoesPratica).set({ musicaId: ficaId }).where(eq(sessoesPratica.musicaId, repetidaId));
+
+  await tx.execute(sql`SELECT mgb_juntar_musicas(${ficaId}, ${repetidaId})`);
 
   // Aproveita o que faltava no cadastro. O catálogo público não muda.
   if (fica.igrejaId === igrejaId) {
