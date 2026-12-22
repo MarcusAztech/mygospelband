@@ -12,6 +12,7 @@ import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
+import { quandoFoi, recadosDoHoje } from '@/lib/recados';
 
 function saudacao() {
   const h = new Date().getHours();
@@ -29,6 +30,12 @@ export default function Hoje() {
     queryFn: () => api.cultos(token!, igrejaId!),
     enabled: !!token && !!igrejaId,
   });
+  const recados = useQuery({
+    queryKey: ['recados', igrejaId],
+    queryFn: () => api.recados(token!, igrejaId!),
+    enabled: !!token && !!igrejaId,
+  });
+  const recadosHoje = recados.data ? recadosDoHoje(recados.data.itens, new Date()) : [];
   const meuId = eu.data?.usuario.id;
   const cliente = useQueryClient();
   const minhasEscalas = meuId && cultos.data ? minhasProximas(cultos.data.itens, meuId, new Date()) : [];
@@ -115,6 +122,18 @@ export default function Hoje() {
         </Cartao>
       )}
 
+      {recadosHoje.length > 0 && (
+        <Cartao titulo="Recados da liderança" acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>
+          <Text style={estilos.verMural}>Ver mural ›</Text></Pressable>}>
+          {recadosHoje.map((r) => (
+            <View key={r.id} style={estilos.recado}>
+              <Text style={estilos.quando}>{`${r.fixado ? '📌 ' : ''}${r.autor?.nome ?? 'Liderança'} · ${quandoFoi(r.criadoEm, new Date())}`}</Text>
+              <Texto>{r.texto.length > 220 ? `${r.texto.slice(0, 217).trimEnd()}…` : r.texto}</Texto>
+            </View>
+          ))}
+        </Cartao>
+      )}
+
       {lider && cultos.data && (
         <Cartao titulo="Para resolver na escala" acao={pendencias.length ? <Etiqueta tom="alerta">{String(pendencias.length)}</Etiqueta> : undefined}>
           {pendencias.length === 0 && <Texto suave>Tudo certo nas escalas das próximas duas semanas.</Texto>}
@@ -144,6 +163,8 @@ export default function Hoje() {
 }
 
 const estilos = StyleSheet.create({
+  recado: { gap: 2, paddingVertical: 2 },
+  verMural: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   responder: { flexDirection: 'row', gap: espaco.p },
   pendencia: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingVertical: 4 },
   ponto: { width: 10, height: 10, borderRadius: 5 },

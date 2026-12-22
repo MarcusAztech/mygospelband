@@ -9,6 +9,7 @@ import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type 
 import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { RelatorioEscala } from '@mgb/contratos';
+import { ListaRecados, Recado } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
@@ -170,6 +171,14 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades/${id}`, z.null(), { metodo: 'DELETE', token }),
   historico: (token: string, igrejaId: string, antes?: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/historico?limite=40${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`, ListaHistorico, { token }),
+  recados: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
+  criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados`, Recado, { metodo: 'POST', corpo: { texto, fixado, avisarPorEmail }, token }),
+  fixarRecado: (token: string, igrejaId: string, recadoId: string, fixado: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.object({ fixado: z.boolean() }), { metodo: 'PATCH', corpo: { fixado }, token }),
+  apagarRecado: (token: string, igrejaId: string, recadoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.null(), { metodo: 'DELETE', token }),
   relatorioEscala: (token: string, igrejaId: string, dias: number) =>
     pedir(`/v1/igrejas/${igrejaId}/relatorio-escala?dias=${dias}`, RelatorioEscala, { token }),
   gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean) =>

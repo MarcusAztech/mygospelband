@@ -454,3 +454,28 @@ export const RelatorioEscala = z.object({
   convidados: z.number().int(),
 });
 export type RelatorioEscala = z.infer<typeof RelatorioEscala>;
+
+/** Recado da liderança no mural da igreja. */
+export const Recado = z.object({
+  id: z.uuid(),
+  texto: z.string(),
+  fixado: z.boolean(),
+  criadoEm: z.iso.datetime({ offset: true }),
+  /** Quem escreveu; null se a conta foi apagada. */
+  autor: z.object({ nome: z.string(), avatar: z.string().nullable() }).nullable(),
+});
+export type Recado = z.infer<typeof Recado>;
+
+export const ListaRecados = z.object({ itens: z.array(Recado) });
+export type ListaRecados = z.infer<typeof ListaRecados>;
+
+export const CriarRecado = z.object({
+  texto: z.string().trim().min(2).max(1000),
+  fixado: z.boolean().default(false),
+  /** Manda também por e-mail para quem deixou os avisos ligados. */
+  avisarPorEmail: z.boolean().default(false),
+});
+export type CriarRecado = z.infer<typeof CriarRecado>;
+
+export const AlterarRecado = z.object({ fixado: z.boolean() });
+export type AlterarRecado = z.infer<typeof AlterarRecado>;

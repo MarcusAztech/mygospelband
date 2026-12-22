@@ -203,3 +203,30 @@ export function mensagensDeMudanca(o: {
     };
   });
 }
+
+/** Link para parar os avisos por e-mail, assinado, sem login. */
+export function linkParar(urlPublica: string, segredo: string, usuarioId: string): string {
+  return `${urlPublica.replace(/\/$/, '')}/v1/avisos/parar?u=${usuarioId}&t=${assinar(segredo, 'parar', usuarioId)}`;
+}
+
+/** Um e-mail por pessoa com o recado da liderança. */
+export function mensagensDoRecado(o: {
+  igreja: string;
+  autor: string;
+  texto: string;
+  pessoas: { usuario_id: string; email: string; nome: string }[];
+  urlPublica: string;
+  segredo: string;
+}): Mensagem[] {
+  const base = o.urlPublica.replace(/\/$/, '');
+  const resumo = o.texto.replace(/\s+/g, ' ').trim();
+  const corte = resumo.length > 60 ? resumo.slice(0, 58).replace(/\s+\S*$/, '').replace(/[,.;:]$/, '') : resumo;
+  const assunto = `Recado da liderança: ${corte}${corte === resumo ? '' : '…'}`;
+  return o.pessoas.map((p) => ({
+    para: p.email,
+    assunto,
+    texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.autor} deixou um recado no mural da ${o.igreja}:\n\n${o.texto}\n\n`
+      + `Veja o mural: ${base}/recados`
+      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+  }));
+}
