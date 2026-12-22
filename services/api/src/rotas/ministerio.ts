@@ -16,8 +16,9 @@ import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mg
 import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
 import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
-import { IndicadoresMinisterio, MesPreenchido, PreencherMes } from '@mgb/contratos';
+import { CoberturaMinisterio, IndicadoresMinisterio, MesPreenchido, PreencherMes } from '@mgb/contratos';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
+import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
 import { escalarEmLote } from '../servicos/escalar-lote.js';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
@@ -689,6 +690,25 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const r = await comContexto(app.banco, ctx, (tx) => indicadoresDoMinisterioNoBanco(tx, req.params.ministerioId, req.query.meses));
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return r;
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/cobertura', {
+    schema: {
+      summary: 'Quem cobre cada função do ministério (liderança)',
+      description: 'Para cada função (as vagas do ministério, ou os instrumentos que alguém toca): quem marcou o instrumento, quantas vezes tocou nela '
+        + 'nos últimos dias, quem acompanhou como aprendiz e o risco: sem ninguém, curta (sem reserva: se alguém faltar, a vaga fica aberta) ou ok. '
+        + 'Funções com risco vêm primeiro, com uma frase do que fazer.',
+      tags: ['ministério'], operationId: 'coberturaDoMinisterio', security: seguranca,
+      params: ParamIgreja.extend({ ministerioId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(30).max(365).default(90) }),
+      response: { 200: CoberturaMinisterio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => coberturaDoMinisterioNoBanco(tx, req.params.ministerioId, req.query.dias));
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     return r;
   });

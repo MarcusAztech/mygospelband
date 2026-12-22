@@ -939,3 +939,4 @@ export const DecidirPedido = z.object({
 });
 export type DecidirPedido = z.infer<typeof DecidirPedido>;
 export * from './indicadores.js';
+export * from './cobertura.js';
