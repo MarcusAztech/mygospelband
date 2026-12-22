@@ -1,4 +1,4 @@
-import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, InstrumentoEscala, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -7,6 +7,7 @@ import { avisarErroNaAula, avisosDeAulas, meuAvisoDaAula, resolverAvisoDaAula } 
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { registrarTrocas, verTrocas } from '../servicos/trocas-acordes.js';
 import { verEscala } from '../servicos/escalas.js';
 import { registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -237,6 +238,24 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req, res) => (await verEscala(logado.banco, req.usuarioId!, req.query))
     ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
+
+  logado.get('/trocas-de-acordes', {
+    schema: {
+      summary: 'Pares de acordes para treinar a troca em um minuto',
+      description: 'Até quatro pares saem das trocas mais repetidas das músicas com cifra dos cultos recentes e próximos, em forma simples; o resto são pares comuns. '
+        + 'Cada um vem com a posição da mão no violão e o meu recorde. A letra nunca vai.',
+      tags: ['ensino'], operationId: 'verTrocasDeAcordes', security: seguranca, response: { 200: ListaParesDeAcordes, 401: Erro },
+    },
+  }, async (req) => verTrocas(logado.banco, req.usuarioId!));
+
+  logado.post('/trocas-de-acordes', {
+    schema: {
+      summary: 'Guardar quantas trocas fiz em um minuto',
+      description: 'O recorde vale para o par nos dois sentidos. Conta um minuto no dia; 30 trocas valem nota 100.',
+      tags: ['ensino'], operationId: 'registrarTrocasDeAcordes', security: seguranca,
+      body: RegistrarTrocas, response: { 201: TrocasFeitas, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => res.code(201).send(await registrarTrocas(logado.banco, req.usuarioId!, req.body)));
 
   logado.get('/vozes', {
     schema: {
