@@ -12,6 +12,7 @@ import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, Relatorio
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
+import { FichaCompleta } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
@@ -133,6 +134,8 @@ export const api = {
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
   definirAniversario: (token: string, aniversario: string | null) =>
     pedir('/v1/eu/aniversario', DefinirAniversario, { metodo: 'PUT', corpo: { aniversario }, token }),
+  fichaMembro: (token: string, igrejaId: string, membroId: string, dias: number) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/ficha?dias=${dias}`, FichaCompleta, { token }),
   meuHistoricoEscala: (token: string, igrejaId: string, dias: number) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/historico-escala?dias=${dias}`, MeuHistoricoEscala, { token }),
   aniversariantes: (token: string, igrejaId: string, dias = 7) =>

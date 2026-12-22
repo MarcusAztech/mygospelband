@@ -3,6 +3,7 @@
  * A API valida entrada e saída com estes esquemas e gera o OpenAPI a partir deles,
  * então o app e a documentação nunca divergem do servidor.
  */
+import { FichaMembro } from './ficha.js';
 import { z } from 'zod';
 import { ItemRepertorio } from './musicas.js';
 import { REGRA_FIXA } from './dias-fixos.js';
@@ -22,6 +23,7 @@ export * from './vozes.js';
 export * from './professor.js';
 export * from './aniversario.js';
 export * from './choques.js';
+export * from './ficha.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -783,3 +785,7 @@ export const EquipeEscalada = z.object({
   culto: Culto,
 });
 export type EquipeEscalada = z.infer<typeof EquipeEscalada>;
+
+/** Ficha completa: a pessoa, o histórico do período e o que vem pela frente. */
+export const FichaCompleta = FichaMembro.extend({ membro: Membro, historico: MeuHistoricoEscala });
+export type FichaCompleta = z.infer<typeof FichaCompleta>;
