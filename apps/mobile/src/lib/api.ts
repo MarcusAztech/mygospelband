@@ -12,7 +12,7 @@ import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, Relatorio
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
-import { FichaCompleta } from '@mgb/contratos';
+import { FichaCompleta, ListaConvidados } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
@@ -200,6 +200,7 @@ export const api = {
   criarCultoNoMinisterio: (token: string, igrejaId: string, data: string, ministerioId: string, local?: string,
     extra: { tipo?: TipoEvento; titulo?: string } = {}) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ministerioId, ...extra }, token }),
+  convidados: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/convidados`, ListaConvidados, { token }),
   escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
       { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao }, token }),
