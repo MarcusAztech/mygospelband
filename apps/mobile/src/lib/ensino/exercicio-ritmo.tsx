@@ -6,6 +6,7 @@ import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { cores, espaco, fontes, raio } from '../tema';
 import { TicoDiz } from '../tico';
+import { AvisoDoAtraso } from './ajuste-do-som';
 import type { Golpes } from './avaliacao';
 import { medida } from './compasso';
 import { legenda, retornoDoRitmo, sonsDoRitmo } from './ler-ritmo';
@@ -36,6 +37,7 @@ export function LerETocar({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'>) {
       {fase !== 'parado' && <PeleDoRitmo fase={fase} numero={numero} tocar={tocar} />}
       {semSom && <Aviso>Este aparelho não toca o clique aqui. Siga o número que aparece na contagem.</Aviso>}
       {fase === 'parado' && feito && <Retorno feito={feito} texto={retornoDoRitmo(feito, total)} />}
+      {fase === 'parado' && <AvisoDoAtraso nota={feito?.nota} />}
       {fase === 'parado' && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : `Começar (${cliques} cliques antes)`} onPress={comecar} />}
       {fase === 'parado' && feito && (
         <>
@@ -90,6 +92,7 @@ export function OuvirERepetir({ ex, titulo, ultimo, aoTerminar }: { ex: RitmoPar
           <Retorno feito={feito} texto={retornoDoRitmo(feito, total, 'Repetiu')} />
         </>
       )}
+      {fase === 'parado' && !semSom && <AvisoDoAtraso nota={feito?.nota} />}
       {fase === 'parado' && !semSom && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : 'Começar'} onPress={comecar} />}
       {fase === 'parado' && feito && (
         <>

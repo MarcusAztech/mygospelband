@@ -5,6 +5,8 @@ import { Botao } from '../campos';
 import { Pilulas } from '../pilulas';
 import { cores, fontes } from '../tema';
 import { TicoDiz } from '../tico';
+import { AvisoDoAtraso } from './ajuste-do-som';
+import { atrasoDoSom } from './atraso-do-som';
 import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { medida } from './compasso';
@@ -101,7 +103,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     const porPasso = intervalo / m.passosPorTempo;
     const contagem = m.passosDaContagem;
     const passos = Math.round(ex.tempos * m.passosPorTempo);
-    const inicio = performance.now() + antes + contagem * porPasso;
+    const inicio = performance.now() + atrasoDoSom() + antes + contagem * porPasso;
     // Sem fone, o microfone ouviria os cliques como se fossem golpes: depois da contagem, só a grade marca.
     const comClique = !peloMicrofone || fone === 'sim';
     for (let i = -contagem; i < (comClique ? passos : 0); i++) {
@@ -203,6 +205,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
 
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
       {resultado && <MapaDeErros grupos={resultado.mapa} />}
+      {parado && <AvisoDoAtraso nota={resultado?.nota} />}
       {parado && (
         <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques antes)`} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />

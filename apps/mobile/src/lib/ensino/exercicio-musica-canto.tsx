@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pilulas } from '../pilulas';
 import { cores, fontes } from '../tema';
 import { TicoDiz } from '../tico';
+import { AvisoDoAtraso } from './ajuste-do-som';
 import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './andamento';
 import { avaliarCantoMusica, nomeNota } from './avaliacao';
 import type { Passada } from './exercicio-musica';
@@ -82,6 +83,7 @@ export function ExercicioMusicaCanto({ ex, aoTerminar, aoAparelho, aoPassar }: {
           <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>
         </>
       )}
+      {!andamento.tocando && <AvisoDoAtraso />}
       <BotaoAndamento andamento={andamento} deNovo={!!resultado} aoComecar={comecar} aoParar={encerrar} />
       <Text style={estilos.legenda}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>
     </View>

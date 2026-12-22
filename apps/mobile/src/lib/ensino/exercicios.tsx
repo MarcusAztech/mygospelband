@@ -6,6 +6,8 @@ import { Texto } from '../componentes';
 import { cores, fontes } from '../tema';
 import { Pilulas } from '../pilulas';
 import { TicoDiz } from '../tico';
+import { AvisoDoAtraso } from './ajuste-do-som';
+import { atrasoDoSom } from './atraso-do-som';
 import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
 import { ExercicioGolpes } from './exercicios-golpes';
 import { ExercicioMusica, type Passada } from './exercicio-musica';
@@ -111,14 +113,16 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
     const agoraCtx = ctx?.currentTime ?? 0;
     const primeiro = 0.6; // segundos até o primeiro clique
     for (let i = 0; i < contagem + ex.batidas; i++) clique(agoraCtx + primeiro + (i * intervalo) / 1000, i % 4 === 0);
-    inicio.current = agoraMs + primeiro * 1000 + contagem * intervalo;
+    // Quando a pessoa ouve, e não quando o app manda tocar.
+    const ouvido = primeiro * 1000 + atrasoDoSom();
+    inicio.current = agoraMs + ouvido + contagem * intervalo;
     midi.modulo?.tocar({ bpm: ex.bpm, inicio: inicio.current,
       luzes: luzesDosAcordes(Array.from({ length: ex.batidas }, (_, tempo) => ({ notas: [ex.nota], tempo })), ex.batidas) });
     setFase('contando');
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (let i = 0; i < contagem + ex.batidas; i++) {
       timers.push(setTimeout(() => { setBatida(i - contagem + 1); if (i === contagem) setFase('tocando'); },
-        primeiro * 1000 + i * intervalo));
+        ouvido + i * intervalo));
     }
     timers.push(setTimeout(() => {
       midi.modulo?.parar();
@@ -126,7 +130,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
       setResultado(r);
       setFase('fim');
       aoTerminar(r.nota);
-    }, primeiro * 1000 + (contagem + ex.batidas) * intervalo + 300));
+    }, ouvido + (contagem + ex.batidas) * intervalo + 300));
   };
 
   return (
@@ -140,6 +144,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
       {resultado && <MapaDeErros grupos={mapaDeRitmo(resultado.desvios)} />}
+      {(fase === 'parado' || fase === 'fim') && <AvisoDoAtraso nota={resultado?.nota} />}
       {(fase === 'parado' || fase === 'fim') && (
         <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques antes)'} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
