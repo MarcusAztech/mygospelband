@@ -8,6 +8,7 @@ import { igrejas, membros, recados, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { mensagensDoRecado } from '../servicos/avisos.js';
+import type { Push } from '../servicos/push.js';
 import { listarRecados } from '../servicos/recados.js';
 
 const seguranca = [{ bearer: [] }];
@@ -16,7 +17,7 @@ const ParamRecado = ParamIgreja.extend({ recadoId: z.uuid() });
 const naoEncontrado = { erro: 'nao_encontrado', mensagem: 'Recado não encontrado.' };
 
 /** Mural de recados: todo membro lê; a liderança escreve, fixa e apaga (o RLS garante o mesmo). */
-export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string }> = async (app, opcoes) => {
+export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string; push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
 
   app.get('/igrejas/:igrejaId/recados', {
@@ -44,20 +45,22 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    const { recado, mensagens } = await comContexto(app.banco, ctx, async (tx) => {
+    const { recado, mensagens, celular } = await comContexto(app.banco, ctx, async (tx) => {
       const [r] = await tx.insert(recados).values({
         igrejaId: ctx.igrejaId, autorId: ctx.usuarioId, texto: req.body.texto, fixado: req.body.fixado,
       }).returning();
       await auditar(tx, ctx, 'criar', 'recados', r!.id, { texto: r!.texto, fixado: r!.fixado });
       const [eu] = await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId));
       const recado = { id: r!.id, texto: r!.texto, fixado: r!.fixado, criadoEm: r!.criadoEm.toISOString(), autor: eu ?? null };
-      if (!req.body.avisarPorEmail) return { recado, mensagens: [] };
       const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
-      const pessoas = await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome })
+      const todos = await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, avisos: usuarios.avisosEmail })
         .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-        .where(and(eq(membros.igrejaId, ctx.igrejaId), eq(usuarios.avisosEmail, true), ne(usuarios.id, ctx.usuarioId)));
+        .where(and(eq(membros.igrejaId, ctx.igrejaId), ne(usuarios.id, ctx.usuarioId)));
+      const celular = { ids: todos.map((p) => p.usuario_id), igreja: igreja!.nome };
+      if (!req.body.avisarPorEmail) return { recado, mensagens: [], celular };
+      const pessoas = todos.filter((p) => p.avisos).map(({ avisos: _, ...p }) => p);
       return {
-        recado,
+        recado, celular,
         mensagens: mensagensDoRecado({
           igreja: igreja!.nome, autor: eu?.nome ?? 'A liderança', texto: r!.texto, pessoas,
           urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
@@ -65,6 +68,14 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
       };
     });
     for (const m of mensagens) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'recado não saiu por e-mail'));
+    if (opcoes.push && celular.ids.length) {
+      const texto = recado.texto.replace(/\s+/g, ' ');
+      void opcoes.push.avisar(celular.ids, {
+        titulo: `${recado.fixado ? '📌 ' : ''}Recado de ${(recado.autor?.nome ?? 'a liderança').split(' ')[0]}`,
+        corpo: texto.length > 140 ? `${texto.slice(0, 139)}…` : texto,
+        url: `/recados?igrejaId=${ctx.igrejaId}`, etiqueta: `recado-${recado.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do recado não saiu'));
+    }
     return res.code(201).send(recado);
   });
 
