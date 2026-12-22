@@ -177,7 +177,6 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasMinisterios, { prefix: '/v1' });
   await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
-  await app.register(rotasTreino, { prefix: '/v1' });
   await app.register(rotasVoz, { prefix: '/v1' });
   const urlPublica = opcoes.urlPublica ?? 'https://mygospelband.aztech.dev.br';
   const push = criarPush(opcoes.banco, {
@@ -191,6 +190,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasTelao, { prefix: '/v1' });
   await app.register(rotasBandaAoVivo, { prefix: '/v1', bandas: app.bandas });
   await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
+  await app.register(rotasTreino, { prefix: '/v1', push });
   await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasProfessor, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasResponsavel, { prefix: '/v1', segredo: opcoes.segredoLogin });

@@ -3,10 +3,11 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import type { Push } from '../servicos/push.js';
 import { batidasDaIgreja, combinarBatida } from '../servicos/batidas-combinadas.js';
 import { registrarTreino, treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 
-export const rotasTreino: FastifyPluginAsyncZod = async (app) => {
+export const rotasTreino: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/musicas/:musicaId/treino', {
@@ -49,7 +50,8 @@ export const rotasTreino: FastifyPluginAsyncZod = async (app) => {
   app.put('/igrejas/:igrejaId/musicas/:musicaId/batidas', {
     schema: {
       summary: 'Combina a batida da música com a banda',
-      description: 'Só a liderança. `batidaId` nulo volta para a comum do compasso. Devolve o que ficou combinado em todos os instrumentos.',
+      description: 'Só a liderança. `batidaId` nulo volta para a comum do compasso. Devolve o que ficou combinado em todos os instrumentos. '
+        + 'Se mudou, avisa no celular quem está na escala desse instrumento, nos próximos 14 dias, num encontro com a música.',
       tags: ['ensino'], operationId: 'combinarBatida', security: [{ bearer: [] }],
       params: ParamMusica, body: CombinarBatida, response: { 200: BatidasCombinadas, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
     },
@@ -59,7 +61,9 @@ export const rotasTreino: FastifyPluginAsyncZod = async (app) => {
     const r = await comContexto(app.banco, ctx, (tx) => combinarBatida(tx, ctx, req.params.musicaId, req.body));
     if (r === 'sem_musica') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Música não encontrada.' });
     if (r === 'sem_batida') return res.code(422).send({ erro: 'batida_desconhecida', mensagem: 'Esta batida não existe para este instrumento.' });
-    return r;
+    // Não segura a resposta. O treino aberto pelo aviso já traz a batida nova.
+    for (const { para, carga } of r.avisos) void opcoes.push?.avisar([para], carga).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da batida combinada não saiu'));
+    return r.combinadas;
   });
 
   app.get('/igrejas/:igrejaId/musicas/:musicaId/treinos', {
