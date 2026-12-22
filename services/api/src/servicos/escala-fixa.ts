@@ -1,7 +1,7 @@
-import { caiNaRegra, descreverRegraFixa, lerRegraFixa, type EscalaFixa, type Instrumento, type MeusLugaresFixos } from '@mgb/contratos';
-import { and, asc, eq } from 'drizzle-orm';
+import { caiNaRegra, descreverRegraFixa, indisponivelEm, lerRegraFixa, type EscalaFixa, type Instrumento, type MeusLugaresFixos } from '@mgb/contratos';
+import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { escalasFixas, membros, ministerios, usuarios } from '../db/esquema/index.js';
+import { cultos, escalasFixas, membros, ministerios, usuarios } from '../db/esquema/index.js';
 
 /** Lugares fixos do ministério, com o nome da pessoa e a frase da regra. Roda dentro de comContexto. */
 export async function escalasFixasDoMinisterio(tx: Transacao, ministerioId: string): Promise<EscalaFixa[]> {
@@ -41,4 +41,31 @@ export async function meusLugaresFixos(tx: Transacao, igrejaId: string, usuarioI
     const regra = lerRegraFixa(recorrencia);
     return { ...l, instrumento: l.instrumento as Instrumento, descricao: regra ? descreverRegraFixa(regra) : 'Dia fixo' };
   });
+}
+
+/**
+ * Encontros já marcados (até `dias` à frente) em que a pessoa tem lugar fixo e que caem na marcação
+ * de "não posso" que ela acabou de fazer. Serve para avisar a liderança. Roda dentro de comContexto.
+ */
+export async function fixosQueAMarcacaoTira(
+  tx: Transacao, membroId: string, marcacao: { inicio: Date; fim: Date; recorrencia: string | null }, agora = new Date(), dias = 90,
+): Promise<{ ministerioId: string; ministerio: string; instrumento: Instrumento; data: Date }[]> {
+  const fixas = await tx.select({ ministerioId: escalasFixas.ministerioId, ministerio: ministerios.nome, instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia })
+    .from(escalasFixas).innerJoin(ministerios, eq(ministerios.id, escalasFixas.ministerioId)).where(eq(escalasFixas.membroId, membroId));
+  if (fixas.length === 0) return [];
+  const encontros = await tx.select({ ministerioId: cultos.ministerioId, data: cultos.data }).from(cultos)
+    .where(and(inArray(cultos.ministerioId, [...new Set(fixas.map((f) => f.ministerioId))]),
+      gte(cultos.data, agora), lte(cultos.data, new Date(agora.getTime() + dias * 86_400_000))))
+    .orderBy(asc(cultos.data));
+  const saida: { ministerioId: string; ministerio: string; instrumento: Instrumento; data: Date }[] = [];
+  for (const c of encontros) {
+    if (!indisponivelEm(marcacao, c.data)) continue;
+    for (const f of fixas) {
+      const regra = lerRegraFixa(f.recorrencia);
+      if (f.ministerioId === c.ministerioId && regra && caiNaRegra(regra, c.data)) {
+        saida.push({ ministerioId: f.ministerioId, ministerio: f.ministerio, instrumento: f.instrumento as Instrumento, data: c.data });
+      }
+    }
+  }
+  return saida;
 }
