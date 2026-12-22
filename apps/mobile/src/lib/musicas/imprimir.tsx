@@ -11,6 +11,7 @@ import { folhaImpressa } from './folha-impressa';
 export function ImprimirRepertorio({ culto, letras }: { culto: Culto; letras: Letra[] }) {
   const [aberto, setAberto] = useState(false);
   const [conteudo, setConteudo] = useState<'cifra' | 'letra'>('cifra');
+  const [desenhos, setDesenhos] = useState<'sem' | 'com'>('sem');
   const [folha, setFolha] = useState<'uma' | 'seguidas'>('uma');
   const [tamanho, setTamanho] = useState<'normal' | 'grande'>('normal');
   const [bloqueada, setBloqueada] = useState(false);
@@ -21,7 +22,7 @@ export function ImprimirRepertorio({ culto, letras }: { culto: Culto; letras: Le
     const aba = window.open('', '_blank');
     setBloqueada(!aba);
     if (!aba) return;
-    aba.document.write(folhaImpressa(culto, letras, { cifra: conteudo === 'cifra', umaPorFolha: folha === 'uma', letraGrande: tamanho === 'grande' }));
+    aba.document.write(folhaImpressa(culto, letras, { cifra: conteudo === 'cifra', umaPorFolha: folha === 'uma', letraGrande: tamanho === 'grande', desenhos: desenhos === 'com' }));
     aba.document.close();
     aba.document.getElementById('imprimir')?.addEventListener('click', () => aba.print());
   };
@@ -29,6 +30,7 @@ export function ImprimirRepertorio({ culto, letras }: { culto: Culto; letras: Le
     <>
       <Acao titulo="Fechar a impressão" aoTocar={() => setAberto(false)} />
       <Pilulas opcoes={[{ valor: 'cifra', rotulo: 'Letra com cifra' }, { valor: 'letra', rotulo: 'Só a letra' }]} valor={conteudo} aoEscolher={setConteudo} />
+      {conteudo === 'cifra' && <Pilulas opcoes={[{ valor: 'sem', rotulo: 'Sem desenhos' }, { valor: 'com', rotulo: 'Com desenho dos acordes' }]} valor={desenhos} aoEscolher={setDesenhos} />}
       <Pilulas opcoes={[{ valor: 'uma', rotulo: 'Cada música numa folha' }, { valor: 'seguidas', rotulo: 'Uma depois da outra' }]} valor={folha} aoEscolher={setFolha} />
       <Pilulas opcoes={[{ valor: 'normal', rotulo: 'Tamanho normal' }, { valor: 'grande', rotulo: 'Letra grande' }]} valor={tamanho} aoEscolher={setTamanho} />
       <Botao titulo="Abrir para imprimir" onPress={abrir} />
