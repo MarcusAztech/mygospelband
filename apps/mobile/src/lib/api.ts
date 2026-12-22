@@ -15,7 +15,7 @@ import { ListaRecados, Recado } from '@mgb/contratos';
 import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
-import { AulaIndicada, AulasIndicadas, MinhasAulasIndicadas, type IndicarAula } from '@mgb/contratos';
+import { AulaIndicada, AulasDaIgreja, AulasIndicadas, IndicacaoEmGrupo, type IndicarEmGrupo, MinhasAulasIndicadas, type IndicarAula } from '@mgb/contratos';
 import { ListaMinhasTarefas, ListaTarefas, TarefaCulto, type AlterarTarefa } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
@@ -235,6 +235,9 @@ export const api = {
   aulasIndicadas: (token: string, igrejaId: string, membroId: string) => pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/aulas-indicadas`, AulasIndicadas, { token }),
   indicarAula: (token: string, igrejaId: string, membroId: string, corpo: IndicarAula) =>
     pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/aulas-indicadas`, AulaIndicada, { metodo: 'POST', corpo, token }),
+  aulasDaIgreja: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/aulas-indicadas`, AulasDaIgreja, { token }),
+  indicarEmGrupo: (token: string, igrejaId: string, corpo: IndicarEmGrupo) =>
+    pedir(`/v1/igrejas/${igrejaId}/aulas-indicadas`, IndicacaoEmGrupo, { metodo: 'POST', corpo, token }),
   retirarAulaIndicada: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/aulas-indicadas/${id}`, z.null(), { metodo: 'DELETE', token }),
   vagasAbertas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/vagas-abertas`, ListaVagasAbertas, { token }),
   pegarVaga: (token: string, igrejaId: string, cultoId: string, funcao: string) =>

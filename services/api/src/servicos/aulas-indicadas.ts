@@ -1,5 +1,5 @@
-import { MAX_AULAS_INDICADAS, type AulaIndicada, type IndicarAula, type MinhasAulasIndicadas } from '@mgb/contratos';
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { MAX_AULAS_INDICADAS, type AulaIndicada, type AulasDaIgreja, type IndicacaoEmGrupo, type IndicarAula, type IndicarEmGrupo, type MinhasAulasIndicadas } from '@mgb/contratos';
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { aulasIndicadas, membros, usuarios } from '../db/esquema/index.js';
@@ -40,13 +40,54 @@ export async function indicarAula(tx: Transacao, ctx: { igrejaId: string; usuari
   if (!membro) return 'sem_membro';
   const aula = AULAS.get(aulaId);
   if (!aula) return 'sem_aula';
-  const [abertas] = await tx.select({ n: count() }).from(aulasIndicadas).where(and(eq(aulasIndicadas.membroId, membroId), isNull(aulasIndicadas.feitaEm)));
-  if (abertas!.n >= MAX_AULAS_INDICADAS) return 'demais';
+  const abertas = await tx.select({ aulaId: aulasIndicadas.aulaId }).from(aulasIndicadas).where(and(eq(aulasIndicadas.membroId, membroId), isNull(aulasIndicadas.feitaEm)));
+  if (abertas.some((a) => a.aulaId === aulaId)) return 'ja_indicada';
+  if (abertas.length >= MAX_AULAS_INDICADAS) return 'demais';
   const [nova] = await tx.insert(aulasIndicadas).values({ igrejaId: ctx.igrejaId, membroId, indicadaPor: ctx.usuarioId, aulaId, recado: recado || null })
     .onConflictDoNothing().returning({ id: aulasIndicadas.id });
   if (!nova) return 'ja_indicada';
   await auditar(tx, ctx, 'criar', 'aulas_indicadas', nova.id, { membroId, titulo: aula.titulo });
   return { indicada: (await indicadasDoMembro(tx, { membroId })).find((i) => i.id === nova.id)!, para: membro.usuarioId };
+}
+
+/** A mesma aula para várias pessoas. Se alguma não é da igreja, nada é gravado. `avisar`: as contas que receberam. */
+export async function indicarEmGrupo(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, { membroIds, ...pedido }: IndicarEmGrupo):
+  Promise<{ resultado: IndicacaoEmGrupo; avisar: string[]; indicada: AulaIndicada | null } | 'sem_membro' | 'sem_aula'> {
+  if (!AULAS.has(pedido.aulaId)) return 'sem_aula';
+  const ids = [...new Set(membroIds)];
+  const pessoas = await tx.select({ membroId: membros.id, nome: usuarios.nome }).from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(and(eq(membros.igrejaId, ctx.igrejaId), inArray(membros.id, ids))).orderBy(usuarios.nome);
+  if (pessoas.length !== ids.length) return 'sem_membro';
+  const puladas: IndicacaoEmGrupo['puladas'] = [];
+  const avisar: string[] = [];
+  let indicada: AulaIndicada | null = null;
+  for (const p of pessoas) {
+    const r = await indicarAula(tx, ctx, p.membroId, pedido);
+    if (r === 'ja_indicada' || r === 'demais') puladas.push({ ...p, motivo: r });
+    else if (typeof r !== 'string') { avisar.push(r.para); indicada = r.indicada; }
+  }
+  return { resultado: { indicadas: avisar.length, puladas }, avisar, indicada };
+}
+
+/** O que foi indicado nos últimos 60 dias, por aula, da mais recente para a mais antiga. Sem nota. */
+export async function aulasDaIgreja(tx: Transacao, igrejaId: string): Promise<AulasDaIgreja> {
+  const linhas = await tx.select({ aulaId: aulasIndicadas.aulaId, membroId: aulasIndicadas.membroId, nome: usuarios.nome, feitaEm: aulasIndicadas.feitaEm })
+    .from(aulasIndicadas).innerJoin(membros, eq(membros.id, aulasIndicadas.membroId)).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(and(eq(aulasIndicadas.igrejaId, igrejaId), gt(aulasIndicadas.criadoEm, sql`now() - interval '60 days'`)))
+    .orderBy(desc(aulasIndicadas.criadoEm), usuarios.nome);
+  const porAula = new Map<string, AulasDaIgreja['itens'][number]>();
+  for (const { aulaId, membroId, nome, feitaEm } of linhas) {
+    const aula = AULAS.get(aulaId);
+    if (!aula) continue;
+    const item = porAula.get(aulaId) ?? { aulaId, ...aula, feitas: 0, pessoas: [] };
+    porAula.set(aulaId, item);
+    // A lista vem do pedido mais novo para o mais antigo: o primeiro de cada pessoa é o que vale.
+    if (item.pessoas.some((p) => p.membroId === membroId)) continue;
+    item.pessoas.push({ membroId, nome, feitaEm: feitaEm?.toISOString() ?? null });
+    if (feitaEm) item.feitas++;
+  }
+  for (const item of porAula.values()) item.pessoas.sort((a, b) => Number(!!a.feitaEm) - Number(!!b.feitaEm) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return { itens: [...porAula.values()] };
 }
 
 export async function retirarIndicacao(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, id: string): Promise<boolean> {

@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, MAX_AULAS_INDICADAS, type Eu } from '@mgb/contratos';
+import { InstrumentoEnsino, MAX_AULAS_INDICADAS, type AulaIndicada, type Eu } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -16,6 +16,33 @@ import { instrumentoDeclarado } from './treino';
 
 const OPCOES = InstrumentoEnsino.options.map((valor) => ({ valor, rotulo: INSTRUMENTOS_ENSINO[valor].rotulo }));
 
+export interface EscolhaDeAula { instrumento: InstrumentoEnsino; moduloId: string | null; aulaId: string | null; recado: string }
+export const semEscolha = (instrumento: InstrumentoEnsino): EscolhaDeAula => ({ instrumento, moduloId: null, aulaId: null, recado: '' });
+
+/** Instrumento, módulo, aula e recado. `indicadas`: as que não vale oferecer de novo. */
+export function EscolherAula({ escolha: { instrumento, moduloId, aulaId, recado }, aoMudar, indicadas = [] }: {
+  escolha: EscolhaDeAula; aoMudar: (e: EscolhaDeAula) => void; indicadas?: AulaIndicada[];
+}) {
+  const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas });
+  const modulos = trilhas.data?.itens.find((t) => t.instrumento === instrumento)?.modulos ?? [];
+  const aulas = moduloId ? aulasParaIndicar(trilhas.data?.itens ?? [], instrumento, moduloId, indicadas) : [];
+  const mudar = (e: Partial<EscolhaDeAula>) => aoMudar({ instrumento, moduloId, aulaId, recado, ...e });
+  return (
+    <>
+      <Texto forte>Instrumento</Texto>
+      <Pilulas opcoes={OPCOES} valor={instrumento} aoEscolher={(v) => mudar({ instrumento: v, moduloId: null, aulaId: null })} />
+      <Texto forte>Módulo</Texto>
+      {trilhas.isError ? <Texto suave>{trilhas.error.message}</Texto> : trilhas.isPending && <Texto suave>Carregando…</Texto>}
+      <Pilulas opcoes={modulos.map((m) => ({ valor: m.id, rotulo: m.titulo }))} valor={moduloId} aoEscolher={(v) => mudar({ moduloId: v, aulaId: null })} />
+      {moduloId && <Texto forte>Aula</Texto>}
+      {moduloId && (aulas.length
+        ? <Pilulas opcoes={aulas.map((a) => ({ valor: a.id, rotulo: a.titulo }))} valor={aulaId} aoEscolher={(v) => mudar({ aulaId: v })} />
+        : <Texto suave>Todas as aulas deste módulo já estão indicadas.</Texto>)}
+      {aulaId && <Campo placeholder="Recado (opcional). Ex.: para o culto de domingo" accessibilityLabel="Recado" value={recado} onChangeText={(v) => mudar({ recado: v })} maxLength={200} />}
+    </>
+  );
+}
+
 /** Na ficha de uma pessoa: a liderança indica aulas e vê quais já foram feitas. */
 export function IndicarAulas({ token, igrejaId, membro }: {
   token: string; igrejaId: string; membro: { id: string; nome: string; instrumentos: Eu['igrejas'][number]['instrumentos'] };
@@ -25,23 +52,19 @@ export function IndicarAulas({ token, igrejaId, membro }: {
   const chave = ['aulas-indicadas', igrejaId, membro.id];
   const q = useQuery({ queryKey: chave, queryFn: () => api.aulasIndicadas(token, igrejaId, membro.id) });
   const [aberto, setAberto] = useState(false);
-  const [instrumento, setInstrumento] = useState<InstrumentoEnsino>(instrumentoDeclarado([membro]) ?? 'teclado');
-  const [moduloId, setModuloId] = useState<string | null>(null);
-  const [aulaId, setAulaId] = useState<string | null>(null);
-  const [recado, setRecado] = useState('');
-  const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas, enabled: aberto });
+  const vazia = semEscolha(instrumentoDeclarado([membro]) ?? 'teclado');
+  const [escolha, setEscolha] = useState(vazia);
+  const { aulaId } = escolha;
   const recarregar = () => cliente.invalidateQueries({ queryKey: ['aulas-indicadas'] });
-  const fechar = () => { setAberto(false); setModuloId(null); setAulaId(null); setRecado(''); };
+  const fechar = () => { setAberto(false); setEscolha(vazia); };
   const indicar = useMutation({
-    mutationFn: (id: string) => api.indicarAula(token, igrejaId, membro.id, { aulaId: id, recado: recado.trim() || undefined }),
+    mutationFn: (id: string) => api.indicarAula(token, igrejaId, membro.id, { aulaId: id, recado: escolha.recado.trim() || undefined }),
     onSuccess: () => { fechar(); return recarregar(); },
   });
   const retirar = useMutation({ mutationFn: (id: string) => api.retirarAulaIndicada(token, igrejaId, id), onSettled: recarregar });
 
   const itens = q.data?.itens ?? [];
   const abertas = itens.filter((i) => !i.feitaEm).length;
-  const modulos = trilhas.data?.itens.find((t) => t.instrumento === instrumento)?.modulos ?? [];
-  const aulas = moduloId ? aulasParaIndicar(trilhas.data?.itens ?? [], instrumento, moduloId, itens) : [];
 
   return (
     <Cartao titulo="Aulas indicadas" acao={abertas ? <Etiqueta tom="ambar">{abertas === 1 ? '1 por fazer' : `${abertas} por fazer`}</Etiqueta> : undefined}>
@@ -69,16 +92,7 @@ export function IndicarAulas({ token, igrejaId, membro }: {
         : <Texto suave>{`São ${MAX_AULAS_INDICADAS} aulas por fazer, o máximo. Retire uma para indicar outra.`}</Texto>)}
       {aberto && (
         <View style={{ gap: espaco.p }}>
-          <Texto forte>Instrumento</Texto>
-          <Pilulas opcoes={OPCOES} valor={instrumento} aoEscolher={(v) => { setInstrumento(v); setModuloId(null); setAulaId(null); }} />
-          <Texto forte>Módulo</Texto>
-          {trilhas.isError ? <Texto suave>{trilhas.error.message}</Texto> : trilhas.isPending && <Texto suave>Carregando…</Texto>}
-          <Pilulas opcoes={modulos.map((m) => ({ valor: m.id, rotulo: m.titulo }))} valor={moduloId} aoEscolher={(v) => { setModuloId(v); setAulaId(null); }} />
-          {moduloId && <Texto forte>Aula</Texto>}
-          {moduloId && (aulas.length
-            ? <Pilulas opcoes={aulas.map((a) => ({ valor: a.id, rotulo: a.titulo }))} valor={aulaId} aoEscolher={setAulaId} />
-            : <Texto suave>Todas as aulas deste módulo já estão indicadas.</Texto>)}
-          {aulaId && <Campo placeholder="Recado (opcional). Ex.: para o culto de domingo" accessibilityLabel="Recado" value={recado} onChangeText={setRecado} maxLength={200} />}
+          <EscolherAula escolha={escolha} aoMudar={setEscolha} indicadas={itens} />
           <Botao titulo={`Indicar para ${nome}`} desabilitado={!aulaId} carregando={indicar.isPending} onPress={() => aulaId && indicar.mutate(aulaId)} />
           <Botao secundario titulo="Cancelar" onPress={fechar} />
           {indicar.isError && <Texto suave>{indicar.error.message}</Texto>}

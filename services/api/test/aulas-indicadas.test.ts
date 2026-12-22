@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { AulasIndicadas, MinhasAulasIndicadas, TreinoDoDia } from '@mgb/contratos';
+import { AulasDaIgreja, AulasIndicadas, IndicacaoEmGrupo, MinhasAulasIndicadas, TreinoDoDia } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -104,6 +104,33 @@ describe.skipIf(!temBanco)('aulas indicadas pela liderança', () => {
     expect((await indicar(lider, 'baixo-1-3')).statusCode).toBe(422);
   });
 
+  it('indica a várias pessoas de uma vez, pula quem já tem e mostra quem fez, sem a nota', async () => {
+    const url = `/igrejas/${igreja}/aulas-indicadas`;
+    const corpo = { aulaId: 'violao-1-1', membroIds: [membroAna, membroBia, membroBia], recado: 'Todos juntos' };
+    expect((await pedir(ana, 'POST', url, corpo)).statusCode).toBe(403);
+    expect((await pedir(ana, 'GET', url)).statusCode).toBe(403);
+    expect((await pedir(fora, 'GET', url)).statusCode).toBe(404);
+    expect((await pedir(lider, 'POST', url, { ...corpo, membroIds: [] })).statusCode).toBe(400);
+    expect((await pedir(lider, 'POST', url, { ...corpo, aulaId: 'violao-9-9' })).statusCode).toBe(422);
+    // Uma pessoa de fora da igreja no meio: nada é gravado.
+    expect((await pedir(lider, 'POST', url, { ...corpo, membroIds: [membroBia, randomUUID()] })).statusCode).toBe(404);
+    expect(await minhas(bia)).toEqual([]);
+    // Ana está com dez abertas, e uma delas já é esta aula.
+    const r = await pedir(lider, 'POST', url, corpo);
+    expect(r.statusCode).toBe(201);
+    expect(IndicacaoEmGrupo.parse(r.json())).toMatchObject({ indicadas: 1, puladas: [{ membroId: membroAna, motivo: 'ja_indicada' }] });
+    const outra = await pedir(lider, 'POST', url, { ...corpo, aulaId: 'teclado-1-1' });
+    expect(outra.json()).toMatchObject({ indicadas: 1, puladas: [{ membroId: membroAna, motivo: 'demais' }] });
+    expect((await minhas(bia)).map((i) => [i.aulaId, i.recado])).toEqual([['violao-1-1', 'Todos juntos'], ['teclado-1-1', 'Todos juntos']]);
+
+    expect((await pedir(bia, 'POST', '/aulas/violao-1-1/resultado', { nota: 77 })).statusCode).toBe(200);
+    const lista = await pedir(lider, 'GET', url);
+    const violao = AulasDaIgreja.parse(lista.json()).itens.find((i) => i.aulaId === 'violao-1-1')!;
+    expect(violao).toMatchObject({ instrumento: 'violao', feitas: 1 });
+    expect(violao.pessoas.map((p) => [p.membroId, p.feitaEm !== null])).toEqual([[membroAna, false], [membroBia, true]]);
+    expect(Object.keys(lista.json().itens[0].pessoas[0]).sort()).toEqual(['feitaEm', 'membroId', 'nome']);
+  });
+
   it('o banco não deixa o membro marcar, criar nem ler a de outro por fora da API', async () => {
     const ctx = { usuarioId: anaId, igrejaId: igreja };
     await expect(comContexto(banco, ctx, (tx) => tx.execute(sql`UPDATE aulas_indicadas SET feita_em = now()`))).rejects.toThrow();
@@ -112,7 +139,8 @@ describe.skipIf(!temBanco)('aulas indicadas pela liderança', () => {
     await expect(comContexto(banco, ctx, (tx) => tx.execute(
       sql`INSERT INTO aulas_indicadas (igreja_id, membro_id, aula_id) VALUES (${igreja}, ${membroBia}, 'baixo-1-1')`))).rejects.toThrow();
     const daBia = await comContexto(banco, { usuarioId: (await pedir(bia, 'GET', '/eu')).json().usuario.id, igrejaId: igreja }, (tx) => tx.execute(sql`SELECT * FROM aulas_indicadas`));
-    expect(daBia.rows).toEqual([]);
+    expect(daBia.rows.length).toBeGreaterThan(0);
+    expect(new Set(daBia.rows.map((x) => x.membro_id))).toEqual(new Set([membroBia]));
   });
 
   it('quem sai da igreja deixa de ver as indicações dela', async () => {

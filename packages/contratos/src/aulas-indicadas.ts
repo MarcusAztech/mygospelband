@@ -32,3 +32,22 @@ export const MAX_AULAS_INDICADAS = 10;
 /** Como a indicação aparece no treino de hoje de quem recebeu. */
 export const motivoDaIndicacao = ({ indicadaPor, recado }: Pick<AulaIndicada, 'indicadaPor' | 'recado'>): string =>
   `${indicadaPor ? `${indicadaPor.split(' ')[0]} indicou` : 'A liderança indicou'} esta aula${recado ? `: "${recado}"` : '.'}`;
+
+/** A mesma aula para várias pessoas. */
+export const IndicarEmGrupo = IndicarAula.extend({ membroIds: z.array(z.uuid()).min(1).max(100) });
+export type IndicarEmGrupo = z.infer<typeof IndicarEmGrupo>;
+export const IndicacaoEmGrupo = z.object({
+  indicadas: z.number().int(),
+  /** Quem já tinha esta aula por fazer, ou já está com o máximo em aberto. */
+  puladas: z.array(z.object({ membroId: z.uuid(), nome: z.string(), motivo: z.enum(['ja_indicada', 'demais']) })),
+});
+export type IndicacaoEmGrupo = z.infer<typeof IndicacaoEmGrupo>;
+
+/** O que a liderança indicou nos últimos 60 dias, por aula. Cada pessoa aparece uma vez, com o pedido mais novo. */
+export const AulasDaIgreja = z.object({
+  itens: z.array(z.object({
+    aulaId: z.string(), titulo: z.string(), instrumento: InstrumentoEnsino, feitas: z.number().int(),
+    pessoas: z.array(z.object({ membroId: z.uuid(), nome: z.string(), feitaEm: z.iso.datetime().nullable() })),
+  })),
+});
+export type AulasDaIgreja = z.infer<typeof AulasDaIgreja>;

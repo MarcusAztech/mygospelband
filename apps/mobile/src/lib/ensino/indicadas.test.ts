@@ -1,6 +1,6 @@
 import type { AulaIndicada, Trilha } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { aulasParaIndicar, situacaoDaIndicada, subtituloDaMinha } from './indicadas';
+import { aulasParaIndicar, fraseDoGrupo, quemToca, situacaoDaIndicada, subtituloDaMinha } from './indicadas';
 
 const indicada = (mais: Partial<AulaIndicada> = {}): AulaIndicada => ({
   id: 'i', aulaId: 'baixo-1-1', titulo: 'Aula', instrumento: 'baixo', recado: null, indicadaPor: 'João Silva', criadoEm: '2026-12-20T15:00:00.000Z', feitaEm: null, ...mais });
@@ -25,5 +25,21 @@ describe('aulas indicadas na tela', () => {
     expect(ids([indicada()])).toEqual(['baixo-1-2']);
     expect(ids([indicada({ feitaEm: '2026-12-21T15:00:00.000Z' })])).toEqual(['baixo-1-1', 'baixo-1-2']);
     expect(aulasParaIndicar(trilhas, 'baixo', 'baixo-9', [])).toEqual([]);
+  });
+});
+
+describe('indicar para várias pessoas', () => {
+  const pessoas = [
+    { membroId: 'a', nome: 'Ana', instrumentos: ['baixo'] }, { membroId: 'b', nome: 'Bia', instrumentos: ['voz', 'violao'] }, { membroId: 'c', nome: 'Caio', instrumentos: [] },
+  ] as const;
+  it('já vem marcado quem toca o instrumento da aula', () => {
+    expect(quemToca(pessoas, 'violao')).toEqual(['b']);
+    expect(quemToca(pessoas, 'bateria')).toEqual([]);
+  });
+  it('conta o que aconteceu, com o motivo de quem ficou de fora', () => {
+    expect(fraseDoGrupo({ indicadas: 1, puladas: [] })).toBe('Indicada para 1 pessoa.');
+    expect(fraseDoGrupo({ indicadas: 3, puladas: [{ membroId: 'a', nome: 'Ana', motivo: 'ja_indicada' }, { membroId: 'b', nome: 'Bia', motivo: 'demais' }] }))
+      .toBe('Indicada para 3 pessoas. Ana já tinha esta aula por fazer. Bia já está com 10 aulas por fazer.');
+    expect(fraseDoGrupo({ indicadas: 0, puladas: [{ membroId: 'a', nome: 'Ana', motivo: 'ja_indicada' }] })).toBe('Ninguém novo recebeu. Ana já tinha esta aula por fazer.');
   });
 });

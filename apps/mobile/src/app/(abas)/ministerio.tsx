@@ -168,6 +168,7 @@ export default function Ministerio() {
               ...(Platform.OS === 'web' ? [{ icone: '🖥️', rotulo: 'Painel para tela grande', rota: '/painel' }] : []),
               { icone: '🙋', rotulo: 'Pessoas e papéis', rota: '/membros' },
               { icone: '🎸', rotulo: 'Instrumentos', rota: '/instrumentos' },
+              { icone: '🎓', rotulo: 'Aulas indicadas', rota: '/aulas-indicadas' },
               ...(assinatura.data?.ligada ? [{ icone: '💳', rotulo: 'Plano e assinatura', rota: '/plano' }] : []),
             ] : []),
           ] },
