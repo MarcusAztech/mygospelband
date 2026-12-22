@@ -10,7 +10,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { CuidarDaEquipe } from '@/lib/ministerio/cuidado';
-import { PedirParaEntrar } from '@/lib/ministerio/pedidos';
+import { ChamarGente, PedirParaEntrar } from '@/lib/ministerio/pedidos';
 import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
 import { PublicarRascunho } from '@/lib/ministerio/rascunho';
 import { fraseSemEscala } from '@/lib/ministerio/rascunho-dados';
@@ -25,7 +25,7 @@ const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'ale
 
 /** Um ministério: o palco com os músicos, o cadastro e a lista de escalas. */
 export default function TelaMinisterio() {
-  const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const { id, igrejaId, pedir } = useLocalSearchParams<{ id: string; igrejaId: string; pedir?: string }>();
   const router = useRouter();
   const { token } = useSessao();
   const cliente = useQueryClient();
@@ -80,7 +80,11 @@ export default function TelaMinisterio() {
               </View>
             ))}
             {meuId && !m.membros.some((p) => p.usuarioId === meuId) && !lider && igrejaId && token && (
-              <PedirParaEntrar ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token} />
+              <PedirParaEntrar ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token} abrir={pedir === '1'} />
+            )}
+            {lider && igrejaId && token && (
+              <ChamarGente ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token}
+                igrejaNome={eu.data?.igrejas.find((i) => i.id === igrejaId)?.nome ?? 'igreja'} />
             )}
           </Cartao>
 

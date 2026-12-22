@@ -1,9 +1,10 @@
 import type { Instrumento } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { linkDoConvite, mensagemDoChamado } from '../convite';
 import { pressionado } from '../acessivel';
-import { api } from '../api';
+import { api, API_URL } from '../api';
 import { Avatar } from '../avatar';
 import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
@@ -13,11 +14,11 @@ import { cores, espaco, fontes, raio } from '../tema';
 const nomes = (is: string[]) => is.map((i) => FUNCAO_DO_INSTRUMENTO[i as Instrumento]).join(', ');
 
 /** Na página do ministério, para quem ainda não faz parte: pedir para entrar (ou ver o pedido que está com a liderança). */
-export function PedirParaEntrar({ ministerioId, nome, igrejaId, token }: { ministerioId: string; nome: string; igrejaId: string; token: string }) {
+export function PedirParaEntrar({ ministerioId, nome, igrejaId, token, abrir = false }: { ministerioId: string; nome: string; igrejaId: string; token: string; abrir?: boolean }) {
   const cliente = useQueryClient();
   const chave = ['pedidos-ministerio', igrejaId];
   const q = useQuery({ queryKey: chave, queryFn: () => api.pedidosMinisterio(token, igrejaId) });
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(abrir);
   const [escolhidos, setEscolhidos] = useState<Instrumento[]>([]);
   const [recado, setRecado] = useState('');
   const recarregar = () => void cliente.invalidateQueries({ queryKey: chave });
@@ -99,3 +100,40 @@ const estilos = StyleSheet.create({
   chipTexto: { fontFamily: fontes.textoMedio, fontSize: 14, color: cores.texto },
   pedido: { gap: espaco.p, paddingVertical: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.campoBorda },
 });
+
+/** Para a liderança, na página do ministério: gera um link que traz gente direto para o pedido de entrar. */
+export function ChamarGente({ ministerioId, nome, igrejaId, igrejaNome, token }: {
+  ministerioId: string; nome: string; igrejaId: string; igrejaNome: string; token: string;
+}) {
+  const [copiado, setCopiado] = useState(false);
+  const convite = useMutation({ mutationFn: () => api.criarConvite(token, igrejaId) });
+  const base = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+  const link = convite.data ? linkDoConvite(base, convite.data.codigo, ministerioId) : null;
+  const mensagem = convite.data && link ? mensagemDoChamado(igrejaNome, nome, link, convite.data.expiraEm) : null;
+  const copiar = async () => {
+    if (!link) return;
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(mensagem ?? link).catch(() => undefined);
+      setCopiado(true);
+    } else {
+      await Share.share({ message: mensagem ?? link }).catch(() => undefined);
+    }
+  };
+  if (!convite.data) {
+    return (
+      <View style={{ gap: espaco.p }}>
+        {convite.isError && <Texto>{convite.error.message}</Texto>}
+        <Botao secundario titulo={`📣 Chamar gente para o ${nome}`} onPress={() => convite.mutate()} carregando={convite.isPending} />
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Texto suave>Quem tocar no link entra na igreja (se ainda não for) e já cai no pedido para entrar. Vale por 7 dias.</Texto>
+      <View style={estilos.linha}>
+        <Botao titulo="Mandar no WhatsApp" onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(mensagem!)}`)} />
+        <Botao secundario titulo={copiado ? 'Copiado ✓' : Platform.OS === 'web' ? 'Copiar a mensagem' : 'Compartilhar'} onPress={() => void copiar()} />
+      </View>
+    </View>
+  );
+}
