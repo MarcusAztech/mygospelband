@@ -72,6 +72,7 @@ export default function Ensaio() {
           {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
           {culto.repertorio.length > 0 && <Botao titulo="Acompanhar no culto" onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           <Fila>
+            {culto.repertorio.length > 0 && <Acao titulo="Passar o repertório" aoTocar={() => router.push({ pathname: '/passar/[id]', params: { id: culto.id, igrejaId } })} />}
             {tudo && <Acao titulo={`Ouvir em sequência no YouTube (${tudo.quantas}${tudo.quantas < culto.repertorio.length ? ` de ${culto.repertorio.length}` : ''})`} aoTocar={() => void Linking.openURL(tudo.url)} />}
             {culto.repertorio.length > 0 && <Acao titulo="Faixa guia" aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
