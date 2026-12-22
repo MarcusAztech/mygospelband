@@ -51,7 +51,7 @@ export function PainelSugerir({ data, igrejaId, token, naLista, aoSugerir }: {
       {epoca && musicas.data && !tema && (
         <Texto suave>{temas.includes(epoca.tema)
           ? `Este culto é perto d${epoca.nome}: as músicas marcadas como ${NOME_TEMA[epoca.tema]} têm preferência.`
-          : `Este culto é perto d${epoca.nome}, mas nenhuma música está marcada como ${NOME_TEMA[epoca.tema]}. Dá para marcar editando a música.`}</Texto>
+          : `Este culto é perto d${epoca.nome}, mas nenhuma música está marcada como ${NOME_TEMA[epoca.tema]}. Dá para marcar várias de uma vez em Músicas, Momentos do culto.`}</Texto>
       )}
       {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
       {cheia && <Texto suave>{`A lista já tem ${daPessoa.length} ${daPessoa.length === 1 ? 'música' : 'músicas'}. Aumente a quantidade para completar.`}</Texto>}
