@@ -108,7 +108,7 @@ export default function TelaConversa() {
         })}
       </ScrollView>
       <View style={estilos.escrever}>
-        <Campo value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel="Mensagem"
+        <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
           placeholder="Escreva para o ministério…" style={estilos.campo} />
         <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />
       </View>

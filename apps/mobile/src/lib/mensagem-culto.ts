@@ -41,3 +41,8 @@ export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; 
 }
 
 export const linkWhatsappGrupo = (texto: string) => `https://wa.me/?text=${encodeURIComponent(texto)}`;
+
+/** O mesmo resumo para a conversa do ministério: sem os asteriscos do WhatsApp e sem link (já está no app). */
+export function mensagemParaConversa(culto: Culto, titulo?: string | null): string {
+  return mensagemDoCulto(culto, { titulo }).replace(/\*([^*\n]+)\*/g, '$1').slice(0, 2000);
+}
