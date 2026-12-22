@@ -10,6 +10,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { Aviso, CampoOrigem, musicaVazia } from '@/lib/musicas/campos-musica';
 import { Declaracao } from '@/lib/musicas/comunidade';
 import { lerListaColada, musicaDaLinha, situacoes } from '@/lib/musicas/lista-colada';
+import { parecidasCom } from '@/lib/musicas/nomes-parecidos';
 import { Pilulas } from '@/lib/pilulas';
 import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -30,6 +31,7 @@ export default function MusicasPorLista() {
   });
   const linhas = useMemo(() => lerListaColada(texto, ordem === 'artista'), [texto, ordem]);
   const situacao = useMemo(() => situacoes(linhas, (existentes.data?.itens ?? []).map((m) => m.titulo)), [linhas, existentes.data]);
+  const parecida = useMemo(() => linhas.map((l, n) => (situacao[n] === 'nova' ? parecidasCom(l.titulo, existentes.data?.itens ?? [])[0]?.titulo : undefined)), [linhas, situacao, existentes.data]);
   const marcada = (n: number) => escolhas[n] ?? situacao[n] === 'nova';
   const vao = linhas.filter((_, n) => marcada(n));
   const semArtista = vao.filter((l) => !l.interprete).length;
@@ -68,6 +70,7 @@ export default function MusicasPorLista() {
                     {[l.titulo, l.interprete, l.tom, l.bpm && `${l.bpm} BPM`, l.link && 'com link'].filter(Boolean).join(' · ')}
                   </Declaracao>
                   {situacao[n] !== 'nova' && <Texto suave>{situacao[n] === 'ja tem' ? 'A igreja já tem uma música com esse nome.' : 'Repetida nesta lista.'}</Texto>}
+                  {parecida[n] && <Texto suave>{`Parece com “${parecida[n]}”, que já está no catálogo.`}</Texto>}
                   {l.sobra.length > 0 && <Texto suave>{`Vai ficar de fora: ${l.sobra.join(', ')}`}</Texto>}
                 </View>
               ))}
