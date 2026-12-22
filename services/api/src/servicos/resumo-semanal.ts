@@ -6,7 +6,8 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { assinar, dataPorExtenso, FUSO_AVISOS, type OpcoesAvisos } from './avisos.js';
 import { listarMinisterios } from './ministerios.js';
 import { listarCultos } from './ministerio.js';
-import { notasDoPeriodo, type NotaDoEncontro } from './retornos.js';
+import type { NotaDoEncontro } from '@mgb/contratos';
+import { notasDoPeriodo } from './retornos.js';
 
 const DIA = 86_400_000;
 const MARCA = { confirmado: '✓', pendente: '⏳', recusado: '✗' } as const;
@@ -89,7 +90,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
         cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * DIA)),
         ministerios: await listarMinisterios(tx),
         pedidos: await contarSugestoesEsperando(tx),
-        notas: await notasDoPeriodo(tx, new Date(agora.getTime() - 7 * DIA), agora),
+        notas: (await notasDoPeriodo(tx, new Date(agora.getTime() - 7 * DIA), agora)).filter((n) => n.responderam > 0),
       }));
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));

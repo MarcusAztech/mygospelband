@@ -13,7 +13,7 @@ import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, Relatorio
 import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
-import { ListaSemRetorno, MeuRetorno, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
+import { ListaSemRetorno, MeuRetorno, RelatorioEncontros, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
 import { AulaIndicada, AulasDaIgreja, AulasIndicadas, IndicacaoEmGrupo, type IndicarEmGrupo, MinhasAulasIndicadas, type IndicarAula } from '@mgb/contratos';
 import { ListaMinhasTarefas, ListaTarefas, TarefaCulto, type AlterarTarefa } from '@mgb/contratos';
@@ -305,6 +305,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/retorno`, MeuRetorno, { metodo: 'PUT', corpo, token }),
   retornos: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/retornos`, RetornosDoEncontro, { token }),
+  relatorioEncontros: (token: string, igrejaId: string, dias: number, ministerioId?: string | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/relatorio-encontros?dias=${dias}${ministerioId ? `&ministerioId=${ministerioId}` : ''}`, RelatorioEncontros, { token }),
   semRetorno: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/sem-retorno`, ListaSemRetorno, { token }),
   conversas: (token: string, igrejaId: string) =>

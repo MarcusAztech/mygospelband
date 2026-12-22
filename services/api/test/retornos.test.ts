@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { janelaDeRetorno, resumirNotas } from '@mgb/contratos';
+import { janelaDeRetorno, montarRelatorioEncontros, resumirNotas } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
@@ -15,6 +15,19 @@ describe('regras do "como foi"', () => {
     expect(janelaDeRetorno('2026-12-20T19:00:00Z', agora)).toBe('aberta');
     expect(janelaDeRetorno('2026-12-01T19:00:00Z', agora)).toBe('fechada');
   });
+  it('monta o relatório: média pesada pelas respostas, taxa e meses', () => {
+    const base = { tipo: 'culto', titulo: null, ministerioId: null, melhorar: [] };
+    const r = montarRelatorioEncontros([
+      { ...base, cultoId: 'a', data: '2026-11-29T22:00:00Z', responderam: 1, naEscala: 4, media: 1 },
+      { ...base, cultoId: 'b', data: '2026-12-06T22:00:00Z', responderam: 3, naEscala: 4, media: 3 },
+      { ...base, cultoId: 'c', data: '2026-12-13T22:00:00Z', responderam: 0, naEscala: 2, media: null },
+    ] as never);
+    expect(r.geral).toEqual({ media: 2.5, taxaResposta: 0.4, comNota: 2, semNota: 1 });
+    expect(r.porMes).toEqual([{ mes: '2026-11', media: 1, encontros: 1 }, { mes: '2026-12', media: 3, encontros: 2 }]);
+    expect(r.encontros.map((e) => e.cultoId)).toEqual(['c', 'b', 'a']);
+    expect(montarRelatorioEncontros([]).geral).toEqual({ media: null, taxaResposta: null, comNota: 0, semNota: 0 });
+  });
+
   it('resume as notas', () => {
     expect(resumirNotas([])).toEqual({ media: null, contagem: { 1: 0, 2: 0, 3: 0 } });
     expect(resumirNotas([3, 3, 2])).toEqual({ media: 2.7, contagem: { 1: 0, 2: 1, 3: 2 } });
@@ -114,6 +127,11 @@ describe.skipIf(!temBanco)('como foi o encontro', () => {
     expect(r.resumo).toEqual({ responderam: 2, naEscala: 2, media: 2.5, contagem: { 1: 0, 2: 1, 3: 1 } });
     expect(r.itens.find((i: { nota: number }) => i.nota === 3).melhorar).toBe('Passar som mais cedo');
     expect((await pedir(bia, 'GET', `/igrejas/${igreja}/cultos/${passado}/retornos`)).statusCode).toBe(403);
+    const rel = (await pedir(lider, 'GET', `/igrejas/${igreja}/relatorio-encontros?dias=7`)).json();
+    expect(rel.geral.comNota).toBe(2);
+    expect(rel.encontros.find((e: { cultoId: string }) => e.cultoId === passado).melhorar).toEqual(['Passar som mais cedo']);
+    expect(rel.encontros.some((e: { cultoId: string }) => e.cultoId === futuro || e.cultoId === antigo)).toBe(false);
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/relatorio-encontros`)).statusCode).toBe(403);
     expect((await pedir(bia, 'GET', `/igrejas/${igreja}/cultos/${passado}/retorno`)).json().retorno.nota).toBe(2);
   });
 });
