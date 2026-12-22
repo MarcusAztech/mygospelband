@@ -7,6 +7,9 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
+import { Metronomo } from '@/lib/musicas/metronomo';
+import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { acharTela, fileirasDoCulto, telasDoCulto } from '@/lib/musicas/telao';
 import { useRolagem } from '@/lib/musicas/usar-rolagem';
@@ -25,6 +28,7 @@ export default function Acompanhar() {
   const { token } = useSessao();
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
+  const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token });
   const repertorio = cultos.data?.itens.find((c) => c.id === id)?.repertorio;
   const telas = useMemo(() => telasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
   const fileiras = useMemo(() => fileirasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
@@ -32,6 +36,8 @@ export default function Acompanhar() {
   const [noAr, setNoAr] = useState<Parameters<typeof acharTela>[1] | null>(null);
   // Escolheu uma música na mão: para de seguir até a pessoa pedir de volta.
   const [naMao, setNaMao] = useState<number | null>(null);
+  // A música em que o metrônomo está ligado: trocar de música desliga.
+  const [pulsando, setPulsando] = useState<number | null>(null);
   const [tamanho, setTamanho] = useState(0);
   // Cada música tem o seu capotraste.
   const [capos, setCapos] = useState<Record<number, number>>({});
@@ -70,6 +76,9 @@ export default function Acompanhar() {
       </Tela>
     );
   }
+  const metronomo = item?.versao?.bpm
+    ? <Metronomo mudo bpm={item.versao.bpm} compasso={item.versao.compasso} tocando={pulsando === ordem} aoAlternar={() => setPulsando((p) => (p === ordem ? null : ordem!))} />
+    : null;
   return (
     <View style={estilos.tela}>
       <Cabecalho igrejaId={igrejaId} id={id} />
@@ -98,10 +107,16 @@ export default function Acompanhar() {
             <Redondo rotulo="Rolar mais rápido" texto="+" aoTocar={() => rolar.mudarRitmo(1)} />
           </View>
         )}
+        {/* Ligado, o pulso fica à vista enquanto a folha rola. */}
+        {pulsando === ordem && metronomo}
       </View>
       {/* Música nova começa do topo: a chave refaz a rolagem. */}
       <ScrollView key={ordem} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
         <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
+        {item?.versao && <MapaEmFila mapa={item.versao.mapa} />}
+        {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
+        <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />
+        {pulsando !== ordem && metronomo}
         <View style={estilos.folha} onLayout={(e) => { topoDaFolha.current = e.nativeEvent.layout.y; }}>
           {letra
             ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} />
