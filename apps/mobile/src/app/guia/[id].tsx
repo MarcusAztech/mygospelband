@@ -4,12 +4,15 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { CartaoFaixas } from '@/lib/banda/cartao-faixas';
+import { useFaixas, useTocarFaixas } from '@/lib/banda/usar-faixas';
 import { PainelDaBanda, rotuloDaParte } from '@/lib/banda/painel';
 import { ADIANTA_MAXIMO, liberarSom, usePrefsGuia, useSomGuia, useTemVoz } from '@/lib/banda/som-guia';
 import { relogioDaBanda, relogioSolo, useBanda, useLugar } from '@/lib/banda/usar-banda';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { Acao, Aviso, Fila, Redondo } from '@/lib/musicas/campos-musica';
+import { duracaoDoMapa } from '@/lib/musicas/dados';
 import { useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -69,11 +72,13 @@ export default function Guia() {
   // Quem só abriu a tela para acompanhar precisa tocar em algo antes de o navegador soltar o som.
   const [ouvindo, setOuvindo] = useState(false);
   useSomGuia(tocando ? andamento : null, relogio, ouvindo);
+  const faixas = useFaixas(eu?.id, item?.versao?.id);
+  useTocarFaixas(tocando ? andamento : null, relogio, { ...faixas, ligado: ouvindo, dividir: prefs.dividir, adianta: prefs.adianta });
   useTelaAcesa();
 
   const partes = item?.versao ? partesDoAndamento(item.versao.mapa) : [];
   const semCompassos = partes.some((p) => p.compassos === null);
-  const relogioPronto = !naBanda || banda.erro !== null;
+  const espera = naBanda && banda.erro === null ? 'Acertando o relógio…' : faixas.abrindo ? 'Preparando as faixas…' : null;
   const comecar = () => {
     const a = item && comecarAndamento(item, de, relogio.agora());
     if (a) { setOuvindo(true); mandar(a); }
@@ -115,7 +120,7 @@ export default function Guia() {
                 </>
               )
               : !tocando
-                ? <Botao titulo={relogioPronto ? (de > 0 ? `Começar em ${rotuloDaParte(partes[de]!)}` : 'Começar') : 'Acertando o relógio…'} desabilitado={!relogioPronto} onPress={comecar} />
+                ? <Botao titulo={espera ?? (de > 0 ? `Começar em ${rotuloDaParte(partes[de]!)}` : 'Começar')} desabilitado={!!espera} onPress={comecar} />
                 : comando
                   ? <Botao secundario titulo={naBanda ? 'Parar a banda' : 'Parar'} onPress={() => mandar(null)} />
                   : <Acao titulo="Assumir o comando" aoTocar={() => setAssumi(true)} />}
@@ -142,11 +147,13 @@ export default function Guia() {
             </Cartao>
           )}
 
+          {item.versao?.bpm && <CartaoFaixas f={faixas} tocando={tocando} mapaCompleto={!semCompassos} segundosDoMapa={duracaoDoMapa(item.versao.mapa, item.versao.bpm, item.versao.compasso)} dividir={prefs.dividir} aoDividir={(dividir) => mudarPrefs({ dividir })} />}
+
           {Platform.OS === 'web' ? (
             <Cartao titulo="O que ouvir neste aparelho">
               <View style={estilos.fila}>
                 <Pilulas valor={prefs.clique ? 'clique' : null} aoEscolher={() => mudarPrefs({ clique: !prefs.clique })} opcoes={[{ valor: 'clique', rotulo: `${prefs.clique ? '✓' : '✕'} Clique` }]} />
-                {temVoz && <Pilulas valor={prefs.voz ? 'voz' : null} aoEscolher={() => mudarPrefs({ voz: !prefs.voz })} opcoes={[{ valor: 'voz', rotulo: `${prefs.voz ? '✓' : '✕'} Voz que diz a próxima parte` }]} />}
+                {temVoz && !prefs.dividir && <Pilulas valor={prefs.voz ? 'voz' : null} aoEscolher={() => mudarPrefs({ voz: !prefs.voz })} opcoes={[{ valor: 'voz', rotulo: `${prefs.voz ? '✓' : '✕'} Voz que diz a próxima parte` }]} />}
               </View>
               {!temVoz && <Texto suave>Este navegador não tem voz em português. O clique e a tela funcionam igual.</Texto>}
               <View style={estilos.linha}>
