@@ -14,6 +14,7 @@ import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
+import { rodadaDePuxar } from '../servicos/puxar.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
 import { batidasDaIgreja } from '../servicos/batidas-combinadas.js';
@@ -205,6 +206,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Mostra por quantos compassos o metrônomo toca e some no nível da conta, nos andamentos das músicas dos cultos. O treino se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await verPulso(banco, usuarioId)));
+
+  servidor.registerTool('puxar_rodada_ver', {
+    title: 'Ver uma rodada de puxar a música',
+    description: 'Monta quatro andamentos das músicas dos cultos para começar de memória, no nível da conta. A rodada se faz no app, que mede as batidas. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDePuxar(banco, usuarioId)));
 
   servidor.registerTool('frases_rodada_ver', {
     title: 'Ver uma rodada de frases para repetir de ouvido',
