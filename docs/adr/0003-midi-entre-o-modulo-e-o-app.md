@@ -20,4 +20,5 @@ Teclados e baterias eletrônicas já usam MIDI, e as aulas já leem MIDI pelo na
 - No iPhone o módulo só funciona com o app nativo: o Safari não tem Web MIDI.
 - MIDI não leva som. Áudio, atualização do módulo e arquivos grandes irão pelo Wi-Fi.
 - O app separa os canais só quando o aparelho é o módulo; teclado e bateria comuns valem em qualquer canal (`apps/mobile/src/lib/ensino/midi-eventos.ts`).
+- O app manda luzes e andamento só ao módulo (`apps/mobile/src/lib/ensino/modulo.ts`). Os comandos próprios exigem a permissão de SysEx, pedida só quando o módulo aparece.
 - A luz do palco (WLED e Art-Net) não muda.

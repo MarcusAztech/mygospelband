@@ -5,6 +5,7 @@ export type EventoMidi = { tipo: 'toque' | 'solta'; nota: number; t: number };
 
 /** Começo do nome do módulo de controle (e do simulador, apps/modulo) na lista de aparelhos MIDI. Sem o acento, que cada sistema grava de um jeito. */
 const MODULO = 'MyGospelBand';
+export const ehModulo = (nome: string | null | undefined) => !!nome?.includes(MODULO);
 /** Hora mais velha que isto não é do toque: é de um relógio com outra base. */
 const ATRASO_MAXIMO_MS = 1000;
 
@@ -13,7 +14,7 @@ const ATRASO_MAXIMO_MS = 1000;
  * Teclado e bateria comuns usam o canal que quiserem, então deles passa tudo.
  */
 export function lerEvento(dados: Uint8Array, aparelho: string, aceitos: InstrumentoMidi[], t: number): EventoMidi | null {
-  if (aparelho.includes(MODULO)) {
+  if (ehModulo(aparelho)) {
     const m = ler(dados);
     if (m?.tipo !== 'toca' && m?.tipo !== 'solta') return null;
     return aceitos.includes(m.origem.instrumento) ? { tipo: m.tipo === 'toca' ? 'toque' : 'solta', nota: m.nota, t } : null;

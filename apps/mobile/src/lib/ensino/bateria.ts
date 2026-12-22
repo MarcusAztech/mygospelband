@@ -15,5 +15,7 @@ export const NOME_PECA: Record<PecaBateria, string> = { bumbo: 'Bumbo', caixa: '
 
 const PECAS = Object.keys(DO_MIDI) as PecaBateria[];
 
+/** A nota mais comum de cada peça, para acender a caixinha dela. */
+export const notaDaPeca = (peca: PecaBateria): number => ({ bumbo: 36, caixa: 38, chimbal: 42, prato: 49 })[peca];
 export const pecaDoMidi = (nota: number): PecaBateria | null => PECAS.find((p) => DO_MIDI[p].includes(nota)) ?? null;
 export const pecaDaTecla = (tecla: string): PecaBateria | null => PECAS.find((p) => TECLAS[p] === tecla.toUpperCase()) ?? null;

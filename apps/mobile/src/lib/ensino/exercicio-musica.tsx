@@ -11,6 +11,7 @@ import { mapaDaMusica } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { useMidi } from './midi';
+import { luzesDosGolpes } from './modulo';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { tocarPeca } from './som';
 
@@ -67,6 +68,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
   /** `ate` em tempos: quem para no meio é avaliado só até ali. */
   const encerrar = (ate: number) => {
     andamento.parar();
+    midi.modulo?.parar();
     const golpes = ex.golpes.filter((g) => g.tempo < ate);
     if (golpes.length === 0) return;
     const inicio = andamento.inicio.current;
@@ -84,6 +86,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
     setResultado(null);
     // Sem fone, o microfone ouviria os cliques como se fossem toques: depois da contagem, só a tela marca.
     andamento.comecar({ comClique: !peloMicrofone || fone === 'sim', aoFim: () => encerrar(ex.tempos) });
+    midi.modulo?.tocar({ bpm: ex.bpm, compasso: ex.compasso, luzes: luzesDosGolpes(ex.golpes), inicio: andamento.inicio.current });
   };
 
   const { tocando } = andamento;
