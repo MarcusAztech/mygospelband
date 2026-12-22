@@ -1,0 +1,1 @@
+ALTER TABLE "ministerios" ADD COLUMN "vagas" jsonb;

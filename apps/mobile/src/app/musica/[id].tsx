@@ -9,9 +9,12 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
+import { MinhaAnotacao } from '@/lib/musicas/anotacao';
+import { VezesTocada } from '@/lib/musicas/vezes';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
+import { TomPorVoz } from '@/lib/musicas/tom-por-voz';
 import { SugestaoDaMusica } from '@/lib/musicas/sugestao';
 import { duracaoTexto, NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -27,6 +30,7 @@ export default function PaginaMusica() {
   // Qual formulário está aberto: a música, uma versão (id) ou uma versão nova.
   const [editando, setEditando] = useState<string | null>(null);
   const m = musica.data;
+  const guardar = useGuardar(igrejaId ?? '', () => undefined);
 
   return (
     <Tela>
@@ -50,6 +54,8 @@ export default function PaginaMusica() {
               </Cartao>
             )}
 
+          <Cartao><MinhaAnotacao musicaId={m.id} titulo={m.titulo} igrejaId={igrejaId} token={token} /></Cartao>
+
           <SugestaoDaMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} />
 
           {m.versoes.map((v) => (editando === v.id
@@ -57,10 +63,13 @@ export default function PaginaMusica() {
             : <CartaoVersao key={v.id} versao={v} editar={v.daIgreja ? () => setEditando(v.id) : undefined}
                 anexos={v.daIgreja && (
                   <>
-                    <LetraDaVersao versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
+                    <LetraDaVersao versao={v} musicaId={m.id} titulo={m.titulo} autores={m.autores} token={token} igrejaId={igrejaId} lider={lider} aoGuardarMusica={guardar} />
+                    <TomPorVoz versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} />
                     <PartiturasDaVersao versaoId={v.id} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
                   </>
                 )} />))}
+
+          <VezesTocada musicaId={m.id} igrejaId={igrejaId} token={token} />
 
           {editando === 'nova'
             ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />

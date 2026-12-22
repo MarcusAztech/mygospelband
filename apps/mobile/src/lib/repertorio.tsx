@@ -2,12 +2,14 @@ import type { Culto, ItemRepertorio, Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { Botao, Campo } from './campos';
 import { Cartao, Texto } from './componentes';
 import { dataBonita } from './datas';
-import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
+import { linkWhatsappGrupo } from './mensagem-culto';
+import { linkWhatsapp } from './ministerio/escala';
+import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
@@ -90,9 +92,11 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                 <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
                   aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
               )}
-              <QuemCanta igrejaId={igrejaId} token={token} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
-                aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
-              <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
+              <Fila>
+                <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
+                  aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
+                <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
+              </Fila>
             </View>
           </View>
         );
@@ -125,11 +129,12 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
 }
 
 /** Repertório do culto: do zero, de um pronto ou de um culto passado. */
-export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Culto; igrejaId: string; token: string; lider?: boolean }) {
   const cliente = useQueryClient();
   const router = useRouter();
   const [itens, setItens] = useState<ItemRascunho[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
+  const [quantos, setQuantos] = useState(5);
   const [sugerindo, setSugerindo] = useState(false);
   const [nomePronto, setNomePronto] = useState<string | null>(null);
   const prontos = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId) });
@@ -147,6 +152,7 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
       // A última vez e a próxima de cada música vêm dos repertórios.
       void cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
       void cliente.invalidateQueries({ queryKey: ['musica', igrejaId] });
+      void cliente.invalidateQueries({ queryKey: ['minhas-ministracoes', igrejaId] });
       return cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
     },
   });
@@ -157,23 +163,24 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
 
   return (
     <Cartao titulo="Repertório">
-      {opcoes.length > 0 && (
-        <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um repertório pronto'} aoTocar={() => setEscolhendo((e) => !e)} />
-      )}
+      <Fila>
+        {opcoes.length > 0 && <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um pronto'} aoTocar={() => setEscolhendo((e) => !e)} />}
+        {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
+      </Fila>
       {escolhendo && (
         <>
           <Texto suave>{itens.length ? 'O escolhido entra no lugar da lista atual. Só vale depois de salvar.' : 'Escolha e ajuste como quiser.'}</Texto>
-          {opcoes.map((r) => (
+          {opcoes.slice(0, quantos).map((r) => (
             <Pressable key={r.id} accessibilityRole="button" style={estilos.resultado}
               onPress={() => { setItens(paraRascunho(r.itens)); setEscolhendo(false); }}>
               <Text style={estilos.textoResultado}>{r.cultoData ? `Culto de ${dataBonita(r.cultoData)}` : r.nome}</Text>
               <Texto suave>{r.itens.map((i) => i.titulo).join(', ')}</Texto>
             </Pressable>
           ))}
+          {opcoes.length > quantos && <Fila><Acao titulo={`Mostrar mais (${opcoes.length - quantos})`} rotulo="Mostrar mais repertórios" aoTocar={() => setQuantos((q) => q + 10)} /></Fila>}
         </>
       )}
 
-      {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
       {sugerindo && (
         <PainelSugerir data={culto.data} igrejaId={igrejaId} token={token} naLista={itens.map((i) => i.musicaId)}
           aoSugerir={(tirar, por) => setItens((v) => [...v.filter((i) => !tirar.includes(i.musicaId)), ...por.map(itemDaMusica)])} />
@@ -192,7 +199,10 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
         </View>
       )}
 
-      {itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
+      {!mudou && itens.length > 0 && <AvisarBanda culto={culto} igrejaId={igrejaId} token={token} />}
+      {lider && !mudou && itens.length > 0 && <MandarAoConvidado culto={culto} igrejaId={igrejaId} token={token} />}
+
+      {lider && itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
       {nomePronto !== null && (
         <>
           <Campo value={nomePronto} onChangeText={setNomePronto} placeholder="Nome: Ceia, Domingo à noite…" maxLength={80} />
@@ -206,6 +216,49 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
   );
 }
 
+/** E-mail para a escala com o repertório salvo. Só sai quando a liderança ou quem ministra toca. */
+function AvisarBanda({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+  const avisar = useMutation({ mutationFn: () => api.avisarRepertorio(token, igrejaId, culto.id) });
+  if (new Date(culto.data) <= new Date() || !culto.escala.some((e) => e.confirmacao !== 'recusado')) return null;
+  const r = avisar.data;
+  if (r) {
+    return (
+      <Texto>{(r.avisados === 0 ? 'Ninguém da escala recebe e-mail.' : `✓ ${r.avisados === 1 ? '1 pessoa vai receber' : `${r.avisados} pessoas vão receber`} o repertório por e-mail.`)
+        + (r.semEmail.length ? ` Sem e-mail: ${r.semEmail.join(', ')}. Vale mandar no WhatsApp.` : '')}</Texto>
+    );
+  }
+  return (
+    <>
+      <Botao secundario titulo="Avisar a banda por e-mail" onPress={() => avisar.mutate()} carregando={avisar.isPending} />
+      {avisar.isError && <Aviso>{avisar.error.message}</Aviso>}
+    </>
+  );
+}
+
+/** WhatsApp do músico de fora com o link da página do repertório, que abre sem conta. */
+function MandarAoConvidado({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+  // A mesma pessoa em duas funções aparece uma vez só.
+  const convidados = [...new Map(culto.escala.filter((e) => e.convidado && e.confirmacao !== 'recusado').map((e) => [e.nome, e])).values()];
+  // O link vem antes do toque: buscar depois faria o navegador barrar a janela do WhatsApp.
+  const link = useQuery({
+    queryKey: ['link-convidado', igrejaId, culto.id, culto.data], queryFn: () => api.linkConvidado(token, igrejaId, culto.id),
+    enabled: convidados.length > 0 && new Date(culto.data) > new Date(),
+  });
+  const url = link.data?.url;
+  if (!url || new Date(culto.data) <= new Date()) return null;
+  return (
+    <>
+      {convidados.map((e) => {
+        const texto = `Oi, ${e.nome.split(' ')[0]}! Este é o repertório de ${dataBonita(culto.data)}, com tom, versão e links para ouvir. Abre sem precisar de conta: ${url}`;
+        return (
+          <Acao key={e.id} titulo={`WhatsApp: repertório para ${e.nome}`}
+            aoTocar={() => void Linking.openURL((e.contato && linkWhatsapp(e.contato, texto)) || linkWhatsappGrupo(texto))} />
+        );
+      })}
+    </>
+  );
+}
+
 const estilos = StyleSheet.create({
   atalhos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
@@ -214,3 +267,14 @@ const estilos = StyleSheet.create({
   resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: cores.primariaFundo, gap: 2 },
   textoResultado: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
 });
+
+/** Repertório só para ler: quem não é da liderança nem ministra neste encontro. */
+export function RepertorioLido({ culto }: { culto: Culto }) {
+  return (
+    <Cartao titulo="Repertório">
+      {culto.repertorio.length === 0
+        ? <Texto suave>Ainda não tem músicas. Quem monta é a liderança ou quem ministra.</Texto>
+        : culto.repertorio.map((m, i) => <Texto key={`${m.ordem}-${m.musicaId}`}>{`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`}</Texto>)}
+    </Cartao>
+  );
+}

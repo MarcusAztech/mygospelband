@@ -1,0 +1,1 @@
+ALTER TABLE "roteiro_momentos" ADD COLUMN "telao" text;

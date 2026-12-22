@@ -10,9 +10,9 @@ import { igrejas, membros, usuarios } from '../db/esquema/index.js';
 
 export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
   return comContexto(banco, { usuarioId }, async (tx) => {
-    const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, avatar: usuarios.avatar, avisosEmail: usuarios.avisosEmail })
+    const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, avatar: usuarios.avatar, avisosEmail: usuarios.avisosEmail, aniversario: usuarios.aniversario })
       .from(usuarios).where(eq(usuarios.id, usuarioId));
-    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor, instrumentos: membros.instrumentos })
+    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes })
       .from(membros)
       .innerJoin(igrejas, eq(igrejas.id, membros.igrejaId))
       .where(eq(membros.usuarioId, usuarioId))
@@ -25,7 +25,7 @@ export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
 export function listarMembros(tx: Transacao, igrejaId: string) {
   return tx.select({
     id: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome,
-    papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar,
+    papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar, maxPorMes: membros.maxPorMes,
   })
     .from(membros)
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))

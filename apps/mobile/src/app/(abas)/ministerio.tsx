@@ -1,4 +1,4 @@
-import type { Culto } from '@mgb/contratos';
+import { ministraNoCulto, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -118,6 +118,10 @@ export default function Ministerio() {
             </Pressable>
           );
         })}
+        {lider && cultos.data && (
+          <Botao secundario={proximos.length > 0} titulo={proximos.length ? 'Marcar culto ou ensaio' : 'Marcar o primeiro culto'}
+            onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
+        )}
       </Cartao>
 
       {lista.length > 0 && (
@@ -132,30 +136,61 @@ export default function Ministerio() {
               <Text style={estilos.contagem}>{`${m.membros.length} 🎵`}</Text>
             </Pressable>
           ))}
+          {lider && <Botao secundario titulo="Novo ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />}
         </Cartao>
+      )}
+      {lider && ministerios.data && lista.length === 0 && (
+        <Botao titulo="Criar o primeiro ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />
       )}
 
       {igrejaId && (
-        <Botao secundario titulo="Escala do mês" onPress={() => router.push({ pathname: '/escala-mes', params: { igrejaId } })} />
-      )}
-      {igrejaId && (
-        <Botao secundario titulo="Trocas de escala" onPress={() => router.push({ pathname: '/trocas', params: { igrejaId } })} />
-      )}
-      {lider && (
-        <View style={{ gap: espaco.p }}>
-          <Botao titulo="Novo ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />
-          <Botao secundario titulo="Instrumentos da igreja" onPress={() => router.push({ pathname: '/instrumentos', params: { igrejaId: igrejaId! } })} />
-          <Botao secundario titulo="Novo culto ou ensaio" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
-          <Botao secundario titulo="Pessoas da igreja e papéis" onPress={() => router.push({ pathname: '/membros', params: { igrejaId: igrejaId! } })} />
-          <Botao secundario titulo="Mural de recados" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })} />
-          <Botao secundario titulo="Quem tocou quanto" onPress={() => router.push({ pathname: '/relatorio-escala', params: { igrejaId: igrejaId! } })} />
-          <Botao secundario titulo="Histórico: quem fez o quê" onPress={() => router.push({ pathname: '/historico', params: { igrejaId: igrejaId! } })} />
-        </View>
-      )}
-      {!lider && igrejaId && (
-        <Botao secundario titulo="Mural de recados" onPress={() => router.push({ pathname: '/recados', params: { igrejaId } })} />
+        <Atalhos grupos={[
+          { titulo: 'Escala', itens: [
+            { icone: '🗓️', rotulo: 'Escala do mês', rota: '/escala-mes' },
+            { icone: '🔁', rotulo: 'Trocas de escala', rota: '/trocas' },
+            ...(lider ? [
+              { icone: '👥', rotulo: 'Equipes fixas', rota: '/equipes' },
+              { icone: '✋', rotulo: 'Disponibilidade do mês', rota: '/disponibilidade' },
+            ] : []),
+          ] },
+          { titulo: 'Igreja', itens: [
+            { icone: '📌', rotulo: 'Mural de recados', rota: '/recados' },
+            { icone: '📆', rotulo: 'Agenda no calendário', rota: '/agenda-igreja' },
+            ...(lider ? [
+              { icone: '🙋', rotulo: 'Pessoas e papéis', rota: '/membros' },
+              { icone: '🎸', rotulo: 'Instrumentos', rota: '/instrumentos' },
+            ] : []),
+          ] },
+          ...(lider ? [{ titulo: 'Relatórios', itens: [
+            { icone: '📊', rotulo: 'Quem tocou quanto', rota: '/relatorio-escala' },
+            { icone: '🕘', rotulo: 'Quem fez o quê', rota: '/historico' },
+          ] }] : []),
+        ]} aoAbrir={(rota) => router.push({ pathname: rota as never, params: { igrejaId } })} />
       )}
     </Tela>
+  );
+}
+
+type Atalho = { icone: string; rotulo: string; rota: string };
+
+/** Atalhos agrupados em grade de duas colunas, no lugar da pilha de botões iguais. */
+function Atalhos({ grupos, aoAbrir }: { grupos: { titulo: string; itens: Atalho[] }[]; aoAbrir: (rota: string) => void }) {
+  return (
+    <>
+      {grupos.filter((g) => g.itens.length).map((g) => (
+        <Cartao key={g.titulo} titulo={g.titulo}>
+          <View style={estilos.grade}>
+            {g.itens.map((a) => (
+              <Pressable key={a.rota} accessibilityRole="button" accessibilityLabel={a.rotulo} onPress={() => aoAbrir(a.rota)}
+                style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.7 }]}>
+                <Text style={estilos.atalhoIcone}>{a.icone}</Text>
+                <Text style={estilos.atalhoRotulo} numberOfLines={2}>{a.rotulo}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Cartao>
+      ))}
+    </>
   );
 }
 
@@ -219,6 +254,10 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
       {culto.repertorio.length > 0 && (
         <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
       )}
+      {!lider && ministraNoCulto(culto, meuId) && (
+        <Botao secundario titulo={culto.repertorio.length ? 'Mudar o repertório (você ministra)' : 'Montar o repertório (você ministra)'}
+          onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
+      )}
       {lider && (
         <Botao secundario titulo="Montar escala e repertório"
           onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
@@ -228,6 +267,13 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
 }
 
 const estilos = StyleSheet.create({
+  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  atalho: {
+    flexBasis: '47%', flexGrow: 1, minHeight: 76, padding: espaco.m - 4, gap: 4,
+    borderRadius: raio.campo, backgroundColor: cores.primariaFundo, justifyContent: 'center',
+  },
+  atalhoIcone: { fontSize: 22 },
+  atalhoRotulo: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   secao: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto, marginTop: espaco.p },
   proximo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, paddingVertical: 4 },
   dia: { width: 44, height: 48, borderRadius: 14, backgroundColor: cores.primariaFundo, alignItems: 'center', justifyContent: 'center' },

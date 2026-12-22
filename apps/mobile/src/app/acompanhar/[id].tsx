@@ -1,13 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
+import { Capotraste } from '@/lib/musicas/capotraste';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
-import { useTelaAcesa } from '@/lib/musicas/tela-telao';
+import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
+import { Metronomo } from '@/lib/musicas/metronomo';
+import { AbrirPartituras } from '@/lib/musicas/partituras';
+import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { acharTela, fileirasDoCulto, telasDoCulto } from '@/lib/musicas/telao';
+import { useCapo } from '@/lib/musicas/usar-capo';
+import { useRolagem } from '@/lib/musicas/usar-rolagem';
 import { useTelaRemota } from '@/lib/musicas/telao-remoto';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -23,6 +31,7 @@ export default function Acompanhar() {
   const { token } = useSessao();
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
+  const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token });
   const repertorio = cultos.data?.itens.find((c) => c.id === id)?.repertorio;
   const telas = useMemo(() => telasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
   const fileiras = useMemo(() => fileirasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
@@ -30,11 +39,11 @@ export default function Acompanhar() {
   const [noAr, setNoAr] = useState<Parameters<typeof acharTela>[1] | null>(null);
   // Escolheu uma música na mão: para de seguir até a pessoa pedir de volta.
   const [naMao, setNaMao] = useState<number | null>(null);
+  // A música em que o metrônomo está ligado: trocar de música desliga.
+  const [pulsando, setPulsando] = useState<number | null>(null);
   const [tamanho, setTamanho] = useState(0);
-  // Cada música tem o seu capotraste.
-  const [capos, setCapos] = useState<Record<number, number>>({});
-  // Tela apagada não muda nada aqui: a banda continua tocando.
-  const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t) setNoAr(t); });
+  // Tela apagada, aviso e versículo não mudam nada aqui: a banda fica na cifra em que estava.
+  const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t && t.musica > 0) setNoAr(t); });
   useTelaAcesa();
 
   const atual = noAr && telas.length > 0 ? acharTela(telas, noAr) : -1;
@@ -46,13 +55,24 @@ export default function Acompanhar() {
   const tom = item?.tom ?? item?.versao?.tom ?? null;
   // Sem saber o tom em que a cifra foi escrita, não dá para mudar os acordes com segurança.
   const podeCapo = !!letra && semitons(letra.tom, tom) !== null;
-  const capo = (podeCapo && ordem !== undefined && capos[ordem]) || 0;
+  // Cada música tem o seu capotraste, o mesmo escolhido no ensaio.
+  const [casa, setCasa] = useCapo(item?.versao?.id, tom);
+  const capo = podeCapo ? casa : 0;
   const tomDaMao = capo ? tomComCapo(tom, capo) : tom;
-  const mudarCapo = (casa: number) => setCapos((c) => ({ ...c, [ordem!]: Math.max(0, Math.min(9, casa)) }));
 
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const topoDaFolha = useRef(0);
+  const fimDaFolha = useRef(0);
   const irPara = (y: number) => rolagem.current?.scrollTo({ y: Math.max(0, topoDaFolha.current + y - 60), animated: true });
+  const rolar = useRolagem(rolagem, { duracaoSegundos: item?.versao?.duracaoSegundos, musica: ordem, guiada: seguindo });
+  // Pedal de virar página (Bluetooth), que o aparelho enxerga como teclado.
+  useTeclado((comando) => {
+    if (comando !== 'proxima' && comando !== 'anterior') return;
+    // Seguindo o telão, quem troca de música é quem comanda.
+    if (rolar.virar(comando, fimDaFolha.current) || seguindo || !repertorio) return;
+    const outra = repertorio[repertorio.findIndex((r) => r.ordem === ordem) + (comando === 'proxima' ? 1 : -1)];
+    if (outra) setNaMao(outra.ordem);
+  }, { umaPorVez: true });
   const noTitulo = seguindo && !!telas[atual]?.abertura;
   useEffect(() => { if (noTitulo) rolagem.current?.scrollTo({ y: 0, animated: true }); }, [noTitulo, ordem]);
 
@@ -67,6 +87,9 @@ export default function Acompanhar() {
       </Tela>
     );
   }
+  const metronomo = item?.versao?.bpm
+    ? <Metronomo mudo bpm={item.versao.bpm} compasso={item.versao.compasso} tocando={pulsando === ordem} aoAlternar={() => setPulsando((p) => (p === ordem ? null : ordem!))} />
+    : null;
   return (
     <View style={estilos.tela}>
       <Cabecalho igrejaId={igrejaId} id={id} />
@@ -87,22 +110,33 @@ export default function Acompanhar() {
           <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => setTamanho((t) => Math.max(0, t - 1))} />
           <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => setTamanho((t) => Math.min(TAMANHOS.length - 1, t + 1))} />
         </View>
-      </View>
-      {/* Música nova começa do topo: a chave refaz a rolagem. */}
-      <ScrollView key={ordem} ref={rolagem} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
-        <View style={estilos.folha} onLayout={(e) => { topoDaFolha.current = e.nativeEvent.layout.y; }}>
-          {letra
-            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} />
-            : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
-        </View>
-        {podeCapo && (
+        {letra && !seguindo && rolar.podeRolar && (
           <View style={estilos.linha}>
-            <View style={{ flex: 1 }}><Texto suave>{capo ? `Capotraste na casa ${capo}: acordes de ${tomDaMao}` : 'Capotraste: sem'}</Texto></View>
-            <Redondo rotulo="Capotraste uma casa para baixo" texto="−" aoTocar={() => mudarCapo(capo - 1)} />
-            <Redondo rotulo="Capotraste uma casa para cima" texto="+" aoTocar={() => mudarCapo(capo + 1)} />
+            <View style={{ flex: 1, alignItems: 'flex-start' }}><Acao titulo={rolar.rolando ? 'Parar de rolar' : 'Rolar sozinha'} aoTocar={rolar.alternar} /></View>
+            <Texto suave>{`${String(rolar.ritmo).replace('.', ',')}×`}</Texto>
+            <Redondo rotulo="Rolar mais devagar" texto="−" aoTocar={() => rolar.mudarRitmo(-1)} />
+            <Redondo rotulo="Rolar mais rápido" texto="+" aoTocar={() => rolar.mudarRitmo(1)} />
           </View>
         )}
-        <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />
+        {/* Ligado, o pulso fica à vista enquanto a folha rola. */}
+        {pulsando === ordem && metronomo}
+      </View>
+      {/* Música nova começa do topo: a chave refaz a rolagem. */}
+      <ScrollView key={ordem} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
+        {repertorio.length > 1 && <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />}
+        <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
+        {item?.versao && <MapaEmFila mapa={item.versao.mapa} />}
+        {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
+        <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />
+        {pulsando !== ordem && metronomo}
+        <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; topoDaFolha.current = y; fimDaFolha.current = y + height; }}>
+          {letra
+            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} mudo />
+            : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
+        </View>
+        {letra && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}
+        {proxima && !seguindo && <Botao secundario titulo={`Próxima: ${proxima.titulo}`} onPress={() => setNaMao(proxima.ordem)} />}
+        {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}
       </ScrollView>
     </View>
   );

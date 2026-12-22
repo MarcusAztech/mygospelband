@@ -1,6 +1,7 @@
-import { integer, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, membros, ministerios } from './igreja.js';
+import { usuarios } from './identidade.js';
 import { musicas, musicaVersoes } from './catalogo.js';
 
 /** O que é o encontro: culto, ensaio ou outro evento (casamento, congresso, vigília...). */
@@ -15,6 +16,10 @@ export const cultos = pgTable('cultos', {
   /** Nome opcional ("Culto da família", "Ensaio geral"). Sem ele, o app mostra o tipo. */
   titulo: text(),
   ministerioId: uuid().references(() => ministerios.id, { onDelete: 'set null' }),
+  /** Quantos minutos antes a equipe chega (passagem de som). Nulo = não marcado. */
+  chegadaMin: smallint(),
+  /** Recado da liderança para quem vai: roupa, onde estacionar, o que levar. */
+  observacao: text(),
   ...carimbos,
 });
 
@@ -35,6 +40,8 @@ export const escalas = pgTable('escalas', {
   /** O músico não pode e ofereceu a vaga: outro membro pode assumir. Nulo = sem troca pedida. */
   trocaPedidaEm: timestamp({ withTimezone: true }),
   trocaRecado: text(),
+  /** Chamada feita pela liderança depois do culto/ensaio: veio (true), faltou (false), não marcada (nulo). */
+  presente: boolean(),
   ...carimbos,
 });
 
@@ -70,7 +77,7 @@ export const repertorioItens = pgTable('repertorio_itens', {
   ...carimbos,
 });
 
-export const tipoAviso = pgEnum('tipo_aviso', ['escalado', 'lembrete', 'recusou']);
+export const tipoAviso = pgEnum('tipo_aviso', ['escalado', 'lembrete', 'recusou', 'sem_resposta']);
 export const estadoAviso = pgEnum('estado_aviso', ['enviando', 'enviado', 'falhou']);
 
 /**
@@ -88,3 +95,12 @@ export const avisos = pgTable('avisos', {
   erro: text(),
   ...carimbos,
 }, (t) => [unique('avisos_escala_tipo').on(t.escalaId, t.tipo)]);
+
+/** Resumo da semana por e-mail para a liderança: uma linha por pessoa, igreja e semana (segunda, AAAA-MM-DD). Fechada ao app. */
+export const resumosSemanais = pgTable('resumos_semanais', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  semana: text().notNull(),
+  ...carimbos,
+}, (t) => [unique('resumos_semanais_unico').on(t.igrejaId, t.usuarioId, t.semana)]);

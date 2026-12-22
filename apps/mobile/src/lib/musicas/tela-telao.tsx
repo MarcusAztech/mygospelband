@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { fontes } from '../tema';
 import { comandoDaTecla, tamanhoDaLetra, type Comando, type TelaTelao } from './telao';
 
-/** O telão é sempre preto com letra branca, seja qual for o tema do app: é o que se lê de longe e não ofusca. */
+/** O telão tem letra branca em fundo escuro, seja qual for o tema do app: é o que se lê de longe e não ofusca. */
 export const PRETO = '#000000';
 export const BRANCO = '#FFFFFF';
 
@@ -25,23 +25,27 @@ export function useCanalTelao(cultoId: string, aoReceber: (r: RecadoTelao) => vo
   return (r: RecadoTelao) => canal.current?.postMessage(r);
 }
 
-export function useTeclado(aoComando: (c: Comando) => void) {
+export function useTeclado(aoComando: (c: Comando) => void, { umaPorVez = false } = {}) {
   const agir = useRef(aoComando);
   useEffect(() => { agir.current = aoComando; });
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const ouvir = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Escrevendo um aviso, o espaço e a letra B são texto.
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const c = comandoDaTecla(e.key);
       if (!c) return;
       // Antes dos botões: a barra de espaço avança a letra em vez de apertar o último botão tocado.
       e.preventDefault();
       e.stopPropagation();
+      // Pé que ficou no pedal conta como uma pisada só.
+      if (umaPorVez && e.repeat) return;
       agir.current(c);
     };
     window.addEventListener('keydown', ouvir, true);
     return () => window.removeEventListener('keydown', ouvir, true);
-  }, []);
+  }, [umaPorVez]);
 }
 
 /** Não deixa a tela apagar no meio do culto. O navegador solta a trava quando a aba some; por isso pede de novo na volta. */
@@ -62,15 +66,22 @@ export function useTelaAcesa() {
   }, []);
 }
 
-/** A letra no maior tamanho que cabe. `null` é a tela apagada. */
-export function LetraNoTelao({ tela, largura, altura }: { tela: TelaTelao | null; largura?: number; altura?: number }) {
+/** A letra no maior tamanho que cabe. `null` é a tela apagada. `imagem` é o arquivo já baixado; sem ele, fica a cor. */
+export function LetraNoTelao({ tela, imagem, largura, altura }: { tela: TelaTelao | null; imagem?: string; largura?: number; altura?: number }) {
   const janela = useWindowDimensions();
   const l = largura ?? janela.width;
   const a = altura ?? janela.height;
-  const fontSize = tela ? tamanhoDaLetra(tela.linhas, l, a) : 0;
+  const fontSize = tela ? tamanhoDaLetra(tela.linhas, l, a, tela.maiusculas) : 0;
   return (
-    <View style={[estilos.tela, { width: l, height: a }]}>
-      {tela?.linhas.map((linha, n) => <Text key={n} style={[estilos.linha, { fontSize, lineHeight: fontSize * 1.3 }]}>{linha}</Text>)}
+    <View style={[estilos.tela, { width: l, height: a, backgroundColor: tela?.fundo ?? PRETO }]}>
+      {tela?.imagem && imagem && (
+        <>
+          <Image source={{ uri: imagem }} resizeMode="cover" accessible={false} style={{ position: 'absolute', width: l, height: a }} />
+          {/* Mesmo sobre uma foto toda branca, a letra branca continua legível. */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} />
+        </>
+      )}
+      {tela?.linhas.map((linha, n) => <Text key={n} style={[estilos.linha, { fontSize, lineHeight: fontSize * 1.3 }, tela.maiusculas && { textTransform: 'uppercase' }]}>{linha}</Text>)}
     </View>
   );
 }

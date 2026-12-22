@@ -25,12 +25,17 @@ export interface Estado {
   terminou: boolean;
   /** 0 a 100, quando terminou. */
   nota: number;
+  /** O primeiro erro de cada passo, em palavras. Passo sem erro fica vazio. */
+  tropecos: (string | undefined)[];
   /** Frase curta do que aconteceu, no tom do Tico. */
   retorno: string;
 }
 
 const NOMES = ['Dó', 'Dó#', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
 export const nomeNota = (n: number) => NOMES[((n % 12) + 12) % 12]!;
+
+/** Erro até aqui não desconta: ninguém ouve. */
+export const TOLERANCIA_MS = 40;
 
 /** Distância máxima entre o golpe e o tempo certo. */
 const JANELA_GOLPE_MS = 150;
@@ -60,30 +65,34 @@ function passosDe(ex: Exercicio): number[][] {
 /**
  * Notas, acordes e progressões. Erro = nota fora do passo atual.
  * Num acorde, as notas certas precisam chegar dentro de 150 ms umas das outras;
- * se chegarem espalhadas, o passo conta, mas com desconto.
+ * se chegarem espalhadas, o passo conta, mas com desconto. No teclado, a tecla que segue presa vale no acorde seguinte.
  */
 export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
   const passos = passosDe(ex);
   let passo = 0;
   let erros = 0;
   let espalhados = 0;
+  const tropecos: (string | undefined)[] = [];
   let errada: number | null = null;
   let retorno = '';
   const presas = new Map<number, number>(); // nota → instante em que foi tocada
+  const mantidas = new Set<number>(); // presas desde o acorde anterior: não precisam chegar junto com as novas
   let peloTeclado = false; // passo montado no tecladinho da tela: não exige notas juntas
 
   for (const tq of toques) {
     if (passo >= passos.length) break;
-    if (tq.tipo === 'solta') { if (!tq.tela) presas.delete(tq.nota); continue; }
+    if (tq.tipo === 'solta') { if (!tq.tela) { presas.delete(tq.nota); mantidas.delete(tq.nota); } continue; }
     const alvo = passos[passo]!;
     if (tq.acordeOuvido) {
       erros++;
+      tropecos[passo] ??= `soou ${tq.acordeOuvido}`;
       errada = null;
       retorno = `Soou ${tq.acordeOuvido}. Confira os dedos e toque de novo.`;
       continue;
     }
     if (!alvo.includes(tq.nota)) {
       erros++;
+      tropecos[passo] ??= `tocou ${nomeNota(tq.nota)}`;
       errada = tq.nota;
       const outraOitava = alvo.length === 1 && (tq.nota - alvo[0]!) % 12 === 0;
       retorno = outraOitava ? `É ${nomeNota(tq.nota)}, mas em outra oitava. Confira a corda.` : `Essa foi ${nomeNota(tq.nota)}. Procure ${alvo.map(nomeNota).join(', ')}.`;
@@ -91,14 +100,17 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
     }
     errada = null;
     presas.set(tq.nota, tq.t);
+    mantidas.delete(tq.nota);
     if (tq.tela) peloTeclado = true;
     const tempos = alvo.map((n) => presas.get(n));
     if (tempos.every((x) => x !== undefined)) {
-      const espalhou = !peloTeclado && alvo.length > 1 && Math.max(...(tempos as number[])) - Math.min(...(tempos as number[])) > JANELA_ACORDE_MS;
-      if (espalhou) espalhados++;
+      const novas = alvo.filter((n) => !mantidas.has(n)).map((n) => presas.get(n)!);
+      const espalhou = !peloTeclado && Math.max(...novas) - Math.min(...novas) > JANELA_ACORDE_MS;
+      if (espalhou) { espalhados++; tropecos[passo] ??= 'notas separadas'; }
       retorno = espalhou ? 'Certo, mas as notas chegaram separadas. Aperte junto.' : 'Isso!';
       passo++;
-      presas.clear();
+      if (ex.tipo === 'progressao' && !peloTeclado) for (const n of presas.keys()) mantidas.add(n);
+      else { presas.clear(); mantidas.clear(); }
       peloTeclado = false;
     } else {
       retorno = alvo.length > 1 ? 'Agora as outras notas do acorde.' : retorno;
@@ -111,12 +123,12 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
   return {
     alvo: terminou ? [] : atual,
     acertadas: terminou ? [] : atual.filter((n) => presas.has(n)),
-    errada, passo, total: passos.length, terminou, nota, retorno,
+    errada, passo, total: passos.length, terminou, nota, retorno, tropecos,
   };
 }
 
 /** Resultado do exercício de ritmo: média do erro em ms e tendência (adiantar ou atrasar). */
-export interface Ritmo { nota: number; erroMedioMs: number; tendenciaMs: number; acertos: number; retorno: string }
+export interface Ritmo { nota: number; erroMedioMs: number; tendenciaMs: number; acertos: number; retorno: string; desvios: (number | null)[] }
 
 /**
  * Ritmo: compara cada toque com a batida mais perto. Batidas sem toque contam como erro de meio tempo.
@@ -129,9 +141,11 @@ export function avaliarRitmo(bpm: number, batidas: number, inicio: number, toque
   const erros: number[] = [];
   const sinais: number[] = [];
   let acertos = 0;
+  const desvios: (number | null)[] = [];
   for (const b of batidasEm) {
     let melhor: number | null = null;
     for (const t of usados) if (Math.abs(t - b) < intervalo / 2 && (melhor === null || Math.abs(t - b) < Math.abs(melhor - b))) melhor = t;
+    desvios.push(melhor === null ? null : melhor - b);
     if (melhor === null) erros.push(intervalo / 2);
     else { erros.push(melhor - b); sinais.push(melhor - b); acertos++; }
   }
@@ -143,12 +157,12 @@ export function avaliarRitmo(bpm: number, batidas: number, inicio: number, toque
       : tendenciaMs < -25 ? `Você adiantou ${-tendenciaMs} ms em média. Respira e espera o clique.`
         : tendenciaMs > 25 ? `Você atrasou ${tendenciaMs} ms em média. Antecipe um tiquinho.`
           : `Erro médio de ${erroMedioMs} ms. Está perto, mais uma vez.`;
-  return { nota: pontos, erroMedioMs, tendenciaMs, acertos, retorno };
+  return { nota: pontos, erroMedioMs, tendenciaMs, acertos, retorno, desvios };
 }
 
 export interface Golpe { tempo: number; peca?: PecaBateria }
 export interface Batido { t: number; peca?: PecaBateria }
-export interface Golpes { nota: number; acertos: number; sobras: number; desvioMs: number; retorno: string }
+export interface Golpes { nota: number; acertos: number; sobras: number; desvioMs: number; retorno: string; desvios: (number | null)[] }
 
 const DA_PECA: Record<PecaBateria, string> = { bumbo: 'do bumbo', caixa: 'da caixa', chimbal: 'do chimbal', prato: 'do prato' };
 
@@ -174,8 +188,9 @@ export function avaliarGolpes(bpm: number, golpes: Golpe[], inicio: number, toqu
           : desvioMs < -25 ? `Você adiantou ${-desvioMs} ms em média. Respira e espera o tempo.`
             : desvioMs > 25 ? `Você atrasou ${desvioMs} ms em média. Antecipe um tiquinho.`
               : nota >= 90 ? 'Cravado no tempo. Pode tocar com a banda.' : 'Uns golpes saíram tortos. Mais uma vez, contando em voz alta.';
-  return { nota, acertos: desvios.length, sobras, desvioMs, retorno };
+  return { nota, acertos: desvios.length, sobras, desvioMs, retorno, desvios: golpes.map((_, i) => desvio.get(i) ?? null) };
 }
+
 /** Casa cada golpe com um toque. `desvio` traz, por índice do golpe, os ms de erro já sem o atraso do microfone. */
 function casarGolpes(bpm: number, golpes: Golpe[], inicio: number, toques: Batido[], microfone: boolean) {
   const intervalo = 60_000 / bpm;
@@ -194,15 +209,14 @@ function casarGolpes(bpm: number, golpes: Golpe[], inicio: number, toques: Batid
   const atraso = microfone ? Math.max(0, Math.min(120, mediana)) : 0;
   return { desvio: new Map([...doGolpe].map(([i, d]) => [i, d - atraso])), sobras: livres.length - usados.size };
 }
-const pontosDoDesvio = (d: number) => 100 - Math.max(0, Math.abs(d) - 40) / 2;
-
+const pontosDoDesvio = (d: number) => 100 - Math.max(0, Math.abs(d) - TOLERANCIA_MS) / 2;
 
 /**
  * A música inteira: nota por parte e geral. Toque a mais não desconta, porque cada um preenche do seu jeito;
  * parte em que a pessoa não tocou nada fica fora da conta (pode ser só voz).
  */
 export function avaliarMusica(bpm: number, golpes: Golpe[], partes: { nome: string; tempo: number }[], inicio: number, toques: Batido[],
-  microfone = false, parouNoMeio = false): { nota: number; retorno: string; porParte: { nome: string; nota: number | null }[] } {
+  microfone = false, parouNoMeio = false): { nota: number; retorno: string; porParte: { nome: string; nota: number | null }[]; desvios: (number | null)[] } {
   const { desvio } = casarGolpes(bpm, golpes, inicio, toques, microfone);
   const doTempo = (tempo: number) => partes.findLastIndex((p) => p.tempo <= tempo + 0.01);
   const tocadas = new Set(toques.map((x) => doTempo((x.t - inicio + JANELA_GOLPE_MS) / (60_000 / bpm))));
@@ -222,16 +236,18 @@ export function avaliarMusica(bpm: number, golpes: Golpe[], partes: { nome: stri
     : fraca.nota! >= 90 ? (parouNoMeio ? 'Até aqui, no tempo. Agora passe a música até o fim.' : 'Do começo ao fim no tempo. Essa pode ir para o culto.')
       : `A parte mais fraca foi ${fraca.nome}: ${fraca.faltou > fraca.total / 3 ? 'faltou marcar o tempo 1 dos compassos'
         : fraca.desvioMs < -25 ? 'você adiantou' : fraca.desvioMs > 25 ? 'você atrasou' : 'o tempo balançou'}. Treine esse pedaço sozinho.`;
-  return { nota, retorno, porParte: dados.map(({ nome, nota: n }) => ({ nome, nota: n })) };
+  return { nota, retorno, porParte: dados.map(({ nome, nota: n }) => ({ nome, nota: n })), desvios: golpes.map((_, i) => desvio.get(i) ?? null) };
 }
 
 /**
  * Acordes no tempo (teclado). Cada acorde vale as notas certas que chegaram a até 200 ms da hora, em qualquer
  * oitava ou inversão; nota estranha e atraso acima de 40 ms descontam. Toque sem `nota` (tela) vale o acorde inteiro.
+ * A tecla que se repete pode ficar presa, desde que alguma nota do acorde seja tocada na hora. `solta` marca a tecla que subiu.
  */
 export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; notas: number[]; tempo: number }[], inicio: number,
-  toques: { t: number; nota?: number }[]): { nota: number; retorno: string } {
+  eventos: { t: number; nota?: number; solta?: boolean }[]): { nota: number; retorno: string; porAcorde: { desvio: number | null; problema?: string }[] } {
   const classe = (n: number) => ((n % 12) + 12) % 12;
+  const toques = eventos.filter((x) => !x.solta);
   const horas = acordes.map((a) => inicio + a.tempo * (60_000 / bpm));
   const porAcorde = acordes.map(() => [] as { d: number; nota?: number }[]);
   let sobras = 0;
@@ -240,32 +256,46 @@ export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; nota
     if (Math.abs(x.t - horas[i]!) <= 200) porAcorde[i]!.push({ d: x.t - horas[i]!, nota: x.nota });
     else sobras++;
   }
+  /** Notas que já estavam apertadas quando chegou a hora do acorde. */
+  const presas = horas.map((h) => {
+    const embaixo = new Set<number>();
+    for (const x of eventos) {
+      if (x.nota === undefined || x.t >= h) continue;
+      if (x.solta) embaixo.delete(x.nota); else embaixo.add(x.nota);
+    }
+    return [...embaixo].map(classe);
+  });
+  /** Quantas notas pedidas soaram: as tocadas na hora e, se houve alguma, as que ficaram presas. */
+  const soaram = acordes.map((a, i) => {
+    const pedidas = new Set(a.notas.map(classe));
+    if (porAcorde[i]!.some((x) => x.nota === undefined)) return pedidas.size;
+    const novas = porAcorde[i]!.map((x) => classe(x.nota!)).filter((n) => pedidas.has(n));
+    return novas.length ? new Set([...novas, ...presas[i]!.filter((n) => pedidas.has(n))]).size : 0;
+  });
   const desvios: number[] = [];
+  const mapa: { desvio: number | null; problema?: string }[] = [];
   const pontos = acordes.map((a, i) => {
     const pedidas = new Set(a.notas.map(classe));
     const certos = porAcorde[i]!.filter((x) => x.nota === undefined || pedidas.has(classe(x.nota)));
-    if (certos.length === 0) return 0;
-    const tocadas = certos.some((x) => x.nota === undefined) ? pedidas.size : new Set(certos.map((x) => classe(x.nota!))).size;
+    if (certos.length === 0) { mapa.push(porAcorde[i]!.length ? { desvio: porAcorde[i]![0]!.d, problema: 'outras notas' } : { desvio: null }); return 0; }
+    const tocadas = soaram[i]!;
     const ordenados = certos.map((x) => x.d).sort((p, q) => p - q);
     const desvio = ordenados[Math.floor((ordenados.length - 1) / 2)]!;
     desvios.push(desvio);
     const erradas = porAcorde[i]!.length - certos.length;
+    mapa.push({ desvio, ...(tocadas < pedidas.size ? { problema: 'nota a menos' } : erradas ? { problema: 'nota a mais' } : {}) });
     return Math.max(0, (100 * tocadas) / pedidas.size - erradas * 20 - Math.max(0, Math.abs(desvio) - 40) / 2);
   });
   const nota = Math.max(0, Math.round((pontos.reduce((s, p) => s + p, 0) - sobras * 10) / acordes.length));
   const media = Math.round(desvios.reduce((s, d) => s + d, 0) / Math.max(1, desvios.length));
   // Falta de nota pesa mais do que atraso: abaixo de 70% das notas, o recado é sobre o acorde.
-  const pior = acordes.findIndex((a, i) => {
-    const pedidas = new Set(a.notas.map(classe));
-    const dele = porAcorde[i]!;
-    return !dele.some((x) => x.nota === undefined) && new Set(dele.flatMap((x) => (pedidas.has(classe(x.nota!)) ? [classe(x.nota!)] : []))).size < pedidas.size;
-  });
+  const pior = acordes.findIndex((a, i) => soaram[i]! < new Set(a.notas.map(classe)).size);
   const retorno = toques.length === 0 ? 'Não ouvi nenhum acorde. Espere a contagem e toque junto com o clique.'
     : pior >= 0 ? `Faltou nota no ${acordes[pior]!.nome}. Treine essa troca devagar, sem o tempo.`
       : media < -25 ? `Você adiantou ${-media} ms em média. Respira e espera o tempo.`
         : media > 25 ? `Você atrasou ${media} ms em média. Prepare a mão antes da troca.`
           : nota >= 90 ? 'Trocas certas e no tempo. Pode acompanhar a banda.' : 'As trocas saíram, mas com toques a mais. Toque só na hora do acorde.';
-  return { nota, retorno };
+  return { nota, retorno, porAcorde: mapa };
 }
 
 /** Distância em cents entre a frequência cantada e a nota alvo, ignorando a oitava. */
@@ -280,7 +310,7 @@ export function centsDaNota(frequencia: number, alvoMidi: number): number {
  * Canto: fatia do tempo cantado dentro da tolerância, por nota.
  * `melodia` (segunda voz): distância em cents da melodia até cada alvo, para reconhecer quem foi atrás dela.
  */
-export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number, melodia?: number[]): { nota: number; retorno: string; porNota: number[] } {
+export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number, melodia?: number[]): { nota: number; retorno: string; porNota: number[]; centsPorNota: (number | null)[] } {
   const porNota = amostrasPorNota.map((cents) => {
     if (cents.length === 0) return 0;
     return Math.round(100 * cents.filter((c) => Math.abs(c) <= tolerancia).length / cents.length);
@@ -295,7 +325,8 @@ export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number, me
       : media > 25 ? 'Ficou um pouco acima (sustenido). Relaxe a garganta e desça de leve.'
         : media < -25 ? 'Ficou um pouco abaixo (bemol). Apoie mais o ar e suba de leve.'
           : 'A nota balançou. Segure firme, com ar constante.';
-  return { nota, retorno, porNota };
+  const centsPorNota = amostrasPorNota.map((c) => (c.length ? c.reduce((s, x) => s + x, 0) / c.length : null));
+  return { nota, retorno, porNota, centsPorNota };
 }
 
 /** Nota mais curta que isto é passagem ou engano do microfone, e não conta. */

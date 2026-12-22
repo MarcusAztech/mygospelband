@@ -10,6 +10,11 @@ import { mensagemDeCancelamento, partesDaData, TIPOS_EVENTO } from '../evento';
 import { linkWhatsappGrupo } from '../mensagem-culto';
 import { Pilulas } from '../pilulas';
 
+const CHEGADAS = [
+  { valor: '0', rotulo: 'Sem horário' }, { valor: '30', rotulo: '30 min antes' }, { valor: '60', rotulo: '1h antes' },
+  { valor: '90', rotulo: '1h30 antes' }, { valor: '120', rotulo: '2h antes' },
+];
+
 /**
  * Liderança muda data, hora, local, tipo e nome, ou cancela o culto/ensaio.
  * Cancelar pede confirmação na própria tela e depois oferece avisar o grupo no WhatsApp.
@@ -25,6 +30,8 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
   const [local, setLocal] = useState(culto.local ?? '');
   const [tipo, setTipo] = useState<TipoEvento>(culto.tipo);
   const [titulo, setTitulo] = useState(culto.titulo ?? '');
+  const [chegada, setChegada] = useState(String(culto.chegadaMin ?? 0));
+  const [recado, setRecado] = useState(culto.observacao ?? '');
   const [cancelado, setCancelado] = useState<string | null>(null);
   const iso = paraIso(data, hora);
 
@@ -37,6 +44,7 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
     mutationFn: () => api.alterarCulto(token, igrejaId, culto.id, {
       ...(iso && iso !== culto.data && { data: iso }),
       local: local.trim() || null, tipo, titulo: titulo.trim() || null,
+      chegadaMin: Number(chegada) || null, observacao: recado.trim() || null,
     }),
     onSuccess: async () => { await atualizar(); setModo('fechado'); },
   });
@@ -59,7 +67,7 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
   if (modo === 'fechado') {
     return (
       <Cartao titulo="Mudou alguma coisa?">
-        <Botao secundario titulo="Editar data, local ou nome" onPress={() => setModo('editar')} />
+        <Botao secundario titulo="Editar data, local, chegada ou recado" onPress={() => setModo('editar')} />
         <Botao secundario titulo={`Cancelar ${culto.tipo === 'ensaio' ? 'este ensaio' : culto.tipo === 'evento' ? 'este evento' : 'este culto'}`}
           onPress={() => setModo('confirmar')} />
       </Cartao>
@@ -90,6 +98,11 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
       <Campo value={hora} onChangeText={setHora} keyboardType="numbers-and-punctuation" />
       <Texto suave>Local</Texto>
       <Campo value={local} onChangeText={setLocal} placeholder="Templo principal" />
+      <Texto suave>Equipe chega (passagem de som)</Texto>
+      <Pilulas opcoes={CHEGADAS.some((c) => c.valor === chegada) ? CHEGADAS : [...CHEGADAS, { valor: chegada, rotulo: `${chegada} min antes` }]}
+        valor={chegada} aoEscolher={setChegada} />
+      <Texto suave>Recado para quem vai (opcional)</Texto>
+      <Campo value={recado} onChangeText={setRecado} maxLength={500} multiline placeholder="Roupa preta. Quem toca guitarra traz o próprio pedal." />
       {!iso && <Texto>Confira a data e o horário.</Texto>}
       {culto.escala.length > 0 && <Texto suave>Se mudar o dia, o horário ou o local, quem está na escala recebe um e-mail.</Texto>}
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}

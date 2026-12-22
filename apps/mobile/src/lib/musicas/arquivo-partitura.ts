@@ -6,11 +6,25 @@ export const temArquivos = typeof document !== 'undefined';
 export interface ArquivoEscolhido { nome: string; base64: string }
 
 /** Deixa escolher PDF ou foto. Foto grande de celular é reduzida até ficar legível e leve. Nulo se a pessoa desistiu. */
-export function escolherPartitura(): Promise<ArquivoEscolhido | null> {
+export const escolherPartitura = () => escolherArquivo('application/pdf,image/*', preparar);
+
+/** Vários de uma vez. Lista vazia se a pessoa desistiu. */
+export function escolherVarios(): Promise<File[]> {
+  return new Promise((resolver) => {
+    const entrada = document.createElement('input');
+    entrada.type = 'file';
+    entrada.multiple = true;
+    entrada.oncancel = () => resolver([]);
+    entrada.onchange = () => resolver([...(entrada.files ?? [])]);
+    entrada.click();
+  });
+}
+
+export function escolherArquivo<T>(aceita: string, preparar: (arquivo: File) => Promise<T>): Promise<T | null> {
   return new Promise((resolver, recusar) => {
     const entrada = document.createElement('input');
     entrada.type = 'file';
-    entrada.accept = 'application/pdf,image/*';
+    entrada.accept = aceita;
     entrada.oncancel = () => resolver(null);
     entrada.onchange = () => {
       const arquivo = entrada.files?.[0];
@@ -29,9 +43,9 @@ async function preparar(arquivo: File): Promise<ArquivoEscolhido> {
   return { nome: arquivo.name.replace(/\.[^.]+$/, '').slice(0, 80), base64: await paraBase64(pronto) };
 }
 
-async function reduzirFoto(foto: Blob): Promise<Blob> {
+export async function reduzirFoto(foto: Blob, lado = 2400, qualidade = 0.85): Promise<Blob> {
   const img = await createImageBitmap(foto).catch(() => { throw new Error('Não consegui ler esta foto.'); });
-  const escala = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const escala = Math.min(1, lado / Math.max(img.width, img.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.width * escala);
   canvas.height = Math.round(img.height * escala);
@@ -41,10 +55,10 @@ async function reduzirFoto(foto: Blob): Promise<Blob> {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   img.close();
-  return new Promise((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui ler esta foto.'))), 'image/jpeg', 0.85));
+  return new Promise((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui ler esta foto.'))), 'image/jpeg', qualidade));
 }
 
-const paraBase64 = (b: Blob): Promise<string> => new Promise((ok, erro) => {
+export const paraBase64 = (b: Blob): Promise<string> => new Promise((ok, erro) => {
   const leitor = new FileReader();
   leitor.onload = () => ok((leitor.result as string).split(',')[1] ?? '');
   leitor.onerror = () => erro(new Error('Não consegui ler o arquivo.'));

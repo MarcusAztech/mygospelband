@@ -15,7 +15,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 function Marcar({ rotulo, ligado, aoTrocar }: { rotulo: string; ligado: boolean; aoTrocar: () => void }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ligado }} onPress={aoTrocar} style={estilos.marcar}>
+    <Pressable accessibilityRole="checkbox" aria-checked={ligado} onPress={aoTrocar} style={estilos.marcar}>
       <View style={[estilos.caixa, ligado && estilos.caixaLigada]}>{ligado && <Text style={estilos.visto}>✓</Text>}</View>
       <Text style={estilos.rotulo}>{rotulo}</Text>
     </Pressable>

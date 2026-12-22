@@ -1,15 +1,16 @@
-import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, SalvarMusica, SalvarVersao, SugerirMusica } from '@mgb/contratos';
+import { AnotacaoMusica, CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaAnotacoes, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, RelatorioMusicas, SalvarAnotacao, SalvarMusica, SalvarVersao, SugerirMusica, VezesDaMusica } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { musicas, repertorioItens } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { anotar, minhasAnotacoes } from '../servicos/anotacoes.js';
 import { auditar } from '../servicos/auditoria.js';
 import { BuscaMusicas, type BuscarComAgente } from '../servicos/busca-musicas.js';
 import { juntarMusicas } from '../servicos/juntar-musicas.js';
 import { lerLink, type Buscar } from '../servicos/links.js';
-import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, salvarVersao } from '../servicos/musicas.js';
+import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, salvarVersao, vezesDaMusica } from '../servicos/musicas.js';
 import { sugerir, tirarSugestao } from '../servicos/sugestoes-musica.js';
 
 const seguranca = [{ bearer: [] }];
@@ -78,6 +79,21 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
       return { itens: await comContexto(app.banco, ctx, (tx) => listarMusicasDaIgreja(tx, ctx.igrejaId, req.query.limite)) };
     });
 
+    privado.get('/igrejas/:igrejaId/relatorio-musicas', {
+      schema: {
+        summary: 'O que a igreja tocou nos últimos dias, com autores e quantas vezes',
+        description: 'Conta os cultos e eventos que já passaram; ensaio não entra. Música repetida no mesmo culto conta uma vez.',
+        tags: ['músicas'], operationId: 'relatorioMusicas', security: seguranca,
+        params: ParamIgreja,
+        querystring: z.object({ dias: z.coerce.number().int().min(7).max(366).default(90) }),
+        response: { 200: RelatorioMusicas, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return comContexto(app.banco, ctx, (tx) => relatorioMusicas(tx, ctx.igrejaId, req.query.dias));
+    });
+
     privado.get('/igrejas/:igrejaId/musicas/:musicaId', {
       schema: {
         summary: 'Uma música com as versões da igreja',
@@ -89,6 +105,19 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
       if (!ctx) return;
       const m = await comContexto(app.banco, ctx, (tx) => buscarMusica(tx, req.params.musicaId));
       return m ?? res.code(404).send(semMusica);
+    });
+
+    privado.get('/igrejas/:igrejaId/musicas/:musicaId/vezes', {
+      schema: {
+        summary: 'Quando a igreja tocou a música, em que tom, em que versão e quem cantou',
+        description: 'Até 100 cultos e eventos, do mais novo ao mais antigo, com os já marcados. Ensaio não entra.',
+        tags: ['músicas'], operationId: 'vezesDaMusica', security: seguranca,
+        params: ParamMusica, response: { 200: VezesDaMusica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return { itens: await comContexto(app.banco, ctx, (tx) => vezesDaMusica(tx, req.params.musicaId)) };
     });
 
     privado.post('/igrejas/:igrejaId/musicas', {
@@ -247,6 +276,41 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
         return depois;
       });
       return m ?? res.code(404).send(semMusica);
+    });
+
+    // ---------- Anotações de cada pessoa ----------
+
+    privado.get('/igrejas/:igrejaId/anotacoes', {
+      schema: {
+        summary: 'As minhas anotações nas músicas',
+        description: 'Só quem escreveu vê. Nem a liderança tem acesso.',
+        tags: ['músicas'], operationId: 'listarMinhasAnotacoes', security: seguranca,
+        params: ParamIgreja, response: { 200: ListaAnotacoes, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return { itens: await comContexto(app.banco, ctx, minhasAnotacoes) };
+    });
+
+    privado.put('/igrejas/:igrejaId/musicas/:musicaId/anotacao', {
+      schema: {
+        summary: 'Guarda a minha anotação na música; texto vazio apaga',
+        description: 'O texto é pessoal e não vai para o histórico da igreja.',
+        tags: ['músicas'], operationId: 'salvarMinhaAnotacao', security: seguranca,
+        params: ParamMusica, body: SalvarAnotacao, response: { 200: AnotacaoMusica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const { musicaId } = req.params;
+      const { texto } = req.body;
+      const existe = await comContexto(app.banco, ctx, async (tx) => {
+        if (!(await buscarMusica(tx, musicaId))) return false;
+        await anotar(tx, ctx, musicaId, texto);
+        return true;
+      });
+      return existe ? { musicaId, texto } : res.code(404).send(semMusica);
     });
 
     // ---------- Versões ----------

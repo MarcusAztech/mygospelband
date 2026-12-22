@@ -15,14 +15,14 @@ const BEMOIS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 const COM_BEMOL = ['F', 'Dm', 'Gm', 'Cm', 'Fm'];
 
 /** I, V, vi e IV no tom maior; i, VI, III e VII no menor (semitons a partir da tônica). */
-const GRAUS = {
+export const GRAUS = {
   maior: [[0, ''], [7, ''], [9, 'm'], [5, '']],
   menor: [[0, 'm'], [8, ''], [3, ''], [10, '']],
 } as const;
 
-interface Acorde { nome: string; raiz: number; menor: boolean }
+export interface Acorde { nome: string; raiz: number; menor: boolean }
 
-function lerTom(tom: string): { tonica: number; menor: boolean; nomes: string[] } | null {
+export function lerTom(tom: string): { tonica: number; menor: boolean; nomes: string[] } | null {
   const m = /^([A-G][#b]?)(m?)$/.exec(tom);
   if (!m) return null;
   const nomes = m[1]!.includes('b') || COM_BEMOL.includes(tom) ? BEMOIS : SUSTENIDOS;
@@ -30,7 +30,7 @@ function lerTom(tom: string): { tonica: number; menor: boolean; nomes: string[] 
   return tonica < 0 ? null : { tonica, menor: m[2] === 'm', nomes };
 }
 
-type PartesDaCifra = ReturnType<typeof acordesPorParte>;
+export type PartesDaCifra = ReturnType<typeof acordesPorParte>;
 
 /** Acordes de cada parte da cifra, no tom do culto. Nulo se falta cifra ou não dá para saber de quantos semitons ela muda. */
 export function partesNoTom(letra: { conteudo: string | null; tom: string | null }, tom: string): PartesDaCifra | null {
@@ -64,20 +64,26 @@ const classeDe = (nota: string) => (NATURAIS[nota[0]!]! + (nota[1] === '#' ? 1 :
 /** Suspenso, diminuto, aumentado e quinta sozinha não têm forma simples maior ou menor. */
 const SEM_FORMA_SIMPLES = /sus|dim|aug|[º°ø+4]|[b#]5|^5/;
 
+/** O acorde em forma simples, maior ou menor. Nulo se ele não tem uma. No baixo, só a nota de baixo. */
+export function simplificar(texto: string, instrumento: InstrumentoEnsino): Acorde | null {
+  const m = /^\(?([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?/.exec(texto);
+  if (!m) return null;
+  const [, fundamental, tipo, baixo] = m as unknown as [string, string, string, string | undefined];
+  if (instrumento !== 'baixo' && SEM_FORMA_SIMPLES.test(tipo)) return null;
+  const menor = instrumento !== 'baixo' && /^(m(?!aj)|-)/.test(tipo);
+  const nota = instrumento === 'baixo' ? baixo ?? fundamental : fundamental;
+  return { nome: nota + (menor ? 'm' : ''), raiz: classeDe(nota), menor };
+}
+
 /** Os acordes mais tocados da cifra, em forma simples, na ordem em que aparecem. No baixo, a nota de baixo de cada um. */
-function daCifra(cifra: string[], instrumento: InstrumentoEnsino): Acorde[] {
+export function daCifra(cifra: string[], instrumento: InstrumentoEnsino): Acorde[] {
   const vistos = new Map<string, Acorde & { vezes: number }>();
   for (const texto of cifra) {
-    const m = /^\(?([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?/.exec(texto);
-    if (!m) continue;
-    const [, fundamental, tipo, baixo] = m as unknown as [string, string, string, string | undefined];
-    if (instrumento !== 'baixo' && SEM_FORMA_SIMPLES.test(tipo)) continue;
-    const menor = instrumento !== 'baixo' && /^(m(?!aj)|-)/.test(tipo);
-    const nota = instrumento === 'baixo' ? baixo ?? fundamental : fundamental;
-    const nome = nota + (menor ? 'm' : '');
-    const visto = vistos.get(nome);
+    const acorde = simplificar(texto, instrumento);
+    if (!acorde) continue;
+    const visto = vistos.get(acorde.nome);
     if (visto) visto.vezes++;
-    else vistos.set(nome, { nome, raiz: classeDe(nota), menor, vezes: 1 });
+    else vistos.set(acorde.nome, { ...acorde, vezes: 1 });
   }
   const todos = [...vistos.values()];
   const ficam = new Set([...todos].sort((a, b) => b.vezes - a.vezes).slice(0, ACORDES_MAX));
@@ -225,7 +231,7 @@ export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compass
 }
 
 /** As três notas entre o Sol 55 e o Fá sustenido 66: assim a mão quase não anda de um acorde para o outro. */
-function noTeclado({ nome, raiz, menor }: Acorde) {
+export function noTeclado({ nome, raiz, menor }: Acorde) {
   const notas = [0, menor ? 3 : 4, 7].map((i) => 55 + ((raiz + i - 55) % 12 + 12) % 12).sort((a, b) => a - b);
   return { nome, notas };
 }

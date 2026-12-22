@@ -1,4 +1,4 @@
-import { COMPASSOS, servicoDoLink, TEMAS, type CriarMusicaIgreja, type DadosDoLink, type LinkMusica, type Musica, type ParteMapa, type SalvarMusica, type SalvarVersao, type VersaoMusica } from '@mgb/contratos';
+import { COMPASSOS, servicoDoLink, TEMAS, type DadosDoLink, type LinkMusica, type ParteMapa } from '@mgb/contratos';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +11,9 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { bpmDosToques, BUSCAS, duracaoDoMapa, duracaoTexto, lerBpm, lerDuracao, NOME_SERVICO, NOME_TEMA } from './dados';
 import { EditorCena } from './editor-cena';
 import { PreviaLuz } from './previa-luz';
+import type { RascunhoMusica, RascunhoVersao } from './rascunhos';
+
+export * from './rascunhos';
 
 export function Rotulo({ children }: { children: string }) {
   return <Text style={estilos.rotulo}>{children}</Text>;
@@ -25,6 +28,11 @@ export function Acao({ titulo, aoTocar, alerta, rotulo }: { titulo: string; aoTo
   );
 }
 
+/** Ações lado a lado, que passam para a linha de baixo quando não cabem. */
+export function Fila({ children }: { children: ReactNode }) {
+  return <View style={estilos.filaDeAcoes}>{children}</View>;
+}
+
 /** Links da versão: tocar abre no serviço. */
 export function Links({ links }: { links: LinkMusica[] }) {
   if (links.length === 0) return null;
@@ -36,24 +44,6 @@ export function Links({ links }: { links: LinkMusica[] }) {
 }
 
 // ---------- Música ----------
-
-export interface RascunhoMusica { titulo: string; autores: string; tom: string; bpm: string; temas: string[]; origem: string }
-
-export const musicaVazia: RascunhoMusica = { titulo: '', autores: '', tom: '', bpm: '', temas: [], origem: '' };
-
-export const rascunhoDaMusica = (m: Musica): RascunhoMusica => ({
-  titulo: m.titulo, autores: m.autores.join(', '), tom: m.tomOriginal ?? '', bpm: m.bpm ? String(m.bpm) : '', temas: m.temas, origem: m.origemDeclarada,
-});
-
-/** Nulo enquanto falta algo obrigatório ou algum campo está errado. */
-export function paraMusica(r: RascunhoMusica): SalvarMusica | null {
-  const bpm = lerBpm(r.bpm);
-  if (!r.titulo.trim() || r.origem.trim().length < 3 || bpm === undefined) return null;
-  return {
-    titulo: r.titulo.trim(), autores: r.autores.split(',').map((a) => a.trim()).filter(Boolean), bpm,
-    tomOriginal: r.tom || null, temas: r.temas as SalvarMusica['temas'], origemDeclarada: r.origem.trim(),
-  };
-}
 
 const ORIGENS = ['Gravação de outro artista', 'Composição da igreja', 'Domínio público', 'Autorizada pelo autor'];
 
@@ -83,7 +73,7 @@ export function DetalhesMusica({ valor, aoMudar }: PropsMusica) {
         {TEMAS.map((t) => {
           const ativo = valor.temas.includes(t);
           return (
-            <Pressable key={t} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }} style={[estilos.tema, ativo && estilos.temaAtivo]}
+            <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo} style={[estilos.tema, ativo && estilos.temaAtivo]}
               onPress={() => por({ temas: ativo ? valor.temas.filter((x) => x !== t) : [...valor.temas, t] })}>
               <Text style={[estilos.textoTema, ativo && { color: cores.sobrePrimaria }]}>{NOME_TEMA[t]}</Text>
             </Pressable>
@@ -101,48 +91,12 @@ export function CampoOrigem({ valor, aoMudar }: PropsMusica) {
       <Rotulo>De onde veio e quem liberou (obrigatório)</Rotulo>
       <Pilulas opcoes={ORIGENS.map((o) => ({ valor: o, rotulo: o }))} valor={ORIGENS.find((o) => valor.origem.startsWith(o)) ?? null}
         aoEscolher={(origem) => por({ origem })} />
-      <Campo value={valor.origem} onChangeText={(origem) => por({ origem })} placeholder="Detalhe, se quiser: nome do autor, álbum, autorização…" />
+      <Campo value={valor.origem} onChangeText={(origem) => por({ origem })} placeholder="Autor, álbum… (se quiser)" />
     </>
   );
 }
 
 // ---------- Versão ----------
-
-export interface RascunhoVersao {
-  nome: string; interprete: string; tom: string; bpm: string; compasso: string | null; duracao: string;
-  links: string[]; mapa: ParteMapa[]; observacoes: string; principal: boolean;
-}
-
-export const versaoVazia: RascunhoVersao = {
-  nome: '', interprete: '', tom: '', bpm: '', compasso: null, duracao: '', links: [], mapa: [], observacoes: '', principal: false,
-};
-
-export const rascunhoDaVersao = (v: VersaoMusica): RascunhoVersao => ({
-  nome: v.nome, interprete: v.interprete ?? '', tom: v.tom ?? '', bpm: v.bpm ? String(v.bpm) : '', compasso: v.compasso,
-  duracao: v.duracaoSegundos ? duracaoTexto(v.duracaoSegundos) : '', links: v.links.map((l) => l.url), mapa: v.mapa,
-  observacoes: v.observacoes ?? '', principal: v.principal,
-});
-
-export function paraVersao(r: RascunhoVersao): SalvarVersao | null {
-  const bpm = lerBpm(r.bpm);
-  const duracaoSegundos = lerDuracao(r.duracao);
-  if (bpm === undefined || duracaoSegundos === undefined) return null;
-  return {
-    nome: r.nome.trim() || r.interprete.trim().slice(0, 80) || 'Original', interprete: r.interprete.trim() || null, tom: r.tom || null, bpm,
-    compasso: r.compasso as SalvarVersao['compasso'], duracaoSegundos, links: r.links,
-    mapa: r.mapa.map((p) => ({ ...p, observacao: p.observacao?.trim() || undefined })), observacoes: r.observacoes.trim() || null, principal: r.principal,
-  };
-}
-
-/** Música nova: junta a primeira versão só quando a pessoa contou algo sobre ela. */
-export function paraMusicaNova(m: RascunhoMusica, v: RascunhoVersao): CriarMusicaIgreja | null {
-  const musica = paraMusica(m);
-  const versao = paraVersao(v);
-  if (!musica || !versao) return null;
-  const { principal: _p, ...dados } = versao;
-  const contou = v.nome || v.interprete || v.tom || v.bpm || v.compasso || v.duracao || v.links.length || v.mapa.length || v.observacoes;
-  return { ...musica, bpm: musica.bpm ?? versao.bpm, versao: contou ? dados : undefined };
-}
 
 const NOMES_VERSAO = ['Ao vivo', 'Estúdio', 'Acústica', 'Playback', 'Do nosso jeito'];
 const PARTES = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Instrumental', 'Ministração', 'Final'];
@@ -164,7 +118,7 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido
       <Campo value={valor.interprete} onChangeText={(interprete) => por({ interprete })} placeholder="Artista ou ministério da gravação" />
       <Rotulo>Nome da versão</Rotulo>
       <Pilulas opcoes={NOMES_VERSAO.map((n) => ({ valor: n, rotulo: n }))} valor={valor.nome} aoEscolher={(nome) => por({ nome })} />
-      <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder="Ou escreva: Ao vivo 2024, Versão da ceia…" />
+      <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder="Ou escreva: Ao vivo 2024…" />
       <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom desta versão" />
       {tudo ? <DetalhesVersao valor={valor} por={por} /> : <Acao titulo="Andamento, compasso, duração e mapa" aoTocar={() => setTudo(true)} />}
     </>
@@ -327,6 +281,7 @@ const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   acao: { borderRadius: raio.pilula, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', backgroundColor: cores.primariaFundo },
+  filaDeAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   textoAcao: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   tema: { borderWidth: 2, borderColor: cores.campoBorda, borderRadius: raio.pilula, paddingHorizontal: 12, minHeight: 38, justifyContent: 'center', backgroundColor: cores.cartao },
   temaAtivo: { backgroundColor: cores.primaria, borderColor: cores.primaria },

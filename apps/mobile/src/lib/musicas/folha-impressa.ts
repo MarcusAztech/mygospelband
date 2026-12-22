@@ -1,15 +1,18 @@
-import { lerLetra, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
+import { acordesPorParte, lerLetra, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
 import { nomeDoEvento } from '../evento';
 import { dataDoCulto } from '../mensagem-culto';
 import { semitons } from '../tom';
+import { formaNoViolao, lerAcorde } from './acorde';
+import { sugerirCapo } from './capo';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from './dados';
+import { desenhoDoAcorde } from './desenho-acorde';
 
 /*
  * Página de impressão do repertório, em HTML puro: as telas do app rolam por dentro, e o navegador
  * só imprimiria o pedaço visível. Sem React, para poder testar.
  */
 
-export interface OpcoesImpressao { cifra: boolean; umaPorFolha: boolean; letraGrande: boolean }
+export interface OpcoesImpressao { cifra: boolean; umaPorFolha: boolean; letraGrande: boolean; desenhos: boolean }
 
 /** Tudo o que vem do cadastro passa por aqui: título ou letra com "<" não pode virar código na página. */
 const seguro = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -27,6 +30,8 @@ ol{padding-left:1.4em;margin:.8em 0}li b{margin-left:.4em}
 .tom{border:2px solid #111;border-radius:.3em;padding:0 .5em;font-weight:700;font-size:1.25em}
 .linha{display:flex;flex-wrap:wrap;break-inside:avoid}.vazia{height:.7em}
 .palavra{display:flex}.trecho{white-space:pre}.acorde{display:block;font-weight:700;font-size:.9em;line-height:1.3;padding-right:.4em}
+
+.desenhos{display:flex;flex-wrap:wrap;gap:.5em .9em;margin:.6em 0}.desenhos figure{margin:0;text-align:center;font-weight:700;break-inside:avoid}.desenhos svg{display:block;width:64px}
 button{font:inherit;font-weight:700;padding:.6em 1.2em;margin-bottom:1em;border:0;border-radius:.6em;background:#4b3fd9;color:#fff}
 @page{margin:14mm}
 @media print{button{display:none}body{padding:0;max-width:none}}
@@ -46,7 +51,21 @@ function linhasDaLetra(letra: Pick<Letra, 'conteudo' | 'tom'>, tom: string | nul
   }).join('\n');
 }
 
-function musica(item: ItemRepertorio, numero: number, letra: Letra | undefined, cifra: boolean): string {
+/** Cada acorde da música uma vez, na ordem em que aparece, desenhado para o violão. */
+function desenhos(letra: Letra, tom: string | null): string {
+  const mover = semitons(letra.tom, tom);
+  const nomes = new Set(acordesPorParte(letra.conteudo ?? '').flatMap((p) => p.acordes).map((a) => transporAcorde(a, mover ?? 0, mover === null ? letra.tom : tom)));
+  const figuras = [...nomes].flatMap((nome) => {
+    const lido = lerAcorde(nome);
+    const forma = lido && formaNoViolao(lido);
+    return forma ? [`<figure>${seguro(nome)}${desenhoDoAcorde(forma)}</figure>`] : [];
+  });
+  if (figuras.length === 0) return '';
+  const capo = sugerirCapo(letra.conteudo ?? '', letra.tom, tom);
+  return `<div class="desenhos">${figuras.join('')}</div>${capo ? `<p class="suave">Mais fácil no violão: capotraste na casa ${capo.casa}, com os acordes de ${seguro(capo.tom)}.</p>` : ''}`;
+}
+
+function musica(item: ItemRepertorio, numero: number, letra: Letra | undefined, { cifra, desenhos: comDesenhos }: OpcoesImpressao): string {
   const v = item.versao;
   const tom = item.tom ?? v?.tom ?? null;
   const mapa = v?.mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}${p.observacao ? ` (${p.observacao})` : ''}`).join(' · ');
@@ -59,6 +78,7 @@ ${item.canta ? `<p><b>Canta:</b> ${seguro(item.canta.nome)}</p>` : ''}
 ${mapa ? `<p><b>Mapa:</b> ${seguro(mapa)}</p>` : ''}
 ${v?.observacoes ? `<p>${seguro(v.observacoes)}</p>` : ''}
 ${outroTom ? `<p class="suave">${letra.tom ? `Cifra em ${seguro(letra.tom)}, como foi escrita.` : 'Cifra como foi escrita, sem tom informado.'}</p>` : ''}
+${letra && cifra && comDesenhos ? desenhos(letra, tom) : ''}
 ${letra ? `${linhasDaLetra(letra, tom, cifra)}\n<p class="suave">Letra: ${seguro(letra.detalheOrigem)}</p>` : '<p class="suave">Sem letra e cifra guardadas no app.</p>'}
 </section>`;
 }
@@ -77,6 +97,6 @@ export function folhaImpressa(culto: Pick<Culto, 'data' | 'local' | 'tipo' | 'ti
 <body class="${classes}"><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
 <h1>${seguro(nome)}</h1><p>${seguro([quando, culto.local].filter(Boolean).join(' · '))}</p>
 <ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}${i.canta ? ` · ${seguro(i.canta.nome)}` : ''}</li>`).join('')}</ol>${tempo ? `<p>${seguro(tempo)}</p>` : ''}
-${itens.map((i, n) => musica(i, n + 1, letras.find((l) => l.versaoId === i.versao?.id && l.conteudo), opcoes.cifra)).join('\n')}
+${itens.map((i, n) => musica(i, n + 1, letras.find((l) => l.versaoId === i.versao?.id && l.conteudo), opcoes)).join('\n')}
 </body></html>`;
 }

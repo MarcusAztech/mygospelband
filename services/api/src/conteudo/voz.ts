@@ -96,12 +96,61 @@ export const aulasVoz: Aula[] = [
     id: 'voz-3-3', titulo: 'Achar a terça sozinho', minutos: 8,
     teoria: [
       'No culto ninguém toca a sua nota antes. Você ouve a melodia e encontra a sua.',
-      'Suba dois degraus por dentro a partir da nota da melodia. Chegou na terça, cante.',
+      'Suba dois degraus por dentro a partir da nota da melodia. Chegou na terça, cante. Para a terça de baixo, desça dois.',
     ],
     dica: 'Agora eu não toco a sua nota. Você tem um segundo para achar. Respire e confie.',
     exercicios: [
       { id: 'a', tipo: 'cantar', instrucao: 'A melodia canta Dó, Ré e Mi. Você canta a terça de cima.', notas: [52, 53, 55], melodia: [48, 50, 52], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
       { id: 'b', tipo: 'cantar', instrucao: 'Terça de baixo: a melodia canta Dó, Si e Lá; você, Lá, Sol e Fá.', notas: [57, 55, 53], melodia: [60, 59, 57], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
+    ],
+  },
+  {
+    id: 'voz-4-1', titulo: 'Aquecer subindo de meio em meio tom', minutos: 7,
+    teoria: [
+      'Aquecimento é o mesmo desenho cantado em alturas diferentes. Aqui ele sobe meio tom por vez: em Dó, em Dó# e em Ré.',
+      'Mantenha a voz leve. Aquecer não é cantar forte, é acordar.',
+    ],
+    dica: 'Doeu ou apertou a garganta, pare. Voz não é músculo para vencer no grito.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Em Dó: Dó, Mi, Sol, Mi, Dó.', notas: [48, 52, 55, 52, 48], toleranciaCents: 45, segundosPorNota: 1 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Meio tom acima.', notas: [49, 53, 56, 53, 49], toleranciaCents: 45, segundosPorNota: 1 },
+      { id: 'c', tipo: 'cantar', instrucao: 'Mais meio tom: Ré, Fá#, Lá, Fá#, Ré.', notas: [50, 54, 57, 54, 50], toleranciaCents: 45, segundosPorNota: 1 },
+    ],
+  },
+  {
+    id: 'voz-4-2', titulo: 'Maior e menor na voz', minutos: 8,
+    teoria: [
+      'A diferença entre um acorde maior e um menor é uma nota só, a do meio, meio tom mais baixa. Em Ré maior é Fá#; em Ré menor é Fá.',
+      'Quem canta a terça errada muda a cor da música inteira.',
+    ],
+    dica: 'Cante os dois seguidos até ouvir a diferença sem pensar no nome.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Ré maior: Ré, Fá#, Lá, Fá#, Ré.', notas: [50, 54, 57, 54, 50], toleranciaCents: 45, segundosPorNota: 1.2 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Ré menor: Ré, Fá, Lá, Fá, Ré.', notas: [50, 53, 57, 53, 50], toleranciaCents: 45, segundosPorNota: 1.2 },
+    ],
+  },
+  {
+    id: 'voz-4-3', titulo: 'Frases mais longas de memória', minutos: 8,
+    teoria: [
+      'No culto você não lê nota: ouve, guarda e canta. Frases longas ficam mais fáceis se você juntar as notas em grupos.',
+      'Respire antes da frase, não no meio dela.',
+    ],
+    dica: 'Perdeu uma nota? Pegue a próxima. Parar para consertar é pior que errar.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Ouça e repita: Dó, Mi, Sol, Fá, Mi, Ré, Dó.', notas: [48, 52, 55, 53, 52, 50, 48], toleranciaCents: 50, segundosPorNota: 0.9, referencia: 'frase' },
+      { id: 'b', tipo: 'cantar', instrucao: 'Ouça e repita: Sol, Lá, Sol, Mi, Fá, Ré, Mi, Dó.', notas: [55, 57, 55, 52, 53, 50, 52, 48], toleranciaCents: 50, segundosPorNota: 0.9, referencia: 'frase' },
+    ],
+  },
+  {
+    id: 'voz-4-4', titulo: 'A terça em outro tom', minutos: 9,
+    teoria: [
+      'O tom muda de música para música, e a sua terça muda junto. Em Ré maior, a melodia Ré, Mi, Fá# pede Fá#, Sol, Lá.',
+      'O caminho é o mesmo da aula anterior de terças: dois degraus acima, pela escala do tom.',
+    ],
+    dica: 'Antes de começar, cante baixinho a escala do tom. O ouvido se acomoda e a terça aparece.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'A melodia canta Ré, Mi e Fá#. Você canta a terça de cima.', notas: [54, 55, 57], melodia: [50, 52, 54], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
+      { id: 'b', tipo: 'cantar', instrucao: 'Agora descendo: a melodia canta Fá#, Mi e Ré.', notas: [57, 55, 54], melodia: [54, 52, 50], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
     ],
   },
 ];

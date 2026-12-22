@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota, notaDaCorda } from './avaliacao';
+import { peloTeclado } from './pelo-teclado';
+import { estadoDaNota, rotuloComEstado, SINAL_NOTA } from './sinal';
 
 /*
  * Braço do instrumento, na posição de uma tablatura: a corda 1 (mais fina) em cima.
@@ -9,6 +11,13 @@ import { nomeNota, notaDaCorda } from './avaliacao';
 
 const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' } as object;
 const COM_BOLINHA = new Set([3, 5, 7, 9, 12]);
+
+/** O dedo pedido já aparece pela bolinha com o nome; certo e errado ganham também o sinal. */
+const DEDO = {
+  certa: { fundo: cores.certo, texto: cores.sobreCerto },
+  errada: { fundo: cores.alerta, texto: cores.sobreAlerta },
+  pedida: { fundo: cores.primaria, texto: cores.sobrePrimaria },
+};
 
 export interface Posicao { corda: number; casa: number }
 
@@ -21,9 +30,11 @@ export function casasPara(posicoes: Posicao[]): number[] {
   return de === 1 || posicoes.some((p) => p.casa === 0) ? [0, ...casas] : casas;
 }
 
-export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar }: {
+export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota }: {
   afinacao: number[]; casas: number[]; alvo: Posicao[]; abafadas?: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void;
+  /** Nome da nota apertada, quando o acorde pede outro: Sol# em vez de Lá♭. */
+  nome?: (nota: number) => string;
 }) {
   const cordas = afinacao.map((_, i) => i + 1);
   return (
@@ -34,16 +45,16 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
           {casas.map((casa) => {
             const nota = notaDaCorda(afinacao, corda, casa);
             const pedida = alvo.some((p) => p.corda === corda && p.casa === casa);
-            const certa = pedida && acertadas.includes(nota);
-            const erro = nota === errada;
+            // A mesma nota existe em mais de um lugar: só a posição pedida acende; a errada aparece em todas.
+            const estado = estadoDaNota(nota, { alvo: pedida ? [nota] : [], acertadas: pedida ? acertadas : [], errada });
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" aria-label={`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nomeNota(nota)}`}
+              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota)) as object)} aria-label={rotuloComEstado(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado)}
                 onPointerDown={() => aoTocar(nota)} style={[estilos.casa, casa === 0 && estilos.solta, SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
-                {(pedida || erro) && (
-                  <View style={[estilos.dedo, { backgroundColor: erro ? cores.alerta : certa ? cores.certo : cores.primaria }]}>
-                    <Text style={estilos.textoDedo}>{nomeNota(nota)}</Text>
+                {estado && (
+                  <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }]}>
+                    <Text style={[estilos.textoDedo, { color: DEDO[estado].texto }]}>{estado === 'pedida' ? nome(nota) : `${nome(nota)} ${SINAL_NOTA[estado]}`}</Text>
                   </View>
                 )}
                 {muda && <Text style={estilos.muda}>✕</Text>}
@@ -72,7 +83,7 @@ const estilos = StyleSheet.create({
   solta: { borderRightWidth: 5 },
   corda: { position: 'absolute', left: 0, right: 0, backgroundColor: cores.textoSuave },
   dedo: { minWidth: 30, height: 28, paddingHorizontal: 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  textoDedo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.sobrePrimaria },
+  textoDedo: { fontFamily: fontes.textoForte, fontSize: 12 },
   muda: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.alerta, backgroundColor: cores.neutroSuave, paddingHorizontal: 4 },
   numero: { flex: 1, textAlign: 'center', fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave, paddingTop: 4 },
 });

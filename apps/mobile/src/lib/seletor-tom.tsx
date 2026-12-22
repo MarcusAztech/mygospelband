@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from './tema';
 import { lerTom, NOTAS } from './tom';
+import { pressionado } from '@/lib/acessivel';
 
 const SOLFEJO: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
 
@@ -19,17 +20,18 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
   const menor = atual?.menor ?? modoMenor;
   const escolher = (nota: string, m: boolean) => { aoMudar(nota + (m ? 'm' : '')); };
 
+  // Aberto, ocupa a linha toda; fechado, cabe ao lado de outros botões.
   return (
-    <View style={{ gap: espaco.p }}>
+    <View style={[{ gap: espaco.p }, aberto && { width: '100%' }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${rotulo}: ${valor || 'sem tom'}. Toque para escolher`}
         onPress={() => setAberto((a) => !a)} style={[estilos.chip, compacto && estilos.chipCompacto, !!valor && estilos.chipCheio]}>
-        <Text style={[estilos.textoChip, !!valor && { color: cores.primariaTexto }]}>{valor || (compacto ? 'Tom' : `${rotulo}: escolher`)}</Text>
+        <Text style={[estilos.textoChip, !!valor && { color: cores.primariaTexto }]}>{valor ? `${rotulo}: ${valor}` : compacto ? rotulo : `${rotulo}: escolher`}</Text>
       </Pressable>
       {aberto && (
         <View style={estilos.painel}>
           <View style={estilos.modo}>
             {[false, true].map((m) => (
-              <Pressable key={String(m)} accessibilityRole="button" accessibilityState={{ selected: menor === m }}
+              <Pressable key={String(m)} accessibilityRole="button" {...pressionado(menor === m)}
                 onPress={() => { setModoMenor(m); if (atual) escolher(atual.nota, m); }}
                 style={[estilos.botaoModo, menor === m && estilos.modoAtivo]}>
                 <Text style={[estilos.textoModo, menor === m && { color: cores.sobrePrimaria }]}>{m ? 'Menor' : 'Maior'}</Text>
@@ -41,7 +43,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
               const ativa = atual?.nota === n;
               return (
                 <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}${menor ? ' menor' : ''}`}
-                  accessibilityState={{ selected: ativa }}
+                  {...pressionado(ativa)}
                   onPress={() => { escolher(n, menor); setAberto(false); }} style={[estilos.nota, ativa && estilos.notaAtiva]}>
                   <Text style={[estilos.textoNota, ativa && { color: cores.sobrePrimaria }]}>{n + (menor ? 'm' : '')}</Text>
                   {SOLFEJO[n] && <Text style={[estilos.solfejo, ativa && { color: cores.sobrePrimariaSuave }]}>{SOLFEJO[n]}</Text>}
@@ -63,7 +65,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
 const estilos = StyleSheet.create({
   chip: { alignSelf: 'flex-start', borderWidth: 2, borderColor: cores.campoBorda, borderRadius: raio.pilula,
     paddingHorizontal: 16, paddingVertical: 10, backgroundColor: cores.cartao },
-  chipCompacto: { paddingHorizontal: 10, paddingVertical: 6, minWidth: 56, alignItems: 'center' },
+  chipCompacto: { paddingHorizontal: 12, paddingVertical: 6, minWidth: 56, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   chipCheio: { borderColor: cores.primariaClara, backgroundColor: cores.primariaFundo },
   textoChip: { fontFamily: fontes.textoForte, color: cores.textoSuave, fontSize: 15 },
   painel: { gap: espaco.p, padding: espaco.p, borderRadius: 18, backgroundColor: cores.primariaFundo },

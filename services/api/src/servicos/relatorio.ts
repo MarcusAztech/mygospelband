@@ -8,6 +8,8 @@ export interface LinhaEscala {
   funcao: string;
   confirmacao: 'pendente' | 'confirmado' | 'recusado';
   data: Date;
+  /** Chamada da liderança; nulo ou ausente = sem chamada. */
+  presente?: boolean | null;
 }
 
 export interface Pessoa { membroId: string; nome: string; avatar: string | null }
@@ -37,6 +39,8 @@ export function resumirEscala(pessoas: Pessoa[], linhas: LinhaEscala[]): Pick<Re
       confirmou: minhas.filter((l) => l.confirmacao === 'confirmado').length,
       recusou: minhas.filter((l) => l.confirmacao === 'recusado').length,
       semResposta: minhas.filter((l) => l.confirmacao === 'pendente').length,
+      veio: minhas.filter((l) => l.presente === true).length,
+      faltou: minhas.filter((l) => l.presente === false).length,
       funcoes: contar(minhas.map((l) => l.funcao)),
       ultima: ultima?.toISOString() ?? null,
     };
@@ -63,7 +67,7 @@ export async function relatorioEscala(tx: Transacao, igrejaId: string, dias: num
     ? new Set((await tx.select({ membroId: ministerioMembros.membroId }).from(ministerioMembros)
       .where(eq(ministerioMembros.ministerioId, ministerioId))).map((m) => m.membroId))
     : null;
-  const linhas = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, confirmacao: escalas.confirmacao, data: cultos.data })
+  const linhas = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, confirmacao: escalas.confirmacao, data: cultos.data, presente: escalas.presente })
     .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
     .where(periodo);
   const lista = await tx.select({ id: cultos.id }).from(cultos).where(periodo);

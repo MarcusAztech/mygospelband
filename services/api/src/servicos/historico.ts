@@ -2,6 +2,7 @@ import type { ItemHistorico, ListaHistorico } from '@mgb/contratos';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { auditoria, membros, usuarios } from '../db/esquema/index.js';
+import { nomeDoMes } from '@mgb/contratos';
 
 type Dados = Record<string, unknown> | null;
 
@@ -19,7 +20,7 @@ function dataCurta(v: unknown): string {
 
 const SUJEITO: Record<string, string> = {
   musicas: 'a música', musica_versoes: 'uma versão de música', repertorios: 'o repertório', ministerios: 'o ministério',
-  cultos: 'um culto', igrejas: 'a igreja', convites: 'um convite', publicacoes: 'uma música na comunidade', versao_letras: 'a letra de uma música', versao_partituras: 'a partitura',
+  cultos: 'um culto', igrejas: 'a igreja', convites: 'um convite', publicacoes: 'uma música na comunidade', versao_letras: 'a letra de uma música', versao_partituras: 'a partitura', telao_imagens: 'a imagem do telão',
 };
 
 /**
@@ -38,6 +39,14 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'confirmado:escalas': return `confirmou a escala${porEmail}`;
     case 'recusado:escalas': return `recusou a escala${porEmail}`;
     case 'pedir_troca:escalas': return `pediu troca em ${texto(d.funcao) ?? 'uma função'}${dataCurta(d.data).replace(' para ', ' de ')}`;
+    case 'pedir_disponibilidade:pedidos_disponibilidade': return `pediu a todos os dias em que não podem em ${typeof d.mes === 'string' ? nomeDoMes(d.mes) : 'um mês'}`;
+    case 'apagar:pedidos_disponibilidade': return `apagou o pedido de disponibilidade de ${typeof d.mes === 'string' ? nomeDoMes(d.mes) : 'um mês'}`;
+    case 'responder_disponibilidade:pedidos_disponibilidade': return `marcou os dias em que não pode em ${typeof d.mes === 'string' ? nomeDoMes(d.mes) : 'um mês'}`;
+    case 'presenca:escalas': return d.presente === null ? `desmarcou a chamada de ${texto(d.quem) ?? 'alguém'}`
+      : `marcou na chamada que ${texto(d.quem) ?? 'alguém'} ${d.presente ? 'veio' : 'faltou'} (${texto(d.funcao) ?? 'escala'})`;
+    case 'criar:equipes': return `criou a equipe${aspas(d.nome)}`;
+    case 'alterar:equipes': return `mudou a equipe${aspas(d.nome)}`;
+    case 'apagar:equipes': return `apagou a equipe${aspas(d.nome)}`;
     case 'cobrar:cultos': return `cobrou a resposta de ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} da escala${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'cancelar_troca:escalas': return 'desistiu da troca: vai poder tocar';
     case 'assumir_troca:escalas': return `assumiu ${texto(d.funcao) ?? 'a vaga'} no lugar de ${texto(d.de) ?? 'alguém'}`;
@@ -59,6 +68,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'apagar:recados': return 'apagou um recado do mural';
     case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
+    case 'avisar_repertorio:cultos': return `avisou ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} do repertório${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
     case 'sugerir:musicas': return `sugeriu a música${aspas(d.titulo)}`;
     case 'dispensar_sugestao:musicas': return `tirou das sugestões a música${aspas(d.titulo)}`;
@@ -69,6 +79,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'salvar_letra:versao_letras': return 'salvou a letra de uma música';
     case 'retirar:versao_letras': return 'retirou a letra de uma música a pedido de quem tem o direito';
     case 'anexar:versao_partituras': return `anexou a partitura${aspas(d.nome)}`;
+    case 'anexar:telao_imagens': return `guardou a imagem do telão${aspas(d.nome)}`;
     case 'retirar:versao_partituras': return 'retirou uma partitura a pedido de quem tem o direito';
     default: break;
   }

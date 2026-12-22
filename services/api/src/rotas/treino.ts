@@ -12,7 +12,8 @@ export const rotasTreino: FastifyPluginAsyncZod = async (app) => {
     schema: {
       summary: 'Treino de uma música do culto',
       description: 'Exercícios para o instrumento, no tom do culto e no BPM e compasso da versão. '
-        + 'Os acordes vêm da cifra que a igreja salvou, no tom do culto; sem ela, são os mais comuns do tom.',
+        + 'Os acordes vêm da cifra que a igreja salvou, no tom do culto; sem ela, são os mais comuns do tom. '
+        + '`aulas` aponta o que a música pede e a pessoa ainda não estudou na trilha.',
       tags: ['ensino'], operationId: 'verTreino', security: [{ bearer: [] }],
       params: z.object({ igrejaId: z.uuid(), cultoId: z.uuid(), musicaId: z.uuid() }),
       querystring: z.object({ instrumento: InstrumentoEnsino }),
@@ -22,7 +23,7 @@ export const rotasTreino: FastifyPluginAsyncZod = async (app) => {
     const { igrejaId, cultoId, musicaId } = req.params;
     const ctx = await exigirIgreja(app.banco, req, res, igrejaId);
     if (!ctx) return;
-    const treino = await comContexto(app.banco, ctx, (tx) => treinoDaMusica(tx, cultoId, musicaId, req.query.instrumento));
+    const treino = await comContexto(app.banco, ctx, (tx) => treinoDaMusica(tx, ctx.usuarioId, cultoId, musicaId, req.query.instrumento));
     if (!treino) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esta música não está no repertório deste culto.' });
     return treino;
   });

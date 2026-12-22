@@ -1,4 +1,4 @@
-import type { Culto, Membro, SugestaoEscala } from '@mgb/contratos';
+import { faltamNasVagas, fraseDasVagas, type Culto, type Membro, type SugestaoEscala } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +11,8 @@ import { FUNCOES, FUNCOES_TECNICAS, funcaoLivre, IconeInstrumento } from '../ins
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
 import { FUNCAO_DO_INSTRUMENTO, type InstrumentoApi } from './cores';
+import { EquipesNoCulto } from './equipes';
+import { pressionado } from '@/lib/acessivel';
 
 /** Link do WhatsApp com a mensagem pronta, a partir de um número com DDD (com ou sem +55). */
 export function linkWhatsapp(contato: string, mensagem: string): string | null {
@@ -72,7 +74,7 @@ function Funcoes({ escolhidas, aoMudar }: { escolhidas: string[]; aoMudar: (f: s
   const botao = (f: string) => {
     const ativa = escolhidas.includes(f);
     return (
-      <Pressable key={f} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }} accessibilityLabel={f}
+      <Pressable key={f} accessibilityRole="checkbox" aria-checked={ativa} accessibilityLabel={f}
         onPress={() => aoMudar(ativa ? escolhidas.filter((x) => x !== f) : [...escolhidas, f])}
         style={[estilos.funcao, ativa && estilos.funcaoAtiva]}>
         <IconeInstrumento funcao={f} cor={ativa ? cores.sobrePrimaria : cores.primariaTexto} tamanho={26} />
@@ -106,7 +108,7 @@ function Pessoa({ nome, avatar, ativa, escalada, naoPode, aoEscolher }: {
   nome: string; avatar: string | null; ativa: boolean; escalada: boolean; naoPode: boolean; aoEscolher: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: ativa }}
+    <Pressable accessibilityRole="button" {...pressionado(ativa)}
       accessibilityLabel={`${nome}${naoPode ? ', marcou que não pode' : ''}`} onPress={aoEscolher}
       style={[estilos.pessoa, ativa && estilos.pessoaAtiva, naoPode && !ativa && { opacity: 0.6 }]}>
       <Avatar nome={nome} pixel={avatar} tamanho={48} />
@@ -170,6 +172,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     },
     onSuccess: () => { setMembroId(null); setFuncoes([]); setTom(''); return atualizar(); },
   });
+  const convidados = useQuery({ queryKey: ['convidados', igrejaId], queryFn: () => api.convidados(token, igrejaId), enabled: deFora });
+  const jaNaEscala = new Set(culto.escala.filter((e) => e.convidado).map((e) => e.nome.trim().toLocaleLowerCase('pt-BR')));
+  const anteriores = (convidados.data?.itens ?? []).filter((c) => !jaNaEscala.has(c.nome.toLocaleLowerCase('pt-BR'))).slice(0, 8);
   const convidar = useMutation({
     mutationFn: async () => {
       for (const f of convFuncoes) await api.escalarConvidado(token, igrejaId, culto.id, convNome.trim(), convContato.trim(), f);
@@ -197,13 +202,22 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     onSuccess: () => { setSugestao(null); return atualizar(); },
   });
   const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSuccess: atualizar });
-  const semResposta = culto.escala.filter((e) => !e.convidado && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).length;
+  const semResposta = new Set(culto.escala.filter((e) => !e.convidado && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).map((e) => e.usuarioId)).size;
   const futuro = new Date(culto.data) > new Date();
+  // A chamada abre 3 horas antes (o ensaio às vezes começa cedo) e fica aberta depois.
+  const chamadaAberta = new Date(culto.data).getTime() - Date.now() <= 3 * 3_600_000;
+  const presenca = useMutation({
+    mutationFn: (v: { escalaId: string; presente: boolean | null }) => api.definirPresenca(token, igrejaId, v.escalaId, v.presente),
+    onSuccess: atualizar,
+  });
   const cobrar = useMutation({ mutationFn: () => api.cobrarEscala(token, igrejaId, culto.id) });
+  const faltam = ministerio?.vagas ? faltamNasVagas(ministerio.vagas, culto.escala) : [];
 
   return (
     <Cartao titulo="Escala">
       {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
+      {futuro && faltam.length > 0 && <Etiqueta tom="ambar">{`Falta: ${fraseDasVagas(faltam)}`}</Etiqueta>}
+      {futuro && ministerio?.vagas && faltam.length === 0 && culto.escala.length > 0 && <Etiqueta tom="marca">Vagas completas ✓</Etiqueta>}
       {culto.escala.map((e) => (
         <View key={e.id} style={estilos.linha}>
           <Avatar nome={e.nome} pixel={e.avatar} tamanho={40} />
@@ -217,9 +231,25 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
               <Text style={estilos.textoLinhaFuncao}>{`${e.funcao}${e.tom ? ` · tom ${e.tom}` : ''}`}</Text>
             </View>
             {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível nesta data</Text>}
+            {e.passouDoLimite && <Text style={estilos.aviso}>Passa do tanto de vezes por mês que topa tocar</Text>}
+            {e.choque && <Text style={estilos.aviso}>{e.choque}</Text>}
             {e.troca && <Text style={estilos.aviso}>{`🔁 Pediu troca${e.troca.recado ? `: “${e.troca.recado}”` : ''}. Esperando alguém assumir`}</Text>}
             {!e.convidado && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
               e.confirmacao === 'confirmado' && { color: cores.certo }]}>{STATUS[e.confirmacao]}</Text>}
+            {chamadaAberta && e.confirmacao !== 'recusado' && (
+              <View style={estilos.chamada} accessibilityLabel={`Chamada de ${e.nome}`}>
+                {([[true, 'Veio'], [false, 'Faltou']] as const).map(([valor, rotulo]) => {
+                  const ativo = e.presente === valor;
+                  return (
+                    <Pressable key={rotulo} accessibilityRole="button" {...pressionado(ativo)}
+                      onPress={() => presenca.mutate({ escalaId: e.id, presente: ativo ? null : valor })}
+                      style={[estilos.botaoChamada, ativo && (valor ? estilos.veio : estilos.faltou)]}>
+                      <Text style={[estilos.textoChamada, ativo && { color: valor ? cores.sobreCerto : cores.sobreAlerta }]}>{`${valor ? '✓' : '✗'} ${rotulo}`}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
             {e.confirmacao === 'recusado' && (
               <Substituir culto={culto} igrejaId={igrejaId} token={token} escalaId={e.id} funcao={e.funcao} aoTrocar={atualizar} />
             )}
@@ -245,6 +275,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           <View style={{ gap: espaco.p }}>
             <Botao secundario titulo={`Cobrar quem não respondeu (${semResposta})`} onPress={() => cobrar.mutate()} carregando={cobrar.isPending} />
             {cobrar.isError && <Texto>{cobrar.error.message}</Texto>}
+            <Texto suave>Quem não responder recebe sozinho um lembrete por e-mail de 1 a 3 dias antes.</Texto>
           </View>
         )
       )}
@@ -256,6 +287,8 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
         </View>
       )}
 
+      <EquipesNoCulto culto={culto} igrejaId={igrejaId} token={token} aoMudar={atualizar} />
+
       {!sugestao ? (
         <Botao secundario titulo="Sugerir a escala (rodízio)" onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />
       ) : (
@@ -266,7 +299,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           {sugestao.sugestoes.map((s, k) => {
             const ativa = !fora.has(k);
             return (
-              <Pressable key={`${s.funcao}-${s.membroId}`} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }}
+              <Pressable key={`${s.funcao}-${s.membroId}`} accessibilityRole="checkbox" aria-checked={ativa}
                 accessibilityLabel={`${s.nome} em ${s.funcao}`}
                 onPress={() => setFora((f) => { const n = new Set(f); if (ativa) n.add(k); else n.delete(k); return n; })}
                 style={[estilos.linha, !ativa && { opacity: 0.4 }]}>
@@ -322,6 +355,19 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
         <View style={estilos.escolha}>
           <Texto forte>Alguém de fora da igreja</Texto>
           <Texto suave>Fica só nesta escala. O contato aparece só para a liderança.</Texto>
+          {anteriores.length > 0 && (
+            <>
+              <Texto suave>Já tocaram com a gente:</Texto>
+              <View style={estilos.chips}>
+                {anteriores.map((c) => (
+                  <Pressable key={c.nome} accessibilityRole="button" style={estilos.chip}
+                    onPress={() => { setConvNome(c.nome); setConvContato(c.contato ?? ''); setConvFuncoes(c.funcoes.slice(0, 1)); }}>
+                    <Text style={estilos.chipTexto}>{`${c.nome} · ${c.funcoes[0]}${c.vezes > 1 ? ` (${c.vezes}x)` : ''}`}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
           <Campo value={convNome} onChangeText={setConvNome} placeholder="Nome" autoComplete="name" />
           <Campo value={convContato} onChangeText={setConvContato} placeholder="WhatsApp com DDD (opcional)" keyboardType="phone-pad" autoComplete="tel" />
           <Funcoes escolhidas={convFuncoes} aoMudar={setConvFuncoes} />
@@ -336,6 +382,14 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 }
 
 const estilos = StyleSheet.create({
+  chamada: { flexDirection: 'row', gap: espaco.p, marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: raio.pilula, backgroundColor: cores.primariaClara },
+  chipTexto: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 14 },
+  botaoChamada: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: raio.pilula, backgroundColor: cores.neutroSuave },
+  veio: { backgroundColor: cores.certo },
+  faltou: { backgroundColor: cores.alerta },
+  textoChamada: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
   grupoFuncoes: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.textoSuave },
   outra: { flexDirection: 'row', gap: espaco.p, alignItems: 'center' },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },

@@ -115,6 +115,29 @@ export const UsoMusica = z.object({
 });
 export type UsoMusica = z.infer<typeof UsoMusica>;
 
+/** Músicas que a igreja tocou no período (culto e evento; ensaio não conta), da mais tocada para a menos. */
+export const RelatorioMusicas = z.object({
+  de: z.string(), ate: z.string(),
+  /** Quantos cultos e eventos do período tinham repertório. */
+  cultos: z.number().int(),
+  musicas: z.array(z.object({
+    musicaId: z.uuid(), titulo: z.string(), autores: z.array(z.string()), origemDeclarada: z.string(),
+    /** Em quantos cultos e eventos entrou. */
+    vezes: z.number().int(), ultimaVez: z.string(), ultimoTom: z.string().nullable(),
+  })),
+});
+export type RelatorioMusicas = z.infer<typeof RelatorioMusicas>;
+
+/** Os cultos e eventos em que a música entrou, do mais novo ao mais antigo; os marcados vêm antes. Ensaio não conta. */
+export const VezesDaMusica = z.object({
+  itens: z.array(z.object({
+    cultoId: z.uuid(), data: z.string(), titulo: z.string().nullable(), tom: z.string().nullable(),
+    /** Nome da versão e primeiro nome de quem cantou. */
+    versao: z.string().nullable(), canta: z.string().nullable(),
+  })),
+});
+export type VezesDaMusica = z.infer<typeof VezesDaMusica>;
+
 /** Quem da igreja pediu para tocar a música. Some quando ela entra num culto depois do pedido. */
 export const SugestaoMusica = z.object({
   por: z.array(z.object({ nome: z.string(), recado: z.string().nullable() })),
@@ -124,6 +147,15 @@ export const SugestaoMusica = z.object({
 export type SugestaoMusica = z.infer<typeof SugestaoMusica>;
 export const SugerirMusica = z.object({ recado: z.string().trim().max(200).transform((t) => t || null).nullable().default(null) });
 export type SugerirMusica = z.input<typeof SugerirMusica>;
+
+/** O que a pessoa escreveu para si sobre a música. Ninguém mais vê, nem a liderança. */
+export const AnotacaoMusica = z.object({ musicaId: z.uuid(), texto: z.string() });
+export type AnotacaoMusica = z.infer<typeof AnotacaoMusica>;
+export const ListaAnotacoes = z.object({ itens: z.array(AnotacaoMusica) });
+export type ListaAnotacoes = z.infer<typeof ListaAnotacoes>;
+/** Texto vazio apaga a anotação. */
+export const SalvarAnotacao = z.object({ texto: z.string().trim().max(2000) });
+export type SalvarAnotacao = z.input<typeof SalvarAnotacao>;
 
 export const Musica = z.object({
   id: z.uuid(),
@@ -204,6 +236,25 @@ export const ItemRepertorio = z.object({
   canta: z.object({ id: z.uuid(), nome: z.string() }).nullable().optional(),
 });
 export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
+
+/** Página do repertório para o músico de fora, que abre sem conta. Nulo sem repertório ou depois que o link venceu. */
+export const LinkConvidado = z.object({ url: z.string().nullable() });
+export type LinkConvidado = z.infer<typeof LinkConvidado>;
+
+/** Onde dá para ouvir, do que abre sem conta para o que pede. Cifra e outros sites ficam só no app. */
+const PARA_OUVIR: ServicoMusica[] = ['youtube', 'youtube_music', 'spotify'];
+
+/** O repertório em texto simples (WhatsApp e e-mail): tom, quem canta, versão e um link para ouvir. */
+export function linhasDoRepertorio(repertorio: ItemRepertorio[]): string[] {
+  return [...repertorio].sort((a, b) => a.ordem - b.ordem).flatMap((m, i) => {
+    const v = m.versao;
+    const tom = m.tom ?? v?.tom;
+    const linha = `${i + 1}. ${m.titulo}${tom ? ` (${tom})` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`;
+    if (!v) return [linha];
+    const ouvir = PARA_OUVIR.map((s) => v.links.find((l) => l.servico === s)).find((l) => !!l);
+    return [linha, `    ${v.interprete && v.interprete !== v.nome ? `${v.nome} · ${v.interprete}` : v.nome}`, ...(ouvir ? [`    ▶ ${ouvir.url}`] : [])];
+  });
+}
 
 const itens = z.array(z.object({
   musicaId: z.uuid(),

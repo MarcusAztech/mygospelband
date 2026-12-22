@@ -2,6 +2,8 @@ import type { Instrumento, SugestaoEscala } from '@mgb/contratos';
 import { and, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { indisponiveisEm } from './indisponivel.js';
+import { mesDe } from '@mgb/contratos';
+import { encontrosPorMes, noLimite } from './limite.js';
 import { cultos, escalas, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 
 const FUNCAO: Record<Instrumento, string> = {
@@ -47,8 +49,11 @@ const ordemRodizio = (a: Candidato, b: Candidato) => a.vezes - b.vezes
   || a.nome.localeCompare(b.nome, 'pt-BR');
 
 /** Vagas que faltam: as da formação menos as funções já preenchidas na escala. */
-export function vagasQueFaltam(tipoBanda: string | null, tocados: Instrumento[], preenchidas: string[]): Instrumento[] {
-  const base = FORMACOES[(tipoBanda ?? '').trim().toLowerCase()]
+export function vagasQueFaltam(
+  tipoBanda: string | null, tocados: Instrumento[], preenchidas: string[], vagas?: { instrumento: string; quantidade: number }[] | null,
+): Instrumento[] {
+  const base = (vagas?.length ? vagas.flatMap((v) => Array<Instrumento>(v.quantidade).fill(v.instrumento as Instrumento)) : null)
+    ?? FORMACOES[(tipoBanda ?? '').trim().toLowerCase()]
     ?? [...new Set(tocados.filter((i) => i !== 'outro'))].flatMap((i) => (i === 'voz' ? ['voz', 'voz'] as Instrumento[] : [i]));
   const restantes = [...preenchidas];
   return base.filter((i) => {
@@ -91,10 +96,10 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string) {
 
   // Quem pode: do ministério (com os instrumentos de lá) ou, sem ministério, a igreja toda.
   const pessoas = ministerio
-    ? await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos })
+    ? await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos, maxPorMes: membros.maxPorMes })
       .from(ministerioMembros).innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
       .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(eq(ministerioMembros.ministerioId, ministerio.id))
-    : await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos })
+    : await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes })
       .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId));
 
   const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao }).from(escalas)
@@ -107,6 +112,12 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string) {
   const indisp = [...await indisponiveisEm(tx, culto.data)].map((membroId) => ({ membroId }));
   const fora = new Set([...naEscala, ...ocupados, ...indisp].flatMap((x) => (x.membroId ? [x.membroId] : [])));
 
+  // Quem marcou "até N vezes por mês" e já tem N encontros no mês fica de fora.
+  const comLimite = pessoas.filter((p) => p.maxPorMes && !fora.has(p.membroId));
+  const noMes = await encontrosPorMes(tx, comLimite.map((p) => p.membroId), [mesDe(culto.data)]);
+  for (const p of comLimite) {
+    if (noLimite(p.maxPorMes!, noMes.get(p.membroId)?.get(mesDe(culto.data)), culto.data)) fora.add(p.membroId);
+  }
   const livres = pessoas.filter((p) => !fora.has(p.membroId));
   const historico = livres.length === 0 ? [] : await tx.select({ membroId: escalas.membroId, data: cultos.data })
     .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
@@ -129,7 +140,7 @@ export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<S
   if (!dados) return null;
   const { ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
-    naEscala.map((e) => e.funcao));
+    naEscala.map((e) => e.funcao), ministerio?.vagas);
   return sugerir(vagas, candidatos);
 }
 

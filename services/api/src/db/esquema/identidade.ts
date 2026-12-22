@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 export { instrumento } from './comum.js';
@@ -9,6 +9,8 @@ export const usuarios = pgTable('usuarios', {
   nome: text().notNull(),
   email: text().notNull(),
   nascimento: date(),
+  /** Aniversário que a pessoa quis mostrar à igreja: só "MM-DD", sem o ano. Nulo = não mostra. */
+  aniversario: text(),
   /** Menor de 16: exige consentimento do responsável e fica fora de busca, mapa e cachê (ADR 0003). */
   eMenor: boolean().notNull().default(false),
   /** Avatar em pixel art gerado no aparelho a partir da foto (a foto não sai do aparelho). Formato em contratos. */
@@ -17,9 +19,13 @@ export const usuarios = pgTable('usuarios', {
   avisosEmail: boolean().notNull().default(true),
   /** Versão do link da agenda (.ics); nula ou negativa = desligada. Sempre cresce em módulo, então um link antigo nunca volta a valer. */
   agendaVersao: integer(),
+  /** Extensão da voz em notas MIDI. A igreja só recebe o tom sugerido, nunca estas notas. */
+  vozGrave: smallint(),
+  vozAguda: smallint(),
   acessibilidade: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   ...carimbos,
-}, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`)]);
+}, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`),
+  check('usuarios_voz', sql`(${t.vozGrave} is null) = (${t.vozAguda} is null) and ${t.vozGrave} < ${t.vozAguda}`)]);
 
 export const consentimentos = pgTable('consentimentos', {
   id: id(),
@@ -28,8 +34,10 @@ export const consentimentos = pgTable('consentimentos', {
   responsavelContato: text().notNull(),
   autoriza: jsonb().$type<Record<string, boolean>>().notNull(),
   aceitoEm: timestamp({ withTimezone: true }),
+  /** O responsável retirou a autorização. A linha fica, como registro. */
+  retiradoEm: timestamp({ withTimezone: true }),
   ...carimbos,
-});
+}, (t) => [uniqueIndex('consentimentos_um_valendo').on(t.menorId).where(sql`${t.aceitoEm} is not null and ${t.retiradoEm} is null`)]);
 
 export const perfisMusicais = pgTable('perfis_musicais', {
   id: id(),

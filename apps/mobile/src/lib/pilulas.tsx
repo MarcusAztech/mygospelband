@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from './tema';
+import { pressionado } from '@/lib/acessivel';
 
 /** Escolha rápida por toque (membros, funções, músicas). */
 export function Pilulas<T extends string>({ opcoes, valor, aoEscolher }: {
@@ -14,7 +15,7 @@ export function Pilulas<T extends string>({ opcoes, valor, aoEscolher }: {
         const ativa = o.valor === valor;
         return (
           <Pressable key={o.valor} onPress={() => aoEscolher(o.valor)} accessibilityRole="button"
-            accessibilityState={{ selected: ativa }} style={[estilos.pilula, ativa && estilos.ativa]}>
+            {...pressionado(ativa)} style={[estilos.pilula, ativa && estilos.ativa]}>
             {o.icone?.(ativa)}
             <Text style={[estilos.texto, ativa && { color: cores.sobrePrimaria }]}>{o.rotulo}</Text>
           </Pressable>

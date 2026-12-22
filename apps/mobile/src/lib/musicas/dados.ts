@@ -1,4 +1,4 @@
-import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
+import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
 
 export { pulsosDoCompasso };
 
@@ -36,9 +36,11 @@ export function filtrarMusicas(lista: Musica[], busca: string, tema: string | nu
 
 /** As músicas que a igreja cadastrou ou já toca vêm antes do catálogo público. Dentro de cada grupo, a ordem fica. */
 export function daIgrejaPrimeiro(lista: Musica[]): Musica[] {
-  const nossa = (m: Musica) => m.camada === 'igreja' || m.versoes.some((v) => v.daIgreja);
   return [...lista.filter(nossa), ...lista.filter((m) => !nossa(m))];
 }
+
+/** A igreja cadastrou a música ou já indicou uma versão dela. */
+export const nossa = (m: Musica): boolean => m.camada === 'igreja' || m.versoes.some((v) => v.daIgreja);
 
 /** 312 → "5:12" */
 export const duracaoTexto = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -93,6 +95,20 @@ export function textoSugestao(s: SugestaoMusica | null | undefined): string | nu
   return `Sugerida por ${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
 }
 
+/** Os recados de quem pediu, com o primeiro nome. No máximo dois, para caber no cartão. */
+export const recadosDaSugestao = (s: SugestaoMusica | null | undefined): string[] =>
+  (s?.por ?? []).filter((p) => p.recado).slice(0, 2).map((p) => `${p.nome.split(' ')[0]}: “${p.recado}”`);
+
+/** Uma linha do "Nos cultos": a data, com aviso se ainda vai acontecer, e como foi tocada. */
+export function textoDaVez(v: VezesDaMusica['itens'][number], agora: Date): { quando: string; como: string } {
+  const d = new Date(v.data);
+  const data = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return {
+    quando: `${data}${v.titulo ? ` · ${v.titulo}` : ''}${d > agora ? ' (marcada)' : ''}`,
+    como: [v.tom && `Tom ${v.tom}`, v.versao, v.canta && `${v.canta} ${d > agora ? 'vai cantar' : 'cantou'}`].filter(Boolean).join(' · '),
+  };
+}
+
 /** As que a banda pediu, da mais pedida para a menos. */
 export const sugeridas = (lista: Musica[]): Musica[] =>
   lista.filter((m) => m.sugestao?.por.length).sort((a, b) => b.sugestao!.por.length - a.sugestao!.por.length);
@@ -144,11 +160,17 @@ export function oQueFalta(m: Musica): string | null {
 }
 
 /** As da igreja que faltam completar: primeiro as marcadas para os próximos cultos, depois as mais tocadas. */
-export const incompletas = (lista: Musica[]): Musica[] => {
+export const incompletas = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => oQueFalta(m)));
+
+/** Na sequência de completar entram também as da igreja sem compositor: ele é pedido ali, mas não trava o repertório. */
+export const paraCompletar = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => oQueFalta(m) || semAutor(m)));
+
+export const semAutor = (m: Musica): boolean => m.camada === 'igreja' && m.autores.length === 0;
+
+function porUrgencia(lista: Musica[]): Musica[] {
   const marcada = (m: Musica) => m.uso?.proximaVez ?? '9999';
-  return lista.filter((m) => oQueFalta(m))
-    .sort((a, b) => marcada(a).localeCompare(marcada(b)) || (b.uso?.vezesRecentes ?? 0) - (a.uso?.vezesRecentes ?? 0));
-};
+  return [...lista].sort((a, b) => marcada(a).localeCompare(marcada(b)) || (b.uso?.vezesRecentes ?? 0) - (a.uso?.vezesRecentes ?? 0));
+}
 
 /** Tempo de música do repertório. Usa a duração da versão ou, sem ela, a conta pelo mapa da canção. */
 export function tempoDoRepertorio(versoes: (Pick<VersaoMusica, 'duracaoSegundos' | 'mapa' | 'bpm' | 'compasso'> | null | undefined)[]): { segundos: number; semTempo: number } {

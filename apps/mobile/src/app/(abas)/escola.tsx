@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
@@ -34,6 +35,29 @@ export default function Escola() {
           <Botao variante="ambar" titulo="Fazer o nivelamento" onPress={() => router.push('/nivelamento')} />
         </Cartao>
       )}
+      {token && (
+        <Cartao titulo="Treino de ouvido">
+          <Texto>Ouça os acordes das músicas da sua igreja e diga o que tocou. São oito perguntas, uns 5 minutos.</Texto>
+          <Botao secundario titulo="Treinar o ouvido" onPress={() => router.push('/ouvido')} />
+        </Cartao>
+      )}
+      {token && (
+        <Cartao titulo="Acordes em graus">
+          <Texto>Entenda por que as músicas da sua igreja soam como soam, e mude de tom sem decorar tudo de novo.</Texto>
+          <Botao secundario titulo="Explorar os graus" onPress={() => router.push('/graus')} />
+        </Cartao>
+      )}
+      {token && (
+        <Cartao titulo="Cantar em vozes">
+          <Texto>Soprano, contralto, tenor ou baixo: aprenda uma linha com os acordes das músicas dos cultos.</Texto>
+          <Botao secundario titulo="Aprender a minha voz" onPress={() => router.push('/vozes')} />
+        </Cartao>
+      )}
+      <Cartao titulo="Afinador e metrônomo">
+        <Texto>Afine o instrumento e acerte o andamento em qualquer hora, sem abrir aula.</Texto>
+        <Botao secundario titulo="Abrir as ferramentas" onPress={() => router.push('/ferramentas')} />
+      </Cartao>
+      <ConviteProfessor />
       {trilhas.isPending && <ActivityIndicator />}
       {trilhas.isError && <Cartao titulo="Escola"><Texto>Não consegui carregar as trilhas. {trilhas.error.message}</Texto></Cartao>}
       {trilhas.data?.itens.map((t) => (
@@ -73,7 +97,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
       </View>
       <Texto suave>{trilha.descricao}</Texto>
       {proxima && <Botao titulo={`${feitas ? 'Continuar' : 'Começar'}: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberta }} onPress={() => setMostrar(!aberta)} style={estilos.abrir}>
+      <Pressable accessibilityRole="button" aria-expanded={aberta} onPress={() => setMostrar(!aberta)} style={estilos.abrir}>
         <Text style={estilos.textoAbrir}>{aberta ? 'Esconder as aulas' : `Ver as ${aulas.length} aulas`}</Text>
       </Pressable>
       {aberta && trilha.modulos.map((m) => (
@@ -85,7 +109,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
               <Pressable key={a.id} accessibilityRole="button" onPress={() => abrir(a.id)}
                 style={({ pressed }) => [estilos.aula, pressed && { backgroundColor: cores.primariaClara }]}>
                 <View style={[estilos.bolinha, p?.concluida && estilos.feita, a.id === proxima?.id && estilos.atual]}>
-                  <Text style={[estilos.marca, p?.concluida && { color: cores.sobrePrimaria }]}>{p?.concluida ? '✓' : a.id === proxima?.id ? '▶' : ''}</Text>
+                  <Text style={[estilos.marca, p?.concluida && { color: cores.sobreCerto }]}>{p?.concluida ? '✓' : a.id === proxima?.id ? '▶' : ''}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={estilos.nomeAula}>{a.titulo}</Text>

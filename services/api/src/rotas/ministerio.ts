@@ -1,14 +1,17 @@
 import {
+  MeuHistoricoEscala,
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
+import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
+import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -24,6 +27,7 @@ import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { indisponiveisEm, minhasIndisponibilidades } from '../servicos/indisponivel.js';
+import { csvDoMes, folhaDoMes, limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -100,6 +104,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       const [c] = await tx.insert(cultos).values({
         igrejaId: ctx.igrejaId, data: new Date(req.body.data), local: req.body.local ?? null,
         ministerioId: req.body.ministerioId ?? null, tipo: req.body.tipo ?? 'culto', titulo: req.body.titulo || null,
+        chegadaMin: req.body.chegadaMin || null, observacao: req.body.observacao || null,
       }).returning();
       await auditar(tx, ctx, 'criar', 'cultos', c!.id, req.body);
       return c!;
@@ -107,13 +112,13 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     return res.code(201).send({
       id: culto.id, data: culto.data.toISOString(), local: culto.local, tipo: culto.tipo, titulo: culto.titulo,
-      ministerioId: culto.ministerioId, escala: [], repertorio: [],
+      ministerioId: culto.ministerioId, chegadaMin: culto.chegadaMin, observacao: culto.observacao, escala: [], repertorio: [],
     });
   });
 
   app.patch('/igrejas/:igrejaId/cultos/:cultoId', {
     schema: {
-      summary: 'Muda data, local, tipo ou título de um culto ou ensaio (liderança)',
+      summary: 'Muda data, local, tipo, título, horário de chegada ou recado de um culto ou ensaio (liderança)',
       description: 'A escala e o repertório continuam. Se a data mudar, os lembretes passam a valer para a nova data.',
       tags: ['ministério'], operationId: 'alterarCulto', security: seguranca,
       params: ParamCulto, body: AlterarCulto,
@@ -131,6 +136,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         ...(b.local !== undefined && { local: b.local || null }),
         ...(b.tipo !== undefined && { tipo: b.tipo }),
         ...(b.titulo !== undefined && { titulo: b.titulo || null }),
+        ...(b.chegadaMin !== undefined && { chegadaMin: b.chegadaMin || null }),
+        ...(b.observacao !== undefined && { observacao: b.observacao || null }),
       }).where(eq(cultos.id, req.params.cultoId)).returning();
       await auditar(tx, ctx, 'alterar', 'cultos', c!.id, { ...b, tipo: c!.tipo });
       const verContato = PAPEIS_GESTAO.includes(ctx.papel);
@@ -336,6 +343,33 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     return res.code(204).send(null);
   });
 
+  app.put('/igrejas/:igrejaId/escalas/:escalaId/presenca', {
+    schema: {
+      summary: 'Chamada: marca se a pessoa veio ou faltou (liderança)',
+      description: 'Vale a partir de 3 horas antes do encontro. presente nulo desmarca. Entra no relatório "quem tocou quanto".',
+      tags: ['ministério'], operationId: 'definirPresenca', security: seguranca,
+      params: ParamEscala, body: DefinirPresenca,
+      response: { 200: DefinirPresenca, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [e] = await tx.select({ id: escalas.id, funcao: escalas.funcao, data: cultos.data, nome: usuarios.nome, convidado: escalas.convidadoNome })
+        .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+        .leftJoin(membros, eq(membros.id, escalas.membroId)).leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+        .where(eq(escalas.id, req.params.escalaId));
+      if (!e) return 'nao_encontrado' as const;
+      if (e.data.getTime() - Date.now() > 3 * 3_600_000) return 'cedo' as const;
+      await tx.update(escalas).set({ presente: req.body.presente }).where(eq(escalas.id, e.id));
+      await auditar(tx, ctx, 'presenca', 'escalas', e.id, { presente: req.body.presente, funcao: e.funcao, quem: e.nome ?? e.convidado });
+      return 'ok' as const;
+    });
+    if (r === 'nao_encontrado') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Escala não encontrada.' });
+    if (r === 'cedo') return res.code(422).send({ erro: 'ainda_nao', mensagem: 'A chamada abre 3 horas antes do encontro.' });
+    return { presente: req.body.presente };
+  });
+
   app.post('/igrejas/:igrejaId/escalas/:escalaId/confirmacao', {
     schema: {
       summary: 'O próprio músico confirma ou recusa a escala',
@@ -378,6 +412,33 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     return { membroIds: ids };
   });
 
+  app.get('/igrejas/:igrejaId/escala-do-mes', {
+    schema: {
+      summary: 'Escala do mês em planilha (CSV) ou folha para imprimir (HTML)',
+      description: 'Uma linha por pessoa e função, com a resposta de cada um. formato=html devolve uma página pronta para imprimir. Sem contatos.',
+      tags: ['ministério'], operationId: 'escalaDoMes', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({
+        mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês no formato AAAA-MM'),
+        formato: z.enum(['csv', 'html']).default('csv'),
+        ministerioId: z.uuid().optional(),
+      }),
+      response: { 200: z.string(), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const { de, ate } = limitesDoMes(req.query.mes);
+    const { lista, igreja } = await comContexto(app.banco, ctx, async (tx) => ({
+      lista: await listarCultos(tx, de, ate, { ministerioId: req.query.ministerioId }),
+      igreja: (await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId)))[0]?.nome ?? '',
+    }));
+    res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff');
+    if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').send(folhaDoMes(igreja, req.query.mes, lista));
+    return res.header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="escala-${req.query.mes}.csv"`).send(csvDoMes(linhasDoMes(lista)));
+  });
+
   app.get('/igrejas/:igrejaId/cultos/:cultoId/roteiro', {
     schema: {
       summary: 'Roteiro do culto: os momentos que não são música',
@@ -416,7 +477,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       if (req.body.momentos.length) {
         await tx.insert(roteiroMomentos).values(req.body.momentos.map((m, ordem) => ({
           igrejaId: ctx.igrejaId, cultoId: c.id, ordem, posicao: m.posicao, titulo: m.titulo,
-          duracaoMin: m.duracaoMin ?? null, responsavel: m.responsavel || null, notas: m.notas || null,
+          duracaoMin: m.duracaoMin ?? null, responsavel: m.responsavel || null, notas: m.notas || null, telao: m.telao || null,
         })));
       }
       await auditar(tx, ctx, 'definir_roteiro', 'cultos', c.id, {
@@ -442,6 +503,22 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     return comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias, new Date(), req.query.ministerioId));
+  });
+
+  app.get('/igrejas/:igrejaId/eu/historico-escala', {
+    schema: {
+      summary: 'Meu histórico de escalas na igreja',
+      description: 'Quantas vezes toquei, em quais funções, por mês, as músicas que mais toquei e os encontros (até 50). '
+        + 'Conta só encontros que já passaram; recusa conta à parte.',
+      tags: ['ministério'], operationId: 'meuHistoricoEscala', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(730).default(365) }),
+      response: { 200: MeuHistoricoEscala, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => meuHistoricoEscala(tx, ctx.igrejaId, ctx.usuarioId, req.query.dias));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/sugestao', {

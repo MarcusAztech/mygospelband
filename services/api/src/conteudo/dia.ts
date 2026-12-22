@@ -52,6 +52,8 @@ type ProgressoDia = { aulaId: string; concluida: boolean; tentativas: number; me
 export type MusicaDoDia = {
   igrejaId: string; cultoId: string; musicaId: string; titulo: string; instrumento: InstrumentoEnsino;
   diasAteOCulto: number; treinadaHoje: boolean; nota?: number | null;
+  /** Aulas do que esta música pede e a pessoa ainda não concluiu. */
+  aulas?: { aulaId: string; motivo: string }[];
 };
 
 /** Um treino de música dura mais ou menos isto; o app não cronometra. */
@@ -78,6 +80,19 @@ export interface DadosDoDia {
 }
 
 const quandoEOCulto = (dias: number) => (dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`);
+
+/**
+ * Uma aula de cada vez pode furar a fila: a que ensina o que uma música do próximo culto pede.
+ * Só no instrumento de hoje e até o módulo seguinte ao da pessoa; mais longe que isso, a base vem antes.
+ */
+function aulaPedida(d: DadosDoDia, modulos: ResumoTrilha['modulos'], primeira: string, serve: (aulaId: string) => boolean) {
+  const moduloDe = (id: string) => modulos.findIndex((m) => m.aulas.some((a) => a.id === id));
+  const pedidos = [...d.musicas].sort((a, b) => a.diasAteOCulto - b.diasAteOCulto).filter((m) => m.instrumento === d.foco)
+    .flatMap((m) => (m.aulas ?? []).map((a) => ({ aulaId: a.aulaId, motivo: `Para "${m.titulo}", no culto ${m.diasAteOCulto <= 1 ? 'de ' : ''}${quandoEOCulto(m.diasAteOCulto)}. ${a.motivo}` })));
+  // Tentou hoje e não passou: amanhã ela volta.
+  if (pedidos.some((p) => d.praticasHoje.some((f) => f.aulaId === p.aulaId))) return null;
+  return pedidos.find(({ aulaId: id }) => serve(id) && moduloDe(id) >= 0 && moduloDe(id) <= moduloDe(primeira) + 1) ?? null;
+}
 
 /** O que já foi feito hoje e, depois, o que falta até encher a meta. */
 export function montarDia(d: DadosDoDia): ItemDoDia[] {
@@ -124,7 +139,12 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
     if (emperrou && anterior && !feitasHoje.has(anterior) && !vencidas.some((v) => 'aulaId' in v && v.aulaId === anterior)) {
       novas.push(itemAula('reforco', anterior, `Para destravar "${aulas.get(primeira)!.titulo}".`));
     }
-    faltam.forEach((id, i) => novas.push(itemAula('aula', id, i > 0 ? 'A seguinte da trilha.' : progresso.has(id) ? 'Falta passar nesta para seguir.' : 'A próxima da trilha.')));
+    const pedida = aulaPedida(d, modulos, primeira, (id) => pendente(id) && !feitasHoje.has(id));
+    if (pedida) {
+      faltam.splice(0, faltam.length, ...faltam.filter((id) => id !== pedida.aulaId));
+      novas.unshift(itemAula('aula', pedida.aulaId, pedida.motivo));
+    }
+    faltam.forEach((id, i) => novas.push(itemAula('aula', id, id !== primeira ? 'A seguinte da trilha.' : progresso.has(id) ? 'Falta passar nesta para seguir.' : 'A próxima da trilha.')));
   }
 
   const musicas = d.musicas.filter((m) => !m.treinadaHoje).sort((a, b) => a.diasAteOCulto - b.diasAteOCulto);
@@ -164,12 +184,16 @@ export interface DadosConquistas {
   revisoes: number;
 }
 
+const MODULOS_DA_BASE = 3;
+
 /** Tudo calculado do que a pessoa já fez: nada para guardar e nada que se perca. */
 export function conquistas(d: DadosConquistas): Conquista[] {
   const feitas = new Set(d.progresso.filter((p) => p.concluida).map((p) => p.aulaId));
   const completo = (m: { aulas: { id: string }[] }) => m.aulas.every((a) => feitas.has(a.id));
   const modulos = d.trilhas.flatMap((t) => t.modulos).filter(completo).length;
-  const trilhas = d.trilhas.filter((t) => t.modulos.every(completo)).length;
+  // A base são os três primeiros módulos: aula nova no fim da trilha não tira a conquista de ninguém.
+  const bases = d.trilhas.filter((t) => t.modulos.slice(0, MODULOS_DA_BASE).every(completo)).length;
+  const noCulto = d.trilhas.filter((t) => t.modulos.length > MODULOS_DA_BASE && t.modulos.every(completo)).length;
   const c = (id: string, titulo: string, descricao: string, valor: number, alvo: number): Conquista =>
     ({ id, titulo, descricao, atual: Math.min(valor, alvo), alvo, ganha: valor >= alvo });
   return [
@@ -184,6 +208,7 @@ export function conquistas(d: DadosConquistas): Conquista[] {
     c('musicas-10', 'Repertório na mão', `Passe dez vezes uma música inteira com ${NOTA_PARA_CONCLUIR} ou mais.`, d.musicasInteiras, 10),
     c('revisoes-20', 'Memória firme', 'Faça vinte revisões no prazo.', d.revisoes, 20),
     c('sequencia-30', 'Um mês sem falhar', 'Pratique trinta dias seguidos.', d.melhorSequencia, 30),
-    c('trilha-1', 'Trilha completa', 'Conclua a trilha inteira de um instrumento.', trilhas, 1),
+    c('trilha-1', 'Base completa', 'Conclua os três primeiros módulos de um instrumento.', bases, 1),
+    c('no-culto', 'Trilha completa', 'Conclua também o módulo "No culto" de um instrumento.', noCulto, 1),
   ];
 }

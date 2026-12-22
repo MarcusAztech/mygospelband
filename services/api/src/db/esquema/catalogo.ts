@@ -1,4 +1,4 @@
-import type { DadosPublicados, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada, TipoPartitura } from '@mgb/contratos';
+import type { DadosPublicados, ExtremosMelodia, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada, TipoPartitura } from '@mgb/contratos';
 import { boolean, customType, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
@@ -48,6 +48,8 @@ export const musicaVersoes = pgTable('musica_versoes', {
   links: jsonb().$type<LinkMusica[]>().notNull().default([]),
   mapa: jsonb().$type<ParteMapa[]>().notNull().default([]),
   observacoes: text(),
+  /** Nota mais grave e mais aguda da melodia, para sugerir o tom de cada cantor. */
+  melodia: jsonb().$type<ExtremosMelodia>(),
   principal: boolean().notNull().default(false),
   ...carimbos,
 }, (t) => [uniqueIndex('musica_versoes_principal').on(t.igrejaId, t.musicaId).where(sql`${t.principal}`)]);
@@ -155,6 +157,20 @@ export const versaoPartituras = pgTable('versao_partituras', {
   retiradaMotivo: text(),
   ...carimbos,
 }, (t) => [index('versao_partituras_versao_id_idx').on(t.versaoId), index('versao_partituras_igreja_id_idx').on(t.igrejaId)]);
+
+/** Imagem que a igreja usa atrás da letra no telão. */
+export const telaoImagens = pgTable('telao_imagens', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  nome: text().notNull(),
+  tipo: text().$type<'image/png' | 'image/jpeg'>().notNull(),
+  tamanho: integer().notNull(),
+  conteudo: bytea().notNull(),
+  /** JPG pequeno em base64. */
+  miniatura: text().notNull(),
+  enviadaPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  ...carimbos,
+}, (t) => [index('telao_imagens_igreja_id_idx').on(t.igrejaId)]);
 
 /** Pedido de retirada feito por quem tem o direito, sem conta. Só as funções da revisão leem. */
 export const pedidosRetirada = pgTable('pedidos_retirada', {

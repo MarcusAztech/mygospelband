@@ -1,6 +1,7 @@
 import type { Repertorio } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
@@ -18,6 +19,7 @@ export default function Repertorios() {
   const router = useRouter();
   const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
   const lista = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token!, igrejaId!), enabled: !!igrejaId });
+  const [quantos, setQuantos] = useState(10);
   const abrir = (r: Repertorio) => router.push({ pathname: '/repertorio/[id]', params: { id: r.id, igrejaId: igrejaId! } });
   const prontos = lista.data?.itens.filter((r) => !r.cultoId) ?? [];
   const tocados = lista.data?.itens.filter((r) => r.cultoId) ?? [];
@@ -36,7 +38,8 @@ export default function Repertorios() {
         <Cartao key={r.id} titulo={r.nome} acao={lider ? <Acao titulo="Editar" aoTocar={() => abrir(r)} /> : undefined}><Itens r={r} /></Cartao>
       ))}
       {tocados.length > 0 && <Texto forte>Usados nos cultos</Texto>}
-      {tocados.map((r) => <Cartao key={r.id} titulo={dataBonita(r.cultoData!)}><Itens r={r} /></Cartao>)}
+      {tocados.slice(0, quantos).map((r) => <Cartao key={r.id} titulo={dataBonita(r.cultoData!)}><Itens r={r} /></Cartao>)}
+      {tocados.length > quantos && <Botao secundario titulo="Mostrar mais" onPress={() => setQuantos((q) => q + 10)} />}
     </Tela>
   );
 }

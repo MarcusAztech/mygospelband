@@ -7,7 +7,7 @@ type Junta = { resultado: 'ok'; repetida: typeof musicas.$inferSelect } | { resu
 /**
  * Passa tudo da música repetida para a que fica e apaga a repetida. Letras e partituras vão com as versões.
  * A repetida precisa ser do banco da igreja; a que fica pode ser do catálogo público.
- * Treinos e sugestões são de cada pessoa (RLS): quem os passa é a função mgb_juntar_musicas, no banco.
+ * Treinos, sugestões e anotações são de cada pessoa (RLS): quem os passa é a função mgb_juntar_musicas, no banco.
  */
 export async function juntarMusicas(tx: Transacao, igrejaId: string, ficaId: string, repetidaId: string): Promise<Junta> {
   if (ficaId === repetidaId) return { resultado: 'nada' };

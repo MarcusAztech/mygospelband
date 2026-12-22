@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Progresso, type ProgressoAula } from '@mgb/contratos';
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type AvaliacaoExercicio, type Progresso, type ProgressoAula } from '@mgb/contratos';
 import { and, eq, sql } from 'drizzle-orm';
 import { buscarAula, TRILHAS } from '../conteudo/trilhas.js';
 import { diaLocal, proximaRevisao } from '../conteudo/dia.js';
@@ -25,7 +25,7 @@ export async function buscarProgresso(banco: Banco, usuarioId: string): Promise<
 }
 
 /** Guarda a melhor nota da aula, conclui com 70 ou mais (e nunca "desconclui"), marca a próxima revisão e conta a prática do dia. */
-export async function registrarResultado(banco: Banco, usuarioId: string, aulaId: string, nota: number): Promise<ProgressoAula> {
+export async function registrarResultado(banco: Banco, usuarioId: string, aulaId: string, nota: number, avaliacoes: AvaliacaoExercicio[] = []): Promise<ProgressoAula> {
   const concluiu = nota >= NOTA_PARA_CONCLUIR;
   const hoje = diaLocal(new Date());
   return comContexto(banco, { usuarioId }, async (tx) => {
@@ -33,7 +33,7 @@ export async function registrarResultado(banco: Banco, usuarioId: string, aulaId
       .where(and(eq(progressoAulas.usuarioId, usuarioId), eq(progressoAulas.aulaId, aulaId))).for('update');
     const revisao = proximaRevisao(antes ?? { intervaloDias: null, revisarEm: null }, { nota, hoje });
     await tx.insert(praticas).values({
-      usuarioId, dia: hoje, aulaId, nota, minutos: buscarAula(aulaId)!.minutos,
+      usuarioId, dia: hoje, aulaId, nota, avaliacoes, minutos: buscarAula(aulaId)!.minutos,
       instrumento: TRILHAS.find((t) => t.modulos.some((m) => m.aulas.some((a) => a.id === aulaId)))!.instrumento,
       revisao: !!antes?.revisarEm && antes.revisarEm <= hoje,
     });

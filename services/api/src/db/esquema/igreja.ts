@@ -1,4 +1,4 @@
-import { jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 import { usuarios } from './identidade.js';
@@ -13,6 +13,8 @@ export const igrejas = pgTable('igrejas', {
   plano: text().notNull().default('essencial'),
   /** Cor de destaque da igreja (#RRGGBB), tirada da logo no app; o app usa como tema. */
   cor: text(),
+  /** Versão do link da agenda da igreja (.ics); nula ou negativa = desligada. Só cresce em módulo. */
+  agendaVersao: integer(),
   ...carimbos,
 });
 
@@ -36,6 +38,8 @@ export const ministerios = pgTable('ministerios', {
   nivel: text(),
   /** Cor do ministério no mapa (#RRGGBB). */
   cor: text(),
+  /** Vagas da escala por instrumento ([{instrumento, quantidade}]); nulo = formação padrão do tipo de banda. */
+  vagas: jsonb().$type<{ instrumento: string; quantidade: number }[]>(),
   ...carimbos,
 });
 
@@ -75,6 +79,8 @@ export const membros = pgTable('membros', {
   ministerioId: uuid().references(() => ministerios.id, { onDelete: 'set null' }),
   papel: papelMembro().notNull().default('musico'),
   instrumentos: instrumento().array().notNull().default(sql`'{}'`),
+  /** Quantas vezes por mês a pessoa topa ser escalada nesta igreja; nulo = sem limite. O rodízio respeita. */
+  maxPorMes: integer(),
   ...carimbos,
 }, (t) => [uniqueIndex('membros_igreja_usuario').on(t.igrejaId, t.usuarioId)]);
 

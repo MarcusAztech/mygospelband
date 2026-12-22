@@ -8,6 +8,8 @@ import { TicoDiz } from '../tico';
 import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { medida } from './compasso';
+import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
+import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { useMidi } from './midi';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
@@ -34,20 +36,20 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const [fase, setFase] = useState<Fase>('parado');
   /** Passo atual da grade; negativo durante a contagem. */
   const [passo, setPasso] = useState(0);
-  const [resultado, setResultado] = useState<{ nota: number; retorno: string } | null>(null);
+  const [resultado, setResultado] = useState<{ nota: number; retorno: string; mapa: Grupo[] } | null>(null);
   const [entrada, setEntrada] = useState<Entrada>('instrumento');
   const [fone, setFone] = useState<'sim' | 'nao'>('nao');
-  const batidos = useRef<(Batido & { nota?: number })[]>([]);
+  const batidos = useRef<(Batido & { nota?: number; solta?: boolean })[]>([]);
   const valendo = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ataques = useRef(new OuvinteAtaques());
   const peloMicrofone = !bateria && !teclado && entrada === 'instrumento';
 
-  const registrar = (b: Batido & { nota?: number }) => { if (valendo.current) batidos.current.push(b); };
+  const registrar = (b: Batido & { nota?: number; solta?: boolean }) => { if (valendo.current) batidos.current.push(b); };
 
   const midi = useMidi((e) => {
+    if (teclado) registrar({ t: e.t, nota: e.nota, solta: e.tipo === 'solta' });
     if (e.tipo !== 'toque') return;
-    if (teclado) registrar({ t: e.t, nota: e.nota });
     if (!bateria) return;
     const peca = pecaDoMidi(e.nota);
     if (peca) registrar({ t: e.t, peca });
@@ -110,8 +112,15 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       // O que veio depois do último tempo (deixar soar, soltar a mão) não conta.
       const fim = inicio + ex.tempos * intervalo - porPasso / 2 + (peloMicrofone ? 120 : 0);
       const valem = batidos.current.filter((b) => b.t < fim);
-      const r = ex.tipo === 'acompanhar' ? avaliarAcompanhamento(ex.bpm, ex.acordes, inicio, valem)
-        : avaliarGolpes(ex.bpm, ex.golpes, inicio, valem, peloMicrofone);
+      const avaliar = () => {
+        if (ex.tipo === 'acompanhar') {
+          const a = avaliarAcompanhamento(ex.bpm, ex.acordes, inicio, valem);
+          return { ...a, mapa: mapaDeAcordes(ex.acordes, a.porAcorde) };
+        }
+        const g = avaliarGolpes(ex.bpm, ex.golpes, inicio, valem, peloMicrofone);
+        return { ...g, mapa: mapaDeGolpes(ex, g.desvios) };
+      };
+      const r = avaliar();
       setResultado(r);
       setFase('fim');
       aoTerminar(r.nota);
@@ -140,7 +149,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       {teclado && (() => {
         const atual = acordeEm(ex.acordes, fase === 'tocando' ? passo / m.passosPorTempo : 0);
         return <Tecladinho notas={ex.acordes.flatMap((a) => a.notas)} alvo={atual.notas} acertadas={[]} errada={null}
-          aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={() => {}} />;
+          aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={(nota) => registrar({ t: performance.now(), nota, solta: true })} />;
       })()}
 
       {bateria ? (
@@ -180,6 +189,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       )}
 
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <MapaDeErros grupos={resultado.mapa} />}
       {parado && (
         <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques antes)`} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />

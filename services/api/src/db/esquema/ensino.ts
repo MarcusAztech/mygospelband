@@ -1,3 +1,4 @@
+import type { AvaliacaoExercicio } from '@mgb/contratos';
 import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
@@ -48,11 +49,43 @@ export const praticas = pgTable('praticas', {
   inteira: boolean().notNull().default(false),
   nota: integer().notNull(),
   minutos: integer().notNull(),
+  /** Como o app avaliou cada exercício e o que a pessoa contestou. */
+  avaliacoes: jsonb().$type<AvaliacaoExercicio[]>().notNull().default([]),
   ...carimbos,
 }, (t) => [index('praticas_usuario_dia').on(t.usuarioId, t.dia)]);
 
 export const metasPratica = pgTable('metas_pratica', {
   usuarioId: uuid().primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),
   minutos: integer().notNull(),
+  /** Hora do lembrete no celular, em São Paulo; nula é desligado. */
+  lembreteHora: integer(),
+  /** Último dia em que o lembrete saiu, para não repetir. */
+  lembradoEm: date({ mode: 'string' }),
   ...carimbos,
-}, (t) => [check('metas_pratica_minutos', sql`${t.minutos} between 10 and 30`)]);
+}, (t) => [
+  check('metas_pratica_minutos', sql`${t.minutos} between 10 and 30`),
+  check('metas_pratica_lembrete_hora', sql`${t.lembreteHora} between 6 and 22`),
+]);
+
+/** Uma linha por pergunta ao professor de IA: serve para os limites e o custo. A pergunta e a resposta não são guardadas. */
+export const professorUsos = pgTable('professor_usos', {
+  id: id(),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  /** Dia em São Paulo. */
+  dia: date({ mode: 'string' }).notNull(),
+  /** Zero enquanto a resposta não chega. */
+  tokensEntrada: integer().notNull().default(0),
+  tokensSaida: integer().notNull().default(0),
+  ...carimbos,
+}, (t) => [index('professor_usos_dia_usuario').on(t.dia, t.usuarioId)]);
+
+/** Alguém avisou que uma aula tem erro. O conteúdo é do repositório: quem revisa lê, corrige lá e fecha o aviso aqui. */
+export const avisosAula = pgTable('avisos_aula', {
+  id: id(),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  aulaId: text().notNull(),
+  texto: text().notNull(),
+  resolvidoEm: timestamp({ withTimezone: true }),
+  resposta: text(),
+  ...carimbos,
+}, (t) => [uniqueIndex('avisos_aula_um_aberto').on(t.usuarioId, t.aulaId).where(sql`${t.resolvidoEm} is null`)]);

@@ -1,10 +1,25 @@
+import { pendenciasDaEscala } from '@mgb/contratos';
+import { sql } from 'drizzle-orm';
 import { TRILHAS } from '../conteudo/trilhas.js';
+import { avisosDeAulas } from '../servicos/avisos-aula.js';
 import { buscarProgresso } from '../servicos/ensino.js';
+import { tonsPorVoz } from '../servicos/voz.js';
+import { listarChoques } from '../servicos/choques.js';
+import { fichaDoMembro } from '../servicos/ficha.js';
+import { ministracoesDe } from '../servicos/repertorios.js';
+import { listarAparelhos } from '../servicos/push-aparelhos.js';
+import { listarConvidados } from '../servicos/convidados.js';
+import { cantarEmVozes } from '../servicos/vozes.js';
+import { teoriaEmGraus } from '../servicos/graus.js';
+import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
+import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { InstrumentoEnsino } from '@mgb/contratos';
+import { InstrumentoEnsino, TomEscolhido } from '@mgb/contratos';
+import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
@@ -18,15 +33,23 @@ import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
 import { listarTrocas } from '../servicos/trocas.js';
-import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
+import { minhasAnotacoes } from '../servicos/anotacoes.js';
+import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, vezesDaMusica } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
 import { letrasDoCulto } from '../servicos/letras.js';
 import { partiturasDoCulto } from '../servicos/partituras.js';
+import { listarImagensTelao } from '../servicos/telao-imagens.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
-import { descreverDiaFixo } from '@mgb/contratos';
+import { listarPedidos } from '../servicos/disponibilidade.js';
+import { listarEquipes } from '../servicos/equipes.js';
+import { listarAniversariantes } from '../servicos/aniversarios.js';
+import { meuHistoricoEscala } from '../servicos/meu-historico.js';
+import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
+import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
+import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -47,7 +70,7 @@ const semIgreja = { isError: true, content: [{ type: 'text' as const, text: 'Igr
  * Servidor MCP só de leitura (ADR 0001 da revisão crítica): na F1 nenhuma ferramenta grava nada.
  * Cada ferramenta chama a mesma consulta da rota REST correspondente.
  */
-export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
+export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null): McpServer {
   const servidor = new McpServer({ name: 'mygospelband', version: VERSAO });
 
   servidor.registerTool('eu', {
@@ -69,6 +92,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: TRILHAS }));
 
+  servidor.registerTool('prova_nivelamento_ver', {
+    title: 'Ver a prova tocada do nivelamento',
+    description: 'Mostra os exercícios que confirmam o nível da pessoa em um instrumento. A prova se faz no app. Só leitura.',
+    inputSchema: { instrumento: InstrumentoEnsino },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ instrumento }) => resposta({ instrumento, provas: provasDe(instrumento) }));
+
   servidor.registerTool('progresso_ver', {
     title: 'Ver meu progresso no ensino',
     description: 'Mostra as aulas feitas pela conta (melhor nota, tentativas, se concluiu) e o nível por instrumento. Só leitura.',
@@ -81,11 +111,62 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinoDoDia(banco, usuarioId)));
 
+  servidor.registerTool('ouvido_rodada_ver', {
+    title: 'Ver uma rodada de treino de ouvido',
+    description: 'Monta oito perguntas de ouvido com os acordes das músicas dos cultos recentes e próximos das igrejas da conta. A rodada se faz no app, que toca as notas. Não traz a letra. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeOuvido(banco, usuarioId)));
+
+  servidor.registerTool('professor_ver', {
+    title: 'Ver se o professor de IA está ligado',
+    description: 'Diz se este servidor tem o professor de IA ligado, se eu já posso usar (falta dizer a idade ou a autorização do responsável) e quantas perguntas eu ainda posso fazer hoje. Não faz pergunta. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await situacaoDoProfessor(banco, usuarioId, professor)));
+
+  servidor.registerTool('graus_do_tom_ver', {
+    title: 'Ver os acordes de um tom em graus',
+    description: 'Mostra os sete acordes do tom em graus (I, ii, IV...), o papel de cada um e as músicas com cifra dos cultos recentes e próximos escritas em graus. Sem tom, usa o da primeira música. Não traz a letra. Só leitura.',
+    inputSchema: { tom: TomEscolhido.optional().describe('Tom, como G, F# ou Em') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ tom }) => {
+    const teoria = await teoriaEmGraus(banco, usuarioId, tom);
+    return teoria ? resposta(teoria) : { isError: true, content: [{ type: 'text' as const, text: 'Não conheço esse tom.' }] };
+  });
+
+  servidor.registerTool('vozes_da_musica_ver', {
+    title: 'Ver uma música aberta em quatro vozes',
+    description: 'Mostra a nota de soprano, contralto, tenor e baixo em cada acorde de uma música com cifra dos cultos recentes e próximos (números MIDI). As linhas são montadas pelo app; não são a melodia nem o arranjo. Não traz a letra. Só leitura.',
+    inputSchema: { musicaId: z.uuid().optional().describe('Sem ela, a primeira música dos cultos') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ musicaId }) => {
+    const vozes = await cantarEmVozes(banco, usuarioId, musicaId);
+    return vozes ? resposta(vozes) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está nos cultos recentes e próximos com cifra.' }] };
+  });
+
   servidor.registerTool('conquistas_ver', {
     title: 'Ver as minhas conquistas',
     description: 'Lista as conquistas de ensino da conta, as ganhas e quanto falta para as outras. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: await conquistasDaPessoa(banco, usuarioId) }));
+
+  servidor.registerTool('qualidade_notas_ver', {
+    title: 'Ver quantas notas do app são contestadas',
+    description: 'Soma dos últimos 90 dias por tipo de exercício, entrada e confiança, sem dizer de quem são. Só para revisores. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => {
+    const q = await qualidadeDasNotas(banco, usuarioId);
+    return q ? resposta(q) : { isError: true, content: [{ type: 'text' as const, text: 'Só quem revisa vê isto.' }] };
+  });
+
+  servidor.registerTool('avisos_de_aulas_listar', {
+    title: 'Listar avisos de erro nas aulas',
+    description: 'O que as pessoas disseram que parece errado nas aulas e ninguém resolveu ainda, sem dizer de quem é. Só para revisores. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => {
+    const a = await avisosDeAulas(banco, usuarioId);
+    return a ? resposta(a) : { isError: true, content: [{ type: 'text' as const, text: 'Só quem revisa vê isto.' }] };
+  });
 
   servidor.registerTool('cultos_listar', {
     title: 'Listar cultos com escala e repertório',
@@ -178,9 +259,211 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     });
   });
 
+  servidor.registerTool('disponibilidade_pedidos_ver', {
+    title: 'Ver os pedidos de disponibilidade do mês',
+    description: 'Pedidos da liderança para todos marcarem os dias em que não podem num mês, com o prazo e se a conta já respondeu. Para a liderança, traz quem respondeu e quem falta. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
+      listarPedidos(tx, igrejaId, usuarioId, papel === 'lider' || papel === 'admin'));
+    return resposta({ itens });
+  });
+
+  servidor.registerTool('equipes_listar', {
+    title: 'Listar as equipes fixas da escala',
+    description: 'Times salvos pela liderança (ex.: "Equipe A"), com cada pessoa e a função dela. Só leitura: escalar a equipe é pelo app.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarEquipes(tx, igrejaId)) });
+  });
+
+  servidor.registerTool('escala_do_mes_ver', {
+    title: 'Ver a escala do mês',
+    description: 'Todos os cultos, ensaios e eventos de um mês, uma linha por pessoa e função, com a resposta de cada um. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).describe('Mês no formato AAAA-MM, ex.: 2027-01'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, mes }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const { de, ate } = limitesDoMes(mes);
+    const cultos = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate));
+    return resposta({ mes, linhas: linhasDoMes(cultos) });
+  });
+
+  servidor.registerTool('aniversariantes_listar', {
+    title: 'Ver quem faz aniversário',
+    description: 'Quem da igreja faz aniversário nos próximos dias (só dia e mês, de quem marcou no perfil; menores de 16 ficam de fora). Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(0).max(366).default(30).describe('Quantos dias à frente olhar; 0 = só hoje'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias));
+    return resposta({ dias, itens: itens.map(({ avatar: _a, ...a }) => a) });
+  });
+
+  servidor.registerTool('agenda_igreja_ver', {
+    title: 'Ver a agenda da igreja',
+    description: 'Se a agenda da igreja inteira (.ics para Google Agenda, iPhone e Outlook) está ligada e os próximos encontros que ela mostra, com quem toca. O link em si só sai no app. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const v = await banco.execute<{ versao: number | null }>(sql`select versao from mgb_agenda_igreja_versao(${igrejaId})`);
+    const ligada = (v.rows[0]?.versao ?? 0) > 0;
+    if (!ligada) return resposta({ ligada, proximos: [], dica: 'A liderança liga a agenda no app, em Ministério → Agenda da igreja.' });
+    const r = await banco.execute<{ data: Date; tipo_evento: string; titulo: string | null; ministerio: string | null; equipe: string | null }>(
+      sql`select data, tipo_evento, titulo, ministerio, equipe from mgb_agenda_da_igreja(${igrejaId}) where data >= now() limit 10`);
+    return resposta({ ligada, proximos: r.rows.map((e) => ({ ...e, data: new Date(e.data).toISOString(), equipe: e.equipe?.split('\n') ?? [] })), dica: 'O link fica no app, em Ministério → Agenda da igreja.' });
+  });
+
+  servidor.registerTool('choques_listar', {
+    title: 'Ver choques de horário na escala',
+    description: 'Quem está escalado em dois encontros a menos de 3 horas um do outro (sem contar recusas), de agora até alguns dias à frente. Só liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(1).max(180).default(60).describe('Quantos dias à frente olhar'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os choques da escala.' }] };
+    }
+    return resposta({ dias, itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarChoques(tx, new Date(), dias)) });
+  });
+
+  servidor.registerTool('membro_ficha_ver', {
+    title: 'Ver a ficha de uma pessoa da igreja',
+    description: 'Ficha de um membro para a liderança: instrumentos, limite por mês, histórico de escalas (vezes, recusas, veio/faltou, funções, músicas), próximas escalas e dias em que não pode. Use membros_listar para achar o id. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      membroId: z.uuid().describe('Id do membro (veja membros_listar)'),
+      dias: z.number().int().min(7).max(730).default(180).describe('Quantos dias para trás no histórico'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, membroId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê a ficha das pessoas.' }] };
+    }
+    const ficha = await comContexto(banco, { usuarioId, igrejaId }, (tx) => fichaDoMembro(tx, igrejaId, membroId, dias));
+    if (!ficha) return { isError: true, content: [{ type: 'text' as const, text: 'Essa pessoa não é desta igreja.' }] };
+    const { avatar: _a, ...membro } = ficha.membro;
+    return resposta({ ...ficha, membro });
+  });
+
+  servidor.registerTool('semana_resumo_ver', {
+    title: 'Ver o resumo da semana da escala',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório). Só liderança. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
+    }
+    const agora = new Date();
+    const { cultos, ministerios } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => ({
+      cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)),
+      ministerios: await listarMinisterios(tx),
+    }));
+    const pendencias = pendenciasDaEscala(cultos, agora, 7, new Map(ministerios.map((m) => [m.id, m.vagas ?? []])));
+    return resposta({
+      encontros: cultos.map((c) => ({ id: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local, pessoas: c.escala.filter((e) => e.confirmacao !== 'recusado').length, musicas: c.repertorio.length })),
+      pendencias,
+    });
+  });
+
+  servidor.registerTool('convidados_listar', {
+    title: 'Ver quem de fora já tocou na igreja',
+    description: 'Pessoas de fora da igreja que já estiveram na escala (nome, contato, funções e quantas vezes), da mais recente para a mais antiga. Só liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(730).default(365).describe('Quantos dias para trás olhar'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os convidados.' }] };
+    }
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarConvidados(tx, dias)) });
+  });
+
+  servidor.registerTool('minhas_ministracoes_ver', {
+    title: 'Ver os encontros em que eu ministro',
+    description: 'Próximos 60 dias em que estou escalado como ministro (e não recusei), com as músicas já no repertório. Quem ministra monta o repertório desses encontros. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => ministracoesDe(tx, usuarioId)) });
+  });
+
+  servidor.registerTool('tarefas_do_culto_ver', {
+    title: 'Ver as tarefas de um encontro',
+    description: 'Tarefas do encontro (levar os cabos, ligar o som...) na ordem, com o responsável, se já foi feita e por quem, e se a conta pode marcar. Sem responsável, qualquer pessoa da escala pode fazer. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarTarefas(tx, cultoId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }));
+    if (!itens) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta({ resumo: fraseDasTarefas(itens), itens: itens.map(({ responsavel, ...t }) => ({ ...t, responsavel: responsavel?.nome ?? null })) });
+  });
+
+  servidor.registerTool('minhas_tarefas_ver', {
+    title: 'Ver as minhas tarefas dos próximos encontros',
+    description: 'Próximos 14 dias: tarefas no meu nome e as sem responsável dos encontros em que estou na escala, com o encontro de cada uma e se já foi feita. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasTarefas(tx, usuarioId));
+    return resposta({ itens: itens.map(({ responsavel, possoMarcar: _p, ...t }) => ({ ...t, responsavel: responsavel?.nome ?? null })) });
+  });
+
+  servidor.registerTool('push_aparelhos_ver', {
+    title: 'Ver os meus aparelhos com notificação ligada',
+    description: 'Aparelhos (celular, computador) em que liguei as notificações do app, do mais recente ao mais antigo. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta({ itens: await comContexto(banco, { usuarioId }, (tx) => listarAparelhos(tx)) }));
+
+  servidor.registerTool('meu_historico_escala_ver', {
+    title: 'Ver o meu histórico de escalas',
+    description: 'Quantas vezes eu toquei na igreja, em quais funções, por mês, as músicas que mais toquei e os últimos encontros. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(730).default(365).describe('Quantos dias para trás olhar'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => meuHistoricoEscala(tx, igrejaId, usuarioId, dias)));
+  });
+
   servidor.registerTool('membros_listar', {
     title: 'Listar as pessoas da igreja',
-    description: 'Lista quem está na igreja, com o papel (líder, músico, professor, aluno) e o que cada um toca. Só leitura.',
+    description: 'Lista quem está na igreja, com o papel (líder, músico, professor, aluno), o que cada um toca e até quantas vezes por mês topa tocar (maxPorMes). Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -277,6 +560,39 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMinisterios(tx)) });
   });
 
+  servidor.registerTool('musicas_relatorio_ver', {
+    title: 'Ver as músicas mais tocadas',
+    description: 'O que a igreja tocou nos últimos N dias: título, autores, em quantos cultos e eventos, última vez e tom. Ensaio não conta. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(366).default(90).describe('Quantos dias para trás'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioMusicas(tx, igrejaId, dias)));
+  });
+
+  servidor.registerTool('minhas_anotacoes_listar', {
+    title: 'Listar as minhas anotações nas músicas',
+    description: 'O que a própria pessoa escreveu para si em cada música da igreja (capotraste, timbre, entradas). Ninguém mais tem acesso. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, minhasAnotacoes));
+  });
+
+  servidor.registerTool('musica_vezes_ver', {
+    title: 'Ver quando a igreja tocou uma música',
+    description: 'Os cultos e eventos em que a música entrou (até 100, com os marcados), com tom, versão e quem cantou. Ensaio não conta. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'), musicaId: z.uuid().describe('Id da música') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, musicaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => vezesDaMusica(tx, musicaId)));
+  });
+
   servidor.registerTool('musicas_da_igreja_listar', {
     title: 'Listar músicas da igreja com as versões',
     description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links, mapa da canção e a luz de cada parte. Também diz quando a igreja tocou cada música pela última vez, em que tom, quantas vezes em 180 dias, se já está marcada, quem da banda sugeriu e o tom de cada pessoa que canta. Só leitura.',
@@ -346,7 +662,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
 
   servidor.registerTool('treino_ver', {
     title: 'Ver o treino de uma música do culto',
-    description: 'Monta os exercícios de uma música do repertório para um instrumento, no tom do culto e no BPM e compasso da versão. Os acordes vêm da cifra que a igreja salvou; sem ela, são os mais comuns do tom. Não traz a letra. Só leitura.',
+    description: 'Monta os exercícios de uma música do repertório para um instrumento, no tom do culto e no BPM e compasso da versão. Os acordes vêm da cifra que a igreja salvou; sem ela, são os mais comuns do tom. Em aulas vêm as da trilha que ensinam o que a música pede e a pessoa ainda não concluiu. Não traz a letra. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       cultoId: z.uuid().describe('Id do culto (veja a ferramenta "cultos_listar")'),
@@ -356,8 +672,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId, cultoId, musicaId, instrumento }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, cultoId, musicaId, instrumento));
+    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, usuarioId, cultoId, musicaId, instrumento));
     return treino ? resposta(treino) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está no repertório deste culto.' }] };
+  });
+
+  servidor.registerTool('tons_por_voz_ver', {
+    title: 'Ver o tom sugerido para cada cantor',
+    description: 'Para uma versão da música, mostra o tom em que a melodia cabe na voz de cada pessoa da igreja que mediu a extensão. Não mostra as notas da pessoa. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      musicaId: z.uuid().describe('Id da música (veja a ferramenta "musicas_da_igreja_listar")'),
+      versaoId: z.uuid().describe('Id da versão da música'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, musicaId, versaoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const tons = await comContexto(banco, { usuarioId, igrejaId }, (tx) => tonsPorVoz(tx, igrejaId, musicaId, versaoId));
+    return tons ? resposta(tons) : { isError: true, content: [{ type: 'text' as const, text: 'Versão não encontrada.' }] };
   });
 
   servidor.registerTool('treinos_listar', {
@@ -383,6 +714,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPublicacoes(tx)) });
   });
 
+  servidor.registerTool('telao_imagens_listar', {
+    title: 'Listar as imagens de fundo do telão',
+    description: 'Lista o nome e o tamanho das imagens que a igreja guardou para usar atrás da letra no telão. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarImagensTelao(tx, igrejaId));
+    return resposta({ itens: itens.map(({ miniatura: _m, ...i }) => i) });
+  });
+
   return servidor;
 }
 
@@ -392,7 +734,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
  */
 export const rotasMcp: FastifyPluginAsync = async (app) => {
   app.post('/mcp', { onRequest: app.exigirLogin, schema: { hide: true } }, async (req, res) => {
-    const servidor = criarServidorMcp(app.banco, req.usuarioId!);
+    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor);
     const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.hijack();
     res.raw.on('close', () => {

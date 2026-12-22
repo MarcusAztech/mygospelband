@@ -4,12 +4,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { cores, fontes } from '../tema';
+import { ajusteDe, alturaDe } from './altura';
 import { avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
 import { Medidor } from './medidor';
-import { detectarFrequencia, useEscuta } from './microfone';
-import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, reduzir, volume } from './ouvido';
+import { mapaDaSequencia } from './mapa';
+import { MapaDeErros } from './mapa-de-erros';
+import { useEscuta } from './microfone';
+import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, volume } from './ouvido';
 import { tocarNota } from './som';
+import { pressionado } from '@/lib/acessivel';
 
 /* Exercícios de violão, guitarra e baixo: o microfone ouve o instrumento; o braço na tela é a alternativa. */
 
@@ -18,14 +22,6 @@ interface Props<T extends Exercicio['tipo']> {
   aoTerminar: (nota: number) => void;
   aoAparelho: (a: string) => void;
 }
-
-/** Trecho e faixa de busca conforme a corda mais grave: o baixo precisa de uma janela maior. */
-function ajusteDe(afinacao: number[]) {
-  const grave = afinacao[0]! < 36;
-  return grave ? { tamanho: 8192, fator: 4, minHz: 30, maxHz: 420 } : { tamanho: 4096, fator: 2, minHz: 65, maxHz: 1100 };
-}
-const alturaDe = (buf: Float32Array, taxa: number, a: ReturnType<typeof ajusteDe>) =>
-  detectarFrequencia(reduzir(buf, a.fator), taxa / a.fator, a.minHz, a.maxHz);
 
 const Privacidade = () => <Text style={estilos.aviso}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>;
 
@@ -74,14 +70,14 @@ export function ExercicioAfinar({ ex, aoTerminar, aoAparelho }: Props<'afinar'>)
       <Medidor cents={terminou ? null : cents} tolerancia={ex.toleranciaCents} />
       <View style={estilos.cordas}>
         {cordas.map((c, i) => (
-          <Pressable key={c.corda} accessibilityRole="button" accessibilityLabel={`${c.corda}ª corda, ${nomeNota(c.nota)}${prontas.includes(i) ? ', afinada' : ''}`}
+          <Pressable key={c.corda} accessibilityRole="button" {...pressionado(i === atual && !terminou)} accessibilityLabel={`${c.corda}ª corda, ${nomeNota(c.nota)}${prontas.includes(i) ? ', afinada' : ''}`}
             onPress={() => { setAtual(i); afinadaDesde.current = null; }}
-            style={[estilos.corda, i === atual && !terminou && { borderColor: cores.primaria }, prontas.includes(i) && { backgroundColor: cores.certo, borderColor: cores.certo }]}>
-            <Text style={[estilos.textoCorda, prontas.includes(i) && { color: cores.sobrePrimaria }]}>{nomeNota(c.nota)}</Text>
+            style={[estilos.corda, i === atual && !terminou && { borderColor: cores.primaria, borderWidth: 4 }, prontas.includes(i) && { backgroundColor: cores.certo, borderColor: cores.certo }]}>
+            <Text style={[estilos.textoCorda, prontas.includes(i) && { color: cores.sobreCerto }]}>{`${nomeNota(c.nota)}${prontas.includes(i) ? ' ✓' : ''}`}</Text>
           </Pressable>
         ))}
       </View>
-      <Texto suave>{dica}</Texto>
+      <View accessibilityLiveRegion="polite"><Texto suave>{dica}</Texto></View>
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       {!escuta.ligado && !terminou && <Botao titulo="Ligar o microfone" onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />}
       {!terminou && (
@@ -128,8 +124,8 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
     if (ataques.current.quadro(t, volume(fim), brilho(fim))) analisarEm.current = t + ESPERA_ACORDE_MS;
     if (analisarEm.current === null || t < analisarEm.current) return;
     analisarEm.current = null;
-    const r = reconhecerAcorde(cromaDe(buf, taxa), estado.alvo);
     const pedido = ex.acordes[estado.passo]!.nome;
+    const r = reconhecerAcorde(cromaDe(buf, taxa), estado.alvo, pedido);
     if (r.certo) registrar(...estado.alvo.map((nota) => ({ tipo: 'toque' as const, nota, t })));
     else if (r.nome !== pedido && r.clareza >= CLAREZA_MINIMA) registrar({ tipo: 'toque', nota: -1, t, acordeOuvido: r.nome });
     else setOuvi('Quase. Alguma corda não soou. Confira uma por uma e toque de novo.');
@@ -166,7 +162,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
       <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
         acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
-      {!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}
+      <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>
       {!estado.terminou && (escuta.ligado
         ? <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Estou ouvindo. Toque o acorde e deixe soar.' : 'Estou ouvindo. Uma nota por vez.'}</Text>
         : <Botao titulo="Ouvir meu instrumento" onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />)}
@@ -174,6 +170,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
       {!escuta.ligado && !estado.terminou && (
         <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Sem instrumento? Toque as bolinhas do desenho, uma de cada vez.' : 'Sem instrumento? Toque no desenho.'}</Text>
       )}
+      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
       <Privacidade />
     </View>

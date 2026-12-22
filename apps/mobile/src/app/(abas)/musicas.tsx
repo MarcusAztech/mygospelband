@@ -1,14 +1,18 @@
 import { TEMAS } from '@mgb/contratos';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Fragment, useMemo, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { baixar } from '@/lib/baixar';
+import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
-import { Acao } from '@/lib/musicas/campos-musica';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_TEMA, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { Acao, Aviso } from '@/lib/musicas/campos-musica';
+import { livroDaIgreja } from '@/lib/musicas/chordpro';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -34,12 +38,25 @@ export default function Musicas() {
   const esquecidas = useMemo(() => fazTempo(todas), [todas]);
   const pedidas = useMemo(() => sugeridas(todas), [todas]);
   const faltando = useMemo(() => (igrejaId ? incompletas(todas) : []), [igrejaId, todas]);
+  const daPlanilha = useMemo(() => (igrejaId ? musicasDaPlanilha(todas) : []), [igrejaId, todas]);
   const iguais = useMemo(() => (lider ? mesmoNome(todas).length : 0), [lider, todas]);
+  const copia = useMutation({
+    mutationFn: () => api.letrasDaIgreja(token!, igrejaId!),
+    onSuccess: (letras) => { if (letras.length > 0) baixar(livroDaIgreja(todas, letras), `cifras-da-igreja-${new Date().toLocaleDateString('sv-SE')}.cho`, 'text/plain'); },
+  });
+  const [mais, setMais] = useState(false);
   const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'faltando' | null>(null);
   const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : grupo === 'faltando' ? faltando : [];
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
   const base = doGrupo.length > 0 ? doGrupo : todas;
   const lista = useMemo(() => filtrarMusicas(base, busca, tema), [base, busca, tema]);
+  // Sem busca nem filtro, o catálogo público fica fechado: a igreja vê primeiro o que é dela.
+  const nossas = useMemo(() => lista.filter(nossa), [lista]);
+  const publicas = lista.length - nossas.length;
+  const [catalogo, setCatalogo] = useState(false);
+  const separado = !!igrejaId && doGrupo.length === 0 && nossas.length > 0 && publicas > 0;
+  const fechado = separado && !catalogo && !busca.trim() && !tema;
+  const visiveis = fechado ? nossas : lista;
   // Só os temas que existem no catálogo viram filtro.
   const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
 
@@ -52,12 +69,34 @@ export default function Musicas() {
           <View style={estilos.botao}><Botao secundario titulo="Repertórios" onPress={() => router.push({ pathname: '/repertorios', params: { igrejaId } })} /></View>
         </View>
       )}
-      {igrejaId && <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />}
+      {igrejaId && <Acao titulo={mais ? 'Fechar as opções' : 'Trazer, baixar e relatórios'} aoTocar={() => setMais((m) => !m)} />}
+      {igrejaId && mais && (
+        <Cartao>
+          <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
+          {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
+          <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
+          {Platform.OS === 'web' && daPlanilha.length > 0 && (
+            <Acao titulo={`Baixar as músicas da igreja em planilha (${daPlanilha.length})`}
+              aoTocar={() => baixar(planilhaDasMusicas(daPlanilha), `musicas-da-igreja-${new Date().toLocaleDateString('sv-SE')}.csv`)} />
+          )}
+          {lider && temArquivos && daPlanilha.length > 0 && (
+            <Acao titulo={copia.isPending ? 'Juntando as cifras…' : 'Baixar todas as cifras da igreja'} aoTocar={() => { if (!copia.isPending) copia.mutate(); }} />
+          )}
+          {copia.isError && <Aviso>{copia.error.message}</Aviso>}
+          {copia.data?.length === 0 && <Texto suave>A igreja ainda não tem cifras guardadas.</Texto>}
+        </Cartao>
+      )}
       {igrejaId && iguais > 0 && <Acao titulo={`Ver músicas com o mesmo nome (${iguais})`} aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}
       {!carregando && !!token && !igrejaId && (
         <Cartao>
           <Texto>Para cadastrar músicas e montar repertórios, entre na sua igreja ou crie uma.</Texto>
           <Botao titulo="Entrar ou criar igreja" onPress={() => router.navigate('/perfil')} />
+        </Cartao>
+      )}
+      {igrejaId && musicas.data && !todas.some(nossa) && (
+        <Cartao titulo="Comece pelo que a igreja já toca">
+          <Texto suave>Tem uma lista na planilha, no bloco de notas ou no grupo? Cole aqui e cadastre todas de uma vez.</Texto>
+          <Botao titulo="Colar a lista" onPress={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
         </Cartao>
       )}
       <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder="Buscar música, autor ou artista…" autoCorrect={false} />
@@ -72,14 +111,18 @@ export default function Musicas() {
             ...(faltando.length > 0 ? [{ valor: 'faltando' as const, rotulo: `Falta completar (${faltando.length})` }] : []),
           ]} />
       )}
+      {grupo === 'faltando' && faltando.length > 0 && igrejaId && (
+        <Botao secundario titulo="Completar em sequência" onPress={() => router.push({ pathname: '/musicas-completar', params: { igrejaId } })} />
+      )}
       {(carregando || musicas.isPending) && <ActivityIndicator color={cores.primaria} />}
       {musicas.isError && <Cartao><Texto>Não consegui carregar as músicas. Confira a internet e tente de novo.</Texto></Cartao>}
       {musicas.data && todas.length === 0 && (
-        <TicoDiz>{igrejaId ? 'Nenhuma música ainda. Cadastra a primeira que o repertório de domingo não se monta sozinho.'
+        <TicoDiz>{igrejaId ? 'Nenhuma música ainda. Cadastra as primeiras que o repertório de domingo não se monta sozinho.'
           : 'O catálogo ainda tá vazio. Entra na sua igreja pelo Perfil para cadastrar as músicas de vocês.'}</TicoDiz>
       )}
       {todas.length > 0 && lista.length === 0 && <Texto suave>Nada com essa busca.</Texto>}
-      {lista.slice(0, mostrar).map((m) => {
+      {separado && <Texto forte>{`Da igreja (${nossas.length})`}</Texto>}
+      {visiveis.slice(0, mostrar).map((m, n) => {
         const v = versaoPrincipal(m);
         const uso = textoUso(m.uso);
         const falta = grupo === 'faltando' ? oQueFalta(m) : null;
@@ -96,16 +139,20 @@ export default function Musicas() {
                 {pedido && <Texto suave>{pedido}</Texto>}
                 {m.versoes.length > 1 && <Texto suave>{`${m.versoes.length} versões`}</Texto>}
               </View>
-              <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>
+              {!(igrejaId && m.camada === 'igreja') && <Etiqueta tom={tomCamada[m.camada]}>{nomeCamada[m.camada]}</Etiqueta>}
             </View>
           </Cartao>
         );
         return igrejaId ? (
-          <Pressable key={m.id} accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`}
-            onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })}>{cartao}</Pressable>
+          <Fragment key={m.id}>
+            {separado && n === nossas.length && <Texto forte>{`Catálogo público (${publicas})`}</Texto>}
+            <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`}
+              onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })}>{cartao}</Pressable>
+          </Fragment>
         ) : <View key={m.id}>{cartao}</View>;
       })}
-      {lista.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
+      {fechado && nossas.length <= mostrar && <Acao titulo={`Ver o catálogo público (${publicas})`} aoTocar={() => setCatalogo(true)} />}
+      {visiveis.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
     </Tela>
   );
 }

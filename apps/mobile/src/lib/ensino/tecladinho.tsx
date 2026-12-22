@@ -2,11 +2,16 @@ import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota } from './avaliacao';
+import { peloTeclado } from './pelo-teclado';
+import { estadoDaNota, rotuloComEstado, SINAL_NOTA } from './sinal';
 import { ehPreta, type Fileira, fileirasDe } from './teclas';
+
+/** Teclado é preto e branco nos dois temas: com a cor do texto, no escuro as pretas ficavam claras. */
+const TECLA = { preta: '#17162B', branca: '#FFFFFF', rotulo: '#5E5B70' };
 
 /*
  * Tecladinho na tela: mostra onde tocar e serve de teclado para quem não tem MIDI.
- * Alvo em índigo claro, acertada em verde, errada em laranja.
+ * Alvo em índigo claro, acertada em verde, errada em laranja, cada uma com o seu sinal.
  */
 
 // Só existem no navegador: sem seleção de texto nem rolagem ao tocar na tecla.
@@ -19,9 +24,10 @@ function nomeDaOitava(de: number) {
 }
 
 /** `notas`: todas as do exercício, para as teclas não mudarem de lugar no meio. */
-export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }: {
+export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota }: {
   notas: number[]; alvo: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void; aoSoltar: (nota: number) => void;
+  nome?: (nota: number) => string;
 }) {
   const presas = useRef(new Set<number>());
   const tocar = (n: number) => { presas.current.add(n); aoTocar(n); };
@@ -29,23 +35,29 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }
   const [largura, setLargura] = useState(0);
   const fileiras = fileirasDe(notas, largura || Infinity);
 
-  const cor = (n: number, preta: boolean) => {
-    if (n === errada) return cores.alerta;
-    if (acertadas.includes(n)) return cores.certo;
-    if (alvo.includes(n)) return preta ? cores.primaria : cores.primariaClara;
-    return preta ? cores.texto : '#FFFFFF';
+  /** Fundo e texto de cada tecla. */
+  const pintura = (estado: ReturnType<typeof estadoDaNota>, preta: boolean) => {
+    if (estado === 'errada') return { fundo: cores.alerta, texto: cores.sobreAlerta };
+    if (estado === 'certa') return { fundo: cores.certo, texto: cores.sobreCerto };
+    if (estado === 'pedida') return preta ? { fundo: cores.primaria, texto: cores.sobrePrimaria } : { fundo: cores.primariaClara, texto: cores.primariaTexto };
+    return preta ? { fundo: TECLA.preta, texto: TECLA.branca } : { fundo: TECLA.branca, texto: TECLA.rotulo };
   };
 
-  const tecla = (n: number, preta: boolean, estilo: object) => (
-    // Eventos de ponteiro direto na tecla: o Pressable perde toques muito rápidos, comuns em teclado.
-    <View key={n} role="button" aria-label={`${nomeNota(n)}${n === 60 ? ' central' : ''}`}
-      onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
-      style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: cor(n, preta) }]}>
-      {!preta && (n % 12 === 0 || alvo.includes(n)) && (
-        <Text style={[estilos.rotulo, alvo.includes(n) && { color: cores.primariaTexto }]}>{nomeNota(n)}</Text>
-      )}
-    </View>
-  );
+  const tecla = (n: number, preta: boolean, estilo: object) => {
+    const estado = estadoDaNota(n, { alvo, acertadas, errada });
+    const { fundo, texto } = pintura(estado, preta);
+    return (
+      // Eventos de ponteiro direto na tecla: o Pressable perde toques muito rápidos, comuns em teclado.
+      <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloComEstado(`${nome(n)}${n === 60 ? ' central' : ''}`, estado)}
+        onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
+        style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: fundo }]}>
+        {estado && <Text style={[estilos.sinal, { color: texto }]}>{SINAL_NOTA[estado]}</Text>}
+        {!preta && (n % 12 === 0 || estado) && (
+          <Text style={[estilos.rotulo, { color: texto }]}>{nome(n)}</Text>
+        )}
+      </View>
+    );
+  };
 
   const fileira = ({ de, ate }: Fileira) => {
     const brancas: number[] = [];
@@ -74,11 +86,12 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }
 }
 
 const estilos = StyleSheet.create({
-  caixa: { height: 150, position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: cores.texto, padding: 4 },
+  caixa: { height: 150, position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: TECLA.preta, padding: 4 },
   baixa: { height: 120 },
   oitava: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
   linha: { flexDirection: 'row', flex: 1, gap: 2 },
   branca: { flex: 1, borderRadius: 8, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 8 },
-  preta: { position: 'absolute', top: 4, height: '58%', borderRadius: 6, zIndex: 2 },
-  rotulo: { fontFamily: fontes.textoForte, fontSize: 11, color: cores.textoSuave },
+  preta: { position: 'absolute', top: 4, height: '58%', borderRadius: 6, zIndex: 2, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 4 },
+  rotulo: { fontFamily: fontes.textoForte, fontSize: 11 },
+  sinal: { fontFamily: fontes.textoForte, fontSize: 13, lineHeight: 16 },
 });

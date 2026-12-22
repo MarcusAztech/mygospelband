@@ -6,7 +6,7 @@ export function Campo(props: ComponentProps<typeof TextInput>) {
   const [foco, setFoco] = useState(false);
   return (
     <TextInput
-      placeholderTextColor="#9A97AB"
+      placeholderTextColor={cores.textoSuave}
       selectionColor={cores.primaria}
       {...props}
       onFocus={(e) => { setFoco(true); props.onFocus?.(e); }}
@@ -38,7 +38,7 @@ export function Botao({ titulo, onPress, carregando, desabilitado, secundario, v
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!inativo, busy: !!carregando }}
+      aria-disabled={!!inativo} aria-busy={!!carregando}
       onPress={onPress}
       disabled={inativo}
       style={[estilos.base, { backgroundColor: p.degrau, paddingBottom: altura }, inativo && { opacity: 0.5 }]}>
@@ -72,7 +72,7 @@ const estilos = StyleSheet.create({
   } as object,
   campoFoco: {
     borderColor: cores.primaria,
-    ...(Platform.OS === 'web' ? { boxShadow: `0 0 0 4px #E3E0FF` } : {}),
+    ...(Platform.OS === 'web' ? { boxShadow: `0 0 0 4px ${cores.primariaClara}` } : {}),
   } as object,
   base: { borderRadius: raio.pilula, minHeight: 52 },
   face: { borderRadius: raio.pilula, minHeight: 48, paddingHorizontal: espaco.g, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },

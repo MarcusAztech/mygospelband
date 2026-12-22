@@ -1,23 +1,46 @@
-import type { Letra, VersaoMusica } from '@mgb/contratos';
+import type { Letra, Musica, VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { api, ErroApi } from '../api';
 import { Botao, Campo } from '../campos';
 import { Texto } from '../componentes';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco } from '../tema';
-import { Acao, Aviso, Rotulo } from './campos-musica';
+import { baixar } from '../baixar';
+import { escolherArquivo, temArquivos } from './arquivo-partitura';
+import { Acao, Aviso, paraVersao, rascunhoDaVersao, Rotulo } from './campos-musica';
+import { ehChordPro, gravarChordPro, lerArquivoDeCifra, lerChordPro, nomeDeArquivo, TAMANHO_MAXIMO_CIFRA } from './chordpro';
 import { FolhaLetra } from './folha-letra';
+import { mapaDaCifra, mapaEscrito } from './mapa-da-cifra';
+import { outroTom, tomDaCifra } from './tom-da-cifra';
 import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from './origem';
 
 const EXEMPLO = '[Verso]\nG         D/F#\nEscreva a letra aqui\nEm        C\ne os acordes em cima\n\n[Refrão]\n[G]Ou entre col[D]chetes';
 
-interface Props { versao: VersaoMusica; musicaId: string; igrejaId: string; token: string; lider: boolean }
+/** Oferece o mapa pronto pelas partes da cifra. Só aparece enquanto a versão não tem mapa, para não mexer no que a banda já montou. */
+function MapaPelaCifra({ versao, musicaId, igrejaId, token, conteudo, aoGuardar }: Pick<Props, 'versao' | 'musicaId' | 'igrejaId' | 'token'> & { conteudo: string; aoGuardar: (m: Musica) => void }) {
+  const { mapa, fora } = useMemo(() => mapaDaCifra(conteudo), [conteudo]);
+  const salvar = useMutation({
+    mutationFn: () => api.salvarVersao(token, igrejaId, musicaId, { ...paraVersao(rascunhoDaVersao(versao))!, mapa }, versao.id), onSuccess: aoGuardar,
+  });
+  if (versao.mapa.length > 0 || !versao.daIgreja || mapa.length < 2) return null;
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Rotulo>Mapa da canção pela cifra</Rotulo>
+      <Texto>{mapaEscrito(mapa)}</Texto>
+      <Texto suave>{`${fora.length > 0 ? `Ficou de fora: ${fora.join(', ')}. ` : ''}Dá para ajustar depois, em Editar.`}</Texto>
+      {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
+      <Acao titulo={salvar.isPending ? 'Guardando…' : 'Usar este mapa'} aoTocar={() => { if (!salvar.isPending) salvar.mutate(); }} />
+    </View>
+  );
+}
+
+interface Props { versao: VersaoMusica; musicaId: string; titulo: string; autores: string[]; igrejaId: string; token: string; lider: boolean; aoGuardarMusica: (m: Musica) => void }
 
 /** Letra com cifra da versão: abre, escreve, confere e salva. Só a igreja vê. */
 export function LetraDaVersao(props: Props) {
-  const { versao, musicaId, igrejaId, token, lider } = props;
+  const { versao, musicaId, titulo, autores, igrejaId, token, lider } = props;
   const cliente = useQueryClient();
   const chave = ['letra', igrejaId, versao.id];
   const [aberta, setAberta] = useState(false);
@@ -45,13 +68,18 @@ export function LetraDaVersao(props: Props) {
   const l = letra.data;
   if (l?.retirada) return <Aviso>{`Esta letra saiu a pedido de quem tem o direito. Motivo: ${l.retirada.motivo}`}</Aviso>;
   if (editando || !l) return <EditorLetra {...props} letra={l} aoSalvar={guardar} fechar={() => (l ? setEditando(false) : setAberta(false))} />;
+  const baixarCifra = () => baixar(gravarChordPro({
+    titulo, autores, interprete: versao.interprete, conteudo: l.conteudo ?? '', tom: l.tom, bpm: versao.bpm, compasso: versao.compasso,
+  }), `${nomeDeArquivo(titulo)}.cho`, 'text/plain');
   return (
     <View style={{ gap: espaco.p }}>
       <FolhaLetra letra={l} tom={versao.tom} />
       <Texto suave>{textoDaOrigem(l.origem, l.detalheOrigem)}</Texto>
+      <MapaPelaCifra versao={versao} musicaId={musicaId} igrejaId={igrejaId} token={token} conteudo={l.conteudo ?? ''} aoGuardar={props.aoGuardarMusica} />
       {apagar.isError && <Aviso>{apagar.error.message}</Aviso>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
         <Acao titulo="Editar letra" aoTocar={() => setEditando(true)} />
+        {temArquivos && <Acao titulo="Baixar em ChordPro" aoTocar={baixarCifra} />}
         {lider && <Acao alerta titulo={certeza ? 'Toque de novo para apagar' : 'Apagar letra'} aoTocar={() => (certeza ? apagar.mutate() : setCerteza(true))} />}
         <Acao titulo="Fechar letra" aoTocar={() => setAberta(false)} />
       </View>
@@ -64,6 +92,24 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
   const [tom, setTom] = useState(letra?.tom ?? versao.tom ?? '');
   const [origem, setOrigem] = useState<Origem>({ origem: letra?.origem ?? null, detalhe: letra?.detalheOrigem ?? '', declaro: false });
   const [conferindo, setConferindo] = useState(false);
+  const [recado, setRecado] = useState<{ texto: string; erro?: boolean } | null>(null);
+  /** Só preenche os campos: quem está escrevendo confere, diz a origem e salva. */
+  const trazer = (texto: string) => {
+    const lida = lerChordPro(texto);
+    if (!lida.conteudo) { setRecado({ texto: 'Este arquivo não tem letra nem acordes.', erro: true }); return; }
+    if (lida.conteudo.length > TAMANHO_MAXIMO_CIFRA) { setRecado({ texto: 'Este texto é grande demais para uma música só.', erro: true }); return; }
+    setConteudo(lida.conteudo);
+    if (lida.tom) setTom(lida.tom);
+    setConferindo(true);
+    setRecado({ texto: lida.capotraste
+      ? `Pronto. O arquivo pede capotraste na casa ${lida.capotraste}: confira se o tom abaixo é o dos acordes escritos, e não o que soa.`
+      : 'Pronto. Confira como ficou e o tom antes de salvar.' });
+  };
+  const abrirArquivo = () => {
+    setRecado(null);
+    escolherArquivo('', lerArquivoDeCifra).then((texto) => { if (texto !== null) trazer(texto); }, (e: Error) => setRecado({ texto: e.message, erro: true }));
+  };
+  const provavel = useMemo(() => outroTom(tom, tomDaCifra(conteudo)), [conteudo, tom]);
   const salvar = useMutation({
     mutationFn: () => api.salvarLetra(token, igrejaId, musicaId, versao.id, { conteudo, tom: tom || null, origem: origem.origem!, detalheOrigem: origem.detalhe, declaro: true }),
     onSuccess: aoSalvar,
@@ -73,13 +119,22 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
     <View style={{ gap: espaco.p }}>
       <Rotulo>Letra e cifra</Rotulo>
       <Texto suave>Só a sua igreja vê. Ponha os acordes na linha de cima ou entre colchetes, e o nome da parte entre colchetes.</Texto>
+      {temArquivos && <Acao titulo="Trazer de um arquivo" aoTocar={abrirArquivo} />}
+      {recado && (recado.erro ? <Aviso>{recado.texto}</Aviso> : <Texto suave>{recado.texto}</Texto>)}
       {conferindo ? <FolhaLetra letra={{ conteudo, tom: tom || null }} tom={tom || null} /> : (
-        <Campo accessibilityLabel="Letra e cifra" value={conteudo} onChangeText={setConteudo} multiline maxLength={20_000} placeholder={EXEMPLO}
+        <Campo accessibilityLabel="Letra e cifra" value={conteudo} onChangeText={setConteudo} multiline maxLength={TAMANHO_MAXIMO_CIFRA} placeholder={EXEMPLO}
           autoCorrect={false} autoCapitalize="sentences"
           style={{ minHeight: 260, textAlignVertical: 'top', fontSize: 14, lineHeight: 20, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }} />
       )}
+      {!conferindo && ehChordPro(conteudo) && <Acao titulo="Arrumar o texto em ChordPro" aoTocar={() => trazer(conteudo)} />}
       {conteudo.trim() !== '' && <Acao titulo={conferindo ? 'Voltar a escrever' : 'Conferir como fica'} aoTocar={() => setConferindo((c) => !c)} />}
       <SeletorTom rotulo="Tom em que a cifra está" valor={tom} aoMudar={setTom} />
+      {provavel && (
+        <>
+          <Texto suave>{`Pelos acordes, parece ${provavel}. ${tom ? 'Confira: com o tom errado, os acordes saem errados no tom do culto.' : 'Sem o tom, o app não consegue passar os acordes para o tom do culto.'}`}</Texto>
+          <Acao titulo={`Usar o tom ${provavel}`} aoTocar={() => setTom(provavel)} />
+        </>
+      )}
       <CamposOrigem valor={origem} aoMudar={setOrigem} oque="esta letra" />
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
       {falta && <Texto suave>{falta}</Texto>}

@@ -26,6 +26,18 @@ describe('roteiro do canto', () => {
     expect(r.janelas[0]!.de).toBeGreaterThan(fimDosSons);
   });
 
+  it('em coro: as outras vozes soam baixo antes e durante a janela, e a nota da pessoa nunca toca', () => {
+    const r = roteiroCanto(ex({ notas: [60, 62], referencia: 'nenhuma' }), 0, [[48, 55, 64], [50, 57, 65]]);
+    expect(r.sons.map((s) => s.nota)).toEqual([48, 55, 64, 50, 57, 65]);
+    expect(r.sons.every((s) => s.volume! < 0.2)).toBe(true);
+    r.janelas.forEach((j, i) => {
+      for (const s of r.sons.slice(i * 3, i * 3 + 3)) {
+        expect(j.de - s.em).toBeGreaterThan(1);
+        expect(s.em + s.dura).toBeCloseTo(j.ate);
+      }
+    });
+  });
+
   it('segunda voz: a melodia soa durante toda a janela de canto', () => {
     const r = roteiroCanto(ex({ notas: [52, 53], melodia: [48, 50] }));
     r.janelas.forEach((j, i) => {

@@ -36,6 +36,36 @@ export const MembroDoMinisterio = z.object({
 });
 export type MembroDoMinisterio = z.infer<typeof MembroDoMinisterio>;
 
+// ---------- Vagas da escala ----------
+
+const InstrumentoDeVaga = z.enum(['voz', 'teclado', 'violao', 'guitarra', 'baixo', 'bateria']);
+/** Quantas pessoas o ministério quer em cada instrumento (ex.: 2 vozes, 1 teclado). */
+export const Vaga = z.object({ instrumento: InstrumentoDeVaga, quantidade: z.number().int().min(1).max(8) });
+export type Vaga = z.infer<typeof Vaga>;
+export const INSTRUMENTOS_DE_VAGA = InstrumentoDeVaga.options;
+
+/** Nome da função na escala para cada instrumento ("violao" → "Violão"). */
+export const FUNCAO_DA_VAGA: Record<Vaga['instrumento'], string> = {
+  voz: 'Voz', teclado: 'Teclado', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria',
+};
+
+/**
+ * O que falta na escala para fechar as vagas: "2 vozes" − 1 Voz escalada = falta 1 Voz.
+ * Quem recusou não conta. Devolve as funções que faltam, na ordem das vagas, com a quantidade.
+ */
+export function faltamNasVagas(vagas: Vaga[], escala: { funcao: string; confirmacao: string }[]): { funcao: string; faltam: number }[] {
+  return vagas.flatMap((v) => {
+    const funcao = FUNCAO_DA_VAGA[v.instrumento];
+    const tem = escala.filter((e) => e.funcao === funcao && e.confirmacao !== 'recusado').length;
+    return tem < v.quantidade ? [{ funcao, faltam: v.quantidade - tem }] : [];
+  });
+}
+
+/** "Voz (2), Baixo" — para a escala e o Hoje da liderança. */
+export function fraseDasVagas(faltam: { funcao: string; faltam: number }[]): string {
+  return faltam.map((f) => (f.faltam > 1 ? `${f.funcao} (${f.faltam})` : f.funcao)).join(', ');
+}
+
 export const Ministerio = z.object({
   id: z.uuid(),
   nome: z.string(),
@@ -46,6 +76,8 @@ export const Ministerio = z.object({
   nivel: NivelMinisterio.nullable(),
   cor: z.string().nullable(),
   liderId: z.uuid().nullable(),
+  /** Vagas da escala; nulo = o rodízio usa a formação padrão do tipo de banda. */
+  vagas: z.array(Vaga).nullable(),
   membros: z.array(MembroDoMinisterio),
   /** Data do próximo culto ou ensaio marcado para este ministério. */
   proximoCulto: z.string().nullable(),
@@ -64,6 +96,8 @@ export const SalvarMinisterio = z.object({
   nivel: NivelMinisterio.nullable().optional(),
   cor: z.string().regex(/^#[0-9A-F]{6}$/).nullable().optional(),
   liderId: z.uuid().nullable().optional(),
+  vagas: z.array(Vaga).max(6).refine((l) => new Set(l.map((v) => v.instrumento)).size === l.length, { message: 'Instrumento repetido nas vagas.' })
+    .nullable().optional(),
 });
 export type SalvarMinisterio = z.infer<typeof SalvarMinisterio>;
 

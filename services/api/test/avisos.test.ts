@@ -35,6 +35,17 @@ describe('assinatura dos links', () => {
     expect(recusou.texto).toContain('abra “Casamento” e toque');
     // Sem tipo (culto) continua como antes.
     expect(mensagemDoAviso({ ...base, tipo: 'lembrete' }, 'https://x', SEGREDO_TESTE).assunto).toMatch(/^Amanhã tem culto: /);
+    const falta = mensagemDoAviso({ ...base, tipo: 'sem_resposta', tipo_evento: 'ensaio' }, 'https://x', SEGREDO_TESTE);
+    expect(falta.assunto).toMatch(/^Falta sua resposta: /);
+    expect(falta.texto).toContain('na escala do ensaio da');
+    // Chegada e recado vão para quem toca, não para a liderança no "recusou".
+    const comRecado = { ...base, chegada_min: 60, observacao: 'Roupa preta' };
+    for (const tipo of ['escalado', 'lembrete', 'sem_resposta'] as const) {
+      const t = mensagemDoAviso({ ...comRecado, tipo }, 'https://x', SEGREDO_TESTE).texto;
+      expect(t).toContain('Função: Violão\nChegar às 19:00 (1h antes)\nRecado da liderança: Roupa preta');
+    }
+    expect(mensagemDoAviso({ ...comRecado, tipo: 'recusou' }, 'https://x', SEGREDO_TESTE).texto).not.toContain('Roupa preta');
+    expect(falta.texto).toContain('/v1/avisos/escala/');
   });
 });
 
@@ -62,7 +73,7 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
   /** Cria um culto e põe o músico na escala; volta o relógio da escala para parecer antiga. */
   async function escalar(horasAteCulto: number, criadaHaHoras: number): Promise<string> {
     const data = new Date(Date.now() + horasAteCulto * 3600_000).toISOString();
-    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, local: 'Templo' })).json().id;
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, local: 'Templo', chegadaMin: 30, observacao: 'Roupa preta' })).json().id;
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: membroMusico, funcao: 'Baixo' });
     expect(r.statusCode).toBe(201);
     const id = (r.json().escala as { id: string; membroId: string | null }[]).find((x) => x.membroId === membroMusico)!.id;
@@ -101,6 +112,7 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     const m = doMusico().filter((x) => x.assunto.startsWith('Você está na escala'));
     expect(m).toHaveLength(1);
     expect(m[0]!.texto).toContain('Baixo');
+    expect(m[0]!.texto).toMatch(/Chegar às \d\d:\d\d \(30 min antes\)\nRecado da liderança: Roupa preta/);
     expect(m[0]!.texto).toContain(`${URL}/v1/avisos/escala/${escalaLonge}?t=${assinar(SEGREDO_TESTE, 'escala', escalaLonge)}`);
     expect(m[0]!.texto).toContain('/v1/avisos/parar?u=');
   });
@@ -115,6 +127,21 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     expect(novos.filter((x) => x.assunto.startsWith('Amanhã tem culto'))).toHaveLength(1);
     await rodar();
     expect(doMusico().length).toBe(antes + novos.length);
+  });
+
+  it('lembra uma vez quem não respondeu, de 1 a 3 dias antes', async () => {
+    const devida = await escalar(48, 30);
+    await escalar(48, 10); // entrou faz pouco: ainda não cobra
+    await escalar(100, 30); // falta mais de 3 dias
+    const confirmada = await escalar(50, 30);
+    await dono.query(`update escalas set confirmacao = 'confirmado' where id = $1`, [confirmada]);
+    const antes = doMusico().length;
+    await rodar();
+    const falta = doMusico().slice(antes).filter((x) => x.assunto.startsWith('Falta sua resposta'));
+    expect(falta).toHaveLength(1);
+    expect(falta[0]!.texto).toContain(`/v1/avisos/escala/${devida}?t=`);
+    await rodar();
+    expect(doMusico().slice(antes).filter((x) => x.assunto.startsWith('Falta sua resposta'))).toHaveLength(1);
   });
 
   it('o link mostra a página e o botão confirma; link adulterado não vale', async () => {

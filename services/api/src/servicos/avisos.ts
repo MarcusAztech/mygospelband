@@ -1,14 +1,16 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { fraseDaChegada, linhasDoRepertorio, type ItemRepertorio } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import type { Banco } from '../db/cliente.js';
+import type { CargaPush, Push } from './push.js';
 
 /** Fuso usado nos e-mails. As igrejas do piloto estão no horário de Brasília. */
 export const FUSO_AVISOS = 'America/Sao_Paulo';
 
 export interface AvisoReservado {
   aviso_id: string;
-  tipo: 'escalado' | 'lembrete' | 'recusou';
+  tipo: 'escalado' | 'lembrete' | 'recusou' | 'sem_resposta';
   escala_id: string;
   usuario_id: string;
   email: string;
@@ -24,6 +26,9 @@ export interface AvisoReservado {
   /** Culto, ensaio ou outro evento, e o nome dado pela liderança. */
   tipo_evento?: 'culto' | 'ensaio' | 'evento';
   titulo?: string | null;
+  /** Minutos antes em que a equipe chega e recado da liderança. */
+  chegada_min?: number | null;
+  observacao?: string | null;
 }
 
 /** Como o e-mail chama o encontro: "culto", "ensaio", "evento" ou o nome entre aspas. */
@@ -36,6 +41,8 @@ export function comoChamar(a: Pick<AvisoReservado, 'tipo_evento' | 'titulo'>) {
     ao: `ao ${palavra}${titulo ? ` “${titulo}”` : ''}`,
     /** "no culto", "no ensaio “Ensaio de Natal”" */
     no: `no ${palavra}${titulo ? ` “${titulo}”` : ''}`,
+    /** "do culto", "do ensaio “Ensaio de Natal”" */
+    do: `do ${palavra}${titulo ? ` “${titulo}”` : ''}`,
     /** "culto", "ensaio", "“Ensaio de Natal”" */
     curto: titulo ? `“${titulo}”` : palavra,
   };
@@ -74,6 +81,8 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
   const l = linksDoAviso(urlPublica, segredo, a);
   const quando = dataPorExtenso(a.data);
   const onde = a.local ? `\nOnde: ${a.local}` : '';
+  const chegada = fraseDaChegada(a.data, a.chegada_min);
+  const paraQuemVai = `${chegada ? `\n${chegada}` : ''}${a.observacao ? `\nRecado da liderança: ${a.observacao}` : ''}`;
   const grupo = a.ministerio ? ` (${a.ministerio})` : '';
   const primeiro = a.nome.split(' ')[0];
   const chamar = comoChamar(a);
@@ -86,11 +95,20 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
         + `No app, abra ${chamar.curto.startsWith('“') ? chamar.curto : `o ${chamar.curto}`} e toque em "Achar substituto": ele mostra quem está livre e toca ${a.funcao}, pelo rodízio.\n${l.culto}${rodape}`,
     };
   }
+  if (a.tipo === 'sem_resposta') {
+    return {
+      para: a.email,
+      assunto: `Falta sua resposta: ${a.funcao}, ${quando}`,
+      texto: `Oi, ${primeiro}!\n\nVocê está na escala ${chamar.do} da ${a.igreja}${grupo} e ainda não respondeu. A liderança precisa saber para se organizar.\n\n`
+        + `Quando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\nConfirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
+        + `Repertório e escala completa no app: ${l.culto}${rodape}`,
+    };
+  }
   if (a.tipo === 'escalado') {
     return {
       para: a.email,
       assunto: `Você está na escala: ${a.funcao}, ${quando}`,
-      texto: `Oi, ${primeiro}!\n\nVocê foi escalado(a) para tocar ${chamar.no} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+      texto: `Oi, ${primeiro}!\n\nVocê foi escalado(a) para tocar ${chamar.no} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\n`
         + `Confirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
         + `Repertório e escala completa no app: ${l.culto}${rodape}`,
     };
@@ -98,9 +116,23 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
   return {
     para: a.email,
     assunto: `Amanhã tem ${chamar.curto}: ${a.funcao}, ${quando}`,
-    texto: `Oi, ${primeiro}!\n\nLembrete: você está na escala da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+    texto: `Oi, ${primeiro}!\n\nLembrete: você está na escala da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\n`
       + `Repertório e escala completa: ${l.culto}\n\nSe não puder mais ir, avise por aqui para a liderança se organizar:\n${l.responder}${rodape}`,
   };
+}
+
+/** Notificação curta no aparelho, com o mesmo aviso do e-mail. */
+export function cargaDoAviso(a: AvisoReservado): CargaPush {
+  const quando = dataPorExtenso(a.data);
+  const chamar = comoChamar(a);
+  const etiqueta = `escala-${a.escala_id}`;
+  if (a.tipo === 'recusou') {
+    return { titulo: `${a.quem} não pode tocar`, corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para achar substituto.`, url: `/culto/${a.culto_id}`, etiqueta: `recusou-${a.escala_id}` };
+  }
+  if (a.tipo === 'sem_resposta') return { titulo: 'Falta sua resposta na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}.`, url: '/', etiqueta };
+  if (a.tipo === 'escalado') return { titulo: 'Você está na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para confirmar.`, url: '/', etiqueta };
+  const chegada = fraseDaChegada(a.data, a.chegada_min);
+  return { titulo: `Amanhã tem ${chamar.curto}`, corpo: `${a.funcao}, ${quando}.${chegada ? ` ${chegada}.` : ''}`, url: '/', etiqueta };
 }
 
 export interface OpcoesAvisos {
@@ -109,6 +141,8 @@ export interface OpcoesAvisos {
   urlPublica: string;
   limite?: number;
   log?: (msg: string, erro?: unknown) => void;
+  /** Também avisa no aparelho de quem ligou as notificações. */
+  push?: Push;
 }
 
 /** Reserva os avisos devidos, manda um por um e anota o resultado. Devolve quantos saíram. */
@@ -121,6 +155,8 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
     try {
       await o.enviador.enviar(mensagemDoAviso(a, o.urlPublica, o.segredo));
       enviados++;
+      // Push é extra: se falhar, o e-mail já saiu.
+      if (o.push) await o.push.avisar([a.usuario_id], cargaDoAviso(a)).catch((e: unknown) => o.log?.(`push do aviso ${a.aviso_id} falhou`, e));
     } catch (e) {
       erro = e instanceof Error ? e.message : String(e);
       o.log?.(`aviso ${a.aviso_id} falhou`, e);
@@ -131,12 +167,18 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
 }
 
 /** Roda os avisos a cada minuto, sem sobrepor uma rodada na outra. Devolve a função que para. */
-export function iniciarAvisos(banco: Banco, o: OpcoesAvisos, intervaloMs = 60_000): () => void {
+export function iniciarAvisos(
+  banco: Banco, o: OpcoesAvisos, intervaloMs = 60_000,
+  outras: ((banco: Banco, o: OpcoesAvisos) => Promise<unknown>)[] = [],
+): () => void {
   let rodando = false;
   const passo = async () => {
     if (rodando) return;
     rodando = true;
-    try { await rodarAvisos(banco, o); } catch (e) { o.log?.('rodada de avisos falhou', e); } finally { rodando = false; }
+    try {
+      await rodarAvisos(banco, o);
+      for (const rodar of outras) await rodar(banco, o);
+    } catch (e) { o.log?.('rodada de avisos falhou', e); } finally { rodando = false; }
   };
   const t = setInterval(() => void passo(), intervaloMs);
   t.unref?.();
@@ -264,4 +306,27 @@ export function mensagensDeCobranca(o: {
         + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`,
     };
   });
+}
+
+/** A liderança avisa a escala de que o repertório está pronto (ou mudou). Um e-mail por pessoa. */
+export function mensagensDoRepertorio(o: {
+  igreja: string;
+  culto: { id: string; data: Date | string; local: string | null; tipo_evento: 'culto' | 'ensaio' | 'evento'; titulo: string | null };
+  repertorio: ItemRepertorio[];
+  pessoas: { usuario_id: string; email: string; nome: string }[];
+  urlPublica: string;
+  segredo: string;
+}): Mensagem[] {
+  const chamar = comoChamar(o.culto);
+  const quando = dataPorExtenso(o.culto.data);
+  const base = o.urlPublica.replace(/\/$/, '');
+  const porPessoa = new Map(o.pessoas.map((p) => [p.usuario_id, p]));
+  return [...porPessoa.values()].map((p) => ({
+    para: p.email,
+    assunto: `Repertório ${chamar.no.replace(/^no /, 'do ')}: ${quando}`,
+    texto: `Oi, ${p.nome.split(' ')[0]}!\n\nO repertório ${chamar.no.replace(/^no /, 'do ')} da ${o.igreja} está pronto para ensaiar.\n\n`
+      + `Quando: ${quando}${o.culto.local ? `\nOnde: ${o.culto.local}` : ''}\n\n${linhasDoRepertorio(o.repertorio).join('\n')}\n\n`
+      + `Letra, cifra e treino de cada música no app: ${base}/culto/${o.culto.id}`
+      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+  }));
 }

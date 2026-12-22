@@ -16,7 +16,7 @@ export const aulasBaixo: Aula[] = [
   {
     id: 'baixo-1-2', titulo: 'Dois dedos, som igual', minutos: 6,
     teoria: [
-      'Na mão direita, alterne indicador e médio. Cada dedo toca e descansa na corda de cima.',
+      'Na mão direita, alterne indicador e médio. Cada dedo toca e descansa na corda mais grossa ao lado.',
       'O objetivo é não dar para saber qual dedo tocou.',
     ],
     dica: 'Indicador, médio, indicador, médio. Se repetir o dedo, o som manca.',
@@ -52,7 +52,7 @@ export const aulasBaixo: Aula[] = [
   {
     id: 'baixo-2-2', titulo: 'Fundamental, quinta e oitava', minutos: 8,
     teoria: [
-      'A quinta fica uma corda abaixo no desenho e duas casas à frente. A oitava fica duas cordas abaixo e duas casas à frente.',
+      'A quinta fica na próxima corda mais fina, duas casas à frente. A oitava fica duas cordas adiante, também duas casas à frente.',
       'Essa forma vale para qualquer acorde maior ou menor.',
     ],
     dica: 'Aprendeu a forma em Dó? Leve inteira para o Sol. O baixo é generoso assim.',
@@ -118,6 +118,66 @@ export const aulasBaixo: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'batida', instrucao: 'Uma nota no 1 e outra no 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3) },
       { id: 'b', tipo: 'batida', instrucao: 'Agora com a nota do 6.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B.B', 2, 3) },
+    ],
+  },
+  {
+    id: 'baixo-4-1', titulo: 'A escada dos acordes com barra', minutos: 8,
+    teoria: [
+      'Quando a cifra traz D/F# ou G/B, quem toca a nota depois da barra é você.',
+      'Em G, D/F#, Em, D, C, o baixo desce uma escada: Sol, Fá#, Mi, Ré, Dó.',
+    ],
+    dica: 'Antes do culto, circule na cifra todo acorde com barra. É onde o baixo aparece.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Toque o baixo de G, D/F# e Em: Sol, Fá#, Mi.', afinacao, notas: noBraco([4, 3], [4, 2], [4, 0]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'E o de C, G/B e Am: Dó, Si, Lá.', afinacao, notas: noBraco([3, 3], [3, 2], [3, 0]) },
+    ],
+  },
+  {
+    id: 'baixo-4-2', titulo: 'Maior ou menor: a terça decide', minutos: 9,
+    teoria: [
+      'A terça é a nota que diz se o acorde é maior ou menor. Em C ela é Mi; em Am ela é Dó.',
+      'Na mão, a terça maior fica uma casa para trás na corda seguinte. A menor fica três casas à frente na mesma corda.',
+    ],
+    dica: 'Terça no grave chama atenção. Use de passagem e volte para a fundamental.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Em C: Dó, Mi, Sol, Dó.', afinacao, notas: noBraco([3, 3], [2, 2], [2, 5], [1, 5]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Em Am: Lá, Dó, Mi, Lá.', afinacao, notas: noBraco([3, 0], [3, 3], [2, 2], [1, 2]) },
+    ],
+  },
+  {
+    id: 'baixo-4-3', titulo: 'Chegar por meio tom', minutos: 8,
+    teoria: [
+      'Outra forma de ligar acordes é tocar a nota meio tom abaixo da próxima, logo antes dela. Ela puxa o ouvido para o acorde novo.',
+      'A nota de aproximação é curta e cai antes do tempo 1. No tempo 1 vem sempre a fundamental.',
+    ],
+    dica: 'Pode ser uma nota fora do tom. Se ela for curta, ninguém estranha; se for longa, todo mundo olha.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Para chegar em G e em A: Fá#, Sol, Sol#, Lá.', afinacao, notas: noBraco([4, 2], [4, 3], [4, 4], [4, 5]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'A volta para C: Dó, Fá#, Sol, Si, Dó.', afinacao, notas: noBraco([3, 3], [4, 2], [4, 3], [3, 2], [3, 3]) },
+    ],
+  },
+  {
+    id: 'baixo-4-4', titulo: 'O silêncio também é linha', minutos: 8,
+    teoria: [
+      'Parar a nota na hora certa dá mais balanço do que tocar outra. Encoste a mão na corda para o som acabar.',
+      'Neste ritmo você toca no 1, no "e" do 2 e no 4. O tempo 3 fica vazio.',
+    ],
+    dica: 'O vazio do 3 dá vontade de preencher. Não preencha.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Devagar: 1, "e" do 2 e 4.', bpm: 66, ...golpesDeMao('B..B..B.', 2) },
+      { id: 'b', tipo: 'batida', instrucao: 'No andamento de música, quatro compassos.', bpm: 84, ...golpesDeMao('B..B..B.', 4) },
+    ],
+  },
+  {
+    id: 'baixo-4-5', titulo: 'O baixo no 3/4', minutos: 7,
+    teoria: [
+      'Em 3/4 o baixo mora no tempo 1. Os tempos 2 e 3 são do violão e do teclado.',
+      'Uma nota a mais no 3 leva para o compasso seguinte.',
+    ],
+    dica: 'Uma nota por compasso, bem no lugar, já segura um hino inteiro.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Uma nota no 1 de cada compasso.', compasso: '3/4', bpm: 84, ...golpesDeMao('B.....', 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora no 1 e no 3.', compasso: '3/4', bpm: 84, ...golpesDeMao('B...B.', 4) },
     ],
   },
 ];

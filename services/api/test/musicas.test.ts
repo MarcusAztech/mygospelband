@@ -189,6 +189,38 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(semLogin.every((x: object) => !('uso' in x))).toBe(true);
   });
 
+  it('relatório: conta por culto, do mais tocado para o menos, sem ensaio, futuro nem outra igreja', async () => {
+    const ig = (await pedir(outro, 'POST', '/igrejas', { nome: `Relatório ${rodada}` })).json().id;
+    const nova = async (titulo: string, autores: string[] = []) => (await pedir(outro, 'POST', `/igrejas/${ig}/musicas`, { titulo, autores, origemDeclarada: 'Composição' })).json().id;
+    const [a, b, d] = [await nova('A', ['Fulana']), await nova('B'), await nova('D')];
+    const quando = (dias: number) => new Date(Date.now() + dias * 864e5).toISOString();
+    const tocar = async (data: string, itens: [string, string][], tipo = 'culto') => {
+      const culto = (await pedir(outro, 'POST', `/igrejas/${ig}/cultos`, { data, tipo, ...(tipo === 'evento' ? { titulo: 'Festa' } : {}) })).json();
+      expect((await pedir(outro, 'PUT', `/igrejas/${ig}/cultos/${culto.id}/repertorio`, { itens: itens.map(([musicaId, tom]) => ({ musicaId, tom })) })).statusCode).toBeLessThan(300);
+    };
+    const ultima = quando(-2);
+    await tocar(quando(-20), [[a, 'G'], [b, 'C']]);
+    await tocar(ultima, [[b, 'D'], [b, 'E']], 'evento');
+    await tocar(quando(-100), [[a, 'G']]);
+    await tocar(quando(-1), [[d, 'G']], 'ensaio');
+    await tocar(quando(3), [[d, 'G']]);
+    const r = await pedir(outro, 'GET', `/igrejas/${ig}/relatorio-musicas?dias=30`);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().cultos).toBe(2);
+    expect(r.json().musicas).toMatchObject([
+      { titulo: 'B', vezes: 2, ultimaVez: ultima, ultimoTom: 'D' }, { titulo: 'A', autores: ['Fulana'], vezes: 1, ultimoTom: 'G' },
+    ]);
+    expect((await pedir(outro, 'GET', `/igrejas/${ig}/relatorio-musicas?dias=365`)).json().musicas.map((m: { vezes: number }) => m.vezes)).toEqual([2, 2]);
+    expect((await pedir(lider, 'GET', `/igrejas/${ig}/relatorio-musicas`)).statusCode).toBe(404);
+
+    const vezes = async (token: string, igr: string, id: string) => (await pedir(token, 'GET', `/igrejas/${igr}/musicas/${id}/vezes`)).json().itens;
+    expect((await vezes(outro, ig, b)).map((v: { tom: string }) => v.tom)).toEqual(['D', 'E', 'C']);
+    expect((await vezes(outro, ig, b))[0]).toMatchObject({ data: ultima, titulo: 'Festa', versao: null, canta: null });
+    // O ensaio fica de fora e o culto marcado aparece.
+    expect(await vezes(outro, ig, d)).toHaveLength(1);
+    expect(await vezes(lider, igreja, b)).toEqual([]);
+  });
+
   it('cadastra a lista inteira de uma vez, com uma linha no histórico; com um item errado, nada entra', async () => {
     const titulos = async (token: string, ig: string) =>
       (await pedir(token, 'GET', `/igrejas/${ig}/musicas?limite=1000`)).json().itens.map((m: { titulo: string }) => m.titulo) as string[];
@@ -331,6 +363,30 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     await sugerir(lider, fica, 'da que fica');
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${fica}/juntar`, { repetidaId: repetida });
     expect(r.json().sugestao.por.map((p: { recado: string }) => p.recado).sort()).toEqual(['da que fica', 'da repetida']);
+  });
+
+  it('a anotação é só de quem escreveu, e segue a música quando a liderança junta as repetidas', async () => {
+    const criar = async () => (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Anotada ${rodada}`, origemDeclarada: 'Composição' })).json().id as string;
+    const [fica, repetida] = [await criar(), await criar()];
+    const anotar = (token: string, id: string, texto: string, ig = igreja) => pedir(token, 'PUT', `/igrejas/${ig}/musicas/${id}/anotacao`, { texto });
+    const minhas = async (token: string) => (await pedir(token, 'GET', `/igrejas/${igreja}/anotacoes`)).json().itens;
+    expect((await anotar(musico, repetida, ' Capo na 2 ')).json()).toEqual({ musicaId: repetida, texto: 'Capo na 2' });
+    expect(await minhas(lider)).toEqual([]);
+    expect((await pedir(outro, 'GET', `/igrejas/${igreja}/anotacoes`)).statusCode).toBe(404);
+    expect((await anotar(outro, repetida, 'oi', outraIgreja)).statusCode).toBe(404);
+    // Não vai para o histórico da igreja.
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).body).not.toContain('Capo na 2');
+
+    await anotar(lider, repetida, 'da repetida');
+    await anotar(lider, fica, 'da que fica');
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${fica}/juntar`, { repetidaId: repetida })).statusCode).toBe(200);
+    expect(await minhas(musico)).toEqual([{ musicaId: fica, texto: 'Capo na 2' }]);
+    expect(await minhas(lider)).toEqual([{ musicaId: fica, texto: 'da que fica\nda repetida' }]);
+
+    await anotar(musico, fica, 'Capo na 3');
+    expect(await minhas(musico)).toEqual([{ musicaId: fica, texto: 'Capo na 3' }]);
+    await anotar(musico, fica, '  ');
+    expect(await minhas(musico)).toEqual([]);
   });
 
   it('não junta a repetida que está publicada na comunidade, mas ela pode ser a que fica', async () => {

@@ -10,6 +10,7 @@ import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
 import { INSTRUMENTOS_ENSINO } from './instrumentos';
+import { instrumentoDeclarado } from './treino';
 
 const ROTULO: Record<ItemDoDia['tipo'], string> = { aula: 'Aula nova', revisao: 'Revisão', reforco: 'Reforço', musica: 'Música do culto' };
 
@@ -24,15 +25,17 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
   const { token } = useSessao();
   const treino = useTreinoDoDia();
   const t = treino.data;
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const declarado = instrumentoDeclarado(eu.data?.igrejas);
 
   if (!token || !t || t.precisaNivelar) {
     return (
       <Cartao destaque titulo="Treino de hoje">
         <Texto claro>{treino.isError ? 'Não consegui montar o seu treino agora. As aulas continuam na Escola.'
-          : t?.precisaNivelar ? 'Responda três perguntas e eu monto um treino de 10 minutos por dia para o seu instrumento.'
+          : t?.precisaNivelar ? `Responda três perguntas e eu monto um treino de 10 minutos por dia ${declarado ? `de ${INSTRUMENTOS_ENSINO[declarado].rotulo.toLowerCase()}` : 'para o seu instrumento'}.`
             : token ? 'Montando o seu treino…' : 'Uma aula curta com nota na hora: teclado, canto, violão, guitarra, baixo ou bateria.'}</Texto>
         {t?.precisaNivelar
-          ? <Botao variante="ambar" titulo="Escolher meu instrumento" onPress={() => router.push('/nivelamento')} />
+          ? <Botao variante="ambar" titulo={declarado ? 'Montar meu treino' : 'Escolher meu instrumento'} onPress={() => router.push('/nivelamento')} />
           : (!token || treino.isError) && <Botao variante="ambar" titulo="Ir para a Escola" onPress={() => router.push('/escola')} />}
       </Cartao>
     );
@@ -112,7 +115,7 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, paddingVertical: 6, minHeight: 48 },
   bolinha: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: cores.sobrePrimariaSuave, alignItems: 'center', justifyContent: 'center' },
   feita: { backgroundColor: cores.certo, borderColor: cores.certo },
-  marca: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.sobrePrimaria },
+  marca: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.sobreCerto },
   tipo: { fontFamily: fontes.textoMedio, fontSize: 13, color: cores.sobrePrimariaSuave },
   nome: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.sobrePrimaria },
   ver: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },

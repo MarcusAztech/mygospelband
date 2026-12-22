@@ -115,13 +115,13 @@ function MontarMes({ igrejaId, ministerioId, token, encontros }: { igrejaId: str
       <Texto suave>Cria um culto para cada encontro do ministério e pula as datas que já têm escala.</Texto>
       <View style={estilos.opcoes}>
         {[2, 4, 8].map((n) => (
-          <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: semanas === n }} onPress={() => setSemanas(n)}
+          <Pressable key={n} accessibilityRole="radio" aria-checked={semanas === n} onPress={() => setSemanas(n)}
             style={[estilos.opcao, semanas === n && estilos.opcaoAtiva]}>
             <Text style={[estilos.textoOpcao, semanas === n && { color: cores.sobrePrimaria }]}>{`${n} semanas`}</Text>
           </Pressable>
         ))}
       </View>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: escalar }} onPress={() => setEscalar((v) => !v)} style={estilos.marcar}>
+      <Pressable accessibilityRole="checkbox" aria-checked={escalar} onPress={() => setEscalar((v) => !v)} style={estilos.marcar}>
         <Text style={estilos.caixa}>{escalar ? '☑' : '☐'}</Text>
         <Texto>Já escalar em rodízio (quem tocou menos entra primeiro)</Texto>
       </Pressable>
@@ -180,7 +180,7 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
             <View key={e.id} style={estilos.rosto} accessibilityLabel={`${e.nome}, ${e.funcao}, ${nomeConfirmacao[e.confirmacao]}`}>
               <Avatar nome={e.nome} pixel={e.avatar} tamanho={32} />
               <View style={[estilos.selo, { backgroundColor: e.confirmacao === 'confirmado' ? cores.certo : e.confirmacao === 'recusado' ? cores.alerta : cores.textoSuave }]}>
-                <IconeInstrumento funcao={e.funcao} cor="#FFFFFF" tamanho={11} />
+                <IconeInstrumento funcao={e.funcao} cor={e.confirmacao === 'confirmado' ? cores.sobreCerto : e.confirmacao === 'recusado' ? cores.sobreAlerta : cores.cartao} tamanho={11} />
               </View>
             </View>
           ))}

@@ -10,14 +10,14 @@ import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes, raio } from '../tema';
 import { horaPrevista, opcoesDePosicao, roteiroDoCulto, textoDoRoteiro } from './roteiro-dados';
 
-type Rascunho = { posicao: number; titulo: string; minutos: string; responsavel: string; notas: string };
+type Rascunho = { posicao: number; titulo: string; minutos: string; responsavel: string; notas: string; telao: string };
 
 const paraRascunho = (m: MomentoRoteiro): Rascunho => ({
-  posicao: m.posicao, titulo: m.titulo, minutos: m.duracaoMin ? String(m.duracaoMin) : '', responsavel: m.responsavel ?? '', notas: m.notas ?? '',
+  posicao: m.posicao, titulo: m.titulo, minutos: m.duracaoMin ? String(m.duracaoMin) : '', responsavel: m.responsavel ?? '', notas: m.notas ?? '', telao: m.telao ?? '',
 });
 const paraMomento = (r: Rascunho): MomentoRoteiro => ({
   posicao: r.posicao, titulo: r.titulo.trim(), duracaoMin: Number(r.minutos) > 0 ? Math.min(180, Math.round(Number(r.minutos))) : null,
-  responsavel: r.responsavel.trim() || null, notas: r.notas.trim() || null,
+  responsavel: r.responsavel.trim() || null, notas: r.notas.trim() || null, telao: r.telao.trim() || null,
 });
 
 /** Roteiro do culto: momentos e músicas com horário previsto. A liderança monta; todo mundo vê. */
@@ -63,6 +63,7 @@ export function RoteiroDoCulto({ culto, igrejaId, token, lider }: { culto: Culto
               </View>
             </View>
             <Campo value={r.notas} onChangeText={(t) => mudar(k, { notas: t })} placeholder="Anotação (opcional)" maxLength={500} />
+            <Campo value={r.telao} onChangeText={(t) => mudar(k, { telao: t })} placeholder="No telão: versículo, aviso… (opcional)" multiline maxLength={1000} accessibilityLabel={`Texto do telão, momento ${k + 1}`} style={{ minHeight: 64 }} />
             {nMusicas > 0 && (
               <Pilulas opcoes={opcoesDePosicao(nMusicas)} valor={String(Math.min(r.posicao, nMusicas))} aoEscolher={(v) => mudar(k, { posicao: Number(v) })} />
             )}
@@ -79,12 +80,12 @@ export function RoteiroDoCulto({ culto, igrejaId, token, lider }: { culto: Culto
         <View style={estilos.chips}>
           {MOMENTOS_COMUNS.map((t) => (
             <Pressable key={t} accessibilityRole="button" onPress={() => setEditando([...editando, {
-              posicao: t === 'Abertura' || t === 'Oração' ? 0 : nMusicas, titulo: t, minutos: '', responsavel: '', notas: '',
+              posicao: t === 'Abertura' || t === 'Oração' ? 0 : nMusicas, titulo: t, minutos: '', responsavel: '', notas: '', telao: '',
             }])} style={estilos.chip}>
               <Text style={estilos.chipTexto}>{`+ ${t}`}</Text>
             </Pressable>
           ))}
-          <Pressable accessibilityRole="button" onPress={() => setEditando([...editando, { posicao: nMusicas, titulo: '', minutos: '', responsavel: '', notas: '' }])} style={estilos.chip}>
+          <Pressable accessibilityRole="button" onPress={() => setEditando([...editando, { posicao: nMusicas, titulo: '', minutos: '', responsavel: '', notas: '', telao: '' }])} style={estilos.chip}>
             <Text style={estilos.chipTexto}>+ Outro</Text>
           </Pressable>
         </View>
@@ -112,6 +113,7 @@ export function RoteiroDoCulto({ culto, igrejaId, token, lider }: { culto: Culto
             {i.tipo === 'momento' && (i.responsavel || i.minutos) && (
               <Text style={estilos.meta}>{[i.responsavel, i.minutos ? `${i.minutos} min` : null].filter(Boolean).join(' · ')}</Text>
             )}
+            {i.tipo === 'momento' && momentos[i.indice]?.telao && <Text style={estilos.meta}>Tem texto para o telão</Text>}
             {i.tipo === 'momento' && i.notas && <Text style={estilos.meta}>{i.notas}</Text>}
           </View>
         </View>

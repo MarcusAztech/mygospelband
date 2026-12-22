@@ -34,20 +34,25 @@ export default function TelaMembros() {
       {lider && membros.data && (
         <>
           <TicoDiz humor="sorrindo">
-            {`${lista.length} ${lista.length === 1 ? 'pessoa' : 'pessoas'} na ${igreja?.nome ?? 'igreja'}. Toque em alguém para mudar o papel.`}
+            {`${lista.length} ${lista.length === 1 ? 'pessoa' : 'pessoas'} na ${igreja?.nome ?? 'igreja'}. Toque em alguém para ver a ficha ou mudar o papel.`}
           </TicoDiz>
           <Cartao titulo="Quem está na igreja">
             {lista.map((m) => (
               <View key={m.id}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto === m.id }}
+                <Pressable accessibilityRole="button" aria-expanded={aberto === m.id}
                   onPress={() => setAberto(aberto === m.id ? null : m.id)} style={estilos.linha}>
                   <Avatar nome={m.nome} pixel={m.avatar} tamanho={36} />
                   <View style={{ flex: 1 }}>
                     <Texto forte>{m.nome}</Texto>
                     {m.instrumentos.length > 0 && <Texto suave>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(' · ')}</Texto>}
+                    {m.maxPorMes !== null && <Texto suave>{`Topa tocar até ${m.maxPorMes === 1 ? '1 vez' : `${m.maxPorMes} vezes`} por mês`}</Texto>}
                   </View>
                   <View style={{ justifyContent: 'center' }}><Etiqueta tom={ehGestao(m.papel) ? 'marca' : 'neutro'}>{NOME_PAPEL[m.papel]}</Etiqueta></View>
                 </Pressable>
+                {aberto === m.id && igreja && (
+                  <Botao secundario titulo={`Ver a ficha de ${m.nome.split(' ')[0]}`}
+                    onPress={() => router.push({ pathname: '/membro-ficha', params: { igrejaId: igrejaId!, membroId: m.id } })} />
+                )}
                 {aberto === m.id && igreja && (
                   <EditarMembro membro={m} igrejaId={igrejaId!} token={token!} meuPapel={igreja.papel}
                     aoTerminar={() => setAberto(null)} />

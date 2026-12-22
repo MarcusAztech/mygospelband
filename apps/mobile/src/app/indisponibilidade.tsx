@@ -1,4 +1,4 @@
-import { caiNaRegra, descreverDiaFixo, lerRegraFixa, novoDiaFixo, PERIODOS_DO_DIA, type PeriodoDoDia } from '@mgb/contratos';
+import { caiNaRegra, descreverDiaFixo, lerRegraFixa, nomeDoMes, novoDiaFixo, PERIODOS_DO_DIA, type PeriodoDoDia } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -11,6 +11,9 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
+import { usePedidos, useResponder } from '@/lib/ministerio/disponibilidade';
+import { diaEMes } from '@/lib/disponibilidade';
+import { pressionado } from '@/lib/acessivel';
 
 const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -23,12 +26,32 @@ function Chips<T>({ opcoes, valor, mudar, rotulo }: { opcoes: { valor: T; rotulo
   return (
     <View style={estilos.igrejas} accessibilityLabel={rotulo}>
       {opcoes.map((o) => (
-        <Pressable key={o.rotulo} accessibilityRole="button" accessibilityState={{ selected: o.valor === valor }}
+        <Pressable key={o.rotulo} accessibilityRole="button" {...pressionado(o.valor === valor)}
           onPress={() => mudar(o.valor)} style={[estilos.chip, o.valor === valor && estilos.chipAtivo]}>
           <Text style={[estilos.textoChip, o.valor === valor && { color: cores.sobrePrimaria }]}>{o.rotulo}</Text>
         </Pressable>
       ))}
     </View>
+  );
+}
+
+/** A liderança pediu este mês: avisar que terminou de marcar. */
+function TerminarPedido({ pedidoId, respondi, mes, prazo, token, igrejaId }: {
+  pedidoId: string; respondi: boolean; mes: string; prazo: string; token: string; igrejaId: string;
+}) {
+  const responder = useResponder(token, igrejaId);
+  return (
+    <Cartao titulo={`Pedido da liderança: ${nomeDoMes(mes)}`}>
+      {respondi ? (
+        <Texto>{`✓ Você já avisou que terminou de marcar ${nomeDoMes(mes)}. Se mudar algo, é só marcar ou apagar aqui.`}</Texto>
+      ) : (
+        <View style={{ gap: espaco.p }}>
+          <Texto>{`Marque no calendário os dias em que você não pode em ${nomeDoMes(mes)} e avise que terminou, até ${diaEMes(prazo)}.`}</Texto>
+          <Botao titulo={`Pronto, terminei ${nomeDoMes(mes)}`} onPress={() => responder.mutate(pedidoId)} carregando={responder.isPending} />
+          {responder.isError && <Texto>{responder.error.message}</Texto>}
+        </View>
+      )}
+    </Cartao>
   );
 }
 
@@ -66,12 +89,16 @@ function DiasFixos({ fixos, salvar, apagar, salvando }: {
 
 /** Dias em que não posso tocar: um toque marca o começo, outro o fim (ou "Só este dia"). */
 export default function TelaIndisponibilidade() {
-  const params = useLocalSearchParams<{ igrejaId?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; mes?: string }>();
   const [pedida, setPedida] = useState(params.igrejaId ?? null);
   const { token, igrejas, igrejaId, igreja } = useIgreja(pedida);
   const cliente = useQueryClient();
   const hoje = inicioDoDia(new Date());
-  const [mes, setMes] = useState({ ano: hoje.getFullYear(), mes: hoje.getMonth() });
+  const pedido = /^\d{4}-\d{2}$/.test(params.mes ?? '') ? params.mes!.split('-').map(Number) : null;
+  const [mes, setMes] = useState(pedido ? { ano: pedido[0]!, mes: pedido[1]! - 1 } : { ano: hoje.getFullYear(), mes: hoje.getMonth() });
+  const pedidos = usePedidos(token, igrejaId);
+  const codigoMes = `${mes.ano}-${String(mes.mes + 1).padStart(2, '0')}`;
+  const pedidoDoMes = pedidos.data?.itens.find((p) => p.mes === codigoMes);
   const [inicio, setInicio] = useState<Date | null>(null);
   const [aberto, setAberto] = useState<Periodo | null>(null);
 
@@ -120,7 +147,7 @@ export default function TelaIndisponibilidade() {
       {igrejas.length > 1 && (
         <View style={estilos.igrejas}>
           {igrejas.map((i) => (
-            <Pressable key={i.id} accessibilityRole="button" accessibilityState={{ selected: i.id === igrejaId }}
+            <Pressable key={i.id} accessibilityRole="button" {...pressionado(i.id === igrejaId)}
               onPress={() => { setPedida(i.id); setInicio(null); setAberto(null); }}
               style={[estilos.chip, i.id === igrejaId && estilos.chipAtivo]}>
               <Text style={[estilos.textoChip, i.id === igrejaId && { color: cores.sobrePrimaria }]}>{i.nome}</Text>
@@ -179,6 +206,9 @@ export default function TelaIndisponibilidade() {
       </Cartao>
 
       <DiasFixos fixos={fixos} salvar={(p) => marcar.mutate(p)} apagar={(id) => apagar.mutate(id)} salvando={marcar.isPending} />
+
+      {pedidoDoMes && token && igrejaId && <TerminarPedido pedidoId={pedidoDoMes.id} respondi={pedidoDoMes.respondi} mes={codigoMes}
+        prazo={pedidoDoMes.prazo} token={token} igrejaId={igrejaId} />}
 
       <Cartao titulo="Marcados">
         {futuros.length === 0 && <Texto suave>Nenhum dia marcado. Disponível para tudo, que bênção.</Texto>}

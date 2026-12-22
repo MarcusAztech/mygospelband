@@ -6,7 +6,7 @@ const agora = new Date('2026-12-21T12:00:00Z');
 const em = (dias: number) => new Date(agora.getTime() + dias * 86_400_000).toISOString();
 const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao'], extra: Partial<ItemEscala> = {}): ItemEscala => ({
   id: `${nome}-${funcao}`, membroId: nome, usuarioId: nome, nome, avatar: null, convidado: false, contato: null,
-  funcao, tom: null, confirmacao, indisponivel: false, troca: null, ...extra,
+  funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null, passouDoLimite: false, ...extra,
 });
 const culto = (id: string, dias: number, escala: ItemEscala[], musicas = 1): Culto => ({
   id, data: em(dias), local: null, tipo: 'culto', titulo: null, ministerioId: null, escala,
@@ -29,10 +29,23 @@ describe('pendências da escala', () => {
     ]);
   });
 
+  it('avisa quem está em dois encontros no mesmo horário', () => {
+    const r = pendenciasDaEscala([
+      culto('x', 3, [pessoa('Ana', 'Voz', 'confirmado', { choque: 'Também está em Ensaio · Jovens às 19:00' })]),
+    ], agora);
+    expect(r.map((p) => [p.texto, p.peso])).toEqual([['Ana (Voz): também está em Ensaio · Jovens às 19:00', 0]]);
+  });
+
   it('troca pedida sem ninguém assumir é urgente e não conta como sem resposta', () => {
     const r = pendenciasDaEscala([
       culto('t', 1, [pessoa('Ana', 'Violão', 'pendente', { troca: { pedidaEm: agora.toISOString(), recado: null } })]),
     ], agora);
     expect(r.map((p) => [p.texto, p.peso])).toEqual([['Ana pediu troca (Violão): ninguém assumiu ainda', 0]]);
+  });
+
+  it('avisa vaga do ministério sem gente (quem recusou não conta)', () => {
+    const c = { ...culto('x', 2, [pessoa('Ana', 'Voz', 'confirmado'), pessoa('Bia', 'Baixo', 'recusado')]), ministerioId: 'm1' };
+    const vagas = new Map([['m1', [{ instrumento: 'voz' as const, quantidade: 3 }, { instrumento: 'baixo' as const, quantidade: 1 }]]]);
+    expect(pendenciasDaEscala([c], agora, 14, vagas).map((p) => p.texto)).toEqual(['Bia não pode ir (Baixo)', 'falta Voz (2), Baixo']);
   });
 });

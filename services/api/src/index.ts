@@ -3,6 +3,7 @@ import { criarApp } from './app.js';
 import { lerConfig } from './config.js';
 import { EnviadorConsole, EnviadorHostingerMail, EnviadorSmtp, type EnviadorEmail } from './auth/email.js';
 import { criarBanco } from './db/cliente.js';
+import { ProfessorClaude } from './servicos/professor-ia.js';
 
 const config = lerConfig();
 // Em produção, o código de login só pode sair por e-mail de verdade.
@@ -27,6 +28,7 @@ const app = await criarApp({
   log: true,
   urlPublica: config.urlPublica,
   avisos: config.avisos ? {} : undefined,
+  professor: config.professor ? { ...config.professor, ia: new ProfessorClaude(config.professor.chave) } : undefined,
 });
 
 const encerrar = async () => {

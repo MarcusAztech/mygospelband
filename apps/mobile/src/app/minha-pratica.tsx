@@ -14,6 +14,7 @@ import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const METAS = ['10', '15', '20', '30'] as const;
+const HORAS = ['7', '12', '18', '19', '20', '21'] as const;
 
 /** A semana, a meta de minutos por dia e as conquistas. Só a própria pessoa vê. */
 export default function MinhaPratica() {
@@ -26,7 +27,13 @@ export default function MinhaPratica() {
     mutationFn: (minutos: number) => api.definirMetaPratica(token!, minutos),
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['treino-do-dia'] }),
   });
+  const lembrete = useMutation({
+    mutationFn: (hora: number | null) => api.definirLembretePratica(token!, hora),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['treino-do-dia'] }),
+  });
+  const aparelhos = useQuery({ queryKey: ['push-aparelhos', token], queryFn: () => api.meusAparelhosPush(token!), enabled: !!token });
   const t = treino.data;
+  const hora = lembrete.isPending ? lembrete.variables : t?.lembreteHora ?? null;
   const lista = conquistas.data?.itens ?? [];
   const ganhas = lista.filter((c) => c.ganha);
 
@@ -54,6 +61,18 @@ export default function MinhaPratica() {
             <Texto suave>Pouco todo dia rende mais do que muito no sábado à noite. O tempo é o previsto de cada aula; o app não cronometra.</Texto>
             {meta.isError && <Aviso>{`Não consegui mudar a meta. ${meta.error.message}`}</Aviso>}
           </Cartao>
+          <Cartao titulo="Lembrete no celular">
+            <Pilulas valor={hora === null ? 'nao' : String(hora)} aoEscolher={(v) => lembrete.mutate(v === 'nao' ? null : Number(v))}
+              opcoes={[{ valor: 'nao', rotulo: 'Desligado' }, ...HORAS.map((h) => ({ valor: h as string, rotulo: `${h}h` }))]} />
+            <Texto suave>Uma vez por dia, no horário de Brasília. Se você já bateu a meta, não chega nada.</Texto>
+            {hora !== null && aparelhos.data?.itens.length === 0 && (
+              <>
+                <Texto>Falta ligar as notificações em um aparelho seu. Sem isso, o lembrete não chega.</Texto>
+                <Botao titulo="Ligar as notificações" onPress={() => router.push('/notificacoes')} />
+              </>
+            )}
+            {lembrete.isError && <Aviso>{`Não consegui mudar o lembrete. ${lembrete.error.message}`}</Aviso>}
+          </Cartao>
         </>
       )}
       {conquistas.data && (
@@ -69,7 +88,7 @@ export default function MinhaPratica() {
 function LinhaConquista({ c }: { c: Conquista }) {
   return (
     <View style={estilos.linha} accessible accessibilityLabel={`${c.titulo}. ${c.descricao} ${c.ganha ? 'Ganha.' : `${c.atual} de ${c.alvo}.`}`}>
-      <View style={[estilos.medalha, c.ganha && estilos.ganha]}><Text style={[estilos.estrela, c.ganha && { color: '#17162B' /* âmbar é claro nos dois temas */ }]}>★</Text></View>
+      <View style={[estilos.medalha, c.ganha && estilos.ganha]}><Text style={[estilos.estrela, c.ganha && { color: '#17162B' /* âmbar é claro nos dois temas */ }]}>{c.ganha ? '★' : '☆'}</Text></View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={estilos.nome}>{c.titulo}</Text>
         <Texto suave>{c.descricao}</Texto>
@@ -87,7 +106,7 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 4, paddingVertical: 4 },
   medalha: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center' },
   ganha: { backgroundColor: cores.ambar, borderColor: cores.ambar },
-  estrela: { fontSize: 18, color: cores.campoBorda },
+  estrela: { fontSize: 18, color: cores.textoSuave },
   nome: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
   trilho: { height: 6, borderRadius: raio.pilula, backgroundColor: cores.neutroSuave, overflow: 'hidden', marginTop: 2 },
   cheio: { height: 6, backgroundColor: cores.primaria },

@@ -1,6 +1,6 @@
-import type { FilaRevisao, PedidoRetirada } from '@mgb/contratos';
+import type { AvisosDeAulas, FilaRevisao, PedidoRetirada, QualidadeNotas } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { api } from '@/lib/api';
@@ -13,28 +13,78 @@ import { cores } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
-/** Avisos de problema do banco "Da comunidade" e pedidos de retirada de letra ou partitura. */
+/** Avisos de erro nas aulas, avisos de problema do banco "Da comunidade" e pedidos de retirada de letra ou partitura. */
 export default function Revisao() {
   const { token } = useSessao();
   const fila = useQuery({ queryKey: ['revisao', token], queryFn: () => api.revisao(token!), enabled: !!token, retry: false });
   const pedidos = useQuery({ queryKey: ['revisao', 'pedidos', token], queryFn: () => api.pedidosRetirada(token!), enabled: !!token && fila.isSuccess });
-  const vazia = fila.data?.denuncias.length === 0 && pedidos.data?.itens.length === 0;
+  const aulas = useQuery({ queryKey: ['revisao', 'aulas', token], queryFn: () => api.avisosDeAulas(token!), enabled: !!token && fila.isSuccess });
+  const vazia = fila.data?.denuncias.length === 0 && aulas.data?.itens.length === 0 && pedidos.data?.itens.length === 0;
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Avisos e pedidos', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
       {!!token && fila.isPending && <ActivityIndicator color={cores.primaria} />}
       {(!token || fila.isError) && <Cartao><Texto>{fila.error?.message ?? 'Entre com a conta de revisor.'}</Texto></Cartao>}
+      {token && fila.isSuccess && <CartaoQualidade token={token} />}
       {vazia && <TicoDiz>Nenhum aviso nem pedido. Pode afinar o violão em paz.</TicoDiz>}
       {pedidos.isError && <Aviso>{pedidos.error.message}</Aviso>}
+      {aulas.isError && <Aviso>{`Não consegui ver os avisos de aulas. ${aulas.error.message}`}</Aviso>}
+      {token && aulas.data?.itens.map((a) => <CartaoAula key={a.id} aviso={a} token={token} />)}
       {token && pedidos.data?.itens.map((p) => <CartaoPedido key={p.id} pedido={p} token={token} />)}
       {token && fila.data?.denuncias.map((d) => <CartaoAviso key={d.id} aviso={d} token={token} />)}
     </Tela>
   );
 }
 
+const ENTRADAS = { midi: 'cabo MIDI', microfone: 'microfone', tela: 'tela' } as const;
+/** Acima disto o ouvido do app precisa de ajuste. */
+const META_CONTESTADAS = 5;
+const porcento = (parte: number, total: number) => Math.round((parte / total) * 1000) / 10;
+
+/** Quantas notas do app foram contestadas, e onde. Não diz de quem são. */
+function CartaoQualidade({ token }: { token: string }) {
+  const q = useQuery({ queryKey: ['revisao', 'qualidade-notas', token], queryFn: () => api.qualidadeNotas(token) });
+  if (q.isError) return <Aviso>{`Não consegui ver as notas contestadas. ${q.error.message}`}</Aviso>;
+  if (!q.data) return null;
+  const { total, contestadas, itens } = q.data;
+  const taxa = total ? porcento(contestadas, total) : 0;
+  return (
+    <Cartao titulo="Notas contestadas" acao={total ? <Etiqueta tom={taxa > META_CONTESTADAS ? 'alerta' : 'marca'}>{`${String(taxa).replace('.', ',')}%`}</Etiqueta> : undefined}>
+      <Texto>{total ? `${contestadas} de ${total} nos últimos 90 dias. A meta é ficar abaixo de ${META_CONTESTADAS}%.` : 'Nenhuma nota nos últimos 90 dias.'}</Texto>
+      {itens.filter((i) => i.contestadas > 0).slice(0, 5).map((i) => (
+        <Texto suave key={`${i.tipo}-${i.entrada}-${i.confianca}`}>{`${TIPOS[i.tipo]}, ${ENTRADAS[i.entrada]}, confiança ${i.confianca === 'media' ? 'média' : i.confianca}: ${i.contestadas} de ${i.total}`}</Texto>
+      ))}
+    </Cartao>
+  );
+}
+
+const TIPOS: Record<QualidadeNotas['itens'][number]['tipo'], string> = {
+  notas: 'Notas no teclado', acorde: 'Acorde no teclado', progressao: 'Troca de acordes no teclado', ritmo: 'Ritmo', cantar: 'Canto', afinar: 'Afinação',
+  cordas: 'Notas no braço', cifras: 'Acordes no braço', batida: 'Batida', levada: 'Levada', musica: 'Música inteira', 'musica-canto': 'Música inteira no canto',
+  acompanhar: 'Acorde no tempo',
+};
+
 function useAtualizar() {
   const cliente = useQueryClient();
   return () => cliente.invalidateQueries({ queryKey: ['revisao'] });
+}
+
+/** O conteúdo das aulas fica no código: aqui se lê, se responde e se fecha o aviso. */
+function CartaoAula({ aviso: a, token }: { aviso: AvisosDeAulas['itens'][number]; token: string }) {
+  const router = useRouter();
+  const [resposta, setResposta] = useState('');
+  const resolver = useMutation({ mutationFn: () => api.resolverAvisoDaAula(token, a.id, resposta.trim()), onSuccess: useAtualizar() });
+  return (
+    <Cartao titulo={a.aula} acao={<Etiqueta tom="alerta">Erro na aula</Etiqueta>}>
+      <Texto suave>{a.trilha}</Texto>
+      <Texto>{a.texto}</Texto>
+      <Acao titulo="Abrir a aula" aoTocar={() => router.push(`/aula/${a.aulaId}`)} />
+      <Campo accessibilityLabel={`Resposta ao aviso da aula ${a.aula}`} value={resposta} onChangeText={setResposta} maxLength={300}
+        placeholder="Resposta para quem avisou (opcional)" />
+      {resolver.isError && <Aviso>{resolver.error.message}</Aviso>}
+      <Botao titulo="Marcar como resolvido" onPress={() => resolver.mutate()} carregando={resolver.isPending} />
+    </Cartao>
+  );
 }
 
 function CartaoAviso({ aviso: d, token }: { aviso: FilaRevisao['denuncias'][number]; token: string }) {

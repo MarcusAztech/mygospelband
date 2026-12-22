@@ -1,4 +1,5 @@
 import {
+  DefinirAniversario, ListaAniversariantes, ListaChoques, ListaConvidados, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
@@ -12,6 +13,9 @@ import {
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
+import { listarAniversariantes } from '../servicos/aniversarios.js';
+import { listarChoques } from '../servicos/choques.js';
+import { listarConvidados } from '../servicos/convidados.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -19,7 +23,7 @@ const ParamMinisterio = ParamIgreja.extend({ ministerioId: z.uuid() });
 /** Campos do corpo que vão para a tabela (só os que vieram). */
 function camposMinisterio(b: SalvarMinisterio) {
   const c: Partial<typeof ministerios.$inferInsert> = { nome: b.nome };
-  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId'] as const) {
+  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId', 'vagas'] as const) {
     if (b[k] !== undefined) (c as Record<string, unknown>)[k] = b[k];
   }
   return c;
@@ -209,6 +213,82 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
       tx.update(usuarios).set({ nome: req.body.nome }).where(eq(usuarios.id, req.usuarioId!)));
     return { nome: req.body.nome };
+  });
+
+  app.put('/eu/aniversario', {
+    schema: {
+      summary: 'Marca o meu aniversário (só dia e mês) para a igreja ver',
+      description: 'Envie {"aniversario":"03-12"} para 12 de março, ou null para esconder. O ano nunca é guardado aqui.',
+      tags: ['login'], operationId: 'definirAniversario', security: seguranca,
+      body: DefinirAniversario, response: { 200: DefinirAniversario, 401: Erro },
+    },
+  }, async (req) => {
+    await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
+      tx.update(usuarios).set({ aniversario: req.body.aniversario }).where(eq(usuarios.id, req.usuarioId!)));
+    return { aniversario: req.body.aniversario };
+  });
+
+  app.get('/igrejas/:igrejaId/aniversariantes', {
+    schema: {
+      summary: 'Quem faz aniversário nos próximos dias',
+      description: 'Só quem marcou o aniversário no perfil (dia e mês) e não é menor de 16. dias=0 mostra só hoje.',
+      tags: ['igrejas'], operationId: 'listarAniversariantes', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(0).max(366).default(30) }),
+      response: { 200: ListaAniversariantes, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => listarAniversariantes(tx, ctx.igrejaId, new Date(), req.query.dias));
+    return { dias: req.query.dias, itens };
+  });
+
+  app.get('/igrejas/:igrejaId/choques', {
+    schema: {
+      summary: 'Quem está escalado em dois encontros no mesmo horário (liderança)',
+      description: 'Encontros a menos de 3 horas um do outro com a mesma pessoa escalada (sem contar recusas), de agora até `dias` à frente.',
+      tags: ['igrejas'], operationId: 'listarChoques', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(1).max(180).default(60) }),
+      response: { 200: ListaChoques, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => listarChoques(tx, new Date(), req.query.dias));
+    return { dias: req.query.dias, itens };
+  });
+
+  app.get('/igrejas/:igrejaId/convidados', {
+    schema: {
+      summary: 'Pessoas de fora que já tocaram na igreja (liderança)',
+      description: 'Nome, contato, funções e quantas vezes, dos últimos `dias`, do mais recente ao mais antigo (até 30). Para chamar de novo sem digitar tudo.',
+      tags: ['igrejas'], operationId: 'listarConvidados', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(730).default(365) }),
+      response: { 200: ListaConvidados, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarConvidados(tx, req.query.dias)) };
+  });
+
+  app.put('/igrejas/:igrejaId/eu/limite', {
+    schema: {
+      summary: 'Até quantas vezes por mês eu topo ser escalado nesta igreja',
+      description: 'O rodízio, os substitutos e as equipes deixam de fora quem já chegou no limite do mês; a escala avisa quando passa. null = sem limite.',
+      tags: ['igrejas'], operationId: 'definirMeuLimite', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), body: MeuLimite,
+      response: { 200: MeuLimite, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    await comContexto(app.banco, ctx, (tx) => tx.update(membros).set({ maxPorMes: req.body.maxPorMes })
+      .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId))));
+    return { maxPorMes: req.body.maxPorMes };
   });
 
   app.put('/igrejas/:igrejaId/eu/instrumentos', {

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { dobrar, montarIcs } from '../src/servicos/agenda.js';
+import { dobrar, montarIcs, montarIcsIgreja } from '../src/servicos/agenda.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('arquivo .ics', () => {
@@ -20,6 +20,24 @@ describe('arquivo .ics', () => {
     expect(ics).toContain('LOCATION:Templo\\; sala 2');
     expect(ics).toContain('STATUS:TENTATIVE');
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+    for (const linha of ics.split('\r\n')) expect(Buffer.byteLength(linha)).toBeLessThanOrEqual(75);
+  });
+  it('agenda da igreja: um evento por encontro, com quem toca e o repertório', () => {
+    const ics = montarIcsIgreja('Igreja Cen', [{
+      culto_id: 'c1', data: '2026-12-27T22:00:00Z', local: 'Templo', tipo_evento: 'culto', titulo: 'Culto da família', ministerio: 'Louvor',
+      equipe: 'Voz: Ana\nBateria: Bruno', musicas: 'Aclame, Grande é o Senhor', alterado_em: '2026-12-20T10:00:00Z',
+    }, {
+      culto_id: 'c2', data: '2026-12-23T23:00:00Z', local: null, tipo_evento: 'ensaio', titulo: null, ministerio: null,
+      equipe: null, musicas: null, alterado_em: '2026-12-20T10:00:00Z',
+    }], 'https://app.teste/', new Date('2026-12-21T12:00:00Z'));
+    const corrido = ics.split('\r\n ').join('');
+    expect(corrido).toContain('X-WR-CALNAME:Igreja Cen · MyGospelBand');
+    expect(corrido).toContain('SUMMARY:Culto da família · Louvor');
+    expect(corrido).toContain('Quem toca:\\nVoz: Ana\\nBateria: Bruno');
+    expect(corrido).toContain('Repertório: Aclame\\, Grande é o Senhor');
+    expect(corrido).toContain('SUMMARY:Ensaio');
+    expect(corrido).toContain('Escala ainda sem ninguém.');
+    expect(corrido).toContain('URL:https://app.teste/culto/c1');
     for (const linha of ics.split('\r\n')) expect(Buffer.byteLength(linha)).toBeLessThanOrEqual(75);
   });
   it('ensaio aparece no título do evento da agenda', () => {
@@ -46,6 +64,7 @@ describe.skipIf(!temBanco)('agenda das escalas', () => {
   const caminho = (url: string) => new URL(url).pathname;
   let lider: string;
   let musico: string;
+  let igreja: string;
 
   beforeAll(async () => {
     await migrar(URL_DONO!);
@@ -54,7 +73,7 @@ describe.skipIf(!temBanco)('agenda das escalas', () => {
     fechar = async () => { await app.close(); await c.pool.end(); };
     lider = await logar(app, enviador, `agenda-lider-${rodada}@exemplo.com`);
     musico = await logar(app, enviador, `agenda-musico-${rodada}@exemplo.com`);
-    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Agenda ${rodada}` })).json().id;
+    igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Agenda ${rodada}` })).json().id;
     const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
     await pedir(musico, 'POST', '/convites/aceitar', { codigo });
     const membro = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((m: { papel: string }) => m.papel === 'musico').id;
@@ -98,5 +117,56 @@ describe.skipIf(!temBanco)('agenda das escalas', () => {
     const ruim = url.replace(/-([A-Za-z0-9_-])([A-Za-z0-9_-]{31})\.ics$/, (_t, a: string, b: string) => `-${a === 'A' ? 'B' : 'A'}${b}.ics`);
     expect((await app.inject({ method: 'GET', url: caminho(ruim) })).statusCode).toBe(404);
     expect((await app.inject({ method: 'GET', url: '/v1/agenda/qualquer.ics' })).statusCode).toBe(404);
+  });
+
+  it('agenda da igreja: liderança liga, todo membro pega o link, mostra todos os encontros', async () => {
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/agenda`)).json()).toEqual({ url: null });
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/agenda`)).statusCode).toBe(403);
+    const { url } = (await pedir(lider, 'POST', `/igrejas/${igreja}/agenda`)).json();
+    expect(url).toMatch(new RegExp(`^https://app\\.teste/v1/agenda-igreja/${igreja}-[A-Za-z0-9_-]{32}\\.ics$`));
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/agenda`)).json()).toEqual({ url });
+    const r = await app.inject({ method: 'GET', url: caminho(url) });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-type']).toContain('text/calendar');
+    expect(r.body.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    const corrido = r.body.split('\r\n ').join('');
+    expect(corrido).toContain('Violão: ');
+    expect(corrido).toContain(`X-WR-CALNAME:Agenda ${rodada} · MyGospelBand`);
+    // A assinatura da igreja não serve no caminho da agenda pessoal, e vice-versa.
+    expect((await app.inject({ method: 'GET', url: caminho(url).replace('/agenda-igreja/', '/agenda/') })).statusCode).toBe(404);
+    // Quem não é da igreja nem vê se existe.
+    const fora = await logar(app, enviador, `agenda-fora-${rodada}@exemplo.com`);
+    expect((await pedir(fora, 'GET', `/igrejas/${igreja}/agenda`)).statusCode).toBe(404);
+  });
+
+  it('agenda da igreja: trocar invalida o antigo e desligar derruba o link', async () => {
+    const velho = (await pedir(lider, 'GET', `/igrejas/${igreja}/agenda`)).json().url;
+    const novo = (await pedir(lider, 'POST', `/igrejas/${igreja}/agenda`)).json().url;
+    expect(novo).not.toBe(velho);
+    expect((await app.inject({ method: 'GET', url: caminho(velho) })).statusCode).toBe(404);
+    expect((await pedir(musico, 'DELETE', `/igrejas/${igreja}/agenda`)).statusCode).toBe(403);
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/agenda`)).json()).toEqual({ url: null });
+    expect((await app.inject({ method: 'GET', url: caminho(novo) })).statusCode).toBe(404);
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/agenda`)).json()).toEqual({ url: null });
+  });
+
+  it('horário de chegada e recado: salvam, aparecem na lista e entram nas agendas', async () => {
+    const data = new Date(Date.now() + 20 * 86400_000);
+    const novo = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: data.toISOString(), chegadaMin: 60, observacao: 'Roupa preta; trazer pedal' });
+    expect(novo.statusCode).toBe(201);
+    expect(novo.json()).toMatchObject({ chegadaMin: 60, observacao: 'Roupa preta; trazer pedal' });
+    const id = novo.json().id;
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: data.toISOString(), chegadaMin: 300 })).statusCode).toBe(400);
+    const membro = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((m: { papel: string }) => m.papel === 'musico').id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${id}/escala`, { membroId: membro, funcao: 'Baixo' });
+    const minha = (await pedir(musico, 'POST', '/eu/agenda')).json().url;
+    const corrido = (await app.inject({ method: 'GET', url: caminho(minha) })).body.split('\r\n ').join('');
+    expect(corrido).toMatch(/Chegar às \d\d:\d\d \(1h antes\)/);
+    expect(corrido).toContain('Recado: Roupa preta\\; trazer pedal');
+    const igrejaUrl = (await pedir(lider, 'POST', `/igrejas/${igreja}/agenda`)).json().url;
+    expect((await app.inject({ method: 'GET', url: caminho(igrejaUrl) })).body.split('\r\n ').join('')).toContain('Recado: Roupa preta');
+    const r = await app.inject({ method: 'PATCH', url: `/v1/igrejas/${igreja}/cultos/${id}`, headers: { authorization: `Bearer ${lider}` }, payload: { chegadaMin: null, observacao: null } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ chegadaMin: null, observacao: null });
   });
 });

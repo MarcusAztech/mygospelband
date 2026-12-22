@@ -3,6 +3,7 @@
  * A API valida entrada e saída com estes esquemas e gera o OpenAPI a partir deles,
  * então o app e a documentação nunca divergem do servidor.
  */
+import { FichaMembro } from './ficha.js';
 import { z } from 'zod';
 import { ItemRepertorio } from './musicas.js';
 import { REGRA_FIXA } from './dias-fixos.js';
@@ -15,6 +16,20 @@ export * from './prontidao.js';
 export * from './comunidade.js';
 export * from './roteiro.js';
 export * from './dias-fixos.js';
+export * from './ouvido.js';
+export * from './voz.js';
+export * from './graus.js';
+export * from './vozes.js';
+export * from './avisos-aula.js';
+export * from './professor.js';
+export * from './aniversario.js';
+export * from './choques.js';
+export * from './ficha.js';
+export * from './pendencias.js';
+export * from './convidados.js';
+export * from './ministro.js';
+export * from './push.js';
+export * from './tarefas.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -64,11 +79,13 @@ export const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baix
 export type Instrumento = z.infer<typeof Instrumento>;
 
 export const Eu = z.object({
-  usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean() }),
+  usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean(), aniversario: z.string().nullable() }),
   igrejas: z.array(z.object({
     id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable(),
     /** O que eu toco nesta igreja (eu mesmo marco; o rodízio usa quando o culto não é de um ministério). */
     instrumentos: z.array(Instrumento),
+    /** Até quantas vezes por mês eu topo ser escalado nesta igreja; nulo = sem limite. */
+    maxPorMes: z.number().int().nullable(),
   })),
 });
 export type Eu = z.infer<typeof Eu>;
@@ -80,6 +97,9 @@ export const MeusInstrumentos = z.object({
   instrumentos: z.array(Instrumento).max(7).refine((l) => new Set(l).size === l.length, { message: 'Instrumento repetido.' }),
 });
 export type MeusInstrumentos = z.infer<typeof MeusInstrumentos>;
+
+export const MeuLimite = z.object({ maxPorMes: z.number().int().min(1).max(31).nullable() });
+export type MeuLimite = z.infer<typeof MeuLimite>;
 
 // ---------- Igrejas, convites e membros ----------
 
@@ -111,6 +131,8 @@ export const Membro = z.object({
   papel: PapelMembro,
   instrumentos: z.array(Instrumento),
   avatar: z.string().nullable(),
+  /** Até quantas vezes por mês a pessoa topa ser escalada; nulo = sem limite. */
+  maxPorMes: z.number().int().nullable(),
 });
 export type Membro = z.infer<typeof Membro>;
 
@@ -144,6 +166,12 @@ export const ItemEscala = z.object({
   indisponivel: z.boolean(),
   /** A pessoa não pode e ofereceu a vaga para outro membro assumir. */
   troca: z.object({ pedidaEm: z.iso.datetime({ offset: true }), recado: z.string().nullable() }).nullable(),
+  /** Chamada da liderança depois do encontro: veio, faltou ou nulo (não marcada). */
+  presente: z.boolean().nullable(),
+  /** A pessoa marcou "até N vezes por mês" e este encontro passa disso. */
+  passouDoLimite: z.boolean(),
+  /** A pessoa está em outro encontro a menos de 3 horas deste: "Também está em Ensaio · Jovens às 19:00". */
+  choque: z.string().nullable().optional(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -158,6 +186,10 @@ export const Culto = z.object({
   tipo: TipoEvento,
   titulo: z.string().nullable(),
   ministerioId: z.uuid().nullable(),
+  /** Minutos antes do início em que a equipe chega (passagem de som). */
+  chegadaMin: z.number().int().nullable().optional(),
+  /** Recado da liderança para quem vai (roupa, o que levar...). */
+  observacao: z.string().nullable().optional(),
   escala: z.array(ItemEscala),
   repertorio: z.array(ItemRepertorio),
 });
@@ -172,15 +204,19 @@ export const CriarCulto = z.object({
   ministerioId: z.uuid().optional(),
   tipo: TipoEvento.optional(),
   titulo: z.string().trim().max(80).optional(),
+  chegadaMin: z.number().int().min(0).max(240).optional(),
+  observacao: z.string().trim().max(500).optional(),
 });
 export type CriarCulto = z.infer<typeof CriarCulto>;
 
-/** Muda data, local, tipo ou título. Local e título aceitam null para apagar. */
+/** Muda data, local, tipo, título, chegada ou recado. Os opcionais aceitam null para apagar. */
 export const AlterarCulto = z.object({
   data: z.iso.datetime({ offset: true }).optional(),
   local: z.string().trim().max(120).nullable().optional(),
   tipo: TipoEvento.optional(),
   titulo: z.string().trim().max(80).nullable().optional(),
+  chegadaMin: z.number().int().min(0).max(240).nullable().optional(),
+  observacao: z.string().trim().max(500).nullable().optional(),
 }).refine((c) => Object.values(c).some((v) => v !== undefined), { message: 'Diga o que mudar.' });
 export type AlterarCulto = z.infer<typeof AlterarCulto>;
 
@@ -401,16 +437,48 @@ export const Progresso = z.object({
 });
 export type Progresso = z.infer<typeof Progresso>;
 
+/** Por que a pessoa diz que tocou certo. */
+export const MotivoContestacao = z.enum(['nao_ouviu', 'ouviu_errado', 'fora_do_tempo', 'outro']);
+export type MotivoContestacao = z.infer<typeof MotivoContestacao>;
+
+/** Como o app chegou à nota de um exercício, e se a pessoa contestou. Serve para acertar o ouvido do app. */
+export const AvaliacaoExercicio = z.object({
+  tipo: z.enum(['notas', 'acorde', 'progressao', 'ritmo', 'cantar', 'afinar', 'cordas', 'cifras', 'batida', 'levada', 'musica', 'musica-canto', 'acompanhar']),
+  /** A nota que o app deu, antes da contestação. */
+  nota: z.number().int().min(0).max(100),
+  entrada: z.enum(['midi', 'microfone', 'tela']),
+  confianca: z.enum(['alta', 'media', 'baixa']),
+  contestada: MotivoContestacao.nullable(),
+});
+export type AvaliacaoExercicio = z.infer<typeof AvaliacaoExercicio>;
+const Avaliacoes = z.array(AvaliacaoExercicio).max(30).optional();
+
+/** Quantas notas do app são contestadas, somando todo mundo nos últimos 90 dias. Só para quem revisa, e sem dizer de quem são. */
+export const QualidadeNotas = z.object({
+  total: z.number().int(),
+  contestadas: z.number().int(),
+  itens: z.array(AvaliacaoExercicio.pick({ tipo: true, entrada: true, confianca: true }).extend({
+    total: z.number().int(), contestadas: z.number().int(), motivos: z.partialRecord(MotivoContestacao, z.number().int()),
+  })),
+});
+export type QualidadeNotas = z.infer<typeof QualidadeNotas>;
+
 /** Nota de 0 a 100 dada pelo app ao fim da aula. Conclui com 70 ou mais. */
 export const EnviarResultado = z.object({
   nota: z.number().int().min(0).max(100),
   aparelho: z.string().trim().max(80).optional(),
+  avaliacoes: Avaliacoes,
 });
+export type EnviarResultado = z.infer<typeof EnviarResultado>;
 export const NOTA_PARA_CONCLUIR = 70;
 
 /** Meta de prática por dia, em minutos. */
 export const MetaPratica = z.object({ minutos: z.number().int().min(10).max(30) });
 export type MetaPratica = z.infer<typeof MetaPratica>;
+
+/** Hora do lembrete de treino no celular, no horário de Brasília; nula é desligado. */
+export const LembretePratica = z.object({ hora: z.number().int().min(6).max(22).nullable() });
+export type LembretePratica = z.infer<typeof LembretePratica>;
 
 const camposItemDoDia = {
   titulo: z.string(),
@@ -441,6 +509,8 @@ export const TreinoDoDia = z.object({
   semana: z.array(z.object({ dia: z.string(), minutos: z.number().int() })),
   /** Verdadeiro para quem ainda não tem instrumento: o app leva ao nivelamento. */
   precisaNivelar: z.boolean(),
+  /** Hora do lembrete no celular (Brasília); nula é desligado. */
+  lembreteHora: z.number().int().nullable(),
   itens: z.array(ItemDoDia),
 });
 export type TreinoDoDia = z.infer<typeof TreinoDoDia>;
@@ -452,7 +522,44 @@ export const Conquista = z.object({
 export type Conquista = z.infer<typeof Conquista>;
 export const ListaConquistas = z.object({ itens: z.array(Conquista) });
 
-/** Nivelamento curto (F1): três perguntas; a prova tocada entra no app como primeira aula. */
+/** Um degrau da prova tocada: passar no nível 1 ou no 2 mostra que a pessoa já pode ir para o seguinte. */
+export const ResultadoProva = z.object({
+  nivel: z.union([z.literal(1), z.literal(2)]),
+  /** A nota que vale, já com a contestação. */
+  nota: z.number().int().min(0).max(100),
+  avaliacao: AvaliacaoExercicio.optional(),
+});
+export type ResultadoProva = z.infer<typeof ResultadoProva>;
+
+export const ProvaNivelamento = z.object({
+  instrumento: InstrumentoEnsino,
+  provas: z.array(z.object({ nivel: ResultadoProva.shape.nivel, aulaId: z.string(), exercicio: Exercicio })),
+});
+export type ProvaNivelamento = z.infer<typeof ProvaNivelamento>;
+
+const passouNaProva = (feitas: ResultadoProva[], nivel: 1 | 2) => {
+  const r = feitas.find((f) => f.nivel === nivel);
+  return r ? r.nota >= NOTA_PARA_CONCLUIR : null;
+};
+
+/** O próximo degrau a tocar, ou nulo quando já dá para dizer o nível. São no máximo dois. */
+export function proximaProva(sugerido: number, feitas: ResultadoProva[]): 1 | 2 | null {
+  const [um, dois] = [passouNaProva(feitas, 1), passouNaProva(feitas, 2)];
+  if (um === null && dois === null) return sugerido >= 3 ? 2 : 1;
+  if (dois === null) return um ? 2 : null;
+  return dois === false && um === null ? 1 : null;
+}
+
+/** O nível que a prova mostra. Sem prova, vale o das respostas. */
+export function nivelDaProva(sugerido: number, feitas: ResultadoProva[]): number {
+  const [um, dois] = [passouNaProva(feitas, 1), passouNaProva(feitas, 2)];
+  if (dois) return 3;
+  if (um) return 2;
+  if (um === false) return 1;
+  return dois === false ? Math.min(sugerido, 2) : sugerido;
+}
+
+/** Nivelamento curto: três perguntas e, se a pessoa quiser, a prova tocada. */
 export const CriarNivelamento = z.object({
   instrumento: InstrumentoEnsino,
   experiencia: z.enum(['nunca', 'menos_de_1_ano', '1_a_3_anos', 'mais_de_3_anos']),
@@ -461,6 +568,8 @@ export const CriarNivelamento = z.object({
   /** Para a bateria, no lugar da cifra. */
   tocaComMetronomo: z.boolean().optional(),
   tocaNoCulto: z.boolean(),
+  /** A prova tocada, se a pessoa fez: vale mais do que as respostas. */
+  prova: z.array(ResultadoProva).max(2).refine((p) => new Set(p.map((x) => x.nivel)).size === p.length, 'Cada degrau da prova entra uma vez só.').optional(),
 });
 export type CriarNivelamento = z.infer<typeof CriarNivelamento>;
 export const Nivelamento = z.object({ instrumento: InstrumentoEnsino, nivel: z.number().int().min(1).max(3), moduloInicial: z.string() });
@@ -481,6 +590,8 @@ export const Treino = z.object({
   exercicios: z.array(Exercicio),
   /** A música do começo ao fim, pelo mapa. Nulo se falta BPM ou os compassos de alguma parte. */
   musicaInteira: Exercicio.nullable(),
+  /** Aulas da trilha que ensinam o que esta música pede e a pessoa ainda não concluiu. No máximo três. */
+  aulas: z.array(z.object({ aulaId: z.string(), titulo: z.string(), minutos: z.number().int(), motivo: z.string() })),
 });
 export type Treino = z.infer<typeof Treino>;
 
@@ -494,7 +605,7 @@ const camposTreinoFeito = {
 const NotaDaParte = z.object({ nome: z.string().trim().min(1).max(60), nota: z.number().int().min(0).max(100).nullable() });
 
 /** Guarda um treino terminado. Só a própria pessoa vê. */
-export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]) });
+export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]), avaliacoes: Avaliacoes });
 export type RegistrarTreino = z.input<typeof RegistrarTreino>;
 
 export const TreinoFeito = z.object({ id: z.uuid(), ...camposTreinoFeito, partes: z.array(NotaDaParte), feitoEm: z.string() });
@@ -531,6 +642,9 @@ export const RelatorioEscala = z.object({
     confirmou: z.number().int(),
     recusou: z.number().int(),
     semResposta: z.number().int(),
+    /** Na chamada da liderança: quantas vezes veio e quantas faltou (o resto não teve chamada). */
+    veio: z.number().int(),
+    faltou: z.number().int(),
     /** Funções em que tocou, da mais frequente para a menos. */
     funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
     ultima: z.iso.datetime({ offset: true }).nullable(),
@@ -540,6 +654,34 @@ export const RelatorioEscala = z.object({
   convidados: z.number().int(),
 });
 export type RelatorioEscala = z.infer<typeof RelatorioEscala>;
+
+/** Meu histórico de escalas numa igreja: o que cada músico vê de si mesmo. */
+export const MeuHistoricoEscala = z.object({
+  de: z.iso.datetime({ offset: true }),
+  ate: z.iso.datetime({ offset: true }),
+  /** Encontros em que estive na escala e não recusei. */
+  vezes: z.number().int(),
+  recusou: z.number().int(),
+  veio: z.number().int(),
+  faltou: z.number().int(),
+  funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
+  /** Vezes por mês ("AAAA-MM"), do mais antigo ao mais recente; meses sem escala entram com zero. */
+  porMes: z.array(z.object({ mes: z.string(), vezes: z.number().int() })),
+  /** Músicas dos repertórios em que toquei, da mais tocada para a menos (até 10). */
+  musicas: z.array(z.object({ musicaId: z.uuid(), titulo: z.string(), vezes: z.number().int() })),
+  /** Encontros, do mais recente ao mais antigo (até 50). */
+  encontros: z.array(z.object({
+    cultoId: z.uuid(),
+    data: z.iso.datetime({ offset: true }),
+    tipo: TipoEvento,
+    titulo: z.string().nullable(),
+    local: z.string().nullable(),
+    funcoes: z.array(z.string()),
+    confirmacao: Confirmacao,
+    presente: z.boolean().nullable(),
+  })),
+});
+export type MeuHistoricoEscala = z.infer<typeof MeuHistoricoEscala>;
 
 /** Recado da liderança no mural da igreja. */
 export const Recado = z.object({
@@ -592,9 +734,72 @@ export const ListaTrocas = z.object({
 });
 export type ListaTrocas = z.infer<typeof ListaTrocas>;
 
-/** Resultado de "cobrar quem não respondeu": quantos e-mails saíram e quem não recebe e-mail (para chamar no WhatsApp). */
+/** Resultado de um aviso à escala (cobrar resposta, repertório pronto): quantos e-mails saíram e quem não recebe e-mail (para chamar no WhatsApp). */
 export const CobrancaEscala = z.object({
   avisados: z.number().int(),
   semEmail: z.array(z.string()),
 });
 export type CobrancaEscala = z.infer<typeof CobrancaEscala>;
+
+/** Pessoa da igreja num acompanhamento (avatar em pixel ou nulo). */
+const PessoaDaIgreja = z.object({ membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable() });
+
+export const CriarPedidoDisponibilidade = z.object({
+  /** Mês pedido, "2027-01". */
+  mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês no formato AAAA-MM'),
+  /** Até quando marcar. */
+  prazo: z.iso.datetime({ offset: true }),
+  avisarPorEmail: z.boolean().default(true),
+});
+export type CriarPedidoDisponibilidade = z.infer<typeof CriarPedidoDisponibilidade>;
+
+/** "Marquem até dia X os dias em que não podem em janeiro." */
+export const PedidoDisponibilidade = z.object({
+  id: z.uuid(),
+  mes: z.string(),
+  prazo: z.string(),
+  criadoEm: z.string(),
+  /** Eu já disse que terminei de marcar. */
+  respondi: z.boolean(),
+  /** Quem já respondeu e quem falta. Só para a liderança; nulo para os outros. */
+  acompanhamento: z.object({ responderam: z.array(PessoaDaIgreja), faltam: z.array(PessoaDaIgreja) }).nullable(),
+});
+export type PedidoDisponibilidade = z.infer<typeof PedidoDisponibilidade>;
+
+export const ListaPedidosDisponibilidade = z.object({ itens: z.array(PedidoDisponibilidade) });
+export type ListaPedidosDisponibilidade = z.infer<typeof ListaPedidosDisponibilidade>;
+
+/** Chamada de uma linha da escala: veio, faltou ou desmarcar (nulo). */
+export const DefinirPresenca = z.object({ presente: z.boolean().nullable() });
+export type DefinirPresenca = z.infer<typeof DefinirPresenca>;
+
+/** Equipe fixa da escala: um time salvo para escalar de uma vez. */
+export const SalvarEquipe = z.object({
+  nome: z.string().trim().min(2).max(60),
+  ministerioId: z.uuid().nullable().optional(),
+  itens: z.array(z.object({ membroId: z.uuid(), funcao: z.string().trim().min(2).max(60) })).min(1).max(40),
+});
+export type SalvarEquipe = z.infer<typeof SalvarEquipe>;
+
+export const Equipe = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  ministerioId: z.uuid().nullable(),
+  itens: z.array(z.object({ membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), funcao: z.string() })),
+});
+export type Equipe = z.infer<typeof Equipe>;
+
+export const ListaEquipes = z.object({ itens: z.array(Equipe) });
+export type ListaEquipes = z.infer<typeof ListaEquipes>;
+
+/** Resultado de escalar uma equipe no culto: quem entrou e quem ficou de fora, com o motivo. */
+export const EquipeEscalada = z.object({
+  escalados: z.number().int(),
+  pulados: z.array(z.object({ nome: z.string(), funcao: z.string(), motivo: z.enum(['ja_escalado', 'indisponivel', 'no_limite', 'em_outro_encontro']) })),
+  culto: Culto,
+});
+export type EquipeEscalada = z.infer<typeof EquipeEscalada>;
+
+/** Ficha completa: a pessoa, o histórico do período e o que vem pela frente. */
+export const FichaCompleta = FichaMembro.extend({ membro: Membro, historico: MeuHistoricoEscala });
+export type FichaCompleta = z.infer<typeof FichaCompleta>;

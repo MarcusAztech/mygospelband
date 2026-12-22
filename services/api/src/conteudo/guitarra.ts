@@ -1,6 +1,15 @@
 import type { Aula } from '@mgb/contratos';
 import { AFINACAO_VIOLAO as afinacao, formas, golpesDeMao, noBraco } from './cordas.js';
 
+/** Tríades nas três cordas finas. */
+const PEQUENOS = {
+  G: [null, null, null, 4, 3, 3],
+  D: [null, null, null, 2, 3, 2],
+  Em: [null, null, null, 4, 5, 3],
+  C: [null, null, null, 5, 5, 3],
+};
+const pequenos = (...nomes: (keyof typeof PEQUENOS)[]) => nomes.map((nome) => ({ nome, casas: PEQUENOS[nome] }));
+
 export const aulasGuitarra: Aula[] = [
   {
     id: 'guitarra-1-1', titulo: 'Afinar a guitarra', minutos: 6,
@@ -106,6 +115,54 @@ export const aulasGuitarra: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'cordas', instrucao: 'A frase: Lá, Dó, Lá, Sol, Mi.', afinacao, notas: noBraco([1, 5], [1, 8], [1, 5], [2, 8], [2, 5]) },
       { id: 'b', tipo: 'cordas', instrucao: 'A resposta: Ré, Mi, Sol, Lá.', afinacao, notas: noBraco([3, 7], [2, 5], [2, 8], [1, 5]) },
+    ],
+  },
+  {
+    id: 'guitarra-4-1', titulo: 'Acordes pequenos nas cordas finas', minutos: 10,
+    teoria: [
+      'Com violão e teclado na banda, o acorde de seis cordas sobra. Três notas nas cordas finas aparecem mais e embolam menos.',
+      'São as mesmas notas do acorde, em outra ordem. Repare como a mão quase não anda de um para o outro.',
+    ],
+    dica: 'Toque uma vez por compasso e deixe soar. O espaço faz parte do arranjo.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque G e D nas três cordas finas.', afinacao, acordes: pequenos('G', 'D') },
+      { id: 'b', tipo: 'cifras', instrucao: 'A sequência: G, D, Em, C.', afinacao, acordes: pequenos('G', 'D', 'Em', 'C') },
+    ],
+  },
+  {
+    id: 'guitarra-4-2', titulo: 'Nota por nota do acorde', minutos: 8,
+    teoria: [
+      'Em vez de bater o acorde pequeno, toque as notas dele uma de cada vez. Isso preenche a estrofe sem cobrir a voz.',
+      'Segure a forma inteira com a mão esquerda e palhete corda por corda.',
+    ],
+    dica: 'Com um pouco de eco, essas poucas notas enchem o templo. Sem eco também funciona.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Em G: 3ª, 2ª, 1ª e 2ª corda.', afinacao, notas: noBraco([3, 4], [2, 3], [1, 3], [2, 3]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Em D, com a mesma palhetada.', afinacao, notas: noBraco([3, 2], [2, 3], [1, 2], [2, 3]) },
+    ],
+  },
+  {
+    id: 'guitarra-4-3', titulo: 'A pentatônica muda de lugar', minutos: 10,
+    teoria: [
+      'O desenho da pentatônica é o mesmo em todo tom: só muda a casa em que ele começa. Em Lá menor é a casa 5.',
+      'Para música em Ré maior, comece na casa 7, a pentatônica de Si menor. Ela tem as mesmas notas da pentatônica de Ré.',
+    ],
+    dica: 'Para achar a casa de um tom maior, procure a tônica na 6ª corda e volte três casas.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Na casa 7, três cordas grossas, subindo.', afinacao, notas: noBraco([6, 7], [6, 10], [5, 7], [5, 9], [4, 7], [4, 9]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Nas três cordas finas, subindo.', afinacao, notas: noBraco([3, 7], [3, 9], [2, 7], [2, 10], [1, 7], [1, 10]) },
+    ],
+  },
+  {
+    id: 'guitarra-4-4', titulo: 'Guitarra no 6/8', minutos: 8,
+    teoria: [
+      'Em 6/8 o apoio é no 1 e no 4. Na estrofe, uma palhetada longa em cada apoio já basta.',
+      'No refrão, junte o 3 e o 6: eles empurram para o apoio seguinte.',
+    ],
+    dica: 'Se o violão já toca todas as colcheias, você não precisa repetir. Marque só os apoios.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Só os apoios: 1 e 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora 1, 3, 4 e 6.', compasso: '6/8', bpm: 50, ...golpesDeMao('B.CB.C', 4, 3) },
     ],
   },
 ];

@@ -7,6 +7,8 @@ import { TicoDiz } from '../tico';
 import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './andamento';
 import { avaliarMusica, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
+import { mapaDaMusica } from './mapa';
+import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { useMidi } from './midi';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
@@ -118,6 +120,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
         <>
           <NotasPorParte partes={resultado.porParte} vazia="não tocou" />
           <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>
+          <MapaDeErros grupos={mapaDaMusica(ex, resultado)} />
         </>
       )}
       <BotaoAndamento andamento={andamento} deNovo={!!resultado} aoComecar={comecar} aoParar={encerrar} />

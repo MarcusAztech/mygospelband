@@ -273,6 +273,13 @@ describe.skipIf(!temBanco)('treino da música do culto', () => {
     expect((await pedir(lider, 'GET', url(musica, 'bateria'))).json().avisos).toEqual([]);
   });
 
+  it('indica a aula do que a música pede, até a pessoa concluir', async () => {
+    const aulas = async () => Treino.parse((await pedir(lider, 'GET', url())).json()).aulas.map((a) => a.aulaId);
+    expect(await aulas()).toEqual(['violao-3-4']);
+    await pedir(lider, 'POST', '/aulas/violao-3-4/resultado', { nota: 90 });
+    expect(await aulas()).toEqual([]);
+  });
+
   it('música fora do repertório dá 404, instrumento desconhecido 400 e outra igreja não entra', async () => {
     expect((await pedir(lider, 'GET', url(fora))).statusCode).toBe(404);
     expect((await pedir(lider, 'GET', url(musica, 'harpa'))).statusCode).toBe(400);

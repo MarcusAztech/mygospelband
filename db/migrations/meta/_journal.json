@@ -190,6 +190,167 @@
       "when": 1797902881312,
       "tag": "0026_treino-do-dia",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797903582329,
+      "tag": "0027_roteiro_telao",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797903869966,
+      "tag": "0028_notas-contestadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797904261306,
+      "tag": "0029_disponibilidade_do_mes",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797904571443,
+      "tag": "0030_chamada",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797904932515,
+      "tag": "0031_equipes",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797905690505,
+      "tag": "0032_aniversario",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797906091120,
+      "tag": "0033_limite_por_mes",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797906687832,
+      "tag": "0034_tom-por-voz",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797907343712,
+      "tag": "0035_aviso_sem_resposta",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797907639783,
+      "tag": "0036_anotacoes_musica",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797908036383,
+      "tag": "0037_vagas_ministerio",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797908550291,
+      "tag": "0038_agenda_igreja",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797909527666,
+      "tag": "0039_chegada_recado",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797909877397,
+      "tag": "0040_telao_imagens",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797910351088,
+      "tag": "0041_professor",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797910855671,
+      "tag": "0042_aviso_chegada",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797911740521,
+      "tag": "0043_prova_contestada",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797912090594,
+      "tag": "0044_resumo_semanal",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797914021124,
+      "tag": "0045_notificacoes_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797914949319,
+      "tag": "0046_tarefas_culto",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797916160727,
+      "tag": "0047_lembrete_pratica",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797917781902,
+      "tag": "0048_consentimento",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797918586142,
+      "tag": "0049_avisos_aula",
+      "breakpoints": true
     }
   ]
 }

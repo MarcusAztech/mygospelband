@@ -14,11 +14,16 @@ import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
 import type { BuscarComAgente } from './servicos/busca-musicas.js';
 import type { Buscar } from './servicos/links.js';
+import type { Professor } from './servicos/professor.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasAgenda } from './rotas/agenda.js';
 import { rotasAvisos } from './rotas/avisos.js';
 import { iniciarAvisos } from './servicos/avisos.js';
+import { criarPush, type EnviadorPush } from './servicos/push.js';
+import { rotasPush } from './rotas/push.js';
+import { rodarLembretesDePratica } from './servicos/lembrete-pratica.js';
+import { rodarResumoSemanal } from './servicos/resumo-semanal.js';
 import { rotasComunidade } from './rotas/comunidade.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
@@ -26,12 +31,19 @@ import { rotasLetras } from './rotas/letras.js';
 import { rotasMinisterio } from './rotas/ministerio.js';
 import { rotasMinisterios } from './rotas/ministerios.js';
 import { rotasRecados } from './rotas/recados.js';
+import { rotasTarefas } from './rotas/tarefas.js';
 import { rotasTrocas } from './rotas/trocas.js';
+import { rotasDisponibilidade } from './rotas/disponibilidade.js';
+import { rotasEquipes } from './rotas/equipes.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasPartituras } from './rotas/partituras.js';
+import { rotasResponsavel } from './rotas/responsavel.js';
+import { rotasProfessor } from './rotas/professor.js';
 import { rotasProntidao } from './rotas/prontidao.js';
+import { rotasVoz } from './rotas/voz.js';
 import { rotasTelao } from './rotas/telao.js';
 import { rotasTreino } from './rotas/treino.js';
+import { rotasConvidado } from './rotas/convidado.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
 import { rotasSaude } from './rotas/saude.js';
 import { VERSAO } from './config.js';
@@ -56,6 +68,10 @@ export interface OpcoesApp {
   urlPublica?: string;
   /** Liga o envio dos avisos da escala (padrão: a cada minuto). */
   avisos?: { intervaloMs?: number };
+  /** Notificações no aparelho. Sem `enviador`, usa o Web Push de verdade; `contato` vai para os serviços de push quando o app não tem endereço https. */
+  push?: { enviador?: EnviadorPush; contato?: string };
+  /** Professor de IA e os limites dele. Sem isto, fica desligado. */
+  professor?: Professor;
 }
 
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
@@ -101,6 +117,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   });
 
   app.decorate('banco', opcoes.banco);
+  app.decorate('professor', opcoes.professor ?? null);
   await app.register(autenticacao);
   await app.register(rotasSaude);
   await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
@@ -109,27 +126,40 @@ export async function criarApp(opcoes: OpcoesApp) {
   });
   await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink, buscarMusicas: opcoes.buscarMusicas });
   await app.register(rotasComunidade, { prefix: '/v1' });
-  await app.register(rotasRepertorios, { prefix: '/v1' });
 
   await app.register(rotasIgrejas, { prefix: '/v1' });
   await app.register(rotasMinisterios, { prefix: '/v1' });
   await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
   await app.register(rotasTreino, { prefix: '/v1' });
+  await app.register(rotasVoz, { prefix: '/v1' });
   const urlPublica = opcoes.urlPublica ?? 'https://mygospelband.aztech.dev.br';
+  const push = criarPush(opcoes.banco, {
+    enviador: opcoes.push?.enviador,
+    assunto: urlPublica.startsWith('https://') ? urlPublica : `mailto:${opcoes.push?.contato ?? 'avisos@localhost'}`,
+    log: (msg, erro) => app.log.warn({ err: erro }, msg),
+  });
   await app.register(rotasPartituras, { prefix: '/v1' });
   await app.register(rotasTelao, { prefix: '/v1' });
   await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
+  await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
+  await app.register(rotasProfessor, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasResponsavel, { prefix: '/v1', segredo: opcoes.segredoLogin });
+  await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasTarefas, { prefix: '/v1', push });
   await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasEquipes, { prefix: '/v1' });
+  await app.register(rotasDisponibilidade, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasPush, { prefix: '/v1', push });
   await app.register(rotasAvisos, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasAgenda, { prefix: '/v1', segredo: opcoes.segredoLogin, urlPublica });
   if (opcoes.avisos) {
     const parar = iniciarAvisos(opcoes.banco, {
-      enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica,
+      enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
-    }, opcoes.avisos.intervaloMs);
+    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o)]);
     app.addHook('onClose', async () => parar());
   }
   await app.register(rotasMcp);
@@ -153,5 +183,6 @@ export async function criarApp(opcoes: OpcoesApp) {
 declare module 'fastify' {
   interface FastifyInstance {
     banco: Banco;
+    professor: Professor | null;
   }
 }

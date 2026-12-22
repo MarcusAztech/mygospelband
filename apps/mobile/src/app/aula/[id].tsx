@@ -6,7 +6,10 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
-import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
+import { AvisarErro } from '@/lib/ensino/avisar-erro';
+import { ConviteProfessor } from '@/lib/ensino/convite-professor';
+import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { useSessao } from '@/lib/sessao';
@@ -23,17 +26,17 @@ export default function TelaAula() {
   const aula = useQuery({ queryKey: ['aula', id], queryFn: () => api.aula(id) });
   const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas });
   const [etapa, setEtapa] = useState(-1); // -1 teoria; 0..n-1 exercício; n resultado
-  const [notas, setNotas] = useState<(number | null)[]>([]);
+  const [notas, setNotas] = useState<(Avaliado | null)[]>([]);
   const aparelho = useRef<string | undefined>(undefined);
 
   const enviar = useMutation({
-    mutationFn: (nota: number) => api.enviarResultado(token!, id, nota, aparelho.current),
-    onSuccess: () => Promise.all([['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    mutationFn: (nota: number) => api.enviarResultado(token!, id, { nota, aparelho: aparelho.current, avaliacoes: avaliacoesParaEnviar(notas) }),
+    onSuccess: () => Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f))),
   });
 
   const total = aula.data?.exercicios.length ?? 0;
-  const terminouExercicio = useCallback((nota: number) => {
-    setNotas((v) => { const c = [...v]; c[etapa] = nota; return c; });
+  const avaliou = useCallback((a: Avaliado) => {
+    setNotas((v) => { const c = [...v]; c[etapa] = a; return c; });
   }, [etapa]);
   const aoAparelho = useCallback((a: string) => { aparelho.current = a; }, []);
 
@@ -66,12 +69,14 @@ export default function TelaAula() {
               </Cartao>
               <TicoDiz humor="sorrindo">{aula.data.dica}</TicoDiz>
               <Botao titulo="Bora praticar" onPress={() => setEtapa(0)} />
+              <ConviteProfessor aulaId={id} />
+              <AvisarErro aulaId={id} />
             </>
           )}
 
           {etapa >= 0 && etapa < total && (
-            <CartaoExercicio key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} nota={notas[etapa] ?? null}
-              aoTerminar={terminouExercicio} aoAparelho={aoAparelho} aoAvancar={avancar} />
+            <CartaoExercicio key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
+              aoAvaliar={avaliou} aoAparelho={aoAparelho} aoAvancar={avancar} />
           )}
 
           {etapa === total && (
@@ -91,6 +96,8 @@ export default function TelaAula() {
               {media >= NOTA_PARA_CONCLUIR && proxima && mesmaTrilha
                 ? <Botao titulo="Próxima aula" onPress={() => router.replace(`/aula/${proxima}`)} />
                 : <Botao titulo="Fazer a aula de novo" onPress={() => { setNotas([]); setEtapa(0); }} />}
+              <ConviteProfessor aulaId={id} />
+              <AvisarErro aulaId={id} />
               <Botao secundario titulo="Voltar para a Escola" onPress={() => router.replace('/escola')} />
               {!token && <Botao variante="ambar" titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />}
             </>

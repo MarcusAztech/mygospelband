@@ -4,20 +4,28 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { baixar } from '@/lib/baixar';
+import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
-import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
+import { MinhaAnotacao } from '@/lib/musicas/anotacao';
+import { Acao, Aviso, Fila, Links } from '@/lib/musicas/campos-musica';
+import { temArquivos } from '@/lib/musicas/arquivo-partitura';
+import { Capotraste } from '@/lib/musicas/capotraste';
+import { livroDoCulto } from '@/lib/musicas/chordpro';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
+import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
+import { useCapo } from '@/lib/musicas/usar-capo';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
-import { mudancaDeTom } from '@/lib/tom';
+import { mudancaDeTom, semitons, tomComCapo } from '@/lib/tom';
 import { BotaoVoltar } from '@/lib/voltar';
 
 /** Tela do músico: o repertório do culto com tudo o que precisa para ensaiar em casa. */
@@ -45,9 +53,12 @@ export default function Ensaio() {
         <Cartao titulo={dataBonita(culto.data)}>
           <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
           {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
-          {culto.repertorio.length > 0 && <Acao titulo="Acompanhar no culto" aoTocar={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
-          {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
-          {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
+          {culto.repertorio.length > 0 && <Botao titulo="Acompanhar no culto" onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
+          <Fila>
+            {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
+            {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
+            {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
+          </Fila>
         </Cartao>
       )}
       {culto?.repertorio.map((item) => (
@@ -56,8 +67,12 @@ export default function Ensaio() {
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
             <>
-              <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
-              <Acao titulo="Treinar esta música" aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+              <MinhaAnotacao musicaId={item.musicaId} titulo={item.titulo} igrejaId={igrejaId} token={token!} />
+              <Fila>
+                <Acao titulo="Treinar" rotulo={`Treinar ${item.titulo}`} aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+                <Acao titulo="Banda de apoio" rotulo={`Tocar ${item.titulo} com a banda de apoio`} aoTocar={() => router.push({ pathname: '/banda/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+                <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
+              </Fila>
               {eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />}
             </>
           )} />
@@ -84,26 +99,21 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
   const v = item.versao;
   const [luz, setLuz] = useState(false);
   const [folha, setFolha] = useState(false);
+  const tom = item.tom ?? v?.tom ?? null;
+  const [capo, setCapo] = useCapo(v?.id, tom);
+  const comCapo = capo > 0 && !!letra && semitons(letra.tom, tom) !== null;
   const mudanca = mudancaDeTom(v?.tom ?? null, item.tom);
   return (
-    <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{item.tom ?? v?.tom ?? '–'}</Text></View>}>
+    <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>}>
       {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {mudanca && <Texto>{mudanca}</Texto>}
-      {v && v.mapa.length > 0 && (
-        <View style={estilos.mapa}>
-          {v.mapa.map((p, n) => (
-            <View key={n} style={estilos.parte}>
-              <Text style={estilos.nomeParte}>{p.vezes > 1 ? `${p.parte} ×${p.vezes}` : p.parte}</Text>
-              {p.observacao && <Text style={estilos.nota}>{p.observacao}</Text>}
-            </View>
-          ))}
-        </View>
-      )}
+      {v && <MapaEmFila mapa={v.mapa} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}
-      {letra && folha && <FolhaLetra letra={letra} tom={item.tom ?? v?.tom ?? null} />}
+      {letra && folha && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCapo} />}
+      {letra && folha && <FolhaLetra letra={letra} tom={comCapo ? tomComCapo(tom, capo) : tom} />}
       {partituras}
       {v && v.mapa.length > 0 && <Acao titulo={luz ? 'Fechar a luz do palco' : 'Ver a luz do palco'} aoTocar={() => setLuz((l) => !l)} />}
       {v && luz && <PreviaLuz mapa={v.mapa} bpm={v.bpm} membros={banda} />}
@@ -116,8 +126,4 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
 const estilos = StyleSheet.create({
   tom: { minWidth: 48, height: 36, paddingHorizontal: espaco.p, borderRadius: 12, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.titulo, fontSize: 18, color: cores.sobrePrimaria },
-  mapa: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  parte: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: cores.primariaFundo, maxWidth: '100%' },
-  nomeParte: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
-  nota: { fontFamily: fontes.texto, fontSize: 12, color: cores.textoSuave },
 });

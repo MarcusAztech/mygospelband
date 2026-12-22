@@ -1,6 +1,24 @@
 import type { Aula } from '@mgb/contratos';
 import { AFINACAO_VIOLAO as afinacao, formas, golpesDeMao, noBraco } from './cordas.js';
 
+type Forma = { nome: string; casas: (number | null)[] };
+const escolher = <N extends string>(tabela: Record<N, Forma['casas']>) => (...nomes: N[]): Forma[] => nomes.map((nome) => ({ nome, casas: tabela[nome] }));
+
+const outras = escolher({
+  F: [1, 3, 3, 2, 1, 1],
+  'D/F#': [2, null, 0, 2, 3, 2],
+  'G/B': [null, 2, 0, 0, 0, 3],
+});
+/** Anelar e mínimo ficam na casa 3 das duas cordas finas. */
+const presas = escolher({
+  G: [3, 2, 0, 0, 3, 3],
+  Cadd9: [null, 3, 2, 0, 3, 3],
+  Em7: [0, 2, 2, 0, 3, 3],
+  Dsus4: [null, null, 0, 2, 3, 3],
+});
+/** Formas de G, D, Em e C com o capotraste na casa 2; o nome é o do acorde que soa. */
+const comCapo = formas('G', 'D', 'Em', 'C').map((f, i) => ({ ...f, nome: ['A', 'E', 'F#m', 'D'][i]! }));
+
 export const aulasViolao: Aula[] = [
   {
     id: 'violao-1-1', titulo: 'Afinar as seis cordas', minutos: 6,
@@ -16,7 +34,8 @@ export const aulasViolao: Aula[] = [
   {
     id: 'violao-1-2', titulo: 'Cordas soltas', minutos: 5,
     teoria: [
-      'Corda solta é a corda tocada sem apertar nenhuma casa. No desenho, ela aparece com o número 0.',
+      'Corda solta é a corda tocada sem apertar nenhuma casa. No desenho, ela fica na coluna "solta".',
+      'No desenho, a corda mais fina fica em cima e a mais grossa embaixo, ao contrário do que você vê no violão.',
       'Apoie o antebraço na caixa e toque uma corda por vez, deixando a nota soar.',
     ],
     dica: 'Olhe para o desenho, não para o violão. Seus dedos aprendem o caminho sozinhos.',
@@ -53,7 +72,7 @@ export const aulasViolao: Aula[] = [
   {
     id: 'violao-2-2', titulo: 'C e G', minutos: 9,
     teoria: [
-      'No Dó maior (C), toque da 5ª corda para baixo. No Sol maior (G), toque as seis cordas.',
+      'No Dó maior (C), toque da 5ª corda até a 1ª. No Sol maior (G), toque as seis cordas.',
       'O X no desenho é corda que não se toca.',
     ],
     dica: 'Não tire um dedo de cada vez. Levante a mão e desça com a forma pronta no ar.',
@@ -78,7 +97,7 @@ export const aulasViolao: Aula[] = [
   {
     id: 'violao-2-4', titulo: 'Am e o Fá sem sofrimento', minutos: 9,
     teoria: [
-      'O Lá menor (Am) tem a mesma forma do E, uma corda para baixo.',
+      'O Lá menor (Am) tem a mesma forma do E, com cada dedo na corda mais fina ao lado.',
       'O Fá com pestana assusta todo mundo. Comece pelo Fá de quatro cordas: o indicador aperta só as duas mais finas.',
     ],
     dica: 'O Fá sai feio nas primeiras vinte vezes. Na vigésima primeira ele sai menos feio.',
@@ -133,6 +152,78 @@ export const aulasViolao: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'batida', instrucao: 'Só o apoio: para baixo no 1 e no 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3) },
       { id: 'b', tipo: 'batida', instrucao: 'A batida completa: baixo, espera, baixo, cima, baixo, cima.', compasso: '6/8', bpm: 44, ...golpesDeMao('B.BCBC', 2, 3) },
+    ],
+  },
+  {
+    id: 'violao-4-1', titulo: 'Pestana: F e Bm', minutos: 10,
+    teoria: [
+      'Pestana é o indicador deitado, apertando várias cordas de uma vez. O Fá inteiro é a forma do E empurrada uma casa para a frente, com o indicador deitado na casa 1.',
+      'O Si menor (Bm) é a forma do Am levada para a casa 2. Quem toca em Ré e em Sol encontra esse acorde toda semana.',
+    ],
+    dica: 'Role o indicador um pouco para o lado do polegar: o osso aperta melhor que a carne. Cansou, descanse.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque o Fá com pestana, nas seis cordas.', afinacao, acordes: outras('F') },
+      { id: 'b', tipo: 'cifras', instrucao: 'Toque o Si menor (Bm).', afinacao, acordes: formas('Bm') },
+      { id: 'c', tipo: 'cifras', instrucao: 'No tom de Ré: D, A, Bm, G.', afinacao, acordes: formas('D', 'A', 'Bm', 'G') },
+    ],
+  },
+  {
+    id: 'violao-4-2', titulo: 'O baixo depois da barra', minutos: 8,
+    teoria: [
+      'Em D/F#, o acorde é Ré e a nota mais grave é Fá#. A letra depois da barra é o baixo.',
+      'Esses acordes ligam um ao outro: em G, D/F#, Em a nota grave desce Sol, Fá#, Mi, como uma escada.',
+    ],
+    dica: 'No D/F#, o indicador pega a 6ª corda na casa 2. Se tiver baixista, deixe que ele faça a escada e toque só o D.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque D/F# e depois G/B.', afinacao, acordes: outras('D/F#', 'G/B') },
+      { id: 'b', tipo: 'cifras', instrucao: 'A escada: G, D/F#, Em, e a volta: G/B, C.', afinacao, acordes: [...formas('G'), ...outras('D/F#'), ...formas('Em'), ...outras('G/B'), ...formas('C')] },
+    ],
+  },
+  {
+    id: 'violao-4-3', titulo: 'Dois dedos que não saem do lugar', minutos: 9,
+    teoria: [
+      'Deixe o anelar e o mínimo na casa 3 das duas cordas finas e troque só os outros dedos. É assim que muita música de adoração soa aberta e ligada.',
+      'Os nomes mudam um pouco: Em7, Cadd9 e Dsus4 são Em, C e D com uma nota a mais ou trocada.',
+    ],
+    dica: 'Se a cifra pede só C ou Em, confira com o teclado antes de usar essas formas. Nem toda música quer essa cor.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque o G com os dois dedos na casa 3.', afinacao, acordes: presas('G') },
+      { id: 'b', tipo: 'cifras', instrucao: 'Troque sem levantar os dois dedos: G, Cadd9, Em7, Dsus4.', afinacao, acordes: presas('G', 'Cadd9', 'Em7', 'Dsus4') },
+    ],
+  },
+  {
+    id: 'violao-4-4', titulo: 'Capotraste: o tom muda, a mão não', minutos: 8,
+    teoria: [
+      'O capotraste aperta todas as cordas numa casa e sobe o som inteiro. Na casa 2, a forma de G soa A.',
+      'Use quando o tom do cantor pede acordes difíceis. A coluna "solta" do desenho passa a ser o capotraste.',
+    ],
+    dica: 'Avise a banda do tom que soa, não da forma que você faz. Dizer "estou em Sol" com capotraste na 2 derruba o baixista.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Capotraste na casa 2. Faça as formas de G, D, Em e C: vão soar A, E, F#m e D.', afinacao: afinacao.map((n) => n + 2), acordes: comCapo },
+    ],
+  },
+  {
+    id: 'violao-4-5', titulo: 'Dedilhado para o começo da música', minutos: 10,
+    teoria: [
+      'No dedilhado, o polegar toca a nota grave e os outros dedos tocam as três cordas finas, uma de cada vez.',
+      'Indicador na 3ª corda, médio na 2ª e anelar na 1ª. A mão fica parada; só os dedos mexem.',
+    ],
+    dica: 'Toque devagar e deixe cada nota terminar de falar. Dedilhado corrido vira nervosismo.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Em Em: grave, 3ª, 2ª, 1ª, 2ª, 3ª.', afinacao, notas: noBraco([6, 0], [3, 0], [2, 0], [1, 0], [2, 0], [3, 0]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Em C, com o mesmo desenho da mão direita.', afinacao, notas: noBraco([5, 3], [3, 0], [2, 1], [1, 0], [2, 1], [3, 0]) },
+    ],
+  },
+  {
+    id: 'violao-4-6', titulo: 'Contar até três', minutos: 7,
+    teoria: [
+      'Em 3/4 cada compasso tem três tempos: UM, dois, três. É o compasso da valsa e de muitos hinos.',
+      'O primeiro tempo é o mais forte. Os outros dois respondem mais leves.',
+    ],
+    dica: 'Sabe contar até quatro? Então pare um antes.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Três batidas para baixo por compasso.', compasso: '3/4', bpm: 80, ...golpesDeMao('B.B.B.', 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Com a mão subindo: baixo, baixo-cima, baixo-cima.', compasso: '3/4', bpm: 80, ...golpesDeMao('B.BCBC', 4) },
     ],
   },
 ];

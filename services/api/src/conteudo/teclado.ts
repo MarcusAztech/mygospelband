@@ -17,6 +17,29 @@ const EM_DO = [
   { nome: 'Am', notas: [A - 12, C, E] }, { nome: 'F', notas: [F - 12, A - 12, C] },
 ];
 
+const EM_RE = [
+  { nome: 'D', notas: [A - 12, D, F + 1] }, { nome: 'A', notas: [A - 12, C + 1, E] },
+  { nome: 'Bm', notas: [B - 12, D, F + 1] }, { nome: 'G', notas: [B - 12, D, G] },
+];
+const SUS = {
+  G: { nome: 'Gsus4', notas: [G - 12, C, D] },
+  D: { nome: 'Dsus4', notas: [A - 12, D, G] },
+};
+/** O Ré e o Sol ficam em todos. */
+const PARADAS = [
+  { nome: 'G', notas: [B - 12, D, G] }, { nome: 'Cadd9', notas: [C, D, E, G] },
+  { nome: 'Em7', notas: [B - 12, D, E, G] }, SUS.D,
+];
+/** A esquerda desce de degrau em degrau. */
+const ESCADA_EM_SOL = [
+  { nome: 'G', notas: [G - 24, B - 12, D, G] }, { nome: 'D/F#', notas: [F - 23, A - 12, D, F + 1] },
+  { nome: 'Em', notas: [E - 24, B - 12, E, G] },
+];
+const ESCADA_EM_DO = [
+  { nome: 'C', notas: [C - 12, C, E, G] }, { nome: 'G/B', notas: [B - 24, B - 12, D, G] },
+  { nome: 'Am', notas: [A - 24, C, E, A] },
+];
+
 /** Um acorde a cada `cada` tempos; o último soa pelo mesmo tanto. */
 const noTempo = (acordes: { nome: string; notas: number[] }[], cada: number) =>
   ({ tempos: acordes.length * cada, acordes: acordes.map((a, i) => ({ ...a, tempo: i * cada })) });
@@ -87,7 +110,7 @@ export const aulasTeclado: Aula[] = [
       'Com a mesma forma (pula uma, pula uma) você monta outros acordes: Sol (G) é Sol, Si e Ré; Lá menor (Am) é Lá, Dó e Mi; Fá (F) é Fá, Lá e Dó.',
       'Esses quatro acordes (C, G, Am, F) tocam uma quantidade enorme de músicas de louvor.',
     ],
-    dica: 'Para Lá menor e Fá, use a inversão perto do Dó central. A mão quase não precisa andar.',
+    dica: 'Monte os três perto do Dó central, um pouco para a esquerda. Assim a mão quase não precisa andar.',
     exercicios: [
       { id: 'a', tipo: 'acorde', instrucao: 'Toque Sol (G): Sol, Si, Ré.', nome: 'G', notas: [G - 12, B - 12, D] },
       { id: 'b', tipo: 'acorde', instrucao: 'Toque Lá menor (Am): Lá, Dó, Mi.', nome: 'Am', notas: [A - 12, C, E] },
@@ -98,7 +121,7 @@ export const aulasTeclado: Aula[] = [
     id: 'teclado-2-3', titulo: 'A progressão do louvor', minutos: 10,
     teoria: [
       'C, G, Am e F em sequência é a progressão I–V–vi–IV. Ela aparece em muitas músicas congregacionais.',
-      'Troque de acorde sem soltar tudo: mantenha a nota que se repete e mova só as outras.',
+      'Quando dois acordes têm notas em comum, não solte tudo. De Am para F, o Lá e o Dó ficam parados: só a outra nota muda.',
     ],
     dica: 'Se a troca demorar, tudo bem. Hoje é para acertar as notas; a velocidade vem com os dias.',
     exercicios: [
@@ -188,6 +211,77 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'acompanhar', instrucao: 'G, D, Em e C, um acorde no 1 de cada compasso.', compasso: '6/8', bpm: 50, ...noTempo(EM_SOL, 2) },
       { id: 'b', tipo: 'acompanhar', instrucao: 'Agora repita o acorde no 4.', compasso: '6/8', bpm: 50, ...noTempo(EM_SOL.flatMap((a) => [a, a]), 1) },
+    ],
+  },
+  {
+    id: 'teclado-4-1', titulo: 'O acorde que pede para resolver', minutos: 8,
+    teoria: [
+      'No sus4, a 3ª nota da escala do acorde sobe um degrau e fica suspensa. Em Gsus4, o Si vira Dó; em Dsus4, o Fá# vira Sol.',
+      'Ele pede para voltar. Toque o sus4 e depois o acorde normal: a tensão descansa.',
+    ],
+    dica: 'Use no fim da frase, antes da congregação entrar. Em todo acorde, vira tique.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Só um dedo se mexe: Gsus4, G.', acordes: [SUS.G, EM_SOL[0]!] },
+      { id: 'b', tipo: 'progressao', instrucao: 'Agora com o Ré: Dsus4, D.', acordes: [SUS.D, EM_SOL[1]!] },
+    ],
+  },
+  {
+    id: 'teclado-4-2', titulo: 'Duas notas que ficam', minutos: 9,
+    teoria: [
+      'Deixe o Ré e o Sol parados e mude só o resto da mão. G vira Cadd9, Em7 e Dsus4 quase sem esforço.',
+      'É a cor aberta de muita música de adoração. O violão tem uma aula igual a esta, com dois dedos parados.',
+    ],
+    dica: 'Combine com o violonista: se os dois usarem as mesmas notas paradas, o som vira um só.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'G, Cadd9, Em7, Dsus4, sem soltar o Ré e o Sol.', acordes: PARADAS },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'No tempo, um por compasso. O Ré e o Sol podem ficar presos: troque só o resto da mão.', bpm: 66, ...noTempo(PARADAS, 4) },
+    ],
+  },
+  {
+    id: 'teclado-4-3', titulo: 'A mão esquerda desce a escada', minutos: 10,
+    teoria: [
+      'Nos acordes com barra, a mão esquerda toca a nota depois da barra. Em G, D/F#, Em, ela desce Sol, Fá#, Mi.',
+      'Se a banda tem baixista, deixe o grave com ele e toque a esquerda uma oitava acima, ou nem toque.',
+    ],
+    dica: 'Escute o baixista antes de descer a mão esquerda. Dois graves brigando viram trovão.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Em Sol: G, D/F#, Em.', acordes: ESCADA_EM_SOL },
+      { id: 'b', tipo: 'progressao', instrucao: 'Em Dó: C, G/B, Am.', acordes: ESCADA_EM_DO },
+    ],
+  },
+  {
+    id: 'teclado-4-4', titulo: 'O tom de Ré', minutos: 9,
+    teoria: [
+      'Ré maior é confortável para violão, então aparece muito no louvor. Os acordes principais são D, A, Bm e G.',
+      'As teclas pretas são o Fá# e o Dó#. O Lá maior (A) é Lá, Dó#, Mi; o Si menor (Bm) é Si, Ré, Fá#.',
+    ],
+    dica: 'Tecla preta não morde. O polegar é que costuma fugir dela: deixe ele nas brancas.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Toque D, A, Bm e G.', acordes: EM_RE },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'No tempo, um por compasso.', bpm: 70, ...noTempo(EM_RE, 4) },
+    ],
+  },
+  {
+    id: 'teclado-4-5', titulo: 'Contar até três', minutos: 7,
+    teoria: [
+      'Em 3/4 cada compasso tem três tempos: UM, dois, três. Muitos hinos são assim.',
+      'Toque o acorde no 1 e deixe soar no 2 e no 3.',
+    ],
+    dica: 'Hino antigo não é música lenta. Conte antes de começar e confie na contagem.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'G, D, Em e C, um por compasso.', compasso: '3/4', bpm: 84, ...noTempo(EM_SOL, 3) },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'Em Ré: D, A, Bm e G.', compasso: '3/4', bpm: 84, ...noTempo(EM_RE, 3) },
+    ],
+  },
+  {
+    id: 'teclado-4-6', titulo: 'Fundo para a oração', minutos: 8,
+    teoria: [
+      'Na oração, o teclado segura o ambiente: acordes longos, volume baixo e nenhuma pressa.',
+      'Aqui cada acorde dura dois compassos. A troca precisa ser tão macia que ninguém repara.',
+    ],
+    dica: 'Ninguém pode sair da oração lembrando do teclado. Se reparou, estava alto.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'Um acorde a cada dois compassos: G, D, Em, C.', bpm: 60, ...noTempo(EM_SOL, 8) },
     ],
   },
 ];

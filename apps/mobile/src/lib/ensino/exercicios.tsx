@@ -14,6 +14,8 @@ import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
 import { useMicrofone } from './microfone';
+import { mapaDaSequencia, mapaDeCanto, mapaDeRitmo } from './mapa';
+import { MapaDeErros } from './mapa-de-erros';
 import { useMidi } from './midi';
 import { audio, clique, tocarNota } from './som';
 import { escolherVozAguda, vozAguda } from './voz';
@@ -73,7 +75,8 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercici
         aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
-      {!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}
+      <View accessibilityLiveRegion="polite">{!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}</View>
+      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
     </View>
   );
@@ -127,6 +130,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now() })} aoSoltar={() => {}} />
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <MapaDeErros grupos={mapaDeRitmo(resultado.desvios)} />}
       {(fase === 'parado' || fase === 'fim') && (
         <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques antes)'} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
@@ -137,7 +141,14 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
 
 // ---------- Canto ----------
 
-function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'cantar' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoAparelho }: {
+  ex: Extract<Exercicio, { tipo: 'cantar' }>;
+  /** Notas das outras vozes em cada passo, para cantar junto. */
+  outras?: number[][];
+  /** As notas já estão na altura da voz da pessoa: não pergunta se ela é grave ou aguda. */
+  alturaReal?: boolean;
+  aoTerminar: AoTerminar; aoAparelho: (a: string) => void;
+}) {
   const mic = useMicrofone();
   const [fase, setFase] = useState<'parado' | 'ouvindo' | 'cantando' | 'fim'>('parado');
   const [indice, setIndice] = useState(0);
@@ -161,7 +172,7 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
   const comecar = async () => {
     if (!mic.ligado && !(await mic.ligar())) return;
     aoAparelho('microfone');
-    const roteiro = roteiroCanto(ex, aguda ? 12 : 0);
+    const roteiro = roteiroCanto(ex, aguda && !alturaReal ? 12 : 0, outras);
     const agora = audio()?.currentTime ?? 0;
     amostras.current = ex.notas.map(() => []);
     rodada.current = { inicio: performance.now(), roteiro };
@@ -170,7 +181,7 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
     setFase('ouvindo');
     const em = (s: number, f: () => void) => { const id = setTimeout(f, s * 1000); return () => clearTimeout(id); };
     cancelar.current = [
-      ...roteiro.sons.map((s) => tocarNota(s.nota, s.dura, agora + s.em)),
+      ...roteiro.sons.map((s) => tocarNota(s.nota, s.dura, agora + s.em, s.volume)),
       ...roteiro.janelas.flatMap((j, i) => {
         const proxima = roteiro.janelas[i + 1];
         return [
@@ -199,19 +210,22 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{fase === 'ouvindo' && ex.referencia === 'frase' ? '♪' : nomeNota(alvo)}</Text>
         <Text style={estilos.passo}>
-          {fase === 'ouvindo' ? (ex.referencia === 'nenhuma' ? 'ouça a melodia e ache a sua nota' : 'escute')
+          {fase === 'ouvindo' ? (ex.referencia === 'nenhuma' ? `ouça ${outras ? 'as outras vozes' : 'a melodia'} e ache a sua nota` : 'escute')
             : fase === 'cantando' ? 'cante agora' : ex.notas.length === 1 ? '1 nota' : `${ex.notas.length} notas`}
         </Text>
         {melodia !== undefined && <Text style={estilos.passo}>{`Melodia: ${nomeNota(melodia)}`}</Text>}
       </View>
       <Medidor cents={cents} tolerancia={ex.toleranciaCents} />
-      {ex.melodia && parado && <Texto>Use fone de ouvido: sem ele, o microfone escuta a melodia junto com você.</Texto>}
+      {(ex.melodia || outras) && parado && <Texto>{`Use fone de ouvido: sem ele, o microfone escuta ${outras ? 'as outras vozes' : 'a melodia'} junto com você.`}</Texto>}
       {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
       {resultado && <TicoDiz humor={resultado.nota >= 70 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <MapaDeErros grupos={mapaDeCanto(ex.notas, resultado)} />}
       {parado && (
         <>
-          <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
-            aoEscolher={(v) => { escolherVozAguda(v === 'aguda'); setAguda(v === 'aguda'); }} />
+          {!alturaReal && (
+            <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
+              aoEscolher={(v) => { escolherVozAguda(v === 'aguda'); setAguda(v === 'aguda'); }} />
+          )}
           <Botao titulo={fase === 'fim' ? 'Cantar de novo' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
         </>
       )}

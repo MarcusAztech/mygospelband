@@ -1,5 +1,6 @@
 import {
   AceitarConvite, AlterarPapel, Convite, CriarConvite, CriarIgreja, Erro, IdentidadeIgreja, IgrejaCriada, ListaMembros, Membro,
+  FichaCompleta,
 } from '@mgb/contratos';
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -8,6 +9,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, convites, igrejas, membros, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { listarMembros } from '../servicos/consultas.js';
+import { fichaDoMembro } from '../servicos/ficha.js';
 import { gerarCodigoConvite, paraSubdominio, sufixoAleatorio } from '../servicos/texto.js';
 
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -164,12 +166,29 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
         entidadeId: m.id, depois: { membroId: m.id, de: m.papel, papel: req.body.papel }, via: 'api',
       });
       const [u] = await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, m.usuarioId));
-      return { id: m.id, usuarioId: m.usuarioId, nome: u?.nome ?? '', papel: req.body.papel, instrumentos: m.instrumentos, avatar: u?.avatar ?? null };
+      return { id: m.id, usuarioId: m.usuarioId, nome: u?.nome ?? '', papel: req.body.papel, instrumentos: m.instrumentos, avatar: u?.avatar ?? null, maxPorMes: m.maxPorMes };
     });
     if (r === 'nao_achou') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Membro não encontrado.' });
     if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só um administrador muda o papel de outro administrador.' });
     if (r === 'sem_lider') return res.code(409).send(SEM_LIDER);
     return r;
+  });
+
+  app.get('/igrejas/:igrejaId/membros/:membroId/ficha', {
+    schema: {
+      summary: 'Ficha de uma pessoa da igreja (liderança)',
+      description: 'Dados, histórico de escalas dos últimos `dias` (vezes, recusas, veio/faltou, funções, músicas), próximas escalas e os dias em que avisou que não pode.',
+      tags: ['igrejas'], operationId: 'verFichaMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(730).default(180) }),
+      response: { 200: FichaCompleta, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const ficha = await comContexto(app.banco, ctx, (tx) => fichaDoMembro(tx, ctx.igrejaId, req.params.membroId, req.query.dias));
+    if (!ficha) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa pessoa não é desta igreja.' });
+    return ficha;
   });
 
   app.delete('/igrejas/:igrejaId/membros/:membroId', {

@@ -1,5 +1,5 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Conquista, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
-import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, sql, sum } from 'drizzle-orm';
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Conquista, type LembretePratica, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
+import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
 import { conquistas, diaLocal, montarDia, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
@@ -7,6 +7,7 @@ import { cultos, escalas, membros, metasPratica, praticas, progressoAulas, trein
 import { buscarEu } from './consultas.js';
 import { buscarProgresso } from './ensino.js';
 import { itensPorCulto } from './repertorios.js';
+import { PRATICAS_LIVRES } from './pratica-livre.js';
 import { treinoDaMusica } from './treino.js';
 
 const META_PADRAO = 10;
@@ -48,11 +49,10 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
   for (const { musicaId, titulo } of unicas) {
     const ultimo = ultimoTreino.get(musicaId);
     const treinadaHoje = !!ultimo && diaLocal(new Date(ultimo)) === hoje;
-    if (!treinadaHoje) {
-      if (lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
-      // Sem tom e sem BPM não há o que treinar.
-      if (!(await treinoDaMusica(tx, cultoId, musicaId, instrumento))?.exercicios.length) continue;
-    }
+    if (!treinadaHoje && lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
+    const treino = await treinoDaMusica(tx, ctx.usuarioId, cultoId, musicaId, instrumento);
+    // Sem tom e sem BPM não há o que treinar.
+    if (!treinadaHoje && !treino?.exercicios.length) continue;
     let nota: number | null = null;
     if (treinadaHoje) {
       const feitos = await tx.select({ nota: treinosMusica.nota, criadoEm: treinosMusica.criadoEm }).from(treinosMusica)
@@ -60,7 +60,7 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
         .orderBy(desc(treinosMusica.criadoEm)).limit(50);
       nota = Math.max(...feitos.filter((f) => diaLocal(f.criadoEm) === hoje).map((f) => f.nota));
     }
-    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: diasEntre(hoje, diaLocal(proximo.data)), treinadaHoje, nota });
+    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: diasEntre(hoje, diaLocal(proximo.data)), treinadaHoje, nota, aulas: treino?.aulas });
   }
   return lista;
 }
@@ -87,7 +87,7 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
       aulaId: progressoAulas.aulaId, concluida: progressoAulas.concluida, tentativas: progressoAulas.tentativas,
       melhorNota: progressoAulas.melhorNota, revisarEm: progressoAulas.revisarEm,
     }).from(progressoAulas).where(eq(progressoAulas.usuarioId, usuarioId)).orderBy(asc(progressoAulas.aulaId));
-    const [metaSalva] = await tx.select({ minutos: metasPratica.minutos }).from(metasPratica).where(eq(metasPratica.usuarioId, usuarioId));
+    const [metaSalva] = await tx.select({ minutos: metasPratica.minutos, lembreteHora: metasPratica.lembreteHora }).from(metasPratica).where(eq(metasPratica.usuarioId, usuarioId));
 
     const meta = metaSalva?.minutos ?? META_PADRAO;
     const praticados = porInstrumento.flatMap((p) => {
@@ -102,6 +102,7 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
       sequencia: sequencia(porDia.map((d) => d.dia), hoje),
       semana: Array.from({ length: 7 }, (_, i) => somarDias(hoje, i - 6)).map((dia) => ({ dia, minutos: minutosDoDia.get(dia) ?? 0 })),
       precisaNivelar: foco === null,
+      lembreteHora: metaSalva?.lembreteHora ?? null,
       itens: montarDia({
         hoje, meta, minutosFeitos, trilhas: TRILHAS, foco,
         recentes: praticados.filter((p) => p.dia >= somarDias(hoje, -DIAS_RECENTE)).map((p) => p.instrumento),
@@ -118,12 +119,18 @@ export async function definirMeta(banco: Banco, usuarioId: string, { minutos }: 
   return { minutos };
 }
 
+export async function definirLembrete(banco: Banco, usuarioId: string, { hora }: LembretePratica): Promise<LembretePratica> {
+  await comContexto(banco, { usuarioId }, (tx) => tx.insert(metasPratica).values({ usuarioId, minutos: META_PADRAO, lembreteHora: hora })
+    .onConflictDoUpdate({ target: metasPratica.usuarioId, set: { lembreteHora: hora } }));
+  return { hora };
+}
+
 export async function conquistasDaPessoa(banco: Banco, usuarioId: string): Promise<Conquista[]> {
   return comContexto(banco, { usuarioId }, async (tx) => {
     const minhas = eq(praticas.usuarioId, usuarioId);
     const contar = (filtro: ReturnType<typeof sql>) => sql<number>`count(*) filter (where ${filtro})`.mapWith(Number);
     const [numeros] = await tx.select({
-      notasCem: contar(sql`${praticas.nota} = 100`),
+      notasCem: contar(sql`${praticas.nota} = 100 and (${praticas.aulaId} is null or ${notInArray(praticas.aulaId, PRATICAS_LIVRES)})`),
       musicasInteiras: contar(sql`${praticas.inteira} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
       revisoes: contar(sql`${praticas.revisao} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
     }).from(praticas).where(minhas);

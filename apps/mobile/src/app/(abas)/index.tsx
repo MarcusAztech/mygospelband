@@ -1,7 +1,9 @@
+import { fraseDaChegada } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { Apresentacao } from '@/lib/apresentacao-cartao';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
@@ -9,12 +11,19 @@ import { pendenciasDaEscala } from '@/lib/ministerio/pendencias';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { minhasProximas } from '@/lib/minhas-escalas';
 import { nomeDoEvento } from '@/lib/evento';
+import { FaltaNoRepertorio } from '@/lib/musicas/falta-no-culto-cartao';
+import { SugeridasNoHoje } from '@/lib/musicas/sugeridas-cartao';
+import { PrimeirosPassos } from '@/lib/primeiros-passos-cartao';
 import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { quandoFoi, recadosDoHoje } from '@/lib/recados';
 import { PedirTroca, VagasParaAssumir } from '@/lib/ministerio/trocas';
+import { PedidoNoHoje } from '@/lib/ministerio/disponibilidade';
+import { MinistracoesNoHoje } from '@/lib/ministerio/ministracoes';
+import { TarefasNoHoje } from '@/lib/ministerio/tarefas';
+import { AniversariantesNoHoje } from '@/lib/ministerio/aniversarios';
 
 function saudacao() {
   const h = new Date().getHours();
@@ -54,7 +63,11 @@ export default function Hoje() {
   const nome = eu.data?.usuario.nome.split(' ')[0];
   const papel = eu.data?.igrejas[0]?.papel;
   const lider = papel === 'lider' || papel === 'admin';
-  const pendencias = lider && cultos.data ? pendenciasDaEscala(cultos.data.itens, new Date()) : [];
+  const ministerios = useQuery({
+    queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId && lider,
+  });
+  const vagas = new Map((ministerios.data?.itens ?? []).flatMap((m) => (m.vagas ? [[m.id, m.vagas] as const] : [])));
+  const pendencias = lider && cultos.data ? pendenciasDaEscala(cultos.data.itens, new Date(), 14, vagas) : [];
 
   const fala = !token
     ? 'Oi! Eu sou o Tico, o metrônomo sincero. Entra aí que eu te mostro tua escala e o que falta treinar.'
@@ -74,6 +87,10 @@ export default function Hoje() {
         </View>
       </View>
 
+      {token && igrejaId && <Apresentacao igrejaId={igrejaId} token={token} />}
+
+      {lider && token && igrejaId && cultos.data && <PrimeirosPassos cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
+
       <TreinoDeHoje curto />
 
       {token ? (
@@ -85,6 +102,8 @@ export default function Hoje() {
               <Texto forte>{dataBonita(proximo.data)}</Texto>
               {proximo.local && <Texto suave>{proximo.local}</Texto>}
               <Texto suave>{`Você: ${funcoes}`}</Texto>
+              {fraseDaChegada(proximo.data, proximo.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(proximo.data, proximo.chegadaMin)}`}</Texto>}
+              {proximo.observacao && <Texto>{`📝 ${proximo.observacao}`}</Texto>}
               {minha.confirmacao === 'pendente' && !atual!.minhas.some((e) => e.troca) && (
                 <View style={estilos.responder}>
                   <View style={{ flex: 1 }}><Botao titulo="Vou tocar" onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
@@ -121,7 +140,14 @@ export default function Hoje() {
         </Cartao>
       )}
 
+      {token && igrejaId && <MinistracoesNoHoje igrejaId={igrejaId} token={token} />}
+      {token && igrejaId && <TarefasNoHoje igrejaId={igrejaId} token={token} />}
+
+      {token && igrejaId && <PedidoNoHoje igrejaId={igrejaId} token={token} lider={lider} />}
+
       {token && igrejaId && <VagasParaAssumir igrejaId={igrejaId} token={token} />}
+
+      {token && igrejaId && <AniversariantesNoHoje igrejaId={igrejaId} token={token} usuarioId={meuId} />}
 
       {recadosHoje.length > 0 && (
         <Cartao titulo="Recados da liderança" acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>
@@ -135,7 +161,8 @@ export default function Hoje() {
         </Cartao>
       )}
 
-      {lider && cultos.data && (
+      {/* Sem encontro marcado não há o que conferir: "tudo certo" enganaria. */}
+      {lider && !!cultos.data?.itens.length && (
         <Cartao titulo="Para resolver na escala" acao={pendencias.length ? <Etiqueta tom="alerta">{String(pendencias.length)}</Etiqueta> : undefined}>
           {pendencias.length === 0 && <Texto suave>Tudo certo nas escalas das próximas duas semanas.</Texto>}
           {pendencias.slice(0, 6).map((p, k) => (
@@ -153,6 +180,10 @@ export default function Hoje() {
           {pendencias.length > 6 && <Texto suave>{`E mais ${pendencias.length - 6}. Veja no Ministério.`}</Texto>}
         </Cartao>
       )}
+
+      {lider && token && igrejaId && cultos.data && <FaltaNoRepertorio cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
+
+      {lider && token && igrejaId && cultos.data && <SugeridasNoHoje cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
 
       <TicoDiz humor={minha?.confirmacao === 'pendente' ? 'desconfiado' : 'sorrindo'}>{fala}</TicoDiz>
 

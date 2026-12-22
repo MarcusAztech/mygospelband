@@ -1,8 +1,8 @@
-import type { Culto } from '@mgb/contratos';
+import { fraseDaChegada, linhasDoRepertorio, type Culto } from '@mgb/contratos';
 
 /*
  * Texto pronto para o grupo do WhatsApp do ministério: data, local, quem toca o quê
- * (agrupando as funções de cada pessoa) e o repertório com o tom. Sem React Native, para testar.
+ * (agrupando as funções de cada pessoa) e o repertório com tom, versão e um link para ouvir. Sem React Native, para testar.
  */
 
 const MARCA = { confirmado: '✅', pendente: '⏳', recusado: '❌' } as const;
@@ -17,6 +17,9 @@ export function dataDoCulto(iso: string, fuso = 'America/Sao_Paulo'): string {
 export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; link?: string | null } = {}): string {
   const linhas: string[] = [`*${opcoes.titulo ? `${opcoes.titulo} · ` : ''}${dataDoCulto(culto.data)}*`];
   if (culto.local) linhas.push(`📍 ${culto.local}`);
+  const chegada = fraseDaChegada(culto.data, culto.chegadaMin);
+  if (chegada) linhas.push(`🕐 ${chegada}`);
+  if (culto.observacao) linhas.push(`📝 ${culto.observacao}`);
 
   const pessoas = new Map<string, { nome: string; funcoes: string[]; confirmacao: keyof typeof MARCA }>();
   for (const e of culto.escala) {
@@ -32,11 +35,7 @@ export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; 
     for (const p of pessoas.values()) linhas.push(`${MARCA[p.confirmacao]} ${p.nome.split(' ')[0]}: ${p.funcoes.join(' e ')}`);
   }
 
-  const musicas = [...culto.repertorio].sort((a, b) => a.ordem - b.ordem);
-  if (musicas.length) {
-    linhas.push('', '*Repertório*');
-    musicas.forEach((m, i) => linhas.push(`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`));
-  }
+  if (culto.repertorio.length) linhas.push('', '*Repertório*', ...linhasDoRepertorio(culto.repertorio));
   if (opcoes.link) linhas.push('', `Detalhes, cifras e confirmação: ${opcoes.link}`);
   return linhas.join('\n');
 }

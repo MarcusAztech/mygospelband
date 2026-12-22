@@ -1,10 +1,10 @@
 import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
+import { DO_TREINO_DA_MUSICA, fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
 
 const aula = (aulaId: string, feito = false): ItemDoDia => ({ tipo: 'aula', aulaId, titulo: aulaId, instrumento: 'baixo', minutos: 5, motivo: '', feito, nota: feito ? 80 : null });
 const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
-  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, itens: [], ...mais });
+  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: null, itens: [], ...mais });
 
 describe('treino de hoje na tela', () => {
   it('aponta o primeiro que falta e enche a barra pela meta', () => {
@@ -28,5 +28,13 @@ describe('treino de hoje na tela', () => {
     expect(rotaDoItem(aula('baixo-1-1'))).toBe('/aula/baixo-1-1');
     expect(rotaDoItem({ ...aula('x'), tipo: 'musica', musicaId: 'm', cultoId: 'c', igrejaId: 'i' } as ItemDoDia))
       .toEqual({ pathname: '/treino/[id]', params: { id: 'm', cultoId: 'c', igrejaId: 'i' } });
+  });
+});
+
+describe('lista de aulas do treino da música', () => {
+  it('é refeita quando a pessoa conclui uma aula, sem refazer o resto do culto', () => {
+    const refaz = (queryKey: unknown[]) => DO_TREINO_DA_MUSICA.predicate({ queryKey });
+    expect(refaz(['cultos', 'igreja', 'treino', 'culto', 'musica', 'violao'])).toBe(true);
+    expect(refaz(['cultos', 'igreja'])).toBe(false);
   });
 });

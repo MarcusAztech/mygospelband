@@ -1,9 +1,16 @@
-import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, ListaTrilhas, MetaPratica, Nivelamento, Progresso, ProgressoAula, TreinoDoDia } from '@mgb/contratos';
+import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { provasDe } from '../conteudo/prova.js';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
+import { avisarErroNaAula, avisosDeAulas, meuAvisoDaAula, resolverAvisoDaAula } from '../servicos/avisos-aula.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
-import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
+import { teoriaEmGraus } from '../servicos/graus.js';
+import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { registrarPraticaLivre } from '../servicos/pratica-livre.js';
+import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
+import { conquistasDaPessoa, definirLembrete, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
+import { cantarEmVozes } from '../servicos/vozes.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamAula = z.object({ aulaId: z.string().regex(/^[a-z]+-\d+-\d+$/) });
@@ -28,6 +35,15 @@ export const rotasEnsino: FastifyPluginAsyncZod = async (app) => {
     return aula;
   });
 
+  app.get('/nivelamentos/prova/:instrumento', {
+    schema: {
+      summary: 'A prova tocada do nivelamento',
+      description: 'Um exercício por degrau. Passar no do nível 1 mostra que a pessoa já está no 2; no do nível 2, que já está no 3.',
+      tags: ['ensino'], operationId: 'verProvaNivelamento',
+      params: z.object({ instrumento: InstrumentoEnsino }), response: { 200: ProvaNivelamento, 400: Erro },
+    },
+  }, async (req) => ({ instrumento: req.params.instrumento, provas: provasDe(req.params.instrumento) }));
+
   await app.register(rotasEnsinoLogado);
 };
 
@@ -50,19 +66,45 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req, res) => {
     if (!buscarAula(req.params.aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
-    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body.nota);
+    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body.nota, req.body.avaliacoes);
   });
+
+  logado.post('/aulas/:aulaId/aviso', {
+    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    schema: {
+      summary: 'Avisa que algo numa aula parece errado',
+      description: 'Quem revisa o conteúdo lê o texto, sem saber de quem é. Um aviso aberto por aula.',
+      tags: ['ensino'], operationId: 'avisarErroNaAula', security: seguranca,
+      params: ParamAula, body: AvisarErroNaAula, response: { 201: MeuAvisoDaAula, 400: Erro, 401: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const { aulaId } = req.params;
+    if (!buscarAula(aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
+    if (!await avisarErroNaAula(logado.banco, req.usuarioId!, aulaId, req.body.texto)) {
+      return res.code(409).send({ erro: 'ja_avisou', mensagem: 'Você já avisou sobre esta aula. Assim que alguém revisar, dá para mandar outro.' });
+    }
+    return res.code(201).send(await meuAvisoDaAula(logado.banco, req.usuarioId!, aulaId));
+  });
+
+  logado.get('/aulas/:aulaId/aviso', {
+    schema: {
+      summary: 'O meu último aviso sobre uma aula, com a resposta', tags: ['ensino'], operationId: 'verMeuAvisoDaAula', security: seguranca,
+      params: ParamAula, response: { 200: MeuAvisoDaAula, 401: Erro },
+    },
+  }, async (req) => meuAvisoDaAula(logado.banco, req.usuarioId!, req.params.aulaId));
 
   logado.post('/nivelamentos', {
     schema: {
-      summary: 'Nivelamento curto: sugere o nível e o módulo de entrada', tags: ['ensino'],
+      summary: 'Nivelamento curto: sugere o nível e o módulo de entrada',
+      description: 'O nível sai das três perguntas. Se a prova tocada vier junto, ela vale mais do que as respostas.', tags: ['ensino'],
       operationId: 'criarNivelamento', security: seguranca,
       body: CriarNivelamento, response: { 201: Nivelamento, 401: Erro },
     },
   }, async (req, res) => {
     const { instrumento, ...respostas } = req.body;
+    const { prova = [], ...perguntas } = respostas;
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento)!;
-    const nivel = Math.min(nivelSugerido(respostas), trilha.modulos.length);
+    const nivel = Math.min(nivelDaProva(nivelSugerido(perguntas), prova), trilha.modulos.length);
     await salvarNivelamento(logado.banco, req.usuarioId!, instrumento, respostas, nivel);
     return res.code(201).send({ instrumento, nivel, moduloInicial: trilha.modulos[nivel - 1]!.id });
   });
@@ -83,10 +125,99 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req) => definirMeta(logado.banco, req.usuarioId!, req.body));
 
+  logado.put('/lembrete-pratica', {
+    schema: {
+      summary: 'Muda a hora do meu lembrete de treino no celular',
+      description: 'Hora cheia de Brasília, das 6h às 22h; nula desliga. Só chega em aparelho com notificação ligada, uma vez por dia, a quem ainda não bateu a meta.',
+      tags: ['ensino'], operationId: 'definirLembretePratica', security: seguranca,
+      body: LembretePratica, response: { 200: LembretePratica, 400: Erro, 401: Erro },
+    },
+  }, async (req) => definirLembrete(logado.banco, req.usuarioId!, req.body));
+
   logado.get('/conquistas', {
     schema: {
       summary: 'As minhas conquistas no ensino e quanto falta para cada uma', tags: ['ensino'], operationId: 'minhasConquistas',
       security: seguranca, response: { 200: ListaConquistas, 401: Erro },
     },
   }, async (req) => ({ itens: await conquistasDaPessoa(logado.banco, req.usuarioId!) }));
+
+  logado.get('/ouvido/rodada', {
+    schema: {
+      summary: 'Uma rodada de treino de ouvido',
+      description: 'Oito perguntas com os acordes das músicas dos cultos recentes e próximos das minhas igrejas, no tom do culto; sem elas, em tons comuns. '
+        + 'As notas vão como números MIDI e a letra nunca vai. Sem nível, vale o que as minhas últimas notas pedem: duas boas seguidas sobem, duas ruins descem. A mesma semente dá a mesma rodada enquanto o repertório e o nível não mudam.',
+      tags: ['ensino'], operationId: 'verRodadaOuvido', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      response: { 200: RodadaOuvido, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDeOuvido(logado.banco, req.usuarioId!, req.query));
+
+  logado.post('/ouvido/resultados', {
+    schema: {
+      summary: 'Guarda uma rodada de ouvido terminada',
+      description: 'Conta os minutos e o dia na minha prática. Não muda nível nem progresso de aula.',
+      tags: ['ensino'], operationId: 'registrarOuvido', security: seguranca,
+      body: RegistrarOuvido, response: { 201: OuvidoFeito, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => res.code(201).send(await registrarPraticaLivre(logado.banco, req.usuarioId!, { ...req.body, tipo: 'ouvido' })));
+
+  logado.post('/praticas-livres', {
+    schema: {
+      summary: 'Guarda uma prática fora das aulas: ouvido, graus ou vozes',
+      description: 'Conta os minutos e o dia na minha prática. Não muda nível nem progresso de aula.',
+      tags: ['ensino'], operationId: 'registrarPraticaLivre', security: seguranca,
+      body: RegistrarPraticaLivre, response: { 201: OuvidoFeito, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => res.code(201).send(await registrarPraticaLivre(logado.banco, req.usuarioId!, req.body)));
+
+  logado.get('/graus', {
+    schema: {
+      summary: 'Os acordes de um tom em graus e as músicas da igreja escritas assim',
+      description: 'Os sete acordes do tom, o papel de cada um e caminhos comuns. Junto vão os acordes das músicas com cifra dos cultos recentes e próximos das minhas igrejas, '
+        + 'no tom pedido; música menor num tom maior, ou o contrário, fica no tom do culto. Sem tom, vale o da primeira música. A letra nunca vai.',
+      tags: ['ensino'], operationId: 'verGrausDoTom', security: seguranca,
+      querystring: z.object({ tom: TomEscolhido.optional() }), response: { 200: TeoriaEmGraus, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => (await teoriaEmGraus(logado.banco, req.usuarioId!, req.query.tom))
+    ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
+
+  logado.get('/vozes', {
+    schema: {
+      summary: 'Uma música da igreja aberta em soprano, contralto, tenor e baixo',
+      description: 'As linhas são montadas pelo app a partir da cifra, no tom do culto; não são a melodia nem o arranjo da música. Vêm até oito acordes de cada parte. '
+        + 'Sem musicaId, vale a primeira música com cifra dos cultos recentes e próximos das minhas igrejas; sem nenhuma, um caminho comum. A letra nunca vai.',
+      tags: ['ensino'], operationId: 'cantarEmVozes', security: seguranca,
+      querystring: z.object({ musicaId: z.uuid().optional() }), response: { 200: CantarEmVozes, 400: Erro, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => (await cantarEmVozes(logado.banco, req.usuarioId!, req.query.musicaId))
+    ?? res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esta música não está nos cultos recentes e próximos com cifra.' }));
+
+  logado.get('/revisao/qualidade-notas', {
+    schema: {
+      summary: 'Quantas notas do app são contestadas, por tipo de exercício e entrada (revisores)',
+      description: 'Soma dos últimos 90 dias, sem dizer de quem são. A meta é ficar abaixo de 5%.',
+      tags: ['ensino'], operationId: 'verQualidadeNotas', security: seguranca, response: { 200: QualidadeNotas, 401: Erro, 403: Erro },
+    },
+  }, async (req, res) => (await qualidadeDasNotas(logado.banco, req.usuarioId!))
+    ?? res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem revisa vê isto.' }));
+
+  logado.get('/revisao/aulas', {
+    schema: {
+      summary: 'Avisos de erro nas aulas que ninguém resolveu (revisores)', description: 'Do mais antigo para o mais novo, sem dizer de quem são.',
+      tags: ['ensino'], operationId: 'listarAvisosDeAulas', security: seguranca, response: { 200: AvisosDeAulas, 401: Erro, 403: Erro },
+    },
+  }, async (req, res) => (await avisosDeAulas(logado.banco, req.usuarioId!))
+    ?? res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem revisa vê isto.' }));
+
+  logado.post('/revisao/aulas/:avisoId', {
+    schema: {
+      summary: 'Resolve um aviso de erro numa aula, com ou sem resposta (revisores)', tags: ['ensino'], operationId: 'resolverAvisoDaAula',
+      security: seguranca, params: z.object({ avisoId: z.uuid() }), body: ResolverAvisoDaAula, response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const r = await resolverAvisoDaAula(logado.banco, req.usuarioId!, req.params.avisoId, req.body.resposta);
+    if (r === 'sem_permissao') return res.code(403).send({ erro: r, mensagem: 'Só quem revisa pode resolver.' });
+    if (r === 'nao_encontrado') return res.code(404).send({ erro: r, mensagem: 'Esse aviso já foi resolvido.' });
+    return res.code(204).send(null);
+  });
 };
