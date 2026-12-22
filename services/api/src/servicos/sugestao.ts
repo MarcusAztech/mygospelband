@@ -121,7 +121,8 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string) {
   const livres = pessoas.filter((p) => !fora.has(p.membroId));
   const historico = livres.length === 0 ? [] : await tx.select({ membroId: escalas.membroId, data: cultos.data })
     .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
-    .where(and(inArray(escalas.membroId, livres.map((p) => p.membroId)), lt(cultos.data, culto.data), ne(escalas.confirmacao, 'recusado')));
+    .where(and(inArray(escalas.membroId, livres.map((p) => p.membroId)), lt(cultos.data, culto.data), ne(escalas.confirmacao, 'recusado'), eq(escalas.aprendiz, false)));
+  // Vez como aprendiz não conta no rodízio: a pessoa ainda não ocupou a vaga.
   const desde = culto.data.getTime() - 60 * DIA;
 
   const candidatos: Candidato[] = livres.map((p) => {
