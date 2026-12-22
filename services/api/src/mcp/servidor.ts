@@ -51,6 +51,7 @@ import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
+import { lerConversa, listarConversas, podeConversar } from '../servicos/conversa.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -467,6 +468,33 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => quemPodePegar(tx, cultoId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado ou já passou.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('conversas_listar', {
+    title: 'Listar as conversas dos meus ministérios',
+    description: 'Conversas de ministério que a conta pode abrir (é do ministério ou da liderança), com a última mensagem de cada uma. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarConversas(tx)) });
+  });
+
+  servidor.registerTool('conversa_ministerio_ver', {
+    title: 'Ler a conversa de um ministério',
+    description: 'As últimas 50 mensagens da conversa do ministério, da mais velha para a mais nova, com quem escreveu. Só leitura: para mandar mensagem, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "conversas_listar" ou "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => (await podeConversar(tx, ministerioId)
+      ? lerConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
+    return resposta({ itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
   });
 
   servidor.registerTool('push_aparelhos_ver', {
