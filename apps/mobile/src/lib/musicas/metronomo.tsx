@@ -9,8 +9,10 @@ import { pulsosDoCompasso } from './dados';
  * Metrônomo da música. Os cliques são marcados no relógio do áudio com folga de 0,3 s,
  * para o tempo não balançar quando a tela está ocupada.
  */
-export function Metronomo({ bpm, compasso, tocando, aoAlternar }: {
+export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false }: {
   bpm: number; compasso: string | null; tocando: boolean; aoAlternar: () => void;
+  /** Só a luz, sem clique: para usar no culto. */
+  mudo?: boolean;
 }) {
   const pulsos = pulsosDoCompasso(compasso);
   const [pulso, setPulso] = useState(-1);
@@ -25,21 +27,21 @@ export function Metronomo({ bpm, compasso, tocando, aoAlternar }: {
     const marcar = () => {
       // Aba parada em segundo plano: pula os pulsos que já passaram em vez de tocar todos juntos.
       n = Math.max(n, Math.ceil((ctx.currentTime - inicio) / passo));
-      while (inicio + n * passo < ctx.currentTime + 0.3) { clique(inicio + n * passo, n % pulsos === 0); n += 1; }
+      while (inicio + n * passo < ctx.currentTime + 0.3) { if (!mudo) clique(inicio + n * passo, n % pulsos === 0); n += 1; }
       const agora = Math.floor((ctx.currentTime - inicio) / passo);
       setPulso(agora < 0 ? -1 : agora % pulsos);
     };
     marcar();
     const relogio = setInterval(marcar, 50);
     return () => { clearInterval(relogio); setPulso(-1); };
-  }, [tocando, bpm, pulsos]);
+  }, [tocando, bpm, pulsos, mudo]);
 
   // No app nativo ainda não há som.
   if (Platform.OS !== 'web') return null;
 
   return (
     <View style={{ gap: espaco.p }}>
-      <Botao secundario titulo={tocando ? 'Parar o metrônomo' : `Metrônomo em ${bpm} BPM`} onPress={aoAlternar} />
+      <Botao secundario titulo={tocando ? 'Parar o metrônomo' : `Metrônomo ${mudo ? 'sem som ' : ''}em ${bpm} BPM`} onPress={aoAlternar} />
       {tocando && (
         <View style={estilos.fila} accessibilityLabel={`Compasso de ${pulsos} pulsos`}>
           {Array.from({ length: pulsos }, (_, i) => (

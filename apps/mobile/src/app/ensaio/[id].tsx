@@ -12,6 +12,7 @@ import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
+import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
@@ -92,16 +93,7 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
       {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {mudanca && <Texto>{mudanca}</Texto>}
-      {v && v.mapa.length > 0 && (
-        <View style={estilos.mapa}>
-          {v.mapa.map((p, n) => (
-            <View key={n} style={estilos.parte}>
-              <Text style={estilos.nomeParte}>{p.vezes > 1 ? `${p.parte} ×${p.vezes}` : p.parte}</Text>
-              {p.observacao && <Text style={estilos.nota}>{p.observacao}</Text>}
-            </View>
-          ))}
-        </View>
-      )}
+      {v && <MapaEmFila mapa={v.mapa} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}
@@ -118,8 +110,4 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
 const estilos = StyleSheet.create({
   tom: { minWidth: 48, height: 36, paddingHorizontal: espaco.p, borderRadius: 12, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.titulo, fontSize: 18, color: cores.sobrePrimaria },
-  mapa: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  parte: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: cores.primariaFundo, maxWidth: '100%' },
-  nomeParte: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
-  nota: { fontFamily: fontes.texto, fontSize: 12, color: cores.textoSuave },
 });
