@@ -1,3 +1,4 @@
+import { pendenciasDaEscala } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
@@ -347,6 +348,29 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!ficha) return { isError: true, content: [{ type: 'text' as const, text: 'Essa pessoa não é desta igreja.' }] };
     const { avatar: _a, ...membro } = ficha.membro;
     return resposta({ ...ficha, membro });
+  });
+
+  servidor.registerTool('semana_resumo_ver', {
+    title: 'Ver o resumo da semana da escala',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório). Só liderança. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
+    }
+    const agora = new Date();
+    const { cultos, ministerios } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => ({
+      cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)),
+      ministerios: await listarMinisterios(tx),
+    }));
+    const pendencias = pendenciasDaEscala(cultos, agora, 7, new Map(ministerios.map((m) => [m.id, m.vagas ?? []])));
+    return resposta({
+      encontros: cultos.map((c) => ({ id: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local, pessoas: c.escala.filter((e) => e.confirmacao !== 'recusado').length, musicas: c.repertorio.length })),
+      pendencias,
+    });
   });
 
   servidor.registerTool('meu_historico_escala_ver', {
