@@ -2,11 +2,13 @@ import type { Culto, ItemRepertorio, Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { Botao, Campo } from './campos';
 import { Cartao, Texto } from './componentes';
 import { dataBonita } from './datas';
+import { linkWhatsappGrupo } from './mensagem-culto';
+import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
@@ -193,6 +195,7 @@ export function Repertorio({ culto, igrejaId, token }: { culto: Culto; igrejaId:
       )}
 
       {!mudou && itens.length > 0 && <AvisarBanda culto={culto} igrejaId={igrejaId} token={token} />}
+      {!mudou && itens.length > 0 && <MandarAoConvidado culto={culto} igrejaId={igrejaId} token={token} />}
 
       {itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
       {nomePronto !== null && (
@@ -223,6 +226,30 @@ function AvisarBanda({ culto, igrejaId, token }: { culto: Culto; igrejaId: strin
     <>
       <Botao secundario titulo="Avisar a banda por e-mail" onPress={() => avisar.mutate()} carregando={avisar.isPending} />
       {avisar.isError && <Aviso>{avisar.error.message}</Aviso>}
+    </>
+  );
+}
+
+/** WhatsApp do músico de fora com o link da página do repertório, que abre sem conta. */
+function MandarAoConvidado({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
+  // A mesma pessoa em duas funções aparece uma vez só.
+  const convidados = [...new Map(culto.escala.filter((e) => e.convidado && e.confirmacao !== 'recusado').map((e) => [e.nome, e])).values()];
+  // O link vem antes do toque: buscar depois faria o navegador barrar a janela do WhatsApp.
+  const link = useQuery({
+    queryKey: ['link-convidado', igrejaId, culto.id, culto.data], queryFn: () => api.linkConvidado(token, igrejaId, culto.id),
+    enabled: convidados.length > 0 && new Date(culto.data) > new Date(),
+  });
+  const url = link.data?.url;
+  if (!url || new Date(culto.data) <= new Date()) return null;
+  return (
+    <>
+      {convidados.map((e) => {
+        const texto = `Oi, ${e.nome.split(' ')[0]}! Este é o repertório de ${dataBonita(culto.data)}, com tom, versão e links para ouvir. Abre sem precisar de conta: ${url}`;
+        return (
+          <Acao key={e.id} titulo={`WhatsApp: repertório para ${e.nome}`}
+            aoTocar={() => void Linking.openURL((e.contato && linkWhatsapp(e.contato, texto)) || linkWhatsappGrupo(texto))} />
+        );
+      })}
     </>
   );
 }
