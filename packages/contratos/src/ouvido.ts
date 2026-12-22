@@ -40,6 +40,9 @@ export type OuvidoFeito = z.infer<typeof OuvidoFeito>;
 /** Prática fora das aulas: conta minutos e dias seguidos, mas não é aula de nenhuma trilha nem muda nível. */
 export const PraticaLivre = z.enum(['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'graus', 'vozes', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'dedilhado', 'inversoes', 'ligar', 'numeros', 'aquecer']);
 export type PraticaLivre = z.infer<typeof PraticaLivre>;
+/** Para o treino rápido começar por uma música, no tom que ela tem naquele culto. Sem o culto, vale o mais próximo de hoje. */
+export const MusicaDoTreinoRapido = z.object({ musicaId: z.uuid().optional(), cultoId: z.uuid().optional() });
+export type MusicaDoTreinoRapido = z.infer<typeof MusicaDoTreinoRapido>;
 export const RegistrarPraticaLivre = RegistrarOuvido.extend({
   tipo: PraticaLivre,
   /** Só para ouvido, intervalos, tonica, cifra, frases, ritmo, eco, pulso, puxar, compasso, leitura, tom e numeros: o nível da rodada feita. Sem ele, vale o normal. */

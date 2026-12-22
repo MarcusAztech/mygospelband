@@ -23,10 +23,10 @@ const FALADAS: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá',
 /** Achar a nota já dá trabalho: sobra isto nas pontas da voz, sempre que der. O agudo cansa mais. */
 const FOLGA_GRAVE = 2, FOLGA_AGUDO = 3;
 
-export interface TomDaMusica { musica: string | null; tom: string }
+export interface TomDaMusica { musica: string | null; tom: string; /** A pessoa pediu para começar por ela. */ pedida?: boolean }
 type Lido = TomDaMusica & NonNullable<ReturnType<typeof lerTom>>;
 
-const ler = ({ musica, tom }: TomDaMusica): Lido[] => { const lido = lerTom(tom); return lido ? [{ musica, tom, ...lido }] : []; };
+const ler = (m: TomDaMusica): Lido[] => { const lido = lerTom(m.tom); return lido ? [{ ...m, ...lido }] : []; };
 const passosDe = ({ menor }: Lido) => (menor ? PASSOS.menor : PASSOS.maior);
 /** O 7 fica logo abaixo do 1, que é para onde ele puxa. */
 const semitons = (tom: Lido, frase: string) => [...frase].map((n) => passosDe(tom)[Number(n) - 1]! - (n === '7' ? 12 : 0));
@@ -64,7 +64,7 @@ export function montarRodadaDeNumeros(musicas: TomDaMusica[], medida: ExtensaoVo
   const usar = (l: Lugar) => { feitas.push(l); frases = frases.filter((f) => f !== l.frase); };
 
   // Cada música fica com uma frase que cabe na voz no tom dela; sem nenhuma, a música sai.
-  for (const tom of embaralhar(musicas.flatMap(ler))) {
+  for (const tom of embaralhar(musicas.flatMap(ler)).sort((a, b) => Number(!!b.pedida) - Number(!!a.pedida))) {
     const achado = feitas.length < POR_RODADA && escolher(frases.map((f) => lugar(tom, f, voz)));
     if (achado) usar(achado);
   }

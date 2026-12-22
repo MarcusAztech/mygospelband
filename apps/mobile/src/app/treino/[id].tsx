@@ -17,6 +17,7 @@ import type { Passada } from '@/lib/ensino/exercicio-musica';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { RepetirParte, tituloProxima, type Repeticao } from '@/lib/ensino/repetir-parte';
+import { RAPIDOS } from '@/lib/ensino/treinos-rapidos';
 import { proximaVelocidade, trechoDaMusica } from '@/lib/ensino/trecho';
 import { instrumentoDeclarado, instrumentoNaEscala } from '@/lib/ensino/treino';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -125,6 +126,9 @@ export default function TelaTreino() {
           {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
           {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
           {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId } })} />}
+          {t.rapidos.map((r) => (
+            <Botao key={r} secundario titulo={`${RAPIDOS[r].icone} ${RAPIDOS[r].nome}, com esta música`} onPress={() => router.push({ pathname: RAPIDOS[r].rota, params: { musicaId: id, cultoId } })} />
+          ))}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />

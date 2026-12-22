@@ -2,7 +2,7 @@ import { AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, List
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
-import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
+import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, type MusicaDoTreinoRapido, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, MomentosMarcados, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type MarcarMomentos, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { EscalaFixa, ListaEscalasFixas, LugaresFixosFora, MeusLugaresFixos, type CriarEscalaFixa } from '@mgb/contratos';
@@ -31,6 +31,7 @@ import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
 import { Membro, type PapelMembro } from '@mgb/contratos';
 import { DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, MeuHistoricoEscala, MeuJunto, MeuLimite, MeuMes, MeuMinimo, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
 import { z } from 'zod';
+import { consulta } from './ensino/musica-pedida';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
 import { CobrancaEscala, EscalaPublicada } from '@mgb/contratos';
@@ -205,7 +206,7 @@ export const api = {
   linkDoResponsavel: (token: string) => pedir('/v1/professor/link-responsavel', LinkDoResponsavel, { token }),
   perguntarAoProfessor: (token: string, corpo: PerguntarAoProfessor) => pedir('/v1/professor/perguntas', RespostaDoProfessor, { metodo: 'POST', corpo, token }),
   aquecimento: (token: string, voz: VozDoAquecimento) => pedir(`/v1/aquecimento?voz=${voz}`, Aquecimento, { token }),
-  cantarEmVozes: (token: string, musicaId?: string) => pedir(`/v1/vozes${musicaId ? `?musicaId=${musicaId}` : ''}`, CantarEmVozes, { token }),
+  cantarEmVozes: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/vozes${consulta(comecar)}`, CantarEmVozes, { token }),
   rodadaOuvido: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ouvido/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaOuvido, { token }),
   dicionario: () => pedir('/v1/dicionario', Dicionario),
   evolucaoDosTreinos: (token: string) => pedir('/v1/praticas-livres/evolucao', EvolucaoDosTreinos, { token }),
@@ -223,13 +224,13 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/batidas`, BatidasCombinadas, { metodo: 'PUT', corpo, token }),
   trocasDeAcordes: (token: string) => pedir('/v1/trocas-de-acordes', ListaParesDeAcordes, { token }),
   registrarTrocas: (token: string, corpo: RegistrarTrocas) => pedir('/v1/trocas-de-acordes', TrocasFeitas, { metodo: 'POST', corpo, token }),
-  dedilhado: (token: string) => pedir('/v1/dedilhado', TreinoDeDedilhado, { token }),
-  rodadaInversoes: (token: string) => pedir('/v1/inversoes/rodada', RodadaInversoes, { token }),
-  rodadaLigar: (token: string) => pedir('/v1/ligar-acordes/rodada', RodadaLigar, { token }),
+  dedilhado: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/dedilhado${consulta(comecar)}`, TreinoDeDedilhado, { token }),
+  rodadaInversoes: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/inversoes/rodada${consulta(comecar)}`, RodadaInversoes, { token }),
+  rodadaLigar: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/ligar-acordes/rodada${consulta(comecar)}`, RodadaLigar, { token }),
   rodadaFrases: (token: string, nivel?: NivelOuvido) => pedir(`/v1/frases/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaFrases, { token }),
   rodadaIntervalos: (token: string, nivel?: NivelOuvido) => pedir(`/v1/intervalos/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaIntervalos, { token }),
   rodadaCifra: (token: string, nivel?: NivelOuvido) => pedir(`/v1/cifra/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaCifra, { token }),
-  rodadaNumeros: (token: string, nivel?: NivelOuvido) => pedir(`/v1/numeros/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaNumeros, { token }),
+  rodadaNumeros: (token: string, nivel?: NivelOuvido, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/numeros/rodada${consulta({ nivel, ...comecar })}`, RodadaNumeros, { token }),
   rodadaTonica: (token: string, nivel?: NivelOuvido) => pedir(`/v1/tonica/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaTonica, { token }),
   rodadaTom: (token: string, nivel?: NivelOuvido) => pedir(`/v1/tom/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaTom, { token }),
   rodadaCompasso: (token: string, nivel?: NivelOuvido) => pedir(`/v1/compasso/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaCompasso, { token }),
