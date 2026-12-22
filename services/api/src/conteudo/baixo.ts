@@ -180,4 +180,52 @@ export const aulasBaixo: Aula[] = [
       { id: 'b', tipo: 'batida', instrucao: 'Agora no 1 e no 3.', compasso: '3/4', bpm: 84, ...golpesDeMao('B...B.', 4) },
     ],
   },
+  {
+    id: 'baixo-5-1', titulo: 'Subir o tom no último refrão', minutos: 9,
+    teoria: [
+      'Quando a banda sobe de Sol para Lá, é o baixo que leva todo mundo. A nota que puxa para o Lá é o Mi.',
+      'Depois dela, Sol, Ré, Mi, Dó vira Lá, Mi, Fá#, Ré: os mesmos passos, duas casas à frente.',
+    ],
+    dica: 'Se você subir e a banda não, volte rindo. Se a banda subir e você não, ninguém ri.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'A passagem: Sol, Dó, Mi, Lá.', afinacao, notas: noBraco([4, 3], [3, 3], [2, 2], [4, 5]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'As fundamentais em Lá: Lá, Mi, Fá#, Ré.', afinacao, notas: noBraco([4, 5], [2, 2], [4, 2], [3, 5]) },
+    ],
+  },
+  {
+    id: 'baixo-5-2', titulo: 'Cinco notas para ligar', minutos: 9,
+    teoria: [
+      'A pentatônica tem cinco notas que combinam com quase todo acorde do tom. Em Sol: Sol, Lá, Si, Ré, Mi.',
+      'Use duas ou três delas no fim do compasso para chegar no próximo acorde.',
+    ],
+    dica: 'Ligação é ponte, não passeio. Chegou no acorde, fique nele.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Subindo: Sol, Lá, Si, Ré, Mi, Sol.', afinacao, notas: noBraco([4, 3], [3, 0], [3, 2], [2, 0], [2, 2], [1, 0]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'De G para C: Sol, Lá, Si, Dó.', afinacao, notas: noBraco([4, 3], [3, 0], [3, 2], [3, 3]) },
+    ],
+  },
+  {
+    id: 'baixo-5-3', titulo: 'Chegar antes do 1', minutos: 9,
+    teoria: [
+      'Antecipar é tocar a nota do próximo acorde no "e" do 4 e deixar ela soar por cima do 1.',
+      'O bumbo faz a mesma coisa. Se só um dos dois antecipar, parece erro.',
+    ],
+    dica: 'Não toque de novo no 1. O vazio ali é que dá o empurrão.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'No 1, depois no "e" do 4. O compasso seguinte fica soando.', bpm: 70, ...golpesDeMao('B......B........', 2) },
+      { id: 'b', tipo: 'batida', instrucao: 'Antecipando sempre: 1 e 3, "e" do 4, e daí em diante só 3 e "e" do 4.', bpm: 76, ...golpesDeMao('B...B..B....B..B....B..B....B...', 1) },
+    ],
+  },
+  {
+    id: 'baixo-5-4', titulo: 'Estrofe longa, refrão andando', minutos: 8,
+    teoria: [
+      'Uma música cresce quando a banda começa com pouco. Na estrofe, uma nota por compasso, soando até o fim.',
+      'No refrão, colcheias iguais. O andamento é o mesmo nos dois.',
+    ],
+    dica: 'Quem segura a nota longa sem correr já é baixista. O resto é detalhe.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Dois compassos longos e dois em colcheias.', bpm: 72, ...golpesDeMao('B.......B.......BBBBBBBBBBBBBBBB', 1) },
+      { id: 'b', tipo: 'batida', instrucao: 'Ida e volta, um pouco mais rápido.', bpm: 80, ...golpesDeMao('B.......B.......BBBBBBBBBBBBBBBB', 2) },
+    ],
+  },
 ];

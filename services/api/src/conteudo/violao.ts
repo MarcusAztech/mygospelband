@@ -6,6 +6,10 @@ const escolher = <N extends string>(tabela: Record<N, Forma['casas']>) => (...no
 
 const outras = escolher({
   F: [1, 3, 3, 2, 1, 1],
+  'F#m': [2, 4, 4, 2, 2, 2],
+  D7: [null, null, 0, 2, 1, 2],
+  G7: [3, 2, 0, 0, 0, 1],
+  E7: [0, 2, 0, 1, 0, 0],
   'D/F#': [2, null, 0, 2, 3, 2],
   'G/B': [null, 2, 0, 0, 0, 3],
 });
@@ -224,6 +228,54 @@ export const aulasViolao: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'batida', instrucao: 'Três batidas para baixo por compasso.', compasso: '3/4', bpm: 80, ...golpesDeMao('B.B.B.', 4) },
       { id: 'b', tipo: 'batida', instrucao: 'Com a mão subindo: baixo, baixo-cima, baixo-cima.', compasso: '3/4', bpm: 80, ...golpesDeMao('B.BCBC', 4) },
+    ],
+  },
+  {
+    id: 'violao-5-1', titulo: 'O tom de Lá', minutos: 10,
+    teoria: [
+      'Os acordes principais de Lá são A, E, F#m e D. O A usa três dedos na mesma casa; o E é o Em com o indicador na 3ª corda, casa 1.',
+      'O F#m é a pestana na casa 2, com o desenho do Em na frente.',
+    ],
+    dica: 'O A aperta os dedos num espaço pequeno. Se não couber, deite um dedo só sobre as três cordas.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque A e E.', afinacao, acordes: formas('A', 'E') },
+      { id: 'b', tipo: 'cifras', instrucao: 'A sequência: A, E, F#m, D.', afinacao, acordes: [...formas('A', 'E'), ...outras('F#m'), ...formas('D')] },
+    ],
+  },
+  {
+    id: 'violao-5-2', titulo: 'A sétima que puxa de volta', minutos: 9,
+    teoria: [
+      'O 7 depois da letra acrescenta uma nota que pede para voltar. D7 puxa para G, G7 puxa para C e E7 puxa para A.',
+      'São formas abertas, sem pestana.',
+    ],
+    dica: 'Se a cifra não pede o 7, pergunte antes de colocar. Bem usado, ele avisa; mal usado, ele assusta.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque D7 e descanse em G.', afinacao, acordes: [...outras('D7'), ...formas('G')] },
+      { id: 'b', tipo: 'cifras', instrucao: 'G7 e C; depois E7 e A.', afinacao, acordes: [...outras('G7'), ...formas('C'), ...outras('E7'), ...formas('A')] },
+    ],
+  },
+  {
+    id: 'violao-5-3', titulo: 'Subir o tom no último refrão', minutos: 10,
+    teoria: [
+      'Para subir de Sol para Lá, toque antes o acorde que puxa para o tom novo. Para chegar em A, ele é o E7.',
+      'Depois dele, G, D, Em, C vira A, E, F#m, D.',
+    ],
+    dica: 'Treine só a virada até ela sair sem pensar. O resto você já sabe.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'A passagem: G, C, E7, A.', afinacao, acordes: [...formas('G', 'C'), ...outras('E7'), ...formas('A')] },
+      { id: 'b', tipo: 'cifras', instrucao: 'Inteira: G, D, Em, C, E7 e, em Lá, A, E, F#m, D.', afinacao, acordes: [...formas('G', 'D', 'Em', 'C'), ...outras('E7'), ...formas('A', 'E'), ...outras('F#m'), ...formas('D')] },
+    ],
+  },
+  {
+    id: 'violao-5-4', titulo: 'Estrofe leve, refrão cheio', minutos: 8,
+    teoria: [
+      'Uma música cresce quando a banda começa com pouco. Na estrofe, bata uma vez por compasso e deixe soar.',
+      'No refrão entra a batida inteira. O andamento é o mesmo nos dois.',
+    ],
+    dica: 'Tocar pouco dá vontade de correr. Continue contando até quatro por dentro.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Dois compassos de estrofe e dois de refrão.', bpm: 72, ...golpesDeMao('B.......B.......B.BC.CBCB.BC.CBC', 1) },
+      { id: 'b', tipo: 'batida', instrucao: 'Ida e volta: estrofe, refrão, estrofe, refrão.', bpm: 80, ...golpesDeMao('B.......B.......B.BC.CBCB.BC.CBC', 2) },
     ],
   },
 ];

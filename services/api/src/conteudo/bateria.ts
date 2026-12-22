@@ -14,6 +14,10 @@ export function levada(compassos: string[], porTempo = 2) {
 const vezes = (n: number, compasso: string) => Array.from({ length: n }, () => compasso);
 
 const BASICA = 'HB H HC H HB H HC H';
+/** O prato cai meio tempo antes do compasso seguinte, que começa vazio. */
+const ANTECIPA = 'HB H HC H HB H HC PB';
+const SEM_O_UM = '. H HC H HB H HC H';
+const PARADA = 'PB . . . . . . .';
 
 export const aulasBateria: Aula[] = [
   {
@@ -187,6 +191,54 @@ export const aulasBateria: Aula[] = [
     dica: 'São três toques, não quatro. Conte até seis durante a virada.',
     exercicios: [
       { id: 'a', tipo: 'levada', instrucao: 'Levada, virada no 4-5-6 e prato no 1.', compasso: '6/8', bpm: 46, ...levada(['HB H H HC H H', 'HB H H C C C', 'PB H H HC H H', 'HB H H HC H H'], 3) },
+    ],
+  },
+  {
+    id: 'bateria-5-1', titulo: 'Estrofe vazia, refrão cheio', minutos: 8,
+    teoria: [
+      'Uma música cresce quando a bateria começa com pouco. Na estrofe, só bumbo no 1 e no 3 e chimbal nos tempos, sem caixa.',
+      'No refrão entram o prato, a caixa e as colcheias. O andamento é o mesmo nos dois.',
+    ],
+    dica: 'A caixa que não tocou na estrofe é a que faz o refrão parecer grande.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'A estrofe: bumbo e chimbal, sem caixa.', bpm: 76, ...levada(vezes(2, 'HB . H . HB . H .')) },
+      { id: 'b', tipo: 'levada', instrucao: 'Dois compassos de estrofe e dois de refrão.', bpm: 76, ...levada(['HB . H . HB . H .', 'HB . H . HB . H .', 'PB H HC H HB H HC H', BASICA]) },
+    ],
+  },
+  {
+    id: 'bateria-5-2', titulo: 'Chegar antes do 1', minutos: 9,
+    teoria: [
+      'Antecipar é tocar prato e bumbo no "e" do 4, meio tempo antes do compasso novo, e não repetir no 1.',
+      'O baixo antecipa junto. Se só um dos dois antecipar, parece erro.',
+    ],
+    dica: 'O 1 continua existindo, só que em silêncio. Conte ele mesmo assim.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Prato no "e" do 4; no compasso seguinte, o 1 fica vazio.', bpm: 66, ...levada([ANTECIPA, SEM_O_UM]) },
+      { id: 'b', tipo: 'levada', instrucao: 'Duas vezes seguidas, mais perto da música.', bpm: 76, ...levada([ANTECIPA, SEM_O_UM, ANTECIPA, SEM_O_UM]) },
+    ],
+  },
+  {
+    id: 'bateria-5-3', titulo: 'Parar junto com a banda', minutos: 8,
+    teoria: [
+      'Na parada, todo mundo toca o 1 e silencia até o fim do compasso. A voz fica sozinha, e a banda volta junta.',
+      'Segure o prato com a mão depois do toque, para o som não invadir o silêncio.',
+    ],
+    dica: 'O silêncio também tem quatro tempos. Conte todos.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Um compasso, parada no 1 e volta com o prato.', bpm: 72, ...levada([BASICA, PARADA, 'PB H HC H HB H HC H']) },
+      { id: 'b', tipo: 'levada', instrucao: 'Duas paradas no caminho.', bpm: 80, ...levada([BASICA, PARADA, BASICA, PARADA, 'PB H HC H HB H HC H']) },
+    ],
+  },
+  {
+    id: 'bateria-5-4', titulo: 'Virada com caixa e bumbo', minutos: 9,
+    teoria: [
+      'Dividir a virada entre a mão e o pé soa maior do que só a caixa. Aqui são quatro colcheias: caixa, caixa, bumbo, caixa.',
+      'Ela ocupa o 3 e o 4. O 1 e o 2 continuam na levada.',
+    ],
+    dica: 'Cante antes: tá, tá, tum, tá. Se a boca não faz, a mão também não faz.',
+    exercicios: [
+      { id: 'a', tipo: 'levada', instrucao: 'Só a virada, no 3 e no 4, e o prato no 1.', bpm: 66, ...levada(['. . . . C C B C', 'PB . . . . . . .']) },
+      { id: 'b', tipo: 'levada', instrucao: 'Levada, virada e prato no 1.', bpm: 76, ...levada([BASICA, 'HB H HC H C C B C', 'PB H HC H HB H HC H']) },
     ],
   },
 ];

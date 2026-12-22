@@ -153,4 +153,52 @@ export const aulasVoz: Aula[] = [
       { id: 'b', tipo: 'cantar', instrucao: 'Agora descendo: a melodia canta Fá#, Mi e Ré.', notas: [57, 55, 54], melodia: [54, 52, 50], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
     ],
   },
+  {
+    id: 'voz-5-1', titulo: 'Segunda voz na frase inteira', minutos: 9,
+    teoria: [
+      'Até aqui a segunda voz tinha três notas. No refrão ela acompanha a frase toda, subindo e descendo junto com a melodia.',
+      'Continue dois degraus acima. Quando a melodia volta, a sua volta também.',
+    ],
+    dica: 'Ouça a melodia com um ouvido e você com o outro. Se cantar mais alto que ela, trocaram os papéis.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'A melodia canta Dó, Ré, Mi, Ré, Dó. Você: Mi, Fá, Sol, Fá, Mi.', notas: [52, 53, 55, 53, 52], melodia: [48, 50, 52, 50, 48], toleranciaCents: 50, segundosPorNota: 1.5 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Agora sem ouvir a sua nota antes: Mi, Fá, Sol, Lá, Sol.', notas: [52, 53, 55, 57, 55], melodia: [48, 50, 52, 53, 52], toleranciaCents: 50, segundosPorNota: 1.5, referencia: 'nenhuma' },
+    ],
+  },
+  {
+    id: 'voz-5-2', titulo: 'A frase com a terça de baixo', minutos: 9,
+    teoria: [
+      'Quando a melodia é aguda, a segunda voz vai para baixo dela. São os mesmos dois degraus, descendo.',
+      'É a voz que quase ninguém percebe e todo mundo sente falta quando some.',
+    ],
+    dica: 'A melodia vai puxar você para cima. Pense na sua nota antes de abrir a boca.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'A melodia canta Mi, Fá, Sol, Fá, Mi. Você: Dó, Ré, Mi, Ré, Dó.', notas: [48, 50, 52, 50, 48], melodia: [52, 53, 55, 53, 52], toleranciaCents: 50, segundosPorNota: 1.5 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Sem ouvir a sua nota antes: Mi, Fá, Mi, Ré, Dó.', notas: [52, 53, 52, 50, 48], melodia: [55, 57, 55, 53, 52], toleranciaCents: 50, segundosPorNota: 1.5, referencia: 'nenhuma' },
+    ],
+  },
+  {
+    id: 'voz-5-3', titulo: 'Subir o tom junto com a banda', minutos: 8,
+    teoria: [
+      'No último refrão a banda pode subir um tom. A frase é a mesma, com todas as notas um tom mais agudas.',
+      'Ouça o acorde da passagem antes de cantar. Ele puxa o ouvido para o tom novo.',
+    ],
+    dica: 'Quem respira antes da subida chega. Quem respira depois já entrou atrasado.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'A frase em Dó: Dó, Ré, Mi, Dó.', notas: [48, 50, 52, 48], toleranciaCents: 45, segundosPorNota: 1 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Ouça tudo e repita: Dó, Ré, Mi e, um tom acima, Ré, Mi, Fá#.', notas: [48, 50, 52, 50, 52, 54], toleranciaCents: 50, segundosPorNota: 1, referencia: 'frase' },
+    ],
+  },
+  {
+    id: 'voz-5-4', titulo: 'Segurar o fim da frase', minutos: 7,
+    teoria: [
+      'A última nota é a que mais cai, porque o ar está acabando. Guarde ar para ela.',
+      'Solte o ar devagar e mantenha a barriga firme até o som terminar.',
+    ],
+    dica: 'Termine a nota de propósito. Nota que morre sozinha parece dúvida.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Um Sol longo, sem deixar cair.', notas: [55], toleranciaCents: 40, segundosPorNota: 4 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Mi, Ré e Dó, cada um segurado até o fim.', notas: [52, 50, 48], toleranciaCents: 40, segundosPorNota: 3 },
+    ],
+  },
 ];

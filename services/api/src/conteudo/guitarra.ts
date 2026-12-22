@@ -9,6 +9,14 @@ const PEQUENOS = {
   C: [null, null, null, 5, 5, 3],
 };
 const pequenos = (...nomes: (keyof typeof PEQUENOS)[]) => nomes.map((nome) => ({ nome, casas: PEQUENOS[nome] }));
+/** Os do tom de Lá, perto da casa 2. */
+const EM_LA = {
+  A: [null, null, null, 2, 2, 0],
+  E: [null, null, null, 1, 0, 0],
+  'F#m': [null, null, null, 2, 2, 2],
+  D: PEQUENOS.D,
+};
+const emLa = (...nomes: (keyof typeof EM_LA)[]) => nomes.map((nome) => ({ nome, casas: EM_LA[nome] }));
 
 export const aulasGuitarra: Aula[] = [
   {
@@ -163,6 +171,54 @@ export const aulasGuitarra: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'batida', instrucao: 'Só os apoios: 1 e 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3) },
       { id: 'b', tipo: 'batida', instrucao: 'Agora 1, 3, 4 e 6.', compasso: '6/8', bpm: 50, ...golpesDeMao('B.CB.C', 4, 3) },
+    ],
+  },
+  {
+    id: 'guitarra-5-1', titulo: 'Guitarra no 3/4', minutos: 7,
+    teoria: [
+      'Em 3/4 cada compasso tem três tempos: UM, dois, três. O violão costuma marcar os três.',
+      'A guitarra pode ficar só no 1, deixando soar, e juntar o 3 quando a música cresce.',
+    ],
+    dica: 'Hino em 3/4 com guitarra cheia vira desfile. Comece pelo 1.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Uma palhetada no 1 de cada compasso.', compasso: '3/4', bpm: 80, ...golpesDeMao('B.....', 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora no 1 e no 3, com a volta para cima no fim.', compasso: '3/4', bpm: 80, ...golpesDeMao('B...BC', 4) },
+    ],
+  },
+  {
+    id: 'guitarra-5-2', titulo: 'O tom de Lá nas cordas finas', minutos: 9,
+    teoria: [
+      'Os acordes pequenos de A, E, F#m e D ficam todos perto da casa 2, nas três cordas finas.',
+      'Quando a banda sobe de Sol para Lá, a sua mão quase não sai do lugar.',
+    ],
+    dica: 'No F#m, um dedo só deitado na casa 2 resolve as três cordas.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Toque A e E nas três cordas finas.', afinacao, acordes: emLa('A', 'E') },
+      { id: 'b', tipo: 'cifras', instrucao: 'A sequência: A, E, F#m, D.', afinacao, acordes: emLa('A', 'E', 'F#m', 'D') },
+    ],
+  },
+  {
+    id: 'guitarra-5-3', titulo: 'Responder a voz', minutos: 9,
+    teoria: [
+      'A guitarra fala quando a voz respira. Espere a frase cantada acabar, toque poucas notas e saia.',
+      'Estas duas respostas são em Lá maior e começam na casa 2.',
+    ],
+    dica: 'Se a pessoa que canta olhou feio, você entrou antes de ela terminar.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'A primeira resposta: Lá, Si, Dó#, Si, Lá.', afinacao, notas: noBraco([3, 2], [3, 4], [2, 2], [3, 4], [3, 2]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'A segunda, descendo: Mi, Dó#, Si, Lá.', afinacao, notas: noBraco([2, 5], [2, 2], [3, 4], [3, 2]) },
+    ],
+  },
+  {
+    id: 'guitarra-5-4', titulo: 'Estrofe abafada, refrão aberto', minutos: 8,
+    teoria: [
+      'Na estrofe, encoste a lateral da mão da palheta perto da ponte: o som fica curto e deixa espaço para a voz.',
+      'No refrão, tire a mão e deixe cada acorde soar dois tempos. O app confere o tempo, não o abafado.',
+    ],
+    dica: 'A mão encosta de leve. Se a nota sumiu, encostou demais.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Colcheias abafadas, todas para baixo.', bpm: 76, ...golpesDeMao('BBBBBBBB', 2) },
+      { id: 'b', tipo: 'batida', instrucao: 'Dois compassos abafados e dois abertos, no 1 e no 3.', bpm: 76, ...golpesDeMao('BBBBBBBBBBBBBBBBB...B...B...B...', 1) },
     ],
   },
 ];

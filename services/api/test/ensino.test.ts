@@ -28,17 +28,17 @@ describe('conteúdo de cordas e bateria', () => {
   const PCS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const raizDe = (nota: string) => (PCS[nota[0]!]! + (nota[1] === '#' ? 1 : nota[1] === 'b' ? -1 : 0) + 12) % 12;
   const doNome = (nome: string) => {
-    const [, letra, acidente, tipo = ''] = /^([A-G])(#|b)?(m7|m|5|sus4|add9)?$/.exec(nome)!;
+    const [, letra, acidente, tipo = ''] = /^([A-G])(#|b)?(m7|m|5|7|sus4|add9)?$/.exec(nome)!;
     const raiz = raizDe(`${letra}${acidente ?? ''}`);
-    const intervalos: Record<string, number[]> = { '': [0, 4, 7], 5: [0, 7], m: [0, 3, 7], m7: [0, 3, 7, 10], sus4: [0, 5, 7], add9: [0, 2, 4, 7] };
+    const intervalos: Record<string, number[]> = { '': [0, 4, 7], 5: [0, 7], 7: [0, 4, 7, 10], m: [0, 3, 7], m7: [0, 3, 7, 10], sus4: [0, 5, 7], add9: [0, 2, 4, 7] };
     return intervalos[tipo]!.map((i) => (raiz + i + 12) % 12).sort((a, b) => a - b);
   };
   const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
     .flatMap((t) => t.modulos.flatMap((m) => m.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)));
 
-  it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem quatro módulos, um por nível', (instrumento) => {
+  it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem cinco módulos, um por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4]);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('o módulo "No culto" traz pelo menos quatro aulas e o compasso 3/4 onde ele se toca', () => {
@@ -47,6 +47,15 @@ describe('conteúdo de cordas e bateria', () => {
       expect([i, aulas.length >= 4]).toEqual([i, true]);
       if (i !== 'guitarra' && i !== 'voz') expect([i, aulas.some((a) => a.exercicios.some((e) => 'compasso' in e && e.compasso === '3/4'))]).toEqual([i, true]);
     }
+  });
+
+  it('o módulo "Com a banda" traz quatro aulas em cada instrumento, com as mudanças que a banda faz junta', () => {
+    for (const t of TRILHAS) {
+      const modulo = t.modulos[4];
+      expect([t.instrumento, modulo?.titulo, modulo?.aulas.length]).toEqual([t.instrumento, 'Com a banda', 4]);
+    }
+    // Quem não toca em 3/4 no módulo anterior aprende aqui.
+    expect(exerciciosDe('guitarra').some((e) => 'compasso' in e && e.compasso === '3/4')).toBe(true);
   });
 
   it('a mão alcança: cada forma e cada trecho de notas cabem em poucas casas', () => {
@@ -60,7 +69,7 @@ describe('conteúdo de cordas e bateria', () => {
   });
 
   it('tudo o que é 3/4 tem três tempos por compasso', () => {
-    const em34 = ['teclado', 'violao', 'baixo', 'bateria'].flatMap(exerciciosDe).filter((e) => 'compasso' in e && e.compasso === '3/4');
+    const em34 = ['teclado', 'violao', 'guitarra', 'baixo', 'bateria'].flatMap(exerciciosDe).filter((e) => 'compasso' in e && e.compasso === '3/4');
     for (const e of em34) expect(('tempos' in e ? e.tempos : 0) % 3).toBe(0);
   });
 
