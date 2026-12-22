@@ -101,6 +101,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'membro_ficha_ver',
       'membros_listar',
       'meu_historico_escala_ver',
+      'meus_lugares_fixos_ver',
       'minhas_anotacoes_listar',
       'minhas_escalas_ver',
       'minhas_ministracoes_ver',

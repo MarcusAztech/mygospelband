@@ -1,7 +1,7 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas,
+  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -10,7 +10,8 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import {
   escalasFixas, igrejaInstrumentos, membros, ministerioMembros, ministerios, usuarios,
 } from '../db/esquema/index.js';
-import { escalasFixasDoMinisterio } from '../servicos/escala-fixa.js';
+import { escalasFixasDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
+import type { Push } from '../servicos/push.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
@@ -40,7 +41,7 @@ async function liderValido(tx: Transacao, igrejaId: string, liderId: string | nu
 const liderInvalido = { erro: 'lider_invalido', mensagem: 'Quem lidera o ministério precisa ser desta igreja.' };
 
 /** Ministérios, seus membros, instrumentos da igreja e o avatar de cada um. */
-export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
+export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
 
   // ---------- Ministérios ----------
@@ -57,6 +58,20 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const itens = await comContexto(app.banco, ctx, (tx) => escalasFixasDoMinisterio(tx, req.params.ministerioId));
+    return { itens };
+  });
+
+  app.get('/igrejas/:igrejaId/eu/lugares-fixos', {
+    schema: {
+      summary: 'Meus lugares fixos na escala, em todos os ministérios',
+      tags: ['ministério'], operationId: 'meusLugaresFixos', security: seguranca,
+      params: ParamIgreja,
+      response: { 200: MeusLugaresFixos, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => meusLugaresFixos(tx, ctx.igrejaId, ctx.usuarioId));
     return { itens };
   });
 
@@ -79,11 +94,24 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
         .onConflictDoNothing().returning({ id: escalasFixas.id });
       if (!nova) return 'repetida' as const;
       await auditar(tx, ctx, 'criar', 'escalas_fixas', nova.id, { membroId: req.body.membroId, instrumento: req.body.instrumento, recorrencia: req.body.recorrencia });
-      return (await escalasFixasDoMinisterio(tx, req.params.ministerioId)).find((f) => f.id === nova.id)!;
+      const [quem] = await tx.select({ usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, req.body.membroId));
+      const [min] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      const fixa = (await escalasFixasDoMinisterio(tx, req.params.ministerioId)).find((f) => f.id === nova.id)!;
+      return { ...fixa, avisar: quem && quem.usuarioId !== ctx.usuarioId ? quem.usuarioId : null, ministerio: min?.nome ?? 'ministério' };
     });
     if (r === 'fora') return res.code(422).send({ erro: 'pessoa_invalida', mensagem: 'Só dá para fixar quem participa deste ministério.' });
     if (r === 'repetida') return res.code(409).send({ erro: 'ja_existe', mensagem: 'Essa pessoa já tem esse lugar fixo.' });
-    return res.code(201).send(r);
+    const { avisar, ministerio, ...fixa } = r;
+    // A pessoa fica sabendo do lugar fixo que a liderança deu (menos quem fixou a si mesmo).
+    if (avisar && opcoes.push) {
+      const funcao = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' }[fixa.instrumento];
+      void opcoes.push.avisar([avisar], {
+        titulo: 'Você tem lugar fixo na escala',
+        corpo: `${funcao} · ${ministerio}: ${fixa.descricao.charAt(0).toLowerCase()}${fixa.descricao.slice(1)}. Nesses dias a escala te põe primeiro, se você estiver livre.`,
+        url: `/ministerio/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `fixa-${fixa.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da escala fixa não saiu'));
+    }
+    return res.code(201).send(fixa);
   });
 
   app.delete('/igrejas/:igrejaId/escalas-fixas/:escalaFixaId', {

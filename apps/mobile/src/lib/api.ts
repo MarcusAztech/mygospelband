@@ -5,7 +5,7 @@ import {
 import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, MomentosMarcados, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type MarcarMomentos, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
-import { EscalaFixa, ListaEscalasFixas, type CriarEscalaFixa } from '@mgb/contratos';
+import { EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, type CriarEscalaFixa } from '@mgb/contratos';
 import { Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
 import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
@@ -361,6 +361,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/indicadores?meses=${meses}`, IndicadoresMinisterio, { token }),
   acrescentarInstrumento: (token: string, igrejaId: string, ministerioId: string, membroId: string, instrumento: Instrumento) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/membros/${membroId}/instrumentos`, Ministerio, { metodo: 'POST', corpo: { instrumento }, token }),
+  meusLugaresFixos: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/lugares-fixos`, MeusLugaresFixos, { token }),
   escalasFixas: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/escalas-fixas`, ListaEscalasFixas, { token }),
   criarEscalaFixa: (token: string, igrejaId: string, ministerioId: string, corpo: CriarEscalaFixa) =>

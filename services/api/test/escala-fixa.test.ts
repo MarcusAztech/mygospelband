@@ -3,12 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
+import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe.skipIf(!temBanco)('escala fixa do ministério', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
+  const push = new EnviadorPushMemoria();
   const rodada = randomUUID().slice(0, 8);
   const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
@@ -16,7 +18,7 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
   beforeAll(async () => {
     await migrar(URL_DONO!);
     const b = criarBanco(URL_APP!);
-    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, push: { enviador: push } });
     fechar = async () => { await app.close(); await b.pool.end(); };
   });
   afterAll(async () => { await fechar?.(); });
@@ -45,6 +47,8 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     const sugestao = async () => (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto}/sugestao`)).json().sugestoes as { membroId: string; motivo: string }[];
     expect((await sugestao())[0]!.membroId).toBe(mBia);
 
+    const aparelho = `ef-${rodada}`;
+    await pedir(ana, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/${aparelho}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
     const url = `/igrejas/${igreja}/ministerios/${min}/escalas-fixas`;
     expect((await pedir(ana, 'POST', url, { membroId: mAna, instrumento: 'violao', recorrencia: regra })).statusCode).toBe(403);
     expect((await pedir(lider, 'POST', url, { membroId: mCaio, instrumento: 'violao', recorrencia: regra })).statusCode).toBe(422);
@@ -54,6 +58,13 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     expect(r.json()).toMatchObject({ membroId: mAna, instrumento: 'violao', descricao: expect.stringMatching(/^Tod[oa] /) });
     expect((await pedir(lider, 'POST', url, { membroId: mAna, instrumento: 'violao', recorrencia: regra })).statusCode).toBe(409);
     expect((await pedir(bia, 'GET', url)).json().itens).toHaveLength(1);
+    const meus = (await pedir(ana, 'GET', `/igrejas/${igreja}/eu/lugares-fixos`)).json().itens;
+    expect(meus).toEqual([expect.objectContaining({ ministerioId: min, ministerio: 'Louvor', instrumento: 'violao' })]);
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/lugares-fixos`)).json().itens).toEqual([]);
+    await new Promise((r) => setTimeout(r, 50));
+    const carga = push.enviados.find((e) => e.endpoint.endsWith(aparelho))?.carga as { titulo: string; corpo: string } | undefined;
+    expect(carga?.titulo).toBe('Você tem lugar fixo na escala');
+    expect(carga?.corpo).toMatch(/^Violão · Louvor: tod[oa] .+\. Nesses dias/);
 
     const [s] = await sugestao();
     expect(s!.membroId).toBe(mAna);
