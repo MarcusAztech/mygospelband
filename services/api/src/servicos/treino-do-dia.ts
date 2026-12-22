@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Conquista, type LembretePratica, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
+import { InstrumentoEnsino, motivoDaIndicacao, NOTA_PARA_CONCLUIR, type AulaIndicada, type Conquista, type LembretePratica, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
 import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
 import { conquistas, diaLocal, montarDia, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
@@ -7,6 +7,7 @@ import { cultos, escalas, membros, metasPratica, praticas, progressoAulas, trein
 import { buscarEu } from './consultas.js';
 import { buscarProgresso } from './ensino.js';
 import { itensPorCulto } from './repertorios.js';
+import { indicadasDoMembro } from './aulas-indicadas.js';
 import { PRATICAS_LIVRES } from './pratica-livre.js';
 import { treinoDaMusica } from './treino.js';
 
@@ -71,9 +72,13 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
   const { niveis } = await buscarProgresso(banco, usuarioId);
   const { igrejas } = await buscarEu(banco, usuarioId);
   const musicas: MusicaDoDia[] = [];
+  const indicadas: AulaIndicada[] = [];
   for (const { id: igrejaId } of igrejas) {
     const ctx = { igrejaId, usuarioId };
-    musicas.push(...await comContexto(banco, ctx, (tx) => musicasDoCulto(tx, ctx, hoje)));
+    await comContexto(banco, ctx, async (tx) => {
+      musicas.push(...await musicasDoCulto(tx, ctx, hoje));
+      indicadas.push(...await indicadasDoMembro(tx, { usuarioId, soAbertas: true }));
+    });
   }
 
   return comContexto(banco, { usuarioId }, async (tx) => {
@@ -94,7 +99,7 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
       const lido = InstrumentoEnsino.safeParse(p.instrumento);
       return lido.success ? [{ instrumento: lido.data, dia: p.dia! }] : [];
     });
-    const foco = praticados[0]?.instrumento ?? niveis[0]?.instrumento ?? musicas[0]?.instrumento ?? null;
+    const foco = praticados[0]?.instrumento ?? niveis[0]?.instrumento ?? musicas[0]?.instrumento ?? indicadas[0]?.instrumento ?? null;
     const minutosDoDia = new Map(porDia.map((d) => [d.dia, d.minutos]));
     const minutosFeitos = minutosDoDia.get(hoje) ?? 0;
     return {
@@ -107,6 +112,7 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
         hoje, meta, minutosFeitos, trilhas: TRILHAS, foco,
         recentes: praticados.filter((p) => p.dia >= somarDias(hoje, -DIAS_RECENTE)).map((p) => p.instrumento),
         niveis: Object.fromEntries(niveis.map((n) => [n.instrumento, n.nivel])), progresso, musicas,
+        indicadas: indicadas.map((i) => ({ aulaId: i.aulaId, motivo: motivoDaIndicacao(i) })),
         praticasHoje: deHoje.flatMap((p) => (p.aulaId ? [{ ...p, aulaId: p.aulaId }] : [])),
       }),
     };

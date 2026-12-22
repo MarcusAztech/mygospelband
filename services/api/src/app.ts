@@ -31,6 +31,7 @@ import { rotaAvisoStripe, rotasCobranca } from './rotas/cobranca.js';
 import { rodarAvisosDeRenovacao } from './servicos/cobranca.js';
 import { PagamentoForaDoAr, type Cobranca } from './servicos/cobranca-stripe.js';
 import { rotasComunidade } from './rotas/comunidade.js';
+import { rotasAulasIndicadas } from './rotas/aulas-indicadas.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
 import { rotasLetras } from './rotas/letras.js';
@@ -193,6 +194,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTarefas, { prefix: '/v1', push });
+  await app.register(rotasAulasIndicadas, { prefix: '/v1', push });
   await app.register(rotasConversa, { prefix: '/v1', push });
   await app.register(rotasRetornos, { prefix: '/v1' });
   await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });

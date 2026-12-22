@@ -2,7 +2,7 @@ import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilh
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
-import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
+import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaLeitura, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
@@ -15,6 +15,7 @@ import { ListaRecados, Recado } from '@mgb/contratos';
 import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
+import { AulaIndicada, AulasIndicadas, MinhasAulasIndicadas, type IndicarAula } from '@mgb/contratos';
 import { ListaMinhasTarefas, ListaTarefas, TarefaCulto, type AlterarTarefa } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
@@ -190,6 +191,7 @@ export const api = {
   perguntarAoProfessor: (token: string, corpo: PerguntarAoProfessor) => pedir('/v1/professor/perguntas', RespostaDoProfessor, { metodo: 'POST', corpo, token }),
   cantarEmVozes: (token: string, musicaId?: string) => pedir(`/v1/vozes${musicaId ? `?musicaId=${musicaId}` : ''}`, CantarEmVozes, { token }),
   rodadaOuvido: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ouvido/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaOuvido, { token }),
+  rodadaLeitura: (token: string, nivel?: NivelOuvido) => pedir(`/v1/leitura/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaLeitura, { token }),
   rodadaRitmo: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ritmo/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaRitmo, { token }),
   registrarPraticaLivre: (token: string, corpo: RegistrarPraticaLivre) => pedir('/v1/praticas-livres', OuvidoFeito, { metodo: 'POST', corpo, token }),
   provaNivelamento: (instrumento: InstrumentoEnsino) => pedir(`/v1/nivelamentos/prova/${instrumento}`, ProvaNivelamento),
@@ -231,6 +233,11 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/tarefas/${tarefaId}/feita`, z.object({ feita: z.boolean() }), { metodo: 'PUT', corpo: { feita }, token }),
   copiarTarefas: (token: string, igrejaId: string, cultoId: string, deCultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/tarefas/copiar/${deCultoId}`, ListaTarefas, { metodo: 'POST', token }),
+  minhasAulasIndicadas: (token: string) => pedir('/v1/eu/aulas-indicadas', MinhasAulasIndicadas, { token }),
+  aulasIndicadas: (token: string, igrejaId: string, membroId: string) => pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/aulas-indicadas`, AulasIndicadas, { token }),
+  indicarAula: (token: string, igrejaId: string, membroId: string, corpo: IndicarAula) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/aulas-indicadas`, AulaIndicada, { metodo: 'POST', corpo, token }),
+  retirarAulaIndicada: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/aulas-indicadas/${id}`, z.null(), { metodo: 'DELETE', token }),
   vagasAbertas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/vagas-abertas`, ListaVagasAbertas, { token }),
   pegarVaga: (token: string, igrejaId: string, cultoId: string, funcao: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/pegar-vaga`, z.object({ escalaId: z.uuid(), funcao: z.string() }), { metodo: 'POST', corpo: { funcao }, token }),

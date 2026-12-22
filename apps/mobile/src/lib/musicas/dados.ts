@@ -1,4 +1,4 @@
-import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
+import { pulsosDoCompasso, type LinkMusica, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
 
 export { pulsosDoCompasso };
 
@@ -142,6 +142,17 @@ export function textoUso(uso: UsoMusica | undefined, agora = new Date()): string
 export const emUso = (m: Musica): boolean => m.situacao !== 'guardada';
 
 export const NOME_SITUACAO = { aprendendo: 'Aprendendo', guardada: 'Guardada' } as const;
+
+/** As que a banda está aprendendo: primeiro as já marcadas para um culto, da mais próxima para a mais distante. */
+export const aprendendo = (lista: Musica[]): Musica[] => lista
+  .filter((m) => m.situacao === 'aprendendo')
+  .sort((a, b) => (a.uso?.proximaVez ?? '9999').localeCompare(b.uso?.proximaVez ?? '9999') || a.titulo.localeCompare(b.titulo));
+
+/** Onde ouvir a versão que a igreja toca. */
+export function linkParaOuvir(m: Musica): LinkMusica | null {
+  const links = (versaoPrincipal(m) ?? m.versoes[0])?.links ?? [];
+  return (['youtube', 'youtube_music', 'spotify'] as const).map((s) => links.find((l) => l.servico === s)).find((l) => !!l) ?? null;
+}
 
 /** Dias sem tocar para a música entrar em "Faz tempo que não toca". */
 export const DIAS_FAZ_TEMPO = 45;
