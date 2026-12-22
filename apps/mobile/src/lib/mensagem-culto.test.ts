@@ -12,7 +12,7 @@ const culto: Culto = {
     { ...base, id: '01a29a9f-0000-7000-8000-000000000005', nome: 'Joana', convidado: true, funcao: 'Baixo', confirmacao: 'confirmado' },
   ],
   repertorio: [
-    { musicaId: '01a29a9f-0000-7000-8000-000000000006', titulo: 'Segunda', tom: 'G', ordem: 2, versao: null },
+    { musicaId: '01a29a9f-0000-7000-8000-000000000006', titulo: 'Segunda', tom: 'G', ordem: 2, versao: null, canta: { id: '01a29a9f-0000-7000-8000-00000000000a', nome: 'Ana Souza' } },
     { musicaId: '01a29a9f-0000-7000-8000-000000000007', titulo: 'Primeira', tom: null, ordem: 1, versao: null },
   ],
 };
@@ -30,7 +30,7 @@ describe('mensagem do culto para o WhatsApp', () => {
       '',
       '*Repertório*',
       '1. Primeira',
-      '2. Segunda (G)',
+      '2. Segunda (G) · Ana canta',
       '',
       'Detalhes, cifras e confirmação: https://app/culto/1',
     ]);

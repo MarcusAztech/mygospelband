@@ -17,9 +17,9 @@ export function Rotulo({ children }: { children: string }) {
 }
 
 /** Botão pequeno de contorno, para ações dentro do cartão. */
-export function Acao({ titulo, aoTocar, alerta }: { titulo: string; aoTocar: () => void; alerta?: boolean }) {
+export function Acao({ titulo, aoTocar, alerta, rotulo }: { titulo: string; aoTocar: () => void; alerta?: boolean; rotulo?: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={aoTocar} style={[estilos.acao, alerta && { backgroundColor: cores.alertaClaro }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={rotulo ?? titulo} onPress={aoTocar} style={[estilos.acao, alerta && { backgroundColor: cores.alertaClaro }]}>
       <Text style={[estilos.textoAcao, alerta && { color: cores.alerta }]}>{titulo}</Text>
     </Pressable>
   );

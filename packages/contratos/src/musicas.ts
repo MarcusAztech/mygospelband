@@ -139,6 +139,8 @@ export const Musica = z.object({
   /** Só vem nos pedidos feitos dentro de uma igreja. */
   uso: UsoMusica.optional(),
   sugestao: SugestaoMusica.nullable().optional(),
+  /** O tom em que cada pessoa cantou a música da última vez, pelos repertórios dos cultos. */
+  tons: z.array(z.object({ membroId: z.uuid(), tom: z.string() })).optional(),
 });
 export type Musica = z.infer<typeof Musica>;
 
@@ -191,6 +193,8 @@ export const ItemRepertorio = z.object({
     bpm: z.number().int().nullable(), compasso: z.string().nullable(), duracaoSegundos: z.number().int().nullable(),
     links: z.array(LinkMusica), mapa: z.array(ParteMapa), observacoes: z.string().nullable(),
   }).nullable(),
+  /** Quem canta a música neste repertório. */
+  canta: z.object({ id: z.uuid(), nome: z.string() }).nullable().optional(),
 });
 export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
 
@@ -198,6 +202,8 @@ const itens = z.array(z.object({
   musicaId: z.uuid(),
   versaoId: z.uuid().nullable().optional(),
   tom: z.string().trim().max(8).optional(),
+  /** Membro da igreja que canta. */
+  cantaId: z.uuid().nullable().optional(),
 })).max(30);
 
 export const DefinirRepertorio = z.object({ itens });
