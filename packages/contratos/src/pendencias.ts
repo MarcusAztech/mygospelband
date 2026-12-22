@@ -34,6 +34,7 @@ export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14, vaga
       else if (e.indisponivel) add(`${e.nome} marcou que não pode (${e.funcao})`, 0);
       else if (e.troca) add(`${e.nome} pediu troca (${e.funcao}): ninguém assumiu ainda`, 0);
       else if (e.choque) add(`${e.nome} (${e.funcao}): ${e.choque.charAt(0).toLowerCase()}${e.choque.slice(1)}`, 0);
+      else if (e.semJunto && !e.rascunho && t - agora.getTime() <= 7 * DIA) add(`${e.nome}: ${e.semJunto.charAt(0).toLowerCase()}${e.semJunto.slice(1)}`, 1);
     }
     const vagas = c.ministerioId ? vagasPorMinisterio.get(c.ministerioId) : undefined;
     const faltam = vagas ? faltamNasVagas(vagas, c.escala) : [];

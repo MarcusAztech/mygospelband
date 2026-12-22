@@ -58,5 +58,16 @@ describe.skipIf(!temBanco)('vamos juntos', () => {
     expect(depois.motivo).toMatch(/^vai junto com /);
     expect((await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/junto`, { membroIds: [] })).json()).toEqual({ membroIds: [] });
     expect((await violao()).membroId).toBe(antes.membroId);
+
+    // Escala com só um do par: a liderança vê quem ficou de fora; com os dois, some.
+    await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/junto`, { membroIds: [mBia] });
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: mAna, funcao: 'Voz' });
+    const semJunto = async (m: string) => ((await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens
+      .find((c: { id: string }) => c.id === culto).escala as { membroId: string; semJunto: string | null }[])
+      .find((e) => e.membroId === m)?.semJunto;
+    expect(await semJunto(mAna)).toMatch(/^Costuma vir junto com .+, que não está neste encontro$/);
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: mBia, funcao: 'Violão' });
+    expect(await semJunto(mAna)).toBeNull();
+    expect(await semJunto(mBia)).toBeNull();
   });
 });
