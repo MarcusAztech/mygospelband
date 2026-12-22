@@ -252,4 +252,54 @@ export const aulasVoz: Aula[] = [
       { id: 'c', tipo: 'cantar', instrucao: 'De novo a segunda voz, agora sem ouvir a sua nota antes.', notas: [52, 53, 52], melodia: [55, 57, 55], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
     ],
   },
+  {
+    id: 'voz-7-1', titulo: 'Achar a primeira nota', minutos: 7,
+    teoria: [
+      'Nem toda música começa na nota que dá nome ao tom. Muitas começam na terceira ou na quinta nota da escala. Em Dó, são o Mi e o Sol.',
+      'Quem conduz precisa dessa nota antes de abrir a boca. Peça o acorde ao teclado ou ao violão, cante o Dó por dentro e suba até ela.',
+    ],
+    dica: 'Descubra em casa em que nota cada música do domingo começa e anote ao lado do título.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Do Dó até o Mi, e de volta: Dó, Mi, Dó.', notas: [48, 52, 48], toleranciaCents: 40, segundosPorNota: 1.5 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Agora até o Sol: Dó, Sol, Dó.', notas: [48, 55, 48], toleranciaCents: 40, segundosPorNota: 1.5 },
+      { id: 'c', tipo: 'cantar', instrucao: 'Uma frase que começa no Sol. Ouça e repita: Sol, Lá, Sol, Mi, Dó.', notas: [55, 57, 55, 52, 48], toleranciaCents: 50, segundosPorNota: 1, referencia: 'frase' },
+    ],
+  },
+  {
+    id: 'voz-7-2', titulo: 'Chamar e deixar responder', minutos: 8,
+    teoria: [
+      'Para ensinar uma música nova, cante uma frase curta e deixe a igreja repetir. Depois junte as frases.',
+      'A chamada tem de ser simples: sem enfeite, com o começo e o fim claros. O povo repete exatamente o que ouviu, até o erro.',
+    ],
+    dica: 'Na hora da resposta, afaste o microfone e ouça. É assim que você descobre se eles aprenderam.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Uma frase que fica no ar. Ouça e repita: Mi, Fá, Sol, Ré.', notas: [52, 53, 55, 50], toleranciaCents: 45, segundosPorNota: 1, referencia: 'frase' },
+      { id: 'b', tipo: 'cantar', instrucao: 'A frase que fecha a anterior. Ouça e repita: Mi, Fá, Ré, Dó.', notas: [52, 53, 50, 48], toleranciaCents: 45, segundosPorNota: 1, referencia: 'frase' },
+      { id: 'c', tipo: 'cantar', instrucao: 'As duas juntas, sem parar no meio: Mi, Fá, Sol, Ré, Mi, Fá, Ré, Dó.', notas: [52, 53, 55, 50, 52, 53, 50, 48], toleranciaCents: 50, segundosPorNota: 1, referencia: 'frase' },
+    ],
+  },
+  {
+    id: 'voz-7-3', titulo: 'Um tom que a igreja canta', minutos: 8,
+    teoria: [
+      'O tom bom para a sua voz pode ser alto demais para o povo. Olhe para a nota mais aguda do refrão: é nela que a igreja desiste.',
+      'Baixar um ou dois tons costuma bastar. A melodia é a mesma, com todas as notas mais graves.',
+    ],
+    dica: 'Se no refrão a igreja para de cantar e só assiste, experimente um tom mais baixo no próximo ensaio.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'A frase em Dó: Dó, Mi, Sol, Mi, Dó.', notas: [48, 52, 55, 52, 48], toleranciaCents: 45, segundosPorNota: 1 },
+      { id: 'b', tipo: 'cantar', instrucao: 'A mesma frase dois tons acima, em Mi: Mi, Sol#, Si, Sol#, Mi.', notas: [52, 56, 59, 56, 52], toleranciaCents: 45, segundosPorNota: 1 },
+    ],
+  },
+  {
+    id: 'voz-7-4', titulo: 'Só vozes, sem a banda', minutos: 8,
+    teoria: [
+      'Quando a banda para, a voz tende a cair aos poucos, sem ninguém perceber. Quando a banda volta, os dois estão em tons diferentes.',
+      'O que mais faz cair é a descida: cada degrau sai um pouco maior do que devia. Desça com passos pequenos e o ar firme.',
+    ],
+    dica: 'Aqui a frase termina na mesma nota em que começou. Se a última sair mais grave que a primeira, você caiu no caminho.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Ouça tudo e cante sozinho: Dó, Ré, Mi, Fá, Mi, Ré, Dó.', notas: [48, 50, 52, 53, 52, 50, 48], toleranciaCents: 40, segundosPorNota: 1.2, referencia: 'frase' },
+      { id: 'b', tipo: 'cantar', instrucao: 'Começando em cima, que é mais difícil: Sol, Fá, Mi, Ré, Mi, Fá, Sol.', notas: [55, 53, 52, 50, 52, 53, 55], toleranciaCents: 40, segundosPorNota: 1.2, referencia: 'frase' },
+    ],
+  },
 ];

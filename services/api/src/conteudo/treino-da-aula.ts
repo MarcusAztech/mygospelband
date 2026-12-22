@@ -52,6 +52,10 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'voz-6-2': { tipo: 'ouvido', motivo: 'Diga de ouvido se o acorde é maior ou menor.' },
   'voz-6-3': { tipo: 'vozes', motivo: 'Aprenda a linha da sua voz por cima dos acordes de uma música.' },
   'voz-6-4': { tipo: 'vozes', motivo: 'Troque de voz e aprenda também a linha dos outros.' },
+  'voz-7-1': { tipo: 'tonica', motivo: 'A primeira nota se acha a partir do tom. Ache o tom só de ouvir.' },
+  'voz-7-2': { tipo: 'puxar', motivo: 'Quem chama também dá o andamento. Treine começar no certo.' },
+  'voz-7-3': { tipo: 'tom', motivo: 'Baixar o tom muda os acordes. Treine trocá-los de cabeça.' },
+  'voz-7-4': { tipo: 'pulso', motivo: 'Sem a banda, o tempo também é seu. Veja se ele fica firme.' },
 
   'violao-1-3': { tipo: 'leitura', motivo: 'As notas que você achou no braço, agora escritas na pauta.' },
   'violao-2-2': { tipo: 'trocas', motivo: 'Fazer C e G é metade. A outra metade é trocar sem parar.' },
