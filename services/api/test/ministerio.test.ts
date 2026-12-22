@@ -251,6 +251,11 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(rel.pessoas.length).toBe(2); // o líder aparece mesmo sem ter tocado
     expect((await pedir(musico, 'GET', `/igrejas/${igreja}/relatorio-escala`)).statusCode).toBe(403);
     expect((await pedir(lider, 'GET', `/igrejas/${outraIgreja}/relatorio-escala`)).statusCode).toBe(404);
+    const csv = await pedir(lider, 'GET', `/igrejas/${igreja}/relatorio-escala/planilha?dias=30`);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    expect(csv.body.split('\r\n')[0]).toBe('\uFEFFPessoa;Vezes;Confirmou;Não pôde;Sem resposta;Veio;Faltou;Funções;Última vez');
+    expect(csv.body).toContain('Baixo (1)');
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/relatorio-escala/planilha`)).statusCode).toBe(403);
   });
 
   it('cria os cultos das próximas semanas pelos encontros e escala em rodízio', async () => {

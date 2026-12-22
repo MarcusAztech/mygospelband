@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { api } from '@/lib/api';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { api, baixarTexto } from '@/lib/api';
+import { Botao } from '@/lib/campos';
 import { Avatar } from '@/lib/avatar';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
@@ -32,6 +33,19 @@ export default function TelaRelatorioEscala() {
   const r = rel.data;
   const muito = r ? sobrecarregados(r) : new Set<string>();
   const maximo = Math.max(1, ...(r?.pessoas.map((p) => p.vezes) ?? [1]));
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null);
+  /** Só no navegador: baixa a planilha que abre no Excel. */
+  const baixar = async () => {
+    setErroArquivo(null);
+    try {
+      const csv = await baixarTexto(token!, `/v1/igrejas/${igrejaId}/relatorio-escala/planilha?dias=${periodo}${doMinisterio ? `&ministerioId=${doMinisterio}` : ''}`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `quem-tocou-${periodo}-dias.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { setErroArquivo((e as Error).message); }
+  };
 
   return (
     <Tela>
@@ -82,6 +96,10 @@ export default function TelaRelatorioEscala() {
               )}
             </Cartao>
           )}
+          {r && Platform.OS === 'web' && (
+            <Botao secundario titulo="📥 Baixar em planilha (Excel)" onPress={() => void baixar()} />
+          )}
+          {erroArquivo && <Texto suave>{erroArquivo}</Texto>}
         </>
       )}
     </Tela>

@@ -37,7 +37,7 @@ import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servi
 import { listarCultos } from '../servicos/ministerio.js';
 import { entraEmRascunho, publicarEscala } from '../servicos/rascunho.js';
 import { indisponiveisEm, minhasIndisponibilidades } from '../servicos/indisponivel.js';
-import { csvDoMes, folhaDoMes, limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
+import { csvDoMes, csvDoRelatorio, folhaDoMes, limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -626,6 +626,24 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     return comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias, new Date(), req.query.ministerioId));
+  });
+
+  app.get('/igrejas/:igrejaId/relatorio-escala/planilha', {
+    schema: {
+      summary: '"Quem tocou quanto" em planilha CSV (liderança)',
+      description: 'O mesmo relatório, uma linha por pessoa, em CSV com ";" que o Excel em português abre com dois cliques.',
+      tags: ['ministério'], operationId: 'relatorioEscalaPlanilha', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(365).default(90), ministerioId: z.uuid().optional() }),
+      response: { 200: z.string(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias, new Date(), req.query.ministerioId));
+    return res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff')
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="quem-tocou-${req.query.dias}-dias.csv"`).send(csvDoRelatorio(r));
   });
 
   app.get('/igrejas/:igrejaId/eu/historico-escala', {
