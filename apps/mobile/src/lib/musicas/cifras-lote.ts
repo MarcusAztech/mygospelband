@@ -1,11 +1,16 @@
 import type { CriarMusicaIgreja, Letra, Musica, SalvarLetra, SalvarVersao, VersaoMusica } from '@mgb/contratos';
 import { lerChordPro, lerFicha, separarMusicas, TAMANHO_MAXIMO_CIFRA, type CifraLida, type FichaDoArquivo } from './chordpro';
 import { simples, versaoPrincipal } from './dados';
+import { tomDaCifra } from './tom-da-cifra';
 import { mapaDaCifra } from './mapa-da-cifra';
 
 /** Traz várias cifras de arquivos. Sem React, para poder testar. */
 
-export type CifraDoArquivo = CifraLida & Omit<FichaDoArquivo, 'titulo'> & { titulo: string };
+export type CifraDoArquivo = CifraLida & Omit<FichaDoArquivo, 'titulo'> & {
+  titulo: string;
+  /** O arquivo não dizia o tom: ele saiu dos acordes, e a tela avisa. */
+  tomPelosAcordes: boolean;
+};
 
 /** Sem título dentro do arquivo, vale o nome dele. */
 export function cifrasDoArquivo(nome: string, texto: string): CifraDoArquivo[] {
@@ -15,7 +20,8 @@ export function cifrasDoArquivo(nome: string, texto: string): CifraDoArquivo[] {
     const lida = lerChordPro(parte);
     if (!lida.conteudo) return [];
     const { titulo, ...ficha } = lerFicha(parte);
-    return [{ ...lida, ...ficha, titulo: titulo ?? (partes.length > 1 ? `${doNome} ${n + 1}` : doNome) }];
+    const tom = lida.tom ?? tomDaCifra(lida.conteudo);
+    return [{ ...lida, ...ficha, tom, tomPelosAcordes: !lida.tom && !!tom, titulo: titulo ?? (partes.length > 1 ? `${doNome} ${n + 1}` : doNome) }];
   });
 }
 

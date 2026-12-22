@@ -9,9 +9,10 @@ const ORIGEM = { origem: 'licenca' as const, detalhe: 'Licença 123', texto: 'Li
 
 it('lê os dados do arquivo e usa o nome dele quando falta o título', () => {
   expect(cifrasDoArquivo('x.cho', '{t: Um}\n{artist: Banda}\n{composer: Ana}\n{lyricist: Ana}\n{tempo: 72 bpm}\n{time: 6/8}\n[C]la'))
-    .toEqual([{ titulo: 'Um', interprete: 'Banda', autores: ['Ana'], bpm: 72, compasso: '6/8', tom: null, capotraste: null, conteudo: '[C]la' }]);
+    .toEqual([{ titulo: 'Um', interprete: 'Banda', autores: ['Ana'], bpm: 72, compasso: '6/8', tom: null, tomPelosAcordes: false, capotraste: null, conteudo: '[C]la' }]);
   expect(cifrasDoArquivo('Minha_canção.v2.txt', 'G\nla').map((c) => c.titulo)).toEqual(['Minha canção.v2']);
   expect(cifrasDoArquivo('livro.cho', '{t: Um}\n[C]la\n{new_song}\n{t: Dois}\n[D]la\n{ns}\n[E]la').map((c) => c.titulo)).toEqual(['Um', 'Dois', 'livro 3']);
+  expect(cifrasDoArquivo('a.txt', 'G  D  Em  C  G\nla la la').map((c) => [c.tom, c.tomPelosAcordes])).toEqual([['G', true]]);
   expect(cifrasDoArquivo('vazio.cho', '{t: Só o título}')).toEqual([]);
 });
 

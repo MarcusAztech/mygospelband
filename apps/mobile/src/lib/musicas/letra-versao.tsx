@@ -13,6 +13,7 @@ import { Acao, Aviso, paraVersao, rascunhoDaVersao, Rotulo } from './campos-musi
 import { ehChordPro, gravarChordPro, lerArquivoDeCifra, lerChordPro, nomeDeArquivo, TAMANHO_MAXIMO_CIFRA } from './chordpro';
 import { FolhaLetra } from './folha-letra';
 import { mapaDaCifra, mapaEscrito } from './mapa-da-cifra';
+import { outroTom, tomDaCifra } from './tom-da-cifra';
 import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from './origem';
 
 const EXEMPLO = '[Verso]\nG         D/F#\nEscreva a letra aqui\nEm        C\ne os acordes em cima\n\n[Refrão]\n[G]Ou entre col[D]chetes';
@@ -108,6 +109,7 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
     setRecado(null);
     escolherArquivo('', lerArquivoDeCifra).then((texto) => { if (texto !== null) trazer(texto); }, (e: Error) => setRecado({ texto: e.message, erro: true }));
   };
+  const provavel = useMemo(() => outroTom(tom, tomDaCifra(conteudo)), [conteudo, tom]);
   const salvar = useMutation({
     mutationFn: () => api.salvarLetra(token, igrejaId, musicaId, versao.id, { conteudo, tom: tom || null, origem: origem.origem!, detalheOrigem: origem.detalhe, declaro: true }),
     onSuccess: aoSalvar,
@@ -127,6 +129,12 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fecha
       {!conferindo && ehChordPro(conteudo) && <Acao titulo="Arrumar o texto em ChordPro" aoTocar={() => trazer(conteudo)} />}
       {conteudo.trim() !== '' && <Acao titulo={conferindo ? 'Voltar a escrever' : 'Conferir como fica'} aoTocar={() => setConferindo((c) => !c)} />}
       <SeletorTom rotulo="Tom em que a cifra está" valor={tom} aoMudar={setTom} />
+      {provavel && (
+        <>
+          <Texto suave>{`Pelos acordes, parece ${provavel}. ${tom ? 'Confira: com o tom errado, os acordes saem errados no tom do culto.' : 'Sem o tom, o app não consegue passar os acordes para o tom do culto.'}`}</Texto>
+          <Acao titulo={`Usar o tom ${provavel}`} aoTocar={() => setTom(provavel)} />
+        </>
+      )}
       <CamposOrigem valor={origem} aoMudar={setOrigem} oque="esta letra" />
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
       {falta && <Texto suave>{falta}</Texto>}
