@@ -351,6 +351,13 @@
       "when": 1797918586142,
       "tag": "0049_avisos_aula",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797940322735,
+      "tag": "0050_tarefas_padrao",
+      "breakpoints": true
     }
   ]
 }

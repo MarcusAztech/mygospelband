@@ -10,6 +10,7 @@ import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
+import { aplicarTarefasPadrao } from '../servicos/tarefas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
@@ -97,9 +98,11 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const culto = await comContexto(app.banco, ctx, async (tx) => {
+      let padrao: string[] | null = null;
       if (req.body.ministerioId) {
-        const [m] = await tx.select({ id: ministerios.id }).from(ministerios).where(eq(ministerios.id, req.body.ministerioId));
+        const [m] = await tx.select({ id: ministerios.id, tarefas: ministerios.tarefas }).from(ministerios).where(eq(ministerios.id, req.body.ministerioId));
         if (!m) return null;
+        padrao = m.tarefas;
       }
       const [c] = await tx.insert(cultos).values({
         igrejaId: ctx.igrejaId, data: new Date(req.body.data), local: req.body.local ?? null,
@@ -107,6 +110,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         chegadaMin: req.body.chegadaMin || null, observacao: req.body.observacao || null,
       }).returning();
       await auditar(tx, ctx, 'criar', 'cultos', c!.id, req.body);
+      await aplicarTarefasPadrao(tx, ctx.igrejaId, c!.id, padrao);
       return c!;
     });
     if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
@@ -262,6 +266,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       for (const data of novas) {
         const [c] = await tx.insert(cultos).values({ igrejaId: ctx.igrejaId, data, local: m.local, ministerioId: m.id }).returning();
         await auditar(tx, ctx, 'criar', 'cultos', c!.id, { data: data.toISOString(), ministerioId: m.id, gerado: true });
+        await aplicarTarefasPadrao(tx, ctx.igrejaId, c!.id, m.tarefas);
         if (!req.body.escalar) continue;
         const s = (await sugestaoDoCulto(tx, c!.id))!;
         vagasSemGente += s.semGente.length;

@@ -23,7 +23,7 @@ const ParamMinisterio = ParamIgreja.extend({ ministerioId: z.uuid() });
 /** Campos do corpo que vão para a tabela (só os que vieram). */
 function camposMinisterio(b: SalvarMinisterio) {
   const c: Partial<typeof ministerios.$inferInsert> = { nome: b.nome };
-  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId', 'vagas'] as const) {
+  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId', 'vagas', 'tarefas'] as const) {
     if (b[k] !== undefined) (c as Record<string, unknown>)[k] = b[k];
   }
   return c;

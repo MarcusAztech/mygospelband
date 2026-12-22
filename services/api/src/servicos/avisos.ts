@@ -122,15 +122,20 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
 }
 
 /** Notificação curta no aparelho, com o mesmo aviso do e-mail. */
-export function cargaDoAviso(a: AvisoReservado): CargaPush {
+export function cargaDoAviso(a: AvisoReservado, segredo?: string): CargaPush {
   const quando = dataPorExtenso(a.data);
   const chamar = comoChamar(a);
   const etiqueta = `escala-${a.escala_id}`;
   if (a.tipo === 'recusou') {
     return { titulo: `${a.quem} não pode tocar`, corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para achar substituto.`, url: `/culto/${a.culto_id}`, etiqueta: `recusou-${a.escala_id}` };
   }
-  if (a.tipo === 'sem_resposta') return { titulo: 'Falta sua resposta na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}.`, url: '/', etiqueta };
-  if (a.tipo === 'escalado') return { titulo: 'Você está na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para confirmar.`, url: '/', etiqueta };
+  // Responder sem abrir o app: os botões fazem POST no mesmo link assinado do e-mail.
+  const acoes = segredo ? (['confirmado', 'recusado'] as const).map((r) => ({
+    acao: r, titulo: r === 'confirmado' ? 'Vou estar lá' : 'Não posso',
+    url: `/v1/avisos/escala/${a.escala_id}?t=${encodeURIComponent(assinar(segredo, 'escala', a.escala_id))}&r=${r}`,
+  })) : undefined;
+  if (a.tipo === 'sem_resposta') return { titulo: 'Falta sua resposta na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}.`, url: '/', etiqueta, ...(acoes ? { acoes } : {}) };
+  if (a.tipo === 'escalado') return { titulo: 'Você está na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para confirmar.`, url: '/', etiqueta, ...(acoes ? { acoes } : {}) };
   const chegada = fraseDaChegada(a.data, a.chegada_min);
   return { titulo: `Amanhã tem ${chamar.curto}`, corpo: `${a.funcao}, ${quando}.${chegada ? ` ${chegada}.` : ''}`, url: '/', etiqueta };
 }
@@ -156,7 +161,7 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
       await o.enviador.enviar(mensagemDoAviso(a, o.urlPublica, o.segredo));
       enviados++;
       // Push é extra: se falhar, o e-mail já saiu.
-      if (o.push) await o.push.avisar([a.usuario_id], cargaDoAviso(a)).catch((e: unknown) => o.log?.(`push do aviso ${a.aviso_id} falhou`, e));
+      if (o.push) await o.push.avisar([a.usuario_id], cargaDoAviso(a, o.segredo)).catch((e: unknown) => o.log?.(`push do aviso ${a.aviso_id} falhou`, e));
     } catch (e) {
       erro = e instanceof Error ? e.message : String(e);
       o.log?.(`aviso ${a.aviso_id} falhou`, e);

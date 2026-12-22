@@ -39,6 +39,8 @@ export default function EditarMinisterio() {
   const [cor, setCor] = useState<string | null>(null);
   const [vagas, setVagas] = useState<Partial<Record<Vaga['instrumento'], number>>>({});
   const [quem, setQuem] = useState<Map<string, InstrumentoApi[]>>(new Map());
+  const [tarefas, setTarefas] = useState<string[]>([]);
+  const [novaTarefa, setNovaTarefa] = useState('');
   const [carregado, setCarregado] = useState(!id);
 
   // Ao editar, começa com o que está salvo.
@@ -48,6 +50,7 @@ export default function EditarMinisterio() {
     setEncontros(atual.encontros); setTipoBanda(atual.tipoBanda ?? ''); setNivel(atual.nivel); setCor(atual.cor);
     setVagas(Object.fromEntries((atual.vagas ?? []).map((v) => [v.instrumento, v.quantidade])));
     setQuem(new Map(atual.membros.map((p) => [p.membroId, p.instrumentos])));
+    setTarefas(atual.tarefas ?? []);
     setCarregado(true);
   }, [atual, carregado]);
 
@@ -59,6 +62,7 @@ export default function EditarMinisterio() {
         encontros: encontros.map((e): Encontro => ({ ...e, nome: e.nome.trim() })),
         tipoBanda: tipoBanda.trim() || null, nivel, cor,
         vagas: ((l) => (l.length ? l : null))(INSTRUMENTOS_DE_VAGA.flatMap((i) => (vagas[i] ? [{ instrumento: i, quantidade: vagas[i]! }] : []))),
+        tarefas: ((l) => (l.length ? l : null))([...tarefas, ...(novaTarefa.trim().length >= 2 ? [novaTarefa.trim()] : [])].slice(0, 15)),
       };
       const m = id ? await api.alterarMinisterio(token!, igrejaId, id, corpo) : await api.criarMinisterio(token!, igrejaId, corpo);
       await api.definirMembrosMinisterio(token!, igrejaId, m.id, [...quem].map(([membroId, instrumentos]) => ({ membroId, instrumentos })));
@@ -167,6 +171,28 @@ export default function EditarMinisterio() {
             </View>
           );
         })}
+      </Cartao>
+
+      <Cartao titulo="Tarefas de todo encontro">
+        <Texto suave>Entram sozinhas em cada culto ou ensaio novo deste ministério. Lá dá para escolher quem faz cada uma.</Texto>
+        {tarefas.map((t, k) => (
+          <View key={`${k}-${t}`} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
+            <Text style={[estilos.nomeVaga, { flex: 1 }]}>{`• ${t}`}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${t}`} onPress={() => setTarefas(tarefas.filter((_, i) => i !== k))}
+              style={estilos.passo}><Text style={estilos.textoPasso}>×</Text></Pressable>
+          </View>
+        ))}
+        {tarefas.length < 15 && (
+          <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Campo placeholder="Ex.: ligar a mesa de som" value={novaTarefa} onChangeText={setNovaTarefa} maxLength={200}
+                onSubmitEditing={() => { if (novaTarefa.trim().length >= 2) { setTarefas([...tarefas, novaTarefa.trim()]); setNovaTarefa(''); } }} />
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Pôr tarefa" disabled={novaTarefa.trim().length < 2}
+              onPress={() => { setTarefas([...tarefas, novaTarefa.trim()]); setNovaTarefa(''); }}
+              style={[estilos.passo, novaTarefa.trim().length < 2 && { opacity: 0.4 }]}><Text style={estilos.textoPasso}>+</Text></Pressable>
+          </View>
+        )}
       </Cartao>
 
       <Cartao titulo={`Quem toca (${quem.size})`}>
