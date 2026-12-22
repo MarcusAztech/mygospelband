@@ -38,7 +38,8 @@ function partir(linha: string): string[] {
 export function lerListaColada(texto: string, artistaPrimeiro = false): LinhaLida[] {
   const linhas = texto.replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim());
   if (linhas.length === 0) return [];
-  const nomes = partir(linhas[0]!).map((c) => COLUNAS[simples(c)]);
+  const titulos = partir(linhas[0]!);
+  const nomes = titulos.map((c) => COLUNAS[simples(c)]);
   const conhecidos = nomes.filter(Boolean).length;
   // Uma palavra só ("Louvor") pode ser o nome de uma música: na dúvida ela fica na lista, e a pessoa desmarca.
   const cabecalho = nomes.includes('titulo') && conhecidos >= 2 && (conhecidos === nomes.length || conhecidos >= 3) ? nomes : null;
@@ -51,6 +52,8 @@ export function lerListaColada(texto: string, artistaPrimeiro = false): LinhaLid
     celulas.forEach((c, i) => {
       if (!c) return;
       const coluna = cabecalho?.[i];
+      // Coluna com um nome que o app não conhece ("Vezes tocada"): o número dela não é BPM.
+      if (cabecalho && !coluna && titulos[i]) { saida.sobra.push(c); return; }
       const link = lerLink(c);
       // O primeiro texto é sempre nome: existe música chamada "A" ou "139".
       const podeSerDado = coluna ? coluna !== 'titulo' && coluna !== 'interprete' : textos.length > 0 || (temColunas && i > 0);

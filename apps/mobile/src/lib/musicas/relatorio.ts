@@ -1,7 +1,7 @@
 import type { RelatorioMusicas } from '@mgb/contratos';
+import { csv, dia } from './planilha';
 
-const FUSO = 'America/Sao_Paulo';
-export const dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO });
+export { dia };
 
 export const textoVezes = (n: number) => (n === 1 ? '1 vez' : `${n} vezes`);
 
@@ -14,16 +14,9 @@ export function resumoDoRelatorio(r: RelatorioMusicas): string {
   return partes.join(' ');
 }
 
-/** Aspas quando precisa; e um apóstrofo no que a planilha leria como fórmula (título é texto livre). */
-const celula = (v: string) => {
-  const seguro = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-  return /[";\r\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro;
-};
-
-/** Planilha com ponto e vírgula e BOM, como o Excel em português espera. */
 export function planilha(r: RelatorioMusicas): string {
   const linhas = r.musicas.map((m) => [m.titulo, m.autores.join(', '), String(m.vezes), dia(m.ultimaVez), m.ultimoTom ?? '', m.origemDeclarada]);
-  return `\uFEFF${[['Música', 'Autores', 'Vezes tocada', 'Última vez', 'Tom', 'Origem'], ...linhas].map((l) => l.map(celula).join(';')).join('\r\n')}\r\n`;
+  return csv([['Música', 'Autores', 'Vezes tocada', 'Última vez', 'Tom', 'Origem'], ...linhas]);
 }
 
 export const nomeDoArquivo = (r: RelatorioMusicas) => `musicas-tocadas-${r.de.slice(0, 10)}-a-${r.ate.slice(0, 10)}.csv`;

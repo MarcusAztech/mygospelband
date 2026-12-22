@@ -218,6 +218,10 @@ export const ItemRepertorio = z.object({
 });
 export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
 
+/** Página do repertório para o músico de fora, que abre sem conta. Nulo sem repertório ou depois que o link venceu. */
+export const LinkConvidado = z.object({ url: z.string().nullable() });
+export type LinkConvidado = z.infer<typeof LinkConvidado>;
+
 /** Onde dá para ouvir, do que abre sem conta para o que pede. Cifra e outros sites ficam só no app. */
 const PARA_OUVIR: ServicoMusica[] = ['youtube', 'youtube_music', 'spotify'];
 
