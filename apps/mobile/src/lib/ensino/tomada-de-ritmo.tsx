@@ -2,6 +2,7 @@ import type { CompassoRitmo, FiguraRitmo } from '@mgb/contratos';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
+import { atrasoDoSom } from './atraso-do-som';
 import { avaliarGolpes, type Golpes } from './avaliacao';
 import { medida } from './compasso';
 import { faseDoPasso, type FaseDoRitmo, golpesDoRitmo, sonsDoRitmo } from './ler-ritmo';
@@ -54,7 +55,7 @@ export function useTomada({ compasso, bpm, compassos, comChamada = false }: { co
     const passos = m.passosPorCompasso * compassos.length;
     const chamada = comChamada ? passos : 0;
     const antesDaVez = m.passosDaContagem + chamada;
-    const inicio = performance.now() + ANTES + antesDaVez * porPasso;
+    const inicio = performance.now() + atrasoDoSom() + ANTES + antesDaVez * porPasso;
     const noSom = (ctx?.currentTime ?? 0) + ANTES / 1000;
     for (let i = -antesDaVez; i < passos; i++) {
       const som = m.clique(i);

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { CartaoAjusteDoSom } from '@/lib/ensino/ajuste-do-som';
 import { ajusteDe, alturaDe } from '@/lib/ensino/altura';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { nomeComOitava } from '@/lib/ensino/extensao';
@@ -36,6 +37,7 @@ export default function TelaFerramentas() {
       <Afinador />
       <Andamento compasso={compasso} aoTrocarCompasso={setCompasso} tocando={tocando === 'andamento'} aoAlternar={alternar('andamento')} />
       {!alvo && subida}
+      <CartaoAjusteDoSom />
     </Tela>
   );
 }

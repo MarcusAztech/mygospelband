@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { cores, espaco, fontes, raio } from '../tema';
+import { atrasoDoSom } from './atraso-do-som';
 import { medida } from './compasso';
 import { audio, clique } from './som';
 
@@ -37,7 +38,9 @@ export function useAndamento(ex: MusicaInteira) {
   const comecar = ({ comClique, aoFim, aoCompasso }: { comClique: boolean; aoFim: () => void; aoCompasso?: (compasso: number, quando: number) => void }) => {
     const ctx = audio();
     const porPasso = porTempo / m.passosPorTempo;
-    inicio.current = performance.now() + ANTES + m.passosDaContagem * porPasso;
+    // Tela, toques e voz seguem o que a pessoa ouve; só o som sai antes.
+    const atraso = atrasoDoSom();
+    inicio.current = performance.now() + atraso + ANTES + m.passosDaContagem * porPasso;
     valendo.current = true;
     setTempo(-m.passosDaContagem / m.passosPorTempo);
     const em = (quando: number, f: () => void) => timers.current.push(setTimeout(f, quando - performance.now()));
@@ -45,8 +48,8 @@ export function useAndamento(ex: MusicaInteira) {
     for (let i = -m.passosDaContagem; i < ex.tempos * m.passosPorTempo; i++) {
       const hora = inicio.current + i * porPasso;
       const som = i < 0 || comClique ? m.clique(i) : null;
-      if (som && ctx) em(hora - FOLGA, () => clique(noAudio(hora), som === 'forte'));
-      if (aoCompasso && ctx && i % m.passosPorCompasso === 0) em(hora - FOLGA, () => aoCompasso(i / m.passosPorCompasso, noAudio(hora)));
+      if (som && ctx) em(hora - atraso - FOLGA, () => clique(noAudio(hora - atraso), som === 'forte'));
+      if (aoCompasso && ctx && i % m.passosPorCompasso === 0) em(hora - atraso - FOLGA, () => aoCompasso(i / m.passosPorCompasso, noAudio(hora - atraso)));
       if (i % m.passosPorTempo === 0) em(hora, () => setTempo(i / m.passosPorTempo));
     }
     em(inicio.current + ex.tempos * porTempo + 150, aoFim);

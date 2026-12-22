@@ -6,6 +6,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { AvisoDoAtraso } from '@/lib/ensino/ajuste-do-som';
+import { atrasoDoSom } from '@/lib/ensino/atraso-do-som';
 import { avaliarPulso, comoVoltou, NIVEIS_PULSO, pulsosDoTreino, type ResultadoDoPulso } from '@/lib/ensino/pulso';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { audio, tocarSons } from '@/lib/ensino/som';
@@ -86,15 +88,17 @@ function Treino({ treino: { nivel, vezes, andamentos }, aoEscolherNivel }: { tre
     // Um compasso só ouvindo; dois quando ele tem só duas batidas.
     const contagem = andamento.pulsos === 2 ? 4 : andamento.pulsos;
     const antes = 600;
+    // Quando a pessoa ouve, e não quando o app manda tocar.
+    const ouvido = antes + atrasoDoSom();
     const todos = [...Array.from({ length: contagem }, (_, i) => ({ forte: i % andamento.pulsos === 0, vez: null })), ...pulsos];
-    const inicio = performance.now() + antes + contagem * intervalo;
+    const inicio = performance.now() + ouvido + contagem * intervalo;
     calar.current = tocarSons(todos.flatMap((p, i) => (p.vez === null
       ? [{ nota: p.forte ? NOTA_FORTE : NOTA_FRACA, em: (antes + i * intervalo) / 1000, dura: 0.12, volume: 0.3 }] : [])));
     todos.forEach((p, i) => {
       timers.current.push(setTimeout(() => {
         setNumero(p.vez === null ? (i % andamento.pulsos) + 1 : null);
         if (i === contagem) setFase('tocando');
-      }, antes + i * intervalo));
+      }, ouvido + i * intervalo));
     });
     toques.current = [];
     guardar.reset();
@@ -108,7 +112,7 @@ function Treino({ treino: { nivel, vezes, andamentos }, aoEscolherNivel }: { tre
       setFase('parado');
       // Quem não bateu nada não treinou.
       if (toques.current.length) guardar.mutate(r.nota);
-    }, antes + todos.length * intervalo));
+    }, ouvido + todos.length * intervalo));
   };
 
   if (!parado) {
@@ -146,6 +150,7 @@ function Treino({ treino: { nivel, vezes, andamentos }, aoEscolherNivel }: { tre
         <Pilulas opcoes={andamentos.map((a, i) => ({ valor: String(i), rotulo: nomeDoAndamento(a) }))} valor={String(qual)}
           aoEscolher={(v) => { setQual(Number(v)); setFeito(null); }} />
         {semSom && <Aviso>Este aparelho não toca o clique aqui. Abra o app no navegador para fazer este treino.</Aviso>}
+        <AvisoDoAtraso />
         <Botao titulo={feito ? 'Tentar de novo' : 'Começar'} onPress={comecar} desabilitado={guardar.isPending} />
       </Cartao>
     </>

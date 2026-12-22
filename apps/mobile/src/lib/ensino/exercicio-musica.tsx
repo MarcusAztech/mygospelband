@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
 import { TicoDiz } from '../tico';
+import { AvisoDoAtraso } from './ajuste-do-som';
 import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './andamento';
 import { avaliarMusica, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
@@ -126,6 +127,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
           <MapaDeErros grupos={mapaDaMusica(ex, resultado)} />
         </>
       )}
+      {!tocando && <AvisoDoAtraso nota={resultado?.nota} />}
       <BotaoAndamento andamento={andamento} deNovo={!!resultado} aoComecar={comecar} aoParar={encerrar} />
     </View>
   );
