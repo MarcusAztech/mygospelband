@@ -9,6 +9,7 @@ import { listarCultos } from './ministerio.js';
 import type { NotaDoEncontro } from '@mgb/contratos';
 import { notasDoPeriodo } from './retornos.js';
 import { cuidadoDoMinisterio } from './cuidado-equipe.js';
+import { coberturaDoMinisterioNoBanco } from './cobertura.js';
 import { indicadoresDoMinisterioNoBanco } from './indicadores.js';
 import { listarPedidos } from './pedidos-ministerio.js';
 
@@ -32,7 +33,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[] } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[] } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -61,6 +62,10 @@ export function mensagemDoResumo(
   if (extras.mesPassado?.length) {
     linhas.push('', 'Como a escala andou no mês passado:');
     for (const c of extras.mesPassado) linhas.push(`• ${c.ministerio}: ${c.frase}`);
+  }
+  if (extras.semReserva?.length) {
+    linhas.push('', 'Funções sem reserva (no app, na página do ministério → Quem cobre cada função):');
+    for (const c of extras.semReserva) linhas.push(`• ${c.ministerio}: ${c.frase}`);
   }
   if (notas.length) {
     linhas.push('', 'Como foram os encontros da semana passada (segundo quem tocou):');
@@ -101,7 +106,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
@@ -109,14 +114,21 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
         }
         // Na primeira semana do mês: o que mudou no mês que fechou em relação ao anterior.
         const mesPassado = [];
+        const semReserva = [];
         if (new Date(agora.getTime() - 3 * 3600_000).getUTCDate() <= 7) {
           const fim = new Date(Date.UTC(new Date(agora.getTime() - 3 * 3600_000).getUTCFullYear(), new Date(agora.getTime() - 3 * 3600_000).getUTCMonth(), 1, 3) - 1);
           for (const m of ministerios) {
             for (const frase of (await indicadoresDoMinisterioNoBanco(tx, m.id, 2, fim))?.destaques ?? []) mesPassado.push({ ministerio: m.nome, frase });
+            // Também uma vez por mês: onde basta uma pessoa faltar para a vaga ficar aberta (só ministérios com vagas definidas).
+            if (!m.vagas?.length) continue;
+            for (const f of (await coberturaDoMinisterioNoBanco(tx, m.id, 90, agora))?.funcoes ?? []) {
+              if (f.frase) semReserva.push({ ministerio: m.nome, frase: f.frase });
+            }
           }
         }
         return {
           mesPassado,
+          semReserva: semReserva.slice(0, 6),
           cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * DIA)),
           ministerios,
           pedidos: await contarSugestoesEsperando(tx),
@@ -127,7 +139,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, semReserva }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);

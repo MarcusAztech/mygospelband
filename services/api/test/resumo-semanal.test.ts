@@ -67,6 +67,13 @@ describe('resumo semanal (texto)', () => {
       { mesPassado: [{ ministerio: 'Louvor', frase: 'A confirmação caiu de 95% para 70% em dezembro.' }] });
     expect(m.texto).toContain('Como a escala andou no mês passado:\n• Louvor: A confirmação caiu de 95% para 70% em dezembro.');
   });
+
+  it('uma vez por mês, lista as funções sem reserva', () => {
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], new Date('2027-01-04T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [],
+      { semReserva: [{ ministerio: 'Banda', frase: 'Só Ana toca baixo: se faltar, a vaga fica aberta.' }] });
+    expect(m.texto).toContain('Funções sem reserva (no app, na página do ministério → Quem cobre cada função):\n• Banda: Só Ana toca baixo: se faltar, a vaga fica aberta.');
+  });
 });
 
 describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
