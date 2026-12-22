@@ -1,6 +1,6 @@
 import type { Culto } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { linkWhatsappGrupo, mensagemDoCulto } from './mensagem-culto';
+import { linkWhatsappGrupo, mensagemDoCulto, mensagemParaConversa } from './mensagem-culto';
 
 const base = { membroId: null, usuarioId: null, avatar: null, convidado: false, contato: null, tom: null, indisponivel: false, troca: null, presente: null, passouDoLimite: false };
 const culto: Culto = {
@@ -51,5 +51,12 @@ describe('mensagem do culto para o WhatsApp', () => {
   });
   it('gera o link do WhatsApp sem número (a pessoa escolhe o grupo)', () => {
     expect(linkWhatsappGrupo('Oi & tchau')).toBe('https://wa.me/?text=Oi%20%26%20tchau');
+  });
+  it('na conversa do ministério vai sem asteriscos e sem link', () => {
+    const t = mensagemParaConversa(culto, 'Louvor');
+    expect(t).not.toContain('*');
+    expect(t.split('\n')[0]).toMatch(/^Louvor · Domingo/);
+    expect(t).toContain('Escala');
+    expect(t).not.toContain('http');
   });
 });
