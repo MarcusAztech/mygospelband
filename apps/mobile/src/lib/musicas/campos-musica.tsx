@@ -297,7 +297,7 @@ const estilos = StyleSheet.create({
   rotulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
-  acao: { borderRadius: raio.pilula, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', backgroundColor: cores.primariaFundo },
+  acao: { maxWidth: '100%', borderRadius: raio.pilula, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', backgroundColor: cores.primariaFundo },
   filaDeAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   textoAcao: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   tema: { borderWidth: 2, borderColor: cores.campoBorda, borderRadius: raio.pilula, paddingHorizontal: 12, minHeight: 38, justifyContent: 'center', backgroundColor: cores.cartao },
