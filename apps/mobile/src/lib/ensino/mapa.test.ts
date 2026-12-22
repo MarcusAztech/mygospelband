@@ -64,6 +64,10 @@ describe('mapa do canto', () => {
     expect(mapaDeCanto([48, 50, 52, 53], r)[0]!.pontos).toEqual([
       { rotulo: 'Dó', estado: 'certo' }, { rotulo: 'Ré', estado: 'acima' }, { rotulo: 'Mi', estado: 'abaixo' }, { rotulo: 'Fá', estado: 'faltou' }]);
   });
+  it('quem canta pelo número vê o número, não o nome da nota', () => {
+    const r = avaliarCanto([[0, 5], [60, 70]], 25);
+    expect(mapaDeCanto([48, 52], r, [1, 3])[0]!.pontos.map((p) => p.rotulo)).toEqual(['1', '3']);
+  });
 });
 
 describe('resumo', () => {

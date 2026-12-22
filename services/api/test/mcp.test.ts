@@ -119,6 +119,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'musicas_da_igreja_listar',
       'musicas_listar',
       'musicas_relatorio_ver',
+      'numeros_rodada_ver',
       'ouvido_rodada_ver',
       'partituras_do_culto_ver',
       'pedidos_ministerio_ver',

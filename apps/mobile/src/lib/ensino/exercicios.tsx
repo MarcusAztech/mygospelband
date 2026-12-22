@@ -157,10 +157,12 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
 
 // ---------- Canto ----------
 
-export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoAparelho, aoErrar }: {
+export function ExercicioCanto({ ex, outras, pelosNumeros, alturaReal = false, aoTerminar, aoAparelho, aoErrar }: {
   ex: Extract<Exercicio, { tipo: 'cantar' }>;
   /** Notas das outras vozes em cada passo, para cantar junto. */
   outras?: number[][];
+  /** Cantar pelo número: soa só o acorde da `casa`, e a tela mostra `numeros` no lugar dos nomes das notas. */
+  pelosNumeros?: { casa: number[]; numeros: number[] };
   /** As notas já estão na altura da voz da pessoa: não pergunta se ela é grave ou aguda. */
   alturaReal?: boolean;
   aoTerminar: AoTerminar; aoAparelho: (a: string) => void; aoErrar?: AoErrar;
@@ -188,7 +190,7 @@ export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoA
   const comecar = async () => {
     if (!mic.ligado && !(await mic.ligar())) return;
     aoAparelho('microfone');
-    const roteiro = roteiroCanto(ex, aguda && !alturaReal ? 12 : 0, outras);
+    const roteiro = roteiroCanto(ex, aguda && !alturaReal ? 12 : 0, outras, pelosNumeros?.casa);
     const agora = audio()?.currentTime ?? 0;
     amostras.current = ex.notas.map(() => []);
     rodada.current = { inicio: performance.now(), roteiro };
@@ -225,9 +227,15 @@ export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoA
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
-        <Text style={estilos.grande}>{fase === 'ouvindo' && ex.referencia === 'frase' ? '♪' : nomeNota(alvo)}</Text>
+        {pelosNumeros ? (
+          <View style={estilos.numeros} accessible accessibilityLabel={`Números: ${pelosNumeros.numeros.join(', ')}`}>
+            {pelosNumeros.numeros.map((n, i) => (
+              <Text key={i} style={[estilos.numero, fase === 'cantando' && i === indice && estilos.numeroDaVez]}>{n}</Text>
+            ))}
+          </View>
+        ) : <Text style={estilos.grande}>{fase === 'ouvindo' && ex.referencia === 'frase' ? '♪' : nomeNota(alvo)}</Text>}
         <Text style={estilos.passo}>
-          {fase === 'ouvindo' ? (ex.referencia === 'nenhuma' ? `ouça ${outras ? 'as outras vozes' : 'a melodia'} e ache a sua nota` : 'escute')
+          {fase === 'ouvindo' ? (pelosNumeros ? 'ouça a casa e imagine a primeira nota' : ex.referencia === 'nenhuma' ? `ouça ${outras ? 'as outras vozes' : 'a melodia'} e ache a sua nota` : 'escute')
             : fase === 'cantando' ? 'cante agora' : ex.notas.length === 1 ? '1 nota' : `${ex.notas.length} notas`}
         </Text>
         {melodia !== undefined && <Text style={estilos.passo}>{`Melodia: ${nomeNota(melodia)}`}</Text>}
@@ -236,14 +244,14 @@ export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoA
       {(ex.melodia || outras) && parado && <Texto>{`Use fone de ouvido: sem ele, o microfone escuta ${outras ? 'as outras vozes' : 'a melodia'} junto com você.`}</Texto>}
       {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
       {resultado && <TicoDiz humor={resultado.nota >= 70 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
-      {resultado && <MapaDeErros grupos={mapaDeCanto(ex.notas, resultado)} />}
+      {resultado && <MapaDeErros grupos={mapaDeCanto(ex.notas, resultado, pelosNumeros?.numeros)} />}
       {parado && (
         <>
           {!alturaReal && (
             <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
               aoEscolher={(v) => { escolherVozAguda(v === 'aguda'); setAguda(v === 'aguda'); }} />
           )}
-          <Botao titulo={fase === 'fim' ? 'Cantar de novo' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
+          <Botao titulo={fase === 'fim' ? 'Cantar de novo' : pelosNumeros ? 'Ouvir a casa e cantar' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
         </>
       )}
       <Text style={estilos.aparelho}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>
@@ -254,6 +262,9 @@ export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoA
 const estilos = StyleSheet.create({
   placar: { alignItems: 'center', paddingVertical: 8 },
   grande: { fontFamily: fontes.tituloForte, fontSize: 48, color: cores.primariaTexto },
+  numeros: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  numero: { fontFamily: fontes.tituloForte, fontSize: 40, lineHeight: 52, minWidth: 48, textAlign: 'center', borderRadius: 12, overflow: 'hidden', color: cores.primariaTexto },
+  numeroDaVez: { backgroundColor: cores.primaria, color: cores.sobrePrimaria },
   passo: { fontFamily: fontes.textoForte, color: cores.textoSuave },
   aparelho: { fontFamily: fontes.textoMedio, color: cores.textoSuave, fontSize: 13, textAlign: 'center' },
   erro: { fontFamily: fontes.textoForte, color: cores.alerta },
