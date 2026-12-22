@@ -6,15 +6,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { nomeNota } from '@/lib/ensino/avaliacao';
-import { Braco, casasPara } from '@/lib/ensino/braco';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import { FormaDoAcorde } from '@/lib/ensino/forma-do-acorde';
 import { useEscuta } from '@/lib/ensino/microfone';
 import { brilho, cromaDe, OuvinteAtaques, reconhecerAcorde, volume } from '@/lib/ensino/ouvido';
 import { audio, clique, tocarNota } from '@/lib/ensino/som';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { criarContador, fraseDoPar, fraseDoResultado } from '@/lib/ensino/trocas';
-import { AFINACAO_VIOLAO, lerAcorde } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -167,8 +165,8 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
       )}
       {fase === 'fim' && guardar.isError && <Botao titulo="Guardar de novo" onPress={() => mutate(trocas())} />}
       <Cartao titulo={titulo}>
-        <Forma acorde={par.de} />
-        <Forma acorde={par.para} />
+        <FormaDoAcorde acorde={par.de} />
+        <FormaDoAcorde acorde={par.para} />
         <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
         {!!escuta.erro && <Aviso>{escuta.erro}</Aviso>}
         <Botao titulo={fase === 'fim' ? 'Mais um minuto, com o microfone' : 'Começar com o microfone'} desabilitado={guardar.isPending} onPress={() => void comecar(true)} />
@@ -178,19 +176,6 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
       {fase === 'fim' && guardar.isSuccess && <SeguirTreino depoisDe="trocas" />}
       <Botao secundario titulo="Escolher outro par" onPress={aoVoltar} />
     </>
-  );
-}
-
-function Forma({ acorde: { nome, casas } }: { acorde: ParDeAcordes['de'] }) {
-  const alvo = casas.flatMap((casa, i) => (casa === null ? [] : [{ corda: 6 - i, casa }]));
-  const visiveis = casasPara(alvo);
-  const nomes = lerAcorde(nome)?.nomes;
-  return (
-    <View style={{ gap: espaco.p }}>
-      <Text style={estilos.nomes}>{nome}</Text>
-      <Braco afinacao={AFINACAO_VIOLAO} casas={visiveis[0] === 0 ? visiveis : [0, ...visiveis]} alvo={alvo} acertadas={[]} errada={null}
-        abafadas={casas.flatMap((casa, i) => (casa === null ? [6 - i] : []))} aoTocar={(n) => { tocarNota(n, 1); }} nome={(n) => nomes?.[n % 12] ?? nomeNota(n)} />
-    </View>
   );
 }
 

@@ -170,6 +170,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, nome = nomeNota }: 
   const todas = ex.tipo === 'cordas' ? ex.notas : ex.acordes.flatMap((a) => posicoesDe(a.casas));
   const acorde = ex.tipo === 'cifras' ? ex.acordes[estado.passo] : undefined;
   const alvo = estado.terminou ? [] : ex.tipo === 'cordas' ? [ex.notas[estado.passo]!] : posicoesDe(acorde!.casas);
+  const legenda = ex.tipo === 'cordas' && !estado.terminou && ex.notas[estado.passo]!.legenda;
   const abafadas = acorde?.casas.flatMap((c, i) => (c === null ? [n - i] : [])) ?? [];
 
   const ouvirComoSoa = () => {
@@ -187,6 +188,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, nome = nomeNota }: 
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{estado.terminou ? '✓' : acorde?.nome ?? nome(estado.alvo[0]!)}</Text>
+        {legenda && <Text style={estilos.passo}>{legenda}</Text>}
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
       <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}

@@ -28,6 +28,7 @@ export * from './qual-compasso.js';
 export * from './mudar-tom.js';
 export * from './escalas.js';
 export * from './trocas-acordes.js';
+export * from './dedilhado.js';
 export * from './treinos-rapidos.js';
 export * from './instrumento-ensino.js';
 export * from './aulas-indicadas.js';
@@ -472,7 +473,8 @@ export const Exercicio = z.discriminatedUnion('tipo', [
     melodia: z.array(z.number().int()).optional(), referencia: z.enum(['nota', 'frase', 'nenhuma']).optional() }),
   z.object({ id: z.string(), tipo: z.literal('afinar'), instrucao: z.string(), afinacao: Afinacao, toleranciaCents: z.number().int() }),
   z.object({ id: z.string(), tipo: z.literal('cordas'), instrucao: z.string(), afinacao: Afinacao,
-    notas: z.array(z.object({ corda: z.number().int().min(1), casa: z.number().int().min(0).max(24) })).min(1) }),
+    /** `legenda` aparece na vez da nota, como: G, polegar. */
+    notas: z.array(z.object({ corda: z.number().int().min(1), casa: z.number().int().min(0).max(24), legenda: z.string().optional() })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('cifras'), instrucao: z.string(), afinacao: Afinacao,
     acordes: z.array(z.object({ nome: z.string(), casas: z.array(z.number().int().min(0).max(24).nullable()) })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('batida'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
