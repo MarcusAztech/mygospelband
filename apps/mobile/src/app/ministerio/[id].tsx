@@ -50,6 +50,9 @@ export default function TelaMinisterio() {
             </Pressable>
           ) : undefined}>
             {m.descricao && <Texto>{m.descricao}</Texto>}
+            {(lider || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
+              <Botao secundario titulo="💬 Conversa do ministério" onPress={() => router.push({ pathname: '/conversa/[id]', params: { id, igrejaId: igrejaId! } })} />
+            )}
             <Info rotulo="Onde" valor={m.local} />
             <Info rotulo="Quando" valor={m.encontros.map((e) => `${DIAS[e.dia]} ${e.hora} · ${e.nome}`).join('\n') || null} />
             <Info rotulo="Formação" valor={m.tipoBanda} />

@@ -161,6 +161,7 @@ export default function Ministerio() {
             ] : []),
           ] },
           { titulo: 'Igreja', itens: [
+            { icone: '💬', rotulo: 'Conversas', rota: '/conversas' },
             { icone: '📌', rotulo: 'Mural de recados', rota: '/recados' },
             { icone: '📆', rotulo: 'Agenda no calendário', rota: '/agenda-igreja' },
             ...(lider ? [

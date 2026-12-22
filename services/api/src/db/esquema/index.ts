@@ -15,3 +15,4 @@ export * from './equipes.js';
 export * from './push.js';
 export * from './tarefas.js';
 export * from './assinaturas.js';
+export * from './conversa.js';
