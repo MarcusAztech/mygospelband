@@ -146,6 +146,10 @@ export default function TelaEscalaMes() {
               ))}
             </View>
           ))}
+          {preencher.isSuccess && (preencher.data.fixosFora ?? []).map((f) => (
+            <Texto key={`${f.cultoId}-${f.nome}-${f.funcao}`} suave>{`📌 ${f.nome.split(' ')[0]} tem lugar fixo em ${f.funcao} em ${diaCurto(f.data)}, mas não entrou: ${
+              f.motivo === 'nao_pode' ? 'marcou que não pode.' : 'chegou no limite do mês, está em outro encontro perto ou a vaga já estava ocupada.'}`}</Texto>
+          ))}
           {chamarDeFora.isError && <Texto>{chamarDeFora.error.message}</Texto>}
           {preencher.isError && <Texto>{preencher.error.message}</Texto>}
           <Botao secundario titulo={`Preencher as vagas de ${nomeDoMes(mes)}`} onPress={() => preencher.mutate()} carregando={preencher.isPending} />
