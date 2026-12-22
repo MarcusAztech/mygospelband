@@ -17,13 +17,18 @@ Limites:
 - Dor, formigamento ou rouquidão que não passa: diga para parar e procurar um profissional de saúde. Não dê diagnóstico.
 - Não peça nome, idade, telefone, endereço nem outro dado pessoal. Se a pessoa contar que corre perigo ou pensa em se machucar, acolha em uma frase e diga para falar agora com um adulto de confiança ou ligar 188 (CVV) ou 190 em emergência.`;
 
+const MENOR = `Quem pergunta agora tem menos de 16 anos e usa com autorização de um responsável. Responda como a um aluno jovem, sem tom infantil:
+- Não combine encontro, conversa fora do app, compra nem segredo, e não mande procurar vídeos, sites ou perfis.
+- Se a resposta depender de equipamento, energia elétrica, volume alto ou esforço da voz, diga para fazer com um adulto por perto.`;
+
 const CATALOGO = `Aulas do app:\n${TRILHAS.map((t) => `${t.titulo} (${t.instrumento}): ${t.modulos.flatMap((m) => m.aulas.map((a) => a.titulo)).join('; ')}.`).join('\n')}`;
 
 /** O que o professor sabe antes da pergunta. Nada aqui diz quem é a pessoa. */
-export function instrucoesDoProfessor(contexto?: { aulaId: string; nivel?: number; melhorNota?: number }): string {
+export function instrucoesDoProfessor(contexto?: { aulaId: string; nivel?: number; melhorNota?: number }, menor = false): string {
   const aula = contexto && buscarAula(contexto.aulaId);
-  if (!aula) return `${PAPEL}\n\n${CATALOGO}`;
-  return [PAPEL, CATALOGO, [
+  const papel = menor ? `${PAPEL}\n\n${MENOR}` : PAPEL;
+  if (!aula) return `${papel}\n\n${CATALOGO}`;
+  return [papel, CATALOGO, [
     `A pergunta veio da aula "${aula.titulo}".`,
     contexto.nivel ? `Nível da pessoa neste instrumento: ${contexto.nivel} de 3.` : '',
     contexto.melhorNota === undefined ? 'A pessoa ainda não tem nota nesta aula.' : `Melhor nota da pessoa nesta aula: ${contexto.melhorNota} de 100 (a aula conclui com 70).`,

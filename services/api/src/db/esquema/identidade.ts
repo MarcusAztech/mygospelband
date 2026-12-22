@@ -34,8 +34,10 @@ export const consentimentos = pgTable('consentimentos', {
   responsavelContato: text().notNull(),
   autoriza: jsonb().$type<Record<string, boolean>>().notNull(),
   aceitoEm: timestamp({ withTimezone: true }),
+  /** O responsável retirou a autorização. A linha fica, como registro. */
+  retiradoEm: timestamp({ withTimezone: true }),
   ...carimbos,
-});
+}, (t) => [uniqueIndex('consentimentos_um_valendo').on(t.menorId).where(sql`${t.aceitoEm} is not null and ${t.retiradoEm} is null`)]);
 
 export const perfisMusicais = pgTable('perfis_musicais', {
   id: id(),

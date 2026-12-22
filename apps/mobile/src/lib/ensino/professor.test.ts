@@ -1,6 +1,6 @@
 import { PerguntarAoProfessor } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { fraseRestantes, montarPergunta, sugestoesDePergunta } from './professor';
+import { fraseRestantes, mensagemAoResponsavel, montarNascimento, montarPergunta, sugestoesDePergunta } from './professor';
 
 const troca = (n: number, resposta = `r${n}`) => ({ pergunta: `p${n}`, resposta });
 
@@ -25,4 +25,24 @@ it('frase das perguntas que restam', () => {
 it('as sugestões mudam com a aula e cabem no contrato', () => {
   expect(sugestoesDePergunta(true)).not.toEqual(sugestoesDePergunta(false));
   for (const s of [...sugestoesDePergunta(true), ...sugestoesDePergunta(false)]) expect(PerguntarAoProfessor.safeParse({ pergunta: s }).success).toBe(true);
+});
+
+describe('montarNascimento', () => {
+  const hoje = '2026-12-22';
+  it('junta dia, mês e ano', () => expect(montarNascimento('3', '5', '2014', hoje)).toBe('2014-05-03'));
+  it('29 de fevereiro só em ano bissexto', () => {
+    expect(montarNascimento('29', '2', '2012', hoje)).toBe('2012-02-29');
+    expect(montarNascimento('29', '2', '2013', hoje)).toBeNull();
+  });
+  it('recusa data incompleta, futura ou antiga demais', () => {
+    for (const [d, m, a] of [['', '5', '2014'], ['3', '13', '2014'], ['3', '5', '14'], ['23', '12', '2026'], ['1', '1', '1850']] as const) {
+      expect(montarNascimento(d, m, a, hoje)).toBeNull();
+    }
+  });
+});
+
+it('a mensagem ao responsável leva o link e diz para que serve', () => {
+  const m = mensagemAoResponsavel('https://exemplo.com/x?t=1');
+  expect(m).toContain('https://exemplo.com/x?t=1');
+  expect(m).toMatch(/autoriz/);
 });

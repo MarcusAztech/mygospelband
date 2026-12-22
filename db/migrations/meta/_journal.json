@@ -337,6 +337,13 @@
       "when": 1797916160727,
       "tag": "0047_lembrete_pratica",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797917781902,
+      "tag": "0048_consentimento",
+      "breakpoints": true
     }
   ]
 }
