@@ -1,5 +1,5 @@
 import { CompassoExercicio } from '@mgb/contratos';
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
@@ -7,6 +7,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { ajusteDe, alturaDe } from '@/lib/ensino/altura';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { nomeComOitava } from '@/lib/ensino/extensao';
+import { CartaoSubida } from '@/lib/ensino/cartao-subida';
 import { batidasDosToques, criarSuavizador, lerAfinacao, limitarBpm, TOLERANCIA_CENTS } from '@/lib/ensino/ferramentas';
 import { Medidor } from '@/lib/ensino/medidor';
 import { useEscuta } from '@/lib/ensino/microfone';
@@ -20,11 +21,21 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 /** Afinador e metrônomo para usar a qualquer hora: não pedem login nem internet. */
 export default function TelaFerramentas() {
+  // Quem vem do treino de uma música traz a velocidade e o compasso dela, e já quer subir até lá.
+  const { ate, compasso: pedido } = useLocalSearchParams<{ ate?: string; compasso?: string }>();
+  const alvo = Number(ate) > 0 ? Number(ate) : undefined;
+  const [compasso, setCompasso] = useState<CompassoExercicio>(CompassoExercicio.safeParse(pedido).data ?? '4/4');
+  /** Um metrônomo por vez. */
+  const [tocando, setTocando] = useState<'andamento' | 'subida' | null>(null);
+  const alternar = (qual: 'andamento' | 'subida') => () => setTocando((t) => (t === qual ? null : qual));
+  const subida = <CartaoSubida alvo={alvo} compasso={compasso} tocando={tocando === 'subida'} aoAlternar={alternar('subida')} />;
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Afinador e metrônomo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      {alvo && subida}
       <Afinador />
-      <Andamento />
+      <Andamento compasso={compasso} aoTrocarCompasso={setCompasso} tocando={tocando === 'andamento'} aoAlternar={alternar('andamento')} />
+      {!alvo && subida}
     </Tela>
   );
 }
@@ -94,10 +105,10 @@ function Afinador() {
 
 // ---------- Metrônomo ----------
 
-function Andamento() {
+function Andamento({ compasso, aoTrocarCompasso, tocando, aoAlternar }: {
+  compasso: CompassoExercicio; aoTrocarCompasso: (c: CompassoExercicio) => void; tocando: boolean; aoAlternar: () => void;
+}) {
   const [bpm, setBpm] = useState(80);
-  const [compasso, setCompasso] = useState<CompassoExercicio>('4/4');
-  const [tocando, setTocando] = useState(false);
   const toques = useRef<number[]>([]);
   const mudar = (quanto: number) => setBpm((b) => limitarBpm(b + quanto));
   const bater = () => {
@@ -118,8 +129,8 @@ function Andamento() {
         <Redondo rotulo="Aumentar 1" texto="+" aoTocar={() => mudar(1)} />
         <Redondo rotulo="Aumentar 5" texto="+5" aoTocar={() => mudar(5)} />
       </View>
-      <Pilulas valor={compasso} aoEscolher={setCompasso} opcoes={CompassoExercicio.options.map((c) => ({ valor: c, rotulo: c }))} />
-      <Metronomo bpm={bpm} compasso={compasso} tocando={tocando} aoAlternar={() => setTocando((t) => !t)} />
+      <Pilulas valor={compasso} aoEscolher={aoTrocarCompasso} opcoes={CompassoExercicio.options.map((c) => ({ valor: c, rotulo: c }))} />
+      <Metronomo bpm={bpm} compasso={compasso} tocando={tocando} aoAlternar={aoAlternar} />
       <Botao secundario titulo="Bater o andamento aqui" onPress={bater} />
       <Texto suave>Não sabe o andamento? Bata no botão junto com a música, umas quatro vezes.</Texto>
     </Cartao>

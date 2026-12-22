@@ -39,15 +39,20 @@ export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false }: 
   return (
     <View style={{ gap: espaco.p }}>
       <Botao secundario titulo={tocando ? 'Parar o metrônomo' : `Metrônomo ${mudo ? 'sem som ' : ''}em ${bpm} BPM`} onPress={aoAlternar} />
-      {tocando && (
-        <View style={estilos.fila} accessibilityLabel={`Compasso de ${pulsos} pulsos`}>
-          {Array.from({ length: pulsos }, (_, i) => (
-            <View key={i} style={[estilos.pulso, i === pulso && estilos.aceso]}>
-              <Text style={[estilos.numero, i === pulso && { color: cores.sobrePrimaria }]}>{i + 1}</Text>
-            </View>
-          ))}
+      {tocando && <LuzesDoPulso pulsos={pulsos} aceso={pulso} />}
+    </View>
+  );
+}
+
+/** Uma luz por pulso do compasso. `aceso` conta a partir de zero; -1 é nenhuma. */
+export function LuzesDoPulso({ pulsos, aceso }: { pulsos: number; aceso: number }) {
+  return (
+    <View style={estilos.fila} accessibilityLabel={`Compasso de ${pulsos} pulsos`}>
+      {Array.from({ length: pulsos }, (_, i) => (
+        <View key={i} style={[estilos.pulso, i === aceso && estilos.aceso]}>
+          <Text style={[estilos.numero, i === aceso && { color: cores.sobrePrimaria }]}>{i + 1}</Text>
         </View>
-      )}
+      ))}
     </View>
   );
 }
