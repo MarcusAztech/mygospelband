@@ -310,7 +310,7 @@ export const aulasViolao: Aula[] = [
     ],
     dica: 'Conte: quatro i e "A". O "A" já é o acorde seguinte.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Uma por tempo, a última no "a" do 4. O 1 seguinte fica soando.', bpm: 60, ...golpesDeMao('B...B...B...B..C....B...B...B...', 1, 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Uma por tempo. Nos dois primeiros compassos, mais uma no "a" do 4, e o 1 seguinte fica soando.', bpm: 60, ...golpesDeMao('B...B...B...B..C....B...B...B..C....B...B...B...', 1, 4) },
       { id: 'b', tipo: 'batida', instrucao: 'Com a batida cheia em volta.', bpm: 66, ...golpesDeMao('B.......B.BCB..C....B.BCB.BCB...', 1, 4) },
     ],
   },
