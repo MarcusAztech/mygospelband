@@ -1,6 +1,7 @@
 import { nomeDoAparelho } from '@mgb/contratos';
 import { Platform } from 'react-native';
 import { api } from './api';
+import { abertoComoApp } from './convite-instalar';
 import { chaveParaBytes, precisaTelaDeInicio } from './push-chave';
 
 const GUARDADO = 'mgb.push.id';
@@ -10,8 +11,7 @@ export type EstadoPush = 'sem_suporte' | 'tela_de_inicio' | 'bloqueado' | 'desli
 /** Como está a notificação neste aparelho (só no app web: no app nativo fica para depois). */
 export async function estadoPush(): Promise<EstadoPush> {
   if (Platform.OS !== 'web' || typeof window === 'undefined' || !('serviceWorker' in navigator)) return 'sem_suporte';
-  const instalado = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-  if (precisaTelaDeInicio(navigator.userAgent, instalado)) return 'tela_de_inicio';
+  if (precisaTelaDeInicio(navigator.userAgent, abertoComoApp())) return 'tela_de_inicio';
   if (!('PushManager' in window) || !('Notification' in window)) return 'sem_suporte';
   if (Notification.permission === 'denied') return 'bloqueado';
   const reg = await navigator.serviceWorker.getRegistration('/');

@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
+import '@/lib/convite-instalar';
 import { FaixaSemInternet, GuardaCultos } from '@/lib/guarda-cultos';
 import { MolduraPainel } from '@/lib/painel/moldura';
 import { ProvedorSessao } from '@/lib/sessao';
