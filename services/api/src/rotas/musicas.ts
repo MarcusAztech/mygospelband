@@ -1,4 +1,4 @@
-import { AnotacaoMusica, CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, DefinirSituacao, Erro, Link, ListaAnotacoes, ListaMusicas, ListaMusicasEncontradas, Musica, MusicasCriadas, RelatorioMusicas, SalvarAnotacao, SalvarMusica, SalvarVersao, SugerirMusica, VezesDaMusica } from '@mgb/contratos';
+import { AnotacaoMusica, CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, DefinirSituacao, Erro, Link, ListaAnotacoes, ListaMusicas, ListaMusicasEncontradas, MarcarMomentos, MomentosMarcados, Musica, MusicasCriadas, RelatorioMusicas, SalvarAnotacao, SalvarMusica, SalvarVersao, SugerirMusica, VezesDaMusica } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import { auditar } from '../servicos/auditoria.js';
 import { BuscaMusicas, type BuscarComAgente } from '../servicos/busca-musicas.js';
 import { juntarMusicas } from '../servicos/juntar-musicas.js';
 import { lerLink, type Buscar } from '../servicos/links.js';
-import { apagarVersao, buscarMusica, definirSituacao, listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, salvarVersao, vezesDaMusica } from '../servicos/musicas.js';
+import { apagarVersao, buscarMusica, definirSituacao, listarMusicasDaIgreja, listarMusicasPublicas, marcarMomentos, relatorioMusicas, salvarVersao, vezesDaMusica } from '../servicos/musicas.js';
 import { sugerir, tirarSugestao } from '../servicos/sugestoes-musica.js';
 
 const seguranca = [{ bearer: [] }];
@@ -165,6 +165,24 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
         return criadas;
       });
       return res.code(201).send({ ids });
+    });
+
+    privado.put('/igrejas/:igrejaId/musicas/momentos', {
+      schema: {
+        summary: 'Marca o momento do culto de várias músicas da igreja de uma vez (qualquer membro)',
+        description: 'Põe ou tira só os momentos enviados. Músicas do catálogo público e de outra igreja ficam como estão.',
+        tags: ['músicas'], operationId: 'marcarMomentos', security: seguranca,
+        params: ParamIgreja, body: MarcarMomentos,
+        response: { 200: MomentosMarcados, 400: Erro, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return comContexto(app.banco, ctx, async (tx) => {
+        const ids = await marcarMomentos(tx, ctx.igrejaId, req.body.mudancas);
+        if (ids.length) await auditar(tx, ctx, 'momentos', 'musicas', ids[0]!, { quantas: ids.length, mudancas: req.body.mudancas });
+        return { mudaram: ids.length };
+      });
     });
 
     privado.put('/igrejas/:igrejaId/musicas/:musicaId', {

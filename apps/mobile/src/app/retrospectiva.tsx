@@ -61,7 +61,8 @@ export default function TelaRetrospectiva() {
               <View style={estilos.numeros}>
                 <Numero valor={r.eu.encontros} rotulo="encontros" />
                 <Numero valor={r.eu.musicasDiferentes} rotulo="músicas" />
-                <Numero valor={r.eu.ensaios} rotulo="ensaios" />
+                {r.eu.ensaios > 0 ? <Numero valor={r.eu.ensaios} rotulo="ensaios" />
+                  : <Numero valor={r.eu.funcoes.length} rotulo={r.eu.funcoes.length === 1 ? 'função' : 'funções'} />}
               </View>
               {r.eu.mesMaisAtivo && <Texto>{`Mês mais corrido: ${r.eu.mesMaisAtivo}.`}</Texto>}
               {r.eu.primeiroEncontro && <Texto suave>{`Primeiro do ano: ${new Date(r.eu.primeiroEncontro).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}.`}</Texto>}
@@ -75,7 +76,7 @@ export default function TelaRetrospectiva() {
           <Cartao titulo={igreja?.nome ?? 'A igreja'}>
             <View style={estilos.numeros}>
               <Numero valor={r.igreja.encontros} rotulo="encontros" />
-              <Numero valor={r.igreja.pessoas} rotulo="pessoas servindo" />
+              <Numero valor={r.igreja.pessoas} rotulo="servindo" />
               <Numero valor={r.igreja.musicasDiferentes} rotulo="músicas" />
             </View>
             <Texto forte>Mais tocadas nos cultos</Texto>

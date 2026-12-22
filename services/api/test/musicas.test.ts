@@ -243,6 +243,30 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(historico.slice(0, 2)).toEqual(['cadastrou 300 músicas de uma vez', 'cadastrou 2 músicas de uma vez']);
   });
 
+  it('marca o momento do culto de várias músicas, sem mexer nos outros momentos nem fora da igreja', async () => {
+    const criar = async (quem: string, ig: string, titulo: string, temas: string[]) =>
+      (await pedir(quem, 'POST', `/igrejas/${ig}/musicas`, { titulo: `${titulo} ${rodada}`, origemDeclarada: 'Composição', temas })).json().id as string;
+    const a = await criar(lider, igreja, 'Momento A', ['natal']);
+    const b = await criar(lider, igreja, 'Momento B', ['ceia', 'cruz']);
+    const alheia = await criar(outro, outraIgreja, 'Momento alheia', []);
+    const url = `/igrejas/${igreja}/musicas/momentos`;
+    const temas = async (quem: string, ig: string, id: string) => (await pedir(quem, 'GET', `/igrejas/${ig}/musicas/${id}`)).json().temas;
+    const mudancas = [{ tema: 'ceia', por: [a, b, alheia] }, { tema: 'cruz', tirar: [a, b] }];
+
+    const r = await pedir(musico, 'PUT', url, { mudancas });
+    expect([r.statusCode, r.json()]).toEqual([200, { mudaram: 2 }]);
+    expect(await temas(lider, igreja, a)).toEqual(['natal', 'ceia']);
+    expect(await temas(lider, igreja, b)).toEqual(['ceia']);
+    expect(await temas(outro, outraIgreja, alheia)).toEqual([]);
+    // De novo não muda nada nem enche o histórico.
+    expect((await pedir(musico, 'PUT', url, { mudancas })).json()).toEqual({ mudaram: 0 });
+    const frases = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((h: { frase: string }) => h.frase);
+    expect(frases.filter((f: string) => f.includes('momento do culto'))).toEqual(['mudou o momento do culto de 2 músicas']);
+
+    expect((await pedir(outro, 'PUT', url, { mudancas })).statusCode).toBe(404);
+    expect((await pedir(lider, 'PUT', url, { mudancas: [{ tema: 'inventado', por: [a] }] })).statusCode).toBe(400);
+  });
+
   it('músico sugere, a liderança vê e dispensa, e a sugestão some quando a música entra num culto', async () => {
     const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Pedida ${rodada}`, origemDeclarada: 'Composição' })).json();
     expect(m.sugestao).toBeNull();
