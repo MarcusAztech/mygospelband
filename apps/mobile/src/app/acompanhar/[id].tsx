@@ -187,7 +187,7 @@ export default function Acompanhar() {
         </View>
         {letra && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}
         {proxima && !seguindo && <Botao secundario titulo={`Próxima: ${proxima.titulo}`} onPress={() => setNaMao(proxima.ordem)} />}
-        <View style={{ alignItems: 'flex-start' }}><Acao titulo="Pediram uma fora da lista?" rotulo="Abrir a cifra de uma música fora da lista" aoTocar={() => router.push({ pathname: '/tocar', params: { igrejaId } })} /></View>
+        <View style={{ alignItems: 'flex-start' }}><Acao titulo="Pediram uma fora da lista?" rotulo="Abrir a cifra de uma música fora da lista" aoTocar={() => router.push({ pathname: '/tocar', params: { igrejaId, culto: id } })} /></View>
         {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}
       </ScrollView>
     </View>
