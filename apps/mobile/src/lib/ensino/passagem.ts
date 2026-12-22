@@ -1,5 +1,6 @@
 import { Compasso, type ItemRepertorio, pulsosDoCompasso } from '@mgb/contratos';
 import { lerAcorde, notasNoTeclado } from '../musicas/acorde';
+import { emendaNaProxima } from '../musicas/combinados';
 import { lerTom, NOTAS } from '../tom';
 import { pontosDoDesvio } from './avaliacao';
 
@@ -19,6 +20,14 @@ export function passagemDoCulto(repertorio: ItemRepertorio[], ordem: number): { 
   const i = itens.findIndex((x) => x.ordem === ordem);
   const [de, para] = [itens[i], itens[i + 1]].map((x) => (x ? lado(x) : null));
   return i >= 0 && de && para ? { de, para } : null;
+}
+
+/** As passagens que o recado manda emendar e que dá para treinar, na ordem do culto. */
+export function emendasDoCulto(repertorio: ItemRepertorio[]): { ordem: number; de: string; para: string }[] {
+  return [...repertorio].sort((a, b) => a.ordem - b.ordem).flatMap(({ ordem, recado }) => {
+    const lados = emendaNaProxima(recado) ? passagemDoCulto(repertorio, ordem) : null;
+    return lados ? [{ ordem, de: lados.de.titulo, para: lados.para.titulo }] : [];
+  });
 }
 
 /** O acorde com sétima que prepara o tom novo. Nulo se o tom não muda ou não é conhecido. */

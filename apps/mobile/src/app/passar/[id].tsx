@@ -11,10 +11,11 @@ import { avaliacoesParaEnviar, notaQueVale, type Avaliado } from '@/lib/ensino/c
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import type { Passada } from '@/lib/ensino/exercicio-musica';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { emendasDoCulto } from '@/lib/ensino/passagem';
 import { resumoDaPassada, type MusicaPassada } from '@/lib/ensino/passar-repertorio';
 import { BarraProgresso, CartaoExercicio } from '@/lib/ensino/passo';
 import { instrumentoDeclarado, instrumentoNaEscala } from '@/lib/ensino/treino';
-import { Aviso } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { PreparoDaPassada } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
@@ -80,6 +81,7 @@ export default function TelaPassar() {
     setEtapa(etapa + 1);
   };
   const resumo = resumoDaPassada(feitas);
+  const emendas = emendasDoCulto(repertorio);
   const treinar = (musicaId: string) => router.push({ pathname: '/treino/[id]', params: { id: musicaId, igrejaId, cultoId, ...(escolhido && { instrumento: escolhido }) } });
 
   return (
@@ -142,6 +144,16 @@ export default function TelaPassar() {
             <PreparoDaPassada key={rodada} feitas={feitas} cultoId={cultoId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />
           )}
           {resumo.treinar && <Botao titulo={`Treinar ${resumo.treinar.titulo}`} onPress={() => treinar(resumo.treinar!.musicaId)} />}
+          {/* Aqui cada música começou do zero; no culto, estas não param. */}
+          {emendas.length > 0 && (
+            <Cartao titulo={emendas.length === 1 ? 'Falta a emenda' : 'Faltam as emendas'}>
+              <Texto suave>No culto não há pausa entre estas músicas. Treine a virada de uma para a outra.</Texto>
+              {emendas.map((e) => (
+                <Acao key={e.ordem} titulo={`${e.de} → ${e.para}`} rotulo={`Treinar a passagem de ${e.de} para ${e.para}`}
+                  aoTocar={() => router.push({ pathname: '/passagem/[id]', params: { id: cultoId, igrejaId, ordem: String(e.ordem) } })} />
+              ))}
+            </Cartao>
+          )}
           <Botao secundario titulo="Passar tudo de novo" onPress={comecar} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }))} />
         </>

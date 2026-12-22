@@ -1,6 +1,6 @@
 import type { ItemRepertorio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { acordeQueLeva, avaliarPassagem, type LadoDaPassagem, montarPassagem, passagemDoCulto, somDaPassagem } from './passagem';
+import { acordeQueLeva, avaliarPassagem, emendasDoCulto, type LadoDaPassagem, montarPassagem, passagemDoCulto, somDaPassagem } from './passagem';
 
 const lado = (bpm: number, compasso: LadoDaPassagem['compasso'] = '4/4', tom: string | null = 'G'): LadoDaPassagem => ({ titulo: `a ${bpm}`, tom, bpm, compasso });
 const item = (ordem: number, x: Partial<{ tom: string | null; bpm: number | null; compasso: string | null }> = {}) => ({
@@ -17,6 +17,12 @@ describe('de uma música para a outra', () => {
     expect(passagemDoCulto([item(1)], 1)).toBeNull();
     expect(passagemDoCulto([item(1), item(2, { bpm: null })], 1)).toBeNull();
     expect(passagemDoCulto([item(1), item(2, { compasso: '7/8' })], 1)).toBeNull();
+  });
+  it('as emendas do culto são as que o recado pede e dá para treinar', () => {
+    const emenda = (i: ItemRepertorio, recado = 'Emenda na próxima') => ({ ...i, recado });
+    const culto = [emenda(item(3)), emenda(item(1)), item(2), emenda(item(4), 'Não emendar'), emenda(item(5)), item(6, { bpm: null })];
+    expect(emendasDoCulto(culto)).toEqual([{ ordem: 1, de: 'M1', para: 'M2' }, { ordem: 3, de: 'M3', para: 'M4' }]);
+    expect(emendasDoCulto([])).toEqual([]);
   });
   it('diz o acorde que leva ao tom novo, só quando o tom muda', () => {
     expect(acordeQueLeva('E', 'F')).toBe('C7');
