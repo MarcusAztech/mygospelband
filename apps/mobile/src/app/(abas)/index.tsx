@@ -6,6 +6,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { pendenciasDaEscala } from '@/lib/ministerio/pendencias';
+import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { minhasProximas } from '@/lib/minhas-escalas';
 import { nomeDoEvento } from '@/lib/evento';
 import { MeuPreparo } from '@/lib/prontidao';
@@ -72,11 +73,7 @@ export default function Hoje() {
         </View>
       </View>
 
-      <Cartao destaque titulo="Trilha do dia">
-        <Texto claro suave>Seis instrumentos · 5 a 10 min</Texto>
-        <Texto claro>Uma aula curta com nota na hora: teclado, canto, violão, guitarra, baixo ou bateria.</Texto>
-        <Botao variante="ambar" titulo="Ir para a Escola" onPress={() => router.push('/escola')} />
-      </Cartao>
+      <TreinoDeHoje curto />
 
       {token ? (
         <Cartao titulo={!proximo ? 'Próxima escala' : proximo.titulo ? nomeDoEvento(proximo) : proximo.tipo === 'ensaio' ? 'Próximo ensaio' : proximo.tipo === 'evento' ? 'Próximo evento' : 'Próximo culto'} acao={proximo ? <Etiqueta tom={minha?.confirmacao === 'confirmado' ? 'marca' : 'ambar'}>

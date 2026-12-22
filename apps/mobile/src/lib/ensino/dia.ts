@@ -1,0 +1,35 @@
+import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
+import type { Href } from 'expo-router';
+
+/** O que o cartão "Treino de hoje" precisa, tirado da resposta da API. */
+export function resumoDoDia(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos' | 'itens'>) {
+  return {
+    percentual: Math.min(100, Math.round((t.minutosFeitos / t.metaMinutos) * 100)),
+    bateuMeta: t.minutosFeitos >= t.metaMinutos,
+    proximo: t.itens.find((i) => !i.feito) ?? null,
+  };
+}
+
+export function fraseSequencia({ sequencia: { atual }, minutosFeitos }: Pick<TreinoDoDia, 'sequencia' | 'minutosFeitos'>): string {
+  if (atual === 0) return 'Pratique hoje para começar uma sequência.';
+  if (minutosFeitos === 0) return `${atual} ${atual === 1 ? 'dia seguido' : 'dias seguidos'}. Pratique hoje para não perder.`;
+  return atual === 1 ? 'Primeiro dia da sequência. Amanhã vira dois.' : `${atual} dias seguidos.`;
+}
+
+const NOMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+export function letrasDaSemana(semana: TreinoDoDia['semana']) {
+  return semana.map(({ dia, minutos }) => {
+    const nome = NOMES[new Date(`${dia}T12:00:00Z`).getUTCDay()]!;
+    return { dia, letra: nome[0]!.toUpperCase(), nome, minutos };
+  });
+}
+
+export function rotaDoItem(item: ItemDoDia): Href {
+  return item.tipo === 'musica'
+    ? { pathname: '/treino/[id]', params: { id: item.musicaId, cultoId: item.cultoId, igrejaId: item.igrejaId } }
+    : `/aula/${item.aulaId}`;
+}
+
+/** Tudo o que muda quando a pessoa termina uma prática. */
+export const CHAVES_DA_PRATICA = [['treino-do-dia'], ['conquistas']];

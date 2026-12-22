@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { conquistas, diaLocal, montarDia, proximaRevisao, sequencia, somarDias, type DadosDoDia } from '../src/conteudo/dia.js';
+
+const HOJE = '2026-12-22';
+
+describe('dia e sequência de prática', () => {
+  it('o dia é o de São Paulo, não o do servidor', () => {
+    expect(diaLocal(new Date('2026-12-22T02:30:00Z'))).toBe('2026-12-21');
+    expect(diaLocal(new Date('2026-12-22T03:30:00Z'))).toBe('2026-12-22');
+  });
+  it('soma dias virando mês e ano', () => {
+    expect(somarDias('2026-12-31', 1)).toBe('2027-01-01');
+    expect(somarDias('2026-03-01', -1)).toBe('2026-02-28');
+  });
+  it('conta os dias seguidos até hoje', () => {
+    expect(sequencia(['2026-12-20', '2026-12-21', '2026-12-22'], HOJE)).toEqual({ atual: 3, melhor: 3 });
+  });
+  it('quem ainda não praticou hoje não perdeu a sequência', () => {
+    expect(sequencia(['2026-12-20', '2026-12-21'], HOJE)).toEqual({ atual: 2, melhor: 2 });
+  });
+  it('um dia inteiro sem praticar zera a atual e guarda a melhor', () => {
+    expect(sequencia(['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'], HOJE)).toEqual({ atual: 0, melhor: 4 });
+    expect(sequencia([], HOJE)).toEqual({ atual: 0, melhor: 0 });
+  });
+});
+
+describe('revisão espaçada', () => {
+  const nova = { intervaloDias: null, revisarEm: null };
+  it('a aula concluída volta no dia seguinte', () => {
+    expect(proximaRevisao(nova, { nota: 80, hoje: HOJE })).toEqual({ intervaloDias: 1, revisarEm: '2026-12-23' });
+  });
+  it('aula que não passou ainda não entra na revisão', () => {
+    expect(proximaRevisao(nova, { nota: 50, hoje: HOJE })).toEqual(nova);
+  });
+  it('cada revisão boa no prazo afasta a próxima, até 90 dias', () => {
+    let atual = proximaRevisao(nova, { nota: 80, hoje: HOJE });
+    const intervalos = [];
+    for (let i = 0; i < 7; i++) {
+      atual = proximaRevisao(atual, { nota: 80, hoje: atual.revisarEm! });
+      intervalos.push(atual.intervaloDias);
+    }
+    expect(intervalos).toEqual([3, 7, 16, 35, 90, 90, 90]);
+  });
+  it('repetir antes da hora não adianta a fila', () => {
+    const atual = { intervaloDias: 7, revisarEm: '2026-12-25' };
+    expect(proximaRevisao(atual, { nota: 95, hoje: HOJE })).toEqual(atual);
+  });
+  it('nota baixa numa aula já concluída faz ela voltar amanhã', () => {
+    expect(proximaRevisao({ intervaloDias: 35, revisarEm: HOJE }, { nota: 40, hoje: HOJE })).toEqual({ intervaloDias: 1, revisarEm: '2026-12-23' });
+  });
+});
+
+const aula = (id: string, minutos = 5) => ({ id, titulo: `Aula ${id}`, minutos });
+const trilhas = [
+  { instrumento: 'baixo' as const, modulos: [{ id: 'baixo-1', aulas: [aula('baixo-1-1'), aula('baixo-1-2')] }, { id: 'baixo-2', aulas: [aula('baixo-2-1'), aula('baixo-2-2')] }] },
+  { instrumento: 'voz' as const, modulos: [{ id: 'voz-1', aulas: [aula('voz-1-1')] }] },
+];
+const feita = (aulaId: string, revisarEm = '2027-01-10', melhorNota = 80) => ({ aulaId, concluida: true, tentativas: 1, melhorNota, revisarEm });
+const base: DadosDoDia = { hoje: HOJE, meta: 10, minutosFeitos: 0, trilhas, foco: 'baixo', recentes: ['baixo'], niveis: { baixo: 1 }, progresso: [], praticasHoje: [], musicas: [] };
+const musica = { igrejaId: 'i', cultoId: 'c', musicaId: 'm', titulo: 'Canção', instrumento: 'baixo' as const, diasAteOCulto: 6, treinadaHoje: false };
+const resumo = (d: ReturnType<typeof montarDia>) => d.map((i) => [i.tipo, i.tipo === 'musica' ? i.musicaId : i.aulaId, i.feito]);
+
+describe('plano do dia', () => {
+  it('começa pelas aulas do nível da pessoa, até encher a meta', () => {
+    expect(resumo(montarDia(base))).toEqual([['aula', 'baixo-1-1', false], ['aula', 'baixo-1-2', false]]);
+    expect(resumo(montarDia({ ...base, niveis: { baixo: 2 } }))).toEqual([['aula', 'baixo-2-1', false], ['aula', 'baixo-2-2', false]]);
+  });
+  it('a revisão vencida vem antes da aula nova', () => {
+    expect(resumo(montarDia({ ...base, progresso: [feita('baixo-1-1', '2026-12-20')] })))
+      .toEqual([['revisao', 'baixo-1-1', false], ['aula', 'baixo-1-2', false]]);
+  });
+  it('muitas revisões vencidas não tomam o lugar da aula nova', () => {
+    const progresso = [feita('baixo-1-1', '2026-12-20'), feita('baixo-1-2', '2026-12-19'), feita('baixo-2-1', HOJE)];
+    expect(resumo(montarDia({ ...base, progresso }))).toEqual([['revisao', 'baixo-1-2', false], ['aula', 'baixo-2-2', false]]);
+  });
+  it('não cobra revisão de instrumento que a pessoa largou', () => {
+    expect(resumo(montarDia({ ...base, progresso: [feita('voz-1-1', '2026-12-01')] })).flat()).not.toContain('voz-1-1');
+  });
+  it('a música do culto entra no plano, e passa na frente quando o culto está perto', () => {
+    expect(resumo(montarDia({ ...base, musicas: [musica] }))).toEqual([['aula', 'baixo-1-1', false], ['musica', 'm', false]]);
+    expect(resumo(montarDia({ ...base, musicas: [{ ...musica, diasAteOCulto: 2 }] }))[0]).toEqual(['musica', 'm', false]);
+  });
+  it('quem emperrou numa aula recebe a anterior como reforço', () => {
+    const progresso = [feita('baixo-1-1'), { aulaId: 'baixo-1-2', concluida: false, tentativas: 2, melhorNota: 40, revisarEm: null }];
+    expect(resumo(montarDia({ ...base, progresso }))).toEqual([['reforco', 'baixo-1-1', false], ['aula', 'baixo-1-2', false]]);
+  });
+  it('o que já foi feito hoje continua na lista, marcado, e desconta da meta', () => {
+    const d = montarDia({ ...base, minutosFeitos: 10, progresso: [feita('baixo-1-1', '2026-12-23')],
+      praticasHoje: [{ aulaId: 'baixo-1-1', nota: 80, revisao: false }, { aulaId: 'baixo-1-1', nota: 60, revisao: false }] });
+    expect(resumo(d)).toEqual([['aula', 'baixo-1-1', true]]);
+    expect(d[0]!.nota).toBe(80);
+  });
+  it('aula tentada hoje sem passar não libera a seguinte', () => {
+    const progresso = [{ aulaId: 'baixo-1-1', concluida: false, tentativas: 1, melhorNota: 50, revisarEm: null }];
+    const d = montarDia({ ...base, meta: 30, minutosFeitos: 5, progresso, praticasHoje: [{ aulaId: 'baixo-1-1', nota: 50, revisao: false }] });
+    expect(resumo(d)).toEqual([['aula', 'baixo-1-1', true]]);
+  });
+  it('trilha terminada segue com a revisão mais próxima', () => {
+    const progresso = [feita('voz-1-1', '2027-02-01')];
+    expect(resumo(montarDia({ ...base, foco: 'voz', recentes: ['voz'], progresso }))).toEqual([['revisao', 'voz-1-1', false]]);
+  });
+  it('sem instrumento, o plano fica vazio', () => {
+    expect(montarDia({ ...base, foco: null, recentes: [], niveis: {} })).toEqual([]);
+  });
+});
+
+describe('conquistas', () => {
+  const nada = { progresso: [], trilhas, melhorSequencia: 0, notasCem: 0, musicasInteiras: 0, revisoes: 0 };
+  it('mostra quanto falta e só marca o que foi alcançado', () => {
+    const lista = conquistas({ ...nada, progresso: [feita('baixo-1-1'), feita('baixo-1-2')], melhorSequencia: 4 });
+    const por = Object.fromEntries(lista.map((c) => [c.id, c]));
+    expect(por['primeira-aula']).toMatchObject({ atual: 1, alvo: 1, ganha: true });
+    expect(por['modulo-1']).toMatchObject({ ganha: true });
+    expect(por['sequencia-3']).toMatchObject({ atual: 3, alvo: 3, ganha: true });
+    expect(por['sequencia-7']).toMatchObject({ atual: 4, alvo: 7, ganha: false });
+    expect(por['musica-inteira']).toMatchObject({ atual: 0, ganha: false });
+  });
+  it('ids não se repetem e ninguém começa com conquista', () => {
+    const lista = conquistas(nada);
+    expect(new Set(lista.map((c) => c.id)).size).toBe(lista.length);
+    expect(lista.some((c) => c.ganha)).toBe(false);
+  });
+});

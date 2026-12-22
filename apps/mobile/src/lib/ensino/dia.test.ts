@@ -1,0 +1,32 @@
+import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
+
+const aula = (aulaId: string, feito = false): ItemDoDia => ({ tipo: 'aula', aulaId, titulo: aulaId, instrumento: 'baixo', minutos: 5, motivo: '', feito, nota: feito ? 80 : null });
+const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
+  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, itens: [], ...mais });
+
+describe('treino de hoje na tela', () => {
+  it('aponta o primeiro que falta e enche a barra pela meta', () => {
+    const r = resumoDoDia(dia({ minutosFeitos: 5, itens: [aula('baixo-1-1', true), aula('baixo-1-2')] }));
+    expect(r).toMatchObject({ percentual: 50, bateuMeta: false });
+    expect(r.proximo).toMatchObject({ aulaId: 'baixo-1-2' });
+  });
+  it('passar da meta não estoura a barra', () => {
+    expect(resumoDoDia(dia({ minutosFeitos: 25, itens: [aula('a', true)] }))).toMatchObject({ percentual: 100, bateuMeta: true, proximo: null });
+  });
+  it('a sequência fala a verdade sobre hoje', () => {
+    expect(fraseSequencia(dia({}))).toBe('Pratique hoje para começar uma sequência.');
+    expect(fraseSequencia(dia({ sequencia: { atual: 1, melhor: 4 }, minutosFeitos: 5 }))).toBe('Primeiro dia da sequência. Amanhã vira dois.');
+    expect(fraseSequencia(dia({ sequencia: { atual: 3, melhor: 4 } }))).toBe('3 dias seguidos. Pratique hoje para não perder.');
+  });
+  it('a semana mostra a letra de cada dia', () => {
+    expect(letrasDaSemana([{ dia: '2026-12-20', minutos: 0 }, { dia: '2026-12-22', minutos: 5 }])).toEqual([
+      { dia: '2026-12-20', letra: 'D', nome: 'domingo', minutos: 0 }, { dia: '2026-12-22', letra: 'T', nome: 'terça', minutos: 5 }]);
+  });
+  it('cada item abre a sua tela', () => {
+    expect(rotaDoItem(aula('baixo-1-1'))).toBe('/aula/baixo-1-1');
+    expect(rotaDoItem({ ...aula('x'), tipo: 'musica', musicaId: 'm', cultoId: 'c', igrejaId: 'i' } as ItemDoDia))
+      .toEqual({ pathname: '/treino/[id]', params: { id: 'm', cultoId: 'c', igrejaId: 'i' } });
+  });
+});

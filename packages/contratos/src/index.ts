@@ -398,6 +398,50 @@ export const EnviarResultado = z.object({
 });
 export const NOTA_PARA_CONCLUIR = 70;
 
+/** Meta de prática por dia, em minutos. */
+export const MetaPratica = z.object({ minutos: z.number().int().min(10).max(30) });
+export type MetaPratica = z.infer<typeof MetaPratica>;
+
+const camposItemDoDia = {
+  titulo: z.string(),
+  instrumento: InstrumentoEnsino,
+  minutos: z.number().int(),
+  /** Por que está no plano de hoje, em uma frase. */
+  motivo: z.string(),
+  feito: z.boolean(),
+  /** Melhor nota de hoje; nula enquanto não foi feito. */
+  nota: z.number().int().nullable(),
+};
+export const ItemDoDia = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('aula'), aulaId: z.string(), ...camposItemDoDia }),
+  z.object({ tipo: z.literal('revisao'), aulaId: z.string(), ...camposItemDoDia }),
+  z.object({ tipo: z.literal('reforco'), aulaId: z.string(), ...camposItemDoDia }),
+  z.object({ tipo: z.literal('musica'), igrejaId: z.uuid(), cultoId: z.uuid(), musicaId: z.uuid(), ...camposItemDoDia }),
+]);
+export type ItemDoDia = z.infer<typeof ItemDoDia>;
+
+/** O treino de hoje: revisões, aula nova e música do culto até encher a meta. Só a própria pessoa vê. */
+export const TreinoDoDia = z.object({
+  /** Dia em São Paulo, AAAA-MM-DD. */
+  dia: z.string(),
+  metaMinutos: z.number().int(),
+  minutosFeitos: z.number().int(),
+  sequencia: z.object({ atual: z.number().int(), melhor: z.number().int() }),
+  /** Os últimos sete dias, do mais antigo até hoje. */
+  semana: z.array(z.object({ dia: z.string(), minutos: z.number().int() })),
+  /** Verdadeiro para quem ainda não tem instrumento: o app leva ao nivelamento. */
+  precisaNivelar: z.boolean(),
+  itens: z.array(ItemDoDia),
+});
+export type TreinoDoDia = z.infer<typeof TreinoDoDia>;
+
+export const Conquista = z.object({
+  id: z.string(), titulo: z.string(), descricao: z.string(),
+  atual: z.number().int(), alvo: z.number().int(), ganha: z.boolean(),
+});
+export type Conquista = z.infer<typeof Conquista>;
+export const ListaConquistas = z.object({ itens: z.array(Conquista) });
+
 /** Nivelamento curto (F1): três perguntas; a prova tocada entra no app como primeira aula. */
 export const CriarNivelamento = z.object({
   instrumento: InstrumentoEnsino,

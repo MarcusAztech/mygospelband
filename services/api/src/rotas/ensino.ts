@@ -1,8 +1,9 @@
-import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaTrilhas, Nivelamento, Progresso, ProgressoAula } from '@mgb/contratos';
+import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, ListaTrilhas, MetaPratica, Nivelamento, Progresso, ProgressoAula, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
+import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamAula = z.object({ aulaId: z.string().regex(/^[a-z]+-\d+-\d+$/) });
@@ -65,4 +66,27 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     await salvarNivelamento(logado.banco, req.usuarioId!, instrumento, respostas, nivel);
     return res.code(201).send({ instrumento, nivel, moduloInicial: trilha.modulos[nivel - 1]!.id });
   });
+
+  logado.get('/treino-do-dia', {
+    schema: {
+      summary: 'O meu treino de hoje',
+      description: 'Revisões no prazo, a próxima aula e as músicas do próximo culto em que estou escalado, até encher a meta. '
+        + 'O que já fiz hoje vem marcado. Só a própria pessoa vê.',
+      tags: ['ensino'], operationId: 'verTreinoDoDia', security: seguranca, response: { 200: TreinoDoDia, 401: Erro },
+    },
+  }, async (req) => treinoDoDia(logado.banco, req.usuarioId!));
+
+  logado.put('/meta-pratica', {
+    schema: {
+      summary: 'Muda a minha meta de prática por dia', tags: ['ensino'], operationId: 'definirMetaPratica', security: seguranca,
+      body: MetaPratica, response: { 200: MetaPratica, 400: Erro, 401: Erro },
+    },
+  }, async (req) => definirMeta(logado.banco, req.usuarioId!, req.body));
+
+  logado.get('/conquistas', {
+    schema: {
+      summary: 'As minhas conquistas no ensino e quanto falta para cada uma', tags: ['ensino'], operationId: 'minhasConquistas',
+      security: seguranca, response: { 200: ListaConquistas, 401: Erro },
+    },
+  }, async (req) => ({ itens: await conquistasDaPessoa(logado.banco, req.usuarioId!) }));
 };

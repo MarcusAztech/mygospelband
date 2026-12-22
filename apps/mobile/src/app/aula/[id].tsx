@@ -6,6 +6,8 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
@@ -26,7 +28,7 @@ export default function TelaAula() {
 
   const enviar = useMutation({
     mutationFn: (nota: number) => api.enviarResultado(token!, id, nota, aparelho.current),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ['progresso'] }),
+    onSuccess: () => Promise.all([['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
 
   const total = aula.data?.exercicios.length ?? 0;
@@ -83,6 +85,7 @@ export default function TelaAula() {
                   : media >= NOTA_PARA_CONCLUIR ? 'Passou. Não foi perfeito, mas passou. Amanhã a gente lapida.'
                     : 'Não passou ainda. Normal: ninguém aprende na primeira. Repete comigo.'}
               </TicoDiz>
+              {enviar.isSuccess && <SeguirTreino depoisDe={id} jaNaTela={media >= NOTA_PARA_CONCLUIR && mesmaTrilha ? proxima : undefined} />}
               {!token && <Texto suave>Entre com seu e-mail para guardar a nota e seguir a trilha de onde parou.</Texto>}
               {enviar.isError && <Texto suave>{`Não consegui guardar a nota agora: ${enviar.error.message}`}</Texto>}
               {media >= NOTA_PARA_CONCLUIR && proxima && mesmaTrilha

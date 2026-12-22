@@ -1,5 +1,6 @@
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
+import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
@@ -70,6 +71,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     description: 'Mostra as aulas feitas pela conta (melhor nota, tentativas, se concluiu) e o nível por instrumento. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await buscarProgresso(banco, usuarioId)));
+
+  servidor.registerTool('treino_do_dia_ver', {
+    title: 'Ver o meu treino de hoje',
+    description: 'Mostra o plano de prática de hoje da conta (revisões, aula nova e músicas do próximo culto), a meta em minutos, a semana e os dias seguidos. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await treinoDoDia(banco, usuarioId)));
+
+  servidor.registerTool('conquistas_ver', {
+    title: 'Ver as minhas conquistas',
+    description: 'Lista as conquistas de ensino da conta, as ganhas e quanto falta para as outras. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta({ itens: await conquistasDaPessoa(banco, usuarioId) }));
 
   servidor.registerTool('cultos_listar', {
     title: 'Listar cultos com escala e repertório',

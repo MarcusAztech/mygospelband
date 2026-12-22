@@ -6,6 +6,8 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { Evolucao } from '@/lib/ensino/evolucao-tela';
 import type { Passada } from '@/lib/ensino/exercicio-musica';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
@@ -50,7 +52,7 @@ export default function TelaTreino() {
   const feitos = useQuery({ queryKey: chaveFeitos, queryFn: () => api.treinosFeitos(token!, igrejaId, id), enabled: !!token });
   const guardar = useMutation({
     mutationFn: (feito: RegistrarTreino) => api.registrarTreino(token!, igrejaId, id, feito),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: chaveFeitos }),
+    onSuccess: () => Promise.all([chaveFeitos, ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
 
   const t = treino.data;
@@ -115,6 +117,7 @@ export default function TelaTreino() {
           </TicoDiz>
           {parouNoMeio && <Texto suave>Você parou no meio, então esta passada não entrou no seu histórico.</Texto>}
           {guardar.isError && <Aviso>{`Não consegui guardar este treino. ${guardar.error.message}`}</Aviso>}
+          {guardar.isSuccess && <SeguirTreino depoisDe={id} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={inteira} />
           {eu.data && escala?.some((e) => e.usuarioId === eu.data.usuario.id && e.confirmacao !== 'recusado') && (
             <Cartao titulo="Como você está nesta música?">
