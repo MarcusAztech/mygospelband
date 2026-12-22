@@ -20,12 +20,15 @@ const MARCA = { confirmado: '✅', pendente: '⏳', recusado: '❌' } as const;
 
 /** Todos os cultos e ensaios do mês numa tela, para conferir e mandar no grupo. */
 export default function TelaEscalaMes() {
-  const params = useLocalSearchParams<{ igrejaId?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; mes?: string }>();
   const router = useRouter();
   const { token, igrejaId, igreja, lider } = useIgreja(params.igrejaId);
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const meuId = eu.data?.usuario.id;
-  const [mes, setMes] = useState(() => mesDe(new Date()));
+  const [mes, setMes] = useState(() => {
+    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(params.mes ?? '');
+    return m ? { ano: Number(m[1]), mes: Number(m[2]) - 1 } : mesDe(new Date());
+  });
   const [filtro, setFiltro] = useState<'todos' | 'meus'>('todos');
   const [copiado, setCopiado] = useState(false);
   const { de, ate } = limitesDoMes(mes);

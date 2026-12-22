@@ -1,6 +1,6 @@
 import { nomeDoMes } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -20,6 +20,7 @@ const PRAZOS = [{ dias: 3, rotulo: 'Em 3 dias' }, { dias: 7, rotulo: 'Em 1 seman
 export default function TelaDisponibilidade() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const { token, igrejaId, lider } = useIgreja(params.igrejaId);
+  const router = useRouter();
   const cliente = useQueryClient();
   const pedidos = usePedidos(token, igrejaId);
   const jaPedidos = new Set((pedidos.data?.itens ?? []).map((p) => p.mes));
@@ -74,6 +75,10 @@ export default function TelaDisponibilidade() {
                 carregando={lembrar.isPending && lembrar.variables === p.id} />
           )}
           {lembrar.isError && lembrar.variables === p.id && <Texto>{lembrar.error.message}</Texto>}
+          {lider && (
+            <Botao titulo={`Montar a escala de ${nomeDoMes(p.mes)}`}
+              onPress={() => router.push({ pathname: '/escala-mes', params: { igrejaId: igrejaId!, mes: p.mes } })} />
+          )}
           {lider && <Botao secundario titulo="Apagar o pedido" onPress={() => apagar.mutate(p.id)} carregando={apagar.isPending} />}
         </Cartao>
       ))}
