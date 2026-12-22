@@ -134,6 +134,7 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   const router = useRouter();
   const [itens, setItens] = useState<ItemRascunho[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
+  const [quantos, setQuantos] = useState(5);
   const [sugerindo, setSugerindo] = useState(false);
   const [nomePronto, setNomePronto] = useState<string | null>(null);
   const prontos = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId) });
@@ -169,13 +170,14 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
       {escolhendo && (
         <>
           <Texto suave>{itens.length ? 'O escolhido entra no lugar da lista atual. Só vale depois de salvar.' : 'Escolha e ajuste como quiser.'}</Texto>
-          {opcoes.map((r) => (
+          {opcoes.slice(0, quantos).map((r) => (
             <Pressable key={r.id} accessibilityRole="button" style={estilos.resultado}
               onPress={() => { setItens(paraRascunho(r.itens)); setEscolhendo(false); }}>
               <Text style={estilos.textoResultado}>{r.cultoData ? `Culto de ${dataBonita(r.cultoData)}` : r.nome}</Text>
               <Texto suave>{r.itens.map((i) => i.titulo).join(', ')}</Texto>
             </Pressable>
           ))}
+          {opcoes.length > quantos && <Fila><Acao titulo={`Mostrar mais (${opcoes.length - quantos})`} rotulo="Mostrar mais repertórios" aoTocar={() => setQuantos((q) => q + 10)} /></Fila>}
         </>
       )}
 
