@@ -358,6 +358,30 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(r.json().sugestao.por.map((p: { recado: string }) => p.recado).sort()).toEqual(['da que fica', 'da repetida']);
   });
 
+  it('a anotação é só de quem escreveu, e segue a música quando a liderança junta as repetidas', async () => {
+    const criar = async () => (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Anotada ${rodada}`, origemDeclarada: 'Composição' })).json().id as string;
+    const [fica, repetida] = [await criar(), await criar()];
+    const anotar = (token: string, id: string, texto: string, ig = igreja) => pedir(token, 'PUT', `/igrejas/${ig}/musicas/${id}/anotacao`, { texto });
+    const minhas = async (token: string) => (await pedir(token, 'GET', `/igrejas/${igreja}/anotacoes`)).json().itens;
+    expect((await anotar(musico, repetida, ' Capo na 2 ')).json()).toEqual({ musicaId: repetida, texto: 'Capo na 2' });
+    expect(await minhas(lider)).toEqual([]);
+    expect((await pedir(outro, 'GET', `/igrejas/${igreja}/anotacoes`)).statusCode).toBe(404);
+    expect((await anotar(outro, repetida, 'oi', outraIgreja)).statusCode).toBe(404);
+    // Não vai para o histórico da igreja.
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).body).not.toContain('Capo na 2');
+
+    await anotar(lider, repetida, 'da repetida');
+    await anotar(lider, fica, 'da que fica');
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${fica}/juntar`, { repetidaId: repetida })).statusCode).toBe(200);
+    expect(await minhas(musico)).toEqual([{ musicaId: fica, texto: 'Capo na 2' }]);
+    expect(await minhas(lider)).toEqual([{ musicaId: fica, texto: 'da que fica\nda repetida' }]);
+
+    await anotar(musico, fica, 'Capo na 3');
+    expect(await minhas(musico)).toEqual([{ musicaId: fica, texto: 'Capo na 3' }]);
+    await anotar(musico, fica, '  ');
+    expect(await minhas(musico)).toEqual([]);
+  });
+
   it('não junta a repetida que está publicada na comunidade, mas ela pode ser a que fica', async () => {
     const criar = async () => (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Publicada ${rodada}`, origemDeclarada: 'Composição' })).json().id;
     const [publicada, comum] = [await criar(), await criar()];

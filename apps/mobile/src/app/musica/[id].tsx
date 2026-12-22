@@ -9,6 +9,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
+import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
@@ -50,6 +51,8 @@ export default function PaginaMusica() {
                 <Texto suave>{`Origem: ${m.origemDeclarada}`}</Texto>
               </Cartao>
             )}
+
+          <Cartao><MinhaAnotacao musicaId={m.id} titulo={m.titulo} igrejaId={igrejaId} token={token} /></Cartao>
 
           <SugestaoDaMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} />
 

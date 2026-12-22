@@ -8,7 +8,7 @@ const daApi = (e: unknown) => e === 'api';
 
 describe('cópia para usar sem internet', () => {
   it('guarda só o que a banda usa no culto', () => {
-    for (const c of ['/v1/eu', `/v1/igrejas/${id}/cultos`, `/v1/igrejas/${id}/cultos/${id}/letras`]) expect(guardavel(c)).toBe(true);
+    for (const c of ['/v1/eu', `/v1/igrejas/${id}/cultos`, `/v1/igrejas/${id}/anotacoes`, `/v1/igrejas/${id}/cultos/${id}/letras`]) expect(guardavel(c)).toBe(true);
     for (const c of [`/v1/igrejas/${id}/cultos/${id}/telao`, `/v1/igrejas/${id}/membros`, '/v1/revisao/pedidos', `/v1/igrejas/${id}/musicas?limite=1000`]) expect(guardavel(c)).toBe(false);
   });
 
