@@ -1,5 +1,5 @@
 import type { Instrumento, SugestaoEscala } from '@mgb/contratos';
-import { and, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, lte, ne, notInArray } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { indisponiveisEm } from './indisponivel.js';
 import { mesDe } from '@mgb/contratos';
@@ -88,19 +88,24 @@ export function sugerir(vagas: Instrumento[], candidatos: Candidato[]): Sugestao
 }
 
 /** Quem está livre para o culto, com o histórico de cada um. Roda dentro de comContexto (liderança). */
-async function candidatosDoCulto(tx: Transacao, cultoId: string) {
+async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false) {
   const [culto] = await tx.select().from(cultos).where(eq(cultos.id, cultoId));
   if (!culto) return null;
   const [ministerio] = culto.ministerioId
     ? await tx.select().from(ministerios).where(eq(ministerios.id, culto.ministerioId)) : [];
 
   // Quem pode: do ministério (com os instrumentos de lá) ou, sem ministério, a igreja toda.
-  const pessoas = ministerio
+  // deFora: quem da igreja NÃO está no ministério, com os instrumentos do cadastro da pessoa.
+  const doMinisterio = ministerio && deFora
+    ? (await tx.select({ membroId: ministerioMembros.membroId }).from(ministerioMembros).where(eq(ministerioMembros.ministerioId, ministerio.id))).map((x) => x.membroId)
+    : [];
+  const pessoas = deFora && !ministerio ? [] : ministerio && !deFora
     ? await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos, maxPorMes: membros.maxPorMes })
       .from(ministerioMembros).innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
       .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(eq(ministerioMembros.ministerioId, ministerio.id))
     : await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes })
-      .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId));
+      .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+      .where(doMinisterio.length ? notInArray(membros.id, doMinisterio) : undefined);
 
   const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, aprendiz: escalas.aprendiz }).from(escalas)
     .where(eq(escalas.cultoId, culto.id));
@@ -135,14 +140,30 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string) {
   return { ministerio, pessoas, naEscala, candidatos };
 }
 
-/** Monta a sugestão do culto com os dados do banco. Roda dentro de comContexto (liderança). */
-export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<SugestaoEscala | null> {
+/**
+ * Monta a sugestão do culto com os dados do banco. Roda dentro de comContexto (liderança).
+ * comDeFora: para as funções sem gente no ministério, até 3 pessoas livres da igreja que tocam o instrumento e não estão no ministério.
+ */
+export async function sugestaoDoCulto(tx: Transacao, cultoId: string, comDeFora = false): Promise<SugestaoEscala | null> {
   const dados = await candidatosDoCulto(tx, cultoId);
   if (!dados) return null;
   const { ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
     naEscala.filter((e) => !e.aprendiz).map((e) => e.funcao), ministerio?.vagas);
-  return sugerir(vagas, candidatos);
+  const s = sugerir(vagas, candidatos);
+  if (!comDeFora || !ministerio || s.semGente.length === 0) return s;
+  const fora = (await candidatosDoCulto(tx, cultoId, true))?.candidatos ?? [];
+  return { ...s, deFora: deOutrosMinisterios(s.semGente, fora) };
+}
+
+/** Para cada função sem gente (uma vez cada), até 3 pessoas de fora do ministério que tocam o instrumento, em ordem de rodízio. */
+export function deOutrosMinisterios(semGente: string[], fora: Candidato[]): NonNullable<SugestaoEscala['deFora']> {
+  return [...new Set(semGente)].flatMap((funcao) => {
+    const i = instrumentoDaFuncao(funcao);
+    if (!i) return [];
+    return fora.filter((c) => c.instrumentos.includes(i)).sort(ordemRodizio).slice(0, 3)
+      .map((c) => ({ funcao, membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: motivo(c) }));
+  });
 }
 
 /** Quem pode substituir numa função (ex.: alguém recusou), em ordem de rodízio. Até 5 nomes. */

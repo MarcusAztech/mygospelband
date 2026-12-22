@@ -346,7 +346,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!PAPEIS_GESTAO.includes(papel)) {
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança monta a escala.' }] };
     }
-    const s = await comContexto(banco, { usuarioId, igrejaId }, (tx) => sugestaoDoCulto(tx, cultoId));
+    const s = await comContexto(banco, { usuarioId, igrejaId }, (tx) => sugestaoDoCulto(tx, cultoId, true));
     if (!s) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
     return resposta(s);
   });

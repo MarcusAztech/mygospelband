@@ -208,6 +208,14 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     },
     onSuccess: () => { setSugestao(null); return atualizar(); },
   });
+  // Gente de outro ministério para uma função sem ninguém: escala na hora e tira as outras opções daquela função.
+  const chamarDeFora = useMutation({
+    mutationFn: (p: { membroId: string; funcao: string }) => api.escalar(token, igrejaId, culto.id, p.membroId, p.funcao, undefined, rascunho),
+    onSuccess: (_c, p) => {
+      setSugestao((s) => s && { ...s, semGente: s.semGente.filter((f) => f !== p.funcao), deFora: s.deFora?.filter((d) => d.funcao !== p.funcao) });
+      return atualizar();
+    },
+  });
   const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSuccess: atualizar });
   const semResposta = new Set(culto.escala.filter((e) => !e.convidado && !e.rascunho && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).map((e) => e.usuarioId)).size;
   const futuro = new Date(culto.data) > new Date();
@@ -335,6 +343,27 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           })}
           {sugestao.semGente.length > 0 && (
             <Text style={estilos.aviso}>{`Ninguém livre para: ${sugestao.semGente.join(', ')}. Dá para chamar alguém de fora.`}</Text>
+          )}
+          {(sugestao.deFora?.length ?? 0) > 0 && (
+            <View style={{ gap: espaco.p }}>
+              <Texto forte>Da igreja, fora deste ministério</Texto>
+              <Texto suave>Tocam o instrumento e estão livres no dia. Toque para escalar.</Texto>
+              {sugestao.deFora!.map((d) => (
+                <Pressable key={`${d.funcao}-${d.membroId}`} accessibilityRole="button" accessibilityLabel={`Escalar ${d.nome} em ${d.funcao}`}
+                  disabled={chamarDeFora.isPending} onPress={() => chamarDeFora.mutate({ membroId: d.membroId, funcao: d.funcao })} style={estilos.linha}>
+                  <Avatar nome={d.nome} pixel={d.avatar} tamanho={36} />
+                  <View style={{ flex: 1 }}>
+                    <View style={estilos.linhaFuncao}>
+                      <IconeInstrumento funcao={d.funcao} cor={cores.primariaTexto} tamanho={16} />
+                      <Texto forte>{`${d.funcao}: ${d.nome}`}</Texto>
+                    </View>
+                    <Text style={estilos.textoLinhaFuncao}>{d.motivo}</Text>
+                  </View>
+                  <Text style={estilos.marca}>+</Text>
+                </Pressable>
+              ))}
+              {chamarDeFora.isError && <Texto>{chamarDeFora.error.message}</Texto>}
+            </View>
           )}
           {aceitar.isError && <Texto>{aceitar.error.message}</Texto>}
           <Botao titulo={`Escalar ${sugestao.sugestoes.length - fora.size} ${sugestao.sugestoes.length - fora.size === 1 ? 'pessoa' : 'pessoas'}`}

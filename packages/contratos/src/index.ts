@@ -334,6 +334,8 @@ export const SugestaoEscala = z.object({
   })),
   /** Funções da formação para as quais não sobrou ninguém. */
   semGente: z.array(z.string()),
+  /** Para essas funções: gente livre da igreja que toca o instrumento e não está no ministério (até 3 por função). */
+  deFora: z.array(z.object({ funcao: z.string(), membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), motivo: z.string() })).optional(),
 });
 export type SugestaoEscala = z.infer<typeof SugestaoEscala>;
 
