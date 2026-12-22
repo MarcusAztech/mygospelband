@@ -12,6 +12,7 @@ import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { usePelaLetra } from './musicas/pela-letra';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
 import { PainelSugerir } from './musicas/sugerir-lista-tela';
@@ -27,6 +28,8 @@ export const paraRascunho = (itens: ItemRepertorio[]): ItemRascunho[] =>
 
 export const paraEnviar = (itens: ItemRascunho[]) =>
   itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId, recado: i.recado.trim() || null }));
+
+const NENHUMA: Musica[] = [];
 
 const itemDaMusica = (m: Musica): ItemRascunho => {
   const v = versaoPrincipal(m);
@@ -51,6 +54,9 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
     const base = doGrupo.length > 0 ? doGrupo : daIgrejaPrimeiro(musicas.data?.itens ?? []);
     return filtrarMusicas(base, busca).filter((m) => !jaTem.has(m.id) && (busca || emUso(m))).slice(0, busca ? 8 : 5);
   }, [busca, musicas.data, itens, grupo, pedidas, esquecidas]);
+
+  const letra = usePelaLetra({ igrejaId, token, busca, musicas: musicas.data?.itens ?? NENHUMA });
+  const pelaLetra = letra.achadas.filter(({ musica }) => !encontradas.includes(musica) && !itens.some((i) => i.musicaId === musica.id)).slice(0, 5);
 
   const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
   const adicionar = useCallback((m: Musica) => {
@@ -107,7 +113,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {tempo && <Texto forte>{tempo}</Texto>}
 
       <Rotulo>Adicionar música</Rotulo>
-      <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por título, autor ou artista…" autoCorrect={false} />
+      <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por nome, autor ou pedaço da letra…" autoCorrect={false} />
       {pedidas.length + esquecidas.length > 0 && !busca && (
         <Pilulas valor={grupo} aoEscolher={(g) => setGrupo(g === grupo ? null : g)}
           opcoes={[
@@ -125,8 +131,14 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
           {m.sugestao && <Texto suave>{textoSugestao(m.sugestao)}</Texto>}
         </Pressable>
       ))}
-      {musicas.data && encontradas.length === 0 && <Texto suave>{busca ? 'Nada com essa busca.' : 'Não há outras músicas no catálogo.'}</Texto>}
-      <Acao titulo={busca.trim() && encontradas.length === 0 ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
+      {itens.length < 30 && pelaLetra.map(({ musica, trecho }) => (
+        <Pressable key={musica.id} onPress={() => adicionar(musica)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${musica.titulo}`}>
+          <Text style={estilos.textoResultado}>{`+  ${musica.titulo}`}</Text>
+          <Texto suave>{`Na letra: “${trecho}”`}</Texto>
+        </Pressable>
+      ))}
+      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : 'Não há outras músicas no catálogo.'}</Texto>}
+      <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
     </>
   );
 }

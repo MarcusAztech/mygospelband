@@ -73,6 +73,15 @@ describe.skipIf(!temBanco)('letra com cifra da igreja', () => {
     for (const m of novas) await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${m.id}`);
   });
 
+  it('qualquer membro acha a música por um pedaço da letra; outra igreja não', async () => {
+    const achar = (token: string, ig: string, trecho: string) => pedir(token, 'GET', `/igrejas/${ig}/letras/busca?trecho=${encodeURIComponent(trecho)}`);
+    expect((await achar(musico, igreja, 'SEGREDO da létra')).json()).toEqual({ itens: [{ musicaId: musica, versaoId: versao, trecho: 'segredo-da-letra' }] });
+    expect((await achar(musico, igreja, 'nada parecido')).json()).toEqual({ itens: [] });
+    expect((await achar(musico, igreja, ' a, b ')).statusCode).toBe(400);
+    expect((await achar(outro, igreja, 'segredo da letra')).statusCode).toBe(404);
+    expect((await achar(outro, outraIgreja, 'segredo da letra')).json()).toEqual({ itens: [] });
+  });
+
   it('outra igreja não lê, não salva e não apaga, e o texto não vai para a auditoria nem para a comunidade', async () => {
     expect((await pedir(outro, 'GET', url)).statusCode).toBe(404);
     const pelaMinha = url.replace(igreja, outraIgreja);

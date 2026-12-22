@@ -12,6 +12,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
 import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { usePelaLetra } from '@/lib/musicas/pela-letra';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -54,6 +55,9 @@ export default function Musicas() {
   // Guardada só aparece no filtro dela ou para quem procura pelo nome.
   const base = useMemo(() => (doGrupo.length > 0 ? doGrupo : busca.trim() ? todas : todas.filter(emUso)), [doGrupo, busca, todas]);
   const lista = useMemo(() => filtrarMusicas(base, busca, tema), [base, busca, tema]);
+  // Quem só lembra de um pedaço da letra também acha; as que o nome já trouxe não se repetem.
+  const letra = usePelaLetra({ igrejaId, token, busca, musicas: todas });
+  const pelaLetra = letra.achadas.filter(({ musica }) => doGrupo.length === 0 && (!tema || musica.temas.includes(tema)) && !lista.includes(musica));
   // Sem busca nem filtro, o catálogo público fica fechado: a igreja vê primeiro o que é dela.
   const nossas = useMemo(() => lista.filter(nossa), [lista]);
   const publicas = lista.length - nossas.length;
@@ -103,7 +107,7 @@ export default function Musicas() {
           <Botao titulo="Colar a lista" onPress={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
         </Cartao>
       )}
-      <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder="Buscar música, autor ou artista…" autoCorrect={false} />
+      <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder={igrejaId ? 'Buscar por nome, autor ou pedaço da letra…' : 'Buscar música, autor ou artista…'} autoCorrect={false} />
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
       )}
@@ -126,7 +130,18 @@ export default function Musicas() {
         <TicoDiz>{igrejaId ? 'Nenhuma música ainda. Cadastra as primeiras que o repertório de domingo não se monta sozinho.'
           : 'O catálogo ainda tá vazio. Entra na sua igreja pelo Perfil para cadastrar as músicas de vocês.'}</TicoDiz>
       )}
-      {todas.length > 0 && lista.length === 0 && <Texto suave>Nada com essa busca.</Texto>}
+      {todas.length > 0 && lista.length === 0 && pelaLetra.length === 0 && <Texto suave>{letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.'}</Texto>}
+      {pelaLetra.length > 0 && igrejaId && (
+        <Cartao titulo="Encontrei na letra">
+          {pelaLetra.map(({ musica, trecho }) => (
+            <Pressable key={musica.id} accessibilityRole="link" accessibilityLabel={`Abrir ${musica.titulo}`} style={estilos.naLetra}
+              onPress={() => router.push({ pathname: '/musica/[id]', params: { id: musica.id, igrejaId } })}>
+              <Text style={estilos.titulo}>{musica.titulo}</Text>
+              <Texto suave>{`“${trecho}”`}</Texto>
+            </Pressable>
+          ))}
+        </Cartao>
+      )}
       {separado && <Texto forte>{`Da igreja (${nossas.length})`}</Texto>}
       {visiveis.slice(0, mostrar).map((m, n) => {
         const v = versaoPrincipal(m);
@@ -170,5 +185,6 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.m - 4 },
   tom: { width: 44, height: 44, borderRadius: 14, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.titulo, color: cores.primariaTexto, fontSize: 16 },
+  naLetra: { paddingVertical: espaco.p, gap: 2 },
   titulo: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.texto },
 });
