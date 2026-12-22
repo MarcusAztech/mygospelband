@@ -84,7 +84,7 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
 
   'guitarra-1-2': { tipo: 'pulso', motivo: 'Aqui o metrônomo some no meio e você continua sozinho.' },
   'guitarra-1-3': { tipo: 'leitura', motivo: 'As notas que você achou no braço, agora escritas na pauta.' },
-  'guitarra-2-3': { tipo: 'cifra', motivo: 'Você tocou a sequência. Agora descubra uma só de ouvir.' },
+  'guitarra-2-3': { tipo: 'decorar', motivo: 'Você tocou a sequência olhando. Agora guarde de cabeça os acordes de uma música.' },
   'guitarra-3-1': { tipo: 'batidas', motivo: 'Escolha outra levada e treine no andamento de uma música.' },
   'guitarra-3-2': { tipo: 'escalas', motivo: 'Veja a pentatônica de outros tons no braço.' },
   'guitarra-3-3': { tipo: 'frases', motivo: 'Ouça uma frase curta e ache as notas dela no braço.' },

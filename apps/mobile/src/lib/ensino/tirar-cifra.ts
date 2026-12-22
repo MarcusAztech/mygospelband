@@ -40,7 +40,7 @@ export function notaDaCifra(trechos: boolean[][]): number {
 export const PASSO = 1.6;
 const FIM = 2.4;
 
-export const sonsDaCifra = ({ opcoes }: TrechoDeCifra, escritos: Escritos): Som[] =>
+export const sonsDaCifra = ({ opcoes }: { opcoes: { notas: number[] }[] }, escritos: Escritos): Som[] =>
   escritos.flatMap((o, i) => (o === null ? [] : [{ notas: opcoes[o]!.notas, em: i * PASSO, dura: i === escritos.length - 1 ? FIM : PASSO }]));
 
 export const escrever = ({ opcoes, certos }: TrechoDeCifra, como: 'nome' | 'grau') => certos.map((c) => opcoes[c]![como]).join('  ');

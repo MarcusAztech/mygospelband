@@ -1,4 +1,5 @@
 import type { InstrumentoEnsino, PraticaLivre } from '@mgb/contratos';
+import { trechosDaMusica } from './decorar.js';
 import { montarDedilhado } from './dedilhado.js';
 import { musicaEmGraus } from './graus.js';
 import { escalaDoTom } from './escalas.js';
@@ -26,5 +27,5 @@ export function rapidosDaMusica(instrumento: InstrumentoEnsino, { titulo, tom, c
     teclado: () => (entra(montarInversoes([{ titulo, acordes }])) ? ['inversoes'] : []),
     baixo: () => (entra(montarLigacoes([{ titulo, tom, acordes }])) ? ['ligar'] : []),
   };
-  return [...daMao[instrumento](), ...escalas, ...(emGraus ? ['graus' as const] : [])];
+  return [...daMao[instrumento](), ...(letra && trechosDaMusica(titulo, tom, letra) ? ['decorar' as const] : []), ...escalas, ...(emGraus ? ['graus' as const] : [])];
 }

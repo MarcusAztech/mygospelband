@@ -35,6 +35,7 @@ import { rodadaDeFrases } from '../servicos/frases.js';
 import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeCifra } from '../servicos/tirar-cifra.js';
+import { rodadaDeDecorar } from '../servicos/decorar.js';
 import { rodadaDeNumeros } from '../servicos/numeros.js';
 import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
@@ -276,6 +277,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeCifra(banco, usuarioId)));
 
+  servidor.registerTool('decorar_rodada_ver', {
+    title: 'Ver uma rodada de decorar os acordes de uma música',
+    description: 'Monta até quatro trechos de uma música dos cultos, só com os acordes de cada parte, para olhar, esconder e escrever de memória, no nível da conta. A rodada se faz no app. Nunca traz a letra. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeDecorar(banco, usuarioId)));
+
   servidor.registerTool('numeros_rodada_ver', {
     title: 'Ver uma rodada de cantar pelo número da nota',
     description: 'Monta quatro frases curtas escritas em números (1 é a casa do tom), no nível da conta, na altura da voz dela e nos tons das músicas dos cultos. A rodada se faz no app, com o microfone. Só leitura.',
@@ -296,7 +303,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
-    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, tirar a cifra, ritmo, segurar o tempo, notas, tom, escalas, batidas, trocas de acordes, graus, vozes, cantar pelo número, aquecer a voz), se serve para o instrumento dela e qual vale fazer agora. Só leitura.',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, tirar a cifra, ritmo, segurar o tempo, notas, tom, escalas, batidas, trocas de acordes, decorar a música, graus, vozes, cantar pelo número, aquecer a voz), se serve para o instrumento dela e qual vale fazer agora. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 

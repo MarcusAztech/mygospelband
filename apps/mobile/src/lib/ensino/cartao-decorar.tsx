@@ -1,0 +1,79 @@
+import type { TrechoParaDecorar } from '@mgb/contratos';
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { Botao } from '../campos';
+import { Cartao, Texto } from '../componentes';
+import { espaco } from '../tema';
+import { comecarFolha, conferirDecorado, type Decorado, nomeDoTrecho } from './decorar';
+import { EscolherAcorde, LugaresDaCifra } from './quadro-de-acordes';
+import { tocarAcordes } from './som';
+import { PASSO, preencher, sonsDaCifra, type Escritos } from './tirar-cifra';
+
+/** Olhar, esconder, escrever de memória e só então conferir. Sem `olharAntes`, já começa escondido. */
+export function CartaoDecorar({ t, etapa, total, olharAntes, aoConferir, aoAvancar }: {
+  t: TrechoParaDecorar; etapa: number; total: number; olharAntes: boolean; aoConferir: (d: Decorado) => void; aoAvancar: () => void;
+}) {
+  const [olhando, setOlhando] = useState(olharAntes);
+  const [espiou, setEspiou] = useState(false);
+  const [{ escritos, lugar }, setFolha] = useState(() => comecarFolha(t));
+  const [conferido, setConferido] = useState<ReturnType<typeof conferirDecorado> | null>(null);
+  const [soando, setSoando] = useState<number | null>(null);
+  const parar = useRef<(() => void) | null>(null);
+  const relogios = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const silencio = () => { parar.current?.(); parar.current = null; relogios.current.forEach(clearTimeout); relogios.current = []; setSoando(null); };
+  useEffect(() => () => { parar.current?.(); relogios.current.forEach(clearTimeout); }, []);
+
+  /** Toca e acende o lugar que soa. Sem som no aparelho, o treino segue: ele é de memória, não de ouvido. */
+  const tocar = (quais: Escritos, de = 0) => {
+    silencio();
+    const sons = sonsDaCifra(t, quais);
+    parar.current = tocarAcordes(sons);
+    const fim = sons.at(-1);
+    if (!parar.current || !fim) return;
+    relogios.current = [
+      ...sons.map((s) => setTimeout(() => setSoando(de + Math.round(s.em / PASSO)), s.em * 1000)),
+      setTimeout(() => setSoando(null), (fim.em + fim.dura) * 1000),
+    ];
+  };
+  const esconder = () => { silencio(); setFolha(comecarFolha(t)); setOlhando(false); };
+  const olhar = () => { silencio(); setEspiou(!olharAntes); setOlhando(true); };
+  const escolher = (opcao: number) => {
+    tocar([opcao], lugar);
+    setFolha(preencher(escritos, lugar, opcao));
+  };
+  const conferir = () => { silencio(); const r = conferirDecorado(t, escritos, espiou); setConferido(r); aoConferir(r); };
+  const cheia = escritos.every((e) => e !== null);
+  const acertouTudo = conferido?.certos.every(Boolean);
+
+  return (
+    <Cartao titulo={nomeDoTrecho(t, etapa, total)}>
+      {t.vezes > 1 && <Texto suave>{`Esta sequência toca ${t.vezes} vezes seguidas.`}</Texto>}
+      <Texto forte>{olhando ? 'Olhe com calma e procure o que se repete.' : conferido ? 'Veja como ficou:' : 'Quais são os acordes, na ordem?'}</Texto>
+      <LugaresDaCifra opcoes={t.opcoes} certos={t.certos} escritos={olhando ? t.certos : escritos} lugar={olhando || conferido ? null : lugar} soando={soando}
+        conferidos={conferido?.certos} porLinha={t.certos.length === 5 || t.certos.length === 6 ? 3 : 4}
+        aoTocar={olhando || conferido
+          ? { faz: 'Ouvir.', tocar: (i) => tocar([t.certos[i]!], i) }
+          : { faz: 'Escrever aqui.', tocar: (i) => { if (!t.dados.includes(i)) setFolha({ escritos, lugar: i }); } }} />
+      {olhando && (
+        <>
+          <Botao variante="ambar" titulo="Ouvir a sequência" onPress={() => tocar(t.certos)} />
+          <Botao titulo="Esconder e escrever" onPress={esconder} />
+        </>
+      )}
+      {!olhando && !conferido && (
+        <>
+          <EscolherAcorde opcoes={t.opcoes} aoEscolher={escolher} />
+          <Botao titulo={cheia ? 'Conferir' : 'Escreva todos os acordes'} desabilitado={!cheia} onPress={conferir} />
+          <Botao secundario titulo={olharAntes ? 'Olhar de novo' : 'Olhar antes (vale metade)'} onPress={olhar} />
+        </>
+      )}
+      {conferido && (
+        <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
+          <Texto forte>{acertouTudo ? 'Isso! Estava tudo na cabeça.' : `São ${t.certos.map((c) => t.opcoes[c]!.nome).join('  ')}`}</Texto>
+          <Botao secundario titulo="Ouvir a sequência certa" onPress={() => tocar(t.certos)} />
+          <Botao titulo={etapa + 1 < total ? 'Próxima parte' : 'Ver resultado'} onPress={() => { silencio(); aoAvancar(); }} />
+        </View>
+      )}
+    </Cartao>
+  );
+}

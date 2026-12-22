@@ -7,7 +7,7 @@ import { nivelamentos, praticas } from '../db/esquema/index.js';
 import { buscarEu } from './consultas.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
-const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, dedilhado: 2, inversoes: 2, ligar: 2, numeros: 2, aquecer: 2 };
+const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, dedilhado: 2, inversoes: 2, ligar: 2, decorar: 3, numeros: 2, aquecer: 2 };
 
 /** Como cada nível aparece em praticas.aula_id. No ouvido, o normal é o nome que já existia antes dos níveis. */
 const COM_NIVEL = {
@@ -23,6 +23,7 @@ const COM_NIVEL = {
   compasso: { 1: 'compasso-1', 2: 'compasso-2', 3: 'compasso-3' },
   leitura: { 1: 'leitura-1', 2: 'leitura-2', 3: 'leitura-3' },
   tom: { 1: 'tom-1', 2: 'tom-2', 3: 'tom-3' },
+  decorar: { 1: 'decorar-1', 2: 'decorar-2', 3: 'decorar-3' },
   numeros: { 1: 'numeros-1', 2: 'numeros-2', 3: 'numeros-3' },
 } satisfies Partial<Record<PraticaLivre, Record<NivelOuvido, string>>>;
 const temNivel = (t: PraticaLivre): t is keyof typeof COM_NIVEL => t in COM_NIVEL;
@@ -52,13 +53,14 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 }
 
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
-const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'dedilhado', 'inversoes', 'ligar', 'graus', 'vozes', 'numeros', 'aquecer'];
+const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'dedilhado', 'inversoes', 'ligar', 'decorar', 'graus', 'vozes', 'numeros', 'aquecer'];
 
 const COM_HARMONIA: InstrumentoEnsino[] = ['teclado', 'voz', 'violao', 'guitarra', 'baixo'];
 /** Para quem serve cada uma. Sem linha aqui, serve para todos. */
 const SERVE_PARA: Partial<Record<PraticaLivre, InstrumentoEnsino[]>> = {
   intervalos: COM_HARMONIA, tonica: COM_HARMONIA, cifra: COM_HARMONIA, frases: COM_HARMONIA, leitura: COM_HARMONIA, tom: COM_HARMONIA, graus: COM_HARMONIA,
   escalas: ['teclado', 'violao', 'guitarra', 'baixo'],
+  decorar: ['teclado', 'violao', 'guitarra', 'baixo'],
   batidas: ['bateria', 'violao', 'guitarra', 'baixo'],
   trocas: ['violao', 'guitarra'], dedilhado: ['violao', 'guitarra'], inversoes: ['teclado'], ligar: ['baixo'], vozes: ['voz'], numeros: ['voz'], aquecer: ['voz'],
 };
