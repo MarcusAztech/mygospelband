@@ -1,11 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { API_URL, api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
-import { andarMes, cultosDoMes, diaCurto, limitesDoMes, mensagemDoMes, mesDe, nomeDoMes, porFuncao } from '@/lib/escala-mes';
+import { andarMes, cultosDoMes, diaCurto, minhasPendentes, limitesDoMes, mensagemDoMes, mesDe, nomeDoMes, porFuncao } from '@/lib/escala-mes';
 import { nomeDoEvento } from '@/lib/evento';
 import { useIgreja } from '@/lib/igreja-atual';
 import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
@@ -32,9 +32,21 @@ export default function TelaEscalaMes() {
     queryFn: () => api.cultosDoPeriodo(token!, igrejaId!, de, ate),
     enabled: !!token && !!igrejaId,
   });
-  const lista = cultos.data ? cultosDoMes(cultos.data.itens, mes, meuId, filtro === 'meus') : [];
+  const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId });
+  const [ministerioId, setMinisterioId] = useState<string>('todos');
+  const doMinisterio = ministerioId === 'todos' ? null : ministerioId;
+  const lista = cultos.data ? cultosDoMes(cultos.data.itens, mes, { meuId, soMeus: filtro === 'meus', ministerioId: doMinisterio }) : [];
+  const pendentes = cultos.data ? minhasPendentes(cultosDoMes(cultos.data.itens, mes), meuId, new Date()) : [];
+  const cliente = useQueryClient();
+  const confirmarTodas = useMutation({
+    mutationFn: async () => { for (const id of pendentes) await api.confirmarEscala(token!, igrejaId!, id, 'confirmado'); },
+    onSettled: () => {
+      void cliente.invalidateQueries({ queryKey: ['cultos-mes', igrejaId] });
+      void cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
+    },
+  });
   const base = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
-  const texto = () => mensagemDoMes(cultos.data ? cultosDoMes(cultos.data.itens, mes) : [], mes, igreja?.nome, `${base}/escala-mes`);
+  const texto = () => mensagemDoMes(cultos.data ? cultosDoMes(cultos.data.itens, mes, { ministerioId: doMinisterio }) : [], mes, igreja?.nome, `${base}/escala-mes`);
   const copiar = async () => {
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       await navigator.clipboard.writeText(texto()).catch(() => undefined);
@@ -57,6 +69,18 @@ export default function TelaEscalaMes() {
         </Pressable>
       </View>
       <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos' }, { valor: 'meus', rotulo: 'Só onde eu toco' }]} valor={filtro} aoEscolher={setFiltro} />
+      {(ministerios.data?.itens.length ?? 0) > 1 && (
+        <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos os ministérios' }, ...ministerios.data!.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
+          valor={ministerioId} aoEscolher={setMinisterioId} />
+      )}
+      {pendentes.length > 0 && (
+        <Cartao destaque titulo={pendentes.length === 1 ? 'Falta você responder 1 escala' : `Faltam ${pendentes.length} escalas suas sem resposta`}>
+          <Texto claro>Se pode ir em todas, confirma de uma vez. Se não pode em alguma, abre o culto e responde lá.</Texto>
+          {confirmarTodas.isError && <Texto claro>{confirmarTodas.error.message}</Texto>}
+          <Botao variante="ambar" titulo={pendentes.length === 1 ? 'Confirmar' : `Confirmar as ${pendentes.length}`}
+            onPress={() => confirmarTodas.mutate()} carregando={confirmarTodas.isPending} />
+        </Cartao>
+      )}
       {cultos.isError && <Texto>{cultos.error.message}</Texto>}
       {cultos.isSuccess && lista.length === 0 && (
         <TicoDiz>{filtro === 'meus' ? 'Você não está escalado neste mês. Aproveita pra treinar o repertório.' : 'Nada marcado neste mês ainda.'}</TicoDiz>
@@ -83,7 +107,7 @@ export default function TelaEscalaMes() {
           </Pressable>
         );
       })}
-      {cultos.isSuccess && cultosDoMes(cultos.data.itens, mes).length > 0 && (
+      {cultos.isSuccess && cultosDoMes(cultos.data.itens, mes, { ministerioId: doMinisterio }).length > 0 && (
         <Cartao titulo="Mandar para a banda">
           <Botao titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(texto()))} />
           <Botao secundario titulo={copiado ? 'Texto copiado ✓' : Platform.OS === 'web' ? 'Copiar o texto' : 'Compartilhar'} onPress={() => void copiar()} />

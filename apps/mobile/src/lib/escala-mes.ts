@@ -55,13 +55,25 @@ export function porFuncao(c: Culto, meuId?: string): LinhaFuncao[] {
   return [...m.values()];
 }
 
-/** Só os cultos do mês, em ordem; com `soMeus`, só aqueles em que a pessoa está escalada (e não recusou). */
-export function cultosDoMes(cultos: Culto[], m: Mes, meuId?: string, soMeus = false): Culto[] {
+/**
+ * Só os cultos do mês, em ordem. Com `soMeus`, só aqueles em que a pessoa está escalada (e não recusou);
+ * com `ministerioId`, só os daquele ministério.
+ */
+export function cultosDoMes(cultos: Culto[], m: Mes, filtro: { meuId?: string; soMeus?: boolean; ministerioId?: string | null } = {}): Culto[] {
   const { de, ate } = limitesDoMes(m);
   return cultos
     .filter((c) => c.data >= de && c.data <= ate)
-    .filter((c) => !soMeus || c.escala.some((e) => e.usuarioId === meuId && e.confirmacao !== 'recusado'))
+    .filter((c) => !filtro.ministerioId || c.ministerioId === filtro.ministerioId)
+    .filter((c) => !filtro.soMeus || c.escala.some((e) => e.usuarioId === filtro.meuId && e.confirmacao !== 'recusado'))
     .sort((a, b) => a.data.localeCompare(b.data));
+}
+
+/** Escalas minhas ainda sem resposta, em cultos que não passaram: para confirmar todas de uma vez. */
+export function minhasPendentes(cultos: Culto[], meuId: string | undefined, agora: Date): string[] {
+  if (!meuId) return [];
+  const desde = agora.toISOString();
+  return cultos.filter((c) => c.data >= desde)
+    .flatMap((c) => c.escala.filter((e) => e.usuarioId === meuId && e.confirmacao === 'pendente').map((e) => e.id));
 }
 
 const primeiro = (nome: string) => nome.split(' ')[0];
