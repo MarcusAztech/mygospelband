@@ -6,6 +6,9 @@ const COMPASSOS_DO_TREINO = 4;
 const COMPASSOS_PARA_OUVIR = 2;
 const TEMPOS_DO_COMPASSO = { '4/4': 4, '3/4': 3, '6/8': 2 } as const;
 
+/** O compasso que a grade mostra parada: nas batidas de vários compassos, a virada está no fim. */
+export const ultimoCompasso = ({ compasso, tempos }: Batida) => Math.max(0, tempos / TEMPOS_DO_COMPASSO[compasso] - 1);
+
 /** Repete o desenho até completar tantos compassos. */
 function repetir({ compasso, tempos, golpes }: Batida, compassos: number) {
   const total = Math.ceil((compassos * TEMPOS_DO_COMPASSO[compasso]) / tempos) * tempos;

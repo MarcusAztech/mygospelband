@@ -12,6 +12,9 @@ const POR_TEMPO: Record<CompassoBatida, number> = { '4/4': 2, '3/4': 2, '6/8': 3
 
 const bateria = (id: string, compasso: CompassoBatida, desenho: string, dados: Dados, porTempo = POR_TEMPO[compasso]): Batida =>
   ({ id: `bateria-${id}`, instrumentos: ['bateria'], compasso, ...dados, ...levada([desenho], porTempo) });
+/** Três compassos de levada, o primeiro com o prato da volta, e a virada no quarto. */
+const virada = (id: string, compasso: CompassoBatida, [volta, desenho, fim]: [string, string, string], dados: Dados, porTempo = POR_TEMPO[compasso]): Batida =>
+  ({ id: `bateria-virada-${id}`, instrumentos: ['bateria'], compasso, ...dados, ...levada([volta, desenho, desenho, fim], porTempo) });
 /** "B" para baixo, "C" para cima, "." não toca. */
 const mao = (instrumentos: InstrumentoBatida[]) => (id: string, compasso: CompassoBatida, desenho: string, dados: Dados, porTempo = POR_TEMPO[compasso]): Batida =>
   ({ id, instrumentos, compasso, ...dados, ...golpesDeMao(desenho, 1, porTempo) });
@@ -27,10 +30,20 @@ export const BATIDAS: Batida[] = [
   bateria('quatro-no-chao', '4/4', 'HB H HBC H HB H HBC H', { nome: 'Bumbo em todo tempo', quando: 'Para música animada, com a igreja batendo palma.', bpmDe: 95, bpmAte: 145 }),
   bateria('prato', '4/4', 'PB . PC . PB . PC .', { nome: 'Aberta, no prato', quando: 'A mão sai do chimbal e vai para o prato, uma vez por tempo. Para o refrão mais forte.', bpmDe: 60, bpmAte: 150 }),
   bateria('chimbal-fino', '4/4', 'HB H H H HC H H H HB H H H HC H H H', { nome: 'Chimbal quatro por tempo', quando: 'Para música lenta que precisa andar. Toque o chimbal bem leve.', bpmDe: 50, bpmAte: 72 }, 4),
+  virada('caixa', '4/4', ['PB H HC H HB H HC H', 'HB H HC H HB H HC H', 'HB H HC H C C C C'],
+    { nome: 'Com virada de caixa', quando: 'Três compassos da básica e, no quarto, quatro toques de caixa no 3 e no 4. O prato marca a volta no 1.', bpmDe: 50, bpmAte: 130 }),
+  virada('de-tres', '4/4', ['PB H HC H HB H HC H', 'HB H HC H HB H HC H', 'B C C B C C B C'],
+    { nome: 'Com virada de três em três', quando: 'No quarto compasso, bumbo e duas caixas, em grupos de três. Conte "1 e 2 e" sem parar, porque os grupos passam por cima do tempo.', bpmDe: 50, bpmAte: 110 }),
+  virada('quatro-por-tempo', '4/4', ['PB . H . HC . H . HB . H . HC . H .', 'HB . H . HC . H . HB . H . HC . H .', 'HB . H . HC . H . C C C C C C C C'],
+    { nome: 'Com virada de quatro por tempo', quando: 'No quarto compasso, oito toques de caixa no 3 e no 4. Para música lenta que vai crescer.', bpmDe: 50, bpmAte: 72 }, 4),
   bateria('tres-simples', '3/4', 'HB . HC . HC .', { nome: 'Três simples', quando: 'Bumbo no 1, caixa no 2 e no 3. Leve, para acompanhar a congregação.', bpmDe: 60, bpmAte: 150 }),
   bateria('tres-colcheias', '3/4', 'HB H H H HC H', { nome: 'Três com chimbal cheio', quando: 'Caixa só no 3. Fica menos parecido com valsa e mais com louvor lento.', bpmDe: 60, bpmAte: 130 }),
+  virada('no-tres', '3/4', ['PB . HC . HC .', 'HB . HC . HC .', 'HB . C C C C'],
+    { nome: 'Três com virada', quando: 'Três compassos simples e, no quarto, quatro toques de caixa no 2 e no 3.', bpmDe: 60, bpmAte: 130 }),
   bateria('seis-basica', '6/8', 'HB H H HC H H', { nome: 'Seis por oito básica', quando: 'Bumbo no 1 e caixa no 4, contando até seis.', bpmDe: 40, bpmAte: 80 }),
   bateria('seis-passagem', '6/8', 'HB H H HC H HB', { nome: 'Seis com bumbo no 6', quando: 'O bumbo do 6 puxa para o compasso seguinte. Use quando a música cresce.', bpmDe: 40, bpmAte: 75 }),
+  virada('no-seis', '6/8', ['PB H H HC H H', 'HB H H HC H H', 'HB H H C C C'],
+    { nome: 'Seis com virada', quando: 'No quarto compasso, três toques de caixa no 4, no 5 e no 6. São três, não quatro.', bpmDe: 40, bpmAte: 75 }),
 
   cordas('mao-uma-por-tempo', '4/4', 'B.B.B.B.', { nome: 'Uma por tempo', quando: 'Para começar a música, para quem ainda troca de acorde devagar ou quando a banda está cheia.', bpmDe: 50, bpmAte: 150 }),
   cordas('mao-meio-cheia', '4/4', 'B.B.BCBC', { nome: 'Cheia só no fim', quando: 'Calma no 1 e no 2, movimento no 3 e no 4. Boa para o verso.', bpmDe: 60, bpmAte: 130 }),

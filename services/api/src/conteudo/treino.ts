@@ -170,7 +170,8 @@ function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm
       acordes: acordes.map((a, i) => ({ ...noTeclado(a), tempo: i * c.tempos })) };
   }
   if (batida) {
-    const tempos = c.tempos * VEZES;
+    // Desenho com virada dura quatro compassos de 4/4: no 2/4 o exercício cresce para ela caber.
+    const tempos = Math.ceil((c.tempos * VEZES) / batida.tempos) * batida.tempos;
     const golpes = repetirBatida(batida, tempos);
     const escolhida = { ...base, instrucao: `${andamento}: ${batida.nome}, a ${instrumento === 'bateria' ? 'levada' : 'batida'} que você escolheu.`, tempos };
     return instrumento === 'bateria' ? { ...escolhida, tipo: 'levada', golpes: soPecas(golpes) }
