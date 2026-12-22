@@ -29,6 +29,36 @@ export function exercicioDaBatida(b: Batida, bpm: number, compassos = COMPASSOS_
   return pecas.length ? { ...comum, tipo: 'levada', golpes: pecas } : { ...comum, tipo: 'batida', golpes: golpes.map(({ tempo, sentido }) => ({ tempo, sentido })) };
 }
 
+export type ParteDaBatida = { rotulo: string; batida: Batida };
+
+/**
+ * A levada da bateria em partes, para juntar aos poucos: a mão que marca o tempo, o bumbo e a caixa, na ordem das
+ * aulas. Nas que têm virada, a levada e o compasso da virada. A última é sempre a inteira; vazio quando não há o que dividir.
+ */
+export function partesDaBatida(b: Batida): ParteDaBatida[] {
+  const inteira = { rotulo: 'Inteira', batida: b };
+  const parte = (rotulo: string, quando: string, golpes: Batida['golpes'], tempos = b.tempos) => ({ rotulo, batida: { ...b, quando, golpes, tempos } });
+  if (ultimoCompasso(b) > 0) {
+    const t = TEMPOS_DO_COMPASSO[b.compasso];
+    const compasso = (n: number) => b.golpes.filter((g) => g.tempo >= n * t && g.tempo < (n + 1) * t).map((g) => ({ ...g, tempo: g.tempo - n * t }));
+    // O primeiro compasso tem o prato da volta: a levada que se repete é a do segundo.
+    return [
+      parte('Só a levada', 'Primeiro a levada, sem a virada. Ela precisa sair sem pensar.', compasso(1), t),
+      parte('Só a virada', 'Agora só o compasso da virada, repetido. Conte em voz alta.', compasso(ultimoCompasso(b)), t),
+      inteira,
+    ];
+  }
+  const tem = (peca: PecaBateria) => b.golpes.some((g) => g.peca === peca);
+  const mao = (['chimbal', 'prato'] as const).filter(tem);
+  if (!mao.length || !(tem('bumbo') || tem('caixa'))) return [];
+  const so = (...pecas: PecaBateria[]) => b.golpes.filter((g) => g.peca && pecas.includes(g.peca));
+  return [
+    parte(`Só o ${mao[0]}`, 'Comece pela mão que marca o tempo, com a mesma força em todos os toques.', so(...mao)),
+    ...(tem('bumbo') && tem('caixa') ? [parte('Com o bumbo', 'A mão continua igual. Agora entra o pé.', so(...mao, 'bumbo'))] : []),
+    inteira,
+  ];
+}
+
 /** Sol maior aberto, da corda grossa para a fina; no baixo, um Sol que o alto-falante do celular ainda toca. */
 const ACORDE = [43, 47, 50, 55, 59, 67];
 const FINAS = 3;
