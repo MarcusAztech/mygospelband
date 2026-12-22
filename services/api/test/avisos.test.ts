@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { assinar, conferir, dataPorExtenso, mensagemDoAviso, rodarAvisos } from '../src/servicos/avisos.js';
+import { assinar, cargaDoAviso, conferir, dataPorExtenso, mensagemDoAviso, rodarAvisos } from '../src/servicos/avisos.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('assinatura dos links', () => {
@@ -28,6 +28,15 @@ describe('assinatura dos links', () => {
     };
     const lembrete = mensagemDoAviso({ ...base, tipo: 'lembrete', tipo_evento: 'ensaio' }, 'https://x', SEGREDO_TESTE);
     expect(lembrete.assunto).toBe('Amanhã tem ensaio: Violão, quarta-feira, 23 de dezembro, às 20:00');
+    expect(lembrete.texto).not.toContain('Repertório:\n');
+    // Com repertório, o lembrete já traz as músicas e os tons, e a notificação diz quantas são.
+    const repertorio = [
+      { musicaId: randomUUID(), titulo: 'Grande é o Senhor', tom: 'G', ordem: 1, versao: null },
+      { musicaId: randomUUID(), titulo: 'Santo', tom: null, ordem: 2, versao: null },
+    ];
+    const comMusicas = mensagemDoAviso({ ...base, tipo: 'lembrete', repertorio }, 'https://x', SEGREDO_TESTE);
+    expect(comMusicas.texto).toContain('Repertório:\n1. Grande é o Senhor (G)\n2. Santo\n\nLetra, cifra e escala completa: ');
+    expect(cargaDoAviso({ ...base, tipo: 'lembrete', repertorio }).corpo).toMatch(/ 2 músicas no repertório\.$/);
     const escalado = mensagemDoAviso({ ...base, tipo: 'escalado', tipo_evento: 'ensaio', titulo: 'Ensaio de Natal' }, 'https://x', SEGREDO_TESTE);
     expect(escalado.texto).toContain('para tocar no ensaio “Ensaio de Natal” da Igreja Cen (Louvor)');
     const recusou = mensagemDoAviso({ ...base, tipo: 'recusou', tipo_evento: 'evento', titulo: 'Casamento' }, 'https://x', SEGREDO_TESTE);
