@@ -14,6 +14,8 @@ import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
 import { useMicrofone } from './microfone';
+import { mapaDaSequencia, mapaDeCanto, mapaDeRitmo } from './mapa';
+import { MapaDeErros } from './mapa-de-erros';
 import { useMidi } from './midi';
 import { audio, clique, tocarNota } from './som';
 import { escolherVozAguda, vozAguda } from './voz';
@@ -74,6 +76,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercici
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       {!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}
+      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
     </View>
   );
@@ -127,6 +130,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now() })} aoSoltar={() => {}} />
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <MapaDeErros grupos={mapaDeRitmo(resultado.desvios)} />}
       {(fase === 'parado' || fase === 'fim') && (
         <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques antes)'} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
@@ -208,6 +212,7 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
       {ex.melodia && parado && <Texto>Use fone de ouvido: sem ele, o microfone escuta a melodia junto com você.</Texto>}
       {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
       {resultado && <TicoDiz humor={resultado.nota >= 70 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <MapaDeErros grupos={mapaDeCanto(ex.notas, resultado)} />}
       {parado && (
         <>
           <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
