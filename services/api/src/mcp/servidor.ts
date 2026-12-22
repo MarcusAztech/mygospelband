@@ -624,7 +624,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treino_ver', {
     title: 'Ver o treino de uma música do culto',
-    description: 'Monta os exercícios de uma música do repertório para um instrumento, no tom do culto e no BPM e compasso da versão. Os acordes vêm da cifra que a igreja salvou; sem ela, são os mais comuns do tom. Não traz a letra. Só leitura.',
+    description: 'Monta os exercícios de uma música do repertório para um instrumento, no tom do culto e no BPM e compasso da versão. Os acordes vêm da cifra que a igreja salvou; sem ela, são os mais comuns do tom. Em aulas vêm as da trilha que ensinam o que a música pede e a pessoa ainda não concluiu. Não traz a letra. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       cultoId: z.uuid().describe('Id do culto (veja a ferramenta "cultos_listar")'),
@@ -634,7 +634,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId, cultoId, musicaId, instrumento }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, cultoId, musicaId, instrumento));
+    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, usuarioId, cultoId, musicaId, instrumento));
     return treino ? resposta(treino) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está no repertório deste culto.' }] };
   });
 
