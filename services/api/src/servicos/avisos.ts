@@ -330,3 +330,29 @@ export function mensagensDoRepertorio(o: {
       + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
   }));
 }
+
+/** A liderança chama quem pode pegar uma vaga que falta. Um e-mail por pessoa, com as funções que ela toca. */
+export function mensagensDeVagaAberta(o: {
+  igreja: string;
+  quemChama: string;
+  culto: { id: string; data: Date | string; local: string | null; tipo_evento: 'culto' | 'ensaio' | 'evento'; titulo: string | null };
+  igrejaId: string;
+  pessoas: { usuario_id: string; email: string; nome: string; funcoes: string[] }[];
+  urlPublica: string;
+  segredo: string;
+}): Mensagem[] {
+  const base = o.urlPublica.replace(/\/$/, '');
+  const chamar = comoChamar(o.culto);
+  const quando = dataPorExtenso(o.culto.data);
+  return o.pessoas.map((p) => {
+    const funcoes = p.funcoes.join(' ou ');
+    return {
+      para: p.email,
+      assunto: `Falta ${funcoes} ${chamar.no}, ${quando}. Você pode?`,
+      texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.quemChama} está fechando a escala ${chamar.no.replace(/^no /, 'do ')} da ${o.igreja} e ainda falta ${funcoes}.\n\n`
+        + `Quando: ${quando}${o.culto.local ? `\nOnde: ${o.culto.local}` : ''}\n\n`
+        + `Se puder, abra o app e toque em "Eu toco" no cartão "Quer tocar?": você já entra confirmado.\n${base}/?igrejaId=${o.igrejaId}`
+        + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+    };
+  });
+}

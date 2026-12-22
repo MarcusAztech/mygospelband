@@ -149,7 +149,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTarefas, { prefix: '/v1', push });
-  await app.register(rotasVagas, { prefix: '/v1', push });
+  await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasEquipes, { prefix: '/v1' });

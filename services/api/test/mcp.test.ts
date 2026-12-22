@@ -101,6 +101,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'trilhas_listar',
       'trocas_listar',
       'vagas_abertas_ver',
+      'vagas_quem_pode_pegar_ver',
       'vozes_da_musica_ver',
     ]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);

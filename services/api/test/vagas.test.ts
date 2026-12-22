@@ -76,6 +76,21 @@ describe.skipIf(!temBanco)('pegar vaga', () => {
     expect((await pedir(caio, 'GET', `/igrejas/${igreja}/vagas-abertas`)).json().itens).toEqual([]);
   });
 
+  it('a liderança vê quem pode pegar e chama essas pessoas', async () => {
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/cultos/${culto}/quem-pode-pegar`)).statusCode).toBe(403);
+    const q = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto}/quem-pode-pegar`)).json();
+    expect(q.faltam).toEqual([{ funcao: 'Baixo', faltam: 1 }, { funcao: 'Voz', faltam: 1 }]);
+    expect(q.pessoas.map((p: { funcoes: string[] }) => p.funcoes)).toEqual(expect.arrayContaining([['Baixo'], ['Baixo', 'Voz']]));
+    const antes = enviador.mensagens.length;
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/chamar-vagas`);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().avisados).toBe(2);
+    const novos = enviador.mensagens.slice(antes);
+    expect(novos).toHaveLength(2);
+    expect(novos.some((m) => m.assunto.startsWith('Falta Baixo ou Voz'))).toBe(true);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/chamar-vagas`)).statusCode).toBe(429);
+  });
+
   it('pega a vaga, fecha para os outros e avisa a liderança', async () => {
     expect((await pedir(ana, 'POST', `/igrejas/${igreja}/cultos/${culto}/pegar-vaga`, { funcao: 'Voz' })).statusCode).toBe(409);
     expect((await pedir(caio, 'POST', `/igrejas/${igreja}/cultos/${culto}/pegar-vaga`, { funcao: 'Baixo' })).statusCode).toBe(409);
