@@ -2,6 +2,7 @@ import type { ItemHistorico, ListaHistorico } from '@mgb/contratos';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { auditoria, membros, usuarios } from '../db/esquema/index.js';
+import { nomeDoMes } from '@mgb/contratos';
 
 type Dados = Record<string, unknown> | null;
 
@@ -38,6 +39,9 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'confirmado:escalas': return `confirmou a escala${porEmail}`;
     case 'recusado:escalas': return `recusou a escala${porEmail}`;
     case 'pedir_troca:escalas': return `pediu troca em ${texto(d.funcao) ?? 'uma função'}${dataCurta(d.data).replace(' para ', ' de ')}`;
+    case 'pedir_disponibilidade:pedidos_disponibilidade': return `pediu a todos os dias em que não podem em ${typeof d.mes === 'string' ? nomeDoMes(d.mes) : 'um mês'}`;
+    case 'apagar:pedidos_disponibilidade': return `apagou o pedido de disponibilidade de ${typeof d.mes === 'string' ? nomeDoMes(d.mes) : 'um mês'}`;
+    case 'responder_disponibilidade:pedidos_disponibilidade': return `marcou os dias em que não pode em ${typeof d.mes === 'string' ? nomeDoMes(d.mes) : 'um mês'}`;
     case 'cobrar:cultos': return `cobrou a resposta de ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} da escala${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'cancelar_troca:escalas': return 'desistiu da troca: vai poder tocar';
     case 'assumir_troca:escalas': return `assumiu ${texto(d.funcao) ?? 'a vaga'} no lugar de ${texto(d.de) ?? 'alguém'}`;

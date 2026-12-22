@@ -665,3 +665,31 @@ export const CobrancaEscala = z.object({
   semEmail: z.array(z.string()),
 });
 export type CobrancaEscala = z.infer<typeof CobrancaEscala>;
+
+/** Pessoa da igreja num acompanhamento (avatar em pixel ou nulo). */
+const PessoaDaIgreja = z.object({ membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable() });
+
+export const CriarPedidoDisponibilidade = z.object({
+  /** Mês pedido, "2027-01". */
+  mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês no formato AAAA-MM'),
+  /** Até quando marcar. */
+  prazo: z.iso.datetime({ offset: true }),
+  avisarPorEmail: z.boolean().default(true),
+});
+export type CriarPedidoDisponibilidade = z.infer<typeof CriarPedidoDisponibilidade>;
+
+/** "Marquem até dia X os dias em que não podem em janeiro." */
+export const PedidoDisponibilidade = z.object({
+  id: z.uuid(),
+  mes: z.string(),
+  prazo: z.string(),
+  criadoEm: z.string(),
+  /** Eu já disse que terminei de marcar. */
+  respondi: z.boolean(),
+  /** Quem já respondeu e quem falta. Só para a liderança; nulo para os outros. */
+  acompanhamento: z.object({ responderam: z.array(PessoaDaIgreja), faltam: z.array(PessoaDaIgreja) }).nullable(),
+});
+export type PedidoDisponibilidade = z.infer<typeof PedidoDisponibilidade>;
+
+export const ListaPedidosDisponibilidade = z.object({ itens: z.array(PedidoDisponibilidade) });
+export type ListaPedidosDisponibilidade = z.infer<typeof ListaPedidosDisponibilidade>;

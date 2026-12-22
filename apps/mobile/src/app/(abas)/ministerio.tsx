@@ -145,6 +145,7 @@ export default function Ministerio() {
         <View style={{ gap: espaco.p }}>
           <Botao titulo="Novo ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />
           <Botao secundario titulo="Instrumentos da igreja" onPress={() => router.push({ pathname: '/instrumentos', params: { igrejaId: igrejaId! } })} />
+          <Botao secundario titulo="Disponibilidade do mês" onPress={() => router.push({ pathname: '/disponibilidade', params: { igrejaId: igrejaId! } })} />
           <Botao secundario titulo="Novo culto ou ensaio" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
           <Botao secundario titulo="Pessoas da igreja e papéis" onPress={() => router.push({ pathname: '/membros', params: { igrejaId: igrejaId! } })} />
           <Botao secundario titulo="Mural de recados" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })} />
