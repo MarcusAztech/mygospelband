@@ -96,6 +96,7 @@ export default function Musicas() {
           {todas.some((m) => m.camada === 'igreja') && <Acao titulo="Marcar o momento do culto de várias" aoTocar={() => router.push({ pathname: '/musicas-momentos', params: { igrejaId } })} />}
           {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
           <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
+          {lider && todas.some(nossa) && <Acao titulo="Guardar as que a igreja não toca mais" aoTocar={() => router.push({ pathname: '/musicas-arrumar', params: { igrejaId } })} />}
           {lider && <Acao titulo="Procurar músicas repetidas" aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}
           {Platform.OS === 'web' && daPlanilha.length > 0 && (
             <Acao titulo={`Baixar as músicas da igreja em planilha (${daPlanilha.length})`}
