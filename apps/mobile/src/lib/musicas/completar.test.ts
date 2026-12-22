@@ -12,7 +12,7 @@ const musica = (extra: Partial<Musica> = {}): Musica => ({
 });
 
 it('pergunta só o que falta e inclui na fila quem está só sem compositor', () => {
-  expect(perguntas(musica({ versoes: [versao] }))).toEqual({ autores: true, interprete: false, tom: true, bpm: false, duracao: false, temas: false });
+  expect(perguntas(musica({ versoes: [versao] }))).toEqual({ autores: true, interprete: false, tom: true, bpm: false, duracao: false, temas: false, links: false });
   expect(perguntas(musica({ temas: [], versoes: [{ ...versao, bpm: null }] }))).toMatchObject({ bpm: true, temas: true });
   expect(perguntas(musica({ temas: [], camada: 'nosso' })).temas).toBe(false);
   const pronta = musica({ autores: ['Fulana'], tomOriginal: 'G', versoes: [versao] });
@@ -44,6 +44,13 @@ it('andamento vai para a versão e momento para a música, sem apagar o composit
   expect(g.versao!.corpo).toMatchObject({ bpm: 96, interprete: 'Banda Tal' });
   expect(g.musica).toMatchObject({ autores: ['Fulana'], temas: ['oferta'] });
   expect(paraGravar(musica(), { ...semResposta, bpm: '9' })).toBeNull();
+});
+
+it('sem link para ouvir entra na fila, e o link vai para a versão', () => {
+  const muda = musica({ autores: ['Fulana'], tomOriginal: 'G', versoes: [{ ...versao, links: [] }] });
+  expect(perguntas(muda).links).toBe(true);
+  expect(paraCompletar([muda])).toHaveLength(1);
+  expect(paraGravar(muda, { ...semResposta, links: ['https://youtu.be/2'] })!.versao).toMatchObject({ id: 'v', corpo: { links: ['https://youtu.be/2'], bpm: 72 } });
 });
 
 it('nada respondido ou duração errada não grava', () => {
