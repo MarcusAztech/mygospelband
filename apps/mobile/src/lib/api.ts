@@ -199,7 +199,7 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/tons-por-voz`, TonsPorVoz, { token }),
   definirMelodia: (token: string, igrejaId: string, musicaId: string, versaoId: string, melodia: ExtremosMelodia | null) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/melodia`, DefinirMelodia, { metodo: 'PUT', corpo: { melodia }, token }),
-  graus: (token: string, tom?: string) => pedir(`/v1/graus${tom ? `?tom=${encodeURIComponent(tom)}` : ''}`, TeoriaEmGraus, { token }),
+  graus: (token: string, tom?: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/graus${consulta({ tom, ...comecar })}`, TeoriaEmGraus, { token }),
   professor: (token: string) => pedir('/v1/professor', SituacaoProfessor, { token }),
   informarNascimento: (token: string, nascimento: string) =>
     pedir('/v1/professor/idade', SituacaoProfessor, { metodo: 'PUT', corpo: { nascimento }, token }),
@@ -222,7 +222,7 @@ export const api = {
   batidasCombinadas: (token: string, igrejaId: string, musicaId: string) => pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/batidas`, BatidasCombinadas, { token }),
   combinarBatida: (token: string, igrejaId: string, musicaId: string, corpo: CombinarBatida) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/batidas`, BatidasCombinadas, { metodo: 'PUT', corpo, token }),
-  trocasDeAcordes: (token: string) => pedir('/v1/trocas-de-acordes', ListaParesDeAcordes, { token }),
+  trocasDeAcordes: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/trocas-de-acordes${consulta(comecar)}`, ListaParesDeAcordes, { token }),
   registrarTrocas: (token: string, corpo: RegistrarTrocas) => pedir('/v1/trocas-de-acordes', TrocasFeitas, { metodo: 'POST', corpo, token }),
   dedilhado: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/dedilhado${consulta(comecar)}`, TreinoDeDedilhado, { token }),
   rodadaInversoes: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/inversoes/rodada${consulta(comecar)}`, RodadaInversoes, { token }),

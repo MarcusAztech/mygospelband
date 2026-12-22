@@ -313,7 +313,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     inputSchema: { tom: TomEscolhido.optional().describe('Tom, como G, F# ou Em') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ tom }) => {
-    const teoria = await teoriaEmGraus(banco, usuarioId, tom);
+    const teoria = await teoriaEmGraus(banco, usuarioId, { tom });
     return teoria ? resposta(teoria) : { isError: true, content: [{ type: 'text' as const, text: 'Não conheço esse tom.' }] };
   });
 

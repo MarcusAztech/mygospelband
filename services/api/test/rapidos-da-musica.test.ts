@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { CantarEmVozes, RodadaInversoes, RodadaLigar, RodadaNumeros, Treino, TreinoDeDedilhado } from '@mgb/contratos';
+import { CantarEmVozes, ListaParesDeAcordes, RodadaInversoes, RodadaLigar, RodadaNumeros, TeoriaEmGraus, Treino, TreinoDeDedilhado } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { rapidosDaMusica } from '../src/conteudo/rapidos-da-musica.js';
@@ -9,10 +9,10 @@ import { EnviadorMemoria, logar, prepararCenario, SEGREDO_TESTE, temBanco, URL_A
 describe('treinos rápidos que servem a uma música', () => {
   const musica = { titulo: 'X', tom: 'G', compasso: '4/4', letra: { conteudo: 'G D Em C', tom: 'G' } };
   it('cada instrumento tem os seus', () => {
-    expect(rapidosDaMusica('violao', musica)).toEqual(['dedilhado']);
-    expect(rapidosDaMusica('guitarra', musica)).toEqual(['dedilhado']);
-    expect(rapidosDaMusica('teclado', musica)).toEqual(['inversoes']);
-    expect(rapidosDaMusica('baixo', musica)).toEqual(['ligar']);
+    expect(rapidosDaMusica('violao', musica)).toEqual(['trocas', 'dedilhado', 'graus']);
+    expect(rapidosDaMusica('guitarra', musica)).toEqual(['trocas', 'dedilhado', 'graus']);
+    expect(rapidosDaMusica('teclado', musica)).toEqual(['inversoes', 'graus']);
+    expect(rapidosDaMusica('baixo', musica)).toEqual(['ligar', 'graus']);
     expect(rapidosDaMusica('voz', musica)).toEqual(['vozes', 'numeros']);
     expect(rapidosDaMusica('bateria', musica)).toEqual([]);
   });
@@ -22,9 +22,9 @@ describe('treinos rápidos que servem a uma música', () => {
     expect(rapidosDaMusica('voz', { ...musica, tom: null, letra: null })).toEqual([]);
   });
   it('só oferece se os acordes desta música entram mesmo no treino', () => {
-    expect(rapidosDaMusica('violao', { ...musica, letra: { conteudo: 'G G7', tom: 'G' } })).toEqual([]);
+    expect(rapidosDaMusica('violao', { ...musica, letra: { conteudo: 'G G7', tom: 'G' } })).toEqual(['graus']);
     // Sol e Fá# estão a meio tom: não há o que ligar.
-    expect(rapidosDaMusica('baixo', { ...musica, letra: { conteudo: 'G D/F#', tom: 'G' } })).toEqual([]);
+    expect(rapidosDaMusica('baixo', { ...musica, letra: { conteudo: 'G D/F#', tom: 'G' } })).toEqual(['graus']);
   });
 });
 
@@ -69,6 +69,10 @@ describe.skipIf(!temBanco)('treino rápido começa pela música pedida', () => {
     expect(RodadaInversoes.parse((await pedir(lider!, 'GET', `/inversoes/rodada?${q}`)).json()).sequencias[0]).toMatchObject({ musica: 'Pedida' });
     expect(RodadaLigar.parse((await pedir(lider!, 'GET', `/ligar-acordes/rodada?${q}`)).json()).sequencias[0]).toMatchObject({ musica: 'Pedida', tom: 'D' });
     expect(CantarEmVozes.parse((await pedir(lider!, 'GET', `/vozes?${q}`)).json())).toMatchObject({ musicaId: b.musicaId, tom: 'D' });
+    const trocas = ListaParesDeAcordes.parse((await pedir(lider!, 'GET', `/trocas-de-acordes?${q}`)).json()).itens;
+    expect(trocas.slice(0, 3).map((p) => [p.musica, p.de.nome, p.para.nome])).toEqual([['Pedida', 'D', 'A'], ['Pedida', 'A', 'Bm'], ['Pedida', 'Bm', 'G']]);
+    const graus = TeoriaEmGraus.parse((await pedir(lider!, 'GET', `/graus?${q}`)).json());
+    expect([graus.tom, graus.musicas[0]!.titulo]).toEqual(['D', 'Pedida']);
     for (const semente of [1, 2, 3, 4]) {
       expect(RodadaNumeros.parse((await pedir(lider!, 'GET', `/numeros/rodada?semente=${semente}&${q}`)).json()).frases[0]).toMatchObject({ musica: 'Pedida', tom: 'D' });
     }

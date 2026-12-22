@@ -351,11 +351,11 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     schema: {
       summary: 'Os acordes de um tom em graus e as músicas da igreja escritas assim',
       description: 'Os sete acordes do tom, o papel de cada um e caminhos comuns. Junto vão os acordes das músicas com cifra dos cultos recentes e próximos das minhas igrejas, '
-        + 'no tom pedido; música menor num tom maior, ou o contrário, fica no tom do culto. Sem tom, vale o da primeira música. A letra nunca vai.',
+        + 'no tom pedido; música menor num tom maior, ou o contrário, fica no tom do culto. Sem tom, vale o da primeira música. A letra nunca vai. Com `musicaId` (e o `cultoId`, para o tom dele), começa por essa música.',
       tags: ['ensino'], operationId: 'verGrausDoTom', security: seguranca,
-      querystring: z.object({ tom: TomEscolhido.optional() }), response: { 200: TeoriaEmGraus, 400: Erro, 401: Erro },
+      querystring: MusicaDoTreinoRapido.extend({ tom: TomEscolhido.optional() }), response: { 200: TeoriaEmGraus, 400: Erro, 401: Erro },
     },
-  }, async (req, res) => (await teoriaEmGraus(logado.banco, req.usuarioId!, req.query.tom))
+  }, async (req, res) => (await teoriaEmGraus(logado.banco, req.usuarioId!, req.query))
     ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
 
   logado.get('/batidas', {
@@ -385,10 +385,10 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     schema: {
       summary: 'Pares de acordes para treinar a troca em um minuto',
       description: 'Até quatro pares saem das trocas mais repetidas das músicas com cifra dos cultos recentes e próximos, em forma simples; o resto são pares comuns. '
-        + 'Cada um vem com a posição da mão no violão e o meu recorde. A letra nunca vai.',
-      tags: ['ensino'], operationId: 'verTrocasDeAcordes', security: seguranca, response: { 200: ListaParesDeAcordes, 401: Erro },
+        + 'Cada um vem com a posição da mão no violão e o meu recorde. A letra nunca vai. Com `musicaId` (e o `cultoId`, para o tom dele), começa pelas trocas dessa música.',
+      tags: ['ensino'], operationId: 'verTrocasDeAcordes', security: seguranca, querystring: MusicaDoTreinoRapido, response: { 200: ListaParesDeAcordes, 400: Erro, 401: Erro },
     },
-  }, async (req) => verTrocas(logado.banco, req.usuarioId!));
+  }, async (req) => verTrocas(logado.banco, req.usuarioId!, req.query));
 
   logado.post('/trocas-de-acordes', {
     schema: {

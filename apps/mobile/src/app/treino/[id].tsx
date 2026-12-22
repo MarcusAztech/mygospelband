@@ -17,7 +17,7 @@ import type { Passada } from '@/lib/ensino/exercicio-musica';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { RepetirParte, tituloProxima, type Repeticao } from '@/lib/ensino/repetir-parte';
-import { RAPIDOS } from '@/lib/ensino/treinos-rapidos';
+import { RapidosDaMusica } from '@/lib/ensino/rapidos-da-musica';
 import { proximaVelocidade, trechoDaMusica } from '@/lib/ensino/trecho';
 import { instrumentoDeclarado, instrumentoNaEscala } from '@/lib/ensino/treino';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -27,6 +27,9 @@ import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
+
+/** A partir daqui a pessoa não precisa de mais treino antes da gravação. */
+const FIRME = 90;
 
 /** Treino de uma música do culto: exercícios no tom, no BPM e no compasso dela, para o instrumento da pessoa. */
 export default function TelaTreino() {
@@ -126,10 +129,8 @@ export default function TelaTreino() {
           {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
           {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
           {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId } })} />}
-          {t.rapidos.map((r) => (
-            <Botao key={r} secundario titulo={`${RAPIDOS[r].icone} ${RAPIDOS[r].nome}, com esta música`} onPress={() => router.push({ pathname: RAPIDOS[r].rota, params: { musicaId: id, cultoId } })} />
-          ))}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
+          <RapidosDaMusica rapidos={t.rapidos} musicaId={id} cultoId={cultoId} explica="Um ou dois minutos cada, com os acordes e o tom dela." />
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira />
@@ -160,8 +161,8 @@ export default function TelaTreino() {
       {t && etapa >= 0 && etapa === total && !repeticao && (
         <>
           <Cartao destaque titulo={inteira ? 'Resultado da música inteira' : 'Resultado do treino'}><Text style={estilos.nota}>{media}</Text></Cartao>
-          <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
-            {media >= 90 ? 'Tom e tempo na mão. Agora toque junto com a gravação.'
+          <TicoDiz humor={media >= FIRME ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
+            {media >= FIRME ? 'Tom e tempo na mão. Agora toque junto com a gravação.'
               : media >= NOTA_PARA_CONCLUIR ? 'Está quase. Toque junto com a gravação e depois volte aqui.'
                 : 'Ainda não firmou. Repita o exercício devagar antes de ir para a gravação.'}
           </TicoDiz>
@@ -176,6 +177,7 @@ export default function TelaTreino() {
           )}
           <Botao titulo={inteira ? 'Passar de novo' : 'Treinar de novo'} onPress={() => comecar(inteira)} />
           {!inteira && passarInteira}
+          {media < FIRME && <RapidosDaMusica rapidos={t.rapidos} musicaId={id} cultoId={cultoId} explica="Para firmar o que ainda escapa, sem sair desta música." />}
           {inteira && musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />

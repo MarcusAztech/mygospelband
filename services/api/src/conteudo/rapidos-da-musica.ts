@@ -3,6 +3,7 @@ import { montarDedilhado } from './dedilhado.js';
 import { musicaEmGraus } from './graus.js';
 import { montarInversoes } from './inversoes.js';
 import { montarLigacoes } from './ligar-acordes.js';
+import { paresDeAcordes } from './trocas-acordes.js';
 import { acordesNoTom, lerTom } from './treino.js';
 
 interface Musica { titulo: string; tom: string | null; compasso: string | null; letra: { conteudo: string | null; tom: string | null } | null }
@@ -10,14 +11,16 @@ interface Musica { titulo: string; tom: string | null; compasso: string | null; 
 /** Os treinos rápidos do instrumento que sabem começar por esta música. Monta cada um de verdade: se ela não entra, não oferece. */
 export function rapidosDaMusica(instrumento: InstrumentoEnsino, { titulo, tom, compasso, letra }: Musica): PraticaLivre[] {
   if (!tom) return [];
-  if (instrumento === 'voz') return [...(letra && musicaEmGraus(titulo, tom, letra, tom) ? ['vozes' as const] : []), ...(lerTom(tom) ? ['numeros' as const] : [])];
+  const emGraus = letra && musicaEmGraus(titulo, tom, letra, tom);
+  if (instrumento === 'voz') return [...(emGraus ? ['vozes' as const] : []), ...(lerTom(tom) ? ['numeros' as const] : [])];
   const acordes = letra && acordesNoTom(letra, tom);
-  if (!acordes?.length) return [];
+  if (!acordes?.length || instrumento === 'bateria') return [];
   const entra = ({ sequencias }: { sequencias: { musica: string | null }[] }) => sequencias[0]?.musica === titulo;
-  switch (instrumento) {
-    case 'violao': case 'guitarra': return entra(montarDedilhado([{ titulo, compasso, acordes }])) ? ['dedilhado'] : [];
-    case 'teclado': return entra(montarInversoes([{ titulo, acordes }])) ? ['inversoes'] : [];
-    case 'baixo': return entra(montarLigacoes([{ titulo, tom, acordes }])) ? ['ligar'] : [];
-    default: return [];
-  }
+  const daMao: Record<typeof instrumento, () => PraticaLivre[]> = {
+    violao: () => [...(paresDeAcordes([{ titulo, acordes }])[0]?.musica === titulo ? ['trocas' as const] : []), ...(entra(montarDedilhado([{ titulo, compasso, acordes }])) ? ['dedilhado' as const] : [])],
+    guitarra: () => daMao.violao(),
+    teclado: () => (entra(montarInversoes([{ titulo, acordes }])) ? ['inversoes'] : []),
+    baixo: () => (entra(montarLigacoes([{ titulo, tom, acordes }])) ? ['ligar'] : []),
+  };
+  return [...daMao[instrumento](), ...(emGraus ? ['graus' as const] : [])];
 }
