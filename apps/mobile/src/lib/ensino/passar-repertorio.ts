@@ -1,3 +1,5 @@
+import type { Preparo } from '@mgb/contratos';
+
 /** Contas de passar o repertório do culto em sequência, sem React, para poder testar. */
 
 /** `nota` nula é música pulada. `parou`: não foi até o fim, então a nota não se compara com a das outras. */
@@ -18,3 +20,22 @@ export function resumoDaPassada(musicas: MusicaPassada[]): { media: number | nul
   if (puladas[0]) return { media, treinar: puladas[0], frase: `O que você passou está firme. ${puladas.length === 1 ? `Falta “${puladas[0].titulo}”` : `Faltam ${puladas.length} músicas`}.` };
   return { media, treinar: null, frase: 'Repertório na mão, do começo ao fim. Pode ir para o culto.' };
 }
+
+export type PreparoNovo = { musicaId: string; titulo: string; estado: 'pronta' | 'treinando' };
+
+/** O que a passada mudaria no preparo da pessoa. Nunca rebaixa uma marca dela; música que não está em `atuais` fica de fora. */
+export function preparoDaPassada(musicas: MusicaPassada[], atuais: Pick<Preparo, 'musicaId' | 'estado'>[]): PreparoNovo[] {
+  return atuais.flatMap(({ musicaId, estado: antes }): PreparoNovo[] => {
+    // A mesma música pode entrar duas vezes no culto: vale a pior vez.
+    const vezes = musicas.filter((m) => m.musicaId === musicaId && m.nota !== null);
+    if (!vezes[0]) return [];
+    const estado = vezes.every((m) => !m.parou && m.nota! >= FIRME) ? 'pronta' : 'treinando';
+    const muda = estado === 'pronta' ? antes !== 'pronta' : antes === 'nao_comecei';
+    return muda ? [{ musicaId, titulo: vezes[0].titulo, estado }] : [];
+  });
+}
+
+export const fraseDoPreparo = (novos: PreparoNovo[]) => ([['pronta', 'Pronta'], ['treinando', 'Treinando']] as const).flatMap(([estado, rotulo]) => {
+  const dele = novos.filter((n) => n.estado === estado).map((n) => n.titulo);
+  return dele.length ? [`${rotulo}: ${dele.join(', ')}.`] : [];
+}).join(' ');

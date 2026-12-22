@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resumoDaPassada, type MusicaPassada } from './passar-repertorio';
+import { fraseDoPreparo, preparoDaPassada, resumoDaPassada, type MusicaPassada } from './passar-repertorio';
 
 const m = (titulo: string, nota: number | null, parou = false): MusicaPassada => ({ musicaId: titulo, titulo, nota, parou });
 
@@ -22,5 +22,27 @@ describe('resumo de passar o repertório', () => {
   });
   it('sem nenhuma até o fim, não inventa nota', () => {
     expect(resumoDaPassada([m('A', null), m('B', null)])).toMatchObject({ media: null, treinar: { titulo: 'A' }, frase: 'Você pulou todas. Comece por “A”.' });
+  });
+});
+
+describe('preparo depois de passar o repertório', () => {
+  const passou = (musicaId: string, nota: number | null, parou = false) => ({ musicaId, titulo: musicaId, nota, parou });
+  const estava = (musicaId: string, estado: 'nao_comecei' | 'treinando' | 'pronta', rever = false) => ({ musicaId, estado, rever });
+  it('firme até o fim vira pronta; o resto que tocou vira treinando; pulada não muda', () => {
+    const atuais = [estava('a', 'nao_comecei'), estava('b', 'nao_comecei'), estava('c', 'nao_comecei'), estava('d', 'treinando')];
+    expect(preparoDaPassada([passou('a', 95), passou('b', 70), passou('c', null), passou('d', 100, true)], atuais))
+      .toEqual([{ musicaId: 'a', titulo: 'a', estado: 'pronta' }, { musicaId: 'b', titulo: 'b', estado: 'treinando' }]);
+  });
+  it('nunca rebaixa o que a pessoa marcou, mas renova a marca antiga', () => {
+    expect(preparoDaPassada([passou('a', 40), passou('b', 95)], [estava('a', 'pronta'), estava('b', 'pronta')])).toEqual([]);
+    expect(preparoDaPassada([passou('a', 95)], [estava('a', 'treinando', true)])).toMatchObject([{ estado: 'pronta' }]);
+  });
+  it('música repetida no culto vale pela pior vez, e a que não está no preparo fica de fora', () => {
+    expect(preparoDaPassada([passou('a', 95), passou('a', 60)], [estava('a', 'nao_comecei')])).toMatchObject([{ musicaId: 'a', estado: 'treinando' }]);
+    expect(preparoDaPassada([passou('x', 95)], [])).toEqual([]);
+  });
+  it('diz o que o botão vai marcar', () => {
+    expect(fraseDoPreparo([{ musicaId: 'a', titulo: 'Um', estado: 'pronta' }, { musicaId: 'b', titulo: 'Dois', estado: 'pronta' }, { musicaId: 'c', titulo: 'Três', estado: 'treinando' }]))
+      .toBe('Pronta: Um, Dois. Treinando: Três.');
   });
 });

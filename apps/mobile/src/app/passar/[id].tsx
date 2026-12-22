@@ -16,6 +16,7 @@ import { BarraProgresso, CartaoExercicio } from '@/lib/ensino/passo';
 import { instrumentoDeclarado, instrumentoNaEscala } from '@/lib/ensino/treino';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
+import { PreparoDaPassada } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -31,7 +32,8 @@ export default function TelaPassar() {
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const culto = cultos.data?.itens.find((c) => c.id === cultoId);
   const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
-  const instrumento = escolhido ?? (eu.data && culto ? instrumentoNaEscala(culto.escala, eu.data.usuario.id) ?? instrumentoDeclarado(eu.data.igrejas) : null);
+  const naEscala = eu.data && culto ? instrumentoNaEscala(culto.escala, eu.data.usuario.id) : null;
+  const instrumento = escolhido ?? naEscala ?? (eu.data && culto ? instrumentoDeclarado(eu.data.igrejas) : null);
   const repertorio = culto?.repertorio ?? [];
   const treinos = useQueries({
     queries: repertorio.map(({ musicaId }) => {
@@ -135,6 +137,10 @@ export default function TelaPassar() {
             ))}
           </Cartao>
           {naoGuardadas.length > 0 && <Aviso>{`Não consegui guardar no histórico: ${naoGuardadas.join(', ')}.`}</Aviso>}
+          {/* Passar noutro instrumento não diz como a pessoa está no que vai tocar. */}
+          {eu.data && naEscala && naEscala === instrumento && (
+            <PreparoDaPassada key={rodada} feitas={feitas} cultoId={cultoId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />
+          )}
           {resumo.treinar && <Botao titulo={`Treinar ${resumo.treinar.titulo}`} onPress={() => treinar(resumo.treinar!.musicaId)} />}
           <Botao secundario titulo="Passar tudo de novo" onPress={comecar} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }))} />

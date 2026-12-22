@@ -4,7 +4,9 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { Avatar } from './avatar';
+import { Botao } from './campos';
 import { Cartao, Texto } from './componentes';
+import { fraseDoPreparo, preparoDaPassada, type MusicaPassada } from './ensino/passar-repertorio';
 import { ESTADOS, faltaTreinar, fraseDaEquipe, juntar } from './prontidao-dados';
 import { cores, espaco, fontes, raio } from './tema';
 
@@ -101,6 +103,28 @@ export function PreparoNoEnsaio({ cultoId, musicaId, igrejaId, token, usuarioId 
   const { data } = useProntidao(token, igrejaId, cultoId);
   const m = data?.pessoas.find((p) => p.usuarioId === usuarioId)?.musicas.find((x) => x.musicaId === musicaId);
   return m ? <MarcarPreparo preparo={m} titulo={m.titulo} igrejaId={igrejaId} token={token} /> : null;
+}
+
+/** Depois de passar o repertório: um toque leva o resultado para o preparo. Quem marca é a pessoa, porque a liderança vê; a nota não vai junto. */
+export function PreparoDaPassada({ feitas, cultoId, igrejaId, token, usuarioId }: {
+  feitas: MusicaPassada[]; cultoId: string; igrejaId: string; token: string; usuarioId: string;
+}) {
+  const cliente = useQueryClient();
+  const { data } = useProntidao(token, igrejaId, cultoId);
+  const novos = preparoDaPassada(feitas, data?.pessoas.find((p) => p.usuarioId === usuarioId)?.musicas ?? []);
+  const marcar = useMutation({
+    mutationFn: async () => { for (const n of novos) await api.marcarPreparo(token, igrejaId, n.musicaId, n.estado); },
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId], predicate: (q) => q.queryKey[2] === 'prontidao' }),
+  });
+  if (!novos.length) return marcar.isSuccess ? <Cartao><Texto forte>Preparo atualizado. A liderança já vê como você está.</Texto></Cartao> : null;
+  return (
+    <Cartao titulo="Atualizar meu preparo?">
+      <Texto>{fraseDoPreparo(novos)}</Texto>
+      <Texto suave>A liderança vê como você está em cada música, nunca a nota.</Texto>
+      {marcar.isError && <Texto suave>{`Não salvou: ${marcar.error.message}`}</Texto>}
+      <Botao titulo="Atualizar" desabilitado={marcar.isPending} onPress={() => marcar.mutate()} />
+    </Cartao>
+  );
 }
 
 function MarcarPreparo({ preparo, titulo, igrejaId, token }: { preparo: Preparo; titulo: string; igrejaId: string; token: string }) {
