@@ -47,6 +47,15 @@ export function tocarAcordes(sons: { notas: number[]; em: number; dura: number }
   return () => paradas.forEach((parar) => parar());
 }
 
+/** Notas soltas, cada uma com o seu volume. Devolve como parar tudo, ou nulo se o aparelho não tem som. */
+export function tocarSons(sons: { nota: number; em: number; dura: number; volume?: number }[]): (() => void) | null {
+  const ctx = audio();
+  if (!ctx) return null;
+  const inicio = ctx.currentTime + 0.05;
+  const paradas = sons.map((s) => tocarNota(s.nota, s.dura, inicio + s.em, s.volume));
+  return () => paradas.forEach((parar) => parar());
+}
+
 /** Clique curto; `forte` marca o primeiro tempo. */
 export function clique(quando: number, forte = false) {
   const ctx = audio();

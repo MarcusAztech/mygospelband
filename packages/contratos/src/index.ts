@@ -18,6 +18,7 @@ export * from './dias-fixos.js';
 export * from './ouvido.js';
 export * from './voz.js';
 export * from './graus.js';
+export * from './vozes.js';
 export * from './aniversario.js';
 
 export const Saude = z.object({
