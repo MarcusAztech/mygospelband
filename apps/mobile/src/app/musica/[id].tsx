@@ -14,6 +14,8 @@ import { VezesTocada } from '@/lib/musicas/vezes';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
+import { OuvirTrecho } from '@/lib/musicas/mapa-em-fila';
+import { semMomentos, videoDaVersao } from '@/lib/musicas/trechos-do-video';
 import { TomPorVoz } from '@/lib/musicas/tom-por-voz';
 import { SituacaoDaMusica } from '@/lib/musicas/situacao';
 import { PorNumEncontro } from '@/lib/musicas/usar-em';
@@ -90,6 +92,7 @@ export default function PaginaMusica() {
 }
 
 function CartaoVersao({ versao: v, editar, anexos }: { versao: VersaoMusica; editar?: () => void; anexos?: ReactNode }) {
+  const video = videoDaVersao(v.links);
   return (
     <Cartao titulo={v.nome} acao={editar && <Acao titulo="Editar" aoTocar={editar} />}>
       {v.daIgreja ? v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta> : <Etiqueta>Versão da comunidade</Etiqueta>}
@@ -105,6 +108,7 @@ function CartaoVersao({ versao: v, editar, anexos }: { versao: VersaoMusica; edi
             <View key={n} style={estilos.linha}>
               <Text style={estilos.ordem}>{n + 1}</Text>
               <Texto forte>{`${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`}</Texto>
+              {video && p.noVideo !== undefined && <OuvirTrecho video={video} parte={p.parte} segundos={p.noVideo} />}
               {(p.compassos || notaDaParte(p)) && (
                 <View style={{ flex: 1 }}><Texto suave>{[p.compassos && `${p.compassos} ${p.compassos === 1 ? 'compasso' : 'compassos'}`, notaDaParte(p)].filter(Boolean).join(' · ')}</Texto></View>
               )}
@@ -177,7 +181,7 @@ function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao
         <View style={estilos.fila}>
           {comAndamento.map((v) => (
             <Acao key={v.id} titulo={`Copiar andamento e mapa de ${v.nome}`}
-              aoTocar={() => setR((x) => { const { bpm, compasso, mapa } = rascunhoDaVersao(v); return { ...x, bpm, compasso, mapa }; })} />
+              aoTocar={() => setR((x) => { const { bpm, compasso, mapa } = rascunhoDaVersao(v); return { ...x, bpm, compasso, mapa: semMomentos(mapa) }; })} />
           ))}
         </View>
       )}

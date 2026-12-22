@@ -24,6 +24,7 @@ import { MudouDesdeAUltimaVez } from '@/lib/musicas/mudancas-cartao';
 import { ouvirTudo } from '@/lib/musicas/ouvir-tudo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
+import { videoDaVersao } from '@/lib/musicas/trechos-do-video';
 import { useCapo } from '@/lib/musicas/usar-capo';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
@@ -118,7 +119,7 @@ function Musica({ item, letra, partituras, banda, meus, tocando, aoAlternar, pre
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {item.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
       {mudanca && <Texto>{mudanca}</Texto>}
-      {v && <MapaEmFila mapa={v.mapa} meus={meus} />}
+      {v && <MapaEmFila mapa={v.mapa} meus={meus} video={videoDaVersao(v.links)} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}

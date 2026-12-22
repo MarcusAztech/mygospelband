@@ -13,6 +13,7 @@ import { EditorQuemToca } from './quem-toca';
 import { EditorCena } from './editor-cena';
 import { aproveitar, lerMapaEscrito, mapaEscrito } from './mapa-da-cifra';
 import { PreviaLuz } from './previa-luz';
+import { lerMomento, mapaComLinks, momentoTexto, semMomentos, videoDosLinks } from './trechos-do-video';
 import type { RascunhoMusica, RascunhoVersao } from './rascunhos';
 
 export * from './rascunhos';
@@ -122,7 +123,7 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido
   const [tudo, setTudo] = useState(!resumido);
   return (
     <>
-      <BuscaELinks links={valor.links} aoMudar={(links) => por({ links })} token={token} termo={termo} aoLerLink={aoLerLink} />
+      <BuscaELinks links={valor.links} aoMudar={(links) => por({ links, mapa: mapaComLinks(valor.mapa, valor.links, links) })} token={token} termo={termo} aoLerLink={aoLerLink} />
       <Rotulo>Quem canta nesta versão</Rotulo>
       <Campo value={valor.interprete} onChangeText={(interprete) => por({ interprete })} placeholder="Artista ou ministério da gravação" />
       <Rotulo>Nome da versão</Rotulo>
@@ -146,7 +147,7 @@ function DetalhesVersao({ valor, por }: { valor: RascunhoVersao; por: (p: Partia
       <Campo value={valor.duracao} onChangeText={(duracao) => por({ duracao })} placeholder="5:12" keyboardType="numbers-and-punctuation" />
       {lerDuracao(valor.duracao) === undefined && <Aviso>Use minutos e segundos, como 5:12.</Aviso>}
       <Rotulo>Mapa da canção</Rotulo>
-      <EditorMapa mapa={valor.mapa} bpm={lerBpm(valor.bpm) ?? null} compasso={valor.compasso} aoMudar={(mapa) => por({ mapa })} />
+      <EditorMapa mapa={valor.mapa} temVideo={videoDosLinks(valor.links) !== null} bpm={lerBpm(valor.bpm) ?? null} compasso={valor.compasso} aoMudar={(mapa) => por({ mapa })} />
       <Rotulo>Observações para a banda</Rotulo>
       <Campo value={valor.observacoes} onChangeText={(observacoes) => por({ observacoes })} multiline placeholder="Entrada só com violão, sobe um tom no fim…" />
     </>
@@ -229,7 +230,7 @@ export function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: strin
   );
 }
 
-function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: number | null; compasso: string | null; aoMudar: (m: ParteMapa[]) => void }) {
+function EditorMapa({ mapa, temVideo, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; temVideo: boolean; bpm: number | null; compasso: string | null; aoMudar: (m: ParteMapa[]) => void }) {
   const [previa, setPrevia] = useState(false);
   const [escrito, setEscrito] = useState<string | null>(null);
   const lido = lerMapaEscrito(escrito ?? '');
@@ -253,8 +254,9 @@ function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: 
                 onChangeText={(t) => { const c = Number(t.replace(/\D/g, '')); trocar(n, { compassos: c ? Math.min(64, c) : undefined }); }} />
             </View>
             <View style={{ flex: 1 }}><Texto suave>{p.vezes > 1 ? 'compassos em cada vez' : 'compassos'}</Texto></View>
-            {mapa.length < 40 && <Acao titulo="Repetir no fim" rotulo={`Pôr ${p.parte} de novo no fim`} aoTocar={() => aoMudar([...mapa, { ...p }])} />}
+            {mapa.length < 40 && <Acao titulo="Repetir no fim" rotulo={`Pôr ${p.parte} de novo no fim`} aoTocar={() => aoMudar([...mapa, ...semMomentos([p])])} />}
           </View>
+          {temVideo && <MomentoNoVideo parte={p} aoMudar={(noVideo) => trocar(n, { noVideo })} />}
           <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder="Dinâmica: bem baixo, cresce…" />
           <EditorQuemToca parte={p} aoMudar={(tocam) => trocar(n, { tocam })} />
           <EditorCena parte={p} bpm={bpm} aoMudar={(cena) => trocar(n, { cena })} />
@@ -268,6 +270,7 @@ function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: 
       {escrito === null ? <Acao titulo="Escrever o mapa de uma vez" aoTocar={() => setEscrito('')} /> : (
         <>
           <Campo value={escrito} onChangeText={setEscrito} multiline accessibilityLabel="Mapa escrito" placeholder="Intro, Verso, Refrão 2x, Ponte (só voz), Refrão 3x" />
+          {temVideo && <Texto suave>Dá para colar os capítulos do vídeo: “0:25 Verso”, um por linha.</Texto>}
           {lido.length > 0 && <Texto suave>{mapaEscrito(lido)}</Texto>}
           {mapa.length > 0 && lido.length > 0 && <Texto suave>Entra no lugar do mapa atual. As partes de mesmo nome guardam compassos, luz e quem toca.</Texto>}
           <View style={estilos.fila}>
@@ -278,6 +281,24 @@ function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: 
       )}
       {mapa.length > 0 && <Acao titulo={previa ? 'Fechar a prévia da luz' : 'Ver a luz no palco'} aoTocar={() => setPrevia((v) => !v)} />}
       {previa && <PreviaLuz mapa={mapa} bpm={bpm} />}
+    </>
+  );
+}
+
+/** Em que ponto do vídeo da versão a parte começa. O que está pela metade ou errado não é guardado. */
+function MomentoNoVideo({ parte, aoMudar }: { parte: ParteMapa; aoMudar: (s: number | undefined) => void }) {
+  const [texto, setTexto] = useState<string | null>(null);
+  const guardado = parte.noVideo === undefined ? '' : momentoTexto(parte.noVideo);
+  return (
+    <>
+      <View style={estilos.linha}>
+        <View style={{ width: 96 }}>
+          <Campo value={texto ?? guardado} maxLength={7} placeholder="1:23" keyboardType="numbers-and-punctuation" accessibilityLabel={`Começo no vídeo: ${parte.parte}`}
+            onChangeText={(t) => { setTexto(t); aoMudar(lerMomento(t) ?? undefined); }} onBlur={() => { if (lerMomento(texto ?? '') !== undefined) setTexto(null); }} />
+        </View>
+        <View style={{ flex: 1 }}><Texto suave>começo no vídeo do YouTube</Texto></View>
+      </View>
+      {texto !== null && texto.length > 3 && lerMomento(texto) === undefined && <Aviso>Use minutos e segundos, como 1:23.</Aviso>}
     </>
   );
 }

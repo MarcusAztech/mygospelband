@@ -1,5 +1,6 @@
 import { lerLetra, type ParteMapa } from '@mgb/contratos';
 import { simples } from './dados';
+import { lerMomento } from './trechos-do-video';
 
 /** Nomes de parte que as pessoas escrevem nas cifras, e como o app chama. Nulo = o nome fica como foi escrito. */
 const CONHECIDAS: [RegExp, string | null][] = [
@@ -54,10 +55,21 @@ export const mapaEscrito = (mapa: ParteMapa[]) => mapa.map((p) => `${p.parte}${p
 /** Vírgula, ponto e vírgula, linha, seta ou traço solto separam as partes; dentro de parênteses, não. */
 const SEPARA = /(?:[,;\n·→>]|\s[-–—]\s)(?![^()]*\))/u;
 
-/** Lê "Intro, Verso, 2x Refrão, Ponte (só voz), Refrão 3x". Nome que o app não conhece fica como foi escrito. */
+const TEMPO = '\\(?((?:\\d:)?\\d{1,2}:\\d{2})\\)?';
+const TEMPO_ANTES = new RegExp(`^\\s*${TEMPO}\\s*(?:[-–—]\\s*)?(?=\\S)`, 'u');
+const TEMPO_DEPOIS = new RegExp(`\\s*(?:[-–—]\\s*)?${TEMPO}\\s*$`, 'u');
+
+/** Capítulo de vídeo, "0:25 - Verso" ou "Verso - 0:25": o traço não separa duas partes. */
+const juntarTempo = (linha: string) => linha.replace(TEMPO_ANTES, '$1 ').replace(TEMPO_DEPOIS, ' $1');
+
+/** Lê "Intro, Verso, 2x Refrão, Ponte (só voz), Refrão 3x". Nome que o app não conhece fica como foi escrito.
+ * Serve também a lista de capítulos do vídeo, com o tempo de cada parte. */
 export function lerMapaEscrito(texto: string): ParteMapa[] {
   const mapa: ParteMapa[] = [];
-  for (const pedaco of texto.split(SEPARA)) {
+  for (const bruto of texto.split('\n').map(juntarTempo).join('\n').split(SEPARA)) {
+    const tempo = TEMPO_ANTES.exec(bruto) ?? TEMPO_DEPOIS.exec(bruto);
+    const noVideo = tempo ? lerMomento(tempo[1]!) : null;
+    const pedaco = tempo ? bruto.replace(tempo[0], '') : bruto;
     // "2x Refrão" vira "Refrão 2x"; "1. Verso" perde o número da lista.
     const escrito = pedaco.trim().replace(/^\d{1,2}[.)]\s+/, '').replace(/^(\d{1,2})\s*x\s+(.+)$/i, '$2 $1x');
     const nota = /\(([^()]*)\)/g;
@@ -68,7 +80,7 @@ export function lerMapaEscrito(texto: string): ParteMapa[] {
     const r = REPETE.exec(nome);
     const semRepetir = (r ? nome.slice(0, r.index) : nome).trim().slice(0, 30);
     const lida = lerNomeDaParte(nome) ?? { parte: semRepetir, vezes: Math.min(16, Math.max(1, Number(r?.[1] ?? r?.[2] ?? 1))) };
-    if (lida.parte && mapa.length < 40) mapa.push({ ...lida, ...(observacao ? { observacao } : {}) });
+    if (lida.parte && mapa.length < 40) mapa.push({ ...lida, ...(observacao ? { observacao } : {}), ...(typeof noVideo === 'number' ? { noVideo } : {}) });
   }
   return mapa;
 }
@@ -81,6 +93,10 @@ export function aproveitar(novo: ParteMapa[], antes: ParteMapa[]): ParteMapa[] {
     const n = vistas.get(p.parte) ?? 0;
     vistas.set(p.parte, n + 1);
     const base = iguais[Math.min(n, iguais.length - 1)];
-    return base ? { ...base, vezes: p.vezes, ...(p.observacao ? { observacao: p.observacao } : {}) } : p;
+    if (!base) return p;
+    // O momento do vídeo é só daquela vez: a parte que a mais entrou no mapa não tem.
+    const { noVideo: deAntes, ...resto } = base;
+    const noVideo = p.noVideo ?? (n < iguais.length ? deAntes : undefined);
+    return { ...resto, vezes: p.vezes, ...(p.observacao ? { observacao: p.observacao } : {}), ...(noVideo === undefined ? {} : { noVideo }) };
   });
 }
