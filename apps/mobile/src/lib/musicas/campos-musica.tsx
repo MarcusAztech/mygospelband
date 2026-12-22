@@ -1,7 +1,7 @@
 import { COMPASSOS, servicoDoLink, TEMAS, type DadosDoLink, type LinkMusica, type ParteMapa } from '@mgb/contratos';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
 import { Campo } from '../campos';
 import { Texto } from '../componentes';
@@ -160,6 +160,9 @@ function DetalhesVersao({ valor, por }: { valor: RascunhoVersao; por: (p: Partia
   );
 }
 
+/** Só o Android oferece um app instalado pelo navegador na lista de Compartilhar. */
+const NO_ANDROID = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
 /** Busca nos sites e links colados. Com `aoLerLink`, lê o nome e o artista do link. */
 export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
   links: string[]; aoMudar: (l: string[]) => void; token: string; termo: string; aoLerLink?: (d: DadosDoLink) => void;
@@ -193,7 +196,7 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
           }} />
         ))}
       </View>
-      <Texto suave>Abre a busca em outra aba. Achou a versão certa? Copie o link e cole aqui.</Texto>
+      <Texto suave>{`Abre a busca em outra aba. Achou a versão certa? Copie o link e cole aqui.${NO_ANDROID ? ' Com o app instalado na tela inicial, também dá para tocar em Compartilhar e escolher MyGospelBand.' : ''}`}</Texto>
       <View style={estilos.linha}>
         <View style={{ flex: 1 }}>
           <Campo value={texto} placeholder="https://…" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Link da música"
