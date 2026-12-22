@@ -20,7 +20,7 @@ function dataCurta(v: unknown): string {
 
 const SUJEITO: Record<string, string> = {
   musicas: 'a música', musica_versoes: 'uma versão de música', repertorios: 'o repertório', ministerios: 'o ministério',
-  cultos: 'um culto', igrejas: 'a igreja', convites: 'um convite', publicacoes: 'uma música na comunidade', versao_letras: 'a letra de uma música', versao_partituras: 'a partitura',
+  cultos: 'um culto', igrejas: 'a igreja', convites: 'um convite', publicacoes: 'uma música na comunidade', versao_letras: 'a letra de uma música', versao_partituras: 'a partitura', telao_imagens: 'a imagem do telão',
 };
 
 /**
@@ -79,6 +79,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'salvar_letra:versao_letras': return 'salvou a letra de uma música';
     case 'retirar:versao_letras': return 'retirou a letra de uma música a pedido de quem tem o direito';
     case 'anexar:versao_partituras': return `anexou a partitura${aspas(d.nome)}`;
+    case 'anexar:telao_imagens': return `guardou a imagem do telão${aspas(d.nome)}`;
     case 'retirar:versao_partituras': return 'retirou uma partitura a pedido de quem tem o direito';
     default: break;
   }

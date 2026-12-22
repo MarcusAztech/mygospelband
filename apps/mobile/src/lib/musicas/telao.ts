@@ -4,7 +4,7 @@ import { contraste, DESTAQUES, misturar } from '../cor';
 
 export type { TelaTelao };
 
-/** Como a letra aparece no projetor. `fundo` é 'preto', 'igreja' ou uma das cores do app. */
+/** Como a letra aparece no projetor. `fundo` é 'preto', 'igreja', uma das cores do app ou 'imagem:' com o id dela. */
 export interface VisualTelao { fundo: string; maiusculas: boolean }
 
 /** Escurece a cor até a letra branca ler bem lá do fundo (contraste 10). */
@@ -21,10 +21,14 @@ export const fundosDoTelao = (corIgreja: string | null | undefined): { id: strin
   ...DESTAQUES.filter((d) => d.id !== 'laranja').map((d) => ({ id: d.id, nome: d.nome, cor: fundoEscuro(d.cor) })),
 ];
 
+const DE_IMAGEM = 'imagem:';
+export const fundoDaImagem = (id: string) => DE_IMAGEM + id;
+
 /** A tela com a aparência escolhida. Fundo preto e letra normal não acrescentam nada. */
 export function vestir(tela: TelaTelao, visual: VisualTelao, corIgreja: string | null | undefined): TelaTelao {
   const fundo = fundosDoTelao(corIgreja).find((f) => f.id === visual.fundo);
-  return { ...tela, ...(fundo && fundo.id !== 'preto' ? { fundo: fundo.cor } : {}), ...(visual.maiusculas ? { maiusculas: true } : {}) };
+  const imagem = visual.fundo.startsWith(DE_IMAGEM) ? visual.fundo.slice(DE_IMAGEM.length) : null;
+  return { ...tela, ...(imagem ? { imagem } : {}), ...(fundo && fundo.id !== 'preto' ? { fundo: fundo.cor } : {}), ...(visual.maiusculas ? { maiusculas: true } : {}) };
 }
 
 export const LINHAS_POR_TELA = 4;

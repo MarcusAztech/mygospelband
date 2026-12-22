@@ -33,6 +33,7 @@ import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
 import { letrasDoCulto } from '../servicos/letras.js';
 import { partiturasDoCulto } from '../servicos/partituras.js';
+import { listarImagensTelao } from '../servicos/telao-imagens.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
 import { listarPedidos } from '../servicos/disponibilidade.js';
@@ -582,6 +583,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ igrejaId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPublicacoes(tx)) });
+  });
+
+  servidor.registerTool('telao_imagens_listar', {
+    title: 'Listar as imagens de fundo do telão',
+    description: 'Lista o nome e o tamanho das imagens que a igreja guardou para usar atrás da letra no telão. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarImagensTelao(tx, igrejaId));
+    return resposta({ itens: itens.map(({ miniatura: _m, ...i }) => i) });
   });
 
   return servidor;
