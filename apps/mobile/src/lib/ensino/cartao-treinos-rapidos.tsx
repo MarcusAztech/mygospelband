@@ -7,15 +7,16 @@ import { Cartao, Etiqueta, Texto } from '../componentes';
 import { useSessao } from '../sessao';
 import { cores, espaco, fontes } from '../tema';
 import { useTreinosRapidos } from './treino-de-hoje';
-import { RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
+import { porAssunto, RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
 
-/** Na Escola: os treinos fora das aulas numa lista só, com o ponto em que a pessoa está em cada um. */
+/** Na Escola: o treino de agora em cima e os outros por assunto, com o ponto em que a pessoa está em cada um. */
 export function CartaoTreinosRapidos() {
   const [abertos, setAbertos] = useState(false);
   const { token } = useSessao();
   const treinos = useTreinosRapidos();
   if (!token) return null;
   const { meus, outros } = separarTreinos(treinos.data?.itens ?? []);
+  const agora = meus.find((i) => i.tipo === treinos.data?.sugestao);
   return (
     <Cartao titulo="Treinos rápidos">
       <Texto suave>Poucos minutos cada, com as músicas da sua igreja quando elas têm cifra.</Texto>
@@ -26,12 +27,31 @@ export function CartaoTreinosRapidos() {
           <Botao secundario titulo="Tentar de novo" onPress={() => treinos.refetch()} />
         </>
       )}
-      {treinos.data && meus.map((i) => <Linha key={i.tipo} item={i} treinos={treinos.data} />)}
+      {treinos.data && agora && <Linha item={agora} treinos={treinos.data} />}
+      {treinos.data && porAssunto(meus).map((a) => <Assunto key={a.nome} {...a} treinos={treinos.data} />)}
       {outros.length > 0 && (
         <Botao secundario titulo={abertos ? 'Esconder os outros' : `Ver mais ${outros.length}, de outros instrumentos`} onPress={() => setAbertos(!abertos)} />
       )}
       {treinos.data && abertos && outros.map((i) => <Linha key={i.tipo} item={i} treinos={treinos.data} />)}
     </Cartao>
+  );
+}
+
+function Assunto({ nome, icone, resumo, itens, treinos }: ReturnType<typeof porAssunto>[number] & { treinos: TreinosRapidos }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <View>
+      <Pressable accessibilityRole="button" aria-expanded={aberto} accessibilityLabel={`${nome}: ${resumo}`}
+        onPress={() => setAberto(!aberto)} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}>
+        <Text style={estilos.icone}>{icone}</Text>
+        <View style={estilos.meio}>
+          <Text style={estilos.nome}>{nome}</Text>
+          {!aberto && <Texto suave>{resumo}</Texto>}
+        </View>
+        <Text style={estilos.seta}>{aberto ? '−' : '+'}</Text>
+      </Pressable>
+      {aberto && <View style={estilos.dentro}>{itens.map((i) => <Linha key={i.tipo} item={i} treinos={treinos} />)}</View>}
+    </View>
   );
 }
 
@@ -59,6 +79,7 @@ function Linha({ item, treinos: { hoje, sugestao } }: { item: TreinosRapidos['it
 
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.m, minHeight: 64, paddingVertical: espaco.p, borderTopWidth: 1, borderTopColor: cores.campoBorda },
+  dentro: { paddingLeft: espaco.m },
   icone: { fontSize: 24, width: 32, textAlign: 'center' },
   meio: { flex: 1, gap: 2 },
   topo: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: espaco.p },
