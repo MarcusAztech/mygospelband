@@ -49,6 +49,11 @@ describe.skipIf(!temBanco)('sugestão com gente de outros ministérios', () => {
     const s = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto}/sugestao`)).json();
     expect(s.semGente).toEqual(['Baixo']);
     expect(s.deFora).toMatchObject([{ funcao: 'Baixo', membroId: mRui }]);
+    const subs = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto}/substitutos?funcao=Baixo`)).json().itens;
+    expect(subs).toMatchObject([{ membroId: mRui }]);
+    expect(subs[0].motivo).toMatch(/^de outro ministério, /);
+    // Com alguém do ministério livre para a função, os de fora não entram.
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto}/substitutos?funcao=Voz`)).json().itens).toMatchObject([{ membroId: mAna }]);
     const e = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: mRui, funcao: 'Baixo' });
     expect(e.statusCode).toBeLessThan(300);
   });
