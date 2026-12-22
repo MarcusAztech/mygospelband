@@ -1,4 +1,4 @@
-import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -13,6 +13,7 @@ import { registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
+import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { conquistasDaPessoa, definirLembrete, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
@@ -267,6 +268,16 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       body: RegistrarTrocas, response: { 201: TrocasFeitas, 400: Erro, 401: Erro },
     },
   }, async (req, res) => res.code(201).send(await registrarTrocas(logado.banco, req.usuarioId!, req.body)));
+
+  logado.get('/aquecimento', {
+    schema: {
+      summary: 'O aquecimento da voz, na minha extensão',
+      description: 'De três a quatro exercícios curtos, do mais leve ao mais agudo, que sobem aos poucos sem sair da extensão que eu medi. '
+        + 'Sem medida, `voz` escolhe uma faixa comum. Só a própria pessoa vê.',
+      tags: ['ensino'], operationId: 'verAquecimento', security: seguranca,
+      querystring: z.object({ voz: VozDoAquecimento.optional() }), response: { 200: Aquecimento, 400: Erro, 401: Erro },
+    },
+  }, async (req) => verAquecimento(logado.banco, req.usuarioId!, req.query.voz));
 
   logado.get('/vozes', {
     schema: {

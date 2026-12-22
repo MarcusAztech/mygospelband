@@ -51,6 +51,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       'agenda_igreja_ver',
       'aniversariantes_listar',
+      'aquecimento_ver',
       'assinatura_ver',
       'aulas_da_igreja_ver',
       'aulas_indicadas_ver',

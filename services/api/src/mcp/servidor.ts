@@ -10,6 +10,7 @@ import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
+import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { verEscala } from '../servicos/escalas.js';
@@ -169,6 +170,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeLeitura(banco, usuarioId)));
 
+  servidor.registerTool('aquecimento_ver', {
+    title: 'Ver o aquecimento da minha voz',
+    description: 'Mostra os exercícios de aquecimento dentro da extensão que a conta mediu, ou numa faixa comum. O aquecimento se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await verAquecimento(banco, usuarioId)));
+
   servidor.registerTool('pulso_ver', {
     title: 'Ver o treino de segurar o tempo',
     description: 'Mostra por quantos compassos o metrônomo toca e some no nível da conta, nos andamentos das músicas dos cultos. O treino se faz no app. Só leitura.',
@@ -183,7 +190,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
-    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, segurar o tempo, notas, tom, escalas, trocas de acordes, graus, vozes) e qual vale fazer agora. Só leitura.',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, segurar o tempo, notas, tom, escalas, trocas de acordes, graus, vozes, aquecer a voz) e qual vale fazer agora. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 

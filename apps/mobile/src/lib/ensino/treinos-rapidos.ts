@@ -12,6 +12,7 @@ export const RAPIDOS = {
   trocas: { icone: '⏱️', nome: 'Troca de acordes', explica: 'Um minuto entre dois acordes no violão.', rota: '/trocas-acordes' },
   graus: { icone: '🔢', nome: 'Acordes em graus', explica: 'Entenda por que a música soa assim.', rota: '/graus' },
   vozes: { icone: '🎤', nome: 'Cantar em vozes', explica: 'Aprenda a linha da sua voz.', rota: '/vozes' },
+  aquecer: { icone: '🔥', nome: 'Aquecer a voz', explica: 'Dois minutos antes de cantar, na sua extensão.', rota: '/aquecer' },
 } as const satisfies Record<PraticaLivre, { icone: string; nome: string; explica: string; rota: string }>;
 
 const NIVEL: Record<NivelOuvido, string> = { 1: 'fácil', 2: 'normal', 3: 'difícil' };
