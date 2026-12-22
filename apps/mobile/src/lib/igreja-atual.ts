@@ -9,7 +9,7 @@ export function useIgreja(pedida?: string | null) {
   const igrejas = eu.data?.igrejas ?? [];
   const igreja = igrejas.find((i) => i.id === pedida) ?? igrejas[0] ?? null;
   return {
-    token, igrejas, igreja, igrejaId: igreja?.id ?? null,
+    token, igrejas, igreja, igrejaId: igreja?.id ?? null, usuarioId: eu.data?.usuario.id ?? null,
     lider: igreja?.papel === 'lider' || igreja?.papel === 'admin',
     carregando: carregando || (!!token && eu.isPending),
   };

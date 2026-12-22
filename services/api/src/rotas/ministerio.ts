@@ -4,6 +4,7 @@ import {
 } from '@mgb/contratos';
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
+import { CobrancaEscala } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
@@ -13,11 +14,11 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
 import {
-  cultos, escalas, igrejas, indisponibilidades, membros, ministerios, usuarios,
+  auditoria, cultos, escalas, igrejas, indisponibilidades, membros, ministerios, usuarios,
 } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { mensagensDeMudanca, type EscaladoAvisavel } from '../servicos/avisos.js';
+import { mensagensDeCobranca, mensagensDeMudanca, type EscaladoAvisavel } from '../servicos/avisos.js';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
@@ -176,6 +177,55 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (!mensagens) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     enviarTodas(mensagens);
     return res.code(204).send(null);
+  });
+
+  app.post('/igrejas/:igrejaId/cultos/:cultoId/cobrar', {
+    schema: {
+      summary: 'Cobra por e-mail quem ainda não respondeu a escala (liderança)',
+      description: 'Manda um e-mail com o link de responder para cada escalado com resposta pendente. '
+        + 'Devolve quantos foram avisados e o nome de quem não recebe e-mail (convidado ou avisos desligados). '
+        + 'Uma cobrança por culto a cada 6 horas.',
+      tags: ['ministério'], operationId: 'cobrarEscala', security: seguranca,
+      params: ParamCulto,
+      response: { 200: CobrancaEscala, 401: Erro, 403: Erro, 404: Erro, 422: Erro, 429: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId)).for('update');
+      if (!c) return 'nao_encontrado' as const;
+      if (c.data <= new Date()) return 'passou' as const;
+      const [recente] = await tx.select({ id: auditoria.id }).from(auditoria).where(and(
+        eq(auditoria.acao, 'cobrar'), eq(auditoria.entidadeId, c.id), gte(auditoria.criadoEm, new Date(Date.now() - 6 * 3_600_000)),
+      )).limit(1);
+      if (recente) return 'cedo' as const;
+      const pendentes = await tx.select({
+        escala_id: escalas.id, usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, funcao: escalas.funcao,
+        avisos: usuarios.avisosEmail, convidado: escalas.convidadoNome,
+      }).from(escalas)
+        .leftJoin(membros, eq(membros.id, escalas.membroId))
+        .leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+        .where(and(eq(escalas.cultoId, c.id), eq(escalas.confirmacao, 'pendente')))
+        .orderBy(asc(escalas.criadoEm));
+      const comEmail = pendentes.flatMap((p) => (p.usuario_id && p.email && p.nome && p.avisos && p.usuario_id !== ctx.usuarioId
+        ? [{ escala_id: p.escala_id, usuario_id: p.usuario_id, email: p.email, nome: p.nome, funcao: p.funcao }] : []));
+      const semEmail = [...new Set(pendentes.flatMap((p) => (p.usuario_id && p.avisos && p.email ? [] : [p.nome ?? p.convidado ?? 'Convidado'])))];
+      const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
+      const [eu] = await tx.select({ nome: usuarios.nome }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId));
+      const mensagens = mensagensDeCobranca({
+        igreja: igreja?.nome ?? '', quemCobra: eu?.nome ?? 'A liderança',
+        culto: { id: c.id, data: c.data, local: c.local, tipo_evento: c.tipo, titulo: c.titulo },
+        pessoas: comEmail, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
+      });
+      if (mensagens.length > 0) await auditar(tx, ctx, 'cobrar', 'cultos', c.id, { avisados: mensagens.length, data: c.data.toISOString() });
+      return { mensagens, semEmail };
+    });
+    if (r === 'nao_encontrado') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    if (r === 'passou') return res.code(422).send({ erro: 'ja_passou', mensagem: 'Esse encontro já passou.' });
+    if (r === 'cedo') return res.code(429).send({ erro: 'cobrado_agora', mensagem: 'Você já cobrou esta escala há pouco. Dá para cobrar de novo daqui a 6 horas.' });
+    enviarTodas(r.mensagens);
+    return { avisados: r.mensagens.length, semEmail: r.semEmail };
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/cultos/gerar', {
