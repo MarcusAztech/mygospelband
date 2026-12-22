@@ -10,6 +10,7 @@ import { dataBonita } from '@/lib/datas';
 import { nomeDoEvento } from '@/lib/evento';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao } from '@/lib/musicas/campos-musica';
+import { cultosVazios } from '@/lib/musicas/planejar-semanas';
 import { proximosEncontros } from '@/lib/musicas/proximos';
 import { UsarEm } from '@/lib/musicas/usar-em';
 import { cores } from '@/lib/tema';
@@ -54,6 +55,9 @@ export default function Repertorios() {
           ))}
         </Cartao>
       ))}
+      {lider && cultosVazios(cultos.data?.itens ?? [], agora).length > 1 && (
+        <Botao secundario titulo="Sugerir as próximas semanas" onPress={() => router.push({ pathname: '/repertorios-semanas', params: { igrejaId: igrejaId! } })} />
+      )}
       {proximos.length > quantosProximos && <Botao secundario titulo="Ver mais encontros" onPress={() => setQuantosProximos((q) => q + 8)} />}
       {(prontos.length > 0 || lider) && lista.data && <Texto forte>Repertórios prontos</Texto>}
       {lider && <Botao titulo="Montar um repertório do zero" onPress={() => router.push({ pathname: '/repertorio/[id]', params: { id: 'novo', igrejaId: igrejaId! } })} />}
