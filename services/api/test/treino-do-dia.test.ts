@@ -134,4 +134,38 @@ describe.skipIf(!temBanco)('treino do dia', () => {
     // A liderança não ganha nada com a prática do outro.
     expect((await doDia(lider)).minutosFeitos).toBe(0);
   });
+
+  it('na véspera, convida quem está na escala a passar o repertório inteiro', async () => {
+    const lider = await entrar('lider-vespera');
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Véspera ${rodada}` })).json().id;
+    const eu = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens[0].id;
+    const musica = async (titulo: string, versao: object = {}) => {
+      const { id } = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo, origemDeclarada: 'teste' })).json();
+      const v = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${id}/versoes`, { nome: 'Do culto', tom: 'G', bpm: 80, compasso: '4/4', ...versao })).json().versoes[0].id;
+      return { musicaId: id as string, versaoId: v as string };
+    };
+    const mapa = [{ parte: 'Verso', vezes: 1, compassos: 4 }];
+    const [uma, outra, semMapa] = [await musica('Uma', { mapa }), await musica('Outra', { mapa }), await musica('Sem mapa')];
+    const marcar = async (dias: number, itens: object[]) => {
+      const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + dias * 86_400_000).toISOString() })).json().id;
+      await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto}/repertorio`, { itens });
+      await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: eu, funcao: 'Baixo' });
+      return culto as string;
+    };
+    await marcar(2, [uma, outra]);
+    expect((await doDia(lider)).passar).toBeNull();
+
+    const amanha = await marcar(1, [uma, semMapa]);
+    // Uma música só não é repertório: ela já está no plano.
+    expect((await doDia(lider)).passar).toBeNull();
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${amanha}/repertorio`, { itens: [uma, semMapa, outra] });
+    expect((await doDia(lider)).passar).toEqual({ igrejaId: igreja, cultoId: amanha, instrumento: 'baixo', dias: 1, musicas: 2, passadasHoje: 0 });
+
+    const treinar = (musicaId: string, inteira: boolean) => pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${musicaId}/treinos`, { instrumento: 'baixo', inteira, nota: 75, bpm: 80 });
+    await treinar(uma.musicaId, true);
+    await treinar(uma.musicaId, true);
+    // Os exercícios da música não são a música inteira.
+    await treinar(outra.musicaId, false);
+    expect((await doDia(lider)).passar).toMatchObject({ musicas: 2, passadasHoje: 1 });
+  });
 });

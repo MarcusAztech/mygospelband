@@ -145,7 +145,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treino_do_dia_ver', {
     title: 'Ver o meu treino de hoje',
-    description: 'Mostra o plano de prática de hoje da conta (revisões, aula nova e músicas do próximo culto), a meta em minutos, a semana e os dias seguidos. Só leitura.',
+    description: 'Mostra o plano de prática de hoje da conta (revisões, aula nova e músicas do próximo culto), a meta em minutos, a semana e os dias seguidos; perto do culto, quantas músicas do repertório a pessoa já passou inteiras hoje. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinoDoDia(banco, usuarioId)));
 

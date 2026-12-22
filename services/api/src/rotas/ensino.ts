@@ -133,7 +133,7 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     schema: {
       summary: 'O meu treino de hoje',
       description: 'Revisões no prazo, a próxima aula e as músicas do próximo culto em que estou escalado, até encher a meta. '
-        + 'O que já fiz hoje vem marcado. Só a própria pessoa vê.',
+        + 'Na véspera e no dia do culto, `passar` convida a tocar o repertório inteiro em sequência. O que já fiz hoje vem marcado. Só a própria pessoa vê.',
       tags: ['ensino'], operationId: 'verTreinoDoDia', security: seguranca, response: { 200: TreinoDoDia, 401: Erro },
     },
   }, async (req) => treinoDoDia(logado.banco, req.usuarioId!));

@@ -6,12 +6,13 @@ import type { OpcoesAvisos } from './avisos.js';
 import type { CargaPush } from './push.js';
 import { treinoDoDia } from './treino-do-dia.js';
 
-/** Aparece na tela bloqueada: só a meta e o nome da aula, nunca nota. */
+/** Aparece na tela bloqueada: só a meta, a escala e o nome da aula, nunca nota. */
 export function mensagemDoLembrete(t: TreinoDoDia): CargaPush {
   const proximo = t.itens.find((i) => !i.feito);
   return {
     titulo: 'Hora de treinar',
     corpo: [
+      t.passar && t.passar.passadasHoje < t.passar.musicas && `Você está na escala ${t.passar.dias ? 'amanhã' : 'hoje'}: passe o repertório inteiro.`,
       `Faltam ${t.metaMinutos - t.minutosFeitos} min para a sua meta.`,
       proximo && `Próximo: ${proximo.titulo}.`,
       t.sequencia.atual >= 2 && `São ${t.sequencia.atual} dias seguidos até aqui.`,

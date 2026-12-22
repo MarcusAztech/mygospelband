@@ -29,13 +29,13 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 /** Treino de uma música do culto: exercícios no tom, no BPM e no compasso dela, para o instrumento da pessoa. */
 export default function TelaTreino() {
-  const { id, igrejaId, cultoId } = useLocalSearchParams<{ id: string; igrejaId: string; cultoId: string }>();
+  const { id, igrejaId, cultoId, instrumento: pedido } = useLocalSearchParams<{ id: string; igrejaId: string; cultoId: string; instrumento?: string }>();
   const { token } = useSessao();
   const router = useRouter();
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const escala = cultos.data?.itens.find((c) => c.id === cultoId)?.escala;
-  const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
+  const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(() => InstrumentoEnsino.safeParse(pedido).data ?? null);
   // Já abre no instrumento da escala; sem escala, no que a pessoa disse tocar.
   const instrumento = escolhido ?? (eu.data && escala ? instrumentoNaEscala(escala, eu.data.usuario.id) ?? instrumentoDeclarado(eu.data.igrejas) : null);
   const batida = useBatidaDaMusica(id, instrumento);

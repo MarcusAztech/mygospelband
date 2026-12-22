@@ -1,10 +1,10 @@
 import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { DO_TREINO_DA_MUSICA, fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
+import { DO_TREINO_DA_MUSICA, fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
 
 const aula = (aulaId: string, feito = false): ItemDoDia => ({ tipo: 'aula', aulaId, titulo: aulaId, instrumento: 'baixo', minutos: 5, motivo: '', feito, nota: feito ? 80 : null });
 const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
-  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: null, itens: [], ...mais });
+  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: null, passar: null, itens: [], ...mais });
 
 describe('treino de hoje na tela', () => {
   it('aponta o primeiro que falta e enche a barra pela meta', () => {
@@ -28,6 +28,18 @@ describe('treino de hoje na tela', () => {
     expect(rotaDoItem(aula('baixo-1-1'))).toBe('/aula/baixo-1-1');
     expect(rotaDoItem({ ...aula('x'), tipo: 'musica', musicaId: 'm', cultoId: 'c', igrejaId: 'i' } as ItemDoDia))
       .toEqual({ pathname: '/treino/[id]', params: { id: 'm', cultoId: 'c', igrejaId: 'i' } });
+  });
+});
+
+describe('passar o repertório na véspera', () => {
+  const passar = { igrejaId: 'i', cultoId: 'c', instrumento: 'baixo' as const, dias: 1, musicas: 3, passadasHoje: 0 };
+  it('diz quando é e quantas faltam', () => {
+    expect(linhaDoRepertorio(passar)).toMatchObject({ quando: 'Você está na escala amanhã', falta: '3 músicas em sequência', feito: false });
+    expect(linhaDoRepertorio({ ...passar, dias: 0, passadasHoje: 2 })).toMatchObject({ quando: 'Você está na escala hoje', falta: '2 de 3 músicas passadas hoje', feito: false });
+    expect(linhaDoRepertorio({ ...passar, passadasHoje: 3 })).toMatchObject({ falta: 'Todas passadas hoje', feito: true });
+  });
+  it('abre a tela do repertório daquele culto', () => {
+    expect(linhaDoRepertorio(passar).rota).toEqual({ pathname: '/passar/[id]', params: { id: 'c', igrejaId: 'i' } });
   });
 });
 

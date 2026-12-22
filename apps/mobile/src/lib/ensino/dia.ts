@@ -1,4 +1,4 @@
-import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
+import type { ItemDoDia, PassarRepertorio, TreinoDoDia } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 
 /** O que o cartão "Treino de hoje" precisa, tirado da resposta da API. */
@@ -29,6 +29,16 @@ export function rotaDoItem(item: ItemDoDia): Href {
   return item.tipo === 'musica'
     ? { pathname: '/treino/[id]', params: { id: item.musicaId, cultoId: item.cultoId, igrejaId: item.igrejaId } }
     : `/aula/${item.aulaId}`;
+}
+
+/** O convite da véspera: passar o repertório inteiro, na ordem do culto. */
+export function linhaDoRepertorio({ cultoId, igrejaId, dias, musicas, passadasHoje }: PassarRepertorio) {
+  const feito = passadasHoje >= musicas;
+  return {
+    feito, quando: `Você está na escala ${dias ? 'amanhã' : 'hoje'}`,
+    falta: feito ? 'Todas passadas hoje' : passadasHoje ? `${passadasHoje} de ${musicas} músicas passadas hoje` : `${musicas} músicas em sequência`,
+    rota: { pathname: '/passar/[id]', params: { id: cultoId, igrejaId } } satisfies Href,
+  };
 }
 
 /** Tudo o que muda quando a pessoa termina uma prática. */

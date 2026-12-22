@@ -1,4 +1,4 @@
-import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
+import type { ItemDoDia, PassarRepertorio, TreinoDoDia } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,7 +8,7 @@ import { Cartao, Texto } from '@/lib/componentes';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
-import { fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
+import { fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
 import { INSTRUMENTOS_ENSINO } from './instrumentos';
 import { instrumentoDeclarado } from './treino';
 import { rapidoParaSeguir } from './treinos-rapidos';
@@ -55,6 +55,7 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
       <View style={estilos.barra} accessibilityLabel={`${percentual}% da meta de hoje`}><View style={[estilos.cheio, { width: `${percentual}%` }]} /></View>
       <Texto claro>{fraseSequencia(t)}</Texto>
       <View>{visiveis.map((i) => <LinhaDoDia key={`${i.tipo}-${i.tipo === 'musica' ? i.musicaId : i.aulaId}`} item={i} abrir={() => router.push(rotaDoItem(i))} />)}</View>
+      {t.passar && <LinhaDoRepertorio passar={t.passar} />}
       {bateuMeta ? <Texto claro forte>Meta de hoje batida. O que vier agora é lucro.</Texto>
         : !proximo && <Texto claro>{rapido ? `O plano de hoje acabou e faltam ${t.metaMinutos - t.minutosFeitos} min para a meta. Um treino rápido ajuda.` : 'Por hoje, o plano acabou. Repita uma aula ou escolha outra na Escola.'}</Texto>}
       {rapido && <Botao variante="ambar" titulo={`${rapido.nome}, ${rapido.minutos} min`} onPress={() => router.push(rapido.rota)} />}
@@ -78,6 +79,25 @@ function LinhaDoDia({ item, abrir }: { item: ItemDoDia; abrir: () => void }) {
         <Text style={estilos.tipo}>{`${ROTULO[item.tipo]} · ${item.feito ? `nota ${item.nota}` : `${item.minutos} min`}`}</Text>
         <Text style={estilos.nome}>{item.titulo}</Text>
         {!item.feito && <Text style={estilos.tipo}>{item.motivo}</Text>}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Na véspera e no dia: tocar tudo em sequência, como no culto. */
+function LinhaDoRepertorio({ passar }: { passar: PassarRepertorio }) {
+  const router = useRouter();
+  const { quando, falta, feito, rota } = linhaDoRepertorio(passar);
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push(rota)} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}
+      accessibilityLabel={`Passar o repertório inteiro. ${quando}. ${falta}`}>
+      <View style={[estilos.bolinha, feito && estilos.feita]}>
+        {feito ? <Text style={estilos.marca}>✓</Text> : <IconeInstrumento funcao={INSTRUMENTOS_ENSINO[passar.instrumento].funcao} cor={cores.sobrePrimaria} tamanho={18} />}
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={estilos.tipo}>{quando}</Text>
+        <Text style={estilos.nome}>Passar o repertório inteiro</Text>
+        <Text style={estilos.tipo}>{falta}</Text>
       </View>
     </Pressable>
   );
