@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { ProntidaoEquipe } from '@/lib/prontidao';
 import { Repertorio } from '@/lib/repertorio';
+import { RoteiroDoCulto } from '@/lib/ministerio/roteiro';
 import { EscalaDoCulto } from '@/lib/ministerio/escala';
 import { EditarCulto } from '@/lib/ministerio/editar-culto';
 import { nomeDoEvento } from '@/lib/evento';
@@ -61,6 +62,7 @@ export default function MontarCulto() {
           <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} />
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
           <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />
+          <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
           {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}`} culto={culto} igrejaId={igrejaId} token={token!}
             aoCancelar={() => router.replace(voltarPara as never)} />}
         </>

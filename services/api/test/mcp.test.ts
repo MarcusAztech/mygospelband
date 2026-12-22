@@ -47,7 +47,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
   it('só oferece ferramentas de leitura', async () => {
     const cliente = await conectar(token);
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'escala_relatorio_ver', 'escala_sugerir', 'eu', 'historico_ver', 'letras_do_culto_ver', 'membros_listar', 'minhas_escalas_ver', 'ministerios_listar', 'musicas_da_igreja_listar', 'musicas_listar', 'partituras_do_culto_ver', 'progresso_ver', 'prontidao_ver', 'publicacoes_listar', 'recados_listar', 'repertorios_listar', 'substitutos_sugerir', 'treino_ver', 'trilhas_listar']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'escala_relatorio_ver', 'escala_sugerir', 'eu', 'historico_ver', 'letras_do_culto_ver', 'membros_listar', 'minhas_escalas_ver', 'ministerios_listar', 'musicas_da_igreja_listar', 'musicas_listar', 'partituras_do_culto_ver', 'progresso_ver', 'prontidao_ver', 'publicacoes_listar', 'recados_listar', 'repertorios_listar', 'roteiro_do_culto_ver', 'substitutos_sugerir', 'treino_ver', 'trilhas_listar']);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
@@ -83,6 +83,9 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     const e = await cliente.callTool({ name: 'minhas_escalas_ver', arguments: { igrejaId: c.igrejaA } });
     expect(Array.isArray((e.structuredContent as { dados: { itens: unknown[] } }).dados.itens)).toBe(true);
     expect((await cliente.callTool({ name: 'minhas_escalas_ver', arguments: { igrejaId: c.igrejaB } })).isError).toBe(true);
+    expect((await cliente.callTool({ name: 'roteiro_do_culto_ver', arguments: { igrejaId: c.igrejaB, cultoId: c.cultoB } })).isError).toBe(true);
+    const rot = await cliente.callTool({ name: 'roteiro_do_culto_ver', arguments: { igrejaId: c.igrejaA, cultoId: c.cultoA } });
+    expect((rot.structuredContent as { dados: { totalMin: number } }).dados.totalMin).toBeGreaterThanOrEqual(0);
     const s = await cliente.callTool({ name: 'substitutos_sugerir', arguments: { igrejaId: c.igrejaB, cultoId: c.cultoB, funcao: 'Violão' } });
     expect(s.isError).toBe(true);
     await cliente.close();

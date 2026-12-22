@@ -6,6 +6,7 @@ import { api } from '../api';
 import { Avatar } from '../avatar';
 import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
+import { useIgreja } from '../igreja-atual';
 import { FUNCOES, IconeInstrumento } from '../instrumentos';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
@@ -107,8 +108,11 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token, igrejaId) });
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token, igrejaId) });
   const ministerio = ministerios.data?.itens.find((m) => m.id === culto.ministerioId);
+  const { lider } = useIgreja(igrejaId);
+  // Só a liderança pode ver quem marcou que não pode (a API responde 403 para os outros).
   const indisponiveis = useQuery({
     queryKey: ['indisponiveis', igrejaId, culto.id], queryFn: () => api.indisponiveisNoCulto(token, igrejaId, culto.id),
+    enabled: lider,
   });
   const naoPodem = new Set(indisponiveis.data?.membroIds ?? []);
   const [membroId, setMembroId] = useState<string | null>(null);
