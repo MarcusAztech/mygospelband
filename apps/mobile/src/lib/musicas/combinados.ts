@@ -1,3 +1,5 @@
+import type { ItemRepertorio } from '@mgb/contratos';
+import { passagem } from '../tom';
 import { simples } from './dados';
 
 /** Recados que as bandas mais usam, para tocar em vez de escrever. O texto continua livre. */
@@ -18,4 +20,16 @@ export function alternarCombinado(recado: string, combinado: string, maximo: num
 export function emendaNaProxima(recado: string | null | undefined): boolean {
   const t = simples(recado ?? '');
   return /\bemend/.test(t) && !/\b(nao|sem)\s+emend/.test(t);
+}
+
+type Emendada = Pick<ItemRepertorio, 'titulo' | 'tom' | 'recado' | 'versao'>;
+
+/** "Emenda em Segunda · F: sobe meio tom, de 80 para 120 BPM". Nulo quando há pausa ou é a última. */
+export function textoDaEmenda(item: Emendada, proxima: Emendada | undefined): string | null {
+  if (!proxima || !emendaNaProxima(item.recado)) return null;
+  const tom = proxima.tom ?? proxima.versao?.tom ?? null;
+  const de = item.versao?.bpm;
+  const para = proxima.versao?.bpm;
+  const muda = [passagem(item.tom ?? item.versao?.tom ?? null, tom), de && para && de !== para ? `de ${de} para ${para} BPM` : null].filter(Boolean).join(', ');
+  return `Emenda em ${proxima.titulo}${tom ? ` · ${tom}` : ''}${muda ? `: ${muda}` : ''}`;
 }
