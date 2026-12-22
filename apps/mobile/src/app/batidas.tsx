@@ -8,6 +8,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { andamentoDaBatida, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from '@/lib/ensino/batidas';
+import { chaveDoCombinado } from '@/lib/ensino/combinado';
 import { BaterAndamento, ControleBpm } from '@/lib/ensino/controle-bpm';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { Grade } from '@/lib/ensino/exercicios-golpes';
@@ -133,7 +134,7 @@ export default function TelaBatidas() {
 function useCombinada(igrejaId: string | undefined, musicaId: string | undefined, instrumento: InstrumentoBatida | undefined) {
   const { token } = useSessao();
   const cliente = useQueryClient();
-  const chave = ['batidas-combinadas', igrejaId, musicaId];
+  const chave = chaveDoCombinado(igrejaId, musicaId);
   const daMusica = !!token && !!igrejaId && !!musicaId;
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: daMusica });
   const lista = useQuery({ queryKey: chave, queryFn: () => api.batidasCombinadas(token!, igrejaId!, musicaId!), enabled: daMusica });

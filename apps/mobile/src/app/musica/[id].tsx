@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { CombinadoDaMusica, CombinarBatidas } from '@/lib/ensino/combinado';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CamposMusica, CamposVersao, Fila, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
@@ -58,6 +59,8 @@ export default function PaginaMusica() {
                   <View style={estilos.fila}>{m.temas.map((t) => <Etiqueta key={t} tom="marca">{NOME_TEMA[t as keyof typeof NOME_TEMA] ?? t}</Etiqueta>)}</View>
                 )}
                 <Texto suave>{`Origem: ${m.origemDeclarada}`}</Texto>
+                <CombinadoDaMusica musicaId={m.id} igrejaId={igrejaId} token={token} />
+                {lider && <CombinarBatidas musicaId={m.id} titulo={m.titulo} igrejaId={igrejaId} versao={versaoPrincipal(m)} />}
                 {lider && <PorNumEncontro musica={m} token={token} igrejaId={igrejaId} />}
                 <SituacaoDaMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} />
               </Cartao>
