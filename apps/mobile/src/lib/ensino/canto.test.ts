@@ -52,6 +52,18 @@ describe('roteiro do canto', () => {
     expect(new Set(r.sons.map((s) => s.nota))).toEqual(new Set([48, 50]));
   });
 
+  it('com a casa, toca só o acorde do tom e a frase inteira é cantada em silêncio', () => {
+    const r = roteiroCanto(ex({ notas: [52, 55, 48] }), 12, undefined, [48, 52, 55]);
+    expect(new Set(r.sons.map((s) => s.nota))).toEqual(new Set([60, 64, 67]));
+    // O 1 vem primeiro, sozinho, e o acorde fecha.
+    expect(r.sons[0]).toMatchObject({ nota: 60, em: 0 });
+    expect(r.sons.slice(-3).map((s) => s.em)).toEqual([r.sons.at(-1)!.em, r.sons.at(-1)!.em, r.sons.at(-1)!.em]);
+    const calou = Math.max(...r.sons.map((s) => s.em + s.dura));
+    expect(r.janelas.map((j) => j.indice)).toEqual([0, 1, 2]);
+    expect(r.janelas[0]!.de).toBeGreaterThan(calou + 0.5);
+    expect(r.janelas[1]!.de - r.janelas[0]!.ate).toBeCloseTo(0.25);
+  });
+
   it('voz aguda ouve tudo uma oitava acima', () => {
     expect(roteiroCanto(ex({ melodia: [45, 47] }), 12).sons.map((s) => s.nota).sort()).toEqual([57, 59, 60, 62]);
   });

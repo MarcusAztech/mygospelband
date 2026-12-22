@@ -74,10 +74,10 @@ export function mapaDaMusica(ex: De<'musica'>, r: Pick<ReturnType<typeof avaliar
   });
 }
 
-export const mapaDeCanto = (notas: number[], r: Pick<ReturnType<typeof avaliarCanto>, 'porNota' | 'centsPorNota'>): Grupo[] =>
+export const mapaDeCanto = (notas: number[], r: Pick<ReturnType<typeof avaliarCanto>, 'porNota' | 'centsPorNota'>, numeros?: number[]): Grupo[] =>
   [{ titulo: '', pontos: notas.map((n, i) => {
     const cents = r.centsPorNota[i] ?? null;
-    return { rotulo: nomeNota(n), estado: cents === null ? 'faltou' : r.porNota[i]! >= CANTO_CERTO ? 'certo' : cents > 0 ? 'acima' : 'abaixo' };
+    return { rotulo: numeros ? String(numeros[i]) : nomeNota(n), estado: cents === null ? 'faltou' : r.porNota[i]! >= CANTO_CERTO ? 'certo' : cents > 0 ? 'acima' : 'abaixo' };
   }) }];
 
 export const NOMES_ESTADO: Record<EstadoPonto, [string, string]> = {
