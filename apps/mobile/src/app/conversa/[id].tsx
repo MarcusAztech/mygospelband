@@ -8,6 +8,7 @@ import { Avatar } from '@/lib/avatar';
 import { Botao, Campo } from '@/lib/campos';
 import { Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
+import { AcoesDaMensagem } from '@/lib/ministerio/denuncia';
 import { marcarLida } from '@/lib/ministerio/conversa-lida';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -33,9 +34,13 @@ export default function TelaConversa() {
   const [antigas, setAntigas] = useState<MensagemConversa[]>([]);
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [texto, setTexto] = useState('');
-  const [apagando, setApagando] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<string | null>(null);
   const rolagem = useRef<ScrollViewInstance>(null);
-  const itens = useMemo(() => juntarMensagens(antigas, q.data?.itens ?? []), [antigas, q.data]);
+  const silenciados = q.data?.silenciados ?? [];
+  const itens = useMemo(() => {
+    const calados = new Set(q.data?.silenciados.map((s) => s.id));
+    return juntarMensagens(antigas, q.data?.itens ?? []).filter((m) => !m.autor || !calados.has(m.autor.id));
+  }, [antigas, q.data]);
   const antes = cursor === undefined ? q.data?.antes ?? null : cursor;
   const ultima = itens.at(-1);
 
@@ -57,9 +62,20 @@ export default function TelaConversa() {
   const apagar = useMutation({
     mutationFn: (id: string) => api.apagarMensagem(token!, igrejaId!, id),
     onSuccess: (_r, id) => {
-      setApagando(null);
+      setAberta(null);
       setAntigas((a) => a.map((m) => m.id === id ? { ...m, texto: null, apagada: true, podeApagar: false } : m));
       void cliente.invalidateQueries({ queryKey: chave });
+    },
+  });
+
+  const silenciar = useMutation({
+    mutationFn: (v: { id: string; silenciado: boolean }) => api.silenciar(token!, igrejaId!, v.id, v.silenciado),
+    onSuccess: async (_r, v) => {
+      setAberta(null);
+      // As antigas foram buscadas sem quem estava silenciado: ao voltar a ver, busca de novo.
+      if (!v.silenciado) { setAntigas([]); setCursor(undefined); }
+      await cliente.invalidateQueries({ queryKey: chave });
+      void cliente.invalidateQueries({ queryKey: ['conversas', igrejaId] });
     },
   });
 
@@ -71,12 +87,21 @@ export default function TelaConversa() {
         {q.isPending && <ActivityIndicator color={cores.primaria} />}
         {q.isError && <TicoDiz humor="desconfiado">{q.error.message}</TicoDiz>}
         {antes && <Botao secundario titulo="Ver mensagens anteriores" onPress={() => mais.mutate()} carregando={mais.isPending} />}
-        {q.isSuccess && itens.length === 0 && (
+        {silenciados.map((s) => (
+          <View key={s.id} style={estilos.confirmar}>
+            <Texto suave>{`Você silenciou ${s.nome}.`}</Texto>
+            <Botao secundario titulo="Voltar a ver" onPress={() => silenciar.mutate({ id: s.id, silenciado: false })}
+              carregando={silenciar.isPending && silenciar.variables.id === s.id} />
+          </View>
+        ))}
+        {silenciar.isError && <Texto>{silenciar.error.message}</Texto>}
+        {q.isSuccess && itens.length === 0 && silenciados.length === 0 && (
           <TicoDiz>{`Conversa nova em folha. Só quem é do ${nome} e a liderança veem o que for escrito aqui.`}</TicoDiz>
         )}
         {itens.map((m, i) => {
           const anterior = itens[i - 1];
           const novoDia = !anterior || dia(anterior.criadoEm) !== dia(m.criadoEm);
+          const temAcoes = m.podeApagar || (!m.minha && !m.apagada);
           const mesmoAutor = !novoDia && anterior?.autor?.id === m.autor?.id && !anterior?.apagada;
           return (
             <View key={m.id}>
@@ -84,10 +109,10 @@ export default function TelaConversa() {
               <View style={[estilos.linha, m.minha && estilos.linhaMinha]}>
                 {!m.minha && (mesmoAutor ? <View style={{ width: 30 }} /> : <Avatar nome={m.autor?.nome ?? '?'} pixel={m.autor?.avatar ?? null} tamanho={30} />)}
                 <Pressable
-                  accessibilityRole={m.podeApagar ? 'button' : undefined}
+                  accessibilityRole={temAcoes ? 'button' : undefined} aria-expanded={temAcoes ? aberta === m.id : undefined}
                   accessibilityLabel={`${m.minha ? 'Você' : m.autor?.nome ?? 'Alguém'}, ${hora(m.criadoEm)}: ${m.apagada ? 'mensagem apagada' : m.texto}`}
-                  accessibilityHint={m.podeApagar ? 'Toque para apagar' : undefined}
-                  disabled={!m.podeApagar} onPress={() => setApagando(apagando === m.id ? null : m.id)}
+                  accessibilityHint={!temAcoes ? undefined : m.minha ? 'Toque para apagar' : 'Toque para denunciar ou silenciar'}
+                  disabled={!temAcoes} onPress={() => setAberta(aberta === m.id ? null : m.id)}
                   style={[estilos.balao, m.minha ? estilos.balaoMeu : estilos.balaoOutro]}>
                   {!m.minha && !mesmoAutor && <Text style={estilos.autor}>{m.autor?.nome ?? 'Conta removida'}</Text>}
                   <Text style={[estilos.texto, m.minha && estilos.textoMeu, m.apagada && estilos.apagada]}>
@@ -96,11 +121,16 @@ export default function TelaConversa() {
                   <Text style={[estilos.hora, m.minha && estilos.horaMinha]}>{hora(m.criadoEm)}</Text>
                 </Pressable>
               </View>
-              {apagando === m.id && (
+              {aberta === m.id && !m.minha && !m.apagada && (
+                <AcoesDaMensagem mensagem={m} igrejaId={igrejaId!} token={token!} fechar={() => setAberta(null)}
+                  apagar={() => apagar.mutate(m.id)} apagando={apagar.isPending}
+                  silenciar={() => silenciar.mutate({ id: m.autor!.id, silenciado: true })} silenciando={silenciar.isPending} />
+              )}
+              {aberta === m.id && m.minha && (
                 <View style={[estilos.confirmar, m.minha && { justifyContent: 'flex-end' }]}>
                   <Texto>Apagar esta mensagem?</Texto>
                   <Botao variante="ambar" titulo="Apagar" onPress={() => apagar.mutate(m.id)} carregando={apagar.isPending} />
-                  <Botao secundario titulo="Não" onPress={() => setApagando(null)} />
+                  <Botao secundario titulo="Não" onPress={() => setAberta(null)} />
                 </View>
               )}
             </View>

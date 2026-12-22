@@ -1,8 +1,10 @@
-import type { MensagemConversa, ResumoConversa } from '@mgb/contratos';
+import type { Denuncia, MensagemConversa, ResumoConversa } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
 const POR_PAGINA = 50;
+/** Quem eu silenciei não aparece para mim (a RLS só mostra os meus silenciados). */
+const SEM_SILENCIADOS = sql`NOT EXISTS (SELECT 1 FROM conversa_silenciados s WHERE s.igreja_id = c.igreja_id AND s.usuario_id = mgb_usuario_atual() AND s.silenciado_id = c.autor_id)`;
 
 type Linha = { id: string; texto: string; apagada_em: unknown; autor_id: string | null; nome: string | null; avatar: string | null; criado_em: Date | string };
 
@@ -31,11 +33,13 @@ export async function lerConversa(tx: Transacao, ministerioId: string, eu: { usu
   const ordem = o.depois ? sql`c.id ASC` : sql`c.id DESC`;
   const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
     FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id
-    WHERE c.ministerio_id = ${ministerioId} ${filtro} ORDER BY ${ordem} LIMIT ${POR_PAGINA + 1}`);
+    WHERE c.ministerio_id = ${ministerioId} AND ${SEM_SILENCIADOS} ${filtro} ORDER BY ${ordem} LIMIT ${POR_PAGINA + 1}`);
   const temMais = rows.length > POR_PAGINA;
   const pagina = rows.slice(0, POR_PAGINA);
   if (!o.depois) pagina.reverse();
-  return { itens: pagina.map((l) => montar(l, eu)), antes: !o.depois && temMais ? pagina[0]!.id : null };
+  const { rows: silenciados } = await tx.execute<{ id: string; nome: string }>(sql`SELECT u.id, u.nome FROM conversa_silenciados s
+    JOIN usuarios u ON u.id = s.silenciado_id WHERE s.igreja_id = mgb_igreja_atual() AND s.usuario_id = mgb_usuario_atual() ORDER BY u.nome`);
+  return { silenciados, itens: pagina.map((l) => montar(l, eu)), antes: !o.depois && temMais ? pagina[0]!.id : null };
 }
 
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {
@@ -50,11 +54,26 @@ export async function listarConversas(tx: Transacao): Promise<ResumoConversa[]> 
     SELECT mi.id, mi.nome, u.texto, u.apagada_em, u.autor, u.criado_em
     FROM ministerios mi
     LEFT JOIN LATERAL (SELECT c.texto, c.apagada_em, us.nome AS autor, c.criado_em FROM conversa_mensagens c
-      LEFT JOIN usuarios us ON us.id = c.autor_id WHERE c.ministerio_id = mi.id ORDER BY c.id DESC LIMIT 1) u ON true
+      LEFT JOIN usuarios us ON us.id = c.autor_id WHERE c.ministerio_id = mi.id AND ${SEM_SILENCIADOS} ORDER BY c.id DESC LIMIT 1) u ON true
     WHERE mgb_na_conversa(mi.id)
     ORDER BY u.criado_em DESC NULLS LAST, mi.nome`);
   return rows.map((r) => ({
     ministerioId: r.id, ministerio: r.nome,
     ultima: r.criado_em ? { texto: r.apagada_em !== null ? null : r.texto, autor: r.autor, criadoEm: new Date(r.criado_em).toISOString() } : null,
+  }));
+}
+
+/** O que a liderança tem para resolver, da denúncia mais velha para a mais nova. A RLS tira as mensagens de quem está vendo. */
+export async function listarDenuncias(tx: Transacao): Promise<Denuncia[]> {
+  const { rows } = await tx.execute<{ mensagem_id: string; ministerio: string; autor: string | null; texto: string; apagada: boolean; motivos: string[] | null; quantas: number; criado_em: Date | string }>(sql`
+    SELECT d.mensagem_id, mi.nome AS ministerio, u.nome AS autor, (array_agg(d.texto ORDER BY d.criado_em))[1] AS texto, c.apagada_em IS NOT NULL AS apagada,
+      array_agg(d.motivo ORDER BY d.criado_em) FILTER (WHERE d.motivo IS NOT NULL) AS motivos, count(*)::int AS quantas, min(d.criado_em) AS criado_em
+    FROM conversa_denuncias d JOIN conversa_mensagens c ON c.id = d.mensagem_id JOIN ministerios mi ON mi.id = c.ministerio_id
+      LEFT JOIN usuarios u ON u.id = c.autor_id
+    WHERE d.igreja_id = mgb_igreja_atual() AND d.resolvida_em IS NULL AND c.autor_id IS DISTINCT FROM mgb_usuario_atual()
+    GROUP BY d.mensagem_id, mi.nome, u.nome, c.apagada_em ORDER BY min(d.criado_em)`);
+  return rows.map((r) => ({
+    mensagemId: r.mensagem_id, ministerio: r.ministerio, autor: r.autor, texto: r.texto, apagada: r.apagada,
+    motivos: r.motivos ?? [], quantas: r.quantas, criadoEm: new Date(r.criado_em).toISOString(),
   }));
 }

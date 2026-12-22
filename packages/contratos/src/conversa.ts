@@ -13,7 +13,11 @@ export const MensagemConversa = z.object({
 export type MensagemConversa = z.infer<typeof MensagemConversa>;
 
 /** Da mais velha para a mais nova. `antes` é o cursor para buscar as anteriores (nulo = não há mais). */
-export const PaginaConversa = z.object({ itens: z.array(MensagemConversa), antes: z.string().nullable() });
+export const PaginaConversa = z.object({
+  itens: z.array(MensagemConversa), antes: z.string().nullable(),
+  /** Quem a pessoa silenciou nesta igreja: as mensagens deles não vêm em `itens`. */
+  silenciados: z.array(z.object({ id: z.uuid(), nome: z.string() })).default([]),
+});
 export type PaginaConversa = z.infer<typeof PaginaConversa>;
 
 export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000) });
@@ -28,6 +32,27 @@ export const ResumoConversa = z.object({
 export type ResumoConversa = z.infer<typeof ResumoConversa>;
 export const ListaConversas = z.object({ itens: z.array(ResumoConversa) });
 export type ListaConversas = z.infer<typeof ListaConversas>;
+
+export const DenunciarMensagem = z.object({ motivo: z.string().trim().max(500).optional() });
+export type DenunciarMensagem = z.infer<typeof DenunciarMensagem>;
+/** `temQuemVeja`: há alguém da liderança, além de quem escreveu e de quem denunciou, para resolver. */
+export const DenunciaFeita = z.object({ temQuemVeja: z.boolean() });
+
+/** Mensagem denunciada, para a liderança resolver. Não diz quem denunciou. */
+export const Denuncia = z.object({
+  mensagemId: z.uuid(),
+  ministerio: z.string(),
+  autor: z.string().nullable(),
+  /** O texto de quando foi denunciada, mesmo que já tenha sido apagada. */
+  texto: z.string(),
+  apagada: z.boolean(),
+  motivos: z.array(z.string()),
+  quantas: z.number().int(),
+  criadoEm: z.string(),
+});
+export type Denuncia = z.infer<typeof Denuncia>;
+export const ListaDenuncias = z.object({ itens: z.array(Denuncia) });
+export const ResolverDenuncia = z.object({ apagar: z.boolean() });
 
 /** Há mensagem nova desde a última vez que a pessoa abriu? (o app guarda "lida até" no aparelho). */
 export function temNovidade(ultima: { criadoEm: string } | null, lidaAte: string | null | undefined): boolean {

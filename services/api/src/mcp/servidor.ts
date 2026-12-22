@@ -59,7 +59,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { lerConversa, listarConversas, podeConversar } from '../servicos/conversa.js';
+import { lerConversa, listarConversas, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 
 /**
@@ -562,6 +562,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       ? lerConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
     return resposta({ itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+  });
+
+  servidor.registerTool('denuncias_listar', {
+    title: 'Ver as mensagens denunciadas (liderança)',
+    description: 'Mensagens da conversa do ministério que alguém denunciou e a liderança ainda não resolveu, com os motivos. Não diz quem denunciou. Só leitura: para apagar ou manter, use o app.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê as denúncias.' }] };
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarDenuncias(tx)) });
   });
 
   servidor.registerTool('encontro_como_foi_ver', {

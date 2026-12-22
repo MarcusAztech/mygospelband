@@ -10,8 +10,6 @@ Conferido em 22/12/2026. As regras mudam: confira os links antes de enviar.
 4. **Revisão do advogado** nos dois textos (`services/api/src/rotas/legal.ts`).
 5. **Teste em celular de verdade**, com o APK do workflow *App nativo*.
 
-6. **Conversa do ministério.** A Apple ([1.2](https://developer.apple.com/app-store/review/guidelines/)) pede, para conteúdo criado por usuários, como denunciar uma mensagem e como bloquear quem abusa. Hoje dá para apagar a mensagem e tirar a pessoa da igreja; falta denunciar.
-
 ## Contas
 
 | | Google Play | Apple |
