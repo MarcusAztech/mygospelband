@@ -1,4 +1,4 @@
-import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
+import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
 
 export { pulsosDoCompasso };
 
@@ -96,6 +96,16 @@ export function textoSugestao(s: SugestaoMusica | null | undefined): string | nu
 /** Os recados de quem pediu, com o primeiro nome. No máximo dois, para caber no cartão. */
 export const recadosDaSugestao = (s: SugestaoMusica | null | undefined): string[] =>
   (s?.por ?? []).filter((p) => p.recado).slice(0, 2).map((p) => `${p.nome.split(' ')[0]}: “${p.recado}”`);
+
+/** Uma linha do "Nos cultos": a data, com aviso se ainda vai acontecer, e como foi tocada. */
+export function textoDaVez(v: VezesDaMusica['itens'][number], agora: Date): { quando: string; como: string } {
+  const d = new Date(v.data);
+  const data = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return {
+    quando: `${data}${v.titulo ? ` · ${v.titulo}` : ''}${d > agora ? ' (marcada)' : ''}`,
+    como: [v.tom && `Tom ${v.tom}`, v.versao, v.canta && `${v.canta} ${d > agora ? 'vai cantar' : 'cantou'}`].filter(Boolean).join(' · '),
+  };
+}
 
 /** As que a banda pediu, da mais pedida para a menos. */
 export const sugeridas = (lista: Musica[]): Musica[] =>

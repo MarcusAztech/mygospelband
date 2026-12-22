@@ -1,9 +1,9 @@
-import { servicoDoLink, type LinkMusica, type Musica, type RelatorioMusicas, type SalvarVersao, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
+import { servicoDoLink, type LinkMusica, type Musica, type RelatorioMusicas, type SalvarVersao, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
 import { and, asc, countDistinct, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { sugestoesDasMusicas } from './sugestoes-musica.js';
-import { cultos, musicas, musicaVersoes, publicacoes, repertorioItens, repertorios } from '../db/esquema/index.js';
+import { cultos, membros, musicas, musicaVersoes, publicacoes, repertorioItens, repertorios, usuarios } from '../db/esquema/index.js';
 
 /** Catálogo público ("Nosso" e "Da comunidade"), sem login. */
 export async function listarMusicasPublicas(banco: Banco, limite: number): Promise<Musica[]> {
@@ -88,6 +88,23 @@ export async function relatorioMusicas(tx: Transacao, igrejaId: string, dias: nu
     de: de.toISOString(), ate: agora.toISOString(), cultos: total?.n ?? 0,
     musicas: linhas.map((l) => ({ ...l, ultimaVez: new Date(l.ultimaVez).toISOString() })),
   };
+}
+
+/** Cada vez que a música entrou num culto ou evento, marcados inclusive. */
+export async function vezesDaMusica(tx: Transacao, musicaId: string, limite = 100): Promise<VezesDaMusica['itens']> {
+  const linhas = await tx.select({
+    cultoId: cultos.id, data: cultos.data, titulo: cultos.titulo, tom: repertorioItens.tom, tomDaVersao: musicaVersoes.tom,
+    versao: musicaVersoes.nome, canta: usuarios.nome,
+  })
+    .from(repertorioItens)
+    .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
+    .innerJoin(cultos, eq(cultos.id, repertorios.cultoId))
+    .leftJoin(musicaVersoes, eq(musicaVersoes.id, repertorioItens.versaoId))
+    .leftJoin(membros, eq(membros.id, repertorioItens.cantaId))
+    .leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(and(eq(repertorioItens.musicaId, musicaId), ne(cultos.tipo, 'ensaio')))
+    .orderBy(desc(cultos.data), asc(repertorioItens.ordem)).limit(limite);
+  return linhas.map(({ tomDaVersao, ...l }) => ({ ...l, data: l.data.toISOString(), tom: l.tom ?? tomDaVersao, canta: l.canta?.split(' ')[0] ?? null }));
 }
 
 /** O tom mais novo de cada pessoa em cada música, contando os cultos já marcados. */

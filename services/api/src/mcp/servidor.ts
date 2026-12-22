@@ -24,7 +24,7 @@ import { listarRecados } from '../servicos/recados.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
 import { listarTrocas } from '../servicos/trocas.js';
 import { minhasAnotacoes } from '../servicos/anotacoes.js';
-import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas } from '../servicos/musicas.js';
+import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, vezesDaMusica } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
@@ -406,6 +406,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ igrejaId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta(await comContexto(banco, { usuarioId, igrejaId }, minhasAnotacoes));
+  });
+
+  servidor.registerTool('musica_vezes_ver', {
+    title: 'Ver quando a igreja tocou uma música',
+    description: 'Os cultos e eventos em que a música entrou (até 100, com os marcados), com tom, versão e quem cantou. Ensaio não conta. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'), musicaId: z.uuid().describe('Id da música') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, musicaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => vezesDaMusica(tx, musicaId)));
   });
 
   servidor.registerTool('musicas_da_igreja_listar', {

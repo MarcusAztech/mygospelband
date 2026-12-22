@@ -212,6 +212,13 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     ]);
     expect((await pedir(outro, 'GET', `/igrejas/${ig}/relatorio-musicas?dias=365`)).json().musicas.map((m: { vezes: number }) => m.vezes)).toEqual([2, 2]);
     expect((await pedir(lider, 'GET', `/igrejas/${ig}/relatorio-musicas`)).statusCode).toBe(404);
+
+    const vezes = async (token: string, igr: string, id: string) => (await pedir(token, 'GET', `/igrejas/${igr}/musicas/${id}/vezes`)).json().itens;
+    expect((await vezes(outro, ig, b)).map((v: { tom: string }) => v.tom)).toEqual(['D', 'E', 'C']);
+    expect((await vezes(outro, ig, b))[0]).toMatchObject({ data: ultima, titulo: 'Festa', versao: null, canta: null });
+    // O ensaio fica de fora e o culto marcado aparece.
+    expect(await vezes(outro, ig, d)).toHaveLength(1);
+    expect(await vezes(lider, igreja, b)).toEqual([]);
   });
 
   it('cadastra a lista inteira de uma vez, com uma linha no histórico; com um item errado, nada entra', async () => {
