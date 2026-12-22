@@ -17,7 +17,7 @@ import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, Su
 import { Substitutos } from '@mgb/contratos';
 import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
 import { Membro, type PapelMembro } from '@mgb/contratos';
-import { MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
+import { DefinirAniversario, ListaAniversariantes, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
 import { z } from 'zod';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
@@ -126,6 +126,10 @@ export const api = {
   musicasDaIgreja: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas?limite=1000`, ListaMusicas, { token }),
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
+  definirAniversario: (token: string, aniversario: string | null) =>
+    pedir('/v1/eu/aniversario', DefinirAniversario, { metodo: 'PUT', corpo: { aniversario }, token }),
+  aniversariantes: (token: string, igrejaId: string, dias = 7) =>
+    pedir(`/v1/igrejas/${igrejaId}/aniversariantes?dias=${dias}`, ListaAniversariantes, { token }),
   mudarNome: (token: string, nome: string) => pedir('/v1/eu/nome', MudarNome, { metodo: 'PUT', corpo: { nome }, token }),
   definirMeusInstrumentos: (token: string, igrejaId: string, instrumentos: InstrumentoContrato[]) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/instrumentos`, MeusInstrumentos, { metodo: 'PUT', corpo: { instrumentos }, token }),

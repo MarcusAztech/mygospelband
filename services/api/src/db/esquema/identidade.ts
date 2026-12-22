@@ -9,6 +9,8 @@ export const usuarios = pgTable('usuarios', {
   nome: text().notNull(),
   email: text().notNull(),
   nascimento: date(),
+  /** Aniversário que a pessoa quis mostrar à igreja: só "MM-DD", sem o ano. Nulo = não mostra. */
+  aniversario: text(),
   /** Menor de 16: exige consentimento do responsável e fica fora de busca, mapa e cachê (ADR 0003). */
   eMenor: boolean().notNull().default(false),
   /** Avatar em pixel art gerado no aparelho a partir da foto (a foto não sai do aparelho). Formato em contratos. */

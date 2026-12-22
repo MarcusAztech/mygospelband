@@ -15,6 +15,7 @@ export * from './prontidao.js';
 export * from './comunidade.js';
 export * from './roteiro.js';
 export * from './dias-fixos.js';
+export * from './aniversario.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -64,7 +65,7 @@ export const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baix
 export type Instrumento = z.infer<typeof Instrumento>;
 
 export const Eu = z.object({
-  usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean() }),
+  usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean(), aniversario: z.string().nullable() }),
   igrejas: z.array(z.object({
     id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable(),
     /** O que eu toco nesta igreja (eu mesmo marco; o rodízio usa quando o culto não é de um ministério). */

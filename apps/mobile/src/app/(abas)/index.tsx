@@ -17,6 +17,7 @@ import { TicoDiz } from '@/lib/tico';
 import { quandoFoi, recadosDoHoje } from '@/lib/recados';
 import { PedirTroca, VagasParaAssumir } from '@/lib/ministerio/trocas';
 import { PedidoNoHoje } from '@/lib/ministerio/disponibilidade';
+import { AniversariantesNoHoje } from '@/lib/ministerio/aniversarios';
 
 function saudacao() {
   const h = new Date().getHours();
@@ -126,6 +127,8 @@ export default function Hoje() {
       {token && igrejaId && <PedidoNoHoje igrejaId={igrejaId} token={token} lider={lider} />}
 
       {token && igrejaId && <VagasParaAssumir igrejaId={igrejaId} token={token} />}
+
+      {token && igrejaId && <AniversariantesNoHoje igrejaId={igrejaId} token={token} usuarioId={meuId} />}
 
       {recadosHoje.length > 0 && (
         <Cartao titulo="Recados da liderança" acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>
