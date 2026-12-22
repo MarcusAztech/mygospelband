@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CartaoPergunta } from '@/lib/ensino/cartao-pergunta';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
+import { tocarAcordes } from '@/lib/ensino/som';
 import { NIVEIS_OUVIDO, notaDaRodada, paraRevisar, partitura } from '@/lib/ensino/treino-ouvido';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
@@ -78,7 +79,7 @@ function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepe
             {musicas.length ? 'Separei acordes das músicas dos seus cultos. Use fone, se tiver.' : 'Quando a sua igreja montar o repertório de um culto, eu uso as músicas dela. Use fone, se tiver.'}
           </TicoDiz>
         )}
-        <CartaoPergunta key={etapa} p={p} sons={(opcao) => partitura(p, opcao)} etapa={etapa} total={perguntas.length}
+        <CartaoPergunta key={etapa} p={p} tocarOpcao={(opcao) => tocarAcordes(partitura(p, opcao))} etapa={etapa} total={perguntas.length}
           resposta={respostas[etapa] ?? null}
           aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
       </>

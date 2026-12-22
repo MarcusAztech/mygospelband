@@ -38,11 +38,11 @@ export const OuvidoFeito = z.object({ nota: z.number().int(), minutos: z.number(
 export type OuvidoFeito = z.infer<typeof OuvidoFeito>;
 
 /** Prática fora das aulas: conta minutos e dias seguidos, mas não é aula de nenhuma trilha nem muda nível. */
-export const PraticaLivre = z.enum(['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'graus', 'vozes', 'ritmo', 'eco', 'pulso', 'puxar', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'aquecer']);
+export const PraticaLivre = z.enum(['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'graus', 'vozes', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'aquecer']);
 export type PraticaLivre = z.infer<typeof PraticaLivre>;
 export const RegistrarPraticaLivre = RegistrarOuvido.extend({
   tipo: PraticaLivre,
-  /** Só para ouvido, intervalos, tonica, cifra, frases, ritmo, eco, pulso, puxar, leitura e tom: o nível da rodada feita. Sem ele, vale o normal. */
+  /** Só para ouvido, intervalos, tonica, cifra, frases, ritmo, eco, pulso, puxar, compasso, leitura e tom: o nível da rodada feita. Sem ele, vale o normal. */
   nivel: NivelOuvido.optional(),
 });
 export type RegistrarPraticaLivre = z.infer<typeof RegistrarPraticaLivre>;

@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CartaoPergunta } from '@/lib/ensino/cartao-pergunta';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
+import { tocarAcordes } from '@/lib/ensino/som';
 import { distanciaEmSons, NIVEIS_INTERVALOS, notaDaRodada, PERGUNTA_DO_SENTIDO } from '@/lib/ensino/treino-ouvido';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
@@ -78,7 +79,7 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
             É essa distância que você ouve na segunda voz e no começo de uma melodia. Use fone, se tiver.
           </TicoDiz>
         )}
-        <CartaoPergunta key={etapa} p={{ ...p, pergunta: PERGUNTA_DO_SENTIDO[p.sentido] }} sons={(opcao) => distanciaEmSons(p, opcao)}
+        <CartaoPergunta key={etapa} p={{ ...p, pergunta: PERGUNTA_DO_SENTIDO[p.sentido] }} tocarOpcao={(opcao) => tocarAcordes(distanciaEmSons(p, opcao))}
           etapa={etapa} total={perguntas.length} resposta={respostas[etapa] ?? null} aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
       </>
     );

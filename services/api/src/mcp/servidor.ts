@@ -15,6 +15,7 @@ import { cantarEmVozes } from '../servicos/vozes.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
 import { rodadaDePuxar } from '../servicos/puxar.js';
+import { rodadaDeCompasso } from '../servicos/qual-compasso.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
 import { batidasDaIgreja } from '../servicos/batidas-combinadas.js';
@@ -212,6 +213,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta quatro andamentos das músicas dos cultos para começar de memória, no nível da conta. A rodada se faz no app, que mede as batidas. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDePuxar(banco, usuarioId)));
+
+  servidor.registerTool('compasso_rodada_ver', {
+    title: 'Ver uma rodada de dizer o compasso',
+    description: 'Monta seis trechos curtos para reconhecer de ouvido o compasso, no nível da conta. A rodada se faz no app, que toca o som. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeCompasso(banco, usuarioId)));
 
   servidor.registerTool('frases_rodada_ver', {
     title: 'Ver uma rodada de frases para repetir de ouvido',
