@@ -521,18 +521,23 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         .orderBy(asc(cultos.data));
       let escalados = 0; let vagasSemGente = 0;
       const cultoIds: string[] = [];
+      const semGente: { cultoId: string; data: string; funcoes: string[] }[] = [];
       // Em ordem de data: o rodízio de cada encontro já enxerga quem entrou nos anteriores.
       for (const c of lista) {
         const s = await sugestaoDoCulto(tx, c.id);
         if (!s) continue;
         vagasSemGente += s.semGente.length;
-        if (s.sugestoes.length === 0) continue;
-        const r = await escalarEmLote(tx, ctx, c, s.sugestoes.map((x) => ({ membroId: x.membroId, nome: x.nome, funcao: x.funcao })),
-          { rodizio: true, mes: req.body.mes }, true);
-        vagasSemGente += r.pulados.length;
-        if (r.escalados) { escalados += r.escalados; cultoIds.push(c.id); }
+        const faltou = [...s.semGente];
+        if (s.sugestoes.length > 0) {
+          const r = await escalarEmLote(tx, ctx, c, s.sugestoes.map((x) => ({ membroId: x.membroId, nome: x.nome, funcao: x.funcao })),
+            { rodizio: true, mes: req.body.mes }, true);
+          vagasSemGente += r.pulados.length;
+          faltou.push(...r.pulados.map((p) => p.funcao));
+          if (r.escalados) { escalados += r.escalados; cultoIds.push(c.id); }
+        }
+        if (faltou.length) semGente.push({ cultoId: c.id, data: c.data.toISOString(), funcoes: faltou });
       }
-      return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds };
+      return { encontros: cultoIds.length, escalados, vagasSemGente, cultoIds, semGente };
     });
   });
 

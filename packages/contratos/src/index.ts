@@ -378,6 +378,8 @@ export const MesPreenchido = z.object({
   vagasSemGente: z.number().int(),
   /** Os encontros que ficaram com rascunho, para publicar de uma vez. */
   cultoIds: z.array(z.uuid()),
+  /** Onde ficou faltando gente, para chamar alguém de fora ou pegar a vaga: um item por encontro. */
+  semGente: z.array(z.object({ cultoId: z.uuid(), data: z.iso.datetime({ offset: true }), funcoes: z.array(z.string()) })).optional(),
 });
 export type MesPreenchido = z.infer<typeof MesPreenchido>;
 

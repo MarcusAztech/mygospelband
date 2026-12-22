@@ -50,7 +50,7 @@ describe.skipIf(!temBanco)('preencher as vagas do mês pelo rodízio', () => {
     expect((await pedir(ana, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes })).statusCode).toBe(403);
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes, ministerioId: ministerio });
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toEqual({ encontros: 2, escalados: 4, vagasSemGente: 0, cultoIds: cultosIds });
+    expect(r.json()).toEqual({ encontros: 2, escalados: 4, vagasSemGente: 0, cultoIds: cultosIds, semGente: [] });
     const lista = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos?ministerioId=${ministerio}`)).json().itens as Culto[];
     const [c1, c2] = cultosIds.map((id) => lista.find((c) => c.id === id)!);
     for (const c of [c1!, c2!]) {
@@ -63,5 +63,16 @@ describe.skipIf(!temBanco)('preencher as vagas do mês pelo rodízio', () => {
     const daAna = ((await pedir(ana, 'GET', `/igrejas/${igreja}/cultos?ministerioId=${ministerio}`)).json().itens as Culto[]).find((c) => c.id === c1!.id)!;
     expect(daAna.escala).toEqual([]);
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes })).json()).toMatchObject({ escalados: 0, encontros: 0 });
+  });
+
+  it('diz onde ficou faltando gente', async () => {
+    const hoje = new Date();
+    const alvo = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() + 3, 1));
+    const mes3 = `${alvo.getUTCFullYear()}-${String(alvo.getUTCMonth() + 1).padStart(2, '0')}`;
+    const data = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth(), 5, 22)).toISOString();
+    const c = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, ministerioId: ministerio })).json().id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${ministerio}`, { nome: 'Banda da noite', vagas: [{ instrumento: 'baixo', quantidade: 1 }, { instrumento: 'voz', quantidade: 1 }, { instrumento: 'bateria', quantidade: 1 }] });
+    const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes: mes3 })).json();
+    expect(r.semGente).toEqual([{ cultoId: c, data: new Date(data).toISOString(), funcoes: ['Bateria'] }]);
   });
 });

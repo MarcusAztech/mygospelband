@@ -128,6 +128,11 @@ export default function TelaEscalaMes() {
               : `✓ ${preencher.data.escalados} ${preencher.data.escalados === 1 ? 'pessoa entrou' : 'pessoas entraram'} em ${preencher.data.encontros} ${preencher.data.encontros === 1 ? 'encontro' : 'encontros'}.`
                 + (preencher.data.vagasSemGente ? ` ${preencher.data.vagasSemGente} ${preencher.data.vagasSemGente === 1 ? 'vaga ficou' : 'vagas ficaram'} sem ninguém livre.` : '')}</Texto>
           )}
+          {preencher.isSuccess && (preencher.data.semGente ?? []).map((f) => (
+            <Pressable key={f.cultoId} accessibilityRole="link" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: f.cultoId, igrejaId: igrejaId! } })}>
+              <Texto suave>{`Falta ${f.funcoes.join(', ')} em ${diaCurto(f.data)}: toque para chamar alguém de fora.`}</Texto>
+            </Pressable>
+          ))}
           {preencher.isError && <Texto>{preencher.error.message}</Texto>}
           <Botao secundario titulo={`Preencher as vagas de ${nomeDoMes(mes)}`} onPress={() => preencher.mutate()} carregando={preencher.isPending} />
           <PublicarRascunho cultos={lista} igrejaId={igrejaId!} token={token!} aoPublicar={atualizarMes} />
