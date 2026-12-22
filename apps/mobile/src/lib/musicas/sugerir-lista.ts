@@ -57,6 +57,8 @@ export function sugerirLista(lista: Musica[], p: Pedido): Escolhida[] {
   if (faltam <= 0) return [];
   return lista
     .filter((m) => (m.camada === 'igreja' || m.versoes.some((v) => v.daIgreja)) && !p.jaTem.includes(m.id))
+    // A que a banda ainda aprende só entra quando a liderança decide.
+    .filter((m) => !m.situacao)
     .filter((m) => (p.tema ? m.temas.includes(p.tema) : m.temas.every((t) => NA_EPOCA[t]?.(p.data) ?? true)))
     .map((m) => avaliar(m, p))
     .sort((a, b) => b.pontos - a.pontos || a.musica.titulo.localeCompare(b.musica.titulo))

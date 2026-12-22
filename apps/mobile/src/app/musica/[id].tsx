@@ -15,6 +15,7 @@ import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
 import { TomPorVoz } from '@/lib/musicas/tom-por-voz';
+import { SituacaoDaMusica } from '@/lib/musicas/situacao';
 import { SugestaoDaMusica } from '@/lib/musicas/sugestao';
 import { duracaoTexto, NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -51,6 +52,7 @@ export default function PaginaMusica() {
                   <View style={estilos.fila}>{m.temas.map((t) => <Etiqueta key={t} tom="marca">{NOME_TEMA[t as keyof typeof NOME_TEMA] ?? t}</Etiqueta>)}</View>
                 )}
                 <Texto suave>{`Origem: ${m.origemDeclarada}`}</Texto>
+                <SituacaoDaMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} />
               </Cartao>
             )}
 

@@ -275,6 +275,22 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(await ver()).toBeNull();
   });
 
+  it('a liderança guarda ou marca como aprendendo, só na própria igreja', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Situação ${rodada}`, origemDeclarada: 'Composição' })).json();
+    expect(m.situacao).toBeNull();
+    const por = (quem: string, ig: string, id: string, situacao: unknown) => pedir(quem, 'PUT', `/igrejas/${ig}/musicas/${id}/situacao`, { situacao });
+    expect((await por(lider, igreja, m.id, 'aprendendo')).json().situacao).toBe('aprendendo');
+    expect((await por(lider, igreja, m.id, 'guardada')).json().situacao).toBe('guardada');
+    expect((await por(lider, igreja, m.id, 'outra')).statusCode).toBe(400);
+    expect((await por(outro, outraIgreja, m.id, 'guardada')).statusCode).toBe(404);
+    expect((await por(lider, igreja, m.id, null)).json().situacao).toBeNull();
+    // Música do catálogo público: cada igreja tem a sua situação.
+    const [publica] = (await app.inject({ url: '/v1/musicas?limite=1' })).json().itens;
+    expect((await por(lider, igreja, publica.id, 'guardada')).json().situacao).toBe('guardada');
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/musicas/${publica.id}`)).json().situacao).toBeNull();
+    await por(lider, igreja, publica.id, null);
+  });
+
   it('guarda o recado da música só naquele repertório', async () => {
     const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Com recado ${rodada}`, origemDeclarada: 'Composição' })).json();
     const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 9 * 864e5).toISOString() })).json();

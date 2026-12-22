@@ -73,6 +73,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'criar:aulas_indicadas': return `indicou a aula${aspas(d.titulo)} para ${nomeMembro ?? 'alguém'}`;
     case 'apagar:aulas_indicadas': return `retirou a indicação da aula${aspas(d.titulo)} para ${nomeMembro ?? 'alguém'}`;
     case 'sugerir:musicas': return `sugeriu a música${aspas(d.titulo)}`;
+    case 'situacao:musicas': return d.situacao === 'guardada' ? `guardou a música${aspas(d.titulo)}` : d.situacao === 'aprendendo' ? `marcou que a banda está aprendendo${aspas(d.titulo)}` : `pôs de volta no repertório da igreja${aspas(d.titulo)}`;
     case 'dispensar_sugestao:musicas': return `tirou das sugestões a música${aspas(d.titulo)}`;
     case 'juntar:musicas': return `juntou o cadastro repetido da música${aspas(d.titulo)}`;
     case 'criar_lote:musicas': return d.quantas === 1 ? 'cadastrou 1 música pela lista' : `cadastrou ${Number(d.quantas) || 'várias'} músicas de uma vez`;

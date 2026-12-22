@@ -157,6 +157,14 @@ export type ListaAnotacoes = z.infer<typeof ListaAnotacoes>;
 export const SalvarAnotacao = z.object({ texto: z.string().trim().max(2000) });
 export type SalvarAnotacao = z.input<typeof SalvarAnotacao>;
 
+/**
+ * Onde a música está na igreja. "aprendendo": a banda ainda ensaia; "guardada": a igreja não toca mais, mas o
+ * histórico fica. Sem situação = no repertório da igreja.
+ */
+export const SituacaoMusica = z.enum(['aprendendo', 'guardada']);
+export type SituacaoMusica = z.infer<typeof SituacaoMusica>;
+export const DefinirSituacao = z.object({ situacao: SituacaoMusica.nullable() });
+
 export const Musica = z.object({
   id: z.uuid(),
   titulo: z.string(),
@@ -171,6 +179,7 @@ export const Musica = z.object({
   /** Só vem nos pedidos feitos dentro de uma igreja. */
   uso: UsoMusica.optional(),
   sugestao: SugestaoMusica.nullable().optional(),
+  situacao: SituacaoMusica.nullable().optional(),
   /** O tom em que cada pessoa cantou a música da última vez, pelos repertórios dos cultos. */
   tons: z.array(z.object({ membroId: z.uuid(), tom: z.string() })).optional(),
 });

@@ -1,5 +1,5 @@
 {
-  "id": "0a5461eb-03d1-4949-9729-354bd3f0e5f9",
+  "id": "2bd43242-f542-4bfc-8b31-fc78c529e6e5",
   "prevId": "7db3acea-5d35-4869-87dd-345db18b568d",
   "version": "7",
   "dialect": "postgresql",
@@ -1838,6 +1838,12 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "criado_em": {
           "name": "criado_em",
           "type": "timestamp with time zone",
@@ -1853,7 +1859,29 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "musicas_igreja_uma_por_musica": {
+          "name": "musicas_igreja_uma_por_musica",
+          "columns": [
+            {
+              "expression": "igreja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "musica_origem_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "musicas_igreja_igreja_id_igrejas_id_fk": {
           "name": "musicas_igreja_igreja_id_igrejas_id_fk",
@@ -1885,7 +1913,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "musicas_igreja_situacao": {
+          "name": "musicas_igreja_situacao",
+          "value": "\"musicas_igreja\".\"situacao\" in ('aprendendo', 'guardada')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.pedidos_retirada": {
@@ -6175,154 +6208,6 @@
           "tableTo": "usuarios",
           "columnsFrom": [
             "autor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.aulas_indicadas": {
-      "name": "aulas_indicadas",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuid_generate_v7()"
-        },
-        "igreja_id": {
-          "name": "igreja_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "membro_id": {
-          "name": "membro_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "indicada_por": {
-          "name": "indicada_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "aula_id": {
-          "name": "aula_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recado": {
-          "name": "recado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "feita_em": {
-          "name": "feita_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "alterado_em": {
-          "name": "alterado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "aulas_indicadas_uma_aberta": {
-          "name": "aulas_indicadas_uma_aberta",
-          "columns": [
-            {
-              "expression": "membro_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "aula_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"aulas_indicadas\".\"feita_em\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "aulas_indicadas_igreja_id_idx": {
-          "name": "aulas_indicadas_igreja_id_idx",
-          "columns": [
-            {
-              "expression": "igreja_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "aulas_indicadas_igreja_id_igrejas_id_fk": {
-          "name": "aulas_indicadas_igreja_id_igrejas_id_fk",
-          "tableFrom": "aulas_indicadas",
-          "tableTo": "igrejas",
-          "columnsFrom": [
-            "igreja_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "aulas_indicadas_membro_id_membros_id_fk": {
-          "name": "aulas_indicadas_membro_id_membros_id_fk",
-          "tableFrom": "aulas_indicadas",
-          "tableTo": "membros",
-          "columnsFrom": [
-            "membro_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "aulas_indicadas_indicada_por_usuarios_id_fk": {
-          "name": "aulas_indicadas_indicada_por_usuarios_id_fk",
-          "tableFrom": "aulas_indicadas",
-          "tableTo": "usuarios",
-          "columnsFrom": [
-            "indicada_por"
           ],
           "columnsTo": [
             "id"
