@@ -5,7 +5,7 @@ import {
 import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaLeitura, RodadaTom, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
-import { Letra, ListaAchadasNaLetra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
+import { Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
 import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
@@ -429,6 +429,8 @@ export const api = {
   // ---------- Letra com cifra da igreja e pedidos de retirada ----------
   letra: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, Letra, { token }),
+  letrasAnteriores: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra/anteriores`, ListaLetrasAnteriores, { token }),
   salvarLetra: (token: string, igrejaId: string, musicaId: string, versaoId: string, corpo: SalvarLetra) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, Letra, { metodo: 'PUT', corpo, token }),
   apagarLetra: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>

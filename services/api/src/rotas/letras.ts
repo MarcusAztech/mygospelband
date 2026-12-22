@@ -1,5 +1,5 @@
 import {
-  chaveDaLetra, DecidirRetirada, Erro, Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, MINIMO_TRECHO_LETRA, PaginaLetras, PedirRetirada, SalvarLetra,
+  chaveDaLetra, DecidirRetirada, Erro, Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, ListaLetrasEncontradas, ListaPedidosRetirada, MINIMO_TRECHO_LETRA, PaginaLetras, PedirRetirada, SalvarLetra,
 } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { souRevisor } from '../servicos/comunidade.js';
 import {
-  acharPelaLetra, apagarLetra, buscarLetra, decidirRetirada, letrasDaIgreja, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra,
+  acharPelaLetra, apagarLetra, buscarLetra, decidirRetirada, letrasAnteriores, letrasDaIgreja, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra,
 } from '../servicos/letras.js';
 
 const seguranca = [{ bearer: [] }];
@@ -93,6 +93,19 @@ export const rotasLetras: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
         return r;
       });
       return ok ? res.code(204).send(null) : res.code(404).send(naoAchei('Letra não encontrada.'));
+    });
+
+    privado.get('/igrejas/:igrejaId/musicas/:musicaId/versoes/:versaoId/letra/anteriores', {
+      schema: {
+        summary: 'Como a letra estava antes das últimas 10 mudanças (qualquer membro)',
+        description: 'Para voltar atrás, salve o texto de novo pela rota da letra. Lista vazia se nunca mudou ou se a letra foi apagada ou retirada.',
+        tags: ['músicas'], operationId: 'letrasAnteriores', security: seguranca,
+        params: ParamVersao, response: { 200: ListaLetrasAnteriores, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return { itens: await comContexto(app.banco, ctx, (tx) => letrasAnteriores(tx, req.params.musicaId, req.params.versaoId)) };
     });
 
     privado.get('/igrejas/:igrejaId/cultos/:cultoId/letras', {

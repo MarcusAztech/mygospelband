@@ -130,6 +130,28 @@ describe.skipIf(!temBanco)('letra com cifra da igreja', () => {
     expect((await pedir(lider, 'DELETE', url)).statusCode).toBe(404);
   });
 
+  it('guarda como a letra estava antes: as 10 últimas, só da igreja, e nada fica quando ela sai', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Mudanças ${rodada}`, origemDeclarada: 'Composição', versao: { nome: 'A' } })).json();
+    const v = m.versoes[0].id;
+    const u = `/igrejas/${igreja}/musicas/${m.id}/versoes/${v}/letra`;
+    const salvar = (token: string, conteudo: string, tom = 'G') => pedir(token, 'PUT', u, { ...letra, conteudo, tom });
+    const antes = async (token = musico) => (await pedir(token, 'GET', `${u}/anteriores`)).json().itens as { conteudo: string; tom: string; por: string | null }[];
+    await salvar(musico, 'texto 0');
+    expect(await antes()).toEqual([]);
+    await salvar(lider, 'texto 0');
+    expect(await antes()).toEqual([]);
+    await salvar(lider, 'texto 0', 'A');
+    expect(await antes()).toMatchObject([{ conteudo: 'texto 0', tom: 'G', por: expect.any(String) }]);
+    for (let n = 1; n <= 11; n += 1) await salvar(lider, `texto ${n}`);
+    expect((await antes()).map((l) => l.conteudo)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `texto ${n}`));
+    expect((await pedir(outro, 'GET', `${u}/anteriores`)).statusCode).toBe(404);
+    expect((await pedir(outro, 'GET', `${u.replace(igreja, outraIgreja)}/anteriores`)).json()).toEqual({ itens: [] });
+    const quantas = async () => Number((await dono.query('select count(*) from versao_letras_anteriores where versao_id = $1', [v])).rows[0].count);
+    expect(await quantas()).toBe(10);
+    await dono.query("update versao_letras set conteudo = null, retirada_em = now(), retirada_motivo = 'pedido' where versao_id = $1", [v]);
+    expect(await quantas()).toBe(0);
+  });
+
   it('decidir sem escolher letra encerra o pedido; só a liderança apaga a letra', async () => {
     await pedir(null, 'POST', '/direitos/pedidos', { ...pedido, obra: `Outra ${rodada}` });
     const fila = (await pedir(revisor, 'GET', '/revisao/pedidos')).json().itens as { id: string; obra: string }[];

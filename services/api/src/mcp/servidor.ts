@@ -45,7 +45,7 @@ import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, vezesDa
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
-import { acharPelaLetra, letrasDoCulto } from '../servicos/letras.js';
+import { acharPelaLetra, letrasAnteriores, letrasDoCulto } from '../servicos/letras.js';
 import { partiturasDoCulto } from '../servicos/partituras.js';
 import { listarImagensTelao } from '../servicos/telao-imagens.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
@@ -855,6 +855,20 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async ({ igrejaId, trecho }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => acharPelaLetra(tx, igrejaId, trecho)) });
+  });
+
+  servidor.registerTool('letra_anteriores_ver', {
+    title: 'Ver como uma letra estava antes',
+    description: 'As últimas 10 versões anteriores da letra com cifra que a igreja guardou, com quem salvou e quando. Uso só da igreja: não publique. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      musicaId: z.uuid().describe('Id da música'),
+      versaoId: z.uuid().describe('Id da versão (veja "musicas_da_igreja_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, musicaId, versaoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => letrasAnteriores(tx, musicaId, versaoId)) });
   });
 
   servidor.registerTool('partituras_do_culto_ver', {

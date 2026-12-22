@@ -143,6 +143,22 @@ export const versaoLetras = pgTable('versao_letras', {
   ...carimbos,
 });
 
+/**
+ * Como a letra estava antes de cada mudança, para a banda voltar atrás. Quem escreve é o gatilho do banco,
+ * que guarda as 10 últimas e apaga todas quando a letra sai a pedido de quem tem o direito.
+ */
+export const versaoLetrasAnteriores = pgTable('versao_letras_anteriores', {
+  id: id(),
+  versaoId: uuid().notNull().references(() => versaoLetras.versaoId, { onDelete: 'cascade' }),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  conteudo: text().notNull(),
+  tom: text(),
+  enviadaPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  /** Quando este texto foi salvo. O `criado_em` é quando ele saiu. */
+  salvaEm: timestamp({ withTimezone: true }).notNull(),
+  ...carimbos,
+}, (t) => [index('versao_letras_anteriores_versao_id_idx').on(t.versaoId), index('versao_letras_anteriores_igreja_id_idx').on(t.igrejaId)]);
+
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
 /** Partituras em PDF ou foto, com a mesma regra da letra. O arquivo fica no banco: entra no RLS e no backup. */

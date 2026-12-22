@@ -1,9 +1,9 @@
-import { acharNaLetra, type AchadaNaLetra, type DecidirRetirada, type Letra, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
-import { and, asc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
+import { acharNaLetra, type AchadaNaLetra, type DecidirRetirada, type Letra, type LetraAnterior, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
+import { and, asc, desc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Transacao } from '../db/cliente.js';
 import { versaoRetirada } from './partituras.js';
-import { cultos, musicas, musicaVersoes, repertorioItens, repertorios, versaoLetras } from '../db/esquema/index.js';
+import { cultos, musicas, musicaVersoes, repertorioItens, repertorios, usuarios, versaoLetras, versaoLetrasAnteriores } from '../db/esquema/index.js';
 
 const colunas = {
   versaoId: versaoLetras.versaoId, musicaId: musicaVersoes.musicaId, conteudo: versaoLetras.conteudo, tom: versaoLetras.tom,
@@ -19,6 +19,15 @@ const desta = (musicaId: string, versaoId: string): SQL => and(eq(musicaVersoes.
 export async function buscarLetra(tx: Transacao, musicaId: string, versaoId: string): Promise<Letra | null> {
   const [l] = await tx.select(colunas).from(versaoLetras).innerJoin(musicaVersoes, eq(musicaVersoes.id, versaoLetras.versaoId)).where(desta(musicaId, versaoId));
   return l ? paraLetra(l) : null;
+}
+
+/** Como a letra estava antes, da mudança mais nova para a mais antiga. */
+export async function letrasAnteriores(tx: Transacao, musicaId: string, versaoId: string): Promise<LetraAnterior[]> {
+  const a = versaoLetrasAnteriores;
+  const linhas = await tx.select({ id: a.id, conteudo: a.conteudo, tom: a.tom, salvaEm: a.salvaEm, por: usuarios.nome }).from(a)
+    .innerJoin(musicaVersoes, eq(musicaVersoes.id, a.versaoId)).leftJoin(usuarios, eq(usuarios.id, a.enviadaPor))
+    .where(desta(musicaId, versaoId)).orderBy(desc(a.criadoEm), desc(a.id));
+  return linhas.map((l) => ({ ...l, salvaEm: l.salvaEm.toISOString() }));
 }
 
 /** Letras das versões escolhidas para o culto, na ordem do repertório. Nulo se o culto não é desta igreja. */
