@@ -1,4 +1,4 @@
-import type { Musica } from '@mgb/contratos';
+import type { DadosDoLink, Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { AcharMusica } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CampoOrigem, CamposVersao, contouDaVersao, DetalhesMusica, musicaVazia, paraMusicaNova, paraVersao, Rotulo, versaoVazia, type RascunhoMusica, type RascunhoVersao } from '@/lib/musicas/campos-musica';
+import { linkCompartilhado, type Compartilhado } from '@/lib/musicas/compartilhado';
 import { duracaoTexto } from '@/lib/musicas/dados';
 import { guardarNaAba, lerDaAba, tirarDaAba } from '@/lib/musicas/guardar-na-aba';
 import { porLink } from '@/lib/musicas/links-iguais';
@@ -21,10 +22,13 @@ interface Aberta { titulo: string; musica: RascunhoMusica; versao: RascunhoVersa
 
 /** Cadastro completo: acha a música nos serviços, cola o link e o app adianta título, artista e versão. */
 export default function MusicaNova() {
-  const params = useLocalSearchParams<{ igrejaId?: string; titulo?: string; repertorio?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; titulo?: string; repertorio?: string } & Compartilhado>();
   const router = useRouter();
   const cliente = useQueryClient();
   const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
+  // Veio do botão Compartilhar do YouTube, do Spotify ou do Cifra Club: o link já entra na versão.
+  const veio = linkCompartilhado(params);
+  const versaoInicial = { ...versaoVazia, links: veio ? [veio] : [] };
   const vazia = { ...musicaVazia, titulo: params.titulo ?? '' };
   // Quem foi conferir a música em outro site e voltou continua de onde parou. Chegar com outro nome é outra música.
   const chave = `musica-nova.${params.igrejaId ?? ''}`;
@@ -33,7 +37,12 @@ export default function MusicaNova() {
     return aberta && (!params.titulo || params.titulo === aberta.titulo) ? aberta : null;
   });
   const [musica, setMusica] = useState<RascunhoMusica>(retomada?.musica ?? vazia);
-  const [versao, setVersao] = useState<RascunhoVersao>(retomada?.versao ?? versaoVazia);
+  const [versao, setVersao] = useState<RascunhoVersao>(() => {
+    if (!retomada) return versaoInicial;
+    const { links } = retomada.versao;
+    // Quem estava no meio do cadastro e foi buscar o link não perde o que escreveu.
+    return veio && !links.includes(veio) && links.length < 8 ? { ...retomada.versao, links: [...links, veio] } : retomada.versao;
+  });
   const escreveu = JSON.stringify(musica) !== JSON.stringify(vazia) || contouDaVersao(versao);
   useEffect(() => {
     if (escreveu) guardarNaAba(chave, { titulo: params.titulo ?? '', musica, versao } satisfies Aberta);
@@ -53,6 +62,15 @@ export default function MusicaNova() {
     ? <Acao key={m.id} titulo={`Usar ${m.titulo} no repertório`} aoTocar={() => usar(m)} />
     : <Acao key={m.id} titulo={`Abrir ${m.titulo}`} aoTocar={() => { tirarDaAba(chave); router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } }); }} />);
   const corpo = paraMusicaNova(musica, versao);
+
+  const usarDados = (d: DadosDoLink) => {
+    // Só preenche o que está vazio: o que a pessoa escreveu vale mais.
+    setMusica((m) => ({ ...m, titulo: m.titulo || d.titulo || '', origem: m.origem || (d.interprete ? `Gravação de outro artista: ${d.interprete}` : '') }));
+    setVersao((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }));
+  };
+  const lido = useQuery({ queryKey: ['link-compartilhado', veio], queryFn: () => api.lerLink(token!, veio!), enabled: !!token && !!veio, staleTime: Infinity, retry: false });
+  const [usado, setUsado] = useState<DadosDoLink | null>(null);
+  if (lido.data && usado !== lido.data) { setUsado(lido.data); usarDados(lido.data); }
 
   const salvar = useMutation({
     mutationFn: () => api.criarMusica(token!, igrejaId!, corpo!),
@@ -88,10 +106,15 @@ export default function MusicaNova() {
       {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para cadastrar músicas.</Texto></Cartao>}
       {igrejaId && token && (
         <>
+          {veio && versao.links.includes(veio) && !doLink && (
+            <Cartao>
+              <Texto>{lido.isFetching ? 'Recebi o link. Lendo o nome da música…' : 'Recebi o link. Confira o título e a versão e salve.'}</Texto>
+            </Cartao>
+          )}
           {retomada && escreveu && (
             <Cartao>
               <Texto>Continuei de onde você parou.</Texto>
-              <Acao titulo="Começar do zero" aoTocar={() => { setMusica(vazia); setVersao(versaoVazia); setRetomada(null); }} />
+              <Acao titulo="Começar do zero" aoTocar={() => { setMusica(vazia); setVersao(versaoInicial); setRetomada(null); if (lido.data) usarDados(lido.data); }} />
             </Cartao>
           )}
           <AcharMusica token={token} inicial={params.titulo ?? ''} aoEscolher={(e) => {
@@ -111,11 +134,7 @@ export default function MusicaNova() {
           </Cartao>
           <Cartao titulo="Que versão a igreja toca?">
             <CamposVersao resumido valor={versao} aoMudar={setVersao} token={token} termo={`${musica.titulo} ${versao.interprete}`}
-              aoLerLink={(d) => {
-                // Só preenche o que está vazio: o que a pessoa escreveu vale mais.
-                setMusica((m) => ({ ...m, titulo: m.titulo || d.titulo || '', origem: m.origem || (d.interprete ? `Gravação de outro artista: ${d.interprete}` : '') }));
-                setVersao((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }));
-              }} />
+              aoLerLink={usarDados} />
             {doLink && (
               <>
                 <Aviso>{`Esse link já está na música “${doLink.titulo}” da igreja.`}</Aviso>
