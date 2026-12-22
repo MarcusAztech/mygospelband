@@ -29,6 +29,16 @@ describe('pendências da escala', () => {
     ]);
   });
 
+  it('lembra a chamada de um encontro das últimas 24 horas sem ninguém marcado', () => {
+    const r = pendenciasDaEscala([
+      culto('ontem', -0.5, [pessoa('Ana', 'Voz', 'confirmado'), pessoa('Bia', 'Baixo', 'recusado')]),
+      culto('feita', -0.4, [pessoa('Ana', 'Voz', 'confirmado', { presente: true }), pessoa('Caio', 'Teclado', 'confirmado')]),
+      culto('antigo', -2, [pessoa('Ana', 'Voz', 'confirmado')]),
+      culto('ninguem', -0.3, [pessoa('Dani', 'Voz', 'pendente')]),
+    ], agora);
+    expect(r.map((p) => [p.cultoId, p.texto, p.peso])).toEqual([['ontem', 'falta fazer a chamada: quem veio?', 1]]);
+  });
+
   it('avisa quem está em dois encontros no mesmo horário', () => {
     const r = pendenciasDaEscala([
       culto('x', 3, [pessoa('Ana', 'Voz', 'confirmado', { choque: 'Também está em Ensaio · Jovens às 19:00' })]),
