@@ -1,5 +1,5 @@
 import {
-  DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite, MeuMinimo,
+  DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite, MeuMinimo, MeuMes, mesDe,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
@@ -10,6 +10,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import {
   escalasFixas, igrejaInstrumentos, membros, ministerioMembros, ministerios, usuarios,
 } from '../db/esquema/index.js';
+import { meuMes } from '../servicos/limite.js';
 import { escalasFixasDoMinisterio, fixosForaDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
 import type { Push } from '../servicos/push.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
@@ -74,6 +75,20 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     if (!ctx) return;
     const itens = await comContexto(app.banco, ctx, (tx) => fixosForaDoMinisterio(tx, req.params.ministerioId));
     return { itens };
+  });
+
+  app.get('/igrejas/:igrejaId/eu/mes', {
+    schema: {
+      summary: 'Meu mês: em quantos encontros estou e o que pedi (até / pelo menos N vezes)',
+      description: 'Conta os encontros do mês (Brasília) em que a pessoa está, sem recusa e sem rascunho. Sem mes, o mês atual.',
+      tags: ['ministério'], operationId: 'meuMes', security: seguranca,
+      params: ParamIgreja, querystring: z.object({ mes: z.string().regex(/^\d{4}-\d{2}$/).optional() }),
+      response: { 200: MeuMes, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => meuMes(tx, ctx.igrejaId, ctx.usuarioId, req.query.mes ?? mesDe(new Date())));
   });
 
   app.get('/igrejas/:igrejaId/eu/lugares-fixos', {

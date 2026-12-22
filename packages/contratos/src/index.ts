@@ -137,6 +137,28 @@ export type MeuLimite = z.infer<typeof MeuLimite>;
 export const MeuMinimo = z.object({ minPorMes: z.number().int().min(1).max(31).nullable() });
 export type MeuMinimo = z.infer<typeof MeuMinimo>;
 
+/** Meu mês nesta igreja: em quantos encontros do mês (Brasília) estou, sem recusa e sem rascunho, e o que pedi (até / pelo menos). */
+export const MeuMes = z.object({
+  mes: z.string().regex(/^\d{4}-\d{2}$/),
+  encontros: z.number().int(),
+  maxPorMes: z.number().int().nullable(),
+  minPorMes: z.number().int().nullable(),
+});
+export type MeuMes = z.infer<typeof MeuMes>;
+
+const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const vezes = (n: number) => (n === 1 ? '1 encontro' : `${n} encontros`);
+
+/** "Em dezembro você está em 2 encontros. Você pediu pelo menos 3: a liderança vê e o rodízio põe você na frente." */
+export function fraseDoMeuMes(m: MeuMes): string {
+  const nome = NOMES_MES[Number(m.mes.slice(5, 7)) - 1] ?? m.mes;
+  const base = m.encontros === 0 ? `Em ${nome} você ainda não está em nenhum encontro.` : `Em ${nome} você está em ${vezes(m.encontros)}.`;
+  if (m.maxPorMes !== null && m.encontros > m.maxPorMes) return `${base} Passa das ${m.maxPorMes} vezes que você topa: dá para pedir troca.`;
+  if (m.maxPorMes !== null && m.encontros === m.maxPorMes) return `${base} Chegou no seu limite: o rodízio não põe você em mais nenhum.`;
+  if (m.minPorMes !== null && m.encontros < m.minPorMes) return `${base} Você pediu pelo menos ${m.minPorMes}: o rodízio põe você na frente da fila.`;
+  return base;
+}
+
 /** "Vamos juntos": até 5 pessoas da mesma igreja com quem eu prefiro ser escalado (família, carona). */
 export const MeuJunto = z.object({
   membroIds: z.array(z.uuid()).max(5).refine((l) => new Set(l).size === l.length, { message: 'Pessoa repetida.' }),

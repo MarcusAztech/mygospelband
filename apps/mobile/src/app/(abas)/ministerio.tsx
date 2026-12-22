@@ -1,6 +1,6 @@
 import { DatasQueVem } from '@/lib/ministerio/datas-especiais';
 import { PedidosParaEntrar } from '@/lib/ministerio/pedidos';
-import { ministraNoCulto, type Culto } from '@mgb/contratos';
+import { fraseDoMeuMes, ministraNoCulto, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -101,6 +101,7 @@ export default function Ministerio() {
         <TicoDiz humor="desconfiado">{pendentes.length === 1 ? 'Tem uma escala esperando você confirmar. Não me deixa no vácuo.' : `Tem ${pendentes.length} escalas esperando você confirmar.`}</TicoDiz>
       )}
       {paraConfirmar > 1 && token && igrejaId && <ConfirmarTodas token={token} igrejaId={igrejaId} quantas={paraConfirmar} />}
+      {token && igrejaId && <MeuMesNaEscala token={token} igrejaId={igrejaId} />}
       {token && igrejaId && <MeusLugaresFixos token={token} igrejaId={igrejaId} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Cartao titulo="Escalas"><Texto>Não consegui carregar os cultos.</Texto></Cartao>}
@@ -332,6 +333,18 @@ function ConfirmarTodas({ token, igrejaId, quantas }: { token: string; igrejaId:
 }
 
 /** "Seus lugares fixos": onde a pessoa tem lugar certo na escala. Some quando não tem nenhum. */
+/** "Em dezembro você está em 2 encontros." Com limite ou mínimo marcado, diz como está em relação a eles. */
+function MeuMesNaEscala({ token, igrejaId }: { token: string; igrejaId: string }) {
+  const q = useQuery({ queryKey: ['meu-mes', igrejaId], queryFn: () => api.meuMes(token, igrejaId) });
+  if (!q.data) return null;
+  return (
+    <Cartao titulo="Seu mês na escala">
+      <Texto>{fraseDoMeuMes(q.data)}</Texto>
+      <Texto suave>Até quantas vezes e pelo menos quantas vezes você topa tocar fica em Perfil → Editar perfil.</Texto>
+    </Cartao>
+  );
+}
+
 function MeusLugaresFixos({ token, igrejaId }: { token: string; igrejaId: string }) {
   const q = useQuery({ queryKey: ['meus-lugares-fixos', igrejaId], queryFn: () => api.meusLugaresFixos(token, igrejaId) });
   const itens = q.data?.itens ?? [];
