@@ -15,6 +15,7 @@ import { ColarRepertorio, type Colada } from './musicas/colar-repertorio-tela';
 import { Declaracao } from './musicas/comunidade';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { parecidas } from './musicas/parecidas';
 import { usePelaLetra } from './musicas/pela-letra';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
@@ -56,6 +57,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
   const [busca, setBusca] = useState('');
   const [colando, setColando] = useState(false);
+  const [trocando, setTrocando] = useState<string | null>(null);
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
   const pedidas = useMemo(() => sugeridas(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
@@ -125,7 +127,12 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                   aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
                 <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
                 <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
+                {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
               </Fila>
+              {musica && trocando === i.musicaId && (
+                <Parecidas sai={musica} n={n} itens={itens} musicas={musicas.data?.itens ?? NENHUMA}
+                  aoEscolher={(novo) => { trocar(n, novo); setTrocando(null); }} />
+              )}
             </View>
           </View>
         );
@@ -174,6 +181,27 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {!busca && possiveis.length > quantas && itens.length < MAXIMO_ITENS && <Fila><Acao titulo={`Mostrar mais (${possiveis.length - quantas})`} rotulo="Mostrar mais músicas" aoTocar={() => setQuantas((q) => q + 10)} /></Fila>}
       {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : (tema && grupo === 'momento') || combina ? 'Nenhuma com esse filtro.' : 'Não há outras músicas no catálogo.'}</Texto>}
       <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
+    </>
+  );
+}
+
+/** Músicas da igreja que cabem no lugar desta. O recado sai junto com ela: era sobre a outra música. */
+function Parecidas({ sai, n, itens, musicas, aoEscolher }: { sai: Musica; n: number; itens: ItemRascunho[]; musicas: Musica[]; aoEscolher: (i: ItemRascunho) => void }) {
+  const [data] = useState(() => new Date());
+  const opcoes = useMemo(() => parecidas(sai, musicas, {
+    antes: itens[n - 1]?.tom || null, depois: itens[n + 1]?.tom || null, naLista: itens.map((i) => i.musicaId), cantaId: itens[n]?.cantaId ?? null, data,
+  }), [sai, n, itens, musicas, data]);
+  if (opcoes.length === 0) return <Texto suave>Não achei outra parecida. O app compara o momento do culto e o andamento: vale completar esses dados nas músicas.</Texto>;
+  return (
+    <>
+      {opcoes.map(({ musica, motivo, canta }) => (
+        <Pressable key={musica.id} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Pôr ${musica.titulo} no lugar de ${sai.titulo}`}
+          onPress={() => aoEscolher({ ...itemDaMusica(musica), ...(canta ? { cantaId: canta.id, tom: canta.tom } : {}) })}>
+          <Text style={estilos.textoResultado}>{musica.titulo}</Text>
+          <Texto suave>{motivo}</Texto>
+          {textoUso(musica.uso) && <Texto suave>{textoUso(musica.uso)}</Texto>}
+        </Pressable>
+      ))}
     </>
   );
 }

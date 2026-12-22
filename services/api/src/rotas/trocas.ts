@@ -7,6 +7,8 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { cultos, escalas, igrejas, membros, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
+import { dataPorExtenso } from '../servicos/avisos.js';
+import type { Push } from '../servicos/push.js';
 import { substitutosDoCulto } from '../servicos/sugestao.js';
 import { listarTrocas, mensagemDeTrocaAssumida, mensagensDePedidoDeTroca } from '../servicos/trocas.js';
 
@@ -26,10 +28,13 @@ async function meuMembro(tx: Transacao, ctx: Ctx) {
  * Troca de escala: quem não pode oferece a vaga (avisa por e-mail quem toca a função e está livre)
  * e outro membro assume. Quem assumir primeiro fica com a vaga; a liderança vê tudo no histórico.
  */
-export const rotasTrocas: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string }> = async (app, opcoes) => {
+export const rotasTrocas: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string; push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
   const enviarTodas = (lista: Mensagem[]) => {
     for (const m of lista) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'aviso de troca não saiu'));
+  };
+  const celular = (ids: string[], carga: Parameters<Push['avisar']>[1]) => {
+    if (opcoes.push && ids.length) void opcoes.push.avisar(ids, carga).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de troca não saiu'));
   };
 
   app.get('/igrejas/:igrejaId/trocas', {
@@ -49,7 +54,7 @@ export const rotasTrocas: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
   app.post('/igrejas/:igrejaId/escalas/:escalaId/troca', {
     schema: {
       summary: 'Pedir troca: não posso ir, alguém assume?',
-      description: 'Só na própria escala e em culto que ainda vai acontecer. Manda e-mail para até 5 pessoas livres que tocam a função.',
+      description: 'Só na própria escala e em culto que ainda vai acontecer. Manda e-mail (e notificação no celular) para até 5 pessoas livres que tocam a função; `avisados` conta os e-mails.',
       tags: ['ministério'], operationId: 'pedirTroca', security: seguranca,
       params: ParamEscala, body: PedirTroca,
       response: { 200: z.object({ avisados: z.number().int() }), 401: Erro, 404: Erro },
@@ -70,18 +75,25 @@ export const rotasTrocas: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
       await auditar(tx, ctx, 'pedir_troca', 'escalas', req.params.escalaId, { funcao: e.funcao, data: c!.data.toISOString() });
       const subs = (await substitutosDoCulto(tx, c!.id, e.funcao)) ?? [];
       const ids = subs.map((s) => s.membroId);
-      const pessoas = ids.length === 0 ? [] : (await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, membroId: membros.id })
+      const candidatos = ids.length === 0 ? [] : (await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, membroId: membros.id, avisos: usuarios.avisosEmail })
         .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-        .where(eq(usuarios.avisosEmail, true))).filter((p) => ids.includes(p.membroId) && p.usuario_id !== ctx.usuarioId);
+        .where(eq(membros.igrejaId, ctx.igrejaId))).filter((p) => ids.includes(p.membroId) && p.usuario_id !== ctx.usuarioId);
+      const pessoas = candidatos.filter((p) => p.avisos);
       const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
-      return mensagensDePedidoDeTroca({
+      const emails = mensagensDePedidoDeTroca({
         igreja: igreja!.nome, culto: c!, funcao: e.funcao, quem: eu.nome, recado, pessoas,
         urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
       });
+      return { emails, celular: candidatos.map((p) => p.usuario_id), quem: eu.nome, funcao: e.funcao, culto: c! };
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa escala não é sua, já passou ou não existe.' });
-    enviarTodas(r);
-    return { avisados: r.length };
+    enviarTodas(r.emails);
+    celular(r.celular, {
+      titulo: `Alguém assume ${r.funcao}?`,
+      corpo: `${r.quem.split(' ')[0]} não pode ir em ${dataPorExtenso(r.culto.data)}. Quem tocar primeiro fica com a vaga.`,
+      url: `/trocas?igrejaId=${req.params.igrejaId}`, etiqueta: `troca-${req.params.escalaId}`,
+    });
+    return { avisados: r.emails.length };
   });
 
   app.delete('/igrejas/:igrejaId/escalas/:escalaId/troca', {
@@ -144,7 +156,7 @@ export const rotasTrocas: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
         igreja: igreja!.nome, culto: c, funcao: antes.funcao, quemAssumiu: eu.nome, para: antes,
         urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
       })] : [];
-      return { ok: { funcao: antes.funcao, cultoId: c.id }, avisar };
+      return { ok: { funcao: antes.funcao, cultoId: c.id }, avisar, celular: { usuarioId: antes.usuario_id, quem: eu.nome, data: c.data } };
     });
     if ('erro' in r) {
       return r.erro === 409
@@ -152,6 +164,11 @@ export const rotasTrocas: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
         : res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa vaga não está mais aberta.' });
     }
     enviarTodas(r.avisar);
+    celular([r.celular.usuarioId], {
+      titulo: 'Sua vaga foi assumida',
+      corpo: `${r.celular.quem.split(' ')[0]} vai tocar ${r.ok.funcao} no seu lugar em ${dataPorExtenso(r.celular.data)}.`,
+      url: `/culto/${r.ok.cultoId}?igrejaId=${req.params.igrejaId}`, etiqueta: `troca-${req.params.escalaId}`,
+    });
     return r.ok;
   });
 };

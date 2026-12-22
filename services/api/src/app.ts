@@ -203,8 +203,8 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasDuplicar, { prefix: '/v1' });
   await app.register(rotasPedidosMinisterio, { prefix: '/v1', push });
   await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
-  await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
-  await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
+  await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasEquipes, { prefix: '/v1' });
   await app.register(rotasDisponibilidade, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasPush, { prefix: '/v1', push });

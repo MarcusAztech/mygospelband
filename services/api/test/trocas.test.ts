@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
+import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { mensagensDePedidoDeTroca } from '../src/servicos/trocas.js';
@@ -23,6 +24,7 @@ describe('e-mail da troca', () => {
 
 describe.skipIf(!temBanco)('troca de escala', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
+  const push = new EnviadorPushMemoria();
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
   const rodada = randomUUID().slice(0, 8);
@@ -36,7 +38,7 @@ describe.skipIf(!temBanco)('troca de escala', () => {
   beforeAll(async () => {
     await migrar(URL_DONO!);
     const b = criarBanco(URL_APP!);
-    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, push: { enviador: push } });
     fechar = async () => { await app.close(); await b.pool.end(); };
     lider = await logar(app, enviador, `tr-lider-${rodada}@exemplo.com`);
     ana = await logar(app, enviador, `tr-ana-${rodada}@exemplo.com`);
@@ -45,6 +47,9 @@ describe.skipIf(!temBanco)('troca de escala', () => {
     igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Troca ${rodada}` })).json().id;
     const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
     for (const t of [ana, bia, caio]) await pedir(t, 'POST', '/convites/aceitar', { codigo });
+    await pedir(ana, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/tr-ana-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
+    await pedir(bia, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/tr-bia-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
+    await pedir(caio, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/tr-caio-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
     await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/instrumentos`, { instrumentos: ['violao'] });
     await pedir(bia, 'PUT', `/igrejas/${igreja}/eu/instrumentos`, { instrumentos: ['violao', 'voz'] });
     await pedir(caio, 'PUT', `/igrejas/${igreja}/eu/instrumentos`, { instrumentos: ['bateria'] });
@@ -66,6 +71,7 @@ describe.skipIf(!temBanco)('troca de escala', () => {
     expect(r.statusCode).toBe(200);
     await new Promise((ok) => setTimeout(ok, 50));
     expect(enviador.mensagens.map((m) => m.para)).toEqual([`tr-bia-${rodada}@exemplo.com`]); // Caio toca bateria
+    expect(push.enviados.map((e) => [e.endpoint.split('/').pop(), e.carga.titulo])).toEqual([[`tr-bia-${rodada}`, 'Alguém assume Violão?']]);
     const lista = (await pedir(bia, 'GET', `/igrejas/${igreja}/trocas`)).json().itens;
     expect(lista).toHaveLength(1);
     expect(lista[0]).toMatchObject({ escalaId: escalaAna, funcao: 'Violão', recado: 'Viagem', minha: false, possoAssumir: true });
@@ -78,6 +84,7 @@ describe.skipIf(!temBanco)('troca de escala', () => {
   it('quem assume primeiro fica com a vaga, já confirmado; quem pediu recebe e-mail', async () => {
     expect((await pedir(ana, 'POST', `/igrejas/${igreja}/escalas/${escalaAna}/assumir`)).statusCode).toBe(404);
     enviador.mensagens = [];
+    push.enviados.length = 0;
     const r = await pedir(bia, 'POST', `/igrejas/${igreja}/escalas/${escalaAna}/assumir`);
     expect(r.statusCode).toBe(200);
     expect((await pedir(caio, 'POST', `/igrejas/${igreja}/escalas/${escalaAna}/assumir`)).statusCode).toBe(404);
@@ -86,6 +93,7 @@ describe.skipIf(!temBanco)('troca de escala', () => {
     await new Promise((ok) => setTimeout(ok, 50));
     expect(enviador.mensagens.map((m) => m.para)).toEqual([`tr-ana-${rodada}@exemplo.com`]);
     expect(enviador.mensagens[0]!.assunto).toMatch(/ assumiu seu lugar no culto de /);
+    expect(push.enviados.map((e) => [e.endpoint.split('/').pop(), e.carga.titulo])).toEqual([[`tr-ana-${rodada}`, 'Sua vaga foi assumida']]);
     const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
     expect(hist.some((f: string) => f.startsWith('assumiu Violão no lugar de '))).toBe(true);
     expect(hist.some((f: string) => f.startsWith('pediu troca em Violão de '))).toBe(true);

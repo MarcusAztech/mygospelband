@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
+import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { criarBanco, comContexto } from '../src/db/cliente.js';
 import { recados } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
@@ -25,6 +26,7 @@ describe('e-mail do recado', () => {
 
 describe.skipIf(!temBanco)('mural de recados', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
+  const push = new EnviadorPushMemoria();
   let banco: ReturnType<typeof criarBanco>['banco'];
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
@@ -42,7 +44,7 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     await migrar(URL_DONO!);
     const b = criarBanco(URL_APP!);
     banco = b.banco;
-    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, push: { enviador: push } });
     fechar = async () => { await app.close(); await b.pool.end(); };
     lider = await logar(app, enviador, `rec-lider-${rodada}@exemplo.com`);
     musico = await logar(app, enviador, `rec-musico-${rodada}@exemplo.com`);
@@ -50,6 +52,8 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Mural ${rodada}` })).json().id;
     const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
     await pedir(musico, 'POST', '/convites/aceitar', { codigo });
+    await pedir(musico, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/rec-musico-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
+    await pedir(lider, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/rec-lider-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
     musicoId = (await pedir(musico, 'GET', '/eu')).json().usuario.id;
   });
   afterAll(async () => { await fechar?.(); });
@@ -61,6 +65,8 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     expect(a.json().autor.nome).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50));
     expect(enviador.mensagens.map((m) => m.para)).toEqual([`rec-musico-${rodada}@exemplo.com`]);
+    expect(push.enviados.map((e) => [e.endpoint.split('/').pop(), e.carga.corpo])).toEqual([[`rec-musico-${rodada}`, 'Ensaio sábado às 15h']]);
+    expect(push.enviados[0]!.carga.titulo).toMatch(/^Recado de /);
     const b = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Bem-vindos ao mural', fixado: true })).json();
     await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Recado mais novo' });
     const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens;
