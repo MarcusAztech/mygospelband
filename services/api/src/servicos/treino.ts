@@ -1,9 +1,10 @@
 import { InstrumentoEnsino, type RegistrarTreino, type Treino, type TreinoFeito } from '@mgb/contratos';
 import { and, desc, eq } from 'drizzle-orm';
 import { diaLocal, MINUTOS_MUSICA } from '../conteudo/dia.js';
+import { aulasDaMusica } from '../conteudo/aulas-da-musica.js';
 import { montarMusica, montarTreino, partesNoTom } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
-import { musicas, praticas, treinosMusica } from '../db/esquema/index.js';
+import { musicas, perfisMusicais, praticas, progressoAulas, treinosMusica } from '../db/esquema/index.js';
 import { buscarLetra } from './letras.js';
 import { itensPorCulto } from './repertorios.js';
 
@@ -11,7 +12,7 @@ import { itensPorCulto } from './repertorios.js';
  * Treino de uma música do repertório do culto, usado pela rota REST e pelo MCP. Vale o tom do culto; sem ele, o da versão.
  * Nulo se a música não está no repertório que a igreja enxerga. Precisa rodar dentro de comContexto.
  */
-export async function treinoDaMusica(tx: Transacao, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino): Promise<Treino | null> {
+export async function treinoDaMusica(tx: Transacao, usuarioId: string, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino): Promise<Treino | null> {
   const item = (await itensPorCulto(tx, [cultoId])).get(cultoId)?.find((i) => i.musicaId === musicaId);
   if (!item) return null;
   const dados = { tom: item.tom ?? item.versao?.tom ?? null, bpm: item.versao?.bpm ?? null, compasso: item.versao?.compasso ?? null };
@@ -23,7 +24,17 @@ export async function treinoDaMusica(tx: Transacao, cultoId: string, musicaId: s
       : 'A cifra salva não diz em que tom foi escrita. Com o tom, o treino usa os acordes dela.');
   }
   const inteira = montarMusica(instrumento, { ...dados, mapa: item.versao?.mapa ?? [], cifra });
-  return { musicaId, titulo: item.titulo, instrumento, ...dados, exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira };
+  const aulas = aulasDaMusica(instrumento, { ...dados, cifra: cifra?.flatMap((p) => p.acordes) }, await naTrilha(tx, usuarioId, instrumento));
+  return { musicaId, titulo: item.titulo, instrumento, ...dados, exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira, aulas };
+}
+
+/** Onde a pessoa está na trilha do instrumento. */
+async function naTrilha(tx: Transacao, usuarioId: string, instrumento: InstrumentoEnsino) {
+  const [perfil] = await tx.select({ nivel: perfisMusicais.nivel }).from(perfisMusicais)
+    .where(and(eq(perfisMusicais.usuarioId, usuarioId), eq(perfisMusicais.instrumento, instrumento)));
+  const feitas = await tx.select({ aulaId: progressoAulas.aulaId }).from(progressoAulas)
+    .where(and(eq(progressoAulas.usuarioId, usuarioId), eq(progressoAulas.concluida, true)));
+  return { nivel: perfil?.nivel ?? 1, concluidas: feitas.map((f) => f.aulaId) };
 }
 
 function paraContrato(l: typeof treinosMusica.$inferSelect): TreinoFeito {

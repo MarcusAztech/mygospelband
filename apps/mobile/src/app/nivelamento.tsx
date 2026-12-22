@@ -6,7 +6,7 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { ProvaTocada } from '@/lib/ensino/prova';
 import { IconeInstrumento } from '@/lib/instrumentos';
@@ -45,7 +45,7 @@ export default function TelaNivelamento() {
   const nivelar = useMutation({
     mutationFn: (prova?: ResultadoProva[]) => api.nivelar(token!, { instrumento: instrumento!, experiencia: experiencia!,
       ...(instrumento === 'bateria' ? { tocaComMetronomo: base === 'sim' } : { leCifra: base === 'sim' }), tocaNoCulto: tocaNoCulto === 'sim', prova }),
-    onSuccess: () => Promise.all([['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    onSuccess: () => Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f))),
   });
   const [provando, setProvando] = useState(false);
   /** Nível que saiu só das respostas: diz por onde a prova começa. */

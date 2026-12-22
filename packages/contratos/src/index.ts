@@ -581,6 +581,8 @@ export const Treino = z.object({
   exercicios: z.array(Exercicio),
   /** A música do começo ao fim, pelo mapa. Nulo se falta BPM ou os compassos de alguma parte. */
   musicaInteira: Exercicio.nullable(),
+  /** Aulas da trilha que ensinam o que esta música pede e a pessoa ainda não concluiu. No máximo três. */
+  aulas: z.array(z.object({ aulaId: z.string(), titulo: z.string(), minutos: z.number().int(), motivo: z.string() })),
 });
 export type Treino = z.infer<typeof Treino>;
 

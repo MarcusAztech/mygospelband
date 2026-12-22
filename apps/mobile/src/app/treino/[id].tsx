@@ -2,7 +2,7 @@ import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type RegistrarTreino } from '@mg
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -102,6 +102,18 @@ export default function TelaTreino() {
             {t.exercicios.map((e, i) => <Texto key={e.id}>{`${i + 1}. ${e.instrucao}`}</Texto>)}
             {t.avisos.map((a) => <Texto suave key={a}>{a}</Texto>)}
           </Cartao>
+          {t.aulas.length > 0 && (
+            <Cartao titulo="Para estudar antes">
+              {t.aulas.map((a) => (
+                <Pressable key={a.aulaId} accessibilityRole="link" accessibilityLabel={`Aula ${a.titulo}, ${a.minutos} minutos. ${a.motivo}`}
+                  onPress={() => router.push({ pathname: '/aula/[id]', params: { id: a.aulaId } })} style={({ pressed }) => [estilos.aula, pressed && { opacity: 0.7 }]}>
+                  <Texto suave>{a.motivo}</Texto>
+                  <Text style={estilos.nomeAula}>{a.titulo}</Text>
+                  <Texto suave>{`Aula de ${a.minutos} min`}</Texto>
+                </Pressable>
+              ))}
+            </Cartao>
+          )}
           {t.exercicios.length > 0
             ? <Botao titulo="Começar o treino" onPress={() => comecar(false)} />
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
@@ -162,4 +174,8 @@ export default function TelaTreino() {
   );
 }
 
-const estilos = StyleSheet.create({ nota: { fontFamily: fontes.tituloForte, fontSize: 64, color: cores.sobrePrimaria } });
+const estilos = StyleSheet.create({
+  nota: { fontFamily: fontes.tituloForte, fontSize: 64, color: cores.sobrePrimaria },
+  aula: { minHeight: 44, borderLeftWidth: 4, borderLeftColor: cores.ambar, paddingLeft: 12, paddingVertical: 4 },
+  nomeAula: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.primariaTexto },
+});

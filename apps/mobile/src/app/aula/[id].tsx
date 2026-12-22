@@ -8,7 +8,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
-import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { useSessao } from '@/lib/sessao';
@@ -30,7 +30,7 @@ export default function TelaAula() {
 
   const enviar = useMutation({
     mutationFn: (nota: number) => api.enviarResultado(token!, id, { nota, aparelho: aparelho.current, avaliacoes: avaliacoesParaEnviar(notas) }),
-    onSuccess: () => Promise.all([['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    onSuccess: () => Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f))),
   });
 
   const total = aula.data?.exercicios.length ?? 0;

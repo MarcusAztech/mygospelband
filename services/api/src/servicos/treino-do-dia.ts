@@ -52,7 +52,7 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
     if (!treinadaHoje) {
       if (lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
       // Sem tom e sem BPM não há o que treinar.
-      if (!(await treinoDaMusica(tx, cultoId, musicaId, instrumento))?.exercicios.length) continue;
+      if (!(await treinoDaMusica(tx, ctx.usuarioId, cultoId, musicaId, instrumento))?.exercicios.length) continue;
     }
     let nota: number | null = null;
     if (treinadaHoje) {
