@@ -13,6 +13,7 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'teclado-1-4': { tipo: 'leitura', motivo: 'As notas graves ficam na clave de fá, a partir do nível normal.' },
   'teclado-2-2': { tipo: 'ouvido', motivo: 'Um desses acordes é menor. Veja se você percebe só de ouvir.' },
   'teclado-2-3': { tipo: 'cifra', motivo: 'Você tocou a sequência. Agora descubra uma só de ouvir.' },
+  'teclado-2-4': { tipo: 'inversoes', motivo: 'Agora escolha você a ordem das notas, para a mão andar o mínimo.' },
   'teclado-2-6': { tipo: 'tom', motivo: 'Em Sol o caminho é o mesmo de Dó. Troque os acordes de cabeça.' },
   'teclado-3-1': { tipo: 'pulso', motivo: 'Aqui o metrônomo some no meio e você continua sozinho.' },
   'teclado-3-2': { tipo: 'pulso', motivo: 'Trocar na hora depende do tempo firme por dentro.' },

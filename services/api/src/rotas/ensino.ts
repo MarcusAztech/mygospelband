@@ -1,4 +1,4 @@
-import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -8,6 +8,7 @@ import { abrirAula, buscarProgresso, registrarResultado, salvarNivelamento } fro
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { verDedilhado } from '../servicos/dedilhado.js';
+import { rodadaDeInversoes } from '../servicos/inversoes.js';
 import { registrarTrocas, verTrocas } from '../servicos/trocas-acordes.js';
 import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
@@ -392,6 +393,15 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       tags: ['ensino'], operationId: 'verDedilhado', security: seguranca, response: { 200: TreinoDeDedilhado, 401: Erro },
     },
   }, async (req) => verDedilhado(logado.banco, req.usuarioId!));
+
+  logado.get('/inversoes/rodada', {
+    schema: {
+      summary: 'Uma rodada de trocar de acorde no teclado andando o mínimo',
+      description: 'Três sequências de até quatro acordes seguidos, cada um na posição mais perto da anterior. Vêm primeiro as das músicas com cifra dos cultos recentes e próximos, em forma simples; '
+        + 'o resto são sequências comuns. Quando duas posições andam o mesmo tanto, vem a mais perto de onde a mão começou. A letra nunca vai.',
+      tags: ['ensino'], operationId: 'verRodadaInversoes', security: seguranca, response: { 200: RodadaInversoes, 401: Erro },
+    },
+  }, async (req) => rodadaDeInversoes(logado.banco, req.usuarioId!));
 
   logado.get('/aquecimento', {
     schema: {

@@ -78,6 +78,18 @@ export function simplificar(texto: string, instrumento: InstrumentoEnsino): Acor
   return { nome: nota + (menor ? 'm' : ''), raiz: classeDe(nota), menor };
 }
 
+/** O maior trecho seguido com forma simples, sem repetir acorde. Juntar o que está dos dois lados de outro acorde ensinaria uma troca que a música não tem. Nulo se não há troca. */
+export function trechoSimples(cifra: string[], instrumento: InstrumentoEnsino): Acorde[] | null {
+  const partes: Acorde[][] = [[]];
+  for (const texto of cifra) {
+    const acorde = simplificar(texto, instrumento);
+    if (!acorde) partes.push([]);
+    else if (partes.at(-1)!.at(-1)?.nome !== acorde.nome) partes.at(-1)!.push(acorde);
+  }
+  const maior = partes.reduce((a, b) => (b.length > a.length ? b : a));
+  return maior.length < 2 ? null : maior;
+}
+
 /** Os acordes mais tocados da cifra, em forma simples, na ordem em que aparecem. No baixo, a nota de baixo de cada um. */
 export function daCifra(cifra: string[], instrumento: InstrumentoEnsino): Acorde[] {
   const vistos = new Map<string, Acorde & { vezes: number }>();
