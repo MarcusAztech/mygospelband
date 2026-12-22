@@ -276,6 +276,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/disponibilidade/pedidos`, ListaPedidosDisponibilidade, { token }),
   pedirDisponibilidade: (token: string, igrejaId: string, mes: string, prazo: string) =>
     pedir(`/v1/igrejas/${igrejaId}/disponibilidade/pedidos`, PedidoDisponibilidade, { metodo: 'POST', corpo: { mes, prazo, avisarPorEmail: true }, token }),
+  cobrarDisponibilidade: (token: string, igrejaId: string, pedidoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/disponibilidade/pedidos/${pedidoId}/cobrar`, z.object({ lembrados: z.number() }), { metodo: 'POST', token }),
   apagarPedidoDisponibilidade: (token: string, igrejaId: string, pedidoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/disponibilidade/pedidos/${pedidoId}`, z.null(), { metodo: 'DELETE', token }),
   responderDisponibilidade: (token: string, igrejaId: string, pedidoId: string) =>

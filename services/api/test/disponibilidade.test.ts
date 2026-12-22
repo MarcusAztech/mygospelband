@@ -5,6 +5,7 @@ import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { mensagensDePedidoDisponibilidade } from '../src/servicos/disponibilidade.js';
+import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('e-mail do pedido de disponibilidade', () => {
@@ -24,6 +25,7 @@ describe.skipIf(!temBanco)('disponibilidade do mês', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
+  const push = new EnviadorPushMemoria();
   const rodada = randomUUID().slice(0, 8);
   type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
   const pedir = (token: string, method: Metodo, url: string, payload?: object) =>
@@ -35,7 +37,7 @@ describe.skipIf(!temBanco)('disponibilidade do mês', () => {
   beforeAll(async () => {
     await migrar(URL_DONO!);
     const b = criarBanco(URL_APP!);
-    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, push: { enviador: push } });
     fechar = async () => { await app.close(); await b.pool.end(); };
     lider = await logar(app, enviador, `dp-lider-${rodada}@exemplo.com`);
     ana = await logar(app, enviador, `dp-ana-${rodada}@exemplo.com`);
@@ -43,6 +45,9 @@ describe.skipIf(!temBanco)('disponibilidade do mês', () => {
     igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Disp ${rodada}` })).json().id;
     const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
     for (const t of [ana, bia]) await pedir(t, 'POST', '/convites/aceitar', { codigo });
+    for (const [t, n] of [[ana, 'ana'], [bia, 'bia']] as const) {
+      await pedir(t, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/dp-${n}-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
+    }
   });
   afterAll(async () => { await fechar?.(); });
 
@@ -68,6 +73,17 @@ describe.skipIf(!temBanco)('disponibilidade do mês', () => {
     const doLider = (await pedir(lider, 'GET', `/igrejas/${igreja}/disponibilidade/pedidos`)).json().itens[0];
     expect(doLider.acompanhamento.responderam).toHaveLength(1);
     expect(doLider.acompanhamento.faltam).toHaveLength(2);
+  });
+
+  it('avisa todos no celular ao pedir; o lembrete vai só para quem falta, uma vez a cada 12h', async () => {
+    expect(push.enviados.filter((e) => e.carga.titulo.startsWith('Quais dias você não pode')).length).toBe(2);
+    push.enviados.length = 0;
+    expect((await pedir(ana, 'POST', `/igrejas/${igreja}/disponibilidade/pedidos/${pedido}/cobrar`)).statusCode).toBe(403);
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/disponibilidade/pedidos/${pedido}/cobrar`);
+    expect(r.json()).toEqual({ lembrados: 1 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.map((e) => e.endpoint.split('/').pop())).toEqual([`dp-bia-${rodada}`]);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/disponibilidade/pedidos/${pedido}/cobrar`)).statusCode).toBe(429);
   });
 
   it('a liderança apaga o pedido', async () => {
