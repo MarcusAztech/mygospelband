@@ -11,6 +11,7 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { bpmDosToques, BUSCAS, duracaoDoMapa, duracaoTexto, lerBpm, lerDuracao, NOME_SERVICO, NOME_TEMA } from './dados';
 import { EditorQuemToca } from './quem-toca';
 import { EditorCena } from './editor-cena';
+import { aproveitar, lerMapaEscrito, mapaEscrito } from './mapa-da-cifra';
 import { PreviaLuz } from './previa-luz';
 import type { RascunhoMusica, RascunhoVersao } from './rascunhos';
 
@@ -222,6 +223,8 @@ function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => v
 
 function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: number | null; compasso: string | null; aoMudar: (m: ParteMapa[]) => void }) {
   const [previa, setPrevia] = useState(false);
+  const [escrito, setEscrito] = useState<string | null>(null);
+  const lido = lerMapaEscrito(escrito ?? '');
   const duracao = duracaoDoMapa(mapa, bpm, compasso);
   const trocar = (n: number, p: Partial<ParteMapa>) => aoMudar(mapa.map((x, k) => (k === n ? { ...x, ...p } : x)));
   return (
@@ -242,6 +245,7 @@ function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: 
                 onChangeText={(t) => { const c = Number(t.replace(/\D/g, '')); trocar(n, { compassos: c ? Math.min(64, c) : undefined }); }} />
             </View>
             <View style={{ flex: 1 }}><Texto suave>{p.vezes > 1 ? 'compassos em cada vez' : 'compassos'}</Texto></View>
+            {mapa.length < 40 && <Acao titulo="Repetir no fim" rotulo={`Pôr ${p.parte} de novo no fim`} aoTocar={() => aoMudar([...mapa, { ...p }])} />}
           </View>
           <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder="Dinâmica: bem baixo, cresce…" />
           <EditorQuemToca parte={p} aoMudar={(tocam) => trocar(n, { tocam })} />
@@ -253,6 +257,17 @@ function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: 
       <View style={estilos.fila}>
         {PARTES.map((parte) => <Acao key={parte} titulo={`+ ${parte}`} aoTocar={() => { if (mapa.length < 40) aoMudar([...mapa, { parte, vezes: 1 }]); }} />)}
       </View>
+      {escrito === null ? <Acao titulo="Escrever o mapa de uma vez" aoTocar={() => setEscrito('')} /> : (
+        <>
+          <Campo value={escrito} onChangeText={setEscrito} multiline accessibilityLabel="Mapa escrito" placeholder="Intro, Verso, Refrão 2x, Ponte (só voz), Refrão 3x" />
+          {lido.length > 0 && <Texto suave>{mapaEscrito(lido)}</Texto>}
+          {mapa.length > 0 && lido.length > 0 && <Texto suave>Entra no lugar do mapa atual. As partes de mesmo nome guardam compassos, luz e quem toca.</Texto>}
+          <View style={estilos.fila}>
+            {lido.length > 0 && <Acao titulo="Usar este mapa" aoTocar={() => { aoMudar(aproveitar(lido, mapa)); setEscrito(null); }} />}
+            <Acao titulo="Fechar" rotulo="Fechar o mapa escrito" aoTocar={() => setEscrito(null)} />
+          </View>
+        </>
+      )}
       {mapa.length > 0 && <Acao titulo={previa ? 'Fechar a prévia da luz' : 'Ver a luz no palco'} aoTocar={() => setPrevia((v) => !v)} />}
       {previa && <PreviaLuz mapa={mapa} bpm={bpm} />}
     </>
