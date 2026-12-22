@@ -21,9 +21,12 @@ export default function TelaRelatorioEscala() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
   const [periodo, setPeriodo] = useState<Periodo>('90');
+  const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId && lider });
+  const [ministerioId, setMinisterioId] = useState('todos');
+  const doMinisterio = ministerioId === 'todos' ? null : ministerioId;
   const rel = useQuery({
-    queryKey: ['relatorio-escala', igrejaId, periodo],
-    queryFn: () => api.relatorioEscala(token!, igrejaId!, Number(periodo)),
+    queryKey: ['relatorio-escala', igrejaId, periodo, doMinisterio],
+    queryFn: () => api.relatorioEscala(token!, igrejaId!, Number(periodo), doMinisterio),
     enabled: !!token && !!igrejaId && lider,
   });
   const r = rel.data;
@@ -38,6 +41,10 @@ export default function TelaRelatorioEscala() {
       ) : (
         <>
           <Pilulas opcoes={[...PERIODOS]} valor={periodo} aoEscolher={setPeriodo} />
+          {(ministerios.data?.itens.length ?? 0) > 1 && (
+            <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos os ministérios' }, ...ministerios.data!.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
+              valor={ministerioId} aoEscolher={setMinisterioId} />
+          )}
           {rel.isError && <Texto>{rel.error.message}</Texto>}
           {r && <TicoDiz>{resumoDoTico(r)}</TicoDiz>}
           {r && r.pessoas.length > 0 && (

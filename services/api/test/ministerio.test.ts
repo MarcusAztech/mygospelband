@@ -260,6 +260,17 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(again.json()).toMatchObject({ cultos: [], jaExistiam: 2 });
   });
 
+  it('o relatório por ministério conta só os cultos dele e mostra só quem participa', async () => {
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: `Jovens ${rodada}` })).json();
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min.id}/membros`, { membros: [{ membroId: membroMusico, instrumentos: ['voz'] }] });
+    const data = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, ministerioId: min.id })).json();
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/escala`, { membroId: membroMusico, funcao: 'Voz' });
+    const rel = (await pedir(lider, 'GET', `/igrejas/${igreja}/relatorio-escala?dias=30&ministerioId=${min.id}`)).json();
+    expect(rel.cultos).toBe(1);
+    expect(rel.pessoas.map((p: { membroId: string; vezes: number }) => [p.membroId, p.vezes])).toEqual([[membroMusico, 1]]);
+  });
+
   it('ensaio com título: o líder cria, muda a data e cancela; o músico só vê', async () => {
     const quarta = new Date(Date.now() + 9 * 86_400_000);
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: quarta.toISOString(), tipo: 'ensaio', titulo: 'Ensaio geral' });

@@ -1,7 +1,7 @@
 import type { RelatorioEscala } from '@mgb/contratos';
 import { and, eq, gte, lte } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, membros, usuarios } from '../db/esquema/index.js';
+import { cultos, escalas, membros, ministerioMembros, usuarios } from '../db/esquema/index.js';
 
 export interface LinhaEscala {
   membroId: string | null;
@@ -48,16 +48,26 @@ export function resumirEscala(pessoas: Pessoa[], linhas: LinhaEscala[]): Pick<Re
   };
 }
 
-/** Relatório dos últimos `dias` até agora. Roda dentro de comContexto da igreja (RLS). */
-export async function relatorioEscala(tx: Transacao, igrejaId: string, dias: number, agora = new Date()): Promise<RelatorioEscala> {
+/**
+ * Relatório dos últimos `dias` até agora. Com `ministerioId`, conta só os cultos do ministério e
+ * lista só quem participa dele (mais quem tocou nesses cultos). Roda dentro de comContexto da igreja (RLS).
+ */
+export async function relatorioEscala(tx: Transacao, igrejaId: string, dias: number, agora = new Date(), ministerioId?: string): Promise<RelatorioEscala> {
   const de = new Date(agora.getTime() - dias * 86_400_000);
-  const periodo = and(eq(cultos.igrejaId, igrejaId), gte(cultos.data, de), lte(cultos.data, agora));
-  const pessoas = await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar })
+  const periodo = and(eq(cultos.igrejaId, igrejaId), gte(cultos.data, de), lte(cultos.data, agora),
+    ministerioId ? eq(cultos.ministerioId, ministerioId) : undefined);
+  const todas = await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar })
     .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(eq(membros.igrejaId, igrejaId));
+  const doMinisterio = ministerioId
+    ? new Set((await tx.select({ membroId: ministerioMembros.membroId }).from(ministerioMembros)
+      .where(eq(ministerioMembros.ministerioId, ministerioId))).map((m) => m.membroId))
+    : null;
   const linhas = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, confirmacao: escalas.confirmacao, data: cultos.data })
     .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
     .where(periodo);
   const lista = await tx.select({ id: cultos.id }).from(cultos).where(periodo);
+  const tocaram = new Set(linhas.map((l) => l.membroId));
+  const pessoas = doMinisterio ? todas.filter((p) => doMinisterio.has(p.membroId) || tocaram.has(p.membroId)) : todas;
   return { de: de.toISOString(), ate: agora.toISOString(), cultos: lista.length, ...resumirEscala(pessoas, linhas) };
 }
