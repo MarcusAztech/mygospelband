@@ -229,6 +229,18 @@ export const CriarMusicasEmLote = z.object({ itens: z.array(CriarMusicaIgreja).m
 export type CriarMusicasEmLote = z.input<typeof CriarMusicasEmLote>;
 export const MusicasCriadas = z.object({ ids: z.array(z.uuid()) });
 
+/** Põe e tira o mesmo momento de várias músicas da igreja. Os outros momentos de cada uma ficam. */
+export const MarcarMomentos = z.object({
+  mudancas: z.array(z.object({
+    tema: Tema,
+    por: z.array(z.uuid()).max(1000).default([]),
+    tirar: z.array(z.uuid()).max(1000).default([]),
+  })).min(1).max(TEMAS.length),
+});
+export type MarcarMomentos = z.input<typeof MarcarMomentos>;
+/** Quantas músicas mudaram de verdade. */
+export const MomentosMarcados = z.object({ mudaram: z.number().int() });
+
 /** Título, artista e versão lidos de um link colado, para preencher o cadastro. */
 export const DadosDoLink = z.object({
   servico: ServicoMusica,
