@@ -1,6 +1,6 @@
 import type { Culto, ItemEscala } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andarMes, cultosDoMes, diaCurto, limitesDoMes, mensagemDoMes, mesDe, nomeDoMes, porFuncao } from './escala-mes';
+import { andarMes, cultosDoMes, minhasPendentes, diaCurto, limitesDoMes, mensagemDoMes, mesDe, nomeDoMes, porFuncao } from './escala-mes';
 
 const item = (usuarioId: string | null, nome: string, funcao: string, confirmacao: ItemEscala['confirmacao'] = 'confirmado'): ItemEscala => ({
   id: `${nome}-${funcao}`, membroId: usuarioId ? `m-${usuarioId}` : null, usuarioId, nome, avatar: null, convidado: !usuarioId,
@@ -27,7 +27,9 @@ describe('escala do mês', () => {
       culto('fora', '2027-01-01T03:00:00.000Z', [item('eu', 'Ana', 'Voz')]),
     ];
     expect(cultosDoMes(cs, { ano: 2026, mes: 11 }).map((c) => c.id)).toEqual(['a', 'b']);
-    expect(cultosDoMes(cs, { ano: 2026, mes: 11 }, 'eu', true).map((c) => c.id)).toEqual(['a']);
+    expect(cultosDoMes(cs, { ano: 2026, mes: 11 }, { meuId: 'eu', soMeus: true }).map((c) => c.id)).toEqual(['a']);
+    const comMin = [culto('x', '2026-12-06T22:00:00.000Z', [], { ministerioId: 'jovens' }), culto('y', '2026-12-07T22:00:00.000Z', [])];
+    expect(cultosDoMes(comMin, { ano: 2026, mes: 11 }, { ministerioId: 'jovens' }).map((c) => c.id)).toEqual(['x']);
   });
 
   it('agrupa por função sem quem recusou e monta a mensagem do grupo', () => {
@@ -44,5 +46,14 @@ describe('escala do mês', () => {
       '', '*Qui 10/12 · 20:30 · Ensaio de Natal*', 'Escala ainda não montada',
       '', 'Confirme sua presença no app: https://app/x',
     ].join('\n'));
+  });
+
+  it('minhas pendentes: só as que ainda vão acontecer', () => {
+    const cs = [
+      culto('passou', '2026-12-01T22:00:00.000Z', [item('eu', 'Ana', 'Voz', 'pendente')]),
+      culto('vem', '2026-12-27T22:00:00.000Z', [item('eu', 'Ana', 'Voz', 'pendente'), item('eu', 'Ana', 'Violão', 'confirmado'), item('u2', 'Bia', 'Voz', 'pendente')]),
+    ];
+    expect(minhasPendentes(cs, 'eu', new Date('2026-12-22T12:00:00Z'))).toEqual(['Ana-Voz']);
+    expect(minhasPendentes(cs, undefined, new Date())).toEqual([]);
   });
 });
