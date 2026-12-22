@@ -1,5 +1,5 @@
 import {
-  DecidirRetirada, Erro, Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, PaginaLetras, PedirRetirada, SalvarLetra,
+  chaveDaLetra, DecidirRetirada, Erro, Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, MINIMO_TRECHO_LETRA, PaginaLetras, PedirRetirada, SalvarLetra,
 } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { souRevisor } from '../servicos/comunidade.js';
 import {
-  apagarLetra, buscarLetra, decidirRetirada, letrasDaIgreja, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra,
+  acharPelaLetra, apagarLetra, buscarLetra, decidirRetirada, letrasDaIgreja, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra,
 } from '../servicos/letras.js';
 
 const seguranca = [{ bearer: [] }];
@@ -120,6 +120,21 @@ export const rotasLetras: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
       const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
       if (!ctx) return;
       return comContexto(app.banco, ctx, (tx) => letrasDaIgreja(tx, ctx.igrejaId, req.query.depois, req.query.limite));
+    });
+
+    privado.get('/igrejas/:igrejaId/letras/busca', {
+      schema: {
+        summary: 'Acha músicas por um trecho da letra que a igreja guardou (qualquer membro)',
+        description: 'Ignora acento, maiúscula, pontuação e acordes. Devolve até 20 músicas, com a linha em que o trecho começa.',
+        tags: ['músicas'], operationId: 'acharPelaLetra', security: seguranca,
+        params: ParamIgreja,
+        querystring: z.object({ trecho: z.string().max(200).refine((t) => chaveDaLetra(t).length >= MINIMO_TRECHO_LETRA, { message: 'Escreva um pedaço maior da letra.' }) }),
+        response: { 200: ListaAchadasNaLetra, 400: Erro, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return { itens: await comContexto(app.banco, ctx, (tx) => acharPelaLetra(tx, ctx.igrejaId, req.query.trecho)) };
     });
 
     // ---------- Revisão dos pedidos ----------

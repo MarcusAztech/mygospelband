@@ -1,4 +1,4 @@
-import { acordesPorParte, ehAcorde, lerLetra, transporAcorde, type LinhaLetra } from '@mgb/contratos';
+import { acharNaLetra, acordesPorParte, ehAcorde, lerLetra, transporAcorde, type LinhaLetra } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 
 /** "[G]Palavra" de volta em texto, para comparar fácil. */
@@ -43,5 +43,22 @@ describe('transpor', () => {
   });
   it('não mexe no que não é acorde nem quando o tom é o mesmo', () => {
     expect([transporAcorde('2x', 2, 'A'), transporAcorde('|', 2, 'A'), transporAcorde('Db', 0, 'E')]).toEqual(['2x', '|', 'Db']);
+  });
+});
+
+describe('achar pelo pedaço da letra', () => {
+  const cifra = '[Refrão]\nG      D\nCéu de papel, ó céu\n  Em\nbarco de latão\n\nPalavra a[D]qui, [Coro]';
+  it('ignora acento, pontuação e acordes, e mostra a linha como foi escrita', () => {
+    expect(acharNaLetra(cifra, 'ceu DE papel')).toBe('Céu de papel, ó céu');
+    expect(acharNaLetra(cifra, 'palavra aqui')).toBe('Palavra aqui, [Coro]');
+  });
+  it('o trecho pode passar para a linha de baixo', () => {
+    expect(acharNaLetra(cifra, 'papel o ceu barco')).toBe('Céu de papel, ó céu');
+    expect(acharNaLetra(cifra, 'barco')).toBe('barco de latão');
+  });
+  it('nome da parte e linha de acordes não contam', () => {
+    expect(acharNaLetra(cifra, 'refrão')).toBeNull();
+    expect(acharNaLetra(cifra, 'g d')).toBeNull();
+    expect(acharNaLetra(cifra, ' ,. ')).toBeNull();
   });
 });

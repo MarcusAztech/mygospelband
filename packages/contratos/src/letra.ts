@@ -40,6 +40,13 @@ export type ListaLetras = z.infer<typeof ListaLetras>;
 export const PaginaLetras = ListaLetras.extend({ depois: z.uuid().nullable() });
 export type PaginaLetras = z.infer<typeof PaginaLetras>;
 
+/** Música achada por um pedaço da letra: `trecho` é a linha em que ele começa, sem os acordes. */
+export const AchadaNaLetra = z.object({ musicaId: z.uuid(), versaoId: z.uuid(), trecho: z.string() });
+export type AchadaNaLetra = z.infer<typeof AchadaNaLetra>;
+export const ListaAchadasNaLetra = z.object({ itens: z.array(AchadaNaLetra) });
+/** Menos letras que isso acharia quase todas as músicas. */
+export const MINIMO_TRECHO_LETRA = 4;
+
 // ---------- Pedido de retirada (quem tem o direito não precisa de conta) ----------
 
 export const PedirRetirada = z.object({
@@ -191,4 +198,30 @@ export function acordesPorParte(conteudo: string): { parte: string | null; acord
     partes.at(-1)!.acordes.push(...l.palavras.flat().flatMap((t) => (t.acorde && ehAcorde(t.acorde) ? [t.acorde] : [])));
   }
   return partes.filter((p) => p.acordes.length > 0);
+}
+
+// ---------- Busca por um pedaço da letra ----------
+
+/** Só letras e números, sem acento, com um espaço entre as palavras. */
+export const chaveDaLetra = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** A linha da letra em que o trecho começa, sem os acordes. O trecho pode continuar na linha de baixo. Nulo = não tem. */
+export function acharNaLetra(conteudo: string, trecho: string): string | null {
+  const procurado = chaveDaLetra(trecho);
+  if (!procurado) return null;
+  const versos: { em: number; texto: string }[] = [];
+  let tudo = '';
+  for (const linha of conteudo.split('\n')) {
+    if (ehLinhaDeAcordes(linha)) continue;
+    const nome = /^\s*\[([^\]]+)\]\s*$/.exec(linha);
+    if (nome) continue;
+    // Entre colchetes no meio da palavra só há acorde: "a[D]qui" é "aqui".
+    const texto = linha.replace(/\[([^\]]+)\]/g, (tudoIsso, dentro: string) => (ehAcorde(dentro.trim()) ? '' : tudoIsso)).replace(/\s+/g, ' ').trim();
+    const chave = chaveDaLetra(texto);
+    if (!chave) continue;
+    versos.push({ em: tudo.length, texto });
+    tudo += `${chave} `;
+  }
+  const onde = tudo.indexOf(procurado);
+  return onde < 0 ? null : versos.findLast((v) => v.em <= onde)!.texto;
 }

@@ -21,7 +21,7 @@ import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { InstrumentoEnsino, TomEscolhido } from '@mgb/contratos';
+import { InstrumentoEnsino, MINIMO_TRECHO_LETRA, TomEscolhido } from '@mgb/contratos';
 import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
@@ -42,7 +42,7 @@ import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, vezesDa
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
 import { listarPublicacoes } from '../servicos/comunidade.js';
-import { letrasDoCulto } from '../servicos/letras.js';
+import { acharPelaLetra, letrasDoCulto } from '../servicos/letras.js';
 import { partiturasDoCulto } from '../servicos/partituras.js';
 import { listarImagensTelao } from '../servicos/telao-imagens.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
@@ -754,6 +754,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async ({ igrejaId, cultoId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: (await comContexto(banco, { usuarioId, igrejaId }, (tx) => letrasDoCulto(tx, cultoId))) ?? [] });
+  });
+
+  servidor.registerTool('letras_buscar', {
+    title: 'Achar música por um trecho da letra',
+    description: 'Procura um pedaço da letra nas letras que a própria igreja guardou e devolve até 20 músicas, com a linha em que ele aparece. Ignora acento e acordes. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      trecho: z.string().min(MINIMO_TRECHO_LETRA).max(200).describe('Pedaço da letra'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, trecho }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => acharPelaLetra(tx, igrejaId, trecho)) });
   });
 
   servidor.registerTool('partituras_do_culto_ver', {

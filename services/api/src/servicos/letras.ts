@@ -1,9 +1,9 @@
-import type { DecidirRetirada, Letra, PaginaLetras, LetraEncontrada, PedidoRetirada, PedirRetirada, SalvarLetra } from '@mgb/contratos';
+import { acharNaLetra, type AchadaNaLetra, type DecidirRetirada, type Letra, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { and, asc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Transacao } from '../db/cliente.js';
 import { versaoRetirada } from './partituras.js';
-import { cultos, musicaVersoes, repertorioItens, repertorios, versaoLetras } from '../db/esquema/index.js';
+import { cultos, musicas, musicaVersoes, repertorioItens, repertorios, versaoLetras } from '../db/esquema/index.js';
 
 const colunas = {
   versaoId: versaoLetras.versaoId, musicaId: musicaVersoes.musicaId, conteudo: versaoLetras.conteudo, tom: versaoLetras.tom,
@@ -41,6 +41,22 @@ export async function letrasDaIgreja(tx: Transacao, igrejaId: string, depois: st
     .orderBy(asc(versaoLetras.versaoId)).limit(limite + 1);
   const itens = linhas.slice(0, limite).map(paraLetra);
   return { itens, depois: linhas.length > limite ? itens.at(-1)!.versaoId : null };
+}
+
+/** Músicas com aquele trecho na letra, em qualquer versão da igreja. Uma linha por música, em ordem de título. */
+export async function acharPelaLetra(tx: Transacao, igrejaId: string, trecho: string, limite = 20): Promise<AchadaNaLetra[]> {
+  const linhas = await tx.select({ musicaId: musicaVersoes.musicaId, versaoId: versaoLetras.versaoId, conteudo: versaoLetras.conteudo })
+    .from(versaoLetras).innerJoin(musicaVersoes, eq(musicaVersoes.id, versaoLetras.versaoId)).innerJoin(musicas, eq(musicas.id, musicaVersoes.musicaId))
+    .where(and(eq(versaoLetras.igrejaId, igrejaId), isNull(versaoLetras.retiradaEm)))
+    .orderBy(asc(musicas.titulo), asc(versaoLetras.versaoId));
+  const achadas = new Map<string, AchadaNaLetra>();
+  for (const { conteudo, ...l } of linhas) {
+    if (achadas.has(l.musicaId)) continue;
+    const verso = acharNaLetra(conteudo ?? '', trecho);
+    if (verso) achadas.set(l.musicaId, { ...l, trecho: verso });
+    if (achadas.size === limite) break;
+  }
+  return [...achadas.values()];
 }
 
 /** Cria ou troca a letra. 'versao' = não é uma versão desta igreja; 'retirada' = saiu a pedido de quem tem o direito. */
