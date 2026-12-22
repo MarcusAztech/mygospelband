@@ -1,13 +1,14 @@
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
+import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { InstrumentoEnsino } from '@mgb/contratos';
+import { InstrumentoEnsino, TomEscolhido } from '@mgb/contratos';
 import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
@@ -103,6 +104,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     description: 'Monta oito perguntas de ouvido com os acordes das músicas dos cultos recentes e próximos das igrejas da conta. A rodada se faz no app, que toca as notas. Não traz a letra. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeOuvido(banco, usuarioId)));
+
+  servidor.registerTool('graus_do_tom_ver', {
+    title: 'Ver os acordes de um tom em graus',
+    description: 'Mostra os sete acordes do tom em graus (I, ii, IV...), o papel de cada um e as músicas com cifra dos cultos recentes e próximos escritas em graus. Sem tom, usa o da primeira música. Não traz a letra. Só leitura.',
+    inputSchema: { tom: TomEscolhido.optional().describe('Tom, como G, F# ou Em') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ tom }) => {
+    const teoria = await teoriaEmGraus(banco, usuarioId, tom);
+    return teoria ? resposta(teoria) : { isError: true, content: [{ type: 'text' as const, text: 'Não conheço esse tom.' }] };
+  });
 
   servidor.registerTool('conquistas_ver', {
     title: 'Ver as minhas conquistas',

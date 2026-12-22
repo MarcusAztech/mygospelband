@@ -2,7 +2,7 @@ import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilh
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
-import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
+import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, TeoriaEmGraus, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
@@ -162,6 +162,7 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/tons-por-voz`, TonsPorVoz, { token }),
   definirMelodia: (token: string, igrejaId: string, musicaId: string, versaoId: string, melodia: ExtremosMelodia | null) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/melodia`, DefinirMelodia, { metodo: 'PUT', corpo: { melodia }, token }),
+  graus: (token: string, tom?: string) => pedir(`/v1/graus${tom ? `?tom=${encodeURIComponent(tom)}` : ''}`, TeoriaEmGraus, { token }),
   rodadaOuvido: (token: string) => pedir('/v1/ouvido/rodada', RodadaOuvido, { token }),
   registrarOuvido: (token: string, nota: number) => pedir('/v1/ouvido/resultados', OuvidoFeito, { metodo: 'POST', corpo: { nota }, token }),
   provaNivelamento: (instrumento: InstrumentoEnsino) => pedir(`/v1/nivelamentos/prova/${instrumento}`, ProvaNivelamento),
