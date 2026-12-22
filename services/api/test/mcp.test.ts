@@ -93,6 +93,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'musicas_relatorio_ver',
       'ouvido_rodada_ver',
       'partituras_do_culto_ver',
+      'pedidos_ministerio_ver',
       'professor_ver',
       'progresso_ver',
       'prontidao_ver',

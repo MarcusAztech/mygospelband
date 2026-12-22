@@ -870,3 +870,35 @@ export const FichaEncontro = z.object({
   tarefas: z.array(z.object({ texto: z.string(), responsavel: z.string().nullable(), feita: z.boolean() })),
 });
 export type FichaEncontro = z.infer<typeof FichaEncontro>;
+// ——— Pedir para entrar no ministério ———
+
+export const EstadoPedido = z.enum(['pendente', 'aceito', 'recusado']);
+
+/** "Quero entrar neste ministério". */
+export const PedidoMinisterio = z.object({
+  id: z.uuid(),
+  ministerioId: z.uuid(),
+  ministerio: z.string(),
+  pessoa: z.object({ membroId: z.uuid(), usuarioId: z.uuid().nullable(), nome: z.string(), avatar: z.string().nullable() }),
+  instrumentos: z.array(Instrumento),
+  recado: z.string().nullable(),
+  estado: EstadoPedido,
+  criadoEm: z.string(),
+  meu: z.boolean(),
+});
+export type PedidoMinisterio = z.infer<typeof PedidoMinisterio>;
+export const ListaPedidosMinisterio = z.object({ itens: z.array(PedidoMinisterio) });
+export type ListaPedidosMinisterio = z.infer<typeof ListaPedidosMinisterio>;
+
+export const PedirMinisterio = z.object({
+  instrumentos: z.array(Instrumento).max(7).default([]),
+  recado: z.string().trim().max(500).nullish(),
+});
+export type PedirMinisterio = z.infer<typeof PedirMinisterio>;
+
+export const DecidirPedido = z.object({
+  aceitar: z.boolean(),
+  /** A liderança pode ajustar os instrumentos ao aceitar. */
+  instrumentos: z.array(Instrumento).max(7).optional(),
+});
+export type DecidirPedido = z.infer<typeof DecidirPedido>;

@@ -9,6 +9,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { IconeInstrumento } from '@/lib/instrumentos';
+import { PedirParaEntrar } from '@/lib/ministerio/pedidos';
 import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
 import { PublicarRascunho } from '@/lib/ministerio/rascunho';
 import { fraseSemEscala } from '@/lib/ministerio/rascunho-dados';
@@ -77,8 +78,8 @@ export default function TelaMinisterio() {
                 </View>
               </View>
             ))}
-            {meuId && !m.membros.some((p) => p.usuarioId === meuId) && !lider && (
-              <Texto suave>Quer entrar neste ministério? Fala com a liderança.</Texto>
+            {meuId && !m.membros.some((p) => p.usuarioId === meuId) && !lider && igrejaId && token && (
+              <PedirParaEntrar ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token} />
             )}
           </Cartao>
 

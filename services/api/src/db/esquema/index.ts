@@ -18,3 +18,4 @@ export * from './assinaturas.js';
 export * from './conversa.js';
 export * from './aulas-indicadas.js';
 export * from './retornos.js';
+export * from './pedidos-ministerio.js';
