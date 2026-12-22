@@ -10,7 +10,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { moverTom } from '@/lib/musicas/ajustar-lista';
 import { LerAnotacao, MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { buscarLetra } from '@/lib/musicas/buscar-letra';
-import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, Links, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { filtrarMusicas, nossa, resumoVersao, versaoPrincipal } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
@@ -243,6 +243,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
             lista={{ nome: null, detalhe: '', arquivo: musica.titulo, itens: [{ musicaId: musica.id, titulo: musica.titulo, tom, ordem: 1, versao }] }} />
         )}
         {rodape?.(versaoId, tom)}
+        {!!versao?.links.length && <View style={{ gap: espaco.p }}><Texto suave>Ouvir esta versão</Texto><Links links={versao.links} /></View>}
         <MinhaAnotacao soMudar musicaId={musica.id} titulo={musica.titulo} igrejaId={igrejaId} token={token} />
         {cifra && <Capotraste letra={cifra} tom={tom} casa={capo} aoMudar={setCasa} />}
       </ScrollView>
