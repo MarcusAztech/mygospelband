@@ -151,6 +151,12 @@ export const CriarMusicaIgreja = SalvarMusica.extend({
 });
 export type CriarMusicaIgreja = z.input<typeof CriarMusicaIgreja>;
 
+/** A lista que a igreja já tem, de uma vez. Entram todas ou nenhuma. */
+export const MAXIMO_LOTE_MUSICAS = 300;
+export const CriarMusicasEmLote = z.object({ itens: z.array(CriarMusicaIgreja).min(1).max(MAXIMO_LOTE_MUSICAS) });
+export type CriarMusicasEmLote = z.input<typeof CriarMusicasEmLote>;
+export const MusicasCriadas = z.object({ ids: z.array(z.uuid()) });
+
 /** Título, artista e versão lidos de um link colado, para preencher o cadastro. */
 export const DadosDoLink = z.object({
   servico: ServicoMusica,
