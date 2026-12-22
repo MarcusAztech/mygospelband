@@ -63,6 +63,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'letras_do_culto_ver',
       'membros_listar',
       'meu_historico_escala_ver',
+      'minhas_anotacoes_listar',
       'minhas_escalas_ver',
       'ministerios_listar',
       'musicas_da_igreja_listar',

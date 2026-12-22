@@ -4,6 +4,7 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { useTelaAcesa } from '@/lib/musicas/tela-telao';
@@ -90,6 +91,7 @@ export default function Acompanhar() {
       </View>
       {/* Música nova começa do topo: a chave refaz a rolagem. */}
       <ScrollView key={ordem} ref={rolagem} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
+        <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
         <View style={estilos.folha} onLayout={(e) => { topoDaFolha.current = e.nativeEvent.layout.y; }}>
           {letra
             ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} />

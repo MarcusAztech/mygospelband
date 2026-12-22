@@ -8,7 +8,7 @@ import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
-import { LinkConvidado, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
+import { AnotacaoMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
@@ -268,6 +268,9 @@ export const api = {
   musica: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { token }),
   criarMusica: (token: string, igrejaId: string, corpo: CriarMusicaIgreja) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica, { metodo: 'POST', corpo, token }),
+  minhasAnotacoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/anotacoes`, ListaAnotacoes, { token }),
+  anotar: (token: string, igrejaId: string, id: string, texto: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/anotacao`, AnotacaoMusica, { metodo: 'PUT', corpo: { texto }, token }),
   sugerirMusica: (token: string, igrejaId: string, id: string, recado: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/sugestao`, Musica, { metodo: 'PUT', corpo: { recado }, token }),
   tirarSugestao: (token: string, igrejaId: string, id: string, todas = false) =>

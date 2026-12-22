@@ -7,6 +7,7 @@ export * from './operacao.js';
 export * from './ensino.js';
 export * from './prontidao.js';
 export * from './sugestoes.js';
+export * from './anotacoes.js';
 export * from './recados.js';
 export * from './roteiro.js';
 export * from './disponibilidade.js';

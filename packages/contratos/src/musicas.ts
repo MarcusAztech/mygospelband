@@ -138,6 +138,15 @@ export type SugestaoMusica = z.infer<typeof SugestaoMusica>;
 export const SugerirMusica = z.object({ recado: z.string().trim().max(200).transform((t) => t || null).nullable().default(null) });
 export type SugerirMusica = z.input<typeof SugerirMusica>;
 
+/** O que a pessoa escreveu para si sobre a música. Ninguém mais vê, nem a liderança. */
+export const AnotacaoMusica = z.object({ musicaId: z.uuid(), texto: z.string() });
+export type AnotacaoMusica = z.infer<typeof AnotacaoMusica>;
+export const ListaAnotacoes = z.object({ itens: z.array(AnotacaoMusica) });
+export type ListaAnotacoes = z.infer<typeof ListaAnotacoes>;
+/** Texto vazio apaga a anotação. */
+export const SalvarAnotacao = z.object({ texto: z.string().trim().max(2000) });
+export type SalvarAnotacao = z.input<typeof SalvarAnotacao>;
+
 export const Musica = z.object({
   id: z.uuid(),
   titulo: z.string(),

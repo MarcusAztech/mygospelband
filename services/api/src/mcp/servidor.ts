@@ -22,6 +22,7 @@ import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
 import { listarTrocas } from '../servicos/trocas.js';
+import { minhasAnotacoes } from '../servicos/anotacoes.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
@@ -384,6 +385,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ igrejaId, dias }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioMusicas(tx, igrejaId, dias)));
+  });
+
+  servidor.registerTool('minhas_anotacoes_listar', {
+    title: 'Listar as minhas anotações nas músicas',
+    description: 'O que a própria pessoa escreveu para si em cada música da igreja (capotraste, timbre, entradas). Ninguém mais tem acesso. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, minhasAnotacoes));
   });
 
   servidor.registerTool('musicas_da_igreja_listar', {
