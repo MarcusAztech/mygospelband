@@ -83,3 +83,25 @@ async function arquivo(pedido) {
   if (resposta.ok) await cache.put(pedido, resposta.clone());
   return resposta;
 }
+
+// Notificações no aparelho (Web Push). O servidor manda { titulo, corpo, url, etiqueta }.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { corpo: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || 'MyGospelBand', {
+    body: d.corpo || '', tag: d.etiqueta, renotify: !!d.etiqueta, icon: '/favicon.ico', badge: '/favicon.ico', lang: 'pt-BR',
+    data: { url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/' },
+  }));
+});
+
+// Tocar na notificação abre o app no lugar certo; se o app já está aberto, usa a mesma janela.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const destino = new URL(e.notification.data?.url || '/', self.location.origin).href;
+  e.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const aberta = janelas.find((j) => new URL(j.url).origin === self.location.origin);
+    if (aberta) { await aberta.focus(); return aberta.navigate(destino).catch(() => undefined); }
+    return self.clients.openWindow(destino);
+  })());
+});

@@ -3,6 +3,7 @@ import { fraseDaChegada, linhasDoRepertorio, type ItemRepertorio } from '@mgb/co
 import { sql } from 'drizzle-orm';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import type { Banco } from '../db/cliente.js';
+import type { CargaPush, Push } from './push.js';
 
 /** Fuso usado nos e-mails. As igrejas do piloto estão no horário de Brasília. */
 export const FUSO_AVISOS = 'America/Sao_Paulo';
@@ -120,12 +121,28 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
   };
 }
 
+/** Notificação curta no aparelho, com o mesmo aviso do e-mail. */
+export function cargaDoAviso(a: AvisoReservado): CargaPush {
+  const quando = dataPorExtenso(a.data);
+  const chamar = comoChamar(a);
+  const etiqueta = `escala-${a.escala_id}`;
+  if (a.tipo === 'recusou') {
+    return { titulo: `${a.quem} não pode tocar`, corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para achar substituto.`, url: `/culto/${a.culto_id}`, etiqueta: `recusou-${a.escala_id}` };
+  }
+  if (a.tipo === 'sem_resposta') return { titulo: 'Falta sua resposta na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}.`, url: '/', etiqueta };
+  if (a.tipo === 'escalado') return { titulo: 'Você está na escala', corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para confirmar.`, url: '/', etiqueta };
+  const chegada = fraseDaChegada(a.data, a.chegada_min);
+  return { titulo: `Amanhã tem ${chamar.curto}`, corpo: `${a.funcao}, ${quando}.${chegada ? ` ${chegada}.` : ''}`, url: '/', etiqueta };
+}
+
 export interface OpcoesAvisos {
   enviador: EnviadorEmail;
   segredo: string;
   urlPublica: string;
   limite?: number;
   log?: (msg: string, erro?: unknown) => void;
+  /** Também avisa no aparelho de quem ligou as notificações. */
+  push?: Push;
 }
 
 /** Reserva os avisos devidos, manda um por um e anota o resultado. Devolve quantos saíram. */
@@ -138,6 +155,8 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
     try {
       await o.enviador.enviar(mensagemDoAviso(a, o.urlPublica, o.segredo));
       enviados++;
+      // Push é extra: se falhar, o e-mail já saiu.
+      if (o.push) await o.push.avisar([a.usuario_id], cargaDoAviso(a)).catch((e: unknown) => o.log?.(`push do aviso ${a.aviso_id} falhou`, e));
     } catch (e) {
       erro = e instanceof Error ? e.message : String(e);
       o.log?.(`aviso ${a.aviso_id} falhou`, e);

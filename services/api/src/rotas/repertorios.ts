@@ -5,11 +5,12 @@ import { and, eq, gte, isNull, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { EnviadorEmail } from '../auth/email.js';
+import type { Push } from '../servicos/push.js';
 import { comContexto } from '../db/cliente.js';
 import { auditoria, cultos, escalas, igrejas, membros, repertorios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { mensagensDoRepertorio } from '../servicos/avisos.js';
+import { comoChamar, dataPorExtenso, mensagensDoRepertorio } from '../servicos/avisos.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { gravarItens, itensValidos, listarRepertorios, ministracoesDe, podeMontar } from '../servicos/repertorios.js';
 
@@ -21,7 +22,7 @@ const itemInvalido = { erro: 'musica_invalida', mensagem: 'Alguma música, vers�
 const semPermissao = { erro: 'sem_permissao', mensagem: 'Só a liderança e quem ministra neste encontro montam o repertório.' };
 const semRepertorio = { erro: 'nao_encontrado', mensagem: 'Repertório pronto não encontrado.' };
 
-export const rotasRepertorios: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string }> = async (app, opcoes) => {
+export const rotasRepertorios: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string; push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
 
   app.put('/igrejas/:igrejaId/cultos/:cultoId/repertorio', {
@@ -95,7 +96,7 @@ export const rotasRepertorios: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; 
         repertorio, pessoas, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
       });
       if (mensagens.length > 0) await auditar(tx, ctx, 'avisar_repertorio', 'cultos', c.id, { avisados: mensagens.length, data: c.data.toISOString() });
-      return { mensagens, semEmail };
+      return { mensagens, semEmail, paraPush: outros.flatMap((p) => (p.usuario_id ? [p.usuario_id] : [])), culto: c };
     });
     if (r === 'nao_encontrado') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     if (r === 'proibido') return res.code(403).send(semPermissao);
@@ -104,6 +105,13 @@ export const rotasRepertorios: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; 
     if (r === 'cedo') return res.code(429).send({ erro: 'avisado_agora', mensagem: 'A banda já foi avisada há pouco. Dá para avisar de novo daqui a 1 hora.' });
     // Não segura a resposta; falha de e-mail vai para o log.
     for (const m of r.mensagens) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'aviso de repertório não saiu'));
+    // No aparelho vai para todos da escala que ligaram as notificações, mesmo quem desligou o e-mail.
+    if (opcoes.push && r.paraPush.length) {
+      void opcoes.push.avisar(r.paraPush, {
+        titulo: 'Repertório pronto', corpo: `${comoChamar({ tipo_evento: r.culto.tipo, titulo: r.culto.titulo }).curto.replace(/^./, (l) => l.toUpperCase())} de ${dataPorExtenso(r.culto.data)}. Toque para ensaiar.`,
+        url: `/ensaio/${r.culto.id}?igrejaId=${req.params.igrejaId}`, etiqueta: `repertorio-${r.culto.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do repertório não saiu'));
+    }
     return { avisados: r.mensagens.length, semEmail: r.semEmail };
   });
 
