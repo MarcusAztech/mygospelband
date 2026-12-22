@@ -42,6 +42,12 @@ export default function Escola() {
         </Cartao>
       )}
       {token && (
+        <Cartao titulo="Ler ritmo">
+          <Texto>Leia as figuras e toque no tempo, só com o dedo na tela. São seis exercícios, uns 4 minutos.</Texto>
+          <Botao secundario titulo="Treinar o ritmo" onPress={() => router.push('/ritmo')} />
+        </Cartao>
+      )}
+      {token && (
         <Cartao titulo="Acordes em graus">
           <Texto>Entenda por que as músicas da sua igreja soam como soam, e mude de tom sem decorar tudo de novo.</Texto>
           <Botao secundario titulo="Explorar os graus" onPress={() => router.push('/graus')} />
