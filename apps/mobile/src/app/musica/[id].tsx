@@ -10,6 +10,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
+import { VezesTocada } from '@/lib/musicas/vezes';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
@@ -66,6 +67,8 @@ export default function PaginaMusica() {
                     <PartiturasDaVersao versaoId={v.id} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
                   </>
                 )} />))}
+
+          <VezesTocada musicaId={m.id} igrejaId={igrejaId} token={token} />
 
           {editando === 'nova'
             ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />

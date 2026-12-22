@@ -128,6 +128,16 @@ export const RelatorioMusicas = z.object({
 });
 export type RelatorioMusicas = z.infer<typeof RelatorioMusicas>;
 
+/** Os cultos e eventos em que a música entrou, do mais novo ao mais antigo; os marcados vêm antes. Ensaio não conta. */
+export const VezesDaMusica = z.object({
+  itens: z.array(z.object({
+    cultoId: z.uuid(), data: z.string(), titulo: z.string().nullable(), tom: z.string().nullable(),
+    /** Nome da versão e primeiro nome de quem cantou. */
+    versao: z.string().nullable(), canta: z.string().nullable(),
+  })),
+});
+export type VezesDaMusica = z.infer<typeof VezesDaMusica>;
+
 /** Quem da igreja pediu para tocar a música. Some quando ela entra num culto depois do pedido. */
 export const SugestaoMusica = z.object({
   por: z.array(z.object({ nome: z.string(), recado: z.string().nullable() })),
