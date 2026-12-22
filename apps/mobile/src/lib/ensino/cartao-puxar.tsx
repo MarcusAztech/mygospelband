@@ -1,15 +1,13 @@
 import type { MusicaParaPuxar } from '@mgb/contratos';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Acao, Aviso, Fila } from '../musicas/campos-musica';
-import { cores, espaco, fontes, raio } from '../tema';
+import { AreaDeBater } from './area-de-bater';
 import { atrasoDoSom } from './atraso-do-som';
 import { avaliarPuxada, pulsosParaOuvir, type Puxada, TOQUES_PARA_PUXAR } from './puxar';
 import { tocarSons } from './som';
 
-const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
 const NOTA_FORTE = 96, NOTA_FRACA = 89;
 /** Silêncio entre um som e o outro, e antes de a pessoa puxar. */
 const ENTRE_MS = 1200, ESPERA_MS = 3000;
@@ -75,16 +73,6 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
     setFase('feito');
     aoConferir(p);
   }, [bpm, aoConferir]);
-  useEffect(() => {
-    if (fase !== 'batendo' || typeof window === 'undefined' || !window.addEventListener) return;
-    const aoApertar = (e: KeyboardEvent) => {
-      if (e.code !== 'Space') return;
-      e.preventDefault();
-      if (!e.repeat) bater();
-    };
-    window.addEventListener('keydown', aoApertar);
-    return () => window.removeEventListener('keydown', aoApertar);
-  }, [fase, bater]);
 
   const titulo = `${etapa + 1} de ${total}: ${nomeParaPuxar(musica)}`;
   if (fase === 'pronto') {
@@ -99,10 +87,7 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
   if (fase === 'batendo') {
     return (
       <Cartao titulo={titulo}>
-        <View role="button" aria-label="Bater" style={[estilos.pele, estilos.sua, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); bater(); }}>
-          <Text style={estilos.numero}>{TOQUES_PARA_PUXAR - batidas}</Text>
-          <Text style={estilos.dica}>{batidas ? 'Continue, sem parar' : 'Sua vez: puxe!'}</Text>
-        </View>
+        <AreaDeBater sinal={String(TOQUES_PARA_PUXAR - batidas)} texto={batidas ? 'Continue, sem parar' : 'Sua vez: puxe!'} aoBater={bater} />
         <Texto suave>Toque aqui ou na barra de espaço, uma vez por tempo.</Texto>
         <Botao secundario titulo="Começar as batidas de novo" onPress={puxar} />
       </Cartao>
@@ -112,10 +97,7 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
     return (
       <Cartao titulo={titulo}>
         {/* No lugar de onde a pessoa batia, para uma batida a mais não apertar botão nenhum. */}
-        <View style={estilos.pele} accessible accessibilityLiveRegion="polite">
-          <Text style={estilos.numero}>{puxada.comparado}</Text>
-          <Text style={estilos.dica}>{`BPM. O certo é ${bpm}.`}</Text>
-        </View>
+        <AreaDeBater sinal={String(puxada.comparado)} texto={`BPM. O certo é ${bpm}.`} />
         <Texto>{puxada.retorno}</Texto>
         <Fila>
           <Acao titulo="Ouvir o certo" aoTocar={() => { if (tocar(bpm, pulsos) === null) setSemSom(true); }} />
@@ -129,18 +111,8 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
   const { sinal, texto } = DIZ[fase as keyof typeof DIZ];
   return (
     <Cartao titulo={titulo}>
-      <View style={estilos.pele} accessible accessibilityLiveRegion="polite">
-        <Text style={estilos.numero}>{sinal}</Text>
-        <Text style={estilos.dica}>{texto}</Text>
-      </View>
+      <AreaDeBater sinal={sinal} texto={texto} />
       <Botao secundario titulo="Parar" onPress={() => { limpar(); setFase('pronto'); }} />
     </Cartao>
   );
 }
-
-const estilos = StyleSheet.create({
-  pele: { minHeight: 200, borderRadius: raio.destaque, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', padding: espaco.m, borderWidth: 3, borderColor: cores.primariaClara },
-  sua: { borderColor: cores.primaria },
-  numero: { fontFamily: fontes.tituloForte, fontSize: 64, color: cores.primariaTexto },
-  dica: { fontFamily: fontes.textoForte, fontSize: 17, color: cores.primariaTexto, textAlign: 'center' },
-});

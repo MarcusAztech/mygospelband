@@ -9,6 +9,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { CombinadoDaMusica } from '@/lib/ensino/combinado';
+import { passagemDoCulto } from '@/lib/ensino/passagem';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Fila, Links } from '@/lib/musicas/campos-musica';
@@ -83,7 +84,9 @@ export default function Ensaio() {
       )}
       {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}
       {culto?.repertorio.map((item, n) => (
-        <Musica key={item.ordem} item={item} muda={muda(item)} emenda={textoDaEmenda(item, culto.repertorio[n + 1])} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
+        <Musica key={item.ordem} item={item} muda={muda(item)} emenda={textoDaEmenda(item, culto.repertorio[n + 1])}
+          aoTreinarPassagem={passagemDoCulto(culto.repertorio, item.ordem) ? () => router.push({ pathname: '/passagem/[id]', params: { id: culto.id, igrejaId, ordem: String(item.ordem) } }) : undefined}
+          letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
           partituras={<AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />} tocando={tocando === item.ordem}
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
@@ -116,8 +119,8 @@ function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
   return [...pessoas.values()];
 }
 
-function Musica({ item, muda, emenda, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
-  item: ItemRepertorio; muda: string[]; emenda: string | null; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
+function Musica({ item, muda, emenda, aoTreinarPassagem, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
+  item: ItemRepertorio; muda: string[]; emenda: string | null; aoTreinarPassagem?: () => void; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
 }) {
   const v = item.versao;
   const [luz, setLuz] = useState(false);
@@ -132,7 +135,8 @@ function Musica({ item, muda, emenda, letra, partituras, banda, meus, tocando, a
       {muda.length > 0 && <Texto>{`Não é a versão de sempre. ${muda.join('. ')}.`}</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {item.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
-      {emenda && <Texto>{`${emenda}. Vale treinar a passagem.`}</Texto>}
+      {emenda && <Texto>{`${emenda}.`}</Texto>}
+      {emenda && aoTreinarPassagem && <Acao titulo="Treinar a passagem" rotulo={`Treinar a passagem de ${item.titulo} para a próxima`} aoTocar={aoTreinarPassagem} />}
       {mudanca && <Texto>{mudanca}</Texto>}
       {v && <MapaEmFila mapa={v.mapa} meus={meus} video={videoDaVersao(v.links)} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
