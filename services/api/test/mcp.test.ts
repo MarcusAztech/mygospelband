@@ -55,6 +55,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'assinatura_ver',
       'aula_ver',
       'aulas_da_igreja_ver',
+      'aulas_do_culto_ver',
       'aulas_indicadas_ver',
       'avisos_de_aulas_listar',
       'batidas_combinadas_ver',
