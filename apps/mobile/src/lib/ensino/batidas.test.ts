@@ -1,0 +1,51 @@
+import type { Batida } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, sonsDaBatida } from './batidas';
+
+const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
+const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
+const levada: Batida = { ...base, id: 'bateria', instrumentos: ['bateria'], golpes: [{ tempo: 0, peca: 'bumbo' }, { tempo: 2, peca: 'caixa' }] };
+const seis: Batida = { ...mao, id: 'seis', compasso: '6/8', tempos: 2, bpmDe: 40, bpmAte: 80 };
+
+describe('batidas', () => {
+  it('vira um exercício de quatro compassos no andamento pedido', () => {
+    const ex = exercicioDaBatida(mao, 80);
+    expect(ex).toMatchObject({ tipo: 'batida', bpm: 80, compasso: '4/4', tempos: 16 });
+    expect(ex.golpes.map((g) => g.tempo)).toEqual([0, 1.5, 4, 5.5, 8, 9.5, 12, 13.5]);
+    expect(exercicioDaBatida(seis, 56)).toMatchObject({ compasso: '6/8', tempos: 8 });
+    expect(exercicioDaBatida(levada, 80)).toMatchObject({ tipo: 'levada', golpes: expect.arrayContaining([{ tempo: 6, peca: 'caixa' }]) });
+  });
+  it('fora do andamento dela, treina no mais perto em que funciona', () => {
+    expect([40, 90, 200].map((bpm) => andamentoDaBatida(mao, bpm))).toEqual([60, 90, 120]);
+  });
+  it('separa as que servem para o andamento, sem mudar a ordem', () => {
+    const rapida = { ...mao, id: 'rapida', bpmDe: 95 };
+    const lenta = { ...mao, id: 'lenta', bpmAte: 72 };
+    const { servem, outras } = porAndamento([lenta, mao, rapida], 80);
+    expect([servem.map((b) => b.id), outras.map((b) => b.id)]).toEqual([['mao'], ['lenta', 'rapida']]);
+  });
+  it('para ouvir, toca dois compassos, com um toque leve em cada tempo nas cordas', () => {
+    const sons = sonsDaBatida(mao, 'violao', 60);
+    expect(sons.filter((s) => 'peca' in s).map((s) => s.em)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const notas = sons.flatMap((s) => ('nota' in s ? [s] : []));
+    // Para baixo soa o acorde todo, do grave ao agudo; para cima, só as cordas finas, do agudo ao grave.
+    const desce = notas.filter((s) => s.em < 1), sobe = notas.filter((s) => s.em >= 1.5 && s.em < 2);
+    expect(desce.map((s) => s.nota)).toEqual([...desce.map((s) => s.nota)].sort((a, b) => a - b));
+    expect(sobe.map((s) => s.nota)).toEqual([...sobe.map((s) => s.nota)].sort((a, b) => b - a));
+    expect(sobe.length).toBeLessThan(desce.length);
+    expect(sonsDaBatida(mao, 'baixo', 60).filter((s) => 'nota' in s && s.em < 1)).toHaveLength(1);
+  });
+  it('cada nota para quando chega a próxima batida, e a bateria toca só as peças dela', () => {
+    const notas = sonsDaBatida(mao, 'baixo', 60).flatMap((s) => ('nota' in s ? [[s.em, s.dura]] : []));
+    expect(notas).toEqual([[0, 1.5], [1.5, 2.5], [4, 1.5], [5.5, 2.5]]);
+    expect(sonsDaBatida(levada, 'bateria', 120).map((s) => ('peca' in s ? [s.peca, s.em] : null))).toEqual([['bumbo', 0], ['caixa', 1], ['bumbo', 2], ['caixa', 3]]);
+  });
+  it('do treino da música, leva o instrumento, o compasso e o andamento; sem algum deles, não oferece', () => {
+    const t = { titulo: 'Canção', instrumento: 'violao' as const, compasso: '12/8', bpm: 50 };
+    expect(batidasDaMusica(t)).toEqual({ instrumento: 'violao', compasso: '6/8', bpm: 50, musica: 'Canção' });
+    expect(batidasDaMusica({ ...t, compasso: null })).toMatchObject({ compasso: '4/4' });
+    expect(batidasDaMusica({ ...t, compasso: '5/4' })).toBeNull();
+    expect(batidasDaMusica({ ...t, instrumento: 'voz' })).toBeNull();
+    expect(batidasDaMusica({ ...t, bpm: null })).toBeNull();
+  });
+});

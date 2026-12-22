@@ -1,4 +1,4 @@
-import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, Aula, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -8,6 +8,7 @@ import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servi
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { registrarTrocas, verTrocas } from '../servicos/trocas-acordes.js';
+import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
 import { evolucaoDosTreinos, registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -302,6 +303,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req, res) => (await teoriaEmGraus(logado.banco, req.usuarioId!, req.query.tom))
     ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
+
+  logado.get('/batidas', {
+    schema: {
+      summary: 'Batidas e levadas de um compasso para um instrumento',
+      description: 'Cada uma com quando usar, o andamento em que funciona e o desenho, em tempos. No 6/8 o bpm conta a semínima pontuada. '
+        + 'Sem compasso, vale o da primeira música com andamento dos cultos recentes e próximos das minhas igrejas; sem instrumento, o que eu toco.',
+      tags: ['ensino'], operationId: 'verBatidas', security: seguranca,
+      querystring: z.object({ instrumento: InstrumentoBatida.optional(), compasso: CompassoBatida.optional() }),
+      response: { 200: VerBatidas, 400: Erro, 401: Erro },
+    },
+  }, async (req) => verBatidas(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/escalas', {
     schema: {

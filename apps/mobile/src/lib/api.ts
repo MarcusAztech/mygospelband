@@ -2,7 +2,7 @@ import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilh
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
-import { RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
+import { VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, MomentosMarcados, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type MarcarMomentos, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
@@ -206,6 +206,10 @@ export const api = {
   escala: (token: string, pedido: { tom?: string; tipo?: TipoEscala; instrumento?: InstrumentoEscala }) => {
     const q = Object.entries(pedido).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
     return pedir(`/v1/escalas${q && `?${q}`}`, EscalaDoTom, { token });
+  },
+  batidas: (token: string, pedido: { instrumento?: InstrumentoBatida; compasso?: CompassoBatida }) => {
+    const q = Object.entries(pedido).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+    return pedir(`/v1/batidas${q && `?${q}`}`, VerBatidas, { token });
   },
   trocasDeAcordes: (token: string) => pedir('/v1/trocas-de-acordes', ListaParesDeAcordes, { token }),
   registrarTrocas: (token: string, corpo: RegistrarTrocas) => pedir('/v1/trocas-de-acordes', TrocasFeitas, { metodo: 'POST', corpo, token }),

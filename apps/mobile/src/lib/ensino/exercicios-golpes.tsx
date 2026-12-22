@@ -144,7 +144,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const parado = fase === 'parado' || fase === 'fim';
   const compasso = fase === 'tocando' ? Math.floor(passo / m.passosPorCompasso) : 0;
   const compassos = Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso);
-  const pecas = ex.tipo === 'levada' ? PecaBateria.options.filter((p) => ex.golpes.some((g) => g.peca === p)) : [];
+  const pecas = pecasDe(ex);
 
   return (
     <View style={{ gap: 12 }}>
@@ -152,7 +152,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
         <Text style={estilos.grande}>{fase === 'contando' || fase === 'tocando' ? m.numero(passo) : ex.bpm}</Text>
         <Text style={estilos.passo}>{fase === 'contando' ? 'prepare' : fase === 'tocando' ? `compasso ${compasso + 1} de ${compassos}` : `batidas por minuto · ${ex.compasso ?? '4/4'} · ${compassos} compasso${compassos > 1 ? 's' : ''}`}</Text>
       </View>
-      <Grade ex={ex} compasso={compasso} passo={fase === 'tocando' ? passo % m.passosPorCompasso : null} pecas={pecas} />
+      <Grade ex={ex} compasso={compasso} passo={fase === 'tocando' ? passo % m.passosPorCompasso : null} />
       {teclado && fase !== 'fim' && (() => {
         // O próximo acorde aparece antes, para a mão se preparar.
         const tempo = fase === 'tocando' ? passo / m.passosPorTempo : 0;
@@ -218,16 +218,16 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
 const acordeEm = <T extends { tempo: number }>(acordes: T[], tempo: number): T =>
   acordes.findLast((a) => a.tempo <= tempo + 0.01) ?? acordes[0]!;
 
+const pecasDe = (ex: NoTempo) => (ex.tipo === 'levada' ? PecaBateria.options.filter((p) => ex.golpes.some((g) => g.peca === p)) : []);
+
 /** Um compasso por vez: "1 e 2 e 3 e 4 e" no 4/4, de 1 a 6 no 6/8, e assim por diante. */
-function Grade({ ex, compasso, passo, pecas }: {
-  ex: NoTempo; compasso: number; passo: number | null; pecas: PecaBateria[];
-}) {
+export function Grade({ ex, compasso, passo }: { ex: NoTempo; compasso: number; passo: number | null }) {
   const m = medidaDoExercicio(ex);
   const passos = m.rotulos.map((_, i) => i);
   // Terços de tempo não são exatos em ponto flutuante: compara pelo passo mais perto.
   const cai = (tempo: number, i: number) => Math.round(tempo * m.passosPorTempo) === compasso * m.passosPorCompasso + i;
   const linhas: { nome: string; marca: (i: number) => string | null }[] = ex.tipo === 'levada'
-    ? [...pecas].reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => (ex.golpes.some((g) => g.peca === p && cai(g.tempo, i)) ? '●' : null) }))
+    ? pecasDe(ex).reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => (ex.golpes.some((g) => g.peca === p && cai(g.tempo, i)) ? '●' : null) }))
     : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => {
       // Com doze células por compasso o nome não cabe; ele aparece logo abaixo da grade.
       const a = ex.acordes.find((x) => cai(x.tempo, i));

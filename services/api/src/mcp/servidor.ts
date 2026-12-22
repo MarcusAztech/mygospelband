@@ -14,6 +14,7 @@ import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
+import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
@@ -31,7 +32,7 @@ import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { InstrumentoEnsino, InstrumentoEscala, MINIMO_TRECHO_LETRA, TipoEscala, TomEscolhido } from '@mgb/contratos';
+import { CompassoBatida, InstrumentoBatida, InstrumentoEnsino, InstrumentoEscala, MINIMO_TRECHO_LETRA, TipoEscala, TomEscolhido } from '@mgb/contratos';
 import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
@@ -233,7 +234,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
-    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, segurar o tempo, notas, tom, escalas, trocas de acordes, graus, vozes, aquecer a voz), se serve para o instrumento dela e qual vale fazer agora. Só leitura.',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, segurar o tempo, notas, tom, escalas, batidas, trocas de acordes, graus, vozes, aquecer a voz), se serve para o instrumento dela e qual vale fazer agora. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 
@@ -259,6 +260,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Lista pares de acordes para trocar durante um minuto, primeiro os das músicas dos cultos, com a posição no violão e o recorde da conta em cada um. O treino se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await verTrocas(banco, usuarioId)));
+
+  servidor.registerTool('batidas_ver', {
+    title: 'Ver batidas e levadas para uma música',
+    description: 'Lista as batidas de violão, guitarra ou baixo, ou as levadas de bateria, de um compasso: quando usar, entre quais andamentos (BPM) funciona e o desenho em tempos. Sem compasso, usa o da primeira música dos cultos recentes e próximos; sem instrumento, o que a conta toca. Só leitura.',
+    inputSchema: { instrumento: InstrumentoBatida.optional(), compasso: CompassoBatida.optional().describe('Para 2/4 use 4/4; para 12/8 use 6/8') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async (pedido) => resposta(await verBatidas(banco, usuarioId, pedido)));
 
   servidor.registerTool('escala_do_tom_ver', {
     title: 'Ver a escala de um tom no instrumento',

@@ -9,12 +9,13 @@ import { ajusteDe, alturaDe } from '@/lib/ensino/altura';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { nomeComOitava } from '@/lib/ensino/extensao';
 import { CartaoSubida } from '@/lib/ensino/cartao-subida';
-import { batidasDosToques, criarSuavizador, lerAfinacao, limitarBpm, TOLERANCIA_CENTS } from '@/lib/ensino/ferramentas';
+import { BaterAndamento, ControleBpm } from '@/lib/ensino/controle-bpm';
+import { criarSuavizador, lerAfinacao, TOLERANCIA_CENTS } from '@/lib/ensino/ferramentas';
 import { Medidor } from '@/lib/ensino/medidor';
 import { useEscuta } from '@/lib/ensino/microfone';
 import { tocarNota } from '@/lib/ensino/som';
 import { AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
-import { Aviso, Redondo } from '@/lib/musicas/campos-musica';
+import { Aviso } from '@/lib/musicas/campos-musica';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -111,30 +112,12 @@ function Andamento({ compasso, aoTrocarCompasso, tocando, aoAlternar }: {
   compasso: CompassoExercicio; aoTrocarCompasso: (c: CompassoExercicio) => void; tocando: boolean; aoAlternar: () => void;
 }) {
   const [bpm, setBpm] = useState(80);
-  const toques = useRef<number[]>([]);
-  const mudar = (quanto: number) => setBpm((b) => limitarBpm(b + quanto));
-  const bater = () => {
-    toques.current = [...toques.current, performance.now()].slice(-16);
-    const achado = batidasDosToques(toques.current);
-    if (achado) setBpm(achado);
-  };
-
   return (
     <Cartao titulo="Metrônomo">
-      <View style={estilos.andamento}>
-        <Redondo rotulo="Diminuir 5" texto="−5" aoTocar={() => mudar(-5)} />
-        <Redondo rotulo="Diminuir 1" texto="−" aoTocar={() => mudar(-1)} />
-        <View style={estilos.bpm} accessible accessibilityLabel={`${bpm} batidas por minuto`} accessibilityLiveRegion="polite">
-          <Text style={estilos.numeroBpm}>{bpm}</Text>
-          <Text style={estilos.numero}>BPM</Text>
-        </View>
-        <Redondo rotulo="Aumentar 1" texto="+" aoTocar={() => mudar(1)} />
-        <Redondo rotulo="Aumentar 5" texto="+5" aoTocar={() => mudar(5)} />
-      </View>
+      <ControleBpm bpm={bpm} aoMudar={setBpm} />
       <Pilulas valor={compasso} aoEscolher={aoTrocarCompasso} opcoes={CompassoExercicio.options.map((c) => ({ valor: c, rotulo: c }))} />
       <Metronomo bpm={bpm} compasso={compasso} tocando={tocando} aoAlternar={aoAlternar} />
-      <Botao secundario titulo="Bater o andamento aqui" onPress={bater} />
-      <Texto suave>Não sabe o andamento? Bata no botão junto com a música, umas quatro vezes.</Texto>
+      <BaterAndamento aoMudar={setBpm} />
     </Cartao>
   );
 }
@@ -147,7 +130,4 @@ const estilos = StyleSheet.create({
   ouvida: { borderColor: cores.primaria, borderWidth: 4 },
   nomeCorda: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
   numero: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
-  andamento: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espaco.p },
-  bpm: { minWidth: 84, alignItems: 'center' },
-  numeroBpm: { fontFamily: fontes.tituloForte, fontSize: 40, color: cores.primariaTexto },
 });

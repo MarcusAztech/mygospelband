@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { batidasDaMusica } from '@/lib/ensino/batidas';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
@@ -70,6 +71,7 @@ export default function TelaTreino() {
   // Quem parou no meio repete na mesma velocidade: meia volta não mostra se firmou.
   const proxima = repeticao && (passada.current?.completa === false ? repeticao.velocidade : proximaVelocidade(repeticao.velocidade, media));
   const parteFraca = (t && evolucao(feitos.data?.itens ?? [], t.instrumento, true)?.parteFraca) ?? null;
+  const batidas = t && batidasDaMusica(t);
   const passarInteira = t?.musicaInteira && <Botao secundario titulo="Passar a música inteira" onPress={() => comecar(true)} />;
   /** Só vai para o histórico o que foi até o fim: meia música não se compara com a música toda. */
   const parouNoMeio = inteira && passada.current?.completa === false;
@@ -119,6 +121,7 @@ export default function TelaTreino() {
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
           {passarInteira}
           {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
+          {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: batidas })} />}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />
