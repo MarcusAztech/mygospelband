@@ -9,7 +9,7 @@ export const FUSO_AVISOS = 'America/Sao_Paulo';
 
 export interface AvisoReservado {
   aviso_id: string;
-  tipo: 'escalado' | 'lembrete' | 'recusou';
+  tipo: 'escalado' | 'lembrete' | 'recusou' | 'sem_resposta';
   escala_id: string;
   usuario_id: string;
   email: string;
@@ -37,6 +37,8 @@ export function comoChamar(a: Pick<AvisoReservado, 'tipo_evento' | 'titulo'>) {
     ao: `ao ${palavra}${titulo ? ` “${titulo}”` : ''}`,
     /** "no culto", "no ensaio “Ensaio de Natal”" */
     no: `no ${palavra}${titulo ? ` “${titulo}”` : ''}`,
+    /** "do culto", "do ensaio “Ensaio de Natal”" */
+    do: `do ${palavra}${titulo ? ` “${titulo}”` : ''}`,
     /** "culto", "ensaio", "“Ensaio de Natal”" */
     curto: titulo ? `“${titulo}”` : palavra,
   };
@@ -85,6 +87,15 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
       assunto: `${a.quem} não pode tocar ${quando}`,
       texto: `Oi, ${primeiro}!\n\n${a.quem} avisou que não pode ir ${chamar.ao} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
         + `No app, abra ${chamar.curto.startsWith('“') ? chamar.curto : `o ${chamar.curto}`} e toque em "Achar substituto": ele mostra quem está livre e toca ${a.funcao}, pelo rodízio.\n${l.culto}${rodape}`,
+    };
+  }
+  if (a.tipo === 'sem_resposta') {
+    return {
+      para: a.email,
+      assunto: `Falta sua resposta: ${a.funcao}, ${quando}`,
+      texto: `Oi, ${primeiro}!\n\nVocê está na escala ${chamar.do} da ${a.igreja}${grupo} e ainda não respondeu. A liderança precisa saber para se organizar.\n\n`
+        + `Quando: ${quando}${onde}\nFunção: ${a.funcao}\n\nConfirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
+        + `Repertório e escala completa no app: ${l.culto}${rodape}`,
     };
   }
   if (a.tipo === 'escalado') {
