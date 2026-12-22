@@ -14,7 +14,7 @@ import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
-import { CuidadoEquipe, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
+import { CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RelatorioEncontros, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
@@ -335,6 +335,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/retrospectiva${ano ? `?ano=${ano}` : ''}`, Retrospectiva, { token }),
   planoEnsaio: (token: string, igrejaId: string, cultoId: string, minutos: number) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/plano-ensaio?minutos=${minutos}`, PlanoEnsaio, { token }),
+  indicadoresMinisterio: (token: string, igrejaId: string, ministerioId: string, meses = 6) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/indicadores?meses=${meses}`, IndicadoresMinisterio, { token }),
   cuidadoEquipe: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cuidado`, CuidadoEquipe, { token }),
   pedidosMinisterio: (token: string, igrejaId: string) =>
