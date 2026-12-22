@@ -19,11 +19,12 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
   const menor = atual?.menor ?? modoMenor;
   const escolher = (nota: string, m: boolean) => { aoMudar(nota + (m ? 'm' : '')); };
 
+  // Aberto, ocupa a linha toda; fechado, cabe ao lado de outros botões.
   return (
-    <View style={{ gap: espaco.p }}>
+    <View style={[{ gap: espaco.p }, aberto && { width: '100%' }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${rotulo}: ${valor || 'sem tom'}. Toque para escolher`}
         onPress={() => setAberto((a) => !a)} style={[estilos.chip, compacto && estilos.chipCompacto, !!valor && estilos.chipCheio]}>
-        <Text style={[estilos.textoChip, !!valor && { color: cores.primariaTexto }]}>{valor || (compacto ? 'Tom' : `${rotulo}: escolher`)}</Text>
+        <Text style={[estilos.textoChip, !!valor && { color: cores.primariaTexto }]}>{valor ? `${rotulo}: ${valor}` : compacto ? rotulo : `${rotulo}: escolher`}</Text>
       </Pressable>
       {aberto && (
         <View style={estilos.painel}>
@@ -63,7 +64,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
 const estilos = StyleSheet.create({
   chip: { alignSelf: 'flex-start', borderWidth: 2, borderColor: cores.campoBorda, borderRadius: raio.pilula,
     paddingHorizontal: 16, paddingVertical: 10, backgroundColor: cores.cartao },
-  chipCompacto: { paddingHorizontal: 10, paddingVertical: 6, minWidth: 56, alignItems: 'center' },
+  chipCompacto: { paddingHorizontal: 12, paddingVertical: 6, minWidth: 56, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   chipCheio: { borderColor: cores.primariaClara, backgroundColor: cores.primariaFundo },
   textoChip: { fontFamily: fontes.textoForte, color: cores.textoSuave, fontSize: 15 },
   painel: { gap: espaco.p, padding: espaco.p, borderRadius: 18, backgroundColor: cores.primariaFundo },

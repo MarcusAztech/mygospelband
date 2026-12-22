@@ -6,6 +6,7 @@ import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
+import { listarAparelhos } from '../servicos/push-aparelhos.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
@@ -401,6 +402,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => ministracoesDe(tx, usuarioId)) });
   });
+
+  servidor.registerTool('push_aparelhos_ver', {
+    title: 'Ver os meus aparelhos com notificação ligada',
+    description: 'Aparelhos (celular, computador) em que liguei as notificações do app, do mais recente ao mais antigo. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta({ itens: await comContexto(banco, { usuarioId }, (tx) => listarAparelhos(tx)) }));
 
   servidor.registerTool('meu_historico_escala_ver', {
     title: 'Ver o meu histórico de escalas',

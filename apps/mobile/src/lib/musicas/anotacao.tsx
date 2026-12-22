@@ -5,7 +5,7 @@ import { api } from '../api';
 import { Botao, Campo } from '../campos';
 import { Texto } from '../componentes';
 import { espaco } from '../tema';
-import { Acao, Aviso } from './campos-musica';
+import { Acao, Aviso, Fila } from './campos-musica';
 
 const MAXIMO = 2000;
 
@@ -34,7 +34,7 @@ export function MinhaAnotacao({ musicaId, titulo, igrejaId, token }: { musicaId:
     return (
       <View style={{ gap: espaco.p }}>
         {!!salva && <><Texto forte>Minha anotação</Texto><Texto>{salva}</Texto></>}
-        <Acao titulo={salva ? 'Mudar a minha anotação' : 'Anotar algo para mim'} aoTocar={() => setRascunho(salva)} />
+        <Fila><Acao titulo={salva ? 'Mudar a minha anotação' : 'Anotar algo para mim'} aoTocar={() => setRascunho(salva)} /></Fila>
       </View>
     );
   }

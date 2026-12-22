@@ -28,7 +28,8 @@ export function QuemCanta({ igrejaId, token, musicaId, versaoId, titulo, valor, 
   const lembrado = valor ? tomDe(valor) : undefined;
 
   return (
-    <View style={{ gap: espaco.p }}>
+    // Só o botão cabe ao lado do tom; com algo a mais para mostrar, ocupa a linha toda.
+    <View style={[{ gap: espaco.p }, (aberto || !!(valor && (pelaVoz || (lembrado && lembrado !== tom)))) && { width: '100%' }]}>
       <Acao titulo={valor ? `Canta: ${nome(valor)}` : 'Quem canta?'} rotulo={`${valor ? `Canta: ${nome(valor)}` : 'Quem canta?'} (${titulo})`} aoTocar={() => setAberto((a) => !a)} />
       {aberto && (
         <>

@@ -9,7 +9,7 @@ import { Cartao, Texto } from './componentes';
 import { dataBonita } from './datas';
 import { linkWhatsappGrupo } from './mensagem-culto';
 import { linkWhatsapp } from './ministerio/escala';
-import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
+import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
@@ -92,9 +92,11 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                 <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
                   aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
               )}
-              <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
-                aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
-              <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
+              <Fila>
+                <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
+                  aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
+                <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
+              </Fila>
             </View>
           </View>
         );
@@ -160,9 +162,10 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
 
   return (
     <Cartao titulo="Repertório">
-      {opcoes.length > 0 && (
-        <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um repertório pronto'} aoTocar={() => setEscolhendo((e) => !e)} />
-      )}
+      <Fila>
+        {opcoes.length > 0 && <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um pronto'} aoTocar={() => setEscolhendo((e) => !e)} />}
+        {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
+      </Fila>
       {escolhendo && (
         <>
           <Texto suave>{itens.length ? 'O escolhido entra no lugar da lista atual. Só vale depois de salvar.' : 'Escolha e ajuste como quiser.'}</Texto>
@@ -176,7 +179,6 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
         </>
       )}
 
-      {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
       {sugerindo && (
         <PainelSugerir data={culto.data} igrejaId={igrejaId} token={token} naLista={itens.map((i) => i.musicaId)}
           aoSugerir={(tirar, por) => setItens((v) => [...v.filter((i) => !tirar.includes(i.musicaId)), ...por.map(itemDaMusica)])} />

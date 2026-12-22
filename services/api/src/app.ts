@@ -20,6 +20,8 @@ import { rotasAuth } from './rotas/auth.js';
 import { rotasAgenda } from './rotas/agenda.js';
 import { rotasAvisos } from './rotas/avisos.js';
 import { iniciarAvisos } from './servicos/avisos.js';
+import { criarPush, type EnviadorPush } from './servicos/push.js';
+import { rotasPush } from './rotas/push.js';
 import { rodarResumoSemanal } from './servicos/resumo-semanal.js';
 import { rotasComunidade } from './rotas/comunidade.js';
 import { rotasEnsino } from './rotas/ensino.js';
@@ -63,6 +65,8 @@ export interface OpcoesApp {
   urlPublica?: string;
   /** Liga o envio dos avisos da escala (padrão: a cada minuto). */
   avisos?: { intervaloMs?: number };
+  /** Notificações no aparelho. Sem `enviador`, usa o Web Push de verdade; `contato` vai para os serviços de push quando o app não tem endereço https. */
+  push?: { enviador?: EnviadorPush; contato?: string };
   /** Professor de IA e os limites dele. Sem isto, fica desligado. */
   professor?: Professor;
 }
@@ -128,21 +132,27 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasTreino, { prefix: '/v1' });
   await app.register(rotasVoz, { prefix: '/v1' });
   const urlPublica = opcoes.urlPublica ?? 'https://mygospelband.aztech.dev.br';
+  const push = criarPush(opcoes.banco, {
+    enviador: opcoes.push?.enviador,
+    assunto: urlPublica.startsWith('https://') ? urlPublica : `mailto:${opcoes.push?.contato ?? 'avisos@localhost'}`,
+    log: (msg, erro) => app.log.warn({ err: erro }, msg),
+  });
   await app.register(rotasPartituras, { prefix: '/v1' });
   await app.register(rotasTelao, { prefix: '/v1' });
   await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
-  await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasEquipes, { prefix: '/v1' });
   await app.register(rotasDisponibilidade, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasPush, { prefix: '/v1', push });
   await app.register(rotasAvisos, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasAgenda, { prefix: '/v1', segredo: opcoes.segredoLogin, urlPublica });
   if (opcoes.avisos) {
     const parar = iniciarAvisos(opcoes.banco, {
-      enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica,
+      enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
     }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o)]);
     app.addHook('onClose', async () => parar());

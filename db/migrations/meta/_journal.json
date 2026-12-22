@@ -316,6 +316,13 @@
       "when": 1797912090594,
       "tag": "0044_resumo_semanal",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797914021124,
+      "tag": "0045_notificacoes_push",
+      "breakpoints": true
     }
   ]
 }

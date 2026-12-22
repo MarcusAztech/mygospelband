@@ -12,3 +12,4 @@ export * from './recados.js';
 export * from './roteiro.js';
 export * from './disponibilidade.js';
 export * from './equipes.js';
+export * from './push.js';
