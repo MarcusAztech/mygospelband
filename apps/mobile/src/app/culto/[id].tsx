@@ -17,6 +17,7 @@ import { ComoFoi } from '@/lib/ministerio/como-foi';
 import { TarefasDoCulto } from '@/lib/ministerio/tarefas';
 import { EscalaDoCulto } from '@/lib/ministerio/escala';
 import { EditarCulto } from '@/lib/ministerio/editar-culto';
+import { RepetirCulto } from '@/lib/ministerio/repetir-culto';
 import { nomeDoEvento } from '@/lib/evento';
 import { useIgreja } from '@/lib/igreja-atual';
 import { useSessao } from '@/lib/sessao';
@@ -85,6 +86,7 @@ export default function MontarCulto() {
           <TarefasDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
           {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}-${culto.chegadaMin}-${culto.observacao}`} culto={culto} igrejaId={igrejaId} token={token!}
             aoCancelar={() => router.replace(voltarPara as never)} />}
+          {lider && <RepetirCulto key={`repetir-${culto.id}`} culto={culto} igrejaId={igrejaId} token={token!} />}
         </>
       )}
     </Tela>

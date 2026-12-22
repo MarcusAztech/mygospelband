@@ -836,3 +836,18 @@ export type FichaCompleta = z.infer<typeof FichaCompleta>;
 export * from './vagas-abertas.js';
 export * from './conversa.js';
 export * from './retornos.js';
+
+/** Repetir um encontro em outra data, levando o que a liderança escolher. */
+export const DuplicarCulto = z.object({
+  data: z.iso.datetime({ offset: true }),
+  escala: z.boolean().default(true),
+  repertorio: z.boolean().default(true),
+  roteiro: z.boolean().default(true),
+  tarefas: z.boolean().default(true),
+  rascunho: z.boolean().optional(),
+});
+export type DuplicarCulto = z.infer<typeof DuplicarCulto>;
+export const CultoDuplicado = EquipeEscalada.extend({
+  copiado: z.object({ musicas: z.number().int(), momentos: z.number().int(), tarefas: z.number().int() }),
+});
+export type CultoDuplicado = z.infer<typeof CultoDuplicado>;

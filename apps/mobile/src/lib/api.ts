@@ -13,6 +13,7 @@ import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, Relatorio
 import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
+import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RelatorioEncontros, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
 import { AulaIndicada, AulasDaIgreja, AulasIndicadas, IndicacaoEmGrupo, type IndicarEmGrupo, MinhasAulasIndicadas, type IndicarAula } from '@mgb/contratos';
@@ -308,6 +309,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/retornos`, RetornosDoEncontro, { token }),
   relatorioEncontros: (token: string, igrejaId: string, dias: number, ministerioId?: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/relatorio-encontros?dias=${dias}${ministerioId ? `&ministerioId=${ministerioId}` : ''}`, RelatorioEncontros, { token }),
+  duplicarCulto: (token: string, igrejaId: string, cultoId: string, corpo: Partial<DuplicarCulto> & { data: string }) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/duplicar`, CultoDuplicado, { metodo: 'POST', corpo, token }),
   semRetorno: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/sem-retorno`, ListaSemRetorno, { token }),
   conversas: (token: string, igrejaId: string) =>
