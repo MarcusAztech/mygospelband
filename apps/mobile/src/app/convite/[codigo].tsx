@@ -12,7 +12,7 @@ import { TicoDiz } from '@/lib/tico';
  * Sem login: manda entrar e volta para cá. Com login: um toque e a pessoa está na igreja.
  */
 export default function ConvitePorLink() {
-  const { codigo: bruto } = useLocalSearchParams<{ codigo: string }>();
+  const { codigo: bruto, ministerio } = useLocalSearchParams<{ codigo: string; ministerio?: string }>();
   const codigo = String(bruto ?? '').trim().toUpperCase();
   const router = useRouter();
   const cliente = useQueryClient();
@@ -20,7 +20,11 @@ export default function ConvitePorLink() {
 
   const aceitar = useMutation({
     mutationFn: () => api.aceitarConvite(token!, codigo),
-    onSuccess: async () => { await cliente.invalidateQueries({ queryKey: ['eu'] }); },
+    onSuccess: async (r) => {
+      await cliente.invalidateQueries({ queryKey: ['eu'] });
+      // Veio do "chamar gente para este ministério": vai direto para o pedido de entrar.
+      if (ministerio) router.replace({ pathname: '/ministerio/[id]', params: { id: ministerio, igrejaId: r.igrejaId, pedir: '1' } });
+    },
   });
   const igrejaNova = aceitar.data ? igrejas.find((i) => i.id === aceitar.data.igrejaId) : undefined;
 
@@ -41,7 +45,7 @@ export default function ConvitePorLink() {
         </>
       ) : (
         <>
-          <TicoDiz humor="sorrindo">Chamaram você para tocar junto! Bora?</TicoDiz>
+          <TicoDiz humor="sorrindo">{ministerio ? 'Chamaram você para servir no ministério! Bora?' : 'Chamaram você para tocar junto! Bora?'}</TicoDiz>
           <Cartao titulo="Convite para o ministério">
             <Texto>{`Código: ${codigo}`}</Texto>
             {carregando ? <Texto suave>Carregando…</Texto> : !token ? (
@@ -52,7 +56,7 @@ export default function ConvitePorLink() {
             ) : (
               <>
                 {aceitar.isError && <Texto>{aceitar.error.message}</Texto>}
-                <Botao titulo="Aceitar e entrar na igreja" onPress={() => aceitar.mutate()}
+                <Botao titulo={ministerio ? 'Continuar' : 'Aceitar e entrar na igreja'} onPress={() => aceitar.mutate()}
                   carregando={aceitar.isPending} desabilitado={codigo.length < 4} />
               </>
             )}

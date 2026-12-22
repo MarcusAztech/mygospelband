@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkDoConvite, mensagemDoConvite } from './convite';
+import { linkDoConvite, mensagemDoChamado, mensagemDoConvite } from './convite';
 
 describe('convite por link', () => {
   it('monta o endereço sem barra dobrada e com o código em maiúsculas', () => {
@@ -12,6 +12,13 @@ describe('convite por link', () => {
     expect(texto).toContain('Igreja Cen');
     expect(texto).toContain('https://x/convite/AB12CD');
     expect(texto).toContain('código AB12CD');
+    expect(texto).toContain('vale até 28/12');
+  });
+
+  it('link e mensagem do chamado para um ministério', () => {
+    expect(linkDoConvite('https://x/', 'ab12', 'm-1')).toBe('https://x/convite/AB12?ministerio=m-1');
+    const texto = mensagemDoChamado('Igreja Cen', 'Louvor jovem', 'https://x/convite/AB12?ministerio=m-1', '2026-12-29T02:00:00.000Z');
+    expect(texto).toContain('O Louvor jovem da Igreja Cen está chamando gente');
     expect(texto).toContain('vale até 28/12');
   });
 });
