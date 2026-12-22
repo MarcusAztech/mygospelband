@@ -75,7 +75,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercici
         aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
-      {!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}
+      <View accessibilityLiveRegion="polite">{!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}</View>
       {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
     </View>

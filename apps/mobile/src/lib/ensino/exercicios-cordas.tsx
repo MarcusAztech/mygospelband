@@ -76,14 +76,14 @@ export function ExercicioAfinar({ ex, aoTerminar, aoAparelho }: Props<'afinar'>)
       <Medidor cents={terminou ? null : cents} tolerancia={ex.toleranciaCents} />
       <View style={estilos.cordas}>
         {cordas.map((c, i) => (
-          <Pressable key={c.corda} accessibilityRole="button" accessibilityLabel={`${c.corda}ª corda, ${nomeNota(c.nota)}${prontas.includes(i) ? ', afinada' : ''}`}
+          <Pressable key={c.corda} accessibilityRole="button" accessibilityState={{ selected: i === atual && !terminou }} accessibilityLabel={`${c.corda}ª corda, ${nomeNota(c.nota)}${prontas.includes(i) ? ', afinada' : ''}`}
             onPress={() => { setAtual(i); afinadaDesde.current = null; }}
-            style={[estilos.corda, i === atual && !terminou && { borderColor: cores.primaria }, prontas.includes(i) && { backgroundColor: cores.certo, borderColor: cores.certo }]}>
-            <Text style={[estilos.textoCorda, prontas.includes(i) && { color: cores.sobrePrimaria }]}>{nomeNota(c.nota)}</Text>
+            style={[estilos.corda, i === atual && !terminou && { borderColor: cores.primaria, borderWidth: 4 }, prontas.includes(i) && { backgroundColor: cores.certo, borderColor: cores.certo }]}>
+            <Text style={[estilos.textoCorda, prontas.includes(i) && { color: cores.sobreCerto }]}>{`${nomeNota(c.nota)}${prontas.includes(i) ? ' ✓' : ''}`}</Text>
           </Pressable>
         ))}
       </View>
-      <Texto suave>{dica}</Texto>
+      <View accessibilityLiveRegion="polite"><Texto suave>{dica}</Texto></View>
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       {!escuta.ligado && !terminou && <Botao titulo="Ligar o microfone" onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />}
       {!terminou && (
@@ -168,7 +168,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
       <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
         acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
-      {!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}
+      <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>
       {!estado.terminou && (escuta.ligado
         ? <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Estou ouvindo. Toque o acorde e deixe soar.' : 'Estou ouvindo. Uma nota por vez.'}</Text>
         : <Botao titulo="Ouvir meu instrumento" onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />)}

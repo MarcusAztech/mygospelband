@@ -112,7 +112,7 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, paddingVertical: 6, minHeight: 48 },
   bolinha: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: cores.sobrePrimariaSuave, alignItems: 'center', justifyContent: 'center' },
   feita: { backgroundColor: cores.certo, borderColor: cores.certo },
-  marca: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.sobrePrimaria },
+  marca: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.sobreCerto },
   tipo: { fontFamily: fontes.textoMedio, fontSize: 13, color: cores.sobrePrimariaSuave },
   nome: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.sobrePrimaria },
   ver: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },

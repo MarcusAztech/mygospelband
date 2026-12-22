@@ -69,7 +69,7 @@ export default function MinhaPratica() {
 function LinhaConquista({ c }: { c: Conquista }) {
   return (
     <View style={estilos.linha} accessible accessibilityLabel={`${c.titulo}. ${c.descricao} ${c.ganha ? 'Ganha.' : `${c.atual} de ${c.alvo}.`}`}>
-      <View style={[estilos.medalha, c.ganha && estilos.ganha]}><Text style={[estilos.estrela, c.ganha && { color: '#17162B' /* âmbar é claro nos dois temas */ }]}>★</Text></View>
+      <View style={[estilos.medalha, c.ganha && estilos.ganha]}><Text style={[estilos.estrela, c.ganha && { color: '#17162B' /* âmbar é claro nos dois temas */ }]}>{c.ganha ? '★' : '☆'}</Text></View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={estilos.nome}>{c.titulo}</Text>
         <Texto suave>{c.descricao}</Texto>
@@ -87,7 +87,7 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 4, paddingVertical: 4 },
   medalha: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center' },
   ganha: { backgroundColor: cores.ambar, borderColor: cores.ambar },
-  estrela: { fontSize: 18, color: cores.campoBorda },
+  estrela: { fontSize: 18, color: cores.textoSuave },
   nome: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
   trilho: { height: 6, borderRadius: raio.pilula, backgroundColor: cores.neutroSuave, overflow: 'hidden', marginTop: 2 },
   cheio: { height: 6, backgroundColor: cores.primaria },

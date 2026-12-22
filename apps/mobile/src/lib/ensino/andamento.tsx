@@ -76,7 +76,9 @@ export function MapaAndando({ ex, tempo }: { ex: MusicaInteira; tempo: number | 
         {parte.observacao && <Text style={estilos.legenda}>{parte.observacao}</Text>}
         {parte.acordes && <Text style={estilos.acordes} accessibilityLabel={`Acordes desta parte: ${parte.acordes.join(', ')}`}>{parte.acordes.join('   ')}</Text>}
         <View style={estilos.pulsos}>
-          {Array.from({ length: temposDoCompasso }, (_, i) => <View key={i} style={[estilos.pulso, i === pulso && (i === 0 ? estilos.um : estilos.outro)]} />)}
+          {Array.from({ length: temposDoCompasso }, (_, i) => <View key={i} style={[estilos.pulso, i === pulso && (i === 0 ? estilos.um : estilos.outro)]}>
+            <Text style={[estilos.numero, i === pulso && { color: i === 0 ? cores.sobrePrimaria : '#17162B' /* âmbar é claro nos dois temas */ }]}>{i + 1}</Text>
+          </View>)}
         </View>
         <Text style={estilos.legenda}>{proxima ? `Depois: ${proxima.nome}${proxima.acordes ? `, começa em ${proxima.acordes[0]}` : ''}` : 'Última parte'}</Text>
       </View>
@@ -111,9 +113,10 @@ const estilos = StyleSheet.create({
   acordes: { fontFamily: fontes.titulo, fontSize: 20, lineHeight: 28, color: cores.texto, textAlign: 'center' },
   legenda: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.textoSuave, textAlign: 'center' },
   pulsos: { flexDirection: 'row', gap: 10 },
-  pulso: { width: 26, height: 26, borderRadius: 13, backgroundColor: cores.neutroSuave },
-  um: { backgroundColor: cores.primaria },
-  outro: { backgroundColor: cores.ambar },
+  pulso: { width: 26, height: 26, borderRadius: 13, backgroundColor: cores.neutroSuave, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  numero: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
+  um: { backgroundColor: cores.primaria, borderColor: cores.texto },
+  outro: { backgroundColor: cores.ambar, borderColor: cores.texto },
   trilho: { height: 8, borderRadius: raio.pilula, backgroundColor: cores.neutroSuave, overflow: 'hidden' },
   barra: { height: 8, borderRadius: raio.pilula, backgroundColor: cores.primaria },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: espaco.p },
