@@ -4,6 +4,7 @@
  * então o app e a documentação nunca divergem do servidor.
  */
 import { PecaBateria } from './batidas.js';
+import { PraticaLivre } from './ouvido.js';
 import { FichaMembro } from './ficha.js';
 import { z } from 'zod';
 import { InstrumentoEnsino } from './instrumento-ensino.js';
@@ -493,6 +494,12 @@ export const Aula = z.object({
   exercicios: z.array(Exercicio),
 });
 export type Aula = z.infer<typeof Aula>;
+
+/** A aula como a tela abre: com o treino rápido que firma o que ela ensina. Nulo quando nenhum ajuda. */
+export const AulaAberta = Aula.extend({
+  treino: z.object({ tipo: PraticaLivre, /** Por que este treino depois desta aula. */ motivo: z.string() }).nullable(),
+});
+export type AulaAberta = z.infer<typeof AulaAberta>;
 
 export const ResumoAula = Aula.pick({ id: true, titulo: true, minutos: true });
 export const Modulo = z.object({ id: z.string(), titulo: z.string(), nivel: z.number().int(), aulas: z.array(ResumoAula) });

@@ -1,4 +1,4 @@
-import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
@@ -182,7 +182,7 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/treinos`, ListaTreinosFeitos, { token }),
   registrarTreino: (token: string, igrejaId: string, musicaId: string, treino: RegistrarTreino) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/treinos`, TreinoFeito, { metodo: 'POST', corpo: treino, token }),
-  aula: (aulaId: string) => pedir(`/v1/aulas/${aulaId}`, Aula),
+  aula: (aulaId: string) => pedir(`/v1/aulas/${aulaId}`, AulaAberta),
   treinoDoDia: (token: string) => pedir('/v1/treino-do-dia', TreinoDoDia, { token }),
   conquistas: (token: string) => pedir('/v1/conquistas', ListaConquistas, { token }),
   definirLembretePratica: (token: string, hora: number | null) => pedir('/v1/lembrete-pratica', LembretePratica, { metodo: 'PUT', corpo: { hora }, token }),

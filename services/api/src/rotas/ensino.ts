@@ -1,10 +1,10 @@
-import { Aquecimento, Aula, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
 import { avisarErroNaAula, avisosDeAulas, meuAvisoDaAula, resolverAvisoDaAula } from '../servicos/avisos-aula.js';
-import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
+import { abrirAula, buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { registrarTrocas, verTrocas } from '../servicos/trocas-acordes.js';
@@ -49,11 +49,13 @@ export const rotasEnsino: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/aulas/:aulaId', {
     schema: {
-      summary: 'Uma aula, com teoria e exercícios', tags: ['ensino'], operationId: 'buscarAula',
-      params: ParamAula, response: { 200: Aula, 404: Erro },
+      summary: 'Uma aula, com teoria e exercícios',
+      description: 'Traz também o treino rápido que firma o que a aula ensina, quando algum ajuda.',
+      tags: ['ensino'], operationId: 'buscarAula',
+      params: ParamAula, response: { 200: AulaAberta, 404: Erro },
     },
   }, async (req, res) => {
-    const aula = buscarAula(req.params.aulaId);
+    const aula = abrirAula(req.params.aulaId);
     if (!aula) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
     return aula;
   });

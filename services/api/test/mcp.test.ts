@@ -53,6 +53,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'aniversariantes_listar',
       'aquecimento_ver',
       'assinatura_ver',
+      'aula_ver',
       'aulas_da_igreja_ver',
       'aulas_indicadas_ver',
       'avisos_de_aulas_listar',

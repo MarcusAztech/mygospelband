@@ -1,4 +1,4 @@
-import type { EvolucaoDosTreinos, NivelOuvido, PraticaLivre, TreinoDoDia, TreinosRapidos } from '@mgb/contratos';
+import type { AulaAberta, EvolucaoDosTreinos, NivelOuvido, PraticaLivre, TreinoDoDia, TreinosRapidos } from '@mgb/contratos';
 import { resumoDoDia } from './dia';
 
 /** Nome, texto e tela de cada treino fora das aulas. */
@@ -83,4 +83,11 @@ export function rapidoParaSeguir(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFe
   const { bateuMeta, proximo } = resumoDoDia(t);
   const item = rapidos?.itens.find((i) => i.tipo === rapidos.sugestao);
   return bateuMeta || proximo || !item ? null : { ...item, ...RAPIDOS[item.tipo] };
+}
+
+/** O treino que firma a aula recém-feita. Some se já foi feito hoje ou se o plano do dia já mostra o mesmo (`jaNaTela`). */
+export function rapidoParaFirmar(treino: AulaAberta['treino'] | undefined, rapidos: TreinosRapidos | undefined, jaNaTela?: PraticaLivre) {
+  const item = treino && rapidos?.itens.find((i) => i.tipo === treino.tipo);
+  if (!item || item.tipo === jaNaTela || item.ultima?.dia === rapidos!.hoje) return null;
+  return { ...item, ...RAPIDOS[item.tipo], motivo: treino.motivo };
 }

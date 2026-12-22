@@ -208,6 +208,8 @@ describe.skipIf(!temBanco)('ensino pela API', () => {
     expect(trilhas.json().itens.map((t: { id: string }) => t.id)).toEqual(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria']);
     const aula = await app.inject({ url: '/v1/aulas/teclado-1-1' });
     expect(aula.json().exercicios[0].notas).toEqual([60]);
+    expect(aula.json().treino).toMatchObject({ tipo: 'leitura' });
+    expect((await app.inject({ url: '/v1/aulas/violao-1-1' })).json().treino).toBeNull();
     expect((await app.inject({ url: '/v1/aulas/teclado-9-9' })).statusCode).toBe(404);
   });
 
