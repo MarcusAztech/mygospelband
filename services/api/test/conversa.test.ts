@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { juntarMensagens, temNovidade } from '@mgb/contratos';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
@@ -27,7 +28,7 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
   const enviador = new EnviadorMemoria();
   const push = new EnviadorPushMemoria();
   const rodada = randomUUID().slice(0, 8);
-  const pedir = (token: string, method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object) =>
+  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
   let lider: string; let ana: string; let bia: string; let caio: string; let fora: string;
   let igreja: string; let min: string; let outroMin: string;
@@ -114,5 +115,66 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const longo = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min}/conversa`, { texto: 'a'.repeat(1800) }));
     expect(longo.statusCode).toBe(201);
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min}/conversa`, { texto: 'a'.repeat(2001) })).statusCode).toBe(400);
+  });
+
+  const mandar = async (t: string, texto: string) => (await pedir(t, 'POST', `/igrejas/${igreja}/ministerios/${min}/conversa`, { texto })).json().id as string;
+  const textos = async (t: string) => ((await pedir(t, 'GET', `/igrejas/${igreja}/ministerios/${min}/conversa`)).json().itens as { texto: string | null }[]).map((m) => m.texto);
+
+  it('denúncia chega à liderança com o texto da hora, sem dizer de quem veio', async () => {
+    const id = await mandar(ana, 'Mensagem pesada');
+    expect((await pedir(ana, 'POST', `/igrejas/${igreja}/conversa/${id}/denuncia`, {})).statusCode).toBe(404); // a própria
+    expect((await pedir(caio, 'POST', `/igrejas/${igreja}/conversa/${id}/denuncia`, {})).statusCode).toBe(404); // não é do ministério
+    const r = await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${id}/denuncia`, { motivo: 'Ofensa' });
+    expect(r.statusCode).toBe(201);
+    expect(r.json()).toEqual({ temQuemVeja: true });
+    expect((await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${id}`)).statusCode).toBe(204);
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/denuncias`)).statusCode).toBe(403);
+    const lista = await pedir(lider, 'GET', `/igrejas/${igreja}/denuncias`);
+    expect(lista.json().itens).toEqual([expect.objectContaining({ mensagemId: id, texto: 'Mensagem pesada', apagada: true, motivos: ['Ofensa'], quantas: 1 })]);
+    const daBia = (await pedir(bia, 'GET', '/eu')).json().usuario;
+    expect(lista.body).not.toContain(daBia.id);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/denuncias/${id}/resolver`, { apagar: false })).statusCode).toBe(204);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/denuncias`)).json().itens).toEqual([]);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/denuncias/${id}/resolver`, { apagar: false })).statusCode).toBe(404);
+  });
+
+  it('resolver apagando some com a mensagem', async () => {
+    const id = await mandar(ana, 'Vai sair');
+    await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${id}/denuncia`, {});
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/denuncias/${id}/resolver`, { apagar: true })).statusCode).toBe(403);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/denuncias/${id}/resolver`, { apagar: true })).statusCode).toBe(204);
+    expect(await textos(bia)).not.toContain('Vai sair');
+  });
+
+  it('quem escreveu não vê nem resolve a denúncia contra si, mesmo na liderança', async () => {
+    const id = await mandar(lider, 'Do líder');
+    const r = await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${id}/denuncia`, { motivo: 'x' });
+    expect(r.json()).toEqual({ temQuemVeja: false });
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/denuncias`)).json().itens).toEqual([]);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/denuncias/${id}/resolver`, { apagar: false })).statusCode).toBe(404);
+  });
+
+  it('silenciar esconde as mensagens e os avisos só para quem silenciou', async () => {
+    const daAna = (await pedir(ana, 'GET', '/eu')).json().usuario.id;
+    const daBia = (await pedir(bia, 'GET', '/eu')).json().usuario.id;
+    expect((await pedir(bia, 'PUT', `/igrejas/${igreja}/silenciados/${daBia}`)).statusCode).toBe(404);
+    expect((await pedir(bia, 'PUT', `/igrejas/${igreja}/silenciados/${randomUUID()}`)).statusCode).toBe(404);
+    expect((await pedir(bia, 'PUT', `/igrejas/${igreja}/silenciados/${daAna}`)).statusCode).toBe(204);
+    // Conversa parada há mais de dois minutos: o aviso sairia.
+    const dono = new pg.Client({ connectionString: URL_DONO });
+    await dono.connect();
+    await dono.query(`update conversa_mensagens set criado_em = now() - interval '1 hour' where ministerio_id = $1`, [min]);
+    await dono.end();
+    const avisos = push.enviados.length;
+    await mandar(ana, 'Bia não ouve');
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.length).toBe(avisos);
+    const pagina = (await pedir(bia, 'GET', `/igrejas/${igreja}/ministerios/${min}/conversa`)).json();
+    expect(pagina.itens.some((m: { autor: { id: string } | null }) => m.autor?.id === daAna)).toBe(false);
+    expect(pagina.silenciados).toEqual([expect.objectContaining({ id: daAna })]);
+    expect(await textos(lider)).toContain('Bia não ouve');
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/ministerios/${min}/conversa`)).json().silenciados).toEqual([]);
+    expect((await pedir(bia, 'DELETE', `/igrejas/${igreja}/silenciados/${daAna}`)).statusCode).toBe(204);
+    expect(await textos(bia)).toContain('Bia não ouve');
   });
 });

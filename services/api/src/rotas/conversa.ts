@@ -1,17 +1,22 @@
-import { EnviarMensagem, Erro, ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import {
+  DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
+} from '@mgb/contratos';
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
-import { conversaMensagens, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
+import { conversaDenuncias, conversaMensagens, conversaSilenciados, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { lerConversa, listarConversas, podeConversar, umaMensagem } from '../servicos/conversa.js';
+import { lerConversa, listarConversas, listarDenuncias, podeConversar, umaMensagem } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
 const ParamMinisterio = ParamIgreja.extend({ ministerioId: z.uuid() });
 const ParamMensagem = ParamIgreja.extend({ mensagemId: z.uuid() });
+const ParamPessoa = ParamIgreja.extend({ usuarioId: z.uuid() });
+const semMensagem = { erro: 'nao_encontrado', mensagem: 'Mensagem não encontrada.' };
+const soLideranca = { erro: 'sem_permissao', mensagem: 'Só a liderança resolve denúncias.' };
 const naoEncontrada = { erro: 'nao_encontrado', mensagem: 'Conversa não encontrada.' };
 /** Só um aviso no celular por conversa a cada 2 minutos: quem está conversando não fica vibrando a cada linha. */
 const SILENCIO_MS = 2 * 60_000;
@@ -72,8 +77,10 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       const para = avisar ? (await tx.select({ id: membros.usuarioId }).from(ministerioMembros)
         .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
         .where(eq(ministerioMembros.ministerioId, req.params.ministerioId))).map((p) => p.id).filter((id) => id !== ctx.usuarioId) : [];
+      // Quem silenciou esta pessoa também não quer o aviso dela.
+      const calados = para.length ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
       const [min] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
-      return { mensagem: (await umaMensagem(tx, m!.id, eu))!, para, ministerio: min?.nome ?? 'Ministério' };
+      return { mensagem: (await umaMensagem(tx, m!.id, eu))!, para: para.filter((id) => !calados.includes(id)), ministerio: min?.nome ?? 'Ministério' };
     });
     if (!r) return res.code(404).send(naoEncontrada);
     if (opcoes.push && r.para.length) {
@@ -104,7 +111,113 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
         .returning({ id: conversaMensagens.id });
       return r.length > 0;
     });
-    if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Mensagem não encontrada.' });
+    if (!ok) return res.code(404).send(semMensagem);
+    return res.code(204).send(null);
+  });
+
+  app.post('/igrejas/:igrejaId/conversa/:mensagemId/denuncia', {
+    schema: {
+      summary: 'Denunciar uma mensagem da conversa',
+      description: 'Vai para a liderança da igreja, sem o nome de quem denunciou e fora da vista de quem escreveu. Denunciar de novo troca o motivo.',
+      tags: ['ministério'], operationId: 'denunciarMensagem', security: seguranca,
+      params: ParamMensagem, body: DenunciarMensagem, response: { 201: DenunciaFeita, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ autorId: conversaMensagens.autorId, texto: conversaMensagens.texto }).from(conversaMensagens)
+        .where(and(eq(conversaMensagens.id, req.params.mensagemId), isNull(conversaMensagens.apagadaEm)));
+      if (!m || m.autorId === ctx.usuarioId) return null;
+      const motivo = req.body.motivo || null;
+      const [nova] = await tx.insert(conversaDenuncias)
+        .values({ igrejaId: ctx.igrejaId, mensagemId: req.params.mensagemId, denuncianteId: ctx.usuarioId, texto: m.texto, motivo })
+        .onConflictDoUpdate({ target: [conversaDenuncias.mensagemId, conversaDenuncias.denuncianteId], set: { motivo, resolvidaEm: null } })
+        .returning({ criadoEm: conversaDenuncias.criadoEm, alteradoEm: conversaDenuncias.alteradoEm });
+      const lideranca = await tx.select({ id: membros.usuarioId }).from(membros)
+        .where(and(eq(membros.igrejaId, ctx.igrejaId), inArray(membros.papel, [...PAPEIS_GESTAO]), ne(membros.usuarioId, ctx.usuarioId)));
+      return { para: lideranca.map((l) => l.id).filter((id) => id !== m.autorId), primeira: nova!.criadoEm.getTime() === nova!.alteradoEm.getTime() };
+    });
+    if (!r) return res.code(404).send(semMensagem);
+    if (opcoes.push && r.para.length && r.primeira) {
+      void opcoes.push.avisar(r.para, {
+        titulo: 'Mensagem denunciada', corpo: 'Alguém denunciou uma mensagem na conversa do ministério. Veja e decida.',
+        url: `/denuncias?igrejaId=${req.params.igrejaId}`, etiqueta: `denuncias-${req.params.igrejaId}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da denúncia não saiu'));
+    }
+    return res.code(201).send({ temQuemVeja: r.para.length > 0 || PAPEIS_GESTAO.includes(ctx.papel) });
+  });
+
+  app.get('/igrejas/:igrejaId/denuncias', {
+    schema: {
+      summary: 'Mensagens denunciadas que faltam resolver (liderança)',
+      tags: ['ministério'], operationId: 'listarDenuncias', security: seguranca,
+      params: ParamIgreja, response: { 200: ListaDenuncias, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    if (!PAPEIS_GESTAO.includes(ctx.papel)) return res.code(403).send(soLideranca);
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarDenuncias(tx)) };
+  });
+
+  app.post('/igrejas/:igrejaId/denuncias/:mensagemId/resolver', {
+    schema: {
+      summary: 'Resolver as denúncias de uma mensagem (liderança)',
+      description: '`apagar` some com a mensagem; sem ele, a mensagem fica. Ninguém da liderança resolve denúncia da própria mensagem.',
+      tags: ['ministério'], operationId: 'resolverDenuncia', security: seguranca,
+      params: ParamMensagem, body: ResolverDenuncia, response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    if (!PAPEIS_GESTAO.includes(ctx.papel)) return res.code(403).send(soLideranca);
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const r = await tx.update(conversaDenuncias).set({ resolvidaEm: new Date() })
+        .where(and(eq(conversaDenuncias.mensagemId, req.params.mensagemId), isNull(conversaDenuncias.resolvidaEm)))
+        .returning({ id: conversaDenuncias.id });
+      if (r.length && req.body.apagar) {
+        await tx.update(conversaMensagens).set({ apagadaEm: new Date() })
+          .where(and(eq(conversaMensagens.id, req.params.mensagemId), isNull(conversaMensagens.apagadaEm)));
+      }
+      return r.length > 0;
+    });
+    if (!ok) return res.code(404).send(semMensagem);
+    return res.code(204).send(null);
+  });
+
+  app.put('/igrejas/:igrejaId/silenciados/:usuarioId', {
+    schema: {
+      summary: 'Silenciar uma pessoa na conversa',
+      description: 'Só para mim: deixo de ver as mensagens e os avisos dela nesta igreja. Ela não fica sabendo.',
+      tags: ['ministério'], operationId: 'silenciarPessoa', security: seguranca,
+      params: ParamPessoa, response: { 204: z.null(), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ id: membros.id }).from(membros)
+        .where(and(eq(membros.igrejaId, ctx.igrejaId), eq(membros.usuarioId, req.params.usuarioId), ne(membros.usuarioId, ctx.usuarioId)));
+      if (!m) return false;
+      await tx.insert(conversaSilenciados).values({ igrejaId: ctx.igrejaId, usuarioId: ctx.usuarioId, silenciadoId: req.params.usuarioId }).onConflictDoNothing();
+      return true;
+    });
+    if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Pessoa não encontrada nesta igreja.' });
+    return res.code(204).send(null);
+  });
+
+  app.delete('/igrejas/:igrejaId/silenciados/:usuarioId', {
+    schema: {
+      summary: 'Voltar a ver as mensagens de uma pessoa',
+      tags: ['ministério'], operationId: 'ouvirPessoa', security: seguranca,
+      params: ParamPessoa, response: { 204: z.null(), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    await comContexto(app.banco, ctx, (tx) => tx.delete(conversaSilenciados)
+      .where(and(eq(conversaSilenciados.igrejaId, ctx.igrejaId), eq(conversaSilenciados.usuarioId, ctx.usuarioId), eq(conversaSilenciados.silenciadoId, req.params.usuarioId))));
     return res.code(204).send(null);
   });
 };

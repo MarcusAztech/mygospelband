@@ -12,7 +12,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
-import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
+import { DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RelatorioEncontros, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
@@ -323,6 +323,14 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto }, token }),
   apagarMensagem: (token: string, igrejaId: string, mensagemId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}`, z.null(), { metodo: 'DELETE', token }),
+  denunciarMensagem: (token: string, igrejaId: string, mensagemId: string, motivo?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/denuncia`, DenunciaFeita, { metodo: 'POST', corpo: { motivo: motivo || undefined }, token }),
+  denuncias: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/denuncias`, ListaDenuncias, { token }),
+  resolverDenuncia: (token: string, igrejaId: string, mensagemId: string, apagar: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/denuncias/${mensagemId}/resolver`, z.null(), { metodo: 'POST', corpo: { apagar }, token }),
+  silenciar: (token: string, igrejaId: string, usuarioId: string, silenciado: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/silenciados/${usuarioId}`, z.null(), { metodo: silenciado ? 'PUT' : 'DELETE', token }),
   recados: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
