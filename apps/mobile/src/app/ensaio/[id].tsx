@@ -20,7 +20,8 @@ import { diferencasDaPrincipal } from '@/lib/musicas/comparar-versoes';
 import { resumoVersao, tempoDoRepertorio, textoTempo, versaoPrincipal } from '@/lib/musicas/dados';
 import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
-import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
+import { doCulto } from '@/lib/musicas/folha-impressa';
+import { Imprimir } from '@/lib/musicas/imprimir';
 import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
@@ -77,7 +78,7 @@ export default function Ensaio() {
             {tudo && <Acao titulo={`Ouvir em sequência no YouTube (${tudo.quantas}${tudo.quantas < culto.repertorio.length ? ` de ${culto.repertorio.length}` : ''})`} aoTocar={() => void Linking.openURL(tudo.url)} />}
             {culto.repertorio.length > 0 && <Acao titulo="Faixa guia" aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
-            {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
+            {culto.repertorio.length > 0 && letras.data && <Imprimir titulo="Imprimir o repertório" lista={doCulto(culto)} letras={letras.data.itens} />}
             {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
           </Fila>
         </Cartao>

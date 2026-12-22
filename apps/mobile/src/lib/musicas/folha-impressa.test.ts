@@ -1,6 +1,6 @@
 import type { ItemRepertorio, Letra } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { folhaImpressa } from './folha-impressa';
+import { doCulto, folhaImpressa } from './folha-impressa';
 
 const item = (ordem: number, titulo: string, tom: string | null, versaoId: string): ItemRepertorio => ({
   musicaId: `m${ordem}`, titulo, tom, ordem,
@@ -9,8 +9,8 @@ const item = (ordem: number, titulo: string, tom: string | null, versaoId: strin
 const letra = (versaoId: string, conteudo: string | null, tom: string | null = 'G'): Letra => ({
   versaoId, musicaId: 'm', conteudo, tom, origem: 'composicao_propria', detalheOrigem: 'Nossa banda', retirada: null,
 });
-const culto = (repertorio: ItemRepertorio[]) => ({ data: '2026-12-27T22:30:00Z', local: 'Templo', tipo: 'culto' as const, titulo: null, repertorio });
-const opcoes = { cifra: true, umaPorFolha: true, letraGrande: false, desenhos: false };
+const culto = (repertorio: ItemRepertorio[], mais: object = {}) => doCulto({ data: '2026-12-27T22:30:00Z', local: 'Templo', tipo: 'culto', titulo: null, repertorio, ...mais });
+const opcoes = { cifra: true, umaPorFolha: true, letraGrande: false, desenhos: false, graus: false };
 
 describe('folha impressa do repertório', () => {
   it('põe a cifra no tom do culto, na ordem do repertório', () => {
@@ -38,6 +38,19 @@ describe('folha impressa do repertório', () => {
     expect(folhaImpressa(culto([item(1, 'P', 'Bb', 'a')]), [letra('a', '[G]Um')], opcoes)).not.toContain('<svg');
   });
 
+  it('escreve em graus, iguais em qualquer tom', () => {
+    const graus = (tom: string) => [...folhaImpressa(culto([item(1, 'P', tom, 'a')]), [letra('a', '[G]Um [D/F#]dois [Em7]três')], { ...opcoes, graus: true }).matchAll(/class="acorde">([^< ]+)</g)].map((m) => m[1]);
+    expect(graus('A')).toEqual(['I', 'V/7', 'vi7']);
+    expect(graus('Eb')).toEqual(graus('A'));
+  });
+
+  it('uma música só sai sem capa, sem lista e sem número', () => {
+    const h = folhaImpressa({ nome: null, detalhe: '', arquivo: 'Primeira', itens: [item(1, 'Primeira', 'A', 'a')] }, [letra('a', '[G]Coro')], opcoes);
+    expect(h).toContain('<h2>Primeira</h2>');
+    expect(h).toContain('<title>Primeira</title>');
+    expect(h).not.toMatch(/<h1>|<ol>|class="folha/);
+  });
+
   it('avisa quando a cifra não pôde ir para o tom do culto', () => {
     expect(folhaImpressa(culto([item(1, 'P', 'A', 'a')]), [letra('a', '[G]Coro', null)], opcoes)).toContain('sem tom informado');
     expect(folhaImpressa(culto([item(1, 'P', 'Em', 'a')]), [letra('a', '[G]Coro')], opcoes)).toContain('Cifra em G, como foi escrita.');
@@ -49,7 +62,7 @@ describe('folha impressa do repertório', () => {
 
   it('texto do cadastro não vira código na página', () => {
     const mau = '<img src=x onerror="alert(1)">';
-    const h = folhaImpressa({ ...culto([{ ...item(1, mau, mau, 'a'), canta: { id: 'x', nome: mau }, recado: mau }]), local: mau, titulo: mau },
+    const h = folhaImpressa(culto([{ ...item(1, mau, mau, 'a'), canta: { id: 'x', nome: mau }, recado: mau }], { local: mau, titulo: mau }),
       [{ ...letra('a', `[${mau}]\n${mau}`), detalheOrigem: mau }], opcoes);
     expect(h).not.toContain('<img');
   });
