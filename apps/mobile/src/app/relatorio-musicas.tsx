@@ -47,6 +47,9 @@ export default function TelaRelatorioMusicas() {
       {r && r.musicas.length > 0 && (
         <>
           {Platform.OS === 'web' && <Botao secundario titulo="Baixar a planilha" onPress={() => baixar(planilha(r), nomeDoArquivo(r))} />}
+          {r.musicas.some((m) => m.autores.length === 0) && (
+            <Botao secundario titulo="Completar os autores" onPress={() => router.push({ pathname: '/musicas-completar', params: { igrejaId: igrejaId! } })} />
+          )}
           <Cartao titulo="Músicas">
             {r.musicas.slice(0, mostrar).map((m) => (
               <Pressable key={m.musicaId} accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`} style={estilos.linha}

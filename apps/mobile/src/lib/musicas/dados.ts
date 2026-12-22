@@ -144,11 +144,17 @@ export function oQueFalta(m: Musica): string | null {
 }
 
 /** As da igreja que faltam completar: primeiro as marcadas para os próximos cultos, depois as mais tocadas. */
-export const incompletas = (lista: Musica[]): Musica[] => {
+export const incompletas = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => oQueFalta(m)));
+
+/** Na sequência de completar entram também as da igreja sem compositor: ele é pedido ali, mas não trava o repertório. */
+export const paraCompletar = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => oQueFalta(m) || semAutor(m)));
+
+export const semAutor = (m: Musica): boolean => m.camada === 'igreja' && m.autores.length === 0;
+
+function porUrgencia(lista: Musica[]): Musica[] {
   const marcada = (m: Musica) => m.uso?.proximaVez ?? '9999';
-  return lista.filter((m) => oQueFalta(m))
-    .sort((a, b) => marcada(a).localeCompare(marcada(b)) || (b.uso?.vezesRecentes ?? 0) - (a.uso?.vezesRecentes ?? 0));
-};
+  return [...lista].sort((a, b) => marcada(a).localeCompare(marcada(b)) || (b.uso?.vezesRecentes ?? 0) - (a.uso?.vezesRecentes ?? 0));
+}
 
 /** Tempo de música do repertório. Usa a duração da versão ou, sem ela, a conta pelo mapa da canção. */
 export function tempoDoRepertorio(versoes: (Pick<VersaoMusica, 'duracaoSegundos' | 'mapa' | 'bpm' | 'compasso'> | null | undefined)[]): { segundos: number; semTempo: number } {
