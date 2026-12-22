@@ -218,6 +218,21 @@ export const ItemRepertorio = z.object({
 });
 export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
 
+/** Onde dá para ouvir, do que abre sem conta para o que pede. Cifra e outros sites ficam só no app. */
+const PARA_OUVIR: ServicoMusica[] = ['youtube', 'youtube_music', 'spotify'];
+
+/** O repertório em texto simples (WhatsApp e e-mail): tom, quem canta, versão e um link para ouvir. */
+export function linhasDoRepertorio(repertorio: ItemRepertorio[]): string[] {
+  return [...repertorio].sort((a, b) => a.ordem - b.ordem).flatMap((m, i) => {
+    const v = m.versao;
+    const tom = m.tom ?? v?.tom;
+    const linha = `${i + 1}. ${m.titulo}${tom ? ` (${tom})` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`;
+    if (!v) return [linha];
+    const ouvir = PARA_OUVIR.map((s) => v.links.find((l) => l.servico === s)).find((l) => !!l);
+    return [linha, `    ${v.interprete && v.interprete !== v.nome ? `${v.nome} · ${v.interprete}` : v.nome}`, ...(ouvir ? [`    ▶ ${ouvir.url}`] : [])];
+  });
+}
+
 const itens = z.array(z.object({
   musicaId: z.uuid(),
   versaoId: z.uuid().nullable().optional(),

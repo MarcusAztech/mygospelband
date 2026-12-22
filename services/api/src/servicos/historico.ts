@@ -68,6 +68,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'apagar:recados': return 'apagou um recado do mural';
     case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
+    case 'avisar_repertorio:cultos': return `avisou ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} do repertório${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
     case 'sugerir:musicas': return `sugeriu a música${aspas(d.titulo)}`;
     case 'dispensar_sugestao:musicas': return `tirou das sugestões a música${aspas(d.titulo)}`;

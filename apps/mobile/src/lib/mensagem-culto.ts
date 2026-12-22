@@ -1,4 +1,4 @@
-import type { Culto, ServicoMusica } from '@mgb/contratos';
+import { linhasDoRepertorio, type Culto } from '@mgb/contratos';
 
 /*
  * Texto pronto para o grupo do WhatsApp do ministério: data, local, quem toca o quê
@@ -6,9 +6,6 @@ import type { Culto, ServicoMusica } from '@mgb/contratos';
  */
 
 const MARCA = { confirmado: '✅', pendente: '⏳', recusado: '❌' } as const;
-
-/** Onde dá para ouvir, do que abre sem conta para o que pede. Cifra e outros sites ficam só no app. */
-const PARA_OUVIR: ServicoMusica[] = ['youtube', 'youtube_music', 'spotify'];
 
 export function dataDoCulto(iso: string, fuso = 'America/Sao_Paulo'): string {
   const d = new Date(iso);
@@ -35,19 +32,7 @@ export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; 
     for (const p of pessoas.values()) linhas.push(`${MARCA[p.confirmacao]} ${p.nome.split(' ')[0]}: ${p.funcoes.join(' e ')}`);
   }
 
-  const musicas = [...culto.repertorio].sort((a, b) => a.ordem - b.ordem);
-  if (musicas.length) {
-    linhas.push('', '*Repertório*');
-    musicas.forEach((m, i) => {
-      const v = m.versao;
-      const tom = m.tom ?? v?.tom;
-      linhas.push(`${i + 1}. ${m.titulo}${tom ? ` (${tom})` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`);
-      if (!v) return;
-      linhas.push(`    ${v.interprete && v.interprete !== v.nome ? `${v.nome} · ${v.interprete}` : v.nome}`);
-      const ouvir = PARA_OUVIR.map((s) => v.links.find((l) => l.servico === s)).find((l) => !!l);
-      if (ouvir) linhas.push(`    ▶ ${ouvir.url}`);
-    });
-  }
+  if (culto.repertorio.length) linhas.push('', '*Repertório*', ...linhasDoRepertorio(culto.repertorio));
   if (opcoes.link) linhas.push('', `Detalhes, cifras e confirmação: ${opcoes.link}`);
   return linhas.join('\n');
 }
