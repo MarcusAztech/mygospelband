@@ -1,4 +1,4 @@
-import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -8,7 +8,7 @@ import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { registrarPraticaLivre } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
-import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
+import { conquistasDaPessoa, definirLembrete, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 
 const seguranca = [{ bearer: [] }];
@@ -99,6 +99,15 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       body: MetaPratica, response: { 200: MetaPratica, 400: Erro, 401: Erro },
     },
   }, async (req) => definirMeta(logado.banco, req.usuarioId!, req.body));
+
+  logado.put('/lembrete-pratica', {
+    schema: {
+      summary: 'Muda a hora do meu lembrete de treino no celular',
+      description: 'Hora cheia de Brasília, das 6h às 22h; nula desliga. Só chega em aparelho com notificação ligada, uma vez por dia, a quem ainda não bateu a meta.',
+      tags: ['ensino'], operationId: 'definirLembretePratica', security: seguranca,
+      body: LembretePratica, response: { 200: LembretePratica, 400: Erro, 401: Erro },
+    },
+  }, async (req) => definirLembrete(logado.banco, req.usuarioId!, req.body));
 
   logado.get('/conquistas', {
     schema: {

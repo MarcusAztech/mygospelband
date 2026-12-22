@@ -330,6 +330,13 @@
       "when": 1797914949319,
       "tag": "0046_tarefas_culto",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797916160727,
+      "tag": "0047_lembrete_pratica",
+      "breakpoints": true
     }
   ]
 }

@@ -57,8 +57,15 @@ export const praticas = pgTable('praticas', {
 export const metasPratica = pgTable('metas_pratica', {
   usuarioId: uuid().primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),
   minutos: integer().notNull(),
+  /** Hora do lembrete no celular, em São Paulo; nula é desligado. */
+  lembreteHora: integer(),
+  /** Último dia em que o lembrete saiu, para não repetir. */
+  lembradoEm: date({ mode: 'string' }),
   ...carimbos,
-}, (t) => [check('metas_pratica_minutos', sql`${t.minutos} between 10 and 30`)]);
+}, (t) => [
+  check('metas_pratica_minutos', sql`${t.minutos} between 10 and 30`),
+  check('metas_pratica_lembrete_hora', sql`${t.lembreteHora} between 6 and 22`),
+]);
 
 /** Uma linha por pergunta ao professor de IA: serve para os limites e o custo. A pergunta e a resposta não são guardadas. */
 export const professorUsos = pgTable('professor_usos', {

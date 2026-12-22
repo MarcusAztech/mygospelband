@@ -1,4 +1,4 @@
-import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
@@ -161,6 +161,7 @@ export const api = {
   aula: (aulaId: string) => pedir(`/v1/aulas/${aulaId}`, Aula),
   treinoDoDia: (token: string) => pedir('/v1/treino-do-dia', TreinoDoDia, { token }),
   conquistas: (token: string) => pedir('/v1/conquistas', ListaConquistas, { token }),
+  definirLembretePratica: (token: string, hora: number | null) => pedir('/v1/lembrete-pratica', LembretePratica, { metodo: 'PUT', corpo: { hora }, token }),
   definirMetaPratica: (token: string, minutos: number) => pedir('/v1/meta-pratica', MetaPratica, { metodo: 'PUT', corpo: { minutos }, token }),
   progresso: (token: string) => pedir('/v1/progresso', Progresso, { token }),
   enviarResultado: (token: string, aulaId: string, corpo: EnviarResultado) =>
