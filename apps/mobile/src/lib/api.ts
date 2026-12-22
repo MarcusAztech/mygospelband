@@ -13,6 +13,7 @@ import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, Relatorio
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
+import { AulaIndicada, AulasIndicadas, MinhasAulasIndicadas, type IndicarAula } from '@mgb/contratos';
 import { ListaMinhasTarefas, ListaTarefas, TarefaCulto, type AlterarTarefa } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
@@ -225,6 +226,11 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/tarefas/${tarefaId}/feita`, z.object({ feita: z.boolean() }), { metodo: 'PUT', corpo: { feita }, token }),
   copiarTarefas: (token: string, igrejaId: string, cultoId: string, deCultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/tarefas/copiar/${deCultoId}`, ListaTarefas, { metodo: 'POST', token }),
+  minhasAulasIndicadas: (token: string) => pedir('/v1/eu/aulas-indicadas', MinhasAulasIndicadas, { token }),
+  aulasIndicadas: (token: string, igrejaId: string, membroId: string) => pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/aulas-indicadas`, AulasIndicadas, { token }),
+  indicarAula: (token: string, igrejaId: string, membroId: string, corpo: IndicarAula) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/aulas-indicadas`, AulaIndicada, { metodo: 'POST', corpo, token }),
+  retirarAulaIndicada: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/aulas-indicadas/${id}`, z.null(), { metodo: 'DELETE', token }),
   vagasAbertas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/vagas-abertas`, ListaVagasAbertas, { token }),
   pegarVaga: (token: string, igrejaId: string, cultoId: string, funcao: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/pegar-vaga`, z.object({ escalaId: z.uuid(), funcao: z.string() }), { metodo: 'POST', corpo: { funcao }, token }),

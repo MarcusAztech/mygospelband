@@ -52,6 +52,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'agenda_igreja_ver',
       'aniversariantes_listar',
       'assinatura_ver',
+      'aulas_indicadas_ver',
       'avisos_de_aulas_listar',
       'choques_listar',
       'conquistas_ver',

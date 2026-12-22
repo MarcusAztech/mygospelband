@@ -12,6 +12,7 @@ import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -122,6 +123,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta oito perguntas de ouvido com os acordes das músicas dos cultos recentes e próximos das igrejas da conta. A rodada se faz no app, que toca as notas. Não traz a letra. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeOuvido(banco, usuarioId)));
+
+  servidor.registerTool('aulas_indicadas_ver', {
+    title: 'Ver as aulas que a liderança me indicou',
+    description: 'Lista as aulas indicadas à conta que ela ainda não fez, com quem indicou, o recado e a igreja. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await minhasAulasIndicadas(banco, usuarioId)));
 
   servidor.registerTool('ritmo_rodada_ver', {
     title: 'Ver uma rodada de leitura de ritmo',

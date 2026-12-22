@@ -65,6 +65,18 @@ describe('plano do dia', () => {
     expect(resumo(montarDia(base))).toEqual([['aula', 'baixo-1-1', false], ['aula', 'baixo-1-2', false]]);
     expect(resumo(montarDia({ ...base, niveis: { baixo: 2 } }))).toEqual([['aula', 'baixo-2-1', false], ['aula', 'baixo-2-2', false]]);
   });
+  it('a aula indicada pela liderança vem primeiro, uma vez só, e some do dia depois da tentativa', () => {
+    const indicadas = [{ aulaId: 'baixo-1-2', motivo: 'Ana indicou.' }];
+    const itens = montarDia({ ...base, indicadas, musicas: [{ ...musica, diasAteOCulto: 1 }], meta: 30 });
+    expect(itens[0]).toMatchObject({ tipo: 'aula', aulaId: 'baixo-1-2', motivo: 'Ana indicou.' });
+    expect(itens.filter((x) => x.tipo !== 'musica' && x.aulaId === 'baixo-1-2')).toHaveLength(1);
+    const concluida = montarDia({ ...base, indicadas, progresso: [feita('baixo-1-2', '2026-12-20')] });
+    expect(resumo(concluida).filter((r) => r[1] === 'baixo-1-2')).toEqual([['revisao', 'baixo-1-2', false]]);
+    const tentou = montarDia({ ...base, indicadas, praticasHoje: [{ aulaId: 'baixo-1-2', nota: 40, revisao: false }] });
+    expect(resumo(tentou).filter((r) => r[1] === 'baixo-1-2')).toEqual([['aula', 'baixo-1-2', true]]);
+    expect(montarDia({ ...base, indicadas: [{ aulaId: 'sumiu-1-1', motivo: '' }] })).toEqual(montarDia(base));
+  });
+
   it('a revisão vencida vem antes da aula nova', () => {
     expect(resumo(montarDia({ ...base, progresso: [feita('baixo-1-1', '2026-12-20')] })))
       .toEqual([['revisao', 'baixo-1-1', false], ['aula', 'baixo-1-2', false]]);

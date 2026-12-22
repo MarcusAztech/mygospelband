@@ -10,6 +10,12 @@ describe('frases do histórico', () => {
     expect(fraseDoHistorico('apagar', 'repertorios', null, nomes)).toBe('apagou o repertório');
     expect(fraseDoHistorico('criar', 'ministerios', { nome: 'Louvor' }, nomes)).toBe('criou o ministério “Louvor”');
   });
+  it('aula indicada diz a quem e qual, no histórico', () => {
+    const d = { membroId: 'm1', titulo: 'Notas longas' };
+    expect(fraseDoHistorico('criar', 'aulas_indicadas', d, nomes)).toBe('indicou a aula “Notas longas” para Ana');
+    expect(fraseDoHistorico('apagar', 'aulas_indicadas', d, nomes)).toBe('retirou a indicação da aula “Notas longas” para Ana');
+    expect(fraseDoHistorico('criar', 'aulas_indicadas', d, new Map())).toBe('indicou a aula “Notas longas” para alguém');
+  });
   it('ação desconhecida ainda vira texto, sem o JSON', () => {
     expect(fraseDoHistorico('arquivar', 'coisas_novas', { segredo: 'x' }, nomes)).toBe('arquivar (coisas novas)');
   });

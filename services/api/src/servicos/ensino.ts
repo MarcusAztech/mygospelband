@@ -53,6 +53,7 @@ export async function registrarResultado(banco: Banco, usuarioId: string, aulaId
         aulaId: progressoAulas.aulaId, melhorNota: progressoAulas.melhorNota,
         tentativas: progressoAulas.tentativas, concluida: progressoAulas.concluida,
       });
+    if (concluiu) await tx.execute(sql`select mgb_aula_indicada_feita(${aulaId})`);
     return linha!;
   });
 }
