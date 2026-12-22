@@ -1,4 +1,4 @@
-import type { PraticaLivre } from '@mgb/contratos';
+import type { NivelOuvido, PraticaLivre } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { Botao } from '../campos';
@@ -8,11 +8,11 @@ import { CHAVES_DA_PRATICA } from './dia';
 import { SeguirTreino } from './treino-de-hoje';
 
 /** Guarda a nota de uma prática fora das aulas, para contar no treino do dia. */
-export function useGuardarPratica(tipo: PraticaLivre) {
+export function useGuardarPratica(tipo: PraticaLivre, nivel?: NivelOuvido) {
   const { token } = useSessao();
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: (nota: number) => api.registrarPraticaLivre(token!, { tipo, nota }),
+    mutationFn: (nota: number) => api.registrarPraticaLivre(token!, { tipo, nota, ...(nivel ? { nivel } : {}) }),
     onSuccess: () => Promise.all(CHAVES_DA_PRATICA.map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
 }

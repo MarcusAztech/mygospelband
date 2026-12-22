@@ -1,4 +1,4 @@
-import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -111,12 +111,12 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     schema: {
       summary: 'Uma rodada de treino de ouvido',
       description: 'Oito perguntas com os acordes das músicas dos cultos recentes e próximos das minhas igrejas, no tom do culto; sem elas, em tons comuns. '
-        + 'As notas vão como números MIDI e a letra nunca vai. A mesma semente dá a mesma rodada enquanto o repertório não muda.',
+        + 'As notas vão como números MIDI e a letra nunca vai. Sem nível, vale o que as minhas últimas notas pedem: duas boas seguidas sobem, duas ruins descem. A mesma semente dá a mesma rodada enquanto o repertório e o nível não mudam.',
       tags: ['ensino'], operationId: 'verRodadaOuvido', security: seguranca,
-      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional() }),
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
       response: { 200: RodadaOuvido, 400: Erro, 401: Erro },
     },
-  }, async (req) => rodadaDeOuvido(logado.banco, req.usuarioId!, req.query.semente));
+  }, async (req) => rodadaDeOuvido(logado.banco, req.usuarioId!, req.query));
 
   logado.post('/ouvido/resultados', {
     schema: {

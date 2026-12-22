@@ -19,7 +19,12 @@ export const PerguntaOuvido = z.object({
 });
 export type PerguntaOuvido = z.infer<typeof PerguntaOuvido>;
 
+/** 1 fácil, 2 normal, 3 difícil. */
+export const NivelOuvido = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export type NivelOuvido = z.infer<typeof NivelOuvido>;
+
 export const RodadaOuvido = z.object({
+  nivel: NivelOuvido,
   /** Músicas dos cultos recentes e próximos que entraram na rodada. Vazio: a rodada usa tons comuns. */
   musicas: z.array(z.string()),
   perguntas: z.array(PerguntaOuvido),
@@ -35,5 +40,9 @@ export type OuvidoFeito = z.infer<typeof OuvidoFeito>;
 /** Prática fora das aulas: conta minutos e dias seguidos, mas não é aula de nenhuma trilha nem muda nível. */
 export const PraticaLivre = z.enum(['ouvido', 'graus', 'vozes']);
 export type PraticaLivre = z.infer<typeof PraticaLivre>;
-export const RegistrarPraticaLivre = RegistrarOuvido.extend({ tipo: PraticaLivre });
+export const RegistrarPraticaLivre = RegistrarOuvido.extend({
+  tipo: PraticaLivre,
+  /** Só para o ouvido: o nível da rodada feita. Sem ele, vale o normal. */
+  nivel: NivelOuvido.optional(),
+});
 export type RegistrarPraticaLivre = z.infer<typeof RegistrarPraticaLivre>;
