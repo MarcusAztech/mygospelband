@@ -76,6 +76,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     }
     case 'apagar:escalas_fixas': return 'tirou um lugar fixo da escala';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
+    case 'sair:ministerios': return `saiu do ministério ${typeof d.ministerio === 'string' ? d.ministerio : ''}`.trim();
     case 'acrescentar_instrumento:ministerios': return `marcou ${INSTRUMENTO[String(d.instrumento)] ?? 'um instrumento'} para ${nomeMembro ?? 'alguém'} num ministério`;
     case 'avisar_repertorio:cultos': return `avisou ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} do repertório${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';

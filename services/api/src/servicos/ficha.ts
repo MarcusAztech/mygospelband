@@ -1,7 +1,7 @@
 import { descreverIndisponibilidade, descreverRegraFixa, lerRegraFixa, type FichaCompleta } from '@mgb/contratos';
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, escalasFixas, membros, ministerios } from '../db/esquema/index.js';
+import { cultos, escalas, escalasFixas, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
 import { listarMembros } from './consultas.js';
 import { marcacoesDosMembros } from './indisponivel.js';
 import { meuHistoricoEscala } from './meu-historico.js';
@@ -40,6 +40,7 @@ export async function fichaDoMembro(tx: Transacao, igrejaId: string, membroId: s
   const FUNCAO: Record<string, string> = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' };
   const lugaresFixos = (await tx.select({ instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia, ministerio: ministerios.nome })
     .from(escalasFixas).innerJoin(ministerios, eq(ministerios.id, escalasFixas.ministerioId))
+    .innerJoin(ministerioMembros, and(eq(ministerioMembros.ministerioId, escalasFixas.ministerioId), eq(ministerioMembros.membroId, escalasFixas.membroId)))
     .where(eq(escalasFixas.membroId, membroId)).orderBy(asc(ministerios.nome), asc(escalasFixas.criadoEm)))
     .map((l) => {
       const regra = lerRegraFixa(l.recorrencia);

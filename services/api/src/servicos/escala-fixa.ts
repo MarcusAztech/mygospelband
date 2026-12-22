@@ -1,7 +1,10 @@
 import { caiNaRegra, descreverRegraFixa, indisponivelEm, lerRegraFixa, type EscalaFixa, type Instrumento, type LugaresFixosFora, type MeusLugaresFixos } from '@mgb/contratos';
 import { and, asc, eq, gte, inArray, lte, ne } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, escalasFixas, membros, ministerios, usuarios } from '../db/esquema/index.js';
+import { cultos, escalas, escalasFixas, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+
+/** Lugar fixo só vale enquanto a pessoa participa do ministério (quem sai ou é tirado deixa de contar). */
+const aindaParticipa = and(eq(ministerioMembros.ministerioId, escalasFixas.ministerioId), eq(ministerioMembros.membroId, escalasFixas.membroId));
 import { indisponiveisEm } from './indisponivel.js';
 
 /** Lugares fixos do ministério, com o nome da pessoa e a frase da regra. Roda dentro de comContexto. */
@@ -9,7 +12,7 @@ export async function escalasFixasDoMinisterio(tx: Transacao, ministerioId: stri
   const linhas = await tx.select({
     id: escalasFixas.id, ministerioId: escalasFixas.ministerioId, membroId: escalasFixas.membroId, nome: usuarios.nome,
     instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia,
-  }).from(escalasFixas)
+  }).from(escalasFixas).innerJoin(ministerioMembros, aindaParticipa)
     .innerJoin(membros, eq(membros.id, escalasFixas.membroId))
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(eq(escalasFixas.ministerioId, ministerioId))
@@ -33,7 +36,7 @@ export async function meusLugaresFixos(tx: Transacao, igrejaId: string, usuarioI
   const linhas = await tx.select({
     id: escalasFixas.id, ministerioId: escalasFixas.ministerioId, ministerio: ministerios.nome,
     instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia,
-  }).from(escalasFixas)
+  }).from(escalasFixas).innerJoin(ministerioMembros, aindaParticipa)
     .innerJoin(membros, eq(membros.id, escalasFixas.membroId))
     .innerJoin(ministerios, eq(ministerios.id, escalasFixas.ministerioId))
     .where(and(eq(membros.igrejaId, igrejaId), eq(membros.usuarioId, usuarioId)))
@@ -52,7 +55,7 @@ export async function fixosQueAMarcacaoTira(
   tx: Transacao, membroId: string, marcacao: { inicio: Date; fim: Date; recorrencia: string | null }, agora = new Date(), dias = 90,
 ): Promise<{ ministerioId: string; ministerio: string; instrumento: Instrumento; data: Date }[]> {
   const fixas = await tx.select({ ministerioId: escalasFixas.ministerioId, ministerio: ministerios.nome, instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia })
-    .from(escalasFixas).innerJoin(ministerios, eq(ministerios.id, escalasFixas.ministerioId)).where(eq(escalasFixas.membroId, membroId));
+    .from(escalasFixas).innerJoin(ministerioMembros, aindaParticipa).innerJoin(ministerios, eq(ministerios.id, escalasFixas.ministerioId)).where(eq(escalasFixas.membroId, membroId));
   if (fixas.length === 0) return [];
   const encontros = await tx.select({ ministerioId: cultos.ministerioId, data: cultos.data }).from(cultos)
     .where(and(inArray(cultos.ministerioId, [...new Set(fixas.map((f) => f.ministerioId))]),
@@ -80,7 +83,7 @@ const FUNCAO = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'G
 export async function lugarFixoNaEscala(tx: Transacao, ministerioIds: string[]): Promise<(ministerioId: string | null, membroId: string | null, funcao: string, data: Date) => string | null> {
   if (ministerioIds.length === 0) return () => null;
   const fixas = (await tx.select({ ministerioId: escalasFixas.ministerioId, membroId: escalasFixas.membroId, instrumento: escalasFixas.instrumento, recorrencia: escalasFixas.recorrencia })
-    .from(escalasFixas).where(inArray(escalasFixas.ministerioId, ministerioIds)))
+    .from(escalasFixas).innerJoin(ministerioMembros, aindaParticipa).where(inArray(escalasFixas.ministerioId, ministerioIds)))
     .flatMap((f) => { const regra = lerRegraFixa(f.recorrencia); return regra ? [{ ...f, regra }] : []; });
   if (fixas.length === 0) return () => null;
   return (ministerioId, membroId, funcao, data) => {

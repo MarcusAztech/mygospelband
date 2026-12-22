@@ -103,5 +103,16 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/lugares-fixos`)).json().itens).toHaveLength(1);
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas-fixas/${r.json().id}`)).statusCode).toBe(204);
     expect((await pedir(lider, 'GET', url)).json().itens).toHaveLength(1);
+
+    // A Bia sai do ministério: o lugar fixo dela deixa de valer e a liderança recebe aviso no celular.
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/ministerios/${min}/sair`)).statusCode).toBe(204);
+    expect((await pedir(lider, 'GET', url)).json().itens).toEqual([]);
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/lugares-fixos`)).json().itens).toEqual([]);
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/ministerios/${min}/sair`)).statusCode).toBe(404);
+    await new Promise((ok) => setTimeout(ok, 50));
+    const saiu = push.enviados.filter((e) => e.endpoint.endsWith(aparelhoLider)).map((e) => e.carga as { titulo: string; corpo: string }).at(-1);
+    expect(saiu?.titulo).toMatch(/ saiu do Louvor$/);
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(hist.some((f: string) => /saiu do ministério Louvor/.test(f))).toBe(true);
   });
 });
