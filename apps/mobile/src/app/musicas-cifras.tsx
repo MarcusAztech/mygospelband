@@ -127,7 +127,7 @@ export default function MusicasPorCifra() {
           {cifras.length > 0 && existentes.data && (
             <Cartao titulo={`Confira: ${vao.length} de ${cifras.length} vão entrar`}>
               {cifras.map((c, n) => {
-                const texto = [c.titulo, c.interprete, c.tom, c.capotraste && `capotraste na casa ${c.capotraste}`].filter(Boolean).join(' · ');
+                const texto = [c.titulo, c.interprete, c.tomPelosAcordes ? `${c.tom} (pelos acordes)` : c.tom, c.capotraste && `capotraste na casa ${c.capotraste}`].filter(Boolean).join(' · ');
                 return (
                   <View key={n} style={{ gap: espaco.p / 2 }}>
                     {podeEntrar(n)
