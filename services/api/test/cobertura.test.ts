@@ -38,6 +38,17 @@ describe('coberturaDoMinisterio', () => {
     expect(f[0]!.pessoas[0]!.vezes).toBe(1);
   });
 
+  it('sem reserva, sugere quem da igreja toca o instrumento e está fora do ministério', () => {
+    const rui = u();
+    const f = coberturaDoMinisterio({
+      vagas: [{ instrumento: 'bateria', quantidade: 1 }, { instrumento: 'voz', quantidade: 1 }], membros,
+      daIgreja: [{ membroId: rui, nome: 'Rui Alves', avatar: null, instrumentos: ['bateria', 'voz'] }], escalas: [],
+    });
+    expect(f[0]).toMatchObject({ funcao: 'Bateria', risco: 'sem_ninguem', naIgreja: [{ membroId: rui }] });
+    expect(f[0]!.frase).toBe('Ninguém do ministério toca bateria. Na igreja, Rui toca: dá para trazer para o ministério.');
+    expect(f[1]).toMatchObject({ funcao: 'Voz', risco: 'ok', naIgreja: [] });
+  });
+
   it('sem vagas definidas, usa os instrumentos que alguém toca, uma vaga cada', () => {
     const f = coberturaDoMinisterio({ vagas: [], membros, escalas: [] });
     expect(f.map((x) => [x.funcao, x.risco])).toEqual([['Baixo', 'curta'], ['Voz', 'ok']]);

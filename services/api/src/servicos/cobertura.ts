@@ -1,5 +1,5 @@
 import { coberturaDoMinisterio, type CoberturaMinisterio, type Vaga } from '@mgb/contratos';
-import { and, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, lte, ne, notInArray } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { cultos, escalas, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 
@@ -13,6 +13,10 @@ export async function coberturaDoMinisterioNoBanco(tx: Transacao, ministerioId: 
   const gente = await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos })
     .from(ministerioMembros).innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(eq(ministerioMembros.ministerioId, m.id));
+  const dentro = gente.map((g) => g.membroId);
+  const daIgreja = await tx.select({ membroId: membros.id, nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: membros.instrumentos })
+    .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(dentro.length ? notInArray(membros.id, dentro) : undefined);
   const desde = new Date(agora.getTime() - dias * 86_400_000);
   const linhas = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, aprendiz: escalas.aprendiz })
     .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
@@ -21,6 +25,7 @@ export async function coberturaDoMinisterioNoBanco(tx: Transacao, ministerioId: 
   const funcoes = coberturaDoMinisterio({
     vagas: (m.vagas ?? []) as Vaga[],
     membros: gente.map((g) => ({ ...g, instrumentos: g.instrumentos as string[] })),
+    daIgreja: daIgreja.map((g) => ({ ...g, instrumentos: (g.instrumentos ?? []) as string[] })),
     escalas: linhas.flatMap((l) => (l.membroId ? [{ membroId: l.membroId, funcao: l.funcao, aprendiz: l.aprendiz }] : [])),
   });
   return { ministerioId: m.id, dias, funcoes };

@@ -44,6 +44,11 @@ export function CoberturaDoMinisterio({ ministerioId, igrejaId, token }: { minis
             <Texto suave>{quemCobre(f)}</Texto>
             {f.aprendizes.length > 0 && <Texto suave>Aprendendo: {f.aprendizes.map((a) => primeiro(a.nome)).join(', ')}</Texto>}
             {f.frase && <Texto>{f.frase}</Texto>}
+            {f.naIgreja.map((p) => (
+              <Botao key={`igreja-${p.membroId}`} secundario titulo={`Trazer ${primeiro(p.nome)} para o ministério (${f.funcao.toLowerCase()})`}
+                carregando={marcar.isPending && marcar.variables?.membroId === p.membroId}
+                onPress={() => marcar.mutate({ membroId: p.membroId, instrumento: f.instrumento })} />
+            ))}
             {f.aprendizes.map((a) => (
               <Botao key={a.membroId} secundario titulo={`Marcar ${f.funcao.toLowerCase()} para ${primeiro(a.nome)}`}
                 carregando={marcar.isPending && marcar.variables?.membroId === a.membroId}
