@@ -70,15 +70,15 @@ export function clique(quando: number, forte = false) {
   osc.stop(quando + 0.06);
 }
 
-/** Som curto de cada peça, para a bateria da tela. */
-export function tocarPeca(peca: PecaBateria) {
+/** Som curto de cada peça: na hora, para a bateria da tela, ou em `quando`. Devolve como parar antes. */
+export function tocarPeca(peca: PecaBateria, quando?: number, volume = 1): () => void {
   const ctx = audio();
-  if (!ctx) return;
-  const t = ctx.currentTime;
+  if (!ctx) return () => {};
+  const t = quando ?? ctx.currentTime;
   const ganho = ctx.createGain();
   ganho.connect(ctx.destination);
   const dura = { bumbo: 0.25, caixa: 0.18, chimbal: 0.06, prato: 0.9 }[peca];
-  ganho.gain.setValueAtTime(peca === 'bumbo' ? 0.8 : 0.3, t);
+  ganho.gain.setValueAtTime((peca === 'bumbo' ? 0.8 : 0.3) * volume, t);
   ganho.gain.exponentialRampToValueAtTime(0.001, t + dura);
   if (peca === 'bumbo') {
     const osc = ctx.createOscillator();
@@ -87,7 +87,7 @@ export function tocarPeca(peca: PecaBateria) {
     osc.connect(ganho);
     osc.start(t);
     osc.stop(t + dura);
-    return;
+    return () => osc.stop();
   }
   const ruido = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dura), ctx.sampleRate);
   const dados = ruido.getChannelData(0);
@@ -99,4 +99,5 @@ export function tocarPeca(peca: PecaBateria) {
   filtro.frequency.value = peca === 'caixa' ? 900 : 6000;
   fonte.connect(filtro).connect(ganho);
   fonte.start(t);
+  return () => fonte.stop();
 }

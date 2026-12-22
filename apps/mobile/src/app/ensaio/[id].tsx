@@ -63,6 +63,7 @@ export default function Ensaio() {
               <MinhaAnotacao musicaId={item.musicaId} titulo={item.titulo} igrejaId={igrejaId} token={token!} />
               <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
               <Acao titulo="Treinar esta música" aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+              <Acao titulo="Tocar com a banda de apoio" aoTocar={() => router.push({ pathname: '/banda/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
               {eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />}
             </>
           )} />
