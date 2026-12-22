@@ -1,6 +1,6 @@
 import { fraseDaChegada, nomeDoEncontro, pendenciasDaEscala, type Culto, type Vaga } from '@mgb/contratos';
-import { countDistinct, sql } from 'drizzle-orm';
-import { sugestoesMusica } from '../db/esquema/index.js';
+import { sql } from 'drizzle-orm';
+import { contarSugestoesEsperando } from './sugestoes-musica.js';
 import type { Mensagem } from '../auth/email.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { assinar, dataPorExtenso, FUSO_AVISOS, type OpcoesAvisos } from './avisos.js';
@@ -41,7 +41,7 @@ export function mensagemDoResumo(
     linhas.push('Nada pendente na escala desta semana. 🎉');
   }
   if (pedidos > 0) {
-    linhas.push('', `${pedidos === 1 ? '1 música pedida' : `${pedidos} músicas pedidas`} pelas pessoas da igreja ${pedidos === 1 ? 'espera' : 'esperam'} resposta (no app, em Músicas → Pedidos).`);
+    linhas.push('', `${pedidos === 1 ? '1 música pedida' : `${pedidos} músicas pedidas`} pelas pessoas da igreja ${pedidos === 1 ? 'espera' : 'esperam'} resposta (no app, em Músicas → Sugeridas).`);
   }
   linhas.push('', 'Encontros:');
   for (const c of daSemana) {
@@ -77,7 +77,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       const { cultos, ministerios, pedidos } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => ({
         cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * DIA)),
         ministerios: await listarMinisterios(tx),
-        pedidos: (await tx.select({ n: countDistinct(sugestoesMusica.musicaId) }).from(sugestoesMusica))[0]?.n ?? 0,
+        pedidos: await contarSugestoesEsperando(tx),
       }));
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));

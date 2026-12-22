@@ -50,7 +50,7 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
   const enviador = new EnviadorMemoria();
   const rodada = randomUUID().slice(0, 8);
   const emailLider = `resumo-lider-${rodada}@exemplo.com`;
-  const pedir = (token: string, method: 'GET' | 'POST', url: string, payload?: object) =>
+  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
   // A segunda-feira mais recente às 8h de Brasília (11h UTC) que já passou.
   const agora = (() => {
@@ -68,6 +68,8 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     const lider = await logar(app, enviador, emailLider);
     const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Resumo ${rodada}` })).json().id;
     await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 10 * 60_000).toISOString() });
+    const musica = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Pedida ${rodada}`, origemDeclarada: 'Composição' })).json().id;
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/musicas/${musica}/sugestao`, {})).statusCode).toBe(200);
   });
   afterAll(async () => { await fechar?.(); });
 
@@ -80,6 +82,7 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     expect(doLider()).toHaveLength(1);
     expect(doLider()[0]!.assunto).toMatch(/^Semana na Resumo .+: 1 encontro, 1 para resolver$/);
     expect(doLider()[0]!.texto).toContain('ninguém escalado');
+    expect(doLider()[0]!.texto).toContain('1 música pedida pelas pessoas da igreja espera resposta (no app, em Músicas → Sugeridas)');
   });
 
   it('fora de segunda de manhã não faz nada', async () => {
