@@ -45,6 +45,7 @@ export default function TelaMembros() {
                   <View style={{ flex: 1 }}>
                     <Texto forte>{m.nome}</Texto>
                     {m.instrumentos.length > 0 && <Texto suave>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(' · ')}</Texto>}
+                    {m.maxPorMes !== null && <Texto suave>{`Topa tocar até ${m.maxPorMes === 1 ? '1 vez' : `${m.maxPorMes} vezes`} por mês`}</Texto>}
                   </View>
                   <View style={{ justifyContent: 'center' }}><Etiqueta tom={ehGestao(m.papel) ? 'marca' : 'neutro'}>{NOME_PAPEL[m.papel]}</Etiqueta></View>
                 </Pressable>

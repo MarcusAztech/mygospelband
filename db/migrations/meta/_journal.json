@@ -232,6 +232,13 @@
       "when": 1797905690505,
       "tag": "0032_aniversario",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797906091120,
+      "tag": "0033_limite_por_mes",
+      "breakpoints": true
     }
   ]
 }

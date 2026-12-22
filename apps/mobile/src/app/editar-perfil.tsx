@@ -44,8 +44,11 @@ export default function EditarPerfil() {
           </Cartao>
           <MeuAniversario token={token!} atual={eu.data.usuario.aniversario} />
           {eu.data.igrejas.map((i) => (
-            <MeusInstrumentos key={i.id} token={token!} igrejaId={i.id} igrejaNome={i.nome} atuais={i.instrumentos}
-              varias={eu.data.igrejas.length > 1} />
+            <View key={i.id} style={{ gap: espaco.m }}>
+              <MeusInstrumentos token={token!} igrejaId={i.id} igrejaNome={i.nome} atuais={i.instrumentos}
+                varias={eu.data.igrejas.length > 1} />
+              <MeuLimite token={token!} igrejaId={i.id} igrejaNome={i.nome} atual={i.maxPorMes} varias={eu.data.igrejas.length > 1} />
+            </View>
           ))}
         </>
       )}
@@ -79,6 +82,41 @@ function MeusInstrumentos({ token, igrejaId, igrejaNome, atuais, varias }: {
               style={[estilos.opcao, ativo && estilos.ativa]}>
               <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[t]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />
               <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{FUNCAO_DO_INSTRUMENTO[t]}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {salvar.isError && <Texto>{salvar.error.message}</Texto>}
+    </Cartao>
+  );
+}
+
+const OPCOES_LIMITE: (number | null)[] = [null, 1, 2, 3, 4, 6, 8];
+
+/** "Até N vezes por mês": o rodízio e as equipes respeitam; a escala avisa a liderança quando passa. */
+function MeuLimite({ token, igrejaId, igrejaNome, atual, varias }: {
+  token: string; igrejaId: string; igrejaNome: string; atual: number | null; varias: boolean;
+}) {
+  const cliente = useQueryClient();
+  const salvar = useMutation({
+    mutationFn: (n: number | null) => api.definirMeuLimite(token, igrejaId, n),
+    onSuccess: () => Promise.all([
+      cliente.invalidateQueries({ queryKey: ['eu'] }),
+      cliente.invalidateQueries({ queryKey: ['membros', igrejaId] }),
+    ]),
+  });
+  const marcado = salvar.isPending ? salvar.variables : atual;
+  return (
+    <Cartao titulo={varias ? `Quantas vezes por mês na ${igrejaNome}` : 'Quantas vezes por mês eu topo tocar'}>
+      <Texto suave>O rodízio da liderança deixa você de fora quando chegar nesse número no mês.</Texto>
+      <View style={estilos.grade}>
+        {OPCOES_LIMITE.map((n) => {
+          const ativo = marcado === n;
+          const rotulo = n === null ? 'Sem limite' : n === 1 ? '1 vez' : `${n} vezes`;
+          return (
+            <Pressable key={rotulo} accessibilityRole="radio" accessibilityState={{ checked: ativo }} accessibilityLabel={rotulo}
+              onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>
+              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{rotulo}</Text>
             </Pressable>
           );
         })}

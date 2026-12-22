@@ -4,7 +4,7 @@ import { andarMes, cultosDoMes, minhasPendentes, diaCurto, limitesDoMes, mensage
 
 const item = (usuarioId: string | null, nome: string, funcao: string, confirmacao: ItemEscala['confirmacao'] = 'confirmado'): ItemEscala => ({
   id: `${nome}-${funcao}`, membroId: usuarioId ? `m-${usuarioId}` : null, usuarioId, nome, avatar: null, convidado: !usuarioId,
-  contato: null, funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null,
+  contato: null, funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null, passouDoLimite: false,
 });
 const culto = (id: string, data: string, escala: ItemEscala[], extra: Partial<Culto> = {}): Culto => ({
   id, data, local: null, tipo: 'culto', titulo: null, ministerioId: null, escala, repertorio: [], ...extra,

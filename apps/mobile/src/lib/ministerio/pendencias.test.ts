@@ -6,7 +6,7 @@ const agora = new Date('2026-12-21T12:00:00Z');
 const em = (dias: number) => new Date(agora.getTime() + dias * 86_400_000).toISOString();
 const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao'], extra: Partial<ItemEscala> = {}): ItemEscala => ({
   id: `${nome}-${funcao}`, membroId: nome, usuarioId: nome, nome, avatar: null, convidado: false, contato: null,
-  funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null, ...extra,
+  funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null, passouDoLimite: false, ...extra,
 });
 const culto = (id: string, dias: number, escala: ItemEscala[], musicas = 1): Culto => ({
   id, data: em(dias), local: null, tipo: 'culto', titulo: null, ministerioId: null, escala,

@@ -4,7 +4,7 @@ import { csvDoMes, folhaDoMes, limitesDoMes, linhasDoMes } from '../src/servicos
 
 const item = (nome: string, funcao: string, confirmacao: 'pendente' | 'confirmado' | 'recusado') => ({
   id: '01a29aaf-544b-7744-9c42-90ec6fa8b7e1', membroId: null, usuarioId: null, nome, avatar: null, convidado: false, contato: null,
-  funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null,
+  funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null, passouDoLimite: false,
 });
 const culto = (data: string, escala: ReturnType<typeof item>[], extra: Partial<Culto> = {}): Culto => ({
   id: '01a29aaf-544b-7744-9c42-90ec6fa8b7e2', data, local: 'Templo', tipo: 'culto', titulo: null, ministerioId: null, escala, repertorio: [], ...extra,

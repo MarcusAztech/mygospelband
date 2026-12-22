@@ -5,7 +5,8 @@ import {
   cultos, escalas, membros, usuarios,
 } from '../db/esquema/index.js';
 import { itensPorCulto } from './repertorios.js';
-import { indisponivelEm } from '@mgb/contratos';
+import { indisponivelEm, mesDe } from '@mgb/contratos';
+import { encontrosPorMes, limitesDosMembros, passouDoLimite } from './limite.js';
 import { marcacoesDosMembros } from './indisponivel.js';
 
 /**
@@ -50,6 +51,11 @@ export async function listarCultos(
   const estaIndisponivel = (membroId: string | null, data: Date) =>
     !!membroId && indisp.some((i) => i.membroId === membroId && indisponivelEm(i, data));
 
+  const limites = await limitesDosMembros(tx, membrosEscalados);
+  const noMes = await encontrosPorMes(tx, [...limites.keys()], lista.map((c) => mesDe(c.data)));
+  const passou = (membroId: string | null, data: Date, confirmacao: string) => !!membroId && confirmacao !== 'recusado'
+    && passouDoLimite(limites.get(membroId), noMes.get(membroId)?.get(mesDe(data)), data);
+
   const itens = await itensPorCulto(tx, ids);
 
   return lista.map((c) => ({
@@ -60,7 +66,7 @@ export async function listarCultos(
     titulo: c.titulo,
     ministerioId: c.ministerioId,
     escala: escala.filter((e) => e.cultoId === c.id).map(({ cultoId: _c, dataCulto, ...e }) => ({
-      ...e, indisponivel: estaIndisponivel(e.membroId, dataCulto),
+      ...e, indisponivel: estaIndisponivel(e.membroId, dataCulto), passouDoLimite: passou(e.membroId, dataCulto, e.confirmacao),
     })),
     repertorio: itens.get(c.id) ?? [],
   }));
