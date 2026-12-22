@@ -73,7 +73,7 @@ export function coberturaDoMinisterio(e: EntradaCobertura): FuncaoCoberta[] {
       .sort((a, b) => b.vezes - a.vezes || a.nome.localeCompare(b.nome, 'pt-BR'));
     const risco: RiscoDaFuncao = pessoas.length === 0 ? 'sem_ninguem' : pessoas.length <= quantidade ? 'curta' : 'ok';
     const formando = aprendizes.length
-      ? ` ${juntar(aprendizes.map((a) => primeiroNome(a.nome)))} ${aprendizes.length === 1 ? 'está aprendendo' : 'estão aprendendo'}: quando estiver pronto, marque ${funcao.toLowerCase()} no ministério.`
+      ? ` ${juntar(aprendizes.map((a) => primeiroNome(a.nome)))} ${aprendizes.length === 1 ? 'está aprendendo' : 'estão aprendendo'}: na hora certa, é só marcar ${funcao.toLowerCase()} no ministério.`
       : ' Que tal escalar alguém como aprendiz junto?';
     const frase = risco === 'sem_ninguem'
       ? `Ninguém do ministério toca ${funcao.toLowerCase()}.${aprendizes.length ? formando : ' Chame alguém de fora ou forme alguém como aprendiz.'}`

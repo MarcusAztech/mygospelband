@@ -83,4 +83,35 @@ describe.skipIf(!temBanco)('GET /ministerios/:id/cobertura', () => {
     expect((await pedir(ana, 'GET', `/igrejas/${igreja}/ministerios/${min}/cobertura`)).statusCode).toBe(403);
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${randomUUID()}/cobertura`)).statusCode).toBe(404);
   });
+
+  it('quem estava aprendendo passa a cobrir com um toque, sem mexer nos outros', async () => {
+    const conta = (n: string) => logar(app, enviador, `cob2-${n}-${rodada}@exemplo.com`);
+    const [lider, ana, davi] = [await conta('lider'), await conta('ana'), await conta('davi')];
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Cobertura 2 ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    for (const t of [ana, davi]) await pedir(t, 'POST', '/convites/aceitar', { codigo });
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const membro = async (t: string) => { const id = (await pedir(t, 'GET', '/eu')).json().usuario.id; return membros.find((m) => m.usuarioId === id)!.id; };
+    const [mAna, mDavi] = [await membro(ana), await membro(davi)];
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Banda da noite', vagas: [{ instrumento: 'baixo', quantidade: 1 }] })).json().id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [{ membroId: mAna, instrumentos: ['baixo'] }, { membroId: mDavi, instrumentos: ['voz'] }] });
+    const c = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() - 5 * 86_400_000).toISOString(), ministerioId: min })).json().id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${c}/escala`, { membroId: mDavi, funcao: 'Baixo', aprendiz: true });
+    const antes = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${min}/cobertura`)).json();
+    expect(antes.funcoes[0]).toMatchObject({ risco: 'curta', aprendizes: [{ membroId: mDavi }] });
+
+    const url = `/igrejas/${igreja}/ministerios/${min}/membros/${mDavi}/instrumentos`;
+    expect((await pedir(davi, 'POST', url, { instrumento: 'baixo' })).statusCode).toBe(403);
+    expect((await pedir(lider, 'POST', url, { instrumento: 'baixo' })).statusCode).toBe(200);
+    expect((await pedir(lider, 'POST', url, { instrumento: 'baixo' })).statusCode).toBe(200);
+    const depois = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${min}/cobertura`)).json();
+    expect(depois.funcoes[0]).toMatchObject({ risco: 'ok', aprendizes: [] });
+    expect(depois.funcoes[0].pessoas.map((p: { membroId: string }) => p.membroId).sort()).toEqual([mAna, mDavi].sort());
+    const m = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios`)).json().itens.find((x: { id: string }) => x.id === min);
+    const dDavi = m.membros.find((x: { membroId: string }) => x.membroId === mDavi);
+    expect(dDavi.instrumentos).toEqual(['voz', 'baixo']);
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json();
+    expect(JSON.stringify(hist)).toContain('marcou baixo para');
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min}/membros/${randomUUID()}/instrumentos`, { instrumento: 'baixo' })).statusCode).toBe(404);
+  });
 });

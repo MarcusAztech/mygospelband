@@ -1,7 +1,8 @@
 import type { FuncaoCoberta } from '@mgb/contratos';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 import { api } from '../api';
+import { Botao } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { espaco } from '../tema';
 
@@ -19,6 +20,15 @@ const ETIQUETA = { sem_ninguem: ['Sem ninguém', 'alerta'], curta: ['Sem reserva
 export function CoberturaDoMinisterio({ ministerioId, igrejaId, token }: { ministerioId: string; igrejaId: string; token: string }) {
   const q = useQuery({ queryKey: ['cobertura', igrejaId, ministerioId], queryFn: () => api.coberturaMinisterio(token, igrejaId, ministerioId) });
   const funcoes = q.data?.funcoes ?? [];
+  const cliente = useQueryClient();
+  const marcar = useMutation({
+    mutationFn: (p: { membroId: string; instrumento: FuncaoCoberta['instrumento'] }) =>
+      api.acrescentarInstrumento(token, igrejaId, ministerioId, p.membroId, p.instrumento),
+    onSuccess: () => Promise.all([
+      cliente.invalidateQueries({ queryKey: ['cobertura', igrejaId, ministerioId] }),
+      cliente.invalidateQueries({ queryKey: ['ministerios', igrejaId] }),
+    ]),
+  });
   if (funcoes.length === 0) return null;
   return (
     <Cartao titulo="Quem cobre cada função">
@@ -34,9 +44,15 @@ export function CoberturaDoMinisterio({ ministerioId, igrejaId, token }: { minis
             <Texto suave>{quemCobre(f)}</Texto>
             {f.aprendizes.length > 0 && <Texto suave>Aprendendo: {f.aprendizes.map((a) => primeiro(a.nome)).join(', ')}</Texto>}
             {f.frase && <Texto>{f.frase}</Texto>}
+            {f.aprendizes.map((a) => (
+              <Botao key={a.membroId} secundario titulo={`Marcar ${f.funcao.toLowerCase()} para ${primeiro(a.nome)}`}
+                carregando={marcar.isPending && marcar.variables?.membroId === a.membroId}
+                onPress={() => marcar.mutate({ membroId: a.membroId, instrumento: f.instrumento })} />
+            ))}
           </View>
         );
       })}
+      {marcar.isError && <Texto>{marcar.error.message}</Texto>}
     </Cartao>
   );
 }
