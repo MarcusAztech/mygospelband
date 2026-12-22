@@ -49,7 +49,7 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
     igrejaId = r.json().id;
     expect(r.json().subdominio).toBe(`igreja-cen-teste-${rodada}`);
     const eu = await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(lider) });
-    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider', cor: null }]);
+    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider', cor: null, instrumentos: [] }]);
   });
 
   it('nome repetido ganha um subdomínio diferente', async () => {
@@ -157,5 +157,20 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
       .json().itens.map((h: { frase: string }) => h.frase) as string[];
     expect(frases).toContain('saiu da igreja');
     expect(frases.some((f) => /^mudou .+ para liderança$/.test(f))).toBe(true);
+  });
+
+  it('cada um muda o próprio nome e marca o que toca', async () => {
+    const put = (token: string, url: string, payload: object) => app.inject({ method: 'PUT', url: `/v1${url}`, headers: auth(token), payload });
+    expect((await put(lider, '/eu/nome', { nome: ' Marcos Líder ' })).json()).toEqual({ nome: 'Marcos Líder' });
+    expect((await put(lider, '/eu/nome', { nome: 'M' })).statusCode).toBe(400);
+    const r = await put(lider, `/igrejas/${igrejaId}/eu/instrumentos`, { instrumentos: ['violao', 'voz'] });
+    expect(r.statusCode).toBe(200);
+    expect((await put(lider, `/igrejas/${igrejaId}/eu/instrumentos`, { instrumentos: ['voz', 'voz'] })).statusCode).toBe(400);
+    expect((await put(estranho, `/igrejas/${igrejaId}/eu/instrumentos`, { instrumentos: ['voz'] })).statusCode).toBe(404);
+    const eu = (await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(lider) })).json();
+    expect(eu.usuario.nome).toBe('Marcos Líder');
+    expect(eu.igrejas.find((i: { id: string }) => i.id === igrejaId).instrumentos).toEqual(['violao', 'voz']);
+    const lista = (await membros(lider)).json().itens as { nome: string; instrumentos: string[] }[];
+    expect(lista.find((m) => m.nome === 'Marcos Líder')?.instrumentos).toEqual(['violao', 'voz']);
   });
 });

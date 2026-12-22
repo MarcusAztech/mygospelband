@@ -1,8 +1,8 @@
 import {
-  DefinirAvatar, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
+  DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
@@ -195,5 +195,35 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
       tx.update(usuarios).set({ avatar: req.body.avatar }).where(eq(usuarios.id, req.usuarioId!)));
     return { avatar: req.body.avatar };
+  });
+
+  // ---------- Meu perfil ----------
+
+  app.put('/eu/nome', {
+    schema: {
+      summary: 'Muda o meu nome (como aparece na escala e para a igreja)',
+      tags: ['login'], operationId: 'mudarNome', security: seguranca,
+      body: MudarNome, response: { 200: MudarNome, 401: Erro },
+    },
+  }, async (req) => {
+    await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
+      tx.update(usuarios).set({ nome: req.body.nome }).where(eq(usuarios.id, req.usuarioId!)));
+    return { nome: req.body.nome };
+  });
+
+  app.put('/igrejas/:igrejaId/eu/instrumentos', {
+    schema: {
+      summary: 'Marca o que eu toco nesta igreja',
+      description: 'A liderança vê na lista de pessoas e o rodízio usa quando o culto não é de um ministério.',
+      tags: ['igrejas'], operationId: 'definirMeusInstrumentos', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), body: MeusInstrumentos,
+      response: { 200: MeusInstrumentos, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    await comContexto(app.banco, ctx, (tx) => tx.update(membros).set({ instrumentos: req.body.instrumentos })
+      .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId))));
+    return { instrumentos: req.body.instrumentos };
   });
 };

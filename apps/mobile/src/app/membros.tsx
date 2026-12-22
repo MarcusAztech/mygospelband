@@ -10,6 +10,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { ehGestao, NOME_PAPEL, ordenarMembros, papeisQuePodeDar } from '@/lib/papeis';
 import { Pilulas } from '@/lib/pilulas';
+import { FUNCAO_DO_INSTRUMENTO } from '@/lib/ministerio/cores';
 import { espaco } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -41,7 +42,10 @@ export default function TelaMembros() {
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto === m.id }}
                   onPress={() => setAberto(aberto === m.id ? null : m.id)} style={estilos.linha}>
                   <Avatar nome={m.nome} pixel={m.avatar} tamanho={36} />
-                  <View style={{ flex: 1 }}><Texto forte>{m.nome}</Texto></View>
+                  <View style={{ flex: 1 }}>
+                    <Texto forte>{m.nome}</Texto>
+                    {m.instrumentos.length > 0 && <Texto suave>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(' · ')}</Texto>}
+                  </View>
                   <View style={{ justifyContent: 'center' }}><Etiqueta tom={ehGestao(m.papel) ? 'marca' : 'neutro'}>{NOME_PAPEL[m.papel]}</Etiqueta></View>
                 </Pressable>
                 {aberto === m.id && igreja && (
