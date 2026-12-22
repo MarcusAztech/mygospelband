@@ -624,6 +624,34 @@ export const RelatorioEscala = z.object({
 });
 export type RelatorioEscala = z.infer<typeof RelatorioEscala>;
 
+/** Meu histórico de escalas numa igreja: o que cada músico vê de si mesmo. */
+export const MeuHistoricoEscala = z.object({
+  de: z.iso.datetime({ offset: true }),
+  ate: z.iso.datetime({ offset: true }),
+  /** Encontros em que estive na escala e não recusei. */
+  vezes: z.number().int(),
+  recusou: z.number().int(),
+  veio: z.number().int(),
+  faltou: z.number().int(),
+  funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
+  /** Vezes por mês ("AAAA-MM"), do mais antigo ao mais recente; meses sem escala entram com zero. */
+  porMes: z.array(z.object({ mes: z.string(), vezes: z.number().int() })),
+  /** Músicas dos repertórios em que toquei, da mais tocada para a menos (até 10). */
+  musicas: z.array(z.object({ musicaId: z.uuid(), titulo: z.string(), vezes: z.number().int() })),
+  /** Encontros, do mais recente ao mais antigo (até 50). */
+  encontros: z.array(z.object({
+    cultoId: z.uuid(),
+    data: z.iso.datetime({ offset: true }),
+    tipo: TipoEvento,
+    titulo: z.string().nullable(),
+    local: z.string().nullable(),
+    funcoes: z.array(z.string()),
+    confirmacao: Confirmacao,
+    presente: z.boolean().nullable(),
+  })),
+});
+export type MeuHistoricoEscala = z.infer<typeof MeuHistoricoEscala>;
+
 /** Recado da liderança no mural da igreja. */
 export const Recado = z.object({
   id: z.uuid(),
