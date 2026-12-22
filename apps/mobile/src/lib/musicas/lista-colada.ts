@@ -1,4 +1,4 @@
-import type { CriarMusicaIgreja } from '@mgb/contratos';
+import type { CriarMusicaIgreja, DadosDoLink } from '@mgb/contratos';
 import { lerBpm, simples } from './dados';
 
 /** Lê a lista de músicas colada de uma planilha, do bloco de notas ou do WhatsApp. Sem React, para poder testar. */
@@ -29,6 +29,42 @@ const lerAndamento = (t: string) => {
 };
 const lerLink = (t: string) => (/^https:\/\/\S+\.\S+$/.test(t) && t.length <= 500 ? t : null);
 
+/** A linha é só um link, com ou sem marcador na frente. */
+const soLink = (linha: string) => lerLink(linha.replace(MARCADOR, '').trim());
+
+/**
+ * No grupo é comum o nome vir numa linha e o link na de baixo: aqui os dois viram uma linha só.
+ * "Músicas de domingo:" é título da lista, e não o nome da música do link que vem depois.
+ */
+function juntarLinks(linhas: string[]): string[] {
+  const saida: string[] = [];
+  for (const l of linhas) {
+    const anterior = saida[saida.length - 1];
+    const link = soLink(l);
+    if (link && anterior && !/https:\/\//.test(anterior) && !/:\s*$/.test(anterior)) saida[saida.length - 1] = `${anterior} ${link}`;
+    else saida.push(l);
+  }
+  return saida;
+}
+
+const emLinhas = (texto: string) => juntarLinks(texto.replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim()));
+
+/** Links que vieram sem nome. O app ainda precisa perguntar o nome da música ao site. */
+export const linksSemNome = (texto: string): string[] => [...new Set(emLinhas(texto).flatMap((l) => soLink(l) ?? []))];
+
+/** Põe o nome e o artista na frente de cada link que o app conseguiu ler. Os outros ficam como estão. */
+export function comNomes(texto: string, lidos: DadosDoLink[], artistaPrimeiro = false): string {
+  const porLink = new Map(lidos.map((d) => [d.url, d]));
+  const limpo = (t: string) => t.replace(/\s+/g, ' ').trim();
+  return emLinhas(texto).map((l) => {
+    const d = porLink.get(soLink(l) ?? '');
+    if (!d?.titulo) return l;
+    const nomes = d.interprete ? [limpo(d.titulo), limpo(d.interprete)] : [limpo(d.titulo)];
+    // Tabulação separa sem confundir com o traço que alguns nomes têm.
+    return [...(artistaPrimeiro ? nomes.reverse() : nomes), d.url].join('\t');
+  }).join('\n');
+}
+
 function partir(linha: string): string[] {
   const separador = linha.includes('\t') ? /\t/ : linha.includes(';') ? /;/ : linha.includes('|') ? /\|/ : /\s+[-–—]\s+/;
   return linha.split(separador).map((c) => c.trim().replace(/^"(.*)"$/, '$1').replace(/""/g, '"').trim());
@@ -36,7 +72,7 @@ function partir(linha: string): string[] {
 
 /** Uma linha por música. A primeira linha pode dar o nome das colunas; sem isso, vale título, artista e o resto pelo jeito. */
 export function lerListaColada(texto: string, artistaPrimeiro = false): LinhaLida[] {
-  const linhas = texto.replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim());
+  const linhas = emLinhas(texto);
   if (linhas.length === 0) return [];
   const titulos = partir(linhas[0]!);
   const nomes = titulos.map((c) => COLUNAS[simples(c)]);
@@ -49,7 +85,12 @@ export function lerListaColada(texto: string, artistaPrimeiro = false): LinhaLid
     // Em planilha a célula vazia guarda o lugar; em texto solto ela só atrapalha.
     const celulas = partir(temColunas ? l : l.replace(MARCADOR, '').replace(/\*([^*]+)\*/g, '$1'));
     const textos: string[] = [];
-    celulas.forEach((c, i) => {
+    celulas.forEach((celula, i) => {
+      // "Nome da música https://…": o link no fim da célula sai do nome.
+      const junto = /^(.+?)[\s:]+(https:\/\/\S+)$/.exec(celula);
+      const noFim = junto && !saida.link ? lerLink(junto[2]!) : null;
+      if (noFim) saida.link = noFim;
+      const c = noFim ? junto![1]!.trim() : celula;
       if (!c) return;
       const coluna = cabecalho?.[i];
       // Coluna com um nome que o app não conhece ("Vezes tocada"): o número dela não é BPM.
@@ -78,7 +119,8 @@ export function lerListaColada(texto: string, artistaPrimeiro = false): LinhaLid
       const tom = fim && lerTomEscrito(`(${fim[2]})`);
       if (tom) { saida.tom = tom; saida[campo] = fim[1]!; }
     }
-    if (!saida.titulo) return [];
+    // "Músicas de domingo:" é o título da lista.
+    if (!saida.titulo || (/:$/.test(saida.titulo) && !saida.link && !saida.interprete)) return [];
     return [{ ...saida, titulo: saida.titulo.slice(0, 160), interprete: saida.interprete.slice(0, 120) }];
   });
 }
