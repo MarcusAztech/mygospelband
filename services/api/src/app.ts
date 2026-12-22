@@ -10,6 +10,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { autenticacao } from './auth/plugin.js';
+import { protecoesDoNavegador } from './protecoes.js';
 import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
 import type { BuscarComAgente } from './servicos/busca-musicas.js';
@@ -65,7 +66,7 @@ export interface OpcoesApp {
   origensPermitidas?: string[];
   /** Pedidos de login por IP por minuto (padrão 10). */
   limiteLoginPorMinuto?: number;
-  /** Atrás do Traefik/Cloudflare: usa o IP real do cabeçalho X-Forwarded-For no limite por IP. */
+  /** Atrás do túnel (ou do Traefik): o IP de quem pede é o que o proxy anotou por último no X-Forwarded-For. */
   confiarNoProxy?: boolean;
   log?: boolean;
   /** Quem busca os dados de um link colado (padrão: fetch). Os testes trocam para não usar a internet. */
@@ -90,9 +91,15 @@ export interface OpcoesApp {
   cobranca?: Cobranca;
 }
 
+/**
+ * Só o proxy ligado direto na API vale. Com `true`, o Fastify usaria o primeiro IP do X-Forwarded-For,
+ * e esse pedaço quem escreve é o próprio visitante.
+ */
+const UM_PROXY = (_endereco: string, salto: number) => salto === 0;
+
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
 export async function criarApp(opcoes: OpcoesApp) {
-  const app = Fastify({ logger: opcoes.log ?? false, trustProxy: opcoes.confiarNoProxy ?? false }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({ logger: opcoes.log ?? false, trustProxy: opcoes.confiarNoProxy ? UM_PROXY : false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   // Dado inválido responde no mesmo formato dos outros erros, que é o que o app mostra e o que as rotas documentam.
@@ -101,8 +108,16 @@ export async function criarApp(opcoes: OpcoesApp) {
       req.log.warn({ codigo: erro.codigo }, 'Stripe não respondeu');
       return res.code(503).send({ erro: 'pagamento_fora', mensagem: 'A página de pagamento não respondeu agora. Tente de novo daqui a pouco.' });
     }
-    // O limite de pedidos lança um objeto comum, sem ser Error: o código precisa ser dito aqui.
-    if (!erro.validation) return erro instanceof Error ? res.send(erro) : res.code((erro as FastifyError).statusCode ?? 500).send(erro);
+    if (!erro.validation) {
+      const codigo = erro.statusCode ?? 500;
+      // Erro de dentro (banco, código, serviço de fora) fica só no log: a mensagem dele pode ter SQL e dados.
+      if (codigo >= 500) {
+        req.log.error({ err: erro }, 'erro interno');
+        return res.code(codigo).send({ erro: 'erro_interno', mensagem: 'Algo deu errado aqui do nosso lado. Tente de novo daqui a pouco.' });
+      }
+      // O limite de pedidos lança um objeto comum, sem ser Error: o código precisa ser dito aqui.
+      return erro instanceof Error ? res.send(erro) : res.code(codigo).send(erro);
+    }
     const campos = [...new Set(erro.validation.map((v) => v.instancePath.split('/')[1]).filter(Boolean))];
     return res.code(400).send({
       erro: 'dados_invalidos',
@@ -110,6 +125,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     });
   });
 
+  await app.register(protecoesDoNavegador, { pastaWeb: opcoes.pastaWeb });
   await app.register(cors, {
     origin: opcoes.origensPermitidas ?? false,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
