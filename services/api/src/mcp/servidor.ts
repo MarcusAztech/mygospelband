@@ -1,4 +1,4 @@
-import { montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
+import { mesDe, montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/index.js';
 import { indisponiveisEm } from '../servicos/indisponivel.js';
@@ -7,6 +7,7 @@ import { avisosDeAulas } from '../servicos/avisos-aula.js';
 import { abrirAula, buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
+import { meuMes } from '../servicos/limite.js';
 import { escalasFixasDoMinisterio, fixosForaDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
@@ -983,6 +984,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!PAPEIS_GESTAO.includes(papel)) return { content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }], isError: true };
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => fixosForaDoMinisterio(tx, ministerioId));
     return resposta({ itens });
+  });
+
+  servidor.registerTool('meu_mes_ver', {
+    title: 'Ver meu mês na escala',
+    description: 'Em quantos encontros do mês (Brasília) a conta está, sem recusa e sem rascunho, e o que ela pediu: até N vezes (limite) e pelo menos N vezes. Sem mes, o mês atual. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      mes: z.string().regex(/^\d{4}-\d{2}$/).optional().describe('Mês no formato AAAA-MM'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, mes }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => meuMes(tx, igrejaId, usuarioId, mes ?? mesDe(new Date()))));
   });
 
   servidor.registerTool('meus_lugares_fixos_ver', {

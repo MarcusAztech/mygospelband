@@ -67,3 +67,13 @@ export async function abaixoDoMinimo(tx: Transacao, mes: string, ministerioId?: 
     return tem < p.min! ? [{ membroId: p.membroId, nome: p.nome ?? 'Alguém', min: p.min!, tem }] : [];
   }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
+
+/** Meu mês nesta igreja (ver MeuMes). Sem rascunho: a pessoa só conta o que já foi publicado. Roda dentro de comContexto. */
+export async function meuMes(tx: Transacao, igrejaId: string, usuarioId: string, mes: string) {
+  const [eu] = await tx.select({ id: membros.id, max: membros.maxPorMes, min: membros.minPorMes }).from(membros)
+    .where(and(eq(membros.igrejaId, igrejaId), eq(membros.usuarioId, usuarioId)));
+  const { de, ate } = limitesDoMes(mes);
+  const linhas = await tx.selectDistinct({ cultoId: cultos.id }).from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+    .where(and(eq(escalas.membroId, eu!.id), ne(escalas.confirmacao, 'recusado'), eq(escalas.rascunho, false), gte(cultos.data, de), lte(cultos.data, ate)));
+  return { mes, encontros: linhas.length, maxPorMes: eu!.max, minPorMes: eu!.min };
+}

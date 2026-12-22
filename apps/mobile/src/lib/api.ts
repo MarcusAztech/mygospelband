@@ -29,7 +29,7 @@ import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, Su
 import { Substitutos } from '@mgb/contratos';
 import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
 import { Membro, type PapelMembro } from '@mgb/contratos';
-import { DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, MeuHistoricoEscala, MeuJunto, MeuLimite, MeuMinimo, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
+import { DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, MeuHistoricoEscala, MeuJunto, MeuLimite, MeuMes, MeuMinimo, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
 import { z } from 'zod';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
@@ -367,6 +367,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/indicadores?meses=${meses}`, IndicadoresMinisterio, { token }),
   acrescentarInstrumento: (token: string, igrejaId: string, ministerioId: string, membroId: string, instrumento: Instrumento) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/membros/${membroId}/instrumentos`, Ministerio, { metodo: 'POST', corpo: { instrumento }, token }),
+  meuMes: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/mes`, MeuMes, { token }),
   meusLugaresFixos: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/lugares-fixos`, MeusLugaresFixos, { token }),
   lugaresFixosFora: (token: string, igrejaId: string, ministerioId: string) =>

@@ -115,5 +115,10 @@ describe.skipIf(!temBanco)('limite de escalas por mês', () => {
     const daAna = r.abaixoDoMinimo.find((p: { membroId: string }) => p.membroId === membroAna);
     expect(daAna).toMatchObject({ min: 5 });
     expect(daAna.tem).toBeLessThan(5);
+    // A Ana vê o próprio mês: sem recusa e sem rascunho.
+    const meu = (await pedir(ana, 'GET', `/igrejas/${igreja}/eu/mes?mes=${mes}`)).json();
+    expect(meu).toMatchObject({ mes, maxPorMes: null, minPorMes: 5 });
+    expect(meu.encontros).toBeGreaterThanOrEqual(1);
+    expect(meu.encontros).toBeLessThanOrEqual(daAna.tem);
   });
 });
