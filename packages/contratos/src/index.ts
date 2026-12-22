@@ -30,6 +30,7 @@ export * from './convidados.js';
 export * from './ministro.js';
 export * from './push.js';
 export * from './tarefas.js';
+export * from './banda-ao-vivo.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),

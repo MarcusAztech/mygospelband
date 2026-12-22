@@ -43,6 +43,8 @@ import { rotasProfessor } from './rotas/professor.js';
 import { rotasProntidao } from './rotas/prontidao.js';
 import { rotasVoz } from './rotas/voz.js';
 import { rotasTelao } from './rotas/telao.js';
+import { rotasBandaAoVivo } from './rotas/banda-ao-vivo.js';
+import { Bandas } from './servicos/banda-ao-vivo.js';
 import { rotasTreino } from './rotas/treino.js';
 import { rotasConvidado } from './rotas/convidado.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
@@ -119,6 +121,7 @@ export async function criarApp(opcoes: OpcoesApp) {
 
   app.decorate('banco', opcoes.banco);
   app.decorate('professor', opcoes.professor ?? null);
+  app.decorate('bandas', new Bandas());
   await app.register(autenticacao);
   await app.register(rotasSaude);
   await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
@@ -142,6 +145,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   });
   await app.register(rotasPartituras, { prefix: '/v1' });
   await app.register(rotasTelao, { prefix: '/v1' });
+  await app.register(rotasBandaAoVivo, { prefix: '/v1', bandas: app.bandas });
   await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
   await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasProfessor, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
@@ -186,5 +190,6 @@ declare module 'fastify' {
   interface FastifyInstance {
     banco: Banco;
     professor: Professor | null;
+    bandas: Bandas;
   }
 }
