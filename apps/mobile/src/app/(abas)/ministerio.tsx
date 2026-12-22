@@ -73,8 +73,8 @@ export default function Ministerio() {
   const corPorId = coresDosMinisterios(lista);
   const nomeMinisterio = (id: string | null) => lista.find((m) => m.id === id)?.nome;
   const abrirMinisterio = (id: string) => router.push({ pathname: '/ministerio/[id]', params: { id, igrejaId: igrejaId! } });
-  const minhas = (cultos.data?.itens ?? []).filter((c) => c.escala.some((e) => e.usuarioId === meuId));
-  const pendentes = minhas.filter((c) => c.escala.some((e) => e.usuarioId === meuId && e.confirmacao === 'pendente'));
+  const minhas = (cultos.data?.itens ?? []).filter((c) => c.escala.some((e) => e.usuarioId === meuId && !e.rascunho));
+  const pendentes = minhas.filter((c) => c.escala.some((e) => e.usuarioId === meuId && !e.rascunho && e.confirmacao === 'pendente'));
   const proximos = (cultos.data?.itens ?? []).filter((c) => new Date(c.data).getTime() > Date.now() - 6 * 3_600_000).slice(0, 5);
 
   return (
@@ -121,7 +121,7 @@ export default function Ministerio() {
               <View style={estilos.rostos}>
                 {c.escala.slice(0, 4).map((e) => <Avatar key={e.id} nome={e.nome} pixel={e.avatar} tamanho={24} />)}
               </View>
-              <Text style={estilos.contagem}>{`${confirmados}/${c.escala.length}`}</Text>
+              <Text style={estilos.contagem}>{c.escala.some((e) => e.rascunho) ? 'rascunho' : `${confirmados}/${c.escala.length}`}</Text>
             </Pressable>
           );
         })}
@@ -215,7 +215,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
       api.confirmarEscala(token, igrejaId, escalaId, confirmacao),
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
   });
-  const minha = culto.escala.find((e) => e.usuarioId === meuId);
+  const minha = culto.escala.find((e) => e.usuarioId === meuId && !e.rascunho);
 
   return (
     <Cartao titulo={dataBonita(culto.data)}>
@@ -251,7 +251,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
             </View>
             {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível</Text>}
           </View>
-          <Etiqueta tom={tomConfirmacao[e.confirmacao]}>{nomeConfirmacao[e.confirmacao]}</Etiqueta>
+          {e.rascunho ? <Etiqueta>Rascunho</Etiqueta> : <Etiqueta tom={tomConfirmacao[e.confirmacao]}>{nomeConfirmacao[e.confirmacao]}</Etiqueta>}
         </View>
       ))}
 

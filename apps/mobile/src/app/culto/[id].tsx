@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Linking } from 'react-native';
 import { Botao } from '@/lib/campos';
+import { fraseSemEscala } from '@/lib/ministerio/rascunho-dados';
 import { linkWhatsappGrupo, mensagemDoCulto } from '@/lib/mensagem-culto';
 import { api, API_URL } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -71,7 +72,7 @@ export default function MontarCulto() {
           )}
           {lider ? <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} /> : (
             <Cartao titulo="Escala">
-              {culto.escala.length === 0 ? <Texto suave>Ninguém escalado ainda.</Texto>
+              {culto.escala.length === 0 ? <Texto suave>{fraseSemEscala(culto)}</Texto>
                 : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.confirmacao === 'recusado' ? ' (não pode)' : ''}`}</Texto>)}
             </Cartao>
           )}

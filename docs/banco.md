@@ -57,7 +57,7 @@ Colunas comuns: `id` (UUID v7, cresce com o tempo), `criado_em` e `alterado_em` 
 | Tabela | O que guarda | Quem enxerga |
 |---|---|---|
 | `cultos` | Cultos, ensaios e eventos | Igreja |
-| `escalas` | Quem toca o quê, resposta, troca e presença. Convidado de fora não tem conta (`membro_id` nulo) | Igreja |
+| `escalas` | Quem toca o quê, resposta, troca, presença e rascunho (só a liderança lê a linha até publicar). Convidado de fora não tem conta (`membro_id` nulo) | Igreja |
 | `equipes` | Times fixos para escalar de uma vez | Igreja, liderança escreve |
 | `indisponibilidades` | Dias em que a pessoa não pode | Igreja |
 | `pedidos_disponibilidade` | Pedido do mês | Igreja, liderança escreve |

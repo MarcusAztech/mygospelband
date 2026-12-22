@@ -13,6 +13,9 @@ import { escalarEmLote } from '../servicos/escalar-lote.js';
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
 const ParamEquipe = ParamIgreja.extend({ equipeId: z.uuid() });
+/** rascunho=true deixa só para a liderança até publicar; false avisa na hora; sem ele, segue o que já está no encontro. */
+const QueryRascunho = z.object({ rascunho: z.enum(['true', 'false']).optional() });
+const pedido = (q: { rascunho?: 'true' | 'false' }) => (q.rascunho ? q.rascunho === 'true' : undefined);
 const naoEncontrada = { erro: 'nao_encontrado', mensagem: 'Equipe não encontrada.' };
 
 /** Os membros da equipe e o ministério dela precisam ser desta igreja. */
@@ -109,7 +112,7 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
       summary: 'Escalar a equipe inteira no culto (liderança)',
       description: 'Escala cada pessoa da equipe na função dela. Pula quem já está na escala nessa função e quem marcou que não pode na data.',
       tags: ['ministério'], operationId: 'escalarEquipe', security: seguranca,
-      params: ParamEquipe.extend({ cultoId: z.uuid() }), response: { 201: EquipeEscalada, 401: Erro, 403: Erro, 404: Erro },
+      params: ParamEquipe.extend({ cultoId: z.uuid() }), querystring: QueryRascunho, response: { 201: EquipeEscalada, 401: Erro, 403: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
@@ -118,7 +121,7 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
       const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId));
       const [equipe] = (await listarEquipes(tx, ctx.igrejaId)).filter((e) => e.id === req.params.equipeId);
       if (!c || !equipe) return null;
-      const { escalados, pulados } = await escalarEmLote(tx, ctx, c, equipe.itens, { equipe: equipe.nome });
+      const { escalados, pulados } = await escalarEmLote(tx, ctx, c, equipe.itens, { equipe: equipe.nome }, pedido(req.query));
       const culto = (await listarCultos(tx, c.data, c.data, { verContato: true })).find((x) => x.id === c.id)!;
       return { escalados, pulados, culto };
     });
@@ -132,7 +135,7 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
       description: 'Escala as mesmas pessoas nas mesmas funções do outro encontro (sem convidados de fora e sem quem recusou). '
         + 'Pula quem já está na escala nessa função, quem marcou que não pode na data e quem chegou no limite do mês.',
       tags: ['ministério'], operationId: 'copiarEscala', security: seguranca,
-      params: z.object({ igrejaId: z.uuid(), cultoId: z.uuid(), deCultoId: z.uuid() }),
+      params: z.object({ igrejaId: z.uuid(), cultoId: z.uuid(), deCultoId: z.uuid() }), querystring: QueryRascunho,
       response: { 201: EquipeEscalada, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
     },
   }, async (req, res) => {
@@ -148,7 +151,7 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
       const origem = (await listarCultos(tx, de.data, de.data)).find((x) => x.id === de.id)!;
       const itens = origem.escala.flatMap((e) => (e.membroId && e.confirmacao !== 'recusado'
         ? [{ membroId: e.membroId, nome: e.nome, funcao: e.funcao }] : []));
-      const { escalados, pulados } = await escalarEmLote(tx, ctx, c, itens, { copiadoDe: de.id });
+      const { escalados, pulados } = await escalarEmLote(tx, ctx, c, itens, { copiadoDe: de.id }, pedido(req.query));
       const culto = (await listarCultos(tx, c.data, c.data, { verContato: true })).find((x) => x.id === c.id)!;
       return { escalados, pulados, culto };
     });

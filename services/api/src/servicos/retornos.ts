@@ -30,7 +30,7 @@ export async function retornosDoEncontro(tx: Transacao, cultoId: string): Promis
     SELECT r.nota, r.funcionou, r.melhorar, r.alterado_em, r.usuario_id, u.nome, u.avatar
     FROM culto_retornos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.culto_id = ${cultoId} ORDER BY r.criado_em`);
   const { rows: escala } = await tx.execute<{ n: number }>(sql`SELECT count(DISTINCT m.usuario_id)::int AS n FROM escalas e
-    JOIN membros m ON m.id = e.membro_id WHERE e.culto_id = ${cultoId} AND e.confirmacao <> 'recusado' AND m.usuario_id IS NOT NULL`);
+    JOIN membros m ON m.id = e.membro_id WHERE e.culto_id = ${cultoId} AND NOT e.rascunho AND e.confirmacao <> 'recusado' AND m.usuario_id IS NOT NULL`);
   const { media, contagem } = resumirNotas(rows.map((r) => r.nota));
   return {
     itens: rows.map((l) => ({ ...retorno(l), pessoa: { id: l.usuario_id, nome: l.nome, avatar: l.avatar } })),
@@ -45,7 +45,7 @@ export async function semRetorno(tx: Transacao, usuarioId: string, agora = new D
     SELECT c.id, c.data, c.titulo, c.tipo FROM cultos c
     WHERE c.data <= ${agora.toISOString()} AND c.data >= ${desde.toISOString()}
       AND EXISTS (SELECT 1 FROM escalas e JOIN membros m ON m.id = e.membro_id
-        WHERE e.culto_id = c.id AND m.usuario_id = ${usuarioId} AND e.confirmacao <> 'recusado')
+        WHERE e.culto_id = c.id AND m.usuario_id = ${usuarioId} AND NOT e.rascunho AND e.confirmacao <> 'recusado')
       AND NOT EXISTS (SELECT 1 FROM culto_retornos r WHERE r.culto_id = c.id AND r.usuario_id = ${usuarioId})
     ORDER BY c.data DESC LIMIT 3`);
   return rows.map((r) => ({ cultoId: r.id, data: new Date(r.data).toISOString(), titulo: r.titulo, tipo: r.tipo }));
@@ -96,7 +96,7 @@ export async function notasDoPeriodo(tx: Transacao, desde: Date, ate: Date): Pro
       (SELECT array_agg(r.nota ORDER BY r.criado_em) FROM culto_retornos r WHERE r.culto_id = c.id) AS notas,
       (SELECT array_agg(r.melhorar ORDER BY r.criado_em) FROM culto_retornos r WHERE r.culto_id = c.id AND r.melhorar IS NOT NULL) AS melhorar,
       (SELECT count(DISTINCT m.usuario_id)::int FROM escalas e JOIN membros m ON m.id = e.membro_id
-        WHERE e.culto_id = c.id AND e.confirmacao <> 'recusado' AND m.usuario_id IS NOT NULL) AS na_escala
+        WHERE e.culto_id = c.id AND NOT e.rascunho AND e.confirmacao <> 'recusado' AND m.usuario_id IS NOT NULL) AS na_escala
     FROM cultos c WHERE c.data >= ${desde.toISOString()} AND c.data < ${ate.toISOString()} ORDER BY c.data`);
   return rows.filter((r) => r.notas?.length).map((r) => ({
     cultoId: r.id, data: new Date(r.data).toISOString(), tipo: r.tipo, titulo: r.titulo, ministerioId: r.ministerio_id,

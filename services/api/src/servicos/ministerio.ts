@@ -4,6 +4,7 @@ import type { Transacao } from '../db/cliente.js';
 import {
   cultos, escalas, membros, usuarios,
 } from '../db/esquema/index.js';
+import { cultosEmRascunho } from './rascunho.js';
 import { itensPorCulto } from './repertorios.js';
 import { indisponivelEm, mesDe } from '@mgb/contratos';
 import { encontrosPorMes, limitesDosMembros, passouDoLimite } from './limite.js';
@@ -32,7 +33,7 @@ export async function listarCultos(
     nomeMembro: usuarios.nome, avatar: usuarios.avatar, convidadoNome: escalas.convidadoNome,
     convidadoContato: escalas.convidadoContato, funcao: escalas.funcao, tom: escalas.tom,
     confirmacao: escalas.confirmacao, dataCulto: cultos.data, trocaPedidaEm: escalas.trocaPedidaEm, trocaRecado: escalas.trocaRecado,
-    presente: escalas.presente,
+    presente: escalas.presente, rascunho: escalas.rascunho,
   })
     .from(escalas)
     .leftJoin(membros, eq(membros.id, escalas.membroId))
@@ -66,6 +67,7 @@ export async function listarCultos(
   };
 
   const itens = await itensPorCulto(tx, ids);
+  const emRascunho = await cultosEmRascunho(tx, ids);
 
   return lista.map((c) => ({
     id: c.id,
@@ -76,6 +78,7 @@ export async function listarCultos(
     ministerioId: c.ministerioId,
     chegadaMin: c.chegadaMin,
     observacao: c.observacao,
+    escalaEmRascunho: emRascunho.has(c.id),
     escala: escala.filter((e) => e.cultoId === c.id).map(({ cultoId: _c, dataCulto, ...e }) => ({
       ...e, indisponivel: estaIndisponivel(e.membroId, dataCulto), passouDoLimite: passou(e.membroId, dataCulto, e.confirmacao),
       choque: choque(e.membroId, c.id, dataCulto, e.confirmacao),

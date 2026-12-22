@@ -53,7 +53,7 @@ export function TarefasDoCulto({ culto, igrejaId, token, lider }: { culto: Culto
   const itens = q.data?.itens ?? [];
   if (!lider && itens.length === 0) return null;
   // Pessoas da escala que são da igreja (convidado de fora não tem conta para marcar).
-  const pessoas = [...new Map(culto.escala.filter((e) => e.usuarioId && e.confirmacao !== 'recusado').map((e) => [e.usuarioId!, e.nome])).entries()];
+  const pessoas = [...new Map(culto.escala.filter((e) => e.usuarioId && !e.rascunho && e.confirmacao !== 'recusado').map((e) => [e.usuarioId!, e.nome])).entries()];
   const anterior = (cultos.data?.itens ?? [])
     .filter((c) => c.id !== culto.id && c.data < culto.data && (culto.ministerioId ? c.ministerioId === culto.ministerioId : true))
     .sort((a, b) => b.data.localeCompare(a.data))[0];

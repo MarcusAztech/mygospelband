@@ -62,7 +62,7 @@ export const rotasTrocas: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
       const recado = req.body.recado?.trim() || null;
       const [e] = await tx.select({ cultoId: escalas.cultoId, funcao: escalas.funcao }).from(escalas)
         .innerJoin(cultos, eq(cultos.id, escalas.cultoId))
-        .where(and(eq(escalas.id, req.params.escalaId), eq(escalas.membroId, eu.id), ne(escalas.confirmacao, 'recusado'), gt(cultos.data, new Date())));
+        .where(and(eq(escalas.id, req.params.escalaId), eq(escalas.membroId, eu.id), eq(escalas.rascunho, false), ne(escalas.confirmacao, 'recusado'), gt(cultos.data, new Date())));
       if (!e) return null;
       await tx.update(escalas).set({ trocaPedidaEm: new Date(), trocaRecado: recado, confirmacao: 'pendente' }).where(eq(escalas.id, req.params.escalaId));
       const [c] = await tx.select({ id: cultos.id, data: cultos.data, local: cultos.local, tipo_evento: cultos.tipo, titulo: cultos.titulo })

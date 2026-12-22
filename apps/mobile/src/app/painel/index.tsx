@@ -69,7 +69,8 @@ export default function PainelVisaoGeral() {
                 <Tabela nome="Próximos encontros" linhas={proximos} chave={(c) => c.id} larguraMinima={600} colunas={[
                   { titulo: 'Quando', peso: 1.6, celula: (c) => <LinkDaTabela titulo={diaCurto(c.data)} detalhe={nome(c)} aoAbrir={() => abrir(c.id)} /> },
                   { titulo: 'Confirmados', celula: (c) => {
-                    const vao = c.escala.filter((e) => e.confirmacao !== 'recusado');
+                    const vao = c.escala.filter((e) => e.confirmacao !== 'recusado' && !e.rascunho);
+                    if (!vao.length && c.escalaEmRascunho) return <Etiqueta>Rascunho</Etiqueta>;
                     return <Texto>{vao.length ? `${vao.filter((e) => e.confirmacao === 'confirmado').length} de ${vao.length}` : 'Sem escala'}</Texto>;
                   } },
                   { titulo: 'Falta', peso: 1.2, celula: (c) => (falta(c) ? <Etiqueta tom="ambar">{falta(c)}</Etiqueta> : <Texto suave>–</Texto>) },

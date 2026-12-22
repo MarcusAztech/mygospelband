@@ -86,7 +86,7 @@ export const rotasRepertorios: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; 
       }).from(escalas)
         .leftJoin(membros, eq(membros.id, escalas.membroId))
         .leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-        .where(and(eq(escalas.cultoId, c.id), ne(escalas.confirmacao, 'recusado')));
+        .where(and(eq(escalas.cultoId, c.id), ne(escalas.confirmacao, 'recusado'), eq(escalas.rascunho, false)));
       const outros = escalados.filter((p) => p.usuario_id !== ctx.usuarioId);
       const pessoas = outros.flatMap((p) => (p.usuario_id && p.email && p.nome && p.avisos ? [{ usuario_id: p.usuario_id, email: p.email, nome: p.nome }] : []));
       const semEmail = [...new Set(outros.flatMap((p) => (p.usuario_id && p.avisos && p.email ? [] : [p.nome ?? p.convidado ?? 'Convidado'])))];

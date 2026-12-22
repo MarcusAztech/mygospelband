@@ -180,6 +180,8 @@ export const ItemEscala = z.object({
   passouDoLimite: z.boolean(),
   /** A pessoa está em outro encontro a menos de 3 horas deste: "Também está em Ensaio · Jovens às 19:00". */
   choque: z.string().nullable().optional(),
+  /** Ainda não publicada: só a liderança recebe esta linha, e a pessoa não foi avisada. */
+  rascunho: z.boolean().optional(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -198,6 +200,8 @@ export const Culto = z.object({
   chegadaMin: z.number().int().nullable().optional(),
   /** Recado da liderança para quem vai (roupa, o que levar...). */
   observacao: z.string().nullable().optional(),
+  /** A liderança ainda está montando: há gente na escala que não foi publicada. */
+  escalaEmRascunho: z.boolean().optional(),
   escala: z.array(ItemEscala),
   repertorio: z.array(ItemRepertorio),
 });
@@ -237,8 +241,26 @@ export const Escalar = z.object({
   }).optional(),
   funcao: z.string().trim().min(2).max(60),
   tom: z.string().trim().max(8).optional(),
+  /** true = só a liderança vê até publicar; false = avisa a pessoa. Sem o campo, segue o que já está no encontro. */
+  rascunho: z.boolean().optional(),
 }).refine((e) => !!e.membroId !== !!e.convidado, { message: 'Informe o membro ou o convidado (um dos dois).' });
 export type Escalar = z.infer<typeof Escalar>;
+
+/** Tira do rascunho a escala destes encontros e avisa quem entrou. */
+export const PublicarEscala = z.object({ cultoIds: z.array(z.uuid()).min(1).max(100) });
+export type PublicarEscala = z.infer<typeof PublicarEscala>;
+export const EscalaPublicada = z.object({
+  /** Encontros que tinham rascunho. */
+  encontros: z.number().int(),
+  /** Pessoas publicadas, contando uma vez por encontro. */
+  pessoas: z.number().int(),
+});
+export type EscalaPublicada = z.infer<typeof EscalaPublicada>;
+
+/** O encontro como a banda vê: sem quem ainda está em rascunho. Para o que sai do app (planilha, folha, grupo). */
+export function soPublicado(culto: Culto): Culto {
+  return { ...culto, escala: culto.escala.filter((e) => !e.rascunho) };
+}
 
 export const ConfirmarEscala = z.object({ confirmacao: z.enum(['confirmado', 'recusado']) });
 export type ConfirmarEscala = z.infer<typeof ConfirmarEscala>;
@@ -313,6 +335,8 @@ export const GerarCultos = z.object({
   semanas: z.number().int().min(1).max(12).default(4),
   /** Já preenche a escala de cada culto novo pelo rodízio, em ordem de data. */
   escalar: z.boolean().default(false),
+  /** Com "escalar": deixa em rascunho, sem avisar ninguém até publicar. */
+  rascunho: z.boolean().default(false),
 });
 export type GerarCultos = z.infer<typeof GerarCultos>;
 

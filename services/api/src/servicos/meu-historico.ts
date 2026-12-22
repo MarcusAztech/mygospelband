@@ -79,7 +79,7 @@ export async function meuHistoricoEscala(tx: Transacao, igrejaId: string, usuari
     cultoId: cultos.id, data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo, local: cultos.local,
     funcao: escalas.funcao, confirmacao: escalas.confirmacao, presente: escalas.presente,
   }).from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
-    .where(and(eq(escalas.membroId, eu.id), gte(cultos.data, de), lte(cultos.data, agora)));
+    .where(and(eq(escalas.membroId, eu.id), eq(escalas.rascunho, false), gte(cultos.data, de), lte(cultos.data, agora)));
   const cultoIds = [...new Set(linhas.filter((l) => l.confirmacao !== 'recusado').map((l) => l.cultoId))];
   const musicas = cultoIds.length ? await itensPorCulto(tx, cultoIds) : new Map();
   return { de: de.toISOString(), ate: agora.toISOString(), ...resumirMeuHistorico(linhas, musicas, de, agora) };

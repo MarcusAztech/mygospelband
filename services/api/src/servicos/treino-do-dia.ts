@@ -31,7 +31,7 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
   const naEscala = await tx.select({ cultoId: cultos.id, data: cultos.data, funcao: escalas.funcao }).from(escalas)
     .innerJoin(membros, eq(membros.id, escalas.membroId))
     .innerJoin(cultos, eq(cultos.id, escalas.cultoId))
-    .where(and(eq(membros.usuarioId, ctx.usuarioId), ne(escalas.confirmacao, 'recusado'),
+    .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(escalas.rascunho, false), ne(escalas.confirmacao, 'recusado'),
       gte(cultos.data, agora), lte(cultos.data, new Date(agora.getTime() + DIAS_DE_CULTO * 86_400_000))))
     .orderBy(asc(cultos.data), asc(escalas.criadoEm));
   const proximo = naEscala.find((e) => INSTRUMENTO_DA_FUNCAO[e.funcao]);

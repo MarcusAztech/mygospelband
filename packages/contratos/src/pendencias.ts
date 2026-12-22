@@ -13,7 +13,7 @@ const DIA = 86_400_000;
 
 /**
  * O que a liderança precisa resolver nas escalas dos próximos `dias`: culto sem ninguém,
- * quem recusou, quem marcou que não pode, quem está em dois encontros no mesmo horário, vagas do ministério sem gente, quem não respondeu (perto do culto) e culto sem repertório.
+ * quem recusou, quem marcou que não pode, quem está em dois encontros no mesmo horário, vagas do ministério sem gente, quem não respondeu (perto do culto), escala ainda em rascunho e culto sem repertório.
  */
 export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14, vagasPorMinisterio: Map<string, Vaga[]> = new Map()): Pendencia[] {
   const fim = agora.getTime() + dias * DIA;
@@ -32,7 +32,8 @@ export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14, vaga
     const vagas = c.ministerioId ? vagasPorMinisterio.get(c.ministerioId) : undefined;
     const faltam = vagas ? faltamNasVagas(vagas, c.escala) : [];
     if (faltam.length) add(`falta ${fraseDasVagas(faltam)}`, 0);
-    const semResposta = new Set(c.escala.filter((e) => e.confirmacao === 'pendente' && !e.convidado && !e.indisponivel && !e.troca)
+    if (c.escala.some((e) => e.rascunho)) add('escala em rascunho, falta publicar', t - agora.getTime() <= 7 * DIA ? 0 : 1);
+    const semResposta = new Set(c.escala.filter((e) => !e.rascunho && e.confirmacao === 'pendente' && !e.convidado && !e.indisponivel && !e.troca)
       .map((e) => e.membroId)).size;
     if (semResposta > 0 && t - agora.getTime() <= 3 * DIA) {
       add(semResposta === 1 ? '1 pessoa sem resposta' : `${semResposta} pessoas sem resposta`, 1);

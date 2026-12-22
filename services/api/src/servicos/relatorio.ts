@@ -69,7 +69,7 @@ export async function relatorioEscala(tx: Transacao, igrejaId: string, dias: num
     : null;
   const linhas = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, confirmacao: escalas.confirmacao, data: cultos.data, presente: escalas.presente })
     .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
-    .where(periodo);
+    .where(and(periodo, eq(escalas.rascunho, false)));
   const lista = await tx.select({ id: cultos.id }).from(cultos).where(periodo);
   const tocaram = new Set(linhas.map((l) => l.membroId));
   const pessoas = doMinisterio ? todas.filter((p) => doMinisterio.has(p.membroId) || tocaram.has(p.membroId)) : todas;

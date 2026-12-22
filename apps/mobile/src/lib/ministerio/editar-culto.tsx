@@ -104,7 +104,7 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
       <Texto suave>Recado para quem vai (opcional)</Texto>
       <Campo value={recado} onChangeText={setRecado} maxLength={500} multiline placeholder="Roupa preta. Quem toca guitarra traz o próprio pedal." />
       {!iso && <Texto>Confira a data e o horário.</Texto>}
-      {culto.escala.length > 0 && <Texto suave>Se mudar o dia, o horário ou o local, quem está na escala recebe um e-mail.</Texto>}
+      {culto.escala.some((e) => !e.rascunho) && <Texto suave>Se mudar o dia, o horário ou o local, quem está na escala recebe um e-mail.</Texto>}
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}
       <Botao titulo="Salvar" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!iso} />
       <Botao secundario titulo="Desistir" onPress={() => setModo('fechado')} />

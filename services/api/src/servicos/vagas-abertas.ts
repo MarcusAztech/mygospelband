@@ -13,7 +13,8 @@ export async function vagasAbertas(tx: Transacao, igrejaId: string, usuarioId: s
   const [eu] = await tx.select({ id: membros.id }).from(membros).where(and(eq(membros.igrejaId, igrejaId), eq(membros.usuarioId, usuarioId)));
   if (!eu) return [];
   const cultos = (await listarCultos(tx, agora, new Date(agora.getTime() + DIAS_VAGAS * 86_400_000)))
-    .filter((c) => !apenasCulto || c.id === apenasCulto);
+    // Com rascunho, a vaga pode já ter dono: só abre depois de publicar.
+    .filter((c) => (!apenasCulto || c.id === apenasCulto) && !c.escalaEmRascunho);
   if (cultos.length === 0) return [];
   const marcacoes = await marcacoesDosMembros(tx, [eu.id]);
   const indisponivel = new Set(cultos.filter((c) => marcacoes.some((m) => indisponivelEm(m, new Date(c.data)))).map((c) => c.id));
