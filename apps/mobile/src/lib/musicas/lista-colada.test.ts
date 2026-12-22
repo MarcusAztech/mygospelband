@@ -1,11 +1,31 @@
 import { CriarMusicasEmLote } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { lerListaColada, lerTomEscrito, musicaDaLinha, situacoes } from './lista-colada';
+import { comNomes, lerListaColada, lerTomEscrito, linksSemNome, musicaDaLinha, situacoes } from './lista-colada';
 
 const curto = (texto: string, artistaPrimeiro = false) =>
   lerListaColada(texto, artistaPrimeiro).map((l) => [l.titulo, l.interprete, l.tom, l.bpm]);
 
 describe('lista de músicas colada', () => {
+  it('tira o link do fim do nome e junta o link que veio na linha de baixo', () => {
+    const lido = lerListaColada('Canção Um: https://youtu.be/a\n2. Canção Dois - Banda (G)\nhttps://youtu.be/b\nCanção Três - A https://youtu.be/c');
+    expect(lido.map((l) => [l.titulo, l.interprete, l.tom, l.link])).toEqual([
+      ['Canção Um', '', null, 'https://youtu.be/a'], ['Canção Dois', 'Banda', 'G', 'https://youtu.be/b'], ['Canção Três', '', 'A', 'https://youtu.be/c'],
+    ]);
+  });
+
+  it('acha os links sem nome e põe o nome que o site deu', () => {
+    const texto = 'Domingo:\n1. https://youtu.be/a\nhttps://youtu.be/b\nhttps://youtu.be/a\nCanção Pronta\nhttps://youtu.be/d';
+    expect(linksSemNome(texto)).toEqual(['https://youtu.be/a', 'https://youtu.be/b']);
+    const dado = { servico: 'youtube' as const, versao: null };
+    const pronto = comNomes(texto, [{ ...dado, url: 'https://youtu.be/a', titulo: 'Vem - Espírito', interprete: 'Banda' }, { ...dado, url: 'https://youtu.be/b', titulo: null, interprete: null }]);
+    expect(lerListaColada(pronto).map((l) => [l.titulo, l.interprete, l.link])).toEqual([
+      ['Vem - Espírito', 'Banda', 'https://youtu.be/a'], ['Vem - Espírito', 'Banda', 'https://youtu.be/a'], ['Canção Pronta', '', 'https://youtu.be/d'],
+    ]);
+    expect(linksSemNome(pronto)).toEqual(['https://youtu.be/b']);
+    const invertido = comNomes('https://youtu.be/a', [{ ...dado, url: 'https://youtu.be/a', titulo: 'Vem', interprete: 'Banda' }], true);
+    expect(lerListaColada(invertido, true)[0]).toMatchObject({ titulo: 'Vem', interprete: 'Banda' });
+  });
+
   it('lê lista de mensagem: número, marcador, traço e tom entre parênteses', () => {
     expect(curto('1. Canção Um - Banda Tal - G\n2) *Canção Dois* (F#m)\n\n• Canção Três – Cantora (Bb)\n- Canção Quatro\n10 - Canção Cinco')).toEqual([
       ['Canção Um', 'Banda Tal', 'G', null], ['Canção Dois', '', 'F#m', null], ['Canção Três', 'Cantora', 'Bb', null], ['Canção Quatro', '', null, null], ['Canção Cinco', '', null, null],

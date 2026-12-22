@@ -1,4 +1,4 @@
-import { MAXIMO_LOTE_MUSICAS } from '@mgb/contratos';
+import { MAXIMO_LOTE_MUSICAS, type DadosDoLink } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -9,11 +9,13 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Aviso, CampoOrigem, musicaVazia } from '@/lib/musicas/campos-musica';
 import { Declaracao } from '@/lib/musicas/comunidade';
-import { lerListaColada, musicaDaLinha, situacoes } from '@/lib/musicas/lista-colada';
+import { comNomes, lerListaColada, linksSemNome, musicaDaLinha, situacoes } from '@/lib/musicas/lista-colada';
 import { parecidasCom } from '@/lib/musicas/nomes-parecidos';
 import { Pilulas } from '@/lib/pilulas';
 import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
+
+const LINKS_POR_VEZ = 40;
 
 /** Cola a lista que a igreja já tem, confere e cadastra tudo de uma vez. */
 export default function MusicasPorLista() {
@@ -38,6 +40,20 @@ export default function MusicasPorLista() {
   const faltaOrigem = semArtista > 0 && origem.origem.trim().length < 3;
   const demais = vao.length > MAXIMO_LOTE_MUSICAS;
 
+  const semNome = useMemo(() => linksSemNome(texto), [texto]);
+  const lerLinks = useMutation({
+    mutationFn: async () => {
+      const lidos: DadosDoLink[] = [];
+      // De quatro em quatro, para não disparar dezenas de pedidos juntos.
+      for (let i = 0; i < Math.min(semNome.length, LINKS_POR_VEZ); i += 4) {
+        lidos.push(...await Promise.all(semNome.slice(i, i + 4).map((url) => api.lerLink(token!, url))));
+      }
+      return lidos;
+    },
+    onSuccess: (lidos) => { setTexto((t) => comNomes(t, lidos, ordem === 'artista')); setEscolhas({}); },
+  });
+  const naoLidos = (lerLinks.data ?? []).filter((d) => !d.titulo && semNome.includes(d.url)).length;
+
   const salvar = useMutation({
     mutationFn: () => api.criarMusicasEmLote(token!, igrejaId!, vao.map((l) => musicaDaLinha(l, origem.origem))),
     onSuccess: async () => {
@@ -55,11 +71,16 @@ export default function MusicasPorLista() {
       {igrejaId && token && (
         <>
           <Cartao titulo="Cole a lista aqui">
-            <Texto suave>Uma música por linha, da planilha, do bloco de notas ou do grupo. Artista, tom e BPM são opcionais.</Texto>
+            <Texto suave>Uma música por linha, da planilha, do bloco de notas ou do grupo. Artista, tom e BPM são opcionais. Também vale colar só os links do YouTube, do Spotify ou do Cifra Club.</Texto>
             <Campo value={texto} onChangeText={(t) => { setTexto(t); setEscolhas({}); }} multiline accessibilityLabel="Lista de músicas"
               placeholder={'Nome da música - Artista - G\nOutra música - Artista - F#m'} style={{ minHeight: 160, textAlignVertical: 'top' }} />
             <Pilulas opcoes={[{ valor: 'titulo', rotulo: 'Música primeiro' }, { valor: 'artista', rotulo: 'Artista primeiro' }]} valor={ordem}
               aoEscolher={(o) => { setOrdem(o); setEscolhas({}); }} />
+            {semNome.length > naoLidos && (
+              <Botao secundario titulo={semNome.length === 1 ? 'Buscar o nome de 1 link' : `Buscar os nomes de ${semNome.length} links`} onPress={() => lerLinks.mutate()} carregando={lerLinks.isPending} />
+            )}
+            {lerLinks.isError && <Aviso>{lerLinks.error.message}</Aviso>}
+            {naoLidos > 0 && <Aviso>{`${naoLidos === 1 ? '1 link não disse' : `${naoLidos} links não disseram`} o nome da música. Escreva o nome antes do link, na mesma linha.`}</Aviso>}
           </Cartao>
           {existentes.isError && <Aviso>Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.</Aviso>}
           {linhas.length > 0 && existentes.data && (
