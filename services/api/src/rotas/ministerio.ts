@@ -25,7 +25,7 @@ import { momentosDoCulto } from '../servicos/roteiro.js';
 import { aplicarTarefasPadrao } from '../servicos/tarefas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
-import { and, asc, eq, gte, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
@@ -450,6 +450,30 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     });
     if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa escala não é sua ou não existe.' });
     return { confirmacao: req.body.confirmacao };
+  });
+
+  app.post('/igrejas/:igrejaId/escalas/confirmar-todas', {
+    schema: {
+      summary: 'O próprio músico confirma de uma vez todas as escalas que esperam resposta',
+      description: 'Só encontros que ainda vão acontecer, já publicados, sem pedido de troca aberto. Devolve quantas foram confirmadas.',
+      tags: ['ministério'], operationId: 'confirmarTodasEscalas', security: seguranca,
+      params: ParamIgreja,
+      response: { 200: z.object({ confirmadas: z.number().int() }), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const confirmadas = await comContexto(app.banco, ctx, async (tx) => {
+      const membroId = await meuMembroId(tx, ctx);
+      const futuras = tx.select({ id: cultos.id }).from(cultos).where(gt(cultos.data, new Date()));
+      const r = await tx.update(escalas).set({ confirmacao: 'confirmado' })
+        .where(and(eq(escalas.membroId, membroId), eq(escalas.confirmacao, 'pendente'), eq(escalas.rascunho, false),
+          isNull(escalas.trocaPedidaEm), inArray(escalas.cultoId, futuras)))
+        .returning({ id: escalas.id });
+      for (const e of r) await auditar(tx, ctx, 'confirmado', 'escalas', e.id);
+      return r.length;
+    });
+    return { confirmadas };
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/indisponiveis', {

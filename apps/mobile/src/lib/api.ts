@@ -130,6 +130,8 @@ export const api = {
   confirmarEscala: (token: string, igrejaId: string, escalaId: string, confirmacao: 'confirmado' | 'recusado') =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/confirmacao`, z.object({ confirmacao: z.string() }),
       { metodo: 'POST', corpo: { confirmacao }, token }),
+  confirmarTodasEscalas: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/escalas/confirmar-todas`, z.object({ confirmadas: z.number() }), { metodo: 'POST', token }),
   criarCulto: (token: string, igrejaId: string, data: string, local?: string, extra: { tipo?: TipoEvento; titulo?: string } = {}) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ...extra }, token }),
   alterarCulto: (token: string, igrejaId: string, cultoId: string, mudancas: AlterarCulto) =>
