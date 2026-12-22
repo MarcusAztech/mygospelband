@@ -1,0 +1,91 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco, comContexto } from '../src/db/cliente.js';
+import { recados } from '../src/db/esquema/index.js';
+import { migrar } from '../src/db/migrar.js';
+import { mensagensDoRecado } from '../src/servicos/avisos.js';
+import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
+
+describe('e-mail do recado', () => {
+  it('assunto curto, recado inteiro no corpo e link para parar', () => {
+    const [m] = mensagensDoRecado({
+      igreja: 'Igreja Cen', autor: 'Marcos Lima', texto: 'Ensaio geral sábado às 15h. Tragam as cifras impressas, por favor, e cheguem cedo.',
+      pessoas: [{ usuario_id: '01a29aaf-544b-7744-9c42-90ec6fa8b7e1', email: 'ana@exemplo.com', nome: 'Ana Souza' }],
+      urlPublica: 'https://app.exemplo.com/', segredo: 'x',
+    });
+    expect(m!.para).toBe('ana@exemplo.com');
+    expect(m!.assunto).toBe('Recado da liderança: Ensaio geral sábado às 15h. Tragam as cifras impressas…');
+    expect(m!.texto).toMatch(/^Oi, Ana!\n\nMarcos Lima deixou um recado no mural da Igreja Cen:/);
+    expect(m!.texto).toContain('cheguem cedo.');
+    expect(m!.texto).toContain('https://app.exemplo.com/recados');
+    expect(m!.texto).toMatch(/\/v1\/avisos\/parar\?u=01a29aaf-544b-7744-9c42-90ec6fa8b7e1&t=/);
+  });
+});
+
+describe.skipIf(!temBanco)('mural de recados', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let banco: ReturnType<typeof criarBanco>['banco'];
+  let fechar: () => Promise<void>;
+  const enviador = new EnviadorMemoria();
+  const rodada = randomUUID().slice(0, 8);
+  type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  const pedir = (token: string, method: Metodo, url: string, payload?: object) =>
+    app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
+  let lider: string;
+  let musico: string;
+  let outro: string;
+  let igreja: string;
+  let musicoId: string;
+
+  beforeAll(async () => {
+    await migrar(URL_DONO!);
+    const b = criarBanco(URL_APP!);
+    banco = b.banco;
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    fechar = async () => { await app.close(); await b.pool.end(); };
+    lider = await logar(app, enviador, `rec-lider-${rodada}@exemplo.com`);
+    musico = await logar(app, enviador, `rec-musico-${rodada}@exemplo.com`);
+    outro = await logar(app, enviador, `rec-outro-${rodada}@exemplo.com`);
+    igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Mural ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    await pedir(musico, 'POST', '/convites/aceitar', { codigo });
+    musicoId = (await pedir(musico, 'GET', '/eu')).json().id;
+  });
+  afterAll(async () => { await fechar?.(); });
+
+  it('a liderança escreve, o fixado fica no topo, e o e-mail vai para os membros (menos quem escreveu)', async () => {
+    enviador.mensagens = [];
+    const a = await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Ensaio sábado às 15h', avisarPorEmail: true });
+    expect(a.statusCode).toBe(201);
+    expect(a.json().autor.nome).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(enviador.mensagens.map((m) => m.para)).toEqual([`rec-musico-${rodada}@exemplo.com`]);
+    const b = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Bem-vindos ao mural', fixado: true })).json();
+    await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Recado mais novo' });
+    const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens;
+    expect(lista.map((r: { texto: string }) => r.texto)).toEqual(['Bem-vindos ao mural', 'Recado mais novo', 'Ensaio sábado às 15h']);
+    expect((await pedir(lider, 'PATCH', `/igrejas/${igreja}/recados/${b.id}`, { fixado: false })).json()).toEqual({ fixado: false });
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/recados/${a.json().id}`)).statusCode).toBe(204);
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/recados/${a.json().id}`)).statusCode).toBe(404);
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(hist).toContain('deixou um recado no mural (fixado)');
+    expect(hist).toContain('apagou um recado do mural');
+  });
+
+  it('o músico só lê; outra conta não vê o mural', async () => {
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Oi gente' })).statusCode).toBe(403);
+    const [r] = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens;
+    expect((await pedir(musico, 'PATCH', `/igrejas/${igreja}/recados/${r.id}`, { fixado: true })).statusCode).toBe(403);
+    expect((await pedir(musico, 'DELETE', `/igrejas/${igreja}/recados/${r.id}`)).statusCode).toBe(403);
+    expect((await pedir(outro, 'GET', `/igrejas/${igreja}/recados`)).statusCode).toBe(404);
+  });
+
+  it('o banco também barra o músico, mesmo sem passar pela API', async () => {
+    await expect(comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) =>
+      tx.insert(recados).values({ igrejaId: igreja, autorId: musicoId, texto: 'Direto no banco' }))).rejects.toThrow();
+    const apagados = await comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) =>
+      tx.delete(recados).returning({ id: recados.id }));
+    expect(apagados).toEqual([]);
+  });
+});

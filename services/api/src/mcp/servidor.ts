@@ -14,6 +14,7 @@ import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
+import { listarRecados } from '../servicos/recados.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica } from '../servicos/treino.js';
@@ -192,6 +193,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     }
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioEscala(tx, igrejaId, dias));
     return resposta({ ...r, pessoas: r.pessoas.map(({ avatar: _a, ...p }) => p) });
+  });
+
+  servidor.registerTool('recados_listar', {
+    title: 'Ler o mural de recados da igreja',
+    description: 'Recados da liderança para a igreja: fixados primeiro, depois os mais novos (até 30). Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx));
+    return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
   });
 
   servidor.registerTool('ministerios_listar', {

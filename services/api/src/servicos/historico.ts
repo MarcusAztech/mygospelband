@@ -48,6 +48,10 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'mudar_papel:membros': return `mudou ${nomeMembro ?? 'alguém'} para ${PAPEL[String(d.papel)] ?? String(d.papel)}`;
     case 'remover:membros': return `tirou ${texto(d.nome) ?? 'alguém'} da igreja`;
     case 'sair:membros': return 'saiu da igreja';
+    case 'criar:recados': return `deixou um recado no mural${d.fixado ? ' (fixado)' : ''}`;
+    case 'fixar:recados': return 'fixou um recado no mural';
+    case 'soltar:recados': return 'soltou um recado do topo do mural';
+    case 'apagar:recados': return 'apagou um recado do mural';
     case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
