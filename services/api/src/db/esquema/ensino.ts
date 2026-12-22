@@ -78,3 +78,14 @@ export const professorUsos = pgTable('professor_usos', {
   tokensSaida: integer().notNull().default(0),
   ...carimbos,
 }, (t) => [index('professor_usos_dia_usuario').on(t.dia, t.usuarioId)]);
+
+/** Alguém avisou que uma aula tem erro. O conteúdo é do repositório: quem revisa lê, corrige lá e fecha o aviso aqui. */
+export const avisosAula = pgTable('avisos_aula', {
+  id: id(),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  aulaId: text().notNull(),
+  texto: text().notNull(),
+  resolvidoEm: timestamp({ withTimezone: true }),
+  resposta: text(),
+  ...carimbos,
+}, (t) => [uniqueIndex('avisos_aula_um_aberto').on(t.usuarioId, t.aulaId).where(sql`${t.resolvidoEm} is null`)]);

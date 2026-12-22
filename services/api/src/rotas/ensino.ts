@@ -1,8 +1,9 @@
-import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
+import { avisarErroNaAula, avisosDeAulas, meuAvisoDaAula, resolverAvisoDaAula } from '../servicos/avisos-aula.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
@@ -67,6 +68,30 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     if (!buscarAula(req.params.aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
     return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body.nota, req.body.avaliacoes);
   });
+
+  logado.post('/aulas/:aulaId/aviso', {
+    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    schema: {
+      summary: 'Avisa que algo numa aula parece errado',
+      description: 'Quem revisa o conteúdo lê o texto, sem saber de quem é. Um aviso aberto por aula.',
+      tags: ['ensino'], operationId: 'avisarErroNaAula', security: seguranca,
+      params: ParamAula, body: AvisarErroNaAula, response: { 201: MeuAvisoDaAula, 400: Erro, 401: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const { aulaId } = req.params;
+    if (!buscarAula(aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
+    if (!await avisarErroNaAula(logado.banco, req.usuarioId!, aulaId, req.body.texto)) {
+      return res.code(409).send({ erro: 'ja_avisou', mensagem: 'Você já avisou sobre esta aula. Assim que alguém revisar, dá para mandar outro.' });
+    }
+    return res.code(201).send(await meuAvisoDaAula(logado.banco, req.usuarioId!, aulaId));
+  });
+
+  logado.get('/aulas/:aulaId/aviso', {
+    schema: {
+      summary: 'O meu último aviso sobre uma aula, com a resposta', tags: ['ensino'], operationId: 'verMeuAvisoDaAula', security: seguranca,
+      params: ParamAula, response: { 200: MeuAvisoDaAula, 401: Erro },
+    },
+  }, async (req) => meuAvisoDaAula(logado.banco, req.usuarioId!, req.params.aulaId));
 
   logado.post('/nivelamentos', {
     schema: {
@@ -175,4 +200,24 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req, res) => (await qualidadeDasNotas(logado.banco, req.usuarioId!))
     ?? res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem revisa vê isto.' }));
+
+  logado.get('/revisao/aulas', {
+    schema: {
+      summary: 'Avisos de erro nas aulas que ninguém resolveu (revisores)', description: 'Do mais antigo para o mais novo, sem dizer de quem são.',
+      tags: ['ensino'], operationId: 'listarAvisosDeAulas', security: seguranca, response: { 200: AvisosDeAulas, 401: Erro, 403: Erro },
+    },
+  }, async (req, res) => (await avisosDeAulas(logado.banco, req.usuarioId!))
+    ?? res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem revisa vê isto.' }));
+
+  logado.post('/revisao/aulas/:avisoId', {
+    schema: {
+      summary: 'Resolve um aviso de erro numa aula, com ou sem resposta (revisores)', tags: ['ensino'], operationId: 'resolverAvisoDaAula',
+      security: seguranca, params: z.object({ avisoId: z.uuid() }), body: ResolverAvisoDaAula, response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const r = await resolverAvisoDaAula(logado.banco, req.usuarioId!, req.params.avisoId, req.body.resposta);
+    if (r === 'sem_permissao') return res.code(403).send({ erro: r, mensagem: 'Só quem revisa pode resolver.' });
+    if (r === 'nao_encontrado') return res.code(404).send({ erro: r, mensagem: 'Esse aviso já foi resolvido.' });
+    return res.code(204).send(null);
+  });
 };

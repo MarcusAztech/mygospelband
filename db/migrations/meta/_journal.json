@@ -344,6 +344,13 @@
       "when": 1797917781902,
       "tag": "0048_consentimento",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797918586142,
+      "tag": "0049_avisos_aula",
+      "breakpoints": true
     }
   ]
 }
