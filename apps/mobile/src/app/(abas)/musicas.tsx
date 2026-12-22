@@ -93,6 +93,12 @@ export default function Musicas() {
           <Botao titulo="Entrar ou criar igreja" onPress={() => router.navigate('/perfil')} />
         </Cartao>
       )}
+      {igrejaId && musicas.data && !todas.some(nossa) && (
+        <Cartao titulo="Comece pelo que a igreja já toca">
+          <Texto suave>Tem uma lista na planilha, no bloco de notas ou no grupo? Cole aqui e cadastre todas de uma vez.</Texto>
+          <Botao titulo="Colar a lista" onPress={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
+        </Cartao>
+      )}
       <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder="Buscar música, autor ou artista…" autoCorrect={false} />
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
@@ -111,7 +117,7 @@ export default function Musicas() {
       {(carregando || musicas.isPending) && <ActivityIndicator color={cores.primaria} />}
       {musicas.isError && <Cartao><Texto>Não consegui carregar as músicas. Confira a internet e tente de novo.</Texto></Cartao>}
       {musicas.data && todas.length === 0 && (
-        <TicoDiz>{igrejaId ? 'Nenhuma música ainda. Cadastra a primeira que o repertório de domingo não se monta sozinho.'
+        <TicoDiz>{igrejaId ? 'Nenhuma música ainda. Cadastra as primeiras que o repertório de domingo não se monta sozinho.'
           : 'O catálogo ainda tá vazio. Entra na sua igreja pelo Perfil para cadastrar as músicas de vocês.'}</TicoDiz>
       )}
       {todas.length > 0 && lista.length === 0 && <Texto suave>Nada com essa busca.</Texto>}
