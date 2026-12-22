@@ -1,6 +1,7 @@
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
+import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -113,6 +114,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
   }, async ({ tom }) => {
     const teoria = await teoriaEmGraus(banco, usuarioId, tom);
     return teoria ? resposta(teoria) : { isError: true, content: [{ type: 'text' as const, text: 'Não conheço esse tom.' }] };
+  });
+
+  servidor.registerTool('vozes_da_musica_ver', {
+    title: 'Ver uma música aberta em quatro vozes',
+    description: 'Mostra a nota de soprano, contralto, tenor e baixo em cada acorde de uma música com cifra dos cultos recentes e próximos (números MIDI). As linhas são montadas pelo app; não são a melodia nem o arranjo. Não traz a letra. Só leitura.',
+    inputSchema: { musicaId: z.uuid().optional().describe('Sem ela, a primeira música dos cultos') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ musicaId }) => {
+    const vozes = await cantarEmVozes(banco, usuarioId, musicaId);
+    return vozes ? resposta(vozes) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está nos cultos recentes e próximos com cifra.' }] };
   });
 
   servidor.registerTool('conquistas_ver', {

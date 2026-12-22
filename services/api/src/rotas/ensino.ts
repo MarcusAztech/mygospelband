@@ -1,4 +1,4 @@
-import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -8,6 +8,7 @@ import { teoriaEmGraus } from '../servicos/graus.js';
 import { registrarOuvido, rodadaDeOuvido } from '../servicos/ouvido.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
+import { cantarEmVozes } from '../servicos/vozes.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamAula = z.object({ aulaId: z.string().regex(/^[a-z]+-\d+-\d+$/) });
@@ -135,6 +136,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req, res) => (await teoriaEmGraus(logado.banco, req.usuarioId!, req.query.tom))
     ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
+
+  logado.get('/vozes', {
+    schema: {
+      summary: 'Uma música da igreja aberta em soprano, contralto, tenor e baixo',
+      description: 'As linhas são montadas pelo app a partir da cifra, no tom do culto; não são a melodia nem o arranjo da música. Vêm até oito acordes de cada parte. '
+        + 'Sem musicaId, vale a primeira música com cifra dos cultos recentes e próximos das minhas igrejas; sem nenhuma, um caminho comum. A letra nunca vai.',
+      tags: ['ensino'], operationId: 'cantarEmVozes', security: seguranca,
+      querystring: z.object({ musicaId: z.uuid().optional() }), response: { 200: CantarEmVozes, 400: Erro, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => (await cantarEmVozes(logado.banco, req.usuarioId!, req.query.musicaId))
+    ?? res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esta música não está nos cultos recentes e próximos com cifra.' }));
 
   logado.get('/revisao/qualidade-notas', {
     schema: {

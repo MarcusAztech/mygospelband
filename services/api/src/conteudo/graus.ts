@@ -29,7 +29,7 @@ const EM_BEMOL = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B
 const NOTA = /^([A-G])([#b]?)/;
 const resto12 = (n: number) => ((n % 12) + 12) % 12;
 
-function classeDe(nota: string): number {
+export function classeDe(nota: string): number {
   const [, letra, acidente] = NOTA.exec(nota)!;
   return resto12(NATURAIS[LETRAS.indexOf(letra!)]! + (acidente === '#' ? 1 : acidente === 'b' ? -1 : 0));
 }
