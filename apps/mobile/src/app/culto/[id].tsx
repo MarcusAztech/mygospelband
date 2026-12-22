@@ -1,4 +1,4 @@
-import { fraseDaChegada } from '@mgb/contratos';
+import { fraseDaChegada, ministraNoCulto } from '@mgb/contratos';
 import { BotaoVoltar } from '@/lib/voltar';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,7 +9,7 @@ import { api, API_URL } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { ProntidaoEquipe } from '@/lib/prontidao';
-import { Repertorio } from '@/lib/repertorio';
+import { Repertorio, RepertorioLido } from '@/lib/repertorio';
 import { RoteiroDoCulto } from '@/lib/ministerio/roteiro';
 import { EscalaDoCulto } from '@/lib/ministerio/escala';
 import { EditarCulto } from '@/lib/ministerio/editar-culto';
@@ -17,7 +17,7 @@ import { nomeDoEvento } from '@/lib/evento';
 import { useIgreja } from '@/lib/igreja-atual';
 import { useSessao } from '@/lib/sessao';
 
-/** Tela do líder: monta a escala e o repertório de um culto. */
+/** Tela do líder: monta a escala e o repertório de um culto. Quem ministra monta só o repertório; os outros só leem. */
 export default function MontarCulto() {
   const { id, igrejaId: daUrl } = useLocalSearchParams<{ id: string; igrejaId?: string }>();
   const { token } = useSessao();
@@ -41,7 +41,7 @@ export default function MontarCulto() {
   });
   const nomeMin = ministerios.data?.itens.find((m) => m.id === culto?.ministerioId)?.nome ?? null;
   const titulo = culto ? [culto.tipo !== 'culto' || culto.titulo ? nomeDoEvento(culto) : null, nomeMin].filter(Boolean).join(' · ') || null : null;
-  const { lider } = useIgreja(igrejaId || null);
+  const { lider, usuarioId } = useIgreja(igrejaId || null);
   const router = useRouter();
   const voltarPara = culto?.ministerioId ? `/ministerio/${culto.ministerioId}?igrejaId=${igrejaId}` : '/ministerio';
 
@@ -62,9 +62,19 @@ export default function MontarCulto() {
             <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
               mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
           </Cartao>
-          <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} />
+          {culto && !lider && ministraNoCulto(culto, usuarioId) && (
+            <Cartao titulo="Você ministra"><Texto>Monte o repertório deste encontro. Quando salvar, dá para avisar a banda por e-mail.</Texto></Cartao>
+          )}
+          {lider ? <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} /> : (
+            <Cartao titulo="Escala">
+              {culto.escala.length === 0 ? <Texto suave>Ninguém escalado ainda.</Texto>
+                : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.confirmacao === 'recusado' ? ' (não pode)' : ''}`}</Texto>)}
+            </Cartao>
+          )}
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
-          <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />
+          {lider || ministraNoCulto(culto, usuarioId)
+            ? <Repertorio culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
+            : <RepertorioLido culto={culto} />}
           <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
           {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}-${culto.chegadaMin}-${culto.observacao}`} culto={culto} igrejaId={igrejaId} token={token!}
             aoCancelar={() => router.replace(voltarPara as never)} />}

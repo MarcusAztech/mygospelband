@@ -5,6 +5,7 @@ import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
+import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
@@ -389,6 +390,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os convidados.' }] };
     }
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarConvidados(tx, dias)) });
+  });
+
+  servidor.registerTool('minhas_ministracoes_ver', {
+    title: 'Ver os encontros em que eu ministro',
+    description: 'Próximos 60 dias em que estou escalado como ministro (e não recusei), com as músicas já no repertório. Quem ministra monta o repertório desses encontros. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => ministracoesDe(tx, usuarioId)) });
   });
 
   servidor.registerTool('meu_historico_escala_ver', {
