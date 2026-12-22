@@ -6,7 +6,7 @@ import {
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { comContexto } from '../db/cliente.js';
+import { comContexto, type Transacao } from '../db/cliente.js';
 import {
   igrejaInstrumentos, membros, ministerioMembros, ministerios, usuarios,
 } from '../db/esquema/index.js';
@@ -28,6 +28,14 @@ function camposMinisterio(b: SalvarMinisterio) {
   }
   return c;
 }
+
+/** Quem lidera o ministério precisa ser desta igreja (nulo tira o líder). */
+async function liderValido(tx: Transacao, igrejaId: string, liderId: string | null | undefined): Promise<boolean> {
+  if (!liderId) return true;
+  const [m] = await tx.select({ id: membros.id }).from(membros).where(and(eq(membros.igrejaId, igrejaId), eq(membros.usuarioId, liderId)));
+  return m !== undefined;
+}
+const liderInvalido = { erro: 'lider_invalido', mensagem: 'Quem lidera o ministério precisa ser desta igreja.' };
 
 /** Ministérios, seus membros, instrumentos da igreja e o avatar de cada um. */
 export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
@@ -53,17 +61,19 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
       summary: 'Cria um ministério (liderança)',
       tags: ['ministério'], operationId: 'criarMinisterio', security: seguranca,
       params: ParamIgreja, body: SalvarMinisterio,
-      response: { 201: Ministerio, 401: Erro, 403: Erro, 404: Erro },
+      response: { 201: Ministerio, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const m = await comContexto(app.banco, ctx, async (tx) => {
+      if (!(await liderValido(tx, ctx.igrejaId, req.body.liderId))) return null;
       const [linha] = await tx.insert(ministerios)
         .values({ ...camposMinisterio(req.body), nome: req.body.nome, igrejaId: ctx.igrejaId }).returning();
       await auditar(tx, ctx, 'criar', 'ministerios', linha!.id, req.body);
       return (await listarMinisterios(tx, linha!.id))[0]!;
     });
+    if (!m) return res.code(422).send(liderInvalido);
     return res.code(201).send(m);
   });
 
@@ -73,18 +83,20 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
       description: 'Campos que não vierem ficam como estão.',
       tags: ['ministério'], operationId: 'alterarMinisterio', security: seguranca,
       params: ParamMinisterio, body: SalvarMinisterio,
-      response: { 200: Ministerio, 401: Erro, 403: Erro, 404: Erro },
+      response: { 200: Ministerio, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const m = await comContexto(app.banco, ctx, async (tx) => {
+      if (!(await liderValido(tx, ctx.igrejaId, req.body.liderId))) return 'lider_invalido' as const;
       const r = await tx.update(ministerios).set(camposMinisterio(req.body))
         .where(eq(ministerios.id, req.params.ministerioId)).returning({ id: ministerios.id });
       if (!r.length) return null;
       await auditar(tx, ctx, 'alterar', 'ministerios', req.params.ministerioId, req.body);
       return (await listarMinisterios(tx, req.params.ministerioId))[0]!;
     });
+    if (m === 'lider_invalido') return res.code(422).send(liderInvalido);
     if (!m) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     return m;
   });

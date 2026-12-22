@@ -379,6 +379,13 @@
       "when": 1797942023613,
       "tag": "0053_recado_musica",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797942399355,
+      "tag": "0054_protecao_funcoes",
+      "breakpoints": true
     }
   ]
 }

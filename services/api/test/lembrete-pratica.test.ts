@@ -32,7 +32,7 @@ describe.skipIf(!temBanco)('lembrete de treino (envio)', () => {
   const rodada = randomUUID().slice(0, 8);
   const pedir = (token: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
-  const endpoint = (n: string) => `https://push.exemplo.com/lembrete-${rodada}-${n}`;
+  const endpoint = (n: string) => `https://updates.push.services.mozilla.com/wpush/v2/lembrete-${rodada}-${n}`;
   const pessoa = async (n: string, hora: number | null, aparelho = true) => {
     const token = await logar(app, enviador, `lembrete-${n}-${rodada}@exemplo.com`);
     if (aparelho) await pedir(token, 'POST', '/eu/push', { endpoint: endpoint(n), keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } });
