@@ -30,6 +30,7 @@ export * from './escalas.js';
 export * from './trocas-acordes.js';
 export * from './dedilhado.js';
 export * from './inversoes.js';
+export * from './ligar-acordes.js';
 export * from './treinos-rapidos.js';
 export * from './instrumento-ensino.js';
 export * from './aulas-indicadas.js';

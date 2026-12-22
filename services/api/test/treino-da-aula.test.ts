@@ -47,6 +47,10 @@ describe('o treino rápido que firma cada aula', () => {
     expect(treinoDaAula('teclado-2-4')?.tipo).toBe('inversoes');
   });
 
+  it('as aulas de passagem do baixo levam a ligar os acordes', () => {
+    for (const id of ['baixo-3-2', 'baixo-4-3']) expect([id, treinoDaAula(id)?.tipo]).toEqual([id, 'ligar']);
+  });
+
   it('afinar o instrumento não tem treino rápido', () => {
     expect(treinoDaAula('violao-1-1')).toBeNull();
   });

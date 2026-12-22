@@ -19,6 +19,7 @@ import { rodadaDePuxar } from '../servicos/puxar.js';
 import { rodadaDeCompasso } from '../servicos/qual-compasso.js';
 import { verDedilhado } from '../servicos/dedilhado.js';
 import { rodadaDeInversoes } from '../servicos/inversoes.js';
+import { rodadaDeLigar } from '../servicos/ligar-acordes.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
 import { batidasDaIgreja } from '../servicos/batidas-combinadas.js';
@@ -325,6 +326,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta sequências de acordes, primeiro as das músicas dos cultos, cada um com as notas (números MIDI) na posição que faz a mão direita andar menos. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeInversoes(banco, usuarioId)));
+
+  servidor.registerTool('ligar_acordes_rodada_ver', {
+    title: 'Ver as notas que ligam os acordes no baixo',
+    description: 'Monta trocas de acorde, primeiro as das músicas dos cultos, com as notas de passagem que levam o baixo de um acorde ao outro. A rodada se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeLigar(banco, usuarioId)));
 
   servidor.registerTool('batidas_combinadas_ver', {
     title: 'Ver a batida combinada para uma música',

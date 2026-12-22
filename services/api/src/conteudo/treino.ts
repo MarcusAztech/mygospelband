@@ -78,13 +78,16 @@ export function simplificar(texto: string, instrumento: InstrumentoEnsino): Acor
   return { nome: nota + (menor ? 'm' : ''), raiz: classeDe(nota), menor };
 }
 
+/** O acorde em forma simples e como estava escrito. */
+export interface AcordeDaCifra extends Acorde { texto: string }
+
 /** O maior trecho seguido com forma simples, sem repetir acorde. Juntar o que está dos dois lados de outro acorde ensinaria uma troca que a música não tem. Nulo se não há troca. */
-export function trechoSimples(cifra: string[], instrumento: InstrumentoEnsino): Acorde[] | null {
-  const partes: Acorde[][] = [[]];
+export function trechoSimples(cifra: string[], instrumento: InstrumentoEnsino): AcordeDaCifra[] | null {
+  const partes: AcordeDaCifra[][] = [[]];
   for (const texto of cifra) {
     const acorde = simplificar(texto, instrumento);
     if (!acorde) partes.push([]);
-    else if (partes.at(-1)!.at(-1)?.nome !== acorde.nome) partes.at(-1)!.push(acorde);
+    else if (partes.at(-1)!.at(-1)?.nome !== acorde.nome) partes.at(-1)!.push({ ...acorde, texto });
   }
   const maior = partes.reduce((a, b) => (b.length > a.length ? b : a));
   return maior.length < 2 ? null : maior;
@@ -266,7 +269,7 @@ export function noTeclado({ nome, raiz, menor }: Acorde) {
 }
 
 /** A fundamental mais grave nas duas cordas grossas do baixo. */
-function noBaixo(raiz: number) {
+export function noBaixo(raiz: number) {
   const casa = (raiz - 4 + 12) % 12;
   return casa < 5 ? { corda: 4, casa } : { corda: 3, casa: casa - 5 };
 }
