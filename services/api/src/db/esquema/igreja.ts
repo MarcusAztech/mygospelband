@@ -83,6 +83,8 @@ export const membros = pgTable('membros', {
   instrumentos: instrumento().array().notNull().default(sql`'{}'`),
   /** Quantas vezes por mês a pessoa topa ser escalada nesta igreja; nulo = sem limite. O rodízio respeita. */
   maxPorMes: integer(),
+  /** "Vamos juntos": pessoas da mesma igreja (membros.id) com quem a pessoa prefere ser escalada (família, carona). O rodízio aproxima. */
+  juntoCom: uuid().array().notNull().default(sql`'{}'`),
   ...carimbos,
 }, (t) => [uniqueIndex('membros_igreja_usuario').on(t.igrejaId, t.usuarioId)]);
 

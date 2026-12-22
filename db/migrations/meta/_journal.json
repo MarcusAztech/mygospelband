@@ -470,6 +470,13 @@
       "when": 1797963424965,
       "tag": "0066_batidas_combinadas",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797964167566,
+      "tag": "0067_membro_junto_com",
+      "breakpoints": true
     }
   ]
 }

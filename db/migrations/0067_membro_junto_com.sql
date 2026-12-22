@@ -1,0 +1,1 @@
+ALTER TABLE "membros" ADD COLUMN "junto_com" uuid[] DEFAULT '{}' NOT NULL;

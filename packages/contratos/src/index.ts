@@ -106,6 +106,8 @@ export const Eu = z.object({
     instrumentos: z.array(Instrumento),
     /** Até quantas vezes por mês eu topo ser escalado nesta igreja; nulo = sem limite. */
     maxPorMes: z.number().int().nullable(),
+    /** "Vamos juntos": com quem desta igreja (ids de membro) eu prefiro ser escalado. */
+    juntoCom: z.array(z.uuid()),
   })),
 });
 export type Eu = z.infer<typeof Eu>;
@@ -120,6 +122,12 @@ export type MeusInstrumentos = z.infer<typeof MeusInstrumentos>;
 
 export const MeuLimite = z.object({ maxPorMes: z.number().int().min(1).max(31).nullable() });
 export type MeuLimite = z.infer<typeof MeuLimite>;
+
+/** "Vamos juntos": até 5 pessoas da mesma igreja com quem eu prefiro ser escalado (família, carona). */
+export const MeuJunto = z.object({
+  membroIds: z.array(z.uuid()).max(5).refine((l) => new Set(l).size === l.length, { message: 'Pessoa repetida.' }),
+});
+export type MeuJunto = z.infer<typeof MeuJunto>;
 
 // ---------- Igrejas, convites e membros ----------
 
