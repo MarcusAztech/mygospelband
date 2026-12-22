@@ -1,4 +1,5 @@
 import type { InstrumentoEnsino, TreinoFeito } from '@mgb/contratos';
+import { nomeDaParte } from './trecho';
 
 /** Contas do histórico de treinos, sem React, para poder testar. */
 
@@ -27,8 +28,7 @@ function parteFraca(passadas: TreinoFeito[]): string | null {
   for (const f of passadas) {
     for (const p of f.partes) {
       if (p.nota === null) continue;
-      // "Refrão (1 de 2)" e "Refrão (2 de 2)" são a mesma parte.
-      const nome = p.nome.replace(/ \(\d+ de \d+\)$/, '');
+      const nome = nomeDaParte(p.nome);
       const d = porParte.get(nome) ?? { soma: 0, notas: 0, passadas: new Set() };
       porParte.set(nome, { soma: d.soma + p.nota, notas: d.notas + 1, passadas: d.passadas.add(f.id) });
     }
