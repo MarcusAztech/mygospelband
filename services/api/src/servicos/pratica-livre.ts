@@ -6,7 +6,7 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { praticas } from '../db/esquema/index.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
-const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, graus: 1, vozes: 1, ritmo: 4, pulso: 1, leitura: 3, tom: 2, escalas: 2, trocas: 1 };
+const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, graus: 1, vozes: 1, ritmo: 4, pulso: 1, leitura: 3, tom: 2, escalas: 2, trocas: 1, aquecer: 2 };
 
 /** Como cada nível aparece em praticas.aula_id. No ouvido, o normal é o nome que já existia antes dos níveis. */
 const COM_NIVEL = {
@@ -18,7 +18,7 @@ const COM_NIVEL = {
 } satisfies Partial<Record<PraticaLivre, Record<NivelOuvido, string>>>;
 const temNivel = (t: PraticaLivre): t is keyof typeof COM_NIVEL => t in COM_NIVEL;
 /** Tudo que está em praticas.aula_id sem ser aula. */
-export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Object.values(n)), 'graus', 'vozes', 'escalas', 'trocas'];
+export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Object.values(n)), 'graus', 'vozes', 'escalas', 'trocas', 'aquecer'];
 
 /**
  * O tipo vai em praticas.aula_id: conta minutos e dias sem ser aula de nenhuma trilha.
@@ -43,7 +43,7 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 }
 
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
-const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes'];
+const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer'];
 
 export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
   const hoje = diaLocal(new Date());
