@@ -104,6 +104,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       const [c] = await tx.insert(cultos).values({
         igrejaId: ctx.igrejaId, data: new Date(req.body.data), local: req.body.local ?? null,
         ministerioId: req.body.ministerioId ?? null, tipo: req.body.tipo ?? 'culto', titulo: req.body.titulo || null,
+        chegadaMin: req.body.chegadaMin || null, observacao: req.body.observacao || null,
       }).returning();
       await auditar(tx, ctx, 'criar', 'cultos', c!.id, req.body);
       return c!;
@@ -111,13 +112,13 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     return res.code(201).send({
       id: culto.id, data: culto.data.toISOString(), local: culto.local, tipo: culto.tipo, titulo: culto.titulo,
-      ministerioId: culto.ministerioId, escala: [], repertorio: [],
+      ministerioId: culto.ministerioId, chegadaMin: culto.chegadaMin, observacao: culto.observacao, escala: [], repertorio: [],
     });
   });
 
   app.patch('/igrejas/:igrejaId/cultos/:cultoId', {
     schema: {
-      summary: 'Muda data, local, tipo ou título de um culto ou ensaio (liderança)',
+      summary: 'Muda data, local, tipo, título, horário de chegada ou recado de um culto ou ensaio (liderança)',
       description: 'A escala e o repertório continuam. Se a data mudar, os lembretes passam a valer para a nova data.',
       tags: ['ministério'], operationId: 'alterarCulto', security: seguranca,
       params: ParamCulto, body: AlterarCulto,
@@ -135,6 +136,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         ...(b.local !== undefined && { local: b.local || null }),
         ...(b.tipo !== undefined && { tipo: b.tipo }),
         ...(b.titulo !== undefined && { titulo: b.titulo || null }),
+        ...(b.chegadaMin !== undefined && { chegadaMin: b.chegadaMin || null }),
+        ...(b.observacao !== undefined && { observacao: b.observacao || null }),
       }).where(eq(cultos.id, req.params.cultoId)).returning();
       await auditar(tx, ctx, 'alterar', 'cultos', c!.id, { ...b, tipo: c!.tipo });
       const verContato = PAPEIS_GESTAO.includes(ctx.papel);

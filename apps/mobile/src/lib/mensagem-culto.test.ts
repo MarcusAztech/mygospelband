@@ -18,6 +18,11 @@ const culto: Culto = {
 };
 
 describe('mensagem do culto para o WhatsApp', () => {
+  it('leva o horário de chegada e o recado logo abaixo do local', () => {
+    const t = mensagemDoCulto({ ...culto, chegadaMin: 90, observacao: 'Roupa preta' }).split('\n');
+    expect(t.slice(1, 4)).toEqual(['📍 Templo principal', '🕐 Chegar às 17:30 (1h30 antes)', '📝 Roupa preta']);
+  });
+
   it('junta as funções de cada pessoa, tira quem recusou e põe o repertório em ordem', () => {
     const t = mensagemDoCulto(culto, { titulo: 'Louvor', link: 'https://app/culto/1' });
     expect(t.split('\n')).toEqual([

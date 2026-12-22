@@ -149,4 +149,24 @@ describe.skipIf(!temBanco)('agenda das escalas', () => {
     expect((await app.inject({ method: 'GET', url: caminho(novo) })).statusCode).toBe(404);
     expect((await pedir(musico, 'GET', `/igrejas/${igreja}/agenda`)).json()).toEqual({ url: null });
   });
+
+  it('horário de chegada e recado: salvam, aparecem na lista e entram nas agendas', async () => {
+    const data = new Date(Date.now() + 20 * 86400_000);
+    const novo = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: data.toISOString(), chegadaMin: 60, observacao: 'Roupa preta; trazer pedal' });
+    expect(novo.statusCode).toBe(201);
+    expect(novo.json()).toMatchObject({ chegadaMin: 60, observacao: 'Roupa preta; trazer pedal' });
+    const id = novo.json().id;
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: data.toISOString(), chegadaMin: 300 })).statusCode).toBe(400);
+    const membro = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((m: { papel: string }) => m.papel === 'musico').id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${id}/escala`, { membroId: membro, funcao: 'Baixo' });
+    const minha = (await pedir(musico, 'POST', '/eu/agenda')).json().url;
+    const corrido = (await app.inject({ method: 'GET', url: caminho(minha) })).body.split('\r\n ').join('');
+    expect(corrido).toMatch(/Chegar às \d\d:\d\d \(1h antes\)/);
+    expect(corrido).toContain('Recado: Roupa preta\\; trazer pedal');
+    const igrejaUrl = (await pedir(lider, 'POST', `/igrejas/${igreja}/agenda`)).json().url;
+    expect((await app.inject({ method: 'GET', url: caminho(igrejaUrl) })).body.split('\r\n ').join('')).toContain('Recado: Roupa preta');
+    const r = await app.inject({ method: 'PATCH', url: `/v1/igrejas/${igreja}/cultos/${id}`, headers: { authorization: `Bearer ${lider}` }, payload: { chegadaMin: null, observacao: null } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ chegadaMin: null, observacao: null });
+  });
 });
