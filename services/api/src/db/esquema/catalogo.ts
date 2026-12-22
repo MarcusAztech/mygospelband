@@ -1,5 +1,5 @@
-import type { DadosPublicados, ExtremosMelodia, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada, TipoPartitura } from '@mgb/contratos';
-import { boolean, customType, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import type { DadosPublicados, ExtremosMelodia, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada, SituacaoMusica, TipoPartitura } from '@mgb/contratos';
+import { boolean, check, customType, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 import { usuarios } from './identidade.js';
@@ -60,8 +60,13 @@ export const musicasIgreja = pgTable('musicas_igreja', {
   igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
   musicaOrigemId: uuid().notNull().references(() => musicas.id, { onDelete: 'cascade' }),
   diferencas: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+  /** Aprendendo ou guardada (contratos: SituacaoMusica). Nula = no repertório da igreja. */
+  situacao: text().$type<SituacaoMusica>(),
   ...carimbos,
-});
+}, (t) => [
+  uniqueIndex('musicas_igreja_uma_por_musica').on(t.igrejaId, t.musicaOrigemId),
+  check('musicas_igreja_situacao', sql`${t.situacao} in ('aprendendo', 'guardada')`),
+]);
 
 export const arranjos = pgTable('arranjos', {
   id: id(),

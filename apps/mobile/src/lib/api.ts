@@ -3,7 +3,7 @@ import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
 import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
-import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
+import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
@@ -350,6 +350,8 @@ export const api = {
   minhasAnotacoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/anotacoes`, ListaAnotacoes, { token }),
   anotar: (token: string, igrejaId: string, id: string, texto: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/anotacao`, AnotacaoMusica, { metodo: 'PUT', corpo: { texto }, token }),
+  definirSituacao: (token: string, igrejaId: string, id: string, situacao: SituacaoMusica | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/situacao`, Musica, { metodo: 'PUT', corpo: { situacao }, token }),
   sugerirMusica: (token: string, igrejaId: string, id: string, recado: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/sugestao`, Musica, { metodo: 'PUT', corpo: { recado }, token }),
   tirarSugestao: (token: string, igrejaId: string, id: string, todas = false) =>
