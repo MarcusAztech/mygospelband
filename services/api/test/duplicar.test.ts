@@ -66,6 +66,21 @@ describe.skipIf(!temBanco)('repetir um encontro em outra data', () => {
     expect(d.copiado).toEqual({ musicas: 0, momentos: 0, tarefas: 0 });
   });
 
+  it('marca o ensaio do encontro: tipo ensaio, nome próprio, escala e repertório', async () => {
+    const d = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/duplicar`, { data: dia(1), tipo: 'ensaio', roteiro: false, tarefas: false })).json();
+    expect(d.culto.tipo).toBe('ensaio');
+    expect(d.culto.titulo).toMatch(/^Ensaio para Vigília \(\d{2}\/\d{2}\)$/);
+    expect(d.escalados).toBe(2);
+    expect(d.copiado.musicas).toBe(1);
+    const outro = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/duplicar`, { data: dia(1), tipo: 'ensaio', titulo: 'Ensaio geral', escala: false })).json();
+    expect(outro.culto.titulo).toBe('Ensaio geral');
+  });
+
+  it('nome do ensaio sem título no encontro', async () => {
+    const { tituloDoEnsaio } = await import('../src/rotas/duplicar.js');
+    expect(tituloDoEnsaio({ tipo: 'culto', titulo: null, data: new Date('2026-12-28T22:00:00Z') })).toBe('Ensaio para o culto de 28/12');
+  });
+
   it('só liderança, só na própria igreja', async () => {
     expect((await pedir(ana, 'POST', `/igrejas/${igreja}/cultos/${culto}/duplicar`, { data: dia(20) })).statusCode).toBe(403);
     expect((await pedir(fora, 'POST', `/igrejas/${igreja}/cultos/${culto}/duplicar`, { data: dia(20) })).statusCode).toBe(404);

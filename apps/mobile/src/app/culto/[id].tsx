@@ -89,6 +89,9 @@ export default function MontarCulto() {
           <TarefasDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
           {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}-${culto.chegadaMin}-${culto.observacao}`} culto={culto} igrejaId={igrejaId} token={token!}
             aoCancelar={() => router.replace(voltarPara as never)} />}
+          {lider && culto.tipo !== 'ensaio' && new Date(culto.data) > new Date() && (
+            <RepetirCulto key={`ensaio-${culto.id}`} ensaio culto={culto} igrejaId={igrejaId} token={token!} />
+          )}
           {lider && <RepetirCulto key={`repetir-${culto.id}`} culto={culto} igrejaId={igrejaId} token={token!} />}
           <ImprimirFicha cultoId={culto.id} igrejaId={igrejaId} token={token!} />
         </>
