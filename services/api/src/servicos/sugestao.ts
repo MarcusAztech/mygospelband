@@ -1,5 +1,5 @@
 import type { Instrumento, SugestaoEscala } from '@mgb/contratos';
-import { and, eq, gte, inArray, lt, lte, ne, notInArray } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, lte, ne, notInArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { indisponiveisEm } from './indisponivel.js';
 import { mesDe } from '@mgb/contratos';
@@ -29,6 +29,8 @@ export interface Candidato {
   vezes: number;
   /** Data do último culto em que tocou (antes deste), ou null. */
   ultima: Date | null;
+  /** "Vamos juntos" nos dois sentidos: ids de membro de quem a pessoa quer ir junto ou quem quer ir junto com ela. */
+  junto?: string[];
 }
 
 /** Instrumento da função da escala ("Violão" → violao); null se a função não é de instrumento (Som, Ministro…). */
@@ -67,22 +69,33 @@ export function vagasQueFaltam(
  * Rodízio: para cada vaga, quem toca aquele instrumento e tocou menos nos últimos 60 dias
  * (empate: quem está há mais tempo sem tocar; depois o nome). Cada pessoa entra uma vez.
  * As vagas mais difíceis (menos gente que toca) são preenchidas primeiro.
+ * "Vamos juntos": se alguém da vaga vai junto com quem já está no encontro (escalado antes ou escolhido agora)
+ * e tocou no máximo 1 vez a mais que o primeiro da fila, entra no lugar.
+ * jaEscalados: membroId → nome de quem já está na escala deste encontro.
  */
-export function sugerir(vagas: Instrumento[], candidatos: Candidato[]): SugestaoEscala {
+export function sugerir(vagas: Instrumento[], candidatos: Candidato[], jaEscalados: Map<string, string> = new Map()): SugestaoEscala {
   const ordem = ordemRodizio;
   const quantos = (i: Instrumento) => candidatos.filter((c) => c.instrumentos.includes(i)).length;
   const indices = vagas.map((v, k) => ({ v, k })).sort((a, b) => quantos(a.v) - quantos(b.v) || a.k - b.k);
   const usados = new Set<string>();
   const escolhas = new Map<number, Candidato>();
+  const comQuem = new Map<string, string>();
+  const noEncontro = new Map(jaEscalados);
   const semGente: number[] = [];
   for (const { v, k } of indices) {
-    const c = candidatos.filter((x) => x.instrumentos.includes(v) && !usados.has(x.membroId)).sort(ordem)[0];
-    if (!c) { semGente.push(k); continue; }
+    const fila = candidatos.filter((x) => x.instrumentos.includes(v) && !usados.has(x.membroId)).sort(ordem);
+    const primeiro = fila[0];
+    if (!primeiro) { semGente.push(k); continue; }
+    const par = fila.find((x) => x.vezes <= primeiro.vezes + 1 && x.junto?.some((j) => noEncontro.has(j)));
+    const c = par ?? primeiro;
+    if (par) comQuem.set(par.membroId, noEncontro.get(par.junto!.find((j) => noEncontro.has(j))!)!);
     usados.add(c.membroId);
+    noEncontro.set(c.membroId, c.nome);
     escolhas.set(k, c);
   }
   const sugestoes = [...escolhas.entries()].sort(([a], [b]) => a - b).map(([k, c]) => ({
-    funcao: FUNCAO[vagas[k]!], membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: motivo(c),
+    funcao: FUNCAO[vagas[k]!], membroId: c.membroId, nome: c.nome, avatar: c.avatar,
+    motivo: comQuem.has(c.membroId) ? `vai junto com ${comQuem.get(c.membroId)!.split(' ')[0]}; ${motivo(c)}` : motivo(c),
   }));
   return { sugestoes, semGente: semGente.sort((a, b) => a - b).map((k) => FUNCAO[vagas[k]!]) };
 }
@@ -107,7 +120,8 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
       .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
       .where(doMinisterio.length ? notInArray(membros.id, doMinisterio) : undefined);
 
-  const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, aprendiz: escalas.aprendiz }).from(escalas)
+  const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, aprendiz: escalas.aprendiz, nome: usuarios.nome }).from(escalas)
+    .leftJoin(membros, eq(membros.id, escalas.membroId)).leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(eq(escalas.cultoId, culto.id));
   const inicioDia = new Date(culto.data.getTime() - DIA / 2);
   const fimDia = new Date(culto.data.getTime() + DIA / 2);
@@ -129,13 +143,20 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
     .where(and(inArray(escalas.membroId, livres.map((p) => p.membroId)), lt(cultos.data, culto.data), ne(escalas.confirmacao, 'recusado'), eq(escalas.aprendiz, false)));
   // Vez como aprendiz não conta no rodízio: a pessoa ainda não ocupou a vaga.
   const desde = culto.data.getTime() - 60 * DIA;
+  // "Vamos juntos" nos dois sentidos: quem marcou alguém e quem foi marcado.
+  const pares = await tx.select({ membroId: membros.id, juntoCom: membros.juntoCom }).from(membros)
+    .where(and(eq(membros.igrejaId, culto.igrejaId), sql`cardinality(${membros.juntoCom}) > 0`));
+  const junto = new Map<string, Set<string>>();
+  const ligar = (a: string, b: string) => { if (!junto.has(a)) junto.set(a, new Set()); junto.get(a)!.add(b); };
+  for (const p of pares) for (const o of p.juntoCom) { ligar(p.membroId, o); ligar(o, p.membroId); }
 
   const candidatos: Candidato[] = livres.map((p) => {
     const meus = historico.filter((h) => h.membroId === p.membroId);
     // Duas funções no mesmo culto contam uma vez.
     const dias = new Set(meus.filter((h) => h.data.getTime() >= desde).map((h) => h.data.getTime()));
     const ultima = meus.reduce<Date | null>((m, h) => (!m || h.data > m ? h.data : m), null);
-    return { membroId: p.membroId, nome: p.nome, avatar: p.avatar, instrumentos: p.instrumentos as Instrumento[], vezes: dias.size, ultima };
+    return { membroId: p.membroId, nome: p.nome, avatar: p.avatar, instrumentos: p.instrumentos as Instrumento[], vezes: dias.size, ultima,
+      junto: [...(junto.get(p.membroId) ?? [])] };
   });
   return { ministerio, pessoas, naEscala, candidatos };
 }
@@ -150,7 +171,8 @@ export async function sugestaoDoCulto(tx: Transacao, cultoId: string, comDeFora 
   const { ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
     naEscala.filter((e) => !e.aprendiz).map((e) => e.funcao), ministerio?.vagas);
-  const s = sugerir(vagas, candidatos);
+  const jaEscalados = new Map(naEscala.flatMap((e) => (e.membroId && e.nome ? [[e.membroId, e.nome] as const] : [])));
+  const s = sugerir(vagas, candidatos, jaEscalados);
   if (!comDeFora || !ministerio || s.semGente.length === 0) return s;
   const fora = (await candidatosDoCulto(tx, cultoId, true))?.candidatos ?? [];
   return { ...s, deFora: deOutrosMinisterios(s.semGente, fora) };

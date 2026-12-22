@@ -1,5 +1,5 @@
 import {
-  DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuLimite,
+  DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
@@ -350,6 +350,31 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     await comContexto(app.banco, ctx, (tx) => tx.update(membros).set({ maxPorMes: req.body.maxPorMes })
       .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId))));
     return { maxPorMes: req.body.maxPorMes };
+  });
+
+  app.put('/igrejas/:igrejaId/eu/junto', {
+    schema: {
+      summary: 'Vamos juntos: com quem desta igreja eu prefiro ser escalado',
+      description: 'Até 5 pessoas da mesma igreja (família, carona). Quando dá, o rodízio põe no mesmo encontro, sem passar quem está bem atrás na fila. Lista vazia limpa.',
+      tags: ['igrejas'], operationId: 'definirMeuJunto', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), body: MeuJunto,
+      response: { 200: MeuJunto, 401: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [eu] = await tx.select({ id: membros.id }).from(membros)
+        .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId)));
+      const ids = req.body.membroIds.filter((m) => m !== eu!.id);
+      const validos = ids.length ? await tx.select({ id: membros.id }).from(membros)
+        .where(and(eq(membros.igrejaId, ctx.igrejaId), inArray(membros.id, ids))) : [];
+      if (validos.length !== ids.length) return null;
+      await tx.update(membros).set({ juntoCom: ids }).where(eq(membros.id, eu!.id));
+      return ids;
+    });
+    if (!r) return res.code(422).send({ erro: 'pessoa_invalida', mensagem: 'Só dá para escolher gente desta igreja.' });
+    return { membroIds: r };
   });
 
   app.put('/igrejas/:igrejaId/eu/instrumentos', {

@@ -48,6 +48,8 @@ export default function EditarPerfil() {
               <MeusInstrumentos token={token!} igrejaId={i.id} igrejaNome={i.nome} atuais={i.instrumentos}
                 varias={eu.data.igrejas.length > 1} />
               <MeuLimite token={token!} igrejaId={i.id} igrejaNome={i.nome} atual={i.maxPorMes} varias={eu.data.igrejas.length > 1} />
+              <VamosJuntos token={token!} igrejaId={i.id} igrejaNome={i.nome} atuais={i.juntoCom} meuUsuarioId={eu.data.usuario.id}
+                varias={eu.data.igrejas.length > 1} />
             </View>
           ))}
         </>
@@ -117,6 +119,44 @@ function MeuLimite({ token, igrejaId, igrejaNome, atual, varias }: {
             <Pressable key={rotulo} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={rotulo}
               onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>
               <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{rotulo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {salvar.isError && <Texto>{salvar.error.message}</Texto>}
+    </Cartao>
+  );
+}
+
+const MAX_JUNTOS = 5;
+
+/** "Vamos juntos": família ou carona. O rodízio tenta pôr no mesmo encontro. */
+function VamosJuntos({ token, igrejaId, igrejaNome, atuais, meuUsuarioId, varias }: {
+  token: string; igrejaId: string; igrejaNome: string; atuais: string[]; meuUsuarioId: string; varias: boolean;
+}) {
+  const cliente = useQueryClient();
+  const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token, igrejaId) });
+  const salvar = useMutation({
+    mutationFn: (ids: string[]) => api.definirMeuJunto(token, igrejaId, ids),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['eu'] }),
+  });
+  const marcados = salvar.isPending ? salvar.variables : atuais;
+  const outros = (membros.data?.itens ?? []).filter((m) => m.usuarioId !== meuUsuarioId);
+  if (membros.isSuccess && outros.length === 0) return null;
+  const alternar = (id: string) =>
+    salvar.mutate(marcados.includes(id) ? marcados.filter((x) => x !== id) : [...marcados, id]);
+  return (
+    <Cartao titulo={varias ? `Vamos juntos na ${igrejaNome}` : 'Vamos juntos'}>
+      <Texto suave>{`Família ou carona? Marque até ${MAX_JUNTOS} pessoas. Quando der, o rodízio põe vocês no mesmo encontro.`}</Texto>
+      {membros.isPending && <ActivityIndicator color={cores.primaria} />}
+      <View style={estilos.grade}>
+        {outros.map((m) => {
+          const ativo = marcados.includes(m.id);
+          const cheio = !ativo && marcados.length >= MAX_JUNTOS;
+          return (
+            <Pressable key={m.id} accessibilityRole="checkbox" aria-checked={ativo} accessibilityLabel={m.nome} disabled={cheio}
+              onPress={() => alternar(m.id)} style={[estilos.opcao, ativo && estilos.ativa, cheio && { opacity: 0.4 }]}>
+              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{m.nome}</Text>
             </Pressable>
           );
         })}

@@ -29,6 +29,19 @@ describe('sugestão de escala por rodízio', () => {
     expect(r.sugestoes[0]!.motivo).toMatch(/^não toca desde /);
   });
 
+  it('vamos juntos: quem vai junto com alguém do encontro passa à frente, se não estiver bem atrás na fila', () => {
+    const ana = { ...c('ana', ['voz'], 0), nome: 'Ana Lima' };
+    const bia = c('bia', ['violao'], 0);
+    const caio = { ...c('caio', ['violao'], 1), junto: ['ana'] };
+    const r = sugerir(['voz', 'violao'], [ana, bia, caio]);
+    expect(r.sugestoes.map((s) => s.membroId)).toEqual(['ana', 'caio']);
+    expect(r.sugestoes[1]!.motivo).toBe('vai junto com Ana; tocou 1 vez nos últimos 60 dias');
+    // Bem atrás na fila (2 vezes a mais), o rodízio vale.
+    expect(sugerir(['voz', 'violao'], [ana, bia, { ...caio, vezes: 2 }]).sugestoes[1]!.membroId).toBe('bia');
+    // Quem já está escalado no encontro também puxa o par.
+    expect(sugerir(['violao'], [bia, caio], new Map([['ana', 'Ana Lima']])).sugestoes[0]!.membroId).toBe('caio');
+  });
+
   it('datas dos encontros semanais em Brasília', () => {
     // Segunda, 21/12/2026, 23:00 em Brasília (02:00 UTC de terça).
     const de = new Date('2026-12-22T02:00:00Z');

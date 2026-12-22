@@ -49,7 +49,7 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
     igrejaId = r.json().id;
     expect(r.json().subdominio).toBe(`igreja-cen-teste-${rodada}`);
     const eu = await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(lider) });
-    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider', cor: null, instrumentos: [], maxPorMes: null }]);
+    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider', cor: null, instrumentos: [], maxPorMes: null, juntoCom: [] }]);
   });
 
   it('nome repetido ganha um subdomínio diferente', async () => {

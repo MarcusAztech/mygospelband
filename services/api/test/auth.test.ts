@@ -59,7 +59,7 @@ describe.skipIf(!temBanco)('login por e-mail com código', () => {
     const email = `ana-${c.rodada}@exemplo.com`;
     await pedir(email);
     const { token } = (await entrar(email, enviador.ultimo.get(email)!)).json();
-    expect((await eu(token)).json().igrejas).toEqual([{ id: c.igrejaA, nome: `Igreja A ${c.rodada}`, papel: 'lider', cor: null, instrumentos: [], maxPorMes: null }]);
+    expect((await eu(token)).json().igrejas).toEqual([{ id: c.igrejaA, nome: `Igreja A ${c.rodada}`, papel: 'lider', cor: null, instrumentos: [], maxPorMes: null, juntoCom: [] }]);
   });
 
   it('recusa código errado e o código não serve duas vezes', async () => {

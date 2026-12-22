@@ -12,7 +12,7 @@ export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
   return comContexto(banco, { usuarioId }, async (tx) => {
     const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, avatar: usuarios.avatar, avisosEmail: usuarios.avisosEmail, aniversario: usuarios.aniversario })
       .from(usuarios).where(eq(usuarios.id, usuarioId));
-    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes })
+    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor, instrumentos: membros.instrumentos, maxPorMes: membros.maxPorMes, juntoCom: membros.juntoCom })
       .from(membros)
       .innerJoin(igrejas, eq(igrejas.id, membros.igrejaId))
       .where(eq(membros.usuarioId, usuarioId))
