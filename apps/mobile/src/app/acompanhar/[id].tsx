@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
+import { Capotraste } from '@/lib/musicas/capotraste';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
@@ -56,7 +57,6 @@ export default function Acompanhar() {
   const podeCapo = !!letra && semitons(letra.tom, tom) !== null;
   const capo = (podeCapo && ordem !== undefined && capos[ordem]) || 0;
   const tomDaMao = capo ? tomComCapo(tom, capo) : tom;
-  const mudarCapo = (casa: number) => setCapos((c) => ({ ...c, [ordem!]: Math.max(0, Math.min(9, casa)) }));
 
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const topoDaFolha = useRef(0);
@@ -131,13 +131,7 @@ export default function Acompanhar() {
             ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} mudo />
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         </View>
-        {podeCapo && (
-          <View style={estilos.linha}>
-            <View style={{ flex: 1 }}><Texto suave>{capo ? `Capotraste na casa ${capo}: acordes de ${tomDaMao}` : 'Capotraste: sem'}</Texto></View>
-            <Redondo rotulo="Capotraste uma casa para baixo" texto="−" aoTocar={() => mudarCapo(capo - 1)} />
-            <Redondo rotulo="Capotraste uma casa para cima" texto="+" aoTocar={() => mudarCapo(capo + 1)} />
-          </View>
-        )}
+        {letra && ordem !== undefined && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={(casa) => setCapos((c) => ({ ...c, [ordem]: casa }))} />}
         <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />
         {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}
       </ScrollView>
