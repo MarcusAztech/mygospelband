@@ -5,7 +5,7 @@ import { minhasProximas } from './minhas-escalas';
 const agora = new Date('2026-12-22T12:00:00Z');
 const item = (usuarioId: string | null, funcao: string, confirmacao: ItemEscala['confirmacao']): ItemEscala => ({
   id: `${usuarioId}-${funcao}`, membroId: usuarioId ? `m-${usuarioId}` : null, usuarioId, nome: 'X', avatar: null, convidado: !usuarioId,
-  contato: null, funcao, tom: null, confirmacao, indisponivel: false,
+  contato: null, funcao, tom: null, confirmacao, indisponivel: false, troca: null,
 });
 const culto = (id: string, data: string, escala: ItemEscala[]): Culto => ({
   id, data, local: null, tipo: 'culto', titulo: null, ministerioId: null, escala, repertorio: [],

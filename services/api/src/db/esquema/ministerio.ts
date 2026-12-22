@@ -32,6 +32,9 @@ export const escalas = pgTable('escalas', {
   funcao: text().notNull(),
   tom: text(),
   confirmacao: confirmacaoEscala().notNull().default('pendente'),
+  /** O músico não pode e ofereceu a vaga: outro membro pode assumir. Nulo = sem troca pedida. */
+  trocaPedidaEm: timestamp({ withTimezone: true }),
+  trocaRecado: text(),
   ...carimbos,
 });
 

@@ -138,6 +138,9 @@ export default function Ministerio() {
       {igrejaId && (
         <Botao secundario titulo="Escala do mês" onPress={() => router.push({ pathname: '/escala-mes', params: { igrejaId } })} />
       )}
+      {igrejaId && (
+        <Botao secundario titulo="Trocas de escala" onPress={() => router.push({ pathname: '/trocas', params: { igrejaId } })} />
+      )}
       {lider && (
         <View style={{ gap: espaco.p }}>
           <Botao titulo="Novo ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />

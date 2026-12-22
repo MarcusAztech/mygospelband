@@ -25,8 +25,9 @@ export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14): Pen
     for (const e of c.escala) {
       if (e.confirmacao === 'recusado') add(`${e.nome} não pode ir (${e.funcao})`, 0);
       else if (e.indisponivel) add(`${e.nome} marcou que não pode (${e.funcao})`, 0);
+      else if (e.troca) add(`${e.nome} pediu troca (${e.funcao}): ninguém assumiu ainda`, 0);
     }
-    const semResposta = new Set(c.escala.filter((e) => e.confirmacao === 'pendente' && !e.convidado && !e.indisponivel)
+    const semResposta = new Set(c.escala.filter((e) => e.confirmacao === 'pendente' && !e.convidado && !e.indisponivel && !e.troca)
       .map((e) => e.membroId)).size;
     if (semResposta > 0 && t - agora.getTime() <= 3 * DIA) {
       add(semResposta === 1 ? '1 pessoa sem resposta' : `${semResposta} pessoas sem resposta`, 1);
