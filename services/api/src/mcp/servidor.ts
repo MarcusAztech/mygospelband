@@ -3,6 +3,7 @@ import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
+import { fichaDoMembro } from '../servicos/ficha.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
@@ -325,6 +326,27 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os choques da escala.' }] };
     }
     return resposta({ dias, itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarChoques(tx, new Date(), dias)) });
+  });
+
+  servidor.registerTool('membro_ficha_ver', {
+    title: 'Ver a ficha de uma pessoa da igreja',
+    description: 'Ficha de um membro para a liderança: instrumentos, limite por mês, histórico de escalas (vezes, recusas, veio/faltou, funções, músicas), próximas escalas e dias em que não pode. Use membros_listar para achar o id. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      membroId: z.uuid().describe('Id do membro (veja membros_listar)'),
+      dias: z.number().int().min(7).max(730).default(180).describe('Quantos dias para trás no histórico'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, membroId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê a ficha das pessoas.' }] };
+    }
+    const ficha = await comContexto(banco, { usuarioId, igrejaId }, (tx) => fichaDoMembro(tx, igrejaId, membroId, dias));
+    if (!ficha) return { isError: true, content: [{ type: 'text' as const, text: 'Essa pessoa não é desta igreja.' }] };
+    const { avatar: _a, ...membro } = ficha.membro;
+    return resposta({ ...ficha, membro });
   });
 
   servidor.registerTool('meu_historico_escala_ver', {
