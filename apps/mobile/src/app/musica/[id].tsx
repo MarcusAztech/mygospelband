@@ -2,18 +2,20 @@ import { notaDaParte, type Musica, type VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
-import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, CamposMusica, CamposVersao, Fila, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { VezesTocada } from '@/lib/musicas/vezes';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
+import { mensagemDaMusica } from '@/lib/musicas/mandar-musica';
+import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
 import { OuvirTrecho } from '@/lib/musicas/mapa-em-fila';
 import { semMomentos, videoDaVersao } from '@/lib/musicas/trechos-do-video';
 import { TomPorVoz } from '@/lib/musicas/tom-por-voz';
@@ -66,7 +68,12 @@ export default function PaginaMusica() {
 
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
-            : <CartaoVersao key={v.id} versao={v} editar={v.daIgreja ? () => setEditando(v.id) : undefined}
+            : <CartaoVersao key={v.id} versao={v} acoes={(
+                <Fila>
+                  <Acao titulo="Mandar pelo WhatsApp" rotulo={`Mandar ${m.titulo}, ${v.nome}, pelo WhatsApp`} aoTocar={() => void Linking.openURL(linkWhatsappGrupo(mensagemDaMusica(m, v)))} />
+                  {v.daIgreja && !v.principal && <TornarPrincipal versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} aoGuardar={guardar} />}
+                </Fila>
+              )} editar={v.daIgreja ? () => setEditando(v.id) : undefined}
                 anexos={v.daIgreja && (
                   <>
                     <LetraDaVersao versao={v} musicaId={m.id} titulo={m.titulo} autores={m.autores} token={token} igrejaId={igrejaId} lider={lider} aoGuardarMusica={guardar} />
@@ -91,7 +98,7 @@ export default function PaginaMusica() {
   );
 }
 
-function CartaoVersao({ versao: v, editar, anexos }: { versao: VersaoMusica; editar?: () => void; anexos?: ReactNode }) {
+function CartaoVersao({ versao: v, editar, acoes, anexos }: { versao: VersaoMusica; editar?: () => void; acoes: ReactNode; anexos?: ReactNode }) {
   const video = videoDaVersao(v.links);
   return (
     <Cartao titulo={v.nome} acao={editar && <Acao titulo="Editar" aoTocar={editar} />}>
@@ -118,7 +125,21 @@ function CartaoVersao({ versao: v, editar, anexos }: { versao: VersaoMusica; edi
       )}
       {v.observacoes && <Texto suave>{v.observacoes}</Texto>}
       {anexos}
+      {acoes}
     </Cartao>
+  );
+}
+
+/** A principal é a que entra sozinha nos repertórios. Os que já têm versão escolhida não mudam. */
+function TornarPrincipal({ versao, musicaId, token, igrejaId, aoGuardar }: { versao: VersaoMusica; musicaId: string; token: string; igrejaId: string; aoGuardar: (m: Musica) => void }) {
+  const corpo = paraVersao({ ...rascunhoDaVersao(versao), principal: true });
+  const tornar = useMutation({ mutationFn: () => api.salvarVersao(token, igrejaId, musicaId, corpo!, versao.id), onSuccess: aoGuardar });
+  if (!corpo) return null;
+  return (
+    <>
+      <Acao titulo={tornar.isPending ? 'Guardando…' : 'Tornar principal'} rotulo={`Tornar ${versao.nome} a versão principal`} aoTocar={() => { if (!tornar.isPending) tornar.mutate(); }} />
+      {tornar.isError && <Aviso>{tornar.error.message}</Aviso>}
+    </>
   );
 }
 
