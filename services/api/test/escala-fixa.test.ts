@@ -1,0 +1,73 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco } from '../src/db/cliente.js';
+import { migrar } from '../src/db/migrar.js';
+import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
+
+describe.skipIf(!temBanco)('escala fixa do ministério', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let fechar: () => Promise<void>;
+  const enviador = new EnviadorMemoria();
+  const rodada = randomUUID().slice(0, 8);
+  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
+    app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
+
+  beforeAll(async () => {
+    await migrar(URL_DONO!);
+    const b = criarBanco(URL_APP!);
+    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    fechar = async () => { await app.close(); await b.pool.end(); };
+  });
+  afterAll(async () => { await fechar?.(); });
+
+  it('a liderança fixa alguém num dia e a sugestão e o "Montar o mês" põem essa pessoa primeiro', async () => {
+    const conta = (n: string) => logar(app, enviador, `ef-${n}-${rodada}@exemplo.com`);
+    const [lider, ana, bia, caio] = [await conta('lider'), await conta('ana'), await conta('bia'), await conta('caio')];
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Fixa ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    for (const t of [ana, bia, caio]) await pedir(t, 'POST', '/convites/aceitar', { codigo });
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const membro = async (t: string) => { const id = (await pedir(t, 'GET', '/eu')).json().usuario.id; return membros.find((m) => m.usuarioId === id)!.id; };
+    const [mAna, mBia, mCaio] = [await membro(ana), await membro(bia), await membro(caio)];
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Louvor', vagas: [{ instrumento: 'violao', quantidade: 1 }] })).json().id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [
+      { membroId: mAna, instrumentos: ['violao'] }, { membroId: mBia, instrumentos: ['violao'] },
+    ] });
+    // Ana toca mais vezes: sem regra fixa, o rodízio escolheria a Bia.
+    const data = new Date(Date.now() + 10 * 86_400_000);
+    const codigos = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    const diaBrasilia = new Date(data.getTime() - 3 * 3600_000).getUTCDay();
+    const regra = `FREQ=WEEKLY;BYDAY=${codigos[diaBrasilia]}`;
+    const antigo = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() - 5 * 86_400_000).toISOString(), ministerioId: min })).json().id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${antigo}/escala`, { membroId: mAna, funcao: 'Violão' });
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: data.toISOString(), ministerioId: min })).json().id;
+    const sugestao = async () => (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto}/sugestao`)).json().sugestoes as { membroId: string; motivo: string }[];
+    expect((await sugestao())[0]!.membroId).toBe(mBia);
+
+    const url = `/igrejas/${igreja}/ministerios/${min}/escalas-fixas`;
+    expect((await pedir(ana, 'POST', url, { membroId: mAna, instrumento: 'violao', recorrencia: regra })).statusCode).toBe(403);
+    expect((await pedir(lider, 'POST', url, { membroId: mCaio, instrumento: 'violao', recorrencia: regra })).statusCode).toBe(422);
+    expect((await pedir(lider, 'POST', url, { membroId: mAna, instrumento: 'violao', recorrencia: 'FREQ=DAILY' })).statusCode).toBe(400);
+    const r = await pedir(lider, 'POST', url, { membroId: mAna, instrumento: 'violao', recorrencia: regra });
+    expect(r.statusCode).toBe(201);
+    expect(r.json()).toMatchObject({ membroId: mAna, instrumento: 'violao', descricao: expect.stringMatching(/^Tod[oa] /) });
+    expect((await pedir(lider, 'POST', url, { membroId: mAna, instrumento: 'violao', recorrencia: regra })).statusCode).toBe(409);
+    expect((await pedir(bia, 'GET', url)).json().itens).toHaveLength(1);
+
+    const [s] = await sugestao();
+    expect(s!.membroId).toBe(mAna);
+    expect(s!.motivo).toMatch(/^escala fixa: tod[oa] /);
+
+    const mes = new Date(data.getTime() - 3 * 3600_000).toISOString().slice(0, 7);
+    const p = await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes, ministerioId: min });
+    expect(p.statusCode).toBe(200);
+    const escala = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens.find((c: { id: string }) => c.id === culto).escala;
+    expect(escala.map((e: { membroId: string }) => e.membroId)).toEqual([mAna]);
+
+    const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(historico.some((f: string) => /lugar fixo no violão: tod[oa] /.test(f))).toBe(true);
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas-fixas/${r.json().id}`)).statusCode).toBe(204);
+    expect((await pedir(lider, 'GET', url)).json().itens).toEqual([]);
+  });
+});

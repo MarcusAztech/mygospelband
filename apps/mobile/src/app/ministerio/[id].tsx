@@ -12,6 +12,7 @@ import { IconeInstrumento } from '@/lib/instrumentos';
 import { CuidarDaEquipe } from '@/lib/ministerio/cuidado';
 import { IndicadoresDoMinisterio } from '@/lib/ministerio/indicadores';
 import { CoberturaDoMinisterio } from '@/lib/ministerio/cobertura';
+import { EscalaFixaDoMinisterio } from '@/lib/ministerio/escala-fixa';
 import { ChamarGente, PedirParaEntrar } from '@/lib/ministerio/pedidos';
 import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
 import { PublicarRascunho } from '@/lib/ministerio/rascunho';
@@ -97,6 +98,7 @@ export default function TelaMinisterio() {
           {lider && igrejaId && token && <CuidarDaEquipe ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <IndicadoresDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <CoberturaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
+          {igrejaId && token && <EscalaFixaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} lider={lider} membros={m.membros} />}
           <Cartao titulo="Escalas">
             {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
             {cultos.data?.itens.length === 0 && <Texto suave>{lider ? 'Nenhuma escala marcada. Cria a próxima aqui embaixo.' : 'Nenhuma escala marcada nos próximos 60 dias.'}</Texto>}

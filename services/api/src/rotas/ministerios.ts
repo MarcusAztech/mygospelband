@@ -1,15 +1,16 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio,
+  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
 import {
-  igrejaInstrumentos, membros, ministerioMembros, ministerios, usuarios,
+  escalasFixas, igrejaInstrumentos, membros, ministerioMembros, ministerios, usuarios,
 } from '../db/esquema/index.js';
+import { escalasFixasDoMinisterio } from '../servicos/escala-fixa.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
@@ -43,6 +44,66 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', app.exigirLogin);
 
   // ---------- Ministérios ----------
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/escalas-fixas', {
+    schema: {
+      summary: 'Escala fixa do ministério: quem tem lugar certo em que dias',
+      description: 'Ex.: "Ana no teclado todo 1º domingo do mês". A sugestão da escala e o "Montar o mês" põem essas pessoas primeiro, se estiverem livres.',
+      tags: ['ministério'], operationId: 'listarEscalasFixas', security: seguranca,
+      params: ParamMinisterio,
+      response: { 200: ListaEscalasFixas, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => escalasFixasDoMinisterio(tx, req.params.ministerioId));
+    return { itens };
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/escalas-fixas', {
+    schema: {
+      summary: 'Dá um lugar fixo a alguém do ministério (liderança)',
+      description: 'A pessoa precisa participar do ministério. A mesma regra repetida dá 409.',
+      tags: ['ministério'], operationId: 'criarEscalaFixa', security: seguranca,
+      params: ParamMinisterio, body: CriarEscalaFixa,
+      response: { 201: EscalaFixa, 401: Erro, 403: Erro, 404: Erro, 409: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [participa] = await tx.select({ id: ministerioMembros.id }).from(ministerioMembros)
+        .where(and(eq(ministerioMembros.ministerioId, req.params.ministerioId), eq(ministerioMembros.membroId, req.body.membroId)));
+      if (!participa) return 'fora' as const;
+      const [nova] = await tx.insert(escalasFixas).values({ igrejaId: ctx.igrejaId, ministerioId: req.params.ministerioId, ...req.body })
+        .onConflictDoNothing().returning({ id: escalasFixas.id });
+      if (!nova) return 'repetida' as const;
+      await auditar(tx, ctx, 'criar', 'escalas_fixas', nova.id, { membroId: req.body.membroId, instrumento: req.body.instrumento, recorrencia: req.body.recorrencia });
+      return (await escalasFixasDoMinisterio(tx, req.params.ministerioId)).find((f) => f.id === nova.id)!;
+    });
+    if (r === 'fora') return res.code(422).send({ erro: 'pessoa_invalida', mensagem: 'Só dá para fixar quem participa deste ministério.' });
+    if (r === 'repetida') return res.code(409).send({ erro: 'ja_existe', mensagem: 'Essa pessoa já tem esse lugar fixo.' });
+    return res.code(201).send(r);
+  });
+
+  app.delete('/igrejas/:igrejaId/escalas-fixas/:escalaFixaId', {
+    schema: {
+      summary: 'Tira um lugar fixo (liderança)',
+      tags: ['ministério'], operationId: 'apagarEscalaFixa', security: seguranca,
+      params: ParamIgreja.extend({ escalaFixaId: z.uuid() }),
+      response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const r = await tx.delete(escalasFixas).where(eq(escalasFixas.id, req.params.escalaFixaId)).returning({ id: escalasFixas.id });
+      if (r.length) await auditar(tx, ctx, 'apagar', 'escalas_fixas', req.params.escalaFixaId);
+      return r.length > 0;
+    });
+    if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Lugar fixo não encontrado.' });
+    return res.code(204).send(null);
+  });
 
   app.get('/igrejas/:igrejaId/ministerios', {
     schema: {

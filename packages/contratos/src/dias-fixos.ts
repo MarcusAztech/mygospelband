@@ -87,15 +87,20 @@ export function novoDiaFixo(regra: RegraFixa, periodo: PeriodoDoDia, hoje = new 
 }
 
 /** "Todo domingo, de manhã", "Todo 1º sábado do mês", "Última sexta do mês, à noite". */
-export function descreverDiaFixo(i: { inicio: Date | string; fim: Date | string; recorrencia: string }): string {
-  const regra = lerRegraFixa(i.recorrencia);
-  if (!regra) return 'Dia fixo';
+/** "Todo domingo", "Todo 1º sábado do mês", "Última sexta do mês". */
+export function descreverRegraFixa(regra: RegraFixa): string {
   const nome = NOMES[regra.semana]!;
   const feminino = regra.semana >= 1 && regra.semana <= 5;
   const todo = feminino ? 'Toda' : 'Todo';
-  const quando = regra.ordem === null ? `${todo} ${nome}`
+  return regra.ordem === null ? `${todo} ${nome}`
     : regra.ordem === -1 ? `${feminino ? 'Última' : 'Último'} ${nome} do mês`
     : `${todo} ${regra.ordem}${feminino ? 'ª' : 'º'} ${nome} do mês`;
+}
+
+export function descreverDiaFixo(i: { inicio: Date | string; fim: Date | string; recorrencia: string }): string {
+  const regra = lerRegraFixa(i.recorrencia);
+  if (!regra) return 'Dia fixo';
+  const quando = descreverRegraFixa(regra);
   const a = local(new Date(i.inicio)).minutos;
   const b = local(new Date(i.fim)).minutos;
   const hora = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

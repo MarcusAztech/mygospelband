@@ -55,6 +55,18 @@ export const ministerioMembros = pgTable('ministerio_membros', {
   ...carimbos,
 }, (t) => [uniqueIndex('ministerio_membros_unico').on(t.ministerioId, t.membroId)]);
 
+/** Escala fixa: a pessoa tem lugar certo num instrumento em certos dias do ministério ("todo 1º domingo"). */
+export const escalasFixas = pgTable('escalas_fixas', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  ministerioId: uuid().notNull().references(() => ministerios.id, { onDelete: 'cascade' }),
+  membroId: uuid().notNull().references(() => membros.id, { onDelete: 'cascade' }),
+  instrumento: instrumento().notNull(),
+  /** Pedaço de RRULE, igual ao dos dias fixos: FREQ=WEEKLY;BYDAY=SU ou FREQ=MONTHLY;BYDAY=1SU / -1SU. */
+  recorrencia: text().notNull(),
+  ...carimbos,
+}, (t) => [uniqueIndex('escalas_fixas_unico').on(t.ministerioId, t.membroId, t.instrumento, t.recorrencia)]);
+
 /** Instrumentos que a igreja tem (cada um com ícone pelo tipo). */
 export const igrejaInstrumentos = pgTable('igreja_instrumentos', {
   id: id(),

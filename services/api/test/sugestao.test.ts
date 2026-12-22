@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { faltamNasVagas, fraseDasVagas } from '@mgb/contratos';
-import { datasDosEncontros, substitutosEmOrdem, sugerir, vagasQueFaltam, type Candidato } from '../src/servicos/sugestao.js';
+import { comFixos, datasDosEncontros, substitutosEmOrdem, sugerir, vagasQueFaltam, type Candidato } from '../src/servicos/sugestao.js';
 
 const c = (membroId: string, instrumentos: Candidato['instrumentos'], vezes = 0, ultima: Date | null = null): Candidato =>
   ({ membroId, nome: membroId, avatar: null, instrumentos, vezes, ultima });
@@ -27,6 +27,21 @@ describe('sugestão de escala por rodízio', () => {
     const r = sugerir(['teclado'], [c('x', ['teclado'], 0, new Date('2026-12-01')), c('y', ['teclado'], 0, new Date('2026-10-01'))]);
     expect(r.sugestoes[0]!.membroId).toBe('y');
     expect(r.sugestoes[0]!.motivo).toMatch(/^não toca desde /);
+  });
+
+  it('escala fixa: quem tem lugar fixo e está livre entra primeiro; o resto vai pelo rodízio', () => {
+    const lista = [c('ana', ['violao'], 0), c('bia', ['violao', 'voz'], 4), c('caio', ['voz'], 0)];
+    const fixos = [
+      { membroId: 'bia', instrumento: 'violao' as const, descricao: 'Todo 1º domingo do mês' },
+      { membroId: 'dani', instrumento: 'voz' as const, descricao: 'Todo domingo' }, // não está livre
+      { membroId: 'caio', instrumento: 'bateria' as const, descricao: 'Todo domingo' }, // sem vaga
+    ];
+    const r = comFixos(['violao', 'voz'], lista, fixos);
+    expect(r.sugestoes.map((x) => [x.funcao, x.membroId, x.motivo])).toEqual([
+      ['Violão', 'bia', 'escala fixa: todo 1º domingo do mês'],
+      ['Voz', 'caio', 'ainda não tocou'],
+    ]);
+    expect(r.semGente).toEqual([]);
   });
 
   it('substitutos: quem vai junto com alguém do encontro sobe, se não estiver bem atrás no rodízio', () => {

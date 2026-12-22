@@ -45,6 +45,7 @@ export * from './professor.js';
 export * from './aniversario.js';
 export * from './choques.js';
 export * from './ficha.js';
+export * from './escala-fixa.js';
 export * from './pendencias.js';
 export * from './convidados.js';
 export * from './ministro.js';
