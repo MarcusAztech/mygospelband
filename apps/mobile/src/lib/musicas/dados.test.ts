@@ -1,7 +1,7 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { aprendendo, bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, linkParaOuvir, mesmoNome, oQueFalta, pulsosDoCompasso, recadosDaSugestao, sugeridas, tempoDoRepertorio, textoDaVez, textoSugestao, textoTempo, textoUso } from './dados';
-import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
+import { comVersaoNova, levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
   id: titulo, titulo, autores: [], camada: 'igreja', tomOriginal: null, bpm: null, temas: [], origemDeclarada: 'teste', versoes: [], ...extra,
@@ -112,6 +112,14 @@ describe('dados da música', () => {
     expect(pegarRecemCadastrada('i1')).toBeNull();
     levarAoRepertorio('i1', musica('Nova'));
     expect(pegarRecemCadastrada('i2')).toBeNull();
+  });
+
+  it('a versão guardada agora vai para o repertório no lugar da principal', () => {
+    const versao = (id: string, principal: boolean) => ({ id, principal }) as Musica['versoes'][number];
+    const antes = musica('Nova', { versoes: [versao('a', true)] });
+    const depois = { ...antes, versoes: [versao('a', true), versao('b', false)] };
+    expect(comVersaoNova(antes, depois).versoes).toEqual([versao('a', false), versao('b', true)]);
+    expect(comVersaoNova(depois, depois)).toBe(depois);
   });
 
   it('duração e BPM: vazio é nulo, errado é undefined', () => {

@@ -8,11 +8,11 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { AcharMusica } from '@/lib/musicas/achar-musica';
-import { Acao, Aviso, CampoOrigem, CamposVersao, DetalhesMusica, musicaVazia, paraMusicaNova, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, CampoOrigem, CamposVersao, contouDaVersao, DetalhesMusica, musicaVazia, paraMusicaNova, paraVersao, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
 import { duracaoTexto } from '@/lib/musicas/dados';
 import { porLink } from '@/lib/musicas/links-iguais';
 import { chaveDoNome, parecidasCom } from '@/lib/musicas/nomes-parecidos';
-import { levarAoRepertorio } from '@/lib/musicas/recem-cadastrada';
+import { comVersaoNova, levarAoRepertorio } from '@/lib/musicas/recem-cadastrada';
 import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -52,6 +52,18 @@ export default function MusicaNova() {
     },
   });
 
+  // É outra gravação de uma que já existe: o que foi preenchido vira versão dela, sem redigitar.
+  const dadosVersao = contouDaVersao(versao) ? paraVersao(versao) : null;
+  const guardarEm = dadosVersao ? parecidas.filter((m) => m.id !== doLink?.id) : [];
+  const guardar = useMutation({
+    mutationFn: async (m: Musica) => comVersaoNova(m, await api.salvarVersao(token!, igrejaId!, m.id, dadosVersao!)),
+    onSuccess: async (m) => {
+      await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
+      if (params.repertorio && router.canGoBack()) usar(m);
+      else router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } });
+    },
+  });
+
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Nova música', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
@@ -69,7 +81,7 @@ export default function MusicaNova() {
             <Campo value={musica.titulo} onChangeText={(titulo) => setMusica((m) => ({ ...m, titulo }))} placeholder="Nome da música" />
             {parecidas.length > 0 && (
               <>
-                <Aviso>{`${mesmoNome ? 'Já existe uma música com esse nome.' : 'Já existe uma música com nome parecido.'} Se for a mesma em outra gravação, cadastre como versão dela.`}</Aviso>
+                <Aviso>{`${mesmoNome ? 'Já existe uma música com esse nome.' : 'Já existe uma música com nome parecido.'} Se for a mesma em outra gravação, preencha a versão aqui embaixo e guarde como versão dela.`}</Aviso>
                 {parecidas.map(jaExiste)}
               </>
             )}
@@ -93,9 +105,14 @@ export default function MusicaNova() {
             {detalhes ? <DetalhesMusica valor={musica} aoMudar={setMusica} />
               : <Acao titulo="Compositores, tom original e momento" aoTocar={() => setDetalhes(true)} />}
           </Cartao>
+          {guardarEm.map((m) => (
+            <Botao key={m.id} secundario titulo={`Guardar como outra versão de ${m.titulo}`} onPress={() => guardar.mutate(m)}
+              carregando={guardar.isPending && guardar.variables.id === m.id} desabilitado={guardar.isPending || salvar.isPending} />
+          ))}
+          {guardar.isError && <Aviso>{guardar.error.message}</Aviso>}
           {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
           {!corpo && <Texto suave>Para salvar, preencha o título e de onde a música veio.</Texto>}
-          <Botao titulo={params.repertorio ? 'Salvar e pôr no repertório' : 'Salvar música'} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
+          <Botao titulo={params.repertorio ? 'Salvar e pôr no repertório' : 'Salvar música'} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo || guardar.isPending} />
         </>
       )}
     </Tela>

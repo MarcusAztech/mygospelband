@@ -47,12 +47,15 @@ export function paraVersao(r: RascunhoVersao): SalvarVersao | null {
   };
 }
 
+/** A pessoa já disse algo sobre a gravação, além de abrir a tela? */
+export const contouDaVersao = (v: RascunhoVersao): boolean =>
+  !!(v.nome || v.interprete || v.tom || v.bpm || v.compasso || v.duracao || v.links.length || v.mapa.length || v.observacoes);
+
 /** Música nova: junta a primeira versão só quando a pessoa contou algo sobre ela. */
 export function paraMusicaNova(m: RascunhoMusica, v: RascunhoVersao): CriarMusicaIgreja | null {
   const musica = paraMusica(m);
   const versao = paraVersao(v);
   if (!musica || !versao) return null;
   const { principal: _p, ...dados } = versao;
-  const contou = v.nome || v.interprete || v.tom || v.bpm || v.compasso || v.duracao || v.links.length || v.mapa.length || v.observacoes;
-  return { ...musica, bpm: musica.bpm ?? versao.bpm, versao: contou ? dados : undefined };
+  return { ...musica, bpm: musica.bpm ?? versao.bpm, versao: contouDaVersao(v) ? dados : undefined };
 }
