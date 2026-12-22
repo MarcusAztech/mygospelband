@@ -498,6 +498,13 @@
       "when": 1797979999494,
       "tag": "0070_catalogo_hinos",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797982611584,
+      "tag": "0071_push_silenciados",
+      "breakpoints": true
     }
   ]
 }

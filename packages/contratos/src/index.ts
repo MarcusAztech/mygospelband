@@ -1041,3 +1041,4 @@ export type DecidirPedido = z.infer<typeof DecidirPedido>;
 export * from './indicadores.js';
 export * from './cobertura.js';
 export * from './marcos.js';
+export * from './notificacoes.js';

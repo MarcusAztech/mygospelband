@@ -111,6 +111,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'minhas_anotacoes_listar',
       'minhas_escalas_ver',
       'minhas_ministracoes_ver',
+      'minhas_notificacoes_ver',
       'minhas_tarefas_ver',
       'ministerio_cobertura_ver',
       'ministerio_indicadores_ver',

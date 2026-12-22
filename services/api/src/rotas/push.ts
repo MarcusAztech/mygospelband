@@ -1,10 +1,10 @@
-import { AparelhosPush, Erro, InscreverPush } from '@mgb/contratos';
+import { AparelhosPush, Erro, InscreverPush, PreferenciasPush, type CategoriaPush } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
-import { inscricoesPush } from '../db/esquema/index.js';
+import { inscricoesPush, usuarios } from '../db/esquema/index.js';
 import type { Push } from '../servicos/push.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
 
@@ -72,4 +72,34 @@ export const rotasPush: FastifyPluginAsyncZod<{ push: Push }> = async (app, { pu
       titulo: 'Notificações ligadas', corpo: 'É assim que você vai saber da escala, dos lembretes e do repertório.', url: '/', etiqueta: 'teste',
     }),
   }));
+
+  app.get('/eu/push/preferencias', {
+    schema: {
+      summary: 'O que eu não quero receber no celular',
+      description: 'Grupos: escala (minha escala, lembrete, trocas, vagas), lideranca (quem não pode, quem saiu, pedidos), conversa (conversa do ministério e recados) e estudo.',
+      tags: ['avisos'], operationId: 'minhasPreferenciasPush', security: seguranca,
+      response: { 200: PreferenciasPush, 401: Erro },
+    },
+  }, async (req) => ({ silenciados: await silenciadosDe(req.usuarioId!) }));
+
+  app.put('/eu/push/preferencias', {
+    schema: {
+      summary: 'Escolhe os grupos de notificação que não quero no celular',
+      description: 'Vale para todos os meus aparelhos. O e-mail tem a chave própria (PUT /eu/avisos).',
+      tags: ['avisos'], operationId: 'definirPreferenciasPush', security: seguranca,
+      body: PreferenciasPush,
+      response: { 200: PreferenciasPush, 400: Erro, 401: Erro },
+    },
+  }, async (req) => {
+    const silenciados = [...new Set(req.body.silenciados)].sort();
+    await comContexto(app.banco, { usuarioId: req.usuarioId! }, (tx) =>
+      tx.update(usuarios).set({ pushSilenciados: silenciados }).where(eq(usuarios.id, req.usuarioId!)));
+    return { silenciados: silenciados as CategoriaPush[] };
+  });
+
+  async function silenciadosDe(usuarioId: string): Promise<CategoriaPush[]> {
+    const [u] = await comContexto(app.banco, { usuarioId }, (tx) =>
+      tx.select({ s: usuarios.pushSilenciados }).from(usuarios).where(eq(usuarios.id, usuarioId)));
+    return (u?.s ?? []) as CategoriaPush[];
+  }
 };

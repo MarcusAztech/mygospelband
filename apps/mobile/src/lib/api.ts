@@ -1,3 +1,4 @@
+import { PreferenciasPush, type CategoriaPush } from '@mgb/contratos';
 import { AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -268,6 +269,9 @@ export const api = {
   meusAparelhosPush: (token: string) => pedir('/v1/eu/push', AparelhosPush, { token }),
   ligarPush: (token: string, corpo: InscreverPush) => pedir('/v1/eu/push', z.object({ id: z.string() }), { metodo: 'POST', corpo, token }),
   desligarPush: (token: string, id: string) => pedir(`/v1/eu/push/${id}`, z.null(), { metodo: 'DELETE', token }),
+  preferenciasPush: (token: string) => pedir('/v1/eu/push/preferencias', PreferenciasPush, { token }),
+  definirPreferenciasPush: (token: string, silenciados: CategoriaPush[]) =>
+    pedir('/v1/eu/push/preferencias', PreferenciasPush, { metodo: 'PUT', corpo: { silenciados }, token }),
   testarPush: (token: string) => pedir('/v1/eu/push/teste', z.object({ enviados: z.number() }), { metodo: 'POST', token }),
   tarefas: (token: string, igrejaId: string, cultoId: string) => pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/tarefas`, ListaTarefas, { token }),
   criarTarefa: (token: string, igrejaId: string, cultoId: string, texto: string, responsavelId: string | null) =>

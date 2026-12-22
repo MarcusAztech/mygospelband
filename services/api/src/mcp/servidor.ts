@@ -1006,6 +1006,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => meuMes(tx, igrejaId, usuarioId, mes ?? mesDe(new Date()))));
   });
 
+  servidor.registerTool('minhas_notificacoes_ver', {
+    title: 'Ver o que a conta recebe no celular',
+    description: 'Grupos de notificação que a conta silenciou no celular (escala, lideranca, conversa, estudo) e quantos aparelhos têm notificação ligada. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => {
+    const r = await comContexto(banco, { usuarioId }, async (tx) => {
+      const [u] = await tx.select({ s: usuarios.pushSilenciados }).from(usuarios).where(eq(usuarios.id, usuarioId));
+      return { silenciados: u?.s ?? [], aparelhos: (await listarAparelhos(tx)).length };
+    });
+    return resposta(r);
+  });
+
   servidor.registerTool('meus_lugares_fixos_ver', {
     title: 'Ver meus lugares fixos na escala',
     description: 'Em que instrumento e em que dias a conta tem lugar fixo, em cada ministério da igreja (ex.: "Teclado · Louvor: todo 1º domingo do mês"). Só leitura.',
