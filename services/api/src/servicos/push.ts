@@ -9,6 +9,8 @@ export interface CargaPush {
   url: string;
   /** Notificações com a mesma etiqueta se substituem no aparelho. */
   etiqueta?: string;
+  /** Botões na notificação (até 2). `url` é um POST do mesmo site que funciona sem login (link assinado). */
+  acoes?: { acao: string; titulo: string; url: string }[];
 }
 
 export interface InscricaoPush {

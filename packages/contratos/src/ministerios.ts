@@ -78,6 +78,8 @@ export const Ministerio = z.object({
   liderId: z.uuid().nullable(),
   /** Vagas da escala; nulo = o rodízio usa a formação padrão do tipo de banda. */
   vagas: z.array(Vaga).nullable(),
+  /** Tarefas que entram sozinhas em cada encontro novo. */
+  tarefas: z.array(z.string()).nullable().optional(),
   membros: z.array(MembroDoMinisterio),
   /** Data do próximo culto ou ensaio marcado para este ministério. */
   proximoCulto: z.string().nullable(),
@@ -98,6 +100,7 @@ export const SalvarMinisterio = z.object({
   liderId: z.uuid().nullable().optional(),
   vagas: z.array(Vaga).max(6).refine((l) => new Set(l.map((v) => v.instrumento)).size === l.length, { message: 'Instrumento repetido nas vagas.' })
     .nullable().optional(),
+  tarefas: z.array(z.string().trim().min(2).max(200)).max(15).nullable().optional(),
 });
 export type SalvarMinisterio = z.infer<typeof SalvarMinisterio>;
 

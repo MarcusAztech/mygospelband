@@ -104,4 +104,14 @@ describe.skipIf(!temBanco)('tarefas do encontro', () => {
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/tarefas/${cabos!.id}`)).statusCode).toBe(404);
     expect((await pedir(fora, 'GET', `/igrejas/${igreja}/cultos/${culto}/tarefas`)).statusCode).toBe(404);
   });
+  it('encontro novo do ministério já vem com as tarefas padrão', async () => {
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'X', tarefas: Array.from({ length: 16 }, (_, i) => `Tarefa ${i}`) })).statusCode).toBe(400);
+    const min = await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Louvor', tarefas: ['Levar os cabos', 'Ligar o som'] });
+    expect(min.json().tarefas).toEqual(['Levar os cabos', 'Ligar o som']);
+    const c = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 5 * 86_400_000).toISOString(), ministerioId: min.json().id })).json().id;
+    const itens = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${c}/tarefas`)).json().itens as { texto: string; ordem: number; responsavel: unknown }[];
+    expect(itens.map((t) => [t.texto, t.ordem, t.responsavel])).toEqual([['Levar os cabos', 0, null], ['Ligar o som', 1, null]]);
+    const semMin = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 6 * 86_400_000).toISOString() })).json().id;
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${semMin}/tarefas`)).json().itens).toEqual([]);
+  });
 });

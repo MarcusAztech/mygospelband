@@ -1,5 +1,5 @@
 {
-  "id": "c0d79fb0-6208-442c-aec4-6e962701041b",
+  "id": "7b2a0de7-fb10-43d1-8d43-c1703d4765c5",
   "prevId": "5297204c-96ca-41a7-8c1b-faaba53588c7",
   "version": "7",
   "dialect": "postgresql",
@@ -1252,6 +1252,12 @@
         },
         "vagas": {
           "name": "vagas",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarefas": {
+          "name": "tarefas",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

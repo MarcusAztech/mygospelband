@@ -355,8 +355,15 @@
     {
       "idx": 50,
       "version": "7",
-      "when": 1797918646142,
-      "tag": "0050_excluir_conta",
+      "when": 1797940322735,
+      "tag": "0050_tarefas_padrao",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797940382735,
+      "tag": "0051_excluir_conta",
       "breakpoints": true
     }
   ]
