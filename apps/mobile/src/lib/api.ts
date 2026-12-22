@@ -12,7 +12,7 @@ import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, Relatorio
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
-import { FichaCompleta, ListaConvidados, ListaMinistracoes } from '@mgb/contratos';
+import { AparelhosPush, FichaCompleta, ListaConvidados, ListaMinistracoes, type InscreverPush } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
@@ -200,6 +200,11 @@ export const api = {
   criarCultoNoMinisterio: (token: string, igrejaId: string, data: string, ministerioId: string, local?: string,
     extra: { tipo?: TipoEvento; titulo?: string } = {}) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos`, Culto, { metodo: 'POST', corpo: { data, local, ministerioId, ...extra }, token }),
+  chavePush: (token: string) => pedir('/v1/push/chave', z.object({ chave: z.string() }), { token }),
+  meusAparelhosPush: (token: string) => pedir('/v1/eu/push', AparelhosPush, { token }),
+  ligarPush: (token: string, corpo: InscreverPush) => pedir('/v1/eu/push', z.object({ id: z.string() }), { metodo: 'POST', corpo, token }),
+  desligarPush: (token: string, id: string) => pedir(`/v1/eu/push/${id}`, z.null(), { metodo: 'DELETE', token }),
+  testarPush: (token: string) => pedir('/v1/eu/push/teste', z.object({ enviados: z.number() }), { metodo: 'POST', token }),
   minhasMinistracoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/minhas-ministracoes`, ListaMinistracoes, { token }),
   convidados: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/convidados`, ListaConvidados, { token }),
   escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string) =>
