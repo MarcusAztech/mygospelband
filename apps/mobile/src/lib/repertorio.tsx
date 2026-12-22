@@ -64,6 +64,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const [busca, setBusca] = useState('');
   const [colando, setColando] = useState(false);
   const [tirada, setTirada] = useState<{ item: ItemRascunho; n: number } | null>(null);
+  const [movendo, setMovendo] = useState<string | null>(null);
   const [trocando, setTrocando] = useState<string | null>(null);
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
@@ -125,7 +126,12 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
             {tirada?.n === n && desfazer}
             <View style={estilos.item}>
               <View style={estilos.linha}>
-                <Text style={estilos.ordem}>{n + 1}.</Text>
+                {itens.length > 2 ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${n + 1}. Mudar o lugar de ${i.titulo}`} aria-expanded={movendo === i.musicaId} hitSlop={6}
+                    onPress={() => setMovendo((m) => (m === i.musicaId ? null : i.musicaId))} style={estilos.lugar}>
+                    <Text style={estilos.numero}>{n + 1}</Text>
+                  </Pressable>
+                ) : <Text style={estilos.ordem}>{n + 1}.</Text>}
                 <View style={{ flex: 1 }}>
                   <Texto forte>{i.titulo}</Texto>
                   {versao && <Texto suave>{resumoVersao(versao)}</Texto>}
@@ -136,6 +142,16 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                 <Redondo rotulo={`Descer ${i.titulo}`} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
                 <Redondo rotulo={`Tirar ${i.titulo}`} texto="✕" alerta aoTocar={() => { setTirada({ item: i, n }); aoMudar((v) => v.filter((_, k) => k !== n)); }} />
               </View>
+              {movendo === i.musicaId && itens.length > 2 && (
+                <View style={{ gap: espaco.p }}>
+                  <Texto suave>{`Levar ${i.titulo} para qual lugar?`}</Texto>
+                  <Fila>
+                    {itens.map((_, k) => k !== n && (
+                      <Redondo key={k} rotulo={`Levar ${i.titulo} para o lugar ${k + 1}`} texto={String(k + 1)} aoTocar={() => { aoMudar((v) => mover(v, n, k)); setMovendo(null); }} />
+                    ))}
+                  </Fila>
+                </View>
+              )}
               <View style={{ paddingLeft: 30, gap: espaco.p }}>
                 {musica && musica.versoes.length > (i.versaoId ? 1 : 0) && (
                   <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
@@ -464,6 +480,8 @@ const estilos = StyleSheet.create({
   atalhos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   item: { gap: 6, paddingBottom: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.linha },
+  lugar: { width: 30, height: 30, borderRadius: 15, backgroundColor: cores.primariaFundo, alignItems: 'center', justifyContent: 'center' },
+  numero: { fontFamily: fontes.titulo, color: cores.primariaTexto },
   ordem: { width: 22, fontFamily: fontes.titulo, color: cores.textoSuave },
   atencao: { gap: 4, padding: espaco.p + 4, borderRadius: 14, borderWidth: 2, borderColor: cores.campoBorda },
   resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: cores.primariaFundo, gap: 2 },
