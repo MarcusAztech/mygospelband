@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota, notaDaCorda } from './avaliacao';
 import { peloTeclado } from './pelo-teclado';
-import { estadoDaNota, rotuloComEstado, SINAL_NOTA } from './sinal';
+import { estadoDaNota, rotuloNoDesenho, SINAL_NOTA } from './sinal';
 
 /*
  * Braço do instrumento, na posição de uma tablatura: a corda 1 (mais fina) em cima.
@@ -30,11 +30,13 @@ export function casasPara(posicoes: Posicao[]): number[] {
   return de === 1 || posicoes.some((p) => p.casa === 0) ? [0, ...casas] : casas;
 }
 
-export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota }: {
+export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota, tonica }: {
   afinacao: number[]; casas: number[]; alvo: Posicao[]; abafadas?: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void;
   /** Nome da nota apertada, quando o acorde pede outro: Sol# em vez de Lá♭. */
   nome?: (nota: number) => string;
+  /** No desenho de uma escala, a nota (de 0 a 11) que dá nome a ela: vai num quadrado. */
+  tonica?: number;
 }) {
   const cordas = afinacao.map((_, i) => i + 1);
   return (
@@ -49,11 +51,11 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const estado = estadoDaNota(nota, { alvo: pedida ? [nota] : [], acertadas: pedida ? acertadas : [], errada });
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota)) as object)} aria-label={rotuloComEstado(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado)}
+              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota)) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica)}
                 onPointerDown={() => aoTocar(nota)} style={[estilos.casa, casa === 0 && estilos.solta, SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {estado && (
-                  <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }]}>
+                  <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }, nota % 12 === tonica && estilos.tonica]}>
                     <Text style={[estilos.textoDedo, { color: DEDO[estado].texto }]}>{estado === 'pedida' ? nome(nota) : `${nome(nota)} ${SINAL_NOTA[estado]}`}</Text>
                   </View>
                 )}
@@ -83,6 +85,7 @@ const estilos = StyleSheet.create({
   solta: { borderRightWidth: 5 },
   corda: { position: 'absolute', left: 0, right: 0, backgroundColor: cores.textoSuave },
   dedo: { minWidth: 30, height: 28, paddingHorizontal: 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tonica: { borderRadius: 5, borderWidth: 3, borderColor: cores.texto },
   textoDedo: { fontFamily: fontes.textoForte, fontSize: 12 },
   muda: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.alerta, backgroundColor: cores.neutroSuave, paddingHorizontal: 4 },
   numero: { flex: 1, textAlign: 'center', fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave, paddingTop: 4 },

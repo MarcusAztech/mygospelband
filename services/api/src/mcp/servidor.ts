@@ -10,6 +10,7 @@ import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
+import { verEscala } from '../servicos/escalas.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { aulasDaIgreja, minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
@@ -23,7 +24,7 @@ import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { InstrumentoEnsino, MINIMO_TRECHO_LETRA, TomEscolhido } from '@mgb/contratos';
+import { InstrumentoEnsino, InstrumentoEscala, MINIMO_TRECHO_LETRA, TipoEscala, TomEscolhido } from '@mgb/contratos';
 import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
@@ -170,7 +171,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
-    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, notas, tom, graus, vozes) e qual vale fazer agora. Só leitura.',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, notas, tom, escalas, graus, vozes) e qual vale fazer agora. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 
@@ -189,6 +190,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async ({ tom }) => {
     const teoria = await teoriaEmGraus(banco, usuarioId, tom);
     return teoria ? resposta(teoria) : { isError: true, content: [{ type: 'text' as const, text: 'Não conheço esse tom.' }] };
+  });
+
+  servidor.registerTool('escala_do_tom_ver', {
+    title: 'Ver a escala de um tom no instrumento',
+    description: 'Mostra as notas da escala completa ou pentatônica de um tom, onde elas ficam no braço (ou no teclado) e o caminho para praticar. Sem tom, usa o da primeira música dos cultos recentes e próximos; sem instrumento, o que a conta toca. Só leitura.',
+    inputSchema: {
+      tom: TomEscolhido.optional().describe('Tom, como G, F# ou Em'), tipo: TipoEscala.optional().describe('completa (7 notas) ou pentatonica (5 notas)'),
+      instrumento: InstrumentoEscala.optional(),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async (pedido) => {
+    const escala = await verEscala(banco, usuarioId, pedido);
+    return escala ? resposta(escala) : { isError: true, content: [{ type: 'text' as const, text: 'Não conheço esse tom.' }] };
   });
 
   servidor.registerTool('vozes_da_musica_ver', {

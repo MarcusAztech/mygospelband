@@ -6,7 +6,7 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { praticas } from '../db/esquema/index.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
-const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, graus: 1, vozes: 1, ritmo: 4, leitura: 3, tom: 2 };
+const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, graus: 1, vozes: 1, ritmo: 4, leitura: 3, tom: 2, escalas: 2 };
 
 /** Como cada nível aparece em praticas.aula_id. No ouvido, o normal é o nome que já existia antes dos níveis. */
 const COM_NIVEL = {
@@ -15,8 +15,9 @@ const COM_NIVEL = {
   leitura: { 1: 'leitura-1', 2: 'leitura-2', 3: 'leitura-3' },
   tom: { 1: 'tom-1', 2: 'tom-2', 3: 'tom-3' },
 } satisfies Partial<Record<PraticaLivre, Record<NivelOuvido, string>>>;
+const temNivel = (t: PraticaLivre): t is keyof typeof COM_NIVEL => t in COM_NIVEL;
 /** Tudo que está em praticas.aula_id sem ser aula. */
-export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Object.values(n)), 'graus', 'vozes'];
+export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Object.values(n)), 'graus', 'vozes', 'escalas'];
 
 /**
  * O tipo vai em praticas.aula_id: conta minutos e dias sem ser aula de nenhuma trilha.
@@ -25,7 +26,7 @@ export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Objec
 export async function registrarPraticaLivre(banco: Banco, usuarioId: string, { tipo, nota, nivel = 2 }: RegistrarPraticaLivre): Promise<OuvidoFeito> {
   const minutos = MINUTOS[tipo];
   await comContexto(banco, { usuarioId }, (tx) => tx.insert(praticas).values({
-    usuarioId, dia: diaLocal(new Date()), instrumento: 'outro', aulaId: tipo === 'graus' || tipo === 'vozes' ? tipo : COM_NIVEL[tipo][nivel], nota, minutos,
+    usuarioId, dia: diaLocal(new Date()), instrumento: 'outro', aulaId: temNivel(tipo) ? COM_NIVEL[tipo][nivel] : tipo, nota, minutos,
   }));
   return { nota, minutos };
 }
@@ -41,7 +42,7 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 }
 
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
-const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'leitura', 'tom', 'graus', 'vozes'];
+const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'leitura', 'tom', 'escalas', 'graus', 'vozes'];
 
 export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
   const hoje = diaLocal(new Date());
@@ -57,7 +58,7 @@ export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<T
   });
   const itens = ORDEM.map((t): TreinosRapidos['itens'][number] => {
     const dele = feitas.filter((f) => f.tipo === t);
-    const nomes = t === 'graus' || t === 'vozes' ? null : COM_NIVEL[t];
+    const nomes = temNivel(t) ? COM_NIVEL[t] : null;
     return {
       tipo: t, minutos: MINUTOS[t], vezes: dele[0]?.vezes ?? 0,
       nivel: nomes && nivelDoOuvido(dele.map((f) => ({ nivel: nivelDoNome(nomes, f.aulaId), nota: f.nota }))),

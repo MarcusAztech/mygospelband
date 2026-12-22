@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDaNota, rotuloComEstado, rotuloDoMedidor, SINAL_NOTA } from './sinal';
+import { estadoDaNota, rotuloComEstado, rotuloNoDesenho, rotuloDoMedidor, SINAL_NOTA } from './sinal';
 
 describe('estado da nota no teclado e no braço', () => {
   const ex = { alvo: [60, 64], acertadas: [60], errada: 62 };
@@ -33,4 +33,10 @@ describe('rótulo do afinador', () => {
     expect(rotuloDoMedidor(-23.4, 5)).toBe('Baixa, 23 cents');
     expect(rotuloDoMedidor(12, 5)).toBe('Alta, 12 cents');
   });
+});
+
+it('no desenho da escala, a nota acesa não é um pedido para tocar', () => {
+  expect(rotuloNoDesenho('Lá', 'pedida', 57, 9)).toBe('Lá, dá nome à escala');
+  expect(rotuloNoDesenho('Dó', 'pedida', 60, 9)).toBe('Dó, da escala');
+  expect([rotuloNoDesenho('Dó', null, 60, 9), rotuloNoDesenho('Dó', 'pedida', 60, undefined)]).toEqual(['Dó', 'Dó, tocar agora']);
 });

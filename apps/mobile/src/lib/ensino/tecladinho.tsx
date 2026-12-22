@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota } from './avaliacao';
 import { peloTeclado } from './pelo-teclado';
-import { estadoDaNota, rotuloComEstado, SINAL_NOTA } from './sinal';
+import { estadoDaNota, rotuloNoDesenho, SINAL_NOTA } from './sinal';
 import { ehPreta, type Fileira, fileirasDe } from './teclas';
 
 /** Teclado é preto e branco nos dois temas: com a cor do texto, no escuro as pretas ficavam claras. */
@@ -24,10 +24,12 @@ function nomeDaOitava(de: number) {
 }
 
 /** `notas`: todas as do exercício, para as teclas não mudarem de lugar no meio. */
-export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota }: {
+export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota, tonica }: {
   notas: number[]; alvo: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void; aoSoltar: (nota: number) => void;
   nome?: (nota: number) => string;
+  /** No desenho de uma escala, a nota (de 0 a 11) que dá nome a ela: leva um quadrado. */
+  tonica?: number;
 }) {
   const presas = useRef(new Set<number>());
   const tocar = (n: number) => { presas.current.add(n); aoTocar(n); };
@@ -48,10 +50,10 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
     const { fundo, texto } = pintura(estado, preta);
     return (
       // Eventos de ponteiro direto na tecla: o Pressable perde toques muito rápidos, comuns em teclado.
-      <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloComEstado(`${nome(n)}${n === 60 ? ' central' : ''}`, estado)}
+      <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloNoDesenho(`${nome(n)}${n === 60 ? ' central' : ''}`, estado, n, tonica)}
         onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
         style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: fundo }]}>
-        {estado && <Text style={[estilos.sinal, { color: texto }]}>{SINAL_NOTA[estado]}</Text>}
+        {estado && <Text style={[estilos.sinal, { color: texto }]}>{n % 12 === tonica ? '■' : SINAL_NOTA[estado]}</Text>}
         {!preta && (n % 12 === 0 || estado) && (
           <Text style={[estilos.rotulo, { color: texto }]}>{nome(n)}</Text>
         )}
