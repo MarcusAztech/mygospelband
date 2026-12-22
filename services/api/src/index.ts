@@ -3,6 +3,7 @@ import { criarApp } from './app.js';
 import { lerConfig } from './config.js';
 import { EnviadorConsole, EnviadorHostingerMail, EnviadorSmtp, type EnviadorEmail } from './auth/email.js';
 import { criarBanco } from './db/cliente.js';
+import { CobrancaStripe } from './servicos/cobranca-stripe.js';
 import { ProfessorClaude } from './servicos/professor-ia.js';
 
 const config = lerConfig();
@@ -29,6 +30,7 @@ const app = await criarApp({
   urlPublica: config.urlPublica,
   avisos: config.avisos ? {} : undefined,
   professor: config.professor ? { ...config.professor, ia: new ProfessorClaude(config.professor.chave) } : undefined,
+  cobranca: config.cobranca ? new CobrancaStripe(config.cobranca) : undefined,
 });
 
 const encerrar = async () => {

@@ -365,6 +365,13 @@
       "when": 1797940755440,
       "tag": "0051_conversa_ministerio",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797941369328,
+      "tag": "0052_assinaturas",
+      "breakpoints": true
     }
   ]
 }

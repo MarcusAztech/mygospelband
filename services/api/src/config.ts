@@ -15,12 +15,23 @@ export interface Config {
   avisos: boolean;
   /** Professor de IA. Nulo sem ANTHROPIC_API_KEY: nada é enviado nem cobrado. */
   professor: { chave: string; porDia: number; porMes: number } | null;
+  /** Cobrança pelo Stripe, só em modo de teste. Nulo sem STRIPE_SECRET_KEY: nada para assinar. */
+  cobranca: { chave: string; segredoAviso: string; pix: boolean } | null;
 }
 
 function inteiro(env: NodeJS.ProcessEnv, nome: string, padrao: number): number {
   const n = Number(env[nome] || padrao);
   if (!Number.isInteger(n) || n < 0) throw new Error(`${nome} precisa ser um número inteiro (veja .env.example).`);
   return n;
+}
+
+/** Cobrar de verdade depende de uma decisão do dono do projeto; até lá, chave real não entra nem por engano. */
+function lerCobranca(env: NodeJS.ProcessEnv): Config['cobranca'] {
+  const chave = env.STRIPE_SECRET_KEY;
+  if (!chave) return null;
+  if (!/^(sk|rk)_test_/.test(chave)) throw new Error('STRIPE_SECRET_KEY precisa ser uma chave de teste (sk_test_ ou rk_test_): a cobrança real ainda não está liberada.');
+  if (!env.STRIPE_WEBHOOK_SECRET) throw new Error('Defina STRIPE_WEBHOOK_SECRET junto com STRIPE_SECRET_KEY (veja .env.example).');
+  return { chave, segredoAviso: env.STRIPE_WEBHOOK_SECRET, pix: env.STRIPE_PIX === '1' };
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -43,6 +54,7 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     professor: env.ANTHROPIC_API_KEY
       ? { chave: env.ANTHROPIC_API_KEY, porDia: inteiro(env, 'PROFESSOR_POR_DIA', 10), porMes: inteiro(env, 'PROFESSOR_POR_MES', 500) }
       : null,
+    cobranca: lerCobranca(env),
     origensPermitidas: (env.ORIGENS_PERMITIDAS ?? 'http://localhost:8081').split(',').map((s) => s.trim()),
   };
 }

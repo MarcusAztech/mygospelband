@@ -56,14 +56,14 @@ export default function TelaHistorico() {
             <Cartao key={g.dia} titulo={g.dia}>
               {g.itens.map((i) => (
                 <View key={i.id} style={estilos.linha}>
-                  <Avatar nome={i.quem?.nome ?? '?'} pixel={i.quem?.avatar ?? null} tamanho={36} />
+                  <Avatar nome={i.quem?.nome ?? (i.entidade === 'assinaturas' ? 'App' : '?')} pixel={i.quem?.avatar ?? null} tamanho={36} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={estilos.frase}>
-                      <Text style={estilos.quem}>{i.quem?.nome ?? 'Conta apagada'}</Text>{` ${i.frase}`}
+                      <Text style={estilos.quem}>{i.quem?.nome ?? (i.entidade === 'assinaturas' ? 'O app' : 'Conta apagada')}</Text>{` ${i.frase}`}
                     </Text>
                     <View style={estilos.meta}>
                       <Text style={estilos.hora}>{new Date(i.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</Text>
-                      {VIA[i.via] && <Etiqueta>{VIA[i.via]!}</Etiqueta>}
+                      {VIA[i.via] && i.entidade !== 'assinaturas' && <Etiqueta>{VIA[i.via]!}</Etiqueta>}
                     </View>
                   </View>
                 </View>
