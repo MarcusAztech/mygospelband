@@ -1,6 +1,7 @@
 import { pendenciasDaEscala } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { TRILHAS } from '../conteudo/trilhas.js';
+import { avisosDeAulas } from '../servicos/avisos-aula.js';
 import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
@@ -156,6 +157,15 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async () => {
     const q = await qualidadeDasNotas(banco, usuarioId);
     return q ? resposta(q) : { isError: true, content: [{ type: 'text' as const, text: 'Só quem revisa vê isto.' }] };
+  });
+
+  servidor.registerTool('avisos_de_aulas_listar', {
+    title: 'Listar avisos de erro nas aulas',
+    description: 'O que as pessoas disseram que parece errado nas aulas e ninguém resolveu ainda, sem dizer de quem é. Só para revisores. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => {
+    const a = await avisosDeAulas(banco, usuarioId);
+    return a ? resposta(a) : { isError: true, content: [{ type: 'text' as const, text: 'Só quem revisa vê isto.' }] };
   });
 
   servidor.registerTool('cultos_listar', {

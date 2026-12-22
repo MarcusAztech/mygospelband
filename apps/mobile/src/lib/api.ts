@@ -26,7 +26,7 @@ import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from '.
 import { CobrancaEscala } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
 import { DefinirPresenca } from '@mgb/contratos';
-import { LinkDoResponsavel, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
+import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
 
 /**
@@ -398,6 +398,12 @@ export const api = {
   decidirRetirada: (token: string, id: string, corpo: DecidirRetirada) =>
     pedir(`/v1/revisao/pedidos/${id}`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo, token }),
   souRevisor: (token: string) => pedir('/v1/revisao/acesso', z.object({ revisor: z.boolean() }), { token }),
+  meuAvisoDaAula: (token: string, aulaId: string) => pedir(`/v1/aulas/${aulaId}/aviso`, MeuAvisoDaAula, { token }),
+  avisarErroNaAula: (token: string, aulaId: string, texto: string) =>
+    pedir(`/v1/aulas/${aulaId}/aviso`, MeuAvisoDaAula, { metodo: 'POST', corpo: { texto }, token }),
+  avisosDeAulas: (token: string) => pedir('/v1/revisao/aulas', AvisosDeAulas, { token }),
+  resolverAvisoDaAula: (token: string, id: string, resposta: string) =>
+    pedir(`/v1/revisao/aulas/${id}`, z.null(), { metodo: 'POST', corpo: { resposta }, token }),
   qualidadeNotas: (token: string) => pedir('/v1/revisao/qualidade-notas', QualidadeNotas, { token }),
   revisao: (token: string) => pedir('/v1/revisao', FilaRevisao, { token }),
   decidirDenuncia: (token: string, id: string, retirar: boolean) =>
