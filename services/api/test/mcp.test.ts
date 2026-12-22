@@ -64,6 +64,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'cultos_listar',
       'datas_especiais_ver',
       'denuncias_listar',
+      'dicionario_ver',
       'disponibilidade_pedidos_ver',
       'encontro_como_foi_ver',
       'encontro_ficha_ver',

@@ -1,4 +1,4 @@
-import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -14,6 +14,7 @@ import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
+import { DICIONARIO } from '../conteudo/dicionario.js';
 import { verPulso } from '../servicos/pulso.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { conquistasDaPessoa, definirLembrete, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
@@ -30,6 +31,14 @@ export const rotasEnsino: FastifyPluginAsyncZod = async (app) => {
       response: { 200: ListaTrilhas },
     },
   }, async () => ({ itens: TRILHAS }));
+
+  app.get('/dicionario', {
+    schema: {
+      summary: 'O dicionário do músico',
+      description: 'As palavras que as aulas e a banda usam, em português simples, com um exemplo para ouvir quando ajuda e as aulas em que cada uma aparece. Aberto, como as aulas.',
+      tags: ['ensino'], operationId: 'verDicionario', response: { 200: Dicionario },
+    },
+  }, async () => ({ itens: DICIONARIO }));
 
   app.get('/aulas/:aulaId', {
     schema: {

@@ -10,6 +10,7 @@ import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
+import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { useSessao } from '@/lib/sessao';
@@ -69,6 +70,7 @@ export default function TelaAula() {
               </Cartao>
               <TicoDiz humor="sorrindo">{aula.data.dica}</TicoDiz>
               <Botao titulo="Bora praticar" onPress={() => setEtapa(0)} />
+              <PalavrasDaAula aulaId={id} />
               <ConviteProfessor aulaId={id} />
               <AvisarErro aulaId={id} />
             </>

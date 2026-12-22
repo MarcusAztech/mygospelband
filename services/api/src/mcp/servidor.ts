@@ -13,6 +13,7 @@ import { cantarEmVozes } from '../servicos/vozes.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
+import { DICIONARIO } from '../conteudo/dicionario.js';
 import { verEscala } from '../servicos/escalas.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
@@ -112,6 +113,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Lista as trilhas de ensino (teclado, canto, violão, guitarra, baixo e bateria), com módulos e aulas. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: TRILHAS }));
+
+  servidor.registerTool('dicionario_ver', {
+    title: 'Ver o dicionário do músico',
+    description: 'Explica em português simples as palavras de música que as aulas e a banda usam, e diz em quais aulas cada uma aparece. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta({ itens: DICIONARIO }));
 
   servidor.registerTool('prova_nivelamento_ver', {
     title: 'Ver a prova tocada do nivelamento',
