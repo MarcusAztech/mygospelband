@@ -160,6 +160,15 @@ describe('conquistas', () => {
       .filter((c) => c.ganha && ['no-culto', 'com-a-banda'].includes(c.id)).map((c) => c.id);
     expect([com(4), com(5)]).toEqual([['no-culto'], ['no-culto', 'com-a-banda']]);
   });
+  it('a trilha inteira vale os sete primeiros módulos, e um oitavo não a tira', () => {
+    const modulo = (n: number) => ({ id: `violao-${n}`, aulas: [{ id: `violao-${n}-1`, titulo: '', minutos: 5 }] });
+    const inteira = (modulos: number, feitos: number) => conquistas({ ...nada,
+      trilhas: [{ instrumento: 'violao', modulos: Array.from({ length: modulos }, (_, i) => modulo(i + 1)) }],
+      progresso: Array.from({ length: feitos }, (_, i) => feita(`violao-${i + 1}-1`)) }).find((c) => c.id === 'trilha-inteira')?.ganha;
+    expect([inteira(7, 6), inteira(7, 7), inteira(8, 7)]).toEqual([false, true, true]);
+    // Trilha curta não vale como inteira.
+    expect(inteira(5, 5)).toBe(false);
+  });
   it('ids não se repetem e ninguém começa com conquista', () => {
     const lista = conquistas(nada);
     expect(new Set(lista.map((c) => c.id)).size).toBe(lista.length);
