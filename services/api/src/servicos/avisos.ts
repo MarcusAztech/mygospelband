@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { linhasDoRepertorio, type ItemRepertorio } from '@mgb/contratos';
+import { fraseDaChegada, linhasDoRepertorio, type ItemRepertorio } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import type { Banco } from '../db/cliente.js';
@@ -25,6 +25,9 @@ export interface AvisoReservado {
   /** Culto, ensaio ou outro evento, e o nome dado pela liderança. */
   tipo_evento?: 'culto' | 'ensaio' | 'evento';
   titulo?: string | null;
+  /** Minutos antes em que a equipe chega e recado da liderança. */
+  chegada_min?: number | null;
+  observacao?: string | null;
 }
 
 /** Como o e-mail chama o encontro: "culto", "ensaio", "evento" ou o nome entre aspas. */
@@ -77,6 +80,8 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
   const l = linksDoAviso(urlPublica, segredo, a);
   const quando = dataPorExtenso(a.data);
   const onde = a.local ? `\nOnde: ${a.local}` : '';
+  const chegada = fraseDaChegada(a.data, a.chegada_min);
+  const paraQuemVai = `${chegada ? `\n${chegada}` : ''}${a.observacao ? `\nRecado da liderança: ${a.observacao}` : ''}`;
   const grupo = a.ministerio ? ` (${a.ministerio})` : '';
   const primeiro = a.nome.split(' ')[0];
   const chamar = comoChamar(a);
@@ -94,7 +99,7 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
       para: a.email,
       assunto: `Falta sua resposta: ${a.funcao}, ${quando}`,
       texto: `Oi, ${primeiro}!\n\nVocê está na escala ${chamar.do} da ${a.igreja}${grupo} e ainda não respondeu. A liderança precisa saber para se organizar.\n\n`
-        + `Quando: ${quando}${onde}\nFunção: ${a.funcao}\n\nConfirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
+        + `Quando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\nConfirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
         + `Repertório e escala completa no app: ${l.culto}${rodape}`,
     };
   }
@@ -102,7 +107,7 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
     return {
       para: a.email,
       assunto: `Você está na escala: ${a.funcao}, ${quando}`,
-      texto: `Oi, ${primeiro}!\n\nVocê foi escalado(a) para tocar ${chamar.no} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+      texto: `Oi, ${primeiro}!\n\nVocê foi escalado(a) para tocar ${chamar.no} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\n`
         + `Confirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
         + `Repertório e escala completa no app: ${l.culto}${rodape}`,
     };
@@ -110,7 +115,7 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
   return {
     para: a.email,
     assunto: `Amanhã tem ${chamar.curto}: ${a.funcao}, ${quando}`,
-    texto: `Oi, ${primeiro}!\n\nLembrete: você está na escala da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+    texto: `Oi, ${primeiro}!\n\nLembrete: você está na escala da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\n`
       + `Repertório e escala completa: ${l.culto}\n\nSe não puder mais ir, avise por aqui para a liderança se organizar:\n${l.responder}${rodape}`,
   };
 }
