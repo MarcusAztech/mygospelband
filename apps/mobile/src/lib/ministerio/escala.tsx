@@ -228,6 +228,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             </View>
             {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível nesta data</Text>}
             {e.passouDoLimite && <Text style={estilos.aviso}>Passa do tanto de vezes por mês que topa tocar</Text>}
+            {e.choque && <Text style={estilos.aviso}>{e.choque}</Text>}
             {e.troca && <Text style={estilos.aviso}>{`🔁 Pediu troca${e.troca.recado ? `: “${e.troca.recado}”` : ''}. Esperando alguém assumir`}</Text>}
             {!e.convidado && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
               e.confirmacao === 'confirmado' && { color: cores.certo }]}>{STATUS[e.confirmacao]}</Text>}

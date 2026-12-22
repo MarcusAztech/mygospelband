@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
+import { listarChoques } from '../servicos/choques.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
@@ -298,6 +299,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     const r = await banco.execute<{ data: Date; tipo_evento: string; titulo: string | null; ministerio: string | null; equipe: string | null }>(
       sql`select data, tipo_evento, titulo, ministerio, equipe from mgb_agenda_da_igreja(${igrejaId}) where data >= now() limit 10`);
     return resposta({ ligada, proximos: r.rows.map((e) => ({ ...e, data: new Date(e.data).toISOString(), equipe: e.equipe?.split('\n') ?? [] })), dica: 'O link fica no app, em Ministério → Agenda da igreja.' });
+  });
+
+  servidor.registerTool('choques_listar', {
+    title: 'Ver choques de horário na escala',
+    description: 'Quem está escalado em dois encontros a menos de 3 horas um do outro (sem contar recusas), de agora até alguns dias à frente. Só liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(1).max(180).default(60).describe('Quantos dias à frente olhar'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os choques da escala.' }] };
+    }
+    return resposta({ dias, itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarChoques(tx, new Date(), dias)) });
   });
 
   servidor.registerTool('meu_historico_escala_ver', {

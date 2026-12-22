@@ -20,6 +20,7 @@ export * from './voz.js';
 export * from './graus.js';
 export * from './vozes.js';
 export * from './aniversario.js';
+export * from './choques.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -160,6 +161,8 @@ export const ItemEscala = z.object({
   presente: z.boolean().nullable(),
   /** A pessoa marcou "até N vezes por mês" e este encontro passa disso. */
   passouDoLimite: z.boolean(),
+  /** A pessoa está em outro encontro a menos de 3 horas deste: "Também está em Ensaio · Jovens às 19:00". */
+  choque: z.string().nullable().optional(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -767,7 +770,7 @@ export type ListaEquipes = z.infer<typeof ListaEquipes>;
 /** Resultado de escalar uma equipe no culto: quem entrou e quem ficou de fora, com o motivo. */
 export const EquipeEscalada = z.object({
   escalados: z.number().int(),
-  pulados: z.array(z.object({ nome: z.string(), funcao: z.string(), motivo: z.enum(['ja_escalado', 'indisponivel', 'no_limite']) })),
+  pulados: z.array(z.object({ nome: z.string(), funcao: z.string(), motivo: z.enum(['ja_escalado', 'indisponivel', 'no_limite', 'em_outro_encontro']) })),
   culto: Culto,
 });
 export type EquipeEscalada = z.infer<typeof EquipeEscalada>;

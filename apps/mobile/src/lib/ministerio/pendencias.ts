@@ -12,7 +12,7 @@ const DIA = 86_400_000;
 
 /**
  * O que a liderança precisa resolver nas escalas dos próximos `dias`: culto sem ninguém,
- * quem recusou, quem marcou que não pode, vagas do ministério sem gente, quem não respondeu (perto do culto) e culto sem repertório.
+ * quem recusou, quem marcou que não pode, quem está em dois encontros no mesmo horário, vagas do ministério sem gente, quem não respondeu (perto do culto) e culto sem repertório.
  */
 export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14, vagasPorMinisterio: Map<string, Vaga[]> = new Map()): Pendencia[] {
   const fim = agora.getTime() + dias * DIA;
@@ -26,6 +26,7 @@ export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14, vaga
       if (e.confirmacao === 'recusado') add(`${e.nome} não pode ir (${e.funcao})`, 0);
       else if (e.indisponivel) add(`${e.nome} marcou que não pode (${e.funcao})`, 0);
       else if (e.troca) add(`${e.nome} pediu troca (${e.funcao}): ninguém assumiu ainda`, 0);
+      else if (e.choque) add(`${e.nome} (${e.funcao}): ${e.choque.charAt(0).toLowerCase()}${e.choque.slice(1)}`, 0);
     }
     const vagas = c.ministerioId ? vagasPorMinisterio.get(c.ministerioId) : undefined;
     const faltam = vagas ? faltamNasVagas(vagas, c.escala) : [];

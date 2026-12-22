@@ -29,6 +29,13 @@ describe('pendências da escala', () => {
     ]);
   });
 
+  it('avisa quem está em dois encontros no mesmo horário', () => {
+    const r = pendenciasDaEscala([
+      culto('x', 3, [pessoa('Ana', 'Voz', 'confirmado', { choque: 'Também está em Ensaio · Jovens às 19:00' })]),
+    ], agora);
+    expect(r.map((p) => [p.texto, p.peso])).toEqual([['Ana (Voz): também está em Ensaio · Jovens às 19:00', 0]]);
+  });
+
   it('troca pedida sem ninguém assumir é urgente e não conta como sem resposta', () => {
     const r = pendenciasDaEscala([
       culto('t', 1, [pessoa('Ana', 'Violão', 'pendente', { troca: { pedidaEm: agora.toISOString(), recado: null } })]),
