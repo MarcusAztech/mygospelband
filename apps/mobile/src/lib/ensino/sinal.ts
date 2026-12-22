@@ -17,6 +17,12 @@ export function estadoDaNota(nota: number, { alvo, acertadas, errada }: { alvo: 
 
 export const rotuloComEstado = (nome: string, estado: EstadoNota | null) => (estado ? `${nome}, ${FRASE[estado]}` : nome);
 
+/** Com `tonica`, as notas acesas são o desenho de uma escala, e não um pedido para tocar. */
+export function rotuloNoDesenho(nome: string, estado: EstadoNota | null, nota: number, tonica: number | undefined) {
+  if (tonica === undefined || estado !== 'pedida') return rotuloComEstado(nome, estado);
+  return `${nome}, ${nota % 12 === tonica ? 'dá nome à escala' : 'da escala'}`;
+}
+
 export function rotuloDoMedidor(cents: number | null, tolerancia: number) {
   if (cents === null) return 'Sem som';
   if (Math.abs(cents) <= tolerancia) return 'Afinada';

@@ -23,9 +23,9 @@ export function noTempo(rotulo: string, desvio: number | null): Ponto {
   return ms <= TOLERANCIA_MS ? { rotulo, estado: 'certo' } : { rotulo, estado: desvio < 0 ? 'cedo' : 'tarde', detalhe: `${ms} ms` };
 }
 
-export function mapaDaSequencia(ex: De<'notas' | 'acorde' | 'progressao' | 'cordas' | 'cifras'>, { tropecos }: Pick<Estado, 'tropecos'>): Grupo[] {
-  const rotulos = ex.tipo === 'notas' ? ex.notas.map(nomeNota)
-    : ex.tipo === 'cordas' ? ex.notas.map((n) => nomeNota(notaDaCorda(ex.afinacao, n.corda, n.casa)))
+export function mapaDaSequencia(ex: De<'notas' | 'acorde' | 'progressao' | 'cordas' | 'cifras'>, { tropecos }: Pick<Estado, 'tropecos'>, nome = nomeNota): Grupo[] {
+  const rotulos = ex.tipo === 'notas' ? ex.notas.map(nome)
+    : ex.tipo === 'cordas' ? ex.notas.map((n) => nome(notaDaCorda(ex.afinacao, n.corda, n.casa)))
       : ex.tipo === 'acorde' ? [ex.nome] : ex.acordes.map((a) => a.nome);
   return [{ titulo: '', pontos: rotulos.map((rotulo, i) => (tropecos[i] ? { rotulo, estado: 'errado', detalhe: tropecos[i] } : { rotulo, estado: 'certo' })) }];
 }

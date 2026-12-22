@@ -1,4 +1,4 @@
-import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, InstrumentoEscala, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -7,6 +7,7 @@ import { avisarErroNaAula, avisosDeAulas, meuAvisoDaAula, resolverAvisoDaAula } 
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { verEscala } from '../servicos/escalas.js';
 import { registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
@@ -223,6 +224,18 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       querystring: z.object({ tom: TomEscolhido.optional() }), response: { 200: TeoriaEmGraus, 400: Erro, 401: Erro },
     },
   }, async (req, res) => (await teoriaEmGraus(logado.banco, req.usuarioId!, req.query.tom))
+    ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
+
+  logado.get('/escalas', {
+    schema: {
+      summary: 'A escala de um tom no braço ou no teclado',
+      description: 'As notas da escala completa ou pentatônica, até três lugares no braço (ou uma oitava no teclado) e o caminho para praticar em cada um. '
+        + 'Sem tom, vale o da primeira música dos cultos recentes e próximos das minhas igrejas; sem instrumento, o que eu toco.',
+      tags: ['ensino'], operationId: 'verEscala', security: seguranca,
+      querystring: z.object({ tom: TomEscolhido.optional(), tipo: TipoEscala.optional(), instrumento: InstrumentoEscala.optional() }),
+      response: { 200: EscalaDoTom, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => (await verEscala(logado.banco, req.usuarioId!, req.query))
     ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
 
   logado.get('/vozes', {

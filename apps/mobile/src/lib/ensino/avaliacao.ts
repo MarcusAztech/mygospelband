@@ -67,7 +67,7 @@ function passosDe(ex: Exercicio): number[][] {
  * Num acorde, as notas certas precisam chegar dentro de 150 ms umas das outras;
  * se chegarem espalhadas, o passo conta, mas com desconto. No teclado, a tecla que segue presa vale no acorde seguinte.
  */
-export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
+export function avaliarSequencia(ex: Exercicio, toques: Toque[], nome = nomeNota): Estado {
   const passos = passosDe(ex);
   let passo = 0;
   let erros = 0;
@@ -92,10 +92,10 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
     }
     if (!alvo.includes(tq.nota)) {
       erros++;
-      tropecos[passo] ??= `tocou ${nomeNota(tq.nota)}`;
+      tropecos[passo] ??= `tocou ${nome(tq.nota)}`;
       errada = tq.nota;
       const outraOitava = alvo.length === 1 && (tq.nota - alvo[0]!) % 12 === 0;
-      retorno = outraOitava ? `É ${nomeNota(tq.nota)}, mas em outra oitava. Confira a corda.` : `Essa foi ${nomeNota(tq.nota)}. Procure ${alvo.map(nomeNota).join(', ')}.`;
+      retorno = outraOitava ? `É ${nome(tq.nota)}, mas em outra oitava. Confira a corda.` : `Essa foi ${nome(tq.nota)}. Procure ${alvo.map(nome).join(', ')}.`;
       continue;
     }
     errada = null;

@@ -21,6 +21,7 @@ export * from './ouvido.js';
 export * from './ritmo.js';
 export * from './leitura.js';
 export * from './mudar-tom.js';
+export * from './escalas.js';
 export * from './treinos-rapidos.js';
 export * from './instrumento-ensino.js';
 export * from './aulas-indicadas.js';

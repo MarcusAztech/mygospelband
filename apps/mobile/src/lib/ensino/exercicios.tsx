@@ -25,17 +25,19 @@ import { Tecladinho } from './tecladinho';
 type AoTerminar = (nota: number) => void;
 
 /** Escolhe o exercício pelo tipo. `aoTerminar` recebe a nota de 0 a 100. */
-export function ExercicioNaTela({ ex, aoTerminar, aoAparelho, aoPassar }: {
+export function ExercicioNaTela({ ex, aoTerminar, aoAparelho, aoPassar, nome }: {
   ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void; aoPassar?: (p: Passada) => void;
+  /** Nome da nota nos exercícios de braço e de teclado, quando o tom pede outro: Sol# em vez de Lá♭. Precisa ser sempre a mesma função. */
+  nome?: (nota: number) => string;
 }) {
   if (ex.tipo === 'cantar') return <ExercicioCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'ritmo') return <ExercicioRitmo ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'afinar') return <ExercicioAfinar ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
-  if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} nome={nome} />;
   if (ex.tipo === 'musica') return <ExercicioMusica ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
   if (ex.tipo === 'musica-canto') return <ExercicioMusicaCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
   if (ex.tipo === 'batida' || ex.tipo === 'levada' || ex.tipo === 'acompanhar') return <ExercicioGolpes ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
-  return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} nome={nome} />;
 }
 
 function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado: boolean }) {
@@ -50,11 +52,13 @@ function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado
 
 // ---------- Notas, acordes e progressões ----------
 
-function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'notas' | 'acorde' | 'progressao' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+function ExercicioTeclado({ ex, aoTerminar, aoAparelho, nome = nomeNota }: {
+  ex: Extract<Exercicio, { tipo: 'notas' | 'acorde' | 'progressao' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void; nome?: (nota: number) => string;
+}) {
   const [toques, setToques] = useState<Toque[]>([]);
   const registrar = (t: Toque) => setToques((v) => [...v, t]);
   const midi = useMidi(registrar);
-  const estado = useMemo(() => avaliarSequencia(ex, toques), [ex, toques]);
+  const estado = useMemo(() => avaliarSequencia(ex, toques, nome), [ex, toques, nome]);
   const todas = ex.tipo === 'progressao' ? ex.acordes.flatMap((a) => a.notas) : 'notas' in ex ? ex.notas : [];
   const avisou = useRef(false);
 
@@ -69,16 +73,16 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercici
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
-        <Text style={estilos.grande}>{passoAtual ?? (estado.terminou ? '✓' : nomeNota(estado.alvo[0] ?? 60))}</Text>
+        <Text style={estilos.grande}>{passoAtual ?? (estado.terminou ? '✓' : nome(estado.alvo[0] ?? 60))}</Text>
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
-      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada}
+      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome}
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now(), tela: true })}
         aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       <View accessibilityLiveRegion="polite">{!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}</View>
-      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
+      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado, nome)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
     </View>
   );

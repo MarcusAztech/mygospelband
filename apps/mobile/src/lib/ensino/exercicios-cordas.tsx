@@ -102,11 +102,11 @@ const ESPERA_ACORDE_MS = 380;
 /** Só acusa outro acorde quando ele ganha com folga; na dúvida, pede para tocar de novo sem descontar. */
 const CLAREZA_MINIMA = 0.05;
 
-export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 'cifras'>) {
+export function ExercicioBraco({ ex, aoTerminar, aoAparelho, nome = nomeNota }: Props<'cordas' | 'cifras'> & { nome?: (nota: number) => string }) {
   const ajuste = ajusteDe(ex.afinacao);
   const [toques, setToques] = useState<Toque[]>([]);
   const [ouvi, setOuvi] = useState<string | null>(null);
-  const estado = useMemo(() => avaliarSequencia(ex, toques), [ex, toques]);
+  const estado = useMemo(() => avaliarSequencia(ex, toques, nome), [ex, toques, nome]);
   const avisou = useRef(false);
   const mudoAte = useRef(0);
   const notas = useRef(new OuvinteNotas((ajuste.tamanho / 44_100) * 1000));
@@ -186,11 +186,11 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
-        <Text style={estilos.grande}>{estado.terminou ? '✓' : acorde?.nome ?? nomeNota(estado.alvo[0]!)}</Text>
+        <Text style={estilos.grande}>{estado.terminou ? '✓' : acorde?.nome ?? nome(estado.alvo[0]!)}</Text>
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
       <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
-        acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} />
+        acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome} />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>
       {!estado.terminou && midi.captador && <Text style={estilos.aviso}>{`Ouvindo as cordas por: ${midi.captador}`}</Text>}
@@ -201,7 +201,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
       {!escuta.ligado && !midi.captador && !estado.terminou && (
         <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Sem instrumento? Toque as bolinhas do desenho, uma de cada vez.' : 'Sem instrumento? Toque no desenho.'}</Text>
       )}
-      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
+      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado, nome)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
       {!midi.captador && <Privacidade />}
     </View>

@@ -70,6 +70,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'equipe_cuidado_ver',
       'equipes_listar',
       'escala_do_mes_ver',
+      'escala_do_tom_ver',
       'escala_relatorio_ver',
       'escala_sugerir',
       'eu',
