@@ -36,3 +36,12 @@ export const MeusLugaresFixos = z.object({
   itens: z.array(z.object({ id: z.uuid(), ministerioId: z.uuid(), ministerio: z.string(), instrumento: Instrumento, descricao: z.string() })),
 });
 export type MeusLugaresFixos = z.infer<typeof MeusLugaresFixos>;
+
+/** Encontros que vêm aí em que alguém com lugar fixo ainda não está na escala: nao_pode = marcou que não pode; outro = só não foi escalado. */
+export const LugaresFixosFora = z.object({
+  itens: z.array(z.object({
+    cultoId: z.uuid(), data: z.iso.datetime({ offset: true }), nome: z.string(), funcao: z.string(),
+    motivo: z.enum(['nao_pode', 'outro']),
+  })),
+});
+export type LugaresFixosFora = z.infer<typeof LugaresFixosFora>;

@@ -8,7 +8,7 @@ import { Cartao, Texto } from '../componentes';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
 import { DIAS, FUNCAO_DO_INSTRUMENTO } from './cores';
-import { QUAIS, regraDaEscolha, type Qual } from './escala-fixa-regra';
+import { fraseFixoFora, QUAIS, regraDaEscolha, type Qual } from './escala-fixa-regra';
 
 /**
  * Escala fixa do ministério: "Ana no teclado todo 1º domingo". Todos veem; a liderança acrescenta e tira.
@@ -32,6 +32,8 @@ export function EscalaFixaDoMinisterio({ ministerioId, igrejaId, token, lider, m
     }),
     onSuccess: () => { setAbrir(false); setMembroId(null); setInstrumento(null); setDia(null); setQual('toda'); return atualizar(); },
   });
+  const fora = useQuery({ queryKey: ['lugares-fixos-fora', igrejaId, ministerioId], enabled: lider,
+    queryFn: () => api.lugaresFixosFora(token, igrejaId, ministerioId) });
   const apagar = useMutation({ mutationFn: (id: string) => api.apagarEscalaFixa(token, igrejaId, id), onSuccess: atualizar });
   const itens = q.data?.itens ?? [];
   if (!lider && itens.length === 0) return null;
@@ -55,6 +57,14 @@ export function EscalaFixaDoMinisterio({ ministerioId, igrejaId, token, lider, m
           )}
         </View>
       ))}
+      {lider && (fora.data?.itens.length ?? 0) > 0 && (
+        <View style={{ gap: 2 }}>
+          <Texto forte>Fora do lugar fixo nos próximos encontros</Texto>
+          {fora.data!.itens.map((f) => (
+            <Texto key={`${f.cultoId}-${f.nome}-${f.funcao}`} suave>{fraseFixoFora(f)}</Texto>
+          ))}
+        </View>
+      )}
       {lider && !abrir && <Botao secundario titulo="Dar um lugar fixo" onPress={() => setAbrir(true)} />}
       {lider && abrir && (
         <View style={{ gap: espaco.p }}>

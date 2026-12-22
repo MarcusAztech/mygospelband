@@ -1,7 +1,8 @@
-import { caiNaRegra, descreverRegraFixa, indisponivelEm, lerRegraFixa, type EscalaFixa, type Instrumento, type MeusLugaresFixos } from '@mgb/contratos';
-import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { caiNaRegra, descreverRegraFixa, indisponivelEm, lerRegraFixa, type EscalaFixa, type Instrumento, type LugaresFixosFora, type MeusLugaresFixos } from '@mgb/contratos';
+import { and, asc, eq, gte, inArray, lte, ne } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalasFixas, membros, ministerios, usuarios } from '../db/esquema/index.js';
+import { cultos, escalas, escalasFixas, membros, ministerios, usuarios } from '../db/esquema/index.js';
+import { indisponiveisEm } from './indisponivel.js';
 
 /** Lugares fixos do ministério, com o nome da pessoa e a frase da regra. Roda dentro de comContexto. */
 export async function escalasFixasDoMinisterio(tx: Transacao, ministerioId: string): Promise<EscalaFixa[]> {
@@ -87,4 +88,37 @@ export async function lugarFixoNaEscala(tx: Transacao, ministerioIds: string[]):
       && FUNCAO[x.instrumento as keyof typeof FUNCAO] === funcao && caiNaRegra(x.regra, data));
     return f ? descreverRegraFixa(f.regra) : null;
   };
+}
+
+/**
+ * Nos encontros dados, quem tem lugar fixo que cai no dia e não está na escala (recusa conta como fora),
+ * e por quê: marcou que não pode, ou só não entrou. Roda dentro de comContexto.
+ */
+export async function fixosForaDosEncontros(
+  tx: Transacao, lista: { id: string; data: Date; ministerioId: string | null }[],
+): Promise<LugaresFixosFora['itens']> {
+  const saida: LugaresFixosFora['itens'] = [];
+  for (const c of lista) {
+    if (!c.ministerioId) continue;
+    const fixos = await fixosQueCaem(tx, c.ministerioId, c.data);
+    if (fixos.length === 0) continue;
+    const estao = new Set((await tx.select({ membroId: escalas.membroId }).from(escalas)
+      .where(and(eq(escalas.cultoId, c.id), ne(escalas.confirmacao, 'recusado')))).map((e) => e.membroId));
+    const fora = fixos.filter((f) => !estao.has(f.membroId));
+    if (fora.length === 0) continue;
+    const naoPodem = await indisponiveisEm(tx, c.data, fora.map((f) => f.membroId));
+    for (const f of fora) {
+      saida.push({ cultoId: c.id, data: c.data.toISOString(), nome: f.nome, funcao: FUNCAO[f.instrumento as keyof typeof FUNCAO],
+        motivo: naoPodem.has(f.membroId) ? 'nao_pode' : 'outro' });
+    }
+  }
+  return saida;
+}
+
+/** Os próximos `dias` dias do ministério: quem tem lugar fixo e ainda não está na escala. */
+export async function fixosForaDoMinisterio(tx: Transacao, ministerioId: string, agora = new Date(), dias = 60): Promise<LugaresFixosFora['itens']> {
+  const lista = await tx.select({ id: cultos.id, data: cultos.data, ministerioId: cultos.ministerioId }).from(cultos)
+    .where(and(eq(cultos.ministerioId, ministerioId), gte(cultos.data, agora), lte(cultos.data, new Date(agora.getTime() + dias * 86_400_000))))
+    .orderBy(asc(cultos.data));
+  return fixosForaDosEncontros(tx, lista);
 }

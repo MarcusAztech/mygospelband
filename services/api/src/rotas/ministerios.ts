@@ -1,7 +1,7 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos,
+  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -10,7 +10,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import {
   escalasFixas, igrejaInstrumentos, membros, ministerioMembros, ministerios, usuarios,
 } from '../db/esquema/index.js';
-import { escalasFixasDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
+import { escalasFixasDoMinisterio, fixosForaDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
 import type { Push } from '../servicos/push.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
@@ -58,6 +58,21 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const itens = await comContexto(app.banco, ctx, (tx) => escalasFixasDoMinisterio(tx, req.params.ministerioId));
+    return { itens };
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/lugares-fixos-fora', {
+    schema: {
+      summary: 'Encontros que vêm aí em que alguém com lugar fixo ainda não está na escala',
+      description: 'Próximos 60 dias. Diz se a pessoa marcou que não pode (nao_pode) ou só não foi escalada (outro).',
+      tags: ['ministério'], operationId: 'lugaresFixosFora', security: seguranca,
+      params: ParamMinisterio,
+      response: { 200: LugaresFixosFora, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => fixosForaDoMinisterio(tx, req.params.ministerioId));
     return { itens };
   });
 

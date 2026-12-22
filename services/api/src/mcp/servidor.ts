@@ -7,7 +7,7 @@ import { avisosDeAulas } from '../servicos/avisos-aula.js';
 import { abrirAula, buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
-import { escalasFixasDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
+import { escalasFixasDoMinisterio, fixosForaDoMinisterio, meusLugaresFixos } from '../servicos/escala-fixa.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
@@ -945,6 +945,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async ({ igrejaId, ministerioId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => escalasFixasDoMinisterio(tx, ministerioId));
+    return resposta({ itens });
+  });
+
+  servidor.registerTool('lugares_fixos_fora_ver', {
+    title: 'Ver quem tem lugar fixo e ainda não está na escala',
+    description: 'Para a liderança: nos encontros dos próximos 60 dias, quem tem lugar fixo no dia e não está escalado, e se marcou que não pode. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }], isError: true };
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => fixosForaDoMinisterio(tx, ministerioId));
     return resposta({ itens });
   });
 
