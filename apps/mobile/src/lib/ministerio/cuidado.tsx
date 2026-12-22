@@ -8,10 +8,10 @@ import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco } from '../tema';
 
 const ROTULO: Record<AlertaEquipe, { texto: string; tom: 'ambar' | 'neutro' | 'alerta' }> = {
-  recusando: { texto: 'recusando', tom: 'alerta' }, puxado: { texto: 'puxado', tom: 'ambar' }, parado: { texto: 'parado', tom: 'neutro' },
+  recusando: { texto: 'recusando', tom: 'alerta' }, faltando: { texto: 'faltando', tom: 'alerta' }, puxado: { texto: 'puxado', tom: 'ambar' }, parado: { texto: 'parado', tom: 'neutro' },
 };
 
-/** Para a liderança, na página do ministério: quem está parado, recusando ou puxado demais. Some quando está tudo bem. */
+/** Para a liderança, na página do ministério: quem está parado, recusando, faltando ou puxado demais. Some quando está tudo bem. */
 export function CuidarDaEquipe({ ministerioId, igrejaId, token }: { ministerioId: string; igrejaId: string; token: string }) {
   const router = useRouter();
   const q = useQuery({ queryKey: ['cuidado', igrejaId, ministerioId], queryFn: () => api.cuidadoEquipe(token, igrejaId, ministerioId) });

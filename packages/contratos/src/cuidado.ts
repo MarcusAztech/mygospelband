@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-/** "Cuidar da equipe": quem está parado, quem vem recusando e quem está sendo puxado demais num ministério. */
-export const AlertaEquipe = z.enum(['parado', 'recusando', 'puxado']);
+/** "Cuidar da equipe": quem está parado, quem vem recusando, quem confirma e não vem, e quem está sendo puxado demais num ministério. */
+export const AlertaEquipe = z.enum(['parado', 'recusando', 'faltando', 'puxado']);
 export type AlertaEquipe = z.infer<typeof AlertaEquipe>;
 
 export const PessoaCuidado = z.object({
@@ -20,11 +20,14 @@ export const DIAS_PARADO = 45;
 export const DIAS_NOVATO = 30;
 /** Tantas recusas seguidas (as respostas mais recentes) acendem o alerta. */
 export const RECUSAS_SEGUIDAS = 3;
+/** Dos últimos tantos encontros com chamada feita (presente marcado), faltou em pelo menos FALTAS_MINIMAS: acende "faltando". */
+export const CHAMADAS_OLHADAS = 3;
+export const FALTAS_MINIMAS = 2;
 
 export interface DadosPessoa {
   membroId: string; usuarioId: string | null; nome: string; avatar: string | null; entrouEm: Date;
   /** Escalas deste ministério nos últimos 90 dias e nas próximas semanas, mais recentes primeiro. */
-  escalas: { data: Date; confirmacao: 'pendente' | 'confirmado' | 'recusado' }[];
+  escalas: { data: Date; confirmacao: 'pendente' | 'confirmado' | 'recusado'; presente?: boolean | null }[];
   /** Marcou que não pode por um período longo (7 dias ou mais) que cobre hoje: férias, licença. Não conta como parado nem recusando. */
   pausaAte?: Date | null;
 }
@@ -36,11 +39,11 @@ const DIA = 86_400_000;
 
 /**
  * Uma linha por pessoa que precisa de atenção (no máximo um alerta por pessoa, o mais forte primeiro:
- * recusando, puxado, parado). "Puxado" = 4 ou mais vezes em 30 dias e pelo menos o dobro da média da equipe.
+ * recusando, faltando, puxado, parado). "Faltando" = confirmou e a chamada marcou ausente em 2 dos últimos 3 encontros com chamada. "Puxado" = 4 ou mais vezes em 30 dias e pelo menos o dobro da média da equipe.
  */
 export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { mediaVezes30: number; itens: Omit<PessoaCuidado, never>[] } {
   const passou = (e: DadosPessoa['escalas'][number]) => e.data.getTime() <= agora.getTime();
-  const tocou = (e: DadosPessoa['escalas'][number]) => passou(e) && e.confirmacao !== 'recusado';
+  const tocou = (e: DadosPessoa['escalas'][number]) => passou(e) && e.confirmacao !== 'recusado' && e.presente !== false;
   const contas = pessoas.map((p) => {
     const tocadas = p.escalas.filter(tocou);
     return {
@@ -49,6 +52,8 @@ export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { m
       vezes90: tocadas.length,
       ultima: tocadas.reduce<Date | null>((m, e) => (!m || e.data > m ? e.data : m), null),
       temProxima: p.escalas.some((e) => !passou(e) && e.confirmacao !== 'recusado'),
+      chamadas: p.escalas.filter((e) => passou(e) && e.confirmacao === 'confirmado' && e.presente != null)
+        .sort((a, b) => b.data.getTime() - a.data.getTime()).slice(0, CHAMADAS_OLHADAS),
       respostas: p.escalas.filter((e) => e.confirmacao !== 'pendente').sort((a, b) => b.data.getTime() - a.data.getTime()),
     };
   });
@@ -64,6 +69,9 @@ export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { m
     if (emPausa && !(c.vezes30 >= 4 && c.vezes30 >= mediaVezes30 * 2)) continue;
     if (c.respostas.length >= RECUSAS_SEGUIDAS && c.respostas.slice(0, RECUSAS_SEGUIDAS).every((e) => e.confirmacao === 'recusado')) {
       itens.push({ ...base, alerta: 'recusando', frase: `${primeiro} recusou as últimas ${RECUSAS_SEGUIDAS} escalas. Vale uma conversa.` });
+    } else if (c.chamadas.filter((e) => e.presente === false).length >= FALTAS_MINIMAS) {
+      const faltas = c.chamadas.filter((e) => e.presente === false).length;
+      itens.push({ ...base, alerta: 'faltando', frase: `${primeiro} confirmou e não veio em ${faltas} dos últimos ${c.chamadas.length} encontros com chamada. Vale perguntar se está tudo bem.` });
     } else if (c.vezes30 >= 4 && c.vezes30 >= mediaVezes30 * 2) {
       itens.push({ ...base, alerta: 'puxado', frase: `${primeiro} tocou ${c.vezes30} vezes em 30 dias (a média é ${String(mediaVezes30).replace('.', ',')}). Dá para dividir.` });
     } else if (!c.temProxima && agora.getTime() - c.p.entrouEm.getTime() >= DIAS_NOVATO * DIA
@@ -72,7 +80,7 @@ export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { m
       itens.push({ ...base, alerta: 'parado', frase: dias ? `${primeiro} não toca há ${dias} dias e não tem nada marcado.` : `${primeiro} ainda não tocou nos últimos 90 dias. Que tal escalar como aprendiz junto com alguém?` });
     }
   }
-  const ordem: Record<AlertaEquipe, number> = { recusando: 0, puxado: 1, parado: 2 };
+  const ordem: Record<AlertaEquipe, number> = { recusando: 0, faltando: 1, puxado: 2, parado: 3 };
   itens.sort((a, b) => ordem[a.alerta] - ordem[b.alerta] || a.nome.localeCompare(b.nome, 'pt-BR'));
   return { mediaVezes30, itens };
 }
