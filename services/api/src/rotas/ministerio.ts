@@ -2,6 +2,8 @@ import {
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
+import { RelatorioEscala } from '@mgb/contratos';
+import { relatorioEscala } from '../servicos/relatorio.js';
 import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -321,6 +323,22 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     });
     if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { membroIds: ids };
+  });
+
+  app.get('/igrejas/:igrejaId/relatorio-escala', {
+    schema: {
+      summary: 'Quem tocou quanto nos últimos dias (liderança)',
+      description: 'Para cada pessoa da igreja: quantas vezes foi escalada, quantas confirmou, recusou ou ficou sem resposta, '
+        + 'em quais funções e quando tocou por último. Quem não tocou aparece com zero. Conta só cultos que já passaram.',
+      tags: ['ministério'], operationId: 'relatorioEscala', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(365).default(90) }),
+      response: { 200: RelatorioEscala, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/sugestao', {

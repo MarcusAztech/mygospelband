@@ -1,0 +1,48 @@
+import type { RelatorioEscala } from '@mgb/contratos';
+
+type Pessoa = RelatorioEscala['pessoas'][number];
+
+export const PERIODOS = [
+  { valor: '30', rotulo: '30 dias' },
+  { valor: '90', rotulo: '3 meses' },
+  { valor: '180', rotulo: '6 meses' },
+  { valor: '365', rotulo: '1 ano' },
+] as const;
+
+const vezes = (n: number) => (n === 1 ? '1 vez' : `${n} vezes`);
+
+/** "Tocou 3 vezes: Voz (2), Violão" ou "Não tocou no período". */
+export function fraseDaPessoa(p: Pessoa): string {
+  if (p.vezes === 0) return 'Não tocou no período';
+  const funcoes = p.funcoes.map((f) => (f.vezes > 1 ? `${f.funcao} (${f.vezes})` : f.funcao)).join(', ');
+  return `Tocou ${vezes(p.vezes)}: ${funcoes}`;
+}
+
+/** Respostas resumidas, sem as que são zero. */
+export function respostasDaPessoa(p: Pessoa): string[] {
+  const r: string[] = [];
+  if (p.confirmou) r.push(`${p.confirmou} confirmou`);
+  if (p.recusou) r.push(`${p.recusou} não pôde`);
+  if (p.semResposta) r.push(`${p.semResposta} sem resposta`);
+  return r;
+}
+
+/** Quem está acima do dobro da média de quem tocou: risco de cansar. */
+export function sobrecarregados(r: RelatorioEscala): Set<string> {
+  const ativos = r.pessoas.filter((p) => p.vezes > 0);
+  if (ativos.length < 3) return new Set();
+  const media = ativos.reduce((s, p) => s + p.vezes, 0) / ativos.length;
+  return new Set(ativos.filter((p) => p.vezes >= Math.max(3, media * 2)).map((p) => p.membroId));
+}
+
+/** Resumo do Tico no topo da tela. */
+export function resumoDoTico(r: RelatorioEscala): string {
+  if (r.cultos === 0) return 'Nenhum culto nesse período. Quando tiver escala, eu conto quem tocou quanto.';
+  const parados = r.pessoas.filter((p) => p.vezes === 0).length;
+  const muito = sobrecarregados(r).size;
+  const partes = [`${r.cultos === 1 ? '1 culto' : `${r.cultos} cultos`} no período.`];
+  if (muito) partes.push(`${muito === 1 ? '1 pessoa está' : `${muito} pessoas estão`} tocando demais: dá um descanso.`);
+  if (parados) partes.push(`${parados === 1 ? '1 pessoa não tocou' : `${parados} pessoas não tocaram`}: chama pro rodízio.`);
+  if (!muito && !parados) partes.push('Rodízio equilibrado. Assim que eu gosto.');
+  return partes.join(' ');
+}

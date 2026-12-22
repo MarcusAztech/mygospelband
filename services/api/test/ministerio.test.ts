@@ -193,6 +193,24 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas/${esc.escala[0].id}`);
   });
 
+  it('o relatório da escala conta quem tocou nos cultos que já passaram; só a liderança vê', async () => {
+    const ontem = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: ontem })).json();
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/escala`, { membroId: membroMusico, funcao: 'Baixo' });
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/escala`, { convidado: { nome: 'Zé de fora' }, funcao: 'Bateria' });
+    const r = await pedir(lider, 'GET', `/igrejas/${igreja}/relatorio-escala?dias=30`);
+    expect(r.statusCode).toBe(200);
+    const rel = r.json();
+    expect(rel.cultos).toBeGreaterThanOrEqual(1);
+    const m = rel.pessoas.find((p: { membroId: string }) => p.membroId === membroMusico);
+    expect(m.funcoes).toContainEqual({ funcao: 'Baixo', vezes: 1 });
+    expect(m.ultima).not.toBeNull();
+    expect(rel.convidados).toBeGreaterThanOrEqual(1);
+    expect(rel.pessoas.length).toBe(2); // o líder aparece mesmo sem ter tocado
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/relatorio-escala`)).statusCode).toBe(403);
+    expect((await pedir(lider, 'GET', `/igrejas/${outraIgreja}/relatorio-escala`)).statusCode).toBe(404);
+  });
+
   it('cria os cultos das próximas semanas pelos encontros e escala em rodízio', async () => {
     const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens;
     const membroLider = membros.find((m: { papel: string }) => m.papel !== 'musico').id;
