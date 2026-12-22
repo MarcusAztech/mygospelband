@@ -65,7 +65,7 @@ function passosDe(ex: Exercicio): number[][] {
 /**
  * Notas, acordes e progressões. Erro = nota fora do passo atual.
  * Num acorde, as notas certas precisam chegar dentro de 150 ms umas das outras;
- * se chegarem espalhadas, o passo conta, mas com desconto.
+ * se chegarem espalhadas, o passo conta, mas com desconto. No teclado, a tecla que segue presa vale no acorde seguinte.
  */
 export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
   const passos = passosDe(ex);
@@ -76,11 +76,12 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
   let errada: number | null = null;
   let retorno = '';
   const presas = new Map<number, number>(); // nota → instante em que foi tocada
+  const mantidas = new Set<number>(); // presas desde o acorde anterior: não precisam chegar junto com as novas
   let peloTeclado = false; // passo montado no tecladinho da tela: não exige notas juntas
 
   for (const tq of toques) {
     if (passo >= passos.length) break;
-    if (tq.tipo === 'solta') { if (!tq.tela) presas.delete(tq.nota); continue; }
+    if (tq.tipo === 'solta') { if (!tq.tela) { presas.delete(tq.nota); mantidas.delete(tq.nota); } continue; }
     const alvo = passos[passo]!;
     if (tq.acordeOuvido) {
       erros++;
@@ -99,14 +100,17 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[]): Estado {
     }
     errada = null;
     presas.set(tq.nota, tq.t);
+    mantidas.delete(tq.nota);
     if (tq.tela) peloTeclado = true;
     const tempos = alvo.map((n) => presas.get(n));
     if (tempos.every((x) => x !== undefined)) {
-      const espalhou = !peloTeclado && alvo.length > 1 && Math.max(...(tempos as number[])) - Math.min(...(tempos as number[])) > JANELA_ACORDE_MS;
+      const novas = alvo.filter((n) => !mantidas.has(n)).map((n) => presas.get(n)!);
+      const espalhou = !peloTeclado && Math.max(...novas) - Math.min(...novas) > JANELA_ACORDE_MS;
       if (espalhou) { espalhados++; tropecos[passo] ??= 'notas separadas'; }
       retorno = espalhou ? 'Certo, mas as notas chegaram separadas. Aperte junto.' : 'Isso!';
       passo++;
-      presas.clear();
+      if (ex.tipo === 'progressao' && !peloTeclado) for (const n of presas.keys()) mantidas.add(n);
+      else { presas.clear(); mantidas.clear(); }
       peloTeclado = false;
     } else {
       retorno = alvo.length > 1 ? 'Agora as outras notas do acorde.' : retorno;

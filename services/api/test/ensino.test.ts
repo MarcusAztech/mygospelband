@@ -36,16 +36,16 @@ describe('conteúdo de cordas e bateria', () => {
   const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
     .flatMap((t) => t.modulos.flatMap((m) => m.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)));
 
-  it.each([['voz', 3], ['violao', 4], ['guitarra', 4], ['baixo', 4], ['bateria', 4]])('%s tem %i módulos, um por nível', (instrumento, quantos) => {
+  it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem quatro módulos, um por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4].slice(0, quantos));
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4]);
   });
 
   it('o módulo "No culto" traz pelo menos quatro aulas e o compasso 3/4 onde ele se toca', () => {
-    for (const i of ['violao', 'guitarra', 'baixo', 'bateria']) {
+    for (const i of ['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria']) {
       const aulas = TRILHAS.find((t) => t.instrumento === i)!.modulos[3]!.aulas.map((a) => buscarAula(a.id)!);
       expect([i, aulas.length >= 4]).toEqual([i, true]);
-      if (i !== 'guitarra') expect([i, aulas.some((a) => a.exercicios.some((e) => 'compasso' in e && e.compasso === '3/4'))]).toEqual([i, true]);
+      if (i !== 'guitarra' && i !== 'voz') expect([i, aulas.some((a) => a.exercicios.some((e) => 'compasso' in e && e.compasso === '3/4'))]).toEqual([i, true]);
     }
   });
 
@@ -60,7 +60,7 @@ describe('conteúdo de cordas e bateria', () => {
   });
 
   it('tudo o que é 3/4 tem três tempos por compasso', () => {
-    const em34 = ['violao', 'baixo', 'bateria'].flatMap(exerciciosDe).filter((e) => 'compasso' in e && e.compasso === '3/4');
+    const em34 = ['teclado', 'violao', 'baixo', 'bateria'].flatMap(exerciciosDe).filter((e) => 'compasso' in e && e.compasso === '3/4');
     for (const e of em34) expect(('tempos' in e ? e.tempos : 0) % 3).toBe(0);
   });
 
@@ -125,7 +125,16 @@ describe('conteúdo de cordas e bateria', () => {
     for (const a of acordes) {
       const [nome, baixo] = a.nome.split('/');
       expect([a.nome, [...new Set(a.notas.map((n) => n % 12))].sort((x, y) => x - y)]).toEqual([a.nome, doNome(nome!)]);
-      if (baixo) expect([a.nome, Math.min(...a.notas) % 12]).toEqual([a.nome, PCS[baixo]]);
+      if (baixo) expect([a.nome, Math.min(...a.notas) % 12]).toEqual([a.nome, raizDe(baixo)]);
+    }
+  });
+
+  it('no teclado, tudo cabe em 61 teclas e a mão direita alcança o acorde', () => {
+    const acordes = exerciciosDe('teclado').flatMap((e) => (e.tipo === 'acorde' ? [e] : e.tipo === 'progressao' || e.tipo === 'acompanhar' ? e.acordes : []));
+    for (const a of acordes) {
+      expect([a.nome, Math.min(...a.notas) >= 36 && Math.max(...a.notas) <= 96]).toEqual([a.nome, true]);
+      const direita = a.notas.length > 3 && a.notas[1]! - a.notas[0]! > 5 ? a.notas.slice(1) : a.notas;
+      expect([a.nome, Math.max(...direita) - Math.min(...direita) <= 12]).toEqual([a.nome, true]);
     }
   });
 
