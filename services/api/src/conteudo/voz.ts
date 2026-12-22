@@ -96,7 +96,7 @@ export const aulasVoz: Aula[] = [
     id: 'voz-3-3', titulo: 'Achar a terça sozinho', minutos: 8,
     teoria: [
       'No culto ninguém toca a sua nota antes. Você ouve a melodia e encontra a sua.',
-      'Suba dois degraus por dentro a partir da nota da melodia. Chegou na terça, cante.',
+      'Suba dois degraus por dentro a partir da nota da melodia. Chegou na terça, cante. Para a terça de baixo, desça dois.',
     ],
     dica: 'Agora eu não toco a sua nota. Você tem um segundo para achar. Respire e confie.',
     exercicios: [

@@ -16,7 +16,7 @@ export const aulasBaixo: Aula[] = [
   {
     id: 'baixo-1-2', titulo: 'Dois dedos, som igual', minutos: 6,
     teoria: [
-      'Na mão direita, alterne indicador e médio. Cada dedo toca e descansa na corda de cima.',
+      'Na mão direita, alterne indicador e médio. Cada dedo toca e descansa na corda mais grossa ao lado.',
       'O objetivo é não dar para saber qual dedo tocou.',
     ],
     dica: 'Indicador, médio, indicador, médio. Se repetir o dedo, o som manca.',
@@ -52,7 +52,7 @@ export const aulasBaixo: Aula[] = [
   {
     id: 'baixo-2-2', titulo: 'Fundamental, quinta e oitava', minutos: 8,
     teoria: [
-      'A quinta fica uma corda abaixo no desenho e duas casas à frente. A oitava fica duas cordas abaixo e duas casas à frente.',
+      'A quinta fica na próxima corda mais fina, duas casas à frente. A oitava fica duas cordas adiante, também duas casas à frente.',
       'Essa forma vale para qualquer acorde maior ou menor.',
     ],
     dica: 'Aprendeu a forma em Dó? Leve inteira para o Sol. O baixo é generoso assim.',

@@ -80,7 +80,7 @@ export const aulasBateria: Aula[] = [
   },
   {
     id: 'bateria-3-1', titulo: 'Prato no começo da parte', minutos: 7,
-    teoria: ['O prato de ataque avisa que começou uma parte nova. Ele entra no tempo 1, junto com o bumbo, no lugar do chimbal.'],
+    teoria: ['O prato de ataque avisa que começou uma parte nova. Ele entra no tempo 1, junto com o bumbo, no lugar do chimbal.', 'No computador, o prato é a tecla L.'],
     dica: 'Prato em todo compasso cansa. Guarde para a entrada do refrão.',
     exercicios: [
       { id: 'a', tipo: 'levada', instrucao: 'Prato no primeiro tempo, depois a levada básica.', bpm: 70, ...levada(['PB H HC H HB H HC H', BASICA]) },

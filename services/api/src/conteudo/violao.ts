@@ -34,7 +34,8 @@ export const aulasViolao: Aula[] = [
   {
     id: 'violao-1-2', titulo: 'Cordas soltas', minutos: 5,
     teoria: [
-      'Corda solta é a corda tocada sem apertar nenhuma casa. No desenho, ela aparece com o número 0.',
+      'Corda solta é a corda tocada sem apertar nenhuma casa. No desenho, ela fica na coluna "solta".',
+      'No desenho, a corda mais fina fica em cima e a mais grossa embaixo, ao contrário do que você vê no violão.',
       'Apoie o antebraço na caixa e toque uma corda por vez, deixando a nota soar.',
     ],
     dica: 'Olhe para o desenho, não para o violão. Seus dedos aprendem o caminho sozinhos.',
@@ -71,7 +72,7 @@ export const aulasViolao: Aula[] = [
   {
     id: 'violao-2-2', titulo: 'C e G', minutos: 9,
     teoria: [
-      'No Dó maior (C), toque da 5ª corda para baixo. No Sol maior (G), toque as seis cordas.',
+      'No Dó maior (C), toque da 5ª corda até a 1ª. No Sol maior (G), toque as seis cordas.',
       'O X no desenho é corda que não se toca.',
     ],
     dica: 'Não tire um dedo de cada vez. Levante a mão e desça com a forma pronta no ar.',
@@ -96,7 +97,7 @@ export const aulasViolao: Aula[] = [
   {
     id: 'violao-2-4', titulo: 'Am e o Fá sem sofrimento', minutos: 9,
     teoria: [
-      'O Lá menor (Am) tem a mesma forma do E, uma corda para baixo.',
+      'O Lá menor (Am) tem a mesma forma do E, com cada dedo na corda mais fina ao lado.',
       'O Fá com pestana assusta todo mundo. Comece pelo Fá de quatro cordas: o indicador aperta só as duas mais finas.',
     ],
     dica: 'O Fá sai feio nas primeiras vinte vezes. Na vigésima primeira ele sai menos feio.',
@@ -194,7 +195,7 @@ export const aulasViolao: Aula[] = [
     id: 'violao-4-4', titulo: 'Capotraste: o tom muda, a mão não', minutos: 8,
     teoria: [
       'O capotraste aperta todas as cordas numa casa e sobe o som inteiro. Na casa 2, a forma de G soa A.',
-      'Use quando o tom do cantor pede acordes difíceis. A casa 0 do desenho passa a ser o capotraste.',
+      'Use quando o tom do cantor pede acordes difíceis. A coluna "solta" do desenho passa a ser o capotraste.',
     ],
     dica: 'Avise a banda do tom que soa, não da forma que você faz. Dizer "estou em Sol" com capotraste na 2 derruba o baixista.',
     exercicios: [

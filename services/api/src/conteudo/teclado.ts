@@ -110,7 +110,7 @@ export const aulasTeclado: Aula[] = [
       'Com a mesma forma (pula uma, pula uma) você monta outros acordes: Sol (G) é Sol, Si e Ré; Lá menor (Am) é Lá, Dó e Mi; Fá (F) é Fá, Lá e Dó.',
       'Esses quatro acordes (C, G, Am, F) tocam uma quantidade enorme de músicas de louvor.',
     ],
-    dica: 'Para Lá menor e Fá, use a inversão perto do Dó central. A mão quase não precisa andar.',
+    dica: 'Monte os três perto do Dó central, um pouco para a esquerda. Assim a mão quase não precisa andar.',
     exercicios: [
       { id: 'a', tipo: 'acorde', instrucao: 'Toque Sol (G): Sol, Si, Ré.', nome: 'G', notas: [G - 12, B - 12, D] },
       { id: 'b', tipo: 'acorde', instrucao: 'Toque Lá menor (Am): Lá, Dó, Mi.', nome: 'Am', notas: [A - 12, C, E] },
@@ -121,7 +121,7 @@ export const aulasTeclado: Aula[] = [
     id: 'teclado-2-3', titulo: 'A progressão do louvor', minutos: 10,
     teoria: [
       'C, G, Am e F em sequência é a progressão I–V–vi–IV. Ela aparece em muitas músicas congregacionais.',
-      'Troque de acorde sem soltar tudo: mantenha a nota que se repete e mova só as outras.',
+      'Quando dois acordes têm notas em comum, não solte tudo. De Am para F, o Lá e o Dó ficam parados: só a outra nota muda.',
     ],
     dica: 'Se a troca demorar, tudo bem. Hoje é para acertar as notas; a velocidade vem com os dias.',
     exercicios: [
@@ -216,7 +216,7 @@ export const aulasTeclado: Aula[] = [
   {
     id: 'teclado-4-1', titulo: 'O acorde que pede para resolver', minutos: 8,
     teoria: [
-      'No sus4, a nota do meio do acorde sobe um degrau e fica suspensa. Em Gsus4, o Si vira Dó.',
+      'No sus4, a 3ª nota da escala do acorde sobe um degrau e fica suspensa. Em Gsus4, o Si vira Dó; em Dsus4, o Fá# vira Sol.',
       'Ele pede para voltar. Toque o sus4 e depois o acorde normal: a tensão descansa.',
     ],
     dica: 'Use no fim da frase, antes da congregação entrar. Em todo acorde, vira tique.',
