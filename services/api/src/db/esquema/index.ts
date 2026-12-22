@@ -16,4 +16,5 @@ export * from './push.js';
 export * from './tarefas.js';
 export * from './assinaturas.js';
 export * from './conversa.js';
+export * from './aulas-indicadas.js';
 export * from './retornos.js';

@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { nomeDoEvento } from '@/lib/evento';
+import { IndicarAulas } from '@/lib/ensino/aulas-indicadas';
 import { useIgreja } from '@/lib/igreja-atual';
 import { FUNCAO_DO_INSTRUMENTO } from '@/lib/ministerio/cores';
 import { NOME_PAPEL } from '@/lib/papeis';
@@ -71,6 +72,8 @@ export default function FichaDoMembro() {
           <Cartao titulo="Avisou que não pode">
             {f.naoPode.length === 0 ? <Texto suave>Nenhum dia marcado.</Texto> : f.naoPode.map((t) => <Texto key={t}>{`• ${t}`}</Texto>)}
           </Cartao>
+
+          <IndicarAulas key={params.membroId} token={token!} igrejaId={igrejaId!} membro={{ ...f.membro, id: params.membroId! }} />
 
           <Cartao titulo="Como tem sido">
             <Pilulas opcoes={PERIODOS} valor={dias} aoEscolher={setDias} />

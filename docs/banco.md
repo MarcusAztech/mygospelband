@@ -99,6 +99,7 @@ O conteúdo das aulas fica no repositório ([ADR 0002](adr/0002-conteudo-das-aul
 | `metas_pratica` | Meta diária e hora do lembrete | Própria pessoa |
 | `treinos_musica` | Treinos com as músicas da igreja | Própria pessoa |
 | `avisos_aula` | "Esta aula tem um erro" | Quem avisou e os revisores |
+| `aulas_indicadas` | Aulas que a liderança indicou | A pessoa lê a sua, a liderança escreve; marcar como feita é por função |
 | `professor_usos` | Quantas perguntas à IA por dia (sem o texto) | Própria pessoa |
 
 ## Reservadas, sem uso no app hoje

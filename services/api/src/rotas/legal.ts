@@ -34,7 +34,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <p>Para o app funcionar: entrar na conta, montar escalas, mandar avisos, mostrar seu progresso e proteger o serviço. Não vendemos dados, não mostramos anúncios e não rastreamos você em outros apps ou sites.</p>
 <h2>Quem mais vê</h2>
 <ul>
-<li><b>Sua igreja:</b> as pessoas da mesma igreja veem seu nome, o que você toca e suas escalas. A liderança vê também sua presença e disponibilidade. A conversa de um ministério é vista por quem participa dele e pela liderança.</li>
+<li><b>Sua igreja:</b> as pessoas da mesma igreja veem seu nome, o que você toca e suas escalas. A liderança vê também sua presença, sua disponibilidade e se você já fez as aulas que ela indicou, sem a nota. A conversa de um ministério é vista por quem participa dele e pela liderança.</li>
 <li><b>Hostinger:</b> hospeda o servidor e envia os e-mails.</li>
 <li><b>Stripe:</b> recebe os pagamentos das igrejas que assinam. Vão o nome da igreja e o e-mail de quem contratou.</li>
 <li><b>Cloudflare:</b> protege e entrega o tráfego do site e do app.</li>

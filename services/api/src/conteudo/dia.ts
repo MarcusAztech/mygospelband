@@ -77,6 +77,8 @@ export interface DadosDoDia {
   progresso: ProgressoDia[];
   praticasHoje: { aulaId: string; nota: number; revisao: boolean }[];
   musicas: MusicaDoDia[];
+  /** Aulas que a liderança indicou e a pessoa ainda não passou desde o pedido, a mais antiga primeiro. */
+  indicadas?: { aulaId: string; motivo: string }[];
 }
 
 const quandoEOCulto = (dias: number) => (dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`);
@@ -118,9 +120,14 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
     ...d.musicas.filter((m) => m.treinadaHoje).map(itemMusica),
   ];
 
+  const pendente = (id: string) => !progresso.get(id)?.concluida;
+  const indicadas = (d.indicadas ?? []).filter((i, n, todas) => aulas.has(i.aulaId) && !feitasHoje.has(i.aulaId) && todas.findIndex((x) => x.aulaId === i.aulaId) === n);
+  /** Já está no dia, feita ou por indicação. */
+  const noDia = new Set([...feitasHoje, ...indicadas.map((i) => i.aulaId)]);
+
   const cobrados = new Set([...d.recentes, ...(d.foco ? [d.foco] : [])]);
   const paraRever = d.progresso
-    .filter((p) => p.concluida && p.revisarEm && !feitasHoje.has(p.aulaId) && cobrados.has(aulas.get(p.aulaId)?.instrumento as InstrumentoEnsino))
+    .filter((p) => p.concluida && p.revisarEm && !noDia.has(p.aulaId) && cobrados.has(aulas.get(p.aulaId)?.instrumento as InstrumentoEnsino))
     .sort((a, b) => a.revisarEm!.localeCompare(b.revisarEm!));
   const vencidas = paraRever.filter((p) => p.revisarEm! <= d.hoje)
     .map((p) => itemAula('revisao', p.aulaId, `Você passou com ${p.melhorNota}. Rever agora fixa.`));
@@ -128,7 +135,6 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
   const modulos = d.trilhas.find((t) => t.instrumento === d.foco)?.modulos ?? [];
   const emOrdem = modulos.flatMap((m) => m.aulas.map((a) => a.id));
   const doNivel = modulos.slice(((d.foco && d.niveis[d.foco]) ?? 1) - 1).flatMap((m) => m.aulas.map((a) => a.id));
-  const pendente = (id: string) => !progresso.get(id)?.concluida;
   // Terminou do nível para cima: faltam as aulas que ele pulou.
   const faltam = doNivel.some(pendente) ? doNivel.filter(pendente) : emOrdem.filter(pendente);
   const novas: ItemDoDia[] = [];
@@ -136,15 +142,15 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
   if (primeira && !feitasHoje.has(primeira)) {
     const anterior = emOrdem[emOrdem.indexOf(primeira) - 1];
     const emperrou = (progresso.get(primeira)?.tentativas ?? 0) >= TENTATIVAS_PARA_REFORCO;
-    if (emperrou && anterior && !feitasHoje.has(anterior) && !vencidas.some((v) => 'aulaId' in v && v.aulaId === anterior)) {
+    if (emperrou && anterior && !noDia.has(anterior) && !vencidas.some((v) => 'aulaId' in v && v.aulaId === anterior)) {
       novas.push(itemAula('reforco', anterior, `Para destravar "${aulas.get(primeira)!.titulo}".`));
     }
-    const pedida = aulaPedida(d, modulos, primeira, (id) => pendente(id) && !feitasHoje.has(id));
+    const pedida = aulaPedida(d, modulos, primeira, (id) => pendente(id) && !noDia.has(id));
     if (pedida) {
       faltam.splice(0, faltam.length, ...faltam.filter((id) => id !== pedida.aulaId));
       novas.unshift(itemAula('aula', pedida.aulaId, pedida.motivo));
     }
-    faltam.forEach((id, i) => novas.push(itemAula('aula', id, id !== primeira ? 'A seguinte da trilha.' : progresso.has(id) ? 'Falta passar nesta para seguir.' : 'A próxima da trilha.')));
+    faltam.forEach((id, i) => noDia.has(id) || novas.push(itemAula('aula', id, id !== primeira ? 'A seguinte da trilha.' : progresso.has(id) ? 'Falta passar nesta para seguir.' : 'A próxima da trilha.')));
   }
 
   const musicas = d.musicas.filter((m) => !m.treinadaHoje).sort((a, b) => a.diasAteOCulto - b.diasAteOCulto);
@@ -152,7 +158,7 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
   const outras = musicas.filter((m) => m.diasAteOCulto > DIAS_CULTO_PERTO).map(itemMusica);
 
   // Reveza as filas para nenhuma tomar o dia inteiro. O reforço anda junto com a aula que ele destrava.
-  const filas: ItemDoDia[][] = [urgentes, vencidas, novas, outras];
+  const filas: ItemDoDia[][] = [indicadas.map((i) => itemAula(pendente(i.aulaId) ? 'aula' : 'revisao', i.aulaId, i.motivo)), urgentes, vencidas, novas, outras];
   const candidatos: ItemDoDia[] = [];
   while (filas.some((f) => f.length)) {
     for (const fila of filas) {
