@@ -10,6 +10,7 @@ import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
+import { verTrocas } from '../servicos/trocas-acordes.js';
 import { verEscala } from '../servicos/escalas.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
@@ -172,7 +173,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
-    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, notas, tom, escalas, graus, vozes) e qual vale fazer agora. Só leitura.',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, notas, tom, escalas, trocas de acordes, graus, vozes) e qual vale fazer agora. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 
@@ -192,6 +193,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const teoria = await teoriaEmGraus(banco, usuarioId, tom);
     return teoria ? resposta(teoria) : { isError: true, content: [{ type: 'text' as const, text: 'Não conheço esse tom.' }] };
   });
+
+  servidor.registerTool('trocas_de_acordes_ver', {
+    title: 'Ver os pares de acordes para treinar a troca',
+    description: 'Lista pares de acordes para trocar durante um minuto, primeiro os das músicas dos cultos, com a posição no violão e o recorde da conta em cada um. O treino se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await verTrocas(banco, usuarioId)));
 
   servidor.registerTool('escala_do_tom_ver', {
     title: 'Ver a escala de um tom no instrumento',

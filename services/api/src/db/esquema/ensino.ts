@@ -54,6 +54,21 @@ export const praticas = pgTable('praticas', {
   ...carimbos,
 }, (t) => [index('praticas_usuario_dia').on(t.usuarioId, t.dia)]);
 
+/** Um minuto trocando entre dois acordes. Uma linha por par, com `de` antes de `para` na ordem do alfabeto. */
+export const trocasAcordes = pgTable('trocas_acordes', {
+  id: id(),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  de: text().notNull(),
+  para: text().notNull(),
+  recorde: integer().notNull(),
+  ultima: integer().notNull(),
+  vezes: integer().notNull(),
+  ...carimbos,
+}, (t) => [
+  uniqueIndex('trocas_acordes_par').on(t.usuarioId, t.de, t.para),
+  check('trocas_acordes_valores', sql`${t.ultima} between 0 and ${t.recorde} and ${t.vezes} > 0`),
+]);
+
 export const metasPratica = pgTable('metas_pratica', {
   usuarioId: uuid().primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),
   minutos: integer().notNull(),

@@ -99,6 +99,7 @@ O conteúdo das aulas fica no repositório ([ADR 0002](adr/0002-conteudo-das-aul
 | `perfis_musicais` | Nível atual por instrumento | Própria pessoa |
 | `progresso_aulas` | Melhor nota e próxima revisão | Própria pessoa |
 | `praticas` | Minutos e notas por dia | Própria pessoa |
+| `trocas_acordes` | Recorde de trocas em um minuto, por par de acordes | Própria pessoa |
 | `metas_pratica` | Meta diária e hora do lembrete | Própria pessoa |
 | `treinos_musica` | Treinos com as músicas da igreja | Própria pessoa |
 | `avisos_aula` | "Esta aula tem um erro" | Quem avisou e os revisores |

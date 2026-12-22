@@ -30,7 +30,7 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     const [ana, bia] = await Promise.all(['a', 'b'].map((x) => logar(app, enviador, `rapidos-${x}-${randomUUID().slice(0, 8)}@exemplo.com`)));
     const nada = await ver(ana!);
     expect(nada.itens.map((i) => [i.tipo, i.nivel, i.ultima, i.vezes])).toEqual([
-      ['ouvido', 1, null, 0], ['ritmo', 1, null, 0], ['leitura', 1, null, 0], ['tom', 1, null, 0], ['escalas', null, null, 0], ['graus', null, null, 0], ['vozes', null, null, 0],
+      ['ouvido', 1, null, 0], ['ritmo', 1, null, 0], ['leitura', 1, null, 0], ['tom', 1, null, 0], ['escalas', null, null, 0], ['trocas', null, null, 0], ['graus', null, null, 0], ['vozes', null, null, 0],
     ]);
     expect(nada.sugestao).toBe('ouvido');
 
@@ -45,7 +45,7 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     // Os que nunca foram feitos vêm antes.
     expect(depois.sugestao).toBe('leitura');
 
-    for (const t of ['leitura', 'tom', 'escalas', 'graus', 'vozes']) await fazer(t, 70);
+    for (const t of ['leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes']) await fazer(t, 70);
     expect((await ver(ana!)).sugestao).toBeNull();
     // O mais parado é o de dias atrás.
     const { id } = (await pedir(ana!, 'GET', '/eu')).json().usuario;
