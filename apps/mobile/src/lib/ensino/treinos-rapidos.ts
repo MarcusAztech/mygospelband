@@ -56,6 +56,21 @@ type Item = TreinosRapidos['itens'][number];
 /** Os que servem para o instrumento da pessoa vêm na frente; os outros continuam à mão. */
 export const separarTreinos = (itens: Item[]) => ({ meus: itens.filter((i) => i.paraMim), outros: itens.filter((i) => !i.paraMim) });
 
+/** Na ordem da Escola: do que todos treinam ao que é de um instrumento só. */
+const ASSUNTOS: { nome: string; icone: string; tipos: PraticaLivre[] }[] = [
+  { nome: 'Ouvido', icone: '🎧', tipos: ['ouvido', 'intervalos', 'frases'] },
+  { nome: 'Ritmo', icone: '🥁', tipos: ['ritmo', 'pulso'] },
+  { nome: 'Leitura e tons', icone: '🎼', tipos: ['leitura', 'tom', 'graus'] },
+  { nome: 'No instrumento', icone: '🎸', tipos: ['escalas', 'trocas'] },
+  { nome: 'Voz', icone: '🎤', tipos: ['vozes', 'aquecer'] },
+];
+
+/** Doze treinos seguidos viravam uma lista comprida demais no celular. `resumo` diz o que há dentro sem abrir. */
+export const porAssunto = (itens: Item[]) => ASSUNTOS
+  .map(({ nome, icone, tipos }) => ({ nome, icone, itens: tipos.flatMap((t) => itens.filter((i) => i.tipo === t)) }))
+  .filter((a) => a.itens.length > 0)
+  .map((a) => ({ ...a, resumo: a.itens.map((i) => RAPIDOS[i.tipo].nome).join(', ') }));
+
 /** O plano de hoje acabou e a meta ainda não: um treino rápido completa o dia. */
 export function rapidoParaSeguir(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos' | 'itens' | 'precisaNivelar'> | undefined, rapidos: TreinosRapidos | undefined) {
   if (!t || t.precisaNivelar) return null;

@@ -1,6 +1,6 @@
 import { PraticaLivre, type TreinosRapidos } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { fraseDaEvolucao, rapidoParaSeguir, RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
+import { fraseDaEvolucao, porAssunto, rapidoParaSeguir, RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
 
 const item = (x: Partial<TreinosRapidos['itens'][number]>): TreinosRapidos['itens'][number] => ({ tipo: 'tom', minutos: 2, paraMim: true, nivel: 1, ultima: null, vezes: 0, ...x });
 
@@ -22,6 +22,18 @@ describe('treinos do instrumento da pessoa', () => {
     const itens = [item({ tipo: 'ouvido' }), item({ tipo: 'tom', paraMim: false }), item({ tipo: 'ritmo' }), item({ tipo: 'trocas', paraMim: false })];
     const { meus, outros } = separarTreinos(itens);
     expect([meus.map((i) => i.tipo), outros.map((i) => i.tipo)]).toEqual([['ouvido', 'ritmo'], ['tom', 'trocas']]);
+  });
+});
+
+describe('treinos por assunto', () => {
+  it('todo treino está num assunto, e num só', () => {
+    const grupos = porAssunto(PraticaLivre.options.map((tipo) => item({ tipo })));
+    expect(grupos.flatMap((g) => g.itens.map((i) => i.tipo)).sort()).toEqual([...PraticaLivre.options].sort());
+    expect(new Set(grupos.map((g) => g.nome)).size).toBe(grupos.length);
+  });
+  it('só mostra assunto que tem treino, com os nomes à vista', () => {
+    const grupos = porAssunto([item({ tipo: 'ritmo' }), item({ tipo: 'ouvido' }), item({ tipo: 'frases' })]);
+    expect(grupos.map((g) => [g.nome, g.resumo])).toEqual([['Ouvido', 'Treino de ouvido, Repetir de ouvido'], ['Ritmo', 'Ler ritmo']]);
   });
 });
 
