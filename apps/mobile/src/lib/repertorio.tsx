@@ -16,6 +16,7 @@ import { ColarRepertorio, type Colada } from './musicas/colar-repertorio-tela';
 import { Declaracao } from './musicas/comunidade';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from './musicas/andamento';
+import { alternarCombinado, COMBINADOS, temCombinado } from './musicas/combinados';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { parecidas } from './musicas/parecidas';
 import { usePelaLetra } from './musicas/pela-letra';
@@ -242,9 +243,18 @@ function Recado({ valor, titulo, aoMudar }: { valor: string; titulo: string; aoM
   const [aberto, setAberto] = useState(false);
   if (!valor && !aberto) return <Acao titulo="Recado" rotulo={`Recado para a banda (${titulo})`} aoTocar={() => setAberto(true)} />;
   return (
-    <View style={{ width: '100%' }}>
-      <Campo value={valor} onChangeText={aoMudar} onFocus={() => setAberto(true)} autoFocus={aberto} maxLength={MAXIMO_RECADO_MUSICA}
+    <View style={{ width: '100%', gap: espaco.p }}>
+      <Campo value={valor} onChangeText={aoMudar} onFocus={() => setAberto(true)} autoFocus={aberto && !valor} maxLength={MAXIMO_RECADO_MUSICA}
         placeholder="Começa só com voz, emenda na próxima…" accessibilityLabel={`Recado para a banda (${titulo})`} />
+      {aberto && (
+        <Fila>
+          {COMBINADOS.map((c) => {
+            const tem = temCombinado(valor, c);
+            return <Acao key={c} titulo={tem ? `✓ ${c}` : c} rotulo={`${tem ? 'Tirar' : 'Pôr'} no recado: ${c}`} aoTocar={() => aoMudar(alternarCombinado(valor, c, MAXIMO_RECADO_MUSICA))} />;
+          })}
+          <Acao titulo="Fechar" rotulo={`Fechar os combinados de ${titulo}`} aoTocar={() => setAberto(false)} />
+        </Fila>
+      )}
     </View>
   );
 }
