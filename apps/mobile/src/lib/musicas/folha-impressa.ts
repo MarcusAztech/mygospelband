@@ -75,6 +75,7 @@ function musica(item: ItemRepertorio, numero: number, letra: Letra | undefined, 
 <div class="topo"><h2>${numero}. ${seguro(item.titulo)}</h2>${tom ? `<span class="tom">${seguro(tom)}</span>` : ''}</div>
 ${v ? `<p class="suave">${seguro(resumoVersao(v))}</p>` : ''}
 ${item.canta ? `<p><b>Canta:</b> ${seguro(item.canta.nome)}</p>` : ''}
+${item.recado ? `<p><b>Neste encontro:</b> ${seguro(item.recado)}</p>` : ''}
 ${mapa ? `<p><b>Mapa:</b> ${seguro(mapa)}</p>` : ''}
 ${v?.observacoes ? `<p>${seguro(v.observacoes)}</p>` : ''}
 ${outroTom ? `<p class="suave">${letra.tom ? `Cifra em ${seguro(letra.tom)}, como foi escrita.` : 'Cifra como foi escrita, sem tom informado.'}</p>` : ''}
