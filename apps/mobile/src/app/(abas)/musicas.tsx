@@ -8,7 +8,7 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao } from '@/lib/musicas/campos-musica';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, mesmoNome, NOME_TEMA, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_TEMA, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -33,9 +33,10 @@ export default function Musicas() {
   const todas = useMemo(() => daIgrejaPrimeiro(musicas.data?.itens ?? []), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(todas), [todas]);
   const pedidas = useMemo(() => sugeridas(todas), [todas]);
+  const faltando = useMemo(() => (igrejaId ? incompletas(todas) : []), [igrejaId, todas]);
   const iguais = useMemo(() => (lider ? mesmoNome(todas).length : 0), [lider, todas]);
-  const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | null>(null);
-  const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : [];
+  const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'faltando' | null>(null);
+  const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : grupo === 'faltando' ? faltando : [];
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
   const base = doGrupo.length > 0 ? doGrupo : todas;
   const lista = useMemo(() => filtrarMusicas(base, busca, tema), [base, busca, tema]);
@@ -63,11 +64,12 @@ export default function Musicas() {
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
       )}
-      {pedidas.length + esquecidas.length > 0 && (
+      {pedidas.length + esquecidas.length + faltando.length > 0 && (
         <Pilulas valor={grupo} aoEscolher={(g) => { setGrupo(g === grupo ? null : g); setMostrar(PAGINA); }}
           opcoes={[
             ...(pedidas.length > 0 ? [{ valor: 'sugeridas' as const, rotulo: `Sugeridas (${pedidas.length})` }] : []),
             ...(esquecidas.length > 0 ? [{ valor: 'esquecidas' as const, rotulo: `Faz tempo que não toca (${esquecidas.length})` }] : []),
+            ...(faltando.length > 0 ? [{ valor: 'faltando' as const, rotulo: `Falta completar (${faltando.length})` }] : []),
           ]} />
       )}
       {(carregando || musicas.isPending) && <ActivityIndicator color={cores.primaria} />}
@@ -80,6 +82,7 @@ export default function Musicas() {
       {lista.slice(0, mostrar).map((m) => {
         const v = versaoPrincipal(m);
         const uso = textoUso(m.uso);
+        const falta = grupo === 'faltando' ? oQueFalta(m) : null;
         const pedido = textoSugestao(m.sugestao);
         const cartao = (
           <Cartao>
@@ -89,6 +92,7 @@ export default function Musicas() {
                 <Text style={estilos.titulo} numberOfLines={1}>{m.titulo}</Text>
                 <Texto suave>{(v ? resumoVersao(v) : [m.autores.join(', '), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ')) || 'Sem versão indicada'}</Texto>
                 {uso && <Texto suave>{uso}</Texto>}
+                {falta && <Texto suave>{falta}</Texto>}
                 {pedido && <Texto suave>{pedido}</Texto>}
                 {m.versoes.length > 1 && <Texto suave>{`${m.versoes.length} versões`}</Texto>}
               </View>
