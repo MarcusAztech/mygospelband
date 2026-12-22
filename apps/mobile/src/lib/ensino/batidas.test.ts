@@ -1,6 +1,6 @@
 import type { Batida } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -59,5 +59,26 @@ describe('batidas', () => {
     expect(ultimoCompasso(mao)).toBe(0);
     expect(ultimoCompasso({ ...levada, tempos: 16 })).toBe(3);
     expect(ultimoCompasso({ ...seis, tempos: 8 })).toBe(3);
+  });
+});
+
+describe('voltar de uma batida escolhida', () => {
+  const minha = { id: 'mao', nome: 'Minha' };
+  const daBanda = { id: 'banda', nome: 'Da banda' };
+  const t = { instrumento: 'violao' as const, batida: null, batidaDaIgreja: null };
+  it('sem escolha de ninguém, não há o que desfazer', () => {
+    expect(trocasDaBatida(t, null)).toEqual([]);
+  });
+  it('só com a minha, volta para a comum', () => {
+    expect(trocasDaBatida({ ...t, batida: minha }, 'mao')).toEqual([{ titulo: 'Voltar para a batida comum', id: null }]);
+    expect(trocasDaBatida({ ...t, instrumento: 'bateria' }, 'nao-serve')).toEqual([{ titulo: 'Voltar para a levada comum', id: null }]);
+  });
+  it('com a combinada em uso, a comum vira uma escolha minha', () => {
+    expect(trocasDaBatida({ ...t, batida: daBanda, batidaDaIgreja: daBanda }, null)).toEqual([{ titulo: 'Usar a batida comum', id: 'comum' }]);
+  });
+  it('fora da combinada, oferece voltar para ela', () => {
+    const volta = { titulo: 'Usar a combinada com a banda: Da banda', id: null };
+    expect(trocasDaBatida({ ...t, batidaDaIgreja: daBanda }, 'comum')).toEqual([volta]);
+    expect(trocasDaBatida({ ...t, batida: minha, batidaDaIgreja: daBanda }, 'mao')).toEqual([volta, { titulo: 'Usar a batida comum', id: 'comum' }]);
   });
 });

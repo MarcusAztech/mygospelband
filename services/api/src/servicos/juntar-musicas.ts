@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { musicas, musicaVersoes, preparos, publicacoes, repertorioItens, sessoesPratica } from '../db/esquema/index.js';
+import { passarBatidas } from './batidas-combinadas.js';
 
 type Junta = { resultado: 'ok'; repetida: typeof musicas.$inferSelect } | { resultado: 'nada' | 'publicada' };
 
@@ -35,6 +36,7 @@ export async function juntarMusicas(tx: Transacao, igrejaId: string, ficaId: str
     tx.select({ id: preparos.membroId }).from(preparos).where(eq(preparos.musicaId, ficaId)))));
   await tx.update(sessoesPratica).set({ musicaId: ficaId }).where(eq(sessoesPratica.musicaId, repetidaId));
 
+  await passarBatidas(tx, igrejaId, ficaId, repetidaId);
   await tx.execute(sql`SELECT mgb_juntar_musicas(${ficaId}, ${repetidaId})`);
 
   // Aproveita o que faltava no cadastro. O catálogo público não muda.

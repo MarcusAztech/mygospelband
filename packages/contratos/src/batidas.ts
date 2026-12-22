@@ -36,6 +36,19 @@ export const VerBatidas = z.object({
 });
 export type VerBatidas = z.infer<typeof VerBatidas>;
 
+/** O que a liderança combinou para uma música, por instrumento. Vale no treino de todos da igreja. */
+export const BatidasCombinadas = z.object({
+  itens: z.array(z.object({ instrumento: InstrumentoBatida, batida: z.object({ id: z.string(), nome: z.string() }) })),
+});
+export type BatidasCombinadas = z.infer<typeof BatidasCombinadas>;
+
+/** `batidaId` nulo volta para a comum do compasso. */
+export const CombinarBatida = z.object({ instrumento: InstrumentoBatida, batidaId: z.string().max(60).nullable() });
+export type CombinarBatida = z.infer<typeof CombinarBatida>;
+
+/** No lugar do id de uma batida, pede a comum do compasso mesmo quando a igreja combinou outra. */
+export const BATIDA_COMUM = 'comum';
+
 /** O compasso em que se procura a batida da música. Sem compasso no cadastro, 4/4; nulo quando não há batida para ele. */
 export function compassoDaBatida(compasso: string | null): CompassoBatida | null {
   switch (compasso ?? '4/4') {

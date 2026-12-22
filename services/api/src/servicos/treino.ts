@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, type RegistrarTreino, type Treino, type TreinoFeito } from '@mgb/contratos';
+import { BATIDA_COMUM, InstrumentoEnsino, type RegistrarTreino, type Treino, type TreinoFeito } from '@mgb/contratos';
 import { and, desc, eq } from 'drizzle-orm';
 import { diaLocal, MINUTOS_MUSICA } from '../conteudo/dia.js';
 import { aulasDaMusica } from '../conteudo/aulas-da-musica.js';
@@ -6,31 +6,38 @@ import { batidaQueServe } from '../conteudo/batidas.js';
 import { montarMusica, montarTreino, partesNoTom } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
 import { musicas, perfisMusicais, praticas, progressoAulas, treinosMusica } from '../db/esquema/index.js';
+import { batidasDaIgreja } from './batidas-combinadas.js';
 import { buscarLetra } from './letras.js';
 import { itensPorCulto } from './repertorios.js';
 
 /**
  * Treino de uma música do repertório do culto, usado pela rota REST e pelo MCP. Vale o tom do culto; sem ele, o da versão.
- * `batidaId` é a batida ou levada que a pessoa escolheu na biblioteca. Nulo se a música não está no repertório que a igreja enxerga. Precisa rodar dentro de comContexto.
+ * `batidaId` é a batida ou levada que a pessoa escolheu na biblioteca; sem ela, vale a que a liderança combinou. Nulo se a música não está no repertório que a igreja enxerga. Precisa rodar dentro de comContexto.
  */
-export async function treinoDaMusica(tx: Transacao, usuarioId: string, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino,
+export async function treinoDaMusica(tx: Transacao, { usuarioId, igrejaId }: { usuarioId: string; igrejaId: string }, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino,
   batidaId?: string): Promise<Treino | null> {
   const item = (await itensPorCulto(tx, [cultoId])).get(cultoId)?.find((i) => i.musicaId === musicaId);
   if (!item) return null;
   const dados = { tom: item.tom ?? item.versao?.tom ?? null, bpm: item.versao?.bpm ?? null, compasso: item.versao?.compasso ?? null };
-  const batida = batidaId ? batidaQueServe(batidaId, instrumento, dados) : null;
+  const combinada = (await batidasDaIgreja(tx, igrejaId, musicaId))?.itens.find((i) => i.instrumento === instrumento)?.batida.id;
+  const daIgreja = combinada ? batidaQueServe(combinada, instrumento, dados) : null;
+  const emUso = !batidaId ? daIgreja : batidaId === BATIDA_COMUM ? null : batidaQueServe(batidaId, instrumento, dados);
+  const batida = emUso && { ...emUso, combinada: emUso.id === daIgreja?.id };
   const letra = item.versao && dados.tom ? await buscarLetra(tx, musicaId, item.versao.id) : null;
   const cifra = letra && partesNoTom(letra, dados.tom!);
   const { exercicios, avisos } = montarTreino(instrumento, { ...dados, batida, cifra: cifra?.flatMap((p) => p.acordes) });
-  if (batidaId && !batida) avisos.push('A batida escolhida não serve para o compasso e o andamento de agora, então usei a comum.');
+  if (!batidaId && combinada && !daIgreja) avisos.push('A batida que a liderança combinou não serve para o compasso e o andamento de agora, então usei a comum.');
+  if (batidaId && batidaId !== BATIDA_COMUM && !batida) avisos.push('A batida escolhida não serve para o compasso e o andamento de agora, então usei a comum.');
   if (letra?.conteudo && !cifra && instrumento !== 'bateria' && instrumento !== 'voz') {
     avisos.push(letra.tom ? `A cifra está em ${letra.tom} e o culto em ${dados.tom}, por isso não usei os acordes dela.`
       : 'A cifra salva não diz em que tom foi escrita. Com o tom, o treino usa os acordes dela.');
   }
   const inteira = montarMusica(instrumento, { ...dados, batida, mapa: item.versao?.mapa ?? [], cifra });
   const aulas = aulasDaMusica(instrumento, { ...dados, cifra: cifra?.flatMap((p) => p.acordes) }, await naTrilha(tx, usuarioId, instrumento));
-  return { musicaId, titulo: item.titulo, instrumento, ...dados, batida: batida && { id: batida.id, nome: batida.nome }, exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira, aulas };
+  return { musicaId, titulo: item.titulo, instrumento, ...dados, batida: resumo(batida), batidaDaIgreja: resumo(daIgreja), exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira, aulas };
 }
+
+const resumo = (b: { id: string; nome: string } | null) => b && { id: b.id, nome: b.nome };
 
 /** Onde a pessoa está na trilha do instrumento. */
 async function naTrilha(tx: Transacao, usuarioId: string, instrumento: InstrumentoEnsino) {

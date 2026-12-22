@@ -1,4 +1,4 @@
-import { type Batida, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
+import { BATIDA_COMUM, type Batida, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
 
 /** As batidas da biblioteca viradas em exercício e em som. Sem React, para poder testar. */
 
@@ -59,6 +59,15 @@ export function batidasDaMusica({ musicaId, titulo, instrumento, compasso, bpm }
   const qual = InstrumentoBatida.safeParse(instrumento).data;
   const c = compassoDaBatida(compasso);
   return qual && c && bpm ? { instrumento: qual, compasso: c, bpm, musica: titulo, musicaId } : null;
+}
+
+/** O que dá para desfazer na batida da música. `minha` é a escolha guardada no aparelho; nulo segue a igreja ou, sem combinado, a comum. */
+export function trocasDaBatida({ instrumento, batida, batidaDaIgreja }: Pick<Treino, 'instrumento' | 'batida' | 'batidaDaIgreja'>, minha: string | null) {
+  const nome = instrumento === 'bateria' ? 'levada' : 'batida';
+  const trocas: { titulo: string; id: string | null }[] = [];
+  if (batidaDaIgreja && minha && minha !== batidaDaIgreja.id) trocas.push({ titulo: `Usar a combinada com a banda: ${batidaDaIgreja.nome}`, id: null });
+  if (minha !== BATIDA_COMUM && (batida || minha)) trocas.push(batidaDaIgreja ? { titulo: `Usar a ${nome} comum`, id: BATIDA_COMUM } : { titulo: `Voltar para a ${nome} comum`, id: null });
+  return trocas;
 }
 
 /** `musica` é o que veio do treino pelo endereço da tela. Fora do andamento da batida, o treino voltaria para a comum. */
