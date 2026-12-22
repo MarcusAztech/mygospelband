@@ -35,4 +35,10 @@ describe('pendências da escala', () => {
     ], agora);
     expect(r.map((p) => [p.texto, p.peso])).toEqual([['Ana pediu troca (Violão): ninguém assumiu ainda', 0]]);
   });
+
+  it('avisa vaga do ministério sem gente (quem recusou não conta)', () => {
+    const c = { ...culto('x', 2, [pessoa('Ana', 'Voz', 'confirmado'), pessoa('Bia', 'Baixo', 'recusado')]), ministerioId: 'm1' };
+    const vagas = new Map([['m1', [{ instrumento: 'voz' as const, quantidade: 3 }, { instrumento: 'baixo' as const, quantidade: 1 }]]]);
+    expect(pendenciasDaEscala([c], agora, 14, vagas).map((p) => p.texto)).toEqual(['Bia não pode ir (Baixo)', 'falta Voz (2), Baixo']);
+  });
 });

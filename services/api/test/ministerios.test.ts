@@ -55,7 +55,16 @@ describe.skipIf(!temBanco)('ministérios, instrumentos da igreja, convidado e av
   it('altera só os campos enviados', async () => {
     const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${ministerio}`, { nome: 'Louvor', nivel: 'misto' });
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ nome: 'Louvor', nivel: 'misto', local: 'Templo principal', tipoBanda: 'Banda completa' });
+    expect(r.json()).toMatchObject({ nome: 'Louvor', nivel: 'misto', local: 'Templo principal', tipoBanda: 'Banda completa', vagas: null });
+  });
+
+  it('guarda as vagas da escala e recusa instrumento repetido', async () => {
+    const vagas = [{ instrumento: 'voz', quantidade: 2 }, { instrumento: 'teclado', quantidade: 1 }];
+    const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${ministerio}`, { nome: 'Louvor', vagas });
+    expect(r.json().vagas).toEqual(vagas);
+    const repetido = [{ instrumento: 'voz', quantidade: 1 }, { instrumento: 'voz', quantidade: 2 }];
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${ministerio}`, { nome: 'Louvor', vagas: repetido })).statusCode).toBe(400);
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${ministerio}`, { nome: 'Louvor', vagas: [{ instrumento: 'outro', quantidade: 1 }] })).statusCode).toBe(400);
   });
 
   it('define os membros com mais de um instrumento e mostra o avatar', async () => {

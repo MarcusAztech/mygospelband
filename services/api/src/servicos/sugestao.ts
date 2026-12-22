@@ -49,8 +49,11 @@ const ordemRodizio = (a: Candidato, b: Candidato) => a.vezes - b.vezes
   || a.nome.localeCompare(b.nome, 'pt-BR');
 
 /** Vagas que faltam: as da formação menos as funções já preenchidas na escala. */
-export function vagasQueFaltam(tipoBanda: string | null, tocados: Instrumento[], preenchidas: string[]): Instrumento[] {
-  const base = FORMACOES[(tipoBanda ?? '').trim().toLowerCase()]
+export function vagasQueFaltam(
+  tipoBanda: string | null, tocados: Instrumento[], preenchidas: string[], vagas?: { instrumento: string; quantidade: number }[] | null,
+): Instrumento[] {
+  const base = (vagas?.length ? vagas.flatMap((v) => Array<Instrumento>(v.quantidade).fill(v.instrumento as Instrumento)) : null)
+    ?? FORMACOES[(tipoBanda ?? '').trim().toLowerCase()]
     ?? [...new Set(tocados.filter((i) => i !== 'outro'))].flatMap((i) => (i === 'voz' ? ['voz', 'voz'] as Instrumento[] : [i]));
   const restantes = [...preenchidas];
   return base.filter((i) => {
@@ -137,7 +140,7 @@ export async function sugestaoDoCulto(tx: Transacao, cultoId: string): Promise<S
   if (!dados) return null;
   const { ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
-    naEscala.map((e) => e.funcao));
+    naEscala.map((e) => e.funcao), ministerio?.vagas);
   return sugerir(vagas, candidatos);
 }
 

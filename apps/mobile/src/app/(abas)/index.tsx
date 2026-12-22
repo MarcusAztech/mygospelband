@@ -58,7 +58,11 @@ export default function Hoje() {
   const nome = eu.data?.usuario.nome.split(' ')[0];
   const papel = eu.data?.igrejas[0]?.papel;
   const lider = papel === 'lider' || papel === 'admin';
-  const pendencias = lider && cultos.data ? pendenciasDaEscala(cultos.data.itens, new Date()) : [];
+  const ministerios = useQuery({
+    queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId && lider,
+  });
+  const vagas = new Map((ministerios.data?.itens ?? []).flatMap((m) => (m.vagas ? [[m.id, m.vagas] as const] : [])));
+  const pendencias = lider && cultos.data ? pendenciasDaEscala(cultos.data.itens, new Date(), 14, vagas) : [];
 
   const fala = !token
     ? 'Oi! Eu sou o Tico, o metrônomo sincero. Entra aí que eu te mostro tua escala e o que falta treinar.'

@@ -1,4 +1,4 @@
-import type { Culto, Membro, SugestaoEscala } from '@mgb/contratos';
+import { faltamNasVagas, fraseDasVagas, type Culto, type Membro, type SugestaoEscala } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -207,10 +207,13 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     onSuccess: atualizar,
   });
   const cobrar = useMutation({ mutationFn: () => api.cobrarEscala(token, igrejaId, culto.id) });
+  const faltam = ministerio?.vagas ? faltamNasVagas(ministerio.vagas, culto.escala) : [];
 
   return (
     <Cartao titulo="Escala">
       {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
+      {futuro && faltam.length > 0 && <Etiqueta tom="ambar">{`Falta: ${fraseDasVagas(faltam)}`}</Etiqueta>}
+      {futuro && ministerio?.vagas && faltam.length === 0 && culto.escala.length > 0 && <Etiqueta tom="marca">Vagas completas ✓</Etiqueta>}
       {culto.escala.map((e) => (
         <View key={e.id} style={estilos.linha}>
           <Avatar nome={e.nome} pixel={e.avatar} tamanho={40} />
