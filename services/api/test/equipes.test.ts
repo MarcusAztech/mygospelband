@@ -76,6 +76,19 @@ describe.skipIf(!temBanco)('equipes fixas', () => {
     expect((await pedir(ana, 'GET', `/igrejas/${igreja}/escala-do-mes?mes=2027-13`)).statusCode).toBe(400);
   });
 
+  it('copia a escala de outro encontro, sem repetir quem já está', async () => {
+    const outro = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 11 * 86_400_000).toISOString() })).json().id;
+    expect((await pedir(ana, 'POST', `/igrejas/${igreja}/cultos/${outro}/copiar-escala/${culto}`)).statusCode).toBe(403);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${outro}/copiar-escala/${outro}`)).statusCode).toBe(422);
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${outro}/copiar-escala/${culto}`);
+    expect(r.statusCode).toBe(201);
+    expect(r.json().escalados).toBe(2);
+    expect(r.json().culto.escala.map((e: { funcao: string }) => e.funcao).sort()).toEqual(['Violão', 'Voz']);
+    const de_novo = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${outro}/copiar-escala/${culto}`)).json();
+    expect(de_novo.escalados).toBe(0);
+    expect(de_novo.pulados.every((p: { motivo: string }) => p.motivo === 'ja_escalado')).toBe(true);
+  });
+
   it('muda e apaga', async () => {
     const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/equipes/${equipe}`, { nome: 'Equipe B', itens: [{ membroId: membroAna, funcao: 'Baixo' }] });
     expect(r.json()).toMatchObject({ nome: 'Equipe B', itens: [{ funcao: 'Baixo' }] });
