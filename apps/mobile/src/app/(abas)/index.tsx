@@ -9,6 +9,7 @@ import { pendenciasDaEscala } from '@/lib/ministerio/pendencias';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { minhasProximas } from '@/lib/minhas-escalas';
 import { nomeDoEvento } from '@/lib/evento';
+import { FaltaNoRepertorio } from '@/lib/musicas/falta-no-culto-cartao';
 import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -156,6 +157,8 @@ export default function Hoje() {
           {pendencias.length > 6 && <Texto suave>{`E mais ${pendencias.length - 6}. Veja no Ministério.`}</Texto>}
         </Cartao>
       )}
+
+      {lider && token && igrejaId && cultos.data && <FaltaNoRepertorio cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
 
       <TicoDiz humor={minha?.confirmacao === 'pendente' ? 'desconfiado' : 'sorrindo'}>{fala}</TicoDiz>
 
