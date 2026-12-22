@@ -117,7 +117,7 @@ export default function MusicaNova() {
               <Acao titulo="Começar do zero" aoTocar={() => { setMusica(vazia); setVersao(versaoInicial); setRetomada(null); if (lido.data) usarDados(lido.data); }} />
             </Cartao>
           )}
-          <AcharMusica token={token} inicial={params.titulo ?? ''} aoEscolher={(e) => {
+          <AcharMusica token={token} inicial={params.titulo ?? ''} aoUsarNome={(titulo) => setMusica((m) => ({ ...m, titulo }))} aoEscolher={(e) => {
             // Escolher um resultado é dizer "é esta": troca o que veio da busca e guarda o resto.
             setMusica((m) => ({ ...m, titulo: e.titulo, origem: e.interprete ? `Gravação de outro artista: ${e.interprete}` : m.origem }));
             setVersao((v) => ({ ...v, interprete: e.interprete ?? '', nome: e.versao ?? '', duracao: e.duracaoSegundos ? duracaoTexto(e.duracaoSegundos) : '' }));
