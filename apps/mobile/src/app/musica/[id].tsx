@@ -12,6 +12,7 @@ import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao,
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
+import { TomPorVoz } from '@/lib/musicas/tom-por-voz';
 import { SugestaoDaMusica } from '@/lib/musicas/sugestao';
 import { duracaoTexto, NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -58,6 +59,7 @@ export default function PaginaMusica() {
                 anexos={v.daIgreja && (
                   <>
                     <LetraDaVersao versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
+                    <TomPorVoz versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} />
                     <PartiturasDaVersao versaoId={v.id} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
                   </>
                 )} />))}

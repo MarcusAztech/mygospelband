@@ -32,6 +32,7 @@ import { rotasEquipes } from './rotas/equipes.js';
 import { rotasMusicas } from './rotas/musicas.js';
 import { rotasPartituras } from './rotas/partituras.js';
 import { rotasProntidao } from './rotas/prontidao.js';
+import { rotasVoz } from './rotas/voz.js';
 import { rotasTelao } from './rotas/telao.js';
 import { rotasTreino } from './rotas/treino.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
@@ -117,6 +118,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
   await app.register(rotasTreino, { prefix: '/v1' });
+  await app.register(rotasVoz, { prefix: '/v1' });
   const urlPublica = opcoes.urlPublica ?? 'https://mygospelband.aztech.dev.br';
   await app.register(rotasPartituras, { prefix: '/v1' });
   await app.register(rotasTelao, { prefix: '/v1' });

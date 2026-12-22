@@ -1,5 +1,6 @@
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
+import { tonsPorVoz } from '../servicos/voz.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
@@ -452,6 +453,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, cultoId, musicaId, instrumento));
     return treino ? resposta(treino) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está no repertório deste culto.' }] };
+  });
+
+  servidor.registerTool('tons_por_voz_ver', {
+    title: 'Ver o tom sugerido para cada cantor',
+    description: 'Para uma versão da música, mostra o tom em que a melodia cabe na voz de cada pessoa da igreja que mediu a extensão. Não mostra as notas da pessoa. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      musicaId: z.uuid().describe('Id da música (veja a ferramenta "musicas_da_igreja_listar")'),
+      versaoId: z.uuid().describe('Id da versão da música'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, musicaId, versaoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const tons = await comContexto(banco, { usuarioId, igrejaId }, (tx) => tonsPorVoz(tx, igrejaId, musicaId, versaoId));
+    return tons ? resposta(tons) : { isError: true, content: [{ type: 'text' as const, text: 'Versão não encontrada.' }] };
   });
 
   servidor.registerTool('treinos_listar', {

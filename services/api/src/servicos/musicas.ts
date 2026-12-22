@@ -106,7 +106,7 @@ async function tonsDeQuemCanta(tx: Transacao, ids: string[]): Promise<Map<string
 }
 
 function paraVersao(v: typeof musicaVersoes.$inferSelect): VersaoMusica {
-  const { igrejaId, musicaId: _m, criadoEm: _c, alteradoEm: _a, ...resto } = v;
+  const { igrejaId, musicaId: _m, melodia: _n, criadoEm: _c, alteradoEm: _a, ...resto } = v;
   return { ...resto, daIgreja: igrejaId !== null };
 }
 
