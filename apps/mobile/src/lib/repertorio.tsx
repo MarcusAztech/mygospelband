@@ -8,7 +8,7 @@ import { Botao, Campo } from './campos';
 import { Cartao, Texto } from './componentes';
 import { dataBonita } from './datas';
 import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
@@ -31,13 +31,15 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const [busca, setBusca] = useState('');
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
-  const [soEsquecidas, setSoEsquecidas] = useState(false);
+  const pedidas = useMemo(() => sugeridas(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
+  const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | null>(null);
   const encontradas = useMemo(() => {
     const jaTem = new Set(itens.map((i) => i.musicaId));
     // Quem digita procura em tudo: senão o app ofereceria cadastrar de novo uma música que já existe.
-    const base = soEsquecidas && !busca && esquecidas.length > 0 ? esquecidas : daIgrejaPrimeiro(musicas.data?.itens ?? []);
+    const doGrupo = busca ? [] : grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : [];
+    const base = doGrupo.length > 0 ? doGrupo : daIgrejaPrimeiro(musicas.data?.itens ?? []);
     return filtrarMusicas(base, busca).filter((m) => !jaTem.has(m.id)).slice(0, busca ? 8 : 5);
-  }, [busca, musicas.data, itens, soEsquecidas, esquecidas]);
+  }, [busca, musicas.data, itens, grupo, pedidas, esquecidas]);
 
   const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
   const adicionar = useCallback((m: Musica) => {
@@ -85,9 +87,12 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
 
       <Rotulo>Adicionar música</Rotulo>
       <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por título, autor ou artista…" autoCorrect={false} />
-      {esquecidas.length > 0 && !busca && (
-        <Pilulas opcoes={[{ valor: 'esquecidas', rotulo: 'Faz tempo que não toca' }]} valor={soEsquecidas ? 'esquecidas' : null}
-          aoEscolher={() => setSoEsquecidas((s) => !s)} />
+      {pedidas.length + esquecidas.length > 0 && !busca && (
+        <Pilulas valor={grupo} aoEscolher={(g) => setGrupo(g === grupo ? null : g)}
+          opcoes={[
+            ...(pedidas.length > 0 ? [{ valor: 'sugeridas' as const, rotulo: `Sugeridas pela banda (${pedidas.length})` }] : []),
+            ...(esquecidas.length > 0 ? [{ valor: 'esquecidas' as const, rotulo: 'Faz tempo que não toca' }] : []),
+          ]} />
       )}
       {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
       {itens.length < 30 && encontradas.map((m) => (
@@ -95,6 +100,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
           <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
           {versaoPrincipal(m) && <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto>}
           {textoUso(m.uso) && <Texto suave>{textoUso(m.uso)}</Texto>}
+          {m.sugestao && <Texto suave>{textoSugestao(m.sugestao)}</Texto>}
         </Pressable>
       ))}
       {musicas.data && encontradas.length === 0 && <Texto suave>{busca ? 'Nada com essa busca.' : 'Não há outras músicas no catálogo.'}</Texto>}

@@ -1,4 +1,4 @@
-import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, Musica, MusicasCriadas, SalvarMusica, SalvarVersao } from '@mgb/contratos';
+import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, Musica, MusicasCriadas, SalvarMusica, SalvarVersao, SugerirMusica } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { lerLink, type Buscar } from '../servicos/links.js';
 import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, salvarVersao } from '../servicos/musicas.js';
+import { sugerir, tirarSugestao } from '../servicos/sugestoes-musica.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -162,6 +163,48 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar }> = asyn
       if (r === 'usada') return res.code(409).send({ erro: 'em_uso', mensagem: 'Essa música está em um repertório. Tire de lá antes de apagar.' });
       if (r === 'nada') return res.code(404).send(semMusica);
       return res.code(204).send(null);
+    });
+
+    // ---------- Sugestões ----------
+
+    privado.put('/igrejas/:igrejaId/musicas/:musicaId/sugestao', {
+      schema: {
+        summary: 'Sugere a música para o repertório (qualquer membro)',
+        description: 'Uma sugestão por pessoa em cada música. Ela sai da lista quando a música entra num culto ou evento posterior ao pedido.',
+        tags: ['músicas'], operationId: 'sugerirMusica', security: seguranca,
+        params: ParamMusica, body: SugerirMusica, response: { 200: Musica, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        const antes = await buscarMusica(tx, req.params.musicaId);
+        if (!antes) return null;
+        await sugerir(tx, ctx, antes.id, req.body.recado);
+        if (!antes.sugestao?.minha) await auditar(tx, ctx, 'sugerir', 'musicas', antes.id, { titulo: antes.titulo });
+        return buscarMusica(tx, antes.id);
+      });
+      return m ?? res.code(404).send(semMusica);
+    });
+
+    privado.delete('/igrejas/:igrejaId/musicas/:musicaId/sugestao', {
+      schema: {
+        summary: 'Tira a própria sugestão; com todas=1, a liderança dispensa a de todos',
+        tags: ['músicas'], operationId: 'tirarSugestaoDeMusica', security: seguranca,
+        params: ParamMusica, querystring: z.object({ todas: z.enum(['0', '1']).default('0') }),
+        response: { 200: Musica, 401: Erro, 403: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const todas = req.query.todas === '1';
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, todas ? PAPEIS_GESTAO : undefined);
+      if (!ctx) return;
+      const m = await comContexto(app.banco, ctx, async (tx) => {
+        const havia = await tirarSugestao(tx, ctx, req.params.musicaId, todas);
+        const depois = await buscarMusica(tx, req.params.musicaId);
+        if (havia && todas && depois) await auditar(tx, ctx, 'dispensar_sugestao', 'musicas', depois.id, { titulo: depois.titulo });
+        return depois;
+      });
+      return m ?? res.code(404).send(semMusica);
     });
 
     // ---------- Versões ----------

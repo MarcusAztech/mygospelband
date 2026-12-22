@@ -51,6 +51,8 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
+    case 'sugerir:musicas': return `sugeriu a música${aspas(d.titulo)}`;
+    case 'dispensar_sugestao:musicas': return `tirou das sugestões a música${aspas(d.titulo)}`;
     case 'criar_lote:musicas': return d.quantas === 1 ? 'cadastrou 1 música pela lista' : `cadastrou ${Number(d.quantas) || 'várias'} músicas de uma vez`;
     case 'publicar_comunidade:publicacoes': return 'mandou uma música para a comunidade';
     case 'retirar_comunidade:publicacoes': return 'retirou uma música da comunidade';

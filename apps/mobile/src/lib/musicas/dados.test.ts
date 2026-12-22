@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, pulsosDoCompasso, textoUso } from './dados';
+import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, pulsosDoCompasso, sugeridas, textoSugestao, textoUso } from './dados';
 import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -45,6 +45,14 @@ describe('dados da música', () => {
       musica('Nunca', { uso: uso({}) }),
     ];
     expect(fazTempo(lista, agora).map((m) => m.titulo)).toEqual(['Um ano', 'Dois meses']);
+  });
+
+  it('sugeridas: a mais pedida primeiro, com os nomes resumidos', () => {
+    const s = (...nomes: string[]) => ({ minha: false, por: nomes.map((nome) => ({ nome, recado: null })) });
+    const lista = [musica('Uma', { sugestao: s('Ana Souza') }), musica('Nenhuma', { sugestao: null }), musica('Quatro', { sugestao: s('Ana', 'Beto', 'Caio', 'Duda') })];
+    expect(sugeridas(lista).map((m) => textoSugestao(m.sugestao))).toEqual(['Sugerida por Ana, Beto e mais 2', 'Sugerida por Ana']);
+    expect(textoSugestao(s('Ana', 'Beto'))).toBe('Sugerida por Ana e Beto');
+    expect(textoSugestao(null)).toBeNull();
   });
 
   it('a música recém-cadastrada é entregue uma vez só, e só para a igreja certa', () => {

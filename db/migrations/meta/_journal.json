@@ -134,6 +134,13 @@
       "when": 1797896665078,
       "tag": "0018_aviso_tipo_evento",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797898903062,
+      "tag": "0019_sugestoes_musica",
+      "breakpoints": true
     }
   ]
 }

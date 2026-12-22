@@ -11,6 +11,7 @@ import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao,
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
+import { SugestaoDaMusica } from '@/lib/musicas/sugestao';
 import { NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -47,6 +48,8 @@ export default function PaginaMusica() {
                 <Texto suave>{`Origem: ${m.origemDeclarada}`}</Texto>
               </Cartao>
             )}
+
+          <SugestaoDaMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} />
 
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />

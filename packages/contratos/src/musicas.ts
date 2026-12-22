@@ -115,6 +115,16 @@ export const UsoMusica = z.object({
 });
 export type UsoMusica = z.infer<typeof UsoMusica>;
 
+/** Quem da igreja pediu para tocar a música. Some quando ela entra num culto depois do pedido. */
+export const SugestaoMusica = z.object({
+  por: z.array(z.object({ nome: z.string(), recado: z.string().nullable() })),
+  /** Quem fez o pedido à API também sugeriu. */
+  minha: z.boolean(),
+});
+export type SugestaoMusica = z.infer<typeof SugestaoMusica>;
+export const SugerirMusica = z.object({ recado: z.string().trim().max(200).transform((t) => t || null).nullable().default(null) });
+export type SugerirMusica = z.input<typeof SugerirMusica>;
+
 export const Musica = z.object({
   id: z.uuid(),
   titulo: z.string(),
@@ -128,6 +138,7 @@ export const Musica = z.object({
   versoes: z.array(VersaoMusica),
   /** Só vem nos pedidos feitos dentro de uma igreja. */
   uso: UsoMusica.optional(),
+  sugestao: SugestaoMusica.nullable().optional(),
 });
 export type Musica = z.infer<typeof Musica>;
 
