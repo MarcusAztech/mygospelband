@@ -28,7 +28,7 @@ import { DenunciasNoHoje } from '@/lib/ministerio/denuncia';
 import { ComoFoiNoHoje } from '@/lib/ministerio/como-foi';
 import { TarefasNoHoje } from '@/lib/ministerio/tarefas';
 import { VagasNoHoje } from '@/lib/ministerio/vagas';
-import { AniversariantesNoHoje } from '@/lib/ministerio/aniversarios';
+import { AniversariantesNoHoje, MarcosNoHoje } from '@/lib/ministerio/aniversarios';
 
 function saudacao() {
   const h = new Date().getHours();
@@ -159,6 +159,7 @@ export default function Hoje() {
       {token && igrejaId && <VagasParaAssumir igrejaId={igrejaId} token={token} />}
 
       {token && igrejaId && <AniversariantesNoHoje igrejaId={igrejaId} token={token} usuarioId={meuId} />}
+      {token && igrejaId && <MarcosNoHoje igrejaId={igrejaId} token={token} usuarioId={meuId} />}
 
       {token && igrejaId && <RetrospectivaNoHoje igrejaId={igrejaId} token={token} />}
 

@@ -4,7 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
 import { cores, espaco, fontes } from '../tema';
 import { semitons } from '../tom';
-import { Acao } from './campos-musica';
+import { acordesDaLetra } from './acordes-da-letra';
+import { AcordesDaMusica } from './acordes-da-musica';
+import { Acao, Fila } from './campos-musica';
 import { VerAcorde } from './ver-acorde';
 
 /** Letra com os acordes em cima da sílaba, já no tom pedido. A linha quebra entre palavras, então serve em tela pequena. */
@@ -32,6 +34,7 @@ export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar, mudo 
   const linhas = useMemo(() => lerLetra(letra.conteudo ?? ''), [letra.conteudo]);
   const mover = semitons(letra.tom, tom);
   const chegada = mover === null ? letra.tom : tom;
+  const [todos, setTodos] = useState(false);
   const temAcorde = linhas.some((l) => l.tipo === 'verso' && l.palavras.some((p) => p.some((t) => t.acorde)));
   return (
     <View style={estilos.folha}>
@@ -41,6 +44,9 @@ export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar, mudo 
           <Acao titulo={cifra ? 'Só a letra' : 'Com cifra'} aoTocar={() => setCifra((c) => !c)} />
         </View>
       )}
+      {/* No meio do culto a tela fica só com a cifra. */}
+      {temAcorde && cifra && !mudo && <Fila><Acao titulo={todos ? 'Fechar os acordes' : 'Ver todos os acordes'} aoTocar={() => setTodos((t) => !t)} /></Fila>}
+      {temAcorde && cifra && !mudo && todos && <AcordesDaMusica acordes={acordesDaLetra(letra, tom)} aoAbrir={setAberto} />}
       {linhas.map((l, n) => {
         if (l.tipo === 'vazia') return <View key={n} style={estilos.vazia} />;
         if (l.tipo === 'secao') return <Text key={n} style={estilos.secao}>{l.nome}</Text>;

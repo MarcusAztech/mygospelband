@@ -48,6 +48,7 @@ import { listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
+import { listarMarcos } from '../servicos/marcos.js';
 import { datasEspeciais } from '../servicos/datas-especiais.js';
 import { retrospectivaDoAno } from '../servicos/retrospectiva.js';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
@@ -455,6 +456,20 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias));
     return resposta({ dias, itens: itens.map(({ avatar: _a, ...a }) => a) });
+  });
+
+  servidor.registerTool('marcos_ministerio_listar', {
+    title: 'Ver quem completa ano(s) de ministério',
+    description: 'Quem da igreja completa 1 ano ou mais tocando num ministério nos próximos dias, contando da primeira vez que tocou lá. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(0).max(366).default(30).describe('Quantos dias à frente olhar; 0 = só hoje'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMarcos(tx, new Date(), dias));
+    return resposta({ dias, itens: itens.map(({ avatar: _a, ...m }) => m) });
   });
 
   servidor.registerTool('agenda_igreja_ver', {
