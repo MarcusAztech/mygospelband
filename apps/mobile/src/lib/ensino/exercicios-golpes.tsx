@@ -11,6 +11,7 @@ import { medida } from './compasso';
 import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
+import { MESMA_BATIDA_MS } from './cordas-modulo';
 import { useMidi } from './midi';
 import { luzesDosAcordes, luzesDosGolpes } from './modulo';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
@@ -44,17 +45,23 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const valendo = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ataques = useRef(new OuvinteAtaques());
-  const peloMicrofone = !bateria && !teclado && entrada === 'instrumento';
+  const ultimaCorda = useRef(-Infinity);
 
   const registrar = (b: Batido & { nota?: number; solta?: boolean }) => { if (valendo.current) batidos.current.push(b); };
 
   const midi = useMidi((e) => {
     if (teclado) registrar({ t: e.t, nota: e.nota, solta: e.tipo === 'solta' });
     if (e.tipo !== 'toque') return;
+    if (e.corda) {
+      if (entrada === 'instrumento' && e.t - ultimaCorda.current > MESMA_BATIDA_MS) registrar({ t: e.t });
+      ultimaCorda.current = e.t;
+      return;
+    }
     if (!bateria) return;
     const peca = pecaDoMidi(e.nota);
     if (peca) registrar({ t: e.t, peca });
-  }, [bateria ? 'bateria' : 'teclado']);
+  }, [bateria ? 'bateria' : teclado ? 'teclado' : 'corda']);
+  const peloMicrofone = !bateria && !teclado && !midi.captador && entrada === 'instrumento';
   const escuta = useEscuta(1024, (buf, _taxa, t) => {
     if (ataques.current.quadro(t, volume(buf), brilho(buf)) && peloMicrofone) registrar({ t });
   });
@@ -67,7 +74,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const naTela = useRef(tocarNaTela);
   naTela.current = tocarNaTela;
 
-  useEffect(() => { if (midi.aparelho && (bateria || teclado)) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, bateria, teclado, aoAparelho]);
+  useEffect(() => { const a = bateria || teclado ? midi.aparelho : midi.captador; if (a) aoAparelho(`midi:${a}`); }, [midi.aparelho, midi.captador, bateria, teclado, aoAparelho]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener || (!bateria && entrada !== 'tela')) return;
@@ -84,6 +91,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const comecar = async () => {
     if (peloMicrofone && !(await escuta.ligar())) return;
     if (peloMicrofone) aoAparelho('microfone');
+    else if (!bateria && !teclado) aoAparelho(entrada === 'instrumento' ? `midi:${midi.captador}` : 'tela');
     else if (!midi.aparelho) aoAparelho('tela');
     const ctx = audio();
     batidos.current = [];
@@ -178,6 +186,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
           {teclado && entrada === 'instrumento' && (
             <Text style={estilos.aviso}>{midi.aparelho ? `Teclado ligado: ${midi.aparelho}` : 'Ligue o teclado no USB. Sem teclado, escolha “Tocando na tela” para treinar só o tempo das trocas.'}</Text>
           )}
+          {!teclado && entrada === 'instrumento' && midi.captador && <Text style={estilos.aviso}>{`Ouvindo as cordas por: ${midi.captador}`}</Text>}
           {peloMicrofone && (
             <Text style={estilos.aviso}>{fone === 'sim' ? 'Com fone, o clique toca até o fim.' : 'Sem fone, o clique toca só na contagem. Depois, siga a grade.'}</Text>
           )}

@@ -1,6 +1,6 @@
 import { escrever, type Origem } from '@mgb/protocolo';
 import { describe, expect, it } from 'vitest';
-import { horaDoEvento, lerEvento } from './midi-eventos';
+import { horaDoEvento, lerEvento, temCaptador } from './midi-eventos';
 
 const MODULO = 'MyGospelBand Módulo:MyGospelBand Módulo 128:0';
 const toca = (origem: Origem, nota = 60) => escrever({ tipo: 'toca', origem, nota, forca: 100 });
@@ -11,7 +11,11 @@ describe('notas do módulo', () => {
     expect(lerEvento(toca({ instrumento: 'corda', corda: 3 }), MODULO, ['teclado'], 5)).toBeNull();
     expect(lerEvento(toca({ instrumento: 'bateria' }, 36), MODULO, ['teclado'], 5)).toBeNull();
     expect(lerEvento(toca({ instrumento: 'bateria' }, 36), MODULO, ['bateria'], 5)?.nota).toBe(36);
-    expect(lerEvento(toca({ instrumento: 'corda', corda: 6 }, 40), MODULO, ['teclado', 'corda'], 5)?.nota).toBe(40);
+    expect(lerEvento(toca({ instrumento: 'corda', corda: 6 }, 40), MODULO, ['teclado', 'corda'], 5)).toEqual({ tipo: 'toque', nota: 40, t: 5, corda: 6 });
+  });
+  it('sabe se o captador está ligado', () => {
+    const placas = (tipo: 'captador' | 'fita') => escrever({ tipo: 'comando', nome: 'placas', dados: { placas: [{ id: 1, tipo, nome: 'x' }] } });
+    expect([temCaptador(placas('captador')), temCaptador(placas('fita')), temCaptador(toca({ instrumento: 'teclado' }))]).toEqual([true, false, null]);
   });
   it('relógio e comandos não viram nota', () => {
     expect(lerEvento(escrever({ tipo: 'relogio', acao: 'pulso' }), MODULO, ['teclado'], 5)).toBeNull();
