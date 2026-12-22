@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View 
 import { api, ErroApi } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { PorNaTela } from '@/lib/por-na-tela';
 import { NOME_PAPEL } from '@/lib/papeis';
 import { PrivacidadeETermos } from '@/lib/privacidade';
 import { Convidar, SairDaIgreja, SemIgreja } from '@/lib/igreja-acoes';
@@ -74,6 +75,7 @@ export default function Perfil() {
       {igrejas.filter((i) => i.papel === 'lider' || i.papel === 'admin').map((i) => (
         <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
       ))}
+      <PorNaTela />
       <Cartao titulo="Avisos por e-mail">
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
