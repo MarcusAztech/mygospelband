@@ -2,7 +2,7 @@ import { Aula, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilh
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
-import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaLeitura, RodadaTom, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
+import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaLeitura, RodadaTom, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaAchadasNaLetra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
@@ -191,6 +191,7 @@ export const api = {
   perguntarAoProfessor: (token: string, corpo: PerguntarAoProfessor) => pedir('/v1/professor/perguntas', RespostaDoProfessor, { metodo: 'POST', corpo, token }),
   cantarEmVozes: (token: string, musicaId?: string) => pedir(`/v1/vozes${musicaId ? `?musicaId=${musicaId}` : ''}`, CantarEmVozes, { token }),
   rodadaOuvido: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ouvido/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaOuvido, { token }),
+  treinosRapidos: (token: string) => pedir('/v1/praticas-livres', TreinosRapidos, { token }),
   rodadaTom: (token: string, nivel?: NivelOuvido) => pedir(`/v1/tom/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaTom, { token }),
   rodadaLeitura: (token: string, nivel?: NivelOuvido) => pedir(`/v1/leitura/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaLeitura, { token }),
   rodadaRitmo: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ritmo/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaRitmo, { token }),

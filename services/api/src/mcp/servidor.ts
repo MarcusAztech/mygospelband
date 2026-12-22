@@ -13,6 +13,7 @@ import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { aulasDaIgreja, minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
+import { treinosRapidos } from '../servicos/pratica-livre.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
@@ -164,6 +165,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta oito perguntas de mudar de tom de cabeça no nível da conta, com acordes das músicas dos cultos e, para quem toca violão ou guitarra, capotraste. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeTom(banco, usuarioId)));
+
+  servidor.registerTool('treinos_rapidos_ver', {
+    title: 'Ver os meus treinos rápidos',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, notas, tom, graus, vozes) e qual vale fazer agora. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 
   servidor.registerTool('professor_ver', {
     title: 'Ver se o professor de IA está ligado',

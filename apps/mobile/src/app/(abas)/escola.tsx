@@ -8,6 +8,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { AulasIndicadasParaMim } from '@/lib/ensino/aulas-indicadas';
+import { CartaoTreinosRapidos } from '@/lib/ensino/cartao-treinos-rapidos';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { IconeInstrumento } from '@/lib/instrumentos';
@@ -37,42 +38,7 @@ export default function Escola() {
         </Cartao>
       )}
       <AulasIndicadasParaMim />
-      {token && (
-        <Cartao titulo="Treino de ouvido">
-          <Texto>Ouça os acordes das músicas da sua igreja e diga o que tocou. São oito perguntas, uns 5 minutos.</Texto>
-          <Botao secundario titulo="Treinar o ouvido" onPress={() => router.push('/ouvido')} />
-        </Cartao>
-      )}
-      {token && (
-        <Cartao titulo="Ler ritmo">
-          <Texto>Leia as figuras e toque no tempo, só com o dedo na tela. São seis exercícios, uns 4 minutos.</Texto>
-          <Botao secundario titulo="Treinar o ritmo" onPress={() => router.push('/ritmo')} />
-        </Cartao>
-      )}
-      {token && (
-        <Cartao titulo="Ler notas">
-          <Texto>Leia a pauta e toque no tecladinho, na clave de sol e na de fá. São seis exercícios, uns 3 minutos.</Texto>
-          <Botao secundario titulo="Treinar a leitura" onPress={() => router.push('/notas')} />
-        </Cartao>
-      )}
-      {token && (
-        <Cartao titulo="Mudar de tom">
-          <Texto>O culto pediu outro tom? Treine a troca de cabeça, com os acordes da sua igreja. São oito perguntas, uns 2 minutos.</Texto>
-          <Botao secundario titulo="Treinar a mudança de tom" onPress={() => router.push('/mudar-tom')} />
-        </Cartao>
-      )}
-      {token && (
-        <Cartao titulo="Acordes em graus">
-          <Texto>Entenda por que as músicas da sua igreja soam como soam, e mude de tom sem decorar tudo de novo.</Texto>
-          <Botao secundario titulo="Explorar os graus" onPress={() => router.push('/graus')} />
-        </Cartao>
-      )}
-      {token && (
-        <Cartao titulo="Cantar em vozes">
-          <Texto>Soprano, contralto, tenor ou baixo: aprenda uma linha com os acordes das músicas dos cultos.</Texto>
-          <Botao secundario titulo="Aprender a minha voz" onPress={() => router.push('/vozes')} />
-        </Cartao>
-      )}
+      <CartaoTreinosRapidos />
       <Cartao titulo="Afinador e metrônomo">
         <Texto>Afine o instrumento e acerte o andamento em qualquer hora, sem abrir aula.</Texto>
         <Botao secundario titulo="Abrir as ferramentas" onPress={() => router.push('/ferramentas')} />

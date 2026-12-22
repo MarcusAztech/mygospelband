@@ -1,6 +1,7 @@
-import type { NivelOuvido, OuvidoFeito, PraticaLivre, RegistrarPraticaLivre } from '@mgb/contratos';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { type NivelOuvido, type OuvidoFeito, type PraticaLivre, type RegistrarPraticaLivre, type TreinosRapidos } from '@mgb/contratos';
+import { and, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { diaLocal } from '../conteudo/dia.js';
+import { nivelDoOuvido } from '../conteudo/ouvido.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { praticas } from '../db/esquema/index.js';
 
@@ -29,10 +30,40 @@ export async function registrarPraticaLivre(banco: Banco, usuarioId: string, { t
   return { nota, minutos };
 }
 
+const nivelDoNome = (nomes: Record<NivelOuvido, string>, aulaId: string | null): NivelOuvido => (aulaId === nomes[1] ? 1 : aulaId === nomes[3] ? 3 : 2);
+
 /** As duas últimas rodadas da prática, a mais nova primeiro. */
 export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: keyof typeof COM_NIVEL): Promise<{ nivel: NivelOuvido; nota: number }[]> {
   const nomes = COM_NIVEL[tipo];
   const feitas = await comContexto(banco, { usuarioId }, (tx) => tx.select({ aulaId: praticas.aulaId, nota: praticas.nota }).from(praticas)
     .where(and(eq(praticas.usuarioId, usuarioId), inArray(praticas.aulaId, Object.values(nomes)))).orderBy(desc(praticas.criadoEm)).limit(2));
-  return feitas.map(({ aulaId, nota }) => ({ nivel: aulaId === nomes[1] ? 1 : aulaId === nomes[3] ? 3 : 2, nota }));
+  return feitas.map(({ aulaId, nota }) => ({ nivel: nivelDoNome(nomes, aulaId), nota }));
+}
+
+/** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
+const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'leitura', 'tom', 'graus', 'vozes'];
+
+export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
+  const hoje = diaLocal(new Date());
+  // Todo nome é o tipo, com ou sem "-nível" no fim.
+  const tipo = sql<string>`split_part(${praticas.aulaId}, '-', 1)`;
+  const feitas = await comContexto(banco, { usuarioId }, (tx) => {
+    const todas = tx.select({
+      tipo: tipo.as('tipo'), aulaId: praticas.aulaId, nota: praticas.nota, dia: praticas.dia,
+      ordem: sql<number>`row_number() over (partition by ${tipo} order by ${praticas.criadoEm} desc)::int`.as('ordem'),
+      vezes: sql<number>`count(*) over (partition by ${tipo})::int`.as('vezes'),
+    }).from(praticas).where(and(eq(praticas.usuarioId, usuarioId), inArray(praticas.aulaId, PRATICAS_LIVRES))).as('todas');
+    return tx.select().from(todas).where(lte(todas.ordem, 2)).orderBy(todas.ordem);
+  });
+  const itens = ORDEM.map((t): TreinosRapidos['itens'][number] => {
+    const dele = feitas.filter((f) => f.tipo === t);
+    const nomes = t === 'graus' || t === 'vozes' ? null : COM_NIVEL[t];
+    return {
+      tipo: t, minutos: MINUTOS[t], vezes: dele[0]?.vezes ?? 0,
+      nivel: nomes && nivelDoOuvido(dele.map((f) => ({ nivel: nivelDoNome(nomes, f.aulaId), nota: f.nota }))),
+      ultima: dele[0] ? { nota: dele[0].nota, dia: dele[0].dia } : null,
+    };
+  });
+  const [parado] = itens.filter((i) => i.ultima?.dia !== hoje).sort((a, b) => (a.ultima?.dia ?? '').localeCompare(b.ultima?.dia ?? ''));
+  return { hoje, itens, sugestao: parado?.tipo ?? null };
 }

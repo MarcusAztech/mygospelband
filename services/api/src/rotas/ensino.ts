@@ -1,4 +1,4 @@
-import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, RodadaRitmo, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -7,7 +7,7 @@ import { avisarErroNaAula, avisosDeAulas, meuAvisoDaAula, resolverAvisoDaAula } 
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
-import { registrarPraticaLivre } from '../servicos/pratica-livre.js';
+import { registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
@@ -196,6 +196,14 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       response: { 200: RodadaTom, 400: Erro, 401: Erro },
     },
   }, async (req) => rodadaDeTom(logado.banco, req.usuarioId!, req.query));
+
+  logado.get('/praticas-livres', {
+    schema: {
+      summary: 'Meus treinos rápidos: nível, última nota e o que vale fazer agora',
+      description: 'As práticas fora das aulas. `sugestao` é a que nunca foi feita ou está parada há mais tempo; nula quando todas já foram feitas hoje. Só eu vejo as minhas notas.',
+      tags: ['ensino'], operationId: 'verTreinosRapidos', security: seguranca, response: { 200: TreinosRapidos, 401: Erro },
+    },
+  }, async (req) => treinosRapidos(logado.banco, req.usuarioId!));
 
   logado.post('/praticas-livres', {
     schema: {
