@@ -401,11 +401,39 @@ export const Progresso = z.object({
 });
 export type Progresso = z.infer<typeof Progresso>;
 
+/** Por que a pessoa diz que tocou certo. */
+export const MotivoContestacao = z.enum(['nao_ouviu', 'ouviu_errado', 'fora_do_tempo', 'outro']);
+export type MotivoContestacao = z.infer<typeof MotivoContestacao>;
+
+/** Como o app chegou à nota de um exercício, e se a pessoa contestou. Serve para acertar o ouvido do app. */
+export const AvaliacaoExercicio = z.object({
+  tipo: z.enum(['notas', 'acorde', 'progressao', 'ritmo', 'cantar', 'afinar', 'cordas', 'cifras', 'batida', 'levada', 'musica', 'musica-canto', 'acompanhar']),
+  /** A nota que o app deu, antes da contestação. */
+  nota: z.number().int().min(0).max(100),
+  entrada: z.enum(['midi', 'microfone', 'tela']),
+  confianca: z.enum(['alta', 'media', 'baixa']),
+  contestada: MotivoContestacao.nullable(),
+});
+export type AvaliacaoExercicio = z.infer<typeof AvaliacaoExercicio>;
+const Avaliacoes = z.array(AvaliacaoExercicio).max(30).optional();
+
+/** Quantas notas do app são contestadas, somando todo mundo nos últimos 90 dias. Só para quem revisa, e sem dizer de quem são. */
+export const QualidadeNotas = z.object({
+  total: z.number().int(),
+  contestadas: z.number().int(),
+  itens: z.array(AvaliacaoExercicio.pick({ tipo: true, entrada: true, confianca: true }).extend({
+    total: z.number().int(), contestadas: z.number().int(), motivos: z.partialRecord(MotivoContestacao, z.number().int()),
+  })),
+});
+export type QualidadeNotas = z.infer<typeof QualidadeNotas>;
+
 /** Nota de 0 a 100 dada pelo app ao fim da aula. Conclui com 70 ou mais. */
 export const EnviarResultado = z.object({
   nota: z.number().int().min(0).max(100),
   aparelho: z.string().trim().max(80).optional(),
+  avaliacoes: Avaliacoes,
 });
+export type EnviarResultado = z.infer<typeof EnviarResultado>;
 export const NOTA_PARA_CONCLUIR = 70;
 
 /** Meta de prática por dia, em minutos. */
@@ -494,7 +522,7 @@ const camposTreinoFeito = {
 const NotaDaParte = z.object({ nome: z.string().trim().min(1).max(60), nota: z.number().int().min(0).max(100).nullable() });
 
 /** Guarda um treino terminado. Só a própria pessoa vê. */
-export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]) });
+export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]), avaliacoes: Avaliacoes });
 export type RegistrarTreino = z.input<typeof RegistrarTreino>;
 
 export const TreinoFeito = z.object({ id: z.uuid(), ...camposTreinoFeito, partes: z.array(NotaDaParte), feitoEm: z.string() });

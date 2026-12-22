@@ -1,4 +1,4 @@
-import type { FilaRevisao, PedidoRetirada } from '@mgb/contratos';
+import type { FilaRevisao, PedidoRetirada, QualidadeNotas } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
@@ -24,6 +24,7 @@ export default function Revisao() {
       <Stack.Screen options={{ headerShown: true, title: 'Avisos e pedidos', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
       {!!token && fila.isPending && <ActivityIndicator color={cores.primaria} />}
       {(!token || fila.isError) && <Cartao><Texto>{fila.error?.message ?? 'Entre com a conta de revisor.'}</Texto></Cartao>}
+      {token && fila.isSuccess && <CartaoQualidade token={token} />}
       {vazia && <TicoDiz>Nenhum aviso nem pedido. Pode afinar o violão em paz.</TicoDiz>}
       {pedidos.isError && <Aviso>{pedidos.error.message}</Aviso>}
       {token && pedidos.data?.itens.map((p) => <CartaoPedido key={p.id} pedido={p} token={token} />)}
@@ -31,6 +32,34 @@ export default function Revisao() {
     </Tela>
   );
 }
+
+const ENTRADAS = { midi: 'cabo MIDI', microfone: 'microfone', tela: 'tela' } as const;
+/** Acima disto o ouvido do app precisa de ajuste. */
+const META_CONTESTADAS = 5;
+const porcento = (parte: number, total: number) => Math.round((parte / total) * 1000) / 10;
+
+/** Quantas notas do app foram contestadas, e onde. Não diz de quem são. */
+function CartaoQualidade({ token }: { token: string }) {
+  const q = useQuery({ queryKey: ['revisao', 'qualidade-notas', token], queryFn: () => api.qualidadeNotas(token) });
+  if (q.isError) return <Aviso>{`Não consegui ver as notas contestadas. ${q.error.message}`}</Aviso>;
+  if (!q.data) return null;
+  const { total, contestadas, itens } = q.data;
+  const taxa = total ? porcento(contestadas, total) : 0;
+  return (
+    <Cartao titulo="Notas contestadas" acao={total ? <Etiqueta tom={taxa > META_CONTESTADAS ? 'alerta' : 'marca'}>{`${String(taxa).replace('.', ',')}%`}</Etiqueta> : undefined}>
+      <Texto>{total ? `${contestadas} de ${total} nos últimos 90 dias. A meta é ficar abaixo de ${META_CONTESTADAS}%.` : 'Nenhuma nota nos últimos 90 dias.'}</Texto>
+      {itens.filter((i) => i.contestadas > 0).slice(0, 5).map((i) => (
+        <Texto suave key={`${i.tipo}-${i.entrada}-${i.confianca}`}>{`${TIPOS[i.tipo]}, ${ENTRADAS[i.entrada]}, confiança ${i.confianca === 'media' ? 'média' : i.confianca}: ${i.contestadas} de ${i.total}`}</Texto>
+      ))}
+    </Cartao>
+  );
+}
+
+const TIPOS: Record<QualidadeNotas['itens'][number]['tipo'], string> = {
+  notas: 'Notas no teclado', acorde: 'Acorde no teclado', progressao: 'Troca de acordes no teclado', ritmo: 'Ritmo', cantar: 'Canto', afinar: 'Afinação',
+  cordas: 'Notas no braço', cifras: 'Acordes no braço', batida: 'Batida', levada: 'Levada', musica: 'Música inteira', 'musica-canto': 'Música inteira no canto',
+  acompanhar: 'Acorde no tempo',
+};
 
 function useAtualizar() {
   const cliente = useQueryClient();

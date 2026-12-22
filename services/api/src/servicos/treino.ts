@@ -33,12 +33,12 @@ function paraContrato(l: typeof treinosMusica.$inferSelect): TreinoFeito {
 
 /** Guarda um treino terminado pela própria pessoa. Nulo se a igreja não enxerga a música. */
 export async function registrarTreino(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, musicaId: string,
-  { partes = [], ...feito }: RegistrarTreino): Promise<TreinoFeito | null> {
+  { partes = [], avaliacoes = [], ...feito }: RegistrarTreino): Promise<TreinoFeito | null> {
   const [musica] = await tx.select({ id: musicas.id }).from(musicas).where(eq(musicas.id, musicaId));
   if (!musica) return null;
   const [linha] = await tx.insert(treinosMusica).values({ ...ctx, musicaId, ...feito, partes }).returning();
   await tx.insert(praticas).values({
-    usuarioId: ctx.usuarioId, dia: diaLocal(linha!.criadoEm), instrumento: feito.instrumento, inteira: feito.inteira, nota: feito.nota, minutos: MINUTOS_MUSICA,
+    usuarioId: ctx.usuarioId, dia: diaLocal(linha!.criadoEm), instrumento: feito.instrumento, inteira: feito.inteira, nota: feito.nota, minutos: MINUTOS_MUSICA, avaliacoes,
   });
   return paraContrato(linha!);
 }

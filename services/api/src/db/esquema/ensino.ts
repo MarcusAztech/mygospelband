@@ -1,3 +1,4 @@
+import type { AvaliacaoExercicio } from '@mgb/contratos';
 import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
@@ -48,6 +49,8 @@ export const praticas = pgTable('praticas', {
   inteira: boolean().notNull().default(false),
   nota: integer().notNull(),
   minutos: integer().notNull(),
+  /** Como o app avaliou cada exercício e o que a pessoa contestou. */
+  avaliacoes: jsonb().$type<AvaliacaoExercicio[]>().notNull().default([]),
   ...carimbos,
 }, (t) => [index('praticas_usuario_dia').on(t.usuarioId, t.dia)]);
 

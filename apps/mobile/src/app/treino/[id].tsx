@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { Evolucao } from '@/lib/ensino/evolucao-tela';
@@ -20,8 +21,6 @@ import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
-
-const semAparelho = () => {};
 
 /** Treino de uma música do culto: exercícios no tom, no BPM e no compasso dela, para o instrumento da pessoa. */
 export default function TelaTreino() {
@@ -40,9 +39,9 @@ export default function TelaTreino() {
   });
   const [etapa, setEtapa] = useState(-1); // -1 abertura; 0..n-1 exercício; n resultado
   const [inteira, setInteira] = useState(false); // a música toda, no lugar dos exercícios
-  const [notas, setNotas] = useState<(number | null)[]>([]);
-  const terminou = useCallback((nota: number) => {
-    setNotas((v) => { const c = [...v]; c[etapa] = nota; return c; });
+  const [notas, setNotas] = useState<(Avaliado | null)[]>([]);
+  const avaliou = useCallback((a: Avaliado) => {
+    setNotas((v) => { const c = [...v]; c[etapa] = a; return c; });
   }, [etapa]);
 
   const passada = useRef<Passada | null>(null);
@@ -66,7 +65,7 @@ export default function TelaTreino() {
   const avancar = () => {
     setEtapa(etapa + 1);
     if (etapa + 1 < total || parouNoMeio) return;
-    guardar.mutate({ instrumento: t!.instrumento, inteira, nota: media, bpm: t!.bpm, partes: inteira ? passada.current?.partes : [] });
+    guardar.mutate({ instrumento: t!.instrumento, inteira, nota: media, bpm: t!.bpm, partes: inteira ? passada.current?.partes : [], avaliacoes: avaliacoesParaEnviar(notas) });
   };
   const voltar = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }));
 
@@ -103,8 +102,8 @@ export default function TelaTreino() {
 
       {t && etapa >= 0 && <BarraProgresso etapa={etapa} total={total} />}
       {t && etapa >= 0 && etapa < total && (
-        <CartaoExercicio key={`${t.instrumento}-${inteira}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} nota={notas[etapa] ?? null}
-          aoTerminar={terminou} aoAparelho={semAparelho} aoPassar={aoPassar} aoAvancar={avancar} />
+        <CartaoExercicio key={`${t.instrumento}-${inteira}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
+          aoAvaliar={avaliou} aoPassar={aoPassar} aoAvancar={avancar} />
       )}
 
       {t && etapa >= 0 && etapa === total && (
