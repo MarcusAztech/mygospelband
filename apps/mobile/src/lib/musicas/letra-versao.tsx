@@ -37,7 +37,22 @@ function MapaPelaCifra({ versao, musicaId, igrejaId, token, conteudo, aoGuardar 
   );
 }
 
-interface Props { versao: VersaoMusica; musicaId: string; titulo: string; autores: string[]; igrejaId: string; token: string; lider: boolean; aoGuardarMusica: (m: Musica) => void }
+const semLetra = (e: unknown) => {
+  if (e instanceof ErroApi && e.status === 404) return null;
+  throw e;
+};
+
+/** Letra já escrita em outra versão da mesma música: só preenche o editor, quem salva confere e declara de novo. */
+function DeOutraVersao({ versao, outras, musicaId, igrejaId, token, aoUsar }: Pick<Props, 'versao' | 'outras' | 'musicaId' | 'igrejaId' | 'token'> & { aoUsar: (l: Letra, nome: string) => void }) {
+  const letras = useQuery({
+    queryKey: ['letras-das-outras', igrejaId, versao.id, outras.map((v) => v.id)], enabled: outras.length > 0, gcTime: 0,
+    queryFn: () => Promise.all(outras.slice(0, 5).map(async (v) => ({ nome: v.nome, letra: await api.letra(token, igrejaId, musicaId, v.id).catch(semLetra) }))),
+  });
+  const prontas = (letras.data ?? []).flatMap(({ nome, letra }) => (letra?.conteudo && !letra.retirada ? [{ nome, letra }] : []));
+  return prontas.map(({ nome, letra }) => <Acao key={letra.versaoId} titulo={`Aproveitar a letra de ${nome}`} aoTocar={() => aoUsar(letra, nome)} />);
+}
+
+interface Props { outras: VersaoMusica[]; versao: VersaoMusica; musicaId: string; titulo: string; autores: string[]; igrejaId: string; token: string; lider: boolean; aoGuardarMusica: (m: Musica) => void }
 
 /** Como a letra estava antes de cada mudança. Usar um texto só abre o editor com ele: vale depois de salvar. */
 function Anteriores({ versao, musicaId, igrejaId, token, aoUsar }: Pick<Props, 'versao' | 'musicaId' | 'igrejaId' | 'token'> & { aoUsar: (a: LetraAnterior) => void }) {
@@ -81,10 +96,7 @@ export function LetraDaVersao(props: Props) {
   const letra = useQuery({
     queryKey: chave, enabled: aberta,
     // Sem letra ainda não é erro: é o convite para escrever.
-    queryFn: () => api.letra(token, igrejaId, musicaId, versao.id).catch((e: unknown) => {
-      if (e instanceof ErroApi && e.status === 404) return null;
-      throw e;
-    }),
+    queryFn: () => api.letra(token, igrejaId, musicaId, versao.id).catch(semLetra),
   });
   const guardar = (l: Letra | null) => {
     cliente.setQueryData(chave, l);
@@ -124,7 +136,7 @@ export function LetraDaVersao(props: Props) {
   );
 }
 
-function EditorLetra({ versao, musicaId, igrejaId, token, letra, anterior, aoSalvar, fechar }: Props & { letra: Letra | null; anterior: LetraAnterior | null; aoSalvar: (l: Letra) => void; fechar: () => void }) {
+function EditorLetra({ versao, outras, musicaId, igrejaId, token, letra, anterior, aoSalvar, fechar }: Props & { letra: Letra | null; anterior: LetraAnterior | null; aoSalvar: (l: Letra) => void; fechar: () => void }) {
   const [conteudo, setConteudo] = useState(anterior?.conteudo ?? letra?.conteudo ?? '');
   const [tom, setTom] = useState((anterior ? anterior.tom : letra?.tom ?? versao.tom) ?? '');
   const [origem, setOrigem] = useState<Origem>({ origem: letra?.origem ?? null, detalhe: letra?.detalheOrigem ?? '', declaro: false });
@@ -157,6 +169,14 @@ function EditorLetra({ versao, musicaId, igrejaId, token, letra, anterior, aoSal
       <Rotulo>Letra e cifra</Rotulo>
       <Texto suave>Só a sua igreja vê. Ponha os acordes na linha de cima ou entre colchetes, e o nome da parte entre colchetes.</Texto>
       {temArquivos && <Acao titulo="Trazer de um arquivo" aoTocar={abrirArquivo} />}
+      {!letra && !conteudo.trim() && (
+        <DeOutraVersao versao={versao} outras={outras} musicaId={musicaId} igrejaId={igrejaId} token={token} aoUsar={(l, nome) => {
+          setConteudo(l.conteudo ?? '');
+          setTom(l.tom ?? '');
+          setOrigem({ origem: l.origem, detalhe: l.detalheOrigem ?? '', declaro: false });
+          setRecado({ texto: `Trouxe a letra de ${nome}. Mude o que for diferente nesta versão, marque a declaração e salve.` });
+        }} />
+      )}
       {recado && (recado.erro ? <Aviso>{recado.texto}</Aviso> : <Texto suave>{recado.texto}</Texto>)}
       {conferindo ? <FolhaLetra letra={{ conteudo, tom: tom || null }} tom={tom || null} /> : (
         <Campo accessibilityLabel="Letra e cifra" value={conteudo} onChangeText={setConteudo} multiline maxLength={TAMANHO_MAXIMO_CIFRA} placeholder={EXEMPLO}
