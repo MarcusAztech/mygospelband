@@ -55,6 +55,22 @@ describe.skipIf(!temBanco)('nota contestada', () => {
     expect((await qualidade()).contestadas - antes.contestadas).toBe(1);
   });
 
+  it('vale também para a prova tocada do nivelamento', async () => {
+    const respostas = { instrumento: 'baixo', experiencia: 'nunca', leCifra: false, tocaNoCulto: false };
+    const antes = await qualidade();
+    const r = await pedir(musico, 'POST', '/nivelamentos', { ...respostas, prova: [
+      { nivel: 1, nota: 70, avaliacao: { ...avaliacao, contestada: 'nao_ouviu' } }, { nivel: 2, nota: 40, avaliacao }] });
+    expect(r.statusCode).toBe(201);
+    const depois = await qualidade();
+    expect(depois.total - antes.total).toBe(2);
+    expect(depois.contestadas - antes.contestadas).toBe(1);
+
+    // Só as perguntas, ou degrau sem avaliação (app antigo), não contam nota nenhuma.
+    expect((await pedir(musico, 'POST', '/nivelamentos', respostas)).statusCode).toBe(201);
+    expect((await pedir(musico, 'POST', '/nivelamentos', { ...respostas, prova: [{ nivel: 1, nota: 80 }] })).statusCode).toBe(201);
+    expect((await qualidade()).total).toBe(depois.total);
+  });
+
   it('o app antigo, sem avaliações, continua valendo', async () => {
     expect((await pedir(musico, 'POST', '/aulas/baixo-1-1/resultado', { nota: 90 })).statusCode).toBe(200);
   });
