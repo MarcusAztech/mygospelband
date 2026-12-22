@@ -22,7 +22,7 @@ const DIAS_PARA_PASSAR = 1;
 const MUSICAS_PARA_PASSAR = 2;
 
 /** Função da escala que tem trilha, no nome que o app usa. */
-const INSTRUMENTO_DA_FUNCAO: Record<string, InstrumentoEnsino> = {
+export const INSTRUMENTO_DA_FUNCAO: Record<string, InstrumentoEnsino> = {
   Teclado: 'teclado', Voz: 'voz', Violão: 'violao', Guitarra: 'guitarra', Baixo: 'baixo', Bateria: 'bateria',
 };
 
