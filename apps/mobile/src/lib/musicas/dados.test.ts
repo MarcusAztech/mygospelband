@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, mesmoNome, oQueFalta, pulsosDoCompasso, recadosDaSugestao, sugeridas, tempoDoRepertorio, textoDaVez, textoSugestao, textoTempo, textoUso } from './dados';
+import { aprendendo, bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, linkParaOuvir, mesmoNome, oQueFalta, pulsosDoCompasso, recadosDaSugestao, sugeridas, tempoDoRepertorio, textoDaVez, textoSugestao, textoTempo, textoUso } from './dados';
 import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -45,6 +45,16 @@ describe('dados da música', () => {
       musica('Nunca', { uso: uso({}) }),
     ];
     expect(fazTempo(lista, agora).map((m) => m.titulo)).toEqual(['Um ano', 'Dois meses']);
+  });
+
+  it('aprendendo: a marcada para o culto mais próximo vem primeiro, com onde ouvir a versão principal', () => {
+    const uso = (proximaVez: string | null) => ({ ultimaVez: null, ultimoTom: null, proximaVez, vezesRecentes: 0 });
+    const lista = [musica('Sem data', { situacao: 'aprendendo', uso: uso(null) }), musica('Tocando'), musica('Dia 10', { situacao: 'aprendendo', uso: uso('2027-01-10T12:00:00Z') }), musica('Dia 3', { situacao: 'aprendendo', uso: uso('2027-01-03T12:00:00Z') })];
+    expect(aprendendo(lista).map((m) => m.titulo)).toEqual(['Dia 3', 'Dia 10', 'Sem data']);
+    const versao = (principal: boolean, ...links: { servico: 'cifraclub' | 'spotify' | 'youtube'; url: string }[]) => ({ principal, links }) as unknown as Musica['versoes'][number];
+    const m = musica('X', { versoes: [versao(false, { servico: 'youtube', url: 'outra' }), versao(true, { servico: 'cifraclub', url: 'c' }, { servico: 'spotify', url: 's' })] });
+    expect(linkParaOuvir(m)?.url).toBe('s');
+    expect(linkParaOuvir(musica('Sem versão'))).toBeNull();
   });
 
   it('música guardada sai de "Faz tempo" e de "Falta completar"', () => {

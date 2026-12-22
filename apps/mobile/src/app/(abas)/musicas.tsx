@@ -11,7 +11,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
-import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -39,7 +39,7 @@ export default function Musicas() {
   const esquecidas = useMemo(() => fazTempo(todas), [todas]);
   const pedidas = useMemo(() => sugeridas(todas), [todas]);
   const faltando = useMemo(() => (igrejaId ? incompletas(todas) : []), [igrejaId, todas]);
-  const aprendendo = useMemo(() => todas.filter((m) => m.situacao === 'aprendendo'), [todas]);
+  const novas = useMemo(() => aprendendo(todas), [todas]);
   const guardadas = useMemo(() => todas.filter((m) => m.situacao === 'guardada'), [todas]);
   const daPlanilha = useMemo(() => (igrejaId ? musicasDaPlanilha(todas) : []), [igrejaId, todas]);
   const iguais = useMemo(() => (lider ? mesmoNome(todas).length : 0), [lider, todas]);
@@ -49,7 +49,7 @@ export default function Musicas() {
   });
   const [mais, setMais] = useState(false);
   const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'faltando' | 'aprendendo' | 'guardadas' | null>(null);
-  const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : grupo === 'faltando' ? faltando : grupo === 'aprendendo' ? aprendendo : grupo === 'guardadas' ? guardadas : NENHUMA;
+  const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : grupo === 'faltando' ? faltando : grupo === 'aprendendo' ? novas : grupo === 'guardadas' ? guardadas : NENHUMA;
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
   // Guardada só aparece no filtro dela ou para quem procura pelo nome.
   const base = useMemo(() => (doGrupo.length > 0 ? doGrupo : busca.trim() ? todas : todas.filter(emUso)), [doGrupo, busca, todas]);
@@ -107,11 +107,11 @@ export default function Musicas() {
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
       )}
-      {pedidas.length + esquecidas.length + faltando.length + aprendendo.length + guardadas.length > 0 && (
+      {pedidas.length + esquecidas.length + faltando.length + novas.length + guardadas.length > 0 && (
         <Pilulas valor={grupo} aoEscolher={(g) => { setGrupo(g === grupo ? null : g); setMostrar(PAGINA); }}
           opcoes={[
             ...(pedidas.length > 0 ? [{ valor: 'sugeridas' as const, rotulo: `Sugeridas (${pedidas.length})` }] : []),
-            ...(aprendendo.length > 0 ? [{ valor: 'aprendendo' as const, rotulo: `Aprendendo (${aprendendo.length})` }] : []),
+            ...(novas.length > 0 ? [{ valor: 'aprendendo' as const, rotulo: `Aprendendo (${novas.length})` }] : []),
             ...(esquecidas.length > 0 ? [{ valor: 'esquecidas' as const, rotulo: `Faz tempo que não toca (${esquecidas.length})` }] : []),
             ...(faltando.length > 0 ? [{ valor: 'faltando' as const, rotulo: `Falta completar (${faltando.length})` }] : []),
             ...(guardadas.length > 0 ? [{ valor: 'guardadas' as const, rotulo: `Guardadas (${guardadas.length})` }] : []),
