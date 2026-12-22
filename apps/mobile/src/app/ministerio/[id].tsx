@@ -84,6 +84,10 @@ export default function TelaMinisterio() {
             {meuId && !m.membros.some((p) => p.usuarioId === meuId) && !lider && igrejaId && token && (
               <PedirParaEntrar ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token} abrir={pedir === '1'} />
             )}
+            {meuId && !lider && igrejaId && token && m.membros.some((p) => p.usuarioId === meuId) && (
+              <PedirParaEntrar ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token}
+                jaToco={m.membros.find((p) => p.usuarioId === meuId)!.instrumentos} />
+            )}
             {lider && igrejaId && token && (
               <ChamarGente ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token}
                 igrejaNome={eu.data?.igrejas.find((i) => i.id === igrejaId)?.nome ?? 'igreja'} />
