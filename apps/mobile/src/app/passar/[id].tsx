@@ -1,0 +1,150 @@
+import { InstrumentoEnsino, type RegistrarTreino } from '@mgb/contratos';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { batidaGuardada } from '@/lib/ensino/batida-da-musica';
+import { avaliacoesParaEnviar, notaQueVale, type Avaliado } from '@/lib/ensino/confianca';
+import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import type { Passada } from '@/lib/ensino/exercicio-musica';
+import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { resumoDaPassada, type MusicaPassada } from '@/lib/ensino/passar-repertorio';
+import { BarraProgresso, CartaoExercicio } from '@/lib/ensino/passo';
+import { instrumentoDeclarado, instrumentoNaEscala } from '@/lib/ensino/treino';
+import { Aviso } from '@/lib/musicas/campos-musica';
+import { Pilulas } from '@/lib/pilulas';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+/** Passar o repertório do culto na ordem, uma música inteira depois da outra, como no dia. */
+export default function TelaPassar() {
+  const { id: cultoId, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
+  const { token } = useSessao();
+  const router = useRouter();
+  const cliente = useQueryClient();
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
+  const culto = cultos.data?.itens.find((c) => c.id === cultoId);
+  const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
+  const instrumento = escolhido ?? (eu.data && culto ? instrumentoNaEscala(culto.escala, eu.data.usuario.id) ?? instrumentoDeclarado(eu.data.igrejas) : null);
+  const repertorio = culto?.repertorio ?? [];
+  const treinos = useQueries({
+    queries: repertorio.map(({ musicaId }) => {
+      const batida = instrumento && batidaGuardada(musicaId, instrumento);
+      return {
+        queryKey: ['cultos', igrejaId, 'treino', cultoId, musicaId, instrumento, batida],
+        queryFn: () => api.treino(token!, igrejaId, cultoId, musicaId, instrumento!, batida), enabled: !!token && !!instrumento,
+      };
+    }),
+  });
+  const carregando = !!instrumento && treinos.some((t) => t.isPending);
+  const erro = treinos.find((t) => t.error)?.error;
+  const prontos = treinos.flatMap((t) => (t.data ? [t.data] : []));
+  const fila = prontos.flatMap((t) => (t.musicaInteira ? [{ ...t, musicaInteira: t.musicaInteira }] : []));
+  const deFora = prontos.filter((t) => !t.musicaInteira);
+
+  const [etapa, setEtapa] = useState(-1); // -1 abertura; 0..n-1 música; n resultado
+  const [rodada, setRodada] = useState(0);
+  const [avaliado, setAvaliado] = useState<Avaliado | null>(null);
+  const [feitas, setFeitas] = useState<MusicaPassada[]>([]);
+  const [naoGuardadas, setNaoGuardadas] = useState<string[]>([]);
+  const passada = useRef<Passada | null>(null);
+  const aoPassar = useCallback((p: Passada) => { passada.current = p; }, []);
+  const guardar = useMutation({
+    mutationFn: ({ musicaId, feito }: { musicaId: string; titulo: string; feito: RegistrarTreino }) => api.registrarTreino(token!, igrejaId, musicaId, feito),
+    // Aqui, e não no mutate: a música seguinte pode terminar antes de esta resposta chegar.
+    onError: (_, { titulo }) => setNaoGuardadas((v) => [...v, titulo]),
+    onSuccess: (_, { musicaId }) => Promise.all([['treinos-feitos', igrejaId, musicaId], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+  });
+
+  const comecar = () => { setFeitas([]); setNaoGuardadas([]); setAvaliado(null); passada.current = null; setRodada((n) => n + 1); setEtapa(0); };
+  const atual = fila[etapa];
+  const seguir = () => {
+    const nota = notaQueVale(avaliado);
+    const parou = nota !== null && passada.current?.completa === false;
+    setFeitas((v) => [...v, { musicaId: atual!.musicaId, titulo: atual!.titulo, nota, parou }]);
+    // Só vai para o histórico o que foi até o fim, como no treino de uma música só.
+    if (nota !== null && !parou) {
+      const { musicaId, titulo, instrumento: qual, bpm } = atual!;
+      guardar.mutate({ musicaId, titulo, feito: { instrumento: qual, inteira: true, nota, bpm, partes: passada.current?.partes ?? [], avaliacoes: avaliacoesParaEnviar([avaliado]) } });
+    }
+    passada.current = null;
+    setAvaliado(null);
+    setEtapa(etapa + 1);
+  };
+  const resumo = resumoDaPassada(feitas);
+  const treinar = (musicaId: string) => router.push({ pathname: '/treino/[id]', params: { id: musicaId, igrejaId, cultoId } });
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Passar o repertório', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo="Passar o repertório"><Texto>Entre com seu e-mail para passar as músicas do culto.</Texto></Cartao>}
+      {!!token && (cultos.isPending || eu.isPending || carregando) && <ActivityIndicator />}
+      {(cultos.isError || eu.isError) && <Aviso>Não consegui carregar o culto.</Aviso>}
+      {cultos.data && !culto && <Cartao><Texto>Culto não encontrado.</Texto></Cartao>}
+      {erro && <Aviso>{`Não consegui montar todas as músicas. ${erro.message}`}</Aviso>}
+
+      {culto && etapa === -1 && (
+        <>
+          <Cartao titulo="Seu instrumento">
+            <Pilulas valor={instrumento} aoEscolher={setEscolhido}
+              opcoes={InstrumentoEnsino.options.map((i) => ({ valor: i, rotulo: INSTRUMENTOS_ENSINO[i].rotulo }))} />
+          </Cartao>
+          {repertorio.length === 0 && <Cartao><Texto>O repertório deste culto ainda não foi definido.</Texto></Cartao>}
+          {!carregando && fila.length > 0 && (
+            <Cartao titulo={fila.length === 1 ? '1 música' : `${fila.length} músicas em sequência`}>
+              <Texto suave>Uma música inteira depois da outra, na ordem do culto. No fim você vê qual pede mais treino.</Texto>
+              {fila.map((t, i) => <Texto key={i}>{`${i + 1}. ${t.titulo} · ${[t.tom, t.bpm && `${t.bpm} BPM`].filter(Boolean).join(' · ')}${t.batida ? ` · ${t.batida.nome}` : ''}`}</Texto>)}
+            </Cartao>
+          )}
+          {!carregando && deFora.length > 0 && (
+            <Cartao titulo="Ficam de fora">
+              {deFora.map((t, i) => <Texto key={i}>{t.titulo}</Texto>)}
+              <Texto suave>Falta o BPM, o tom ou os compassos de cada parte no mapa. A liderança completa isso na página da música.</Texto>
+            </Cartao>
+          )}
+          {!carregando && fila.length > 0 && <Botao titulo="Começar pela primeira" onPress={comecar} />}
+        </>
+      )}
+
+      {etapa >= 0 && <BarraProgresso etapa={etapa} total={fila.length} />}
+      {atual && (
+        <>
+          <CartaoExercicio key={`${rodada}-${etapa}`} ex={atual.musicaInteira} etapa={etapa} total={fila.length} avaliado={avaliado}
+            titulo={`${etapa + 1} de ${fila.length}: ${atual.titulo}`} seguinte={etapa + 1 < fila.length ? `Próxima: ${fila[etapa + 1]!.titulo}` : undefined}
+            aoAvaliar={setAvaliado} aoPassar={aoPassar} aoAvancar={seguir} />
+          {!avaliado && <Botao secundario titulo="Pular esta música" onPress={seguir} />}
+        </>
+      )}
+
+      {etapa >= 0 && etapa === fila.length && (
+        <>
+          {resumo.media !== null && <Cartao destaque titulo="Média das músicas inteiras"><Text style={estilos.nota}>{resumo.media}</Text></Cartao>}
+          <TicoDiz humor={resumo.treinar ? 'desconfiado' : 'animado'}>{resumo.frase}</TicoDiz>
+          <Cartao titulo="Música por música">
+            {feitas.map((m, i) => (
+              <View key={i} style={estilos.linha}>
+                <View style={{ flex: 1 }}><Texto>{`${i + 1}. ${m.titulo}`}</Texto></View>
+                <Texto forte>{m.nota === null ? 'Pulou' : m.parou ? 'Parou no meio' : String(m.nota)}</Texto>
+              </View>
+            ))}
+          </Cartao>
+          {naoGuardadas.length > 0 && <Aviso>{`Não consegui guardar no histórico: ${naoGuardadas.join(', ')}.`}</Aviso>}
+          {resumo.treinar && <Botao titulo={`Treinar ${resumo.treinar.titulo}`} onPress={() => treinar(resumo.treinar!.musicaId)} />}
+          <Botao secundario titulo="Passar tudo de novo" onPress={comecar} />
+          <Botao secundario titulo="Voltar para o ensaio" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }))} />
+        </>
+      )}
+    </Tela>
+  );
+}
+
+const estilos = StyleSheet.create({
+  nota: { fontFamily: fontes.tituloForte, fontSize: 64, color: cores.sobrePrimaria },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, minHeight: 32 },
+});

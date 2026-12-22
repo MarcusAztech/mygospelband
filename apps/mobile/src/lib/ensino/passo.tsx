@@ -32,9 +32,11 @@ export function BarraProgresso({ etapa, total }: { etapa: number; total: number 
 const ESPERA_SEM_OUVIR_MS = 20_000;
 
 /** Quem usa passa `key` diferente por exercício, para começar cada um do zero. */
-export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar }: {
+export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar, titulo, seguinte }: {
   ex: Exercicio; etapa: number; total: number; avaliado: Avaliado | null;
   aoAvaliar: (a: Avaliado) => void; aoAparelho?: (aparelho: string) => void; aoPassar?: (p: Passada) => void; aoAvancar: () => void;
+  /** No lugar de "Exercício 1" e de "Próximo exercício". */
+  titulo?: string; seguinte?: string;
 }) {
   const aparelho = useRef(aparelhoInicial(ex.tipo));
   const [preso, setPreso] = useState(false);
@@ -53,7 +55,7 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
   }, [aoAvaliar, ex.tipo]);
 
   return (
-    <Cartao titulo={`Exercício ${etapa + 1}`}>
+    <Cartao titulo={titulo ?? `Exercício ${etapa + 1}`}>
       <Texto forte>{ex.instrucao}</Texto>
       <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} />
       {!avaliado && preso && (
@@ -63,7 +65,7 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
         <>
           <Text style={estilos.nota}>{`Nota: ${notaQueVale(avaliado)}`}</Text>
           <Contestar avaliado={avaliado} aoMudar={aoAvaliar} />
-          <Botao titulo={etapa + 1 < total ? 'Próximo exercício' : 'Ver resultado'} onPress={aoAvancar} />
+          <Botao titulo={etapa + 1 < total ? seguinte ?? 'Próximo exercício' : 'Ver resultado'} onPress={aoAvancar} />
         </>
       )}
     </Cartao>

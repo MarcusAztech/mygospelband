@@ -30,6 +30,9 @@ export function escolherBatida(musicaId: string, instrumento: string, id: string
   ouvintes.forEach((avisar) => avisar());
 }
 
+/** A escolha de agora, para quem precisa de várias músicas de uma vez. */
+export const batidaGuardada = (musicaId: string, instrumento: string): string | null => ler(chave(musicaId, instrumento)) || null;
+
 const ouvir = (avisar: () => void) => { ouvintes.add(avisar); return () => { ouvintes.delete(avisar); }; };
 export const useBatidaDaMusica = (musicaId: string | undefined, instrumento: string | null | undefined): string | null =>
   useSyncExternalStore(ouvir, () => (musicaId && instrumento ? ler(chave(musicaId, instrumento)) || null : null), () => null);
