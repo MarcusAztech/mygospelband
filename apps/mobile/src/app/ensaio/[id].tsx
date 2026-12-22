@@ -10,6 +10,7 @@ import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
 import { resumoVersao } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
@@ -45,6 +46,7 @@ export default function Ensaio() {
           <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
           {culto.repertorio.length > 0 && <Acao titulo="Acompanhar no culto" aoTocar={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
+          {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
         </Cartao>
       )}
       {culto?.repertorio.map((item) => (

@@ -1,0 +1,80 @@
+import { lerLetra, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
+import { nomeDoEvento } from '../evento';
+import { dataDoCulto } from '../mensagem-culto';
+import { semitons } from '../tom';
+import { resumoVersao } from './dados';
+
+/*
+ * Página de impressão do repertório, em HTML puro: as telas do app rolam por dentro, e o navegador
+ * só imprimiria o pedaço visível. Sem React, para poder testar.
+ */
+
+export interface OpcoesImpressao { cifra: boolean; umaPorFolha: boolean; letraGrande: boolean }
+
+/** Tudo o que vem do cadastro passa por aqui: título ou letra com "<" não pode virar código na página. */
+const seguro = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const ESTILO = `
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff;margin:0 auto;padding:16px;max-width:800px;font-size:12pt;line-height:1.35}
+body.grande{font-size:15pt}
+h1{font-size:1.5em;margin:0}h2{font-size:1.25em;margin:0;flex:1}h3{font-size:.95em;margin:.9em 0 .1em;text-transform:uppercase;letter-spacing:.04em;break-after:avoid}
+p{margin:.2em 0}.suave{color:#444;font-size:.85em}
+ol{padding-left:1.4em;margin:.8em 0}li b{margin-left:.4em}
+.musica{border-top:2px solid #111;padding-top:.5em;margin-top:1.4em}
+.folha .musica{break-before:page;border-top:0;margin-top:0}
+.topo{display:flex;align-items:center;gap:.6em;break-after:avoid}
+.tom{border:2px solid #111;border-radius:.3em;padding:0 .5em;font-weight:700;font-size:1.25em}
+.linha{display:flex;flex-wrap:wrap;break-inside:avoid}.vazia{height:.7em}
+.palavra{display:flex}.trecho{white-space:pre}.acorde{display:block;font-weight:700;font-size:.9em;line-height:1.3;padding-right:.4em}
+button{font:inherit;font-weight:700;padding:.6em 1.2em;margin-bottom:1em;border:0;border-radius:.6em;background:#4b3fd9;color:#fff}
+@page{margin:14mm}
+@media print{button{display:none}body{padding:0;max-width:none}}
+`;
+
+function linhasDaLetra(letra: Pick<Letra, 'conteudo' | 'tom'>, tom: string | null, cifra: boolean): string {
+  const mover = semitons(letra.tom, tom);
+  const chegada = mover === null ? letra.tom : tom;
+  const pedaco = (t: Trecho, comAcorde: boolean) =>
+    `<span class="trecho">${comAcorde ? `<span class="acorde">${t.acorde ? seguro(transporAcorde(t.acorde, mover ?? 0, chegada)) : ' '}</span>` : ''}${seguro(t.texto)}</span>`;
+  return lerLetra(letra.conteudo ?? '').map((l) => {
+    if (l.tipo === 'vazia') return '<div class="vazia"></div>';
+    if (l.tipo === 'secao') return `<h3>${seguro(l.nome)}</h3>`;
+    if (!cifra && l.palavras.every((p) => p.every((t) => !t.texto.trim()))) return '';
+    const comAcorde = cifra && l.palavras.some((p) => p.some((t) => t.acorde));
+    return `<div class="linha">${l.palavras.map((p) => `<span class="palavra">${p.map((t) => pedaco(t, comAcorde)).join('')}</span>`).join('')}</div>`;
+  }).join('\n');
+}
+
+function musica(item: ItemRepertorio, numero: number, letra: Letra | undefined, cifra: boolean): string {
+  const v = item.versao;
+  const tom = item.tom ?? v?.tom ?? null;
+  const mapa = v?.mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}${p.observacao ? ` (${p.observacao})` : ''}`).join(' · ');
+  // Cifra sem tom informado não pode ser mudada: a folha avisa, para ninguém tocar no tom errado.
+  const outroTom = cifra && letra && semitons(letra.tom, tom) === null && tom !== letra.tom;
+  return `<section class="musica">
+<div class="topo"><h2>${numero}. ${seguro(item.titulo)}</h2>${tom ? `<span class="tom">${seguro(tom)}</span>` : ''}</div>
+${v ? `<p class="suave">${seguro(resumoVersao(v))}</p>` : ''}
+${mapa ? `<p><b>Mapa:</b> ${seguro(mapa)}</p>` : ''}
+${v?.observacoes ? `<p>${seguro(v.observacoes)}</p>` : ''}
+${outroTom ? `<p class="suave">${letra.tom ? `Cifra em ${seguro(letra.tom)}, como foi escrita.` : 'Cifra como foi escrita, sem tom informado.'}</p>` : ''}
+${letra ? `${linhasDaLetra(letra, tom, cifra)}\n<p class="suave">Letra: ${seguro(letra.detalheOrigem)}</p>` : '<p class="suave">Sem letra e cifra guardadas no app.</p>'}
+</section>`;
+}
+
+/** O `<title>` vira o nome do arquivo quando a pessoa salva em PDF. */
+export function folhaImpressa(culto: Pick<Culto, 'data' | 'local' | 'tipo' | 'titulo' | 'repertorio'>, letras: Letra[], opcoes: OpcoesImpressao): string {
+  const nome = nomeDoEvento(culto);
+  const quando = dataDoCulto(culto.data);
+  const itens = [...culto.repertorio].sort((a, b) => a.ordem - b.ordem);
+  // Com uma música só, a lista não precisa de uma folha para ela.
+  const classes = [opcoes.umaPorFolha && itens.length > 1 && 'folha', opcoes.letraGrande && 'grande'].filter(Boolean).join(' ');
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${seguro(`Repertório - ${nome} - ${quando}`)}</title><style>${ESTILO}</style></head>
+<body class="${classes}"><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
+<h1>${seguro(nome)}</h1><p>${seguro([quando, culto.local].filter(Boolean).join(' · '))}</p>
+<ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}</li>`).join('')}</ol>
+${itens.map((i, n) => musica(i, n + 1, letras.find((l) => l.versaoId === i.versao?.id && l.conteudo), opcoes.cifra)).join('\n')}
+</body></html>`;
+}
