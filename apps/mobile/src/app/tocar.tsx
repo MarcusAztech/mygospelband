@@ -8,6 +8,7 @@ import { Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { moverTom } from '@/lib/musicas/ajustar-lista';
+import { LerAnotacao, MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { buscarLetra } from '@/lib/musicas/buscar-letra';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
@@ -16,6 +17,7 @@ import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { Imprimir } from '@/lib/musicas/imprimir';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
+import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { usePelaLetra } from '@/lib/musicas/pela-letra';
 import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { PorNaLista } from '@/lib/musicas/usar-em';
@@ -154,6 +156,8 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
   const [versaoId, setVersaoId] = useState(() => (versoes.find((v) => v.id === versaoPedida) ?? versoes.find((v) => v.principal) ?? versoes[0])?.id ?? null);
   const versao = versoes.find((v) => v.id === versaoId);
   const letra = useQuery({ queryKey: ['letra', igrejaId, versaoId], queryFn: () => buscarLetra(token, igrejaId, musica.id, versaoId!), enabled: !!versaoId });
+  // Mesma consulta da página da música: mudar lá aparece aqui.
+  const partituras = useQuery({ queryKey: ['partituras', igrejaId, versaoId], queryFn: () => api.partituras(token, igrejaId, musica.id, versaoId!), enabled: !!versaoId });
   const cifra = letra.data?.conteudo && !letra.data.retirada ? letra.data : null;
   const [ajuste, setAjuste] = useState(0);
   const [pulsando, setPulsando] = useState(false);
@@ -206,9 +210,11 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
       </View>
       <ScrollView key={versaoId} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
         {versoes.length > 1 && <Pilulas opcoes={versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={versaoId} aoEscolher={(v) => { setVersaoId(v); setAjuste(0); setPulsando(false); }} />}
+        <LerAnotacao musicaId={musica.id} igrejaId={igrejaId} token={token} />
         {versao && <MapaEmFila mapa={versao.mapa} meus={[]} />}
         {versao?.observacoes && <Texto>{versao.observacoes}</Texto>}
         {versao?.bpm && <Metronomo mudo bpm={versao.bpm} compasso={versao.compasso} tocando={pulsando} aoAlternar={() => setPulsando((p) => !p)} />}
+        <AbrirPartituras partituras={partituras.data?.itens ?? []} igrejaId={igrejaId} token={token} />
         {!!versaoId && letra.isPending && <ActivityIndicator color={cores.primaria} />}
         {letra.isError && <Aviso>Não consegui carregar a cifra.</Aviso>}
         {(!versaoId || (letra.isSuccess && !cifra)) && <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
@@ -221,6 +227,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
         )}
         {rodape?.(versaoId, tom)}
         {andar && <Texto suave>{andar.aSeguir}</Texto>}
+        <MinhaAnotacao soMudar musicaId={musica.id} titulo={musica.titulo} igrejaId={igrejaId} token={token} />
         {cifra && <Capotraste letra={cifra} tom={tom} casa={capo} aoMudar={setCasa} />}
       </ScrollView>
     </View>

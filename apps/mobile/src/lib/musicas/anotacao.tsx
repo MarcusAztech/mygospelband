@@ -19,7 +19,11 @@ export function LerAnotacao({ musicaId, igrejaId, token }: { musicaId: string | 
 }
 
 /** O que a pessoa anota para si na música: capotraste, timbre, onde entra. Ninguém mais vê. */
-export function MinhaAnotacao({ musicaId, titulo, igrejaId, token }: { musicaId: string; titulo: string; igrejaId: string; token: string }) {
+export function MinhaAnotacao({ musicaId, titulo, igrejaId, token, soMudar }: {
+  musicaId: string; titulo: string; igrejaId: string; token: string;
+  /** Fechada, mostra só o botão: a tela já tem o texto em outro lugar. */
+  soMudar?: boolean;
+}) {
   const cliente = useQueryClient();
   const lista = useAnotacoes(igrejaId, token);
   const salva = lista.data?.itens.find((a) => a.musicaId === musicaId)?.texto ?? '';
@@ -33,7 +37,7 @@ export function MinhaAnotacao({ musicaId, titulo, igrejaId, token }: { musicaId:
   if (rascunho === null) {
     return (
       <View style={{ gap: espaco.p }}>
-        {!!salva && <><Texto forte>Minha anotação</Texto><Texto>{salva}</Texto></>}
+        {!!salva && !soMudar && <><Texto forte>Minha anotação</Texto><Texto>{salva}</Texto></>}
         <Fila><Acao titulo={salva ? 'Mudar a minha anotação' : 'Anotar algo para mim'} aoTocar={() => setRascunho(salva)} /></Fila>
       </View>
     );
