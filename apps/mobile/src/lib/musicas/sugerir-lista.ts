@@ -17,7 +17,7 @@ export interface Escolhida { musica: Musica; motivo: string }
 
 const DIA = 86_400_000;
 /** Músicas de época só entram na época certa, e as infantis só quando a pessoa pede o tema. */
-const SO_NA_EPOCA: string[] = ['natal', 'pascoa', 'infantil'];
+export const SO_NA_EPOCA: string[] = ['natal', 'pascoa', 'infantil'];
 
 /** Número entre 0 e 1 que é sempre o mesmo para o mesmo texto. */
 function sorte(texto: string): number {
