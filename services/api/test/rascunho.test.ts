@@ -162,6 +162,21 @@ describe.skipIf(!temBanco)('escala em rascunho', () => {
     expect(linhas.every((e) => e.rascunho)).toBe(true);
   });
 
+  it('não pede "como foi" a quem ficou em rascunho', async () => {
+    const c = await novoCulto(16);
+    await escalar(c, { membroId: mAna, funcao: 'Baixo', rascunho: true });
+    await escalar(c, { membroId: mBia, funcao: 'Voz', rascunho: false });
+    await dono.query(`update cultos set data = now() - interval '3 hours' where id = $1`, [c]);
+    for (const t of [ana, bia]) {
+      expect((await pedir(t, 'POST', '/eu/push', {
+        endpoint: `https://fcm.googleapis.com/fcm/send/ra-${randomUUID()}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+      })).statusCode).toBeLessThan(300);
+    }
+    const { rows } = await dono.query(`select usuario_id from mgb_retornos_pedir(1000) where culto_id = $1`, [c]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].usuario_id).not.toBe(usuarioAna);
+  });
+
   it('não conta rascunho de outra igreja', async () => {
     const c = await novoCulto(15);
     await escalar(c, { membroId: mAna, funcao: 'Baixo', rascunho: true });
