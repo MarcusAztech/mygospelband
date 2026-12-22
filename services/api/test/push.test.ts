@@ -22,6 +22,11 @@ describe('notificação no aparelho', () => {
     } satisfies AvisoReservado;
     expect(cargaDoAviso(a)).toMatchObject({ titulo: 'Você está na escala', url: '/', etiqueta: 'escala-e1' });
     expect(cargaDoAviso(a).corpo).toMatch(/^Baixo no culto, domingo, 27 de dezembro/);
+    expect(cargaDoAviso(a).acoes).toBeUndefined();
+    const acoes = cargaDoAviso(a, 'segredo-de-teste').acoes!;
+    expect(acoes.map((x) => [x.acao, x.titulo])).toEqual([['confirmado', 'Vou estar lá'], ['recusado', 'Não posso']]);
+    expect(acoes[0]!.url).toMatch(/^\/v1\/avisos\/escala\/e1\?t=.+&r=confirmado$/);
+    expect(cargaDoAviso({ ...a, tipo: 'lembrete' }, 'segredo-de-teste').acoes).toBeUndefined();
     expect(cargaDoAviso({ ...a, tipo: 'lembrete' })).toMatchObject({ titulo: 'Amanhã tem culto' });
     expect(cargaDoAviso({ ...a, tipo: 'lembrete' }).corpo).toContain('Chegar às 18:00');
     expect(cargaDoAviso({ ...a, tipo: 'recusou', quem: 'Rui' })).toMatchObject({ titulo: 'Rui não pode tocar', url: '/culto/c1' });

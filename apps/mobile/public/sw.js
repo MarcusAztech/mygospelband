@@ -88,15 +88,31 @@ async function arquivo(pedido) {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { corpo: e.data ? e.data.text() : '' }; }
+  const acoes = Array.isArray(d.acoes) ? d.acoes.filter((a) => typeof a.url === 'string' && a.url.startsWith('/v1/avisos/')).slice(0, 2) : [];
   e.waitUntil(self.registration.showNotification(d.titulo || 'MyGospelBand', {
     body: d.corpo || '', tag: d.etiqueta, renotify: !!d.etiqueta, icon: '/favicon.ico', badge: '/favicon.ico', lang: 'pt-BR',
-    data: { url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/' },
+    data: {
+      url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/',
+      acoes,
+    },
+    actions: acoes.map((a) => ({ action: a.acao, title: a.titulo })),
   }));
 });
 
 // Tocar na notificação abre o app no lugar certo; se o app já está aberto, usa a mesma janela.
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  // Botão da notificação ("Vou estar lá" / "Não posso"): responde pelo link assinado, sem abrir o app.
+  const acao = e.action && (e.notification.data?.acoes || []).find((a) => a.acao === e.action);
+  if (acao) {
+    e.waitUntil(fetch(acao.url, { method: 'POST', credentials: 'omit' })
+      .then((r) => self.registration.showNotification(r.ok ? 'Resposta enviada' : 'Não deu para responder', {
+        body: r.ok ? (e.action === 'confirmado' ? 'A liderança já vê que você confirmou.' : 'Tudo bem, a liderança já foi avisada.') : 'Abra o app para responder.',
+        tag: e.notification.tag, icon: '/favicon.ico', lang: 'pt-BR', data: { url: '/' },
+      }))
+      .catch(() => self.registration.showNotification('Sem internet agora', { body: 'Abra o app para responder.', tag: e.notification.tag, data: { url: '/' } })));
+    return;
+  }
   const destino = new URL(e.notification.data?.url || '/', self.location.origin).href;
   e.waitUntil((async () => {
     const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
