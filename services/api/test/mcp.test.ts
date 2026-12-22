@@ -53,6 +53,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'aniversariantes_listar',
       'choques_listar',
       'conquistas_ver',
+      'convidados_listar',
       'cultos_listar',
       'disponibilidade_pedidos_ver',
       'equipes_listar',

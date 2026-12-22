@@ -171,6 +171,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     },
     onSuccess: () => { setMembroId(null); setFuncoes([]); setTom(''); return atualizar(); },
   });
+  const convidados = useQuery({ queryKey: ['convidados', igrejaId], queryFn: () => api.convidados(token, igrejaId), enabled: deFora });
+  const jaNaEscala = new Set(culto.escala.filter((e) => e.convidado).map((e) => e.nome.trim().toLocaleLowerCase('pt-BR')));
+  const anteriores = (convidados.data?.itens ?? []).filter((c) => !jaNaEscala.has(c.nome.toLocaleLowerCase('pt-BR'))).slice(0, 8);
   const convidar = useMutation({
     mutationFn: async () => {
       for (const f of convFuncoes) await api.escalarConvidado(token, igrejaId, culto.id, convNome.trim(), convContato.trim(), f);
@@ -351,6 +354,19 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
         <View style={estilos.escolha}>
           <Texto forte>Alguém de fora da igreja</Texto>
           <Texto suave>Fica só nesta escala. O contato aparece só para a liderança.</Texto>
+          {anteriores.length > 0 && (
+            <>
+              <Texto suave>Já tocaram com a gente:</Texto>
+              <View style={estilos.chips}>
+                {anteriores.map((c) => (
+                  <Pressable key={c.nome} accessibilityRole="button" style={estilos.chip}
+                    onPress={() => { setConvNome(c.nome); setConvContato(c.contato ?? ''); setConvFuncoes(c.funcoes.slice(0, 1)); }}>
+                    <Text style={estilos.chipTexto}>{`${c.nome} · ${c.funcoes[0]}${c.vezes > 1 ? ` (${c.vezes}x)` : ''}`}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
           <Campo value={convNome} onChangeText={setConvNome} placeholder="Nome" autoComplete="name" />
           <Campo value={convContato} onChangeText={setConvContato} placeholder="WhatsApp com DDD (opcional)" keyboardType="phone-pad" autoComplete="tel" />
           <Funcoes escolhidas={convFuncoes} aoMudar={setConvFuncoes} />
@@ -366,6 +382,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 
 const estilos = StyleSheet.create({
   chamada: { flexDirection: 'row', gap: espaco.p, marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: raio.pilula, backgroundColor: cores.primariaClara },
+  chipTexto: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 14 },
   botaoChamada: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: raio.pilula, backgroundColor: cores.neutroSuave },
   veio: { backgroundColor: cores.certo },
   faltou: { backgroundColor: cores.alerta },

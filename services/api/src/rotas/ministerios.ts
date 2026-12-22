@@ -1,5 +1,5 @@
 import {
-  DefinirAniversario, ListaAniversariantes, ListaChoques, MeuLimite,
+  DefinirAniversario, ListaAniversariantes, ListaChoques, ListaConvidados, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
@@ -15,6 +15,7 @@ import { auditar } from '../servicos/auditoria.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { listarChoques } from '../servicos/choques.js';
+import { listarConvidados } from '../servicos/convidados.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -257,6 +258,21 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     if (!ctx) return;
     const itens = await comContexto(app.banco, ctx, (tx) => listarChoques(tx, new Date(), req.query.dias));
     return { dias: req.query.dias, itens };
+  });
+
+  app.get('/igrejas/:igrejaId/convidados', {
+    schema: {
+      summary: 'Pessoas de fora que já tocaram na igreja (liderança)',
+      description: 'Nome, contato, funções e quantas vezes, dos últimos `dias`, do mais recente ao mais antigo (até 30). Para chamar de novo sem digitar tudo.',
+      tags: ['igrejas'], operationId: 'listarConvidados', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(730).default(365) }),
+      response: { 200: ListaConvidados, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarConvidados(tx, req.query.dias)) };
   });
 
   app.put('/igrejas/:igrejaId/eu/limite', {
