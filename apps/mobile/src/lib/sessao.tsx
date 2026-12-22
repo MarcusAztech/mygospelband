@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './api';
 import { armazenamento } from './armazenamento';
+import { esquecerCapos } from './musicas/usar-capo';
 import { apagarCopias } from './sem-internet';
 
 const CHAVE = 'mgb.token';
@@ -32,6 +33,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     if (token) await api.sair(token).catch(() => undefined);
     await armazenamento.apagar(CHAVE);
     await apagarCopias();
+    esquecerCapos();
     setToken(null);
   }, [token]);
 
