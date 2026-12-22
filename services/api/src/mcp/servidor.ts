@@ -32,6 +32,7 @@ import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
 import { listarPedidos } from '../servicos/disponibilidade.js';
 import { listarEquipes } from '../servicos/equipes.js';
 import { listarAniversariantes } from '../servicos/aniversarios.js';
+import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo } from '@mgb/contratos';
 
@@ -257,6 +258,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias));
     return resposta({ dias, itens: itens.map(({ avatar: _a, ...a }) => a) });
+  });
+
+  servidor.registerTool('meu_historico_escala_ver', {
+    title: 'Ver o meu histórico de escalas',
+    description: 'Quantas vezes eu toquei na igreja, em quais funções, por mês, as músicas que mais toquei e os últimos encontros. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(730).default(365).describe('Quantos dias para trás olhar'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => meuHistoricoEscala(tx, igrejaId, usuarioId, dias)));
   });
 
   servidor.registerTool('membros_listar', {

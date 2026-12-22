@@ -1,4 +1,5 @@
 import {
+  MeuHistoricoEscala,
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
@@ -10,6 +11,7 @@ import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
+import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -498,6 +500,22 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     return comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias, new Date(), req.query.ministerioId));
+  });
+
+  app.get('/igrejas/:igrejaId/eu/historico-escala', {
+    schema: {
+      summary: 'Meu histórico de escalas na igreja',
+      description: 'Quantas vezes toquei, em quais funções, por mês, as músicas que mais toquei e os encontros (até 50). '
+        + 'Conta só encontros que já passaram; recusa conta à parte.',
+      tags: ['ministério'], operationId: 'meuHistoricoEscala', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(730).default(365) }),
+      response: { 200: MeuHistoricoEscala, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => meuHistoricoEscala(tx, ctx.igrejaId, ctx.usuarioId, req.query.dias));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/sugestao', {

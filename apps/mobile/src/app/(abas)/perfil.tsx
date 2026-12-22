@@ -88,6 +88,7 @@ export default function Perfil() {
       <Botao secundario titulo="Minha prática: meta e conquistas" onPress={() => router.push('/minha-pratica')} />
       <Botao secundario titulo="Dias em que não posso tocar" onPress={() => router.push('/indisponibilidade')} />
       <Botao secundario titulo="Minhas escalas no calendário" onPress={() => router.push('/agenda')} />
+      {igrejas.length > 0 && <Botao secundario titulo="Meu histórico: quanto já toquei" onPress={() => router.push('/meu-historico')} />}
       <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
       {revisao.data?.revisor && <Botao secundario titulo="Avisos e pedidos de retirada" onPress={() => router.push('/revisao')} />}
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
