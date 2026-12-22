@@ -1,0 +1,106 @@
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { API_URL, api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { andarMes, cultosDoMes, diaCurto, limitesDoMes, mensagemDoMes, mesDe, nomeDoMes, porFuncao } from '@/lib/escala-mes';
+import { nomeDoEvento } from '@/lib/evento';
+import { useIgreja } from '@/lib/igreja-atual';
+import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
+import { Pilulas } from '@/lib/pilulas';
+import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+const MARCA = { confirmado: '✅', pendente: '⏳', recusado: '❌' } as const;
+
+/** Todos os cultos e ensaios do mês numa tela, para conferir e mandar no grupo. */
+export default function TelaEscalaMes() {
+  const params = useLocalSearchParams<{ igrejaId?: string }>();
+  const router = useRouter();
+  const { token, igrejaId, igreja } = useIgreja(params.igrejaId);
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const meuId = eu.data?.usuario.id;
+  const [mes, setMes] = useState(() => mesDe(new Date()));
+  const [filtro, setFiltro] = useState<'todos' | 'meus'>('todos');
+  const [copiado, setCopiado] = useState(false);
+  const { de, ate } = limitesDoMes(mes);
+  const cultos = useQuery({
+    queryKey: ['cultos-mes', igrejaId, de],
+    queryFn: () => api.cultosDoPeriodo(token!, igrejaId!, de, ate),
+    enabled: !!token && !!igrejaId,
+  });
+  const lista = cultos.data ? cultosDoMes(cultos.data.itens, mes, meuId, filtro === 'meus') : [];
+  const base = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+  const texto = () => mensagemDoMes(cultos.data ? cultosDoMes(cultos.data.itens, mes) : [], mes, igreja?.nome, `${base}/escala-mes`);
+  const copiar = async () => {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(texto()).catch(() => undefined);
+      setCopiado(true);
+    } else {
+      await Share.share({ message: texto() }).catch(() => undefined);
+    }
+  };
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Escala do mês', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <View style={estilos.navMes}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mês anterior" onPress={() => { setMes(andarMes(mes, -1)); setCopiado(false); }} style={estilos.seta}>
+          <Text style={estilos.setaTexto}>‹</Text>
+        </Pressable>
+        <Text style={estilos.mes} accessibilityRole="header">{nomeDoMes(mes)}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Próximo mês" onPress={() => { setMes(andarMes(mes, 1)); setCopiado(false); }} style={estilos.seta}>
+          <Text style={estilos.setaTexto}>›</Text>
+        </Pressable>
+      </View>
+      <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos' }, { valor: 'meus', rotulo: 'Só onde eu toco' }]} valor={filtro} aoEscolher={setFiltro} />
+      {cultos.isError && <Texto>{cultos.error.message}</Texto>}
+      {cultos.isSuccess && lista.length === 0 && (
+        <TicoDiz>{filtro === 'meus' ? 'Você não está escalado neste mês. Aproveita pra treinar o repertório.' : 'Nada marcado neste mês ainda.'}</TicoDiz>
+      )}
+      {lista.map((c) => {
+        const funcoes = porFuncao(c, meuId);
+        return (
+          <Pressable key={c.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId: igrejaId! } })}>
+            <Cartao titulo={diaCurto(c.data)} acao={<Etiqueta tom={c.tipo === 'culto' ? 'neutro' : 'marca'}>{nomeDoEvento(c)}</Etiqueta>}>
+              {c.local && <Texto suave>{c.local}</Texto>}
+              {funcoes.length === 0 && <Texto suave>Escala ainda não montada.</Texto>}
+              {funcoes.map((f) => (
+                <View key={f.funcao} style={estilos.funcao}>
+                  <Text style={estilos.nomeFuncao}>{f.funcao}</Text>
+                  <View style={estilos.pessoas}>
+                    {f.pessoas.map((p, k) => (
+                      <Text key={k} style={[estilos.pessoa, p.eu && estilos.eu]}>{`${MARCA[p.confirmacao]} ${p.nome.split(' ')[0]}`}</Text>
+                    ))}
+                  </View>
+                </View>
+              ))}
+              {c.repertorio.length > 0 && <Texto suave>{`${c.repertorio.length} ${c.repertorio.length === 1 ? 'música' : 'músicas'}`}</Texto>}
+            </Cartao>
+          </Pressable>
+        );
+      })}
+      {cultos.isSuccess && cultosDoMes(cultos.data.itens, mes).length > 0 && (
+        <Cartao titulo="Mandar para a banda">
+          <Botao titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(texto()))} />
+          <Botao secundario titulo={copiado ? 'Texto copiado ✓' : Platform.OS === 'web' ? 'Copiar o texto' : 'Compartilhar'} onPress={() => void copiar()} />
+        </Cartao>
+      )}
+    </Tela>
+  );
+}
+
+const estilos = StyleSheet.create({
+  navMes: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  seta: { width: 44, height: 44, borderRadius: raio.pilula, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.cartao, borderWidth: 2, borderColor: cores.campoBorda },
+  setaTexto: { fontFamily: fontes.textoForte, fontSize: 24, color: cores.primariaTexto, marginTop: -2 },
+  mes: { fontFamily: fontes.titulo, fontSize: 22, color: cores.texto },
+  funcao: { flexDirection: 'row', gap: espaco.p, alignItems: 'flex-start' },
+  nomeFuncao: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.textoSuave, width: 84 },
+  pessoas: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  pessoa: { fontFamily: fontes.texto, fontSize: 15, color: cores.texto },
+  eu: { fontFamily: fontes.textoForte, color: cores.primariaTexto },
+});
