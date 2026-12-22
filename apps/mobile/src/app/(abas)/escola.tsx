@@ -105,7 +105,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
               <Pressable key={a.id} accessibilityRole="button" onPress={() => abrir(a.id)}
                 style={({ pressed }) => [estilos.aula, pressed && { backgroundColor: cores.primariaClara }]}>
                 <View style={[estilos.bolinha, p?.concluida && estilos.feita, a.id === proxima?.id && estilos.atual]}>
-                  <Text style={[estilos.marca, p?.concluida && { color: cores.sobrePrimaria }]}>{p?.concluida ? '✓' : a.id === proxima?.id ? '▶' : ''}</Text>
+                  <Text style={[estilos.marca, p?.concluida && { color: cores.sobreCerto }]}>{p?.concluida ? '✓' : a.id === proxima?.id ? '▶' : ''}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={estilos.nomeAula}>{a.titulo}</Text>

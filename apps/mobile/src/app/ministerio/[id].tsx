@@ -180,7 +180,7 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
             <View key={e.id} style={estilos.rosto} accessibilityLabel={`${e.nome}, ${e.funcao}, ${nomeConfirmacao[e.confirmacao]}`}>
               <Avatar nome={e.nome} pixel={e.avatar} tamanho={32} />
               <View style={[estilos.selo, { backgroundColor: e.confirmacao === 'confirmado' ? cores.certo : e.confirmacao === 'recusado' ? cores.alerta : cores.textoSuave }]}>
-                <IconeInstrumento funcao={e.funcao} cor="#FFFFFF" tamanho={11} />
+                <IconeInstrumento funcao={e.funcao} cor={e.confirmacao === 'confirmado' ? cores.sobreCerto : e.confirmacao === 'recusado' ? cores.sobreAlerta : cores.cartao} tamanho={11} />
               </View>
             </View>
           ))}

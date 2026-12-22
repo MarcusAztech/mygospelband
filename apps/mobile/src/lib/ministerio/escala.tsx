@@ -240,7 +240,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
                     <Pressable key={rotulo} accessibilityRole="button" accessibilityState={{ selected: ativo }}
                       onPress={() => presenca.mutate({ escalaId: e.id, presente: ativo ? null : valor })}
                       style={[estilos.botaoChamada, ativo && (valor ? estilos.veio : estilos.faltou)]}>
-                      <Text style={[estilos.textoChamada, ativo && { color: cores.sobrePrimaria }]}>{`${valor ? '✓' : '✗'} ${rotulo}`}</Text>
+                      <Text style={[estilos.textoChamada, ativo && { color: valor ? cores.sobreCerto : cores.sobreAlerta }]}>{`${valor ? '✓' : '✗'} ${rotulo}`}</Text>
                     </Pressable>
                   );
                 })}
