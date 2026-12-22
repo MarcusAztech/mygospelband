@@ -1,6 +1,6 @@
-import type { Letra, VersaoMusica } from '@mgb/contratos';
+import type { Letra, Musica, VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { api, ErroApi } from '../api';
 import { Botao, Campo } from '../campos';
@@ -9,14 +9,33 @@ import { SeletorTom } from '../seletor-tom';
 import { cores, espaco } from '../tema';
 import { baixar } from '../baixar';
 import { escolherArquivo, temArquivos } from './arquivo-partitura';
-import { Acao, Aviso, Rotulo } from './campos-musica';
+import { Acao, Aviso, paraVersao, rascunhoDaVersao, Rotulo } from './campos-musica';
 import { ehChordPro, gravarChordPro, lerArquivoDeCifra, lerChordPro, nomeDeArquivo, TAMANHO_MAXIMO_CIFRA } from './chordpro';
 import { FolhaLetra } from './folha-letra';
+import { mapaDaCifra, mapaEscrito } from './mapa-da-cifra';
 import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from './origem';
 
 const EXEMPLO = '[Verso]\nG         D/F#\nEscreva a letra aqui\nEm        C\ne os acordes em cima\n\n[Refrão]\n[G]Ou entre col[D]chetes';
 
-interface Props { versao: VersaoMusica; musicaId: string; titulo: string; autores: string[]; igrejaId: string; token: string; lider: boolean }
+/** Oferece o mapa pronto pelas partes da cifra. Só aparece enquanto a versão não tem mapa, para não mexer no que a banda já montou. */
+function MapaPelaCifra({ versao, musicaId, igrejaId, token, conteudo, aoGuardar }: Pick<Props, 'versao' | 'musicaId' | 'igrejaId' | 'token'> & { conteudo: string; aoGuardar: (m: Musica) => void }) {
+  const { mapa, fora } = useMemo(() => mapaDaCifra(conteudo), [conteudo]);
+  const salvar = useMutation({
+    mutationFn: () => api.salvarVersao(token, igrejaId, musicaId, { ...paraVersao(rascunhoDaVersao(versao))!, mapa }, versao.id), onSuccess: aoGuardar,
+  });
+  if (versao.mapa.length > 0 || !versao.daIgreja || mapa.length < 2) return null;
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Rotulo>Mapa da canção pela cifra</Rotulo>
+      <Texto>{mapaEscrito(mapa)}</Texto>
+      <Texto suave>{`${fora.length > 0 ? `Ficou de fora: ${fora.join(', ')}. ` : ''}Dá para ajustar depois, em Editar.`}</Texto>
+      {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
+      <Acao titulo={salvar.isPending ? 'Guardando…' : 'Usar este mapa'} aoTocar={() => { if (!salvar.isPending) salvar.mutate(); }} />
+    </View>
+  );
+}
+
+interface Props { versao: VersaoMusica; musicaId: string; titulo: string; autores: string[]; igrejaId: string; token: string; lider: boolean; aoGuardarMusica: (m: Musica) => void }
 
 /** Letra com cifra da versão: abre, escreve, confere e salva. Só a igreja vê. */
 export function LetraDaVersao(props: Props) {
@@ -55,6 +74,7 @@ export function LetraDaVersao(props: Props) {
     <View style={{ gap: espaco.p }}>
       <FolhaLetra letra={l} tom={versao.tom} />
       <Texto suave>{textoDaOrigem(l.origem, l.detalheOrigem)}</Texto>
+      <MapaPelaCifra versao={versao} musicaId={musicaId} igrejaId={igrejaId} token={token} conteudo={l.conteudo ?? ''} aoGuardar={props.aoGuardarMusica} />
       {apagar.isError && <Aviso>{apagar.error.message}</Aviso>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
         <Acao titulo="Editar letra" aoTocar={() => setEditando(true)} />
