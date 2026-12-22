@@ -26,17 +26,42 @@ describe('conteúdo das trilhas', () => {
 
 describe('conteúdo de cordas e bateria', () => {
   const PCS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const raizDe = (nota: string) => (PCS[nota[0]!]! + (nota[1] === '#' ? 1 : nota[1] === 'b' ? -1 : 0) + 12) % 12;
   const doNome = (nome: string) => {
-    const [, letra, acidente, tipo] = /^([A-G])(#|b)?(m|5)?$/.exec(nome)!;
-    const raiz = PCS[letra!]! + (acidente === '#' ? 1 : acidente === 'b' ? -1 : 0);
-    return (tipo === '5' ? [0, 7] : tipo === 'm' ? [0, 3, 7] : [0, 4, 7]).map((i) => (raiz + i + 12) % 12).sort((a, b) => a - b);
+    const [, letra, acidente, tipo = ''] = /^([A-G])(#|b)?(m7|m|5|sus4|add9)?$/.exec(nome)!;
+    const raiz = raizDe(`${letra}${acidente ?? ''}`);
+    const intervalos: Record<string, number[]> = { '': [0, 4, 7], 5: [0, 7], m: [0, 3, 7], m7: [0, 3, 7, 10], sus4: [0, 5, 7], add9: [0, 2, 4, 7] };
+    return intervalos[tipo]!.map((i) => (raiz + i + 12) % 12).sort((a, b) => a - b);
   };
   const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
     .flatMap((t) => t.modulos.flatMap((m) => m.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)));
 
-  it.each(['voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem três módulos, um por nível', (instrumento) => {
+  it.each([['voz', 3], ['violao', 4], ['guitarra', 4], ['baixo', 4], ['bateria', 4]])('%s tem %i módulos, um por nível', (instrumento, quantos) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3]);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4].slice(0, quantos));
+  });
+
+  it('o módulo "No culto" traz pelo menos quatro aulas e o compasso 3/4 onde ele se toca', () => {
+    for (const i of ['violao', 'guitarra', 'baixo', 'bateria']) {
+      const aulas = TRILHAS.find((t) => t.instrumento === i)!.modulos[3]!.aulas.map((a) => buscarAula(a.id)!);
+      expect([i, aulas.length >= 4]).toEqual([i, true]);
+      if (i !== 'guitarra') expect([i, aulas.some((a) => a.exercicios.some((e) => 'compasso' in e && e.compasso === '3/4'))]).toEqual([i, true]);
+    }
+  });
+
+  it('a mão alcança: cada forma e cada trecho de notas cabem em poucas casas', () => {
+    for (const e of ['violao', 'guitarra', 'baixo'].flatMap(exerciciosDe)) {
+      const grupos = e.tipo === 'cifras' ? e.acordes.map((a) => a.casas) : e.tipo === 'cordas' ? [e.notas.map((n) => n.casa)] : [];
+      for (const g of grupos) {
+        const presas = g.filter((c): c is number => !!c);
+        if (presas.length) expect([e.instrucao, Math.max(...presas) - Math.min(...presas) <= 4]).toEqual([e.instrucao, true]);
+      }
+    }
+  });
+
+  it('tudo o que é 3/4 tem três tempos por compasso', () => {
+    const em34 = ['violao', 'baixo', 'bateria'].flatMap(exerciciosDe).filter((e) => 'compasso' in e && e.compasso === '3/4');
+    for (const e of em34) expect(('tempos' in e ? e.tempos : 0) % 3).toBe(0);
   });
 
   it('a primeira aula de cada instrumento de corda ensina a afinar', () => {
@@ -50,7 +75,10 @@ describe('conteúdo de cordas e bateria', () => {
     for (const f of formas) {
       expect(f.casas).toHaveLength(f.afinacao.length);
       const soam = new Set(f.casas.flatMap((c, i) => (c === null ? [] : [(f.afinacao[i]! + c) % 12])));
-      expect([f.nome, [...soam].sort((a, b) => a - b)]).toEqual([f.nome, doNome(f.nome)]);
+      const [nome, baixo] = f.nome.split('/');
+      expect([f.nome, [...soam].sort((a, b) => a - b)]).toEqual([f.nome, doNome(nome!)]);
+      const grave = f.casas.findIndex((c) => c !== null);
+      if (baixo) expect([f.nome, (f.afinacao[grave]! + f.casas[grave]!) % 12]).toEqual([f.nome, raizDe(baixo)]);
     }
   });
 

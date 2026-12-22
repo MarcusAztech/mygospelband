@@ -115,21 +115,26 @@ function semelhanca(croma: number[], raiz: number, graus: number[]): number {
   return limpo.reduce((s, x, i) => s + x * molde[i]!, 0) / (norma(limpo) * norma(molde) || 1);
 }
 
+const completas = (croma: number[], notas: number[]) => notas.every((n) => croma[n]! > Math.max(...croma) * 0.3);
+
 export interface AcordeOuvido { certo: boolean; nome: string; clareza: number }
 
 /**
  * Compara o som com todos os acordes da mesma família do pedido (maiores e menores, ou power chords)
- * e diz qual parece mais. Só está certo se o pedido for o mais parecido e todas as notas dele soarem.
+ * e diz qual parece mais. Acorde fora dessas famílias (Em7, Cadd9, Dsus4) entra na disputa com as próprias notas. Só está certo se o pedido for o mais parecido e todas as notas dele soarem.
  */
-export function reconhecerAcorde(croma: number[], notasPedidas: number[]): AcordeOuvido {
+export function reconhecerAcorde(croma: number[], notasPedidas: number[], nomePedido = ''): AcordeOuvido {
   const pedidas = [...new Set(notasPedidas.map((n) => n % 12))];
   const tipos = TIPOS.filter((t) => (pedidas.length === 2 ? t.sufixo === '5' : t.sufixo !== '5'));
-  const placar = tipos.flatMap((t) => NOMES.map((nome, raiz) => ({
+  const familia = tipos.flatMap((t) => NOMES.map((nome, raiz) => ({
     nome: nome + t.sufixo, notas: t.graus.map((g) => (raiz + g) % 12), valor: semelhanca(croma, raiz, t.graus),
-  }))).sort((a, b) => b.valor - a.valor);
+  })));
+  const ehOPedido = (notas: number[]) => notas.length === pedidas.length && notas.every((n) => pedidas.includes(n));
+  const deFora = familia.some((a) => ehOPedido(a.notas)) ? [] : [{ nome: nomePedido, notas: pedidas, valor: semelhanca(croma, 0, pedidas) }];
+  // Em está inteiro dentro de Em7. Se a nota a mais também soa, o acorde de três notas sai da disputa.
+  const soamTodas = completas(croma, pedidas);
+  const disputam = familia.filter((a) => !(deFora.length && soamTodas && a.notas.every((n) => pedidas.includes(n))));
+  const placar = [...disputam, ...deFora].sort((a, b) => b.valor - a.valor);
   const melhor = placar[0]!;
-  const forte = Math.max(...croma);
-  const mesmo = melhor.notas.length === pedidas.length && melhor.notas.every((n) => pedidas.includes(n));
-  const completo = pedidas.every((n) => croma[n]! > forte * 0.3);
-  return { certo: mesmo && completo && melhor.valor > 0.7, nome: melhor.nome, clareza: melhor.valor - placar[1]!.valor };
+  return { certo: ehOPedido(melhor.notas) && soamTodas && melhor.valor > 0.7, nome: melhor.nome, clareza: melhor.valor - placar[1]!.valor };
 }
