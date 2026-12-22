@@ -25,12 +25,13 @@ export function NotaDaParte({ nota, seguinte, aoSeguir, aviso }: { nota: number;
 
 const POR_ONDE = {
   partes: { inteiro: 'a levada inteira', aviso: 'A nota de uma parte não conta. Vale a da levada inteira.' },
+  erro: { inteiro: 'o exercício inteiro', aviso: 'A nota daqui não conta. Vale a do exercício inteiro.' },
   devagar: { inteiro: 'o andamento do exercício', aviso: 'A nota daqui não conta. Vale a do andamento do exercício.' },
 };
 export type PorOnde = keyof typeof POR_ONDE;
 
-/** Dentro de uma aula ou do treino de uma música: monta a levada parte por parte, ou sobe o andamento, e volta ao exercício. */
-export function TreinarAntes({ por, partes, aoVoltar }: { por: PorOnde; partes: ParteParaTreinar[]; aoVoltar: () => void }) {
+/** Dentro de uma aula ou do treino de uma música: monta a levada parte por parte, sobe o andamento ou repete o que errou, e volta ao exercício. */
+export function TreinarAntes({ por, partes, aoVoltar, nome }: { por: PorOnde; partes: ParteParaTreinar[]; aoVoltar: () => void; nome?: (nota: number) => string }) {
   const [parte, setParte] = useState(0);
   const [nota, setNota] = useState<number | null>(null);
   const irPara = (n: number) => { setNota(null); if (n < partes.length) setParte(n); else aoVoltar(); };
@@ -40,7 +41,7 @@ export function TreinarAntes({ por, partes, aoVoltar }: { por: PorOnde; partes: 
     <>
       {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => irPara(Number(i))} />}
       <Texto>{ex.instrucao}</Texto>
-      <ExercicioNaTela key={parte} ex={ex} aoTerminar={setNota} aoAparelho={nada} />
+      <ExercicioNaTela key={parte} ex={ex} aoTerminar={setNota} aoAparelho={nada} nome={nome} />
       {nota !== null && <NotaDaParte nota={nota} seguinte={partes[parte + 1]?.rotulo ?? inteiro} aoSeguir={() => irPara(parte + 1)} aviso={aviso} />}
       <Botao secundario titulo={`Voltar para ${inteiro}`} onPress={aoVoltar} />
     </>

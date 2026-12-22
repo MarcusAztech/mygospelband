@@ -102,7 +102,7 @@ const ESPERA_ACORDE_MS = 380;
 /** Só acusa outro acorde quando ele ganha com folga; na dúvida, pede para tocar de novo sem descontar. */
 const CLAREZA_MINIMA = 0.05;
 
-export function ExercicioBraco({ ex, aoTerminar, aoAparelho, nome = nomeNota }: Props<'cordas' | 'cifras'> & { nome?: (nota: number) => string }) {
+export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota }: Props<'cordas' | 'cifras'> & { aoErrar?: (erros: boolean[]) => void; nome?: (nota: number) => string }) {
   const ajuste = ajusteDe(ex.afinacao);
   const [toques, setToques] = useState<Toque[]>([]);
   const [ouvi, setOuvi] = useState<string | null>(null);
@@ -162,8 +162,8 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, nome = nomeNota }: 
   });
 
   useEffect(() => {
-    if (estado.terminou && !avisou.current) { avisou.current = true; aoTerminar(estado.nota); }
-  }, [estado.terminou, estado.nota, aoTerminar]);
+    if (estado.terminou && !avisou.current) { avisou.current = true; aoErrar?.(Array.from({ length: estado.total }, (_, i) => !!estado.tropecos[i])); aoTerminar(estado.nota); }
+  }, [estado, aoTerminar, aoErrar]);
 
   const n = ex.afinacao.length;
   const posicoesDe = (casas: (number | null)[]): Posicao[] => casas.flatMap((casa, i) => (casa === null ? [] : [{ corda: n - i, casa }]));

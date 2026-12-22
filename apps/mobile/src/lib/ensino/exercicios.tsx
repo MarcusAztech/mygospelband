@@ -25,21 +25,23 @@ import { escolherVozAguda, vozAguda } from './voz';
 import { Tecladinho } from './tecladinho';
 
 type AoTerminar = (nota: number) => void;
+/** Quais notas ou acordes saíram com erro, na ordem. Vem antes da nota. */
+type AoErrar = (erros: boolean[]) => void;
 
 /** Escolhe o exercício pelo tipo. `aoTerminar` recebe a nota de 0 a 100. */
-export function ExercicioNaTela({ ex, aoTerminar, aoAparelho, aoPassar, nome }: {
-  ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void; aoPassar?: (p: Passada) => void;
+export function ExercicioNaTela({ ex, aoTerminar, aoAparelho, aoPassar, aoErrar, nome }: {
+  ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void; aoPassar?: (p: Passada) => void; aoErrar?: AoErrar;
   /** Nome da nota nos exercícios de braço e de teclado, quando o tom pede outro: Sol# em vez de Lá♭. Precisa ser sempre a mesma função. */
   nome?: (nota: number) => string;
 }) {
-  if (ex.tipo === 'cantar') return <ExercicioCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'cantar') return <ExercicioCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoErrar={aoErrar} />;
   if (ex.tipo === 'ritmo') return <ExercicioRitmo ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'afinar') return <ExercicioAfinar ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
-  if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} nome={nome} />;
+  if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoErrar={aoErrar} nome={nome} />;
   if (ex.tipo === 'musica') return <ExercicioMusica ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
   if (ex.tipo === 'musica-canto') return <ExercicioMusicaCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
   if (ex.tipo === 'batida' || ex.tipo === 'levada' || ex.tipo === 'acompanhar') return <ExercicioGolpes ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
-  return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} nome={nome} />;
+  return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoErrar={aoErrar} nome={nome} />;
 }
 
 function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado: boolean }) {
@@ -54,8 +56,8 @@ function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado
 
 // ---------- Notas, acordes e progressões ----------
 
-function ExercicioTeclado({ ex, aoTerminar, aoAparelho, nome = nomeNota }: {
-  ex: Extract<Exercicio, { tipo: 'notas' | 'acorde' | 'progressao' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void; nome?: (nota: number) => string;
+function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota }: {
+  ex: Extract<Exercicio, { tipo: 'notas' | 'acorde' | 'progressao' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void; aoErrar?: AoErrar; nome?: (nota: number) => string;
 }) {
   const [toques, setToques] = useState<Toque[]>([]);
   const registrar = (t: Toque) => setToques((v) => [...v, t]);
@@ -67,8 +69,8 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, nome = nomeNota }: {
   useEffect(() => { midi.modulo?.acender(estado.terminou ? [] : estado.alvo); }, [midi.modulo, estado]);
   useEffect(() => { if (midi.aparelho) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, aoAparelho]);
   useEffect(() => {
-    if (estado.terminou && !avisou.current) { avisou.current = true; aoTerminar(estado.nota); }
-  }, [estado.terminou, estado.nota, aoTerminar]);
+    if (estado.terminou && !avisou.current) { avisou.current = true; aoErrar?.(Array.from({ length: estado.total }, (_, i) => !!estado.tropecos[i])); aoTerminar(estado.nota); }
+  }, [estado, aoTerminar, aoErrar]);
 
   const passoAtual = ex.tipo === 'progressao' && !estado.terminou ? ex.acordes[estado.passo]?.nome : ex.tipo === 'acorde' ? ex.nome : null;
 
@@ -155,13 +157,13 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
 
 // ---------- Canto ----------
 
-export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoAparelho }: {
+export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoAparelho, aoErrar }: {
   ex: Extract<Exercicio, { tipo: 'cantar' }>;
   /** Notas das outras vozes em cada passo, para cantar junto. */
   outras?: number[][];
   /** As notas já estão na altura da voz da pessoa: não pergunta se ela é grave ou aguda. */
   alturaReal?: boolean;
-  aoTerminar: AoTerminar; aoAparelho: (a: string) => void;
+  aoTerminar: AoTerminar; aoAparelho: (a: string) => void; aoErrar?: AoErrar;
 }) {
   const mic = useMicrofone();
   const [fase, setFase] = useState<'parado' | 'ouvindo' | 'cantando' | 'fim'>('parado');
@@ -209,6 +211,7 @@ export function ExercicioCanto({ ex, outras, alturaReal = false, aoTerminar, aoA
         const r = avaliarCanto(amostras.current, ex.toleranciaCents, ex.melodia?.map((m, i) => (m - ex.notas[i]!) * 100));
         setResultado(r);
         setFase('fim');
+        aoErrar?.(mapaDeCanto(ex.notas, r)[0]!.pontos.map((p) => p.estado !== 'certo'));
         aoTerminar(r.nota);
       }),
     ];

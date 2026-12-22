@@ -9,11 +9,13 @@ import { cores, espaco, fontes } from '../tema';
 import {
   aparelhoInicial, avaliar, esperaOuvir, FRASE_CONFIANCA, MOTIVOS, naoMeOuviu, notaQueVale, podeContestar, somDoExercicio, type Avaliado,
 } from './confianca';
+import { nomeNota } from './avaliacao';
 import { partesDoExercicio } from './batidas';
 import { maisDevagar } from './devagar';
 import type { Passada } from './exercicio-musica';
 import { ExercicioNaTela } from './exercicios';
 import { type PorOnde, TreinarAntes } from './por-partes';
+import { soOErro } from './so-o-erro';
 
 /** Peças comuns da aula e do treino de uma música: um exercício por vez, com a barra de progresso. */
 
@@ -42,12 +44,13 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
   titulo?: string; seguinte?: string;
   /** Como escrever as notas. Precisa ser sempre a mesma função. */
   nome?: (nota: number) => string;
-  /** Com nota baixa, oferece montar a levada por partes e treinar mais devagar. */
+  /** Oferece repetir só o que saiu errado e, com nota baixa, montar a levada por partes e treinar mais devagar. */
   comAjuda?: boolean;
 }) {
   const aparelho = useRef(aparelhoInicial(ex.tipo));
   const [preso, setPreso] = useState(false);
   const [antes, setAntes] = useState<PorOnde | null>(null);
+  const [erros, setErros] = useState<boolean[]>([]);
   const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { somDoExercicio.zerar(); return () => clearTimeout(espera.current); }, []);
 
@@ -64,13 +67,13 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
 
   const cabecalho = titulo ?? `Exercício ${etapa + 1}`;
   const comPouco = comAjuda && (notaQueVale(avaliado) ?? NOTA_PARA_CONCLUIR) < NOTA_PARA_CONCLUIR;
-  const ajudas = { partes: comPouco ? partesDoExercicio(ex) : [], devagar: comPouco ? maisDevagar(ex) : [] };
-  if (antes && ajudas[antes].length) return <Cartao titulo={cabecalho}><TreinarAntes por={antes} partes={ajudas[antes]} aoVoltar={() => { somDoExercicio.zerar(); setAntes(null); }} /></Cartao>;
+  const ajudas = { partes: comPouco ? partesDoExercicio(ex) : [], devagar: comPouco ? maisDevagar(ex) : [], erro: comAjuda && avaliado ? soOErro(ex, erros, nome ?? nomeNota) : [] };
+  if (antes && ajudas[antes].length) return <Cartao titulo={cabecalho}><TreinarAntes por={antes} nome={nome} partes={ajudas[antes]} aoVoltar={() => { somDoExercicio.zerar(); setAntes(null); }} /></Cartao>;
 
   return (
     <Cartao titulo={cabecalho}>
       <Texto forte>{ex.instrucao}</Texto>
-      <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} nome={nome} />
+      <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} aoErrar={setErros} nome={nome} />
       {!avaliado && preso && (
         <Botao secundario titulo="Toquei certo e o app não me ouve" onPress={() => aoAvaliar(naoMeOuviu(ex.tipo))} />
       )}
@@ -78,6 +81,7 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
         <>
           <Text style={estilos.nota}>{`Nota: ${notaQueVale(avaliado)}`}</Text>
           <Contestar avaliado={avaliado} aoMudar={aoAvaliar} />
+          {ajudas.erro.length > 0 && <Botao secundario titulo="Treinar só o que errei" onPress={() => setAntes('erro')} />}
           {ajudas.partes.length > 0 && <Botao secundario titulo="Treinar por partes" onPress={() => setAntes('partes')} />}
           {ajudas.devagar.length > 0 && <Botao secundario titulo="Treinar mais devagar" onPress={() => setAntes('devagar')} />}
           <Botao titulo={etapa + 1 < total ? seguinte ?? 'Próximo exercício' : 'Ver resultado'} onPress={aoAvancar} />
