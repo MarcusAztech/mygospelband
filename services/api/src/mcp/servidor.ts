@@ -19,6 +19,7 @@ import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { aulasDaIgreja, minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
 import { evolucaoDosTreinos, treinosRapidos } from '../servicos/pratica-livre.js';
+import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
@@ -189,6 +190,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Mostra por quantos compassos o metrônomo toca e some no nível da conta, nos andamentos das músicas dos cultos. O treino se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await verPulso(banco, usuarioId)));
+
+  servidor.registerTool('intervalos_rodada_ver', {
+    title: 'Ver uma rodada de distância entre notas',
+    description: 'Monta oito perguntas de reconhecer de ouvido a distância entre duas notas, no nível da conta. A rodada se faz no app, que toca o som. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeIntervalos(banco, usuarioId)));
 
   servidor.registerTool('tom_rodada_ver', {
     title: 'Ver uma rodada de mudar de tom',

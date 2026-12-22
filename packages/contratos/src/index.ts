@@ -30,6 +30,7 @@ export * from './aulas-indicadas.js';
 export * from './voz.js';
 export * from './aquecimento.js';
 export * from './dicionario.js';
+export * from './intervalos.js';
 export * from './graus.js';
 export * from './vozes.js';
 export * from './avisos-aula.js';

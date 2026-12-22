@@ -1,4 +1,4 @@
-import type { NivelOuvido, PerguntaOuvido } from '@mgb/contratos';
+import type { NivelOuvido, PerguntaIntervalo, PerguntaOuvido } from '@mgb/contratos';
 
 /** Regras do treino de ouvido no app, sem som nem tela. */
 
@@ -16,7 +16,10 @@ export function partitura(p: PerguntaOuvido, opcao: number): Som[] {
   ];
 }
 
-export const notaDaRodada = (perguntas: PerguntaOuvido[], respostas: number[]) =>
+/** O que a nota e os sinais precisam saber, em qualquer pergunta de ouvido. */
+type ComCerta = Pick<PerguntaOuvido, 'certa'>;
+
+export const notaDaRodada = (perguntas: ComCerta[], respostas: number[]) =>
   Math.round((perguntas.filter((p, i) => respostas[i] === p.certa).length / Math.max(1, perguntas.length)) * 100);
 
 const ROTULOS: Record<PerguntaOuvido['tipo'], string> = { modo: 'Maior ou menor', acorde: 'Reconhecer o acorde', sequencia: 'Reconhecer o caminho' };
@@ -29,10 +32,27 @@ export function paraRevisar(perguntas: PerguntaOuvido[], respostas: number[]) {
   });
 }
 
-export function sinalDaOpcao(p: PerguntaOuvido, resposta: number | null, opcao: number): 'certa' | 'errada' | null {
+export function sinalDaOpcao(p: ComCerta, resposta: number | null, opcao: number): 'certa' | 'errada' | null {
   if (resposta === null) return null;
   return opcao === p.certa ? 'certa' : opcao === resposta ? 'errada' : null;
 }
+
+/** As duas notas da opção: uma depois da outra ou juntas. */
+export function distanciaEmSons({ base, sentido, opcoes }: Pick<PerguntaIntervalo, 'base' | 'sentido' | 'opcoes'>, opcao: number): Som[] {
+  const outra = base + (sentido === 'desce' ? -1 : 1) * opcoes[opcao]!.semitons;
+  if (sentido === 'juntas') return [{ notas: [base, outra], em: 0, dura: FIM }];
+  return [{ notas: [base], em: 0, dura: PASSO }, { notas: [outra], em: PASSO, dura: FIM }];
+}
+
+export const PERGUNTA_DO_SENTIDO: Record<PerguntaIntervalo['sentido'], string> = {
+  sobe: 'Quanto a segunda nota subiu?', desce: 'Quanto a segunda nota desceu?', juntas: 'Qual a distância entre as duas notas?',
+};
+
+export const NIVEIS_INTERVALOS: Record<NivelOuvido, { nome: string; explica: string }> = {
+  1: { nome: 'Fácil', explica: 'Quatro distâncias bem diferentes, sempre subindo.' },
+  2: { nome: 'Normal', explica: 'Sete distâncias, subindo e descendo.' },
+  3: { nome: 'Difícil', explica: 'As doze distâncias, subindo, descendo e com as duas notas juntas.' },
+};
 
 export const NIVEIS_OUVIDO: Record<NivelOuvido, { nome: string; explica: string }> = {
   1: { nome: 'Fácil', explica: 'Maior ou menor, e um de dois acordes.' },
