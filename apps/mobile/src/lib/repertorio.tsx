@@ -10,7 +10,8 @@ import { dataBonita } from './datas';
 import { linkWhatsappGrupo } from './mensagem-culto';
 import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
+import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
 import { PainelSugerir } from './musicas/sugerir-lista-tela';
@@ -48,7 +49,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
     // Quem digita procura em tudo: senão o app ofereceria cadastrar de novo uma música que já existe.
     const doGrupo = busca ? [] : grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : [];
     const base = doGrupo.length > 0 ? doGrupo : daIgrejaPrimeiro(musicas.data?.itens ?? []);
-    return filtrarMusicas(base, busca).filter((m) => !jaTem.has(m.id)).slice(0, busca ? 8 : 5);
+    return filtrarMusicas(base, busca).filter((m) => !jaTem.has(m.id) && (busca || emUso(m))).slice(0, busca ? 8 : 5);
   }, [busca, musicas.data, itens, grupo, pedidas, esquecidas]);
 
   const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
@@ -118,6 +119,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {itens.length < 30 && encontradas.map((m) => (
         <Pressable key={m.id} onPress={() => adicionar(m)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
           <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
+          {m.situacao && <Texto suave>{NOME_SITUACAO[m.situacao]}</Texto>}
           {versaoPrincipal(m) && <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto>}
           {textoUso(m.uso) && <Texto suave>{textoUso(m.uso)}</Texto>}
           {m.sugestao && <Texto suave>{textoSugestao(m.sugestao)}</Texto>}
@@ -158,6 +160,10 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   useEffect(() => { setItens(JSON.parse(salvo) as ItemRascunho[]); }, [salvo]);
   const mudou = JSON.stringify(paraEnviar(itens)) !== JSON.stringify(paraEnviar(JSON.parse(salvo) as ItemRascunho[]));
 
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token, igrejaId), enabled: culto.tipo === 'ensaio' });
+  const preparado = culto.tipo === 'ensaio' ? cultoDoEnsaio(culto, cultos.data?.itens ?? []) : null;
+  const trazer = preparado && !mesmasMusicas(itens, preparado.repertorio) ? preparado : null;
+
   const salvar = useMutation({
     mutationFn: () => api.definirRepertorio(token, igrejaId, culto.id, paraEnviar(itens)),
     onSuccess: () => {
@@ -180,6 +186,12 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
         {opcoes.length > 0 && <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um pronto'} aoTocar={() => setEscolhendo((e) => !e)} />}
         {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
       </Fila>
+      {trazer && (
+        <>
+          {itens.length > 0 && <Texto suave>{`A lista está diferente da que vai ser tocada em ${dataBonita(trazer.data)}.`}</Texto>}
+          <Botao secundario titulo={`Trazer as músicas de ${dataBonita(trazer.data)}`} onPress={() => setItens(paraRascunho(trazer.repertorio))} />
+        </>
+      )}
       {escolhendo && (
         <>
           <Texto suave>{itens.length ? 'O escolhido entra no lugar da lista atual. Só vale depois de salvar.' : 'Escolha e ajuste como quiser.'}</Texto>

@@ -47,6 +47,13 @@ describe('dados da música', () => {
     expect(fazTempo(lista, agora).map((m) => m.titulo)).toEqual(['Um ano', 'Dois meses']);
   });
 
+  it('música guardada sai de "Faz tempo" e de "Falta completar"', () => {
+    const antiga = musica('Antiga', { uso: { ultimaVez: '2026-01-01T12:00:00Z', ultimoTom: null, proximaVez: null, vezesRecentes: 0 } });
+    const agora = new Date('2026-12-21T12:00:00Z');
+    expect([fazTempo([antiga], agora).length, incompletas([antiga]).length]).toEqual([1, 1]);
+    expect([fazTempo([{ ...antiga, situacao: 'guardada' }], agora).length, incompletas([{ ...antiga, situacao: 'guardada' }]).length]).toEqual([0, 0]);
+  });
+
   it('sugeridas: a mais pedida primeiro, com os nomes resumidos', () => {
     const s = (...nomes: string[]) => ({ minha: false, por: nomes.map((nome) => ({ nome, recado: null })) });
     const lista = [musica('Uma', { sugestao: s('Ana Souza') }), musica('Nenhuma', { sugestao: null }), musica('Quatro', { sugestao: s('Ana', 'Beto', 'Caio', 'Duda') })];

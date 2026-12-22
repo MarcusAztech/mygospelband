@@ -138,13 +138,18 @@ export function textoUso(uso: UsoMusica | undefined, agora = new Date()): string
   return partes ? partes[0]!.toUpperCase() + partes.slice(1) : null;
 }
 
+/** As que a igreja toca ou está aprendendo: guardada só aparece quando alguém procura. */
+export const emUso = (m: Musica): boolean => m.situacao !== 'guardada';
+
+export const NOME_SITUACAO = { aprendendo: 'Aprendendo', guardada: 'Guardada' } as const;
+
 /** Dias sem tocar para a música entrar em "Faz tempo que não toca". */
 export const DIAS_FAZ_TEMPO = 45;
 
 /** As que a igreja já tocou, não toca há um tempo e não estão marcadas, da mais esquecida para a mais recente. */
 export function fazTempo(lista: Musica[], agora = new Date()): Musica[] {
   return lista
-    .filter((m) => m.uso?.ultimaVez && !m.uso.proximaVez && diasEntre(new Date(m.uso.ultimaVez), agora) >= DIAS_FAZ_TEMPO)
+    .filter((m) => emUso(m) && m.uso?.ultimaVez && !m.uso.proximaVez && diasEntre(new Date(m.uso.ultimaVez), agora) >= DIAS_FAZ_TEMPO)
     .sort((a, b) => a.uso!.ultimaVez!.localeCompare(b.uso!.ultimaVez!));
 }
 
@@ -160,10 +165,10 @@ export function oQueFalta(m: Musica): string | null {
 }
 
 /** As da igreja que faltam completar: primeiro as marcadas para os próximos cultos, depois as mais tocadas. */
-export const incompletas = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => oQueFalta(m)));
+export const incompletas = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => emUso(m) && oQueFalta(m)));
 
 /** Na sequência de completar entram também as da igreja sem compositor: ele é pedido ali, mas não trava o repertório. */
-export const paraCompletar = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => oQueFalta(m) || semAutor(m)));
+export const paraCompletar = (lista: Musica[]): Musica[] => porUrgencia(lista.filter((m) => emUso(m) && (oQueFalta(m) || semAutor(m))));
 
 export const semAutor = (m: Musica): boolean => m.camada === 'igreja' && m.autores.length === 0;
 
