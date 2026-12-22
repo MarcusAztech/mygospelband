@@ -60,6 +60,13 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).toContain('2 pessoas pediram para entrar num ministério');
     expect(m.texto).toContain('Cuidar da equipe:\n• Louvor: Ana não toca há 60 dias e não tem nada marcado.');
   });
+
+  it('na primeira semana do mês, conta o que mudou na escala do mês que fechou', () => {
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], new Date('2027-01-04T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [],
+      { mesPassado: [{ ministerio: 'Louvor', frase: 'A confirmação caiu de 95% para 70% em dezembro.' }] });
+    expect(m.texto).toContain('Como a escala andou no mês passado:\n• Louvor: A confirmação caiu de 95% para 70% em dezembro.');
+  });
 });
 
 describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
