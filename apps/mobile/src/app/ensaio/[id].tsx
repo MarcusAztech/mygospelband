@@ -15,6 +15,7 @@ import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { livroDoCulto } from '@/lib/musicas/chordpro';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
+import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
 import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
@@ -70,8 +71,8 @@ export default function Ensaio() {
         </Cartao>
       )}
       {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}
-      {culto?.repertorio.map((item) => (
-        <Musica key={item.ordem} item={item} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
+      {culto?.repertorio.map((item, n) => (
+        <Musica key={item.ordem} item={item} emenda={textoDaEmenda(item, culto.repertorio[n + 1])} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
           partituras={<AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />} tocando={tocando === item.ordem}
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
@@ -103,8 +104,8 @@ function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
   return [...pessoas.values()];
 }
 
-function Musica({ item, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
-  item: ItemRepertorio; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
+function Musica({ item, emenda, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
+  item: ItemRepertorio; emenda: string | null; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
 }) {
   const v = item.versao;
   const [luz, setLuz] = useState(false);
@@ -118,6 +119,7 @@ function Musica({ item, letra, partituras, banda, meus, tocando, aoAlternar, pre
       {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {item.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
+      {emenda && <Texto>{`${emenda}. Vale treinar a passagem.`}</Texto>}
       {mudanca && <Texto>{mudanca}</Texto>}
       {v && <MapaEmFila mapa={v.mapa} meus={meus} video={videoDaVersao(v.links)} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
