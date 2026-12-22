@@ -35,8 +35,8 @@ describe('o treino rápido que firma cada aula', () => {
     for (const id of ['teclado-3-4', 'violao-4-6', 'guitarra-5-1', 'baixo-3-4', 'bateria-4-5']) expect([id, treinoDaAula(id)?.tipo]).toEqual([id, 'compasso']);
   });
 
-  it('as quatro aulas de 6/8 do módulo 7 da bateria têm o seu', () => {
-    for (const n of [1, 2, 3, 4]) expect([n, treinoDaAula(`bateria-7-${n}`)]).not.toEqual([n, null]);
+  it('as aulas do módulo 7 da bateria e do canto têm o seu', () => {
+    for (const i of ['bateria', 'voz']) for (const n of [1, 2, 3, 4]) expect([i, n, treinoDaAula(`${i}-7-${n}`)]).not.toEqual([i, n, null]);
   });
 
   it('afinar o instrumento não tem treino rápido', () => {

@@ -38,7 +38,7 @@ describe('conteúdo de cordas e bateria', () => {
 
   it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem um módulo por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual(instrumento === 'voz' ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('semicolcheia só aparece no módulo "Quatro por tempo", devagar o bastante para a nota separar uma da outra', () => {
@@ -152,6 +152,29 @@ describe('conteúdo de cordas e bateria', () => {
     }
     // Sem ouvir a própria nota só faz sentido quando a melodia dá a referência.
     for (const e of cantos) if (e.referencia === 'nenhuma') expect(e.melodia).toBeDefined();
+  });
+
+  it('o módulo 7 do canto é para quem conduz: um tom para o povo e uma frase sem apoio', () => {
+    const modulo = TRILHAS.find((t) => t.instrumento === 'voz')!.modulos[6];
+    expect([modulo?.titulo, modulo?.aulas.length]).toEqual(['Conduzir o canto', 4]);
+    const notasDe = (id: string) => buscarAula(id)!.exercicios.flatMap((e) => (e.tipo === 'cantar' ? [e.notas] : []));
+    // A mesma frase em dois tons: todas as notas andam a mesma distância.
+    const [grave, aguda] = notasDe('voz-7-3');
+    expect(new Set(grave!.map((n, i) => aguda![i]! - n)).size).toBe(1);
+    // Sem apoio, a frase termina onde começou, para a pessoa notar se caiu.
+    for (const n of notasDe('voz-7-4')) expect(n.at(-1)).toBe(n[0]);
+  });
+
+  it('no canto, os nomes escritos depois dos dois-pontos são as notas do exercício', () => {
+    const NOMES: Record<string, number> = { 'Dó': 0, 'Dó#': 1, 'Ré': 2, 'Ré#': 3, Mi: 4, 'Fá': 5, 'Fá#': 6, Sol: 7, 'Sol#': 8, 'Lá': 9, 'Lá#': 10, Si: 11 };
+    let conferidos = 0;
+    for (const e of exerciciosDe('voz')) {
+      const lista = e.tipo === 'cantar' && !e.melodia && /: ([^:]+)\.$/.exec(e.instrucao)?.[1]?.split(/, | e /);
+      if (e.tipo !== 'cantar' || !lista || !lista.every((x) => x in NOMES)) continue;
+      expect([e.instrucao, e.notas.map((n) => n % 12)]).toEqual([e.instrucao, lista.map((x) => NOMES[x])]);
+      conferidos++;
+    }
+    expect(conferidos).toBeGreaterThan(20);
   });
 
   it('a corda vizinha é dita pela grossura: no desenho a fina fica em cima, e no instrumento, embaixo', () => {
