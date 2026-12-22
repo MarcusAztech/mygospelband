@@ -9,12 +9,13 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { mesmoNome, resumoVersao, textoUso } from '@/lib/musicas/dados';
+import { quaseIguais } from '@/lib/musicas/nomes-parecidos';
 import { cores, espaco } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const CAMADA = { nosso: 'Catálogo Nosso', comunidade: 'Da comunidade', igreja: 'Da igreja' } as const;
 
-/** A liderança vê as músicas com o mesmo nome e junta as que são a mesma. */
+/** A liderança vê as músicas com nome igual ou quase e junta as que são a mesma. */
 export default function MusicasRepetidas() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
@@ -22,16 +23,20 @@ export default function MusicasRepetidas() {
     queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId && lider,
   });
   const grupos = useMemo(() => mesmoNome(musicas.data?.itens ?? []), [musicas.data]);
+  const pares = useMemo(() => (lider ? quaseIguais(musicas.data?.itens ?? []) : []), [lider, musicas.data]);
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Mesmo nome', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Músicas repetidas', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (lider && musicas.isPending)) && <ActivityIndicator color={cores.primaria} />}
       {!carregando && !lider && <Cartao><Texto>Só a liderança da igreja pode juntar músicas.</Texto></Cartao>}
       {musicas.isError && <Aviso>{musicas.error.message}</Aviso>}
-      {musicas.data && lider && (grupos.length === 0
-        ? <Cartao><Texto>Nenhuma música com o mesmo nome. Tudo em ordem.</Texto></Cartao>
+      {musicas.data && lider && (grupos.length + pares.length === 0
+        ? <Cartao><Texto>Nenhuma música com nome igual ou quase igual. Tudo em ordem.</Texto></Cartao>
         : <Texto suave>Se for a mesma música cadastrada duas vezes, junte. Se forem músicas diferentes, deixe como está.</Texto>)}
       {token && igrejaId && lider && grupos.map((g) => <Grupo key={g.map((m) => m.id).sort().join()} grupo={g} token={token} igrejaId={igrejaId} />)}
+      {pares.length > 0 && <Texto forte>Nomes quase iguais</Texto>}
+      {pares.length > 0 && <Texto suave>Pode ser erro de digitação ou outra música. Confira antes de juntar.</Texto>}
+      {token && igrejaId && pares.map((g) => <Grupo key={g.map((m) => m.id).sort().join()} grupo={g} token={token} igrejaId={igrejaId} />)}
     </Tela>
   );
 }
