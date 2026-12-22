@@ -10,7 +10,7 @@ const letra = (versaoId: string, conteudo: string | null, tom: string | null = '
   versaoId, musicaId: 'm', conteudo, tom, origem: 'composicao_propria', detalheOrigem: 'Nossa banda', retirada: null,
 });
 const culto = (repertorio: ItemRepertorio[]) => ({ data: '2026-12-27T22:30:00Z', local: 'Templo', tipo: 'culto' as const, titulo: null, repertorio });
-const opcoes = { cifra: true, umaPorFolha: true, letraGrande: false };
+const opcoes = { cifra: true, umaPorFolha: true, letraGrande: false, desenhos: false };
 
 describe('folha impressa do repertório', () => {
   it('põe a cifra no tom do culto, na ordem do repertório', () => {
@@ -27,6 +27,15 @@ describe('folha impressa do repertório', () => {
     const h = folhaImpressa(culto([item(1, 'Primeira', 'A', 'a')]), [letra('a', 'G  D  Em\n[G]Coro')], { ...opcoes, cifra: false });
     expect(h).not.toContain('class="acorde"');
     expect(h.match(/class="linha"/g)).toHaveLength(1);
+  });
+
+  it('desenha cada acorde uma vez, no tom do culto, e indica o capotraste', () => {
+    const h = folhaImpressa(culto([item(1, 'P', 'Bb', 'a')]), [letra('a', '[G]Um [D]dois [G]três [C]quatro')], { ...opcoes, desenhos: true });
+    expect([...h.matchAll(/<figure>([^<]+)</g)].map((m) => m[1])).toEqual(['Bb', 'F', 'Eb']);
+    expect(h).toContain('capotraste na casa 3, com os acordes de G');
+    // Mi♭ fica longe do começo do braço: o desenho diz em que casa começa.
+    expect(h).toContain('>6</text>');
+    expect(folhaImpressa(culto([item(1, 'P', 'Bb', 'a')]), [letra('a', '[G]Um')], opcoes)).not.toContain('<svg');
   });
 
   it('avisa quando a cifra não pôde ir para o tom do culto', () => {
