@@ -852,3 +852,21 @@ export const CultoDuplicado = EquipeEscalada.extend({
   copiado: z.object({ musicas: z.number().int(), momentos: z.number().int(), tarefas: z.number().int() }),
 });
 export type CultoDuplicado = z.infer<typeof CultoDuplicado>;
+
+// ——— Ficha do encontro (para a mesa de som, o mural ou o WhatsApp) ———
+export const FichaEncontro = z.object({
+  encontro: z.object({
+    id: z.uuid(), data: z.iso.datetime(), tipo: TipoEvento, titulo: z.string().nullable(), local: z.string().nullable(),
+    ministerio: z.string().nullable(), chegadaMin: z.number().int().nullable(), observacao: z.string().nullable(),
+  }),
+  /** Uma linha por função, só com quem não recusou. */
+  equipe: z.array(z.object({ funcao: z.string(), pessoas: z.array(z.string()) })),
+  musicas: z.array(z.object({
+    numero: z.number().int(), titulo: z.string(), tom: z.string().nullable(), interprete: z.string().nullable(),
+    bpm: z.number().int().nullable(), compasso: z.string().nullable(), mapa: z.array(z.string()), observacoes: z.string().nullable(),
+  })),
+  roteiro: z.array(z.object({ horario: z.iso.datetime(), titulo: z.string(), tipo: z.enum(['momento', 'musica']), detalhe: z.string().nullable() })),
+  totalMin: z.number().int(),
+  tarefas: z.array(z.object({ texto: z.string(), responsavel: z.string().nullable(), feita: z.boolean() })),
+});
+export type FichaEncontro = z.infer<typeof FichaEncontro>;

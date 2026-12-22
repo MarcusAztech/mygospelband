@@ -6,7 +6,8 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
-import { EscalaPublicada, PublicarEscala, soPublicado } from '@mgb/contratos';
+import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mgb/contratos';
+import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
 import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
@@ -466,6 +467,25 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').send(folhaDoMes(igreja, req.query.mes, lista));
     return res.header('content-type', 'text/csv; charset=utf-8')
       .header('content-disposition', `attachment; filename="escala-${req.query.mes}.csv"`).send(csvDoMes(linhasDoMes(lista)));
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/ficha', {
+    schema: {
+      summary: 'Ficha do encontro: equipe, músicas, roteiro e tarefas numa folha',
+      description: 'Para a mesa de som, o mural ou mandar no grupo. formato=html devolve uma página pronta para imprimir. Só o que já foi publicado na escala; sem contatos.',
+      tags: ['ministério'], operationId: 'fichaDoEncontro', security: seguranca,
+      params: ParamIgreja.extend({ cultoId: z.uuid() }),
+      querystring: z.object({ formato: z.enum(['json', 'html']).default('json') }),
+      response: { 200: z.union([FichaEncontro, z.string()]), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => fichaDoEncontro(tx, req.params.cultoId, ctx.usuarioId));
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Encontro não encontrado.' });
+    res.header('cache-control', 'private, no-store');
+    if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').header('x-content-type-options', 'nosniff').send(folhaDoEncontro(r.igreja, r.ficha));
+    return r.ficha;
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/roteiro', {
