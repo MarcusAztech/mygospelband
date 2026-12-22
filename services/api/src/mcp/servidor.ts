@@ -414,12 +414,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('indisponibilidades_minhas_listar', {
     title: 'Ver os dias em que não posso tocar',
-    description: 'Lista os períodos e os dias fixos (ex.: "Todo 1º domingo do mês, de manhã") que a conta marcou nesta igreja. Só leitura: para marcar, use o app.',
-    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    description: 'Lista os períodos e os dias fixos (ex.: "Todo 1º domingo do mês, de manhã") que a conta marcou nesta igreja. '
+      + 'A liderança pode passar membroId para ver os de outra pessoa da igreja. Só leitura: para marcar, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      membroId: z.uuid().optional().describe('Só liderança: id de membro de outra pessoa (veja "membros_listar")'),
+    },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async ({ igrejaId }) => {
-    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasIndisponibilidades(tx, igrejaId, usuarioId));
+  }, async ({ igrejaId, membroId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (membroId && !PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os dias de outra pessoa.' }] };
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasIndisponibilidades(tx, igrejaId, usuarioId, membroId));
     return resposta({
       itens: itens.map((i) => ({
         ...i, descricao: i.recorrencia ? descreverDiaFixo({ ...i, recorrencia: i.recorrencia }) : null,

@@ -174,6 +174,10 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect(i.isError).toBeFalsy();
     expect(Array.isArray((i.structuredContent as { dados: { pessoas: unknown[] } }).dados.pessoas)).toBe(true);
     expect((await cliente.callTool({ name: 'indisponiveis_no_culto_ver', arguments: { igrejaId: c.igrejaB, cultoId: c.cultoB } })).isError).toBe(true);
+    const membros = (await cliente.callTool({ name: 'membros_listar', arguments: { igrejaId: c.igrejaA } })).structuredContent as { dados: { itens: { id: string }[] } };
+    const dele = await cliente.callTool({ name: 'indisponibilidades_minhas_listar', arguments: { igrejaId: c.igrejaA, membroId: membros.dados.itens[0]!.id } });
+    expect(dele.isError).toBeFalsy();
+    expect(Array.isArray((dele.structuredContent as { dados: { itens: unknown[] } }).dados.itens)).toBe(true);
     const ins = await cliente.callTool({ name: 'instrumentos_da_igreja_ver', arguments: { igrejaId: c.igrejaA } });
     expect(Array.isArray((ins.structuredContent as { dados: { itens: unknown[] } }).dados.itens)).toBe(true);
     expect((await cliente.callTool({ name: 'instrumentos_da_igreja_ver', arguments: { igrejaId: c.igrejaB } })).isError).toBe(true);
