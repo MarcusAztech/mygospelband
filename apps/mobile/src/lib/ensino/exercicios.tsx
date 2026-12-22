@@ -17,6 +17,7 @@ import { useMicrofone } from './microfone';
 import { mapaDaSequencia, mapaDeCanto, mapaDeRitmo } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
 import { useMidi } from './midi';
+import { luzesDosAcordes } from './modulo';
 import { audio, clique, tocarNota } from './som';
 import { escolherVozAguda, vozAguda } from './voz';
 import { Tecladinho } from './tecladinho';
@@ -57,6 +58,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercici
   const todas = ex.tipo === 'progressao' ? ex.acordes.flatMap((a) => a.notas) : 'notas' in ex ? ex.notas : [];
   const avisou = useRef(false);
 
+  useEffect(() => { midi.modulo?.acender(estado.terminou ? [] : estado.alvo); }, [midi.modulo, estado]);
   useEffect(() => { if (midi.aparelho) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, aoAparelho]);
   useEffect(() => {
     if (estado.terminou && !avisou.current) { avisou.current = true; aoTerminar(estado.nota); }
@@ -106,6 +108,8 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
     const primeiro = 0.6; // segundos até o primeiro clique
     for (let i = 0; i < contagem + ex.batidas; i++) clique(agoraCtx + primeiro + (i * intervalo) / 1000, i % 4 === 0);
     inicio.current = agoraMs + primeiro * 1000 + contagem * intervalo;
+    midi.modulo?.tocar({ bpm: ex.bpm, inicio: inicio.current,
+      luzes: luzesDosAcordes(Array.from({ length: ex.batidas }, (_, tempo) => ({ notas: [ex.nota], tempo })), ex.batidas) });
     setFase('contando');
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (let i = 0; i < contagem + ex.batidas; i++) {
@@ -113,6 +117,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
         primeiro * 1000 + i * intervalo));
     }
     timers.push(setTimeout(() => {
+      midi.modulo?.parar();
       const r = avaliarRitmo(ex.bpm, ex.batidas, inicio.current, toques.current, ex.nota);
       setResultado(r);
       setFase('fim');

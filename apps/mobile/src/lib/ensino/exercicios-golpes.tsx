@@ -12,6 +12,7 @@ import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { useMidi } from './midi';
+import { luzesDosAcordes, luzesDosGolpes } from './modulo';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { audio, clique, tocarNota, tocarPeca } from './som';
 import { Tecladinho } from './tecladinho';
@@ -99,6 +100,8 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       const som = m.clique(i);
       if (som) clique((ctx?.currentTime ?? 0) + (antes + (i + contagem) * porPasso) / 1000, som === 'forte');
     }
+    midi.modulo?.tocar({ bpm: ex.bpm, compasso: ex.compasso, inicio,
+      luzes: ex.tipo === 'acompanhar' ? luzesDosAcordes(ex.acordes, ex.tempos) : ex.tipo === 'levada' ? luzesDosGolpes(ex.golpes) : [] });
     setPasso(-contagem);
     setFase('contando');
     valendo.current = true;
@@ -109,6 +112,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     }
     timers.current.push(setTimeout(() => {
       valendo.current = false;
+      midi.modulo?.parar();
       // O que veio depois do último tempo (deixar soar, soltar a mão) não conta.
       const fim = inicio + ex.tempos * intervalo - porPasso / 2 + (peloMicrofone ? 120 : 0);
       const valem = batidos.current.filter((b) => b.t < fim);
