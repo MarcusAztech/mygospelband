@@ -1,7 +1,7 @@
 import { CompassoExercicio } from '@mgb/contratos';
 import { Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { ajusteDe, alturaDe } from '@/lib/ensino/altura';
@@ -23,9 +23,8 @@ export default function TelaFerramentas() {
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Afinador e metrônomo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      {Platform.OS === 'web' ? <><Afinador /><Andamento /></> : (
-        <Cartao titulo="Afinador e metrônomo"><Texto>Por enquanto funcionam só no navegador, em mygospelband.aztech.dev.br.</Texto></Cartao>
-      )}
+      <Afinador />
+      <Andamento />
     </Tela>
   );
 }

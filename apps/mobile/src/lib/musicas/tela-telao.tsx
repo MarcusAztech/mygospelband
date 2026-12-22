@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { fontes } from '../tema';
 import { comandoDaTecla, tamanhoDaLetra, type Comando, type TelaTelao } from './telao';
@@ -48,10 +49,18 @@ export function useTeclado(aoComando: (c: Comando) => void, { umaPorVez = false 
   }, [umaPorVez]);
 }
 
+/** Cada tela aberta segura a sua trava no celular. */
+let telasAcesas = 0;
+
 /** Não deixa a tela apagar no meio do culto. O navegador solta a trava quando a aba some; por isso pede de novo na volta. */
 export function useTelaAcesa() {
   useEffect(() => {
-    if (Platform.OS !== 'web' || !('wakeLock' in navigator)) return;
+    if (Platform.OS !== 'web') {
+      const dona = `mgb-${++telasAcesas}`;
+      void activateKeepAwakeAsync(dona).catch(() => {});
+      return () => { void deactivateKeepAwake(dona).catch(() => {}); };
+    }
+    if (!('wakeLock' in navigator)) return;
     let trava: WakeLockSentinel | null = null;
     let fim = false;
     const pedir = async () => {

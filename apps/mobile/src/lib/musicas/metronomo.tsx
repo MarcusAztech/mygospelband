@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
 import { audio, clique } from '@/lib/ensino/som';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -35,9 +35,6 @@ export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false }: 
     const relogio = setInterval(marcar, 50);
     return () => { clearInterval(relogio); setPulso(-1); };
   }, [tocando, bpm, pulsos, mudo]);
-
-  // No app nativo ainda não há som.
-  if (Platform.OS !== 'web') return null;
 
   return (
     <View style={{ gap: espaco.p }}>

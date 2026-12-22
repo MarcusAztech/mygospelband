@@ -4,7 +4,7 @@ Conferido em 22/12/2026. As regras mudam: confira os links antes de enviar.
 
 ## Antes de enviar (bloqueia)
 
-1. **Som no app nativo.** O app da loja ainda não toca som, não ouve o microfone e não lê teclado MIDI: aulas, treino de ouvido, afinador e metrônomo só funcionam no navegador. Partituras, notificações e o modo sem internet também. Enviar assim arrisca recusa por função incompleta, e as telas que mandam "abrir no navegador" pioram isso.
+1. **Conferir som e microfone num celular de verdade.** O app nativo já toca (metrônomo, aulas, banda de apoio, faixa guia) e ouve (afinador, canto, instrumentos), mas isso só foi compilado, nunca ouvido num aparelho. Teclado MIDI, partituras, faixas separadas, notificações e o modo sem internet continuam só no navegador.
 2. **Contas nas lojas** (abaixo).
 3. **Responsável e contato** no servidor: `RESPONSAVEL_NOME` e `CONTATO_EMAIL`. Aparecem em `/privacidade` e `/termos`.
 4. **Revisão do advogado** nos dois textos (`services/api/src/rotas/legal.ts`).
@@ -82,7 +82,7 @@ O login é por código no e-mail, e quem revisa não tem acesso a ele. No servid
 >
 > Entre com o seu e-mail, sem senha.
 
-Quando o som funcionar no app nativo, acrescente as aulas à descrição e às imagens.
+Depois de conferir o som num celular, acrescente as aulas, o afinador e o metrônomo à descrição e às imagens.
 
 **Endereços:** privacidade `https://mygospelband.aztech.dev.br/privacidade`, termos `/termos`, excluir conta `/excluir-conta`, suporte: o e-mail de contato.
 
@@ -98,7 +98,7 @@ Quando o som funcionar no app nativo, acrescente as aulas à descrição e às i
 
 **Criptografia (Apple):** só HTTPS padrão; já declarado no `app.json`.
 
-**Permissões:** câmera e fotos, só para o avatar.
+**Permissões:** câmera e fotos, só para o avatar. Microfone, para afinar e dar nota nos exercícios; o som é analisado no aparelho e não é gravado nem enviado.
 
 ## Imagens
 

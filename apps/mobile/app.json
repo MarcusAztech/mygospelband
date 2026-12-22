@@ -25,7 +25,6 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
@@ -42,7 +41,7 @@
         {
           "photosPermission": "O MyGospelBand usa uma foto sua para criar o seu avatar em pixel art. A foto fica no aparelho.",
           "cameraPermission": "O MyGospelBand usa a câmera para tirar a foto do seu avatar em pixel art. A foto fica no aparelho.",
-          "microphonePermission": false
+          "microphonePermission": "O MyGospelBand ouve você cantar e tocar para afinar o instrumento e dar nota nos exercícios. O som é analisado no aparelho e não é gravado nem enviado."
         }
       ],
       [
@@ -55,6 +54,17 @@
             "image": "./assets/splash-icon.png",
             "backgroundColor": "#14131D"
           }
+        }
+      ],
+      [
+        "react-native-audio-api",
+        {
+          "iosMicrophonePermission": "O MyGospelBand ouve você cantar e tocar para afinar o instrumento e dar nota nos exercícios. O som é analisado no aparelho e não é gravado nem enviado.",
+          "iosBackgroundMode": false,
+          "androidPermissions": [
+            "android.permission.RECORD_AUDIO"
+          ],
+          "androidForegroundService": false
         }
       ]
     ],

@@ -134,7 +134,7 @@ export default function Acompanhar() {
           <View style={{ gap: espaco.p }}>
             {noTempo.musica !== ordem && <Texto suave>{`A banda está em ${noTempo.titulo}`}</Texto>}
             <PainelDaBanda pequeno andamento={noTempo} lugar={lugar} />
-            {Platform.OS === 'web' && <View style={{ alignItems: 'flex-start' }}><Acao titulo={ouvindo ? 'Calar o guia' : 'Ouvir o guia no fone'} aoTocar={() => { liberarSom(); setOuvindo((o) => !o); }} /></View>}
+            <View style={{ alignItems: 'flex-start' }}><Acao titulo={ouvindo ? 'Calar o guia' : 'Ouvir o guia no fone'} aoTocar={() => { liberarSom(); setOuvindo((o) => !o); }} /></View>
           </View>
         )}
         {letra && !seguindo && rolar.podeRolar && (
