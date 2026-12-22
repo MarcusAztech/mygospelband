@@ -244,6 +244,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
               {e.convidado && <Etiqueta tom="ambar">De fora</Etiqueta>}
               {e.rascunho && <Etiqueta>Rascunho</Etiqueta>}
               {e.aprendiz && <Etiqueta tom="marca">Aprendiz</Etiqueta>}
+              {e.fixo && <Etiqueta tom="marca">Lugar fixo</Etiqueta>}
             </View>
             <View style={estilos.linhaFuncao}>
               <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={16} />

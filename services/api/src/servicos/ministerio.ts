@@ -5,6 +5,7 @@ import {
   cultos, escalas, membros, ministerioMembros, usuarios,
 } from '../db/esquema/index.js';
 import { cultosEmRascunho } from './rascunho.js';
+import { lugarFixoNaEscala } from './escala-fixa.js';
 import { itensPorCulto } from './repertorios.js';
 import { indisponivelEm, mesDe } from '@mgb/contratos';
 import { encontrosPorMes, limitesDosMembros, passouDoLimite } from './limite.js';
@@ -67,6 +68,7 @@ export async function listarCultos(
   };
 
   const semJunto = await juntosFora(tx, lista, escala);
+  const fixo = await lugarFixoNaEscala(tx, [...new Set(lista.flatMap((c) => (c.ministerioId ? [c.ministerioId] : [])))]);
 
   const itens = await itensPorCulto(tx, ids);
   const emRascunho = await cultosEmRascunho(tx, ids);
@@ -85,6 +87,7 @@ export async function listarCultos(
       ...e, indisponivel: estaIndisponivel(e.membroId, dataCulto), passouDoLimite: passou(e.membroId, dataCulto, e.confirmacao),
       choque: choque(e.membroId, c.id, dataCulto, e.confirmacao),
       semJunto: e.membroId && e.confirmacao !== 'recusado' ? semJunto(c.id, e.membroId) : null,
+      fixo: e.aprendiz ? null : fixo(c.ministerioId, e.membroId, e.funcao, dataCulto),
     })),
     repertorio: itens.get(c.id) ?? [],
   }));
