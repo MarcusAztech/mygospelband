@@ -22,7 +22,8 @@ import { TomPorVoz } from '@/lib/musicas/tom-por-voz';
 import { SituacaoDaMusica } from '@/lib/musicas/situacao';
 import { PorNumEncontro } from '@/lib/musicas/usar-em';
 import { SugestaoDaMusica } from '@/lib/musicas/sugestao';
-import { duracaoTexto, NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
+import { duracaoTexto, NOME_TEMA, resumoVersao, textoUso, versaoPrincipal } from '@/lib/musicas/dados';
+import { diferencasDaPrincipal } from '@/lib/musicas/comparar-versoes';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -68,7 +69,7 @@ export default function PaginaMusica() {
 
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
-            : <CartaoVersao key={v.id} versao={v} acoes={(
+            : <CartaoVersao key={v.id} versao={v} principal={versaoPrincipal(m)} acoes={(
                 <Fila>
                   <Acao titulo="Mandar pelo WhatsApp" rotulo={`Mandar ${m.titulo}, ${v.nome}, pelo WhatsApp`} aoTocar={() => void Linking.openURL(linkWhatsappGrupo(mensagemDaMusica(m, v)))} />
                   {v.daIgreja && !v.principal && <TornarPrincipal versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} aoGuardar={guardar} />}
@@ -98,8 +99,9 @@ export default function PaginaMusica() {
   );
 }
 
-function CartaoVersao({ versao: v, editar, acoes, anexos }: { versao: VersaoMusica; editar?: () => void; acoes: ReactNode; anexos?: ReactNode }) {
+function CartaoVersao({ versao: v, principal, editar, acoes, anexos }: { versao: VersaoMusica; principal: VersaoMusica | null; editar?: () => void; acoes: ReactNode; anexos?: ReactNode }) {
   const video = videoDaVersao(v.links);
+  const muda = principal && principal.id !== v.id ? diferencasDaPrincipal(principal, v) : [];
   return (
     <Cartao titulo={v.nome} acao={editar && <Acao titulo="Editar" aoTocar={editar} />}>
       {v.daIgreja ? v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta> : <Etiqueta>Versão da comunidade</Etiqueta>}
@@ -107,6 +109,12 @@ function CartaoVersao({ versao: v, editar, acoes, anexos }: { versao: VersaoMusi
         <View style={estilos.tom}><Text style={estilos.textoTom}>{v.tom ?? '–'}</Text></View>
         <View style={{ flex: 1 }}><Texto>{resumoVersao({ ...v, nome: '' }) || 'Sem detalhes ainda'}</Texto></View>
       </View>
+      {muda.length > 0 && (
+        <View style={{ gap: 4 }}>
+          <Text style={estilos.subtitulo}>O que muda da principal</Text>
+          {muda.map((f) => <Texto key={f}>{f}</Texto>)}
+        </View>
+      )}
       <Links links={v.links} />
       {v.mapa.length > 0 && (
         <View style={{ gap: 4 }}>
