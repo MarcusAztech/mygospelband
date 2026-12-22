@@ -7,8 +7,9 @@ import { baixar } from '@/lib/baixar';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
+import { Acao, Fila } from '@/lib/musicas/campos-musica';
 import { EquilibrioDoRepertorio } from '@/lib/musicas/equilibrio-cartao';
-import { dia, nomeDoArquivo, planilha, resumoDoRelatorio, textoVezes } from '@/lib/musicas/relatorio';
+import { autoresTocados, dia, nomeDoArquivo, planilhaDosAutores, planilha, resumoDoRelatorio, textoVezes } from '@/lib/musicas/relatorio';
 import { Pilulas } from '@/lib/pilulas';
 import { PERIODOS } from '@/lib/relatorio-escala';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -16,6 +17,7 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const PAGINA = 50;
+const POUCOS_AUTORES = 5;
 
 /** O que a igreja tocou no período, para variar o repertório e prestar contas de direitos autorais. */
 export default function TelaRelatorioMusicas() {
@@ -31,6 +33,8 @@ export default function TelaRelatorioMusicas() {
   });
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!token && !!igrejaId });
   const r = rel.data;
+  const autores = r ? autoresTocados(r) : [];
+  const [todosAutores, setTodosAutores] = useState(false);
   const maximo = r?.musicas[0]?.vezes ?? 1;
 
   return (
@@ -62,6 +66,23 @@ export default function TelaRelatorioMusicas() {
             ))}
           </Cartao>
           {r.musicas.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
+          {autores.length > 0 && (
+            <Cartao titulo="De quem a igreja mais toca">
+              {(todosAutores ? autores : autores.slice(0, POUCOS_AUTORES)).map((a) => (
+                <View key={a.nome} style={estilos.linha}>
+                  <View style={estilos.topo}>
+                    <Text style={estilos.nome}>{a.nome}</Text>
+                    <Text style={estilos.vezes}>{textoVezes(a.vezes)}</Text>
+                  </View>
+                  <Text style={estilos.meta} numberOfLines={2}>{a.titulos.join(', ')}</Text>
+                </View>
+              ))}
+              <Fila>
+                {autores.length > POUCOS_AUTORES && <Acao titulo={todosAutores ? 'Mostrar menos' : `Ver todos (${autores.length})`} aoTocar={() => setTodosAutores((t) => !t)} />}
+                {Platform.OS === 'web' && <Acao titulo="Baixar por autor" aoTocar={() => baixar(planilhaDosAutores(r), nomeDoArquivo(r).replace('musicas-tocadas', 'autores'))} />}
+              </Fila>
+            </Cartao>
+          )}
         </>
       )}
       {musicas.data && igrejaId && <EquilibrioDoRepertorio musicas={musicas.data.itens} igrejaId={igrejaId} />}

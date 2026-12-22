@@ -20,3 +20,23 @@ export function planilha(r: RelatorioMusicas): string {
 }
 
 export const nomeDoArquivo = (r: RelatorioMusicas) => `musicas-tocadas-${r.de.slice(0, 10)}-a-${r.ate.slice(0, 10)}.csv`;
+
+export interface AutorTocado { nome: string; vezes: number; titulos: string[] }
+
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** De quem a igreja mais toca. Música com dois autores conta para os dois; o mesmo nome com outro acento ou maiúscula é um só. */
+export function autoresTocados(r: RelatorioMusicas): AutorTocado[] {
+  const autores = new Map<string, AutorTocado>();
+  for (const m of r.musicas) {
+    for (const [chave, nome] of new Map(m.autores.map((a) => [semAcento(a), a.trim()]))) {
+      if (!chave) continue;
+      const a = autores.get(chave) ?? { nome, vezes: 0, titulos: [] };
+      autores.set(chave, { ...a, vezes: a.vezes + m.vezes, titulos: [...a.titulos, m.titulo] });
+    }
+  }
+  return [...autores.values()].sort((a, b) => b.vezes - a.vezes || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+export const planilhaDosAutores = (r: RelatorioMusicas): string =>
+  csv([['Autor', 'Vezes tocado', 'Músicas'], ...autoresTocados(r).map((a) => [a.nome, String(a.vezes), a.titulos.join(', ')])]);
