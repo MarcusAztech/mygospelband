@@ -19,6 +19,7 @@ export * from './ouvido.js';
 export * from './voz.js';
 export * from './graus.js';
 export * from './vozes.js';
+export * from './professor.js';
 export * from './aniversario.js';
 export * from './choques.js';
 

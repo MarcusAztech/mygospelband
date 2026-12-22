@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
@@ -52,6 +53,7 @@ export default function Escola() {
           <Botao secundario titulo="Aprender a minha voz" onPress={() => router.push('/vozes')} />
         </Cartao>
       )}
+      <ConviteProfessor />
       {trilhas.isPending && <ActivityIndicator />}
       {trilhas.isError && <Cartao titulo="Escola"><Texto>Não consegui carregar as trilhas. {trilhas.error.message}</Texto></Cartao>}
       {trilhas.data?.itens.map((t) => (

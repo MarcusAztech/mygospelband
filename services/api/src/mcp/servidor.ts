@@ -6,6 +6,7 @@ import { listarChoques } from '../servicos/choques.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -61,7 +62,7 @@ const semIgreja = { isError: true, content: [{ type: 'text' as const, text: 'Igr
  * Servidor MCP só de leitura (ADR 0001 da revisão crítica): na F1 nenhuma ferramenta grava nada.
  * Cada ferramenta chama a mesma consulta da rota REST correspondente.
  */
-export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
+export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null): McpServer {
   const servidor = new McpServer({ name: 'mygospelband', version: VERSAO });
 
   servidor.registerTool('eu', {
@@ -107,6 +108,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     description: 'Monta oito perguntas de ouvido com os acordes das músicas dos cultos recentes e próximos das igrejas da conta. A rodada se faz no app, que toca as notas. Não traz a letra. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeOuvido(banco, usuarioId)));
+
+  servidor.registerTool('professor_ver', {
+    title: 'Ver se o professor de IA está ligado',
+    description: 'Diz se este servidor tem o professor de IA ligado e quantas perguntas eu ainda posso fazer hoje. Não faz pergunta. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await situacaoDoProfessor(banco, usuarioId, professor)));
 
   servidor.registerTool('graus_do_tom_ver', {
     title: 'Ver os acordes de um tom em graus',
@@ -593,7 +601,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
  */
 export const rotasMcp: FastifyPluginAsync = async (app) => {
   app.post('/mcp', { onRequest: app.exigirLogin, schema: { hide: true } }, async (req, res) => {
-    const servidor = criarServidorMcp(app.banco, req.usuarioId!);
+    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor);
     const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.hijack();
     res.raw.on('close', () => {
