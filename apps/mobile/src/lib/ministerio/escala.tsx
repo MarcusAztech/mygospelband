@@ -14,6 +14,7 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { FUNCAO_DO_INSTRUMENTO, type InstrumentoApi } from './cores';
 import { EquipesNoCulto } from './equipes';
 import { ModoDaEscala, PublicarRascunho } from './rascunho';
+import { Marcar } from './repetir-culto';
 import { pressionado } from '@/lib/acessivel';
 
 /** Link do WhatsApp com a mensagem pronta, a partir de um número com DDD (com ou sem +55). */
@@ -140,6 +141,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const [membroId, setMembroId] = useState<string | null>(null);
   const [funcoes, setFuncoes] = useState<string[]>([]);
   const [tom, setTom] = useState('');
+  const [aprendiz, setAprendiz] = useState(false);
   const [deFora, setDeFora] = useState(false);
   const [convNome, setConvNome] = useState('');
   const [convContato, setConvContato] = useState('');
@@ -173,9 +175,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 
   const escalar = useMutation({
     mutationFn: async () => {
-      for (const f of funcoes) await api.escalar(token, igrejaId, culto.id, membroId!, f, tom.trim(), rascunho);
+      for (const f of funcoes) await api.escalar(token, igrejaId, culto.id, membroId!, f, tom.trim(), rascunho, aprendiz);
     },
-    onSuccess: () => { setMembroId(null); setFuncoes([]); setTom(''); return atualizar(); },
+    onSuccess: () => { setMembroId(null); setFuncoes([]); setTom(''); setAprendiz(false); return atualizar(); },
   });
   const convidados = useQuery({ queryKey: ['convidados', igrejaId], queryFn: () => api.convidados(token, igrejaId), enabled: deFora });
   const jaNaEscala = new Set(culto.escala.filter((e) => e.convidado).map((e) => e.nome.trim().toLocaleLowerCase('pt-BR')));
@@ -233,6 +235,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
               <Texto forte>{e.nome}</Texto>
               {e.convidado && <Etiqueta tom="ambar">De fora</Etiqueta>}
               {e.rascunho && <Etiqueta>Rascunho</Etiqueta>}
+              {e.aprendiz && <Etiqueta tom="marca">Aprendiz</Etiqueta>}
             </View>
             <View style={estilos.linhaFuncao}>
               <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={16} />
@@ -358,6 +361,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           <Texto forte>Em quê? Pode marcar mais de um.</Texto>
           <Funcoes escolhidas={funcoes} aoMudar={setFuncoes} />
           <SeletorTom valor={tom} aoMudar={setTom} rotulo="Tom (opcional)" />
+          <Marcar rotulo="Como aprendiz (toca junto para aprender, não ocupa a vaga)" ligado={aprendiz} aoTrocar={() => setAprendiz((v) => !v)} />
           {escalar.isError && <Texto>{escalar.error.message}</Texto>}
           <Botao titulo={funcoes.length > 1 ? `Escalar em ${funcoes.length} funções` : 'Escalar'} onPress={() => escalar.mutate()}
             carregando={escalar.isPending} desabilitado={funcoes.length === 0} />

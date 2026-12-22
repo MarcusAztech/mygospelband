@@ -26,7 +26,7 @@ export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; 
     if (e.confirmacao === 'recusado') continue;
     const chave = e.membroId ?? `convidado:${e.nome}`;
     const p = pessoas.get(chave) ?? { nome: e.nome, funcoes: [], confirmacao: e.confirmacao };
-    p.funcoes.push(e.funcao);
+    p.funcoes.push(e.aprendiz ? `${e.funcao} (aprendiz)` : e.funcao);
     if (e.confirmacao === 'pendente') p.confirmacao = 'pendente';
     pessoas.set(chave, p);
   }

@@ -33,7 +33,7 @@ export async function listarCultos(
     nomeMembro: usuarios.nome, avatar: usuarios.avatar, convidadoNome: escalas.convidadoNome,
     convidadoContato: escalas.convidadoContato, funcao: escalas.funcao, tom: escalas.tom,
     confirmacao: escalas.confirmacao, dataCulto: cultos.data, trocaPedidaEm: escalas.trocaPedidaEm, trocaRecado: escalas.trocaRecado,
-    presente: escalas.presente, rascunho: escalas.rascunho,
+    presente: escalas.presente, rascunho: escalas.rascunho, aprendiz: escalas.aprendiz,
   })
     .from(escalas)
     .leftJoin(membros, eq(membros.id, escalas.membroId))

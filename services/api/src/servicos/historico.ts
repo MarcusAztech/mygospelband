@@ -34,7 +34,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
   const porEmail = d.por === 'e-mail' ? ' pelo e-mail' : '';
   switch (`${acao}:${entidade}`) {
     case 'escalar:escalas':
-      return `escalou ${nomeMembro ?? (convidado ? `${convidado} (de fora)` : 'alguém')}${texto(d.funcao) ? ` em ${texto(d.funcao)}` : ''}${d.rascunho === true ? ' (rascunho)' : ''}`;
+      return `escalou ${nomeMembro ?? (convidado ? `${convidado} (de fora)` : 'alguém')}${texto(d.funcao) ? ` em ${texto(d.funcao)}` : ''}${d.aprendiz === true ? ' como aprendiz' : ''}${d.rascunho === true ? ' (rascunho)' : ''}`;
     case 'desescalar:escalas': return 'tirou alguém da escala';
     case 'confirmado:escalas': return `confirmou a escala${porEmail}`;
     case 'recusado:escalas': return `recusou a escala${porEmail}`;

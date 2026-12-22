@@ -51,12 +51,12 @@ export const FUNCAO_DA_VAGA: Record<Vaga['instrumento'], string> = {
 
 /**
  * O que falta na escala para fechar as vagas: "2 vozes" − 1 Voz escalada = falta 1 Voz.
- * Quem recusou não conta. Devolve as funções que faltam, na ordem das vagas, com a quantidade.
+ * Quem recusou e quem está como aprendiz não contam. Devolve as funções que faltam, na ordem das vagas, com a quantidade.
  */
-export function faltamNasVagas(vagas: Vaga[], escala: { funcao: string; confirmacao: string }[]): { funcao: string; faltam: number }[] {
+export function faltamNasVagas(vagas: Vaga[], escala: { funcao: string; confirmacao: string; aprendiz?: boolean }[]): { funcao: string; faltam: number }[] {
   return vagas.flatMap((v) => {
     const funcao = FUNCAO_DA_VAGA[v.instrumento];
-    const tem = escala.filter((e) => e.funcao === funcao && e.confirmacao !== 'recusado').length;
+    const tem = escala.filter((e) => e.funcao === funcao && e.confirmacao !== 'recusado' && !e.aprendiz).length;
     return tem < v.quantidade ? [{ funcao, faltam: v.quantidade - tem }] : [];
   });
 }
