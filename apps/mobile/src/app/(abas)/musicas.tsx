@@ -13,6 +13,7 @@ import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from '@/lib/musicas/andamento';
 import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, paraCompletar, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { NOME_ORDEM, ordenarMusicas, proximaOrdem, type Ordem } from '@/lib/musicas/ordenar';
 import { usePelaLetra } from '@/lib/musicas/pela-letra';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
@@ -37,6 +38,7 @@ export default function Musicas() {
   const [busca, setBusca] = useState('');
   const [tema, setTema] = useState<string | null>(null);
   const [andamento, setAndamento] = useState<Andamento | null>(null);
+  const [ordem, setOrdem] = useState<Ordem>('nome');
   const [mostrar, setMostrar] = useState(PAGINA);
   const todas = useMemo(() => daIgrejaPrimeiro(musicas.data?.itens ?? []), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(todas), [todas]);
@@ -56,7 +58,12 @@ export default function Musicas() {
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
   // Guardada só aparece no filtro dela ou para quem procura pelo nome.
   const base = useMemo(() => (doGrupo.length > 0 ? doGrupo : busca.trim() ? todas : todas.filter(emUso)), [doGrupo, busca, todas]);
-  const lista = useMemo(() => filtrarMusicas(base, busca, tema).filter((m) => !andamento || andamentoDaMusica(m) === andamento), [base, busca, tema, andamento]);
+  // Os grupos já vêm na ordem deles.
+  const ordenavel = doGrupo.length === 0 && todas.filter((m) => m.uso?.ultimaVez).length > 1;
+  const lista = useMemo(() => {
+    const achadas = filtrarMusicas(base, busca, tema).filter((m) => !andamento || andamentoDaMusica(m) === andamento);
+    return ordenavel ? daIgrejaPrimeiro(ordenarMusicas(achadas, ordem)) : achadas;
+  }, [base, busca, tema, andamento, ordenavel, ordem]);
   // Quem só lembra de um pedaço da letra também acha; as que o nome já trouxe não se repetem.
   const letra = usePelaLetra({ igrejaId, token, busca, musicas: todas });
   const pelaLetra = letra.achadas.filter(({ musica }) => doGrupo.length === 0 && (!tema || musica.temas.includes(tema)) && (!andamento || andamentoDaMusica(musica) === andamento) && !lista.includes(musica));
@@ -152,6 +159,7 @@ export default function Musicas() {
           ))}
         </Cartao>
       )}
+      {ordenavel && lista.length > 1 && <Acao titulo={`Ordem: ${NOME_ORDEM[ordem]}`} rotulo={`Ordem: ${NOME_ORDEM[ordem]}. Mudar para ${NOME_ORDEM[proximaOrdem(ordem)]}`} aoTocar={() => { setOrdem(proximaOrdem); setMostrar(PAGINA); }} />}
       {separado && <Texto forte>{`Da igreja (${nossas.length})`}</Texto>}
       {visiveis.slice(0, mostrar).map((m, n) => {
         const v = versaoPrincipal(m);
