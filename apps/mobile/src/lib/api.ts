@@ -2,7 +2,7 @@ import { AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, List
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
-import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
+import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TreinoDeDedilhado, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, MomentosMarcados, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type MarcarMomentos, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { EscalaFixa, ListaEscalasFixas, LugaresFixosFora, MeusLugaresFixos, type CriarEscalaFixa } from '@mgb/contratos';
@@ -223,6 +223,7 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/batidas`, BatidasCombinadas, { metodo: 'PUT', corpo, token }),
   trocasDeAcordes: (token: string) => pedir('/v1/trocas-de-acordes', ListaParesDeAcordes, { token }),
   registrarTrocas: (token: string, corpo: RegistrarTrocas) => pedir('/v1/trocas-de-acordes', TrocasFeitas, { metodo: 'POST', corpo, token }),
+  dedilhado: (token: string) => pedir('/v1/dedilhado', TreinoDeDedilhado, { token }),
   rodadaFrases: (token: string, nivel?: NivelOuvido) => pedir(`/v1/frases/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaFrases, { token }),
   rodadaIntervalos: (token: string, nivel?: NivelOuvido) => pedir(`/v1/intervalos/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaIntervalos, { token }),
   rodadaCifra: (token: string, nivel?: NivelOuvido) => pedir(`/v1/cifra/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaCifra, { token }),

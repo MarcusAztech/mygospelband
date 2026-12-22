@@ -39,6 +39,10 @@ describe('o treino rápido que firma cada aula', () => {
     for (const i of ['bateria', 'voz']) for (const n of [1, 2, 3, 4]) expect([i, n, treinoDaAula(`${i}-7-${n}`)]).not.toEqual([i, n, null]);
   });
 
+  it('a aula de dedilhado leva ao dedilhado', () => {
+    expect(treinoDaAula('violao-4-5')?.tipo).toBe('dedilhado');
+  });
+
   it('afinar o instrumento não tem treino rápido', () => {
     expect(treinoDaAula('violao-1-1')).toBeNull();
   });

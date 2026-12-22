@@ -17,6 +17,7 @@ import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
 import { rodadaDePuxar } from '../servicos/puxar.js';
 import { rodadaDeCompasso } from '../servicos/qual-compasso.js';
+import { verDedilhado } from '../servicos/dedilhado.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
 import { batidasDaIgreja } from '../servicos/batidas-combinadas.js';
@@ -311,6 +312,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Lista pares de acordes para trocar durante um minuto, primeiro os das músicas dos cultos, com a posição no violão e o recorde da conta em cada um. O treino se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await verTrocas(banco, usuarioId)));
+
+  servidor.registerTool('dedilhado_ver', {
+    title: 'Ver desenhos de dedilhado e acordes para treinar',
+    description: 'Lista os desenhos da mão direita (P polegar, I indicador, M médio, A anelar) e sequências de acordes, primeiro as das músicas dos cultos, com a posição no violão. O treino se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await verDedilhado(banco, usuarioId)));
 
   servidor.registerTool('batidas_combinadas_ver', {
     title: 'Ver a batida combinada para uma música',

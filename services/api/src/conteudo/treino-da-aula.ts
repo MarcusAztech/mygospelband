@@ -67,6 +67,7 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'violao-3-4': { tipo: 'compasso', motivo: 'Agora que você tocou em 6/8, veja se reconhece ouvindo.' },
   'violao-4-1': { tipo: 'trocas', motivo: 'Depois da pestana vem a troca. Um minuto entre dois acordes firma a mão.' },
   'violao-4-4': { tipo: 'tom', motivo: 'Com o capotraste você precisa saber que acorde está soando.' },
+  'violao-4-5': { tipo: 'dedilhado', motivo: 'Leve o dedilhado para os acordes de uma música e experimente outros desenhos.' },
   'violao-4-6': { tipo: 'compasso', motivo: 'Agora que você contou até três, veja se reconhece ouvindo.' },
   'violao-5-1': { tipo: 'trocas', motivo: 'Fazer os acordes é metade. A outra metade é trocar sem parar.' },
   'violao-5-2': { tipo: 'graus', motivo: 'Veja que acorde do tom puxa de volta para casa.' },

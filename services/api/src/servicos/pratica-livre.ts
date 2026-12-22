@@ -7,7 +7,7 @@ import { nivelamentos, praticas } from '../db/esquema/index.js';
 import { buscarEu } from './consultas.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
-const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, aquecer: 2 };
+const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, dedilhado: 2, aquecer: 2 };
 
 /** Como cada nível aparece em praticas.aula_id. No ouvido, o normal é o nome que já existia antes dos níveis. */
 const COM_NIVEL = {
@@ -26,7 +26,7 @@ const COM_NIVEL = {
 } satisfies Partial<Record<PraticaLivre, Record<NivelOuvido, string>>>;
 const temNivel = (t: PraticaLivre): t is keyof typeof COM_NIVEL => t in COM_NIVEL;
 /** Tudo que está em praticas.aula_id sem ser aula. */
-export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Object.values(n)), 'graus', 'vozes', 'escalas', 'batidas', 'trocas', 'aquecer'];
+export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Object.values(n)), 'graus', 'vozes', 'escalas', 'batidas', 'trocas', 'dedilhado', 'aquecer'];
 
 /**
  * O tipo vai em praticas.aula_id: conta minutos e dias sem ser aula de nenhuma trilha.
@@ -51,7 +51,7 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 }
 
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
-const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'graus', 'vozes', 'aquecer'];
+const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'dedilhado', 'graus', 'vozes', 'aquecer'];
 
 const COM_HARMONIA: InstrumentoEnsino[] = ['teclado', 'voz', 'violao', 'guitarra', 'baixo'];
 /** Para quem serve cada uma. Sem linha aqui, serve para todos. */
@@ -59,7 +59,7 @@ const SERVE_PARA: Partial<Record<PraticaLivre, InstrumentoEnsino[]>> = {
   intervalos: COM_HARMONIA, tonica: COM_HARMONIA, cifra: COM_HARMONIA, frases: COM_HARMONIA, leitura: COM_HARMONIA, tom: COM_HARMONIA, graus: COM_HARMONIA,
   escalas: ['teclado', 'violao', 'guitarra', 'baixo'],
   batidas: ['bateria', 'violao', 'guitarra', 'baixo'],
-  trocas: ['violao', 'guitarra'], vozes: ['voz'], aquecer: ['voz'],
+  trocas: ['violao', 'guitarra'], dedilhado: ['violao', 'guitarra'], vozes: ['voz'], aquecer: ['voz'],
 };
 export const serveParaInstrumento = (tipo: PraticaLivre, i: InstrumentoEnsino) => SERVE_PARA[tipo]?.includes(i) ?? true;
 
