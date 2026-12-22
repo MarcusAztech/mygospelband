@@ -1,6 +1,6 @@
 import type { RodadaLigar } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { api } from '@/lib/api';
@@ -22,8 +22,9 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function TelaLigarAcordes() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
   const [vez, setVez] = useState(0);
-  const rodada = useQuery({ queryKey: ['ligar-acordes', token], queryFn: () => api.rodadaLigar(token!), enabled: !!token, staleTime: Infinity });
+  const rodada = useQuery({ queryKey: ['ligar-acordes', token, musicaId, cultoId], queryFn: () => api.rodadaLigar(token!, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity });
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Ligar os acordes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />

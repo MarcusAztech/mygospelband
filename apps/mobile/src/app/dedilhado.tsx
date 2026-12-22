@@ -1,6 +1,6 @@
 import type { DesenhoDeDedilhado, SequenciaDeDedilhado, TreinoDeDedilhado } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -26,7 +26,8 @@ const nada = () => undefined;
 export default function TelaDedilhado() {
   const router = useRouter();
   const { token } = useSessao();
-  const treino = useQuery({ queryKey: ['dedilhado', token], queryFn: () => api.dedilhado(token!), enabled: !!token, staleTime: Infinity });
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
+  const treino = useQuery({ queryKey: ['dedilhado', token, musicaId, cultoId], queryFn: () => api.dedilhado(token!, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity });
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Dedilhado', headerLeft: () => <BotaoVoltar para="/escola" /> }} />

@@ -378,7 +378,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     inputSchema: { musicaId: z.uuid().optional().describe('Sem ela, a primeira música dos cultos') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ musicaId }) => {
-    const vozes = await cantarEmVozes(banco, usuarioId, musicaId);
+    const vozes = await cantarEmVozes(banco, usuarioId, { musicaId });
     return vozes ? resposta(vozes) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está nos cultos recentes e próximos com cifra.' }] };
   });
 

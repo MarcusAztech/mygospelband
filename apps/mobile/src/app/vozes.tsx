@@ -1,6 +1,6 @@
 import { Naipe, type CantarEmVozes, type ParteEmVozes } from '@mgb/contratos';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -22,10 +22,13 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function TelaVozes() {
   const router = useRouter();
   const { token } = useSessao();
-  const [musicaId, setMusicaId] = useState<string>();
+  const pedida = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
+  const [musicaId, setMusicaId] = useState(pedida.musicaId);
+  // O tom daquele culto só vale para a música que veio dele.
+  const cultoId = musicaId === pedida.musicaId ? pedida.cultoId : undefined;
   const [escolhido, setEscolhido] = useState<Naipe | null>(null);
   const vozes = useQuery({
-    queryKey: ['vozes', token, musicaId], queryFn: () => api.cantarEmVozes(token!, musicaId), enabled: !!token, placeholderData: keepPreviousData,
+    queryKey: ['vozes', token, musicaId, cultoId], queryFn: () => api.cantarEmVozes(token!, { musicaId, cultoId }), enabled: !!token, placeholderData: keepPreviousData,
   });
   const minha = useQuery({ queryKey: ['minha-voz', token], queryFn: () => api.minhaVoz(token!), enabled: !!token });
   const medida = minha.data?.voz ?? null;

@@ -2,6 +2,7 @@ import { BATIDA_COMUM, InstrumentoEnsino, type ItemRepertorio, type RegistrarTre
 import { and, desc, eq } from 'drizzle-orm';
 import { diaLocal, MINUTOS_MUSICA } from '../conteudo/dia.js';
 import { aulasDaMusica } from '../conteudo/aulas-da-musica.js';
+import { rapidosDaMusica } from '../conteudo/rapidos-da-musica.js';
 import { batidaQueServe } from '../conteudo/batidas.js';
 import { montarMusica, montarTreino, partesNoTom } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
@@ -32,7 +33,8 @@ export async function treinoDaMusica(tx: Transacao, { usuarioId, igrejaId }: { u
   }
   const inteira = montarMusica(instrumento, { ...dados, batida, mapa: item.versao?.mapa ?? [], cifra });
   const aulas = aulasDaMusica(instrumento, { ...dados, cifra: cifra?.flatMap((p) => p.acordes) }, await naTrilha(tx, usuarioId, instrumento));
-  return { musicaId, titulo: item.titulo, instrumento, ...dados, batida: resumo(batida), batidaDaIgreja: resumo(daIgreja), exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira, aulas };
+  return { musicaId, titulo: item.titulo, instrumento, ...dados, batida: resumo(batida), batidaDaIgreja: resumo(daIgreja), exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira, aulas,
+    rapidos: rapidosDaMusica(instrumento, { ...dados, titulo: item.titulo, letra }) };
 }
 
 /** O que se sabe de uma música do repertório: tom do culto (ou da versão), andamento, compasso e a cifra já nesse tom. */

@@ -1,4 +1,4 @@
-import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -293,9 +293,9 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       summary: 'Uma rodada de cantar pelo número da nota',
       description: 'Quatro frases curtas para cantar lendo os números do tom, ouvindo antes só o acorde da casa (`casa`). O 7 fica logo abaixo do 1. '
         + 'Os tons vêm das músicas dos cultos recentes e próximos que cabem na voz; as frases são do treino, nunca da música. Com a voz medida (`medida`), as notas já estão na minha extensão. '
-        + 'Sem nível, vale o que as minhas últimas notas pedem.',
+        + 'Sem nível, vale o que as minhas últimas notas pedem. Com `musicaId` (e o `cultoId`, para o tom dele), começa por essa música.',
       tags: ['ensino'], operationId: 'verRodadaNumeros', security: seguranca,
-      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      querystring: MusicaDoTreinoRapido.extend({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
       response: { 200: RodadaNumeros, 400: Erro, 401: Erro },
     },
   }, async (req) => rodadaDeNumeros(logado.banco, req.usuarioId!, req.query));
@@ -403,28 +403,28 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     schema: {
       summary: 'Desenhos de dedilhado e acordes para treinar',
       description: 'Os desenhos da mão direita e três sequências de até quatro acordes seguidos, com a posição no violão. Vêm primeiro as das músicas com cifra dos cultos recentes e próximos, '
-        + 'em forma simples e com o desenho que cai bem no compasso; o resto são sequências comuns. A letra nunca vai.',
-      tags: ['ensino'], operationId: 'verDedilhado', security: seguranca, response: { 200: TreinoDeDedilhado, 401: Erro },
+        + 'em forma simples e com o desenho que cai bem no compasso; o resto são sequências comuns. A letra nunca vai. Com `musicaId` (e o `cultoId`, para o tom dele), começa por essa música.',
+      tags: ['ensino'], operationId: 'verDedilhado', security: seguranca, querystring: MusicaDoTreinoRapido, response: { 200: TreinoDeDedilhado, 400: Erro, 401: Erro },
     },
-  }, async (req) => verDedilhado(logado.banco, req.usuarioId!));
+  }, async (req) => verDedilhado(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/inversoes/rodada', {
     schema: {
       summary: 'Uma rodada de trocar de acorde no teclado andando o mínimo',
       description: 'Três sequências de até quatro acordes seguidos, cada um na posição mais perto da anterior. Vêm primeiro as das músicas com cifra dos cultos recentes e próximos, em forma simples; '
-        + 'o resto são sequências comuns. Quando duas posições andam o mesmo tanto, vem a mais perto de onde a mão começou. A letra nunca vai.',
-      tags: ['ensino'], operationId: 'verRodadaInversoes', security: seguranca, response: { 200: RodadaInversoes, 401: Erro },
+        + 'o resto são sequências comuns. Quando duas posições andam o mesmo tanto, vem a mais perto de onde a mão começou. A letra nunca vai. Com `musicaId` (e o `cultoId`, para o tom dele), começa por essa música.',
+      tags: ['ensino'], operationId: 'verRodadaInversoes', security: seguranca, querystring: MusicaDoTreinoRapido, response: { 200: RodadaInversoes, 400: Erro, 401: Erro },
     },
-  }, async (req) => rodadaDeInversoes(logado.banco, req.usuarioId!));
+  }, async (req) => rodadaDeInversoes(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/ligar-acordes/rodada', {
     schema: {
       summary: 'Uma rodada de ligar os acordes no baixo',
       description: 'Três sequências de até três trocas de acorde, primeiro as das músicas com cifra dos cultos recentes e próximos. Cada troca traz a nota de saída, a de chegada e as que levam até ela: '
-        + 'as vizinhas da escala do tom e as de meio tom. Acordes a meio tom um do outro ficam de fora. Em acorde com barra vale a nota do baixo. A letra nunca vai.',
-      tags: ['ensino'], operationId: 'verRodadaLigar', security: seguranca, response: { 200: RodadaLigar, 401: Erro },
+        + 'as vizinhas da escala do tom e as de meio tom. Acordes a meio tom um do outro ficam de fora. Em acorde com barra vale a nota do baixo. A letra nunca vai. Com `musicaId` (e o `cultoId`, para o tom dele), começa por essa música.',
+      tags: ['ensino'], operationId: 'verRodadaLigar', security: seguranca, querystring: MusicaDoTreinoRapido, response: { 200: RodadaLigar, 400: Erro, 401: Erro },
     },
-  }, async (req) => rodadaDeLigar(logado.banco, req.usuarioId!));
+  }, async (req) => rodadaDeLigar(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/aquecimento', {
     schema: {
@@ -442,9 +442,9 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       description: 'As linhas são montadas pelo app a partir da cifra, no tom do culto; não são a melodia nem o arranjo da música. Vêm até oito acordes de cada parte. '
         + 'Sem musicaId, vale a primeira música com cifra dos cultos recentes e próximos das minhas igrejas; sem nenhuma, um caminho comum. A letra nunca vai.',
       tags: ['ensino'], operationId: 'cantarEmVozes', security: seguranca,
-      querystring: z.object({ musicaId: z.uuid().optional() }), response: { 200: CantarEmVozes, 400: Erro, 401: Erro, 404: Erro },
+      querystring: MusicaDoTreinoRapido, response: { 200: CantarEmVozes, 400: Erro, 401: Erro, 404: Erro },
     },
-  }, async (req, res) => (await cantarEmVozes(logado.banco, req.usuarioId!, req.query.musicaId))
+  }, async (req, res) => (await cantarEmVozes(logado.banco, req.usuarioId!, req.query))
     ?? res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esta música não está nos cultos recentes e próximos com cifra.' }));
 
   logado.get('/revisao/qualidade-notas', {

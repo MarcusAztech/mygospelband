@@ -1,6 +1,6 @@
 import type { RodadaInversoes } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { api } from '@/lib/api';
@@ -19,8 +19,9 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function TelaInversoes() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
   const [vez, setVez] = useState(0);
-  const rodada = useQuery({ queryKey: ['inversoes', token], queryFn: () => api.rodadaInversoes(token!), enabled: !!token, staleTime: Infinity });
+  const rodada = useQuery({ queryKey: ['inversoes', token, musicaId, cultoId], queryFn: () => api.rodadaInversoes(token!, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity });
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Acordes perto da mão', headerLeft: () => <BotaoVoltar para="/escola" /> }} />

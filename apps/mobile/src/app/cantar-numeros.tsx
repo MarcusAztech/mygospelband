@@ -1,6 +1,6 @@
 import type { FraseEmNumeros, NivelOuvido, RodadaNumeros } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -24,12 +24,13 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function TelaCantarNumeros() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
   // Cada visita e cada "outra rodada" sorteia de novo; voltar para a aba do navegador não pode trocar a rodada no meio.
   const [vez, setVez] = useState(0);
   // Sem escolha, o nível sai das últimas notas.
   const [nivel, setNivel] = useState<NivelOuvido>();
   const rodada = useQuery({
-    queryKey: ['numeros', token, vez, nivel], queryFn: () => api.rodadaNumeros(token!, nivel), enabled: !!token, staleTime: Infinity, gcTime: 0,
+    queryKey: ['numeros', token, vez, nivel, musicaId, cultoId], queryFn: () => api.rodadaNumeros(token!, nivel, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity, gcTime: 0,
   });
   return (
     <Tela>
