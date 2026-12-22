@@ -124,6 +124,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'tarefas_do_culto_ver',
       'telao_imagens_listar',
       'tom_rodada_ver',
+      'tonica_rodada_ver',
       'tons_por_voz_ver',
       'treino_do_dia_ver',
       'treino_ver',
