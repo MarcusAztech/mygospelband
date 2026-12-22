@@ -393,6 +393,20 @@
       "when": 1797942837852,
       "tag": "0055_como_foi",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797942897852,
+      "tag": "0056_excluir_conta",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797944238407,
+      "tag": "0057_situacao_musica",
+      "breakpoints": true
     }
   ]
 }

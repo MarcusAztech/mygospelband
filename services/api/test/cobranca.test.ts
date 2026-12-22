@@ -296,6 +296,22 @@ describe.skipIf(!temBanco)('assinatura da igreja', () => {
     await encerrarAssinaturaDaIgreja(banco, null, igreja); // já encerrada
   });
 
+  it('excluir a conta de quem está sozinho cancela a assinatura antes; se o Stripe falha, nada é apagado', async () => {
+    const email = `co-sozinho-${rodada}@exemplo.com`;
+    const token = await logar(app, enviador, email);
+    const id = (await pedir(token, 'POST', '/igrejas', { nome: `Sozinha ${rodada}` })).json().id as string;
+    await dono(`insert into assinaturas (igreja_id, stripe_cliente, plano, centavos, situacao) values ($1, $2, 'essencial', 15000, 'ativa')`, [id, `cus_${id}`]);
+    cobranca.assinaturas.set(`cus_${id}`, ativa());
+    const excluir = () => app.inject({ method: 'DELETE', url: '/v1/eu', headers: { authorization: `Bearer ${token}` }, payload: { email } });
+    cobranca.fora = true;
+    expect((await excluir()).statusCode).toBe(503);
+    cobranca.fora = false;
+    expect(await dono('select 1 from igrejas where id = $1', [id])).toHaveLength(1);
+    expect((await excluir()).statusCode).toBe(204);
+    expect(cobranca.assinaturas.get(`cus_${id}`)?.situacao).toBe('encerrada');
+    expect(await dono('select 1 from igrejas where id = $1', [id])).toHaveLength(0);
+  });
+
   it('desligada: mostra os planos e não abre nada', async () => {
     expect((await pedir(lider, 'GET', url(), undefined, desligado)).json()).toMatchObject({ ligada: false, teste: false });
     for (const resto of ['', '/portal', '/conferir']) {

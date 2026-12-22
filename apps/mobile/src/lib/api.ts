@@ -3,13 +3,14 @@ import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
 import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
-import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
+import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
 import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
+import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
@@ -108,6 +109,8 @@ export const api = {
     pedir('/v1/auth/entrar', Sessao, { metodo: 'POST', corpo: { email, codigo, aparelho } }),
   sair: (token: string) => pedir('/v1/auth/sair', z.null(), { metodo: 'POST', token }),
   eu: (token: string) => pedir('/v1/eu', Eu, { token }),
+  previaExclusao: (token: string) => pedir('/v1/eu/exclusao', PreviaExclusao, { token }),
+  excluirConta: (token: string, email: string) => pedir('/v1/eu', z.null(), { metodo: 'DELETE', corpo: { email }, token }),
   criarIgreja: (token: string, nome: string) =>
     pedir('/v1/igrejas', IgrejaCriada, { metodo: 'POST', corpo: { nome }, token }),
   criarConvite: (token: string, igrejaId: string) =>
@@ -349,6 +352,8 @@ export const api = {
   minhasAnotacoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/anotacoes`, ListaAnotacoes, { token }),
   anotar: (token: string, igrejaId: string, id: string, texto: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/anotacao`, AnotacaoMusica, { metodo: 'PUT', corpo: { texto }, token }),
+  definirSituacao: (token: string, igrejaId: string, id: string, situacao: SituacaoMusica | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/situacao`, Musica, { metodo: 'PUT', corpo: { situacao }, token }),
   sugerirMusica: (token: string, igrejaId: string, id: string, recado: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/sugestao`, Musica, { metodo: 'PUT', corpo: { recado }, token }),
   tirarSugestao: (token: string, igrejaId: string, id: string, todas = false) =>

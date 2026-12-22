@@ -31,6 +31,7 @@ export * from './convidados.js';
 export * from './ministro.js';
 export * from './push.js';
 export * from './tarefas.js';
+export * from './conta.js';
 export * from './planos.js';
 export * from './banda-ao-vivo.js';
 

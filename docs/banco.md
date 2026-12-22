@@ -73,6 +73,7 @@ Colunas comuns: `id` (UUID v7, cresce com o tempo), `criado_em` e `alterado_em` 
 |---|---|---|
 | `musicas` | Cadastro. `igreja_id` nulo = catálogo público | Todos leem o catálogo; as demais, só a igreja |
 | `musica_versoes` | Tom, andamento, links e mapa de cada versão | Igual a `musicas` |
+| `musicas_igreja` | Situação da música em cada igreja: aprendendo ou guardada | A igreja |
 | `versao_letras` | Letra e cifra privadas da igreja, com a origem declarada | Igreja |
 | `versao_partituras` | PDF ou foto da partitura | Igreja |
 | `repertorios`, `repertorio_itens` | Repertórios prontos e de cada encontro | Igreja |
@@ -102,7 +103,7 @@ O conteúdo das aulas fica no repositório ([ADR 0002](adr/0002-conteudo-das-aul
 
 ## Reservadas, sem uso no app hoje
 
-`arranjos`, `bandas`, `contestacoes`, `musicas_igreja`, `sessoes_pratica` e `tentativas` vieram do
+`arranjos`, `bandas`, `contestacoes`, `sessoes_pratica` e `tentativas` vieram do
 primeiro desenho do banco. Já têm RLS. `sessoes_pratica` só é tocada ao juntar músicas repetidas.
 
 ## Regras para mexer

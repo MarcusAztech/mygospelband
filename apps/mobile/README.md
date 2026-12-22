@@ -15,3 +15,7 @@ No celular, `localhost` é o próprio celular. Defina `EXPO_PUBLIC_API_URL` com 
 na rede (ex.: `http://192.168.0.10:3000`) ou com o endereço publicado da API.
 
 Abas, como no protótipo: Hoje, Escola, Músicas, Ministério e Perfil.
+
+## Lojas
+
+Como gerar, testar e enviar para Apple e Google: [docs/lojas.md](../../docs/lojas.md).

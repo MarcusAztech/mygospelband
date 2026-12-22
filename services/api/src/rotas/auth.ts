@@ -12,9 +12,10 @@ export interface OpcoesAuth {
   segredoLogin: string;
   enviador: EnviadorEmail;
   limitePorMinuto: number;
+  contaDeRevisao?: { email: string; codigo: string };
 }
 
-export const rotasAuth: FastifyPluginAsyncZod<OpcoesAuth> = async (app, { segredoLogin, enviador, limitePorMinuto }) => {
+export const rotasAuth: FastifyPluginAsyncZod<OpcoesAuth> = async (app, { segredoLogin, enviador, limitePorMinuto, contaDeRevisao }) => {
   // Limite por IP nas rotas de login, além do limite por e-mail que o banco aplica.
   const limite = { rateLimit: { max: limitePorMinuto, timeWindow: '1 minute' } };
 
@@ -30,13 +31,15 @@ export const rotasAuth: FastifyPluginAsyncZod<OpcoesAuth> = async (app, { segred
     },
   }, async (req, res) => {
     const email = req.body.email.toLowerCase();
-    const codigo = gerarCodigo();
+    // Quem revisa o app nas lojas não tem acesso à caixa de e-mail: o código dessa conta é fixo. Os limites valem igual.
+    const deRevisao = contaDeRevisao?.email === email;
+    const codigo = deRevisao ? contaDeRevisao.codigo : gerarCodigo();
     const r = await app.banco.execute<{ ok: boolean }>(
       sql`select mgb_login_criar_codigo(${email}, ${hashCodigo(segredoLogin, email, codigo)}) as ok`);
     if (!r.rows[0]?.ok) {
       return res.code(429).send({ erro: 'muitos_codigos', mensagem: 'Muitos códigos pedidos. Tente de novo daqui a pouco.' });
     }
-    await enviador.enviarCodigo(email, codigo);
+    if (!deRevisao) await enviador.enviarCodigo(email, codigo);
     return res.code(202).send({ enviado: true });
   });
 
