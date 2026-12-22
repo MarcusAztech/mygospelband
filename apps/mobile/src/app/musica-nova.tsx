@@ -1,20 +1,23 @@
 import type { Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { AcharMusica } from '@/lib/musicas/achar-musica';
-import { Acao, Aviso, CampoOrigem, CamposVersao, contouDaVersao, DetalhesMusica, musicaVazia, paraMusicaNova, paraVersao, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, CampoOrigem, CamposVersao, contouDaVersao, DetalhesMusica, musicaVazia, paraMusicaNova, paraVersao, Rotulo, versaoVazia, type RascunhoMusica, type RascunhoVersao } from '@/lib/musicas/campos-musica';
 import { duracaoTexto } from '@/lib/musicas/dados';
+import { guardarNaAba, lerDaAba, tirarDaAba } from '@/lib/musicas/guardar-na-aba';
 import { porLink } from '@/lib/musicas/links-iguais';
 import { chaveDoNome, parecidasCom } from '@/lib/musicas/nomes-parecidos';
 import { comVersaoNova, levarAoRepertorio } from '@/lib/musicas/recem-cadastrada';
 import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
+
+interface Aberta { titulo: string; musica: RascunhoMusica; versao: RascunhoVersao }
 
 /** Cadastro completo: acha a música nos serviços, cola o link e o app adianta título, artista e versão. */
 export default function MusicaNova() {
@@ -22,9 +25,21 @@ export default function MusicaNova() {
   const router = useRouter();
   const cliente = useQueryClient();
   const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
-  const [musica, setMusica] = useState({ ...musicaVazia, titulo: params.titulo ?? '' });
-  const [versao, setVersao] = useState(versaoVazia);
-  const [detalhes, setDetalhes] = useState(false);
+  const vazia = { ...musicaVazia, titulo: params.titulo ?? '' };
+  // Quem foi conferir a música em outro site e voltou continua de onde parou. Chegar com outro nome é outra música.
+  const chave = `musica-nova.${params.igrejaId ?? ''}`;
+  const [retomada, setRetomada] = useState(() => {
+    const aberta = lerDaAba<Aberta>(chave);
+    return aberta && (!params.titulo || params.titulo === aberta.titulo) ? aberta : null;
+  });
+  const [musica, setMusica] = useState<RascunhoMusica>(retomada?.musica ?? vazia);
+  const [versao, setVersao] = useState<RascunhoVersao>(retomada?.versao ?? versaoVazia);
+  const escreveu = JSON.stringify(musica) !== JSON.stringify(vazia) || contouDaVersao(versao);
+  useEffect(() => {
+    if (escreveu) guardarNaAba(chave, { titulo: params.titulo ?? '', musica, versao } satisfies Aberta);
+    else tirarDaAba(chave);
+  }, [escreveu, chave, params.titulo, musica, versao]);
+  const [detalhes, setDetalhes] = useState(!!retomada && !!(retomada.musica.autores || retomada.musica.tom || retomada.musica.temas.length));
   const existentes = useQuery({
     queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId,
   });
@@ -33,15 +48,16 @@ export default function MusicaNova() {
   const achar = useMemo(() => porLink(existentes.data?.itens ?? []), [existentes.data]);
   const doLink = versao.links.map(achar).find((a) => a !== null)?.musica;
   // Quem veio da montagem do repertório leva a que já existe, sem cadastrar de novo.
-  const usar = (m: Musica) => { levarAoRepertorio(igrejaId!, m); router.back(); };
+  const usar = (m: Musica) => { tirarDaAba(chave); levarAoRepertorio(igrejaId!, m); router.back(); };
   const jaExiste = (m: Musica) => (params.repertorio && router.canGoBack()
     ? <Acao key={m.id} titulo={`Usar ${m.titulo} no repertório`} aoTocar={() => usar(m)} />
-    : <Acao key={m.id} titulo={`Abrir ${m.titulo}`} aoTocar={() => router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } })} />);
+    : <Acao key={m.id} titulo={`Abrir ${m.titulo}`} aoTocar={() => { tirarDaAba(chave); router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } }); }} />);
   const corpo = paraMusicaNova(musica, versao);
 
   const salvar = useMutation({
     mutationFn: () => api.criarMusica(token!, igrejaId!, corpo!),
     onSuccess: async (m) => {
+      tirarDaAba(chave);
       await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
       // Veio da montagem do repertório: volta para lá com a música já na lista.
       if (params.repertorio && router.canGoBack()) {
@@ -58,6 +74,7 @@ export default function MusicaNova() {
   const guardar = useMutation({
     mutationFn: async (m: Musica) => comVersaoNova(m, await api.salvarVersao(token!, igrejaId!, m.id, dadosVersao!)),
     onSuccess: async (m) => {
+      tirarDaAba(chave);
       await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
       if (params.repertorio && router.canGoBack()) usar(m);
       else router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } });
@@ -71,6 +88,12 @@ export default function MusicaNova() {
       {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para cadastrar músicas.</Texto></Cartao>}
       {igrejaId && token && (
         <>
+          {retomada && escreveu && (
+            <Cartao>
+              <Texto>Continuei de onde você parou.</Texto>
+              <Acao titulo="Começar do zero" aoTocar={() => { setMusica(vazia); setVersao(versaoVazia); setRetomada(null); }} />
+            </Cartao>
+          )}
           <AcharMusica token={token} inicial={params.titulo ?? ''} aoEscolher={(e) => {
             // Escolher um resultado é dizer "é esta": troca o que veio da busca e guarda o resto.
             setMusica((m) => ({ ...m, titulo: e.titulo, origem: e.interprete ? `Gravação de outro artista: ${e.interprete}` : m.origem }));
