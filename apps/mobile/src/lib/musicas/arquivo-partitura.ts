@@ -8,6 +8,18 @@ export interface ArquivoEscolhido { nome: string; base64: string }
 /** Deixa escolher PDF ou foto. Foto grande de celular é reduzida até ficar legível e leve. Nulo se a pessoa desistiu. */
 export const escolherPartitura = () => escolherArquivo('application/pdf,image/*', preparar);
 
+/** Vários de uma vez. Lista vazia se a pessoa desistiu. */
+export function escolherVarios(): Promise<File[]> {
+  return new Promise((resolver) => {
+    const entrada = document.createElement('input');
+    entrada.type = 'file';
+    entrada.multiple = true;
+    entrada.oncancel = () => resolver([]);
+    entrada.onchange = () => resolver([...(entrada.files ?? [])]);
+    entrada.click();
+  });
+}
+
 export function escolherArquivo<T>(aceita: string, preparar: (arquivo: File) => Promise<T>): Promise<T | null> {
   return new Promise((resolver, recusar) => {
     const entrada = document.createElement('input');

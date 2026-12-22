@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { baixar } from '@/lib/baixar';
+import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
@@ -56,6 +57,7 @@ export default function Musicas() {
         </View>
       )}
       {igrejaId && <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />}
+      {igrejaId && temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
       {igrejaId && <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />}
       {Platform.OS === 'web' && daPlanilha.length > 0 && (
         <Acao titulo={`Baixar as músicas da igreja em planilha (${daPlanilha.length})`}
