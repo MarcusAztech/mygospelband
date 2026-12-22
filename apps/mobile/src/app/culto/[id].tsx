@@ -83,6 +83,12 @@ export default function MontarCulto() {
           {lider || ministraNoCulto(culto, usuarioId)
             ? <Repertorio culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
             : <RepertorioLido culto={culto} />}
+          {lider && culto.repertorio.length > 0 && culto.escala.length > 0 && new Date(culto.data) > new Date() && (
+            <Cartao titulo="Aulas para este repertório">
+              <Texto>Veja que aulas as músicas pedem de quem está na escala e indique com um toque.</Texto>
+              <Botao secundario titulo="Ver as aulas" onPress={() => router.push({ pathname: '/aulas-do-culto/[id]', params: { id: culto.id, igrejaId } })} />
+            </Cartao>
+          )}
           <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
           {culto.tipo === 'ensaio' && <PlanoDeEnsaio culto={culto} igrejaId={igrejaId} token={token!} />}
           <ComoFoi culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />

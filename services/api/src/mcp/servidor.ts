@@ -24,6 +24,7 @@ import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { aulasDoCulto } from '../servicos/aulas-do-culto.js';
 import { aulasDaIgreja, minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
 import { evolucaoDosTreinos, treinosRapidos } from '../servicos/pratica-livre.js';
 import { rodadaDeFrases } from '../servicos/frases.js';
@@ -181,6 +182,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê as aulas indicadas na igreja.' }] };
     }
     return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => aulasDaIgreja(tx, igrejaId)));
+  });
+
+  servidor.registerTool('aulas_do_culto_ver', {
+    title: 'Ver as aulas que o repertório do culto pede',
+    description: 'Lista por aula as músicas do culto que pedem e quem está na escala com o instrumento, com o que a liderança já indicou. Não diz o que cada um já estudou. Só para a liderança. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'), cultoId: z.uuid().describe('Id do culto') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê as aulas que o culto pede.' }] };
+    }
+    const aulas = await comContexto(banco, { usuarioId, igrejaId }, (tx) => aulasDoCulto(tx, igrejaId, cultoId));
+    return aulas ? resposta(aulas) : { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado nesta igreja.' }] };
   });
 
   servidor.registerTool('aulas_indicadas_ver', {

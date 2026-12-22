@@ -51,3 +51,18 @@ export const AulasDaIgreja = z.object({
   })),
 });
 export type AulasDaIgreja = z.infer<typeof AulasDaIgreja>;
+
+/**
+ * As aulas que o repertório de um culto pede de quem está na escala, para a liderança indicar.
+ * Não olha o progresso de ninguém: `situacao` fala só do que a liderança já indicou.
+ */
+export const AulasDoCulto = z.object({
+  itens: z.array(z.object({
+    aulaId: z.string(), titulo: z.string(), instrumento: InstrumentoEnsino, minutos: z.number().int(),
+    musicas: z.array(z.object({ titulo: z.string(), motivo: z.string() })).min(1),
+    pessoas: z.array(z.object({ membroId: z.uuid(), nome: z.string(), situacao: z.enum(['indicada', 'feita']).nullable() })).min(1),
+  })),
+  /** Músicas sem cifra que dê para ler no tom do culto: delas só se sabe o compasso, o andamento e o tom. */
+  semCifra: z.array(z.string()),
+});
+export type AulasDoCulto = z.infer<typeof AulasDoCulto>;

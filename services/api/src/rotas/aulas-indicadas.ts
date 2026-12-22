@@ -1,9 +1,10 @@
-import { AulaIndicada, AulasDaIgreja, AulasIndicadas, Erro, IndicacaoEmGrupo, IndicarAula, IndicarEmGrupo, MAX_AULAS_INDICADAS, MinhasAulasIndicadas, motivoDaIndicacao } from '@mgb/contratos';
+import { AulaIndicada, AulasDaIgreja, AulasDoCulto, AulasIndicadas, Erro, IndicacaoEmGrupo, IndicarAula, IndicarEmGrupo, MAX_AULAS_INDICADAS, MinhasAulasIndicadas, motivoDaIndicacao } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { aulasDaIgreja, indicadasDoMembro, indicarAula, indicarEmGrupo, minhasAulasIndicadas, retirarIndicacao } from '../servicos/aulas-indicadas.js';
+import { aulasDoCulto } from '../servicos/aulas-do-culto.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -79,6 +80,21 @@ export const rotasAulasIndicadas: FastifyPluginAsyncZod<{ push?: Push }> = async
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     return comContexto(app.banco, ctx, (tx) => aulasDaIgreja(tx, ctx.igrejaId));
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/aulas', {
+    schema: {
+      summary: 'Aulas que o repertório do culto pede de quem está na escala (liderança)',
+      description: 'Por aula: as músicas que pedem, quem toca o instrumento na escala publicada e se a liderança já indicou. Só do módulo 3 em diante. '
+        + 'Não diz o que cada pessoa já estudou por conta própria.',
+      tags: ['ensino'], operationId: 'listarAulasDoCulto', security: seguranca,
+      params: ParamIgreja.extend({ cultoId: z.uuid() }), response: { 200: AulasDoCulto, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const aulas = await comContexto(app.banco, ctx, (tx) => aulasDoCulto(tx, ctx.igrejaId, req.params.cultoId));
+    return aulas ?? res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
   });
 
   app.post('/igrejas/:igrejaId/aulas-indicadas', {

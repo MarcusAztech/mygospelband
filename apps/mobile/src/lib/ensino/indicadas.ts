@@ -1,4 +1,4 @@
-import { MAX_AULAS_INDICADAS, type AulaIndicada, type IndicacaoEmGrupo, type InstrumentoEnsino, type MembroDoMinisterio, type MinhasAulasIndicadas, type Trilha } from '@mgb/contratos';
+import { MAX_AULAS_INDICADAS, type AulaIndicada, type AulasDoCulto, type IndicacaoEmGrupo, type InstrumentoEnsino, type MembroDoMinisterio, type MinhasAulasIndicadas, type Trilha } from '@mgb/contratos';
 
 const diaMes = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 const primeiroNome = (nome: string | null) => nome?.split(' ')[0] ?? null;
@@ -33,3 +33,16 @@ export function fraseDoGrupo({ indicadas, puladas }: IndicacaoEmGrupo): string {
     ...puladas.map((p) => (p.motivo === 'ja_indicada' ? `${p.nome} já tinha esta aula por fazer.` : `${p.nome} já está com ${MAX_AULAS_INDICADAS} aulas por fazer.`)),
   ].join(' ');
 }
+
+type AulaDoCulto = AulasDoCulto['itens'][number];
+
+/** Uma frase por música: '"Título" tem Bm.' */
+export const porQueAAula = ({ musicas }: AulaDoCulto) => musicas.map((m) => m.motivo.replace(/^Esta música/, `"${m.titulo}"`));
+
+/** Quem ainda não recebeu esta aula da liderança. */
+export const faltaIndicar = ({ pessoas }: AulaDoCulto) => pessoas.filter((p) => !p.situacao).map((p) => p.membroId);
+
+export const resumoDaAula = ({ situacao }: AulaDoCulto['pessoas'][number]) =>
+  (situacao === 'feita' ? 'fez' : situacao === 'indicada' ? 'indicada' : 'ainda não indicada');
+
+export const recadoDoCulto = (data: string) => `Para o culto de ${diaMes(data)}.`;

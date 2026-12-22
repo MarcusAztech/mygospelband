@@ -1,6 +1,6 @@
-import type { AulaIndicada, Trilha } from '@mgb/contratos';
+import type { AulaIndicada, AulasDoCulto, Trilha } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { aulasParaIndicar, fraseDoGrupo, quemToca, situacaoDaIndicada, subtituloDaMinha } from './indicadas';
+import { aulasParaIndicar, faltaIndicar, fraseDoGrupo, porQueAAula, recadoDoCulto, resumoDaAula, quemToca, situacaoDaIndicada, subtituloDaMinha } from './indicadas';
 
 const indicada = (mais: Partial<AulaIndicada> = {}): AulaIndicada => ({
   id: 'i', aulaId: 'baixo-1-1', titulo: 'Aula', instrumento: 'baixo', recado: null, indicadaPor: 'João Silva', criadoEm: '2026-12-20T15:00:00.000Z', feitaEm: null, ...mais });
@@ -41,5 +41,27 @@ describe('indicar para várias pessoas', () => {
     expect(fraseDoGrupo({ indicadas: 3, puladas: [{ membroId: 'a', nome: 'Ana', motivo: 'ja_indicada' }, { membroId: 'b', nome: 'Bia', motivo: 'demais' }] }))
       .toBe('Indicada para 3 pessoas. Ana já tinha esta aula por fazer. Bia já está com 10 aulas por fazer.');
     expect(fraseDoGrupo({ indicadas: 0, puladas: [{ membroId: 'a', nome: 'Ana', motivo: 'ja_indicada' }] })).toBe('Ninguém novo recebeu. Ana já tinha esta aula por fazer.');
+  });
+});
+
+describe('aulas que o culto pede', () => {
+  const pessoa = (membroId: string, situacao: 'indicada' | 'feita' | null) => ({ membroId, nome: `Pessoa ${membroId}`, situacao });
+  const item = (...pessoas: ReturnType<typeof pessoa>[]): AulasDoCulto['itens'][number] => ({
+    aulaId: 'violao-4-1', titulo: 'Pestana', instrumento: 'violao', minutos: 10,
+    musicas: [{ titulo: 'Primeira', motivo: 'Esta música tem Bm.' }, { titulo: 'Segunda', motivo: 'Esta música é em 6/8.' }], pessoas });
+
+  it('diz qual música pede, pelo nome', () => {
+    expect(porQueAAula(item(pessoa('a', null)))).toEqual(['"Primeira" tem Bm.', '"Segunda" é em 6/8.']);
+  });
+  it('só indica a quem ainda não recebeu', () => {
+    expect(faltaIndicar(item(pessoa('a', null), pessoa('b', 'indicada'), pessoa('c', 'feita')))).toEqual(['a']);
+  });
+  it('resume quem já recebeu e quem já fez', () => {
+    expect(resumoDaAula(pessoa('a', null))).toBe('ainda não indicada');
+    expect(resumoDaAula(pessoa('a', 'indicada'))).toBe('indicada');
+    expect(resumoDaAula(pessoa('a', 'feita'))).toBe('fez');
+  });
+  it('o recado leva o dia do culto no fuso daqui', () => {
+    expect(recadoDoCulto('2026-12-28T00:30:00.000Z')).toBe('Para o culto de 27/12.');
   });
 });
