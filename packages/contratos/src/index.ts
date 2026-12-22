@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ItemRepertorio } from './musicas.js';
+import { REGRA_FIXA } from './dias-fixos.js';
 
 export * from './luz.js';
 export * from './letra.js';
@@ -13,6 +14,7 @@ export * from './musicas.js';
 export * from './prontidao.js';
 export * from './comunidade.js';
 export * from './roteiro.js';
+export * from './dias-fixos.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -201,13 +203,19 @@ export const Indisponibilidade = z.object({
   id: z.uuid(),
   inicio: z.string(),
   fim: z.string(),
+  /** Dia fixo ("FREQ=WEEKLY;BYDAY=SU"): inicio/fim são a primeira vez e o horário do dia. Nulo = período comum. */
+  recorrencia: z.string().nullable(),
 });
 export type Indisponibilidade = z.infer<typeof Indisponibilidade>;
 
 export const CriarIndisponibilidade = z.object({
   inicio: z.iso.datetime({ offset: true }),
   fim: z.iso.datetime({ offset: true }),
-}).refine((v) => new Date(v.fim) > new Date(v.inicio), { message: 'O fim precisa ser depois do início', path: ['fim'] });
+  /** Para repetir: FREQ=WEEKLY;BYDAY=SU, FREQ=MONTHLY;BYDAY=1SU (1º a 4º) ou FREQ=MONTHLY;BYDAY=-1SU (último). */
+  recorrencia: z.string().regex(REGRA_FIXA, 'Regra de repetição não aceita').optional(),
+}).refine((v) => new Date(v.fim) > new Date(v.inicio), { message: 'O fim precisa ser depois do início', path: ['fim'] })
+  .refine((v) => !v.recorrencia || new Date(v.fim).getTime() - new Date(v.inicio).getTime() < 24 * 3600_000,
+    { message: 'Num dia fixo, o horário cabe num dia só', path: ['fim'] });
 export type CriarIndisponibilidade = z.infer<typeof CriarIndisponibilidade>;
 
 export const ListaIndisponibilidades = z.object({ itens: z.array(Indisponibilidade) });

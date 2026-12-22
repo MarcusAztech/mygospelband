@@ -25,6 +25,8 @@ import { listarPublicacoes } from '../servicos/comunidade.js';
 import { letrasDoCulto } from '../servicos/letras.js';
 import { partiturasDoCulto } from '../servicos/partituras.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
+import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
+import { descreverDiaFixo } from '@mgb/contratos';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -159,6 +161,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
       }];
     });
     return resposta({ itens });
+  });
+
+  servidor.registerTool('indisponibilidades_minhas_listar', {
+    title: 'Ver os dias em que não posso tocar',
+    description: 'Lista os períodos e os dias fixos (ex.: "Todo 1º domingo do mês, de manhã") que a conta marcou nesta igreja. Só leitura: para marcar, use o app.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasIndisponibilidades(tx, igrejaId, usuarioId));
+    return resposta({
+      itens: itens.map((i) => ({
+        ...i, descricao: i.recorrencia ? descreverDiaFixo({ ...i, recorrencia: i.recorrencia }) : null,
+      })),
+    });
   });
 
   servidor.registerTool('membros_listar', {

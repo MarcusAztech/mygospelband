@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, mesmoNome, pulsosDoCompasso, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso } from './dados';
+import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, mesmoNome, oQueFalta, pulsosDoCompasso, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso } from './dados';
 import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -53,6 +53,23 @@ describe('dados da música', () => {
     expect(sugeridas(lista).map((m) => textoSugestao(m.sugestao))).toEqual(['Sugerida por Ana, Beto e mais 2', 'Sugerida por Ana']);
     expect(textoSugestao(s('Ana', 'Beto'))).toBe('Sugerida por Ana e Beto');
     expect(textoSugestao(null)).toBeNull();
+  });
+
+  it('falta completar: só as da igreja, com as dos próximos cultos na frente', () => {
+    const v = (extra: Partial<Musica['versoes'][number]> = {}): Musica['versoes'] => [{
+      id: 'v', nome: 'Ao vivo', interprete: null, tom: null, bpm: 60, compasso: '4/4', duracaoSegundos: null, links: [], mapa: [], observacoes: null, principal: true, daIgreja: true, ...extra }];
+    const uso = (vezesRecentes: number, proximaVez: string | null = null) => ({ ultimaVez: null, ultimoTom: null, proximaVez, vezesRecentes });
+    const lista = [
+      musica('Pública', { camada: 'nosso' }),
+      musica('Só nome', { uso: uso(0) }),
+      musica('Muito tocada', { tomOriginal: 'G', versoes: v(), uso: uso(5) }),
+      musica('No domingo', { versoes: v({ duracaoSegundos: 200 }), uso: uso(1, dia(3)) }),
+      musica('Pronta', { versoes: v({ tom: 'D', duracaoSegundos: 200 }) }),
+      musica('Pronta pelo mapa', { versoes: v({ tom: 'D', mapa: [{ parte: 'Verso', vezes: 1, compassos: 8 }] }) }),
+    ];
+    expect(incompletas(lista).map((m) => [m.titulo, oQueFalta(m)])).toEqual([
+      ['No domingo', 'Falta indicar o tom'], ['Muito tocada', 'Falta indicar a duração'], ['Só nome', 'Falta indicar o tom e a duração'],
+    ]);
   });
 
   it('soma o tempo do repertório: duração, conta pelo mapa e aviso das que não têm', () => {

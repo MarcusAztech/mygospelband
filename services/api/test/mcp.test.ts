@@ -47,7 +47,35 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
   it('só oferece ferramentas de leitura', async () => {
     const cliente = await conectar(token);
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['conquistas_ver', 'cultos_listar', 'escala_relatorio_ver', 'escala_sugerir', 'eu', 'historico_ver', 'letras_do_culto_ver', 'membros_listar', 'minhas_escalas_ver', 'ministerios_listar', 'musicas_da_igreja_listar', 'musicas_listar', 'partituras_do_culto_ver', 'progresso_ver', 'prontidao_ver', 'publicacoes_listar', 'recados_listar', 'repertorios_listar', 'roteiro_do_culto_ver', 'substitutos_sugerir', 'treino_do_dia_ver', 'treino_ver', 'treinos_listar', 'trilhas_listar', 'trocas_listar']);
+    // Uma por linha, em ordem alfabética: assim duas mudanças ao mesmo tempo raramente conflitam.
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'conquistas_ver',
+      'cultos_listar',
+      'escala_relatorio_ver',
+      'escala_sugerir',
+      'eu',
+      'historico_ver',
+      'indisponibilidades_minhas_listar',
+      'letras_do_culto_ver',
+      'membros_listar',
+      'minhas_escalas_ver',
+      'ministerios_listar',
+      'musicas_da_igreja_listar',
+      'musicas_listar',
+      'partituras_do_culto_ver',
+      'progresso_ver',
+      'prontidao_ver',
+      'publicacoes_listar',
+      'recados_listar',
+      'repertorios_listar',
+      'roteiro_do_culto_ver',
+      'substitutos_sugerir',
+      'treino_do_dia_ver',
+      'treino_ver',
+      'treinos_listar',
+      'trilhas_listar',
+      'trocas_listar',
+    ]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });

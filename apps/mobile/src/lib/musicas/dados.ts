@@ -132,6 +132,24 @@ export function fazTempo(lista: Musica[], agora = new Date()): Musica[] {
     .sort((a, b) => a.uso!.ultimaVez!.localeCompare(b.uso!.ultimaVez!));
 }
 
+/** "Falta indicar o tom e a duração". Nulo se a música da igreja já tem os dois, ou se ela é só do catálogo público. */
+export function oQueFalta(m: Musica): string | null {
+  if (m.camada !== 'igreja' && !m.versoes.some((v) => v.daIgreja)) return null;
+  const v = versaoPrincipal(m);
+  const falta = [
+    !tomSugerido(m, v) && 'o tom',
+    !(v && (v.duracaoSegundos ?? duracaoDoMapa(v.mapa, v.bpm, v.compasso))) && 'a duração',
+  ].filter(Boolean);
+  return falta.length ? `Falta indicar ${falta.join(' e ')}` : null;
+}
+
+/** As da igreja que faltam completar: primeiro as marcadas para os próximos cultos, depois as mais tocadas. */
+export const incompletas = (lista: Musica[]): Musica[] => {
+  const marcada = (m: Musica) => m.uso?.proximaVez ?? '9999';
+  return lista.filter((m) => oQueFalta(m))
+    .sort((a, b) => marcada(a).localeCompare(marcada(b)) || (b.uso?.vezesRecentes ?? 0) - (a.uso?.vezesRecentes ?? 0));
+};
+
 /** Tempo de música do repertório. Usa a duração da versão ou, sem ela, a conta pelo mapa da canção. */
 export function tempoDoRepertorio(versoes: (Pick<VersaoMusica, 'duracaoSegundos' | 'mapa' | 'bpm' | 'compasso'> | null | undefined)[]): { segundos: number; semTempo: number } {
   const tempos = versoes.map((v) => (v ? v.duracaoSegundos ?? duracaoDoMapa(v.mapa, v.bpm, v.compasso) : null));

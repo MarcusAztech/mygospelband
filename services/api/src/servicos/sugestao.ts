@@ -1,7 +1,8 @@
 import type { Instrumento, SugestaoEscala } from '@mgb/contratos';
 import { and, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, indisponibilidades, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+import { indisponiveisEm } from './indisponivel.js';
+import { cultos, escalas, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 
 const FUNCAO: Record<Instrumento, string> = {
   teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro',
@@ -103,8 +104,7 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string) {
   const ocupados = await tx.select({ membroId: escalas.membroId }).from(escalas)
     .innerJoin(cultos, eq(cultos.id, escalas.cultoId))
     .where(and(ne(cultos.id, culto.id), gte(cultos.data, inicioDia), lte(cultos.data, fimDia)));
-  const indisp = await tx.select({ membroId: indisponibilidades.membroId }).from(indisponibilidades)
-    .where(and(lte(indisponibilidades.inicio, culto.data), gte(indisponibilidades.fim, culto.data)));
+  const indisp = [...await indisponiveisEm(tx, culto.data)].map((membroId) => ({ membroId }));
   const fora = new Set([...naEscala, ...ocupados, ...indisp].flatMap((x) => (x.membroId ? [x.membroId] : [])));
 
   const livres = pessoas.filter((p) => !fora.has(p.membroId));
