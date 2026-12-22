@@ -82,6 +82,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'guia_do_culto_ver',
       'historico_ver',
       'indisponibilidades_minhas_listar',
+      'intervalos_rodada_ver',
       'leitura_rodada_ver',
       'letra_anteriores_ver',
       'letras_buscar',

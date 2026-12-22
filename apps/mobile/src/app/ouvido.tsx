@@ -1,19 +1,19 @@
-import type { NivelOuvido, PerguntaOuvido, RodadaOuvido } from '@mgb/contratos';
+import type { NivelOuvido, RodadaOuvido } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { CartaoPergunta } from '@/lib/ensino/cartao-pergunta';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
-import { tocarAcordes } from '@/lib/ensino/som';
-import { NIVEIS_OUVIDO, notaDaRodada, paraRevisar, partitura, sinalDaOpcao } from '@/lib/ensino/treino-ouvido';
+import { NIVEIS_OUVIDO, notaDaRodada, paraRevisar, partitura } from '@/lib/ensino/treino-ouvido';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
-import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { espaco } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -61,7 +61,8 @@ function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepe
     setEtapa(etapa + 1);
   };
 
-  if (etapa < perguntas.length) {
+  const p = perguntas[etapa];
+  if (p) {
     return (
       <>
         <BarraProgresso etapa={etapa} total={perguntas.length} />
@@ -77,7 +78,8 @@ function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepe
             {musicas.length ? 'Separei acordes das músicas dos seus cultos. Use fone, se tiver.' : 'Quando a sua igreja montar o repertório de um culto, eu uso as músicas dela. Use fone, se tiver.'}
           </TicoDiz>
         )}
-        <CartaoPergunta key={etapa} p={perguntas[etapa]!} etapa={etapa} total={perguntas.length} resposta={respostas[etapa] ?? null}
+        <CartaoPergunta key={etapa} p={p} sons={(opcao) => partitura(p, opcao)} etapa={etapa} total={perguntas.length}
+          resposta={respostas[etapa] ?? null}
           aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
       </>
     );
@@ -95,64 +97,3 @@ function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepe
     </>
   );
 }
-
-const MARCA = { certa: '✓', errada: '✕' };
-
-function CartaoPergunta({ p, etapa, total, resposta, aoResponder, aoAvancar }: {
-  p: PerguntaOuvido; etapa: number; total: number; resposta: number | null; aoResponder: (opcao: number) => void; aoAvancar: () => void;
-}) {
-  const [ouviu, setOuviu] = useState(false);
-  const [semSom, setSemSom] = useState(false);
-  const parar = useRef<(() => void) | null>(null);
-  useEffect(() => () => parar.current?.(), []);
-  const tocar = useCallback((opcao: number) => {
-    parar.current?.();
-    parar.current = tocarAcordes(partitura(p, opcao));
-    if (parar.current) setOuviu(true);
-    else setSemSom(true);
-  }, [p]);
-
-  return (
-    <Cartao titulo={`Pergunta ${etapa + 1} de ${total}`}>
-      <Texto forte>{p.pergunta}</Texto>
-      <Texto suave>{p.contexto}</Texto>
-      <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir'} onPress={() => tocar(p.certa)} />
-      {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.</Aviso>}
-      <View style={estilos.opcoes}>
-        {p.opcoes.map((o, i) => {
-          const sinal = sinalDaOpcao(p, resposta, i);
-          const estado = sinal === 'certa' ? ', a certa' : sinal === 'errada' ? ', a sua resposta, errada' : '';
-          return (
-            <Pressable key={o.rotulo} accessibilityRole="button" disabled={!ouviu} aria-disabled={!ouviu}
-              accessibilityLabel={resposta === null ? o.rotulo : `Ouvir ${o.rotulo}${estado}`}
-              onPress={() => (resposta === null ? aoResponder(i) : tocar(i))}
-              style={({ pressed }) => [estilos.opcao, !ouviu && { opacity: 0.5 }, sinal && estilos[sinal], pressed && { backgroundColor: cores.primariaClara }]}>
-              <Text style={estilos.rotulo}>{o.rotulo}</Text>
-              {sinal && <Text style={[estilos.marca, { color: sinal === 'certa' ? cores.certo : cores.alerta }]}>{MARCA[sinal]}</Text>}
-            </Pressable>
-          );
-        })}
-      </View>
-      {!ouviu && !semSom && <Texto suave>Ouça antes de responder. Pode repetir quantas vezes quiser.</Texto>}
-      {resposta !== null && (
-        <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{`${resposta === p.certa ? 'Isso!' : 'Quase.'} ${p.explicacao}`}</Texto>
-          <Texto suave>Toque nas opções para comparar o som de cada uma.</Texto>
-          <Botao titulo={etapa + 1 < total ? 'Próxima pergunta' : 'Ver resultado'} onPress={aoAvancar} />
-        </View>
-      )}
-    </Cartao>
-  );
-}
-
-const estilos = StyleSheet.create({
-  opcoes: { gap: espaco.p },
-  opcao: {
-    minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espaco.p,
-    paddingHorizontal: 16, paddingVertical: 10, borderRadius: raio.pilula, borderWidth: 2, borderColor: cores.campoBorda, backgroundColor: cores.cartao,
-  },
-  certa: { borderColor: cores.certo },
-  errada: { borderColor: cores.alerta },
-  rotulo: { flexShrink: 1, fontFamily: fontes.textoForte, fontSize: 16, color: cores.texto },
-  marca: { fontFamily: fontes.textoForte, fontSize: 18 },
-});

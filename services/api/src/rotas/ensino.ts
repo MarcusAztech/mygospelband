@@ -1,4 +1,4 @@
-import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaIntervalos, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -11,6 +11,7 @@ import { registrarTrocas, verTrocas } from '../servicos/trocas-acordes.js';
 import { verEscala } from '../servicos/escalas.js';
 import { evolucaoDosTreinos, registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
+import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
@@ -208,6 +209,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       response: { 200: RodadaLeitura, 400: Erro, 401: Erro },
     },
   }, async (req) => rodadaDeLeitura(logado.banco, req.usuarioId!, req.query));
+
+  logado.get('/intervalos/rodada', {
+    schema: {
+      summary: 'Uma rodada de ouvir a distância entre duas notas',
+      description: 'Oito perguntas. O app toca `base` e a outra nota, que fica `semitons` acima (`sobe`), abaixo (`desce`) ou soa junto, acima dela (`juntas`). '
+        + 'Notas são números MIDI. Sem nível, vale o que as minhas últimas notas pedem.',
+      tags: ['ensino'], operationId: 'verRodadaIntervalos', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      response: { 200: RodadaIntervalos, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDeIntervalos(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/tom/rodada', {
     schema: {

@@ -1,6 +1,6 @@
 import type { PerguntaOuvido } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { notaDaRodada, paraRevisar, partitura, sinalDaOpcao } from './treino-ouvido';
+import { distanciaEmSons, notaDaRodada, paraRevisar, partitura, sinalDaOpcao } from './treino-ouvido';
 
 const G = [43, 55, 59, 62], C = [48, 55, 60, 64], D = [50, 57, 62, 66];
 const pergunta = (tipo: PerguntaOuvido['tipo'], extra: Partial<PerguntaOuvido> = {}): PerguntaOuvido => ({
@@ -40,4 +40,13 @@ it('o sinal de cada opção só aparece depois da resposta', () => {
   expect([0, 1].map((i) => sinalDaOpcao(p, null, i))).toEqual([null, null]);
   expect([0, 1].map((i) => sinalDaOpcao(p, 0, i))).toEqual(['errada', 'certa']);
   expect([0, 1].map((i) => sinalDaOpcao(p, 1, i))).toEqual([null, 'certa']);
+});
+
+it('distância entre notas: uma depois da outra, para cima ou para baixo, ou as duas juntas', () => {
+  const pergunta = (sentido: 'sobe' | 'desce' | 'juntas') => ({ base: 60, sentido, opcoes: [{ semitons: 4, rotulo: 'Terça maior' }, { semitons: 7, rotulo: 'Quinta' }] });
+  expect(distanciaEmSons(pergunta('sobe'), 1).map((s) => s.notas)).toEqual([[60], [67]]);
+  expect(distanciaEmSons(pergunta('desce'), 0).map((s) => s.notas)).toEqual([[60], [56]]);
+  expect(distanciaEmSons(pergunta('juntas'), 0).map((s) => s.notas)).toEqual([[60, 64]]);
+  const [a, b] = distanciaEmSons(pergunta('sobe'), 0);
+  expect(b!.em).toBe(a!.dura);
 });

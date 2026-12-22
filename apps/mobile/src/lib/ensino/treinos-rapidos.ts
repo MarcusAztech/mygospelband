@@ -4,6 +4,7 @@ import { resumoDoDia } from './dia';
 /** Nome, texto e tela de cada treino fora das aulas. */
 export const RAPIDOS = {
   ouvido: { icone: '👂', nome: 'Treino de ouvido', explica: 'Diga que acorde tocou.', rota: '/ouvido' },
+  intervalos: { icone: '📏', nome: 'Distância entre notas', explica: 'Ouça duas notas e diga quanto uma está longe da outra.', rota: '/intervalos' },
   ritmo: { icone: '🥁', nome: 'Ler ritmo', explica: 'Leia as figuras e toque no tempo.', rota: '/ritmo' },
   pulso: { icone: '🧭', nome: 'Segurar o tempo', explica: 'O metrônomo some e você continua.', rota: '/pulso' },
   leitura: { icone: '🎼', nome: 'Ler notas', explica: 'Leia a pauta e toque no tecladinho.', rota: '/notas' },
