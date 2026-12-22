@@ -6,7 +6,7 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
-import { PlanoEnsaio } from '@mgb/contratos';
+import { nomeDoEncontro, PlanoEnsaio } from '@mgb/contratos';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
 import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, RECUSAS_SEGUIDAS } from '@mgb/contratos';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
@@ -28,7 +28,8 @@ import {
 } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { mensagensDeCobranca, mensagensDeMudanca, type EscaladoAvisavel } from '../servicos/avisos.js';
+import { dataPorExtenso, mensagensDeCobranca, mensagensDeMudanca, type EscaladoAvisavel } from '../servicos/avisos.js';
+import type { Push } from '../servicos/push.js';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
@@ -63,7 +64,7 @@ async function escaladosAvisaveis(tx: Transacao, cultoId: string, exceto: string
     .orderBy(asc(escalas.criadoEm));
 }
 
-export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string }> = async (app, opcoes) => {
+export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string; push?: Push }> = async (app, opcoes) => {
   /** Manda sem segurar a resposta; falha de e-mail vai para o log. */
   const enviarTodas = (lista: Mensagem[]) => {
     for (const m of lista) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'aviso de mudança não saiu'));
@@ -368,11 +369,30 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const apagou = await comContexto(app.banco, ctx, async (tx) => {
-      const r = await tx.delete(escalas).where(eq(escalas.id, req.params.escalaId)).returning({ id: escalas.id });
-      if (r.length) await auditar(tx, ctx, 'desescalar', 'escalas', req.params.escalaId);
-      return r.length > 0;
+      const r = await tx.delete(escalas).where(eq(escalas.id, req.params.escalaId))
+        .returning({ id: escalas.id, cultoId: escalas.cultoId, membroId: escalas.membroId, funcao: escalas.funcao, rascunho: escalas.rascunho });
+      const e = r[0];
+      if (!e) return null;
+      await auditar(tx, ctx, 'desescalar', 'escalas', req.params.escalaId);
+      // Quem foi tirado de uma escala publicada e futura recebe um aviso, se não ficou em outra função no mesmo encontro.
+      if (e.rascunho || !e.membroId) return { aviso: null };
+      const [c] = await tx.select({ data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo, ministerioId: cultos.ministerioId }).from(cultos).where(eq(cultos.id, e.cultoId));
+      if (!c || c.data <= new Date()) return { aviso: null };
+      const [ainda] = await tx.select({ id: escalas.id }).from(escalas).where(and(eq(escalas.cultoId, e.cultoId), eq(escalas.membroId, e.membroId)));
+      if (ainda) return { aviso: null };
+      const [quem] = await tx.select({ usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, e.membroId));
+      const [mi] = c.ministerioId ? await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, c.ministerioId)) : [];
+      if (!quem?.usuarioId || quem.usuarioId === ctx.usuarioId) return { aviso: null };
+      return { aviso: { usuarioId: quem.usuarioId, encontro: nomeDoEncontro({ tipo: c.tipo, titulo: c.titulo, ministerio: mi?.nome ?? null }), data: c.data, funcao: e.funcao, cultoId: e.cultoId } };
     });
     if (!apagou) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Escala não encontrada.' });
+    if (apagou.aviso && opcoes.push) {
+      const a = apagou.aviso;
+      void opcoes.push.avisar([a.usuarioId], {
+        titulo: 'Você saiu da escala', corpo: `${a.encontro} · ${dataPorExtenso(a.data)} (${a.funcao}). A liderança mudou a escala.`,
+        url: `/culto/${a.cultoId}?igrejaId=${req.params.igrejaId}`, etiqueta: `escala-${a.cultoId}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de saída da escala não saiu'));
+    }
     return res.code(204).send(null);
   });
 
