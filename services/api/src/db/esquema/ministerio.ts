@@ -1,6 +1,7 @@
 import { boolean, integer, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, membros, ministerios } from './igreja.js';
+import { usuarios } from './identidade.js';
 import { musicas, musicaVersoes } from './catalogo.js';
 
 /** O que é o encontro: culto, ensaio ou outro evento (casamento, congresso, vigília...). */
@@ -94,3 +95,12 @@ export const avisos = pgTable('avisos', {
   erro: text(),
   ...carimbos,
 }, (t) => [unique('avisos_escala_tipo').on(t.escalaId, t.tipo)]);
+
+/** Resumo da semana por e-mail para a liderança: uma linha por pessoa, igreja e semana (segunda, AAAA-MM-DD). Fechada ao app. */
+export const resumosSemanais = pgTable('resumos_semanais', {
+  id: id(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  semana: text().notNull(),
+  ...carimbos,
+}, (t) => [unique('resumos_semanais_unico').on(t.igrejaId, t.usuarioId, t.semana)]);
