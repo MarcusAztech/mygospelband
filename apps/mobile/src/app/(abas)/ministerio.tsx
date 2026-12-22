@@ -78,6 +78,9 @@ export default function Ministerio() {
   const minhas = (cultos.data?.itens ?? []).filter((c) => c.escala.some((e) => e.usuarioId === meuId && !e.rascunho));
   const pendentes = minhas.filter((c) => c.escala.some((e) => e.usuarioId === meuId && !e.rascunho && e.confirmacao === 'pendente'));
   const proximos = (cultos.data?.itens ?? []).filter((c) => new Date(c.data).getTime() > Date.now() - 6 * 3_600_000).slice(0, 5);
+  // O "confirmar de uma vez" só pega encontro que ainda vai acontecer e sem pedido de troca.
+  const paraConfirmar = pendentes.flatMap((c) => (new Date(c.data).getTime() > Date.now()
+    ? c.escala.filter((e) => e.usuarioId === meuId && !e.rascunho && e.confirmacao === 'pendente' && !e.troca) : [])).length;
 
   return (
     <Tela titulo="Ministério" subtitulo={igreja?.nome}>
@@ -97,6 +100,7 @@ export default function Ministerio() {
       {pendentes.length > 0 && (
         <TicoDiz humor="desconfiado">{pendentes.length === 1 ? 'Tem uma escala esperando você confirmar. Não me deixa no vácuo.' : `Tem ${pendentes.length} escalas esperando você confirmar.`}</TicoDiz>
       )}
+      {paraConfirmar > 1 && token && igrejaId && <ConfirmarTodas token={token} igrejaId={igrejaId} quantas={paraConfirmar} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Cartao titulo="Escalas"><Texto>Não consegui carregar os cultos.</Texto></Cartao>}
       {minhas.slice(0, 3).map((c) => (
@@ -310,3 +314,18 @@ const estilos = StyleSheet.create({
   tom: { minWidth: 36, height: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 13 },
 });
+
+/** Um toque para confirmar todas as escalas que esperam resposta (as com pedido de troca ficam como estão). */
+function ConfirmarTodas({ token, igrejaId, quantas }: { token: string; igrejaId: string; quantas: number }) {
+  const cliente = useQueryClient();
+  const confirmar = useMutation({
+    mutationFn: () => api.confirmarTodasEscalas(token, igrejaId),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
+  });
+  return (
+    <View>
+      <Botao titulo={confirmar.isPending ? 'Confirmando…' : `Confirmar as ${quantas} de uma vez`} onPress={() => confirmar.mutate()} desabilitado={confirmar.isPending} />
+      {confirmar.isError && <Texto>Não consegui confirmar agora. Tenta de novo daqui a pouco.</Texto>}
+    </View>
+  );
+}
