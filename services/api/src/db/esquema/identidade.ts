@@ -17,6 +17,8 @@ export const usuarios = pgTable('usuarios', {
   avatar: text(),
   /** Recebe por e-mail os avisos da escala (escalado e lembrete). Desliga no Perfil ou pelo link do e-mail. */
   avisosEmail: boolean().notNull().default(true),
+  /** Grupos de notificação que a pessoa não quer no celular (escala, lideranca, conversa, estudo). */
+  pushSilenciados: text().array().notNull().default(sql`'{}'`),
   /** Versão do link da agenda (.ics); nula ou negativa = desligada. Sempre cresce em módulo, então um link antigo nunca volta a valer. */
   agendaVersao: integer(),
   /** Extensão da voz em notas MIDI. A igreja só recebe o tom sugerido, nunca estas notas. */

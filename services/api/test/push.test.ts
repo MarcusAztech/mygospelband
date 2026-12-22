@@ -1,14 +1,25 @@
 import { randomUUID } from 'node:crypto';
-import { nomeDoAparelho } from '@mgb/contratos';
+import { categoriaDoPush, nomeDoAparelho } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { cargaDoAviso, type AvisoReservado } from '../src/servicos/avisos.js';
-import { EnviadorPushMemoria } from '../src/servicos/push.js';
+import { avisarPorPush, EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('notificação no aparelho', () => {
+  it('põe cada notificação num grupo pela etiqueta; o teste sempre chega', () => {
+    expect(categoriaDoPush('teste')).toBeNull();
+    expect(categoriaDoPush(undefined)).toBeNull();
+    expect(categoriaDoPush('escala-x')).toBe('escala');
+    expect(categoriaDoPush('retorno-x')).toBe('escala');
+    expect(categoriaDoPush('conversa-x')).toBe('conversa');
+    expect(categoriaDoPush('recusou-x')).toBe('lideranca');
+    expect(categoriaDoPush('fixa-fora-x')).toBe('lideranca');
+    expect(categoriaDoPush('fixa-x')).toBe('escala');
+    expect(categoriaDoPush('lembrete-pratica')).toBe('estudo');
+  });
   it('dá nome ao aparelho pelo navegador', () => {
     expect(nomeDoAparelho('Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36')).toBe('Chrome no Android');
     expect(nomeDoAparelho('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1')).toBe('Safari no iPhone');
@@ -90,6 +101,24 @@ describe.skipIf(!temBanco)('aparelhos com notificação', () => {
     push.sumidos.add(inscricao('3').endpoint);
     expect((await pedir(ana, 'POST', '/eu/push/teste')).json()).toEqual({ enviados: 0 });
     expect((await pedir(ana, 'GET', '/eu/push')).json().itens).toEqual([]);
+  });
+
+  it('quem silencia um grupo deixa de receber só esse grupo, em todos os aparelhos', async () => {
+    expect((await pedir(bia, 'GET', '/eu/push/preferencias')).json()).toEqual({ silenciados: [] });
+    expect((await pedir(bia, 'PUT', '/eu/push/preferencias', { silenciados: ['outra'] })).statusCode).toBe(400);
+    expect((await pedir(bia, 'PUT', '/eu/push/preferencias', { silenciados: ['conversa', 'estudo', 'conversa'] })).json())
+      .toEqual({ silenciados: ['conversa', 'estudo'] });
+    expect((await pedir(bia, 'GET', '/eu/push/preferencias')).json()).toEqual({ silenciados: ['conversa', 'estudo'] });
+    const biaId = (await pedir(bia, 'GET', '/eu')).json().usuario.id as string;
+    const b = criarBanco(URL_APP!);
+    try {
+      push.enviados = [];
+      expect(await avisarPorPush(b.banco, push, [biaId], { titulo: 'Oi', corpo: 'x', url: '/', etiqueta: 'conversa-1' })).toBe(0);
+      expect(await avisarPorPush(b.banco, push, [biaId], { titulo: 'Escala', corpo: 'x', url: '/', etiqueta: 'escala-1' })).toBe(1);
+      expect(await avisarPorPush(b.banco, push, [biaId], { titulo: 'Teste', corpo: 'x', url: '/', etiqueta: 'teste' })).toBe(1);
+      expect(push.enviados.map((e) => e.carga.titulo)).toEqual(['Escala', 'Teste']);
+    } finally { await b.pool.end(); }
+    expect((await pedir(bia, 'PUT', '/eu/push/preferencias', { silenciados: [] })).json()).toEqual({ silenciados: [] });
   });
 
   it('o repertório pronto chega no aparelho de quem está na escala', async () => {

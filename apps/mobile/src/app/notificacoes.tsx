@@ -1,6 +1,7 @@
+import { CategoriaPush, NOMES_CATEGORIA_PUSH, type CategoriaPush as Categoria } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -9,6 +10,7 @@ import { desligarPush, estadoPush, idDesteAparelho, ligarPush } from '@/lib/push
 import { useSessao } from '@/lib/sessao';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
+import { cores, fontes } from '@/lib/tema';
 
 /** Liga as notificações no aparelho: escala, lembrete, resposta que falta, recusa e repertório pronto. */
 export default function TelaNotificacoes() {
@@ -48,6 +50,8 @@ export default function TelaNotificacoes() {
         <Texto suave>Os e-mails continuam chegando. Para parar os e-mails, use o link no fim de qualquer aviso.</Texto>
       </Cartao>
 
+      {token && <OQueAvisar token={token} />}
+
       {(aparelhos.data?.itens.length ?? 0) > 0 && (
         <Cartao titulo="Seus aparelhos">
           {aparelhos.data!.itens.map((a) => (
@@ -60,5 +64,37 @@ export default function TelaNotificacoes() {
         </Cartao>
       )}
     </Tela>
+  );
+}
+
+/** Cada grupo de notificação liga ou desliga para todos os aparelhos da pessoa. */
+function OQueAvisar({ token }: { token: string }) {
+  const cliente = useQueryClient();
+  const prefs = useQuery({ queryKey: ['push-preferencias', token], queryFn: () => api.preferenciasPush(token) });
+  const salvar = useMutation({
+    mutationFn: (silenciados: Categoria[]) => api.definirPreferenciasPush(token, silenciados),
+    onSuccess: (r) => cliente.setQueryData(['push-preferencias', token], r),
+  });
+  const silenciados = salvar.isPending ? salvar.variables : prefs.data?.silenciados ?? [];
+  return (
+    <Cartao titulo="O que avisar no celular">
+      {prefs.isError && <Aviso>{prefs.error.message}</Aviso>}
+      {CategoriaPush.options.map((c) => {
+        const ligado = !silenciados.includes(c);
+        return (
+          <Pressable key={c} accessibilityRole="switch" aria-checked={ligado} disabled={!prefs.data}
+            onPress={() => salvar.mutate(ligado ? [...silenciados, c] : silenciados.filter((x) => x !== c))}
+            style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 4 }}>
+            <Text style={{ fontSize: 18, color: cores.texto }}>{ligado ? '☑' : '☐'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto }}>{NOMES_CATEGORIA_PUSH[c].nome}</Text>
+              <Texto suave>{NOMES_CATEGORIA_PUSH[c].exemplo}</Texto>
+            </View>
+          </Pressable>
+        );
+      })}
+      {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
+      <Texto suave>Vale para todos os seus aparelhos. O teste sempre chega.</Texto>
+    </Cartao>
   );
 }

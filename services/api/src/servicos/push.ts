@@ -1,3 +1,4 @@
+import { categoriaDoPush } from '@mgb/contratos';
 import { enderecoDePush } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import webpush from 'web-push';
@@ -70,7 +71,7 @@ export async function avisarPorPush(
 ): Promise<number> {
   if (usuarioIds.length === 0) return 0;
   const r = await banco.execute<InscricaoPush & { usuario_id: string } & Record<string, unknown>>(
-    sql`select * from mgb_push_de(${`{${[...new Set(usuarioIds)].join(',')}}`}::uuid[])`);
+    sql`select * from mgb_push_de(${`{${[...new Set(usuarioIds)].join(',')}}`}::uuid[], ${categoriaDoPush(carga.etiqueta)}::text)`);
   let ok = 0;
   for (const i of r.rows) {
     try {
