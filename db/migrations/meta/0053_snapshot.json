@@ -1,5 +1,5 @@
 {
-  "id": "429f9ac9-9aef-4696-b001-8178ac527dd6",
+  "id": "426cea88-3685-48c8-8e3d-4d3cd465e6d9",
   "prevId": "d61e0752-d6fb-4fc7-b16d-b810cb17b6fb",
   "version": "7",
   "dialect": "postgresql",
@@ -3144,6 +3144,12 @@
         "canta_id": {
           "name": "canta_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recado": {
+          "name": "recado",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

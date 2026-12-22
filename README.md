@@ -18,7 +18,7 @@ O hardware é vendido à parte, por reserva.
 | Parte | Tecnologia | Pasta |
 |---|---|---|
 | App (celular e tablet) | React Native + Expo, TypeScript | `apps/mobile` |
-| Site, painel web e telão | TypeScript | `apps/web` |
+| Site de apresentação | TypeScript | `apps/web` |
 | Luz do culto (roda no computador da igreja) | TypeScript | `apps/luz` |
 | Módulo de controle simulado (sem placa) | TypeScript | `apps/modulo` |
 | Protocolo das placas (MIDI) | TypeScript | `packages/protocolo` |

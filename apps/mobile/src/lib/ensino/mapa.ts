@@ -17,7 +17,7 @@ type Desvios = (number | null)[];
 const PARTE_FIRME = 90;
 const CANTO_CERTO = 70;
 
-function noTempo(rotulo: string, desvio: number | null): Ponto {
+export function noTempo(rotulo: string, desvio: number | null): Ponto {
   if (desvio === null) return { rotulo, estado: 'faltou' };
   const ms = Math.round(Math.abs(desvio));
   return ms <= TOLERANCIA_MS ? { rotulo, estado: 'certo' } : { rotulo, estado: desvio < 0 ? 'cedo' : 'tarde', detalhe: `${ms} ms` };

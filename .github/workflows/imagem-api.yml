@@ -8,6 +8,7 @@ on:
       - services/api/**
       - packages/contratos/**
       - apps/mobile/**
+      - apps/web/**
       - db/migrations/**
       - pnpm-lock.yaml
       - .github/workflows/imagem-api.yml

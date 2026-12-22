@@ -17,6 +17,7 @@ export * from './comunidade.js';
 export * from './roteiro.js';
 export * from './dias-fixos.js';
 export * from './ouvido.js';
+export * from './ritmo.js';
 export * from './voz.js';
 export * from './graus.js';
 export * from './vozes.js';

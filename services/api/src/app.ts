@@ -55,6 +55,7 @@ import { rotasTreino } from './rotas/treino.js';
 import { rotasConvidado } from './rotas/convidado.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
 import { rotasSaude } from './rotas/saude.js';
+import { enderecoDoSite, SITE } from './servicos/site.js';
 import { VERSAO, type Responsavel } from './config.js';
 
 export interface OpcoesApp {
@@ -199,7 +200,11 @@ export async function criarApp(opcoes: OpcoesApp) {
     const pastaWeb = opcoes.pastaWeb;
     await app.register(arquivos, { root: pastaWeb, wildcard: false, index: ['index.html'] });
     // Rotas do app (ex.: /perfil, /culto/123) caem no index.html; o resto continua 404 em JSON.
+    app.get(SITE, { schema: { hide: true } }, async (_req, res) => res.redirect(`${SITE}/`, 301));
     app.setNotFoundHandler((req, res) => {
+      const doSite = req.method === 'GET' ? enderecoDoSite(pastaWeb, req.url) : null;
+      if (doSite?.pasta) return res.redirect(doSite.pasta, 301);
+      if (doSite) return res.code(404).type('text/html').sendFile(doSite.arquivo);
       const daApi = /^\/(v1|mcp|saude)(\/|$)/.test(req.url);
       if (req.method === 'GET' && !daApi) return res.type('text/html').sendFile('index.html');
       return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Rota não encontrada.' });

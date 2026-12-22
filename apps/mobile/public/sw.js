@@ -5,7 +5,7 @@
 const APP = 'mgb-app-1';
 const PAGINA = '/index.html';
 const ESPERA_MS = 5000;
-const DO_SERVIDOR = /^\/(v1|mcp|saude|privacidade|termos)(\/|$)/;
+const DO_SERVIDOR = /^\/(v1|mcp|saude|site|privacidade|termos)(\/|$)/;
 const COM_HASH = /^\/(_expo\/static|assets)\//;
 
 self.addEventListener('install', (e) => {
