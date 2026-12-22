@@ -24,6 +24,7 @@ import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from '.
 import { CobrancaEscala } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
 import { DefinirPresenca } from '@mgb/contratos';
+import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
 
 /**
  * Endereço da API. No celular com Expo Go, "localhost" é o próprio celular:
@@ -190,6 +191,13 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/disponibilidade/pedidos/${pedidoId}/resposta`, z.null(), { metodo: 'POST', token }),
   definirPresenca: (token: string, igrejaId: string, escalaId: string, presente: boolean | null) =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/presenca`, DefinirPresenca, { metodo: 'PUT', corpo: { presente }, token }),
+  equipes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/equipes`, ListaEquipes, { token }),
+  criarEquipe: (token: string, igrejaId: string, corpo: SalvarEquipe) =>
+    pedir(`/v1/igrejas/${igrejaId}/equipes`, Equipe, { metodo: 'POST', corpo, token }),
+  apagarEquipe: (token: string, igrejaId: string, equipeId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/equipes/${equipeId}`, z.null(), { metodo: 'DELETE', token }),
+  escalarEquipe: (token: string, igrejaId: string, cultoId: string, equipeId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/equipe/${equipeId}`, EquipeEscalada, { metodo: 'POST', token }),
   cobrarEscala: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/cobrar`, CobrancaEscala, { metodo: 'POST', token }),
   apagarIndisponibilidade: (token: string, igrejaId: string, id: string) =>

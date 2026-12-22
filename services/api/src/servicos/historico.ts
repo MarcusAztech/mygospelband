@@ -44,6 +44,9 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'responder_disponibilidade:pedidos_disponibilidade': return `marcou os dias em que não pode em ${typeof d.mes === 'string' ? nomeDoMes(d.mes) : 'um mês'}`;
     case 'presenca:escalas': return d.presente === null ? `desmarcou a chamada de ${texto(d.quem) ?? 'alguém'}`
       : `marcou na chamada que ${texto(d.quem) ?? 'alguém'} ${d.presente ? 'veio' : 'faltou'} (${texto(d.funcao) ?? 'escala'})`;
+    case 'criar:equipes': return `criou a equipe${aspas(d.nome)}`;
+    case 'alterar:equipes': return `mudou a equipe${aspas(d.nome)}`;
+    case 'apagar:equipes': return `apagou a equipe${aspas(d.nome)}`;
     case 'cobrar:cultos': return `cobrou a resposta de ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} da escala${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'cancelar_troca:escalas': return 'desistiu da troca: vai poder tocar';
     case 'assumir_troca:escalas': return `assumiu ${texto(d.funcao) ?? 'a vaga'} no lugar de ${texto(d.de) ?? 'alguém'}`;

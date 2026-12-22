@@ -11,6 +11,7 @@ import { FUNCOES, FUNCOES_TECNICAS, funcaoLivre, IconeInstrumento } from '../ins
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
 import { FUNCAO_DO_INSTRUMENTO, type InstrumentoApi } from './cores';
+import { EquipesNoCulto } from './equipes';
 
 /** Link do WhatsApp com a mensagem pronta, a partir de um número com DDD (com ou sem +55). */
 export function linkWhatsapp(contato: string, mensagem: string): string | null {
@@ -275,6 +276,8 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           <Botao titulo="Chamar no WhatsApp" onPress={() => { void Linking.openURL(chamar.link); setChamar(null); }} />
         </View>
       )}
+
+      <EquipesNoCulto culto={culto} igrejaId={igrejaId} token={token} aoMudar={atualizar} />
 
       {!sugestao ? (
         <Botao secundario titulo="Sugerir a escala (rodízio)" onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />

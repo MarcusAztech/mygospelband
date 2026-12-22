@@ -218,6 +218,13 @@
       "when": 1797904571443,
       "tag": "0030_chamada",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797904932515,
+      "tag": "0031_equipes",
+      "breakpoints": true
     }
   ]
 }

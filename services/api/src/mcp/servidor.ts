@@ -29,6 +29,7 @@ import { partiturasDoCulto } from '../servicos/partituras.js';
 import { listarRepertorios } from '../servicos/repertorios.js';
 import { minhasIndisponibilidades } from '../servicos/indisponivel.js';
 import { listarPedidos } from '../servicos/disponibilidade.js';
+import { listarEquipes } from '../servicos/equipes.js';
 import { descreverDiaFixo } from '@mgb/contratos';
 
 /**
@@ -208,6 +209,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
       listarPedidos(tx, igrejaId, usuarioId, papel === 'lider' || papel === 'admin'));
     return resposta({ itens });
+  });
+
+  servidor.registerTool('equipes_listar', {
+    title: 'Listar as equipes fixas da escala',
+    description: 'Times salvos pela liderança (ex.: "Equipe A"), com cada pessoa e a função dela. Só leitura: escalar a equipe é pelo app.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarEquipes(tx, igrejaId)) });
   });
 
   servidor.registerTool('membros_listar', {

@@ -702,3 +702,30 @@ export type ListaPedidosDisponibilidade = z.infer<typeof ListaPedidosDisponibili
 /** Chamada de uma linha da escala: veio, faltou ou desmarcar (nulo). */
 export const DefinirPresenca = z.object({ presente: z.boolean().nullable() });
 export type DefinirPresenca = z.infer<typeof DefinirPresenca>;
+
+/** Equipe fixa da escala: um time salvo para escalar de uma vez. */
+export const SalvarEquipe = z.object({
+  nome: z.string().trim().min(2).max(60),
+  ministerioId: z.uuid().nullable().optional(),
+  itens: z.array(z.object({ membroId: z.uuid(), funcao: z.string().trim().min(2).max(60) })).min(1).max(40),
+});
+export type SalvarEquipe = z.infer<typeof SalvarEquipe>;
+
+export const Equipe = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  ministerioId: z.uuid().nullable(),
+  itens: z.array(z.object({ membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), funcao: z.string() })),
+});
+export type Equipe = z.infer<typeof Equipe>;
+
+export const ListaEquipes = z.object({ itens: z.array(Equipe) });
+export type ListaEquipes = z.infer<typeof ListaEquipes>;
+
+/** Resultado de escalar uma equipe no culto: quem entrou e quem ficou de fora, com o motivo. */
+export const EquipeEscalada = z.object({
+  escalados: z.number().int(),
+  pulados: z.array(z.object({ nome: z.string(), funcao: z.string(), motivo: z.enum(['ja_escalado', 'indisponivel']) })),
+  culto: Culto,
+});
+export type EquipeEscalada = z.infer<typeof EquipeEscalada>;
