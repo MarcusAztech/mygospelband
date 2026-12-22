@@ -12,6 +12,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
+import { moverTom } from '@/lib/musicas/ajustar-lista';
 import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
@@ -21,6 +22,7 @@ import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { acharTela, fileirasDoCulto, telasDoCulto } from '@/lib/musicas/telao';
 import { useCapo } from '@/lib/musicas/usar-capo';
+import { useTamanho } from '@/lib/musicas/usar-tamanho';
 import { useRolagem } from '@/lib/musicas/usar-rolagem';
 import { useTelaRemota } from '@/lib/musicas/telao-remoto';
 import { Pilulas } from '@/lib/pilulas';
@@ -28,8 +30,6 @@ import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { semitons, tomComCapo } from '@/lib/tom';
 import { BotaoVoltar } from '@/lib/voltar';
-
-const TAMANHOS = [1, 1.25, 1.5, 1.8];
 
 /** Tela do músico durante o culto: a cifra no tom do culto, que anda junto com quem comanda o telão. */
 export default function Acompanhar() {
@@ -50,7 +50,9 @@ export default function Acompanhar() {
   const [naMao, setNaMao] = useState<number | null>(null);
   // A música em que o metrônomo está ligado: trocar de música desliga.
   const [pulsando, setPulsando] = useState<number | null>(null);
-  const [tamanho, setTamanho] = useState(0);
+  const [tamanho, mudarTamanho] = useTamanho();
+  // Subiu ou desceu na hora: vale só aqui, por música, até sair da tela.
+  const [ajustes, setAjustes] = useState<Record<number, number>>({});
   // Tela apagada, aviso e versículo não mudam nada aqui: a banda fica na cifra em que estava.
   const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t && t.musica > 0) setNoAr(t); });
   // A banda sincronizada: alguém começou a música pela faixa guia.
@@ -76,7 +78,10 @@ export default function Acompanhar() {
     return peloTelao ? fileiras[atual] : undefined;
     // As partes só mudam com a música, que troca a letra junto.
   }, [parteDaBanda, letra, peloTelao, fileiras, atual]);
-  const tom = item?.tom ?? item?.versao?.tom ?? null;
+  const combinado = item?.tom ?? item?.versao?.tom ?? null;
+  const ajuste = (ordem !== undefined && ajustes[ordem]) || 0;
+  const tom = combinado && ajuste ? moverTom(combinado, ajuste) : combinado;
+  const ajustar = (n: number) => { if (ordem !== undefined) setAjustes((a) => ({ ...a, [ordem]: n % 12 })); };
   // Sem pausa até a próxima: quem toca precisa saber antes de chegar ao fim.
   const emenda = item ? textoDaEmenda(item, proxima) : null;
   // Sem saber o tom em que a cifra foi escrita, não dá para mudar os acordes com segurança.
@@ -134,8 +139,8 @@ export default function Acompanhar() {
               : <Texto suave>{peloTelao ? 'Seguindo quem comanda o telão' : pelaBanda ? `Seguindo a banda${banda.por ? `, com ${banda.por.nome.split(' ')[0]}` : ''}` : naMao !== null && (sinal === 'no ar' || noTempo) ? 'Você saiu do lugar' : 'Esperando alguém começar pela faixa guia ou pelo telão'}</Texto>}
           </View>
           {naMao !== null && ((sinal !== 'parado' && noAr) || noTempo) && <Acao titulo="Voltar a seguir" aoTocar={() => setNaMao(null)} />}
-          <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => setTamanho((t) => Math.max(0, t - 1))} />
-          <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => setTamanho((t) => Math.min(TAMANHOS.length - 1, t + 1))} />
+          <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => mudarTamanho(-1)} />
+          <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => mudarTamanho(1)} />
         </View>
         {noTempo && lugar && (
           <View style={{ gap: espaco.p }}>
@@ -164,9 +169,19 @@ export default function Acompanhar() {
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
         <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />
         {pulsando !== ordem && metronomo}
+        {podeCapo && (
+          <View style={{ gap: espaco.p }}>
+            <View style={estilos.linha}>
+              <View style={{ flex: 1 }}><Texto suave={!ajuste} forte={!!ajuste}>{ajuste ? `Você está em ${tom}. O combinado é ${combinado}.` : 'Mudou o tom na hora? Só muda neste aparelho.'}</Texto></View>
+              <Redondo rotulo="Descer meio tom" texto="−" aoTocar={() => ajustar(ajuste - 1)} />
+              <Redondo rotulo="Subir meio tom" texto="+" aoTocar={() => ajustar(ajuste + 1)} />
+            </View>
+            {!!ajuste && <View style={{ alignItems: 'flex-start' }}><Acao titulo={`Voltar para ${combinado}`} aoTocar={() => ajustar(0)} /></View>}
+          </View>
+        )}
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; topoDaFolha.current = y; fimDaFolha.current = y + height; }}>
           {letra
-            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={destaque} aoDestacar={irPara} mudo />
+            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={tamanho} destaque={destaque} aoDestacar={irPara} mudo />
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         </View>
         {letra && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}
