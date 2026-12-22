@@ -212,7 +212,7 @@ function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
 
   return (
     <>
-      <Rotulo>Procurar a música</Rotulo>
+      <Rotulo>Procurar nos sites</Rotulo>
       <View style={estilos.fila}>
         {BUSCAS.map((b) => (
           <Acao key={b.servico} titulo={NOME_SERVICO[b.servico]} aoTocar={() => {
