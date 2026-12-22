@@ -7,12 +7,13 @@ import { nivelamentos, praticas } from '../db/esquema/index.js';
 import { buscarEu } from './consultas.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
-const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, graus: 1, vozes: 1, ritmo: 4, pulso: 1, leitura: 3, tom: 2, escalas: 2, trocas: 1, aquecer: 2 };
+const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, frases: 3, graus: 1, vozes: 1, ritmo: 4, pulso: 1, leitura: 3, tom: 2, escalas: 2, trocas: 1, aquecer: 2 };
 
 /** Como cada nível aparece em praticas.aula_id. No ouvido, o normal é o nome que já existia antes dos níveis. */
 const COM_NIVEL = {
   ouvido: { 1: 'ouvido-1', 2: 'ouvido', 3: 'ouvido-3' },
   intervalos: { 1: 'intervalos-1', 2: 'intervalos-2', 3: 'intervalos-3' },
+  frases: { 1: 'frases-1', 2: 'frases-2', 3: 'frases-3' },
   ritmo: { 1: 'ritmo-1', 2: 'ritmo-2', 3: 'ritmo-3' },
   pulso: { 1: 'pulso-1', 2: 'pulso-2', 3: 'pulso-3' },
   leitura: { 1: 'leitura-1', 2: 'leitura-2', 3: 'leitura-3' },
@@ -45,12 +46,13 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 }
 
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
-const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'ritmo', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer'];
+const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'frases', 'ritmo', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer'];
 
 const COM_HARMONIA: InstrumentoEnsino[] = ['teclado', 'voz', 'violao', 'guitarra', 'baixo'];
 /** Para quem serve cada uma. Sem linha aqui, serve para todos. */
 const SERVE_PARA: Partial<Record<PraticaLivre, InstrumentoEnsino[]>> = {
-  intervalos: COM_HARMONIA, leitura: COM_HARMONIA, tom: COM_HARMONIA, graus: COM_HARMONIA, escalas: ['teclado', 'violao', 'guitarra', 'baixo'],
+  intervalos: COM_HARMONIA, frases: COM_HARMONIA, leitura: COM_HARMONIA, tom: COM_HARMONIA, graus: COM_HARMONIA,
+  escalas: ['teclado', 'violao', 'guitarra', 'baixo'],
   trocas: ['violao', 'guitarra'], vozes: ['voz'], aquecer: ['voz'],
 };
 
