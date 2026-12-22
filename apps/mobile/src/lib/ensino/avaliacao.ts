@@ -209,7 +209,7 @@ function casarGolpes(bpm: number, golpes: Golpe[], inicio: number, toques: Batid
   const atraso = microfone ? Math.max(0, Math.min(120, mediana)) : 0;
   return { desvio: new Map([...doGolpe].map(([i, d]) => [i, d - atraso])), sobras: livres.length - usados.size };
 }
-const pontosDoDesvio = (d: number) => 100 - Math.max(0, Math.abs(d) - TOLERANCIA_MS) / 2;
+export const pontosDoDesvio = (d: number) => 100 - Math.max(0, Math.abs(d) - TOLERANCIA_MS) / 2;
 
 /**
  * A música inteira: nota por parte e geral. Toque a mais não desconta, porque cada um preenche do seu jeito;

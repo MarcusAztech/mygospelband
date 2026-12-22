@@ -6,12 +6,13 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { praticas } from '../db/esquema/index.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
-const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, graus: 1, vozes: 1, ritmo: 4, leitura: 3, tom: 2, escalas: 2, trocas: 1 };
+const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, graus: 1, vozes: 1, ritmo: 4, pulso: 1, leitura: 3, tom: 2, escalas: 2, trocas: 1 };
 
 /** Como cada nível aparece em praticas.aula_id. No ouvido, o normal é o nome que já existia antes dos níveis. */
 const COM_NIVEL = {
   ouvido: { 1: 'ouvido-1', 2: 'ouvido', 3: 'ouvido-3' },
   ritmo: { 1: 'ritmo-1', 2: 'ritmo-2', 3: 'ritmo-3' },
+  pulso: { 1: 'pulso-1', 2: 'pulso-2', 3: 'pulso-3' },
   leitura: { 1: 'leitura-1', 2: 'leitura-2', 3: 'leitura-3' },
   tom: { 1: 'tom-1', 2: 'tom-2', 3: 'tom-3' },
 } satisfies Partial<Record<PraticaLivre, Record<NivelOuvido, string>>>;
@@ -42,7 +43,7 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 }
 
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
-const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes'];
+const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes'];
 
 export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
   const hoje = diaLocal(new Date());
