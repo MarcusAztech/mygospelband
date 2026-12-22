@@ -95,6 +95,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'indisponiveis_no_culto_ver',
       'instrumentos_da_igreja_ver',
       'intervalos_rodada_ver',
+      'inversoes_rodada_ver',
       'leitura_rodada_ver',
       'letra_anteriores_ver',
       'letras_buscar',

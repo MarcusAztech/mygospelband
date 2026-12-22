@@ -43,6 +43,10 @@ describe('o treino rápido que firma cada aula', () => {
     expect(treinoDaAula('violao-4-5')?.tipo).toBe('dedilhado');
   });
 
+  it('a aula de inversões leva aos acordes perto da mão', () => {
+    expect(treinoDaAula('teclado-2-4')?.tipo).toBe('inversoes');
+  });
+
   it('afinar o instrumento não tem treino rápido', () => {
     expect(treinoDaAula('violao-1-1')).toBeNull();
   });

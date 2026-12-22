@@ -1,6 +1,6 @@
 import type { DedoDaMaoDireita, DesenhoDeDedilhado, SequenciaDeDedilhado, TreinoDeDedilhado } from '@mgb/contratos';
 import { formaDe } from './cordas.js';
-import { type Acorde, simplificar } from './treino.js';
+import { type Acorde, simplificar, trechoSimples } from './treino.js';
 
 /** Dedilhado no violão: um desenho da mão direita sobre acordes seguidos, de preferência os das músicas dos cultos. */
 
@@ -23,17 +23,11 @@ const DE_TRES = new Set(['3/4', '6/8', '9/8', '12/8']);
 
 const comForma = ({ nome, raiz, menor }: Acorde) => ({ nome, casas: formaDe(nome, raiz, menor) });
 
-/** O começo da maior parte seguida que tem forma simples. Juntar o que está dos dois lados de outro acorde ensinaria uma troca que a música não tem. */
+/** O começo do maior trecho com forma simples. */
 function daMusica({ titulo, compasso, acordes }: MusicaParaDedilhar): SequenciaDeDedilhado | null {
-  const partes: Acorde[][] = [[]];
-  for (const texto of acordes) {
-    const acorde = simplificar(texto, 'violao');
-    if (!acorde) partes.push([]);
-    else if (partes.at(-1)!.at(-1)?.nome !== acorde.nome) partes.at(-1)!.push(acorde);
-  }
-  const maior = partes.reduce((a, b) => (b.length > a.length ? b : a));
-  if (maior.length < 2) return null;
-  return { musica: titulo, desenho: compasso && DE_TRES.has(compasso) ? 'sobe-desce' : 'quatro', acordes: maior.slice(0, ACORDES).map(comForma) };
+  const trecho = trechoSimples(acordes, 'violao');
+  if (!trecho) return null;
+  return { musica: titulo, desenho: compasso && DE_TRES.has(compasso) ? 'sobe-desce' : 'quatro', acordes: trecho.slice(0, ACORDES).map(comForma) };
 }
 
 export function montarDedilhado(musicas: MusicaParaDedilhar[]): TreinoDeDedilhado {

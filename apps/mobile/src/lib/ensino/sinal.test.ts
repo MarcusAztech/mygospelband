@@ -24,6 +24,11 @@ describe('estado da nota no teclado e no braço', () => {
     expect(rotuloComEstado('Ré', 'errada')).toBe('Ré, errada');
     expect(rotuloComEstado('Mi', null)).toBe('Mi');
   });
+  it('as teclas acesas podem ser onde a mão está, e não o que tocar', () => {
+    expect(rotuloNoDesenho('Sol', 'pedida', 67, undefined, 'a mão está aqui')).toBe('Sol, a mão está aqui');
+    expect(rotuloNoDesenho('Sol', 'certa', 67, undefined, 'a mão está aqui')).toBe('Sol, certa');
+    expect(rotuloNoDesenho('Lá', null, 69, undefined, 'a mão está aqui')).toBe('Lá');
+  });
 });
 
 describe('rótulo do afinador', () => {
