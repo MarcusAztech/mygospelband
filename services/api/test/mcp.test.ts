@@ -89,6 +89,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'letra_anteriores_ver',
       'letras_buscar',
       'letras_do_culto_ver',
+      'marcos_ministerio_listar',
       'membro_ficha_ver',
       'membros_listar',
       'meu_historico_escala_ver',

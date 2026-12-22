@@ -24,3 +24,8 @@ export function montarAniversario(dia: string, mes: number | null): string | nul
 }
 
 export const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** Mensagem para o grupo: "🎉 Hoje Ana completa 2 anos servindo em Banda da noite!" (sem artigo, para não supor gênero). */
+export function mensagemDeMarco(m: { nome: string; anos: number; ministerio: string }): string {
+  return `🎉 Hoje ${m.nome.split(' ')[0]} completa ${m.anos} ${m.anos === 1 ? 'ano' : 'anos'} servindo em ${m.ministerio}! Obrigado por tudo, que Deus continue abençoando. 🙌`;
+}
