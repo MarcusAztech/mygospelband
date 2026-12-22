@@ -13,6 +13,7 @@ import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
@@ -36,7 +37,10 @@ export default function Acompanhar() {
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
   const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token });
-  const repertorio = cultos.data?.itens.find((c) => c.id === id)?.repertorio;
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const culto = cultos.data?.itens.find((c) => c.id === id);
+  const repertorio = culto?.repertorio;
+  const meus = meusInstrumentos(culto?.escala ?? [], eu.data?.usuario.id);
   const telas = useMemo(() => telasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
   const fileiras = useMemo(() => fileirasDoCulto(repertorio ?? [], letras.data?.itens ?? []), [repertorio, letras.data]);
 
@@ -153,7 +157,7 @@ export default function Acompanhar() {
         {repertorio.length > 1 && <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />}
         <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
         {item?.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
-        {item?.versao && <MapaEmFila mapa={item.versao.mapa} />}
+        {item?.versao && <MapaEmFila mapa={item.versao.mapa} meus={meus} />}
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
         <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />
         {pulsando !== ordem && metronomo}

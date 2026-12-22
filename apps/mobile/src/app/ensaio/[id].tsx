@@ -1,4 +1,4 @@
-import type { ItemEscala, ItemRepertorio, Letra, MembroDoMinisterio } from '@mgb/contratos';
+import type { ItemEscala, ItemRepertorio, Letra, MembroDoMinisterio, QuemToca } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -17,6 +17,7 @@ import { livroDoCulto } from '@/lib/musicas/chordpro';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
+import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { MudouDesdeAUltimaVez } from '@/lib/musicas/mudancas-cartao';
@@ -41,6 +42,7 @@ export default function Ensaio() {
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
   const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
+  const meus = meusInstrumentos(culto?.escala ?? [], eu.data?.usuario.id);
   const tudo = ouvirTudo(culto?.repertorio ?? []);
   // Só um metrônomo por vez.
   const [tocando, setTocando] = useState<number | null>(null);
@@ -68,7 +70,7 @@ export default function Ensaio() {
       )}
       {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}
       {culto?.repertorio.map((item) => (
-        <Musica key={item.ordem} item={item} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda}
+        <Musica key={item.ordem} item={item} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
           partituras={<AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />} tocando={tocando === item.ordem}
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
@@ -100,8 +102,8 @@ function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
   return [...pessoas.values()];
 }
 
-function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }: {
-  item: ItemRepertorio; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
+function Musica({ item, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
+  item: ItemRepertorio; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
 }) {
   const v = item.versao;
   const [luz, setLuz] = useState(false);
@@ -116,7 +118,7 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {item.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
       {mudanca && <Texto>{mudanca}</Texto>}
-      {v && <MapaEmFila mapa={v.mapa} />}
+      {v && <MapaEmFila mapa={v.mapa} meus={meus} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}

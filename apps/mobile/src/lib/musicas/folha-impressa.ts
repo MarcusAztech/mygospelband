@@ -1,4 +1,4 @@
-import { acordesPorParte, lerLetra, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
+import { acordesPorParte, lerLetra, notaDaParte, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
 import { nomeDoEvento } from '../evento';
 import { dataDoCulto } from '../mensagem-culto';
 import { semitons } from '../tom';
@@ -68,7 +68,7 @@ function desenhos(letra: Letra, tom: string | null): string {
 function musica(item: ItemRepertorio, numero: number, letra: Letra | undefined, { cifra, desenhos: comDesenhos }: OpcoesImpressao): string {
   const v = item.versao;
   const tom = item.tom ?? v?.tom ?? null;
-  const mapa = v?.mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}${p.observacao ? ` (${p.observacao})` : ''}`).join(' · ');
+  const mapa = v?.mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}${notaDaParte(p) ? ` (${notaDaParte(p)})` : ''}`).join(' · ');
   // Cifra sem tom informado não pode ser mudada: a folha avisa, para ninguém tocar no tom errado.
   const outroTom = cifra && letra && semitons(letra.tom, tom) === null && tom !== letra.tom;
   return `<section class="musica">

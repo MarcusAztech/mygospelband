@@ -41,6 +41,9 @@ export function servicoDoLink(url: string): ServicoMusica | null {
   return 'outro';
 }
 
+export const QUEM_TOCA = ['voz', 'violao', 'guitarra', 'teclado', 'baixo', 'bateria'] as const;
+export type QuemToca = (typeof QUEM_TOCA)[number];
+
 /** Um pedaço do mapa da canção: "Refrão, 2 vezes, só voz e bateria". Sem letra. */
 export const ParteMapa = z.object({
   parte: z.string().trim().min(1).max(30),
@@ -50,8 +53,23 @@ export const ParteMapa = z.object({
   compassos: z.number().int().min(1).max(64).optional(),
   /** Luz desta parte. Sem ela, o app sugere uma pela parte e pelo andamento. */
   cena: CenaLuz.optional(),
+  /** Quem toca nesta parte. Sem isto, tocam todos. */
+  tocam: z.array(z.enum(QUEM_TOCA)).min(1).max(QUEM_TOCA.length).optional(),
 });
 export type ParteMapa = z.infer<typeof ParteMapa>;
+
+const NOME_QUEM: Record<QuemToca, string> = { voz: 'voz', violao: 'violão', guitarra: 'guitarra', teclado: 'teclado', baixo: 'baixo', bateria: 'bateria' };
+const juntar = (lista: readonly QuemToca[]) => lista.map((q) => NOME_QUEM[q]).join(', ').replace(/, ([^,]*)$/, ' e $1');
+
+/** "Só voz e violão", ou "Sem bateria" quando falta pouca gente. Nulo quando tocam todos. */
+export function quemToca(tocam: readonly QuemToca[] | undefined): string | null {
+  const fora = QUEM_TOCA.filter((q) => !tocam?.includes(q));
+  if (!tocam?.length || fora.length === 0) return null;
+  return fora.length <= 2 ? `Sem ${juntar(fora)}` : `Só ${juntar(QUEM_TOCA.filter((q) => tocam.includes(q)))}`;
+}
+
+/** Tudo o que a banda precisa saber da parte numa linha: quem toca e a dinâmica. */
+export const notaDaParte = (p: Pick<ParteMapa, 'tocam' | 'observacao'>): string => [quemToca(p.tocam), p.observacao].filter(Boolean).join(' · ');
 
 /** Pulsos de cada compasso no metrônomo. Nos compostos (6/8, 12/8) o BPM conta a semínima pontuada. */
 export function pulsosDoCompasso(compasso: string | null): number {
