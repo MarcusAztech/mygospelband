@@ -62,6 +62,7 @@ import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
 import { lerConversa, listarConversas, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
+import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -610,6 +611,19 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const agora = new Date();
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => notasDoPeriodo(tx, new Date(agora.getTime() - dias * 86_400_000), agora, ministerioId));
     return resposta(montarRelatorioEncontros(itens));
+  });
+
+  servidor.registerTool('pedidos_ministerio_ver', {
+    title: 'Ver pedidos para entrar em ministério',
+    description: 'Pedidos de pessoas da igreja para entrar num ministério, com instrumentos e recado. A liderança vê os de todos; as outras pessoas, só os seus. Por padrão só os pendentes. Só leitura: aceitar ou recusar é no app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      todos: z.boolean().default(false).describe('Trazer também os já aceitos ou recusados'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, todos }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPedidosMinisterio(tx, usuarioId, { todos })) });
   });
 
   servidor.registerTool('encontros_sem_retorno_ver', {

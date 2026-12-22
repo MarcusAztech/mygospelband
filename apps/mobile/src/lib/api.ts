@@ -14,6 +14,7 @@ import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
 import { DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
+import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
 import { ListaSemRetorno, MeuRetorno, RelatorioEncontros, RetornosDoEncontro, type DarRetorno } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
 import { AulaIndicada, AulasDaIgreja, AulasIndicadas, IndicacaoEmGrupo, type IndicarEmGrupo, MinhasAulasIndicadas, type IndicarAula } from '@mgb/contratos';
@@ -312,6 +313,14 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/relatorio-encontros?dias=${dias}${ministerioId ? `&ministerioId=${ministerioId}` : ''}`, RelatorioEncontros, { token }),
   duplicarCulto: (token: string, igrejaId: string, cultoId: string, corpo: Partial<DuplicarCulto> & { data: string }) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/duplicar`, CultoDuplicado, { metodo: 'POST', corpo, token }),
+  pedidosMinisterio: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/pedidos-ministerio`, ListaPedidosMinisterio, { token }),
+  pedirMinisterio: (token: string, igrejaId: string, ministerioId: string, instrumentos: InstrumentoPedido[], recado: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/pedidos`, PedidoMinisterio, { metodo: 'POST', corpo: { instrumentos, recado }, token }),
+  desistirMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/pedidos/meu`, z.null(), { metodo: 'DELETE', token }),
+  decidirPedido: (token: string, igrejaId: string, pedidoId: string, aceitar: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/pedidos-ministerio/${pedidoId}/decidir`, PedidoMinisterio, { metodo: 'POST', corpo: { aceitar }, token }),
   semRetorno: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/sem-retorno`, ListaSemRetorno, { token }),
   conversas: (token: string, igrejaId: string) =>

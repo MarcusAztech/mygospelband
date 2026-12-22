@@ -44,6 +44,7 @@ import { rotasVagas } from './rotas/vagas.js';
 import { rotasConversa } from './rotas/conversa.js';
 import { rotasRetornos } from './rotas/retornos.js';
 import { rotasDuplicar } from './rotas/duplicar.js';
+import { rotasPedidosMinisterio } from './rotas/pedidos-ministerio.js';
 import { rotasTrocas } from './rotas/trocas.js';
 import { rotasDisponibilidade } from './rotas/disponibilidade.js';
 import { rotasEquipes } from './rotas/equipes.js';
@@ -200,6 +201,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasConversa, { prefix: '/v1', push });
   await app.register(rotasRetornos, { prefix: '/v1' });
   await app.register(rotasDuplicar, { prefix: '/v1' });
+  await app.register(rotasPedidosMinisterio, { prefix: '/v1', push });
   await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });

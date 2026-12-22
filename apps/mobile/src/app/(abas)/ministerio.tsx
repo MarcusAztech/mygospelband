@@ -1,3 +1,4 @@
+import { PedidosParaEntrar } from '@/lib/ministerio/pedidos';
 import { ministraNoCulto, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -100,6 +101,8 @@ export default function Ministerio() {
       {minhas.slice(0, 3).map((c) => (
         <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={meuId} lider={lider} ministerio={nomeMinisterio(c.ministerioId)} />
       ))}
+
+      {lider && token && igrejaId && <PedidosParaEntrar igrejaId={igrejaId} token={token} />}
 
       <Cartao titulo="Próximos cultos e ensaios">
         {cultos.data && proximos.length === 0 && <Texto suave>Nenhum culto marcado nos próximos 60 dias.</Texto>}
