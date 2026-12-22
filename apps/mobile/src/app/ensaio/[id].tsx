@@ -14,7 +14,8 @@ import { Acao, Aviso, Fila, Links } from '@/lib/musicas/campos-musica';
 import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { livroDoCulto } from '@/lib/musicas/chordpro';
-import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
+import { diferencasDaPrincipal } from '@/lib/musicas/comparar-versoes';
+import { resumoVersao, tempoDoRepertorio, textoTempo, versaoPrincipal } from '@/lib/musicas/dados';
 import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
@@ -44,6 +45,14 @@ export default function Ensaio() {
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
   const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
+  // A versão deste encontro pode não ser a que a banda está acostumada a tocar.
+  const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId), enabled: !!token && !!culto });
+  const muda = (item: ItemRepertorio) => {
+    const musica = musicas.data?.itens.find((m) => m.id === item.musicaId);
+    const principal = musica && versaoPrincipal(musica);
+    // O tom que vale é o do encontro, que já aparece no alto do cartão.
+    return principal && item.versao && principal.id !== item.versao.id ? diferencasDaPrincipal({ ...principal, tom: null }, item.versao) : [];
+  };
   const meus = meusInstrumentos(culto?.escala ?? [], eu.data?.usuario.id);
   const tudo = ouvirTudo(culto?.repertorio ?? []);
   // Só um metrônomo por vez.
@@ -72,7 +81,7 @@ export default function Ensaio() {
       )}
       {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}
       {culto?.repertorio.map((item, n) => (
-        <Musica key={item.ordem} item={item} emenda={textoDaEmenda(item, culto.repertorio[n + 1])} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
+        <Musica key={item.ordem} item={item} muda={muda(item)} emenda={textoDaEmenda(item, culto.repertorio[n + 1])} letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
           partituras={<AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />} tocando={tocando === item.ordem}
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
@@ -104,8 +113,8 @@ function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
   return [...pessoas.values()];
 }
 
-function Musica({ item, emenda, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
-  item: ItemRepertorio; emenda: string | null; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
+function Musica({ item, muda, emenda, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
+  item: ItemRepertorio; muda: string[]; emenda: string | null; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
 }) {
   const v = item.versao;
   const [luz, setLuz] = useState(false);
@@ -117,6 +126,7 @@ function Musica({ item, emenda, letra, partituras, banda, meus, tocando, aoAlter
   return (
     <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>}>
       {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
+      {muda.length > 0 && <Texto>{`Não é a versão de sempre. ${muda.join('. ')}.`}</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
       {item.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
       {emenda && <Texto>{`${emenda}. Vale treinar a passagem.`}</Texto>}
