@@ -36,6 +36,9 @@ export const Letra = z.object({
 export type Letra = z.infer<typeof Letra>;
 export const ListaLetras = z.object({ itens: z.array(Letra) });
 export type ListaLetras = z.infer<typeof ListaLetras>;
+/** Todas as letras da igreja, em páginas. `depois` vai no próximo pedido; nulo = acabou. */
+export const PaginaLetras = ListaLetras.extend({ depois: z.uuid().nullable() });
+export type PaginaLetras = z.infer<typeof PaginaLetras>;
 
 // ---------- Pedido de retirada (quem tem o direito não precisa de conta) ----------
 

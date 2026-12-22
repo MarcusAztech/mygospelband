@@ -5,6 +5,7 @@ import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
+import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
@@ -371,6 +372,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       encontros: cultos.map((c) => ({ id: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local, pessoas: c.escala.filter((e) => e.confirmacao !== 'recusado').length, musicas: c.repertorio.length })),
       pendencias,
     });
+  });
+
+  servidor.registerTool('convidados_listar', {
+    title: 'Ver quem de fora já tocou na igreja',
+    description: 'Pessoas de fora da igreja que já estiveram na escala (nome, contato, funções e quantas vezes), da mais recente para a mais antiga. Só liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(730).default(365).describe('Quantos dias para trás olhar'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os convidados.' }] };
+    }
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarConvidados(tx, dias)) });
   });
 
   servidor.registerTool('meu_historico_escala_ver', {
