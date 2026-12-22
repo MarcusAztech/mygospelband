@@ -9,10 +9,13 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
+import { evolucao } from '@/lib/ensino/evolucao';
 import { Evolucao } from '@/lib/ensino/evolucao-tela';
 import type { Passada } from '@/lib/ensino/exercicio-musica';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
+import { RepetirParte, tituloProxima, type Repeticao } from '@/lib/ensino/repetir-parte';
+import { proximaVelocidade, trechoDaMusica } from '@/lib/ensino/trecho';
 import { instrumentoNaEscala } from '@/lib/ensino/treino';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
@@ -39,6 +42,8 @@ export default function TelaTreino() {
   });
   const [etapa, setEtapa] = useState(-1); // -1 abertura; 0..n-1 exercício; n resultado
   const [inteira, setInteira] = useState(false); // a música toda, no lugar dos exercícios
+  const [repeticao, setRepeticao] = useState<Repeticao | null>(null); // só uma parte, em outra velocidade
+  const [rodada, setRodada] = useState(0);
   const [notas, setNotas] = useState<(Avaliado | null)[]>([]);
   const avaliou = useCallback((a: Avaliado) => {
     setNotas((v) => { const c = [...v]; c[etapa] = a; return c; });
@@ -55,16 +60,22 @@ export default function TelaTreino() {
   });
 
   const t = treino.data;
-  const lista = (inteira ? t?.musicaInteira && [t.musicaInteira] : t?.exercicios) || [];
+  const musica = t?.musicaInteira?.tipo === 'musica' || t?.musicaInteira?.tipo === 'musica-canto' ? t.musicaInteira : null;
+  const trecho = musica && repeticao ? trechoDaMusica(musica, repeticao.parte, repeticao.velocidade) : null;
+  const lista = (repeticao ? trecho && [trecho] : inteira ? t?.musicaInteira && [t.musicaInteira] : t?.exercicios) || [];
   const total = lista.length;
   const media = mediaDasNotas(notas, total);
-  const comecar = (aMusicaInteira: boolean) => { setInteira(aMusicaInteira); setNotas([]); setEtapa(0); passada.current = null; guardar.reset(); };
+  const comecar = (aMusicaInteira: boolean) => { setInteira(aMusicaInteira); setRepeticao(null); setNotas([]); setEtapa(0); passada.current = null; guardar.reset(); };
+  const repetir = (r: Repeticao) => { comecar(false); setRepeticao(r); setRodada((n) => n + 1); };
+  // Quem parou no meio repete na mesma velocidade: meia volta não mostra se firmou.
+  const proxima = repeticao && (passada.current?.completa === false ? repeticao.velocidade : proximaVelocidade(repeticao.velocidade, media));
+  const parteFraca = (t && evolucao(feitos.data?.itens ?? [], t.instrumento, true)?.parteFraca) ?? null;
   const passarInteira = t?.musicaInteira && <Botao secundario titulo="Passar a música inteira" onPress={() => comecar(true)} />;
   /** Só vai para o histórico o que foi até o fim: meia música não se compara com a música toda. */
   const parouNoMeio = inteira && passada.current?.completa === false;
   const avancar = () => {
     setEtapa(etapa + 1);
-    if (etapa + 1 < total || parouNoMeio) return;
+    if (etapa + 1 < total || parouNoMeio || repeticao) return;
     guardar.mutate({ instrumento: t!.instrumento, inteira, nota: media, bpm: t!.bpm, partes: inteira ? passada.current?.partes : [], avaliacoes: avaliacoesParaEnviar(notas) });
   };
   const voltar = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }));
@@ -95,6 +106,7 @@ export default function TelaTreino() {
             ? <Botao titulo="Começar o treino" onPress={() => comecar(false)} />
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
           {passarInteira}
+          {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira />
         </>
@@ -102,11 +114,26 @@ export default function TelaTreino() {
 
       {t && etapa >= 0 && <BarraProgresso etapa={etapa} total={total} />}
       {t && etapa >= 0 && etapa < total && (
-        <CartaoExercicio key={`${t.instrumento}-${inteira}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
+        <CartaoExercicio key={`${t.instrumento}-${inteira}-${rodada}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
           aoAvaliar={avaliou} aoPassar={aoPassar} aoAvancar={avancar} />
       )}
 
-      {t && etapa >= 0 && etapa === total && (
+      {t && etapa >= 0 && etapa === total && repeticao && (
+        <>
+          <Cartao destaque titulo={`Resultado de ${repeticao.parte}`}><Text style={estilos.nota}>{media}</Text></Cartao>
+          <TicoDiz humor={proxima ? 'desconfiado' : 'animado'}>
+            {!proxima ? 'Firme na velocidade da música. Agora encaixe esta parte na música inteira.'
+              : proxima > repeticao.velocidade ? 'Firmou. Sobe um pouco e vê se continua assim.'
+                : proxima < repeticao.velocidade ? 'Correu demais. Mais devagar o dedo aprende o caminho.'
+                  : 'Está quase. Mais uma volta nesta velocidade.'}
+          </TicoDiz>
+          <Texto suave>Repetir uma parte é ensaio: não entra no histórico nem na meta do dia.</Texto>
+          {proxima && <Botao titulo={tituloProxima(repeticao.velocidade, proxima)} onPress={() => repetir({ ...repeticao, velocidade: proxima })} />}
+          {passarInteira}
+          <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setRepeticao(null); setEtapa(-1); }} />
+        </>
+      )}
+      {t && etapa >= 0 && etapa === total && !repeticao && (
         <>
           <Cartao destaque titulo={inteira ? 'Resultado da música inteira' : 'Resultado do treino'}><Text style={estilos.nota}>{media}</Text></Cartao>
           <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
@@ -125,6 +152,7 @@ export default function TelaTreino() {
           )}
           <Botao titulo={inteira ? 'Passar de novo' : 'Treinar de novo'} onPress={() => comecar(inteira)} />
           {!inteira && passarInteira}
+          {inteira && musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />
         </>
