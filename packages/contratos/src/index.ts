@@ -430,3 +430,27 @@ export type PreferenciasAvisos = z.infer<typeof PreferenciasAvisos>;
 export const LinkAgenda = z.object({ url: z.string().nullable() });
 export type LinkAgenda = z.infer<typeof LinkAgenda>;
 export * from './telao.js';
+
+/** Quem tocou quanto num período: para a liderança equilibrar o rodízio. */
+export const RelatorioEscala = z.object({
+  de: z.iso.datetime({ offset: true }),
+  ate: z.iso.datetime({ offset: true }),
+  /** Cultos, ensaios e eventos no período. */
+  cultos: z.number().int(),
+  pessoas: z.array(z.object({
+    membroId: z.uuid(),
+    nome: z.string(),
+    avatar: z.string().nullable(),
+    vezes: z.number().int(),
+    confirmou: z.number().int(),
+    recusou: z.number().int(),
+    semResposta: z.number().int(),
+    /** Funções em que tocou, da mais frequente para a menos. */
+    funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
+    ultima: z.iso.datetime({ offset: true }).nullable(),
+  })),
+  /** Quantas vezes cada função foi escalada (convidados de fora entram aqui). */
+  funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
+  convidados: z.number().int(),
+});
+export type RelatorioEscala = z.infer<typeof RelatorioEscala>;

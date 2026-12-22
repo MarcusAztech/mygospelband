@@ -13,6 +13,7 @@ import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
+import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica } from '../servicos/treino.js';
@@ -173,6 +174,24 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     const s = await comContexto(banco, { usuarioId, igrejaId }, (tx) => substitutosDoCulto(tx, cultoId, funcao));
     if (!s) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
     return resposta(s);
+  });
+
+  servidor.registerTool('escala_relatorio_ver', {
+    title: 'Ver quem tocou quanto',
+    description: 'Para cada pessoa da igreja, nos últimos N dias: vezes escalada, confirmou, recusou, sem resposta, funções e último culto. Quem não tocou aparece com zero. Só para a liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(365).default(90).describe('Quantos dias para trás'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o relatório da escala.' }] };
+    }
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioEscala(tx, igrejaId, dias));
+    return resposta({ ...r, pessoas: r.pessoas.map(({ avatar: _a, ...p }) => p) });
   });
 
   servidor.registerTool('ministerios_listar', {
