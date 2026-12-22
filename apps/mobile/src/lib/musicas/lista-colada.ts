@@ -1,5 +1,6 @@
 import type { CriarMusicaIgreja, DadosDoLink } from '@mgb/contratos';
 import { lerBpm, simples } from './dados';
+import { chaveDoLink } from './links-iguais';
 
 /** Lê a lista de músicas colada de uma planilha, do bloco de notas ou do WhatsApp. Sem React, para poder testar. */
 
@@ -130,15 +131,20 @@ export function lerListaColada(texto: string, artistaPrimeiro = false): LinhaLid
 
 export type Situacao = 'nova' | 'ja tem' | 'repetida na lista';
 
-/** Compara pelo nome, sem acento e sem maiúscula. */
-export function situacoes(linhas: LinhaLida[], titulosDaIgreja: string[]): Situacao[] {
+/** Compara pelo nome, sem acento e sem maiúscula, e pelo link. */
+export function situacoes(linhas: LinhaLida[], titulosDaIgreja: string[], linksDaIgreja: string[] = []): Situacao[] {
+  const chave = (url: string | null) => url && chaveDoLink(url);
+  const temLink = new Set(linksDaIgreja.map(chave));
+  const linksVistos = new Set<string>();
   const tem = new Set(titulosDaIgreja.map(simples));
   const vistas = new Set<string>();
   return linhas.map((l) => {
     const t = simples(l.titulo);
-    if (tem.has(t)) return 'ja tem';
-    if (vistas.has(t)) return 'repetida na lista';
+    const link = chave(l.link);
+    if (tem.has(t) || (link && temLink.has(link))) return 'ja tem';
+    if (vistas.has(t) || (link && linksVistos.has(link))) return 'repetida na lista';
     vistas.add(t);
+    if (link) linksVistos.add(link);
     return 'nova';
   });
 }
