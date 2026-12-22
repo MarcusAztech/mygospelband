@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Conquista, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Conquista, type LembretePratica, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
 import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
 import { conquistas, diaLocal, montarDia, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
@@ -88,7 +88,7 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
       aulaId: progressoAulas.aulaId, concluida: progressoAulas.concluida, tentativas: progressoAulas.tentativas,
       melhorNota: progressoAulas.melhorNota, revisarEm: progressoAulas.revisarEm,
     }).from(progressoAulas).where(eq(progressoAulas.usuarioId, usuarioId)).orderBy(asc(progressoAulas.aulaId));
-    const [metaSalva] = await tx.select({ minutos: metasPratica.minutos }).from(metasPratica).where(eq(metasPratica.usuarioId, usuarioId));
+    const [metaSalva] = await tx.select({ minutos: metasPratica.minutos, lembreteHora: metasPratica.lembreteHora }).from(metasPratica).where(eq(metasPratica.usuarioId, usuarioId));
 
     const meta = metaSalva?.minutos ?? META_PADRAO;
     const praticados = porInstrumento.flatMap((p) => {
@@ -103,6 +103,7 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
       sequencia: sequencia(porDia.map((d) => d.dia), hoje),
       semana: Array.from({ length: 7 }, (_, i) => somarDias(hoje, i - 6)).map((dia) => ({ dia, minutos: minutosDoDia.get(dia) ?? 0 })),
       precisaNivelar: foco === null,
+      lembreteHora: metaSalva?.lembreteHora ?? null,
       itens: montarDia({
         hoje, meta, minutosFeitos, trilhas: TRILHAS, foco,
         recentes: praticados.filter((p) => p.dia >= somarDias(hoje, -DIAS_RECENTE)).map((p) => p.instrumento),
@@ -117,6 +118,12 @@ export async function definirMeta(banco: Banco, usuarioId: string, { minutos }: 
   await comContexto(banco, { usuarioId }, (tx) => tx.insert(metasPratica).values({ usuarioId, minutos })
     .onConflictDoUpdate({ target: metasPratica.usuarioId, set: { minutos } }));
   return { minutos };
+}
+
+export async function definirLembrete(banco: Banco, usuarioId: string, { hora }: LembretePratica): Promise<LembretePratica> {
+  await comContexto(banco, { usuarioId }, (tx) => tx.insert(metasPratica).values({ usuarioId, minutos: META_PADRAO, lembreteHora: hora })
+    .onConflictDoUpdate({ target: metasPratica.usuarioId, set: { lembreteHora: hora } }));
+  return { hora };
 }
 
 export async function conquistasDaPessoa(banco: Banco, usuarioId: string): Promise<Conquista[]> {

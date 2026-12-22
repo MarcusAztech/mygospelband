@@ -22,6 +22,7 @@ import { rotasAvisos } from './rotas/avisos.js';
 import { iniciarAvisos } from './servicos/avisos.js';
 import { criarPush, type EnviadorPush } from './servicos/push.js';
 import { rotasPush } from './rotas/push.js';
+import { rodarLembretesDePratica } from './servicos/lembrete-pratica.js';
 import { rodarResumoSemanal } from './servicos/resumo-semanal.js';
 import { rotasComunidade } from './rotas/comunidade.js';
 import { rotasEnsino } from './rotas/ensino.js';
@@ -156,7 +157,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     const parar = iniciarAvisos(opcoes.banco, {
       enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
-    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o)]);
+    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o)]);
     app.addHook('onClose', async () => parar());
   }
   await app.register(rotasMcp);

@@ -475,6 +475,10 @@ export const NOTA_PARA_CONCLUIR = 70;
 export const MetaPratica = z.object({ minutos: z.number().int().min(10).max(30) });
 export type MetaPratica = z.infer<typeof MetaPratica>;
 
+/** Hora do lembrete de treino no celular, no horário de Brasília; nula é desligado. */
+export const LembretePratica = z.object({ hora: z.number().int().min(6).max(22).nullable() });
+export type LembretePratica = z.infer<typeof LembretePratica>;
+
 const camposItemDoDia = {
   titulo: z.string(),
   instrumento: InstrumentoEnsino,
@@ -504,6 +508,8 @@ export const TreinoDoDia = z.object({
   semana: z.array(z.object({ dia: z.string(), minutos: z.number().int() })),
   /** Verdadeiro para quem ainda não tem instrumento: o app leva ao nivelamento. */
   precisaNivelar: z.boolean(),
+  /** Hora do lembrete no celular (Brasília); nula é desligado. */
+  lembreteHora: z.number().int().nullable(),
   itens: z.array(ItemDoDia),
 });
 export type TreinoDoDia = z.infer<typeof TreinoDoDia>;

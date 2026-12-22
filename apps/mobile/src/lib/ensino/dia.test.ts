@@ -4,7 +4,7 @@ import { DO_TREINO_DA_MUSICA, fraseSequencia, letrasDaSemana, resumoDoDia, rotaD
 
 const aula = (aulaId: string, feito = false): ItemDoDia => ({ tipo: 'aula', aulaId, titulo: aulaId, instrumento: 'baixo', minutos: 5, motivo: '', feito, nota: feito ? 80 : null });
 const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
-  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, itens: [], ...mais });
+  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: null, itens: [], ...mais });
 
 describe('treino de hoje na tela', () => {
   it('aponta o primeiro que falta e enche a barra pela meta', () => {
