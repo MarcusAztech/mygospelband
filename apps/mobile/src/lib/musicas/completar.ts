@@ -1,9 +1,9 @@
 import type { Musica, SalvarMusica, SalvarVersao } from '@mgb/contratos';
 import { paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia, type RascunhoVersao } from './rascunhos';
-import { duracaoDoMapa, semAutor, tomSugerido, versaoPrincipal } from './dados';
+import { duracaoDoMapa, semAndamento, semAutor, tomSugerido, versaoPrincipal } from './dados';
 
-export interface Resposta { autores: string; interprete: string; tom: string; duracao: string }
-export const semResposta: Resposta = { autores: '', interprete: '', tom: '', duracao: '' };
+export interface Resposta { autores: string; interprete: string; tom: string; bpm: string; duracao: string; temas: string[] }
+export const semResposta: Resposta = { autores: '', interprete: '', tom: '', bpm: '', duracao: '', temas: [] };
 
 /** O que a sequência pergunta desta música: só o que ela ainda não tem. */
 export function perguntas(m: Musica) {
@@ -12,7 +12,10 @@ export function perguntas(m: Musica) {
     autores: semAutor(m),
     interprete: !v?.interprete,
     tom: !tomSugerido(m, v),
+    bpm: semAndamento(m),
     duracao: !(v && (v.duracaoSegundos ?? duracaoDoMapa(v.mapa, v.bpm, v.compasso))),
+    // A do catálogo é igual para todas as igrejas: aqui não dá para marcar.
+    temas: m.camada === 'igreja' && m.temas.length === 0,
   };
 }
 
@@ -23,15 +26,17 @@ export function paraGravar(m: Musica, r: Resposta): Gravar | null {
   const principal = versaoPrincipal(m);
   // A versão de referência do catálogo não é da igreja: os dados dela viram a primeira versão da igreja.
   const base: RascunhoVersao = principal ? { ...rascunhoDaVersao(principal), principal: principal.daIgreja && principal.principal } : versaoVazia;
-  const contou = !!(r.interprete.trim() || r.tom || r.duracao.trim());
+  const contou = !!(r.interprete.trim() || r.tom || r.bpm.trim() || r.duracao.trim());
   const corpo = contou
-    ? paraVersao({ ...base, interprete: r.interprete.trim() || base.interprete, tom: r.tom || base.tom, duracao: r.duracao.trim() || base.duracao })
+    ? paraVersao({ ...base, interprete: r.interprete.trim() || base.interprete, tom: r.tom || base.tom, bpm: r.bpm.trim() || base.bpm, duracao: r.duracao.trim() || base.duracao })
     : null;
   if (contou && !corpo) return null;
   const autores = r.autores.split(',').some((a) => a.trim());
-  if (!corpo && !autores) return null;
+  const temas = r.temas.length > 0;
+  if (!corpo && !autores && !temas) return null;
   return {
-    musica: autores ? paraMusica({ ...rascunhoDaMusica(m), autores: r.autores }) : null,
+    musica: autores || temas
+      ? paraMusica({ ...rascunhoDaMusica(m), ...(autores ? { autores: r.autores } : {}), ...(temas ? { temas: r.temas } : {}) }) : null,
     versao: corpo ? { corpo, ...(principal?.daIgreja ? { id: principal.id } : {}) } : null,
   };
 }

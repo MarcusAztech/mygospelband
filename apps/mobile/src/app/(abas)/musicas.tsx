@@ -11,7 +11,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
-import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, paraCompletar, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { usePelaLetra } from '@/lib/musicas/pela-letra';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
@@ -66,6 +66,7 @@ export default function Musicas() {
   const fechado = separado && !catalogo && !busca.trim() && !tema;
   const visiveis = fechado ? nossas : lista;
   // Só os temas que existem no catálogo viram filtro.
+  const completar = mais ? paraCompletar(todas).length : 0;
   const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
 
   return (
@@ -81,6 +82,7 @@ export default function Musicas() {
       {igrejaId && mais && (
         <Cartao>
           <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
+          {completar > 0 && <Acao titulo={`Completar o que falta, uma por vez (${completar})`} aoTocar={() => router.push({ pathname: '/musicas-completar', params: { igrejaId } })} />}
           {todas.some((m) => m.camada === 'igreja') && <Acao titulo="Marcar o momento do culto de várias" aoTocar={() => router.push({ pathname: '/musicas-momentos', params: { igrejaId } })} />}
           {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
           <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
