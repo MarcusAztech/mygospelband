@@ -11,6 +11,7 @@ import { dataBonita } from '@/lib/datas';
 import { ProntidaoEquipe } from '@/lib/prontidao';
 import { Repertorio, RepertorioLido } from '@/lib/repertorio';
 import { RoteiroDoCulto } from '@/lib/ministerio/roteiro';
+import { MandarNaConversa } from '@/lib/ministerio/conversa-culto';
 import { TarefasDoCulto } from '@/lib/ministerio/tarefas';
 import { EscalaDoCulto } from '@/lib/ministerio/escala';
 import { EditarCulto } from '@/lib/ministerio/editar-culto';
@@ -62,6 +63,7 @@ export default function MontarCulto() {
             {culto.observacao && <Texto>{`📝 ${culto.observacao}`}</Texto>}
             <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
               mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
+            {(lider || ministraNoCulto(culto, usuarioId)) && <MandarNaConversa culto={culto} titulo={titulo} igrejaId={igrejaId} token={token!} />}
           </Cartao>
           {culto && !lider && ministraNoCulto(culto, usuarioId) && (
             <Cartao titulo="Você ministra"><Texto>Monte o repertório deste encontro. Quando salvar, dá para avisar a banda por e-mail.</Texto></Cartao>

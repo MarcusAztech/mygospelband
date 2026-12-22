@@ -109,4 +109,10 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const agora = (await pedir(bia, 'GET', `/igrejas/${igreja}/ministerios/${min}/conversa`)).json().itens;
     expect(agora.map((m: { texto: string | null; apagada: boolean }) => [m.texto, m.apagada])).toEqual([[null, true], [null, true]]);
   });
+
+  it('aceita o resumo do encontro (até 2000 letras) e barra acima disso', async () => {
+    const longo = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min}/conversa`, { texto: 'a'.repeat(1800) }));
+    expect(longo.statusCode).toBe(201);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min}/conversa`, { texto: 'a'.repeat(2001) })).statusCode).toBe(400);
+  });
 });
