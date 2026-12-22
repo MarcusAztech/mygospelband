@@ -210,6 +210,38 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(historico.slice(0, 2)).toEqual(['cadastrou 300 músicas de uma vez', 'cadastrou 2 músicas de uma vez']);
   });
 
+  it('músico sugere, a liderança vê e dispensa, e a sugestão some quando a música entra num culto', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Pedida ${rodada}`, origemDeclarada: 'Composição' })).json();
+    expect(m.sugestao).toBeNull();
+    const url = `/igrejas/${igreja}/musicas/${m.id}/sugestao`;
+    const ver = async () => (await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${m.id}`)).json().sugestao;
+    const feita = (await pedir(musico, 'PUT', url, { recado: '  Para a ceia ' })).json().sugestao;
+    expect(feita).toMatchObject({ minha: true, por: [{ recado: 'Para a ceia' }] });
+    expect(await ver()).toMatchObject({ minha: false, por: [{ recado: 'Para a ceia' }] });
+    // De novo não soma: troca o recado.
+    expect((await pedir(musico, 'PUT', url, {})).json().sugestao.por).toEqual([{ nome: feita.por[0].nome, recado: null }]);
+    expect((await pedir(lider, 'PUT', url, {})).json().sugestao.por).toHaveLength(2);
+
+    // Cada um tira só a sua; dispensar todas é da liderança; outra igreja nem vê.
+    expect((await pedir(musico, 'DELETE', `${url}?todas=1`)).statusCode).toBe(403);
+    expect((await pedir(outro, 'PUT', url, {})).statusCode).toBe(404);
+    expect((await pedir(outro, 'PUT', `/igrejas/${outraIgreja}/musicas/${m.id}/sugestao`, {})).statusCode).toBe(404);
+    expect((await pedir(musico, 'DELETE', url)).json().sugestao).toMatchObject({ minha: false, por: [{}] });
+    expect((await pedir(lider, 'DELETE', `${url}?todas=1`)).json().sugestao).toBeNull();
+
+    // Culto antigo não atende o pedido; ensaio também não; culto por vir atende.
+    await pedir(musico, 'PUT', url, {});
+    const marcar = async (dias: number, tipo: string) => {
+      const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + dias * 864e5).toISOString(), tipo })).json();
+      await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto.id}/repertorio`, { itens: [{ musicaId: m.id }] });
+    };
+    await marcar(-7, 'culto');
+    await marcar(2, 'ensaio');
+    expect((await ver()).por).toHaveLength(1);
+    await marcar(7, 'culto');
+    expect(await ver()).toBeNull();
+  });
+
   it('dado inválido responde 400 no formato de erro da API, com o nome do campo', async () => {
     const link = await pedir(lider, 'GET', '/links/dados?url=abc');
     expect([link.statusCode, link.json()]).toEqual([400, { erro: 'dados_invalidos', mensagem: 'Confira o que foi preenchido: url.' }]);

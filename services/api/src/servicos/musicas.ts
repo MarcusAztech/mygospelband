@@ -2,6 +2,7 @@ import { servicoDoLink, type LinkMusica, type Musica, type SalvarVersao, type Us
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
+import { sugestoesDasMusicas } from './sugestoes-musica.js';
 import { cultos, musicas, musicaVersoes, publicacoes, repertorioItens, repertorios } from '../db/esquema/index.js';
 
 /** Catálogo público ("Nosso" e "Da comunidade"), sem login. */
@@ -33,8 +34,10 @@ async function buscar(tx: Transacao, filtro: SQL, limite: number, { daIgrejaAnte
     .orderBy(sql`${musicaVersoes.igrejaId} is null`, desc(musicaVersoes.principal), asc(musicaVersoes.nome));
   const porMusica = Map.groupBy(versoes, (v) => v.musicaId);
   const usos = publico ? null : await usoDasMusicas(tx, lista.map((m) => m.id));
+  const sugestoes = publico ? null : await sugestoesDasMusicas(tx, lista.map((m) => m.id));
   return lista.map((m) => ({
     ...m, versoes: (porMusica.get(m.id) ?? []).map(paraVersao), ...(usos ? { uso: usos.get(m.id) ?? SEM_USO } : {}),
+    ...(sugestoes ? { sugestao: sugestoes.get(m.id) ?? null } : {}),
   }));
 }
 

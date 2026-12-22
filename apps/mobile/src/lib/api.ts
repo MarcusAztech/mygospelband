@@ -188,6 +188,10 @@ export const api = {
   musica: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { token }),
   criarMusica: (token: string, igrejaId: string, corpo: CriarMusicaIgreja) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica, { metodo: 'POST', corpo, token }),
+  sugerirMusica: (token: string, igrejaId: string, id: string, recado: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/sugestao`, Musica, { metodo: 'PUT', corpo: { recado }, token }),
+  tirarSugestao: (token: string, igrejaId: string, id: string, todas = false) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/sugestao${todas ? '?todas=1' : ''}`, Musica, { metodo: 'DELETE', token }),
   criarMusicasEmLote: (token: string, igrejaId: string, itens: CriarMusicasEmLote['itens']) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/lote`, MusicasCriadas, { metodo: 'POST', corpo: { itens }, token }),
   alterarMusica: (token: string, igrejaId: string, id: string, corpo: SalvarMusica) =>

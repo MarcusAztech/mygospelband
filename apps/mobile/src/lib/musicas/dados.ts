@@ -1,4 +1,4 @@
-import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type Tema, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
+import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
 
 export { pulsosDoCompasso };
 
@@ -84,6 +84,18 @@ export function duracaoDoMapa(mapa: ParteMapa[], bpm: number | null, compasso: s
   const compassos = mapa.reduce((s, p) => s + p.vezes * p.compassos!, 0);
   return Math.round((compassos * pulsosDoCompasso(compasso) * 60) / bpm);
 }
+
+/** "Sugerida por Ana" ou "Sugerida por Ana, Beto e mais 2". */
+export function textoSugestao(s: SugestaoMusica | null | undefined): string | null {
+  if (!s?.por.length) return null;
+  const nomes = s.por.map((p) => p.nome.split(' ')[0]);
+  if (nomes.length <= 2) return `Sugerida por ${nomes.join(' e ')}`;
+  return `Sugerida por ${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
+}
+
+/** As que a banda pediu, da mais pedida para a menos. */
+export const sugeridas = (lista: Musica[]): Musica[] =>
+  lista.filter((m) => m.sugestao?.por.length).sort((a, b) => b.sugestao!.por.length - a.sugestao!.por.length);
 
 const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 const diasEntre = (antes: Date, depois: Date) => Math.round((inicioDoDia(depois) - inicioDoDia(antes)) / 86_400_000);
