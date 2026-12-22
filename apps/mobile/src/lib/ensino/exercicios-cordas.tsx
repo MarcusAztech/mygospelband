@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { cores, fontes } from '../tema';
+import { ajusteDe, alturaDe } from './altura';
 import { avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
 import { Medidor } from './medidor';
 import { mapaDaSequencia } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
-import { detectarFrequencia, useEscuta } from './microfone';
-import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, reduzir, volume } from './ouvido';
+import { useEscuta } from './microfone';
+import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, volume } from './ouvido';
 import { tocarNota } from './som';
 
 /* Exercícios de violão, guitarra e baixo: o microfone ouve o instrumento; o braço na tela é a alternativa. */
@@ -20,14 +21,6 @@ interface Props<T extends Exercicio['tipo']> {
   aoTerminar: (nota: number) => void;
   aoAparelho: (a: string) => void;
 }
-
-/** Trecho e faixa de busca conforme a corda mais grave: o baixo precisa de uma janela maior. */
-function ajusteDe(afinacao: number[]) {
-  const grave = afinacao[0]! < 36;
-  return grave ? { tamanho: 8192, fator: 4, minHz: 30, maxHz: 420 } : { tamanho: 4096, fator: 2, minHz: 65, maxHz: 1100 };
-}
-const alturaDe = (buf: Float32Array, taxa: number, a: ReturnType<typeof ajusteDe>) =>
-  detectarFrequencia(reduzir(buf, a.fator), taxa / a.fator, a.minHz, a.maxHz);
 
 const Privacidade = () => <Text style={estilos.aviso}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>;
 

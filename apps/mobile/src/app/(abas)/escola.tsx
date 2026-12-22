@@ -53,6 +53,10 @@ export default function Escola() {
           <Botao secundario titulo="Aprender a minha voz" onPress={() => router.push('/vozes')} />
         </Cartao>
       )}
+      <Cartao titulo="Afinador e metrônomo">
+        <Texto>Afine o instrumento e acerte o andamento em qualquer hora, sem abrir aula.</Texto>
+        <Botao secundario titulo="Abrir as ferramentas" onPress={() => router.push('/ferramentas')} />
+      </Cartao>
       <ConviteProfessor />
       {trilhas.isPending && <ActivityIndicator />}
       {trilhas.isError && <Cartao titulo="Escola"><Texto>Não consegui carregar as trilhas. {trilhas.error.message}</Texto></Cartao>}
