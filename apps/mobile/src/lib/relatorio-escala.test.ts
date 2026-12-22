@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fraseDaPessoa, respostasDaPessoa, resumoDoTico, sobrecarregados } from './relatorio-escala';
 
 const p = (membroId: string, vezes: number, funcoes: { funcao: string; vezes: number }[] = []) => ({
-  membroId, nome: membroId, avatar: null, vezes, confirmou: vezes, recusou: 0, semResposta: 0, funcoes, ultima: null,
+  membroId, nome: membroId, avatar: null, vezes, confirmou: vezes, recusou: 0, semResposta: 0, veio: 0, faltou: 0, funcoes, ultima: null,
 });
 const rel = (pessoas: ReturnType<typeof p>[], cultos = 4): RelatorioEscala =>
   ({ de: '2026-09-01T00:00:00.000Z', ate: '2026-12-01T00:00:00.000Z', cultos, pessoas, funcoes: [], convidados: 0 });
@@ -17,6 +17,7 @@ describe('relatório da escala no app', () => {
   it('respostas sem os zeros', () => {
     expect(respostasDaPessoa({ ...p('a', 3), confirmou: 1, recusou: 1, semResposta: 1 })).toEqual(['1 confirmou', '1 não pôde', '1 sem resposta']);
     expect(respostasDaPessoa(p('b', 0))).toEqual([]);
+    expect(respostasDaPessoa({ ...p('c', 3), veio: 1, faltou: 2 })).toEqual(['3 confirmou', 'faltou 2 vezes']);
   });
 
   it('quem toca o dobro da média aparece como sobrecarregado', () => {

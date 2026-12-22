@@ -20,4 +20,13 @@ describe('relatório da escala', () => {
     expect(r.funcoes[0]).toEqual({ funcao: 'Voz', vezes: 2 });
     expect(r.convidados).toBe(1);
   });
+
+  it('conta a chamada: veio, faltou e sem chamada', () => {
+    const r = resumirEscala([{ membroId: 'a', nome: 'Ana', avatar: null }], [
+      { ...l('a', 'Voz', 'confirmado', 6), presente: true },
+      { ...l('a', 'Voz', 'confirmado', 13), presente: false },
+      l('a', 'Voz', 'confirmado', 20),
+    ]);
+    expect(r.pessoas[0]).toMatchObject({ vezes: 3, veio: 1, faltou: 1 });
+  });
 });

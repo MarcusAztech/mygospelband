@@ -1,4 +1,4 @@
-import { integer, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, membros, ministerios } from './igreja.js';
 import { musicas, musicaVersoes } from './catalogo.js';
@@ -35,6 +35,8 @@ export const escalas = pgTable('escalas', {
   /** O músico não pode e ofereceu a vaga: outro membro pode assumir. Nulo = sem troca pedida. */
   trocaPedidaEm: timestamp({ withTimezone: true }),
   trocaRecado: text(),
+  /** Chamada feita pela liderança depois do culto/ensaio: veio (true), faltou (false), não marcada (nulo). */
+  presente: boolean(),
   ...carimbos,
 });
 

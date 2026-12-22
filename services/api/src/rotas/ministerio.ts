@@ -5,6 +5,7 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
+import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
@@ -334,6 +335,33 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     });
     if (!apagou) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Escala não encontrada.' });
     return res.code(204).send(null);
+  });
+
+  app.put('/igrejas/:igrejaId/escalas/:escalaId/presenca', {
+    schema: {
+      summary: 'Chamada: marca se a pessoa veio ou faltou (liderança)',
+      description: 'Vale a partir de 3 horas antes do encontro. presente nulo desmarca. Entra no relatório "quem tocou quanto".',
+      tags: ['ministério'], operationId: 'definirPresenca', security: seguranca,
+      params: ParamEscala, body: DefinirPresenca,
+      response: { 200: DefinirPresenca, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [e] = await tx.select({ id: escalas.id, funcao: escalas.funcao, data: cultos.data, nome: usuarios.nome, convidado: escalas.convidadoNome })
+        .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+        .leftJoin(membros, eq(membros.id, escalas.membroId)).leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+        .where(eq(escalas.id, req.params.escalaId));
+      if (!e) return 'nao_encontrado' as const;
+      if (e.data.getTime() - Date.now() > 3 * 3_600_000) return 'cedo' as const;
+      await tx.update(escalas).set({ presente: req.body.presente }).where(eq(escalas.id, e.id));
+      await auditar(tx, ctx, 'presenca', 'escalas', e.id, { presente: req.body.presente, funcao: e.funcao, quem: e.nome ?? e.convidado });
+      return 'ok' as const;
+    });
+    if (r === 'nao_encontrado') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Escala não encontrada.' });
+    if (r === 'cedo') return res.code(422).send({ erro: 'ainda_nao', mensagem: 'A chamada abre 3 horas antes do encontro.' });
+    return { presente: req.body.presente };
   });
 
   app.post('/igrejas/:igrejaId/escalas/:escalaId/confirmacao', {

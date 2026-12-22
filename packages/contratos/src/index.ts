@@ -144,6 +144,8 @@ export const ItemEscala = z.object({
   indisponivel: z.boolean(),
   /** A pessoa não pode e ofereceu a vaga para outro membro assumir. */
   troca: z.object({ pedidaEm: z.iso.datetime({ offset: true }), recado: z.string().nullable() }).nullable(),
+  /** Chamada da liderança depois do encontro: veio, faltou ou nulo (não marcada). */
+  presente: z.boolean().nullable(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -559,6 +561,9 @@ export const RelatorioEscala = z.object({
     confirmou: z.number().int(),
     recusou: z.number().int(),
     semResposta: z.number().int(),
+    /** Na chamada da liderança: quantas vezes veio e quantas faltou (o resto não teve chamada). */
+    veio: z.number().int(),
+    faltou: z.number().int(),
     /** Funções em que tocou, da mais frequente para a menos. */
     funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
     ultima: z.iso.datetime({ offset: true }).nullable(),
@@ -654,3 +659,7 @@ export type PedidoDisponibilidade = z.infer<typeof PedidoDisponibilidade>;
 
 export const ListaPedidosDisponibilidade = z.object({ itens: z.array(PedidoDisponibilidade) });
 export type ListaPedidosDisponibilidade = z.infer<typeof ListaPedidosDisponibilidade>;
+
+/** Chamada de uma linha da escala: veio, faltou ou desmarcar (nulo). */
+export const DefinirPresenca = z.object({ presente: z.boolean().nullable() });
+export type DefinirPresenca = z.infer<typeof DefinirPresenca>;
