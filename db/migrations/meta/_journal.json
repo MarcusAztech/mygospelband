@@ -484,6 +484,13 @@
       "when": 1797969986260,
       "tag": "0068_escalas_fixas",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797975164896,
+      "tag": "0069_minimo_por_mes",
+      "breakpoints": true
     }
   ]
 }

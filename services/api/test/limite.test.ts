@@ -85,6 +85,21 @@ describe.skipIf(!temBanco)('limite de escalas por mês', () => {
     expect(cultos.find((c) => c.id === culto2)!.escala[0]!.passouDoLimite).toBe(false);
   });
 
+  it('"quero tocar mais": o mínimo não passa do limite e põe a pessoa na frente do rodízio', async () => {
+    expect((await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/minimo`, { minPorMes: 3 })).statusCode).toBe(422);
+    await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/limite`, { maxPorMes: null });
+    expect((await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/minimo`, { minPorMes: 3 })).json()).toEqual({ minPorMes: 3 });
+    expect((await pedir(ana, 'GET', '/eu')).json().igrejas[0].minPorMes).toBe(3);
+    const m = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((x: { id: string }) => x.id === membroAna);
+    expect(m.minPorMes).toBe(3);
+    // Ana já está no encontro 2 (o 1 ela recusou): no 3, ela tem 1 de 3 e vem na frente com o motivo.
+    const s = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto3}/sugestao`)).json();
+    const daAna = s.sugestoes.find((x: { membroId: string }) => x.membroId === membroAna);
+    expect(daAna.motivo).toBe('quer tocar pelo menos 3 vezes por mês e tem 1 neste mês');
+    await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/minimo`, { minPorMes: null });
+    await pedir(ana, 'PUT', `/igrejas/${igreja}/eu/limite`, { maxPorMes: 1 });
+  });
+
   it('a equipe pula quem chegou no limite', async () => {
     const equipe = (await pedir(lider, 'POST', `/igrejas/${igreja}/equipes`, { nome: 'Time', itens: [{ membroId: membroAna, funcao: 'Voz' }] })).json().id;
     const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto3}/equipe/${equipe}`)).json();

@@ -111,6 +111,8 @@ export const Eu = z.object({
     instrumentos: z.array(Instrumento),
     /** Até quantas vezes por mês eu topo ser escalado nesta igreja; nulo = sem limite. */
     maxPorMes: z.number().int().nullable(),
+    /** "Quero tocar pelo menos N vezes por mês" nesta igreja; nulo = tanto faz. */
+    minPorMes: z.number().int().nullable().optional(),
     /** "Vamos juntos": com quem desta igreja (ids de membro) eu prefiro ser escalado. */
     juntoCom: z.array(z.uuid()),
   })),
@@ -127,6 +129,10 @@ export type MeusInstrumentos = z.infer<typeof MeusInstrumentos>;
 
 export const MeuLimite = z.object({ maxPorMes: z.number().int().min(1).max(31).nullable() });
 export type MeuLimite = z.infer<typeof MeuLimite>;
+
+/** "Quero tocar pelo menos N vezes por mês": o rodízio põe na frente quem ainda não chegou nisso no mês. null = tanto faz. */
+export const MeuMinimo = z.object({ minPorMes: z.number().int().min(1).max(31).nullable() });
+export type MeuMinimo = z.infer<typeof MeuMinimo>;
 
 /** "Vamos juntos": até 5 pessoas da mesma igreja com quem eu prefiro ser escalado (família, carona). */
 export const MeuJunto = z.object({
@@ -166,6 +172,8 @@ export const Membro = z.object({
   avatar: z.string().nullable(),
   /** Até quantas vezes por mês a pessoa topa ser escalada; nulo = sem limite. */
   maxPorMes: z.number().int().nullable(),
+  /** Quer tocar pelo menos tantas vezes por mês; nulo = tanto faz. */
+  minPorMes: z.number().int().nullable().optional(),
 });
 export type Membro = z.infer<typeof Membro>;
 

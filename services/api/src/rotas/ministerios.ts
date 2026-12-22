@@ -1,5 +1,5 @@
 import {
-  DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite,
+  DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite, MeuMinimo,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
@@ -454,6 +454,29 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     await comContexto(app.banco, ctx, (tx) => tx.update(membros).set({ maxPorMes: req.body.maxPorMes })
       .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId))));
     return { maxPorMes: req.body.maxPorMes };
+  });
+
+  app.put('/igrejas/:igrejaId/eu/minimo', {
+    schema: {
+      summary: 'Pelo menos quantas vezes por mês eu quero ser escalado nesta igreja',
+      description: 'Enquanto a pessoa não chega nesse número no mês do encontro, o rodízio e o "Montar o mês" põem ela na frente da fila. '
+        + 'Não passa do limite "até N vezes" (422 se o mínimo for maior). null = tanto faz.',
+      tags: ['igrejas'], operationId: 'definirMeuMinimo', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), body: MeuMinimo,
+      response: { 200: MeuMinimo, 401: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const [eu] = await tx.select({ id: membros.id, max: membros.maxPorMes }).from(membros)
+        .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId)));
+      if (req.body.minPorMes !== null && eu!.max !== null && req.body.minPorMes > eu!.max) return false;
+      await tx.update(membros).set({ minPorMes: req.body.minPorMes }).where(eq(membros.id, eu!.id));
+      return true;
+    });
+    if (!ok) return res.code(422).send({ erro: 'minimo_maior', mensagem: 'O mínimo não pode passar do seu limite de vezes por mês.' });
+    return { minPorMes: req.body.minPorMes };
   });
 
   app.put('/igrejas/:igrejaId/eu/junto', {

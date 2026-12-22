@@ -29,7 +29,7 @@ import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, Su
 import { Substitutos } from '@mgb/contratos';
 import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
 import { Membro, type PapelMembro } from '@mgb/contratos';
-import { DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, MeuHistoricoEscala, MeuJunto, MeuLimite, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
+import { DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, MeuHistoricoEscala, MeuJunto, MeuLimite, MeuMinimo, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
 import { z } from 'zod';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
@@ -166,6 +166,8 @@ export const api = {
   mudarNome: (token: string, nome: string) => pedir('/v1/eu/nome', MudarNome, { metodo: 'PUT', corpo: { nome }, token }),
   definirMeuJunto: (token: string, igrejaId: string, membroIds: string[]) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/junto`, MeuJunto, { metodo: 'PUT', corpo: { membroIds }, token }),
+  definirMeuMinimo: (token: string, igrejaId: string, minPorMes: number | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/minimo`, MeuMinimo, { metodo: 'PUT', corpo: { minPorMes }, token }),
   definirMeuLimite: (token: string, igrejaId: string, maxPorMes: number | null) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/limite`, MeuLimite, { metodo: 'PUT', corpo: { maxPorMes }, token }),
   definirMeusInstrumentos: (token: string, igrejaId: string, instrumentos: InstrumentoContrato[]) =>
