@@ -1,4 +1,4 @@
-import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type Tema, type VersaoMusica } from '@mgb/contratos';
+import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type Tema, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
 
 export { pulsosDoCompasso };
 
@@ -82,4 +82,39 @@ export function duracaoDoMapa(mapa: ParteMapa[], bpm: number | null, compasso: s
   if (!bpm || mapa.length === 0 || mapa.some((p) => !p.compassos)) return null;
   const compassos = mapa.reduce((s, p) => s + p.vezes * p.compassos!, 0);
   return Math.round((compassos * pulsosDoCompasso(compasso) * 60) / bpm);
+}
+
+const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const diasEntre = (antes: Date, depois: Date) => Math.round((inicioDoDia(depois) - inicioDoDia(antes)) / 86_400_000);
+
+/** "hoje", "ontem", "há 5 dias", "há 3 semanas", "há 4 meses". */
+export function haQuanto(iso: string, agora: Date): string {
+  const dias = Math.max(0, diasEntre(new Date(iso), agora));
+  if (dias < 2) return dias === 0 ? 'hoje' : 'ontem';
+  if (dias < 14) return `há ${dias} dias`;
+  if (dias < 60) return `há ${Math.floor(dias / 7)} semanas`;
+  if (dias < 365) return `há ${Math.floor(dias / 30)} meses`;
+  const anos = Math.floor(dias / 365);
+  return `há ${anos} ${anos === 1 ? 'ano' : 'anos'}`;
+}
+
+/** "Tocada há 3 semanas em A · 4 vezes em 6 meses · marcada para 28/12". Nulo se a música nunca entrou em culto. */
+export function textoUso(uso: UsoMusica | undefined, agora = new Date()): string | null {
+  if (!uso) return null;
+  const partes = [
+    uso.ultimaVez && `Tocada ${haQuanto(uso.ultimaVez, agora)}${uso.ultimoTom ? ` em ${uso.ultimoTom}` : ''}`,
+    uso.vezesRecentes > 1 && `${uso.vezesRecentes} vezes em 6 meses`,
+    uso.proximaVez && `marcada para ${new Date(uso.proximaVez).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`,
+  ].filter(Boolean).join(' · ');
+  return partes ? partes[0]!.toUpperCase() + partes.slice(1) : null;
+}
+
+/** Dias sem tocar para a música entrar em "Faz tempo que não toca". */
+export const DIAS_FAZ_TEMPO = 45;
+
+/** As que a igreja já tocou, não toca há um tempo e não estão marcadas, da mais esquecida para a mais recente. */
+export function fazTempo(lista: Musica[], agora = new Date()): Musica[] {
+  return lista
+    .filter((m) => m.uso?.ultimaVez && !m.uso.proximaVez && diasEntre(new Date(m.uso.ultimaVez), agora) >= DIAS_FAZ_TEMPO)
+    .sort((a, b) => a.uso!.ultimaVez!.localeCompare(b.uso!.ultimaVez!));
 }

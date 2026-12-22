@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, filtrarMusicas, lerBpm, lerDuracao, pulsosDoCompasso } from './dados';
+import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, pulsosDoCompasso, textoUso } from './dados';
 import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -19,6 +19,32 @@ describe('dados da música', () => {
   it('o que é da igreja vem antes do catálogo público, sem mudar a ordem de cada grupo', () => {
     const lista = [musica('A', { camada: 'comunidade' }), musica('B'), musica('C', { camada: 'nosso' }), musica('D')];
     expect(daIgrejaPrimeiro(lista).map((m) => m.titulo)).toEqual(['B', 'D', 'A', 'C']);
+  });
+
+  const agora = new Date(2026, 11, 21, 9);
+  const dia = (n: number, hora = 19) => new Date(2026, 11, 21 + n, hora).toISOString();
+  const uso = (extra: object) => ({ ultimaVez: null, ultimoTom: null, proximaVez: null, vezesRecentes: 0, ...extra });
+
+  it('conta a última vez por dia do calendário, não por 24 horas', () => {
+    expect([0, -1, -5, -21, -90, -400].map((n) => haQuanto(dia(n), agora)))
+      .toEqual(['hoje', 'ontem', 'há 5 dias', 'há 3 semanas', 'há 3 meses', 'há 1 ano']);
+  });
+
+  it('resume o uso da música e se cala quando ela nunca entrou em culto', () => {
+    expect(textoUso(uso({ ultimaVez: dia(-21), ultimoTom: 'A', vezesRecentes: 4, proximaVez: dia(7) }), agora))
+      .toBe('Tocada há 3 semanas em A · 4 vezes em 6 meses · marcada para 28/12');
+    expect(textoUso(uso({ proximaVez: dia(7) }), agora)).toBe('Marcada para 28/12');
+    expect(textoUso(uso({}), agora)).toBeNull();
+    expect(textoUso(undefined, agora)).toBeNull();
+  });
+
+  it('faz tempo que não toca: da mais esquecida para a mais recente, sem as marcadas nem as nunca tocadas', () => {
+    const lista = [
+      musica('Recente', { uso: uso({ ultimaVez: dia(-44) }) }), musica('Dois meses', { uso: uso({ ultimaVez: dia(-60) }) }),
+      musica('Um ano', { uso: uso({ ultimaVez: dia(-365) }) }), musica('Marcada', { uso: uso({ ultimaVez: dia(-90), proximaVez: dia(7) }) }),
+      musica('Nunca', { uso: uso({}) }),
+    ];
+    expect(fazTempo(lista, agora).map((m) => m.titulo)).toEqual(['Um ano', 'Dois meses']);
   });
 
   it('a música recém-cadastrada é entregue uma vez só, e só para a igreja certa', () => {

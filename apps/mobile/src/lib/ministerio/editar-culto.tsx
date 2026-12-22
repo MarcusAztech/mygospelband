@@ -31,6 +31,7 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
   const atualizar = () => Promise.all([
     cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
     cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] }),
+    cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] }),
   ]);
   const salvar = useMutation({
     mutationFn: () => api.alterarCulto(token, igrejaId, culto.id, {

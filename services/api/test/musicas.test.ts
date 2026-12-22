@@ -156,6 +156,38 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(curta.at(-1).titulo).toBe(titulo);
   });
 
+  it('diz quando a igreja tocou a música, sem contar ensaio nem o que outra igreja tocou', async () => {
+    const nova = async (token: string, ig: string) =>
+      (await pedir(token, 'POST', `/igrejas/${ig}/musicas`, { titulo: `Uso ${rodada}`, origemDeclarada: 'Composição' })).json();
+    const m = await nova(lider, igreja);
+    expect(m.uso).toEqual({ ultimaVez: null, ultimoTom: null, proximaVez: null, vezesRecentes: 0 });
+    const data = (dias: number) => new Date(Date.now() + dias * 864e5).toISOString();
+    const tocar = async (token: string, ig: string, musica: string, quando: string, tons: string[], tipo = 'culto') => {
+      const culto = (await pedir(token, 'POST', `/igrejas/${ig}/cultos`, { data: quando, tipo })).json();
+      const r = await pedir(token, 'PUT', `/igrejas/${ig}/cultos/${culto.id}/repertorio`, { itens: tons.map((tom) => ({ musicaId: musica, tom })) });
+      expect(r.statusCode).toBeLessThan(300);
+    };
+    const [ultima, proxima] = [data(-10), data(5)];
+    await tocar(lider, igreja, m.id, data(-300), ['C']);
+    await tocar(lider, igreja, m.id, data(-40), ['G']);
+    await tocar(lider, igreja, m.id, ultima, ['A', 'B']); // repetida no mesmo culto conta uma vez
+    await tocar(lider, igreja, m.id, data(-1), ['D'], 'ensaio');
+    await tocar(lider, igreja, m.id, proxima, ['E']);
+    await tocar(lider, igreja, m.id, data(12), ['E']);
+    const uso = { ultimaVez: ultima, ultimoTom: 'A', proximaVez: proxima, vezesRecentes: 2 };
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/musicas/${m.id}`)).json().uso).toEqual(uso);
+    const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/musicas?limite=1000`)).json().itens;
+    expect(lista.find((x: { id: string }) => x.id === m.id).uso).toEqual(uso);
+
+    // Música pública tocada por outra igreja: esta não fica sabendo.
+    const publica = lista.find((x: { camada: string }) => x.camada === 'nosso' || x.camada === 'comunidade');
+    await tocar(outro, outraIgreja, publica.id, data(-3), ['F']);
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/musicas/${publica.id}`)).json().uso.ultimoTom).toBe('F');
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${publica.id}`)).json().uso).toEqual(publica.uso);
+    const semLogin = (await app.inject({ method: 'GET', url: '/v1/musicas' })).json().itens;
+    expect(semLogin.every((x: object) => !('uso' in x))).toBe(true);
+  });
+
   it('dado inválido responde 400 no formato de erro da API, com o nome do campo', async () => {
     const link = await pedir(lider, 'GET', '/links/dados?url=abc');
     expect([link.statusCode, link.json()]).toEqual([400, { erro: 'dados_invalidos', mensagem: 'Confira o que foi preenchido: url.' }]);
