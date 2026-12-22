@@ -1,6 +1,7 @@
 import type { ItemRepertorio, Letra } from '@mgb/contratos';
+import { contraste } from '../cor';
 import { describe, expect, it } from 'vitest';
-import { acharTela, blocosDoCulto, comandoDaTecla, fileirasDoCulto, tamanhoDaLetra, telaDoAviso, telasDaLetra, telasDoCulto, telasDoTexto } from './telao';
+import { acharTela, blocosDoCulto, comandoDaTecla, fileirasDoCulto, fundosDoTelao, tamanhoDaLetra, telaDoAviso, telasDaLetra, telasDoCulto, telasDoTexto, vestir } from './telao';
 
 describe('telasDaLetra', () => {
   it('tira os acordes e começa outra tela a cada parte e linha em branco', () => {
@@ -67,6 +68,21 @@ it('texto corrido quebra em linhas curtas, sem cortar palavra nem perder texto',
   expect(telasDoTexto('Vazio', ' \n\n ')).toEqual([]);
   expect(telaDoAviso('  ')).toBeNull();
   expect(telaDoAviso(Array.from({ length: 12 }, (_, n) => n).join('\n'))!.linhas).toEqual(['0 1 2 3 4 5 6 7 8 9 10 11']);
+});
+
+it('todo fundo deixa a letra branca legível, até com cor clara da igreja', () => {
+  const fundos = fundosDoTelao('#FFE066');
+  expect(fundos.map((f) => f.id)).toContain('igreja');
+  expect(fundos.every((f) => contraste(f.cor, '#FFFFFF') >= 10)).toBe(true);
+  expect(fundosDoTelao(null).map((f) => f.id)).not.toContain('igreja');
+});
+
+it('a aparência vai junto com a tela; sem escolha, a tela fica igual', () => {
+  const tela = telasDoTexto('Aviso', 'Olá')[0]!;
+  expect(vestir(tela, { fundo: 'preto', maiusculas: false }, null)).toEqual(tela);
+  expect(vestir(tela, { fundo: 'azul', maiusculas: true }, null)).toMatchObject({ fundo: expect.stringMatching(/^#[0-9A-F]{6}$/), maiusculas: true });
+  // Fundo da igreja escolhido e a igreja tirou a cor: volta ao preto.
+  expect(vestir(tela, { fundo: 'igreja', maiusculas: false }, null)).toEqual(tela);
 });
 
 it('a letra cabe na tela e nunca fica pequena demais', () => {

@@ -81,5 +81,7 @@ describe.skipIf(!temBanco)('telão pela internet', () => {
       expect((await pedir(outro, 'PUT', u, { ativo: true, tela })).statusCode).toBe(404);
     }
     expect((await pedir(membro, 'PUT', url, { ativo: true, tela: { ...tela, linhas: Array(9).fill('x') } })).statusCode).toBe(400);
+    expect((await pedir(membro, 'PUT', url, { ativo: true, tela: { ...tela, fundo: 'red' } })).statusCode).toBe(400);
+    expect((await pedir(membro, 'PUT', url, { ativo: true, tela: { ...tela, fundo: '#102030', maiusculas: true } })).json().tela).toMatchObject({ fundo: '#102030', maiusculas: true });
   });
 });

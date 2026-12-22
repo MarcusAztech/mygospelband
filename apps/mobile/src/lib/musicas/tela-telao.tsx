@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-nat
 import { fontes } from '../tema';
 import { comandoDaTecla, tamanhoDaLetra, type Comando, type TelaTelao } from './telao';
 
-/** O telão é sempre preto com letra branca, seja qual for o tema do app: é o que se lê de longe e não ofusca. */
+/** O telão tem letra branca em fundo escuro, seja qual for o tema do app: é o que se lê de longe e não ofusca. */
 export const PRETO = '#000000';
 export const BRANCO = '#FFFFFF';
 
@@ -69,10 +69,10 @@ export function LetraNoTelao({ tela, largura, altura }: { tela: TelaTelao | null
   const janela = useWindowDimensions();
   const l = largura ?? janela.width;
   const a = altura ?? janela.height;
-  const fontSize = tela ? tamanhoDaLetra(tela.linhas, l, a) : 0;
+  const fontSize = tela ? tamanhoDaLetra(tela.linhas, l, a, tela.maiusculas) : 0;
   return (
-    <View style={[estilos.tela, { width: l, height: a }]}>
-      {tela?.linhas.map((linha, n) => <Text key={n} style={[estilos.linha, { fontSize, lineHeight: fontSize * 1.3 }]}>{linha}</Text>)}
+    <View style={[estilos.tela, { width: l, height: a, backgroundColor: tela?.fundo ?? PRETO }]}>
+      {tela?.linhas.map((linha, n) => <Text key={n} style={[estilos.linha, { fontSize, lineHeight: fontSize * 1.3 }, tela.maiusculas && { textTransform: 'uppercase' }]}>{linha}</Text>)}
     </View>
   );
 }
