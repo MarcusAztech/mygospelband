@@ -48,7 +48,7 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
     const tinhaGente = culto.escala.length > 0;
     return (
       <Cartao titulo="Cancelado">
-        <Texto>{tinhaGente ? `Avise as ${culto.escala.length} pessoas da escala no grupo:` : 'Pronto, saiu da agenda.'}</Texto>
+        <Texto>{tinhaGente ? 'Quem está na escala recebe um e-mail avisando. Se quiser, avise também no grupo:' : 'Pronto, saiu da agenda.'}</Texto>
         {tinhaGente && <Botao titulo="Avisar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(cancelado))} />}
         <Botao secundario titulo="Voltar" onPress={() => { void atualizar(); aoCancelar(); }} />
       </Cartao>
@@ -90,6 +90,7 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
       <Texto suave>Local</Texto>
       <Campo value={local} onChangeText={setLocal} placeholder="Templo principal" />
       {!iso && <Texto>Confira a data e o horário.</Texto>}
+      {culto.escala.length > 0 && <Texto suave>Se mudar o dia, o horário ou o local, quem está na escala recebe um e-mail.</Texto>}
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}
       <Botao titulo="Salvar" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!iso} />
       <Botao secundario titulo="Desistir" onPress={() => setModo('fechado')} />

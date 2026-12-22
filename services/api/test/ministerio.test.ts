@@ -236,14 +236,33 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect((await pedir(musico, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { local: 'Sala 2' })).statusCode).toBe(403);
     expect((await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, {})).statusCode).toBe(400);
     const nova = new Date(quarta.getTime() + 86_400_000).toISOString();
+    const paraMusico = () => enviador.mensagens.filter((x) => x.para === `musico-${rodada}@exemplo.com`);
+    const antesMudar = paraMusico().length;
     const m = await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { data: nova, local: 'Sala 2', titulo: null });
     expect(m.statusCode).toBe(200);
+    await new Promise((r) => setTimeout(r, 50));
+    const mudou = paraMusico().slice(antesMudar);
+    expect(mudou).toHaveLength(1);
+    expect(mudou[0]!.assunto).toMatch(/^Mudou o horário: ensaio agora é /);
+    expect(mudou[0]!.texto).toContain('Antes: ');
+    expect(mudou[0]!.texto).toContain('Onde: Sala 2');
+    expect(mudou[0]!.texto).toContain('/v1/avisos/escala/');
+    // Mudar só o nome não manda e-mail.
+    await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { titulo: 'Geral' });
+    await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { titulo: null });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(paraMusico().length).toBe(antesMudar + 1);
     expect(m.json()).toMatchObject({ tipo: 'ensaio', titulo: null, local: 'Sala 2', data: nova });
     expect(m.json().escala).toHaveLength(1);
 
     expect((await pedir(outroLider, 'DELETE', `/igrejas/${outraIgreja}/cultos/${id}`)).statusCode).toBe(404);
     expect((await pedir(musico, 'DELETE', `/igrejas/${igreja}/cultos/${id}`)).statusCode).toBe(403);
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/cultos/${id}`)).statusCode).toBe(204);
+    await new Promise((r) => setTimeout(r, 50));
+    const cancelado = paraMusico().at(-1)!;
+    expect(cancelado.assunto).toMatch(/^Cancelado: ensaio de /);
+    expect(cancelado.texto).toContain('cancelou o ensaio de');
+    expect(cancelado.texto).toContain('Violão');
     const depois = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
     expect(depois.some((c: { id: string }) => c.id === id)).toBe(false);
 
