@@ -49,6 +49,8 @@ import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
+import { planoDaIgreja } from '../servicos/cobranca.js';
+import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
 
@@ -71,7 +73,7 @@ const semIgreja = { isError: true, content: [{ type: 'text' as const, text: 'Igr
  * Servidor MCP só de leitura (ADR 0001 da revisão crítica): na F1 nenhuma ferramenta grava nada.
  * Cada ferramenta chama a mesma consulta da rota REST correspondente.
  */
-export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null): McpServer {
+export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null, cobranca: Cobranca | null): McpServer {
   const servidor = new McpServer({ name: 'mygospelband', version: VERSAO });
 
   servidor.registerTool('eu', {
@@ -386,6 +388,20 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       encontros: cultos.map((c) => ({ id: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local, pessoas: c.escala.filter((e) => e.confirmacao !== 'recusado').length, musicas: c.repertorio.length })),
       pendencias,
     });
+  });
+
+  servidor.registerTool('assinatura_ver', {
+    title: 'Ver o plano e a assinatura da igreja',
+    description: 'Planos com preço e limites, quantas pessoas e ministérios a igreja tem e a assinatura atual (plano, situação, próxima cobrança). Não contrata nem cancela. Só liderança. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê a assinatura.' }] };
+    }
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => planoDaIgreja(tx, igrejaId, cobranca)));
   });
 
   servidor.registerTool('convidados_listar', {
@@ -762,7 +778,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
  */
 export const rotasMcp: FastifyPluginAsync = async (app) => {
   app.post('/mcp', { onRequest: app.exigirLogin, schema: { hide: true } }, async (req, res) => {
-    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor);
+    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor, app.cobranca);
     const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.hijack();
     res.raw.on('close', () => {

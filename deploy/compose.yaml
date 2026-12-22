@@ -42,6 +42,10 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       PROFESSOR_POR_DIA: ${PROFESSOR_POR_DIA:-}
       PROFESSOR_POR_MES: ${PROFESSOR_POR_MES:-}
+      # Opcional: liga a cobrança das igrejas em modo de teste (a API recusa chave real).
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PIX: ${STRIPE_PIX:-}
       ORIGENS_PERMITIDAS: ${ORIGENS_PERMITIDAS:-https://${HOST_API}}  # o app web é servido na mesma origem
     # O túnel da Cloudflare (rede mgb_tunel, só túnel + API) aponta para http://mygospelband-api:3000;
     # por isso o nome do contêiner não pode mudar. O firewall fecha 80/443 de fora.

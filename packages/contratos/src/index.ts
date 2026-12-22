@@ -30,6 +30,7 @@ export * from './convidados.js';
 export * from './ministro.js';
 export * from './push.js';
 export * from './tarefas.js';
+export * from './planos.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -261,13 +262,13 @@ export type ListaIndisponibilidades = z.infer<typeof ListaIndisponibilidades>;
 export const ItemHistorico = z.object({
   id: z.uuid(),
   quando: z.string(),
-  /** Quem fez. Nulo quando a conta foi apagada. */
+  /** Quem fez. Nulo quando a conta foi apagada ou quando foi o próprio app (assinatura). */
   quem: z.object({ nome: z.string(), avatar: z.string().nullable() }).nullable(),
   /** O que aconteceu, em português, sem a pessoa (ex.: "escalou Ana em Teclado"). */
   frase: z.string(),
   acao: z.string(),
   entidade: z.string(),
-  /** "api" = pelo app; "sistema" = pelo link do e-mail; "mcp" = por um assistente. */
+  /** "api" = pelo app; "sistema" = pelo link do e-mail ou, na assinatura, pelo aviso do Stripe; "mcp" = por um assistente. */
   via: z.string(),
 });
 export type ItemHistorico = z.infer<typeof ItemHistorico>;

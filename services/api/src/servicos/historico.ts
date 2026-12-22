@@ -2,7 +2,7 @@ import type { ItemHistorico, ListaHistorico } from '@mgb/contratos';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { auditoria, membros, usuarios } from '../db/esquema/index.js';
-import { nomeDoMes } from '@mgb/contratos';
+import { buscarPlano, nomeDoMes } from '@mgb/contratos';
 
 type Dados = Record<string, unknown> | null;
 
@@ -81,6 +81,13 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'anexar:versao_partituras': return `anexou a partitura${aspas(d.nome)}`;
     case 'anexar:telao_imagens': return `guardou a imagem do telão${aspas(d.nome)}`;
     case 'retirar:versao_partituras': return 'retirou uma partitura a pedido de quem tem o direito';
+    case 'atualizar:assinaturas': {
+      const plano = buscarPlano(String(d.plano))?.nome ?? 'da igreja';
+      if (d.situacao === 'encerrada') return `registrou o fim da assinatura do plano ${plano}`;
+      if (d.situacao === 'atrasada') return `registrou um pagamento atrasado do plano ${plano}`;
+      if (d.situacao === 'processando') return `está confirmando o pagamento do plano ${plano}`;
+      return d.cancelaNoFim ? `registrou o cancelamento do plano ${plano}, que vale até o fim do período` : `registrou a assinatura do plano ${plano}`;
+    }
     default: break;
   }
   const sujeito = SUJEITO[entidade] ?? entidade.replace(/_/g, ' ');

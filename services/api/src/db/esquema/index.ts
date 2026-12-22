@@ -14,3 +14,4 @@ export * from './disponibilidade.js';
 export * from './equipes.js';
 export * from './push.js';
 export * from './tarefas.js';
+export * from './assinaturas.js';
