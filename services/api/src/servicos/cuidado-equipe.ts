@@ -17,17 +17,17 @@ function juntarPorEncontro(es: EscalaLida[]) {
 }
 
 type Linha = { membro_id: string; usuario_id: string | null; nome: string | null; avatar: string | null; entrou_em: Date | string;
-  datas: (string | null)[] | null; confirmacoes: (string | null)[] | null; presencas: (boolean | null)[] | null; pausa_ate: string | null };
+  datas: (string | null)[] | null; confirmacoes: (string | null)[] | null; presencas: (boolean | null)[] | null; pausa_ate: string | null; min_por_mes: number | null };
 
 /**
- * Quem precisa de atenção num ministério: parado, recusando seguido, confirmando e faltando, ou puxado demais.
+ * Quem precisa de atenção num ministério: parado, recusando seguido, confirmando e faltando, puxado demais, ou abaixo do "quero tocar mais" no mês.
  * Olha 90 dias para trás e 60 para frente; ignora rascunho. Quem está de pausa (não pode por 7+ dias cobrindo hoje) só aparece se estiver puxado. Roda dentro de comContexto. Nulo = ministério não existe.
  */
 export async function cuidadoDoMinisterio(tx: Transacao, ministerioId: string, agora = new Date()): Promise<CuidadoEquipe | null> {
   const { rows: existe } = await tx.execute(sql`SELECT 1 FROM ministerios WHERE id = ${ministerioId}`);
   if (!existe.length) return null;
   const { rows } = await tx.execute<Linha>(sql`
-    SELECT mm.membro_id, m.usuario_id, u.nome, u.avatar, mm.criado_em AS entrou_em,
+    SELECT mm.membro_id, m.usuario_id, u.nome, u.avatar, mm.criado_em AS entrou_em, m.min_por_mes,
       array_agg((extract(epoch FROM c.data) * 1000)::bigint::text ORDER BY c.data DESC) FILTER (WHERE c.id IS NOT NULL) AS datas,
       array_agg(e.confirmacao::text ORDER BY c.data DESC) FILTER (WHERE c.id IS NOT NULL) AS confirmacoes,
       array_agg(e.presente ORDER BY c.data DESC) FILTER (WHERE c.id IS NOT NULL) AS presencas,
@@ -39,10 +39,10 @@ export async function cuidadoDoMinisterio(tx: Transacao, ministerioId: string, a
     LEFT JOIN cultos c ON c.id = e.culto_id AND c.ministerio_id = mm.ministerio_id
       AND c.data BETWEEN ${new Date(agora.getTime() - 90 * 86_400_000)} AND ${new Date(agora.getTime() + 60 * 86_400_000)}
     WHERE mm.ministerio_id = ${ministerioId}
-    GROUP BY mm.membro_id, m.usuario_id, u.nome, u.avatar, mm.criado_em`);
+    GROUP BY mm.membro_id, m.usuario_id, u.nome, u.avatar, mm.criado_em, m.min_por_mes`);
   const pessoas: DadosPessoa[] = rows.map((r) => ({
     membroId: r.membro_id, usuarioId: r.usuario_id, nome: r.nome ?? 'Conta removida', avatar: r.avatar, entrouEm: new Date(r.entrou_em),
-    pausaAte: r.pausa_ate ? new Date(Number(r.pausa_ate)) : null,
+    pausaAte: r.pausa_ate ? new Date(Number(r.pausa_ate)) : null, minPorMes: r.min_por_mes,
     escalas: juntarPorEncontro((r.datas ?? []).map((d, i) => ({ data: new Date(Number(d)), confirmacao: (r.confirmacoes?.[i] ?? 'pendente') as Confirmacao, presente: r.presencas?.[i] ?? null }))),
   }));
   return { ministerioId, ...cuidadoDaEquipe(pessoas, agora) };

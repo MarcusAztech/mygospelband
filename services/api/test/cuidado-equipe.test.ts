@@ -28,6 +28,17 @@ describe('regra do cuidado com a equipe', () => {
     expect(r.mediaVezes30).toBe(0.9);
   });
 
+  it('quem pediu "pelo menos N vezes por mês" e está abaixo no mês aparece por último, como quer_mais', () => {
+    const r = cuidadoDaEquipe([
+      { ...pessoa('Hugo Reis', [{ data: dias(5), confirmacao: 'confirmado' }, { data: dias(-3), confirmacao: 'confirmado' }]), minPorMes: 2 },
+      { ...pessoa('Iara', [{ data: dias(10), confirmacao: 'pendente' }]), minPorMes: 1 },
+      { ...pessoa('Juca', [{ data: dias(8), confirmacao: 'recusado' }, { data: dias(-2), confirmacao: 'confirmado' }]), minPorMes: 1 },
+    ], agora);
+    expect(r.itens.map((i) => [i.nome, i.alerta])).toEqual([['Hugo Reis', 'quer_mais'], ['Juca', 'quer_mais']]);
+    expect(r.itens[0]!.frase).toBe('Hugo pediu para tocar pelo menos 2 vezes por mês e tem 1 em março. Dá para pôr mais.');
+    expect(r.itens[1]!.frase).toBe('Juca pediu para tocar pelo menos 1 vez por mês e ainda não tem nenhuma em março. Dá para pôr mais.');
+  });
+
   it('quem está de pausa (férias) não aparece como parado nem recusando', () => {
     const r = cuidadoDaEquipe([
       { ...pessoa('Fê', []), pausaAte: dias(20) },
