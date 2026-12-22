@@ -8,10 +8,13 @@ export const posicao = ({ passo }: NotaEscrita, clave: Clave) => passo - LINHA_D
 export interface Leitura { em: number; erros: number; errada: number | null; deprimeira: boolean[] }
 export const COMECO: Leitura = { em: 0, erros: 0, errada: null, deprimeira: [] };
 
-export function lerTecla(e: Leitura, tecla: number, notas: NotaEscrita[]): Leitura {
-  const alvo = notas[e.em];
-  if (!alvo) return e;
-  if (tecla !== midiEscrito(alvo)) return { ...e, erros: e.erros + 1, errada: tecla };
+export const lerTecla = (e: Leitura, tecla: number, notas: NotaEscrita[]) => andar(e, tecla, notas.map(midiEscrito));
+
+/** Uma nota tocada por vez, na ordem de `alvos`: a certa anda, a errada fica no lugar. */
+export function andar(e: Leitura, tecla: number, alvos: number[], igual = (a: number, b: number) => a === b): Leitura {
+  const alvo = alvos[e.em];
+  if (alvo === undefined) return e;
+  if (!igual(tecla, alvo)) return { ...e, erros: e.erros + 1, errada: tecla };
   return { em: e.em + 1, erros: 0, errada: null, deprimeira: [...e.deprimeira, e.erros === 0] };
 }
 
