@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { fraseDaChegada } from '@mgb/contratos';
+import { fraseDaChegada, type ItemRepertorio } from '@mgb/contratos';
 
 /** Assinatura do link da agenda: muda quando a versão muda (link antigo deixa de valer). */
 export function assinaturaAgenda(segredo: string, usuarioId: string, versao: number): string {
@@ -33,6 +33,8 @@ export interface EventoAgenda {
   titulo?: string | null;
   chegada_min?: number | null;
   observacao?: string | null;
+  /** Músicas do encontro (só dos próximos), para a agenda já mostrar o que ensaiar. */
+  repertorio?: ItemRepertorio[];
 }
 
 /** Texto do iCalendar: escapa \, ; , e quebras de linha (RFC 5545, 3.3.11). */
@@ -75,7 +77,8 @@ export function montarIcs(nome: string, eventos: EventoAgenda[], urlPublica: str
     const situacao = e.confirmacao === 'confirmado' ? 'confirmado' : 'ainda sem resposta';
     const descricao = [`Sua função: ${e.funcao} (${situacao})`, fraseDaChegada(e.data, e.chegada_min),
       e.observacao ? `Recado: ${e.observacao}` : null, e.equipe ? `Equipe: ${e.equipe}` : null,
-      `Repertório e escala: ${base}/culto/${e.culto_id}`].filter(Boolean).join('\n');
+      e.repertorio?.length ? `Repertório:\n${e.repertorio.slice().sort((a, b) => a.ordem - b.ordem).map((m, i) => `${i + 1}. ${m.titulo}${(m.tom ?? m.versao?.tom) ? ` (${m.tom ?? m.versao?.tom})` : ''}`).join('\n')}` : null,
+      `${e.repertorio?.length ? 'Letra, cifra e escala' : 'Repertório e escala'}: ${base}/culto/${e.culto_id}`].filter(Boolean).join('\n');
     linhas.push('BEGIN:VEVENT',
       `UID:${e.escala_id}@mygospelband`,
       `DTSTAMP:${utc(agora)}`,
