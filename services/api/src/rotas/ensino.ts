@@ -1,4 +1,4 @@
-import { Aquecimento, Aula, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, Aula, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -21,6 +21,7 @@ import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
 import { verPulso } from '../servicos/pulso.js';
+import { rodadaDePuxar } from '../servicos/puxar.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
 import { conquistasDaPessoa, definirLembrete, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
@@ -213,6 +214,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       querystring: z.object({ nivel: z.coerce.number().pipe(NivelOuvido).optional() }), response: { 200: TreinoDePulso, 400: Erro, 401: Erro },
     },
   }, async (req) => verPulso(logado.banco, req.usuarioId!, req.query.nivel));
+
+  logado.get('/puxar/rodada', {
+    schema: {
+      summary: 'Uma rodada de puxar a música no andamento certo',
+      description: 'Quatro andamentos para começar de memória, das músicas com BPM dos cultos recentes e próximos; o que faltar vem de andamentos comuns. '
+        + '`ouvir` diz se o andamento toca antes e `noMeio` é outro que toca entre ouvir e puxar. Sem nível, vale o que as minhas últimas notas pedem.',
+      tags: ['ensino'], operationId: 'verRodadaPuxar', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      response: { 200: RodadaPuxar, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDePuxar(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/leitura/rodada', {
     schema: {

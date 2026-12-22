@@ -11,6 +11,7 @@ export const RAPIDOS = {
   ritmo: { icone: '🥁', nome: 'Ler ritmo', explica: 'Leia as figuras e toque no tempo.', rota: '/ritmo' },
   eco: { icone: '👏', nome: 'Repetir o ritmo', explica: 'O app bate um ritmo e você responde no compasso seguinte.', rota: '/eco' },
   pulso: { icone: '🧭', nome: 'Segurar o tempo', explica: 'O metrônomo some e você continua.', rota: '/pulso' },
+  puxar: { icone: '🚦', nome: 'Puxar a música', explica: 'Comece no andamento certo, de memória.', rota: '/puxar' },
   leitura: { icone: '🎼', nome: 'Ler notas', explica: 'Leia a pauta e toque no tecladinho.', rota: '/notas' },
   tom: { icone: '🔀', nome: 'Mudar de tom', explica: 'Troque os acordes de cabeça.', rota: '/mudar-tom' },
   escalas: { icone: '🎶', nome: 'Escalas', explica: 'Ache as notas do tom no instrumento.', rota: '/escalas' },
@@ -63,7 +64,7 @@ export const separarTreinos = (itens: Item[]) => ({ meus: itens.filter((i) => i.
 /** Na ordem da Escola: do que todos treinam ao que é de um instrumento só. */
 const ASSUNTOS: { nome: string; icone: string; tipos: PraticaLivre[] }[] = [
   { nome: 'Ouvido', icone: '🎧', tipos: ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases'] },
-  { nome: 'Ritmo', icone: '🥁', tipos: ['ritmo', 'eco', 'pulso'] },
+  { nome: 'Ritmo', icone: '🥁', tipos: ['ritmo', 'eco', 'pulso', 'puxar'] },
   { nome: 'Leitura e tons', icone: '🎼', tipos: ['leitura', 'tom', 'graus'] },
   { nome: 'No instrumento', icone: '🎸', tipos: ['batidas', 'escalas', 'trocas'] },
   { nome: 'Voz', icone: '🎤', tipos: ['vozes', 'aquecer'] },

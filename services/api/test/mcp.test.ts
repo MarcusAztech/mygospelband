@@ -119,6 +119,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'publicacoes_listar',
       'pulso_ver',
       'push_aparelhos_ver',
+      'puxar_rodada_ver',
       'qualidade_notas_ver',
       'recados_listar',
       'repertorios_listar',

@@ -13,6 +13,13 @@ const COMUNS = [60, 80, 110];
 
 export interface MusicaComBpm { titulo: string; bpm: number | null; compasso: string | null }
 
+/** A música que dá para bater um toque por pulso, ou nada. Sem compasso no cadastro, vale 4/4. */
+export function paraBater({ titulo, bpm, compasso }: MusicaComBpm): { titulo: string; bpm: number; compasso: AndamentoDoPulso['compasso'] }[] {
+  const c = Compasso.safeParse(compasso ?? '4/4').data;
+  // O 7/8 não tem um pulso igual para bater.
+  return !bpm || bpm < BPM_MINIMO || bpm > BPM_MAXIMO || !c || c === '7/8' ? [] : [{ titulo, bpm, compasso: c }];
+}
+
 /** Os andamentos das músicas, sem repetir o mesmo BPM e compasso; sem nenhum, um lento, um médio e um rápido. */
 export function treinoDePulso(nivel: NivelOuvido, musicas: MusicaComBpm[]): TreinoDePulso {
   const { com, sem, vezes } = NIVEIS[nivel];
@@ -23,12 +30,9 @@ export function treinoDePulso(nivel: NivelOuvido, musicas: MusicaComBpm[]): Trei
     return { titulo, bpm, compasso, pulsos, comClique: com * dobro, semClique: sem * dobro };
   };
   const delas = new Map<string, AndamentoDoPulso>();
-  for (const { titulo, bpm, compasso } of musicas) {
-    const c = Compasso.safeParse(compasso ?? '4/4').data;
-    // O 7/8 não tem um pulso igual para bater.
-    if (!bpm || bpm < BPM_MINIMO || bpm > BPM_MAXIMO || !c || c === '7/8') continue;
-    const chave = `${bpm} ${c}`;
-    if (delas.size < MAXIMO && !delas.has(chave)) delas.set(chave, montar(titulo, bpm, c));
+  for (const { titulo, bpm, compasso } of musicas.flatMap(paraBater)) {
+    const chave = `${bpm} ${compasso}`;
+    if (delas.size < MAXIMO && !delas.has(chave)) delas.set(chave, montar(titulo, bpm, compasso));
   }
   return { nivel, vezes, andamentos: delas.size ? [...delas.values()] : COMUNS.map((bpm) => montar(null, bpm, '4/4')) };
 }
