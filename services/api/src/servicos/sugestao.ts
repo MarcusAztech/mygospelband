@@ -120,7 +120,7 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
       .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
       .where(doMinisterio.length ? notInArray(membros.id, doMinisterio) : undefined);
 
-  const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, aprendiz: escalas.aprendiz, nome: usuarios.nome }).from(escalas)
+  const naEscala = await tx.select({ membroId: escalas.membroId, funcao: escalas.funcao, aprendiz: escalas.aprendiz, nome: usuarios.nome, confirmacao: escalas.confirmacao }).from(escalas)
     .leftJoin(membros, eq(membros.id, escalas.membroId)).leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(eq(escalas.cultoId, culto.id));
   const inicioDia = new Date(culto.data.getTime() - DIA / 2);
@@ -171,8 +171,7 @@ export async function sugestaoDoCulto(tx: Transacao, cultoId: string, comDeFora 
   const { ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
     naEscala.filter((e) => !e.aprendiz).map((e) => e.funcao), ministerio?.vagas);
-  const jaEscalados = new Map(naEscala.flatMap((e) => (e.membroId && e.nome ? [[e.membroId, e.nome] as const] : [])));
-  const s = sugerir(vagas, candidatos, jaEscalados);
+  const s = sugerir(vagas, candidatos, quemVai(naEscala));
   if (!comDeFora || !ministerio || s.semGente.length === 0) return s;
   const fora = (await candidatosDoCulto(tx, cultoId, true))?.candidatos ?? [];
   return { ...s, deFora: deOutrosMinisterios(s.semGente, fora) };
@@ -201,13 +200,33 @@ export async function substitutosDoCulto(tx: Transacao, cultoId: string, funcao:
   if (!dados) return null;
   const instrumento = (Object.keys(FUNCAO) as Instrumento[]).find((i) => FUNCAO[i] === funcao);
   const lista = dados.candidatos.filter((c) => !instrumento || c.instrumentos.includes(instrumento));
-  const doMinisterio = lista.sort(ordemRodizio).slice(0, 5)
-    .map((c) => ({ membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: motivo(c) }));
+  const doMinisterio = substitutosEmOrdem(lista, quemVai(dados.naEscala));
   // Ninguém livre no ministério: gente da igreja que toca o instrumento (pelo cadastro) e está livre no dia.
   if (doMinisterio.length || !dados.ministerio || !instrumento) return doMinisterio;
   const fora = (await candidatosDoCulto(tx, cultoId, true))?.candidatos ?? [];
   return fora.filter((c) => c.instrumentos.includes(instrumento)).sort(ordemRodizio).slice(0, 5)
     .map((c) => ({ membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: `de outro ministério, ${motivo(c)}` }));
+}
+
+/** membroId → nome de quem está na escala do encontro e não recusou. */
+function quemVai(naEscala: { membroId: string | null; nome: string | null; confirmacao: string }[]): Map<string, string> {
+  return new Map(naEscala.flatMap((e) => (e.membroId && e.nome && e.confirmacao !== 'recusado' ? [[e.membroId, e.nome] as const] : [])));
+}
+
+/**
+ * Até 5 substitutos em ordem de rodízio. "Vamos juntos": quem vai junto com alguém que já está no encontro
+ * e tocou no máximo 1 vez a mais que o primeiro da fila sobe para a frente, com o motivo "vai junto com Ana".
+ */
+export function substitutosEmOrdem(candidatos: Candidato[], noEncontro: Map<string, string>) {
+  const fila = [...candidatos].sort(ordemRodizio);
+  const primeiro = fila[0];
+  const parDe = (c: Candidato) => c.junto?.find((j) => noEncontro.has(j));
+  const sobem = primeiro ? fila.filter((c) => c.vezes <= primeiro.vezes + 1 && parDe(c)) : [];
+  return [...sobem, ...fila.filter((c) => !sobem.includes(c))].slice(0, 5).map((c) => {
+    const par = sobem.includes(c) ? parDe(c) : undefined;
+    return { membroId: c.membroId, nome: c.nome, avatar: c.avatar,
+      motivo: par ? `vai junto com ${noEncontro.get(par)!.split(' ')[0]}; ${motivo(c)}` : motivo(c) };
+  });
 }
 
 /** Brasília não tem horário de verão desde 2019: os encontros são em -03:00. */
