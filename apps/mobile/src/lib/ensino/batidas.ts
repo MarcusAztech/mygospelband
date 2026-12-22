@@ -1,9 +1,11 @@
 import { BATIDA_COMUM, type Batida, type BatidasCombinadas, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
+import { medidaDoExercicio } from './compasso';
 
 /** As batidas da biblioteca viradas em exercício e em som. Sem React, para poder testar. */
 
 const COMPASSOS_DO_TREINO = 4;
 const COMPASSOS_PARA_OUVIR = 2;
+const MAO_DO_TEMPO = ['chimbal', 'prato'] as const;
 const TEMPOS_DO_COMPASSO = { '4/4': 4, '3/4': 3, '6/8': 2 } as const;
 
 /** O compasso que a grade mostra parada: nas batidas de vários compassos, a virada está no fim. */
@@ -48,15 +50,32 @@ export function partesDaBatida(b: Batida): ParteDaBatida[] {
       inteira,
     ];
   }
-  const tem = (peca: PecaBateria) => b.golpes.some((g) => g.peca === peca);
-  const mao = (['chimbal', 'prato'] as const).filter(tem);
+  const partes = juntandoAsPecas(b.golpes);
+  return partes.length ? [...partes.map((x) => parte(x.rotulo, x.dica, x.golpes)), inteira] : [];
+}
+
+/** Os golpes de cada passo até a levada completa, sem ela: a mão que marca o tempo e depois o bumbo. Vazio sem essa mão ou sem mais nada. */
+function juntandoAsPecas<G extends { peca?: PecaBateria }>(golpes: G[]): { rotulo: string; dica: string; golpes: G[] }[] {
+  const tem = (peca: PecaBateria) => golpes.some((g) => g.peca === peca);
+  const mao = MAO_DO_TEMPO.filter(tem);
   if (!mao.length || !(tem('bumbo') || tem('caixa'))) return [];
-  const so = (...pecas: PecaBateria[]) => b.golpes.filter((g) => g.peca && pecas.includes(g.peca));
+  const so = (...pecas: PecaBateria[]) => golpes.filter((g) => g.peca && pecas.includes(g.peca));
   return [
-    parte(`Só o ${mao[0]}`, 'Comece pela mão que marca o tempo, com a mesma força em todos os toques.', so(...mao)),
-    ...(tem('bumbo') && tem('caixa') ? [parte('Com o bumbo', 'A mão continua igual. Agora entra o pé.', so(...mao, 'bumbo'))] : []),
-    inteira,
+    { rotulo: mao.length > 1 ? 'Só a mão' : `Só o ${mao[0]}`, dica: 'Comece pela mão que marca o tempo, com a mesma força em todos os toques.', golpes: so(...mao) },
+    ...(tem('bumbo') && tem('caixa') ? [{ rotulo: 'Com o bumbo', dica: 'A mão continua igual. Agora entra o pé.', golpes: so(...mao, 'bumbo') }] : []),
   ];
+}
+
+type Levada = Extract<Exercicio, { tipo: 'levada' }>;
+
+/** A levada de uma aula ou de uma música em partes, sem a inteira. Vazio quando a mão some num compasso: aí a parte teria um buraco. */
+export function partesDoExercicio(ex: Exercicio): { rotulo: string; ex: Levada }[] {
+  if (ex.tipo !== 'levada') return [];
+  const m = medidaDoExercicio(ex);
+  const compassoDe = (tempo: number) => Math.floor(Math.round(tempo * m.passosPorTempo) / m.passosPorCompasso);
+  const comMao = new Set(ex.golpes.filter((g) => MAO_DO_TEMPO.some((p) => p === g.peca)).map((g) => compassoDe(g.tempo)));
+  if (comMao.size < Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso)) return [];
+  return juntandoAsPecas(ex.golpes).map(({ rotulo, dica, golpes }) => ({ rotulo, ex: { ...ex, instrucao: dica, golpes } }));
 }
 
 /** Sol maior aberto, da corda grossa para a fina; no baixo, um Sol que o alto-falante do celular ainda toca. */

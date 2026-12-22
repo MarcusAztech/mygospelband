@@ -1,6 +1,6 @@
-import type { Batida } from '@mgb/contratos';
+import type { Batida, Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, partesDaBatida, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, partesDaBatida, partesDoExercicio, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -119,5 +119,38 @@ describe('treinar por partes', () => {
   it('batida das cordas e levada de uma peça só não se dividem', () => {
     expect(partesDaBatida(mao)).toEqual([]);
     expect(partesDaBatida({ ...basica, golpes: G('B0 B2') })).toEqual([]);
+  });
+});
+
+describe('a levada de uma aula ou de uma música, por partes', () => {
+  const PECAS = { H: 'chimbal', P: 'prato', B: 'bumbo', C: 'caixa' } as const;
+  const aula = (compassos: string[], compasso: '4/4' | '6/8' = '4/4', porTempo = 2): Exercicio => {
+    const passos = compassos.flatMap((c) => c.split(' '));
+    return {
+      id: 'b', tipo: 'levada', instrucao: 'Agora na música.', bpm: 76, compasso, tempos: passos.length / porTempo,
+      golpes: passos.flatMap((p, i) => (p === '.' ? [] : [...p].map((x) => ({ tempo: i / porTempo, peca: PECAS[x as 'H'] })))),
+    };
+  };
+  const BASICA = 'HB H HC H HB H HC H';
+
+  it('mantém o andamento e o tamanho, muda a instrução e deixa a inteira de fora', () => {
+    const partes = partesDoExercicio(aula([BASICA, BASICA]));
+    expect(partes.map((p) => p.rotulo)).toEqual(['Só o chimbal', 'Com o bumbo']);
+    expect(partes[0]!.ex).toMatchObject({ tipo: 'levada', bpm: 76, tempos: 8, compasso: '4/4' });
+    expect(partes[0]!.ex.instrucao).not.toBe('Agora na música.');
+    expect(partes.map((p) => p.ex.golpes.length)).toEqual([16, 20]);
+  });
+  it('sem uma das outras peças, sobra só a parte da mão', () => {
+    expect(partesDoExercicio(aula(['HB . . H . .'], '6/8', 3)).map((p) => p.rotulo)).toEqual(['Só o chimbal']);
+  });
+  it('com chimbal e prato na mesma mão, a primeira parte fala dos dois', () => {
+    expect(partesDoExercicio(aula(['PB H HC H HB H HC H', BASICA]))[0]!.rotulo).toBe('Só a mão');
+  });
+  it('não divide quando a mão some num compasso inteiro, como numa virada só de caixa e bumbo', () => {
+    expect(partesDoExercicio(aula([BASICA, 'CB C C CB C C B C']))).toEqual([]);
+    expect(partesDoExercicio(aula(['B . C . B . C .']))).toEqual([]);
+  });
+  it('só vale para levada', () => {
+    expect(partesDoExercicio(exercicioDaBatida(mao, 80))).toEqual([]);
   });
 });

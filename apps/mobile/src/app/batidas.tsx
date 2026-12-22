@@ -13,6 +13,7 @@ import { BaterAndamento, ControleBpm } from '@/lib/ensino/controle-bpm';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { Grade } from '@/lib/ensino/exercicios-golpes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
+import { NotaDaParte } from '@/lib/ensino/por-partes';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { audio, tocarNota, tocarPeca } from '@/lib/ensino/som';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
@@ -174,9 +175,6 @@ function useOuvir() {
   return { tocando, semSom, ouvir, calar };
 }
 
-/** Nota de uma parte que já deixa passar para a próxima. */
-const PARTE_FIRME = 80;
-
 function Treinar({ batida, bpm, aoVoltar }: { batida: Batida; bpm: number; aoVoltar: () => void }) {
   const partes = useMemo(() => partesDaBatida(batida), [batida]);
   const [parte, setParte] = useState(Math.max(0, partes.length - 1));
@@ -195,11 +193,7 @@ function Treinar({ batida, bpm, aoVoltar }: { batida: Batida; bpm: number; aoVol
       <Texto>{ex.instrucao}</Texto>
       <ExercicioNaTela key={parte} ex={ex} aoTerminar={terminar} aoAparelho={nada} />
       {notaDaParte !== null && !inteira && (
-        <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{`Nota ${notaDaParte}. ${notaDaParte >= PARTE_FIRME ? 'Esta parte está firme.' : 'Repita esta parte antes de seguir.'}`}</Texto>
-          {notaDaParte >= PARTE_FIRME && <Botao titulo={`Seguir: ${partes[parte + 1]!.rotulo}`} onPress={() => irPara(parte + 1)} />}
-          <Texto suave>A nota guardada é a da levada inteira.</Texto>
-        </View>
+        <NotaDaParte nota={notaDaParte} seguinte={partes[parte + 1]!.rotulo} aoSeguir={() => irPara(parte + 1)} aviso="A nota guardada é a da levada inteira." />
       )}
       {nota !== undefined && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
