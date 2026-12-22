@@ -19,3 +19,12 @@ export const TreinosRapidos = z.object({
   sugestao: PraticaLivre.nullable(),
 });
 export type TreinosRapidos = z.infer<typeof TreinosRapidos>;
+
+/** As últimas notas de cada prática que a pessoa já fez, da mais antiga para a mais nova. */
+export const EvolucaoDosTreinos = z.object({
+  itens: z.array(z.object({
+    tipo: PraticaLivre,
+    feitas: z.array(z.object({ nota: z.number().int(), dia: z.iso.date(), nivel: NivelOuvido.nullable() })).min(1),
+  })),
+});
+export type EvolucaoDosTreinos = z.infer<typeof EvolucaoDosTreinos>;

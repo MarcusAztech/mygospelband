@@ -1,6 +1,6 @@
 import { PraticaLivre, type TreinosRapidos } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { rapidoParaSeguir, RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
+import { fraseDaEvolucao, rapidoParaSeguir, RAPIDOS, separarTreinos, situacaoDoTreino } from './treinos-rapidos';
 
 const item = (x: Partial<TreinosRapidos['itens'][number]>): TreinosRapidos['itens'][number] => ({ tipo: 'tom', minutos: 2, paraMim: true, nivel: 1, ultima: null, vezes: 0, ...x });
 
@@ -22,6 +22,24 @@ describe('treinos do instrumento da pessoa', () => {
     const itens = [item({ tipo: 'ouvido' }), item({ tipo: 'tom', paraMim: false }), item({ tipo: 'ritmo' }), item({ tipo: 'trocas', paraMim: false })];
     const { meus, outros } = separarTreinos(itens);
     expect([meus.map((i) => i.tipo), outros.map((i) => i.tipo)]).toEqual([['ouvido', 'ritmo'], ['tom', 'trocas']]);
+  });
+});
+
+describe('evolução de um treino rápido', () => {
+  const feitas = (notas: number[], nivel: 1 | 2 | 3 | null = null) => notas.map((nota) => ({ nota, dia: '2026-12-22', nivel }));
+  it('com poucas vezes, não tira conclusão', () => {
+    expect(fraseDaEvolucao(feitas([70]))).toBe('Faça mais 2 vezes para eu comparar.');
+    expect(fraseDaEvolucao(feitas([70, 90]))).toBe('Faça mais 1 vez para eu comparar.');
+  });
+  it('compara o começo com o fim', () => {
+    expect(fraseDaEvolucao(feitas([50, 60, 70, 80]))).toBe('Subiu de 55 para 75, em média.');
+    expect(fraseDaEvolucao(feitas([90, 80, 60]))).toBe('Caiu de 90 para 60, em média. Volte com calma.');
+    expect(fraseDaEvolucao(feitas([70, 74, 72, 73]))).toBe('Firme perto de 72.');
+  });
+  it('mudar de nível conta mais do que a nota, que recomeça', () => {
+    expect(fraseDaEvolucao([...feitas([85, 90], 1), ...feitas([60, 65], 2)])).toBe('Passou do nível fácil para o normal.');
+    expect(fraseDaEvolucao([...feitas([30, 20], 3), ...feitas([70], 2)])).toBe('Voltou do nível difícil para o normal, para firmar.');
+    expect(fraseDaEvolucao([...feitas([85], 1), ...feitas([60, 65, 80, 85], 2), ...feitas([80], 1)])).toBe('Firme perto de 83.');
   });
 });
 

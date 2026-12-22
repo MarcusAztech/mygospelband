@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, type NivelOuvido, type OuvidoFeito, type PraticaLivre, type RegistrarPraticaLivre, type TreinosRapidos } from '@mgb/contratos';
+import { type EvolucaoDosTreinos, InstrumentoEnsino, type NivelOuvido, type OuvidoFeito, type PraticaLivre, type RegistrarPraticaLivre, type TreinosRapidos } from '@mgb/contratos';
 import { and, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { diaLocal } from '../conteudo/dia.js';
 import { nivelDoOuvido } from '../conteudo/ouvido.js';
@@ -62,18 +62,37 @@ async function instrumentosDaPessoa(banco: Banco, usuarioId: string): Promise<In
   return [...igrejas.flatMap((i) => i.instrumentos), ...nivelados.map((n) => n.instrumento)].flatMap((i) => InstrumentoEnsino.safeParse(i).data ?? []);
 }
 
-export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
-  const hoje = diaLocal(new Date());
+/** As últimas `quantas` de cada prática, a mais nova primeiro. */
+function ultimasDeCada(banco: Banco, usuarioId: string, quantas: number) {
   // Todo nome é o tipo, com ou sem "-nível" no fim.
   const tipo = sql<string>`split_part(${praticas.aulaId}, '-', 1)`;
-  const [meus, feitas] = await Promise.all([instrumentosDaPessoa(banco, usuarioId), comContexto(banco, { usuarioId }, (tx) => {
+  return comContexto(banco, { usuarioId }, (tx) => {
     const todas = tx.select({
       tipo: tipo.as('tipo'), aulaId: praticas.aulaId, nota: praticas.nota, dia: praticas.dia,
       ordem: sql<number>`row_number() over (partition by ${tipo} order by ${praticas.criadoEm} desc)::int`.as('ordem'),
       vezes: sql<number>`count(*) over (partition by ${tipo})::int`.as('vezes'),
     }).from(praticas).where(and(eq(praticas.usuarioId, usuarioId), inArray(praticas.aulaId, PRATICAS_LIVRES))).as('todas');
-    return tx.select().from(todas).where(lte(todas.ordem, 2)).orderBy(todas.ordem);
-  })]);
+    return tx.select().from(todas).where(lte(todas.ordem, quantas)).orderBy(todas.ordem);
+  });
+}
+
+/** Quantas notas a tela de evolução mostra. */
+const NA_EVOLUCAO = 10;
+
+export async function evolucaoDosTreinos(banco: Banco, usuarioId: string): Promise<EvolucaoDosTreinos> {
+  const todas = await ultimasDeCada(banco, usuarioId, NA_EVOLUCAO);
+  return {
+    itens: ORDEM.flatMap((tipo) => {
+      const feitas = todas.filter((f) => f.tipo === tipo).reverse()
+        .map(({ nota, dia, aulaId }) => ({ nota, dia, nivel: temNivel(tipo) ? nivelDoNome(COM_NIVEL[tipo], aulaId) : null }));
+      return feitas.length ? [{ tipo, feitas }] : [];
+    }),
+  };
+}
+
+export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
+  const hoje = diaLocal(new Date());
+  const [meus, feitas] = await Promise.all([instrumentosDaPessoa(banco, usuarioId), ultimasDeCada(banco, usuarioId, 2)]);
   const itens = ORDEM.map((t): TreinosRapidos['itens'][number] => {
     const dele = feitas.filter((f) => f.tipo === t);
     const nomes = temNivel(t) ? COM_NIVEL[t] : null;

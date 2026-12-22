@@ -17,7 +17,7 @@ import { verEscala } from '../servicos/escalas.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { aulasDaIgreja, minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
-import { treinosRapidos } from '../servicos/pratica-livre.js';
+import { evolucaoDosTreinos, treinosRapidos } from '../servicos/pratica-livre.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
@@ -187,6 +187,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta oito perguntas de mudar de tom de cabeça no nível da conta, com acordes das músicas dos cultos e, para quem toca violão ou guitarra, capotraste. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeTom(banco, usuarioId)));
+
+  servidor.registerTool('treinos_rapidos_evolucao_ver', {
+    title: 'Ver a minha evolução nos treinos rápidos',
+    description: 'Mostra até dez notas da conta em cada treino rápido já feito, da mais antiga para a mais nova, com o dia e o nível. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await evolucaoDosTreinos(banco, usuarioId)));
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
