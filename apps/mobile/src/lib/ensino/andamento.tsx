@@ -58,8 +58,8 @@ export function useAndamento(ex: MusicaInteira) {
     ateAgora: () => Math.max(0, (performance.now() - inicio.current) / porTempo - 0.5) };
 }
 
-/** A parte atual, o compasso, os tempos acesos e o que vem depois. */
-export function MapaAndando({ ex, tempo }: { ex: MusicaInteira; tempo: number | null }) {
+/** A parte atual, o compasso, os tempos acesos e o que vem depois. `semAcordes`: a tela já mostra o acorde da vez. */
+export function MapaAndando({ ex, tempo, semAcordes }: { ex: MusicaInteira; tempo: number | null; semAcordes?: boolean }) {
   const m = medida(ex.compasso);
   const temposDoCompasso = m.passosPorCompasso / m.passosPorTempo;
   const tocando = tempo !== null;
@@ -74,7 +74,7 @@ export function MapaAndando({ ex, tempo }: { ex: MusicaInteira; tempo: number | 
         <Text style={estilos.legenda}>{!tocando ? 'Começa em' : tempo < 0 ? 'Prepare' : `Compasso ${compasso} de ${parte.compassos}`}</Text>
         <Text style={estilos.parte}>{parte.nome}</Text>
         {parte.observacao && <Text style={estilos.legenda}>{parte.observacao}</Text>}
-        {parte.acordes && <Text style={estilos.acordes} accessibilityLabel={`Acordes desta parte: ${parte.acordes.join(', ')}`}>{parte.acordes.join('   ')}</Text>}
+        {parte.acordes && !semAcordes && <Text style={estilos.acordes} accessibilityLabel={`Acordes desta parte: ${parte.acordes.join(', ')}`}>{parte.acordes.join('   ')}</Text>}
         <View style={estilos.pulsos}>
           {Array.from({ length: temposDoCompasso }, (_, i) => <View key={i} style={[estilos.pulso, i === pulso && (i === 0 ? estilos.um : estilos.outro)]}>
             <Text style={[estilos.numero, i === pulso && { color: i === 0 ? cores.sobrePrimaria : '#17162B' /* âmbar é claro nos dois temas */ }]}>{i + 1}</Text>
