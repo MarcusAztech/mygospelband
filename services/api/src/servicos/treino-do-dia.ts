@@ -49,11 +49,10 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
   for (const { musicaId, titulo } of unicas) {
     const ultimo = ultimoTreino.get(musicaId);
     const treinadaHoje = !!ultimo && diaLocal(new Date(ultimo)) === hoje;
-    if (!treinadaHoje) {
-      if (lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
-      // Sem tom e sem BPM não há o que treinar.
-      if (!(await treinoDaMusica(tx, ctx.usuarioId, cultoId, musicaId, instrumento))?.exercicios.length) continue;
-    }
+    if (!treinadaHoje && lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
+    const treino = await treinoDaMusica(tx, ctx.usuarioId, cultoId, musicaId, instrumento);
+    // Sem tom e sem BPM não há o que treinar.
+    if (!treinadaHoje && !treino?.exercicios.length) continue;
     let nota: number | null = null;
     if (treinadaHoje) {
       const feitos = await tx.select({ nota: treinosMusica.nota, criadoEm: treinosMusica.criadoEm }).from(treinosMusica)
@@ -61,7 +60,7 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
         .orderBy(desc(treinosMusica.criadoEm)).limit(50);
       nota = Math.max(...feitos.filter((f) => diaLocal(f.criadoEm) === hoje).map((f) => f.nota));
     }
-    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: diasEntre(hoje, diaLocal(proximo.data)), treinadaHoje, nota });
+    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: diasEntre(hoje, diaLocal(proximo.data)), treinadaHoje, nota, aulas: treino?.aulas });
   }
   return lista;
 }

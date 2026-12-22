@@ -80,6 +80,28 @@ describe('plano do dia', () => {
     expect(resumo(montarDia({ ...base, musicas: [musica] }))).toEqual([['aula', 'baixo-1-1', false], ['musica', 'm', false]]);
     expect(resumo(montarDia({ ...base, musicas: [{ ...musica, diasAteOCulto: 2 }] }))[0]).toEqual(['musica', 'm', false]);
   });
+  describe('aula que a música do culto pede', () => {
+    const pede = (...ids: string[]) => ({ ...musica, aulas: ids.map((aulaId) => ({ aulaId, motivo: 'Esta música tem Bm.' })) });
+    it('passa na frente da próxima da trilha, uma de cada vez, dizendo a música e o dia', () => {
+      const d = montarDia({ ...base, meta: 30, musicas: [pede('baixo-1-2', 'baixo-2-1')] });
+      expect(resumo(d).slice(0, 3)).toEqual([['aula', 'baixo-1-2', false], ['musica', 'm', false], ['aula', 'baixo-1-1', false]]);
+      expect(d[0]!.motivo).toBe(`Para "${musica.titulo}", no culto em ${musica.diasAteOCulto} dias. Esta música tem Bm.`);
+      expect(resumo(d).filter(([, id]) => id === 'baixo-1-2')).toHaveLength(1);
+    });
+    it('vale até o módulo seguinte ao da pessoa: longe demais, a trilha segue normal', () => {
+      const trilhas = [{ ...base.trilhas.find((t) => t.instrumento === 'baixo')! }];
+      const [m1, m2] = trilhas[0]!.modulos;
+      trilhas[0] = { ...trilhas[0]!, modulos: [m1!, m2!, { ...m2!, id: 'baixo-9', nivel: 3, aulas: [{ ...m2!.aulas[0]!, id: 'baixo-9-1' }] }] } as (typeof trilhas)[number];
+      expect(resumo(montarDia({ ...base, trilhas, musicas: [pede('baixo-9-1')] }))[0]).toEqual(['aula', 'baixo-1-1', false]);
+      expect(resumo(montarDia({ ...base, trilhas, musicas: [pede('baixo-2-1')] }))[0]).toEqual(['aula', 'baixo-2-1', false]);
+    });
+    it('não troca o instrumento de hoje nem repete a que já foi tentada', () => {
+      expect(resumo(montarDia({ ...base, musicas: [{ ...pede('voz-1-1'), instrumento: 'voz' }] }))[0]).toEqual(['aula', 'baixo-1-1', false]);
+      const progresso = [{ aulaId: 'baixo-1-2', concluida: false, tentativas: 1, melhorNota: 50, revisarEm: null }];
+      const d = montarDia({ ...base, meta: 30, minutosFeitos: 5, progresso, praticasHoje: [{ aulaId: 'baixo-1-2', nota: 50, revisao: false }], musicas: [pede('baixo-1-2', 'baixo-2-1')] });
+      expect(resumo(d).slice(0, 2)).toEqual([['aula', 'baixo-1-2', true], ['aula', 'baixo-1-1', false]]);
+    });
+  });
   it('quem emperrou numa aula recebe a anterior como reforço', () => {
     const progresso = [feita('baixo-1-1'), { aulaId: 'baixo-1-2', concluida: false, tentativas: 2, melhorNota: 40, revisarEm: null }];
     expect(resumo(montarDia({ ...base, progresso }))).toEqual([['reforco', 'baixo-1-1', false], ['aula', 'baixo-1-2', false]]);
