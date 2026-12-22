@@ -41,6 +41,7 @@ export * from './frases.js';
 export * from './intervalos.js';
 export * from './tirar-cifra.js';
 export * from './numeros.js';
+export * from './decorar.js';
 export * from './tonica.js';
 export * from './batidas.js';
 export * from './graus.js';

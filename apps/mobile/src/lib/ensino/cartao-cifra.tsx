@@ -1,10 +1,11 @@
 import type { TrechoDeCifra } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
-import { cores, espaco, fontes, raio } from '../tema';
+import { espaco } from '../tema';
+import { EscolherAcorde, LugaresDaCifra } from './quadro-de-acordes';
 import { tocarAcordes } from './som';
 import { conferirCifra, escrever, PASSO, preencher, sonsDaCifra, type Escritos } from './tirar-cifra';
 
@@ -51,35 +52,13 @@ export function CartaoCifra({ t, etapa, total, aoConferir, aoAvancar }: {
       <Texto suave>{t.contexto}</Texto>
       <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir o trecho'} onPress={ouvirTudo} />
       {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.</Aviso>}
-      <View style={estilos.linha}>
-        {t.certos.map((certa, i) => {
-          const dito = escritos[i] ?? null;
-          const nome = dito === null ? null : t.opcoes[dito]!.nome;
-          const certo = conferido?.certos[i];
-          return (
-            <Pressable key={i} accessibilityRole="button" disabled={!ouviu} aria-disabled={!ouviu} aria-current={!conferido && ouviu && lugar === i ? 'step' : undefined}
-              accessibilityLabel={`${i + 1}º acorde: ${nome ?? 'vazio'}${certo === undefined ? '' : certo ? ', certo' : `, era ${t.opcoes[certa]!.nome}`}. Ouvir só este.`}
-              onPress={() => { tocar([certa], i); if (!conferido) setFolha({ escritos, lugar: i }); }}
-              style={[estilos.lugar, { flexBasis: t.certos.length > 4 ? '30%' : '21%' }, !ouviu && { opacity: 0.5 }, !conferido && ouviu && lugar === i && estilos.daVez, soando === i && estilos.soando,
-                certo === true && { borderColor: cores.certo }, certo === false && { borderColor: cores.alerta }]}>
-              <Text style={estilos.nome}>{nome ?? '?'}</Text>
-              {certo === true && <Text style={[estilos.marca, { color: cores.certo }]}>✓</Text>}
-              {certo === false && <Text style={[estilos.marca, { color: cores.alerta }]}>{`✕ ${t.opcoes[certa]!.nome}`}</Text>}
-            </Pressable>
-          );
-        })}
-      </View>
+      <LugaresDaCifra opcoes={t.opcoes} certos={t.certos} escritos={escritos} lugar={!conferido && ouviu ? lugar : null} soando={soando} conferidos={conferido?.certos}
+        porLinha={t.certos.length > 4 ? 3 : 4} desabilitado={!ouviu}
+        aoTocar={{ faz: 'Ouvir só este.', tocar: (i) => { tocar([t.certos[i]!], i); if (!conferido) setFolha({ escritos, lugar: i }); } }} />
       {!conferido && (
         <>
           <Texto suave>{ouviu ? 'Toque num quadrado para ouvir só aquele acorde. Depois escolha embaixo o nome dele. Ouvir de novo e trocar não tiram ponto.' : 'Ouça antes de responder. Pode repetir quantas vezes quiser.'}</Texto>
-          <View style={estilos.linha}>
-            {t.opcoes.map((o, i) => (
-              <Pressable key={o.nome} accessibilityRole="button" disabled={!ouviu} aria-disabled={!ouviu} accessibilityLabel={`Escrever ${o.nome}`} onPress={() => escolher(i)}
-                style={({ pressed }) => [estilos.opcao, !ouviu && { opacity: 0.5 }, pressed && { opacity: 0.7 }]}>
-                <Text style={estilos.rotulo}>{o.nome}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <EscolherAcorde opcoes={t.opcoes} desabilitado={!ouviu} aoEscolher={escolher} />
           <Botao titulo={cheia ? 'Conferir' : 'Escreva todos os acordes'} desabilitado={!cheia} onPress={conferir} />
         </>
       )}
@@ -96,14 +75,3 @@ export function CartaoCifra({ t, etapa, total, aoConferir, aoAvancar }: {
     </Cartao>
   );
 }
-
-const estilos = StyleSheet.create({
-  linha: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
-  lugar: { flexGrow: 1, minHeight: 64, borderRadius: raio.campo, borderWidth: 2, borderColor: cores.campoBorda, backgroundColor: cores.cartao, alignItems: 'center', justifyContent: 'center', padding: 4 },
-  daVez: { borderColor: cores.primaria },
-  soando: { backgroundColor: cores.primariaClara },
-  nome: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto },
-  marca: { fontFamily: fontes.textoForte, fontSize: 14 },
-  opcao: { flexGrow: 1, minWidth: 64, minHeight: 48, borderRadius: raio.pilula, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', paddingHorizontal: espaco.p },
-  rotulo: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.primariaTexto },
-});
