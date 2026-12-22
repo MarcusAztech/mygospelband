@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
-import { batidasDaMusica } from '@/lib/ensino/batidas';
+import { batidasDaMusica, trocasDaBatida } from '@/lib/ensino/batidas';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
@@ -123,8 +123,8 @@ export default function TelaTreino() {
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
           {passarInteira}
           {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
-          {batida && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Voltar para a levada comum' : 'Voltar para a batida comum'} onPress={() => escolherBatida(id, t.instrumento, null)} />}
-          {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: batidas })} />}
+          {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
+          {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId } })} />}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />

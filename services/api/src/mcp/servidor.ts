@@ -16,6 +16,7 @@ import { verAquecimento } from '../servicos/aquecimento.js';
 import { verPulso } from '../servicos/pulso.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
+import { batidasDaIgreja } from '../servicos/batidas-combinadas.js';
 import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
@@ -262,6 +263,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Lista pares de acordes para trocar durante um minuto, primeiro os das músicas dos cultos, com a posição no violão e o recorde da conta em cada um. O treino se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await verTrocas(banco, usuarioId)));
+
+  servidor.registerTool('batidas_combinadas_ver', {
+    title: 'Ver a batida combinada para uma música',
+    description: 'Mostra a batida ou levada que a liderança combinou para a música, por instrumento. Vale no treino de todos da igreja. Lista vazia quando vale a comum do compasso. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'), musicaId: z.uuid().describe('Id da música') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, musicaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const batidas = await comContexto(banco, { usuarioId, igrejaId }, (tx) => batidasDaIgreja(tx, igrejaId, musicaId));
+    return batidas ? resposta(batidas) : { isError: true, content: [{ type: 'text' as const, text: 'Música não encontrada nesta igreja.' }] };
+  });
 
   servidor.registerTool('batidas_ver', {
     title: 'Ver batidas e levadas para uma música',
@@ -1164,12 +1176,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       cultoId: z.uuid().describe('Id do culto (veja a ferramenta "cultos_listar")'),
       musicaId: z.uuid().describe('Id da música no repertório do culto'),
       instrumento: InstrumentoEnsino,
-      batida: z.string().max(60).optional().describe('Id de uma batida ou levada (veja a ferramenta "batidas_ver"), no lugar da comum'),
+      batida: z.string().max(60).optional().describe('Id de uma batida ou levada (veja a ferramenta "batidas_ver"), no lugar da combinada na igreja; "comum" pede a do compasso'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId, cultoId, musicaId, instrumento, batida }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, usuarioId, cultoId, musicaId, instrumento, batida));
+    const treino = await comContexto(banco, { usuarioId, igrejaId }, (tx) => treinoDaMusica(tx, { usuarioId, igrejaId }, cultoId, musicaId, instrumento, batida));
     return treino ? resposta(treino) : { isError: true, content: [{ type: 'text' as const, text: 'Esta música não está no repertório deste culto.' }] };
   });
 

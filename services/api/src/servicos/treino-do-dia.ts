@@ -51,7 +51,7 @@ async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
     const ultimo = ultimoTreino.get(musicaId);
     const treinadaHoje = !!ultimo && diaLocal(new Date(ultimo)) === hoje;
     if (!treinadaHoje && lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
-    const treino = await treinoDaMusica(tx, ctx.usuarioId, cultoId, musicaId, instrumento);
+    const treino = await treinoDaMusica(tx, ctx, cultoId, musicaId, instrumento);
     // Sem tom e sem BPM não há o que treinar.
     if (!treinadaHoje && !treino?.exercicios.length) continue;
     let nota: number | null = null;

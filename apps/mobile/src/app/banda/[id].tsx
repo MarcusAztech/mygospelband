@@ -33,11 +33,11 @@ export default function TelaBanda() {
   });
   const acordes = useQuery(pedir('teclado'));
   const bateria = useQuery(pedir('bateria', daBateria));
-  // O baixo só muda quando há uma batida escolhida: aí o exercício no andamento traz o desenho dela.
-  const baixo = useQuery({ ...pedir('baixo', doBaixo), enabled: !!token && !!doBaixo });
+  // O baixo só muda quando há uma batida escolhida ou combinada: aí o exercício no andamento traz o desenho dela.
+  const baixo = useQuery(pedir('baixo', doBaixo));
   const linha = baixo.data?.batida ? baixo.data.exercicios.find((e) => e.id === 'no-andamento') : undefined;
   const erro = acordes.error ?? bateria.error ?? baixo.error;
-  const carregando = acordes.isPending || bateria.isPending || baixo.isLoading;
+  const carregando = acordes.isPending || bateria.isPending || baixo.isPending;
   const musica = soMusica(acordes.data?.musicaInteira);
   const levada = soMusica(bateria.data?.musicaInteira);
 

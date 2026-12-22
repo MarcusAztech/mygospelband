@@ -1,5 +1,5 @@
-import { type Batida, CompassoBatida, InstrumentoBatida } from '@mgb/contratos';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { BATIDA_COMUM, type Batida, type CombinarBatida, CompassoBatida, InstrumentoBatida } from '@mgb/contratos';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -31,7 +31,7 @@ export default function TelaBatidas() {
   const router = useRouter();
   const { token } = useSessao();
   // Quem vem do treino de uma música traz o instrumento, o compasso e o andamento dela.
-  const vindo = useLocalSearchParams<{ instrumento?: string; compasso?: string; bpm?: string; musica?: string; musicaId?: string }>();
+  const vindo = useLocalSearchParams<{ instrumento?: string; compasso?: string; bpm?: string; musica?: string; musicaId?: string; igrejaId?: string }>();
   const [instrumento, setInstrumento] = useState(InstrumentoBatida.safeParse(vindo.instrumento).data);
   const [compasso, setCompasso] = useState(CompassoBatida.safeParse(vindo.compasso).data);
   // Sem escolha, vale o andamento que o servidor sugere para o compasso.
@@ -43,11 +43,15 @@ export default function TelaBatidas() {
     queryKey: ['batidas', token, instrumento, compasso], queryFn: () => api.batidas(token!, { instrumento, compasso }), enabled: !!token, placeholderData: keepPreviousData, staleTime: Infinity,
   });
   const b = batidas.data;
-  const emUso = useBatidaDaMusica(vindo.musicaId, b?.instrumento);
-  const usar = (id: string | null) => {
+  const minha = useBatidaDaMusica(vindo.musicaId, b?.instrumento);
+  const { combinada, combinar, lider } = useCombinada(vindo.igrejaId, vindo.musicaId, b?.instrumento);
+  const emUso = minha ?? combinada;
+  const usar = (id: string) => {
     calar();
-    escolherBatida(vindo.musicaId!, b!.instrumento, id);
-    if (id && router.canGoBack()) router.back();
+    // A combinada vale sem escolha minha; deixar de usar a combinada é escolher a comum.
+    const larga = emUso === id;
+    escolherBatida(vindo.musicaId!, b!.instrumento, larga ? (combinada === id ? BATIDA_COMUM : null) : combinada === id ? null : id);
+    if (!larga && router.canGoBack()) router.back();
   };
   const bpm = escolhido ?? b?.bpm ?? 72;
   const mudarBpm = (n: number) => { calar(); setEscolhido(n); };
@@ -65,10 +69,13 @@ export default function TelaBatidas() {
         <Acao titulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM`} rotulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM: ${x.nome}`} aoTocar={() => { calar(); setTreinando(x.id); }} />
       </Fila>
       {vindo.musicaId && emUso === x.id && <Texto forte>{`Em uso em ${vindo.musica}.`}</Texto>}
-      {vindo.musicaId && (emUso === x.id || serveNaMusica(x, vindo)) && (
+      {combinada === x.id && <Texto suave>Combinada com a banda.</Texto>}
+      {vindo.musicaId && ([emUso, combinada].includes(x.id) || serveNaMusica(x, vindo)) && (
         <Fila>
           <Acao titulo={emUso === x.id ? 'Deixar de usar' : 'Usar nesta música'} rotulo={`${emUso === x.id ? 'Deixar de usar' : 'Usar nesta música'}: ${x.nome}`}
-            aoTocar={() => usar(emUso === x.id ? null : x.id)} />
+            aoTocar={() => usar(x.id)} />
+          {lider && <Acao titulo={combinada === x.id ? 'Desfazer o combinado' : 'Combinar com a banda'} rotulo={`${combinada === x.id ? 'Desfazer o combinado' : 'Combinar com a banda'}: ${x.nome}`}
+            aoTocar={() => { if (!combinar.isPending) combinar.mutate({ instrumento: b!.instrumento, batidaId: combinada === x.id ? null : x.id }); }} />}
         </Fila>
       )}
     </Cartao>
@@ -108,6 +115,8 @@ export default function TelaBatidas() {
             {b.compasso === '6/8' && <Texto suave>No 6/8, conte dois pulsos por compasso: no 1 e no 4.</Texto>}
             <BaterAndamento aoMudar={mudarBpm} />
           </Cartao>
+          {lider && <Texto suave>“Combinar com a banda” vale no treino e na banda de apoio de todos da igreja. “Usar nesta música” vale só para você.</Texto>}
+          {combinar.isError && <Aviso>{`Não consegui salvar o combinado. ${combinar.error.message}`}</Aviso>}
           {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
           {servem.length === 0 && <Texto>{`Nenhuma batida daqui funciona bem em ${bpm} BPM. Veja as de outro andamento.`}</Texto>}
           {servem.map(cartao)}
@@ -118,6 +127,28 @@ export default function TelaBatidas() {
       )}
     </Tela>
   );
+}
+
+/** A batida que a liderança combinou para a música neste instrumento, e como mudar. */
+function useCombinada(igrejaId: string | undefined, musicaId: string | undefined, instrumento: InstrumentoBatida | undefined) {
+  const { token } = useSessao();
+  const cliente = useQueryClient();
+  const chave = ['batidas-combinadas', igrejaId, musicaId];
+  const daMusica = !!token && !!igrejaId && !!musicaId;
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: daMusica });
+  const lista = useQuery({ queryKey: chave, queryFn: () => api.batidasCombinadas(token!, igrejaId!, musicaId!), enabled: daMusica });
+  const papel = eu.data?.igrejas.find((i) => i.id === igrejaId)?.papel;
+  const combinar = useMutation({
+    mutationFn: (corpo: CombinarBatida) => api.combinarBatida(token!, igrejaId!, musicaId!, corpo),
+    onSuccess: (nova, { instrumento: qual }) => {
+      // Quem combina passa a treinar com o combinado.
+      escolherBatida(musicaId!, qual, null);
+      cliente.setQueryData(chave, nova);
+      return cliente.invalidateQueries({ queryKey: ['cultos', igrejaId, 'treino'] });
+    },
+  });
+  const combinada = lista.data?.itens.find((i) => i.instrumento === instrumento)?.batida.id ?? null;
+  return { combinada, combinar, lider: daMusica && lista.isSuccess && (papel === 'lider' || papel === 'admin') };
 }
 
 /** Toca uma batida por vez e sabe qual está soando. */

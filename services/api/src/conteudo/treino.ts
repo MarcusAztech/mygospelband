@@ -8,8 +8,9 @@ import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formaDe, golpesDeMao } from './cordas.
  * são os quatro mais comuns do tom, e a pessoa confere a cifra no link da versão. A letra nunca entra.
  */
 
-/** `batida`: a que a pessoa escolheu na biblioteca, já conferida; sem ela, a comum do compasso. */
-type Dados = Pick<Treino, 'tom' | 'bpm' | 'compasso'> & { batida?: Batida | null };
+type Escolhida = Batida & { combinada?: boolean };
+/** `batida`: a que a pessoa escolheu na biblioteca ou a `combinada` na igreja, já conferida; sem ela, a comum do compasso. */
+type Dados = Pick<Treino, 'tom' | 'bpm' | 'compasso'> & { batida?: Escolhida | null };
 
 const SUSTENIDOS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const BEMOIS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -161,7 +162,7 @@ export function montarTreino(instrumento: InstrumentoEnsino, { tom, bpm, compass
 }
 
 function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm: number, compasso: CompassoExercicio, acordes: Acorde[],
-  batida?: Batida | null): Exercicio {
+  batida?: Escolhida | null): Exercicio {
   const c = COMPASSOS[compasso];
   const andamento = id === 'devagar' ? `Devagar, a ${bpm} BPM` : `No andamento da música, ${bpm} BPM`;
   const base = { id, bpm, compasso };
@@ -173,7 +174,7 @@ function noTempo(instrumento: Exclude<InstrumentoEnsino, 'voz'>, id: string, bpm
     // Desenho com virada dura quatro compassos de 4/4: no 2/4 o exercício cresce para ela caber.
     const tempos = Math.ceil((c.tempos * VEZES) / batida.tempos) * batida.tempos;
     const golpes = repetirBatida(batida, tempos);
-    const escolhida = { ...base, instrucao: `${andamento}: ${batida.nome}, a ${instrumento === 'bateria' ? 'levada' : 'batida'} que você escolheu.`, tempos };
+    const escolhida = { ...base, instrucao: `${andamento}: ${batida.nome}, a ${instrumento === 'bateria' ? 'levada' : 'batida'} ${batida.combinada ? 'combinada com a banda' : 'que você escolheu'}.`, tempos };
     return instrumento === 'bateria' ? { ...escolhida, tipo: 'levada', golpes: soPecas(golpes) }
       : { ...escolhida, tipo: 'batida', golpes: golpes.map(({ tempo, sentido }) => ({ tempo, sentido })) };
   }
