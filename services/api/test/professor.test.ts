@@ -243,6 +243,7 @@ describe.skipIf(!temBanco)('perguntar ao professor', () => {
       const aberta = await app.inject({ url: caminho });
       expect(aberta.statusCode).toBe(200);
       expect(aberta.body).toContain('Anthropic');
+      expect(aberta.body).toContain('30 dias');
       expect(aberta.body).not.toContain('@exemplo');
       expect(await acesso()).toBe('falta_responsavel');
 

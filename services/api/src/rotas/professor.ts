@@ -1,4 +1,4 @@
-import { Erro, InformarNascimento, LinkDoResponsavel, PerguntarAoProfessor, RespostaDoProfessor, SituacaoProfessor } from '@mgb/contratos';
+import { Erro, InformarNascimento, LinkDoResponsavel, PerguntarAoProfessor, PRAZO_NA_ANTHROPIC, RespostaDoProfessor, SituacaoProfessor } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { buscarAula } from '../conteudo/trilhas.js';
 import { acessoAoProfessor, caminhoDoResponsavel, informarNascimento, nascimentoPossivel } from '../servicos/consentimento.js';
@@ -56,7 +56,7 @@ export const rotasProfessor: FastifyPluginAsyncZod<{ urlPublica: string; segredo
     schema: {
       summary: 'Pergunta ao professor de IA',
       description: 'A pergunta, as trocas anteriores e, se vier uma aula, o conteúdo dela com a minha nota e o meu nível vão para a Anthropic (Claude). '
-        + 'De quem tem menos de 16 anos vai também essa informação, sem a idade. Nome e e-mail não vão. O servidor guarda só o consumo. A resposta pode ter erro.',
+        + 'De quem tem menos de 16 anos vai também essa informação, sem a idade. Nome e e-mail não vão. O servidor guarda só o consumo. A resposta pode ter erro. ' + PRAZO_NA_ANTHROPIC,
       tags: ['ensino'], operationId: 'perguntarAoProfessor', security: seguranca,
       body: PerguntarAoProfessor, response: { 200: RespostaDoProfessor, 400: Erro, 401: Erro, 403: Erro, 404: Erro, 429: Erro, 503: Erro },
     },

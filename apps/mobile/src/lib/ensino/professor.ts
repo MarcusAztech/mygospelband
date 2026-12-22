@@ -1,4 +1,4 @@
-import { idadeEm, type PerguntarAoProfessor, type TrocaComProfessor } from '@mgb/contratos';
+import { idadeEm, PRAZO_NA_ANTHROPIC, type PerguntarAoProfessor, type TrocaComProfessor } from '@mgb/contratos';
 
 /** O servidor aceita até 3 trocas anteriores, com respostas de até 4.000 letras. */
 export function montarPergunta(pergunta: string, trocas: TrocaComProfessor[], aulaId?: string): PerguntarAoProfessor {
@@ -22,3 +22,9 @@ export function montarNascimento(dia: string, mes: string, ano: string, hoje: st
 
 export const mensagemAoResponsavel = (link: string) =>
   `Oi! Estudo música no MyGospelBand e quero tirar dúvidas com o professor de IA do app. Como tenho menos de 16 anos, preciso que você autorize. Neste link você vê como funciona e responde: ${link}`;
+
+/** O que a pessoa lê antes de perguntar: é IA, para onde vai a pergunta e por quanto tempo fica lá. */
+export const avisoDoProfessor = (temAula: boolean) =>
+  `Quem responde é uma inteligência artificial, e ela pode errar. ${temAula
+    ? 'Sua pergunta vai para a Anthropic com o conteúdo da aula, a sua nota e o seu nível.'
+    : 'Sua pergunta vai para a Anthropic, a empresa da IA.'} ${PRAZO_NA_ANTHROPIC} Não escreva nome, telefone nem endereço.`;

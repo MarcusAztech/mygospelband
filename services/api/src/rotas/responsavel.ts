@@ -1,3 +1,4 @@
+import { PRAZO_NA_ANTHROPIC } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { autorizar, caminhoDoResponsavel, linkValido, retirar, verParaResponsavel } from '../servicos/consentimento.js';
@@ -12,6 +13,7 @@ const PARA_ONDE_VAI = `<h2 style="font-size:17px;margin:16px 0 0">O que acontece
 <ul><li>A pergunta escrita vai para a Anthropic, empresa da inteligência artificial Claude, junto com a aula, a nota e o nível no instrumento.</li>
 <li>Vai também a informação de que quem pergunta tem menos de 16 anos, para a resposta ser adequada.</li>
 <li>Nome, e-mail e data de nascimento não vão. O MyGospelBand não guarda a pergunta nem a resposta.</li>
+<li>${PRAZO_NA_ANTHROPIC}</li>
 <li>A inteligência artificial pode errar. O professor é orientado a falar só de música.</li></ul>`;
 
 /** Página aberta pelo responsável de quem tem menos de 16 anos. O GET só mostra; quem muda algo é o botão (POST). */
