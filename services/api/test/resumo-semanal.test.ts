@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { mensagemDoResumo, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
+import { mensagemDoResumo, mesQueVem, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao']): ItemEscala => ({
@@ -13,6 +13,24 @@ const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmac
 });
 
 describe('resumo semanal (texto)', () => {
+  it('do dia 20 em diante lembra a escala do mês que vem', () => {
+    const ministerios = [
+      { id: 'm1', nome: 'Louvor', encontros: [{}] }, { id: 'm2', nome: 'Jovens', encontros: [{}] },
+      { id: 'm3', nome: 'Coral', encontros: [] }, { id: 'm4', nome: 'Infantil', encontros: [{}] },
+    ];
+    const cultos = [
+      { ministerioId: 'm1', escala: [] }, { ministerioId: 'm1', escala: [pessoa('Ana', 'Voz', 'pendente')] },
+      { ministerioId: 'm1', escala: [pessoa('Bia', 'Voz', 'recusado')] },
+      { ministerioId: 'm4', escala: [pessoa('Caio', 'Voz', 'confirmado')] },
+    ];
+    expect(mesQueVem(cultos, ministerios, new Date('2026-12-19T12:00:00Z'))).toEqual([]);
+    expect(mesQueVem(cultos, ministerios, new Date('2026-12-21T12:00:00Z'))).toEqual([
+      { ministerio: 'Louvor', frase: '2 de 3 encontros de janeiro ainda sem ninguém escalado' },
+      { ministerio: 'Jovens', frase: 'janeiro ainda não tem encontros criados' },
+    ]);
+    expect(mesQueVem([{ ministerioId: 'm2', escala: [] }], ministerios.slice(1, 2), new Date('2026-12-28T11:00:00Z')))
+      .toEqual([{ ministerio: 'Jovens', frase: 'o encontro de janeiro ainda não tem gente escalada' }]);
+  });
   it('só a partir das 8h de segunda, no horário de Brasília', () => {
     expect(semanaDoResumo(new Date('2026-12-28T10:59:00Z'))).toBeNull(); // segunda, 07:59
     expect(semanaDoResumo(new Date('2026-12-28T11:00:00Z'))).toBe('2026-12-28');
