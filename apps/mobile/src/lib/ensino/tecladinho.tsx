@@ -24,9 +24,10 @@ function nomeDaOitava(de: number) {
 }
 
 /** `notas`: todas as do exercício, para as teclas não mudarem de lugar no meio. */
-export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }: {
+export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota }: {
   notas: number[]; alvo: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void; aoSoltar: (nota: number) => void;
+  nome?: (nota: number) => string;
 }) {
   const presas = useRef(new Set<number>());
   const tocar = (n: number) => { presas.current.add(n); aoTocar(n); };
@@ -47,12 +48,12 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }
     const { fundo, texto } = pintura(estado, preta);
     return (
       // Eventos de ponteiro direto na tecla: o Pressable perde toques muito rápidos, comuns em teclado.
-      <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloComEstado(`${nomeNota(n)}${n === 60 ? ' central' : ''}`, estado)}
+      <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloComEstado(`${nome(n)}${n === 60 ? ' central' : ''}`, estado)}
         onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
         style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: fundo }]}>
         {estado && <Text style={[estilos.sinal, { color: texto }]}>{SINAL_NOTA[estado]}</Text>}
         {!preta && (n % 12 === 0 || estado) && (
-          <Text style={[estilos.rotulo, { color: texto }]}>{nomeNota(n)}</Text>
+          <Text style={[estilos.rotulo, { color: texto }]}>{nome(n)}</Text>
         )}
       </View>
     );
