@@ -12,7 +12,7 @@ import { cores, espaco } from '../tema';
 import { baixar } from '../baixar';
 import { escolherArquivo, temArquivos } from './arquivo-partitura';
 import { buscarLetra } from './buscar-letra';
-import { Acao, Aviso, paraVersao, rascunhoDaVersao, Rotulo } from './campos-musica';
+import { Acao, Aviso, Fila, paraVersao, rascunhoDaVersao, Rotulo } from './campos-musica';
 import { ehChordPro, gravarChordPro, lerArquivoDeCifra, lerChordPro, nomeDeArquivo, TAMANHO_MAXIMO_CIFRA } from './chordpro';
 import { guardarNaAba, lerDaAba, tirarDaAba } from './guardar-na-aba';
 import { FolhaLetra } from './folha-letra';
@@ -108,7 +108,7 @@ export function LetraDaVersao(props: Props) {
   };
   const apagar = useMutation({ mutationFn: () => api.apagarLetra(token, igrejaId, musicaId, versao.id), onSuccess: () => guardar(null) });
 
-  if (!aberta) return <Acao titulo="Letra e cifra" aoTocar={() => setAberta(true)} />;
+  if (!aberta) return <Fila><Acao titulo="Letra e cifra" aoTocar={() => setAberta(true)} /></Fila>;
   if (letra.isPending) return <ActivityIndicator color={cores.primaria} />;
   if (letra.isError) return <Aviso>{letra.error.message}</Aviso>;
   const l = letra.data;

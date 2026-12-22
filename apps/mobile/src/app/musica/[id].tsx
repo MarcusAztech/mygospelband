@@ -30,6 +30,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 /** Página da música: dados, versões da igreja, links para ouvir e mapa da canção. */
 export default function PaginaMusica() {
+  const router = useRouter();
   const params = useLocalSearchParams<{ id: string; igrejaId?: string }>();
   const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
   const musica = useQuery({
@@ -72,7 +73,8 @@ export default function PaginaMusica() {
 
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
-            : <CartaoVersao key={v.id} versao={v} principal={versaoPrincipal(m)} acoes={(
+            : <CartaoVersao key={v.id} versao={v} principal={versaoPrincipal(m)}
+                aoTocar={v.daIgreja ? () => router.push({ pathname: '/tocar', params: { igrejaId, musica: m.id, versao: v.id } }) : undefined} acoes={(
                 <Fila>
                   <Acao titulo="Mandar pelo WhatsApp" rotulo={`Mandar ${m.titulo}, ${v.nome}, pelo WhatsApp`} aoTocar={() => void Linking.openURL(linkWhatsappGrupo(mensagemDaMusica(m, v)))} />
                   {v.daIgreja && !v.principal && <TornarPrincipal versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} aoGuardar={guardar} />}
@@ -102,7 +104,7 @@ export default function PaginaMusica() {
   );
 }
 
-function CartaoVersao({ versao: v, principal, editar, acoes, anexos }: { versao: VersaoMusica; principal: VersaoMusica | null; editar?: () => void; acoes: ReactNode; anexos?: ReactNode }) {
+function CartaoVersao({ versao: v, principal, aoTocar, editar, acoes, anexos }: { versao: VersaoMusica; principal: VersaoMusica | null; aoTocar?: () => void; editar?: () => void; acoes: ReactNode; anexos?: ReactNode }) {
   const video = videoDaVersao(v.links);
   const muda = principal && principal.id !== v.id ? diferencasDaPrincipal(principal, v) : [];
   return (
@@ -111,6 +113,7 @@ function CartaoVersao({ versao: v, principal, editar, acoes, anexos }: { versao:
       <View style={estilos.linha}>
         <View style={estilos.tom}><Text style={estilos.textoTom}>{v.tom ?? '–'}</Text></View>
         <View style={{ flex: 1 }}><Texto>{resumoVersao({ ...v, nome: '' }) || 'Sem detalhes ainda'}</Texto></View>
+        {aoTocar && <Acao titulo="Tocar" rotulo={`Tocar ${v.nome}, com a cifra em tela cheia`} aoTocar={aoTocar} />}
       </View>
       {muda.length > 0 && (
         <View style={{ gap: 4 }}>
