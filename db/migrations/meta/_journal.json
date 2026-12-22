@@ -267,6 +267,13 @@
       "when": 1797908036383,
       "tag": "0037_vagas_ministerio",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797908550291,
+      "tag": "0038_agenda_igreja",
+      "breakpoints": true
     }
   ]
 }

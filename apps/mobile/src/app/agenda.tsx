@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, StyleSheet, Text } from 'react-native';
+import { google, webcal } from '@/lib/agenda-links';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -10,9 +11,6 @@ import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
-/** webcal:// faz o celular abrir o calendário dele; o Google Agenda assina pelo parâmetro cid. */
-const webcal = (url: string) => url.replace(/^https?:\/\//, 'webcal://');
-const google = (url: string) => `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal(url))}`;
 
 /** Minhas escalas num link .ics que o Google Agenda, o calendário do iPhone e o Outlook atualizam sozinhos. */
 export default function TelaAgenda() {

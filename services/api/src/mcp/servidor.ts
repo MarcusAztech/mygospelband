@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
@@ -282,6 +283,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias));
     return resposta({ dias, itens: itens.map(({ avatar: _a, ...a }) => a) });
+  });
+
+  servidor.registerTool('agenda_igreja_ver', {
+    title: 'Ver a agenda da igreja',
+    description: 'Se a agenda da igreja inteira (.ics para Google Agenda, iPhone e Outlook) está ligada e os próximos encontros que ela mostra, com quem toca. O link em si só sai no app. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const v = await banco.execute<{ versao: number | null }>(sql`select versao from mgb_agenda_igreja_versao(${igrejaId})`);
+    const ligada = (v.rows[0]?.versao ?? 0) > 0;
+    if (!ligada) return resposta({ ligada, proximos: [], dica: 'A liderança liga a agenda no app, em Ministério → Agenda da igreja.' });
+    const r = await banco.execute<{ data: Date; tipo_evento: string; titulo: string | null; ministerio: string | null; equipe: string | null }>(
+      sql`select data, tipo_evento, titulo, ministerio, equipe from mgb_agenda_da_igreja(${igrejaId}) where data >= now() limit 10`);
+    return resposta({ ligada, proximos: r.rows.map((e) => ({ ...e, data: new Date(e.data).toISOString(), equipe: e.equipe?.split('\n') ?? [] })), dica: 'O link fica no app, em Ministério → Agenda da igreja.' });
   });
 
   servidor.registerTool('meu_historico_escala_ver', {
