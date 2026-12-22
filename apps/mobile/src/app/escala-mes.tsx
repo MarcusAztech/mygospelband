@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { API_URL, api } from '@/lib/api';
+import { API_URL, api, baixarTexto } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { andarMes, cultosDoMes, diaCurto, minhasPendentes, limitesDoMes, mensagemDoMes, mesDe, nomeDoMes, porFuncao } from '@/lib/escala-mes';
@@ -54,6 +54,31 @@ export default function TelaEscalaMes() {
     } else {
       await Share.share({ message: texto() }).catch(() => undefined);
     }
+  };
+
+  const codigoMes = `${mes.ano}-${String(mes.mes + 1).padStart(2, '0')}`;
+  const caminho = (formato: 'csv' | 'html') =>
+    `/v1/igrejas/${igrejaId}/escala-do-mes?mes=${codigoMes}&formato=${formato}${doMinisterio ? `&ministerioId=${doMinisterio}` : ''}`;
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null);
+  /** Só no navegador: baixa a planilha (abre no Excel) ou abre a folha e chama a impressão. */
+  const planilha = async () => {
+    setErroArquivo(null);
+    try {
+      const csv = await baixarTexto(token!, caminho('csv'));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `escala-${codigoMes}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { setErroArquivo((e as Error).message); }
+  };
+  const imprimir = async () => {
+    setErroArquivo(null);
+    const janela = window.open('', '_blank'); // abre já no toque, senão o navegador bloqueia
+    try {
+      const folha = await baixarTexto(token!, caminho('html'));
+      janela?.document.open(); janela?.document.write(folha); janela?.document.close();
+    } catch (e) { janela?.close(); setErroArquivo((e as Error).message); }
   };
 
   return (
@@ -111,6 +136,13 @@ export default function TelaEscalaMes() {
         <Cartao titulo="Mandar para a banda">
           <Botao titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(texto()))} />
           <Botao secundario titulo={copiado ? 'Texto copiado ✓' : Platform.OS === 'web' ? 'Copiar o texto' : 'Compartilhar'} onPress={() => void copiar()} />
+          {Platform.OS === 'web' && token && igrejaId && (
+            <>
+              <Botao secundario titulo="Imprimir para o mural" onPress={() => void imprimir()} />
+              <Botao secundario titulo="Baixar planilha (Excel)" onPress={() => void planilha()} />
+            </>
+          )}
+          {erroArquivo && <Texto>{erroArquivo}</Texto>}
         </Cartao>
       )}
     </Tela>

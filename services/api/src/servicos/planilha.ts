@@ -1,0 +1,59 @@
+import { nomeDoMes, type Culto } from '@mgb/contratos';
+
+const FUSO = 'America/Sao_Paulo';
+const RESPOSTA = { pendente: 'sem resposta', confirmado: 'confirmou', recusado: 'não pode' } as const;
+const TIPO = { culto: 'Culto', ensaio: 'Ensaio', evento: 'Evento' } as const;
+
+/** Começo e fim do mês "2027-01" em Brasília (UTC−3, sem horário de verão). */
+export function limitesDoMes(mes: string): { de: Date; ate: Date } {
+  const [ano, m] = mes.split('-').map(Number);
+  return { de: new Date(Date.UTC(ano!, m! - 1, 1, 3)), ate: new Date(Date.UTC(ano!, m!, 1, 3) - 1) };
+}
+
+export interface LinhaPlanilha { data: string; hora: string; encontro: string; local: string; funcao: string; pessoa: string; resposta: string }
+
+/** Uma linha por pessoa e função. Encontro sem ninguém escalado entra com a função vazia. */
+export function linhasDoMes(cultos: Culto[]): LinhaPlanilha[] {
+  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'short', day: '2-digit', month: '2-digit' });
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' });
+  return cultos.flatMap((c) => {
+    const base = {
+      data: dia.format(new Date(c.data)).replace('.', ''), hora: hora.format(new Date(c.data)),
+      encontro: c.titulo ? `${TIPO[c.tipo]}: ${c.titulo}` : TIPO[c.tipo], local: c.local ?? '',
+    };
+    if (c.escala.length === 0) return [{ ...base, funcao: '', pessoa: '', resposta: '' }];
+    return c.escala.map((e) => ({ ...base, funcao: e.funcao, pessoa: e.nome, resposta: RESPOSTA[e.confirmacao] }));
+  });
+}
+
+const celula = (v: string) => (/[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** CSV com ";" e BOM: o Excel em português abre certo com dois cliques. */
+export function csvDoMes(linhas: LinhaPlanilha[]): string {
+  const cabecalho = ['Data', 'Hora', 'Encontro', 'Local', 'Função', 'Pessoa', 'Resposta'];
+  const corpo = linhas.map((l) => [l.data, l.hora, l.encontro, l.local, l.funcao, l.pessoa, l.resposta].map(celula).join(';'));
+  return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
+}
+
+const html = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+/** Folha para imprimir e pendurar no mural: um bloco por encontro, funções e pessoas. */
+export function folhaDoMes(igreja: string, mes: string, cultos: Culto[]): string {
+  const titulo = `Escala de ${nomeDoMes(mes, true)}`;
+  const blocos = cultos.map((c) => {
+    const [l] = linhasDoMes([c]);
+    const funcoes = new Map<string, string[]>();
+    for (const e of c.escala) if (e.confirmacao !== 'recusado') funcoes.set(e.funcao, [...(funcoes.get(e.funcao) ?? []), e.nome]);
+    const linhas = [...funcoes].map(([f, p]) => `<tr><th>${html(f)}</th><td>${html(p.join(', '))}</td></tr>`).join('');
+    return `<section><h2>${html(`${l!.data} · ${l!.hora}`)} <small>${html([l!.encontro, l!.local].filter(Boolean).join(' · '))}</small></h2>`
+      + `<table>${linhas || '<tr><td>Escala ainda não montada</td></tr>'}</table></section>`;
+  }).join('');
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${html(`${titulo} · ${igreja}`)}</title>`
+    + '<style>body{font-family:system-ui,sans-serif;margin:24px;color:#17162b}h1{font-size:22px;margin:0 0 4px}'
+    + 'p{margin:0 0 16px;color:#555}section{break-inside:avoid;margin:0 0 14px;border-top:1px solid #ddd;padding-top:8px}'
+    + 'h2{font-size:15px;margin:0 0 6px}small{font-weight:normal;color:#555}table{border-collapse:collapse}'
+    + 'th{text-align:left;padding:2px 12px 2px 0;font-weight:600;vertical-align:top}td{padding:2px 0}'
+    + '@media print{body{margin:12mm}}</style></head><body>'
+    + `<h1>${html(titulo)}</h1><p>${html(igreja)}</p>${blocos || '<p>Nenhum culto ou ensaio neste mês.</p>'}`
+    + '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300))</script></body></html>';
+}

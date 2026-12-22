@@ -322,3 +322,10 @@ export const api = {
   decidirDenuncia: (token: string, id: string, retirar: boolean) =>
     pedir(`/v1/revisao/denuncias/${id}`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo: { retirar }, token }),
 };
+
+/** Baixa um texto da API (planilha, folha para imprimir) com o login da pessoa. */
+export async function baixarTexto(token: string, caminho: string): Promise<string> {
+  const r = await fetch(`${API_URL}${caminho}`, { headers: { authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error('Não deu para baixar agora. Tente de novo.');
+  return r.text();
+}
