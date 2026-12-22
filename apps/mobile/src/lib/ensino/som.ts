@@ -20,7 +20,7 @@ export function audio(): Ctx | null {
 export const frequenciaDe = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 /** Toca uma nota (seno suave) por `segundos`, começando em `quando` (relógio do AudioContext). Devolve como parar antes. */
-export function tocarNota(midi: number, segundos = 1, quando?: number): () => void {
+export function tocarNota(midi: number, segundos = 1, quando?: number, volume = 0.25): () => void {
   const ctx = audio();
   if (!ctx) return () => {};
   const t = quando ?? ctx.currentTime;
@@ -29,13 +29,22 @@ export function tocarNota(midi: number, segundos = 1, quando?: number): () => vo
   osc.type = 'triangle';
   osc.frequency.value = frequenciaDe(midi);
   ganho.gain.setValueAtTime(0, t);
-  ganho.gain.linearRampToValueAtTime(0.25, t + 0.03);
-  ganho.gain.setValueAtTime(0.25, t + segundos - 0.08);
+  ganho.gain.linearRampToValueAtTime(volume, t + 0.03);
+  ganho.gain.setValueAtTime(volume, t + segundos - 0.08);
   ganho.gain.linearRampToValueAtTime(0, t + segundos);
   osc.connect(ganho).connect(ctx.destination);
   osc.start(t);
   osc.stop(t + segundos + 0.02);
   return () => osc.stop();
+}
+
+/** Acordes em horários contados a partir de agora. Devolve como parar tudo, ou nulo se o aparelho não tem som. */
+export function tocarAcordes(sons: { notas: number[]; em: number; dura: number }[]): (() => void) | null {
+  const ctx = audio();
+  if (!ctx) return null;
+  const inicio = ctx.currentTime + 0.05;
+  const paradas = sons.flatMap((s) => s.notas.map((n) => tocarNota(n, s.dura, inicio + s.em, 0.6 / s.notas.length)));
+  return () => paradas.forEach((parar) => parar());
 }
 
 /** Clique curto; `forte` marca o primeiro tempo. */

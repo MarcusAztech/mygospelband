@@ -7,6 +7,7 @@ import { cultos, escalas, membros, metasPratica, praticas, progressoAulas, trein
 import { buscarEu } from './consultas.js';
 import { buscarProgresso } from './ensino.js';
 import { itensPorCulto } from './repertorios.js';
+import { PRATICA_OUVIDO } from './ouvido.js';
 import { treinoDaMusica } from './treino.js';
 
 const META_PADRAO = 10;
@@ -123,7 +124,7 @@ export async function conquistasDaPessoa(banco: Banco, usuarioId: string): Promi
     const minhas = eq(praticas.usuarioId, usuarioId);
     const contar = (filtro: ReturnType<typeof sql>) => sql<number>`count(*) filter (where ${filtro})`.mapWith(Number);
     const [numeros] = await tx.select({
-      notasCem: contar(sql`${praticas.nota} = 100`),
+      notasCem: contar(sql`${praticas.nota} = 100 and ${praticas.aulaId} is distinct from ${PRATICA_OUVIDO}`),
       musicasInteiras: contar(sql`${praticas.inteira} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
       revisoes: contar(sql`${praticas.revisao} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
     }).from(praticas).where(minhas);

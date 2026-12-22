@@ -34,6 +34,12 @@ export default function Escola() {
           <Botao variante="ambar" titulo="Fazer o nivelamento" onPress={() => router.push('/nivelamento')} />
         </Cartao>
       )}
+      {token && (
+        <Cartao titulo="Treino de ouvido">
+          <Texto>Ouça os acordes das músicas da sua igreja e diga o que tocou. São oito perguntas, uns 5 minutos.</Texto>
+          <Botao secundario titulo="Treinar o ouvido" onPress={() => router.push('/ouvido')} />
+        </Cartao>
+      )}
       {trilhas.isPending && <ActivityIndicator />}
       {trilhas.isError && <Cartao titulo="Escola"><Texto>Não consegui carregar as trilhas. {trilhas.error.message}</Texto></Cartao>}
       {trilhas.data?.itens.map((t) => (

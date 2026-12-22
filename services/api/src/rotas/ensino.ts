@@ -1,9 +1,10 @@
-import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RodadaOuvido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
+import { registrarOuvido, rodadaDeOuvido } from '../servicos/ouvido.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
 
@@ -102,6 +103,26 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       security: seguranca, response: { 200: ListaConquistas, 401: Erro },
     },
   }, async (req) => ({ itens: await conquistasDaPessoa(logado.banco, req.usuarioId!) }));
+
+  logado.get('/ouvido/rodada', {
+    schema: {
+      summary: 'Uma rodada de treino de ouvido',
+      description: 'Oito perguntas com os acordes das músicas dos cultos recentes e próximos das minhas igrejas, no tom do culto; sem elas, em tons comuns. '
+        + 'As notas vão como números MIDI e a letra nunca vai. A mesma semente dá a mesma rodada enquanto o repertório não muda.',
+      tags: ['ensino'], operationId: 'verRodadaOuvido', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional() }),
+      response: { 200: RodadaOuvido, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDeOuvido(logado.banco, req.usuarioId!, req.query.semente));
+
+  logado.post('/ouvido/resultados', {
+    schema: {
+      summary: 'Guarda uma rodada de ouvido terminada',
+      description: 'Conta os minutos e o dia na minha prática. Não muda nível nem progresso de aula.',
+      tags: ['ensino'], operationId: 'registrarOuvido', security: seguranca,
+      body: RegistrarOuvido, response: { 201: OuvidoFeito, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => res.code(201).send(await registrarOuvido(logado.banco, req.usuarioId!, req.body)));
 
   logado.get('/revisao/qualidade-notas', {
     schema: {
