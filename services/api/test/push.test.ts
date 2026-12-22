@@ -41,7 +41,7 @@ describe.skipIf(!temBanco)('aparelhos com notificação', () => {
   const rodada = randomUUID().slice(0, 8);
   const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
-  const inscricao = (n: string) => ({ endpoint: `https://push.exemplo.com/${rodada}-${n}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome no Android' });
+  const inscricao = (n: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${rodada}-${n}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome no Android' });
   let ana: string; let bia: string;
 
   beforeAll(async () => {

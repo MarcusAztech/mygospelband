@@ -26,7 +26,12 @@ export function linhasDoMes(cultos: Culto[]): LinhaPlanilha[] {
   });
 }
 
-const celula = (v: string) => (/[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+/** Nome ou título que começa com = + - @ viraria fórmula no Excel de quem abre: o apóstrofo o mantém como texto. */
+const semFormula = (v: string) => (/^\s*[=+\-@]/.test(v) ? `'${v}` : v);
+const celula = (v: string) => {
+  const texto = semFormula(v);
+  return /[";\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+};
 
 /** CSV com ";" e BOM: o Excel em português abre certo com dois cliques. */
 export function csvDoMes(linhas: LinhaPlanilha[]): string {
@@ -36,6 +41,9 @@ export function csvDoMes(linhas: LinhaPlanilha[]): string {
 }
 
 const html = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+/** O único script da folha. As proteções do navegador só deixam rodar scripts conhecidos, e este é um deles. */
+export const SCRIPT_IMPRIMIR = 'window.addEventListener("load",()=>setTimeout(()=>window.print(),300))';
 
 /** Folha para imprimir e pendurar no mural: um bloco por encontro, funções e pessoas. */
 export function folhaDoMes(igreja: string, mes: string, cultos: Culto[]): string {
@@ -55,5 +63,5 @@ export function folhaDoMes(igreja: string, mes: string, cultos: Culto[]): string
     + 'th{text-align:left;padding:2px 12px 2px 0;font-weight:600;vertical-align:top}td{padding:2px 0}'
     + '@media print{body{margin:12mm}}</style></head><body>'
     + `<h1>${html(titulo)}</h1><p>${html(igreja)}</p>${blocos || '<p>Nenhum culto ou ensaio neste mês.</p>'}`
-    + '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300))</script></body></html>';
+    + `<script>${SCRIPT_IMPRIMIR}</script></body></html>`;
 }
