@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { encontroQueChoca, fraseDoChoque, horaDeBrasilia, nomeDoEncontro } from '@mgb/contratos';
+import { encontroQueChoca, fraseDaChegada, fraseDoChoque, horaDeBrasilia, nomeDoEncontro } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
@@ -23,6 +23,10 @@ describe('regra do choque de horário', () => {
     expect(nomeDoEncontro({ tipo: 'ensaio', titulo: null, ministerio: 'Jovens' })).toBe('Ensaio · Jovens');
     expect(nomeDoEncontro({ tipo: 'culto', titulo: 'Santa Ceia', ministerio: null })).toBe('Santa Ceia');
     expect(horaDeBrasilia('2026-12-27T22:30:00Z')).toBe('19:30');
+    expect(fraseDaChegada('2026-12-27T22:00:00Z', 60)).toBe('Chegar às 18:00 (1h antes)');
+    expect(fraseDaChegada('2026-12-27T22:00:00Z', 90)).toBe('Chegar às 17:30 (1h30 antes)');
+    expect(fraseDaChegada('2026-12-27T22:00:00Z', 30)).toBe('Chegar às 18:30 (30 min antes)');
+    expect(fraseDaChegada('2026-12-27T22:00:00Z', null)).toBeNull();
     expect(fraseDoChoque({ cultoId: 'b', data: '2026-12-27T20:00:00Z', rotulo: 'Ensaio · Jovens' })).toBe('Também está em Ensaio · Jovens às 17:00');
   });
 });

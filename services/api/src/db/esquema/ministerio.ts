@@ -15,6 +15,10 @@ export const cultos = pgTable('cultos', {
   /** Nome opcional ("Culto da família", "Ensaio geral"). Sem ele, o app mostra o tipo. */
   titulo: text(),
   ministerioId: uuid().references(() => ministerios.id, { onDelete: 'set null' }),
+  /** Quantos minutos antes a equipe chega (passagem de som). Nulo = não marcado. */
+  chegadaMin: smallint(),
+  /** Recado da liderança para quem vai: roupa, onde estacionar, o que levar. */
+  observacao: text(),
   ...carimbos,
 });
 
