@@ -294,6 +294,15 @@ export type CompassoExercicio = z.infer<typeof CompassoExercicio>;
 const Afinacao = z.array(z.number().int()).min(4).max(8);
 
 /**
+ * O mapa já aberto, com as repetições em separado. `tempo` é onde a parte começa. `acordes` são os da cifra da igreja
+ * nesta parte, na ordem; a cifra não diz em que compasso cada um cai.
+ */
+const PartesDaMusica = z.array(z.object({
+  nome: z.string(), tempo: z.number().int().min(0), compassos: z.number().int().min(1), observacao: z.string().optional(),
+  acordes: z.array(z.string()).optional(),
+})).min(1);
+
+/**
  * Exercício que o app avalia na hora. Notas em número MIDI (60 = Dó central).
  * - notas: tocar a sequência, uma de cada vez.
  * - acorde: tocar as notas juntas.
@@ -307,6 +316,8 @@ const Afinacao = z.array(z.number().int()).min(4).max(8);
  * - batida: tocar no tempo com a mão direita (baixo = para baixo). `tempo` conta em batidas a partir de 0.
  * - levada: bateria, cada golpe numa peça.
  * - musica: a música inteira, seguindo o mapa. Só os `golpes` contam; o que a pessoa toca a mais não desconta.
+ * - musica-canto: a música inteira para quem canta. O app confere se cada nota segurada cai na `escala` do tom (classes 0 a 11),
+ *   em qualquer oitava. Não conhece a melodia. `tonica` é a nota de referência.
  * - acompanhar: teclado, trocar de acorde no tempo. Vale qualquer inversão.
  * Em batida, levada e acompanhar, `compasso` é 4/4 quando não vem. No 6/8 e no 12/8 o tempo é a semínima pontuada, dividida em três.
  */
@@ -329,8 +340,10 @@ export const Exercicio = z.discriminatedUnion('tipo', [
   z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('musica'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
-    partes: z.array(z.object({ nome: z.string(), tempo: z.number().int().min(0), compassos: z.number().int().min(1), observacao: z.string().optional() })).min(1),
+    partes: PartesDaMusica,
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria.optional() })).min(1) }),
+  z.object({ id: z.string(), tipo: z.literal('musica-canto'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
+    partes: PartesDaMusica, tom: z.string(), tonica: z.number().int(), escala: z.array(z.number().int().min(0).max(11)).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('acompanhar'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()).min(1), tempo: z.number().min(0) })).min(1) }),
 ]);
@@ -401,7 +414,7 @@ export type Nivelamento = z.infer<typeof Nivelamento>;
 
 /**
  * Treino de uma música do culto para um instrumento: exercícios no tom do culto, no BPM e no compasso da versão.
- * Não traz cifra nem letra. `avisos` diz o que falta no cadastro ou o que a pessoa precisa saber antes de começar.
+ * Os acordes vêm da cifra da igreja, se houver; a letra nunca vem. `avisos` diz o que falta no cadastro ou o que a pessoa precisa saber antes de começar.
  */
 export const Treino = z.object({
   musicaId: z.uuid(),
@@ -416,6 +429,24 @@ export const Treino = z.object({
   musicaInteira: Exercicio.nullable(),
 });
 export type Treino = z.infer<typeof Treino>;
+
+const camposTreinoFeito = {
+  instrumento: InstrumentoEnsino,
+  /** Verdadeiro quando a pessoa passou a música do começo ao fim; falso nos exercícios. */
+  inteira: z.boolean(),
+  nota: z.number().int().min(0).max(100),
+  bpm: z.number().int().min(20).max(300).nullable(),
+};
+const NotaDaParte = z.object({ nome: z.string().trim().min(1).max(60), nota: z.number().int().min(0).max(100).nullable() });
+
+/** Guarda um treino terminado. Só a própria pessoa vê. */
+export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]) });
+export type RegistrarTreino = z.input<typeof RegistrarTreino>;
+
+export const TreinoFeito = z.object({ id: z.uuid(), ...camposTreinoFeito, partes: z.array(NotaDaParte), feitoEm: z.string() });
+export type TreinoFeito = z.infer<typeof TreinoFeito>;
+export const ListaTreinosFeitos = z.object({ itens: z.array(TreinoFeito) });
+export type ListaTreinosFeitos = z.infer<typeof ListaTreinosFeitos>;
 
 /** Identidade visual da igreja: a cor de destaque (#RRGGBB) que o app usa como tema dos membros. */
 export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable() });

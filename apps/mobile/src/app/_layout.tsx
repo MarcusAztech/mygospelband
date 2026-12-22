@@ -5,13 +5,18 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { FaixaSemInternet, GuardaCultos } from '@/lib/guarda-cultos';
 import { ProvedorSessao } from '@/lib/sessao';
 import { ProvedorTema, useTema } from '@/lib/tema-contexto';
 import { BotaoVoltar } from '@/lib/voltar';
 import { cores } from '@/lib/tema';
 
+/** Espaço do botão Voltar e das margens; o título comprido termina em reticências em vez de empurrar a tela. */
+const FORA_DO_TITULO = 124;
+
 export default function RaizLayout() {
+  const { width } = useWindowDimensions();
   const [cliente] = useState(() => new QueryClient({ defaultOptions: { // Sem internet, a consulta roda mesmo assim: é ela que busca a cópia guardada.
     queries: { retry: 1, networkMode: 'always', refetchOnReconnect: true } } }));
   // Enquanto as fontes não chegam, o texto aparece na fonte do sistema (não trava a tela).
@@ -31,7 +36,7 @@ export default function RaizLayout() {
             headerBackVisible: false,
             headerLeft: () => <BotaoVoltar />,
             headerTintColor: cores.primariaTexto,
-            headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto },
+            headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto, maxWidth: width - FORA_DO_TITULO } as object,
           }} />
         </ProvedorTema>
       </ProvedorSessao>

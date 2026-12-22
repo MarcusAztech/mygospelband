@@ -1,11 +1,13 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR } from '@mgb/contratos';
-import { useQuery } from '@tanstack/react-query';
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type RegistrarTreino } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { Evolucao } from '@/lib/ensino/evolucao-tela';
+import type { Passada } from '@/lib/ensino/exercicio-musica';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { instrumentoNaEscala } from '@/lib/ensino/treino';
@@ -41,12 +43,29 @@ export default function TelaTreino() {
     setNotas((v) => { const c = [...v]; c[etapa] = nota; return c; });
   }, [etapa]);
 
+  const passada = useRef<Passada | null>(null);
+  const aoPassar = useCallback((p: Passada) => { passada.current = p; }, []);
+  const cliente = useQueryClient();
+  const chaveFeitos = ['treinos-feitos', igrejaId, id];
+  const feitos = useQuery({ queryKey: chaveFeitos, queryFn: () => api.treinosFeitos(token!, igrejaId, id), enabled: !!token });
+  const guardar = useMutation({
+    mutationFn: (feito: RegistrarTreino) => api.registrarTreino(token!, igrejaId, id, feito),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: chaveFeitos }),
+  });
+
   const t = treino.data;
   const lista = (inteira ? t?.musicaInteira && [t.musicaInteira] : t?.exercicios) || [];
   const total = lista.length;
   const media = mediaDasNotas(notas, total);
-  const comecar = (aMusicaInteira: boolean) => { setInteira(aMusicaInteira); setNotas([]); setEtapa(0); };
+  const comecar = (aMusicaInteira: boolean) => { setInteira(aMusicaInteira); setNotas([]); setEtapa(0); passada.current = null; guardar.reset(); };
   const passarInteira = t?.musicaInteira && <Botao secundario titulo="Passar a música inteira" onPress={() => comecar(true)} />;
+  /** Só vai para o histórico o que foi até o fim: meia música não se compara com a música toda. */
+  const parouNoMeio = inteira && passada.current?.completa === false;
+  const avancar = () => {
+    setEtapa(etapa + 1);
+    if (etapa + 1 < total || parouNoMeio) return;
+    guardar.mutate({ instrumento: t!.instrumento, inteira, nota: media, bpm: t!.bpm, partes: inteira ? passada.current?.partes : [] });
+  };
   const voltar = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }));
 
   return (
@@ -75,13 +94,15 @@ export default function TelaTreino() {
             ? <Botao titulo="Começar o treino" onPress={() => comecar(false)} />
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
           {passarInteira}
+          <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />
+          <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira />
         </>
       )}
 
       {t && etapa >= 0 && <BarraProgresso etapa={etapa} total={total} />}
       {t && etapa >= 0 && etapa < total && (
         <CartaoExercicio key={`${t.instrumento}-${inteira}-${etapa}`} ex={lista[etapa]!} etapa={etapa} total={total} nota={notas[etapa] ?? null}
-          aoTerminar={terminou} aoAparelho={semAparelho} aoAvancar={() => setEtapa(etapa + 1)} />
+          aoTerminar={terminou} aoAparelho={semAparelho} aoPassar={aoPassar} aoAvancar={avancar} />
       )}
 
       {t && etapa >= 0 && etapa === total && (
@@ -92,6 +113,9 @@ export default function TelaTreino() {
               : media >= NOTA_PARA_CONCLUIR ? 'Está quase. Toque junto com a gravação e depois volte aqui.'
                 : 'Ainda não firmou. Repita o exercício devagar antes de ir para a gravação.'}
           </TicoDiz>
+          {parouNoMeio && <Texto suave>Você parou no meio, então esta passada não entrou no seu histórico.</Texto>}
+          {guardar.isError && <Aviso>{`Não consegui guardar este treino. ${guardar.error.message}`}</Aviso>}
+          <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={inteira} />
           {eu.data && escala?.some((e) => e.usuarioId === eu.data.usuario.id && e.confirmacao !== 'recusado') && (
             <Cartao titulo="Como você está nesta música?">
               <PreparoNoEnsaio cultoId={cultoId} musicaId={id} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />

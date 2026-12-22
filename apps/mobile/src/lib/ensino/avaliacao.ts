@@ -297,3 +297,58 @@ export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number, me
           : 'A nota balançou. Segure firme, com ar constante.';
   return { nota, retorno, porNota };
 }
+
+/** Nota mais curta que isto é passagem ou engano do microfone, e não conta. */
+const NOTA_MINIMA_MS = 150;
+/** Sem leitura por mais que isto, a nota acabou. */
+const PAUSA_MS = 120;
+/** Longe assim (em semitons) da média da nota, já é outra nota. O vibrato comum fica dentro. */
+const MUDOU_DE_NOTA = 0.7;
+
+interface NotaCantada { inicio: number; dura: number; midi: number }
+
+/** Junta as leituras do microfone em notas seguradas. A altura é a média, então o vibrato se anula. */
+function notasSeguradas(leituras: { t: number; hz: number }[]): NotaCantada[] {
+  const notas: (NotaCantada & { n: number; fim: number })[] = [];
+  for (const { t, hz } of leituras) {
+    const midi = 69 + 12 * Math.log2(hz / 440);
+    const atual = notas.at(-1);
+    const salto = atual ? midi - atual.midi : 0;
+    const semOitava = salto - 12 * Math.round(salto / 12); // o microfone às vezes erra a oitava
+    if (atual && t - atual.fim <= PAUSA_MS && Math.abs(semOitava) <= MUDOU_DE_NOTA) {
+      atual.n++;
+      atual.midi += semOitava / atual.n;
+      atual.fim = t;
+      atual.dura = t - atual.inicio;
+    } else notas.push({ inicio: t, fim: t, dura: 0, midi, n: 1 });
+  }
+  return notas.filter((x) => x.dura >= NOTA_MINIMA_MS);
+}
+
+/**
+ * A música inteira no canto: cada nota segurada vale pela distância até a nota mais próxima da escala, com peso pela duração.
+ * Até 20 cents é afinado; a 50 cents já não vale nada. Parte sem canto fica fora da conta.
+ * Não confere a melodia: nota errada, mas do tom, passa.
+ */
+export function avaliarCantoMusica(bpm: number, partes: { nome: string; tempo: number }[], escala: number[], inicio: number,
+  leituras: { t: number; hz: number }[], parouNoMeio = false): { nota: number; retorno: string; porParte: { nome: string; nota: number | null }[] } {
+  const dados = partes.map((p) => ({ nome: p.nome, pontos: 0, dura: 0, desvio: 0 }));
+  for (const n of notasSeguradas(leituras.filter((l) => l.t >= inicio))) {
+    const cents = escala.map((e) => centsDaNota(440 * 2 ** ((n.midi - 69) / 12), e)).reduce((m, c) => (Math.abs(c) < Math.abs(m) ? c : m));
+    const doMeio = (n.inicio + n.dura / 2 - inicio) / (60_000 / bpm);
+    const parte = dados[partes.findLastIndex((p) => p.tempo <= doMeio)]!;
+    parte.dura += n.dura;
+    parte.desvio += cents * n.dura;
+    parte.pontos += Math.min(100, Math.max(0, ((50 - Math.abs(cents)) / 30) * 100)) * n.dura;
+  }
+  const dura = dados.reduce((s, d) => s + d.dura, 0);
+  const nota = dura ? Math.round(dados.reduce((s, d) => s + d.pontos, 0) / dura) : 0;
+  const cantadas = dados.filter((d) => d.dura > 0).sort((a, b) => a.pontos / a.dura - b.pontos / b.dura);
+  const fraca = cantadas[0];
+  const media = fraca ? fraca.desvio / fraca.dura : 0;
+  const retorno = !fraca ? 'Não ouvi você cantar. Confira se o microfone está liberado e cante mais perto.'
+    : fraca.pontos / fraca.dura >= 85 ? (parouNoMeio ? 'Até aqui, dentro do tom. Agora cante até o fim.' : 'Do começo ao fim dentro do tom. Agora é cantar com a banda.')
+      : `A parte mais fraca foi ${fraca.nome}: ${Math.abs(media) > 50 || Math.abs(media) < 12 ? 'algumas notas saíram do tom'
+        : media > 0 ? 'a voz ficou um pouco acima' : 'a voz ficou um pouco abaixo'}. Cante esse pedaço sozinho, ouvindo o tom antes.`;
+  return { nota, retorno, porParte: dados.map((d) => ({ nome: d.nome, nota: d.dura ? Math.round(d.pontos / d.dura) : null })) };
+}

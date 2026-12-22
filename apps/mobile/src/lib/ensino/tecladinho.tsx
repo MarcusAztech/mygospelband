@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota } from './avaliacao';
+import { ehPreta, type Fileira, fileirasDe } from './teclas';
 
 /*
  * Tecladinho na tela: mostra onde tocar e serve de teclado para quem não tem MIDI.
@@ -11,28 +12,22 @@ import { nomeNota } from './avaliacao';
 // Só existem no navegador: sem seleção de texto nem rolagem ao tocar na tecla.
 const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
 
-const PRETAS = new Set([1, 3, 6, 8, 10]);
-const ehPreta = (n: number) => PRETAS.has(((n % 12) + 12) % 12);
-
-/** Faixa que cabe as notas do exercício: de um Dó até, no mínimo, uma oitava acima. */
-export function faixaPara(notas: number[]): [number, number] {
-  const min = Math.min(...notas), max = Math.max(...notas);
-  const inicio = min - (((min % 12) + 12) % 12);
-  let fim = Math.max(max + 2, inicio + 12);
-  while (ehPreta(fim)) fim++;
-  return [inicio, fim];
+/** Nome da oitava, para quem vê mais de uma fileira. */
+function nomeDaOitava(de: number) {
+  const n = Math.abs(de - 60) / 12;
+  return n === 0 ? 'Oitava do Dó central' : `${n === 1 ? 'Uma oitava' : `${n} oitavas`} ${de < 60 ? 'abaixo' : 'acima'} do Dó central`;
 }
 
-export function Tecladinho({ de, ate, alvo, acertadas, errada, aoTocar, aoSoltar }: {
-  de: number; ate: number; alvo: number[]; acertadas: number[]; errada: number | null;
+/** `notas`: todas as do exercício, para as teclas não mudarem de lugar no meio. */
+export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar }: {
+  notas: number[]; alvo: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void; aoSoltar: (nota: number) => void;
 }) {
   const presas = useRef(new Set<number>());
   const tocar = (n: number) => { presas.current.add(n); aoTocar(n); };
   const soltar = (n: number) => { if (presas.current.delete(n)) aoSoltar(n); };
-  const brancas: number[] = [];
-  for (let n = de; n <= ate; n++) if (!ehPreta(n)) brancas.push(n);
-  const largura = 100 / brancas.length;
+  const [largura, setLargura] = useState(0);
+  const fileiras = fileirasDe(notas, largura || Infinity);
 
   const cor = (n: number, preta: boolean) => {
     if (n === errada) return cores.alerta;
@@ -52,20 +47,36 @@ export function Tecladinho({ de, ate, alvo, acertadas, errada, aoTocar, aoSoltar
     </View>
   );
 
-  return (
-    <View style={estilos.caixa} accessibilityLabel="Teclado na tela">
-      <View style={estilos.linha}>
-        {brancas.map((n) => tecla(n, false, {}))}
+  const fileira = ({ de, ate }: Fileira) => {
+    const brancas: number[] = [];
+    for (let n = de; n <= ate; n++) if (!ehPreta(n)) brancas.push(n);
+    const larguraDaTecla = 100 / brancas.length;
+    return (
+      <View key={de} style={{ gap: 4 }}>
+        {fileiras.length > 1 && <Text style={estilos.oitava}>{nomeDaOitava(de)}</Text>}
+        <View style={[estilos.caixa, fileiras.length > 1 && estilos.baixa]}>
+          <View style={estilos.linha}>
+            {brancas.map((n) => tecla(n, false, {}))}
+          </View>
+          {brancas.map((n, i) => (n + 1 <= ate && ehPreta(n + 1)
+            ? tecla(n + 1, true, { left: `${(i + 1) * larguraDaTecla - larguraDaTecla * 0.3}%`, width: `${larguraDaTecla * 0.6}%` })
+            : null))}
+        </View>
       </View>
-      {brancas.map((n, i) => (n + 1 <= ate && ehPreta(n + 1)
-        ? tecla(n + 1, true, { left: `${(i + 1) * largura - largura * 0.3}%`, width: `${largura * 0.6}%` })
-        : null))}
+    );
+  };
+
+  return (
+    <View style={{ gap: 8 }} accessibilityLabel="Teclado na tela" onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+      {fileiras.map(fileira)}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   caixa: { height: 150, position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: cores.texto, padding: 4 },
+  baixa: { height: 120 },
+  oitava: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
   linha: { flexDirection: 'row', flex: 1, gap: 2 },
   branca: { flex: 1, borderRadius: 8, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 8 },
   preta: { position: 'absolute', top: 4, height: '58%', borderRadius: 6, zIndex: 2 },

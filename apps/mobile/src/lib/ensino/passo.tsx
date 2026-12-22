@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { cores, espaco, fontes } from '../tema';
+import type { Passada } from './exercicio-musica';
 import { ExercicioNaTela } from './exercicios';
 
 /** Peças comuns da aula e do treino de uma música: um exercício por vez, com a barra de progresso. */
@@ -22,14 +23,14 @@ export function BarraProgresso({ etapa, total }: { etapa: number; total: number 
 }
 
 /** Quem usa passa `key` diferente por exercício, para começar cada um do zero. */
-export function CartaoExercicio({ ex, etapa, total, nota, aoTerminar, aoAparelho, aoAvancar }: {
+export function CartaoExercicio({ ex, etapa, total, nota, aoTerminar, aoAparelho, aoPassar, aoAvancar }: {
   ex: Exercicio; etapa: number; total: number; nota: number | null;
-  aoTerminar: (nota: number) => void; aoAparelho: (aparelho: string) => void; aoAvancar: () => void;
+  aoTerminar: (nota: number) => void; aoAparelho: (aparelho: string) => void; aoPassar?: (p: Passada) => void; aoAvancar: () => void;
 }) {
   return (
     <Cartao titulo={`Exercício ${etapa + 1}`}>
       <Texto forte>{ex.instrucao}</Texto>
-      <ExercicioNaTela ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />
+      <ExercicioNaTela ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />
       {nota !== null && (
         <>
           <Text style={estilos.nota}>{`Nota: ${nota}`}</Text>

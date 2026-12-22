@@ -162,6 +162,13 @@
       "when": 1797901033830,
       "tag": "0022_quem_canta",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797901549664,
+      "tag": "0023_treinos-musica",
+      "breakpoints": true
     }
   ]
 }

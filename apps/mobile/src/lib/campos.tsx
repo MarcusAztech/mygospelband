@@ -75,6 +75,6 @@ const estilos = StyleSheet.create({
     ...(Platform.OS === 'web' ? { boxShadow: `0 0 0 4px #E3E0FF` } : {}),
   } as object,
   base: { borderRadius: raio.pilula, minHeight: 52 },
-  face: { borderRadius: raio.pilula, minHeight: 48, paddingHorizontal: espaco.g, alignItems: 'center', justifyContent: 'center' },
-  texto: { fontFamily: fontes.textoForte, fontSize: 16, letterSpacing: 0.2 },
+  face: { borderRadius: raio.pilula, minHeight: 48, paddingHorizontal: espaco.g, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
+  texto: { fontFamily: fontes.textoForte, fontSize: 16, letterSpacing: 0.2, textAlign: 'center' },
 });

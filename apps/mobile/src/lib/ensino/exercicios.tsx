@@ -8,24 +8,29 @@ import { Pilulas } from '../pilulas';
 import { TicoDiz } from '../tico';
 import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
 import { ExercicioGolpes } from './exercicios-golpes';
-import { ExercicioMusica } from './exercicio-musica';
+import { ExercicioMusica, type Passada } from './exercicio-musica';
+import { ExercicioMusicaCanto } from './exercicio-musica-canto';
 import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
 import { useMicrofone } from './microfone';
 import { useMidi } from './midi';
 import { audio, clique, tocarNota } from './som';
-import { faixaPara, Tecladinho } from './tecladinho';
+import { escolherVozAguda, vozAguda } from './voz';
+import { Tecladinho } from './tecladinho';
 
 type AoTerminar = (nota: number) => void;
 
 /** Escolhe o exercício pelo tipo. `aoTerminar` recebe a nota de 0 a 100. */
-export function ExercicioNaTela({ ex, aoTerminar, aoAparelho }: { ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
+export function ExercicioNaTela({ ex, aoTerminar, aoAparelho, aoPassar }: {
+  ex: Exercicio; aoTerminar: AoTerminar; aoAparelho: (a: string) => void; aoPassar?: (p: Passada) => void;
+}) {
   if (ex.tipo === 'cantar') return <ExercicioCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'ritmo') return <ExercicioRitmo ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'afinar') return <ExercicioAfinar ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   if (ex.tipo === 'cordas' || ex.tipo === 'cifras') return <ExercicioBraco ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
-  if (ex.tipo === 'musica') return <ExercicioMusica ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
+  if (ex.tipo === 'musica') return <ExercicioMusica ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
+  if (ex.tipo === 'musica-canto') return <ExercicioMusicaCanto ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} aoPassar={aoPassar} />;
   if (ex.tipo === 'batida' || ex.tipo === 'levada' || ex.tipo === 'acompanhar') return <ExercicioGolpes ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
   return <ExercicioTeclado ex={ex} aoTerminar={aoTerminar} aoAparelho={aoAparelho} />;
 }
@@ -48,7 +53,6 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercici
   const midi = useMidi(registrar);
   const estado = useMemo(() => avaliarSequencia(ex, toques), [ex, toques]);
   const todas = ex.tipo === 'progressao' ? ex.acordes.flatMap((a) => a.notas) : 'notas' in ex ? ex.notas : [];
-  const [de, ate] = faixaPara(todas);
   const avisou = useRef(false);
 
   useEffect(() => { if (midi.aparelho) aoAparelho(`midi:${midi.aparelho}`); }, [midi.aparelho, aoAparelho]);
@@ -64,7 +68,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercici
         <Text style={estilos.grande}>{passoAtual ?? (estado.terminou ? '✓' : nomeNota(estado.alvo[0] ?? 60))}</Text>
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
-      <Tecladinho de={de} ate={ate} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada}
+      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada}
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now(), tela: true })}
         aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
@@ -119,12 +123,12 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
         <Text style={estilos.grande}>{fase === 'contando' ? `${batida + 4}…` : fase === 'tocando' ? String(batida) : `${ex.bpm}`}</Text>
         <Text style={estilos.passo}>{fase === 'parado' ? 'batidas por minuto' : fase === 'contando' ? 'prepare' : fase === 'tocando' ? `de ${ex.batidas}` : 'pronto'}</Text>
       </View>
-      <Tecladinho {...(() => { const [de, ate] = faixaPara([ex.nota]); return { de, ate }; })()} alvo={[ex.nota]} acertadas={[]} errada={null}
+      <Tecladinho notas={[ex.nota]} alvo={[ex.nota]} acertadas={[]} errada={null}
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now() })} aoSoltar={() => {}} />
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
       {(fase === 'parado' || fase === 'fim') && (
-        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques de contagem)'} onPress={comecar}
+        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques antes)'} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
       )}
     </View>
@@ -132,9 +136,6 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
 }
 
 // ---------- Canto ----------
-
-/** Vale até fechar o app: quem tem voz aguda não precisa escolher a cada exercício. */
-let vozAguda = false;
 
 function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio, { tipo: 'cantar' }>; aoTerminar: AoTerminar; aoAparelho: (a: string) => void }) {
   const mic = useMicrofone();
@@ -199,7 +200,7 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
         <Text style={estilos.grande}>{fase === 'ouvindo' && ex.referencia === 'frase' ? '♪' : nomeNota(alvo)}</Text>
         <Text style={estilos.passo}>
           {fase === 'ouvindo' ? (ex.referencia === 'nenhuma' ? 'ouça a melodia e ache a sua nota' : 'escute')
-            : fase === 'cantando' ? 'cante agora' : `${ex.notas.length} nota(s)`}
+            : fase === 'cantando' ? 'cante agora' : ex.notas.length === 1 ? '1 nota' : `${ex.notas.length} notas`}
         </Text>
         {melodia !== undefined && <Text style={estilos.passo}>{`Melodia: ${nomeNota(melodia)}`}</Text>}
       </View>
@@ -210,7 +211,7 @@ function ExercicioCanto({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
       {parado && (
         <>
           <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
-            aoEscolher={(v) => { vozAguda = v === 'aguda'; setAguda(vozAguda); }} />
+            aoEscolher={(v) => { escolherVozAguda(v === 'aguda'); setAguda(v === 'aguda'); }} />
           <Botao titulo={fase === 'fim' ? 'Cantar de novo' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
         </>
       )}

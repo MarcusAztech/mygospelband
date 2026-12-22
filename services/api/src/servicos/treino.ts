@@ -1,6 +1,9 @@
-import type { InstrumentoEnsino, Treino } from '@mgb/contratos';
-import { montarMusica, montarTreino } from '../conteudo/treino.js';
+import { InstrumentoEnsino, type RegistrarTreino, type Treino, type TreinoFeito } from '@mgb/contratos';
+import { and, desc, eq } from 'drizzle-orm';
+import { montarMusica, montarTreino, partesNoTom } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
+import { musicas, treinosMusica } from '../db/esquema/index.js';
+import { buscarLetra } from './letras.js';
 import { itensPorCulto } from './repertorios.js';
 
 /**
@@ -11,7 +14,35 @@ export async function treinoDaMusica(tx: Transacao, cultoId: string, musicaId: s
   const item = (await itensPorCulto(tx, [cultoId])).get(cultoId)?.find((i) => i.musicaId === musicaId);
   if (!item) return null;
   const dados = { tom: item.tom ?? item.versao?.tom ?? null, bpm: item.versao?.bpm ?? null, compasso: item.versao?.compasso ?? null };
-  const { exercicios, avisos } = montarTreino(instrumento, dados);
-  const inteira = montarMusica(instrumento, { ...dados, mapa: item.versao?.mapa ?? [] });
+  const letra = item.versao && dados.tom ? await buscarLetra(tx, musicaId, item.versao.id) : null;
+  const cifra = letra && partesNoTom(letra, dados.tom!);
+  const { exercicios, avisos } = montarTreino(instrumento, { ...dados, cifra: cifra?.flatMap((p) => p.acordes) });
+  if (letra?.conteudo && !cifra && instrumento !== 'bateria' && instrumento !== 'voz') {
+    avisos.push(letra.tom ? `A cifra está em ${letra.tom} e o culto em ${dados.tom}, por isso não usei os acordes dela.`
+      : 'A cifra salva não diz em que tom foi escrita. Com o tom, o treino usa os acordes dela.');
+  }
+  const inteira = montarMusica(instrumento, { ...dados, mapa: item.versao?.mapa ?? [], cifra });
   return { musicaId, titulo: item.titulo, instrumento, ...dados, exercicios, avisos: [...avisos, ...inteira.avisos], musicaInteira: inteira.musicaInteira };
+}
+
+function paraContrato(l: typeof treinosMusica.$inferSelect): TreinoFeito {
+  return { id: l.id, instrumento: InstrumentoEnsino.parse(l.instrumento), inteira: l.inteira, nota: l.nota, bpm: l.bpm, partes: l.partes,
+    feitoEm: l.criadoEm.toISOString() };
+}
+
+/** Guarda um treino terminado pela própria pessoa. Nulo se a igreja não enxerga a música. */
+export async function registrarTreino(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, musicaId: string,
+  { partes = [], ...feito }: RegistrarTreino): Promise<TreinoFeito | null> {
+  const [musica] = await tx.select({ id: musicas.id }).from(musicas).where(eq(musicas.id, musicaId));
+  if (!musica) return null;
+  const [linha] = await tx.insert(treinosMusica).values({ ...ctx, musicaId, ...feito, partes }).returning();
+  return paraContrato(linha!);
+}
+
+/** Últimos treinos da própria pessoa numa música, do mais novo para o mais antigo. */
+export async function treinosDaPessoa(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, musicaId: string): Promise<TreinoFeito[]> {
+  const linhas = await tx.select().from(treinosMusica)
+    .where(and(eq(treinosMusica.igrejaId, ctx.igrejaId), eq(treinosMusica.usuarioId, ctx.usuarioId), eq(treinosMusica.musicaId, musicaId)))
+    .orderBy(desc(treinosMusica.criadoEm), desc(treinosMusica.id)).limit(100);
+  return linhas.map(paraContrato);
 }
