@@ -288,6 +288,13 @@
       "when": 1797909877397,
       "tag": "0040_telao_imagens",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797910351088,
+      "tag": "0041_professor",
+      "breakpoints": true
     }
   ]
 }
