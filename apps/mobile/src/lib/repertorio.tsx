@@ -10,23 +10,24 @@ import { dataBonita } from './datas';
 import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
+import { QuemCanta } from './musicas/quem-canta';
 import { PainelSugerir } from './musicas/sugerir-lista-tela';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
 import { passagem } from './tom';
 
-export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null }
+export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null; cantaId: string | null }
 
 export const paraRascunho = (itens: ItemRepertorio[]): ItemRascunho[] =>
-  itens.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '', versaoId: r.versao?.id ?? null }));
+  itens.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '', versaoId: r.versao?.id ?? null, cantaId: r.canta?.id ?? null }));
 
 export const paraEnviar = (itens: ItemRascunho[]) =>
-  itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined }));
+  itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId }));
 
 const itemDaMusica = (m: Musica): ItemRascunho => {
   const v = versaoPrincipal(m);
-  return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null };
+  return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null };
 };
 
 /** Lista de músicas do repertório: ordem, versão e tom de cada uma, e a busca para adicionar. */
@@ -89,6 +90,8 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                 <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
                   aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
               )}
+              <QuemCanta igrejaId={igrejaId} token={token} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
+                aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
               <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
             </View>
           </View>

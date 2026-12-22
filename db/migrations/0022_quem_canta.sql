@@ -1,0 +1,2 @@
+ALTER TABLE "repertorio_itens" ADD COLUMN "canta_id" uuid;--> statement-breakpoint
+ALTER TABLE "repertorio_itens" ADD CONSTRAINT "repertorio_itens_canta_id_membros_id_fk" FOREIGN KEY ("canta_id") REFERENCES "public"."membros"("id") ON DELETE set null ON UPDATE no action;

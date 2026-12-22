@@ -7,7 +7,7 @@ import { Avatar } from '../avatar';
 import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { useIgreja } from '../igreja-atual';
-import { FUNCOES, IconeInstrumento } from '../instrumentos';
+import { FUNCOES, FUNCOES_TECNICAS, funcaoLivre, IconeInstrumento } from '../instrumentos';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
 import { FUNCAO_DO_INSTRUMENTO, type InstrumentoApi } from './cores';
@@ -64,21 +64,39 @@ function Substituir({ culto, igrejaId, token, escalaId, funcao, aoTrocar }: {
   );
 }
 
-/** Escolhe uma ou mais funções por ícone. */
+/** Escolhe uma ou mais funções por ícone: banda, equipe técnica ou outra escrita à mão. */
 function Funcoes({ escolhidas, aoMudar }: { escolhidas: string[]; aoMudar: (f: string[]) => void }) {
+  const [outra, setOutra] = useState('');
+  const conhecidas: readonly string[] = [...FUNCOES, ...FUNCOES_TECNICAS];
+  const extras = escolhidas.filter((f) => !conhecidas.includes(f));
+  const botao = (f: string) => {
+    const ativa = escolhidas.includes(f);
+    return (
+      <Pressable key={f} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }} accessibilityLabel={f}
+        onPress={() => aoMudar(ativa ? escolhidas.filter((x) => x !== f) : [...escolhidas, f])}
+        style={[estilos.funcao, ativa && estilos.funcaoAtiva]}>
+        <IconeInstrumento funcao={f} cor={ativa ? cores.sobrePrimaria : cores.primariaTexto} tamanho={26} />
+        <Text style={[estilos.textoFuncao, ativa && { color: cores.sobrePrimaria }]}>{f}</Text>
+      </Pressable>
+    );
+  };
+  const somar = () => {
+    const f = funcaoLivre(outra);
+    if (f.length >= 2 && !escolhidas.includes(f)) aoMudar([...escolhidas, f]);
+    setOutra('');
+  };
   return (
-    <View style={estilos.funcoes}>
-      {FUNCOES.map((f) => {
-        const ativa = escolhidas.includes(f);
-        return (
-          <Pressable key={f} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }} accessibilityLabel={f}
-            onPress={() => aoMudar(ativa ? escolhidas.filter((x) => x !== f) : [...escolhidas, f])}
-            style={[estilos.funcao, ativa && estilos.funcaoAtiva]}>
-            <IconeInstrumento funcao={f} cor={ativa ? cores.sobrePrimaria : cores.primariaTexto} tamanho={26} />
-            <Text style={[estilos.textoFuncao, ativa && { color: cores.sobrePrimaria }]}>{f}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={{ gap: espaco.p }}>
+      <View style={estilos.funcoes}>{FUNCOES.map(botao)}</View>
+      <Text style={estilos.grupoFuncoes}>Equipe técnica</Text>
+      <View style={estilos.funcoes}>{FUNCOES_TECNICAS.map(botao)}{extras.map(botao)}</View>
+      <View style={estilos.outra}>
+        <View style={{ flex: 1 }}>
+          <Campo value={outra} onChangeText={setOutra} placeholder="Outra (ex.: Sax)" maxLength={60}
+            onSubmitEditing={somar} accessibilityLabel="Outra função" />
+        </View>
+        <Botao secundario titulo="Somar" onPress={somar} desabilitado={funcaoLivre(outra).length < 2} />
+      </View>
     </View>
   );
 }
@@ -301,6 +319,8 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 }
 
 const estilos = StyleSheet.create({
+  grupoFuncoes: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.textoSuave },
+  outra: { flexDirection: 'row', gap: espaco.p, alignItems: 'center' },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   linhaNome: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   linhaFuncao: { flexDirection: 'row', alignItems: 'center', gap: 4 },

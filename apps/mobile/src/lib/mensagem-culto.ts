@@ -35,7 +35,7 @@ export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; 
   const musicas = [...culto.repertorio].sort((a, b) => a.ordem - b.ordem);
   if (musicas.length) {
     linhas.push('', '*Repertório*');
-    musicas.forEach((m, i) => linhas.push(`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`));
+    musicas.forEach((m, i) => linhas.push(`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`));
   }
   if (opcoes.link) linhas.push('', `Detalhes, cifras e confirmação: ${opcoes.link}`);
   return linhas.join('\n');

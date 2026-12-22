@@ -74,7 +74,7 @@ export default function Acompanhar() {
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
             <Text style={estilos.titulo} numberOfLines={1} accessibilityRole="header">{item?.titulo}</Text>
-            <Texto suave>{proxima ? `A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : 'Última música'}</Texto>
+            <Texto suave>{proxima ? `${item?.canta ? `${item.canta.nome.split(' ')[0]} canta · ` : ''}A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : `${item?.canta ? `${item.canta.nome.split(' ')[0]} canta · ` : ''}Última música`}</Texto>
           </View>
           <View style={estilos.tom} accessibilityLabel={`Tom ${tom ?? 'não informado'}`}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>
         </View>
