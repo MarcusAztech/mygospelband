@@ -20,6 +20,7 @@ import { alternarCombinado, COMBINADOS, temCombinado } from './musicas/combinado
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { parecidas } from './musicas/parecidas';
 import { usePelaLetra } from './musicas/pela-letra';
+import { filtrarRepertorios, POUCOS_REPERTORIOS } from './musicas/filtrar-repertorios';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
 import { PainelSugerir } from './musicas/sugerir-lista-tela';
@@ -266,10 +267,12 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   const [itens, setItens] = useState<ItemRascunho[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
   const [quantos, setQuantos] = useState(5);
+  const [buscaPronto, setBuscaPronto] = useState('');
   const [sugerindo, setSugerindo] = useState(false);
   const [nomePronto, setNomePronto] = useState<string | null>(null);
   const prontos = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId) });
   const opcoes = (prontos.data?.itens ?? []).filter((r) => r.cultoId !== culto.id && r.itens.length > 0);
+  const achados = filtrarRepertorios(opcoes, buscaPronto);
 
   // Começa com o que já está salvo. Compara o conteúdo: recarregar a tela não apaga o que ainda não foi salvo.
   const salvo = JSON.stringify(paraRascunho(culto.repertorio));
@@ -313,14 +316,18 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
       {escolhendo && (
         <>
           <Texto suave>{itens.length ? 'O escolhido entra no lugar da lista atual. Só vale depois de salvar.' : 'Escolha e ajuste como quiser.'}</Texto>
-          {opcoes.slice(0, quantos).map((r) => (
+          {opcoes.length > POUCOS_REPERTORIOS && (
+            <Campo value={buscaPronto} onChangeText={(t) => { setBuscaPronto(t); setQuantos(5); }} placeholder="Procurar por música, nome ou data…" accessibilityLabel="Procurar nos repertórios" autoCorrect={false} />
+          )}
+          {achados.length === 0 && <Texto suave>Nenhum repertório com essa busca.</Texto>}
+          {achados.slice(0, quantos).map((r) => (
             <Pressable key={r.id} accessibilityRole="button" style={estilos.resultado}
               onPress={() => { setItens(paraRascunho(r.itens)); setEscolhendo(false); }}>
               <Text style={estilos.textoResultado}>{r.cultoData ? `Culto de ${dataBonita(r.cultoData)}` : r.nome}</Text>
               <Texto suave>{r.itens.map((i) => i.titulo).join(', ')}</Texto>
             </Pressable>
           ))}
-          {opcoes.length > quantos && <Fila><Acao titulo={`Mostrar mais (${opcoes.length - quantos})`} rotulo="Mostrar mais repertórios" aoTocar={() => setQuantos((q) => q + 10)} /></Fila>}
+          {achados.length > quantos && <Fila><Acao titulo={`Mostrar mais (${achados.length - quantos})`} rotulo="Mostrar mais repertórios" aoTocar={() => setQuantos((q) => q + 10)} /></Fila>}
         </>
       )}
 
