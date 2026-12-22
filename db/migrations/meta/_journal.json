@@ -358,13 +358,6 @@
       "when": 1797940322735,
       "tag": "0050_tarefas_padrao",
       "breakpoints": true
-    },
-    {
-      "idx": 51,
-      "version": "7",
-      "when": 1797940969537,
-      "tag": "0051_assinaturas",
-      "breakpoints": true
     }
   ]
 }
