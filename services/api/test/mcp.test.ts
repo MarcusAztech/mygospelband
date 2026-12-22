@@ -65,6 +65,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'escala_sugerir',
       'eu',
       'graus_do_tom_ver',
+      'guia_do_culto_ver',
       'historico_ver',
       'indisponibilidades_minhas_listar',
       'letras_do_culto_ver',

@@ -32,6 +32,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
+import { guiaDoCulto, type Bandas } from '../servicos/banda-ao-vivo.js';
 import { listarTrocas } from '../servicos/trocas.js';
 import { minhasAnotacoes } from '../servicos/anotacoes.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, vezesDaMusica } from '../servicos/musicas.js';
@@ -72,7 +73,7 @@ const semIgreja = { isError: true, content: [{ type: 'text' as const, text: 'Igr
  * Servidor MCP só de leitura (ADR 0001 da revisão crítica): na F1 nenhuma ferramenta grava nada.
  * Cada ferramenta chama a mesma consulta da rota REST correspondente.
  */
-export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null): McpServer {
+export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null, bandas: Bandas): McpServer {
   const servidor = new McpServer({ name: 'mygospelband', version: VERSAO });
 
   servidor.registerTool('eu', {
@@ -578,6 +579,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
   });
 
+  servidor.registerTool('guia_do_culto_ver', {
+    title: 'Ver as faixas guia do culto',
+    description: 'Faixa guia de cada música do repertório: BPM, compasso, em que segundo entra cada parte e o que falta cadastrar para ela ficar completa. Diz também em que música e parte a banda está agora, se alguém começou. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => guiaDoCulto(tx, cultoId, bandas));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(r);
+  });
+
   servidor.registerTool('roteiro_do_culto_ver', {
     title: 'Ver o roteiro do culto',
     description: 'Roteiro do culto na ordem: momentos (abertura, oração, palavra, avisos…) e músicas do repertório, com o horário previsto de cada item e a duração total. Só leitura.',
@@ -790,7 +806,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
  */
 export const rotasMcp: FastifyPluginAsync = async (app) => {
   app.post('/mcp', { onRequest: app.exigirLogin, schema: { hide: true } }, async (req, res) => {
-    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor);
+    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor, app.bandas);
     const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.hijack();
     res.raw.on('close', () => {

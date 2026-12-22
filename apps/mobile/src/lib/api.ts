@@ -7,6 +7,7 @@ import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, typ
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
+import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
@@ -409,6 +410,11 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao`, EstadoTelao, { metodo: 'PUT', corpo, token }),
   verTelao: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao${vista ? `?vista=${vista}` : ''}`, EstadoTelao, { token, sinal }),
+  hora: (sinal?: AbortSignal) => pedir('/v1/hora', Hora, { sinal }),
+  comandarBanda: (token: string, igrejaId: string, cultoId: string, corpo: ComandarBanda) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/banda`, EstadoBanda, { metodo: 'PUT', corpo, token }),
+  verBanda: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/banda${vista ? `?vista=${vista}` : ''}`, EstadoBanda, { token, sinal }),
   buscarMusicas: (token: string, termo: string) => pedir(`/v1/musicas/busca?termo=${encodeURIComponent(termo)}`, ListaMusicasEncontradas, { token }),
   pedirRetirada: (corpo: PedirRetirada) => pedir('/v1/direitos/pedidos', z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo }),
   pedidosRetirada: (token: string) => pedir('/v1/revisao/pedidos', ListaPedidosRetirada, { token }),
