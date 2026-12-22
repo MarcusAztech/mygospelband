@@ -58,6 +58,7 @@ import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
 import { lerConversa, listarConversas, podeConversar } from '../servicos/conversa.js';
+import { retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -533,6 +534,33 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       ? lerConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
     return resposta({ itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+  });
+
+  servidor.registerTool('encontro_como_foi_ver', {
+    title: 'Ver como foi um encontro (liderança)',
+    description: 'Notas (1 dá para melhorar, 2 foi bem, 3 foi demais) e comentários de quem tocou num culto, ensaio ou evento, com a média e quantos da escala responderam. Só liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto, ensaio ou evento (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê como foi o encontro.' }] };
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => retornosDoEncontro(tx, cultoId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Encontro não encontrado.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('encontros_sem_retorno_ver', {
+    title: 'Encontros em que toquei e não contei como foi',
+    description: 'Até 3 encontros dos últimos 7 dias em que a conta esteve na escala e ainda não deu o "como foi". Só leitura: para responder, use o app.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => semRetorno(tx, usuarioId)) });
   });
 
   servidor.registerTool('push_aparelhos_ver', {

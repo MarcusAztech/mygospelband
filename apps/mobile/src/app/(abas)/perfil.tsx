@@ -6,6 +6,7 @@ import { api, ErroApi } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { NOME_PAPEL } from '@/lib/papeis';
+import { PrivacidadeETermos } from '@/lib/privacidade';
 import { Convidar, SairDaIgreja, SemIgreja } from '@/lib/igreja-acoes';
 import { Avatar } from '@/lib/avatar';
 import { useSessao } from '@/lib/sessao';
@@ -43,6 +44,7 @@ export default function Perfil() {
         </Cartao>
         <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
         <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
+        <PrivacidadeETermos />
       </Tela>
     );
   }
@@ -96,7 +98,9 @@ export default function Perfil() {
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
       <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
       {igrejas.length > 0 && <SairDaIgreja token={token} usuarioId={usuario.id} igrejas={igrejas} />}
+      <PrivacidadeETermos />
       <Botao secundario titulo="Sair da conta" onPress={() => void sair()} />
+      <Botao secundario titulo="Excluir minha conta" onPress={() => router.push('/excluir-conta')} />
     </Tela>
   );
 }

@@ -383,8 +383,29 @@
     {
       "idx": 54,
       "version": "7",
-      "when": 1797942574778,
-      "tag": "0054_aulas_indicadas",
+      "when": 1797942399355,
+      "tag": "0054_protecao_funcoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797942837852,
+      "tag": "0055_como_foi",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797942897852,
+      "tag": "0056_excluir_conta",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797944234818,
+      "tag": "0057_aulas_indicadas",
       "breakpoints": true
     }
   ]

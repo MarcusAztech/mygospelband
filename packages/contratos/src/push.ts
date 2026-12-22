@@ -1,8 +1,19 @@
 import { z } from 'zod';
 
 /** Inscrição que o navegador devolve em pushManager.subscribe(). */
+/** Serviços de notificação dos navegadores: Google (Chrome, Samsung, Opera, Brave), Mozilla, Apple e Microsoft. */
+const SERVICOS_PUSH = ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+
+/** O servidor manda um pedido para este endereço, então só vale o de um serviço de notificação conhecido. */
+export function enderecoDePush(endereco: string): boolean {
+  if (!URL.canParse(endereco)) return false;
+  const { protocol, hostname, port, username, password } = new URL(endereco);
+  return protocol === 'https:' && !port && !username && !password
+    && SERVICOS_PUSH.some((s) => hostname === s || hostname.endsWith(`.${s}`));
+}
+
 export const InscreverPush = z.object({
-  endpoint: z.url({ protocol: /^https$/ }).max(1000),
+  endpoint: z.string().max(1000).refine(enderecoDePush, 'Serviço de notificação desconhecido.'),
   keys: z.object({ p256dh: z.string().min(20).max(200), auth: z.string().min(8).max(100) }),
   /** "Chrome no Android": para a pessoa reconhecer o aparelho na lista. */
   aparelho: z.string().trim().max(60).optional(),

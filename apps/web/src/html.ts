@@ -90,6 +90,8 @@ ${p.corpo}
 <a href="${APP}">Abrir o app</a>
 <a href="${CODIGO}">Código no GitHub</a>
 <a href="/direitos">Pedir a retirada de uma obra</a>
+<a href="/privacidade">Privacidade</a>
+<a href="/termos">Termos de uso</a>
 </nav>
 </div>
 </footer>

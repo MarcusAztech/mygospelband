@@ -1,3 +1,4 @@
+import { enderecoDePush } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import webpush from 'web-push';
 import type { Banco } from '../db/cliente.js';
@@ -37,6 +38,8 @@ export function enviadorWebPush(chaves: { publica: string; privada: string }, as
   const vapidDetails = { subject: assunto, publicKey: chaves.publica, privateKey: chaves.privada };
   return {
     async enviar(i, carga) {
+      // Inscrição guardada antes da conferência do endereço: não sai pedido nenhum, e ela é apagada.
+      if (!enderecoDePush(i.endpoint)) return 'sumiu';
       try {
         await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, JSON.stringify(carga),
           { vapidDetails, TTL: 24 * 3600, urgency: 'normal', timeout: 10_000 });

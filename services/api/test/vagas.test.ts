@@ -64,7 +64,7 @@ describe.skipIf(!temBanco)('pegar vaga', () => {
     culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: dia(5), ministerioId: min })).json().id;
     outro = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: dia(8), ministerioId: min })).json().id;
     await pedir(bia, 'POST', `/igrejas/${igreja}/indisponibilidades`, { inicio: dia(7.9), fim: dia(8.1) });
-    await pedir(lider, 'POST', '/eu/push', { endpoint: `https://push.exemplo.com/va-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } });
+    await pedir(lider, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/va-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } });
   });
   afterAll(async () => { await fechar?.(); });
 

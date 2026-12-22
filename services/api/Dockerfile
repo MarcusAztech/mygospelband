@@ -29,4 +29,5 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # Aplica as migrações com o usuário dono (DATABASE_URL) e sobe a API com o usuário mgb_app (DATABASE_URL_APP).
-CMD ["sh", "-c", "node dist/db/migrar.js && exec node dist/index.js"]
+# A senha do dono só serve para migrar: a API sobe sem ela, porque o dono não passa pelo isolamento entre igrejas.
+CMD ["sh", "-c", "node dist/db/migrar.js && exec env -u DATABASE_URL node dist/index.js"]

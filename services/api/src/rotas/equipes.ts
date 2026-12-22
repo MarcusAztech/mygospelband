@@ -3,7 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { cultos, equipes, membros } from '../db/esquema/index.js';
+import { cultos, equipes, membros, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarEquipes } from '../servicos/equipes.js';
@@ -15,8 +15,13 @@ const ParamIgreja = z.object({ igrejaId: z.uuid() });
 const ParamEquipe = ParamIgreja.extend({ equipeId: z.uuid() });
 const naoEncontrada = { erro: 'nao_encontrado', mensagem: 'Equipe não encontrada.' };
 
-/** Os membros da equipe precisam ser desta igreja. */
-async function membrosValidos(tx: Transacao, igrejaId: string, ids: string[]): Promise<boolean> {
+/** Os membros da equipe e o ministério dela precisam ser desta igreja. */
+async function equipeValida(tx: Transacao, igrejaId: string, equipe: SalvarEquipe): Promise<boolean> {
+  if (equipe.ministerioId) {
+    const [m] = await tx.select({ id: ministerios.id }).from(ministerios).where(eq(ministerios.id, equipe.ministerioId));
+    if (!m) return false;
+  }
+  const ids = equipe.itens.map((i) => i.membroId);
   const unicos = [...new Set(ids)];
   const achados = await tx.select({ id: membros.id }).from(membros).where(and(eq(membros.igrejaId, igrejaId), inArray(membros.id, unicos)));
   return achados.length === unicos.length;
@@ -48,14 +53,14 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const r = await comContexto(app.banco, ctx, async (tx) => {
-      if (!(await membrosValidos(tx, ctx.igrejaId, req.body.itens.map((i) => i.membroId)))) return null;
+      if (!(await equipeValida(tx, ctx.igrejaId, req.body))) return null;
       const [e] = await tx.insert(equipes).values({
         igrejaId: ctx.igrejaId, nome: req.body.nome, ministerioId: req.body.ministerioId ?? null, itens: req.body.itens,
       }).returning();
       await auditar(tx, ctx, 'criar', 'equipes', e!.id, { nome: e!.nome, pessoas: req.body.itens.length });
       return (await listarEquipes(tx, ctx.igrejaId)).find((x) => x.id === e!.id)!;
     });
-    if (!r) return res.code(422).send({ erro: 'membro_invalido', mensagem: 'Alguém da equipe não é desta igreja.' });
+    if (!r) return res.code(422).send({ erro: 'membro_invalido', mensagem: 'Alguém da equipe ou o ministério dela não é desta igreja.' });
     return res.code(201).send(r);
   });
 
@@ -69,14 +74,14 @@ export const rotasEquipes: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const r = await comContexto(app.banco, ctx, async (tx) => {
-      if (!(await membrosValidos(tx, ctx.igrejaId, req.body.itens.map((i) => i.membroId)))) return 'invalido' as const;
+      if (!(await equipeValida(tx, ctx.igrejaId, req.body))) return 'invalido' as const;
       const [e] = await tx.update(equipes).set({ nome: req.body.nome, ministerioId: req.body.ministerioId ?? null, itens: req.body.itens })
         .where(eq(equipes.id, req.params.equipeId)).returning();
       if (!e) return null;
       await auditar(tx, ctx, 'alterar', 'equipes', e.id, { nome: e.nome, pessoas: req.body.itens.length });
       return (await listarEquipes(tx, ctx.igrejaId)).find((x) => x.id === e.id)!;
     });
-    if (r === 'invalido') return res.code(422).send({ erro: 'membro_invalido', mensagem: 'Alguém da equipe não é desta igreja.' });
+    if (r === 'invalido') return res.code(422).send({ erro: 'membro_invalido', mensagem: 'Alguém da equipe ou o ministério dela não é desta igreja.' });
     if (!r) return res.code(404).send(naoEncontrada);
     return r;
   });

@@ -10,6 +10,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { autenticacao } from './auth/plugin.js';
+import { protecoesDoNavegador } from './protecoes.js';
 import type { EnviadorEmail } from './auth/email.js';
 import type { Banco } from './db/cliente.js';
 import type { BuscarComAgente } from './servicos/busca-musicas.js';
@@ -17,6 +18,8 @@ import type { Buscar } from './servicos/links.js';
 import type { Professor } from './servicos/professor.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasConta } from './rotas/conta.js';
+import { rotasLegal } from './rotas/legal.js';
 import { rotasAgenda } from './rotas/agenda.js';
 import { rotasAvisos } from './rotas/avisos.js';
 import { iniciarAvisos, type OpcoesAvisos } from './servicos/avisos.js';
@@ -38,6 +41,7 @@ import { rotasRecados } from './rotas/recados.js';
 import { rotasTarefas } from './rotas/tarefas.js';
 import { rotasVagas } from './rotas/vagas.js';
 import { rotasConversa } from './rotas/conversa.js';
+import { rotasRetornos } from './rotas/retornos.js';
 import { rotasTrocas } from './rotas/trocas.js';
 import { rotasDisponibilidade } from './rotas/disponibilidade.js';
 import { rotasEquipes } from './rotas/equipes.js';
@@ -55,7 +59,7 @@ import { rotasConvidado } from './rotas/convidado.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
 import { rotasSaude } from './rotas/saude.js';
 import { enderecoDoSite, SITE } from './servicos/site.js';
-import { VERSAO } from './config.js';
+import { VERSAO, type Responsavel } from './config.js';
 
 export interface OpcoesApp {
   banco: Banco;
@@ -64,7 +68,7 @@ export interface OpcoesApp {
   origensPermitidas?: string[];
   /** Pedidos de login por IP por minuto (padrão 10). */
   limiteLoginPorMinuto?: number;
-  /** Atrás do Traefik/Cloudflare: usa o IP real do cabeçalho X-Forwarded-For no limite por IP. */
+  /** Atrás do túnel (ou do Traefik): o IP de quem pede é o que o proxy anotou por último no X-Forwarded-For. */
   confiarNoProxy?: boolean;
   log?: boolean;
   /** Quem busca os dados de um link colado (padrão: fetch). Os testes trocam para não usar a internet. */
@@ -75,6 +79,10 @@ export interface OpcoesApp {
   pastaWeb?: string;
   /** Endereço público do app, usado nos links dos e-mails e da agenda. */
   urlPublica?: string;
+  /** Nome e contato de quem responde pelos dados, para as páginas de privacidade e termos. */
+  responsavel?: Responsavel;
+  /** Conta que entra com código fixo, para a revisão das lojas. */
+  contaDeRevisao?: { email: string; codigo: string };
   /** Liga o envio dos avisos da escala (padrão: a cada minuto). */
   avisos?: { intervaloMs?: number };
   /** Notificações no aparelho. Sem `enviador`, usa o Web Push de verdade; `contato` vai para os serviços de push quando o app não tem endereço https. */
@@ -85,9 +93,15 @@ export interface OpcoesApp {
   cobranca?: Cobranca;
 }
 
+/**
+ * Só o proxy ligado direto na API vale. Com `true`, o Fastify usaria o primeiro IP do X-Forwarded-For,
+ * e esse pedaço quem escreve é o próprio visitante.
+ */
+const UM_PROXY = (_endereco: string, salto: number) => salto === 0;
+
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
 export async function criarApp(opcoes: OpcoesApp) {
-  const app = Fastify({ logger: opcoes.log ?? false, trustProxy: opcoes.confiarNoProxy ?? false }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({ logger: opcoes.log ?? false, trustProxy: opcoes.confiarNoProxy ? UM_PROXY : false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   // Dado inválido responde no mesmo formato dos outros erros, que é o que o app mostra e o que as rotas documentam.
@@ -96,8 +110,16 @@ export async function criarApp(opcoes: OpcoesApp) {
       req.log.warn({ codigo: erro.codigo }, 'Stripe não respondeu');
       return res.code(503).send({ erro: 'pagamento_fora', mensagem: 'A página de pagamento não respondeu agora. Tente de novo daqui a pouco.' });
     }
-    // O limite de pedidos lança um objeto comum, sem ser Error: o código precisa ser dito aqui.
-    if (!erro.validation) return erro instanceof Error ? res.send(erro) : res.code((erro as FastifyError).statusCode ?? 500).send(erro);
+    if (!erro.validation) {
+      const codigo = erro.statusCode ?? 500;
+      // Erro de dentro (banco, código, serviço de fora) fica só no log: a mensagem dele pode ter SQL e dados.
+      if (codigo >= 500) {
+        req.log.error({ err: erro }, 'erro interno');
+        return res.code(codigo).send({ erro: 'erro_interno', mensagem: 'Algo deu errado aqui do nosso lado. Tente de novo daqui a pouco.' });
+      }
+      // O limite de pedidos lança um objeto comum, sem ser Error: o código precisa ser dito aqui.
+      return erro instanceof Error ? res.send(erro) : res.code(codigo).send(erro);
+    }
     const campos = [...new Set(erro.validation.map((v) => v.instancePath.split('/')[1]).filter(Boolean))];
     return res.code(400).send({
       erro: 'dados_invalidos',
@@ -105,6 +127,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     });
   });
 
+  await app.register(protecoesDoNavegador, { pastaWeb: opcoes.pastaWeb });
   await app.register(cors, {
     origin: opcoes.origensPermitidas ?? false,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
@@ -140,7 +163,10 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
     enviador: opcoes.enviador,
     limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
+    contaDeRevisao: opcoes.contaDeRevisao,
   });
+  await app.register(rotasConta, { prefix: '/v1' });
+  await app.register(rotasLegal, { responsavel: opcoes.responsavel ?? { nome: null, email: null } });
   await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink, buscarMusicas: opcoes.buscarMusicas });
   await app.register(rotasComunidade, { prefix: '/v1' });
 
@@ -170,6 +196,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasTarefas, { prefix: '/v1', push });
   await app.register(rotasAulasIndicadas, { prefix: '/v1', push });
   await app.register(rotasConversa, { prefix: '/v1', push });
+  await app.register(rotasRetornos, { prefix: '/v1' });
   await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });

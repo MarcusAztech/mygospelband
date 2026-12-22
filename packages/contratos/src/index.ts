@@ -35,6 +35,7 @@ export * from './convidados.js';
 export * from './ministro.js';
 export * from './push.js';
 export * from './tarefas.js';
+export * from './conta.js';
 export * from './planos.js';
 export * from './banda-ao-vivo.js';
 
@@ -809,3 +810,4 @@ export const FichaCompleta = FichaMembro.extend({ membro: Membro, historico: Meu
 export type FichaCompleta = z.infer<typeof FichaCompleta>;
 export * from './vagas-abertas.js';
 export * from './conversa.js';
+export * from './retornos.js';

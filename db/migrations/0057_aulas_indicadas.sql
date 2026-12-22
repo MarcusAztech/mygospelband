@@ -35,7 +35,7 @@ CREATE TRIGGER tocar_alterado_em BEFORE UPDATE ON aulas_indicadas FOR EACH ROW E
 --> statement-breakpoint
 -- A pessoa passou na aula: fecha as indicações dela, em qualquer igreja. Só mexe nas da própria conta.
 CREATE FUNCTION mgb_aula_indicada_feita(p_aula text) RETURNS void
-LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   UPDATE aulas_indicadas i SET feita_em = now() FROM membros m
   WHERE m.id = i.membro_id AND m.usuario_id = mgb_usuario_atual() AND i.aula_id = p_aula AND i.feita_em IS NULL;
 $$;
