@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { FaixaSemInternet, GuardaCultos } from '@/lib/guarda-cultos';
+import { MolduraPainel } from '@/lib/painel/moldura';
 import { ProvedorSessao } from '@/lib/sessao';
 import { ProvedorTema, useTema } from '@/lib/tema-contexto';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -28,16 +29,18 @@ export default function RaizLayout() {
           <BarraDeStatus />
           <GuardaCultos />
           <FaixaSemInternet />
-          <Stack screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: cores.fundo },
-            headerStyle: { backgroundColor: cores.fundo },
-            headerShadowVisible: false,
-            headerBackVisible: false,
-            headerLeft: () => <BotaoVoltar />,
-            headerTintColor: cores.primariaTexto,
-            headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto, maxWidth: width - FORA_DO_TITULO } as object,
-          }} />
+          <MolduraPainel>
+            <Stack screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: cores.fundo },
+              headerStyle: { backgroundColor: cores.fundo },
+              headerShadowVisible: false,
+              headerBackVisible: false,
+              headerLeft: () => <BotaoVoltar />,
+              headerTintColor: cores.primariaTexto,
+              headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto, maxWidth: width - FORA_DO_TITULO } as object,
+            }} />
+          </MolduraPainel>
         </ProvedorTema>
       </ProvedorSessao>
     </QueryClientProvider>

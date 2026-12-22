@@ -165,6 +165,7 @@ export default function Ministerio() {
             { icone: '📌', rotulo: 'Mural de recados', rota: '/recados' },
             { icone: '📆', rotulo: 'Agenda no calendário', rota: '/agenda-igreja' },
             ...(lider ? [
+              ...(Platform.OS === 'web' ? [{ icone: '🖥️', rotulo: 'Painel para tela grande', rota: '/painel' }] : []),
               { icone: '🙋', rotulo: 'Pessoas e papéis', rota: '/membros' },
               { icone: '🎸', rotulo: 'Instrumentos', rota: '/instrumentos' },
               ...(assinatura.data?.ligada ? [{ icone: '💳', rotulo: 'Plano e assinatura', rota: '/plano' }] : []),
