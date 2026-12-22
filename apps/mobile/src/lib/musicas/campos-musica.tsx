@@ -78,21 +78,26 @@ export function DetalhesMusica({ valor, aoMudar }: PropsMusica) {
   );
 }
 
-/** Momentos do culto e assuntos em que a música serve. Pode ser mais de um. */
-export function EscolherTemas({ valor, aoMudar }: { valor: string[]; aoMudar: (temas: string[]) => void }) {
+/** Escolha rápida por toque em que mais de uma opção pode ficar marcada. */
+export function EscolherVarios<T extends string>({ opcoes, valor, aoMudar }: { opcoes: { valor: T; rotulo: string }[]; valor: string[]; aoMudar: (v: string[]) => void }) {
   return (
     <View style={estilos.fila}>
-      {TEMAS.map((t) => {
-        const ativo = valor.includes(t);
+      {opcoes.map((o) => {
+        const ativo = valor.includes(o.valor);
         return (
-          <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo} style={[estilos.tema, ativo && estilos.temaAtivo]}
-            onPress={() => aoMudar(ativo ? valor.filter((x) => x !== t) : [...valor, t])}>
-            <Text style={[estilos.textoTema, ativo && { color: cores.sobrePrimaria }]}>{NOME_TEMA[t]}</Text>
+          <Pressable key={o.valor} accessibilityRole="checkbox" aria-checked={ativo} style={[estilos.tema, ativo && estilos.temaAtivo]}
+            onPress={() => aoMudar(ativo ? valor.filter((x) => x !== o.valor) : [...valor, o.valor])}>
+            <Text style={[estilos.textoTema, ativo && { color: cores.sobrePrimaria }]}>{o.rotulo}</Text>
           </Pressable>
         );
       })}
     </View>
   );
+}
+
+/** Momentos do culto e assuntos em que a música serve. Pode ser mais de um. */
+export function EscolherTemas({ valor, aoMudar }: { valor: string[]; aoMudar: (temas: string[]) => void }) {
+  return <EscolherVarios opcoes={TEMAS.map((t) => ({ valor: t, rotulo: NOME_TEMA[t] }))} valor={valor} aoMudar={aoMudar} />;
 }
 
 export function CampoOrigem({ valor, aoMudar }: PropsMusica) {

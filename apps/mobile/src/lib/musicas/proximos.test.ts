@@ -1,6 +1,6 @@
 import type { Culto } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { proximosEncontros } from './proximos';
+import { encontrosSemAMusica, MAXIMO, proximosEncontros } from './proximos';
 
 const agora = new Date('2026-12-22T12:00:00Z');
 const culto = (id: string, dias: number, musicas: string[], tipo: Culto['tipo'] = 'culto') => ({
@@ -20,5 +20,10 @@ describe('próximos encontros', () => {
     expect(repetidas('b')).toEqual([[lista[0]!.data]]);
     expect(repetidas('ensaio')).toEqual([[], []]);
     expect(repetidas('c')).toEqual([[]]);
+  });
+  it('acha os encontros em que a música ainda pode entrar', () => {
+    const cheio = Array.from({ length: MAXIMO }, (_, n) => `M${n}`);
+    const lista = [culto('d', 9, []), culto('passado', -1, []), culto('tem', 2, ['X']), culto('cheio', 3, cheio), culto('b', 4, ['Y'])];
+    expect(encontrosSemAMusica(lista, 'X', agora).map((c) => c.id)).toEqual(['b', 'd']);
   });
 });
