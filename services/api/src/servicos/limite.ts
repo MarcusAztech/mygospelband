@@ -1,7 +1,7 @@
 import { mesDe } from '@mgb/contratos';
-import { and, eq, gte, inArray, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lte, ne } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, membros } from '../db/esquema/index.js';
+import { cultos, escalas, membros, ministerioMembros, usuarios } from '../db/esquema/index.js';
 import { limitesDoMes } from './planilha.js';
 
 /** Limite de cada membro ("até N vezes por mês"); só quem marcou. */
@@ -47,4 +47,23 @@ export function passouDoLimite(max: number | undefined, horarios: number[] | und
   if (!max || !horarios) return false;
   const i = horarios.indexOf(data.getTime());
   return i >= max;
+}
+
+/**
+ * Quem marcou "pelo menos N vezes por mês" (do ministério, se informado) e está abaixo disso no mês "AAAA-MM",
+ * contando os encontros da igreja toda (sem recusa; rascunho conta). Roda dentro de comContexto.
+ */
+export async function abaixoDoMinimo(tx: Transacao, mes: string, ministerioId?: string) {
+  const pessoas = ministerioId
+    ? await tx.select({ membroId: membros.id, nome: usuarios.nome, min: membros.minPorMes }).from(ministerioMembros)
+      .innerJoin(membros, eq(membros.id, ministerioMembros.membroId)).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+      .where(and(eq(ministerioMembros.ministerioId, ministerioId), isNotNull(membros.minPorMes)))
+    : await tx.select({ membroId: membros.id, nome: usuarios.nome, min: membros.minPorMes }).from(membros)
+      .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(isNotNull(membros.minPorMes));
+  if (pessoas.length === 0) return [];
+  const noMes = await encontrosPorMes(tx, pessoas.map((p) => p.membroId), [mes]);
+  return pessoas.flatMap((p) => {
+    const tem = noMes.get(p.membroId)?.get(mes)?.length ?? 0;
+    return tem < p.min! ? [{ membroId: p.membroId, nome: p.nome ?? 'Alguém', min: p.min!, tem }] : [];
+  }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }

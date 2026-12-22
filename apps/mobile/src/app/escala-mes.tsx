@@ -150,6 +150,9 @@ export default function TelaEscalaMes() {
             <Texto key={`${f.cultoId}-${f.nome}-${f.funcao}`} suave>{`📌 ${f.nome.split(' ')[0]} tem lugar fixo em ${f.funcao} em ${diaCurto(f.data)}, mas não entrou: ${
               f.motivo === 'nao_pode' ? 'marcou que não pode.' : 'chegou no limite do mês, está em outro encontro perto ou a vaga já estava ocupada.'}`}</Texto>
           ))}
+          {preencher.isSuccess && (preencher.data.abaixoDoMinimo ?? []).map((p) => (
+            <Texto key={p.membroId} suave>{`🙋 ${p.nome.split(' ')[0]} pediu para tocar pelo menos ${p.min === 1 ? '1 vez' : `${p.min} vezes`} por mês e ficou com ${p.tem} em ${nomeDoMes(mes)}. Vale ver onde dá para pôr.`}</Texto>
+          ))}
           {chamarDeFora.isError && <Texto>{chamarDeFora.error.message}</Texto>}
           {preencher.isError && <Texto>{preencher.error.message}</Texto>}
           <Botao secundario titulo={`Preencher as vagas de ${nomeDoMes(mes)}`} onPress={() => preencher.mutate()} carregando={preencher.isPending} />
