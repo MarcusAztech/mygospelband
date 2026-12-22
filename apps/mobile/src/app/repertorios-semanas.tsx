@@ -1,3 +1,4 @@
+import { TEMAS } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -8,8 +9,10 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso, Rotulo } from '@/lib/musicas/campos-musica';
-import { tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { NOME_TEMA, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { OrdemDosMomentos } from '@/lib/musicas/ordem-dos-momentos';
 import { cultosVazios, planejar, trocarNoPlano, type PlanoDoCulto, type Regras } from '@/lib/musicas/planejar-semanas';
+import { useMomentos } from '@/lib/musicas/usar-momentos';
 import { Pilulas } from '@/lib/pilulas';
 import { itemDaMusica, paraEnviar } from '@/lib/repertorio';
 import { cores, espaco } from '@/lib/tema';
@@ -33,7 +36,10 @@ export default function RepertoriosSemanas() {
   const [recusadas, setRecusadas] = useState<Record<string, string[]>>({});
   const [semOutra, setSemOutra] = useState<string | null>(null);
   const vazios = useMemo(() => cultosVazios(cultos.data?.itens ?? [], agora), [cultos.data, agora]);
-  const regras: Regras = { quantas: Number(quantas), semanasSemRepetir: Number(semanas), vez };
+  const [momentos, setMomentos] = useMomentos(igrejaId ?? '');
+  const [porMomento, setPorMomento] = useState(false);
+  const temas = TEMAS.filter((t) => (musicas.data?.itens ?? []).some((m) => m.temas.includes(t)));
+  const regras: Regras = { quantas: Number(quantas), momentos: porMomento ? momentos : [], semanasSemRepetir: Number(semanas), vez };
   const limpar = () => { setPlano(null); setFora([]); setRecusadas({}); setSemOutra(null); setVez(0); };
 
   function sugerir() {
@@ -86,14 +92,19 @@ export default function RepertoriosSemanas() {
       {pode && cultos.data && musicas.data && vazios.length > 0 && (
         <Cartao>
           <Texto>{vazios.length === 1 ? '1 culto das próximas cinco semanas ainda está sem músicas.' : `${vazios.length} cultos das próximas cinco semanas ainda estão sem músicas.`}</Texto>
-          <Rotulo>Músicas em cada culto</Rotulo>
-          <Pilulas opcoes={['3', '4', '5', '6', '7'].map((n) => ({ valor: n, rotulo: n }))} valor={quantas} aoEscolher={(n) => { setQuantas(n); limpar(); }} />
+          {temas.length > 0 && (
+            <Pilulas opcoes={[{ valor: 'livre' as const, rotulo: 'Por quantidade' }, { valor: 'momentos' as const, rotulo: 'Por momentos' }]} valor={porMomento ? 'momentos' : 'livre'}
+              aoEscolher={(v) => { setPorMomento(v === 'momentos'); limpar(); }} />
+          )}
+          {porMomento && <OrdemDosMomentos momentos={momentos} temas={temas} aoMudar={(m) => { setMomentos(m); limpar(); }} />}
+          {!porMomento && <Rotulo>Músicas em cada culto</Rotulo>}
+          {!porMomento && <Pilulas opcoes={['3', '4', '5', '6', '7'].map((n) => ({ valor: n, rotulo: n }))} valor={quantas} aoEscolher={(n) => { setQuantas(n); limpar(); }} />}
           <Rotulo>Não repetir a mesma música antes de</Rotulo>
           <Pilulas opcoes={['1', '2', '3', '4'].map((n) => ({ valor: n, rotulo: n === '1' ? '1 semana' : `${n} semanas` }))} valor={semanas} aoEscolher={(n) => { setSemanas(n); limpar(); }} />
-          <Botao secundario={!!plano} titulo={plano ? 'Outra sugestão' : 'Sugerir'} onPress={sugerir} />
+          <Botao secundario={!!plano} titulo={plano ? 'Outra sugestão' : 'Sugerir'} onPress={sugerir} desabilitado={porMomento && momentos.length === 0} />
         </Cartao>
       )}
-      {plano?.map(({ culto, escolhidas }) => {
+      {plano?.map(({ culto, escolhidas, faltou }) => {
         const saiu = fora.includes(culto.id);
         const data = dataBonita(culto.data);
         return (
@@ -102,16 +113,17 @@ export default function RepertoriosSemanas() {
               aoTocar={() => setFora((f) => (saiu ? f.filter((id) => id !== culto.id) : [...f, culto.id]))} />
           ) : undefined}>
             {saiu && <Texto suave>Este culto fica sem músicas por enquanto.</Texto>}
-            {!saiu && escolhidas.map(({ musica, motivo }) => (
+            {!saiu && escolhidas.map(({ musica, motivo, momento }) => (
               <View key={musica.id} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
                 <View style={{ flex: 1 }}>
                   <Texto>{[musica.titulo, tomSugerido(musica, versaoPrincipal(musica))].filter(Boolean).join(' · ')}</Texto>
-                  <Texto suave>{motivo}</Texto>
+                  <Texto suave>{momento ? `${NOME_TEMA[momento]} · ${motivo}` : motivo}</Texto>
                 </View>
                 <Acao titulo="Trocar" rotulo={`Trocar ${musica.titulo} em ${data}`} aoTocar={() => trocar(culto.id, musica.id)} />
               </View>
             ))}
-            {!saiu && escolhidas.length < Number(quantas) && (
+            {!saiu && faltou.length > 0 && <Texto suave>{`Faltou música livre para: ${[...new Set(faltou)].map((t) => NOME_TEMA[t]).join(', ')}.`}</Texto>}
+            {!saiu && !porMomento && escolhidas.length < Number(quantas) && (
               <Texto suave>{escolhidas.length === 0 ? 'Não sobrou música para este culto sem repetir. Diminua o prazo ou cadastre mais.' : 'Não há mais músicas para completar sem repetir.'}</Texto>
             )}
             {semOutra === culto.id && <Texto suave>Não há outra música livre para esta data.</Texto>}

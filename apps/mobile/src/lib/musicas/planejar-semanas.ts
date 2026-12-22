@@ -1,14 +1,23 @@
-import type { Culto, Musica } from '@mgb/contratos';
+import type { Culto, Musica, Tema } from '@mgb/contratos';
 import { sugerirLista, type Escolhida } from './sugerir-lista';
+import { sugerirPelosMomentos } from './sugerir-momentos';
 
 /** Sugere de uma vez o repertório dos próximos cultos que ainda não têm músicas. Sem React, para poder testar. */
 
 const DIA = 86_400_000;
 const SEMANAS = 5;
 
-export interface PlanoDoCulto { culto: Culto; escolhidas: Escolhida[] }
+export interface PlanoDoCulto {
+  culto: Culto;
+  /** `momento` diz para que parte do culto ela entrou, quando a sugestão é por momentos. */
+  escolhidas: (Escolhida & { momento?: Tema })[];
+  /** Momentos que ficaram sem música. */
+  faltou: Tema[];
+}
 export interface Regras {
   quantas: number;
+  /** Com momentos, cada um pede uma música e `quantas` não vale. */
+  momentos: Tema[];
   /** Distância mínima entre dois cultos com a mesma música. */
   semanasSemRepetir: number;
   /** 0 = a melhor sugestão; cada número seguinte embaralha um pouco. */
@@ -41,22 +50,25 @@ function livres(musicas: Musica[], tocadas: Tocadas, data: number, semanas: numb
 }
 
 /** Devolve as músicas como estão no catálogo, sem o ajuste da conta. */
-const originais = (escolhidas: Escolhida[], musicas: Musica[]) =>
+const originais = <E extends Escolhida>(escolhidas: E[], musicas: Musica[]): E[] =>
   escolhidas.map((e) => ({ ...e, musica: musicas.find((m) => m.id === e.musica.id)! }));
 
 export function planejar(musicas: Musica[], cultos: Culto[], agora: Date, r: Regras): PlanoDoCulto[] {
   const tocadas = jaMarcadas(cultos);
   return cultosVazios(cultos, agora).map((culto) => {
     const data = Date.parse(culto.data);
-    const escolhidas = originais(sugerirLista(livres(musicas, tocadas, data, r.semanasSemRepetir),
-      { data: new Date(data), quantas: r.quantas, tema: null, jaTem: [], vez: r.vez }), musicas);
+    const podem = livres(musicas, tocadas, data, r.semanasSemRepetir);
+    const vagas = sugerirPelosMomentos(podem, { data: new Date(data), momentos: r.momentos, jaTem: [], vez: r.vez });
+    const escolhidas: PlanoDoCulto['escolhidas'] = originais(r.momentos.length > 0
+      ? vagas.flatMap(({ momento, escolhida }) => (escolhida ? [{ ...escolhida, momento }] : []))
+      : sugerirLista(podem, { data: new Date(data), quantas: r.quantas, tema: null, jaTem: [], vez: r.vez }), musicas);
     tocadas.push({ data, ids: escolhidas.map((e) => e.musica.id) });
-    return { culto, escolhidas };
+    return { culto, escolhidas, faltou: vagas.flatMap((v) => (v.escolhida ? [] : [v.momento])) };
   });
 }
 
 /**
- * Troca uma música por outra que caiba naquela data. Os outros cultos do plano não mudam.
+ * Troca uma música por outra que caiba naquela data e, se a sugestão é por momentos, no mesmo momento. Os outros cultos do plano não mudam.
  * `recusadas` são as que a pessoa já trocou neste culto. Nulo = não há outra.
  */
 export function trocarNoPlano(plano: PlanoDoCulto[], cultoId: string, musicaId: string, recusadas: string[], musicas: Musica[], cultos: Culto[], r: Regras): PlanoDoCulto[] | null {
@@ -65,8 +77,12 @@ export function trocarNoPlano(plano: PlanoDoCulto[], cultoId: string, musicaId: 
   const data = Date.parse(alvo.culto.data);
   const tocadas = [...jaMarcadas(cultos), ...plano.filter((p) => p !== alvo).map((p) => ({ data: Date.parse(p.culto.data), ids: p.escolhidas.map((e) => e.musica.id) }))];
   const fora = new Set([musicaId, ...recusadas, ...alvo.escolhidas.map((e) => e.musica.id)]);
-  const [outra] = originais(sugerirLista(livres(musicas, tocadas, data, r.semanasSemRepetir).filter((m) => !fora.has(m.id)),
-    { data: new Date(data), quantas: 1, tema: null, jaTem: [], vez: 0 }), musicas);
-  if (!outra) return null;
+  const podem = livres(musicas, tocadas, data, r.semanasSemRepetir).filter((m) => !fora.has(m.id));
+  const momento = alvo.escolhidas.find((e) => e.musica.id === musicaId)?.momento;
+  const nova = momento
+    ? sugerirPelosMomentos(podem, { data: new Date(data), momentos: [momento], jaTem: [], vez: 0 })[0]?.escolhida
+    : sugerirLista(podem, { data: new Date(data), quantas: 1, tema: null, jaTem: [], vez: 0 })[0];
+  if (!nova) return null;
+  const outra = { ...originais([nova], musicas)[0]!, momento };
   return plano.map((p) => (p === alvo ? { ...p, escolhidas: p.escolhidas.map((e) => (e.musica.id === musicaId ? outra : e)) } : p));
 }

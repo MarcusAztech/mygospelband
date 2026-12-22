@@ -7,11 +7,12 @@ import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { Pilulas } from '../pilulas';
 import { espaco } from '../tema';
-import { Acao, Aviso, Fila, Rotulo } from './campos-musica';
+import { Aviso, Rotulo } from './campos-musica';
 import { NOME_TEMA } from './dados';
 import { epocaDe } from './epoca';
 import { sugerirLista, type Escolhida } from './sugerir-lista';
-import { MAXIMO_MOMENTOS, sugerirPelosMomentos } from './sugerir-momentos';
+import { OrdemDosMomentos } from './ordem-dos-momentos';
+import { sugerirPelosMomentos } from './sugerir-momentos';
 import { useMomentos } from './usar-momentos';
 
 /** Painel que completa o repertório. As músicas que a pessoa pôs na lista não saem. */
@@ -54,22 +55,7 @@ export function PainelSugerir({ data, igrejaId, token, naLista, aoSugerir }: {
         <Pilulas opcoes={[{ valor: 'livre' as const, rotulo: 'Por quantidade' }, { valor: 'momentos' as const, rotulo: 'Por momentos' }]} valor={porMomento ? 'momentos' : 'livre'}
           aoEscolher={(v) => { setPorMomento(v === 'momentos'); recomecar(); }} />
       )}
-      {porMomento && (
-        <>
-          <Texto suave>Toque nos momentos na ordem em que o culto acontece. Cada um pede uma música, e dá para repetir. Fica lembrado neste aparelho.</Texto>
-          {momentos.length > 0 && (
-            <Fila>
-              {momentos.map((t, n) => <Acao key={`${t}-${n}`} titulo={`${n + 1}. ${NOME_TEMA[t]} ✕`} rotulo={`Tirar ${NOME_TEMA[t]}, momento ${n + 1}`} aoTocar={() => mudarMomentos(momentos.filter((_, k) => k !== n))} />)}
-            </Fila>
-          )}
-          {momentos.length < MAXIMO_MOMENTOS && (
-            <>
-              <Rotulo>{momentos.length === 0 ? 'O culto começa com' : 'Depois vem'}</Rotulo>
-              <Pilulas opcoes={temas.map((t) => ({ valor: t, rotulo: NOME_TEMA[t] }))} valor={null} aoEscolher={(t) => mudarMomentos([...momentos, t])} />
-            </>
-          )}
-        </>
-      )}
+      {porMomento && <OrdemDosMomentos momentos={momentos} temas={temas} aoMudar={mudarMomentos} />}
       {!porMomento && <Rotulo>Quantas músicas no culto</Rotulo>}
       {!porMomento && <Pilulas opcoes={['3', '4', '5', '6', '7'].map((n) => ({ valor: n, rotulo: n }))} valor={quantas} aoEscolher={(n) => { setQuantas(n); recomecar(); }} />}
       {!porMomento && temas.length > 0 && (
