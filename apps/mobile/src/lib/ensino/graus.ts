@@ -1,0 +1,51 @@
+import type { GrauDoTom } from '@mgb/contratos';
+import type { Som } from './treino-ouvido';
+
+/** Regras da teoria em graus no app, sem som nem tela. */
+
+export const PAPEIS: Record<GrauDoTom['papel'], string> = { repouso: 'Repouso', preparacao: 'Preparação', tensao: 'Tensão' };
+
+const FRASES: Record<GrauDoTom['papel'], string> = {
+  repouso: 'repouso. Soa calmo e pode ficar no lugar da casa.',
+  preparacao: 'preparação. Sai da casa e abre caminho para a tensão.',
+  tensao: 'tensão. O ouvido pede para voltar à casa.',
+};
+
+export function explicarGrau(g: GrauDoTom, tom: string): string {
+  const inicio = `${g.acorde} é o ${g.romano} de ${tom}:`;
+  if (g.numero === 1) return `${inicio} a casa. A música costuma terminar aqui.`;
+  if (g.romano === 'v') return `${inicio} tensão. Muitas músicas trocam por ${g.acorde.replace(/m$/, '')} maior, que puxa mais para a casa.`;
+  return `${inicio} ${FRASES[g.papel]}`;
+}
+
+/** Para o leitor de tela, que leria "vi" como palavra. */
+export const falar = (g: GrauDoTom) =>
+  `${g.numero}º grau, ${g.romano.endsWith('°') ? 'diminuto' : g.romano === g.romano.toUpperCase() ? 'maior' : 'menor'}, ${g.acorde}`;
+
+/** Um acorde por segundo; o último soa mais. */
+export const emSequencia = (acordes: { notas: number[] }[]): Som[] =>
+  acordes.map(({ notas }, i) => ({ notas, em: i, dura: i === acordes.length - 1 ? 1.8 : 1 }));
+
+export interface PerguntaGrau { pergunta: string; opcoes: string[]; certa: number }
+
+function embaralhar<T>(lista: T[]): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j]!, copia[i]!];
+  }
+  return copia;
+}
+
+/** Seis graus sorteados: metade pergunta o acorde, metade pergunta o grau. */
+export function montarPerguntas(tom: string, graus: GrauDoTom[]): PerguntaGrau[] {
+  return embaralhar(graus).slice(0, 6).map((g, i) => {
+    const pedeAcorde = i % 2 === 0;
+    const mostrar = (x: GrauDoTom) => (pedeAcorde ? x.acorde : x.romano);
+    const opcoes = embaralhar([g, ...embaralhar(graus.filter((x) => x !== g)).slice(0, 3)]);
+    return {
+      pergunta: pedeAcorde ? `Em ${tom}, qual acorde é o ${g.romano}?` : `Em ${tom}, que grau é ${g.acorde}?`,
+      opcoes: opcoes.map(mostrar), certa: opcoes.indexOf(g),
+    };
+  });
+}

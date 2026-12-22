@@ -1,9 +1,10 @@
-import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RodadaOuvido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
+import { teoriaEmGraus } from '../servicos/graus.js';
 import { registrarOuvido, rodadaDeOuvido } from '../servicos/ouvido.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
@@ -123,6 +124,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       body: RegistrarOuvido, response: { 201: OuvidoFeito, 400: Erro, 401: Erro },
     },
   }, async (req, res) => res.code(201).send(await registrarOuvido(logado.banco, req.usuarioId!, req.body)));
+
+  logado.get('/graus', {
+    schema: {
+      summary: 'Os acordes de um tom em graus e as músicas da igreja escritas assim',
+      description: 'Os sete acordes do tom, o papel de cada um e caminhos comuns. Junto vão os acordes das músicas com cifra dos cultos recentes e próximos das minhas igrejas, '
+        + 'no tom pedido; música menor num tom maior, ou o contrário, fica no tom do culto. Sem tom, vale o da primeira música. A letra nunca vai.',
+      tags: ['ensino'], operationId: 'verGrausDoTom', security: seguranca,
+      querystring: z.object({ tom: TomEscolhido.optional() }), response: { 200: TeoriaEmGraus, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => (await teoriaEmGraus(logado.banco, req.usuarioId!, req.query.tom))
+    ?? res.code(400).send({ erro: 'tom_invalido', mensagem: 'Escreva o tom como G, F# ou Em.' }));
 
   logado.get('/revisao/qualidade-notas', {
     schema: {
