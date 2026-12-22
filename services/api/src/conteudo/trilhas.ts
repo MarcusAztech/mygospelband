@@ -29,9 +29,9 @@ export const TRILHAS: Trilha[] = [
   },
   {
     id: 'voz', instrumento: 'voz', entrada: 'microfone',
-    titulo: 'Canto: da afinação à segunda voz',
+    titulo: 'Canto: da afinação às três vozes',
     descricao: 'Afinar nota por nota, cantar frases de memória e segurar a segunda voz, com o microfone do celular ou do computador.',
-    modulos: modulos(aulasVoz, 'voz', ['Primeiras notas', 'Escala, saltos e frases', 'Segunda voz', 'No culto', 'Com a banda']),
+    modulos: modulos(aulasVoz, 'voz', ['Primeiras notas', 'Escala, saltos e frases', 'Segunda voz', 'No culto', 'Com a banda', 'Tons menores e três vozes']),
   },
   {
     id: 'violao', instrumento: 'violao', entrada: 'microfone',

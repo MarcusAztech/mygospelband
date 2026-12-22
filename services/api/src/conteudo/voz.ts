@@ -201,4 +201,55 @@ export const aulasVoz: Aula[] = [
       { id: 'b', tipo: 'cantar', instrucao: 'Mi, Ré e Dó, cada um segurado até o fim.', notas: [52, 50, 48], toleranciaCents: 40, segundosPorNota: 3 },
     ],
   },
+  {
+    id: 'voz-6-1', titulo: 'Meio tom ou um tom', minutos: 7,
+    teoria: [
+      'Entre Dó e Ré há um tom. Entre Mi e Fá, só meio tom. É a menor distância que a gente usa, e escapa fácil.',
+      'No meio tom, a voz quase não sai do lugar. Quem empurra demais passa da nota.',
+    ],
+    dica: 'Pense em meio tom como um passo de formiga. O tom é um passo seu.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Meio tom: Mi, Fá, Mi.', notas: [52, 53, 52], toleranciaCents: 35, segundosPorNota: 1.5 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Um tom: Dó, Ré, Dó.', notas: [48, 50, 48], toleranciaCents: 35, segundosPorNota: 1.5 },
+      { id: 'c', tipo: 'cantar', instrucao: 'Os dois na mesma frase: Ré, Mi, Fá, Mi, Ré.', notas: [50, 52, 53, 52, 50], toleranciaCents: 40, segundosPorNota: 1.2 },
+    ],
+  },
+  {
+    id: 'voz-6-2', titulo: 'A escala menor', minutos: 8,
+    teoria: [
+      'Várias músicas do culto estão em tom menor. O que muda primeiro é a terceira nota: ela fica meio tom mais baixa que no tom maior.',
+      'Em Ré menor, as cinco primeiras são Ré, Mi, Fá, Sol e Lá. O meio tom está entre Mi e Fá.',
+    ],
+    dica: 'Menor não é cantar triste nem baixo. É só a terceira nota no lugar certo.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Suba: Ré, Mi, Fá, Sol, Lá.', notas: [50, 52, 53, 55, 57], toleranciaCents: 45, segundosPorNota: 1.2 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Desça: Lá, Sol, Fá, Mi, Ré.', notas: [57, 55, 53, 52, 50], toleranciaCents: 45, segundosPorNota: 1.2 },
+      { id: 'c', tipo: 'cantar', instrucao: 'Ouça e repita: Ré, Fá, Lá, Sol, Fá, Mi, Ré.', notas: [50, 53, 57, 55, 53, 52, 50], toleranciaCents: 50, segundosPorNota: 1, referencia: 'frase' },
+    ],
+  },
+  {
+    id: 'voz-6-3', titulo: 'A segunda voz em tom menor', minutos: 9,
+    teoria: [
+      'O caminho é o mesmo do tom maior: dois degraus acima da melodia, pela escala do tom.',
+      'Em Ré menor, a melodia Ré, Mi, Fá pede Fá, Sol, Lá. Quem canta Fá# no lugar do Fá briga com o acorde da banda.',
+    ],
+    dica: 'Antes de entrar, cante por dentro Ré, Mi, Fá. O ouvido entende que o tom é menor.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'A melodia canta Ré, Mi, Fá, Mi, Ré. Você: Fá, Sol, Lá, Sol, Fá.', notas: [53, 55, 57, 55, 53], melodia: [50, 52, 53, 52, 50], toleranciaCents: 50, segundosPorNota: 1.5 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Terça de baixo, sem ouvir a sua nota antes. A melodia canta Lá, Sol e Fá; você, Fá, Mi e Ré.', notas: [53, 52, 50], melodia: [57, 55, 53], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
+    ],
+  },
+  {
+    id: 'voz-6-4', titulo: 'Três vozes: cada um na sua', minutos: 9,
+    teoria: [
+      'Com três cantores, cada um fica com uma nota do acorde. Nos acordes Dó, Fá e Dó, a melodia pode cantar Sol, Lá, Sol; a segunda voz, Mi, Fá, Mi; e a terceira fica parada no Dó.',
+      'A terceira voz costuma se mexer pouco. Parece fácil, mas escorrega fácil para a nota do vizinho.',
+    ],
+    dica: 'Aqui eu toco só a melodia. Aprenda as duas vozes de baixo e depois cante com mais dois da equipe.',
+    exercicios: [
+      { id: 'a', tipo: 'cantar', instrucao: 'Segunda voz. A melodia canta Sol, Lá, Sol; você, Mi, Fá, Mi.', notas: [52, 53, 52], melodia: [55, 57, 55], toleranciaCents: 45, segundosPorNota: 1.8 },
+      { id: 'b', tipo: 'cantar', instrucao: 'Terceira voz. A melodia é a mesma; você fica no Dó.', notas: [48, 48, 48], melodia: [55, 57, 55], toleranciaCents: 45, segundosPorNota: 1.8 },
+      { id: 'c', tipo: 'cantar', instrucao: 'De novo a segunda voz, agora sem ouvir a sua nota antes.', notas: [52, 53, 52], melodia: [55, 57, 55], toleranciaCents: 50, segundosPorNota: 1.8, referencia: 'nenhuma' },
+    ],
+  },
 ];

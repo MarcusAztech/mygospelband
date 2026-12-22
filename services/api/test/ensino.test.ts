@@ -36,9 +36,9 @@ describe('conteúdo de cordas e bateria', () => {
   const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
     .flatMap((t) => t.modulos.flatMap((m) => m.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)));
 
-  it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem um módulo por nível; o canto para no quinto', (instrumento) => {
+  it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem um módulo por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual(instrumento === 'voz' ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it('semicolcheia só aparece no módulo "Quatro por tempo", devagar o bastante para a nota separar uma da outra', () => {
@@ -50,11 +50,11 @@ describe('conteúdo de cordas e bateria', () => {
         for (const x of tempos) expect([a.id, Number.isInteger(x * 4)]).toEqual([a.id, true]);
         return tempos.some((x) => !Number.isInteger(x * 2));
       });
-      expect([a.id, finos.length > 0]).toEqual([a.id, m.nivel === 6]);
+      expect([a.id, finos.length > 0]).toEqual([a.id, m.titulo === 'Quatro por tempo']);
       // Acima disto, uma semicolcheia fica mais curta que a folga de cada golpe.
       for (const e of finos) expect('bpm' in e && e.bpm).toBeLessThanOrEqual(80);
-      if (m.nivel === 6) expect([a.id, m.titulo]).toEqual([a.id, 'Quatro por tempo']);
     }
+    for (const t of TRILHAS) expect([t.instrumento, t.modulos[5]?.titulo]).toEqual([t.instrumento, t.instrumento === 'voz' ? 'Tons menores e três vozes' : 'Quatro por tempo']);
   });
 
   it('o módulo "No culto" traz pelo menos quatro aulas e o compasso 3/4 onde ele se toca', () => {
@@ -116,6 +116,12 @@ describe('conteúdo de cordas e bateria', () => {
       expect(e.melodia).toHaveLength(e.notas.length);
       const pedal = new Set(e.notas).size === 1;
       if (!pedal) e.notas.forEach((n, i) => expect([3, 4]).toContain(Math.abs(n - e.melodia![i]!)));
+    }
+    // No módulo dos tons menores, tudo em Ré menor é da escala de Ré menor.
+    const menor = TRILHAS.find((t) => t.instrumento === 'voz')!.modulos[5]!.aulas.map((a) => buscarAula(a.id)!).filter((a) => /menor/i.test(a.titulo));
+    expect(menor.length).toBeGreaterThan(1);
+    for (const a of menor) for (const e of a.exercicios) if (e.tipo === 'cantar') {
+      for (const n of [...e.notas, ...(e.melodia ?? [])]) expect([e.instrucao, [2, 4, 5, 7, 9, 10, 0].includes(n % 12)]).toEqual([e.instrucao, true]);
     }
     // Sem ouvir a própria nota só faz sentido quando a melodia dá a referência.
     for (const e of cantos) if (e.referencia === 'nenhuma') expect(e.melodia).toBeDefined();
