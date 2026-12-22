@@ -1,4 +1,4 @@
-import type { Tema } from '@mgb/contratos';
+import { pascoa, type Tema } from '@mgb/contratos';
 
 /** Datas do calendário cristão que pedem músicas próprias. Sem React, para poder testar. */
 
@@ -10,28 +10,20 @@ export interface Epoca {
   naSemana: boolean;
 }
 
-/** Domingo de Páscoa pelo calendário gregoriano (conta de Meeus, Jones e Butcher). */
-export function domingoDePascoa(ano: number): Date {
-  const a = ano % 19;
-  const b = Math.floor(ano / 100);
-  const c = ano % 100;
-  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const soma = h + l - 7 * m + 114;
-  return new Date(ano, Math.floor(soma / 31) - 1, (soma % 31) + 1);
-}
-
-/** Dias do calendário entre as duas datas, sem a hora atrapalhar. */
-const dias = (de: Date, ate: Date) => Math.round((Date.UTC(ate.getFullYear(), ate.getMonth(), ate.getDate()) - Date.UTC(de.getFullYear(), de.getMonth(), de.getDate())) / 86_400_000);
+/** Dias do calendário desde "AAAA-MM-DD", sem a hora atrapalhar. */
+const diasDesde = (dia: string, data: Date) => Math.round((Date.UTC(data.getFullYear(), data.getMonth(), data.getDate()) - Date.parse(`${dia}T00:00:00Z`)) / 86_400_000);
 
 /** A época em que a data cai, ou nulo na maior parte do ano. */
 export function epocaDe(data: Date): Epoca | null {
   if (data.getMonth() === 11 && data.getDate() <= 26) return { tema: 'natal', nome: 'o Natal', naSemana: data.getDate() >= 18 };
   // Do domingo antes do de Ramos até uma semana depois da Páscoa.
-  const daPascoa = dias(domingoDePascoa(data.getFullYear()), data);
+  const daPascoa = diasDesde(pascoa(data.getFullYear()), data);
+  // Na sexta o assunto é a cruz; as músicas da ressurreição esperam o domingo.
+  if (daPascoa === -2) return { tema: 'cruz', nome: 'a Sexta-feira Santa', naSemana: true };
   if (daPascoa >= -14 && daPascoa <= 7) return { tema: 'pascoa', nome: 'a Páscoa', naSemana: daPascoa >= -7 && daPascoa <= 0 };
   // Pentecostes é o quinquagésimo dia, contando o domingo de Páscoa.
   if (daPascoa >= 43 && daPascoa <= 49) return { tema: 'espirito_santo', nome: 'o Pentecostes', naSemana: true };
+  // Dia 31 e o domingo antes dele. Só uma ajuda: nem toda igreja comemora.
+  if (data.getMonth() === 9 && data.getDate() >= 25) return { tema: 'hino', nome: 'o Dia da Reforma', naSemana: false };
   return null;
 }
