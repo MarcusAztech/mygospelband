@@ -1,6 +1,6 @@
 import type { Batida } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -81,4 +81,12 @@ describe('voltar de uma batida escolhida', () => {
     expect(trocasDaBatida({ ...t, batidaDaIgreja: daBanda }, 'comum')).toEqual([volta]);
     expect(trocasDaBatida({ ...t, batida: minha, batidaDaIgreja: daBanda }, 'mao')).toEqual([volta, { titulo: 'Usar a batida comum', id: 'comum' }]);
   });
+});
+
+it('conta numa frase o que cada instrumento combinou', () => {
+  const de = (instrumento: 'bateria' | 'violao' | 'baixo', nome: string) => ({ instrumento, batida: { id: nome, nome } });
+  expect(fraseDoCombinado([])).toBeNull();
+  expect(fraseDoCombinado([de('bateria', 'Meio tempo')])).toBe('Combinado com a banda: bateria em “Meio tempo”.');
+  expect(fraseDoCombinado([de('baixo', 'Que empurra'), de('bateria', 'Meio tempo'), de('violao', 'Louvor')]))
+    .toBe('Combinado com a banda: bateria em “Meio tempo”, violão em “Louvor” e baixo em “Que empurra”.');
 });

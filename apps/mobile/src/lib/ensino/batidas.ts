@@ -1,4 +1,4 @@
-import { BATIDA_COMUM, type Batida, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
+import { BATIDA_COMUM, type Batida, type BatidasCombinadas, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
 
 /** As batidas da biblioteca viradas em exercício e em som. Sem React, para poder testar. */
 
@@ -59,6 +59,14 @@ export function batidasDaMusica({ musicaId, titulo, instrumento, compasso, bpm }
   const qual = InstrumentoBatida.safeParse(instrumento).data;
   const c = compassoDaBatida(compasso);
   return qual && c && bpm ? { instrumento: qual, compasso: c, bpm, musica: titulo, musicaId } : null;
+}
+
+const NOMES: [InstrumentoBatida, string][] = [['bateria', 'bateria'], ['violao', 'violão'], ['guitarra', 'guitarra'], ['baixo', 'baixo']];
+
+/** O que a liderança combinou para a música, numa frase. Nulo sem nada combinado. */
+export function fraseDoCombinado(itens: BatidasCombinadas['itens']): string | null {
+  const partes = NOMES.flatMap(([i, nome]) => itens.filter((x) => x.instrumento === i).map((x) => `${nome} em “${x.batida.nome}”`));
+  return partes.length ? `Combinado com a banda: ${[partes.slice(0, -1).join(', '), partes.at(-1)].filter(Boolean).join(' e ')}.` : null;
 }
 
 /** O que dá para desfazer na batida da música. `minha` é a escolha guardada no aparelho; nulo segue a igreja ou, sem combinado, a comum. */

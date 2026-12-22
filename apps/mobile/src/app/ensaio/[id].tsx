@@ -8,6 +8,7 @@ import { baixar } from '@/lib/baixar';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
+import { CombinadoDaMusica } from '@/lib/ensino/combinado';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Fila, Links } from '@/lib/musicas/campos-musica';
@@ -86,6 +87,7 @@ export default function Ensaio() {
           aoAlternar={() => setTocando((t) => (t === item.ordem ? null : item.ordem))}
           preparo={(
             <>
+              <CombinadoDaMusica musicaId={item.musicaId} igrejaId={igrejaId} token={token!} />
               <MinhaAnotacao musicaId={item.musicaId} titulo={item.titulo} igrejaId={igrejaId} token={token!} />
               <Fila>
                 <Acao titulo="Treinar" rotulo={`Treinar ${item.titulo}`} aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
