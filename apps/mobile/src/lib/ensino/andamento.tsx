@@ -101,7 +101,7 @@ export function BotaoAndamento({ andamento, deNovo, aoComecar, aoParar }: {
 }) {
   return andamento.tocando
     ? <Botao variante="secundario" titulo="Parar aqui" onPress={() => aoParar(andamento.ateAgora())} />
-    : <Botao titulo={deNovo ? 'Tentar de novo' : `Começar (${andamento.cliques} cliques de contagem)`} variante={deNovo ? 'secundario' : 'primario'} onPress={aoComecar} />;
+    : <Botao titulo={deNovo ? 'Tentar de novo' : `Começar (${andamento.cliques} cliques antes)`} variante={deNovo ? 'secundario' : 'primario'} onPress={aoComecar} />;
 }
 
 const estilos = StyleSheet.create({

@@ -12,7 +12,7 @@ import { useEscuta } from './microfone';
 import { useMidi } from './midi';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { audio, clique, tocarNota, tocarPeca } from './som';
-import { faixaPara, Tecladinho } from './tecladinho';
+import { Tecladinho } from './tecladinho';
 
 /*
  * Tocar no tempo: a batida das cordas (microfone ou toque na tela), a levada da bateria
@@ -138,9 +138,8 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
         return <Text style={estilos.passo}>{proximo ? `${atual.nome} agora, depois ${proximo.nome}` : `${atual.nome} até o fim`}</Text>;
       })()}
       {teclado && (() => {
-        const [de, ate] = faixaPara(ex.acordes.flatMap((a) => a.notas));
         const atual = acordeEm(ex.acordes, fase === 'tocando' ? passo / m.passosPorTempo : 0);
-        return <Tecladinho de={de} ate={ate} alvo={atual.notas} acertadas={[]} errada={null}
+        return <Tecladinho notas={ex.acordes.flatMap((a) => a.notas)} alvo={atual.notas} acertadas={[]} errada={null}
           aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={() => {}} />;
       })()}
 
@@ -182,7 +181,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
 
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
       {parado && (
-        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques de contagem)`} onPress={comecar}
+        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques antes)`} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
       )}
     </View>

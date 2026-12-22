@@ -76,7 +76,7 @@ export default function TelaAula() {
             <>
               <Cartao destaque titulo="Resultado">
                 <Text style={estilos.notaFinal}>{media}</Text>
-                <Texto claro>{media >= NOTA_PARA_CONCLUIR ? 'Aula concluída.' : `Faltou pouco: com ${NOTA_PARA_CONCLUIR} a aula fica concluída.`}</Texto>
+                <Texto claro>{media >= NOTA_PARA_CONCLUIR ? 'Aula concluída.' : `${media >= NOTA_PARA_CONCLUIR - 15 ? 'Faltou pouco: com' : 'Com'} ${NOTA_PARA_CONCLUIR} a aula fica concluída.`}</Texto>
               </Cartao>
               <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
                 {media >= 90 ? 'Mandou bem. Já pode chamar o líder para ver.'
