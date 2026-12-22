@@ -39,17 +39,17 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const [resultado, setResultado] = useState<{ nota: number; retorno: string; mapa: Grupo[] } | null>(null);
   const [entrada, setEntrada] = useState<Entrada>('instrumento');
   const [fone, setFone] = useState<'sim' | 'nao'>('nao');
-  const batidos = useRef<(Batido & { nota?: number })[]>([]);
+  const batidos = useRef<(Batido & { nota?: number; solta?: boolean })[]>([]);
   const valendo = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ataques = useRef(new OuvinteAtaques());
   const peloMicrofone = !bateria && !teclado && entrada === 'instrumento';
 
-  const registrar = (b: Batido & { nota?: number }) => { if (valendo.current) batidos.current.push(b); };
+  const registrar = (b: Batido & { nota?: number; solta?: boolean }) => { if (valendo.current) batidos.current.push(b); };
 
   const midi = useMidi((e) => {
+    if (teclado) registrar({ t: e.t, nota: e.nota, solta: e.tipo === 'solta' });
     if (e.tipo !== 'toque') return;
-    if (teclado) registrar({ t: e.t, nota: e.nota });
     if (!bateria) return;
     const peca = pecaDoMidi(e.nota);
     if (peca) registrar({ t: e.t, peca });
@@ -149,7 +149,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       {teclado && (() => {
         const atual = acordeEm(ex.acordes, fase === 'tocando' ? passo / m.passosPorTempo : 0);
         return <Tecladinho notas={ex.acordes.flatMap((a) => a.notas)} alvo={atual.notas} acertadas={[]} errada={null}
-          aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={() => {}} />;
+          aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={(nota) => registrar({ t: performance.now(), nota, solta: true })} />;
       })()}
 
       {bateria ? (

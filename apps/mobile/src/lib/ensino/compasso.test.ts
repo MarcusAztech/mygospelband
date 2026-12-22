@@ -63,4 +63,26 @@ describe('acordes no tempo', () => {
   it('golpes fora da hora descontam', () => {
     expect(avaliar([...juntas([60, 64, 67], 0), ...juntas([60, 64, 67], 2000), ...juntas([55, 59, 62], 4000)]).nota).toBeLessThan(100);
   });
+
+  describe('a tecla que se repete pode ficar presa', () => {
+    const comum = [{ nome: 'C', notas: [60, 64, 67], tempo: 0 }, { nome: 'Em', notas: [59, 64, 67], tempo: 4 }];
+    const troca = (toques: { nota: number; t: number; solta?: true }[]) => avaliarAcompanhamento(60, comum, 0, toques);
+    it('só a nota nova precisa ser tocada na troca', () => {
+      const r = troca([...juntas([60, 64, 67], 0), { nota: 60, t: 3950, solta: true }, { nota: 59, t: 4000 }]);
+      expect(r).toMatchObject({ nota: 100, porAcorde: [{}, { desvio: 0 }] });
+      expect(r.porAcorde[1]!.problema).toBeUndefined();
+    });
+    it('tecla solta antes da troca falta no acorde', () => {
+      const r = troca([...juntas([60, 64, 67], 0), { nota: 64, t: 3000, solta: true }, { nota: 59, t: 4000 }]);
+      expect(r.porAcorde[1]!.problema).toBe('nota a menos');
+      expect(r.retorno).toContain('Em');
+    });
+    it('só segurar, sem tocar nada na troca, não vale o acorde', () => {
+      expect(troca(juntas([60, 64, 67], 0)).porAcorde[1]!.desvio).toBeNull();
+    });
+    it('soltar a mão não conta como toque a mais', () => {
+      const soltas = [60, 64, 67].map((nota) => ({ nota, t: 2000, solta: true as const }));
+      expect(troca([...juntas([60, 64, 67], 0), ...soltas, ...juntas([59, 64, 67], 4000)]).nota).toBe(100);
+    });
+  });
 });

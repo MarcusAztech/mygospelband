@@ -234,7 +234,7 @@ export const aulasTeclado: Aula[] = [
     dica: 'Combine com o violonista: se os dois usarem as mesmas notas paradas, o som vira um só.',
     exercicios: [
       { id: 'a', tipo: 'progressao', instrucao: 'G, Cadd9, Em7, Dsus4, sem soltar o Ré e o Sol.', acordes: PARADAS },
-      { id: 'b', tipo: 'acompanhar', instrucao: 'No tempo, um por compasso. Agora aperte o acorde inteiro em cada troca.', bpm: 66, ...noTempo(PARADAS, 4) },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'No tempo, um por compasso. O Ré e o Sol podem ficar presos: troque só o resto da mão.', bpm: 66, ...noTempo(PARADAS, 4) },
     ],
   },
   {
