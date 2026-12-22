@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, convites, igrejas, membros, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { listarMembros } from '../servicos/consultas.js';
 import { gerarCodigoConvite, paraSubdominio, sufixoAleatorio } from '../servicos/texto.js';
 
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -126,16 +127,7 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
-    const itens = await comContexto(app.banco, ctx, (tx) =>
-      tx.select({
-        id: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome,
-        papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar,
-      })
-        .from(membros)
-        .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-        .where(eq(membros.igrejaId, ctx.igrejaId))
-        .orderBy(asc(usuarios.nome)));
-    return { itens };
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarMembros(tx, ctx.igrejaId)) };
   });
 
   /** Quantas pessoas da liderança sobram se este membro deixar de ser liderança (dentro da transação). */

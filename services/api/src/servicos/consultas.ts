@@ -1,6 +1,6 @@
 import type { Eu } from '@mgb/contratos';
-import { eq } from 'drizzle-orm';
-import { comContexto, type Banco } from '../db/cliente.js';
+import { asc, eq } from 'drizzle-orm';
+import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { igrejas, membros, usuarios } from '../db/esquema/index.js';
 
 /**
@@ -19,4 +19,16 @@ export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
       .orderBy(igrejas.nome);
     return { usuario: usuario!, igrejas: lista };
   });
+}
+
+/** Pessoas da igreja com papel e instrumentos, por nome. Roda dentro de comContexto da igreja. */
+export function listarMembros(tx: Transacao, igrejaId: string) {
+  return tx.select({
+    id: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome,
+    papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar,
+  })
+    .from(membros)
+    .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(eq(membros.igrejaId, igrejaId))
+    .orderBy(asc(usuarios.nome));
 }
