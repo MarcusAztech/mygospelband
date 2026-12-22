@@ -21,7 +21,7 @@ describe.skipIf(!temBanco)('ficha da pessoa', () => {
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
   const rodada = randomUUID().slice(0, 8);
-  const pedir = (token: string, method: 'GET' | 'POST', url: string, payload?: object) =>
+  const pedir = (token: string, method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
   let lider: string; let ana: string; let igreja: string; let membroAna: string; let culto: string;
 
@@ -57,5 +57,23 @@ describe.skipIf(!temBanco)('ficha da pessoa', () => {
     const outra = (await pedir(ana, 'POST', '/igrejas', { nome: `Outra ${rodada}` })).json().id;
     const daAna = (await pedir(ana, 'GET', `/igrejas/${outra}/membros`)).json().itens[0].id;
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/membros/${daAna}/ficha`)).statusCode).toBe(404);
+  });
+
+  it('a liderança marca e apaga dias em que a pessoa não pode; músico não marca por outro', async () => {
+    const periodo = { inicio: new Date(Date.now() + 10 * 86_400_000).toISOString(), fim: new Date(Date.now() + 12 * 86_400_000).toISOString() };
+    const membroLider = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((m: { papel: string }) => m.papel === 'lider').id;
+    expect((await pedir(ana, 'POST', `/igrejas/${igreja}/indisponibilidades`, { ...periodo, membroId: membroLider })).statusCode).toBe(403);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/indisponibilidades?membroId=${membroLider}`)).statusCode).toBe(403);
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/indisponibilidades`, { ...periodo, membroId: membroAna });
+    expect(r.statusCode).toBe(201);
+    // Vale para a Ana (ela vê nos dias dela), não para quem marcou.
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/indisponibilidades`)).json().itens.map((i: { id: string }) => i.id)).toContain(r.json().id);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/indisponibilidades`)).json().itens).toEqual([]);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/indisponibilidades?membroId=${membroAna}`)).json().itens).toHaveLength(2);
+    const h = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((x: { frase: string }) => x.frase);
+    expect(h.some((t: string) => /marcou dias em que .+ não pode tocar/.test(t))).toBe(true);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/indisponibilidades`, { ...periodo, membroId: randomUUID() })).statusCode).toBe(404);
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/indisponibilidades/${r.json().id}`)).statusCode).toBe(204);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/indisponibilidades`)).json().itens).toHaveLength(1);
   });
 });

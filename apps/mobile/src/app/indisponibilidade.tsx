@@ -89,22 +89,24 @@ function DiasFixos({ fixos, salvar, apagar, salvando }: {
 
 /** Dias em que não posso tocar: um toque marca o começo, outro o fim (ou "Só este dia"). */
 export default function TelaIndisponibilidade() {
-  const params = useLocalSearchParams<{ igrejaId?: string; mes?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; mes?: string; membroId?: string; nome?: string }>();
+  // Liderança marcando por outra pessoa (avisou por fora do app): só a igreja dela, sem os pedidos do mês.
+  const porOutro = params.membroId && params.igrejaId ? { membroId: params.membroId, nome: params.nome ?? 'essa pessoa' } : null;
   const [pedida, setPedida] = useState(params.igrejaId ?? null);
   const { token, igrejas, igrejaId, igreja } = useIgreja(pedida);
   const cliente = useQueryClient();
   const hoje = inicioDoDia(new Date());
   const pedido = /^\d{4}-\d{2}$/.test(params.mes ?? '') ? params.mes!.split('-').map(Number) : null;
   const [mes, setMes] = useState(pedido ? { ano: pedido[0]!, mes: pedido[1]! - 1 } : { ano: hoje.getFullYear(), mes: hoje.getMonth() });
-  const pedidos = usePedidos(token, igrejaId);
+  const pedidos = usePedidos(porOutro ? null : token, igrejaId);
   const codigoMes = `${mes.ano}-${String(mes.mes + 1).padStart(2, '0')}`;
   const pedidoDoMes = pedidos.data?.itens.find((p) => p.mes === codigoMes);
   const [inicio, setInicio] = useState<Date | null>(null);
   const [aberto, setAberto] = useState<Periodo | null>(null);
 
-  const chave = ['indisponibilidades', igrejaId];
+  const chave = ['indisponibilidades', igrejaId, porOutro?.membroId ?? 'eu'];
   const lista = useQuery({
-    queryKey: chave, queryFn: () => api.indisponibilidades(token!, igrejaId!), enabled: !!token && !!igrejaId,
+    queryKey: chave, queryFn: () => api.indisponibilidades(token!, igrejaId!, porOutro?.membroId), enabled: !!token && !!igrejaId,
   });
   const periodos = useMemo(() => (lista.data?.itens ?? []).filter((p) => !p.recorrencia), [lista.data]);
   const fixos = useMemo(() => (lista.data?.itens ?? []).flatMap((p) => (p.recorrencia ? [{ ...p, recorrencia: p.recorrencia }] : [])), [lista.data]);
@@ -114,12 +116,12 @@ export default function TelaIndisponibilidade() {
 
   const marcar = useMutation({
     mutationFn: (p: { inicio: string; fim: string; recorrencia?: string }) =>
-      api.marcarIndisponivel(token!, igrejaId!, p.inicio, p.fim, p.recorrencia),
-    onSuccess: () => { setInicio(null); return atualizar(); },
+      api.marcarIndisponivel(token!, igrejaId!, p.inicio, p.fim, p.recorrencia, porOutro?.membroId),
+    onSuccess: () => { setInicio(null); return Promise.all([atualizar(), cliente.invalidateQueries({ queryKey: ['ficha'] })]); },
   });
   const apagar = useMutation({
     mutationFn: (id: string) => api.apagarIndisponibilidade(token!, igrejaId!, id),
-    onSuccess: () => { setAberto(null); return atualizar(); },
+    onSuccess: () => { setAberto(null); return Promise.all([atualizar(), cliente.invalidateQueries({ queryKey: ['ficha'] })]); },
   });
 
   function tocar(dia: Date) {
@@ -141,10 +143,13 @@ export default function TelaIndisponibilidade() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Dias em que não posso tocar', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
-      <TicoDiz>Viagem, plantão, aniversário da sogra? Marca aqui. Quem monta a escala vê antes de te chamar.</TicoDiz>
+      <Stack.Screen options={{ headerShown: true, title: porOutro ? `Dias em que ${porOutro.nome.split(' ')[0]} não pode` : 'Dias em que não posso tocar',
+        headerLeft: () => <BotaoVoltar para={porOutro ? `/membro-ficha?igrejaId=${params.igrejaId}&membroId=${porOutro.membroId}` : '/perfil'} /> }} />
+      {porOutro
+        ? <TicoDiz>{`${porOutro.nome.split(' ')[0]} avisou por fora do app? Marca aqui por essa pessoa. O rodízio e a escala passam a respeitar.`}</TicoDiz>
+        : <TicoDiz>Viagem, plantão, aniversário da sogra? Marca aqui. Quem monta a escala vê antes de te chamar.</TicoDiz>}
 
-      {igrejas.length > 1 && (
+      {!porOutro && igrejas.length > 1 && (
         <View style={estilos.igrejas}>
           {igrejas.map((i) => (
             <Pressable key={i.id} accessibilityRole="button" {...pressionado(i.id === igrejaId)}
@@ -200,14 +205,14 @@ export default function TelaIndisponibilidade() {
             <Botao secundario titulo="Agora eu posso (apagar)" onPress={() => apagar.mutate(aberto.id)} carregando={apagar.isPending} />
           </View>
         ) : (
-          <Texto suave>Toque no dia em que você não pode. Para vários dias, toque no primeiro e depois no último.</Texto>
+          <Texto suave>{porOutro ? 'Toque no dia em que não pode. Para vários dias, toque no primeiro e depois no último.' : 'Toque no dia em que você não pode. Para vários dias, toque no primeiro e depois no último.'}</Texto>
         )}
         {(marcar.isError || apagar.isError) && <Texto>{(marcar.error ?? apagar.error)!.message}</Texto>}
       </Cartao>
 
       <DiasFixos fixos={fixos} salvar={(p) => marcar.mutate(p)} apagar={(id) => apagar.mutate(id)} salvando={marcar.isPending} />
 
-      {pedidoDoMes && token && igrejaId && <TerminarPedido pedidoId={pedidoDoMes.id} respondi={pedidoDoMes.respondi} mes={codigoMes}
+      {!porOutro && pedidoDoMes && token && igrejaId && <TerminarPedido pedidoId={pedidoDoMes.id} respondi={pedidoDoMes.respondi} mes={codigoMes}
         prazo={pedidoDoMes.prazo} token={token} igrejaId={igrejaId} />}
 
       <Cartao titulo="Marcados">

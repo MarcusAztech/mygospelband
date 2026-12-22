@@ -822,44 +822,54 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
 
   app.get('/igrejas/:igrejaId/indisponibilidades', {
     schema: {
-      summary: 'Minhas indisponibilidades nesta igreja',
+      summary: 'Minhas indisponibilidades nesta igreja (ou, para a liderança, as de outra pessoa)',
       tags: ['ministério'], operationId: 'listarIndisponibilidades', security: seguranca,
-      params: ParamIgreja,
-      response: { 200: ListaIndisponibilidades, 401: Erro, 404: Erro },
+      params: ParamIgreja, querystring: z.object({ membroId: z.uuid().optional() }),
+      response: { 200: ListaIndisponibilidades, 401: Erro, 403: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
-    const itens = await comContexto(app.banco, ctx, (tx) => minhasIndisponibilidades(tx, ctx.igrejaId, ctx.usuarioId));
+    if (req.query.membroId && !PAPEIS_GESTAO.includes(ctx.papel)) return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só a liderança vê os dias de outra pessoa.' });
+    const itens = await comContexto(app.banco, ctx, (tx) => minhasIndisponibilidades(tx, ctx.igrejaId, ctx.usuarioId, req.query.membroId));
     return { itens };
   });
 
   app.post('/igrejas/:igrejaId/indisponibilidades', {
     schema: {
       summary: 'Marca um período ou um dia fixo em que não posso tocar',
-      description: 'Com recorrencia, vira dia fixo (toda semana, 1º a 4º ou último do mês): inicio é a partir de quando vale e, com fim, o horário do dia.',
+      description: 'Com recorrencia, vira dia fixo (toda semana, 1º a 4º ou último do mês): inicio é a partir de quando vale e, com fim, o horário do dia. '
+        + 'A liderança pode mandar membroId para marcar por outra pessoa da igreja (quem avisou por fora do app).',
       tags: ['ministério'], operationId: 'criarIndisponibilidade', security: seguranca,
       params: ParamIgreja, body: CriarIndisponibilidade,
-      response: { 201: Indisponibilidade, 401: Erro, 404: Erro },
+      response: { 201: Indisponibilidade, 401: Erro, 403: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
+    if (req.body.membroId && !PAPEIS_GESTAO.includes(ctx.papel)) return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só a liderança marca por outra pessoa.' });
     const i = await comContexto(app.banco, ctx, async (tx) => {
-      const membroId = await meuMembroId(tx, ctx);
+      const eu = await meuMembroId(tx, ctx);
+      const outro = req.body.membroId && req.body.membroId !== eu
+        ? (await tx.select({ id: membros.id, nome: usuarios.nome }).from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+          .where(eq(membros.id, req.body.membroId)))[0] ?? null
+        : undefined;
+      if (outro === null) return null;
+      const membroId = outro?.id ?? eu;
       const [linha] = await tx.insert(indisponibilidades).values({
         igrejaId: ctx.igrejaId, membroId, inicio: new Date(req.body.inicio), fim: new Date(req.body.fim),
         recorrencia: req.body.recorrencia ?? null,
       }).returning();
-      await auditar(tx, ctx, 'criar', 'indisponibilidades', linha!.id, req.body);
+      await auditar(tx, ctx, 'criar', 'indisponibilidades', linha!.id, { ...req.body, ...(outro && { quem: outro.nome }) });
       return linha!;
     });
+    if (!i) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa pessoa não é desta igreja.' });
     return res.code(201).send({ id: i.id, inicio: i.inicio.toISOString(), fim: i.fim.toISOString(), recorrencia: i.recorrencia });
   });
 
   app.delete('/igrejas/:igrejaId/indisponibilidades/:indisponibilidadeId', {
     schema: {
-      summary: 'Apaga uma indisponibilidade minha',
+      summary: 'Apaga uma indisponibilidade minha (a liderança apaga a de qualquer pessoa da igreja)',
       tags: ['ministério'], operationId: 'apagarIndisponibilidade', security: seguranca,
       params: ParamIndisp,
       response: { 204: z.null(), 401: Erro, 404: Erro },
@@ -870,7 +880,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ok = await comContexto(app.banco, ctx, async (tx) => {
       const membroId = await meuMembroId(tx, ctx);
       const r = await tx.delete(indisponibilidades)
-        .where(and(eq(indisponibilidades.id, req.params.indisponibilidadeId), eq(indisponibilidades.membroId, membroId)))
+        .where(and(eq(indisponibilidades.id, req.params.indisponibilidadeId),
+          PAPEIS_GESTAO.includes(ctx.papel) ? undefined : eq(indisponibilidades.membroId, membroId)))
         .returning({ id: indisponibilidades.id });
       return r.length > 0;
     });

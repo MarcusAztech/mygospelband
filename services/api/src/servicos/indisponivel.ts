@@ -25,9 +25,9 @@ export async function marcacoesDosMembros(tx: Transacao, membroIds: string[]) {
 }
 
 /** As marcações da própria pessoa nesta igreja (tela "Dias em que não posso tocar" e MCP). */
-export async function minhasIndisponibilidades(tx: Transacao, igrejaId: string, usuarioId: string): Promise<Indisponibilidade[]> {
+export async function minhasIndisponibilidades(tx: Transacao, igrejaId: string, usuarioId: string, membroId?: string): Promise<Indisponibilidade[]> {
   const [m] = await tx.select({ id: membros.id }).from(membros)
-    .where(and(eq(membros.igrejaId, igrejaId), eq(membros.usuarioId, usuarioId)));
+    .where(and(eq(membros.igrejaId, igrejaId), membroId ? eq(membros.id, membroId) : eq(membros.usuarioId, usuarioId)));
   if (!m) return [];
   const linhas = await tx.select().from(indisponibilidades).where(eq(indisponibilidades.membroId, m.id))
     .orderBy(asc(indisponibilidades.inicio));
