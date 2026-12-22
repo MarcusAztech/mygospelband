@@ -12,6 +12,7 @@ import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { fraseSemEscala } from '@/lib/ministerio/rascunho-dados';
+import { PublicarRascunho } from '@/lib/ministerio/rascunho';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -21,7 +22,7 @@ const MARCA = { confirmado: '✅', pendente: '⏳', recusado: '❌' } as const;
 export default function TelaEscalaMes() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const router = useRouter();
-  const { token, igrejaId, igreja } = useIgreja(params.igrejaId);
+  const { token, igrejaId, igreja, lider } = useIgreja(params.igrejaId);
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const meuId = eu.data?.usuario.id;
   const [mes, setMes] = useState(() => mesDe(new Date()));
@@ -45,6 +46,14 @@ export default function TelaEscalaMes() {
       void cliente.invalidateQueries({ queryKey: ['cultos-mes', igrejaId] });
       void cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
     },
+  });
+  const atualizarMes = () => Promise.all([
+    cliente.invalidateQueries({ queryKey: ['cultos-mes', igrejaId] }),
+    cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
+  ]);
+  const preencher = useMutation({
+    mutationFn: () => api.preencherMes(token!, igrejaId!, `${mes.ano}-${String(mes.mes + 1).padStart(2, '0')}`, doMinisterio ?? undefined),
+    onSuccess: atualizarMes,
   });
   const base = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
   const texto = () => mensagemDoMes(cultos.data ? cultosDoMes(cultos.data.itens, mes, { ministerioId: doMinisterio }) : [], mes, igreja?.nome, `${base}/escala-mes`);
@@ -105,6 +114,20 @@ export default function TelaEscalaMes() {
           {confirmarTodas.isError && <Texto claro>{confirmarTodas.error.message}</Texto>}
           <Botao variante="ambar" titulo={pendentes.length === 1 ? 'Confirmar' : `Confirmar as ${pendentes.length}`}
             onPress={() => confirmarTodas.mutate()} carregando={confirmarTodas.isPending} />
+        </Cartao>
+      )}
+      {lider && cultos.isSuccess && lista.some((c) => new Date(c.data) > new Date()) && (
+        <Cartao titulo="Montar o mês pelo rodízio">
+          <Texto suave>Preenche as vagas que faltam em cada encontro, de quem está livre e tocou menos. Fica em rascunho até você publicar.</Texto>
+          {preencher.isSuccess && (
+            <Texto>{preencher.data.escalados === 0
+              ? 'Nada para preencher: as vagas já estão cheias ou ninguém está livre.'
+              : `✓ ${preencher.data.escalados} ${preencher.data.escalados === 1 ? 'pessoa entrou' : 'pessoas entraram'} em ${preencher.data.encontros} ${preencher.data.encontros === 1 ? 'encontro' : 'encontros'}.`
+                + (preencher.data.vagasSemGente ? ` ${preencher.data.vagasSemGente} ${preencher.data.vagasSemGente === 1 ? 'vaga ficou' : 'vagas ficaram'} sem ninguém livre.` : '')}</Texto>
+          )}
+          {preencher.isError && <Texto>{preencher.error.message}</Texto>}
+          <Botao secundario titulo={`Preencher as vagas de ${nomeDoMes(mes)}`} onPress={() => preencher.mutate()} carregando={preencher.isPending} />
+          <PublicarRascunho cultos={lista} igrejaId={igrejaId!} token={token!} aoPublicar={atualizarMes} />
         </Cartao>
       )}
       {cultos.isError && <Texto>{cultos.error.message}</Texto>}
