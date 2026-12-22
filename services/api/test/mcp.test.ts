@@ -47,7 +47,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
   it('só oferece ferramentas de leitura', async () => {
     const cliente = await conectar(token);
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'escala_sugerir', 'eu', 'historico_ver', 'letras_do_culto_ver', 'ministerios_listar', 'musicas_da_igreja_listar', 'musicas_listar', 'partituras_do_culto_ver', 'progresso_ver', 'prontidao_ver', 'publicacoes_listar', 'repertorios_listar', 'treino_ver', 'trilhas_listar']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['cultos_listar', 'escala_sugerir', 'eu', 'historico_ver', 'letras_do_culto_ver', 'membros_listar', 'minhas_escalas_ver', 'ministerios_listar', 'musicas_da_igreja_listar', 'musicas_listar', 'partituras_do_culto_ver', 'progresso_ver', 'prontidao_ver', 'publicacoes_listar', 'repertorios_listar', 'substitutos_sugerir', 'treino_ver', 'trilhas_listar']);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
@@ -69,6 +69,22 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect(ids).not.toContain(c.cultoB);
     const outra = await cliente.callTool({ name: 'cultos_listar', arguments: { igrejaId: c.igrejaB } });
     expect(outra.isError).toBe(true);
+    await cliente.close();
+  });
+
+  it('membros_listar e minhas_escalas_ver respondem só para a própria igreja', async () => {
+    const cliente = await conectar(token);
+    const m = await cliente.callTool({ name: 'membros_listar', arguments: { igrejaId: c.igrejaA } });
+    const pessoas = (m.structuredContent as { dados: { itens: Record<string, unknown>[] } }).dados.itens;
+    expect(pessoas.length).toBeGreaterThan(0);
+    expect(pessoas[0]).toHaveProperty('papel');
+    expect(pessoas[0]).not.toHaveProperty('avatar');
+    expect((await cliente.callTool({ name: 'membros_listar', arguments: { igrejaId: c.igrejaB } })).isError).toBe(true);
+    const e = await cliente.callTool({ name: 'minhas_escalas_ver', arguments: { igrejaId: c.igrejaA } });
+    expect(Array.isArray((e.structuredContent as { dados: { itens: unknown[] } }).dados.itens)).toBe(true);
+    expect((await cliente.callTool({ name: 'minhas_escalas_ver', arguments: { igrejaId: c.igrejaB } })).isError).toBe(true);
+    const s = await cliente.callTool({ name: 'substitutos_sugerir', arguments: { igrejaId: c.igrejaB, cultoId: c.cultoB, funcao: 'Violão' } });
+    expect(s.isError).toBe(true);
     await cliente.close();
   });
 

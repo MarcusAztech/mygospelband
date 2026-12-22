@@ -9,10 +9,10 @@ import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { PAPEIS_GESTAO, papelNaIgreja } from '../servicos/acesso.js';
 import { listarHistorico } from '../servicos/historico.js';
-import { sugestaoDoCulto } from '../servicos/sugestao.js';
+import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
-import { buscarEu } from '../servicos/consultas.js';
+import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica } from '../servicos/treino.js';
@@ -116,6 +116,61 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança monta a escala.' }] };
     }
     const s = await comContexto(banco, { usuarioId, igrejaId }, (tx) => sugestaoDoCulto(tx, cultoId));
+    if (!s) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(s);
+  });
+
+  servidor.registerTool('minhas_escalas_ver', {
+    title: 'Ver as minhas próximas escalas',
+    description: 'Lista os cultos, ensaios e eventos dos próximos N dias em que a conta está escalada, com as funções e se já respondeu. Só leitura: para confirmar, use o app ou o link do e-mail.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(1).max(120).default(60).describe('Quantos dias à frente'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const cultos = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
+      listarCultos(tx, new Date(), new Date(Date.now() + dias * 86_400_000)));
+    const itens = cultos.flatMap((c) => {
+      const minhas = c.escala.filter((e) => e.usuarioId === usuarioId);
+      if (minhas.length === 0) return [];
+      return [{
+        cultoId: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local,
+        funcoes: minhas.map((e) => ({ funcao: e.funcao, tom: e.tom, confirmacao: e.confirmacao })),
+        musicas: c.repertorio.map((m) => ({ titulo: m.titulo, tom: m.tom })),
+      }];
+    });
+    return resposta({ itens });
+  });
+
+  servidor.registerTool('membros_listar', {
+    title: 'Listar as pessoas da igreja',
+    description: 'Lista quem está na igreja, com o papel (líder, músico, professor, aluno) e o que cada um toca. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMembros(tx, igrejaId));
+    return resposta({ itens: itens.map(({ avatar: _a, ...m }) => m) });
+  });
+
+  servidor.registerTool('substitutos_sugerir', {
+    title: 'Sugerir substitutos para uma função',
+    description: 'Para quando alguém não pode tocar: mostra até 5 pessoas livres que tocam a função no culto, pelo rodízio. Só para a liderança. Não grava nada: para trocar, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+      funcao: z.string().trim().min(2).max(60).describe('Função a cobrir, como aparece na escala (ex.: "Violão")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId, funcao }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança monta a escala.' }] };
+    }
+    const s = await comContexto(banco, { usuarioId, igrejaId }, (tx) => substitutosDoCulto(tx, cultoId, funcao));
     if (!s) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
     return resposta(s);
   });
