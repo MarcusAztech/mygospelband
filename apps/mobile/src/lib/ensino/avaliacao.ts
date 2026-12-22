@@ -166,22 +166,55 @@ export interface Golpes { nota: number; acertos: number; sobras: number; desvioM
 
 const DA_PECA: Record<PecaBateria, string> = { bumbo: 'do bumbo', caixa: 'da caixa', chimbal: 'do chimbal', prato: 'do prato' };
 
+const A_PECA: Record<PecaBateria, string> = { bumbo: 'O bumbo', caixa: 'A caixa', chimbal: 'O chimbal', prato: 'O prato' };
+
+/** A nota geral passa no máximo isto da parte mais fraca: quem errou mais da metade de uma peça não chega a 70. */
+const FOLGA_DA_PARTE_FRACA = 20;
+
+/** Cai no "i" ou no "a" de um tempo contado "um i e a". Terços de tempo (6/8) não entram. */
+const semicolcheia = (tempo: number) => Number.isInteger(tempo * 4) && !Number.isInteger(tempo * 2);
+
+/**
+ * As partes que a nota geral não pode esconder: as semicolcheias e cada peça da bateria. O chimbal tem tantos golpes
+ * que, só pela média, uma levada sem nenhum bumbo passaria. Parte de um golpe só fica de fora: perder um não reprova.
+ */
+function parteMaisFraca(golpes: Golpe[], desvio: Map<number, number>, sobraram: Batido[]) {
+  const pecas = [...new Set(golpes.map((g) => g.peca))];
+  const partes = [
+    { peca: undefined, indices: golpes.flatMap((g, i) => (semicolcheia(g.tempo) ? [i] : [])), sobras: 0 },
+    ...(pecas.length > 1 ? pecas : []).map((peca) => ({
+      peca, indices: golpes.flatMap((g, i) => (g.peca === peca ? [i] : [])), sobras: sobraram.filter((x) => x.peca === peca).length,
+    })),
+  ].filter((p) => p.indices.length > 1).map((p) => {
+    const pontos = p.indices.reduce((s, i) => s + (desvio.has(i) ? pontosDoDesvio(desvio.get(i)!) : 0), 0) - p.sobras * 50;
+    return { peca: p.peca, faltou: p.indices.some((i) => !desvio.has(i)), nota: Math.max(0, pontos / p.indices.length) };
+  });
+  return partes.sort((a, b) => a.nota - b.nota)[0];
+}
+
 /**
  * Batida (mão direita) e levada (bateria): cada golpe casa com um só toque, da mesma peça, a até 150 ms.
  * Até 40 ms de erro vale 100; depois, cada 2 ms tira 1 ponto. Golpe que faltou vale 0 e toque a mais desconta.
+ * A parte mais fraca segura a nota geral (veja `parteMaisFraca`).
  * `microfone`: o som chega com atraso do aparelho; o atraso constante (até 120 ms) é descontado.
  */
 export function avaliarGolpes(bpm: number, golpes: Golpe[], inicio: number, toques: Batido[], microfone = false): Golpes {
-  const { desvio, sobras } = casarGolpes(bpm, golpes, inicio, toques, microfone);
+  const { desvio, sobraram } = casarGolpes(bpm, golpes, inicio, toques, microfone);
+  const sobras = sobraram.length;
   const desvios = [...desvio.values()];
   const pontos = desvios.reduce((s, d) => s + pontosDoDesvio(d), 0) - sobras * 50;
-  const nota = Math.max(0, Math.round(pontos / golpes.length));
+  const media = Math.max(0, Math.round(pontos / golpes.length));
+  const fraca = parteMaisFraca(golpes, desvio, sobraram);
+  const nota = fraca ? Math.min(media, Math.round(fraca.nota + FOLGA_DA_PARTE_FRACA)) : media;
 
   const desvioMs = Math.round(desvios.reduce((s, d) => s + d, 0) / Math.max(1, desvios.length));
   const faltou = golpes.filter((_, i) => !desvio.has(i));
   const pecas = faltou.flatMap((g) => (g.peca ? [g.peca] : []));
   const maisFaltou = [...new Set(pecas)].sort((a, b) => pecas.filter((p) => p === b).length - pecas.filter((p) => p === a).length)[0];
   const retorno = desvios.length === 0 ? 'Não ouvi nenhum golpe no tempo. Espere a contagem e toque junto.'
+    : fraca && nota < media ? (!fraca.peca ? 'Os golpes entre as colcheias não encaixaram. Conte "um i e a" e ache o lugar de cada um, devagar.'
+      : fraca.faltou ? `Faltou golpe ${DA_PECA[fraca.peca]}. Treine essa peça sozinha e depois junte.`
+        : `${A_PECA[fraca.peca]} ainda não está firme. Treine essa peça sozinha e depois junte.`)
     : faltou.length > 0 && maisFaltou ? `Faltou golpe ${DA_PECA[maisFaltou]}. Treine essa peça sozinha e depois junte.`
       : faltou.length > 0 ? `Faltaram ${faltou.length} de ${golpes.length} golpes. Toque todos, mesmo errando.`
         : sobras > golpes.length / 4 ? 'Você tocou golpes a mais. Menos é mais: só o que está na grade.'
@@ -207,7 +240,7 @@ function casarGolpes(bpm: number, golpes: Golpe[], inicio: number, toques: Batid
   const brutos = [...doGolpe.values()].sort((a, b) => a - b);
   const mediana = brutos.length ? (brutos[Math.floor((brutos.length - 1) / 2)]! + brutos[Math.floor(brutos.length / 2)]!) / 2 : 0;
   const atraso = microfone ? Math.max(0, Math.min(120, mediana)) : 0;
-  return { desvio: new Map([...doGolpe].map(([i, d]) => [i, d - atraso])), sobras: livres.length - usados.size };
+  return { desvio: new Map([...doGolpe].map(([i, d]) => [i, d - atraso])), sobraram: livres.filter((_, j) => !usados.has(j)) };
 }
 export const pontosDoDesvio = (d: number) => 100 - Math.max(0, Math.abs(d) - TOLERANCIA_MS) / 2;
 

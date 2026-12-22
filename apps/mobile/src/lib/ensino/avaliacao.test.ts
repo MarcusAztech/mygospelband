@@ -155,6 +155,45 @@ describe('golpes no tempo (batida e levada)', () => {
   });
 });
 
+describe('a nota não esconde uma peça que faltou', () => {
+  // Dois compassos de levada a 60 bpm: chimbal em toda colcheia, bumbo no 1 e no 3, caixa no 2 e no 4.
+  const chimbal = Array.from({ length: 16 }, (_, i) => ({ tempo: i / 2, peca: 'chimbal' as const }));
+  const bumbo = [0, 2, 4, 6].map((tempo) => ({ tempo, peca: 'bumbo' as const }));
+  const caixa = [1, 3, 5, 7].map((tempo) => ({ tempo, peca: 'caixa' as const }));
+  const levada = [...chimbal, ...bumbo, ...caixa];
+  const tocar = (golpes: { tempo: number; peca: 'chimbal' | 'bumbo' | 'caixa' | 'prato' }[]) =>
+    avaliarGolpes(60, levada, 0, golpes.map((g) => ({ t: g.tempo * 1000, peca: g.peca })));
+
+  it('sem nenhum bumbo não passa, mesmo com o resto perfeito, e diz qual peça faltou', () => {
+    const r = tocar([...chimbal, ...caixa]);
+    expect(r.nota).toBeLessThan(70);
+    expect(r.retorno).toContain('bumbo');
+  });
+  it('fala da peça mais fraca, não da que perdeu mais golpes', () => {
+    const r = tocar([...chimbal.slice(5), ...bumbo]);
+    expect(r.retorno).toContain('caixa');
+  });
+  it('bumbo sempre no lugar errado não passa', () => {
+    const r = tocar([...chimbal, ...caixa, ...bumbo.map((g) => ({ ...g, tempo: g.tempo + 0.5 }))]);
+    expect(r.nota).toBeLessThan(70);
+    expect(r.retorno).toContain('bumbo');
+  });
+  it('acertar metade de cada peça ainda deixa passar, e perder um golpe não muda a nota de antes', () => {
+    expect(tocar([...chimbal, ...caixa, ...bumbo.slice(2)]).nota).toBe(70);
+    expect(tocar([...chimbal, ...caixa, ...bumbo.slice(1)]).nota).toBe(95);
+  });
+  it('peça de um golpe só, como o prato do fim, não derruba a nota', () => {
+    const comPrato = [...levada, { tempo: 8, peca: 'prato' as const }];
+    expect(avaliarGolpes(60, comPrato, 0, levada.map((g) => ({ t: g.tempo * 1000, peca: g.peca }))).nota).toBe(96);
+  });
+  it('semicolcheias que não saíram não passam, mesmo com os tempos certos', () => {
+    const golpes = [0, 1, 1.75, 2, 3, 4, 5, 5.75, 6, 7].map((tempo) => ({ tempo }));
+    const r = avaliarGolpes(60, golpes, 0, golpes.filter((g) => Number.isInteger(g.tempo)).map((g) => ({ t: g.tempo * 1000 })));
+    expect(r.nota).toBeLessThan(70);
+    expect(r.retorno).toContain('"um i e a"');
+  });
+});
+
 describe('música inteira', () => {
   // 60 bpm, 4/4: um golpe por compasso, 4 s cada. Verso de 0 a 16 s e ponte de 16 a 32 s.
   const golpes = Array.from({ length: 8 }, (_, i) => ({ tempo: i * 4 }));
