@@ -12,6 +12,7 @@ import { minhasProximas } from '@/lib/minhas-escalas';
 import { nomeDoEvento } from '@/lib/evento';
 import { FaltaNoRepertorio } from '@/lib/musicas/falta-no-culto-cartao';
 import { SugeridasNoHoje } from '@/lib/musicas/sugeridas-cartao';
+import { PrimeirosPassos } from '@/lib/primeiros-passos-cartao';
 import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -85,6 +86,8 @@ export default function Hoje() {
         </View>
       </View>
 
+      {lider && token && igrejaId && cultos.data && <PrimeirosPassos cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
+
       <TreinoDeHoje curto />
 
       {token ? (
@@ -155,7 +158,8 @@ export default function Hoje() {
         </Cartao>
       )}
 
-      {lider && cultos.data && (
+      {/* Sem encontro marcado não há o que conferir: "tudo certo" enganaria. */}
+      {lider && !!cultos.data?.itens.length && (
         <Cartao titulo="Para resolver na escala" acao={pendencias.length ? <Etiqueta tom="alerta">{String(pendencias.length)}</Etiqueta> : undefined}>
           {pendencias.length === 0 && <Texto suave>Tudo certo nas escalas das próximas duas semanas.</Texto>}
           {pendencias.slice(0, 6).map((p, k) => (
