@@ -57,11 +57,26 @@ export type Sessao = z.infer<typeof Sessao>;
 export const PapelMembro = z.enum(['lider', 'musico', 'aluno', 'professor', 'admin']);
 export type PapelMembro = z.infer<typeof PapelMembro>;
 
+export const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria', 'outro']);
+export type Instrumento = z.infer<typeof Instrumento>;
+
 export const Eu = z.object({
   usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean() }),
-  igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable() })),
+  igrejas: z.array(z.object({
+    id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable(),
+    /** O que eu toco nesta igreja (eu mesmo marco; o rodízio usa quando o culto não é de um ministério). */
+    instrumentos: z.array(Instrumento),
+  })),
 });
 export type Eu = z.infer<typeof Eu>;
+
+export const MudarNome = z.object({ nome: z.string().trim().min(2).max(80) });
+export type MudarNome = z.infer<typeof MudarNome>;
+
+export const MeusInstrumentos = z.object({
+  instrumentos: z.array(Instrumento).max(7).refine((l) => new Set(l).size === l.length, { message: 'Instrumento repetido.' }),
+});
+export type MeusInstrumentos = z.infer<typeof MeusInstrumentos>;
 
 // ---------- Igrejas, convites e membros ----------
 
@@ -85,8 +100,6 @@ export type Convite = z.infer<typeof Convite>;
 export const AceitarConvite = z.object({ codigo: z.string().trim().min(4).max(32) });
 export type AceitarConvite = z.infer<typeof AceitarConvite>;
 
-export const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria', 'outro']);
-export type Instrumento = z.infer<typeof Instrumento>;
 
 export const Membro = z.object({
   id: z.uuid(),
