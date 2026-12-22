@@ -3,6 +3,7 @@
  * A API valida entrada e saída com estes esquemas e gera o OpenAPI a partir deles,
  * então o app e a documentação nunca divergem do servidor.
  */
+import { PecaBateria } from './batidas.js';
 import { FichaMembro } from './ficha.js';
 import { z } from 'zod';
 import { InstrumentoEnsino } from './instrumento-ensino.js';
@@ -33,6 +34,7 @@ export * from './dicionario.js';
 export * from './frases.js';
 export * from './intervalos.js';
 export * from './tonica.js';
+export * from './batidas.js';
 export * from './graus.js';
 export * from './vozes.js';
 export * from './avisos-aula.js';
@@ -395,8 +397,6 @@ export type IndisponiveisNoCulto = z.infer<typeof IndisponiveisNoCulto>;
 
 
 /** Peças da bateria usadas nas levadas. */
-export const PecaBateria = z.enum(['bumbo', 'caixa', 'chimbal', 'prato']);
-export type PecaBateria = z.infer<typeof PecaBateria>;
 
 /** Compassos que os exercícios de tempo sabem contar. */
 export const CompassoExercicio = z.enum(['4/4', '3/4', '2/4', '5/4', '6/8', '12/8']);

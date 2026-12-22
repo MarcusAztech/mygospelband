@@ -1,0 +1,59 @@
+import { type Batida, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
+
+/** As batidas da biblioteca viradas em exercício e em som. Sem React, para poder testar. */
+
+const COMPASSOS_DO_TREINO = 4;
+const COMPASSOS_PARA_OUVIR = 2;
+const TEMPOS_DO_COMPASSO = { '4/4': 4, '3/4': 3, '6/8': 2 } as const;
+
+/** Repete o desenho até completar tantos compassos. */
+function repetir({ compasso, tempos, golpes }: Batida, compassos: number) {
+  const total = Math.ceil((compassos * TEMPOS_DO_COMPASSO[compasso]) / tempos) * tempos;
+  return { tempos: total, golpes: Array.from({ length: total / tempos }, (_, v) => golpes.map((g) => ({ ...g, tempo: v * tempos + g.tempo }))).flat() };
+}
+
+export const andamentoDaBatida = (b: Pick<Batida, 'bpmDe' | 'bpmAte'>, bpm: number) => Math.min(b.bpmAte, Math.max(b.bpmDe, bpm));
+
+export function porAndamento(itens: Batida[], bpm: number) {
+  const serve = (b: Batida) => andamentoDaBatida(b, bpm) === bpm;
+  return { servem: itens.filter(serve), outras: itens.filter((b) => !serve(b)) };
+}
+
+export function exercicioDaBatida(b: Batida, bpm: number, compassos = COMPASSOS_DO_TREINO): Extract<Exercicio, { tipo: 'batida' | 'levada' }> {
+  const { tempos, golpes } = repetir(b, compassos);
+  const comum = { id: b.id, instrucao: b.quando, bpm, compasso: b.compasso, tempos };
+  const pecas = golpes.flatMap(({ tempo, peca }) => (peca ? [{ tempo, peca }] : []));
+  return pecas.length ? { ...comum, tipo: 'levada', golpes: pecas } : { ...comum, tipo: 'batida', golpes: golpes.map(({ tempo, sentido }) => ({ tempo, sentido })) };
+}
+
+/** Sol maior aberto, da corda grossa para a fina; no baixo, um Sol que o alto-falante do celular ainda toca. */
+const ACORDE = [43, 47, 50, 55, 59, 67];
+const FINAS = 3;
+const SOL_DO_BAIXO = 43;
+/** Tempo que a palheta leva de uma corda à outra. */
+const ENTRE_CORDAS = 0.012;
+
+export type SomDaBatida = { em: number; volume: number } & ({ peca: PecaBateria } | { nota: number; dura: number });
+
+/** Os sons em segundos a partir do começo. */
+export function sonsDaBatida(b: Batida, instrumento: InstrumentoBatida, bpm: number): SomDaBatida[] {
+  const { tempos, golpes } = repetir(b, COMPASSOS_PARA_OUVIR);
+  const seg = (tempo: number) => (tempo * 60) / bpm;
+  if (instrumento === 'bateria') return golpes.flatMap((g) => (g.peca ? [{ em: seg(g.tempo), volume: 1, peca: g.peca }] : []));
+  // Sem uma marca em cada tempo, quem ouve não sabe onde a batida cai.
+  const marca = Array.from({ length: tempos }, (_, t): SomDaBatida => ({ em: seg(t), volume: 0.5, peca: 'chimbal' }));
+  const mao = golpes.flatMap((g, i): SomDaBatida[] => {
+    const dura = seg((golpes[i + 1]?.tempo ?? tempos) - g.tempo);
+    if (instrumento === 'baixo') return [{ em: seg(g.tempo), dura, volume: 0.4, nota: SOL_DO_BAIXO }];
+    const cordas = g.sentido === 'cima' ? ACORDE.slice(-FINAS).reverse() : ACORDE;
+    return cordas.map((nota, k) => ({ em: seg(g.tempo) + k * ENTRE_CORDAS, dura: dura - k * ENTRE_CORDAS, volume: g.sentido === 'cima' ? 0.09 : 0.11, nota }));
+  });
+  return [...marca, ...mao];
+}
+
+/** O que levar do treino de uma música para a biblioteca. Nulo quando não há batida para ela. */
+export function batidasDaMusica({ titulo, instrumento, compasso, bpm }: Pick<Treino, 'titulo' | 'instrumento' | 'compasso' | 'bpm'>) {
+  const qual = InstrumentoBatida.safeParse(instrumento).data;
+  const c = compassoDaBatida(compasso);
+  return qual && c && bpm ? { instrumento: qual, compasso: c, bpm, musica: titulo } : null;
+}

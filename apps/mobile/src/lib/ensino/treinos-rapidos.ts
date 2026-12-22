@@ -13,6 +13,7 @@ export const RAPIDOS = {
   leitura: { icone: '🎼', nome: 'Ler notas', explica: 'Leia a pauta e toque no tecladinho.', rota: '/notas' },
   tom: { icone: '🔀', nome: 'Mudar de tom', explica: 'Troque os acordes de cabeça.', rota: '/mudar-tom' },
   escalas: { icone: '🎶', nome: 'Escalas', explica: 'Ache as notas do tom no instrumento.', rota: '/escalas' },
+  batidas: { icone: '🤚', nome: 'Batidas e levadas', explica: 'Ache a batida que combina com a música e treine no andamento dela.', rota: '/batidas' },
   trocas: { icone: '⏱️', nome: 'Troca de acordes', explica: 'Um minuto entre dois acordes no violão.', rota: '/trocas-acordes' },
   graus: { icone: '🔢', nome: 'Acordes em graus', explica: 'Entenda por que a música soa assim.', rota: '/graus' },
   vozes: { icone: '🎤', nome: 'Cantar em vozes', explica: 'Aprenda a linha da sua voz.', rota: '/vozes' },
@@ -63,7 +64,7 @@ const ASSUNTOS: { nome: string; icone: string; tipos: PraticaLivre[] }[] = [
   { nome: 'Ouvido', icone: '🎧', tipos: ['ouvido', 'intervalos', 'tonica', 'frases'] },
   { nome: 'Ritmo', icone: '🥁', tipos: ['ritmo', 'eco', 'pulso'] },
   { nome: 'Leitura e tons', icone: '🎼', tipos: ['leitura', 'tom', 'graus'] },
-  { nome: 'No instrumento', icone: '🎸', tipos: ['escalas', 'trocas'] },
+  { nome: 'No instrumento', icone: '🎸', tipos: ['batidas', 'escalas', 'trocas'] },
   { nome: 'Voz', icone: '🎤', tipos: ['vozes', 'aquecer'] },
 ];
 
