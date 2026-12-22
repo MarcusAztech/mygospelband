@@ -15,5 +15,7 @@ export const roteiroMomentos = pgTable('roteiro_momentos', {
   duracaoMin: integer(),
   responsavel: text(),
   notas: text(),
+  /** Texto que vai para o telão neste momento. */
+  telao: text(),
   ...carimbos,
 }, (t) => [index('roteiro_momentos_culto_id_idx').on(t.cultoId), index('roteiro_momentos_igreja_id_idx').on(t.igrejaId)]);

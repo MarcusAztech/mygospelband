@@ -13,6 +13,8 @@ export const MomentoRoteiro = z.object({
   duracaoMin: z.number().int().min(1).max(180).nullable().optional(),
   responsavel: z.string().trim().max(80).nullable().optional(),
   notas: z.string().trim().max(500).nullable().optional(),
+  /** O que o telão mostra neste momento: um versículo, um aviso. Vazio = o telão não mostra nada. */
+  telao: z.string().trim().max(1000).nullable().optional(),
 });
 export type MomentoRoteiro = z.infer<typeof MomentoRoteiro>;
 

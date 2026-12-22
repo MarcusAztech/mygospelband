@@ -1,4 +1,4 @@
-import { lerLetra, type ItemRepertorio, type Letra, type TelaTelao } from '@mgb/contratos';
+import { lerLetra, type ItemRepertorio, type Letra, type MomentoRoteiro, type TelaTelao } from '@mgb/contratos';
 
 export type { TelaTelao };
 
@@ -67,17 +67,63 @@ function repartir<T>(linhas: T[]): T[][] {
   return saida;
 }
 
-/** O culto inteiro em ordem. Música sem letra guardada mostra só o título. */
-export function telasDoCulto(repertorio: ItemRepertorio[], letras: Letra[]): TelaTelao[] {
-  const telas = repertorio.flatMap((item) => {
+const LETRAS_POR_LINHA = 40;
+
+/** Texto corrido em linhas curtas, sem cortar palavra. A quebra de linha de quem escreveu fica. */
+function quebrar(texto: string): string[] {
+  return texto.split('\n').flatMap((l) => {
+    const linhas: string[] = [];
+    for (const p of l.trim().split(/\s+/).filter(Boolean)) {
+      const atual = linhas.at(-1);
+      if (atual !== undefined && atual.length + 1 + p.length <= LETRAS_POR_LINHA) linhas[linhas.length - 1] = `${atual} ${p}`;
+      else linhas.push(p);
+    }
+    return linhas;
+  });
+}
+
+/** Versículo ou aviso em telas. Linha em branco começa outra tela. */
+export const telasDoTexto = (titulo: string, texto: string): TelaTelao[] =>
+  texto.split(/\n\s*\n/).map(quebrar).filter((l) => l.length > 0).flatMap(repartir)
+    .map((linhas) => ({ musica: 0, titulo, parte: null, linhas, abertura: false }));
+
+/** Aviso escrito na hora: cabe numa tela só. */
+export function telaDoAviso(texto: string): TelaTelao | null {
+  const separadas = quebrar(texto);
+  const linhas = separadas.length > 8 ? quebrar(separadas.join(' ')).slice(0, 8) : separadas;
+  return linhas.length ? { musica: 0, titulo: 'Aviso', parte: null, linhas, abertura: false } : null;
+}
+
+/** Telas seguidas da mesma música ou do mesmo momento, com o lugar de cada uma na lista. */
+export function blocosDoCulto(telas: TelaTelao[]): { musica: number; titulo: string; telas: { tela: TelaTelao; lugar: number }[] }[] {
+  const blocos: ReturnType<typeof blocosDoCulto> = [];
+  telas.forEach((tela, lugar) => {
+    const atual = blocos.at(-1);
+    if (atual && atual.musica === tela.musica && atual.titulo === tela.titulo) atual.telas.push({ tela, lugar });
+    else blocos.push({ musica: tela.musica, titulo: tela.titulo, telas: [{ tela, lugar }] });
+  });
+  return blocos;
+}
+
+/**
+ * O culto inteiro em ordem. Música sem letra guardada mostra só o título.
+ * Os momentos do roteiro entram só quando têm texto para o telão. Eles não levam `indice`:
+ * quem acompanha a cifra não os carrega, e a conta das telas de música precisa bater.
+ */
+export function telasDoCulto(repertorio: ItemRepertorio[], letras: Letra[], momentos: MomentoRoteiro[] = []): TelaTelao[] {
+  let indice = 0;
+  const doMomento = (posicao: number) => momentos
+    .filter((m) => m.telao && Math.min(m.posicao, repertorio.length) === posicao)
+    .flatMap((m) => telasDoTexto(m.titulo, m.telao!));
+  const daMusica = repertorio.map((item) => {
     const letra = letras.find((l) => l.versaoId === item.versao?.id)?.conteudo;
     const base = { musica: item.ordem, titulo: item.titulo };
     return [
       { ...base, parte: null, linhas: [item.titulo], abertura: true },
       ...(letra ? telasDaLetra(letra).map((t) => ({ ...base, ...t, abertura: false })) : []),
-    ];
+    ].map((t) => ({ ...t, indice: indice++ }));
   });
-  return telas.map((t, indice) => ({ ...t, indice }));
+  return [...daMusica.flatMap((telas, n) => [...doMomento(n), ...telas]), ...doMomento(repertorio.length)];
 }
 
 /** Maior letra que cabe na tela. Linha comprida demais quebra em vez de ficar ilegível de longe. */
