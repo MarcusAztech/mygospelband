@@ -261,25 +261,5 @@ export function substitutosEmOrdem(candidatos: Candidato[], noEncontro: Map<stri
   });
 }
 
-/** Brasília não tem horário de verão desde 2019: os encontros são em -03:00. */
-const FUSO_BRASILIA = -3 * 60 * 60_000;
-
-/**
- * Datas dos encontros semanais (dia da semana + hora em Brasília) a partir de `de`, por `semanas` semanas.
- * Só datas futuras em relação a `de`, em ordem.
- */
-export function datasDosEncontros(encontros: { dia: number; hora: string }[], de: Date, semanas: number): Date[] {
-  const local = new Date(de.getTime() + FUSO_BRASILIA); // relógio de Brasília lido como UTC
-  const meiaNoite = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
-  const datas: Date[] = [];
-  for (let d = 0; d < semanas * 7; d++) {
-    const dia = new Date(meiaNoite + d * DIA);
-    for (const e of encontros) {
-      if (dia.getUTCDay() !== e.dia) continue;
-      const [h, m] = e.hora.split(':').map(Number);
-      const quando = new Date(dia.getTime() + (h! * 60 + m!) * 60_000 - FUSO_BRASILIA);
-      if (quando > de) datas.push(quando);
-    }
-  }
-  return datas.sort((a, b) => a.getTime() - b.getTime());
-}
+/** Mora em @mgb/contratos (o app também usa para ver o que falta criar). */
+export { datasDosEncontros } from '@mgb/contratos';
