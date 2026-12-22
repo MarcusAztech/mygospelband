@@ -40,6 +40,17 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).not.toContain('/culto/longe');
     expect(m.texto).toContain('/v1/avisos/parar?u=');
     expect(m.texto).toContain('2 músicas pedidas pelas pessoas da igreja esperam resposta');
+    expect(m.texto).not.toContain('Como foram os encontros');
+  });
+
+  it('conta como foram os encontros da semana passada', () => {
+    const agora = new Date('2026-12-28T11:00:00Z');
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], agora, 'https://app.teste', SEGREDO_TESTE, new Map(), new Map([['m1', 'Louvor']]), 0,
+      [{ cultoId: 'c0', data: '2026-12-27T22:00:00Z', tipo: 'culto', titulo: null, ministerioId: 'm1', responderam: 3, naEscala: 4, media: 2.7, melhorar: ['Passar o som antes'] }]);
+    expect(m.texto).toContain('Como foram os encontros da semana passada');
+    expect(m.texto).toContain('Culto · Louvor · 27/12: 🤩 2,7 de 3 (3 de 4 contaram)');
+    expect(m.texto).toContain('Melhorar: Passar o som antes');
   });
 });
 

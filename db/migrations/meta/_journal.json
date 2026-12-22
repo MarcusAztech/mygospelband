@@ -414,6 +414,13 @@
       "when": 1797944498015,
       "tag": "0058_aulas_indicadas",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797944778302,
+      "tag": "0059_pedir_como_foi",
+      "breakpoints": true
     }
   ]
 }
