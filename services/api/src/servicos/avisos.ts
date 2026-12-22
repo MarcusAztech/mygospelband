@@ -148,12 +148,18 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
 }
 
 /** Roda os avisos a cada minuto, sem sobrepor uma rodada na outra. Devolve a função que para. */
-export function iniciarAvisos(banco: Banco, o: OpcoesAvisos, intervaloMs = 60_000): () => void {
+export function iniciarAvisos(
+  banco: Banco, o: OpcoesAvisos, intervaloMs = 60_000,
+  outras: ((banco: Banco, o: OpcoesAvisos) => Promise<unknown>)[] = [],
+): () => void {
   let rodando = false;
   const passo = async () => {
     if (rodando) return;
     rodando = true;
-    try { await rodarAvisos(banco, o); } catch (e) { o.log?.('rodada de avisos falhou', e); } finally { rodando = false; }
+    try {
+      await rodarAvisos(banco, o);
+      for (const rodar of outras) await rodar(banco, o);
+    } catch (e) { o.log?.('rodada de avisos falhou', e); } finally { rodando = false; }
   };
   const t = setInterval(() => void passo(), intervaloMs);
   t.unref?.();

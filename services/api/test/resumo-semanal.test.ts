@@ -1,0 +1,92 @@
+import { randomUUID } from 'node:crypto';
+import type { Culto, ItemEscala } from '@mgb/contratos';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/app.js';
+import { criarBanco, type Banco } from '../src/db/cliente.js';
+import { migrar } from '../src/db/migrar.js';
+import { mensagemDoResumo, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
+import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
+
+const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao']): ItemEscala => ({
+  id: randomUUID(), membroId: randomUUID(), usuarioId: randomUUID(), nome, avatar: null, convidado: false, contato: null,
+  funcao, tom: null, confirmacao, indisponivel: false, troca: null, presente: null, passouDoLimite: false,
+});
+
+describe('resumo semanal (texto)', () => {
+  it('só a partir das 8h de segunda, no horário de Brasília', () => {
+    expect(semanaDoResumo(new Date('2026-12-28T10:59:00Z'))).toBeNull(); // segunda, 07:59
+    expect(semanaDoResumo(new Date('2026-12-28T11:00:00Z'))).toBe('2026-12-28');
+    expect(semanaDoResumo(new Date('2026-12-29T02:59:00Z'))).toBe('2026-12-28'); // segunda, 23:59
+    expect(semanaDoResumo(new Date('2026-12-29T11:00:00Z'))).toBeNull(); // terça
+  });
+  it('lista o que resolver e cada encontro com quem toca', () => {
+    const agora = new Date('2026-12-28T11:00:00Z');
+    const cultos: Culto[] = [
+      { id: 'c1', data: '2026-12-30T22:00:00Z', local: 'Templo', tipo: 'culto', titulo: null, ministerioId: 'm1', chegadaMin: 60, observacao: null,
+        escala: [pessoa('Ana Souza', 'Voz', 'confirmado'), pessoa('Bia', 'Baixo', 'recusado')], repertorio: [] },
+      { id: 'c2', data: '2027-01-02T20:00:00Z', local: null, tipo: 'ensaio', titulo: null, ministerioId: null, escala: [], repertorio: [] },
+      { id: 'longe', data: '2027-01-20T20:00:00Z', local: null, tipo: 'culto', titulo: null, ministerioId: null, escala: [], repertorio: [] },
+    ];
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo Lima' },
+      cultos, agora, 'https://app.teste', SEGREDO_TESTE, new Map(), new Map([['m1', 'Louvor']]), 2);
+    expect(m.assunto).toBe('Semana na Igreja Cen: 2 encontros, 3 para resolver');
+    expect(m.texto).toContain('Oi, Léo!');
+    expect(m.texto).toContain('Culto · Louvor: Bia não pode ir (Baixo)');
+    expect(m.texto).toContain('Ensaio: ninguém escalado');
+    expect(m.texto).toContain('Chegar às 18:00 (1h antes)');
+    expect(m.texto).toContain('Voz: Ana ✓');
+    expect(m.texto).not.toContain('Baixo: Bia');
+    expect(m.texto).toContain('https://app.teste/culto/c1');
+    expect(m.texto).not.toContain('/culto/longe');
+    expect(m.texto).toContain('/v1/avisos/parar?u=');
+    expect(m.texto).toContain('2 músicas pedidas pelas pessoas da igreja esperam resposta');
+  });
+});
+
+describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
+  let app: Awaited<ReturnType<typeof criarApp>>;
+  let banco: Banco;
+  let fechar: () => Promise<void>;
+  const enviador = new EnviadorMemoria();
+  const rodada = randomUUID().slice(0, 8);
+  const emailLider = `resumo-lider-${rodada}@exemplo.com`;
+  const pedir = (token: string, method: 'GET' | 'POST', url: string, payload?: object) =>
+    app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
+  // A segunda-feira mais recente às 8h de Brasília (11h UTC) que já passou.
+  const agora = (() => {
+    const d = new Date(); d.setUTCHours(11, 0, 0, 0);
+    while (d.getUTCDay() !== 1 || d.getTime() > Date.now()) d.setUTCDate(d.getUTCDate() - 1);
+    return d;
+  })();
+
+  beforeAll(async () => {
+    await migrar(URL_DONO!);
+    const b = criarBanco(URL_APP!);
+    banco = b.banco;
+    app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    fechar = async () => { await app.close(); await b.pool.end(); };
+    const lider = await logar(app, enviador, emailLider);
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Resumo ${rodada}` })).json().id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 10 * 60_000).toISOString() });
+  });
+  afterAll(async () => { await fechar?.(); });
+
+  const doLider = () => enviador.mensagens.filter((m) => m.para === emailLider && m.assunto.startsWith('Semana na'));
+  const opcoes = { enviador, segredo: SEGREDO_TESTE, urlPublica: 'https://app.teste', limite: 1000 };
+
+  it('manda uma vez por semana para a liderança, com o que falta resolver', async () => {
+    await rodarResumoSemanal(banco, opcoes, agora);
+    await rodarResumoSemanal(banco, opcoes, agora);
+    expect(doLider()).toHaveLength(1);
+    expect(doLider()[0]!.assunto).toMatch(/^Semana na Resumo .+: 1 encontro, 1 para resolver$/);
+    expect(doLider()[0]!.texto).toContain('ninguém escalado');
+  });
+
+  it('fora de segunda de manhã não faz nada', async () => {
+    expect(await rodarResumoSemanal(banco, opcoes, new Date(agora.getTime() + 86_400_000))).toBe(0);
+  });
+
+  it('a tabela fica fechada para o usuário da API', async () => {
+    await expect(banco.execute('select * from resumos_semanais')).rejects.toThrow();
+  });
+});

@@ -309,6 +309,13 @@
       "when": 1797911740521,
       "tag": "0043_prova_contestada",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797912090594,
+      "tag": "0044_resumo_semanal",
+      "breakpoints": true
     }
   ]
 }
