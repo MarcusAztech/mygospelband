@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -6,6 +6,8 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { pendenciasDaEscala } from '@/lib/ministerio/pendencias';
+import { minhasProximas } from '@/lib/minhas-escalas';
+import { nomeDoEvento } from '@/lib/evento';
 import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -28,8 +30,18 @@ export default function Hoje() {
     enabled: !!token && !!igrejaId,
   });
   const meuId = eu.data?.usuario.id;
-  const proximo = cultos.data?.itens.find((c) => c.escala.some((e) => e.usuarioId === meuId));
-  const minha = proximo?.escala.find((e) => e.usuarioId === meuId);
+  const cliente = useQueryClient();
+  const minhasEscalas = meuId && cultos.data ? minhasProximas(cultos.data.itens, meuId, new Date()) : [];
+  const atual = minhasEscalas[0];
+  const proximo = atual?.culto;
+  const minha = atual ? { ...atual.minhas[0]!, confirmacao: atual.situacao } : undefined;
+  const funcoes = atual?.minhas.map((e) => `${e.funcao}${e.tom ? ` (tom ${e.tom})` : ''}`).join(' e ');
+  const responder = useMutation({
+    mutationFn: async (confirmacao: 'confirmado' | 'recusado') => {
+      for (const e of atual!.minhas) await api.confirmarEscala(token!, igrejaId!, e.id, confirmacao);
+    },
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
+  });
   const nome = eu.data?.usuario.nome.split(' ')[0];
   const papel = eu.data?.igrejas[0]?.papel;
   const lider = papel === 'lider' || papel === 'admin';
@@ -60,18 +72,37 @@ export default function Hoje() {
       </Cartao>
 
       {token ? (
-        <Cartao titulo="Próximo culto" acao={proximo ? <Etiqueta tom={minha?.confirmacao === 'confirmado' ? 'marca' : 'ambar'}>
-          {minha?.confirmacao === 'confirmado' ? 'Confirmado' : minha?.confirmacao === 'recusado' ? 'Não vai' : 'Confirmar'}
+        <Cartao titulo={!proximo ? 'Próxima escala' : proximo.titulo ? nomeDoEvento(proximo) : proximo.tipo === 'ensaio' ? 'Próximo ensaio' : proximo.tipo === 'evento' ? 'Próximo evento' : 'Próximo culto'} acao={proximo ? <Etiqueta tom={minha?.confirmacao === 'confirmado' ? 'marca' : 'ambar'}>
+          {minha?.confirmacao === 'confirmado' ? 'Confirmado' : minha?.confirmacao === 'recusado' ? 'Não vai' : 'Sem resposta'}
         </Etiqueta> : undefined}>
           {proximo && minha ? (
             <>
               <Texto forte>{dataBonita(proximo.data)}</Texto>
-              <Texto suave>{`Você: ${minha.funcao}${minha.tom ? ` · tom ${minha.tom}` : ''}`}</Texto>
+              {proximo.local && <Texto suave>{proximo.local}</Texto>}
+              <Texto suave>{`Você: ${funcoes}`}</Texto>
+              {minha.confirmacao === 'pendente' && (
+                <View style={estilos.responder}>
+                  <View style={{ flex: 1 }}><Botao titulo="Vou tocar" onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
+                  <View style={{ flex: 1 }}><Botao secundario titulo="Não posso" onPress={() => responder.mutate('recusado')} carregando={responder.isPending && responder.variables === 'recusado'} /></View>
+                </View>
+              )}
+              {minha.confirmacao === 'recusado' && <Texto suave>Você avisou que não pode. A liderança já foi avisada.</Texto>}
+              {responder.isError && <Texto>{responder.error.message}</Texto>}
               <MeuPreparo cultoId={proximo.id} igrejaId={igrejaId!} token={token} usuarioId={meuId!} repertorio={proximo.repertorio} />
               {proximo.repertorio.length > 0 && (
                 <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: proximo.id, igrejaId: igrejaId! } })} />
               )}
               <Botao secundario titulo="Ver escala" onPress={() => router.push('/ministerio')} />
+              {minhasEscalas.length > 1 && (
+                <View style={{ gap: 4 }}>
+                  <Texto forte>Depois</Texto>
+                  {minhasEscalas.slice(1, 4).map((m) => (
+                    <Texto key={m.culto.id} suave>
+                      {`${m.situacao === 'confirmado' ? '✓' : m.situacao === 'recusado' ? '✗' : '⏳'} ${dataBonita(m.culto.data)}${m.culto.tipo !== 'culto' || m.culto.titulo ? ` · ${nomeDoEvento(m.culto)}` : ''} · ${m.minhas.map((e) => e.funcao).join(' e ')}`}
+                    </Texto>
+                  ))}
+                </View>
+              )}
             </>
           ) : (
             <Texto suave>{eu.data?.igrejas.length === 0 ? 'Entre numa igreja pelo Perfil para ver suas escalas.' : 'Você não está em nenhuma escala nos próximos 60 dias.'}</Texto>
@@ -113,6 +144,7 @@ export default function Hoje() {
 }
 
 const estilos = StyleSheet.create({
+  responder: { flexDirection: 'row', gap: espaco.p },
   pendencia: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingVertical: 4 },
   ponto: { width: 10, height: 10, borderRadius: 5 },
   quando: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
