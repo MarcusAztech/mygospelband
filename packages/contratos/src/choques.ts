@@ -54,3 +54,11 @@ export function fraseDaChegada(data: Date | string, chegadaMin: number | null | 
   const antes = h && m ? `${h}h${String(m).padStart(2, '0')}` : h ? `${h}h` : `${m} min`;
   return `Chegar às ${quando} (${antes} antes)`;
 }
+
+/** "Costuma vir junto com Bia, que não está neste encontro" (ou "com Bia e Caio, que não estão neste encontro"). */
+export function fraseSemJunto(nomes: string[]): string | null {
+  const primeiros = nomes.map((n) => n.trim().split(/\s+/)[0] || 'Alguém');
+  if (primeiros.length === 0) return null;
+  const lista = primeiros.length === 1 ? primeiros[0] : `${primeiros.slice(0, -1).join(', ')} e ${primeiros.at(-1)}`;
+  return `Costuma vir junto com ${lista}, que ${primeiros.length === 1 ? 'não está' : 'não estão'} neste encontro`;
+}

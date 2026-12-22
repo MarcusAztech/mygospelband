@@ -58,4 +58,15 @@ describe('pendências da escala', () => {
     const vagas = new Map([['m1', [{ instrumento: 'voz' as const, quantidade: 3 }, { instrumento: 'baixo' as const, quantidade: 1 }]]]);
     expect(pendenciasDaEscala([c], agora, 14, vagas).map((p) => p.texto)).toEqual(['Bia não pode ir (Baixo)', 'falta Voz (2), Baixo']);
   });
+
+  it('lembra o "vamos juntos" separado, só na semana do encontro e fora do rascunho', () => {
+    const junto = 'Costuma vir junto com Bia, que não está neste encontro';
+    const r = pendenciasDaEscala([
+      culto('perto', 3, [pessoa('Ana', 'Voz', 'confirmado', { semJunto: junto })]),
+      culto('longe', 10, [pessoa('Ana', 'Voz', 'confirmado', { semJunto: junto })]),
+      culto('rasc', 4, [pessoa('Caio', 'Baixo', 'pendente', { semJunto: junto, rascunho: true })]),
+    ], agora);
+    expect(r.filter((p) => p.texto.includes('junto')).map((p) => [p.cultoId, p.texto, p.peso]))
+      .toEqual([['perto', 'Ana: costuma vir junto com Bia, que não está neste encontro', 1]]);
+  });
 });
