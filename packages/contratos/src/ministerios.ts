@@ -31,6 +31,48 @@ export const Encontro = z.object({
 });
 export type Encontro = z.infer<typeof Encontro>;
 
+/** Brasília não tem horário de verão desde 2019: os encontros são em -03:00. */
+const FUSO_BRASILIA = -3 * 60 * 60_000;
+
+/**
+ * Datas dos encontros semanais (dia da semana + hora em Brasília) a partir de `de`, por `semanas` semanas.
+ * Só datas futuras em relação a `de`, em ordem.
+ */
+export function datasDosEncontros(encontros: { dia: number; hora: string }[], de: Date, semanas: number): Date[] {
+  const local = new Date(de.getTime() + FUSO_BRASILIA); // relógio de Brasília lido como UTC
+  const meiaNoite = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  const datas: Date[] = [];
+  for (let d = 0; d < semanas * 7; d++) {
+    const dia = new Date(meiaNoite + d * 86_400_000);
+    for (const e of encontros) {
+      if (dia.getUTCDay() !== e.dia) continue;
+      const [h, m] = e.hora.split(':').map(Number);
+      const quando = new Date(dia.getTime() + (h! * 60 + m!) * 60_000 - FUSO_BRASILIA);
+      if (quando > de) datas.push(quando);
+    }
+  }
+  return datas.sort((a, b) => a.getTime() - b.getTime());
+}
+
+/**
+ * Encontros semanais das próximas `semanas` que ainda não têm culto criado (mesmo horário exato, como o "gerar").
+ * Para a liderança ver que falta montar a agenda antes de alguém perguntar.
+ */
+export function encontrosSemCulto<T extends { dia: number; hora: string }>(
+  encontros: T[], cultosDoMinisterio: { data: string | Date }[], agora: Date, semanas = 2,
+): { data: Date; encontro: T }[] {
+  const ocupadas = new Set(cultosDoMinisterio.map((c) => new Date(c.data).getTime()));
+  return datasDosEncontros(encontros, agora, semanas)
+    .filter((d) => !ocupadas.has(d.getTime()))
+    .map((data) => ({ data, encontro: encontroDaData(encontros, data)! }));
+}
+
+/** "Ensaio · chegar 15 min antes" para mostrar o horário fixo. */
+export function detalheDoEncontro(e: { nome: string; tipo?: 'culto' | 'ensaio'; chegadaMin?: number | null }): string {
+  const tipo = e.tipo === 'ensaio' && !/ensaio/i.test(e.nome) ? 'ensaio' : null;
+  return [e.nome, tipo, e.chegadaMin ? `chegar ${e.chegadaMin} min antes` : null].filter(Boolean).join(' · ');
+}
+
 /** O encontro semanal que cai nesta data (dia e hora de Brasília), se houver. */
 export function encontroDaData<T extends { dia: number; hora: string }>(encontros: T[], data: Date | string): T | undefined {
   const local = new Date(new Date(data).getTime() - 3 * 3600_000); // Brasília lido como UTC

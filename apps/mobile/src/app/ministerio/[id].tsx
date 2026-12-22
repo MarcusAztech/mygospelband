@@ -1,4 +1,4 @@
-import type { Culto } from '@mgb/contratos';
+import { detalheDoEncontro, encontrosSemCulto, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -62,7 +62,7 @@ export default function TelaMinisterio() {
               <Botao secundario titulo="💬 Conversa do ministério" onPress={() => router.push({ pathname: '/conversa/[id]', params: { id, igrejaId: igrejaId! } })} />
             )}
             <Info rotulo="Onde" valor={m.local} />
-            <Info rotulo="Quando" valor={m.encontros.map((e) => `${DIAS[e.dia]} ${e.hora} · ${e.nome}`).join('\n') || null} />
+            <Info rotulo="Quando" valor={m.encontros.map((e) => `${DIAS[e.dia]} ${e.hora} · ${detalheDoEncontro(e)}`).join('\n') || null} />
             <Info rotulo="Formação" valor={m.tipoBanda} />
             <Info rotulo="Nível dos músicos" valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
           </Cartao>
@@ -118,6 +118,7 @@ export default function TelaMinisterio() {
             {lider && (
               <Botao titulo="Nova escala" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId, ministerioId: id } })} />
             )}
+            {lider && m && cultos.data && <FaltaCriar encontros={encontrosSemCulto(m.encontros, cultos.data.itens, new Date())} />}
             {lider && m && <MontarMes igrejaId={igrejaId} ministerioId={id} token={token!} encontros={m.encontros.length} />}
           </Cartao>
         </>
@@ -175,6 +176,15 @@ function MontarMes({ igrejaId, ministerioId, token, encontros }: { igrejaId: str
       <Botao titulo="Criar" onPress={() => gerar.mutate()} carregando={gerar.isPending} />
       <Botao secundario titulo="Fechar" onPress={() => setAberto(false)} />
     </View>
+  );
+}
+
+/** Lembra a liderança dos encontros fixos das próximas 2 semanas que ainda não viraram escala. */
+function FaltaCriar({ encontros }: { encontros: { data: Date; encontro: { nome: string } }[] }) {
+  if (encontros.length === 0) return null;
+  const lista = encontros.map((f) => `${f.encontro.nome}, ${dataBonita(f.data.toISOString())}`).join('; ');
+  return (
+    <Texto>{`🗓️ ${encontros.length === 1 ? 'Falta criar 1 encontro fixo' : `Faltam criar ${encontros.length} encontros fixos`} das próximas 2 semanas: ${lista}. Use "Montar as próximas semanas".`}</Texto>
   );
 }
 
