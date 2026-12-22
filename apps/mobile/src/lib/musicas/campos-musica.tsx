@@ -160,7 +160,8 @@ function DetalhesVersao({ valor, por }: { valor: RascunhoVersao; por: (p: Partia
   );
 }
 
-function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
+/** Busca nos sites e links colados. Com `aoLerLink`, lê o nome e o artista do link. */
+export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
   links: string[]; aoMudar: (l: string[]) => void; token: string; termo: string; aoLerLink?: (d: DadosDoLink) => void;
 }) {
   const [texto, setTexto] = useState('');

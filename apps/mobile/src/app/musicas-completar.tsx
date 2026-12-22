@@ -8,7 +8,7 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
-import { Acao, Aviso, CampoBpm, EscolherTemas, Rotulo } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, BuscaELinks, CampoBpm, EscolherTemas, Rotulo } from '@/lib/musicas/campos-musica';
 import { paraGravar, perguntas, semResposta } from '@/lib/musicas/completar';
 import { duracaoTexto, lerDuracao, paraCompletar, resumoVersao, textoUso, versaoPrincipal } from '@/lib/musicas/dados';
 import { SeletorTom } from '@/lib/seletor-tom';
@@ -84,6 +84,10 @@ function Completar({ musica, onde, token, igrejaId, seguir }: { musica: Musica; 
           setProcurando(false);
         }} />
       ) : <Acao titulo="Procurar artista e duração" aoTocar={() => setProcurando(true)} />)}
+      {falta.links && (
+        <BuscaELinks links={r.links} aoMudar={(links) => por({ links })} token={token} termo={`${musica.titulo} ${versao?.interprete ?? r.interprete}`.trim()}
+          aoLerLink={(d) => setR((v) => ({ ...v, interprete: v.interprete || (falta.interprete && d.interprete) || '' }))} />
+      )}
       {falta.tom && <SeletorTom valor={r.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom em que a igreja toca" />}
       {falta.bpm && (
         <>
