@@ -9,6 +9,7 @@ import { listarCultos } from './ministerio.js';
 import type { NotaDoEncontro } from '@mgb/contratos';
 import { notasDoPeriodo } from './retornos.js';
 import { cuidadoDoMinisterio } from './cuidado-equipe.js';
+import { indicadoresDoMinisterioNoBanco } from './indicadores.js';
 import { listarPedidos } from './pedidos-ministerio.js';
 
 const DIA = 86_400_000;
@@ -31,7 +32,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[] } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -56,6 +57,10 @@ export function mensagemDoResumo(
   if (extras.cuidado?.length) {
     linhas.push('', 'Cuidar da equipe:');
     for (const c of extras.cuidado) linhas.push(`• ${c.ministerio}: ${c.frase}`);
+  }
+  if (extras.mesPassado?.length) {
+    linhas.push('', 'Como a escala andou no mês passado:');
+    for (const c of extras.mesPassado) linhas.push(`• ${c.ministerio}: ${c.frase}`);
   }
   if (notas.length) {
     linhas.push('', 'Como foram os encontros da semana passada (segundo quem tocou):');
@@ -96,13 +101,22 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
           for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, frase: p.frase });
         }
+        // Na primeira semana do mês: o que mudou no mês que fechou em relação ao anterior.
+        const mesPassado = [];
+        if (new Date(agora.getTime() - 3 * 3600_000).getUTCDate() <= 7) {
+          const fim = new Date(Date.UTC(new Date(agora.getTime() - 3 * 3600_000).getUTCFullYear(), new Date(agora.getTime() - 3 * 3600_000).getUTCMonth(), 1, 3) - 1);
+          for (const m of ministerios) {
+            for (const frase of (await indicadoresDoMinisterioNoBanco(tx, m.id, 2, fim))?.destaques ?? []) mesPassado.push({ ministerio: m.nome, frase });
+          }
+        }
         return {
+          mesPassado,
           cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * DIA)),
           ministerios,
           pedidos: await contarSugestoesEsperando(tx),
@@ -113,7 +127,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);
