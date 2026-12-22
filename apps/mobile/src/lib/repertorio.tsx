@@ -1,7 +1,7 @@
 import { MAXIMO_RECADO_MUSICA, TEMAS, type Culto, type ItemRepertorio, type Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { Botao, Campo } from './campos';
@@ -18,6 +18,7 @@ import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from './musicas/andamento';
 import { alternarCombinado, COMBINADOS, temCombinado } from './musicas/combinados';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { fecharAberta, guardarAberta, retomarAberta } from './musicas/lista-aberta';
 import { parecidas } from './musicas/parecidas';
 import { usePelaLetra } from './musicas/pela-letra';
 import { filtrarRepertorios, POUCOS_REPERTORIOS } from './musicas/filtrar-repertorios';
@@ -61,6 +62,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
   const [busca, setBusca] = useState('');
   const [colando, setColando] = useState(false);
+  const [tirada, setTirada] = useState<{ item: ItemRascunho; n: number } | null>(null);
   const [trocando, setTrocando] = useState<string | null>(null);
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
@@ -100,6 +102,14 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
 
   const tempo = textoTempo(tempoDoRepertorio(itens.map((i) => porId.get(i.musicaId)?.versoes.find((v) => v.id === i.versaoId))));
 
+  // Aparece onde a música estava, para quem tocou no ✕ sem querer.
+  const desfazer = tirada && !itens.some((i) => i.musicaId === tirada.item.musicaId) && itens.length < MAXIMO_ITENS ? (
+    <View style={estilos.linha}>
+      <View style={{ flex: 1 }}><Texto suave>{`Você tirou ${tirada.item.titulo}.`}</Texto></View>
+      <Acao titulo="Desfazer" rotulo={`Pôr ${tirada.item.titulo} de volta`} aoTocar={() => { aoMudar((v) => [...v.slice(0, tirada.n), tirada.item, ...v.slice(tirada.n)]); setTirada(null); }} />
+    </View>
+  ) : null;
+
   return (
     <>
       {itens.length === 0 && <Texto suave>Nenhuma música ainda.</Texto>}
@@ -110,39 +120,43 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
         const troca = n > 0 ? passagem(itens[n - 1]!.tom, i.tom) : null;
         const uso = musica?.uso && textoUso({ ...musica.uso, proximaVez: null });
         return (
-          <View key={`${i.musicaId}-${n}`} style={estilos.item}>
-            <View style={estilos.linha}>
-              <Text style={estilos.ordem}>{n + 1}.</Text>
-              <View style={{ flex: 1 }}>
-                <Texto forte>{i.titulo}</Texto>
-                {versao && <Texto suave>{resumoVersao(versao)}</Texto>}
-                {uso && <Texto suave>{uso}</Texto>}
-                {troca && <Texto suave>{`De ${itens[n - 1]!.tom} para ${i.tom}: ${troca}`}</Texto>}
+          <Fragment key={`${i.musicaId}-${n}`}>
+            {tirada?.n === n && desfazer}
+            <View style={estilos.item}>
+              <View style={estilos.linha}>
+                <Text style={estilos.ordem}>{n + 1}.</Text>
+                <View style={{ flex: 1 }}>
+                  <Texto forte>{i.titulo}</Texto>
+                  {versao && <Texto suave>{resumoVersao(versao)}</Texto>}
+                  {uso && <Texto suave>{uso}</Texto>}
+                  {troca && <Texto suave>{`De ${itens[n - 1]!.tom} para ${i.tom}: ${troca}`}</Texto>}
+                </View>
+                <Redondo rotulo={`Subir ${i.titulo}`} texto="↑" aoTocar={() => aoMudar((v) => mover(v, n, n - 1))} />
+                <Redondo rotulo={`Descer ${i.titulo}`} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
+                <Redondo rotulo={`Tirar ${i.titulo}`} texto="✕" alerta aoTocar={() => { setTirada({ item: i, n }); aoMudar((v) => v.filter((_, k) => k !== n)); }} />
               </View>
-              <Redondo rotulo={`Subir ${i.titulo}`} texto="↑" aoTocar={() => aoMudar((v) => mover(v, n, n - 1))} />
-              <Redondo rotulo={`Descer ${i.titulo}`} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
-              <Redondo rotulo={`Tirar ${i.titulo}`} texto="✕" alerta aoTocar={() => aoMudar((v) => v.filter((_, k) => k !== n))} />
+              <View style={{ paddingLeft: 30, gap: espaco.p }}>
+                {musica && musica.versoes.length > (i.versaoId ? 1 : 0) && (
+                  <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
+                    aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
+                )}
+                <Fila>
+                  <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
+                    aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
+                  <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
+                  <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
+                  {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
+                </Fila>
+                {musica && trocando === i.musicaId && (
+                  <Parecidas sai={musica} n={n} itens={itens} musicas={musicas.data?.itens ?? NENHUMA}
+                    aoEscolher={(novo) => { trocar(n, novo); setTrocando(null); }} />
+                )}
+              </View>
             </View>
-            <View style={{ paddingLeft: 30, gap: espaco.p }}>
-              {musica && musica.versoes.length > (i.versaoId ? 1 : 0) && (
-                <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
-                  aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
-              )}
-              <Fila>
-                <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
-                  aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
-                <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
-                <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
-                {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
-              </Fila>
-              {musica && trocando === i.musicaId && (
-                <Parecidas sai={musica} n={n} itens={itens} musicas={musicas.data?.itens ?? NENHUMA}
-                  aoEscolher={(novo) => { trocar(n, novo); setTrocando(null); }} />
-              )}
-            </View>
-          </View>
+          </Fragment>
         );
       })}
+      {tirada && tirada.n >= itens.length && desfazer}
 
       {tempo && <Texto forte>{tempo}</Texto>}
       {itens.length > 1 && <AjustarLista itens={itens} aoMudar={aoMudar} />}
@@ -264,7 +278,6 @@ function Recado({ valor, titulo, aoMudar }: { valor: string; titulo: string; aoM
 export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Culto; igrejaId: string; token: string; lider?: boolean }) {
   const cliente = useQueryClient();
   const router = useRouter();
-  const [itens, setItens] = useState<ItemRascunho[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
   const [quantos, setQuantos] = useState(5);
   const [buscaPronto, setBuscaPronto] = useState('');
@@ -274,10 +287,18 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   const opcoes = (prontos.data?.itens ?? []).filter((r) => r.cultoId !== culto.id && r.itens.length > 0);
   const achados = filtrarRepertorios(opcoes, buscaPronto);
 
-  // Começa com o que já está salvo. Compara o conteúdo: recarregar a tela não apaga o que ainda não foi salvo.
+  // Começa com o que já está salvo, ou com a lista que a pessoa deixou aberta. Compara o conteúdo: recarregar a tela não apaga o que ainda não foi salvo.
   const salvo = JSON.stringify(paraRascunho(culto.repertorio));
-  useEffect(() => { setItens(JSON.parse(salvo) as ItemRascunho[]); }, [salvo]);
+  const [retomada, setRetomada] = useState(() => retomarAberta(culto.id, salvo));
+  const [itens, setItens] = useState<ItemRascunho[]>(() => retomada ?? (JSON.parse(salvo) as ItemRascunho[]));
+  const [base, setBase] = useState(salvo);
+  if (base !== salvo) {
+    setBase(salvo);
+    setItens(JSON.parse(salvo) as ItemRascunho[]);
+    setRetomada(null);
+  }
   const mudou = JSON.stringify(paraEnviar(itens)) !== JSON.stringify(paraEnviar(JSON.parse(salvo) as ItemRascunho[]));
+  useEffect(() => { if (mudou) guardarAberta(culto.id, salvo, itens); else fecharAberta(culto.id); }, [mudou, culto.id, salvo, itens]);
 
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token, igrejaId) });
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
@@ -303,6 +324,12 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
 
   return (
     <Cartao titulo="Repertório">
+      {retomada && mudou && (
+        <>
+          <Texto>Esta é a lista que você deixou sem salvar.</Texto>
+          <Fila><Acao titulo="Voltar para a lista salva" aoTocar={() => { setItens(JSON.parse(salvo) as ItemRascunho[]); setRetomada(null); }} /></Fila>
+        </>
+      )}
       <Fila>
         {opcoes.length > 0 && <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um pronto'} aoTocar={() => setEscolhendo((e) => !e)} />}
         {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
