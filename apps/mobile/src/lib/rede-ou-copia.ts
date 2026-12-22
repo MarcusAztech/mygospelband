@@ -2,7 +2,7 @@
 const ESPERA_MS = 6000;
 
 const UUID = '[0-9a-f-]{36}';
-const GUARDAVEIS = new RegExp(`^/v1/(eu|igrejas/${UUID}/(cultos|ministerios|cultos/${UUID}/(letras|partituras)))$`);
+const GUARDAVEIS = new RegExp(`^/v1/(eu|igrejas/${UUID}/(cultos|ministerios|cultos/${UUID}/(letras|partituras|roteiro)))$`);
 export const guardavel = (caminho: string) => GUARDAVEIS.test(caminho);
 
 /** Rede primeiro; sem ela, a cópia. Erro que a API respondeu é resposta, e não falta de internet. */

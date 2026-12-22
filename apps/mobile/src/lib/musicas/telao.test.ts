@@ -1,6 +1,6 @@
 import type { ItemRepertorio, Letra } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { acharTela, comandoDaTecla, fileirasDoCulto, tamanhoDaLetra, telasDaLetra, telasDoCulto } from './telao';
+import { acharTela, blocosDoCulto, comandoDaTecla, fileirasDoCulto, tamanhoDaLetra, telaDoAviso, telasDaLetra, telasDoCulto, telasDoTexto } from './telao';
 
 describe('telasDaLetra', () => {
   it('tira os acordes e começa outra tela a cada parte e linha em branco', () => {
@@ -41,6 +41,32 @@ it('quem acompanha acha a tela certa mesmo com refrão repetido, e a fileira na 
   expect(acharTela(telas, { ...telas[2]!, indice: 9 })).toBe(2);
   // Letra diferente da que este aparelho carregou: fica na música.
   expect(acharTela(telas, { ...telas[2]!, linhas: ['Mudou'] })).toBe(0);
+});
+
+it('versículo e aviso do roteiro entram entre as músicas sem mudar a conta de quem acompanha a cifra', () => {
+  const repertorio = [{ ordem: 1, titulo: 'Uma', versao: { id: 'a' } }, { ordem: 2, titulo: 'Outra', versao: null }] as ItemRepertorio[];
+  const letras = [{ versaoId: 'a', conteudo: 'Letra' }] as Letra[];
+  const momentos = [
+    { posicao: 9, titulo: 'Avisos', telao: 'Reunião na terça' }, { posicao: 0, titulo: 'Abertura', telao: 'Bem-vindos' },
+    { posicao: 1, titulo: 'Oração', telao: null }, { posicao: 1, titulo: 'Leitura', telao: 'Parte um\n\nParte dois' },
+  ];
+  const telas = telasDoCulto(repertorio, letras, momentos);
+  expect(telas.map((t) => [t.musica, t.linhas[0], t.indice])).toEqual([
+    [0, 'Bem-vindos', undefined], [1, 'Uma', 0], [1, 'Letra', 1], [0, 'Parte um', undefined], [0, 'Parte dois', undefined], [2, 'Outra', 2], [0, 'Reunião na terça', undefined],
+  ]);
+  const semRoteiro = telasDoCulto(repertorio, letras);
+  expect(telas.filter((t) => t.musica).map((t) => acharTela(semRoteiro, t))).toEqual([0, 1, 2]);
+  expect(blocosDoCulto(telas).map((b) => [b.titulo, b.telas.map((t) => t.lugar)])).toEqual([['Abertura', [0]], ['Uma', [1, 2]], ['Leitura', [3, 4]], ['Outra', [5]], ['Avisos', [6]]]);
+});
+
+it('texto corrido quebra em linhas curtas, sem cortar palavra nem perder texto', () => {
+  const texto = Array.from({ length: 60 }, (_, n) => `palavra${n}`).join(' ');
+  const telas = telasDoTexto('Leitura', texto);
+  expect(telas.every((t) => t.linhas.length <= 4 && t.linhas.every((l) => l.length <= 40))).toBe(true);
+  expect(telas.flatMap((t) => t.linhas).join(' ')).toBe(texto);
+  expect(telasDoTexto('Vazio', ' \n\n ')).toEqual([]);
+  expect(telaDoAviso('  ')).toBeNull();
+  expect(telaDoAviso(Array.from({ length: 12 }, (_, n) => n).join('\n'))!.linhas).toEqual(['0 1 2 3 4 5 6 7 8 9 10 11']);
 });
 
 it('a letra cabe na tela e nunca fica pequena demais', () => {

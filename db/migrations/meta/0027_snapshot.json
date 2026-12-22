@@ -1,5 +1,5 @@
 {
-  "id": "8977a9dc-3899-4745-82d4-587f518f7bd5",
+  "id": "95e472ae-ddf3-4cd5-8f0f-f7857146456e",
   "prevId": "836d3b6c-ec38-483f-a09c-863cf3ca8562",
   "version": "7",
   "dialect": "postgresql",
@@ -3871,13 +3871,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "avaliacoes": {
-          "name": "avaliacoes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "criado_em": {
           "name": "criado_em",
           "type": "timestamp with time zone",
@@ -4501,6 +4494,12 @@
         },
         "notas": {
           "name": "notas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telao": {
+          "name": "telao",
           "type": "text",
           "primaryKey": false,
           "notNull": false

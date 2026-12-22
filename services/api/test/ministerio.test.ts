@@ -152,7 +152,7 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(vazio.json()).toEqual({ momentos: [] });
     const momentos = [
       { posicao: 0, titulo: 'Abertura', duracaoMin: 5, responsavel: 'Pr. João' },
-      { posicao: 1, titulo: 'Palavra', duracaoMin: 40, notas: 'Romanos 8' },
+      { posicao: 1, titulo: 'Palavra', duracaoMin: 40, notas: 'Romanos 8', telao: 'Texto do versículo' },
       { posicao: 9, titulo: 'Encerramento' },
     ];
     const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos });
@@ -160,7 +160,8 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(r.json().momentos.map((m: { titulo: string; posicao: number }) => [m.titulo, m.posicao]))
       .toEqual([['Abertura', 0], ['Palavra', 1], ['Encerramento', 9]]);
     expect((await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`)).json().momentos[0])
-      .toMatchObject({ titulo: 'Abertura', duracaoMin: 5, responsavel: 'Pr. João', notas: null });
+      .toMatchObject({ titulo: 'Abertura', duracaoMin: 5, responsavel: 'Pr. João', notas: null, telao: null });
+    expect(r.json().momentos[1].telao).toBe('Texto do versículo');
     expect((await pedir(musico, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos: [] })).statusCode).toBe(403);
     expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`)).statusCode).toBe(404);
     expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos: [{ posicao: 0, titulo: '' }] })).statusCode).toBe(400);

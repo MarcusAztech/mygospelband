@@ -33,8 +33,8 @@ export default function Acompanhar() {
   const [tamanho, setTamanho] = useState(0);
   // Cada música tem o seu capotraste.
   const [capos, setCapos] = useState<Record<number, number>>({});
-  // Tela apagada não muda nada aqui: a banda continua tocando.
-  const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t) setNoAr(t); });
+  // Tela apagada, aviso e versículo não mudam nada aqui: a banda fica na cifra em que estava.
+  const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t && t.musica > 0) setNoAr(t); });
   useTelaAcesa();
 
   const atual = noAr && telas.length > 0 ? acharTela(telas, noAr) : -1;
