@@ -107,7 +107,6 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasRepertorios, { prefix: '/v1' });
 
   await app.register(rotasIgrejas, { prefix: '/v1' });
-  await app.register(rotasMinisterio, { prefix: '/v1' });
   await app.register(rotasMinisterios, { prefix: '/v1' });
   await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
@@ -116,6 +115,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasPartituras, { prefix: '/v1' });
   await app.register(rotasTelao, { prefix: '/v1' });
   await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
+  await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasAvisos, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasAgenda, { prefix: '/v1', segredo: opcoes.segredoLogin, urlPublica });
   if (opcoes.avisos) {
