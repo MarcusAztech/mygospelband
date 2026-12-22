@@ -2,7 +2,7 @@ import type { ItemEscala, ItemRepertorio, Letra, MembroDoMinisterio } from '@mgb
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { baixar } from '@/lib/baixar';
 import { Botao } from '@/lib/campos';
@@ -19,6 +19,7 @@ import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
+import { ouvirTudo } from '@/lib/musicas/ouvir-tudo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
 import { useCapo } from '@/lib/musicas/usar-capo';
@@ -39,6 +40,7 @@ export default function Ensaio() {
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
   const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token && !!culto });
+  const tudo = ouvirTudo(culto?.repertorio ?? []);
   // Só um metrônomo por vez.
   const [tocando, setTocando] = useState<number | null>(null);
 
@@ -55,6 +57,7 @@ export default function Ensaio() {
           {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
           {culto.repertorio.length > 0 && <Botao titulo="Acompanhar no culto" onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           <Fila>
+            {tudo && <Acao titulo={`Ouvir em sequência no YouTube (${tudo.quantas}${tudo.quantas < culto.repertorio.length ? ` de ${culto.repertorio.length}` : ''})`} aoTocar={() => void Linking.openURL(tudo.url)} />}
             {culto.repertorio.length > 0 && <Acao titulo="Faixa guia" aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
