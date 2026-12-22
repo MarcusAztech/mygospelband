@@ -68,6 +68,13 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).toContain('Como a escala andou no mês passado:\n• Louvor: A confirmação caiu de 95% para 70% em dezembro.');
   });
 
+  it('lembra quem completa ano de ministério na semana', () => {
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], new Date('2027-01-11T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [],
+      { celebrar: ['Ana completa 2 anos de Banda da noite amanhã.'] });
+    expect(m.texto).toContain('Para celebrar nesta semana:\n• Ana completa 2 anos de Banda da noite amanhã.');
+  });
+
   it('uma vez por mês, lista as funções sem reserva', () => {
     const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
       [], new Date('2027-01-04T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [],

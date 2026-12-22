@@ -1,5 +1,5 @@
 import {
-  DefinirAniversario, ListaAniversariantes, ListaChoques, ListaConvidados, MeuLimite,
+  DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
@@ -14,6 +14,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarAniversariantes } from '../servicos/aniversarios.js';
+import { listarMarcos } from '../servicos/marcos.js';
 import { listarChoques } from '../servicos/choques.js';
 import { listarConvidados } from '../servicos/convidados.js';
 
@@ -284,6 +285,23 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const itens = await comContexto(app.banco, ctx, (tx) => listarAniversariantes(tx, ctx.igrejaId, new Date(), req.query.dias));
+    return { dias: req.query.dias, itens };
+  });
+
+  app.get('/igrejas/:igrejaId/marcos-ministerio', {
+    schema: {
+      summary: 'Quem completa ano(s) de ministério nos próximos dias',
+      description: 'Conta da primeira vez que a pessoa tocou no ministério (escala publicada que já passou, sem recusa e sem ser aprendiz). '
+        + 'Só quem completa 1 ano ou mais. dias=0 mostra só hoje.',
+      tags: ['igrejas'], operationId: 'listarMarcosMinisterio', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(0).max(366).default(30) }),
+      response: { 200: ListaMarcosMinisterio, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => listarMarcos(tx, new Date(), req.query.dias));
     return { dias: req.query.dias, itens };
   });
 

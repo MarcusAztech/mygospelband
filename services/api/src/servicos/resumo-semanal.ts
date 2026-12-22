@@ -1,4 +1,4 @@
-import { fraseDaChegada, nomeDoEncontro, pendenciasDaEscala, type Culto, type Vaga } from '@mgb/contratos';
+import { fraseDaChegada, fraseDoMarco, nomeDoEncontro, pendenciasDaEscala, type Culto, type Vaga } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { contarSugestoesEsperando } from './sugestoes-musica.js';
 import type { Mensagem } from '../auth/email.js';
@@ -10,6 +10,7 @@ import type { NotaDoEncontro } from '@mgb/contratos';
 import { notasDoPeriodo } from './retornos.js';
 import { cuidadoDoMinisterio } from './cuidado-equipe.js';
 import { coberturaDoMinisterioNoBanco } from './cobertura.js';
+import { listarMarcos } from './marcos.js';
 import { indicadoresDoMinisterioNoBanco } from './indicadores.js';
 import { listarPedidos } from './pedidos-ministerio.js';
 
@@ -33,7 +34,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[] } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[] } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -62,6 +63,10 @@ export function mensagemDoResumo(
   if (extras.mesPassado?.length) {
     linhas.push('', 'Como a escala andou no mês passado:');
     for (const c of extras.mesPassado) linhas.push(`• ${c.ministerio}: ${c.frase}`);
+  }
+  if (extras.celebrar?.length) {
+    linhas.push('', 'Para celebrar nesta semana:');
+    for (const c of extras.celebrar) linhas.push(`• ${c}`);
   }
   if (extras.semReserva?.length) {
     linhas.push('', 'Funções sem reserva (no app, na página do ministério → Quem cobre cada função):');
@@ -106,7 +111,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
@@ -127,6 +132,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
           }
         }
         return {
+          celebrar: (await listarMarcos(tx, agora, 6)).slice(0, 8).map(fraseDoMarco),
           mesPassado,
           semReserva: semReserva.slice(0, 6),
           cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * DIA)),
@@ -139,7 +145,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, semReserva }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, semReserva, celebrar }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);
