@@ -130,7 +130,7 @@ export default function TelaTreino() {
           {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
           {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId } })} />}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
-          <RapidosDaMusica rapidos={t.rapidos} musicaId={id} cultoId={cultoId} explica="Um ou dois minutos cada, com os acordes e o tom dela." />
+          <RapidosDaMusica rapidos={t.rapidos} instrumento={t.instrumento} musicaId={id} cultoId={cultoId} explica="Um ou dois minutos cada, com o que ela pede." />
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira />
@@ -177,7 +177,7 @@ export default function TelaTreino() {
           )}
           <Botao titulo={inteira ? 'Passar de novo' : 'Treinar de novo'} onPress={() => comecar(inteira)} />
           {!inteira && passarInteira}
-          {media < FIRME && <RapidosDaMusica rapidos={t.rapidos} musicaId={id} cultoId={cultoId} explica="Para firmar o que ainda escapa, sem sair desta música." />}
+          {media < FIRME && <RapidosDaMusica rapidos={t.rapidos} instrumento={t.instrumento} musicaId={id} cultoId={cultoId} explica="Para firmar o que ainda escapa, sem sair desta música." />}
           {inteira && musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />

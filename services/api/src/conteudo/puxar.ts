@@ -7,11 +7,12 @@ const COMUNS = [60, 72, 84, 96, 112, 126];
 /** Mais perto do que isto, o andamento do meio ajudaria em vez de atrapalhar. */
 const DISTANCIA_NO_MEIO = 12;
 
-/** Quatro músicas dos cultos; o que faltar vem de andamentos comuns, sem repetir o número. */
+/** Quatro músicas dos cultos, a pedida na frente; o que faltar vem de andamentos comuns, sem repetir o número. */
 export function montarRodadaDePuxar(musicas: MusicaComBpm[], semente: number, nivel: NivelOuvido): RodadaPuxar {
   const embaralhar = sorteio(semente);
   const porTitulo = new Map(musicas.flatMap(paraBater).map((m) => [m.titulo, m]));
-  const delas = embaralhar([...porTitulo.values()]).slice(0, POR_RODADA);
+  const pedida = musicas.filter((m) => m.pedida).flatMap(paraBater)[0];
+  const delas = [...(pedida ? [pedida] : []), ...embaralhar([...porTitulo.values()].filter((m) => m.titulo !== pedida?.titulo))].slice(0, POR_RODADA);
   const comuns = embaralhar(COMUNS.filter((bpm) => delas.every((m) => m.bpm !== bpm)))
     .slice(0, POR_RODADA - delas.length).map((bpm) => ({ titulo: null, bpm, compasso: '4/4' as const }));
   return {

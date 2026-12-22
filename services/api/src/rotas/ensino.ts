@@ -216,19 +216,19 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     schema: {
       summary: 'O treino de segurar o tempo quando o metrônomo some',
       description: 'O clique toca, some por alguns compassos e volta. O andamento sai das músicas com BPM dos cultos recentes e próximos das minhas igrejas; sem elas, vêm três comuns. '
-        + 'Sem nível, vale o que as minhas últimas notas pedem: duas boas seguidas sobem, duas ruins descem.',
+        + 'Sem nível, vale o que as minhas últimas notas pedem: duas boas seguidas sobem, duas ruins descem. Com `musicaId` (e o `cultoId`), começa por essa música.',
       tags: ['ensino'], operationId: 'verTreinoDePulso', security: seguranca,
-      querystring: z.object({ nivel: z.coerce.number().pipe(NivelOuvido).optional() }), response: { 200: TreinoDePulso, 400: Erro, 401: Erro },
+      querystring: MusicaDoTreinoRapido.extend({ nivel: z.coerce.number().pipe(NivelOuvido).optional() }), response: { 200: TreinoDePulso, 400: Erro, 401: Erro },
     },
-  }, async (req) => verPulso(logado.banco, req.usuarioId!, req.query.nivel));
+  }, async (req) => verPulso(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/puxar/rodada', {
     schema: {
       summary: 'Uma rodada de puxar a música no andamento certo',
       description: 'Quatro andamentos para começar de memória, das músicas com BPM dos cultos recentes e próximos; o que faltar vem de andamentos comuns. '
-        + '`ouvir` diz se o andamento toca antes e `noMeio` é outro que toca entre ouvir e puxar. Sem nível, vale o que as minhas últimas notas pedem.',
+        + '`ouvir` diz se o andamento toca antes e `noMeio` é outro que toca entre ouvir e puxar. Sem nível, vale o que as minhas últimas notas pedem. Com `musicaId` (e o `cultoId`), começa por essa música.',
       tags: ['ensino'], operationId: 'verRodadaPuxar', security: seguranca,
-      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      querystring: MusicaDoTreinoRapido.extend({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
       response: { 200: RodadaPuxar, 400: Erro, 401: Erro },
     },
   }, async (req) => rodadaDePuxar(logado.banco, req.usuarioId!, req.query));
@@ -373,9 +373,9 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     schema: {
       summary: 'A escala de um tom no braço ou no teclado',
       description: 'As notas da escala completa ou pentatônica, até três lugares no braço (ou uma oitava no teclado) e o caminho para praticar em cada um. '
-        + 'Sem tom, vale o da primeira música dos cultos recentes e próximos das minhas igrejas; sem instrumento, o que eu toco.',
+        + 'Sem tom, vale o da primeira música dos cultos recentes e próximos das minhas igrejas; sem instrumento, o que eu toco. Com `musicaId` (e o `cultoId`, para o tom dele), começa por essa música.',
       tags: ['ensino'], operationId: 'verEscala', security: seguranca,
-      querystring: z.object({ tom: TomEscolhido.optional(), tipo: TipoEscala.optional(), instrumento: InstrumentoEscala.optional() }),
+      querystring: MusicaDoTreinoRapido.extend({ tom: TomEscolhido.optional(), tipo: TipoEscala.optional(), instrumento: InstrumentoEscala.optional() }),
       response: { 200: EscalaDoTom, 400: Erro, 401: Erro },
     },
   }, async (req, res) => (await verEscala(logado.banco, req.usuarioId!, req.query))

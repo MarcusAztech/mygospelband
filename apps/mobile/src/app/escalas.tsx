@@ -1,6 +1,6 @@
-import type { EscalaDoTom, InstrumentoEscala, LugarDaEscala, TipoEscala } from '@mgb/contratos';
+import { type EscalaDoTom, InstrumentoEscala, type LugarDaEscala, type TipoEscala } from '@mgb/contratos';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -30,12 +30,13 @@ const nada = () => undefined;
 export default function TelaEscalas() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId, instrumento: vindo } = useLocalSearchParams<{ musicaId?: string; cultoId?: string; instrumento?: string }>();
   const [tom, setTom] = useState('');
   const [tipo, setTipo] = useState<TipoEscala>('completa');
   // Sem escolha, o servidor usa o que a pessoa toca.
-  const [instrumento, setInstrumento] = useState<InstrumentoEscala>();
+  const [instrumento, setInstrumento] = useState(InstrumentoEscala.safeParse(vindo).data);
   const escala = useQuery({
-    queryKey: ['escala', token, tom, tipo, instrumento], queryFn: () => api.escala(token!, { tom, tipo, instrumento }), enabled: !!token, placeholderData: keepPreviousData, staleTime: Infinity,
+    queryKey: ['escala', token, tom, tipo, instrumento, musicaId, cultoId], queryFn: () => api.escala(token!, { tom, tipo, instrumento, musicaId, cultoId }), enabled: !!token, placeholderData: keepPreviousData, staleTime: Infinity,
   });
   const e = escala.data;
   return (

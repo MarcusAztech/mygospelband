@@ -1,6 +1,6 @@
 import type { AndamentoDoPulso, NivelOuvido, TreinoDePulso } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -26,9 +26,10 @@ const nomeDoAndamento = (a: AndamentoDoPulso) => `${a.titulo ? `${a.titulo}, ` :
 export default function TelaPulso() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
   // Sem escolha, o nível sai das últimas notas.
   const [nivel, setNivel] = useState<NivelOuvido>();
-  const treino = useQuery({ queryKey: ['pulso', token, nivel], queryFn: () => api.pulso(token!, nivel), enabled: !!token, staleTime: Infinity, gcTime: 0 });
+  const treino = useQuery({ queryKey: ['pulso', token, nivel, musicaId, cultoId], queryFn: () => api.pulso(token!, nivel, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity, gcTime: 0 });
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Segurar o tempo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
