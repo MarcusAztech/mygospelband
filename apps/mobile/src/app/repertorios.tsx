@@ -11,6 +11,7 @@ import { nomeDoEvento } from '@/lib/evento';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao } from '@/lib/musicas/campos-musica';
 import { proximosEncontros } from '@/lib/musicas/proximos';
+import { UsarEm } from '@/lib/musicas/usar-em';
 import { cores } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -30,6 +31,7 @@ export default function Repertorios() {
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId!), enabled: !!igrejaId });
   const proximos = proximosEncontros(cultos.data?.itens ?? [], agora);
   const [quantosProximos, setQuantosProximos] = useState(4);
+  const usarEm = (r: Repertorio) => lider && <UsarEm repertorio={r} encontros={proximos.map((p) => p.culto)} igrejaId={igrejaId!} token={token!} />;
 
   return (
     <Tela>
@@ -59,10 +61,10 @@ export default function Repertorios() {
         <TicoDiz>{lider ? 'Monta uma lista pronta para a ceia ou o domingo à noite. Na hora do culto é só puxar.' : 'A liderança ainda não guardou nenhum repertório pronto.'}</TicoDiz>
       )}
       {prontos.map((r) => (
-        <Cartao key={r.id} titulo={r.nome} acao={lider ? <Acao titulo="Editar" aoTocar={() => abrir(r)} /> : undefined}><Itens r={r} /></Cartao>
+        <Cartao key={r.id} titulo={r.nome} acao={lider ? <Acao titulo="Editar" aoTocar={() => abrir(r)} /> : undefined}><Itens r={r} />{usarEm(r)}</Cartao>
       ))}
       {tocados.length > 0 && <Texto forte>Usados nos cultos</Texto>}
-      {tocados.slice(0, quantos).map((r) => <Cartao key={r.id} titulo={dataBonita(r.cultoData!)}><Itens r={r} /></Cartao>)}
+      {tocados.slice(0, quantos).map((r) => <Cartao key={r.id} titulo={dataBonita(r.cultoData!)}><Itens r={r} />{usarEm(r)}</Cartao>)}
       {tocados.length > quantos && <Botao secundario titulo="Mostrar mais" onPress={() => setQuantos((q) => q + 10)} />}
     </Tela>
   );
