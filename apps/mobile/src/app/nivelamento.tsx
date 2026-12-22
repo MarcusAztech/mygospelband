@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { ProvaTocada } from '@/lib/ensino/prova';
+import { instrumentoDeclarado } from '@/lib/ensino/treino';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -36,7 +37,11 @@ export default function TelaNivelamento() {
   const { token } = useSessao();
   const cliente = useQueryClient();
   const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas });
-  const [instrumento, setInstrumento] = useState<InstrumentoEnsino | null>(null);
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const progresso = useQuery({ queryKey: ['progresso'], queryFn: () => api.progresso(token!), enabled: !!token });
+  const [escolhido, setInstrumento] = useState<InstrumentoEnsino | null>(null);
+  // Na primeira vez, já vem marcado o que a pessoa disse tocar ao entrar na igreja.
+  const instrumento = escolhido ?? (progresso.data?.niveis.length === 0 ? instrumentoDeclarado(eu.data?.igrejas) : null);
   const [experiencia, setExperiencia] = useState<CriarNivelamento['experiencia'] | null>(null);
   // Lê cifra ou, na bateria, toca com metrônomo.
   const [base, setBase] = useState<'sim' | 'nao' | null>(null);
@@ -111,7 +116,7 @@ export default function TelaNivelamento() {
             <Pilulas valor={tocaNoCulto} aoEscolher={setTocaNoCulto} opcoes={[...SIM_NAO]} />
           </Cartao>
           {nivelar.isError && <Text style={estilos.erro}>{nivelar.error.message}</Text>}
-          <Botao titulo="Ver meu nível" onPress={() => nivelar.mutate(undefined)} carregando={nivelar.isPending} desabilitado={!pronto} />
+          <Botao titulo="Ver meu nível" onPress={() => { setInstrumento(instrumento); nivelar.mutate(undefined); }} carregando={nivelar.isPending} desabilitado={!pronto} />
         </>
       )}
     </Tela>

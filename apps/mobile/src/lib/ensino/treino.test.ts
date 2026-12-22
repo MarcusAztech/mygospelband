@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instrumentoNaEscala } from './treino';
+import { instrumentoDeclarado, instrumentoNaEscala } from './treino';
 
 const linha = (usuarioId: string | null, funcao: string, confirmacao: 'pendente' | 'confirmado' | 'recusado' = 'confirmado') => ({ usuarioId, funcao, confirmacao });
 
@@ -12,5 +12,15 @@ describe('instrumento do treino', () => {
   });
   it('quem não está escalado escolhe na tela', () => {
     expect(instrumentoNaEscala([linha(null, 'Baixo')], 'a')).toBeNull();
+  });
+});
+
+describe('instrumento que a pessoa disse que toca', () => {
+  it('é o primeiro com trilha, em qualquer das igrejas dela', () => {
+    expect(instrumentoDeclarado([{ instrumentos: [] }, { instrumentos: ['outro', 'guitarra', 'voz'] }])).toBe('guitarra');
+  });
+  it('é nulo para quem não disse ou ainda não carregou', () => {
+    expect(instrumentoDeclarado([{ instrumentos: ['outro'] }])).toBeNull();
+    expect(instrumentoDeclarado(undefined)).toBeNull();
   });
 });
