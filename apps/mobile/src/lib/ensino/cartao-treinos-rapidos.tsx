@@ -1,18 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { api } from '../api';
 import { Botao } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { useSessao } from '../sessao';
 import { cores, espaco, fontes } from '../tema';
+import { useTreinosRapidos } from './treino-de-hoje';
 import { RAPIDOS, situacaoDoTreino } from './treinos-rapidos';
 
 /** Na Escola: os treinos fora das aulas numa lista só, com o ponto em que a pessoa está em cada um. */
 export function CartaoTreinosRapidos() {
   const router = useRouter();
   const { token } = useSessao();
-  const treinos = useQuery({ queryKey: ['treinos-rapidos', token], queryFn: () => api.treinosRapidos(token!), enabled: !!token });
+  const treinos = useTreinosRapidos();
   if (!token) return null;
   return (
     <Cartao titulo="Treinos rápidos">
