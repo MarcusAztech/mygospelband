@@ -10,6 +10,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
+import { anoDaRetrospectiva } from '@/lib/ministerio/retrospectiva-hoje';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const anoAtual = new Date(Date.now() - 3 * 3600_000).getUTCFullYear();
@@ -32,7 +33,7 @@ function Lista({ itens, vazio }: { itens: { nome: string; vezes: number }[]; vaz
 export default function TelaRetrospectiva() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const { token, igreja, igrejaId } = useIgreja(params.igrejaId);
-  const [ano, setAno] = useState(String(anoAtual));
+  const [ano, setAno] = useState(String(anoDaRetrospectiva() ?? anoAtual));
   const q = useQuery({ queryKey: ['retrospectiva', igrejaId, ano], queryFn: () => api.retrospectiva(token!, igrejaId!, Number(ano)), enabled: !!token && !!igrejaId });
   const r = q.data;
   const [copiado, setCopiado] = useState(false);

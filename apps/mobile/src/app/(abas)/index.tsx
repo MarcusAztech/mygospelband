@@ -1,3 +1,4 @@
+import { RetrospectivaNoHoje } from '@/lib/ministerio/retrospectiva-hoje';
 import { fraseDaChegada } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -158,6 +159,8 @@ export default function Hoje() {
       {token && igrejaId && <VagasParaAssumir igrejaId={igrejaId} token={token} />}
 
       {token && igrejaId && <AniversariantesNoHoje igrejaId={igrejaId} token={token} usuarioId={meuId} />}
+
+      {token && igrejaId && <RetrospectivaNoHoje igrejaId={igrejaId} token={token} />}
 
       {recadosHoje.length > 0 && (
         <Cartao titulo="Recados da liderança" acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>
