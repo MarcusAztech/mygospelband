@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, pulsosDoCompasso, sugeridas, textoSugestao, textoUso } from './dados';
+import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, pulsosDoCompasso, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso } from './dados';
 import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -53,6 +53,15 @@ describe('dados da música', () => {
     expect(sugeridas(lista).map((m) => textoSugestao(m.sugestao))).toEqual(['Sugerida por Ana, Beto e mais 2', 'Sugerida por Ana']);
     expect(textoSugestao(s('Ana', 'Beto'))).toBe('Sugerida por Ana e Beto');
     expect(textoSugestao(null)).toBeNull();
+  });
+
+  it('soma o tempo do repertório: duração, conta pelo mapa e aviso das que não têm', () => {
+    const v = (duracaoSegundos: number | null, compassos?: number) =>
+      ({ duracaoSegundos, bpm: 60, compasso: '4/4', mapa: compassos ? [{ parte: 'Verso', vezes: 2, compassos }] : [] });
+    expect(tempoDoRepertorio([v(300), v(null, 15), v(null), null])).toEqual({ segundos: 420, semTempo: 2 });
+    expect(textoTempo({ segundos: 420, semTempo: 2 })).toBe('Cerca de 7 min de música, sem contar 2 que não têm duração');
+    expect(textoTempo({ segundos: 3900, semTempo: 0 })).toBe('Cerca de 1h05 de música');
+    expect(textoTempo({ segundos: 0, semTempo: 3 })).toBeNull();
   });
 
   it('a música recém-cadastrada é entregue uma vez só, e só para a igreja certa', () => {

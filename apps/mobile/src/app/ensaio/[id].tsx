@@ -8,7 +8,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
-import { resumoVersao } from '@/lib/musicas/dados';
+import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
 import { Metronomo } from '@/lib/musicas/metronomo';
@@ -44,6 +44,7 @@ export default function Ensaio() {
       {culto && (
         <Cartao titulo={dataBonita(culto.data)}>
           <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
+          {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
           {culto.repertorio.length > 0 && <Acao titulo="Acompanhar no culto" aoTocar={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
           {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}

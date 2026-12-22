@@ -2,7 +2,7 @@ import { lerLetra, transporAcorde, type Culto, type ItemRepertorio, type Letra, 
 import { nomeDoEvento } from '../evento';
 import { dataDoCulto } from '../mensagem-culto';
 import { semitons } from '../tom';
-import { resumoVersao } from './dados';
+import { resumoVersao, tempoDoRepertorio, textoTempo } from './dados';
 
 /*
  * Página de impressão do repertório, em HTML puro: as telas do app rolam por dentro, e o navegador
@@ -67,6 +67,7 @@ export function folhaImpressa(culto: Pick<Culto, 'data' | 'local' | 'tipo' | 'ti
   const nome = nomeDoEvento(culto);
   const quando = dataDoCulto(culto.data);
   const itens = [...culto.repertorio].sort((a, b) => a.ordem - b.ordem);
+  const tempo = textoTempo(tempoDoRepertorio(itens.map((i) => i.versao)));
   // Com uma música só, a lista não precisa de uma folha para ela.
   const classes = [opcoes.umaPorFolha && itens.length > 1 && 'folha', opcoes.letraGrande && 'grande'].filter(Boolean).join(' ');
   return `<!doctype html>
@@ -74,7 +75,7 @@ export function folhaImpressa(culto: Pick<Culto, 'data' | 'local' | 'tipo' | 'ti
 <title>${seguro(`Repertório - ${nome} - ${quando}`)}</title><style>${ESTILO}</style></head>
 <body class="${classes}"><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
 <h1>${seguro(nome)}</h1><p>${seguro([quando, culto.local].filter(Boolean).join(' · '))}</p>
-<ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}</li>`).join('')}</ol>
+<ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}</li>`).join('')}</ol>${tempo ? `<p>${seguro(tempo)}</p>` : ''}
 ${itens.map((i, n) => musica(i, n + 1, letras.find((l) => l.versaoId === i.versao?.id && l.conteudo), opcoes.cifra)).join('\n')}
 </body></html>`;
 }
