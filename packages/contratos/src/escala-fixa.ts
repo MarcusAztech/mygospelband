@@ -1,0 +1,32 @@
+import { z } from 'zod';
+import { REGRA_FIXA } from './dias-fixos.js';
+
+const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria', 'outro']);
+
+/**
+ * Escala fixa do ministério: "Ana no teclado todo 1º domingo do mês".
+ * Na sugestão da escala e no "Montar o mês", quem tem lugar fixo entra primeiro nos encontros do ministério
+ * que caem na regra, se estiver livre (sem indisponibilidade, limite do mês ou outro encontro perto).
+ * `recorrencia` usa o mesmo pedaço de RRULE dos dias fixos (ver dias-fixos.ts).
+ */
+export const EscalaFixa = z.object({
+  id: z.uuid(),
+  ministerioId: z.uuid(),
+  membroId: z.uuid(),
+  nome: z.string(),
+  instrumento: Instrumento,
+  recorrencia: z.string().regex(REGRA_FIXA),
+  /** "Todo 1º domingo do mês". */
+  descricao: z.string(),
+});
+export type EscalaFixa = z.infer<typeof EscalaFixa>;
+
+export const ListaEscalasFixas = z.object({ itens: z.array(EscalaFixa) });
+export type ListaEscalasFixas = z.infer<typeof ListaEscalasFixas>;
+
+export const CriarEscalaFixa = z.object({
+  membroId: z.uuid(),
+  instrumento: Instrumento,
+  recorrencia: z.string().regex(REGRA_FIXA),
+});
+export type CriarEscalaFixa = z.infer<typeof CriarEscalaFixa>;

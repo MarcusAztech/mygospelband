@@ -477,6 +477,13 @@
       "when": 1797964167566,
       "tag": "0067_membro_junto_com",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797969986260,
+      "tag": "0068_escalas_fixas",
+      "breakpoints": true
     }
   ]
 }

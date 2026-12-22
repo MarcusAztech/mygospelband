@@ -7,6 +7,7 @@ import { avisosDeAulas } from '../servicos/avisos-aula.js';
 import { buscarProgresso } from '../servicos/ensino.js';
 import { tonsPorVoz } from '../servicos/voz.js';
 import { listarChoques } from '../servicos/choques.js';
+import { escalasFixasDoMinisterio } from '../servicos/escala-fixa.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
@@ -898,6 +899,20 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => indicadoresDoMinisterioNoBanco(tx, ministerioId, meses));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('escalas_fixas_ver', {
+    title: 'Ver a escala fixa do ministério',
+    description: 'Quem tem lugar certo em que dias (ex.: "Ana no teclado todo 1º domingo do mês"). A sugestão da escala põe essas pessoas primeiro, se estiverem livres. Só leitura: para mudar, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => escalasFixasDoMinisterio(tx, ministerioId));
+    return resposta({ itens });
   });
 
   servidor.registerTool('ministerio_cobertura_ver', {

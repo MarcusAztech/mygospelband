@@ -2,7 +2,7 @@ import type { ItemHistorico, ListaHistorico } from '@mgb/contratos';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { auditoria, membros, usuarios } from '../db/esquema/index.js';
-import { buscarPlano, nomeDoMes } from '@mgb/contratos';
+import { buscarPlano, descreverRegraFixa, lerRegraFixa, nomeDoMes } from '@mgb/contratos';
 
 const INSTRUMENTO: Record<string, string> = { voz: 'voz', teclado: 'teclado', violao: 'violão', guitarra: 'guitarra', baixo: 'baixo', bateria: 'bateria', outro: 'outro instrumento' };
 
@@ -70,6 +70,11 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'soltar:recados': return 'soltou um recado do topo do mural';
     case 'apagar:recados': return 'apagou um recado do mural';
     case 'criar:indisponibilidades': return texto(d.quem) ? `marcou dias em que ${texto(d.quem)} não pode tocar` : 'marcou dias em que não pode tocar';
+    case 'criar:escalas_fixas': {
+      const regra = typeof d.recorrencia === 'string' ? lerRegraFixa(d.recorrencia) : null;
+      return `deu a ${nomeMembro ?? 'alguém'} lugar fixo n${String(d.instrumento) === 'voz' || String(d.instrumento) === 'guitarra' || String(d.instrumento) === 'bateria' ? 'a' : 'o'} ${INSTRUMENTO[String(d.instrumento)] ?? 'instrumento'}${regra ? `: ${descreverRegraFixa(regra).toLowerCase()}` : ''}`;
+    }
+    case 'apagar:escalas_fixas': return 'tirou um lugar fixo da escala';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
     case 'acrescentar_instrumento:ministerios': return `marcou ${INSTRUMENTO[String(d.instrumento)] ?? 'um instrumento'} para ${nomeMembro ?? 'alguém'} num ministério`;
     case 'avisar_repertorio:cultos': return `avisou ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} do repertório${dataCurta(d.data).replace(' para ', ' de ')}`;

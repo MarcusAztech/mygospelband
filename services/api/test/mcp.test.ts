@@ -81,6 +81,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'escala_do_tom_ver',
       'escala_relatorio_ver',
       'escala_sugerir',
+      'escalas_fixas_ver',
       'eu',
       'frases_rodada_ver',
       'graus_do_tom_ver',

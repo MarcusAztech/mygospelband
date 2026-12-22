@@ -1,5 +1,6 @@
 import type { Instrumento, SugestaoEscala } from '@mgb/contratos';
 import { and, eq, gte, inArray, lt, lte, ne, notInArray, sql } from 'drizzle-orm';
+import { fixosQueCaem } from './escala-fixa.js';
 import type { Transacao } from '../db/cliente.js';
 import { indisponiveisEm } from './indisponivel.js';
 import { mesDe } from '@mgb/contratos';
@@ -158,7 +159,7 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
     return { membroId: p.membroId, nome: p.nome, avatar: p.avatar, instrumentos: p.instrumentos as Instrumento[], vezes: dias.size, ultima,
       junto: [...(junto.get(p.membroId) ?? [])] };
   });
-  return { ministerio, pessoas, naEscala, candidatos };
+  return { culto, ministerio, pessoas, naEscala, candidatos };
 }
 
 /**
@@ -168,10 +169,11 @@ async function candidatosDoCulto(tx: Transacao, cultoId: string, deFora = false)
 export async function sugestaoDoCulto(tx: Transacao, cultoId: string, comDeFora = false): Promise<SugestaoEscala | null> {
   const dados = await candidatosDoCulto(tx, cultoId);
   if (!dados) return null;
-  const { ministerio, pessoas, naEscala, candidatos } = dados;
+  const { culto, ministerio, pessoas, naEscala, candidatos } = dados;
   const vagas = vagasQueFaltam(ministerio?.tipoBanda ?? null, pessoas.flatMap((p) => p.instrumentos as Instrumento[]),
     naEscala.filter((e) => !e.aprendiz).map((e) => e.funcao), ministerio?.vagas);
-  const s = sugerir(vagas, candidatos, quemVai(naEscala));
+  const fixos = ministerio ? await fixosQueCaem(tx, ministerio.id, culto.data) : [];
+  const s = comFixos(vagas, candidatos, fixos, quemVai(naEscala));
   if (!comDeFora || !ministerio || s.semGente.length === 0) return s;
   const fora = (await candidatosDoCulto(tx, cultoId, true))?.candidatos ?? [];
   return { ...s, deFora: deOutrosMinisterios(s.semGente, fora) };
@@ -206,6 +208,30 @@ export async function substitutosDoCulto(tx: Transacao, cultoId: string, funcao:
   const fora = (await candidatosDoCulto(tx, cultoId, true))?.candidatos ?? [];
   return fora.filter((c) => c.instrumentos.includes(instrumento)).sort(ordemRodizio).slice(0, 5)
     .map((c) => ({ membroId: c.membroId, nome: c.nome, avatar: c.avatar, motivo: `de outro ministério, ${motivo(c)}` }));
+}
+
+/**
+ * Escala fixa primeiro: quem tem lugar fixo neste encontro e está livre entra na vaga do instrumento
+ * (se ela ainda falta), com o motivo "escala fixa: todo 1º domingo do mês". O resto vai pelo rodízio.
+ */
+export function comFixos(
+  vagas: Instrumento[], candidatos: Candidato[], fixos: { membroId: string; instrumento: Instrumento; descricao: string }[],
+  jaEscalados: Map<string, string> = new Map(),
+): SugestaoEscala {
+  const restantes = [...vagas];
+  const presos: SugestaoEscala['sugestoes'] = [];
+  const noEncontro = new Map(jaEscalados);
+  for (const f of fixos) {
+    const c = candidatos.find((x) => x.membroId === f.membroId);
+    const k = restantes.indexOf(f.instrumento);
+    if (!c || k < 0 || presos.some((p) => p.membroId === c.membroId)) continue;
+    restantes.splice(k, 1);
+    noEncontro.set(c.membroId, c.nome);
+    presos.push({ funcao: FUNCAO[f.instrumento], membroId: c.membroId, nome: c.nome, avatar: c.avatar,
+      motivo: `escala fixa: ${f.descricao.charAt(0).toLowerCase()}${f.descricao.slice(1)}` });
+  }
+  const s = sugerir(restantes, candidatos.filter((c) => !presos.some((p) => p.membroId === c.membroId)), noEncontro);
+  return { ...s, sugestoes: [...presos, ...s.sugestoes] };
 }
 
 /** membroId → nome de quem está na escala do encontro e não recusou. */
