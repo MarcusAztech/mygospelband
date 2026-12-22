@@ -14,7 +14,7 @@ import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, RECUSAS_SEGUIDAS } from '@mgb/
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mgb/contratos';
 import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
-import { DefinirPresenca } from '@mgb/contratos';
+import { DefinirPresenca, descreverIndisponibilidade } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { CoberturaMinisterio, IndicadoresMinisterio, MesPreenchido, PreencherMes } from '@mgb/contratos';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
@@ -851,7 +851,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const i = await comContexto(app.banco, ctx, async (tx) => {
       const eu = await meuMembroId(tx, ctx);
       const outro = req.body.membroId && req.body.membroId !== eu
-        ? (await tx.select({ id: membros.id, nome: usuarios.nome }).from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+        ? (await tx.select({ id: membros.id, nome: usuarios.nome, usuarioId: membros.usuarioId }).from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
           .where(eq(membros.id, req.body.membroId)))[0] ?? null
         : undefined;
       if (outro === null) return null;
@@ -861,9 +861,17 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         recorrencia: req.body.recorrencia ?? null,
       }).returning();
       await auditar(tx, ctx, 'criar', 'indisponibilidades', linha!.id, { ...req.body, ...(outro && { quem: outro.nome }) });
-      return linha!;
+      return { ...linha!, avisar: outro?.usuarioId ?? null };
     });
     if (!i) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa pessoa não é desta igreja.' });
+    // Marcado pela liderança: a pessoa fica sabendo (e apaga se não for isso).
+    if (i.avisar && opcoes.push) {
+      void opcoes.push.avisar([i.avisar], {
+        titulo: 'A liderança marcou que você não pode',
+        corpo: `${descreverIndisponibilidade(i)}. Se não for isso, é só apagar em "Dias em que não posso".`,
+        url: `/indisponibilidade?igrejaId=${req.params.igrejaId}`, etiqueta: `indisp-${i.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da indisponibilidade não saiu'));
+    }
     return res.code(201).send({ id: i.id, inicio: i.inicio.toISOString(), fim: i.fim.toISOString(), recorrencia: i.recorrencia });
   });
 
