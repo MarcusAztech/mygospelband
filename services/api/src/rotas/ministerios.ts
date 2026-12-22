@@ -1,5 +1,5 @@
 import {
-  DefinirAniversario, ListaAniversariantes, MeuLimite,
+  DefinirAniversario, ListaAniversariantes, ListaChoques, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
@@ -14,6 +14,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarAniversariantes } from '../servicos/aniversarios.js';
+import { listarChoques } from '../servicos/choques.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -239,6 +240,22 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const itens = await comContexto(app.banco, ctx, (tx) => listarAniversariantes(tx, ctx.igrejaId, new Date(), req.query.dias));
+    return { dias: req.query.dias, itens };
+  });
+
+  app.get('/igrejas/:igrejaId/choques', {
+    schema: {
+      summary: 'Quem está escalado em dois encontros no mesmo horário (liderança)',
+      description: 'Encontros a menos de 3 horas um do outro com a mesma pessoa escalada (sem contar recusas), de agora até `dias` à frente.',
+      tags: ['igrejas'], operationId: 'listarChoques', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }),
+      querystring: z.object({ dias: z.coerce.number().int().min(1).max(180).default(60) }),
+      response: { 200: ListaChoques, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const itens = await comContexto(app.banco, ctx, (tx) => listarChoques(tx, new Date(), req.query.dias));
     return { dias: req.query.dias, itens };
   });
 
