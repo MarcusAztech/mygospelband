@@ -114,5 +114,18 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     expect(saiu?.titulo).toMatch(/ saiu do Louvor$/);
     const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
     expect(hist.some((f: string) => /saiu do ministério Louvor/.test(f))).toBe(true);
+
+    // A liderança põe a Bia de volta: ela recebe aviso e o lugar fixo dela volta a valer.
+    const aparelhoBia = `efb-${rodada}`;
+    await pedir(bia, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/${aparelhoBia}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [
+      { membroId: mAna, instrumentos: ['violao'] }, { membroId: mBia, instrumentos: ['violao'] },
+    ] });
+    await new Promise((ok) => setTimeout(ok, 50));
+    const entrou = push.enviados.find((e) => e.endpoint.endsWith(aparelhoBia))?.carga as { titulo: string } | undefined;
+    expect(entrou?.titulo).toBe('Você agora faz parte do Louvor');
+    expect((await pedir(lider, 'GET', url)).json().itens).toHaveLength(1);
+    // Quem já estava (Ana) não recebe de novo.
+    expect(push.enviados.filter((e) => e.endpoint.endsWith(aparelho) && (e.carga as { titulo: string }).titulo.startsWith('Você agora'))).toHaveLength(0);
   });
 });

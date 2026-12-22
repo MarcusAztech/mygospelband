@@ -259,6 +259,8 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
       // O RLS só devolve membros desta igreja.
       const achados = ids.length === 0 ? [] : await tx.select({ id: membros.id }).from(membros).where(inArray(membros.id, ids));
       if (achados.length !== ids.length) return 'membro' as const;
+      const antes = new Set((await tx.select({ id: ministerioMembros.membroId }).from(ministerioMembros)
+        .where(eq(ministerioMembros.ministerioId, m.id))).map((x) => x.id));
       await tx.delete(ministerioMembros).where(eq(ministerioMembros.ministerioId, m.id));
       const unicos = new Map(req.body.membros.map((x) => [x.membroId, [...new Set(x.instrumentos)]]));
       if (unicos.size) {
@@ -267,11 +269,23 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
         })));
       }
       await auditar(tx, ctx, 'definir_membros', 'ministerios', m.id, req.body);
-      return (await listarMinisterios(tx, m.id))[0]!;
+      // Quem acabou de entrar recebe aviso no celular (menos quem fez a mudança).
+      const novos = [...unicos.keys()].filter((id) => !antes.has(id));
+      const avisar = novos.length === 0 ? [] : (await tx.select({ usuarioId: membros.usuarioId }).from(membros).where(inArray(membros.id, novos)))
+        .map((x) => x.usuarioId).filter((u): u is string => !!u && u !== ctx.usuarioId);
+      return { ministerio: (await listarMinisterios(tx, m.id))[0]!, avisar };
     });
     if (resultado === 'ministerio') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     if (resultado === 'membro') return res.code(422).send({ erro: 'membro_invalido', mensagem: 'Alguém da lista não é membro desta igreja.' });
-    return resultado;
+    if (resultado.avisar.length && opcoes.push) {
+      const mi = resultado.ministerio;
+      void opcoes.push.avisar(resultado.avisar, {
+        titulo: `Você agora faz parte do ${mi.nome}`,
+        corpo: 'A liderança pôs você no ministério. Toque para ver quem toca e os próximos encontros.',
+        url: `/ministerio/${mi.id}?igrejaId=${req.params.igrejaId}`, etiqueta: `entrou-${mi.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de quem entrou no ministério não saiu'));
+    }
+    return resultado.ministerio;
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/membros/:membroId/instrumentos', {
