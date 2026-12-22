@@ -109,6 +109,7 @@ function Musica({ item, letra, partituras, banda, tocando, aoAlternar, preparo }
     <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>}>
       {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
+      {item.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
       {mudanca && <Texto>{mudanca}</Texto>}
       {v && <MapaEmFila mapa={v.mapa} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}

@@ -60,7 +60,7 @@ function montarFonte(musica: string | null, tom: string, cifra: PartesDaCifra | 
 export const fonteDaMusica = (musica: string, tom: string | null, cifra: PartesDaCifra | null) => (tom ? montarFonte(musica, tom, cifra) : null);
 
 /** Sorteio repetível (mulberry32). */
-function sorteio(semente: number) {
+export function sorteio(semente: number) {
   let s = semente >>> 0;
   const proximo = () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -77,7 +77,7 @@ function sorteio(semente: number) {
     return copia;
   };
 }
-type Embaralhar = ReturnType<typeof sorteio>;
+export type Embaralhar = ReturnType<typeof sorteio>;
 
 /** O acorde fechado com a fundamental embaixo, para o ouvido achar a raiz. */
 const tocar = (a: Acorde) => [43 + (((a.raiz - 43) % 12) + 12) % 12, ...noTeclado(a).notas];

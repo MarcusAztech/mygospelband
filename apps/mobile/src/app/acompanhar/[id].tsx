@@ -152,6 +152,7 @@ export default function Acompanhar() {
       <ScrollView key={ordem} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
         {repertorio.length > 1 && <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />}
         <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
+        {item?.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
         {item?.versao && <MapaEmFila mapa={item.versao.mapa} />}
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
         <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />

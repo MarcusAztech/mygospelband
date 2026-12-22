@@ -8,6 +8,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter @mgb/contratos --filter @mgb/protocolo build \
  && pnpm --filter @mgb/api build \
+ && pnpm --filter @mgb/web build \
  && pnpm --config.inject-workspace-packages=true --filter @mgb/api deploy --prod /saida
 # App web na mesma origem da API (EXPO_PUBLIC_API_URL vazio = chama /v1 do próprio endereço).
 RUN cd apps/mobile && EXPO_PUBLIC_API_URL= EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 npx expo export -p web --output-dir /web
@@ -21,6 +22,8 @@ WORKDIR /app
 COPY --from=construcao /saida /app
 COPY db/migrations /app/migracoes
 COPY --from=construcao /web /app/web
+# Site de apresentação, em /site.
+COPY --from=construcao /repo/apps/web/dist /app/web/site
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \

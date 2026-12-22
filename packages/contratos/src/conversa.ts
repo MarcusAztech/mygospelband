@@ -16,7 +16,7 @@ export type MensagemConversa = z.infer<typeof MensagemConversa>;
 export const PaginaConversa = z.object({ itens: z.array(MensagemConversa), antes: z.string().nullable() });
 export type PaginaConversa = z.infer<typeof PaginaConversa>;
 
-export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(1000) });
+export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000) });
 export type EnviarMensagem = z.infer<typeof EnviarMensagem>;
 
 /** Conversas que a conta pode abrir, com a última mensagem de cada uma. */

@@ -39,6 +39,7 @@ function musica(m: ItemRepertorio): string {
   return `<li>${tom ? `<span class="tom">${escapar(tom)}</span>` : ''}<h2>${m.ordem}. ${escapar(m.titulo)}</h2>`
     + (detalhes ? `<p>${escapar(detalhes)}</p>` : '')
     + (m.canta ? `<p>Quem canta: ${escapar(m.canta.nome.split(' ')[0]!)}</p>` : '')
+    + (m.recado ? `<p><b>Neste encontro:</b> ${escapar(m.recado)}</p>` : '')
     + (mapa ? `<p class="mapa">${mapa}</p>` : '')
     + (v?.observacoes ? `<p>${escapar(v.observacoes)}</p>` : '')
     + (links ? `<p>${links}</p>` : '') + '</li>';

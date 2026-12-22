@@ -1,6 +1,6 @@
 import type { Culto } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { linkWhatsappGrupo, mensagemDoCulto } from './mensagem-culto';
+import { linkWhatsappGrupo, mensagemDoCulto, mensagemParaConversa } from './mensagem-culto';
 
 const base = { membroId: null, usuarioId: null, avatar: null, convidado: false, contato: null, tom: null, indisponivel: false, troca: null, presente: null, passouDoLimite: false };
 const culto: Culto = {
@@ -40,6 +40,10 @@ describe('mensagem do culto para o WhatsApp', () => {
       'Detalhes, cifras e confirmação: https://app/culto/1',
     ]);
   });
+  it('leva o recado de cada música logo abaixo dela', () => {
+    const t = mensagemDoCulto({ ...culto, repertorio: culto.repertorio.map((m) => (m.ordem === 1 ? { ...m, recado: 'Emenda na próxima' } : m)) }).split('\n');
+    expect(t.slice(t.indexOf('*Repertório*') + 1, t.indexOf('*Repertório*') + 4)).toEqual(['1. Primeira', '    📝 Emenda na próxima', '2. Segunda (G) · Ana canta']);
+  });
   it('diz a versão de cada música, usa o tom dela e leva um link para ouvir', () => {
     const versao = { id: '01a29a9f-0000-7000-8000-000000000008', nome: 'Ao vivo', interprete: 'Banda Exemplo', tom: 'D', bpm: null, compasso: null, duracaoSegundos: null, mapa: [], observacoes: null,
       links: [{ servico: 'cifraclub' as const, url: 'https://www.cifraclub.com.br/x' }, { servico: 'spotify' as const, url: 'https://open.spotify.com/track/1' }, { servico: 'youtube' as const, url: 'https://youtu.be/1' }] };
@@ -51,5 +55,12 @@ describe('mensagem do culto para o WhatsApp', () => {
   });
   it('gera o link do WhatsApp sem número (a pessoa escolhe o grupo)', () => {
     expect(linkWhatsappGrupo('Oi & tchau')).toBe('https://wa.me/?text=Oi%20%26%20tchau');
+  });
+  it('na conversa do ministério vai sem asteriscos e sem link', () => {
+    const t = mensagemParaConversa(culto, 'Louvor');
+    expect(t).not.toContain('*');
+    expect(t.split('\n')[0]).toMatch(/^Louvor · Domingo/);
+    expect(t).toContain('Escala');
+    expect(t).not.toContain('http');
   });
 });
