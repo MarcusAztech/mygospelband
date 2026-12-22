@@ -7,6 +7,7 @@ import { baixar } from '@/lib/baixar';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
+import { EquilibrioDoRepertorio } from '@/lib/musicas/equilibrio-cartao';
 import { dia, nomeDoArquivo, planilha, resumoDoRelatorio, textoVezes } from '@/lib/musicas/relatorio';
 import { Pilulas } from '@/lib/pilulas';
 import { PERIODOS } from '@/lib/relatorio-escala';
@@ -28,6 +29,7 @@ export default function TelaRelatorioMusicas() {
     queryFn: () => api.relatorioMusicas(token!, igrejaId!, Number(periodo)),
     enabled: !!token && !!igrejaId,
   });
+  const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!token && !!igrejaId });
   const r = rel.data;
   const maximo = r?.musicas[0]?.vezes ?? 1;
 
@@ -62,6 +64,7 @@ export default function TelaRelatorioMusicas() {
           {r.musicas.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
         </>
       )}
+      {musicas.data && igrejaId && <EquilibrioDoRepertorio musicas={musicas.data.itens} igrejaId={igrejaId} />}
     </Tela>
   );
 }
