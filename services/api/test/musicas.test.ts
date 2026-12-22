@@ -275,6 +275,19 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(await ver()).toBeNull();
   });
 
+  it('guarda o recado da música só naquele repertório', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Com recado ${rodada}`, origemDeclarada: 'Composição' })).json();
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 9 * 864e5).toISOString() })).json();
+    const marcar = (recado: unknown) => pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto.id}/repertorio`, { itens: [{ musicaId: m.id, recado }] });
+    // Quebra de linha viraria outra linha na mensagem do grupo.
+    expect((await marcar(' Começa só com voz\n e  emenda ')).json().repertorio[0].recado).toBe('Começa só com voz e emenda');
+    expect((await marcar('x'.repeat(201))).statusCode).toBe(400);
+    expect((await marcar('  ')).json().repertorio[0].recado).toBeNull();
+    // Repertório pronto também guarda.
+    const pronto = await pedir(lider, 'POST', `/igrejas/${igreja}/repertorios`, { nome: 'Com recado', itens: [{ musicaId: m.id, recado: 'Sem bateria' }] });
+    expect(pronto.json().itens[0].recado).toBe('Sem bateria');
+  });
+
   it('guarda quem canta e lembra o tom de cada pessoa', async () => {
     const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Cantada ${rodada}`, origemDeclarada: 'Composição' })).json();
     expect(m.tons).toEqual([]);

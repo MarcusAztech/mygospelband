@@ -49,7 +49,7 @@ describe('folha impressa do repertório', () => {
 
   it('texto do cadastro não vira código na página', () => {
     const mau = '<img src=x onerror="alert(1)">';
-    const h = folhaImpressa({ ...culto([{ ...item(1, mau, mau, 'a'), canta: { id: 'x', nome: mau } }]), local: mau, titulo: mau },
+    const h = folhaImpressa({ ...culto([{ ...item(1, mau, mau, 'a'), canta: { id: 'x', nome: mau }, recado: mau }]), local: mau, titulo: mau },
       [{ ...letra('a', `[${mau}]\n${mau}`), detalheOrigem: mau }], opcoes);
     expect(h).not.toContain('<img');
   });

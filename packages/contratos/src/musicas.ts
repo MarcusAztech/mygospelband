@@ -234,6 +234,8 @@ export const ItemRepertorio = z.object({
   }).nullable(),
   /** Quem canta a música neste repertório. */
   canta: z.object({ id: z.uuid(), nome: z.string() }).nullable().optional(),
+  /** Combinado só para este repertório: "começa só com voz", "emenda na próxima". O que vale sempre fica na versão. */
+  recado: z.string().nullable().optional(),
 });
 export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
 
@@ -250,11 +252,14 @@ export function linhasDoRepertorio(repertorio: ItemRepertorio[]): string[] {
     const v = m.versao;
     const tom = m.tom ?? v?.tom;
     const linha = `${i + 1}. ${m.titulo}${tom ? ` (${tom})` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`;
-    if (!v) return [linha];
+    const recado = m.recado ? [`    📝 ${m.recado}`] : [];
+    if (!v) return [linha, ...recado];
     const ouvir = PARA_OUVIR.map((s) => v.links.find((l) => l.servico === s)).find((l) => !!l);
-    return [linha, `    ${v.interprete && v.interprete !== v.nome ? `${v.nome} · ${v.interprete}` : v.nome}`, ...(ouvir ? [`    ▶ ${ouvir.url}`] : [])];
+    return [linha, `    ${v.interprete && v.interprete !== v.nome ? `${v.nome} · ${v.interprete}` : v.nome}`, ...recado, ...(ouvir ? [`    ▶ ${ouvir.url}`] : [])];
   });
 }
+
+export const MAXIMO_RECADO_MUSICA = 200;
 
 const itens = z.array(z.object({
   musicaId: z.uuid(),
@@ -262,6 +267,8 @@ const itens = z.array(z.object({
   tom: z.string().trim().max(8).optional(),
   /** Membro da igreja que canta. */
   cantaId: z.uuid().nullable().optional(),
+  /** Uma linha só: vai também na mensagem do grupo e no e-mail. */
+  recado: z.string().trim().max(MAXIMO_RECADO_MUSICA).transform((t) => t.replace(/\s+/g, ' ')).nullable().optional(),
 })).max(30);
 
 export const DefinirRepertorio = z.object({ itens });
