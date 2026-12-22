@@ -407,6 +407,13 @@
       "when": 1797944238407,
       "tag": "0057_situacao_musica",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797944741026,
+      "tag": "0060_escala_rascunho",
+      "breakpoints": true
     }
   ]
 }
