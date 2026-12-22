@@ -34,5 +34,7 @@ export const FichaMembro = z.object({
   proximas: z.array(ProximaEscala),
   /** Marcações que ainda valem (dias fixos e períodos que não acabaram), já em frase. */
   naoPode: z.array(z.string()),
+  /** "Vamos juntos" nos dois sentidos: quem a pessoa marcou e quem marcou a pessoa (família, carona). */
+  vaiJuntoCom: z.array(z.object({ membroId: z.uuid(), nome: z.string() })),
 });
 export type FichaMembro = z.infer<typeof FichaMembro>;

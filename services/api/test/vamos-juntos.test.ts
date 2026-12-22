@@ -50,6 +50,9 @@ describe.skipIf(!temBanco)('vamos juntos', () => {
     const eu = (await pedir(ana, 'GET', '/eu')).json().igrejas.find((i: { id: string }) => i.id === igreja);
     expect(eu.juntoCom).toEqual([par]);
 
+    const ficha = async (m: string) => (await pedir(lider, 'GET', `/igrejas/${igreja}/membros/${m}/ficha`)).json().vaiJuntoCom.map((x: { membroId: string }) => x.membroId);
+    expect(await ficha(mAna)).toEqual([par]);
+    expect(await ficha(par)).toEqual([mAna]);
     const depois = await violao();
     expect(depois.membroId).toBe(par);
     expect(depois.motivo).toMatch(/^vai junto com /);
