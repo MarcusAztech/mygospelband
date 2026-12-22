@@ -25,12 +25,18 @@ describe('aulas que a música pede', () => {
 
   it('o compasso vem primeiro, e são no máximo três', () => {
     expect(ids('violao', { compasso: '6/8', cifra: ['Em', 'C', 'D', 'Am', 'Bm'] })).toEqual(['violao-3-4', 'violao-2-1', 'violao-2-2']);
-    for (const i of ['teclado', 'violao', 'baixo', 'bateria'] as const) expect([i, ids(i, { compasso: '3/4' }).length]).toEqual([i, 1]);
+    for (const i of ['teclado', 'violao', 'guitarra', 'baixo', 'bateria'] as const) expect([i, ids(i, { compasso: '3/4' }).length]).toEqual([i, 1]);
   });
 
   it('lê o jeito brasileiro de escrever: D4 é Dsus4 e C9 é Cadd9', () => {
     expect(ids('violao', { cifra: ['D4', 'C9'] })).toEqual(['violao-4-3']);
     expect(ids('teclado', { cifra: ['D4'] })).toEqual(['teclado-4-1']);
+  });
+
+  it('acorde com sétima leva à aula de sétima, e não à do acorde simples', () => {
+    expect(ids('violao', { cifra: ['D7'] })).toEqual(['violao-5-2']);
+    expect(ids('teclado', { cifra: ['G7'] })).toEqual(['teclado-5-2']);
+    expect(ids('violao', { cifra: ['A', 'E'] })).toEqual(['violao-5-1']);
   });
 
   it('cada instrumento olha para o que é dele', () => {

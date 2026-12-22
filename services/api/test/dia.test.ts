@@ -155,6 +155,10 @@ describe('conquistas', () => {
     const ganha = (n: number) => conquistas({ ...nada, trilhas: quatro, progresso: [1, 2, 3, 4].slice(0, n).map((i) => feita(`violao-${i}-1`)) })
       .filter((c) => c.ganha && ['trilha-1', 'no-culto'].includes(c.id)).map((c) => c.id);
     expect([ganha(2), ganha(3), ganha(4)]).toEqual([[], ['trilha-1'], ['trilha-1', 'no-culto']]);
+    const cinco = [{ instrumento: 'violao' as const, modulos: [1, 2, 3, 4, 5].map(modulo) }];
+    const com = (n: number) => conquistas({ ...nada, trilhas: cinco, progresso: [1, 2, 3, 4, 5].slice(0, n).map((i) => feita(`violao-${i}-1`)) })
+      .filter((c) => c.ganha && ['no-culto', 'com-a-banda'].includes(c.id)).map((c) => c.id);
+    expect([com(4), com(5)]).toEqual([['no-culto'], ['no-culto', 'com-a-banda']]);
   });
   it('ids não se repetem e ninguém começa com conquista', () => {
     const lista = conquistas(nada);

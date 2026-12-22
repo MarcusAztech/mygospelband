@@ -21,6 +21,14 @@ const EM_RE = [
   { nome: 'D', notas: [A - 12, D, F + 1] }, { nome: 'A', notas: [A - 12, C + 1, E] },
   { nome: 'Bm', notas: [B - 12, D, F + 1] }, { nome: 'G', notas: [B - 12, D, G] },
 ];
+const EM_LA = [
+  { nome: 'A', notas: [A - 12, C + 1, E] }, { nome: 'E', notas: [G - 11, B - 12, E] },
+  { nome: 'F#m', notas: [A - 12, C + 1, F + 1] }, { nome: 'D', notas: [A - 12, D, F + 1] },
+];
+const SETIMA = {
+  D: { nome: 'D7', notas: [A - 12, C, D, F + 1] },
+  G: { nome: 'G7', notas: [G - 12, B - 12, D, F] },
+};
 const SUS = {
   G: { nome: 'Gsus4', notas: [G - 12, C, D] },
   D: { nome: 'Dsus4', notas: [A - 12, D, G] },
@@ -282,6 +290,55 @@ export const aulasTeclado: Aula[] = [
     dica: 'Ninguém pode sair da oração lembrando do teclado. Se reparou, estava alto.',
     exercicios: [
       { id: 'a', tipo: 'acompanhar', instrucao: 'Um acorde a cada dois compassos: G, D, Em, C.', bpm: 60, ...noTempo(EM_SOL, 8) },
+    ],
+  },
+  {
+    id: 'teclado-5-1', titulo: 'O tom de Lá', minutos: 9,
+    teoria: [
+      'Lá maior aparece muito quando a banda sobe o tom de uma música em Sol. Os acordes principais são A, E, F#m e D.',
+      'São três teclas pretas: Dó#, Fá# e Sol#. O Mi maior (E) é Mi, Sol#, Si; o Fá# menor (F#m) é Fá#, Lá, Dó#.',
+    ],
+    dica: 'Deixe a mão um pouco mais para dentro do teclado. Perto da borda, a tecla preta parece longe.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Toque A, E, F#m e D.', acordes: EM_LA },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'No tempo, um por compasso.', bpm: 70, ...noTempo(EM_LA, 4) },
+    ],
+  },
+  {
+    id: 'teclado-5-2', titulo: 'A sétima que puxa de volta', minutos: 8,
+    teoria: [
+      'O acorde com 7 ganha uma nota: a que fica um tom abaixo da fundamental de cima. D7 é Ré, Fá#, Lá, Dó.',
+      'Essa nota quer descer. D7 puxa para G, e G7 puxa para C.',
+    ],
+    dica: 'Um acorde com 7 antes do refrão avisa que ele vem. Em todo acorde, vira outro estilo.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Toque D7 e descanse em G.', acordes: [SETIMA.D, EM_SOL[0]!] },
+      { id: 'b', tipo: 'progressao', instrucao: 'Agora G7 e descanse em C.', acordes: [SETIMA.G, EM_SOL[3]!] },
+      { id: 'c', tipo: 'acompanhar', instrucao: 'No tempo: G, G7, C, D7 e G.', bpm: 70, ...noTempo([EM_SOL[0]!, SETIMA.G, EM_SOL[3]!, SETIMA.D, EM_SOL[0]!], 4) },
+    ],
+  },
+  {
+    id: 'teclado-5-3', titulo: 'Subir o tom no último refrão', minutos: 9,
+    teoria: [
+      'Para subir de Sol para Lá sem susto, toque antes o acorde que puxa para o tom novo. Para chegar em A, ele é o E.',
+      'Depois do E, a banda inteira já está em Lá: o que era G, D, Em, C agora é A, E, F#m, D.',
+    ],
+    dica: 'Combine quem dá o sinal. Metade da banda em Sol e metade em Lá não é arranjo.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'A passagem: G, C, E, A.', acordes: [EM_SOL[0]!, EM_SOL[3]!, EM_LA[1]!, EM_LA[0]!] },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'No tempo: G, D, Em, C, sobe com E e segue em A, E, F#m, D.', bpm: 70, ...noTempo([...EM_SOL, EM_LA[1]!, ...EM_LA], 4) },
+    ],
+  },
+  {
+    id: 'teclado-5-4', titulo: 'Estrofe vazia, refrão cheio', minutos: 8,
+    teoria: [
+      'Uma música cresce quando a banda começa com pouco. Na estrofe, um acorde longo basta; no refrão, toque mais vezes.',
+      'Aqui são quatro compassos com dois acordes longos e depois dois compassos trocando a cada dois tempos.',
+    ],
+    dica: 'Se a estrofe já está cheia, o refrão não tem para onde ir. Sobra só volume.',
+    exercicios: [
+      { id: 'a', tipo: 'acompanhar', instrucao: 'G e C longos na estrofe; no refrão, G, D, Em, C a cada dois tempos.', bpm: 72, tempos: 24,
+        acordes: [{ ...EM_SOL[0]!, tempo: 0 }, { ...EM_SOL[3]!, tempo: 8 }, ...EM_SOL.map((a, i) => ({ ...a, tempo: 16 + i * 2 }))] },
     ],
   },
 ];

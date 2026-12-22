@@ -91,6 +91,20 @@ describe('reconhecer acorde', () => {
   it.each(DO_CULTO)('%s do módulo "No culto" passa', (nome, notas) => {
     expect(reconhecerAcorde(cromaDe(acorde(notas), TAXA), notas, nome).certo).toBe(true);
   });
+  // Formas do módulo "Com a banda": sétimas, pestana de F#m e os acordes pequenos de Lá.
+  const COM_A_BANDA: [string, number[]][] = [
+    ['D7', [50, 57, 60, 66]], ['G7', [43, 47, 50, 55, 59, 65]], ['E7', [40, 47, 50, 56, 59, 64]],
+    ['A', [57, 61, 64]], ['E', [56, 59, 64]], ['F#m', [57, 61, 66]],
+  ];
+  it.each(COM_A_BANDA)('%s do módulo "Com a banda" passa', (nome, notas) => {
+    expect(reconhecerAcorde(cromaDe(acorde(notas), TAXA), notas, nome).certo).toBe(true);
+  });
+  it('sem a sétima, o acorde com 7 não passa', () => {
+    const [d7, g7, e7] = COM_A_BANDA.map((d) => d[1]) as [number[], number[], number[]];
+    for (const [simples, pedido, nome] of [[FORMAS.D!, d7, 'D7'], [FORMAS.G!, g7, 'G7'], [FORMAS.E!, e7, 'E7']] as const) {
+      expect([nome, reconhecerAcorde(cromaDe(acorde(simples), TAXA), pedido, nome).certo]).toEqual([nome, false]);
+    }
+  });
   it('o acorde simples não passa no lugar do acorde com nota a mais ou trocada', () => {
     const [em7, cadd9, dsus4] = DO_CULTO.map((d) => d[1]) as [number[], number[], number[]];
     expect(reconhecerAcorde(cromaDe(acorde(FORMAS.Em!), TAXA), em7, 'Em7')).toMatchObject({ certo: false, nome: 'Em' });
