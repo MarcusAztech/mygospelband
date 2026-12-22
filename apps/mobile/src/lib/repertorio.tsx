@@ -15,6 +15,7 @@ import { conferirLista } from './musicas/conferir-lista';
 import { ColarRepertorio, type Colada } from './musicas/colar-repertorio-tela';
 import { Declaracao } from './musicas/comunidade';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
+import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from './musicas/andamento';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { parecidas } from './musicas/parecidas';
 import { usePelaLetra } from './musicas/pela-letra';
@@ -65,9 +66,11 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'momento' | null>(null);
   const [tema, setTema] = useState<string | null>(null);
   const [combina, setCombina] = useState(false);
+  const [andamento, setAndamento] = useState<Andamento | null>(null);
   const [quantas, setQuantas] = useState(PAGINA);
   // Só os momentos que alguma música em uso tem viram filtro.
   const temas = useMemo(() => TEMAS.filter((t) => (musicas.data?.itens ?? []).some((m) => emUso(m) && m.temas.includes(t))), [musicas.data]);
+  const andamentos = useMemo(() => opcoesDeAndamento((musicas.data?.itens ?? []).filter(emUso)), [musicas.data]);
   const ultimoTom = itens[itens.length - 1]?.tom ?? '';
   const possiveis = useMemo(() => {
     const jaTem = new Set(itens.map((i) => i.musicaId));
@@ -75,8 +78,8 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
     const doGrupo = busca ? [] : grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : [];
     const base = doGrupo.length > 0 ? doGrupo : daIgrejaPrimeiro(musicas.data?.itens ?? []);
     return filtrarMusicas(base, busca, !busca && grupo === 'momento' ? tema : null)
-      .filter((m) => !jaTem.has(m.id) && (busca || (emUso(m) && (!combina || !ultimoTom || passaFacil(ultimoTom, tomSugerido(m, versaoPrincipal(m)))))));
-  }, [busca, musicas.data, itens, grupo, pedidas, esquecidas, tema, combina, ultimoTom]);
+      .filter((m) => !jaTem.has(m.id) && (busca || (emUso(m) && (!andamento || andamentoDaMusica(m) === andamento) && (!combina || !ultimoTom || passaFacil(ultimoTom, tomSugerido(m, versaoPrincipal(m)))))));
+  }, [busca, musicas.data, itens, grupo, pedidas, esquecidas, tema, combina, ultimoTom, andamento]);
   const encontradas = possiveis.slice(0, busca ? 8 : quantas);
 
   const letra = usePelaLetra({ igrejaId, token, busca, musicas: musicas.data?.itens ?? NENHUMA });
@@ -160,6 +163,9 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {!busca && grupo === 'momento' && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => { setTema(t === tema ? null : t); setQuantas(PAGINA); }} />
       )}
+      {!busca && andamentos.length > 0 && (
+        <Pilulas opcoes={andamentos} valor={andamento} aoEscolher={(a) => { setAndamento(a === andamento ? null : a); setQuantas(PAGINA); }} />
+      )}
       {!busca && ultimoTom !== '' && (
         <Declaracao valor={combina} aoMudar={(v) => { setCombina(v); setQuantas(PAGINA); }}>{`Só as que combinam com ${ultimoTom}, o tom da última`}</Declaracao>
       )}
@@ -180,7 +186,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
         </Pressable>
       ))}
       {!busca && possiveis.length > quantas && itens.length < MAXIMO_ITENS && <Fila><Acao titulo={`Mostrar mais (${possiveis.length - quantas})`} rotulo="Mostrar mais músicas" aoTocar={() => setQuantas((q) => q + 10)} /></Fila>}
-      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : (tema && grupo === 'momento') || combina ? 'Nenhuma com esse filtro.' : 'Não há outras músicas no catálogo.'}</Texto>}
+      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : (tema && grupo === 'momento') || combina || andamento ? 'Nenhuma com esse filtro.' : 'Não há outras músicas no catálogo.'}</Texto>}
       <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
     </>
   );
