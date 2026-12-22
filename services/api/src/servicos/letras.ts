@@ -1,5 +1,5 @@
-import type { DecidirRetirada, Letra, LetraEncontrada, PedidoRetirada, PedirRetirada, SalvarLetra } from '@mgb/contratos';
-import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
+import type { DecidirRetirada, Letra, PaginaLetras, LetraEncontrada, PedidoRetirada, PedirRetirada, SalvarLetra } from '@mgb/contratos';
+import { and, asc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Transacao } from '../db/cliente.js';
 import { versaoRetirada } from './partituras.js';
@@ -32,6 +32,15 @@ export async function letrasDoCulto(tx: Transacao, cultoId: string): Promise<Let
     .where(eq(repertorios.cultoId, cultoId)).orderBy(asc(repertorioItens.ordem));
   // A mesma versão pode aparecer duas vezes no culto; a letra vai uma vez só.
   return [...new Map(linhas.map((l) => [l.versaoId, paraLetra(l)])).values()];
+}
+
+/** Todas as letras da igreja, sem as que foram retiradas. */
+export async function letrasDaIgreja(tx: Transacao, igrejaId: string, depois: string | undefined, limite: number): Promise<PaginaLetras> {
+  const linhas = await tx.select(colunas).from(versaoLetras).innerJoin(musicaVersoes, eq(musicaVersoes.id, versaoLetras.versaoId))
+    .where(and(eq(versaoLetras.igrejaId, igrejaId), isNull(versaoLetras.retiradaEm), depois ? gt(versaoLetras.versaoId, depois) : undefined))
+    .orderBy(asc(versaoLetras.versaoId)).limit(limite + 1);
+  const itens = linhas.slice(0, limite).map(paraLetra);
+  return { itens, depois: linhas.length > limite ? itens.at(-1)!.versaoId : null };
 }
 
 /** Cria ou troca a letra. 'versao' = não é uma versão desta igreja; 'retirada' = saiu a pedido de quem tem o direito. */

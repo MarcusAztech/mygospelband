@@ -1,6 +1,6 @@
-import { acordesPorParte } from '@mgb/contratos';
+import { acordesPorParte, type ItemRepertorio, type Letra, type Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { decodificar, ehChordPro, gravarChordPro, lerChordPro, nomeDeArquivo } from './chordpro';
+import { decodificar, ehChordPro, gravarChordPro, lerChordPro, livroDaIgreja, livroDoCulto, separarMusicas, nomeDeArquivo } from './chordpro';
 
 const ARQUIVO = `\uFEFF{title: Canção de Exemplo}
 {key: Bb}\r
@@ -49,6 +49,16 @@ describe('ChordPro', () => {
   it('abre arquivo antigo de Windows com os acentos certos', () => {
     expect(decodificar(new Uint8Array([0x63, 0x61, 0x6e, 0xe7, 0xe3, 0x6f]).buffer)).toBe('canção');
     expect(decodificar(new TextEncoder().encode('canção').buffer as ArrayBuffer)).toBe('canção');
+  });
+
+  it('junta a igreja inteira por ordem de nome e o culto no tom dele', () => {
+    const v = (id: string, tom: string | null) => ({ id, interprete: null, bpm: null, compasso: null, tom });
+    const letras = [{ versaoId: 'z', conteudo: '[G]Zelo', tom: 'G' }, { versaoId: 'a', conteudo: '[D]Água', tom: null }, { versaoId: 'r', conteudo: null, tom: 'C' }] as Letra[];
+    const musicas = [{ titulo: 'Zelo', autores: ['Ana'], versoes: [v('z', 'G'), v('r', 'C')] }, { titulo: 'Água', autores: [], versoes: [v('a', 'D')] }] as unknown as Musica[];
+    expect(separarMusicas(livroDaIgreja(musicas, letras))).toEqual(['{title: Água}\n\n[D]Água\n', '\n{title: Zelo}\n{composer: Ana}\n{key: G}\n\n[G]Zelo\n']);
+    const culto = [{ ordem: 2, titulo: 'Água', tom: 'E', versao: v('a', 'D') }, { ordem: 1, titulo: 'Zelo', tom: 'Bb', versao: v('z', 'G') }, { ordem: 3, titulo: 'Sem versão', tom: 'C', versao: null }] as unknown as ItemRepertorio[];
+    // Sem saber o tom em que "Água" foi escrita, os acordes saem como estão e o tom não é informado.
+    expect(livroDoCulto(culto, letras)).toBe('{title: Zelo}\n{key: Bb}\n\n[Bb]Zelo\n\n{new_song}\n{title: Água}\n\n[D]Água\n');
   });
 
   it('dá um nome de arquivo que qualquer sistema aceita', () => {

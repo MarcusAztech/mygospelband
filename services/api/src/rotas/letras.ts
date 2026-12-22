@@ -1,5 +1,5 @@
 import {
-  DecidirRetirada, Erro, Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, PedirRetirada, SalvarLetra,
+  DecidirRetirada, Erro, Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, PaginaLetras, PedirRetirada, SalvarLetra,
 } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { souRevisor } from '../servicos/comunidade.js';
 import {
-  apagarLetra, buscarLetra, decidirRetirada, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra,
+  apagarLetra, buscarLetra, decidirRetirada, letrasDaIgreja, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra,
 } from '../servicos/letras.js';
 
 const seguranca = [{ bearer: [] }];
@@ -106,6 +106,20 @@ export const rotasLetras: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
       if (!ctx) return;
       const itens = await comContexto(app.banco, ctx, (tx) => letrasDoCulto(tx, req.params.cultoId));
       return itens ? { itens } : res.code(404).send(naoAchei('Culto não encontrado.'));
+    });
+
+    privado.get('/igrejas/:igrejaId/letras', {
+      schema: {
+        summary: 'Todas as letras da igreja, em páginas, para guardar uma cópia (liderança)',
+        description: 'As letras retiradas a pedido de quem tem o direito não vêm.',
+        tags: ['músicas'], operationId: 'letrasDaIgreja', security: seguranca,
+        params: ParamIgreja, querystring: z.object({ depois: z.uuid().optional(), limite: z.coerce.number().int().min(1).max(100).default(100) }),
+        response: { 200: PaginaLetras, 400: Erro, 401: Erro, 403: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+      if (!ctx) return;
+      return comContexto(app.banco, ctx, (tx) => letrasDaIgreja(tx, ctx.igrejaId, req.query.depois, req.query.limite));
     });
 
     // ---------- Revisão dos pedidos ----------

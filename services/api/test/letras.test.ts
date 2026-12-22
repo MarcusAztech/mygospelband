@@ -55,6 +55,24 @@ describe.skipIf(!temBanco)('letra com cifra da igreja', () => {
     expect((await pedir(lider, 'PUT', url, { ...letra, conteudo: '   G\nsegredo-da-letra' })).json().conteudo).toBe('   G\nsegredo-da-letra');
   });
 
+  it('a liderança baixa todas as letras da igreja em páginas', async () => {
+    const cria = async (t: string) => {
+      const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: t, origemDeclarada: 'Composição', versao: { nome: 'Original' } })).json();
+      await pedir(lider, 'PUT', `/igrejas/${igreja}/musicas/${m.id}/versoes/${m.versoes[0].id}/letra`, letra);
+      return m;
+    };
+    const novas = [await cria(`Página A ${rodada}`), await cria(`Página B ${rodada}`)];
+    const p1 = (await pedir(lider, 'GET', `/igrejas/${igreja}/letras?limite=2`)).json();
+    expect(p1.itens).toHaveLength(2);
+    const p2 = (await pedir(lider, 'GET', `/igrejas/${igreja}/letras?limite=2&depois=${p1.depois}`)).json();
+    expect(p2.depois).toBeNull();
+    expect([...p1.itens, ...p2.itens].map((l: { versaoId: string }) => l.versaoId).sort()).toEqual([versao, ...novas.map((m) => m.versoes[0].id)].sort());
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/letras`)).statusCode).toBe(403);
+    expect((await pedir(outro, 'GET', `/igrejas/${igreja}/letras`)).statusCode).toBe(404);
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/letras`)).json()).toEqual({ itens: [], depois: null });
+    for (const m of novas) await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${m.id}`);
+  });
+
   it('outra igreja não lê, não salva e não apaga, e o texto não vai para a auditoria nem para a comunidade', async () => {
     expect((await pedir(outro, 'GET', url)).statusCode).toBe(404);
     const pelaMinha = url.replace(igreja, outraIgreja);
@@ -97,6 +115,7 @@ describe.skipIf(!temBanco)('letra com cifra da igreja', () => {
     expect((await pedir(revisor, 'POST', `/revisao/pedidos/${id}`, decisao)).statusCode).toBe(404);
 
     expect((await pedir(musico, 'GET', url)).json()).toMatchObject({ conteudo: null, retirada: { motivo: 'Pedido da autora' } });
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/letras`)).json().itens).toEqual([]);
     expect((await dono.query('select conteudo from versao_letras where versao_id = $1', [versao])).rows).toEqual([{ conteudo: null }]);
     expect((await pedir(lider, 'PUT', url, letra)).statusCode).toBe(409);
     expect((await pedir(lider, 'DELETE', url)).statusCode).toBe(404);

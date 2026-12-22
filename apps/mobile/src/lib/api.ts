@@ -5,7 +5,7 @@ import {
 import { FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
-import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
+import { Letra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
@@ -333,6 +333,17 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, Letra, { metodo: 'PUT', corpo, token }),
   apagarLetra: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/letra`, z.null(), { metodo: 'DELETE', token }),
+  /** Junta as páginas: a cópia sai inteira ou não sai. */
+  letrasDaIgreja: async (token: string, igrejaId: string): Promise<Letra[]> => {
+    const todas: Letra[] = [];
+    let depois: string | null = null;
+    do {
+      const p: PaginaLetras = await pedir(`/v1/igrejas/${igrejaId}/letras${depois ? `?depois=${depois}` : ''}`, PaginaLetras, { token });
+      todas.push(...p.itens);
+      depois = p.depois;
+    } while (depois);
+    return todas;
+  },
   letrasDoCulto: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/letras`, ListaLetras, { token }),
   partituras: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>

@@ -1,5 +1,5 @@
 import { TEMAS } from '@mgb/contratos';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,7 +9,8 @@ import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
-import { Acao } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso } from '@/lib/musicas/campos-musica';
+import { livroDaIgreja } from '@/lib/musicas/chordpro';
 import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_TEMA, oQueFalta, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
@@ -39,6 +40,11 @@ export default function Musicas() {
   const faltando = useMemo(() => (igrejaId ? incompletas(todas) : []), [igrejaId, todas]);
   const daPlanilha = useMemo(() => (igrejaId ? musicasDaPlanilha(todas) : []), [igrejaId, todas]);
   const iguais = useMemo(() => (lider ? mesmoNome(todas).length : 0), [lider, todas]);
+  const copia = useMutation({
+    mutationFn: () => api.letrasDaIgreja(token!, igrejaId!),
+    onSuccess: (letras) => { if (letras.length > 0) baixar(livroDaIgreja(todas, letras), `cifras-da-igreja-${new Date().toLocaleDateString('sv-SE')}.cho`, 'text/plain'); },
+  });
+  const [mais, setMais] = useState(false);
   const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'faltando' | null>(null);
   const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : grupo === 'faltando' ? faltando : [];
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
@@ -56,12 +62,22 @@ export default function Musicas() {
           <View style={estilos.botao}><Botao secundario titulo="Repertórios" onPress={() => router.push({ pathname: '/repertorios', params: { igrejaId } })} /></View>
         </View>
       )}
-      {igrejaId && <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />}
-      {igrejaId && temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
-      {igrejaId && <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />}
-      {Platform.OS === 'web' && daPlanilha.length > 0 && (
-        <Acao titulo={`Baixar as músicas da igreja em planilha (${daPlanilha.length})`}
-          aoTocar={() => baixar(planilhaDasMusicas(daPlanilha), `musicas-da-igreja-${new Date().toLocaleDateString('sv-SE')}.csv`)} />
+      {igrejaId && <Acao titulo={mais ? 'Fechar as opções' : 'Trazer, baixar e relatórios'} aoTocar={() => setMais((m) => !m)} />}
+      {igrejaId && mais && (
+        <Cartao>
+          <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
+          {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
+          <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
+          {Platform.OS === 'web' && daPlanilha.length > 0 && (
+            <Acao titulo={`Baixar as músicas da igreja em planilha (${daPlanilha.length})`}
+              aoTocar={() => baixar(planilhaDasMusicas(daPlanilha), `musicas-da-igreja-${new Date().toLocaleDateString('sv-SE')}.csv`)} />
+          )}
+          {lider && temArquivos && daPlanilha.length > 0 && (
+            <Acao titulo={copia.isPending ? 'Juntando as cifras…' : 'Baixar todas as cifras da igreja'} aoTocar={() => { if (!copia.isPending) copia.mutate(); }} />
+          )}
+          {copia.isError && <Aviso>{copia.error.message}</Aviso>}
+          {copia.data?.length === 0 && <Texto suave>A igreja ainda não tem cifras guardadas.</Texto>}
+        </Cartao>
       )}
       {igrejaId && iguais > 0 && <Acao titulo={`Ver músicas com o mesmo nome (${iguais})`} aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}
       {!carregando && !!token && !igrejaId && (
