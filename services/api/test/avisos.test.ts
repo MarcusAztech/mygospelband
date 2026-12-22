@@ -38,6 +38,13 @@ describe('assinatura dos links', () => {
     const falta = mensagemDoAviso({ ...base, tipo: 'sem_resposta', tipo_evento: 'ensaio' }, 'https://x', SEGREDO_TESTE);
     expect(falta.assunto).toMatch(/^Falta sua resposta: /);
     expect(falta.texto).toContain('na escala do ensaio da');
+    // Chegada e recado vão para quem toca, não para a liderança no "recusou".
+    const comRecado = { ...base, chegada_min: 60, observacao: 'Roupa preta' };
+    for (const tipo of ['escalado', 'lembrete', 'sem_resposta'] as const) {
+      const t = mensagemDoAviso({ ...comRecado, tipo }, 'https://x', SEGREDO_TESTE).texto;
+      expect(t).toContain('Função: Violão\nChegar às 19:00 (1h antes)\nRecado da liderança: Roupa preta');
+    }
+    expect(mensagemDoAviso({ ...comRecado, tipo: 'recusou' }, 'https://x', SEGREDO_TESTE).texto).not.toContain('Roupa preta');
     expect(falta.texto).toContain('/v1/avisos/escala/');
   });
 });
@@ -66,7 +73,7 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
   /** Cria um culto e põe o músico na escala; volta o relógio da escala para parecer antiga. */
   async function escalar(horasAteCulto: number, criadaHaHoras: number): Promise<string> {
     const data = new Date(Date.now() + horasAteCulto * 3600_000).toISOString();
-    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, local: 'Templo' })).json().id;
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data, local: 'Templo', chegadaMin: 30, observacao: 'Roupa preta' })).json().id;
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: membroMusico, funcao: 'Baixo' });
     expect(r.statusCode).toBe(201);
     const id = (r.json().escala as { id: string; membroId: string | null }[]).find((x) => x.membroId === membroMusico)!.id;
@@ -105,6 +112,7 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     const m = doMusico().filter((x) => x.assunto.startsWith('Você está na escala'));
     expect(m).toHaveLength(1);
     expect(m[0]!.texto).toContain('Baixo');
+    expect(m[0]!.texto).toMatch(/Chegar às \d\d:\d\d \(30 min antes\)\nRecado da liderança: Roupa preta/);
     expect(m[0]!.texto).toContain(`${URL}/v1/avisos/escala/${escalaLonge}?t=${assinar(SEGREDO_TESTE, 'escala', escalaLonge)}`);
     expect(m[0]!.texto).toContain('/v1/avisos/parar?u=');
   });
