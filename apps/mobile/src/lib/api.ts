@@ -107,6 +107,10 @@ export const api = {
   aceitarConvite: (token: string, codigo: string) =>
     pedir('/v1/convites/aceitar', z.object({ igrejaId: z.uuid() }), { metodo: 'POST', corpo: { codigo }, token }),
   cultos: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/cultos`, ListaCultos, { token }),
+  cultosEntre: (token: string, igrejaId: string, de: Date, ate: Date) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos?de=${encodeURIComponent(de.toISOString())}&ate=${encodeURIComponent(ate.toISOString())}`, ListaCultos, { token }),
+  copiarEscala: (token: string, igrejaId: string, cultoId: string, deCultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/copiar-escala/${deCultoId}`, EquipeEscalada, { metodo: 'POST', token }),
   confirmarEscala: (token: string, igrejaId: string, escalaId: string, confirmacao: 'confirmado' | 'recusado') =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/confirmacao`, z.object({ confirmacao: z.string() }),
       { metodo: 'POST', corpo: { confirmacao }, token }),
