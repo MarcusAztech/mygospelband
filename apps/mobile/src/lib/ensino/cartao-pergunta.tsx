@@ -2,19 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
 import { Cartao, Texto } from '@/lib/componentes';
-import { tocarAcordes } from '@/lib/ensino/som';
-import { sinalDaOpcao, type Som } from '@/lib/ensino/treino-ouvido';
+import { sinalDaOpcao } from '@/lib/ensino/treino-ouvido';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 
 const MARCA = { certa: '✓', errada: '✕' };
 
-/** O que toda pergunta de ouvido tem na tela. O som de cada opção é de quem usa. */
+/** O que toda pergunta de ouvido tem na tela. */
 export interface PerguntaNaTela { pergunta: string; contexto?: string; opcoes: { rotulo: string }[]; certa: number; explicacao: string }
 
-/** Pergunta de ouvido: ouvir, escolher e, depois da resposta, comparar o som das opções. */
-export function CartaoPergunta({ p, sons, etapa, total, resposta, aoResponder, aoAvancar }: {
-  p: PerguntaNaTela; sons: (opcao: number) => Som[]; etapa: number; total: number; resposta: number | null;
+/** Pergunta de ouvido: ouvir, escolher e, depois da resposta, comparar o som das opções. `tocarOpcao` devolve como parar, ou nulo sem som. */
+export function CartaoPergunta({ p, tocarOpcao, etapa, total, resposta, aoResponder, aoAvancar }: {
+  p: PerguntaNaTela; tocarOpcao: (opcao: number) => (() => void) | null; etapa: number; total: number; resposta: number | null;
   aoResponder: (opcao: number) => void; aoAvancar: () => void;
 }) {
   const [ouviu, setOuviu] = useState(false);
@@ -23,7 +22,7 @@ export function CartaoPergunta({ p, sons, etapa, total, resposta, aoResponder, a
   useEffect(() => () => parar.current?.(), []);
   const tocar = (opcao: number) => {
     parar.current?.();
-    parar.current = tocarAcordes(sons(opcao));
+    parar.current = tocarOpcao(opcao);
     if (parar.current) setOuviu(true);
     else setSemSom(true);
   };
