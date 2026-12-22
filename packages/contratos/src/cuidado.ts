@@ -62,7 +62,7 @@ export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { m
     } else if (!c.temProxima && agora.getTime() - c.p.entrouEm.getTime() >= DIAS_NOVATO * DIA
       && (!c.ultima || agora.getTime() - c.ultima.getTime() >= DIAS_PARADO * DIA)) {
       const dias = c.ultima ? Math.floor((agora.getTime() - c.ultima.getTime()) / DIA) : null;
-      itens.push({ ...base, alerta: 'parado', frase: dias ? `${primeiro} não toca há ${dias} dias e não tem nada marcado.` : `${primeiro} ainda não tocou nos últimos 90 dias.` });
+      itens.push({ ...base, alerta: 'parado', frase: dias ? `${primeiro} não toca há ${dias} dias e não tem nada marcado.` : `${primeiro} ainda não tocou nos últimos 90 dias. Que tal escalar como aprendiz junto com alguém?` });
     }
   }
   const ordem: Record<AlertaEquipe, number> = { recusando: 0, puxado: 1, parado: 2 };

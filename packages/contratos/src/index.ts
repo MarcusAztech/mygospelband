@@ -188,6 +188,8 @@ export const ItemEscala = z.object({
   choque: z.string().nullable().optional(),
   /** Ainda não publicada: só a liderança recebe esta linha, e a pessoa não foi avisada. */
   rascunho: z.boolean().optional(),
+  /** Aprendiz (estágio): toca junto com alguém da função para aprender; não ocupa vaga. */
+  aprendiz: z.boolean().optional(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -249,6 +251,8 @@ export const Escalar = z.object({
   tom: z.string().trim().max(8).optional(),
   /** true = só a liderança vê até publicar; false = avisa a pessoa. Sem o campo, segue o que já está no encontro. */
   rascunho: z.boolean().optional(),
+  /** Entra como aprendiz (estágio): acompanha a função sem ocupar a vaga. */
+  aprendiz: z.boolean().optional(),
 }).refine((e) => !!e.membroId !== !!e.convidado, { message: 'Informe o membro ou o convidado (um dos dois).' });
 export type Escalar = z.infer<typeof Escalar>;
 

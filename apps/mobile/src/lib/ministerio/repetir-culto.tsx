@@ -12,7 +12,7 @@ import { cores, espaco, fontes, raio } from '../tema';
 
 const MOTIVOS = { ja_escalado: 'já estava', indisponivel: 'não pode na data', no_limite: 'chegou no limite do mês', em_outro_encontro: 'está em outro encontro perto' } as const;
 
-function Marcar({ rotulo, ligado, aoTrocar }: { rotulo: string; ligado: boolean; aoTrocar: () => void }) {
+export function Marcar({ rotulo, ligado, aoTrocar }: { rotulo: string; ligado: boolean; aoTrocar: () => void }) {
   return (
     <Pressable accessibilityRole="checkbox" aria-checked={ligado} onPress={aoTrocar} style={estilos.marcar}>
       <View style={[estilos.caixa, ligado && estilos.caixaLigada]}>{ligado && <Text style={estilos.visto}>✓</Text>}</View>

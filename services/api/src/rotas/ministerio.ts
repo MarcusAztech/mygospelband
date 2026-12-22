@@ -306,7 +306,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       description: 'Se o membro marcou indisponibilidade na data, escala mesmo assim e avisa em "indisponivel". '
         + 'Para quem não é da igreja, mande "convidado" (nome e contato) no lugar de "membroId". '
         + 'Com rascunho=true, só a liderança vê até publicar e ninguém é avisado. '
-        + 'A mesma pessoa pode ser escalada em mais de uma função (uma chamada por função).',
+        + 'A mesma pessoa pode ser escalada em mais de uma função (uma chamada por função). '
+        + 'Com aprendiz=true a pessoa entra em estágio: acompanha a função sem ocupar a vaga do ministério.',
       tags: ['ministério'], operationId: 'escalar', security: seguranca,
       params: ParamCulto, body: Escalar,
       response: { 201: Culto, 401: Erro, 403: Erro, 404: Erro },
@@ -331,7 +332,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         const [e] = await tx.insert(escalas).values({
           igrejaId: ctx.igrejaId, cultoId: c.id, membroId: membroId ?? null,
           convidadoNome: convidado?.nome ?? null, convidadoContato: convidado?.contato || null,
-          funcao: req.body.funcao, tom: req.body.tom ?? null, rascunho,
+          funcao: req.body.funcao, tom: req.body.tom ?? null, rascunho, aprendiz: req.body.aprendiz ?? false,
         }).returning();
         await auditar(tx, ctx, 'escalar', 'escalas', e!.id, { ...req.body, rascunho });
       } else if (repetida.rascunho && !rascunho) {

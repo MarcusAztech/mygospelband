@@ -135,9 +135,9 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, Culto, { metodo: 'PATCH', corpo: mudancas, token }),
   cancelarCulto: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, z.null(), { metodo: 'DELETE', token }),
-  escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string, rascunho?: boolean) =>
+  escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string, rascunho?: boolean, aprendiz?: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
-      { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined, rascunho }, token }),
+      { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined, rascunho, aprendiz: aprendiz || undefined }, token }),
   publicarEscala: (token: string, igrejaId: string, cultoIds: string[]) =>
     pedir(`/v1/igrejas/${igrejaId}/escala/publicar`, EscalaPublicada, { metodo: 'POST', corpo: { cultoIds }, token }),
   desescalar: (token: string, igrejaId: string, escalaId: string) =>

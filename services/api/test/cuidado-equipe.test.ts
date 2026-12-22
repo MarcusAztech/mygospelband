@@ -24,7 +24,7 @@ describe('regra do cuidado com a equipe', () => {
     ], agora);
     expect(r.itens.map((i) => [i.nome, i.alerta])).toEqual([['Bia', 'recusando'], ['Caio', 'puxado'], ['Ana Lima', 'parado'], ['Fê', 'parado']]);
     expect(r.itens.find((i) => i.nome === 'Ana Lima')!.frase).toBe('Ana não toca há 60 dias e não tem nada marcado.');
-    expect(r.itens.find((i) => i.nome === 'Fê')!.frase).toBe('Fê ainda não tocou nos últimos 90 dias.');
+    expect(r.itens.find((i) => i.nome === 'Fê')!.frase).toBe('Fê ainda não tocou nos últimos 90 dias. Que tal escalar como aprendiz junto com alguém?');
     expect(r.mediaVezes30).toBe(0.9);
   });
 });

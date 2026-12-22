@@ -44,6 +44,7 @@ describe('vagas do ministério', () => {
     const vagas = [{ instrumento: 'voz' as const, quantidade: 2 }, { instrumento: 'baixo' as const, quantidade: 1 }, { instrumento: 'teclado' as const, quantidade: 1 }];
     const f = faltamNasVagas(vagas, [{ funcao: 'Voz', confirmacao: 'confirmado' }, { funcao: 'Voz', confirmacao: 'recusado' }, { funcao: 'Teclado', confirmacao: 'pendente' }]);
     expect(f).toEqual([{ funcao: 'Voz', faltam: 1 }, { funcao: 'Baixo', faltam: 1 }]);
+    expect(faltamNasVagas([{ instrumento: 'baixo', quantidade: 1 }], [{ funcao: 'Baixo', confirmacao: 'confirmado', aprendiz: true }])).toEqual([{ funcao: 'Baixo', faltam: 1 }]);
     expect(fraseDasVagas([{ funcao: 'Voz', faltam: 2 }, { funcao: 'Baixo', faltam: 1 }])).toBe('Voz (2), Baixo');
   });
 });

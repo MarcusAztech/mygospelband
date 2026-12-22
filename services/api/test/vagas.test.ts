@@ -76,6 +76,21 @@ describe.skipIf(!temBanco)('pegar vaga', () => {
     expect((await pedir(caio, 'GET', `/igrejas/${igreja}/vagas-abertas`)).json().itens).toEqual([]);
   });
 
+  it('aprendiz entra na escala sem ocupar a vaga', async () => {
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const idCaio = (await pedir(caio, 'GET', '/eu')).json().usuario.id;
+    const membroCaio = membros.find((m) => m.usuarioId === idCaio)!.id;
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: membroCaio, funcao: 'Baixo', aprendiz: true });
+    expect(r.statusCode).toBe(201);
+    const item = r.json().escala.find((e: { membroId: string }) => e.membroId === membroCaio);
+    expect(item.aprendiz).toBe(true);
+    const daAna = (await pedir(ana, 'GET', `/igrejas/${igreja}/vagas-abertas`)).json().itens as { cultoId: string; faltam: { funcao: string }[] }[];
+    expect(daAna[0]!.faltam.map((f) => f.funcao)).toContain('Baixo');
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(hist.some((f: string) => f.endsWith('em Baixo como aprendiz'))).toBe(true);
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas/${item.id}`)).statusCode).toBe(204);
+  });
+
   it('a liderança vê quem pode pegar e chama essas pessoas', async () => {
     expect((await pedir(ana, 'GET', `/igrejas/${igreja}/cultos/${culto}/quem-pode-pegar`)).statusCode).toBe(403);
     const q = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto}/quem-pode-pegar`)).json();

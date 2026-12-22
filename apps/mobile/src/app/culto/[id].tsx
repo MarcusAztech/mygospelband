@@ -76,7 +76,7 @@ export default function MontarCulto() {
           {lider ? <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} /> : (
             <Cartao titulo="Escala">
               {culto.escala.length === 0 ? <Texto suave>{fraseSemEscala(culto)}</Texto>
-                : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.confirmacao === 'recusado' ? ' (não pode)' : ''}`}</Texto>)}
+                : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.aprendiz ? ' (aprendiz)' : ''}${e.confirmacao === 'recusado' ? ' (não pode)' : ''}`}</Texto>)}
             </Cartao>
           )}
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
