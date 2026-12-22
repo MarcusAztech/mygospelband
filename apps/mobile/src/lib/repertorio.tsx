@@ -1,4 +1,4 @@
-import { MAXIMO_RECADO_MUSICA, type Culto, type ItemRepertorio, type Musica } from '@mgb/contratos';
+import { MAXIMO_RECADO_MUSICA, TEMAS, type Culto, type ItemRepertorio, type Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,8 +12,9 @@ import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { aproximarTons, moverTom } from './musicas/ajustar-lista';
 import { ColarRepertorio, type Colada } from './musicas/colar-repertorio-tela';
+import { Declaracao } from './musicas/comunidade';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
-import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { usePelaLetra } from './musicas/pela-letra';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
@@ -21,7 +22,7 @@ import { PainelSugerir } from './musicas/sugerir-lista-tela';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
-import { passagem } from './tom';
+import { passaFacil, passagem } from './tom';
 
 export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null; cantaId: string | null; recado: string }
 
@@ -32,6 +33,7 @@ export const paraEnviar = (itens: ItemRascunho[]) =>
   itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId, recado: i.recado.trim() || null }));
 
 const MAXIMO_ITENS = 30;
+const PAGINA = 5;
 const NENHUMA: Musica[] = [];
 
 export const itemDaMusica = (m: Musica): ItemRascunho => {
@@ -57,14 +59,22 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
   const pedidas = useMemo(() => sugeridas(musicas.data?.itens ?? []).filter((m) => !itens.some((i) => i.musicaId === m.id)), [musicas.data, itens]);
-  const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | null>(null);
-  const encontradas = useMemo(() => {
+  const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | 'momento' | null>(null);
+  const [tema, setTema] = useState<string | null>(null);
+  const [combina, setCombina] = useState(false);
+  const [quantas, setQuantas] = useState(PAGINA);
+  // Só os momentos que alguma música em uso tem viram filtro.
+  const temas = useMemo(() => TEMAS.filter((t) => (musicas.data?.itens ?? []).some((m) => emUso(m) && m.temas.includes(t))), [musicas.data]);
+  const ultimoTom = itens[itens.length - 1]?.tom ?? '';
+  const possiveis = useMemo(() => {
     const jaTem = new Set(itens.map((i) => i.musicaId));
     // Quem digita procura em tudo: senão o app ofereceria cadastrar de novo uma música que já existe.
     const doGrupo = busca ? [] : grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : [];
     const base = doGrupo.length > 0 ? doGrupo : daIgrejaPrimeiro(musicas.data?.itens ?? []);
-    return filtrarMusicas(base, busca).filter((m) => !jaTem.has(m.id) && (busca || emUso(m))).slice(0, busca ? 8 : 5);
-  }, [busca, musicas.data, itens, grupo, pedidas, esquecidas]);
+    return filtrarMusicas(base, busca, !busca && grupo === 'momento' ? tema : null)
+      .filter((m) => !jaTem.has(m.id) && (busca || (emUso(m) && (!combina || !ultimoTom || passaFacil(ultimoTom, tomSugerido(m, versaoPrincipal(m)))))));
+  }, [busca, musicas.data, itens, grupo, pedidas, esquecidas, tema, combina, ultimoTom]);
+  const encontradas = possiveis.slice(0, busca ? 8 : quantas);
 
   const letra = usePelaLetra({ igrejaId, token, busca, musicas: musicas.data?.itens ?? NENHUMA });
   const pelaLetra = letra.achadas.filter(({ musica }) => !encontradas.includes(musica) && !itens.some((i) => i.musicaId === musica.id)).slice(0, 5);
@@ -131,12 +141,19 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
           aoColar={(coladas) => { aoMudar((l) => [...l, ...coladas.map(itemColado)]); setColando(false); }} />
       )}
       <Campo value={busca} onChangeText={setBusca} placeholder="Nome, autor ou pedaço da letra…" autoCorrect={false} />
-      {pedidas.length + esquecidas.length > 0 && !busca && (
-        <Pilulas valor={grupo} aoEscolher={(g) => setGrupo(g === grupo ? null : g)}
+      {!busca && pedidas.length + esquecidas.length + temas.length > 0 && (
+        <Pilulas valor={grupo} aoEscolher={(g) => { setGrupo(g === grupo ? null : g); setQuantas(PAGINA); }}
           opcoes={[
             ...(pedidas.length > 0 ? [{ valor: 'sugeridas' as const, rotulo: `Sugeridas pela banda (${pedidas.length})` }] : []),
             ...(esquecidas.length > 0 ? [{ valor: 'esquecidas' as const, rotulo: 'Faz tempo que não toca' }] : []),
+            ...(temas.length > 0 ? [{ valor: 'momento' as const, rotulo: 'Por momento' }] : []),
           ]} />
+      )}
+      {!busca && grupo === 'momento' && (
+        <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => { setTema(t === tema ? null : t); setQuantas(PAGINA); }} />
+      )}
+      {!busca && ultimoTom !== '' && (
+        <Declaracao valor={combina} aoMudar={(v) => { setCombina(v); setQuantas(PAGINA); }}>{`Só as que combinam com ${ultimoTom}, o tom da última`}</Declaracao>
       )}
       {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
       {itens.length < MAXIMO_ITENS && encontradas.map((m) => (
@@ -154,7 +171,8 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
           <Texto suave>{`Na letra: “${trecho}”`}</Texto>
         </Pressable>
       ))}
-      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : 'Não há outras músicas no catálogo.'}</Texto>}
+      {!busca && possiveis.length > quantas && itens.length < MAXIMO_ITENS && <Fila><Acao titulo={`Mostrar mais (${possiveis.length - quantas})`} rotulo="Mostrar mais músicas" aoTocar={() => setQuantas((q) => q + 10)} /></Fila>}
+      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : (tema && grupo === 'momento') || combina ? 'Nenhuma com esse filtro.' : 'Não há outras músicas no catálogo.'}</Texto>}
       <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
     </>
   );

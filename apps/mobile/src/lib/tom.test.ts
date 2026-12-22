@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mudancaDeTom, passagem, semitons, tomComCapo } from './tom';
+import { mudancaDeTom, passaFacil, passagem, semitons, tomComCapo } from './tom';
 
 describe('mudança de tom', () => {
   it('conta semitons pelo caminho mais curto', () => {
@@ -35,5 +35,11 @@ describe('mudança de tom', () => {
     expect([['G', 'A'], ['A', 'Ab'], ['Em', 'Gm'], ['C', 'Fm']].map(([a, b]) => passagem(a!, b!)))
       .toEqual(['sobe 1 tom', 'desce meio tom', 'sobe 3 semitons', 'muda bastante de tom']);
     expect([passagem('G', null), passagem('', 'G'), passagem('Cb', 'G')]).toEqual([null, null, null]);
+  });
+
+  it('sabe quando uma música emenda na outra', () => {
+    expect([['G', 'G'], ['G', 'Em'], ['G', 'D'], ['G', 'C'], ['D', 'Em']].every(([a, b]) => passaFacil(a!, b!))).toBe(true);
+    expect([['G', 'A'], ['A', 'Ab'], ['Em', 'Gm']].some(([a, b]) => passaFacil(a!, b!))).toBe(false);
+    expect([passaFacil('G', null), passaFacil('', '')]).toEqual([false, false]);
   });
 });
