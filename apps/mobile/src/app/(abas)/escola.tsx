@@ -97,7 +97,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
       </View>
       <Texto suave>{trilha.descricao}</Texto>
       {proxima && <Botao titulo={`${feitas ? 'Continuar' : 'Começar'}: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberta }} onPress={() => setMostrar(!aberta)} style={estilos.abrir}>
+      <Pressable accessibilityRole="button" aria-expanded={aberta} onPress={() => setMostrar(!aberta)} style={estilos.abrir}>
         <Text style={estilos.textoAbrir}>{aberta ? 'Esconder as aulas' : `Ver as ${aulas.length} aulas`}</Text>
       </Pressable>
       {aberta && trilha.modulos.map((m) => (

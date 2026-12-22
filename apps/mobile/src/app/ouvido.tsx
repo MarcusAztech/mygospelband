@@ -123,7 +123,7 @@ function CartaoPergunta({ p, etapa, total, resposta, aoResponder, aoAvancar }: {
           const sinal = sinalDaOpcao(p, resposta, i);
           const estado = sinal === 'certa' ? ', a certa' : sinal === 'errada' ? ', a sua resposta, errada' : '';
           return (
-            <Pressable key={o.rotulo} accessibilityRole="button" disabled={!ouviu} accessibilityState={{ disabled: !ouviu }}
+            <Pressable key={o.rotulo} accessibilityRole="button" disabled={!ouviu} aria-disabled={!ouviu}
               accessibilityLabel={resposta === null ? o.rotulo : `Ouvir ${o.rotulo}${estado}`}
               onPress={() => (resposta === null ? aoResponder(i) : tocar(i))}
               style={({ pressed }) => [estilos.opcao, !ouviu && { opacity: 0.5 }, sinal && estilos[sinal], pressed && { backgroundColor: cores.primariaClara }]}>

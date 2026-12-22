@@ -12,6 +12,7 @@ import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
 import { FUNCAO_DO_INSTRUMENTO, type InstrumentoApi } from './cores';
 import { EquipesNoCulto } from './equipes';
+import { pressionado } from '@/lib/acessivel';
 
 /** Link do WhatsApp com a mensagem pronta, a partir de um número com DDD (com ou sem +55). */
 export function linkWhatsapp(contato: string, mensagem: string): string | null {
@@ -73,7 +74,7 @@ function Funcoes({ escolhidas, aoMudar }: { escolhidas: string[]; aoMudar: (f: s
   const botao = (f: string) => {
     const ativa = escolhidas.includes(f);
     return (
-      <Pressable key={f} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }} accessibilityLabel={f}
+      <Pressable key={f} accessibilityRole="checkbox" aria-checked={ativa} accessibilityLabel={f}
         onPress={() => aoMudar(ativa ? escolhidas.filter((x) => x !== f) : [...escolhidas, f])}
         style={[estilos.funcao, ativa && estilos.funcaoAtiva]}>
         <IconeInstrumento funcao={f} cor={ativa ? cores.sobrePrimaria : cores.primariaTexto} tamanho={26} />
@@ -107,7 +108,7 @@ function Pessoa({ nome, avatar, ativa, escalada, naoPode, aoEscolher }: {
   nome: string; avatar: string | null; ativa: boolean; escalada: boolean; naoPode: boolean; aoEscolher: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: ativa }}
+    <Pressable accessibilityRole="button" {...pressionado(ativa)}
       accessibilityLabel={`${nome}${naoPode ? ', marcou que não pode' : ''}`} onPress={aoEscolher}
       style={[estilos.pessoa, ativa && estilos.pessoaAtiva, naoPode && !ativa && { opacity: 0.6 }]}>
       <Avatar nome={nome} pixel={avatar} tamanho={48} />
@@ -240,7 +241,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
                 {([[true, 'Veio'], [false, 'Faltou']] as const).map(([valor, rotulo]) => {
                   const ativo = e.presente === valor;
                   return (
-                    <Pressable key={rotulo} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                    <Pressable key={rotulo} accessibilityRole="button" {...pressionado(ativo)}
                       onPress={() => presenca.mutate({ escalaId: e.id, presente: ativo ? null : valor })}
                       style={[estilos.botaoChamada, ativo && (valor ? estilos.veio : estilos.faltou)]}>
                       <Text style={[estilos.textoChamada, ativo && { color: valor ? cores.sobreCerto : cores.sobreAlerta }]}>{`${valor ? '✓' : '✗'} ${rotulo}`}</Text>
@@ -298,7 +299,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           {sugestao.sugestoes.map((s, k) => {
             const ativa = !fora.has(k);
             return (
-              <Pressable key={`${s.funcao}-${s.membroId}`} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }}
+              <Pressable key={`${s.funcao}-${s.membroId}`} accessibilityRole="checkbox" aria-checked={ativa}
                 accessibilityLabel={`${s.nome} em ${s.funcao}`}
                 onPress={() => setFora((f) => { const n = new Set(f); if (ativa) n.add(k); else n.delete(k); return n; })}
                 style={[estilos.linha, !ativa && { opacity: 0.4 }]}>

@@ -11,6 +11,7 @@ import { useSessao } from '@/lib/sessao';
 import { cores, DESTAQUES, espaco, fontes, variacoesDestaque } from '@/lib/tema';
 import { type Destaque, type ModoEscolhido, useTema } from '@/lib/tema-contexto';
 import { TicoDiz } from '@/lib/tico';
+import { pressionado } from '@/lib/acessivel';
 
 /** Aparência: claro/escuro/automático, cor de destaque e, para a liderança, a cor da igreja pela logo. */
 export default function TelaAparencia() {
@@ -43,7 +44,7 @@ export default function TelaAparencia() {
           {opcoes.map((o) => {
             const ativa = o.id === destaqueAtual;
             return (
-              <Pressable key={o.id} accessibilityRole="button" accessibilityState={{ selected: ativa }} accessibilityLabel={o.nome}
+              <Pressable key={o.id} accessibilityRole="button" {...pressionado(ativa)} accessibilityLabel={o.nome}
                 onPress={() => tema.definir({ destaque: o.id })} style={estilos.opcao}>
                 <View style={[estilos.bola, { backgroundColor: variacoesDestaque(o.cor, 'claro').primaria }, ativa && estilos.bolaAtiva]}>
                   {ativa && <Text style={estilos.check}>✓</Text>}
@@ -94,7 +95,7 @@ function CorDaIgreja({ token, igrejaId, nome, corAtual }: { token: string; igrej
           </View>
           <View style={estilos.grade}>
             {logo.cores.map((c) => (
-              <Pressable key={c} accessibilityRole="button" accessibilityLabel={`Usar ${c}`} accessibilityState={{ selected: c === escolhida }}
+              <Pressable key={c} accessibilityRole="button" accessibilityLabel={`Usar ${c}`} {...pressionado(c === escolhida)}
                 onPress={() => setEscolhida(c)} style={estilos.opcao}>
                 <View style={[estilos.bola, { backgroundColor: c }, c === escolhida && estilos.bolaAtiva]} />
                 <Text style={estilos.nomeCor}>{c}</Text>

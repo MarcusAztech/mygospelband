@@ -18,7 +18,7 @@ function LinhaTarefa({ t, aoMarcar, extra }: { t: TarefaCulto; aoMarcar: (feita:
   const quem = t.responsavel ? t.responsavel.nome : 'Qualquer um da escala';
   return (
     <Pressable
-      accessibilityRole="checkbox" accessibilityState={{ checked: t.feita, disabled: !t.possoMarcar }}
+      accessibilityRole="checkbox" aria-checked={t.feita} aria-disabled={!t.possoMarcar}
       accessibilityLabel={`${t.texto}, ${quem}`}
       disabled={!t.possoMarcar} onPress={() => aoMarcar(!t.feita)} style={estilos.linha}>
       <View style={[estilos.caixa, t.feita && estilos.caixaFeita, !t.possoMarcar && { opacity: 0.45 }]}>

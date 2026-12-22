@@ -14,6 +14,7 @@ import { gravarVisual, lerVisual } from '@/lib/musicas/visual-telao';
 import { useIgreja } from '@/lib/igreja-atual';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
+import { pressionado } from '@/lib/acessivel';
 
 /** Controle do telão: mostra o que está no ar e o que vem depois, e passa a letra. */
 export default function Telao() {
@@ -100,7 +101,7 @@ export default function Telao() {
           <Cartao titulo="Aparência">
             <View style={[estilos.fila, { flexWrap: 'wrap' }]}>
               {fundosDoTelao(corIgreja).map((f) => (
-                <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Fundo: ${f.nome}`} accessibilityState={{ selected: f.id === visual.fundo }}
+                <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Fundo: ${f.nome}`} {...pressionado(f.id === visual.fundo)}
                   onPress={() => mudarVisual({ ...visual, fundo: f.id })} style={[estilos.fundo, { backgroundColor: f.cor }, f.id === visual.fundo && estilos.fundoAtivo]}>
                   <Text style={estilos.textoFundo}>{f.id === visual.fundo ? '✓' : 'A'}</Text>
                 </Pressable>
@@ -113,7 +114,7 @@ export default function Telao() {
           {blocosDoCulto(telas).map((b) => (
             <Cartao key={b.telas[0]!.lugar} titulo={b.musica ? `${b.musica}. ${b.titulo}` : b.titulo}>
               {b.telas.map(({ tela: t, lugar: i }) => (
-                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: i === n && !avulso }} onPress={() => irPara(i)} style={[estilos.item, i === n && !avulso && estilos.itemAtivo]}>
+                <Pressable key={i} accessibilityRole="button" {...pressionado(i === n && !avulso)} onPress={() => irPara(i)} style={[estilos.item, i === n && !avulso && estilos.itemAtivo]}>
                   <Text style={estilos.parte}>{t.abertura ? 'Título' : t.parte ?? (t.musica ? 'Letra' : 'Texto')}</Text>
                   <Text style={estilos.texto}>{t.linhas.join('\n')}</Text>
                 </Pressable>

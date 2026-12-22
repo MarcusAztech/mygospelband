@@ -38,7 +38,7 @@ export function Botao({ titulo, onPress, carregando, desabilitado, secundario, v
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!inativo, busy: !!carregando }}
+      aria-disabled={!!inativo} aria-busy={!!carregando}
       onPress={onPress}
       disabled={inativo}
       style={[estilos.base, { backgroundColor: p.degrau, paddingBottom: altura }, inativo && { opacity: 0.5 }]}>

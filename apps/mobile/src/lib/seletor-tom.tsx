@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from './tema';
 import { lerTom, NOTAS } from './tom';
+import { pressionado } from '@/lib/acessivel';
 
 const SOLFEJO: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
 
@@ -30,7 +31,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
         <View style={estilos.painel}>
           <View style={estilos.modo}>
             {[false, true].map((m) => (
-              <Pressable key={String(m)} accessibilityRole="button" accessibilityState={{ selected: menor === m }}
+              <Pressable key={String(m)} accessibilityRole="button" {...pressionado(menor === m)}
                 onPress={() => { setModoMenor(m); if (atual) escolher(atual.nota, m); }}
                 style={[estilos.botaoModo, menor === m && estilos.modoAtivo]}>
                 <Text style={[estilos.textoModo, menor === m && { color: cores.sobrePrimaria }]}>{m ? 'Menor' : 'Maior'}</Text>
@@ -42,7 +43,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
               const ativa = atual?.nota === n;
               return (
                 <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}${menor ? ' menor' : ''}`}
-                  accessibilityState={{ selected: ativa }}
+                  {...pressionado(ativa)}
                   onPress={() => { escolher(n, menor); setAberto(false); }} style={[estilos.nota, ativa && estilos.notaAtiva]}>
                   <Text style={[estilos.textoNota, ativa && { color: cores.sobrePrimaria }]}>{n + (menor ? 'm' : '')}</Text>
                   {SOLFEJO[n] && <Text style={[estilos.solfejo, ativa && { color: cores.sobrePrimariaSuave }]}>{SOLFEJO[n]}</Text>}

@@ -77,7 +77,7 @@ function MeusInstrumentos({ token, igrejaId, igrejaNome, atuais, varias }: {
         {INSTRUMENTOS.map((t) => {
           const ativo = marcados.includes(t as Instrumento);
           return (
-            <Pressable key={t} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }}
+            <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo}
               accessibilityLabel={FUNCAO_DO_INSTRUMENTO[t]} onPress={() => alternar(t as Instrumento)}
               style={[estilos.opcao, ativo && estilos.ativa]}>
               <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[t]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />
@@ -114,7 +114,7 @@ function MeuLimite({ token, igrejaId, igrejaNome, atual, varias }: {
           const ativo = marcado === n;
           const rotulo = n === null ? 'Sem limite' : n === 1 ? '1 vez' : `${n} vezes`;
           return (
-            <Pressable key={rotulo} accessibilityRole="radio" accessibilityState={{ checked: ativo }} accessibilityLabel={rotulo}
+            <Pressable key={rotulo} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={rotulo}
               onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>
               <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{rotulo}</Text>
             </Pressable>
@@ -148,7 +148,7 @@ function MeuAniversario({ token, atual }: { token: string; atual: string | null 
         {MESES_CURTOS.map((m, i) => {
           const ativo = mes === i + 1;
           return (
-            <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: ativo }} accessibilityLabel={`Mês ${m}`}
+            <Pressable key={m} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={`Mês ${m}`}
               onPress={() => setMes(i + 1)} style={[estilos.opcao, estilos.mes, ativo && estilos.ativa]}>
               <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{m}</Text>
             </Pressable>
