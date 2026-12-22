@@ -66,6 +66,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'partituras_do_culto_ver',
       'progresso_ver',
       'prontidao_ver',
+      'prova_nivelamento_ver',
       'publicacoes_listar',
       'qualidade_notas_ver',
       'recados_listar',

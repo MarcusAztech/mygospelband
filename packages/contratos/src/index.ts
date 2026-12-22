@@ -482,7 +482,44 @@ export const Conquista = z.object({
 export type Conquista = z.infer<typeof Conquista>;
 export const ListaConquistas = z.object({ itens: z.array(Conquista) });
 
-/** Nivelamento curto (F1): três perguntas; a prova tocada entra no app como primeira aula. */
+/** Um degrau da prova tocada: passar no nível 1 ou no 2 mostra que a pessoa já pode ir para o seguinte. */
+export const ResultadoProva = z.object({
+  nivel: z.union([z.literal(1), z.literal(2)]),
+  /** A nota que vale, já com a contestação. */
+  nota: z.number().int().min(0).max(100),
+  avaliacao: AvaliacaoExercicio.optional(),
+});
+export type ResultadoProva = z.infer<typeof ResultadoProva>;
+
+export const ProvaNivelamento = z.object({
+  instrumento: InstrumentoEnsino,
+  provas: z.array(z.object({ nivel: ResultadoProva.shape.nivel, aulaId: z.string(), exercicio: Exercicio })),
+});
+export type ProvaNivelamento = z.infer<typeof ProvaNivelamento>;
+
+const passouNaProva = (feitas: ResultadoProva[], nivel: 1 | 2) => {
+  const r = feitas.find((f) => f.nivel === nivel);
+  return r ? r.nota >= NOTA_PARA_CONCLUIR : null;
+};
+
+/** O próximo degrau a tocar, ou nulo quando já dá para dizer o nível. São no máximo dois. */
+export function proximaProva(sugerido: number, feitas: ResultadoProva[]): 1 | 2 | null {
+  const [um, dois] = [passouNaProva(feitas, 1), passouNaProva(feitas, 2)];
+  if (um === null && dois === null) return sugerido >= 3 ? 2 : 1;
+  if (dois === null) return um ? 2 : null;
+  return dois === false && um === null ? 1 : null;
+}
+
+/** O nível que a prova mostra. Sem prova, vale o das respostas. */
+export function nivelDaProva(sugerido: number, feitas: ResultadoProva[]): number {
+  const [um, dois] = [passouNaProva(feitas, 1), passouNaProva(feitas, 2)];
+  if (dois) return 3;
+  if (um) return 2;
+  if (um === false) return 1;
+  return dois === false ? Math.min(sugerido, 2) : sugerido;
+}
+
+/** Nivelamento curto: três perguntas e, se a pessoa quiser, a prova tocada. */
 export const CriarNivelamento = z.object({
   instrumento: InstrumentoEnsino,
   experiencia: z.enum(['nunca', 'menos_de_1_ano', '1_a_3_anos', 'mais_de_3_anos']),
@@ -491,6 +528,8 @@ export const CriarNivelamento = z.object({
   /** Para a bateria, no lugar da cifra. */
   tocaComMetronomo: z.boolean().optional(),
   tocaNoCulto: z.boolean(),
+  /** A prova tocada, se a pessoa fez: vale mais do que as respostas. */
+  prova: z.array(ResultadoProva).max(2).refine((p) => new Set(p.map((x) => x.nivel)).size === p.length, 'Cada degrau da prova entra uma vez só.').optional(),
 });
 export type CriarNivelamento = z.infer<typeof CriarNivelamento>;
 export const Nivelamento = z.object({ instrumento: InstrumentoEnsino, nivel: z.number().int().min(1).max(3), moduloInicial: z.string() });
