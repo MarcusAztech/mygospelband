@@ -22,6 +22,7 @@ import { evolucaoDosTreinos, treinosRapidos } from '../servicos/pratica-livre.js
 import { rodadaDeFrases } from '../servicos/frases.js';
 import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
+import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
@@ -216,6 +217,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta oito perguntas de mudar de tom de cabeça no nível da conta, com acordes das músicas dos cultos e, para quem toca violão ou guitarra, capotraste. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeTom(banco, usuarioId)));
+
+  servidor.registerTool('tonica_rodada_ver', {
+    title: 'Ver uma rodada de achar o tom',
+    description: 'Monta seis melodias curtas para descobrir de ouvido em que tom estão, no nível da conta. A rodada se faz no app, que toca o som. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeTonica(banco, usuarioId)));
 
   servidor.registerTool('treinos_rapidos_evolucao_ver', {
     title: 'Ver a minha evolução nos treinos rápidos',

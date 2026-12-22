@@ -1,4 +1,4 @@
-import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -14,6 +14,7 @@ import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeFrases } from '../servicos/frases.js';
 import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
+import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
@@ -243,6 +244,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       response: { 200: RodadaIntervalos, 400: Erro, 401: Erro },
     },
   }, async (req) => rodadaDeIntervalos(logado.banco, req.usuarioId!, req.query));
+
+  logado.get('/tonica/rodada', {
+    schema: {
+      summary: 'Uma rodada de achar o tom de quem começou a cantar',
+      description: 'Seis melodias curtas, cada uma num tom só. `tonica` é a nota que dá nome ao tom, de 0 (Dó) a 11 (Si). '
+        + 'No fácil a frase descansa na tônica; no normal ela pode parar noutra nota; no difícil aparecem tons menores e `perguntaModo` pede maior ou menor. Sem nível, vale o que as minhas últimas notas pedem.',
+      tags: ['ensino'], operationId: 'verRodadaTonica', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      response: { 200: RodadaTonica, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDeTonica(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/tom/rodada', {
     schema: {
