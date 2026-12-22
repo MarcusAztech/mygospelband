@@ -92,7 +92,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                 <Pilulas opcoes={musica.versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={i.versaoId}
                   aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
               )}
-              <QuemCanta igrejaId={igrejaId} token={token} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
+              <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
                 aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
               <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
             </View>

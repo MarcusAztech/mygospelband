@@ -1,4 +1,4 @@
-import type { DadosPublicados, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada, TipoPartitura } from '@mgb/contratos';
+import type { DadosPublicados, ExtremosMelodia, LinkMusica, OrigemLetra, ParteMapa, PedirRetirada, TipoPartitura } from '@mgb/contratos';
 import { boolean, customType, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
@@ -48,6 +48,8 @@ export const musicaVersoes = pgTable('musica_versoes', {
   links: jsonb().$type<LinkMusica[]>().notNull().default([]),
   mapa: jsonb().$type<ParteMapa[]>().notNull().default([]),
   observacoes: text(),
+  /** Nota mais grave e mais aguda da melodia, para sugerir o tom de cada cantor. */
+  melodia: jsonb().$type<ExtremosMelodia>(),
   principal: boolean().notNull().default(false),
   ...carimbos,
 }, (t) => [uniqueIndex('musica_versoes_principal').on(t.igrejaId, t.musicaId).where(sql`${t.principal}`)]);

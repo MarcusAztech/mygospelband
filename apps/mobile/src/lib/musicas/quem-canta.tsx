@@ -6,11 +6,13 @@ import { api } from '../api';
 import { Texto } from '../componentes';
 import { Pilulas } from '../pilulas';
 import { espaco } from '../tema';
+import { fraseDoTom } from '../ensino/extensao';
 import { Acao } from './campos-musica';
+import { useTonsPorVoz } from './tom-por-voz';
 
 /** Escolhe quem canta a música. Se a pessoa já cantou esta, o tom dela entra junto. */
-export function QuemCanta({ igrejaId, token, titulo, valor, tom, tons, aoMudar }: {
-  igrejaId: string; token: string; titulo: string; valor: string | null; tom: string; tons: NonNullable<Musica['tons']>;
+export function QuemCanta({ igrejaId, token, musicaId, versaoId, titulo, valor, tom, tons, aoMudar }: {
+  igrejaId: string; token: string; musicaId: string; versaoId: string | null; titulo: string; valor: string | null; tom: string; tons: NonNullable<Musica['tons']>;
   aoMudar: (cantaId: string | null, tom?: string) => void;
 }) {
   const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token, igrejaId) });
@@ -22,6 +24,7 @@ export function QuemCanta({ igrejaId, token, titulo, valor, tom, tons, aoMudar }
   // Quem marcou voz ou já cantou esta música vem antes; sem ninguém assim, mostra a igreja toda.
   const cantam = lista.filter((m) => m.instrumentos.includes('voz') || m.id === valor || tomDe(m.id));
   const mostrar = todos || cantam.length === 0 ? lista : cantam;
+  const pelaVoz = useTonsPorVoz(token, igrejaId, musicaId, versaoId, !!valor).data?.itens.find((t) => t.membroId === valor);
   const lembrado = valor ? tomDe(valor) : undefined;
 
   return (
@@ -35,6 +38,10 @@ export function QuemCanta({ igrejaId, token, titulo, valor, tom, tons, aoMudar }
         </>
       )}
       {valor && lembrado && lembrado !== tom && <Texto suave>{`${nome(valor)} cantou em ${lembrado} da última vez.`}</Texto>}
+      {valor && pelaVoz && <Texto suave>{fraseDoTom(nome(valor), pelaVoz, tom)}</Texto>}
+      {valor && pelaVoz && pelaVoz.tom !== tom && (
+        <View style={{ flexDirection: 'row' }}><Acao titulo={`Usar ${pelaVoz.tom}`} rotulo={`Usar ${pelaVoz.tom} (${titulo})`} aoTocar={() => aoMudar(valor, pelaVoz.tom)} /></View>
+      )}
     </View>
   );
 }

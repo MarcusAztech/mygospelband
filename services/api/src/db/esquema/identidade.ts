@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 export { instrumento } from './comum.js';
@@ -19,9 +19,13 @@ export const usuarios = pgTable('usuarios', {
   avisosEmail: boolean().notNull().default(true),
   /** Versão do link da agenda (.ics); nula ou negativa = desligada. Sempre cresce em módulo, então um link antigo nunca volta a valer. */
   agendaVersao: integer(),
+  /** Extensão da voz em notas MIDI. A igreja só recebe o tom sugerido, nunca estas notas. */
+  vozGrave: smallint(),
+  vozAguda: smallint(),
   acessibilidade: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   ...carimbos,
-}, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`)]);
+}, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`),
+  check('usuarios_voz', sql`(${t.vozGrave} is null) = (${t.vozAguda} is null) and ${t.vozGrave} < ${t.vozAguda}`)]);
 
 export const consentimentos = pgTable('consentimentos', {
   id: id(),
