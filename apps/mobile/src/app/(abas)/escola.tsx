@@ -56,6 +56,12 @@ export default function Escola() {
         </Cartao>
       )}
       {token && (
+        <Cartao titulo="Mudar de tom">
+          <Texto>O culto pediu outro tom? Treine a troca de cabeça, com os acordes da sua igreja. São oito perguntas, uns 2 minutos.</Texto>
+          <Botao secundario titulo="Treinar a mudança de tom" onPress={() => router.push('/mudar-tom')} />
+        </Cartao>
+      )}
+      {token && (
         <Cartao titulo="Acordes em graus">
           <Texto>Entenda por que as músicas da sua igreja soam como soam, e mude de tom sem decorar tudo de novo.</Texto>
           <Botao secundario titulo="Explorar os graus" onPress={() => router.push('/graus')} />
