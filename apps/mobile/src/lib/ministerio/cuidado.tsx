@@ -7,8 +7,8 @@ import { Avatar } from '../avatar';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco } from '../tema';
 
-const ROTULO: Record<AlertaEquipe, { texto: string; tom: 'ambar' | 'neutro' | 'alerta' }> = {
-  recusando: { texto: 'recusando', tom: 'alerta' }, faltando: { texto: 'faltando', tom: 'alerta' }, puxado: { texto: 'puxado', tom: 'ambar' }, parado: { texto: 'parado', tom: 'neutro' },
+const ROTULO: Record<AlertaEquipe, { texto: string; tom: 'ambar' | 'neutro' | 'alerta' | 'marca' }> = {
+  recusando: { texto: 'recusando', tom: 'alerta' }, faltando: { texto: 'faltando', tom: 'alerta' }, puxado: { texto: 'puxado', tom: 'ambar' }, parado: { texto: 'parado', tom: 'neutro' }, quer_mais: { texto: 'quer tocar mais', tom: 'marca' },
 };
 
 /** Para a liderança, na página do ministério: quem está parado, recusando, faltando ou puxado demais. Some quando está tudo bem. */
