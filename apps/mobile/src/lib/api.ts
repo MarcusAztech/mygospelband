@@ -340,6 +340,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/plano-ensaio?minutos=${minutos}`, PlanoEnsaio, { token }),
   indicadoresMinisterio: (token: string, igrejaId: string, ministerioId: string, meses = 6) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/indicadores?meses=${meses}`, IndicadoresMinisterio, { token }),
+  acrescentarInstrumento: (token: string, igrejaId: string, ministerioId: string, membroId: string, instrumento: Instrumento) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/membros/${membroId}/instrumentos`, Ministerio, { metodo: 'POST', corpo: { instrumento }, token }),
   coberturaMinisterio: (token: string, igrejaId: string, ministerioId: string, dias = 90) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cobertura?dias=${dias}`, CoberturaMinisterio, { token }),
   cuidadoEquipe: (token: string, igrejaId: string, ministerioId: string) =>

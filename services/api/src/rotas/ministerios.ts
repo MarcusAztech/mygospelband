@@ -1,7 +1,7 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaChoques, ListaConvidados, MeuLimite,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  ListaMinisterios, Ministerio, SalvarMinisterio,
+  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -152,6 +152,37 @@ export const rotasMinisterios: FastifyPluginAsyncZod = async (app) => {
     if (resultado === 'ministerio') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     if (resultado === 'membro') return res.code(422).send({ erro: 'membro_invalido', mensagem: 'Alguém da lista não é membro desta igreja.' });
     return resultado;
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/membros/:membroId/instrumentos', {
+    schema: {
+      summary: 'Acrescenta um instrumento a uma pessoa no ministério (liderança)',
+      description: 'Para quando quem estava aprendendo fica pronto, ou alguém de outro ministério passa a cobrir uma função. '
+        + 'Se a pessoa ainda não está no ministério, entra com esse instrumento. Não mexe nos outros instrumentos nem nas outras pessoas.',
+      tags: ['ministério'], operationId: 'acrescentarInstrumentoNoMinisterio', security: seguranca,
+      params: ParamMinisterio.extend({ membroId: z.uuid() }), body: z.object({ instrumento: Instrumento }),
+      response: { 200: Ministerio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ id: ministerios.id }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      // O RLS só devolve membros desta igreja.
+      const [p] = await tx.select({ id: membros.id }).from(membros).where(eq(membros.id, req.params.membroId));
+      if (!m || !p) return null;
+      const [atual] = await tx.select({ id: ministerioMembros.id, instrumentos: ministerioMembros.instrumentos }).from(ministerioMembros)
+        .where(and(eq(ministerioMembros.ministerioId, m.id), eq(ministerioMembros.membroId, p.id)));
+      if (!atual) {
+        await tx.insert(ministerioMembros).values({ igrejaId: ctx.igrejaId, ministerioId: m.id, membroId: p.id, instrumentos: [req.body.instrumento] });
+      } else if (!atual.instrumentos.includes(req.body.instrumento)) {
+        await tx.update(ministerioMembros).set({ instrumentos: [...atual.instrumentos, req.body.instrumento] }).where(eq(ministerioMembros.id, atual.id));
+      }
+      await auditar(tx, ctx, 'acrescentar_instrumento', 'ministerios', m.id, { membroId: p.id, instrumento: req.body.instrumento });
+      return (await listarMinisterios(tx, m.id))[0]!;
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério ou pessoa não encontrado.' });
+    return r;
   });
 
   // ---------- Instrumentos da igreja ----------

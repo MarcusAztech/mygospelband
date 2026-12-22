@@ -4,6 +4,8 @@ import type { Transacao } from '../db/cliente.js';
 import { auditoria, membros, usuarios } from '../db/esquema/index.js';
 import { buscarPlano, nomeDoMes } from '@mgb/contratos';
 
+const INSTRUMENTO: Record<string, string> = { voz: 'voz', teclado: 'teclado', violao: 'violão', guitarra: 'guitarra', baixo: 'baixo', bateria: 'bateria', outro: 'outro instrumento' };
+
 type Dados = Record<string, unknown> | null;
 
 const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -69,6 +71,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'apagar:recados': return 'apagou um recado do mural';
     case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
+    case 'acrescentar_instrumento:ministerios': return `marcou ${INSTRUMENTO[String(d.instrumento)] ?? 'um instrumento'} para ${nomeMembro ?? 'alguém'} num ministério`;
     case 'avisar_repertorio:cultos': return `avisou ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} do repertório${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
     case 'criar:aulas_indicadas': return `indicou a aula${aspas(d.titulo)} para ${nomeMembro ?? 'alguém'}`;
