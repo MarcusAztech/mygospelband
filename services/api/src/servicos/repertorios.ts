@@ -1,6 +1,8 @@
-import type { DefinirRepertorio, ItemRepertorio, Repertorio } from '@mgb/contratos';
+import { minhasMinistracoes, podeMontarRepertorio, type DefinirRepertorio, type ItemRepertorio, type PapelMembro, type Repertorio } from '@mgb/contratos';
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
+import { PAPEIS_GESTAO } from './acesso.js';
+import { listarCultos } from './ministerio.js';
 import { cultos, membros, musicas, musicaVersoes, repertorioItens, repertorios, usuarios } from '../db/esquema/index.js';
 
 async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio & { repertorioId: string; cultoId: string | null })[]> {
@@ -77,4 +79,16 @@ export async function gravarItens(tx: Transacao, igrejaId: string, repertorioId:
   await tx.insert(repertorioItens).values(itens.map((i, n) => ({
     igrejaId, repertorioId, musicaId: i.musicaId, versaoId: i.versaoId ?? null, tom: i.tom || null, cantaId: i.cantaId ?? null, ordem: n + 1,
   })));
+}
+
+/** Liderança ou quem ministra neste encontro. */
+export async function podeMontar(tx: Transacao, ctx: { usuarioId: string; papel: PapelMembro }, data: Date, cultoId: string) {
+  if (PAPEIS_GESTAO.includes(ctx.papel)) return true;
+  const culto = (await listarCultos(tx, data, data)).find((x) => x.id === cultoId);
+  return !!culto && podeMontarRepertorio(culto, ctx.usuarioId, false);
+}
+
+/** Próximos 60 dias em que a pessoa ministra. */
+export async function ministracoesDe(tx: Transacao, usuarioId: string, agora = new Date()) {
+  return minhasMinistracoes(await listarCultos(tx, agora, new Date(agora.getTime() + 60 * 86_400_000)), usuarioId, agora);
 }
