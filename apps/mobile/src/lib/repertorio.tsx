@@ -1,4 +1,4 @@
-import type { Culto, ItemRepertorio, Musica } from '@mgb/contratos';
+import { MAXIMO_RECADO_MUSICA, type Culto, type ItemRepertorio, type Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -19,17 +19,17 @@ import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
 import { passagem } from './tom';
 
-export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null; cantaId: string | null }
+export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null; cantaId: string | null; recado: string }
 
 export const paraRascunho = (itens: ItemRepertorio[]): ItemRascunho[] =>
-  itens.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '', versaoId: r.versao?.id ?? null, cantaId: r.canta?.id ?? null }));
+  itens.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '', versaoId: r.versao?.id ?? null, cantaId: r.canta?.id ?? null, recado: r.recado ?? '' }));
 
 export const paraEnviar = (itens: ItemRascunho[]) =>
-  itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId }));
+  itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId, recado: i.recado.trim() || null }));
 
 const itemDaMusica = (m: Musica): ItemRascunho => {
   const v = versaoPrincipal(m);
-  return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null };
+  return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null, recado: '' };
 };
 
 /** Lista de músicas do repertório: ordem, versão e tom de cada uma, e a busca para adicionar. */
@@ -96,6 +96,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                 <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
                   aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
                 <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
+                <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
               </Fila>
             </View>
           </View>
@@ -128,6 +129,18 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   );
 }
 
+/** Combinado desta música só neste repertório. O que vale sempre fica nas observações da versão. */
+function Recado({ valor, titulo, aoMudar }: { valor: string; titulo: string; aoMudar: (t: string) => void }) {
+  const [aberto, setAberto] = useState(false);
+  if (!valor && !aberto) return <Acao titulo="Recado" rotulo={`Recado para a banda (${titulo})`} aoTocar={() => setAberto(true)} />;
+  return (
+    <View style={{ width: '100%' }}>
+      <Campo value={valor} onChangeText={aoMudar} onFocus={() => setAberto(true)} autoFocus={aberto} maxLength={MAXIMO_RECADO_MUSICA}
+        placeholder="Começa só com voz, emenda na próxima…" accessibilityLabel={`Recado para a banda (${titulo})`} />
+    </View>
+  );
+}
+
 /** Repertório do culto: do zero, de um pronto ou de um culto passado. */
 export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Culto; igrejaId: string; token: string; lider?: boolean }) {
   const cliente = useQueryClient();
@@ -143,7 +156,7 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   // Começa com o que já está salvo. Compara o conteúdo: recarregar a tela não apaga o que ainda não foi salvo.
   const salvo = JSON.stringify(paraRascunho(culto.repertorio));
   useEffect(() => { setItens(JSON.parse(salvo) as ItemRascunho[]); }, [salvo]);
-  const mudou = JSON.stringify(itens) !== salvo;
+  const mudou = JSON.stringify(paraEnviar(itens)) !== JSON.stringify(paraEnviar(JSON.parse(salvo) as ItemRascunho[]));
 
   const salvar = useMutation({
     mutationFn: () => api.definirRepertorio(token, igrejaId, culto.id, paraEnviar(itens)),
@@ -274,7 +287,12 @@ export function RepertorioLido({ culto }: { culto: Culto }) {
     <Cartao titulo="Repertório">
       {culto.repertorio.length === 0
         ? <Texto suave>Ainda não tem músicas. Quem monta é a liderança ou quem ministra.</Texto>
-        : culto.repertorio.map((m, i) => <Texto key={`${m.ordem}-${m.musicaId}`}>{`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`}</Texto>)}
+        : culto.repertorio.map((m, i) => (
+          <View key={`${m.ordem}-${m.musicaId}`}>
+            <Texto>{`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`}</Texto>
+            {m.recado && <Texto suave>{m.recado}</Texto>}
+          </View>
+        ))}
     </Cartao>
   );
 }

@@ -14,7 +14,8 @@ ALTER TABLE "aulas_indicadas" ADD CONSTRAINT "aulas_indicadas_igreja_id_igrejas_
 ALTER TABLE "aulas_indicadas" ADD CONSTRAINT "aulas_indicadas_membro_id_membros_id_fk" FOREIGN KEY ("membro_id") REFERENCES "public"."membros"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "aulas_indicadas" ADD CONSTRAINT "aulas_indicadas_indicada_por_usuarios_id_fk" FOREIGN KEY ("indicada_por") REFERENCES "public"."usuarios"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "aulas_indicadas_uma_aberta" ON "aulas_indicadas" USING btree ("membro_id","aula_id") WHERE "aulas_indicadas"."feita_em" is null;--> statement-breakpoint
-CREATE INDEX "aulas_indicadas_igreja_id_idx" ON "aulas_indicadas" USING btree ("igreja_id");--> statement-breakpoint
+CREATE INDEX "aulas_indicadas_igreja_id_idx" ON "aulas_indicadas" USING btree ("igreja_id");
+--> statement-breakpoint
 -- Escrito à mão: a liderança indica e retira; quem recebeu só lê a sua. Marcar como feita passa pela função abaixo.
 ALTER TABLE aulas_indicadas ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
