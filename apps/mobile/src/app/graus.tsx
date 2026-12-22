@@ -1,6 +1,6 @@
 import type { GrauDoTom, MusicaEmGraus, TeoriaEmGraus } from '@mgb/contratos';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -23,6 +23,7 @@ type Tocar = (acordes: { notas: number[] }[]) => void;
 export default function TelaGraus() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
   const [tom, setTom] = useState('');
   const [semSom, setSemSom] = useState(false);
   const parar = useRef<(() => void) | null>(null);
@@ -33,7 +34,7 @@ export default function TelaGraus() {
     setSemSom(!parar.current);
   }, []);
   const teoria = useQuery({
-    queryKey: ['graus', token, tom], queryFn: () => api.graus(token!, tom || undefined), enabled: !!token, placeholderData: keepPreviousData,
+    queryKey: ['graus', token, tom, musicaId, cultoId], queryFn: () => api.graus(token!, tom || undefined, { musicaId, cultoId }), enabled: !!token, placeholderData: keepPreviousData,
   });
 
   return (

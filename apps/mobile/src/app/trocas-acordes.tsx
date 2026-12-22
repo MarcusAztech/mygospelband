@@ -1,6 +1,6 @@
 import { META_DE_TROCAS, type ParDeAcordes, SEGUNDOS_DA_TROCA } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -23,8 +23,9 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function TelaTrocas() {
   const router = useRouter();
   const { token } = useSessao();
+  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
   const [par, setPar] = useState<ParDeAcordes | null>(null);
-  const pares = useQuery({ queryKey: ['trocas', token], queryFn: () => api.trocasDeAcordes(token!), enabled: !!token });
+  const pares = useQuery({ queryKey: ['trocas', token, musicaId, cultoId], queryFn: () => api.trocasDeAcordes(token!, { musicaId, cultoId }), enabled: !!token });
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Troca de acordes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />

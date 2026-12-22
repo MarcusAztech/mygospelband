@@ -1,4 +1,4 @@
-import { META_DE_TROCAS, type ListaParesDeAcordes, type RegistrarTrocas, type TrocasFeitas } from '@mgb/contratos';
+import { META_DE_TROCAS, type ListaParesDeAcordes, type MusicaDoTreinoRapido, type RegistrarTrocas, type TrocasFeitas } from '@mgb/contratos';
 import { eq, sql } from 'drizzle-orm';
 import { chaveDoPar, type MusicaComAcordes, paresDeAcordes } from '../conteudo/trocas-acordes.js';
 import { acordesNoTom } from '../conteudo/treino.js';
@@ -8,12 +8,12 @@ import { musicasDosCultos } from './musicas-dos-cultos.js';
 import { registrarPraticaLivre } from './pratica-livre.js';
 
 /** Os pares para treinar agora, com o recorde da pessoa em cada um. */
-export async function verTrocas(banco: Banco, usuarioId: string): Promise<ListaParesDeAcordes> {
+export async function verTrocas(banco: Banco, usuarioId: string, comecar?: MusicaDoTreinoRapido): Promise<ListaParesDeAcordes> {
   const [musicas, minhas] = await Promise.all([
     musicasDosCultos(banco, usuarioId, (m): MusicaComAcordes | null => {
       const acordes = m.letra && acordesNoTom(m.letra, m.tom);
-      return acordes?.length ? { titulo: m.titulo, acordes } : null;
-    }),
+      return acordes?.length ? { titulo: m.titulo, acordes, pedida: m.pedida } : null;
+    }, comecar),
     comContexto(banco, { usuarioId }, (tx) => tx.select().from(trocasAcordes).where(eq(trocasAcordes.usuarioId, usuarioId))),
   ]);
   const porPar = new Map(minhas.map((t) => [`${t.de},${t.para}`, t]));

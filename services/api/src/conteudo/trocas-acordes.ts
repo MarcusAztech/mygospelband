@@ -4,7 +4,7 @@ import { type Acorde, simplificar } from './treino.js';
 
 /** Que pares de acordes treinar: primeiro as trocas das músicas dos cultos, depois as que todo mundo precisa. */
 
-export interface MusicaComAcordes { titulo: string; acordes: string[] }
+export interface MusicaComAcordes { titulo: string; acordes: string[]; /** A pessoa pediu para começar por ela. */ pedida?: boolean }
 type Par = Pick<ParDeAcordes, 'de' | 'para' | 'musica'>;
 
 const DAS_MUSICAS = 4;
@@ -34,7 +34,9 @@ function daMusica({ titulo, acordes }: MusicaComAcordes): Par[] {
 }
 
 export function paresDeAcordes(musicas: MusicaComAcordes[]): Par[] {
-  const filas = musicas.map(daMusica);
+  // A pedida ocupa as vagas que quiser: a pessoa veio treinar as trocas dela.
+  const pedidas = musicas.filter((m) => m.pedida).flatMap(daMusica);
+  const filas = musicas.filter((m) => !m.pedida).map(daMusica);
   // Uma de cada música por vez, para a primeira não ocupar todas as vagas.
   const alternadas = Array.from({ length: Math.max(0, ...filas.map((f) => f.length)) }, (_, i) => filas.flatMap((f) => f[i] ?? [])).flat();
   const comuns = COMUNS.map(([de, para]) => parDe(simplificar(de, 'violao')!, simplificar(para, 'violao')!, null));
@@ -43,7 +45,7 @@ export function paresDeAcordes(musicas: MusicaComAcordes[]): Par[] {
     const chave = chaveDoPar(p.de.nome, p.para.nome).join();
     return !usados.has(chave) && !!usados.add(chave);
   });
-  const dasMusicas = novos(alternadas).slice(0, DAS_MUSICAS);
+  const dasMusicas = novos([...pedidas, ...alternadas]).slice(0, DAS_MUSICAS);
   usados.clear();
   novos(dasMusicas);
   return [...dasMusicas, ...novos(comuns)].slice(0, TOTAL);
