@@ -1,0 +1,47 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
+import { Texto } from '../componentes';
+import { cores, espaco, fontes } from '../tema';
+import { formaNoViolao, lerAcorde, type Forma } from './acorde';
+import { pecasDoAcorde } from './desenho-acorde';
+
+/** Os acordes que a música pede, desenhados para o violão. Tocar num deles abre o acorde grande, com o teclado. */
+export function AcordesDaMusica({ acordes, aoAbrir }: { acordes: string[]; aoAbrir: (acorde: string) => void }) {
+  return (
+    <View style={{ gap: espaco.p, marginVertical: espaco.p }}>
+      <View style={estilos.fila}>
+        {acordes.map((nome) => {
+          const lido = lerAcorde(nome);
+          const forma = lido && formaNoViolao(lido);
+          return (
+            <Pressable key={nome} accessibilityRole="button" accessibilityLabel={`Ver o acorde ${nome}`} style={estilos.acorde} onPress={() => aoAbrir(nome)}>
+              <Text style={estilos.nome}>{nome}</Text>
+              {forma ? <Desenho forma={forma} /> : <Texto suave>Sem desenho</Texto>}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Texto suave>Desenhos para o violão. Toque num acorde para ver grande ou no teclado.</Texto>
+    </View>
+  );
+}
+
+function Desenho({ forma }: { forma: Forma }) {
+  const p = pecasDoAcorde(forma);
+  return (
+    <Svg width={p.largura} height={p.altura} viewBox={`0 0 ${p.largura} ${p.altura}`}>
+      {p.linhas.map((d) => <Path key={d} d={d} stroke={cores.textoSuave} strokeWidth={1} />)}
+      {p.pestana && <Path d={p.pestana} stroke={cores.texto} strokeWidth={3} />}
+      {p.abafadas.map((d) => <Path key={d} d={d} stroke={cores.texto} strokeWidth={1} />)}
+      {p.soltas.map((c) => <Circle key={c.x} cx={c.x} cy={c.y} r={3} fill="none" stroke={cores.texto} strokeWidth={1} />)}
+      {p.dedos.map((c) => <Circle key={c.x} cx={c.x} cy={c.y} r={4} fill={cores.texto} />)}
+      {p.casa && <TextoSvg x={p.casa.x} y={p.casa.y} fontSize={9} textAnchor="end" fill={cores.texto}>{p.casa.numero}</TextoSvg>}
+    </Svg>
+  );
+}
+
+const estilos = StyleSheet.create({
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  acorde: { minWidth: 88, alignItems: 'center', gap: 2, paddingVertical: espaco.p, paddingHorizontal: 6, borderRadius: 14, backgroundColor: cores.primariaFundo },
+  nome: { fontFamily: fontes.titulo, fontSize: 16, color: cores.primariaTexto },
+});
