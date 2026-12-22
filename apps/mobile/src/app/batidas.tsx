@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
-import { andamentoDaBatida, exercicioDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from '@/lib/ensino/batidas';
+import { andamentoDaBatida, exercicioDaBatida, partesDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from '@/lib/ensino/batidas';
 import { chaveDoCombinado } from '@/lib/ensino/combinado';
 import { BaterAndamento, ControleBpm } from '@/lib/ensino/controle-bpm';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
@@ -174,18 +174,37 @@ function useOuvir() {
   return { tocando, semSom, ouvir, calar };
 }
 
+/** Nota de uma parte que já deixa passar para a próxima. */
+const PARTE_FIRME = 80;
+
 function Treinar({ batida, bpm, aoVoltar }: { batida: Batida; bpm: number; aoVoltar: () => void }) {
-  const ex = useMemo(() => exercicioDaBatida(batida, bpm), [batida, bpm]);
+  const partes = useMemo(() => partesDaBatida(batida), [batida]);
+  const [parte, setParte] = useState(Math.max(0, partes.length - 1));
+  const [notaDaParte, setNotaDaParte] = useState<number | null>(null);
+  const inteira = parte >= partes.length - 1;
+  const ex = useMemo(() => exercicioDaBatida(partes[parte]?.batida ?? batida, bpm), [partes, parte, batida, bpm]);
   const guardar = useGuardarPratica('batidas');
-  const { mutate } = guardar;
-  const terminar = useCallback((nota: number) => mutate(nota), [mutate]);
+  const { mutate, reset } = guardar;
+  // Só a levada inteira vira nota guardada: a de uma parte faria a evolução parecer melhor do que é.
+  const terminar = useCallback((nota: number) => (inteira ? mutate(nota) : setNotaDaParte(nota)), [mutate, inteira]);
+  const irPara = (n: number) => { setNotaDaParte(null); reset(); setParte(n); };
+  const nota = guardar.isIdle ? undefined : guardar.variables;
   return (
     <Cartao titulo={batida.nome}>
+      {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => irPara(Number(i))} />}
       <Texto>{ex.instrucao}</Texto>
-      <ExercicioNaTela ex={ex} aoTerminar={terminar} aoAparelho={nada} />
-      {guardar.variables !== undefined && !guardar.isIdle && (
+      <ExercicioNaTela key={parte} ex={ex} aoTerminar={terminar} aoAparelho={nada} />
+      {notaDaParte !== null && !inteira && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{`Nota ${guardar.variables}. ${guardar.variables >= 90 ? 'Agora toque com a gravação da música.' : guardar.variables >= 70 ? 'Bom caminho. Repita até sair sem olhar a grade.' : 'Baixe o andamento, acerte e depois suba.'}`}</Texto>
+          <Texto forte>{`Nota ${notaDaParte}. ${notaDaParte >= PARTE_FIRME ? 'Esta parte está firme.' : 'Repita esta parte antes de seguir.'}`}</Texto>
+          {notaDaParte >= PARTE_FIRME && <Botao titulo={`Seguir: ${partes[parte + 1]!.rotulo}`} onPress={() => irPara(parte + 1)} />}
+          <Texto suave>A nota guardada é a da levada inteira.</Texto>
+        </View>
+      )}
+      {nota !== undefined && (
+        <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
+          <Texto forte>{`Nota ${nota}. ${nota >= 90 ? 'Agora toque com a gravação da música.' : nota >= 70 ? 'Bom caminho. Repita até sair sem olhar a grade.' : partes.length > 1 ? 'Monte por partes e depois junte tudo.' : 'Baixe o andamento, acerte e depois suba.'}`}</Texto>
+          {nota < 70 && partes.length > 1 && <Botao titulo="Treinar por partes" onPress={() => irPara(0)} />}
           <DepoisDaPratica tipo="batidas" guardar={guardar} />
         </View>
       )}

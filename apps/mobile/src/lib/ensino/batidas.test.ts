@@ -1,6 +1,6 @@
 import type { Batida } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, partesDaBatida, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -89,4 +89,35 @@ it('conta numa frase o que cada instrumento combinou', () => {
   expect(fraseDoCombinado([de('bateria', 'Meio tempo')])).toBe('Combinado com a banda: bateria em “Meio tempo”.');
   expect(fraseDoCombinado([de('baixo', 'Que empurra'), de('bateria', 'Meio tempo'), de('violao', 'Louvor')]))
     .toBe('Combinado com a banda: bateria em “Meio tempo”, violão em “Louvor” e baixo em “Que empurra”.');
+});
+
+describe('treinar por partes', () => {
+  const G = (texto: string): Batida['golpes'] => texto.split(' ').map((x) => ({ tempo: Number(x.slice(1)), peca: ({ H: 'chimbal', P: 'prato', B: 'bumbo', C: 'caixa' } as const)[x[0] as 'H']! }));
+  const basica: Batida = { ...levada, golpes: G('H0 B0 H1 C1 H2 B2 H3 C3') };
+  const so = (b: Batida) => b.golpes.map((g) => `${g.peca!.slice(0, 2)}${g.tempo}`).join(' ');
+
+  it('começa pela mão que marca o tempo, junta o bumbo e termina com a levada inteira', () => {
+    const partes = partesDaBatida(basica);
+    expect(partes.map((x) => x.rotulo)).toEqual(['Só o chimbal', 'Com o bumbo', 'Inteira']);
+    expect(partes.map((x) => so(x.batida))).toEqual(['ch0 ch1 ch2 ch3', 'ch0 bu0 ch1 ch2 bu2 ch3', so(basica)]);
+    expect(partes.at(-1)!.batida).toBe(basica);
+  });
+  it('quando a mão está no prato, o nome da primeira parte é o prato', () => {
+    expect(partesDaBatida({ ...basica, golpes: G('P0 B0 P1 C1') }).map((x) => x.rotulo)).toEqual(['Só o prato', 'Com o bumbo', 'Inteira']);
+  });
+  it('com só duas peças, são duas partes', () => {
+    expect(partesDaBatida({ ...basica, golpes: G('H0 H1 C1') }).map((x) => x.rotulo)).toEqual(['Só o chimbal', 'Inteira']);
+  });
+  it('com virada, treina a levada, depois o compasso da virada e depois tudo', () => {
+    const virada: Batida = { ...basica, tempos: 16, golpes: G('P0 B0 C1 H4 B4 C5 H8 B8 C9 H12 C14 C15') };
+    const partes = partesDaBatida(virada);
+    expect(partes.map((x) => x.rotulo)).toEqual(['Só a levada', 'Só a virada', 'Inteira']);
+    expect(partes.map((x) => x.batida.tempos)).toEqual([4, 4, 16]);
+    expect(partes.slice(0, 2).map((x) => so(x.batida))).toEqual(['ch0 bu0 ca1', 'ch0 ca2 ca3']);
+    expect(exercicioDaBatida(partes[1]!.batida, 80).tempos).toBe(16);
+  });
+  it('batida das cordas e levada de uma peça só não se dividem', () => {
+    expect(partesDaBatida(mao)).toEqual([]);
+    expect(partesDaBatida({ ...basica, golpes: G('B0 B2') })).toEqual([]);
+  });
 });
