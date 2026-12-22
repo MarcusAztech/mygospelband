@@ -20,7 +20,7 @@ import { CoberturaMinisterio, IndicadoresMinisterio, MesPreenchido, PreencherMes
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
 import { escalarEmLote } from '../servicos/escalar-lote.js';
-import { fixosQueCaem } from '../servicos/escala-fixa.js';
+import { fixosQueAMarcacaoTira, fixosQueCaem } from '../servicos/escala-fixa.js';
 
 const FUNCAO_INSTRUMENTO = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' } as const;
 import { roteiroMomentos } from '../db/esquema/index.js';
@@ -904,7 +904,12 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         recorrencia: req.body.recorrencia ?? null,
       }).returning();
       await auditar(tx, ctx, 'criar', 'indisponibilidades', linha!.id, { ...req.body, ...(outro && { quem: outro.nome }) });
-      return { ...linha!, avisar: outro?.usuarioId ?? null };
+      // A própria pessoa tirou um dia em que tinha lugar fixo: a liderança precisa cobrir.
+      const perdidos = outro ? [] : await fixosQueAMarcacaoTira(tx, membroId, linha!);
+      const lideres = perdidos.length === 0 ? [] : (await tx.select({ usuarioId: membros.usuarioId }).from(membros)
+        .where(and(eq(membros.igrejaId, ctx.igrejaId), inArray(membros.papel, [...PAPEIS_GESTAO]), ne(membros.usuarioId, ctx.usuarioId)))).map((m) => m.usuarioId);
+      const [eu2] = perdidos.length === 0 ? [] : await tx.select({ nome: usuarios.nome }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId));
+      return { ...linha!, avisar: outro?.usuarioId ?? null, perdidos, lideres, nome: eu2?.nome ?? 'Alguém' };
     });
     if (!i) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa pessoa não é desta igreja.' });
     // Marcado pela liderança: a pessoa fica sabendo (e apaga se não for isso).
@@ -914,6 +919,16 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         corpo: `${descreverIndisponibilidade(i)}. Se não for isso, é só apagar em "Dias em que não posso".`,
         url: `/indisponibilidade?igrejaId=${req.params.igrejaId}`, etiqueta: `indisp-${i.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da indisponibilidade não saiu'));
+    }
+    if (i.perdidos.length && i.lideres.length && opcoes.push) {
+      const p = i.perdidos[0]!;
+      const dia = p.data.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+      const mais = i.perdidos.length > 1 ? ` e mais ${i.perdidos.length - 1} ${i.perdidos.length === 2 ? 'dia' : 'dias'}` : '';
+      void opcoes.push.avisar(i.lideres, {
+        titulo: `${i.nome.split(' ')[0]} não pode num dia de lugar fixo`,
+        corpo: `${FUNCAO_INSTRUMENTO[p.instrumento]} · ${p.ministerio} em ${dia}${mais}. Vale ver quem cobre.`,
+        url: `/ministerio/${p.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `fixa-fora-${i.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do lugar fixo perdido não saiu'));
     }
     return res.code(201).send({ id: i.id, inicio: i.inicio.toISOString(), fim: i.fim.toISOString(), recorrencia: i.recorrencia });
   });

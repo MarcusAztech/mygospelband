@@ -74,6 +74,15 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     await pedir(lider, 'POST', url, { membroId: mBia, instrumento: 'violao', recorrencia: regra });
     await pedir(bia, 'POST', `/igrejas/${igreja}/indisponibilidades`, {
       inicio: new Date(data.getTime() - 3600_000).toISOString(), fim: new Date(data.getTime() + 3600_000).toISOString() });
+    // A liderança fica sabendo no celular que a Bia tirou um dia de lugar fixo.
+    const aparelhoLider = `efl-${rodada}`;
+    await pedir(lider, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/${aparelhoLider}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
+    await pedir(bia, 'POST', `/igrejas/${igreja}/indisponibilidades`, {
+      inicio: new Date(data.getTime() - 1800_000).toISOString(), fim: new Date(data.getTime() + 1800_000).toISOString() });
+    await new Promise((ok) => setTimeout(ok, 50));
+    const aviso = push.enviados.find((e) => e.endpoint.endsWith(aparelhoLider))?.carga as { titulo: string; corpo: string } | undefined;
+    expect(aviso?.titulo).toMatch(/não pode num dia de lugar fixo$/);
+    expect(aviso?.corpo).toMatch(/^Violão · Louvor em \d\d\/\d\d\. Vale ver quem cobre\.$/);
     const mes = new Date(data.getTime() - 3 * 3600_000).toISOString().slice(0, 7);
     const p = await pedir(lider, 'POST', `/igrejas/${igreja}/escala-do-mes/preencher`, { mes, ministerioId: min });
     expect(p.statusCode).toBe(200);
