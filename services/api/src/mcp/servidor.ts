@@ -50,6 +50,7 @@ import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
+import { vagasAbertas } from '../servicos/vagas-abertas.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -439,6 +440,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasTarefas(tx, usuarioId));
     return resposta({ itens: itens.map(({ responsavel, possoMarcar: _p, ...t }) => ({ ...t, responsavel: responsavel?.nome ?? null })) });
+  });
+
+  servidor.registerTool('vagas_abertas_ver', {
+    title: 'Ver as vagas abertas que eu posso pegar',
+    description: 'Encontros dos próximos 30 dias dos meus ministérios com vaga ainda sem ninguém (ex.: falta 1 Baixo), em que não estou escalado nem marquei que não posso, e se toco cada instrumento. Só leitura: para pegar a vaga, use o app.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => vagasAbertas(tx, igrejaId, usuarioId)) });
   });
 
   servidor.registerTool('push_aparelhos_ver', {

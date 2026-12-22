@@ -803,3 +803,4 @@ export type EquipeEscalada = z.infer<typeof EquipeEscalada>;
 /** Ficha completa: a pessoa, o histórico do período e o que vem pela frente. */
 export const FichaCompleta = FichaMembro.extend({ membro: Membro, historico: MeuHistoricoEscala });
 export type FichaCompleta = z.infer<typeof FichaCompleta>;
+export * from './vagas-abertas.js';
