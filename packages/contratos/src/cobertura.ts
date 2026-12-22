@@ -25,6 +25,8 @@ export const FuncaoCoberta = z.object({
   pessoas: z.array(PessoaNaFuncao),
   /** Quem acompanhou como aprendiz nesta função e ainda não está entre as pessoas. */
   aprendizes: z.array(PessoaNaFuncao),
+  /** Sem reserva: gente da igreja, fora do ministério, que marcou o instrumento no cadastro (até 3). */
+  naIgreja: z.array(PessoaNaFuncao),
   risco: RiscoDaFuncao,
   /** Uma frase para a liderança, ou nulo quando está tudo bem. */
   frase: z.string().nullable(),
@@ -42,6 +44,8 @@ export type CoberturaMinisterio = z.infer<typeof CoberturaMinisterio>;
 export interface EntradaCobertura {
   vagas: Vaga[];
   membros: { membroId: string; nome: string; avatar: string | null; instrumentos: string[] }[];
+  /** Pessoas da igreja que não estão no ministério, com os instrumentos do cadastro delas. */
+  daIgreja?: { membroId: string; nome: string; avatar: string | null; instrumentos: string[] }[];
   /** Escalas dos últimos dias no ministério (sem recusa). */
   escalas: { membroId: string; funcao: string; aprendiz: boolean }[];
 }
@@ -72,15 +76,18 @@ export function coberturaDoMinisterio(e: EntradaCobertura): FuncaoCoberta[] {
       .filter((p) => p.vezes > 0)
       .sort((a, b) => b.vezes - a.vezes || a.nome.localeCompare(b.nome, 'pt-BR'));
     const risco: RiscoDaFuncao = pessoas.length === 0 ? 'sem_ninguem' : pessoas.length <= quantidade ? 'curta' : 'ok';
+    const naIgreja = risco === 'ok' ? [] : (e.daIgreja ?? []).filter((m) => m.instrumentos.includes(instrumento) && !aprendizes.some((a) => a.membroId === m.membroId))
+      .map((m) => ({ membroId: m.membroId, nome: m.nome, avatar: m.avatar, vezes: conta(m.membroId, false) }))
+      .sort((a, b) => b.vezes - a.vezes || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 3);
     const formando = aprendizes.length
       ? ` ${juntar(aprendizes.map((a) => primeiroNome(a.nome)))} ${aprendizes.length === 1 ? 'está aprendendo' : 'estão aprendendo'}: na hora certa, é só marcar ${funcao.toLowerCase()} no ministério.`
       : ' Que tal escalar alguém como aprendiz junto?';
     const frase = risco === 'sem_ninguem'
-      ? `Ninguém do ministério toca ${funcao.toLowerCase()}.${aprendizes.length ? formando : ' Chame alguém de fora ou forme alguém como aprendiz.'}`
+      ? `Ninguém do ministério toca ${funcao.toLowerCase()}.${aprendizes.length ? formando : naIgreja.length ? ` Na igreja, ${juntar(naIgreja.map((p) => primeiroNome(p.nome)))} ${naIgreja.length === 1 ? 'toca' : 'tocam'}: dá para trazer para o ministério.` : ' Chame alguém de fora ou forme alguém como aprendiz.'}`
       : risco === 'curta'
         ? `${pessoas.length === 1 ? `Só ${primeiroNome(pessoas[0]!.nome)} toca` : `Só ${juntar(pessoas.map((p) => primeiroNome(p.nome)))} tocam`} ${funcao.toLowerCase()}: se ${pessoas.length === 1 ? 'faltar' : 'alguém faltar'}, a vaga fica aberta.${formando}`
         : null;
-    return { instrumento, funcao, quantidade, pessoas, aprendizes, risco, frase, ordem };
+    return { instrumento, funcao, quantidade, pessoas, aprendizes, naIgreja, risco, frase, ordem };
   });
   return lista.sort((a, b) => ORDEM_RISCO[a.risco] - ORDEM_RISCO[b.risco] || a.ordem - b.ordem).map(({ ordem: _o, ...f }) => f);
 }
