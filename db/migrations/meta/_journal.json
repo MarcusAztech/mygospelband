@@ -176,6 +176,13 @@
       "when": 1797901956404,
       "tag": "0024_juntar_treinos",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797902388584,
+      "tag": "0025_troca_escala",
+      "breakpoints": true
     }
   ]
 }

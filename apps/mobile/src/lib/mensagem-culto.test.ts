@@ -2,7 +2,7 @@ import type { Culto } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { linkWhatsappGrupo, mensagemDoCulto } from './mensagem-culto';
 
-const base = { membroId: null, usuarioId: null, avatar: null, convidado: false, contato: null, tom: null, indisponivel: false };
+const base = { membroId: null, usuarioId: null, avatar: null, convidado: false, contato: null, tom: null, indisponivel: false, troca: null };
 const culto: Culto = {
   id: '01a29a9f-0000-7000-8000-000000000001', data: '2026-12-27T22:00:00Z', local: 'Templo principal', tipo: 'culto', titulo: null, ministerioId: null,
   escala: [

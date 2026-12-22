@@ -16,6 +16,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
+import { listarTrocas } from '../servicos/trocas.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
@@ -221,6 +222,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => roteiroCompleto(tx, cultoId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('trocas_listar', {
+    title: 'Ver vagas oferecidas para troca',
+    description: 'Escalas de cultos futuros em que alguém não pode ir e ofereceu a vaga, com a função, o recado e se a conta pode assumir. Só leitura: para assumir, use o app.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarTrocas(tx, usuarioId));
+    return resposta({ itens: itens.map(({ quem, ...t }) => ({ ...t, quem: quem.nome })) });
   });
 
   servidor.registerTool('ministerios_listar', {

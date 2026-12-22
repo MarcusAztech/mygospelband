@@ -28,6 +28,10 @@ export interface Candidato {
   ultima: Date | null;
 }
 
+/** Instrumento da função da escala ("Violão" → violao); null se a função não é de instrumento (Som, Ministro…). */
+export const instrumentoDaFuncao = (funcao: string): Instrumento | null =>
+  (Object.keys(FUNCAO) as Instrumento[]).find((i) => i !== 'outro' && FUNCAO[i] === funcao) ?? null;
+
 const DIA = 86_400_000;
 const dataCurta = (d: Date) => d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 
