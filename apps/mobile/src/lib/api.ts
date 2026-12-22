@@ -10,7 +10,7 @@ import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type E
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
-import { ListaVagasAbertas } from '@mgb/contratos';
+import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
 import { ListaMinhasTarefas, ListaTarefas, TarefaCulto, type AlterarTarefa } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
@@ -224,6 +224,9 @@ export const api = {
   vagasAbertas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/vagas-abertas`, ListaVagasAbertas, { token }),
   pegarVaga: (token: string, igrejaId: string, cultoId: string, funcao: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/pegar-vaga`, z.object({ escalaId: z.uuid(), funcao: z.string() }), { metodo: 'POST', corpo: { funcao }, token }),
+  quemPodePegar: (token: string, igrejaId: string, cultoId: string) => pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/quem-pode-pegar`, QuemPodePegar, { token }),
+  chamarVagas: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/chamar-vagas`, ChamadaDeVagas, { metodo: 'POST', token }),
   minhasTarefas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/eu/tarefas`, ListaMinhasTarefas, { token }),
   minhasMinistracoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/minhas-ministracoes`, ListaMinistracoes, { token }),
   convidados: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/convidados`, ListaConvidados, { token }),

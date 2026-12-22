@@ -50,7 +50,7 @@ import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
-import { vagasAbertas } from '../servicos/vagas-abertas.js';
+import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -450,6 +450,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   }, async ({ igrejaId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => vagasAbertas(tx, igrejaId, usuarioId)) });
+  });
+
+  servidor.registerTool('vagas_quem_pode_pegar_ver', {
+    title: 'Ver quem pode pegar as vagas que faltam num encontro',
+    description: 'Para a liderança: o que falta na escala do encontro (pelas vagas do ministério) e quem do ministério toca esse instrumento, não está escalado e não marcou que não pode. Só leitura: para chamar essas pessoas, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê quem pode pegar as vagas.' }] };
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => quemPodePegar(tx, cultoId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado ou já passou.' }] };
+    return resposta(r);
   });
 
   servidor.registerTool('push_aparelhos_ver', {

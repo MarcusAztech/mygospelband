@@ -52,3 +52,14 @@ export function vagasAbertasPara(entrada: {
     return [{ cultoId: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local, ministerioId: m.id, ministerio: m.nome, faltam }];
   });
 }
+
+/** Para a liderança: o que falta no encontro e quem do ministério pode pegar. */
+export const QuemPodePegar = z.object({
+  culto: z.object({ id: z.uuid(), data: z.string(), local: z.string().nullable(), tipo: z.enum(['culto', 'ensaio', 'evento']), titulo: z.string().nullable() }),
+  faltam: z.array(z.object({ funcao: z.string(), faltam: z.number().int() })),
+  pessoas: z.array(z.object({ usuarioId: z.uuid(), nome: z.string(), funcoes: z.array(z.string()) })),
+});
+export type QuemPodePegar = z.infer<typeof QuemPodePegar>;
+
+export const ChamadaDeVagas = z.object({ avisados: z.number().int(), pessoas: z.array(z.string()) });
+export type ChamadaDeVagas = z.infer<typeof ChamadaDeVagas>;
