@@ -40,6 +40,8 @@ export const ministerios = pgTable('ministerios', {
   cor: text(),
   /** Vagas da escala por instrumento ([{instrumento, quantidade}]); nulo = formação padrão do tipo de banda. */
   vagas: jsonb().$type<{ instrumento: string; quantidade: number }[]>(),
+  /** Tarefas que entram sozinhas em cada encontro novo do ministério ("levar os cabos"). */
+  tarefas: jsonb().$type<string[]>(),
   ...carimbos,
 });
 

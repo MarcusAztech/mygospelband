@@ -40,6 +40,7 @@ export async function listarMinisterios(tx: Transacao, apenasId?: string): Promi
     cor: m.cor,
     liderId: m.liderId,
     vagas: (m.vagas as Vaga[] | null) ?? null,
+    tarefas: m.tarefas ?? null,
     membros: participantes.filter((p) => p.ministerioId === m.id).map(({ ministerioId: _m, ...p }) => p),
     proximoCulto: ((d) => (d ? new Date(d).toISOString() : null))(proximos.find((p) => p.ministerioId === m.id)?.data),
   }));

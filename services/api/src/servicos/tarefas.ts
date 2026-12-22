@@ -1,6 +1,7 @@
 import { podeMarcarTarefa, type MinhaTarefa, type TarefaCulto } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
+import { tarefasCulto } from '../db/esquema/index.js';
 
 type Linha = {
   id: string; texto: string; ordem: number; responsavel_id: string | null; resp_nome: string | null; resp_avatar: string | null;
@@ -56,4 +57,12 @@ export async function minhasTarefas(tx: Transacao, usuarioId: string, agora = ne
     ...montar(l, true),
     culto: { id: l.culto_id, data: new Date(l.data).toISOString(), titulo: l.titulo, tipo: l.tipo },
   }));
+}
+
+/** Copia as tarefas padrão do ministério para um encontro novo (sem responsável, na ordem). */
+export async function aplicarTarefasPadrao(tx: Transacao, igrejaId: string, cultoId: string, textos: string[] | null | undefined): Promise<number> {
+  const lista = (textos ?? []).filter((t) => t.trim().length >= 2).slice(0, 15);
+  if (lista.length === 0) return 0;
+  await tx.insert(tarefasCulto).values(lista.map((texto, ordem) => ({ igrejaId, cultoId, texto: texto.trim(), ordem })));
+  return lista.length;
 }
