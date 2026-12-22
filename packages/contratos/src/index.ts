@@ -928,6 +928,8 @@ export const PedidoMinisterio = z.object({
   estado: EstadoPedido,
   criadoEm: z.string(),
   meu: z.boolean(),
+  /** A pessoa já está no ministério e pede para tocar também estes instrumentos. */
+  jaParticipa: z.boolean(),
 });
 export type PedidoMinisterio = z.infer<typeof PedidoMinisterio>;
 export const ListaPedidosMinisterio = z.object({ itens: z.array(PedidoMinisterio) });

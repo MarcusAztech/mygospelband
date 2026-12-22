@@ -14,6 +14,12 @@ const ParamIgreja = z.object({ igrejaId: z.uuid() });
 const ParamMinisterio = ParamIgreja.extend({ ministerioId: z.uuid() });
 
 /** "Quero entrar neste ministério": a pessoa pede, a liderança aceita ou recusa, e cada lado recebe aviso no celular. */
+
+const NOME_INSTRUMENTO: Record<string, string> = { voz: 'voz', teclado: 'teclado', violao: 'violão', guitarra: 'guitarra', baixo: 'baixo', bateria: 'bateria', outro: 'outro instrumento' };
+const nomesDosInstrumentos = (is: string[]) => {
+  const n = is.map((i) => NOME_INSTRUMENTO[i] ?? i);
+  return n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} e ${n.at(-1)}`;
+};
 export const rotasPedidosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
 
@@ -45,16 +51,20 @@ export const rotasPedidosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = as
       const [mi] = await tx.select({ id: ministerios.id, nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
       if (!mi) return null;
       const [eu] = await tx.select({ id: membros.id }).from(membros).where(and(eq(membros.igrejaId, ctx.igrejaId), eq(membros.usuarioId, ctx.usuarioId)));
-      const [ja] = await tx.select({ id: ministerioMembros.id }).from(ministerioMembros)
+      const [ja] = await tx.select({ id: ministerioMembros.id, instrumentos: ministerioMembros.instrumentos }).from(ministerioMembros)
         .where(and(eq(ministerioMembros.ministerioId, mi.id), eq(ministerioMembros.membroId, eu!.id)));
-      if (ja) return { erro: 'ja_participa', mensagem: 'Você já faz parte deste ministério.' };
+      // Quem já participa pode pedir para tocar também outros instrumentos; o pedido guarda só os novos.
+      const instrumentos = ja ? req.body.instrumentos.filter((i) => !ja.instrumentos.includes(i)) : req.body.instrumentos;
+      if (ja && instrumentos.length === 0) {
+        return { erro: 'ja_participa', mensagem: 'Você já faz parte deste ministério. Para pedir outro instrumento, escolha um que ainda não toca aqui.' };
+      }
       const [pendente] = await tx.select({ id: pedidosMinisterio.id }).from(pedidosMinisterio)
         .where(and(eq(pedidosMinisterio.ministerioId, mi.id), eq(pedidosMinisterio.membroId, eu!.id), eq(pedidosMinisterio.estado, 'pendente')));
       if (pendente) return { erro: 'ja_pediu', mensagem: 'Seu pedido já está com a liderança.' };
       const [p] = await tx.insert(pedidosMinisterio).values({
-        igrejaId: ctx.igrejaId, ministerioId: mi.id, membroId: eu!.id, instrumentos: req.body.instrumentos, recado: req.body.recado || null,
+        igrejaId: ctx.igrejaId, ministerioId: mi.id, membroId: eu!.id, instrumentos, recado: req.body.recado || null,
       }).returning({ id: pedidosMinisterio.id });
-      await auditar(tx, ctx, 'pedir', 'pedidos_ministerio', p!.id, { ministerioId: mi.id, instrumentos: req.body.instrumentos });
+      await auditar(tx, ctx, 'pedir', 'pedidos_ministerio', p!.id, { ministerioId: mi.id, instrumentos });
       const lideres = await tx.select({ id: membros.usuarioId }).from(membros)
         .where(and(eq(membros.igrejaId, ctx.igrejaId), inArray(membros.papel, PAPEIS_GESTAO)));
       const pedido = (await listarPedidos(tx, ctx.usuarioId, { todos: true, ministerioId: mi.id })).find((x) => x.id === p!.id)!;
@@ -64,7 +74,9 @@ export const rotasPedidosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = as
     if ('erro' in r && r.erro) return res.code(409).send({ erro: r.erro, mensagem: r.mensagem! });
     if (opcoes.push && r.lideres!.length) {
       void opcoes.push.avisar(r.lideres!, {
-        titulo: `Pedido para entrar no ${r.ministerio}`, corpo: `${r.pedido!.pessoa.nome.split(' ')[0]} quer tocar com vocês. Toque para ver.`,
+        ...(r.pedido!.jaParticipa
+          ? { titulo: `Pedido no ${r.ministerio}`, corpo: `${r.pedido!.pessoa.nome.split(' ')[0]} quer tocar também ${nomesDosInstrumentos(r.pedido!.instrumentos)}. Toque para ver.` }
+          : { titulo: `Pedido para entrar no ${r.ministerio}`, corpo: `${r.pedido!.pessoa.nome.split(' ')[0]} quer tocar com vocês. Toque para ver.` }),
         url: `/ministerio?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.pedido!.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do pedido não saiu'));
     }
@@ -101,22 +113,30 @@ export const rotasPedidosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = as
     const r = await comContexto(app.banco, ctx, async (tx) => {
       const [p] = await tx.select().from(pedidosMinisterio).where(eq(pedidosMinisterio.id, req.params.pedidoId)).for('update');
       if (!p) return null;
-      if (p.estado !== 'pendente') return { erro: 'ja_decidido', mensagem: 'Esse pedido já foi decidido.' };
+      if (p.estado !== 'pendente') return { erro: 'ja_decidido' as const, mensagem: 'Esse pedido já foi decidido.' };
       const estado = req.body.aceitar ? 'aceito' : 'recusado';
       await tx.update(pedidosMinisterio).set({ estado, decididoPor: ctx.usuarioId, decididoEm: new Date() }).where(eq(pedidosMinisterio.id, p.id));
+      const [jaEstava] = await tx.select({ id: ministerioMembros.id }).from(ministerioMembros)
+        .where(and(eq(ministerioMembros.ministerioId, p.ministerioId), eq(ministerioMembros.membroId, p.membroId)));
       if (req.body.aceitar) {
         const instrumentos = req.body.instrumentos ?? p.instrumentos;
+        // Quem já participa soma os instrumentos novos aos que já tinha.
         await tx.insert(ministerioMembros).values({ igrejaId: ctx.igrejaId, ministerioId: p.ministerioId, membroId: p.membroId, instrumentos })
-          .onConflictDoUpdate({ target: [ministerioMembros.ministerioId, ministerioMembros.membroId], set: { instrumentos } });
+          .onConflictDoUpdate({
+            target: [ministerioMembros.ministerioId, ministerioMembros.membroId],
+            set: { instrumentos: sql`(SELECT array_agg(DISTINCT x) FROM unnest(${ministerioMembros.instrumentos} || excluded.instrumentos) AS x)` },
+          });
       }
       await auditar(tx, ctx, req.body.aceitar ? 'aceitar' : 'recusar', 'pedidos_ministerio', p.id, { ministerioId: p.ministerioId, membroId: p.membroId });
-      return (await listarPedidos(tx, ctx.usuarioId, { todos: true, ministerioId: p.ministerioId })).find((x) => x.id === p.id)!;
+      const decidido = (await listarPedidos(tx, ctx.usuarioId, { todos: true, ministerioId: p.ministerioId })).find((x) => x.id === p.id)!;
+      return { ...decidido, jaParticipa: !!jaEstava };
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Pedido não encontrado.' });
-    if ('erro' in r) return res.code(409).send(r);
+    if ('erro' in r && r.erro) return res.code(409).send({ erro: r.erro, mensagem: r.mensagem });
     if (opcoes.push && r.pessoa.usuarioId) {
       void opcoes.push.avisar([r.pessoa.usuarioId], r.estado === 'aceito'
-        ? { titulo: `Você entrou no ${r.ministerio}! 🎉`, corpo: 'A liderança aceitou seu pedido. Já dá para ser escalado.', url: `/ministerio/${r.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` }
+        ? { titulo: r.jaParticipa ? `Pedido aceito no ${r.ministerio}! 🎉` : `Você entrou no ${r.ministerio}! 🎉`,
+          corpo: r.jaParticipa ? `Agora você entra no rodízio de ${nomesDosInstrumentos(r.instrumentos)} também.` : 'A liderança aceitou seu pedido. Já dá para ser escalado.', url: `/ministerio/${r.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` }
         : { titulo: `Pedido para o ${r.ministerio}`, corpo: 'Desta vez a liderança não aceitou. Vale conversar com eles.', url: `/ministerio?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` },
       ).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da decisão não saiu'));
     }

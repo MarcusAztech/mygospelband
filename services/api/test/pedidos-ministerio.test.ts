@@ -71,4 +71,20 @@ describe.skipIf(!temBanco)('pedir para entrar no ministério', () => {
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/pedidos-ministerio`)).json().itens).toEqual([]);
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/pedidos-ministerio?todos=true`)).json().itens).toHaveLength(1);
   });
+
+  it('quem já participa pede outro instrumento; aceitar soma aos que já tinha', async () => {
+    // Ana entrou com violão. Pedir violão de novo não vale; pedir violão + baixo guarda só o baixo.
+    expect((await pedir(ana, 'POST', `/igrejas/${igreja}/ministerios/${min}/pedidos`, { instrumentos: ['violao'] })).statusCode).toBe(409);
+    const novo = await pedir(ana, 'POST', `/igrejas/${igreja}/ministerios/${min}/pedidos`, { instrumentos: ['violao', 'baixo'] });
+    expect(novo.statusCode).toBe(201);
+    expect(novo.json()).toMatchObject({ instrumentos: ['baixo'], jaParticipa: true });
+    await espera();
+    expect(push.enviados.filter((e) => e.endpoint.endsWith(`pm-lider-${rodada}`)).at(-1)?.carga.corpo).toContain('quer tocar também baixo');
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/pedidos-ministerio/${novo.json().id}/decidir`, { aceitar: true });
+    expect(r.json()).toMatchObject({ estado: 'aceito', jaParticipa: true });
+    await espera();
+    expect(push.enviados.filter((e) => e.endpoint.endsWith(`pm-ana-${rodada}`)).at(-1)?.carga.titulo).toBe('Pedido aceito no Banda jovem! 🎉');
+    const m = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios`)).json().itens.find((x: { id: string }) => x.id === min);
+    expect([...m.membros[0].instrumentos].sort()).toEqual(['baixo', 'violao']);
+  });
 });
