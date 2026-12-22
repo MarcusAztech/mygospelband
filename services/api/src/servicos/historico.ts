@@ -38,6 +38,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'confirmado:escalas': return `confirmou a escala${porEmail}`;
     case 'recusado:escalas': return `recusou a escala${porEmail}`;
     case 'pedir_troca:escalas': return `pediu troca em ${texto(d.funcao) ?? 'uma função'}${dataCurta(d.data).replace(' para ', ' de ')}`;
+    case 'cobrar:cultos': return `cobrou a resposta de ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} da escala${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'cancelar_troca:escalas': return 'desistiu da troca: vai poder tocar';
     case 'assumir_troca:escalas': return `assumiu ${texto(d.funcao) ?? 'a vaga'} no lugar de ${texto(d.de) ?? 'alguém'}`;
     case 'criar:cultos': return `criou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}${dataCurta(d.data)}`;

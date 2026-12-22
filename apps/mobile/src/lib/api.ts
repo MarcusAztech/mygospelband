@@ -21,6 +21,7 @@ import { MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } 
 import { z } from 'zod';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
+import { CobrancaEscala } from '@mgb/contratos';
 
 /**
  * Endereço da API. No celular com Expo Go, "localhost" é o próprio celular:
@@ -176,6 +177,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, ListaIndisponibilidades, { token }),
   marcarIndisponivel: (token: string, igrejaId: string, inicio: string, fim: string, recorrencia?: string) =>
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, Indisponibilidade, { metodo: 'POST', corpo: { inicio, fim, recorrencia }, token }),
+  cobrarEscala: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/cobrar`, CobrancaEscala, { metodo: 'POST', token }),
   apagarIndisponibilidade: (token: string, igrejaId: string, id: string) =>
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades/${id}`, z.null(), { metodo: 'DELETE', token }),
   historico: (token: string, igrejaId: string, antes?: string | null) =>

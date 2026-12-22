@@ -619,3 +619,10 @@ export const ListaTrocas = z.object({
   })),
 });
 export type ListaTrocas = z.infer<typeof ListaTrocas>;
+
+/** Resultado de "cobrar quem não respondeu": quantos e-mails saíram e quem não recebe e-mail (para chamar no WhatsApp). */
+export const CobrancaEscala = z.object({
+  avisados: z.number().int(),
+  semEmail: z.array(z.string()),
+});
+export type CobrancaEscala = z.infer<typeof CobrancaEscala>;

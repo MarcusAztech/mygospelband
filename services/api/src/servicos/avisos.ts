@@ -230,3 +230,38 @@ export function mensagensDoRecado(o: {
       + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
   }));
 }
+
+/**
+ * A liderança cobra quem ainda não respondeu a escala. Um e-mail por pessoa, juntando as funções,
+ * com o link de responder sem entrar no app.
+ */
+export function mensagensDeCobranca(o: {
+  igreja: string;
+  quemCobra: string;
+  culto: { id: string; data: Date | string; local: string | null; tipo_evento: 'culto' | 'ensaio' | 'evento'; titulo: string | null };
+  pessoas: EscaladoAvisavel[];
+  urlPublica: string;
+  segredo: string;
+}): Mensagem[] {
+  const chamar = comoChamar(o.culto);
+  const quando = dataPorExtenso(o.culto.data);
+  const porPessoa = new Map<string, EscaladoAvisavel & { funcoes: string[] }>();
+  for (const p of o.pessoas) {
+    const atual = porPessoa.get(p.usuario_id) ?? { ...p, funcoes: [] };
+    atual.funcoes.push(p.funcao);
+    porPessoa.set(p.usuario_id, atual);
+  }
+  return [...porPessoa.values()].map((p) => {
+    const l = linksDoAviso(o.urlPublica, o.segredo, { escala_id: p.escala_id, usuario_id: p.usuario_id, culto_id: o.culto.id });
+    const funcoes = p.funcoes.join(' e ');
+    return {
+      para: p.email,
+      assunto: `Falta você responder: ${funcoes}, ${quando}`,
+      texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.quemCobra} está fechando a escala ${chamar.no.replace(/^no /, 'do ')} da ${o.igreja} e ainda falta a sua resposta.\n\n`
+        + `Quando: ${quando}${o.culto.local ? `\nOnde: ${o.culto.local}` : ''}\nFunção: ${funcoes}\n\n`
+        + `Confirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
+        + `Repertório e escala completa: ${l.culto}`
+        + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`,
+    };
+  });
+}

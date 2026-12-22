@@ -126,7 +126,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token, igrejaId) });
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token, igrejaId) });
   const ministerio = ministerios.data?.itens.find((m) => m.id === culto.ministerioId);
-  const { lider } = useIgreja(igrejaId);
+  const { lider, usuarioId } = useIgreja(igrejaId);
   // Só a liderança pode ver quem marcou que não pode (a API responde 403 para os outros).
   const indisponiveis = useQuery({
     queryKey: ['indisponiveis', igrejaId, culto.id], queryFn: () => api.indisponiveisNoCulto(token, igrejaId, culto.id),
@@ -197,6 +197,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     onSuccess: () => { setSugestao(null); return atualizar(); },
   });
   const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSuccess: atualizar });
+  const semResposta = culto.escala.filter((e) => !e.convidado && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).length;
+  const futuro = new Date(culto.data) > new Date();
+  const cobrar = useMutation({ mutationFn: () => api.cobrarEscala(token, igrejaId, culto.id) });
 
   return (
     <Cartao titulo="Escala">
@@ -232,6 +235,19 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           </Pressable>
         </View>
       ))}
+
+      {futuro && (semResposta > 0 || cobrar.data) && (
+        cobrar.data ? (
+          <Texto>{(cobrar.data.avisados === 0 ? 'Ninguém para cobrar por e-mail.'
+            : `✓ ${cobrar.data.avisados === 1 ? '1 pessoa recebeu' : `${cobrar.data.avisados} pessoas receberam`} um e-mail para responder.`)
+            + (cobrar.data.semEmail.length ? ` Sem e-mail: ${cobrar.data.semEmail.join(', ')}. Vale chamar no WhatsApp.` : '')}</Texto>
+        ) : (
+          <View style={{ gap: espaco.p }}>
+            <Botao secundario titulo={`Cobrar quem não respondeu (${semResposta})`} onPress={() => cobrar.mutate()} carregando={cobrar.isPending} />
+            {cobrar.isError && <Texto>{cobrar.error.message}</Texto>}
+          </View>
+        )
+      )}
 
       {chamar && (
         <View style={estilos.chamar}>
