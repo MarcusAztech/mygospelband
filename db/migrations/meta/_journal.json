@@ -281,13 +281,6 @@
       "when": 1797909527666,
       "tag": "0039_chegada_recado",
       "breakpoints": true
-    },
-    {
-      "idx": 40,
-      "version": "7",
-      "when": 1797909937046,
-      "tag": "0040_professor",
-      "breakpoints": true
     }
   ]
 }
