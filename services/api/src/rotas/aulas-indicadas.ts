@@ -1,9 +1,9 @@
-import { AulaIndicada, AulasIndicadas, Erro, IndicarAula, MAX_AULAS_INDICADAS, MinhasAulasIndicadas, motivoDaIndicacao } from '@mgb/contratos';
+import { AulaIndicada, AulasDaIgreja, AulasIndicadas, Erro, IndicacaoEmGrupo, IndicarAula, IndicarEmGrupo, MAX_AULAS_INDICADAS, MinhasAulasIndicadas, motivoDaIndicacao } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { indicadasDoMembro, indicarAula, minhasAulasIndicadas, retirarIndicacao } from '../servicos/aulas-indicadas.js';
+import { aulasDaIgreja, indicadasDoMembro, indicarAula, indicarEmGrupo, minhasAulasIndicadas, retirarIndicacao } from '../servicos/aulas-indicadas.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -19,6 +19,14 @@ const RECUSAS = {
 /** Aulas que a liderança indica a alguém da igreja. Quem indica só fica sabendo se foi feita, nunca a nota. */
 export const rotasAulasIndicadas: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
+
+  const avisar = (contas: string[], indicada: AulaIndicada) => {
+    if (!contas.length) return;
+    void opcoes.push?.avisar(contas, {
+      titulo: 'Uma aula para você', corpo: `${indicada.titulo}. ${motivoDaIndicacao(indicada)}`,
+      url: `/aula/${indicada.aulaId}`, etiqueta: `aula-indicada-${indicada.id}`,
+    }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da aula indicada não saiu'));
+  };
 
   app.get('/eu/aulas-indicadas', {
     schema: {
@@ -56,13 +64,40 @@ export const rotasAulasIndicadas: FastifyPluginAsyncZod<{ push?: Push }> = async
       const [codigo, erro, mensagem] = RECUSAS[r];
       return res.code(codigo).send({ erro, mensagem });
     }
-    if (r.para !== ctx.usuarioId) {
-      void opcoes.push?.avisar([r.para], {
-        titulo: 'Uma aula para você', corpo: `${r.indicada.titulo}. ${motivoDaIndicacao(r.indicada)}`,
-        url: `/aula/${r.indicada.aulaId}`, etiqueta: `aula-indicada-${r.indicada.id}`,
-      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da aula indicada não saiu'));
-    }
+    avisar([r.para].filter((c) => c !== ctx.usuarioId), r.indicada);
     return res.code(201).send(r.indicada);
+  });
+
+  app.get('/igrejas/:igrejaId/aulas-indicadas', {
+    schema: {
+      summary: 'Aulas indicadas na igreja e quem já fez (liderança)',
+      description: 'Os últimos 60 dias, por aula. Cada pessoa aparece uma vez, com o pedido mais novo. A nota nunca vai.',
+      tags: ['ensino'], operationId: 'listarAulasDaIgreja', security: seguranca,
+      params: ParamIgreja, response: { 200: AulasDaIgreja, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => aulasDaIgreja(tx, ctx.igrejaId));
+  });
+
+  app.post('/igrejas/:igrejaId/aulas-indicadas', {
+    schema: {
+      summary: 'Indicar uma aula a várias pessoas de uma vez (liderança)',
+      description: 'Quem já tem a aula por fazer, ou está com o máximo em aberto, é pulado e volta em `puladas`. Se alguém não é da igreja, nada é gravado.',
+      tags: ['ensino'], operationId: 'indicarAulaEmGrupo', security: seguranca,
+      params: ParamIgreja, body: IndicarEmGrupo, response: { 201: IndicacaoEmGrupo, 400: Erro, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => indicarEmGrupo(tx, ctx, req.body));
+    if (typeof r === 'string') {
+      const [codigo, erro, mensagem] = RECUSAS[r];
+      return res.code(codigo).send({ erro, mensagem });
+    }
+    if (r.indicada) avisar(r.avisar.filter((c) => c !== ctx.usuarioId), r.indicada);
+    return res.code(201).send(r.resultado);
   });
 
   app.delete('/igrejas/:igrejaId/aulas-indicadas/:id', {

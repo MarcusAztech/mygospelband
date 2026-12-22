@@ -1,4 +1,4 @@
-import type { AulaIndicada, InstrumentoEnsino, MinhasAulasIndicadas, Trilha } from '@mgb/contratos';
+import { MAX_AULAS_INDICADAS, type AulaIndicada, type IndicacaoEmGrupo, type InstrumentoEnsino, type MembroDoMinisterio, type MinhasAulasIndicadas, type Trilha } from '@mgb/contratos';
 
 const diaMes = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 const primeiroNome = (nome: string | null) => nome?.split(' ')[0] ?? null;
@@ -21,4 +21,15 @@ export function aulasParaIndicar(trilhas: Trilha[], instrumento: InstrumentoEnsi
   const abertas = new Set(indicadas.filter((i) => !i.feitaEm).map((i) => i.aulaId));
   const modulo = trilhas.find((t) => t.instrumento === instrumento)?.modulos.find((m) => m.id === moduloId);
   return modulo?.aulas.filter((a) => !abertas.has(a.id)) ?? [];
+}
+
+/** Quem já vem marcado ao indicar para um grupo. */
+export const quemToca = (pessoas: readonly { membroId: string; instrumentos: readonly MembroDoMinisterio['instrumentos'][number][] }[], instrumento: InstrumentoEnsino) =>
+  pessoas.filter((p) => p.instrumentos.includes(instrumento)).map((p) => p.membroId);
+
+export function fraseDoGrupo({ indicadas, puladas }: IndicacaoEmGrupo): string {
+  return [
+    indicadas === 0 ? 'Ninguém novo recebeu.' : `Indicada para ${indicadas === 1 ? '1 pessoa' : `${indicadas} pessoas`}.`,
+    ...puladas.map((p) => (p.motivo === 'ja_indicada' ? `${p.nome} já tinha esta aula por fazer.` : `${p.nome} já está com ${MAX_AULAS_INDICADAS} aulas por fazer.`)),
+  ].join(' ');
 }

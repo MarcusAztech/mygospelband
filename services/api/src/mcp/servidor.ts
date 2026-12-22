@@ -12,7 +12,7 @@ import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
-import { minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
+import { aulasDaIgreja, minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
@@ -125,6 +125,20 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta oito perguntas de ouvido com os acordes das músicas dos cultos recentes e próximos das igrejas da conta. A rodada se faz no app, que toca as notas. Não traz a letra. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeOuvido(banco, usuarioId)));
+
+  servidor.registerTool('aulas_da_igreja_ver', {
+    title: 'Ver as aulas indicadas na igreja e quem já fez',
+    description: 'Lista por aula o que a liderança indicou nos últimos 60 dias e quem já fez, sem a nota. Só para a liderança. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê as aulas indicadas na igreja.' }] };
+    }
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => aulasDaIgreja(tx, igrejaId)));
+  });
 
   servidor.registerTool('aulas_indicadas_ver', {
     title: 'Ver as aulas que a liderança me indicou',
