@@ -54,6 +54,8 @@ describe('lista de músicas colada', () => {
 
   it('marca o que a igreja já tem e o que se repete', () => {
     expect(situacoes(lerListaColada('Está Feito\nNova\nnova'), ['esta feito'])).toEqual(['ja tem', 'nova', 'repetida na lista']);
+    const links = lerListaColada('Outro Nome https://youtu.be/abcdefghijk\nUma https://youtu.be/bbbbbbbbbbb\nDuas https://youtu.be/bbbbbbbbbbb');
+    expect(situacoes(links, [], ['https://www.youtube.com/watch?v=abcdefghijk'])).toEqual(['ja tem', 'nova', 'repetida na lista']);
   });
 
   it('o que sai daqui passa na conferência da API', () => {

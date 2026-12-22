@@ -31,7 +31,8 @@ export default function MusicasPorLista() {
     queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId,
   });
   const linhas = useMemo(() => lerListaColada(texto, ordem === 'artista'), [texto, ordem]);
-  const situacao = useMemo(() => situacoes(linhas, (existentes.data?.itens ?? []).map((m) => m.titulo)), [linhas, existentes.data]);
+  const situacao = useMemo(() => situacoes(linhas, (existentes.data?.itens ?? []).map((m) => m.titulo),
+    (existentes.data?.itens ?? []).flatMap((m) => m.versoes.flatMap((v) => v.links.map((l) => l.url)))), [linhas, existentes.data]);
   const parecida = useMemo(() => linhas.map((l, n) => (situacao[n] === 'nova' ? parecidasCom(l.titulo, existentes.data?.itens ?? [])[0]?.titulo : undefined)), [linhas, situacao, existentes.data]);
   const marcada = (n: number) => escolhas[n] ?? situacao[n] === 'nova';
   const vao = linhas.filter((_, n) => marcada(n));
@@ -72,7 +73,7 @@ export default function MusicasPorLista() {
                   <Declaracao valor={marcada(n)} aoMudar={(v) => setEscolhas((e) => ({ ...e, [n]: v }))}>
                     {[l.titulo, l.interprete, l.tom, l.bpm && `${l.bpm} BPM`, l.link && 'com link'].filter(Boolean).join(' · ')}
                   </Declaracao>
-                  {situacao[n] !== 'nova' && <Texto suave>{situacao[n] === 'ja tem' ? 'A igreja já tem uma música com esse nome.' : 'Repetida nesta lista.'}</Texto>}
+                  {situacao[n] !== 'nova' && <Texto suave>{situacao[n] === 'ja tem' ? 'A igreja já tem uma música com esse nome ou com esse link.' : 'Repetida nesta lista.'}</Texto>}
                   {parecida[n] && <Texto suave>{`Parece com “${parecida[n]}”, que já está no catálogo.`}</Texto>}
                   {l.sobra.length > 0 && <Texto suave>{`Vai ficar de fora: ${l.sobra.join(', ')}`}</Texto>}
                 </View>

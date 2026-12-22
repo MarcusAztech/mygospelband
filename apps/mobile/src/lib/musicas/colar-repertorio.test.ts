@@ -1,6 +1,7 @@
 import type { Musica, VersaoMusica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { casarLista, chaveDoLink, linksDesconhecidos, versaoDoArtista } from './colar-repertorio';
+import { casarLista, linksDesconhecidos, versaoDoArtista } from './colar-repertorio';
+import { chaveDoLink } from './links-iguais';
 
 const versao = (nome: string, interprete: string | null): VersaoMusica => ({
   id: nome, nome, interprete, tom: null, bpm: null, compasso: null, duracaoSegundos: null, links: [], mapa: [], observacoes: null, principal: false, daIgreja: true,

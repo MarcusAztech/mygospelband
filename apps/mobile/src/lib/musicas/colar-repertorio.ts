@@ -1,8 +1,8 @@
 import type { Musica } from '@mgb/contratos';
 import { daIgrejaPrimeiro } from './dados';
+import { porLink } from './links-iguais';
 import { comNomes, lerListaColada, linksSemNome } from './lista-colada';
 import { chaveDoNome, PARECIDA, QUASE_IGUAL, semelhanca } from './nomes-parecidos';
-import { idDoVideo } from './ouvir-tudo';
 
 /** Casa a lista colada do grupo com as músicas que a igreja já tem. Sem React, para poder testar. */
 
@@ -30,27 +30,6 @@ function linhasDeMusica(texto: string, nomes: Set<string>): string {
   if (linhas.filter((l) => NUMERADA.test(l)).length < 2) return linhas.join('\n');
   // Com tabulação e link no fim é a linha a que o app pôs o nome.
   return linhas.filter((l) => NUMERADA.test(l) || /\thttps:\/\/\S+$/.test(l) || nomes.has(chaveDoNome(l))).join('\n');
-}
-
-/** O mesmo vídeo, faixa ou cifra tem endereços diferentes: "?si=…", "intl-pt", "www". Nulo se o app não sabe comparar. */
-export function chaveDoLink(url: string): string | null {
-  const video = idDoVideo(url);
-  if (video) return `yt:${video}`;
-  const m = /^https:\/\/(?:www\.)?(open\.spotify\.com|cifraclub\.com(?:\.br)?)\/([^?#]+)/i.exec(url);
-  if (!m) return null;
-  const partes = m[2]!.split('/').filter((p) => p && !p.startsWith('intl-'));
-  return partes.length >= 2 ? `${m[1]!.toLowerCase().split('.')[0] === 'open' ? 'spotify' : 'cifra'}:${partes[0]}/${partes[1]}` : null;
-}
-
-function porLink(musicas: Musica[]) {
-  const mapa = new Map<string, { musica: Musica; versaoId: string }>();
-  for (const musica of daIgrejaPrimeiro(musicas)) {
-    for (const v of musica.versoes) for (const l of v.links) {
-      const k = chaveDoLink(l.url);
-      if (k && !mapa.has(k)) mapa.set(k, { musica, versaoId: v.id });
-    }
-  }
-  return (url: string | null) => mapa.get((url && chaveDoLink(url)) ?? '') ?? null;
 }
 
 /** Links sozinhos que não são de nenhuma música do catálogo: o nome precisa vir do site. */

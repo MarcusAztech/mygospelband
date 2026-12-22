@@ -1,3 +1,4 @@
+import type { Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -9,6 +10,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { AcharMusica } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CampoOrigem, CamposVersao, DetalhesMusica, musicaVazia, paraMusicaNova, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
 import { duracaoTexto } from '@/lib/musicas/dados';
+import { porLink } from '@/lib/musicas/links-iguais';
 import { chaveDoNome, parecidasCom } from '@/lib/musicas/nomes-parecidos';
 import { levarAoRepertorio } from '@/lib/musicas/recem-cadastrada';
 import { cores } from '@/lib/tema';
@@ -28,6 +30,13 @@ export default function MusicaNova() {
   });
   const parecidas = useMemo(() => parecidasCom(musica.titulo, existentes.data?.itens ?? []), [musica.titulo, existentes.data]);
   const mesmoNome = parecidas.length > 0 && chaveDoNome(parecidas[0]!.titulo) === chaveDoNome(musica.titulo);
+  const achar = useMemo(() => porLink(existentes.data?.itens ?? []), [existentes.data]);
+  const doLink = versao.links.map(achar).find((a) => a !== null)?.musica;
+  // Quem veio da montagem do repertório leva a que já existe, sem cadastrar de novo.
+  const usar = (m: Musica) => { levarAoRepertorio(igrejaId!, m); router.back(); };
+  const jaExiste = (m: Musica) => (params.repertorio && router.canGoBack()
+    ? <Acao key={m.id} titulo={`Usar ${m.titulo} no repertório`} aoTocar={() => usar(m)} />
+    : <Acao key={m.id} titulo={`Abrir ${m.titulo}`} aoTocar={() => router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } })} />);
   const corpo = paraMusicaNova(musica, versao);
 
   const salvar = useMutation({
@@ -61,7 +70,7 @@ export default function MusicaNova() {
             {parecidas.length > 0 && (
               <>
                 <Aviso>{`${mesmoNome ? 'Já existe uma música com esse nome.' : 'Já existe uma música com nome parecido.'} Se for a mesma em outra gravação, cadastre como versão dela.`}</Aviso>
-                {parecidas.map((m) => <Acao key={m.id} titulo={`Abrir ${m.titulo}`} aoTocar={() => router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })} />)}
+                {parecidas.map(jaExiste)}
               </>
             )}
           </Cartao>
@@ -72,6 +81,12 @@ export default function MusicaNova() {
                 setMusica((m) => ({ ...m, titulo: m.titulo || d.titulo || '', origem: m.origem || (d.interprete ? `Gravação de outro artista: ${d.interprete}` : '') }));
                 setVersao((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }));
               }} />
+            {doLink && (
+              <>
+                <Aviso>{`Esse link já está na música “${doLink.titulo}” da igreja.`}</Aviso>
+                {jaExiste(doLink)}
+              </>
+            )}
           </Cartao>
           <Cartao titulo="Sobre a música">
             <CampoOrigem valor={musica} aoMudar={setMusica} />
