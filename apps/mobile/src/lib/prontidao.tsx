@@ -71,7 +71,7 @@ export function MeuPreparo({ cultoId, igrejaId, token, usuarioId, repertorio }: 
         </>
       )}
       {musicas.map((m) => (
-        <LinhaMusica key={m.musicaId} musica={m} preparo={eu ? (m as Preparo) : null} igrejaId={igrejaId} token={token} />
+        <LinhaMusica key={m.musicaId} musica={{ ...m, tom: m.tom ?? repertorio.find((x) => x.musicaId === m.musicaId)?.versao?.tom ?? null }} preparo={eu ? (m as Preparo) : null} igrejaId={igrejaId} token={token} />
       ))}
     </>
   );
