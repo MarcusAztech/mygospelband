@@ -1,4 +1,4 @@
-import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, Aula, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaTom, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -9,7 +9,7 @@ import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { registrarTrocas, verTrocas } from '../servicos/trocas-acordes.js';
 import { verEscala } from '../servicos/escalas.js';
-import { registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
+import { evolucaoDosTreinos, registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
@@ -218,6 +218,14 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       tags: ['ensino'], operationId: 'verTreinosRapidos', security: seguranca, response: { 200: TreinosRapidos, 401: Erro },
     },
   }, async (req) => treinosRapidos(logado.banco, req.usuarioId!));
+
+  logado.get('/praticas-livres/evolucao', {
+    schema: {
+      summary: 'Minhas últimas notas em cada treino rápido',
+      description: 'Até dez notas de cada treino que eu já fiz, da mais antiga para a mais nova, com o dia e o nível. Só eu vejo.',
+      tags: ['ensino'], operationId: 'verEvolucaoDosTreinos', security: seguranca, response: { 200: EvolucaoDosTreinos, 401: Erro },
+    },
+  }, async (req) => evolucaoDosTreinos(logado.banco, req.usuarioId!));
 
   logado.post('/praticas-livres', {
     schema: {

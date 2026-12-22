@@ -1,4 +1,4 @@
-import type { NivelOuvido, PraticaLivre, TreinoDoDia, TreinosRapidos } from '@mgb/contratos';
+import type { EvolucaoDosTreinos, NivelOuvido, PraticaLivre, TreinoDoDia, TreinosRapidos } from '@mgb/contratos';
 import { resumoDoDia } from './dia';
 
 /** Nome, texto e tela de cada treino fora das aulas. */
@@ -25,6 +25,28 @@ function quando(dia: string, hoje: string): string {
 export function situacaoDoTreino({ minutos, nivel, ultima }: TreinosRapidos['itens'][number], hoje: string): string {
   if (!ultima) return `${minutos} min · ainda não fez`;
   return [`${minutos} min`, ...(nivel ? [`nível ${NIVEL[nivel]}`] : []), `nota ${ultima.nota} ${quando(ultima.dia, hoje)}`].join(' · ');
+}
+
+/** Com menos do que isto, uma nota boa ou ruim decide tudo. */
+const VEZES_PARA_COMPARAR = 3;
+/** Diferença menor do que esta é o balanço normal de um dia para o outro. */
+const DIFERENCA = 5;
+
+const media = (notas: number[]) => Math.round(notas.reduce((s, n) => s + n, 0) / notas.length);
+
+/** Uma frase sobre as últimas vezes, da mais antiga para a mais nova. Só compara notas do mesmo nível. */
+export function fraseDaEvolucao(feitas: EvolucaoDosTreinos['itens'][number]['feitas']): string {
+  const faltam = VEZES_PARA_COMPARAR - feitas.length;
+  if (faltam > 0) return `Faça mais ${faltam} ${faltam === 1 ? 'vez' : 'vezes'} para eu comparar.`;
+  const [antes, agora] = [feitas[0]!.nivel, feitas.at(-1)!.nivel];
+  if (antes && agora && antes < agora) return `Passou do nível ${NIVEL[antes]} para o ${NIVEL[agora]}.`;
+  if (antes && agora && antes > agora) return `Voltou do nível ${NIVEL[antes]} para o ${NIVEL[agora]}, para firmar.`;
+  const notas = feitas.filter((f) => f.nivel === agora).map((f) => f.nota);
+  const metade = Math.floor(notas.length / 2);
+  const [comeco, fim] = [media(notas.slice(0, metade)), media(notas.slice(-metade))];
+  if (fim - comeco > DIFERENCA) return `Subiu de ${comeco} para ${fim}, em média.`;
+  if (comeco - fim > DIFERENCA) return `Caiu de ${comeco} para ${fim}, em média. Volte com calma.`;
+  return `Firme perto de ${media(notas)}.`;
 }
 
 type Item = TreinosRapidos['itens'][number];

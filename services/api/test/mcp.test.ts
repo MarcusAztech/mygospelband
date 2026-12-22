@@ -122,6 +122,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'treino_do_dia_ver',
       'treino_ver',
       'treinos_listar',
+      'treinos_rapidos_evolucao_ver',
       'treinos_rapidos_ver',
       'trilhas_listar',
       'trocas_de_acordes_ver',

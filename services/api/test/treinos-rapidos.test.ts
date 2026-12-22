@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { TreinosRapidos } from '@mgb/contratos';
+import { EvolucaoDosTreinos, TreinosRapidos } from '@mgb/contratos';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -81,5 +81,21 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
 
     expect((await pedir(caio, 'POST', '/nivelamentos', { instrumento: 'voz', experiencia: 'nunca', leCifra: false, tocaNoCulto: false })).statusCode).toBe(201);
     expect(deFora(await ver(caio))).toEqual(['escalas', 'trocas']);
+  });
+
+  it('guarda a evolução: as últimas dez de cada treino feito, da mais antiga para a mais nova, com o nível', async () => {
+    expect((await app.inject({ url: '/v1/praticas-livres/evolucao' })).statusCode).toBe(401);
+    const [duda, eva] = await Promise.all(['d', 'e'].map((x) => logar(app, enviador, `rapidos-ev-${x}-${randomUUID().slice(0, 8)}@exemplo.com`)));
+    const evolucao = async (t: string) => EvolucaoDosTreinos.parse((await pedir(t, 'GET', '/praticas-livres/evolucao')).json()).itens;
+    expect(await evolucao(duda!)).toEqual([]);
+    for (let i = 0; i < 12; i++) await pedir(duda!, 'POST', '/praticas-livres', { tipo: 'tom', nota: 50 + i, nivel: i < 8 ? 1 : 2 });
+    await pedir(duda!, 'POST', '/praticas-livres', { tipo: 'graus', nota: 90 });
+    const hoje = diaLocal(new Date());
+    const itens = await evolucao(duda!);
+    expect(itens.map((i) => i.tipo)).toEqual(['tom', 'graus']);
+    expect(itens[0]!.feitas.map((f) => f.nota)).toEqual([52, 53, 54, 55, 56, 57, 58, 59, 60, 61]);
+    expect(itens[0]!.feitas.map((f) => f.nivel)).toEqual([1, 1, 1, 1, 1, 1, 2, 2, 2, 2]);
+    expect(itens[1]!.feitas).toEqual([{ nota: 90, dia: hoje, nivel: null }]);
+    expect(await evolucao(eva!)).toEqual([]);
   });
 });
