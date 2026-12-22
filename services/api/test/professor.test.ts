@@ -96,9 +96,10 @@ describe.skipIf(!temBanco)('perguntar ao professor', () => {
     const { banco, pool } = criarBanco(URL_APP!);
     const app = await criarApp({ banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, professor });
     fechar.push(() => app.close(), () => pool.end());
-    const pessoa = async () => {
+    const pessoa = async (nascimento: string | null = '1990-05-20') => {
       const token = await logar(app, enviador, `prof-${randomUUID()}@exemplo.com`);
-      const chamar = (method: 'GET' | 'POST', url: string, payload?: object) => app.inject({ method, url: `/v1${url}`, payload, headers: { authorization: `Bearer ${token}` } });
+      const chamar = (method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) => app.inject({ method, url: `/v1${url}`, payload, headers: { authorization: `Bearer ${token}` } });
+      if (nascimento && professor) expect((await chamar('PUT', '/professor/idade', { nascimento })).statusCode).toBe(200);
       return { chamar, perguntar: (extra: object = {}) => chamar('POST', '/professor/perguntas', { pergunta: 'Como conto o tempo?', ...extra }) };
     };
     return { app, pessoa };
@@ -122,7 +123,7 @@ describe.skipIf(!temBanco)('perguntar ao professor', () => {
   it('sem chave no servidor: diz que está desligado e não aceita pergunta', async () => {
     const { pessoa } = await subir();
     const p = await pessoa();
-    expect((await p.chamar('GET', '/professor')).json()).toEqual({ ligado: false, porDia: 0, restantesHoje: 0 });
+    expect((await p.chamar('GET', '/professor')).json()).toEqual({ ligado: false, porDia: 0, restantesHoje: 0, acesso: 'falta_idade' });
     expect((await p.perguntar()).statusCode).toBe(404);
   });
 
@@ -170,7 +171,7 @@ describe.skipIf(!temBanco)('perguntar ao professor', () => {
     await a.perguntar();
     await b.perguntar();
     expect((await a.perguntar()).json()).toMatchObject({ erro: 'limite_do_mes' });
-    expect((await a.chamar('GET', '/professor')).json()).toEqual({ ligado: true, porDia: 5, restantesHoje: 0 });
+    expect((await a.chamar('GET', '/professor')).json()).toEqual({ ligado: true, porDia: 5, restantesHoje: 0, acesso: 'liberado' });
   });
 
   it('professor fora do ar: 503 e a pergunta não conta', async () => {
@@ -188,5 +189,104 @@ describe.skipIf(!temBanco)('perguntar ao professor', () => {
     const r = (await p.perguntar()).json();
     expect(r.resposta).toMatch(/não consigo ajudar/i);
     expect(r.restantesHoje).toBe(1);
+  });
+
+  describe('idade e responsável', () => {
+    const haAnos = (n: number, dias = 0) => {
+      const d = new Date(Date.now() - 3 * 3_600_000);
+      d.setUTCFullYear(d.getUTCFullYear() - n);
+      d.setUTCDate(d.getUTCDate() + dias);
+      return d.toISOString().slice(0, 10);
+    };
+    const form = (o: Record<string, string>) => ({
+      payload: new URLSearchParams(o).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    });
+    const aceite = { nome: 'Ana <b>Souza</b>', contato: '(11) 90000-0000', confirmo: 'sim' };
+    async function menor() {
+      const { app, pessoa } = await subir({ ia, porDia: 5, porMes: 100 });
+      const p = await pessoa(haAnos(12));
+      const url = new URL((await p.chamar('GET', '/professor/link-responsavel')).json().url);
+      return { app, p, caminho: url.pathname + url.search, acesso: async () => (await p.chamar('GET', '/professor')).json().acesso };
+    }
+
+    it('sem dizer quando nasceu, não pergunta e não gasta', async () => {
+      const { pessoa } = await subir({ ia, porDia: 5, porMes: 100 });
+      const p = await pessoa(null);
+      expect((await p.chamar('GET', '/professor')).json().acesso).toBe('falta_idade');
+      const r = await p.perguntar();
+      expect(r.statusCode).toBe(403);
+      expect(r.json().erro).toBe('falta_idade');
+      expect(ia.pedidos).toHaveLength(0);
+      expect((await dono.query('select 1 from professor_usos')).rowCount).toBe(0);
+    });
+
+    it('faz 16 hoje: liberado; faz amanhã: precisa do responsável', async () => {
+      const { pessoa } = await subir({ ia, porDia: 5, porMes: 100 });
+      expect((await (await pessoa(haAnos(16))).perguntar()).statusCode).toBe(200);
+      const quase = await pessoa(haAnos(16, 1));
+      expect((await quase.perguntar()).json().erro).toBe('falta_responsavel');
+    });
+
+    it('a data não muda depois de informada, e data impossível não entra', async () => {
+      const { pessoa } = await subir({ ia, porDia: 5, porMes: 100 });
+      const p = await pessoa(haAnos(12));
+      expect((await p.chamar('PUT', '/professor/idade', { nascimento: '1980-01-01' })).statusCode).toBe(409);
+      expect((await p.chamar('GET', '/professor')).json().acesso).toBe('falta_responsavel');
+      const q = await pessoa(null);
+      for (const nascimento of ['2010-02-30', haAnos(-1), '1850-01-01']) {
+        expect((await q.chamar('PUT', '/professor/idade', { nascimento })).statusCode).toBe(400);
+      }
+    });
+
+    it('o responsável abre sem conta, autoriza, e pode retirar pelo mesmo link', async () => {
+      const { app, p, caminho, acesso } = await menor();
+      const aberta = await app.inject({ url: caminho });
+      expect(aberta.statusCode).toBe(200);
+      expect(aberta.body).toContain('Anthropic');
+      expect(aberta.body).not.toContain('@exemplo');
+      expect(await acesso()).toBe('falta_responsavel');
+
+      const feito = await app.inject({ method: 'POST', url: caminho, ...form({ ...aceite, acao: 'autorizar' }) });
+      expect(feito.statusCode).toBe(200);
+      expect(feito.body).not.toContain('<b>Souza');
+      expect(await acesso()).toBe('liberado');
+      expect((await p.perguntar()).statusCode).toBe(200);
+      expect(ia.pedidos[0]!.instrucoes).toContain('menos de 16 anos');
+
+      expect((await app.inject({ method: 'POST', url: caminho, ...form({ acao: 'retirar' }) })).statusCode).toBe(200);
+      expect(await acesso()).toBe('falta_responsavel');
+      expect((await p.perguntar()).statusCode).toBe(403);
+      // Fica o registro de quem autorizou e quando retirou.
+      const { rows } = await dono.query('select responsavel_nome, aceito_em, retirado_em from consentimentos order by criado_em desc limit 1');
+      expect(rows[0]).toMatchObject({ responsavel_nome: aceite.nome, aceito_em: expect.any(Date), retirado_em: expect.any(Date) });
+    });
+
+    it('autorizar duas vezes guarda uma só', async () => {
+      const { app, caminho } = await menor();
+      const antes = Number((await dono.query('select count(*) from consentimentos')).rows[0].count);
+      await Promise.all([1, 2].map(() => app.inject({ method: 'POST', url: caminho, ...form({ ...aceite, acao: 'autorizar' }) })));
+      expect(Number((await dono.query('select count(*) from consentimentos')).rows[0].count)).toBe(antes + 1);
+    });
+
+    it('sem nome, contato ou confirmação, não vale', async () => {
+      const { app, caminho, acesso } = await menor();
+      for (const falta of [{ nome: ' ' }, { contato: '' }, { confirmo: '' }]) {
+        expect((await app.inject({ method: 'POST', url: caminho, ...form({ ...aceite, ...falta, acao: 'autorizar' }) })).statusCode).toBe(400);
+      }
+      expect(await acesso()).toBe('falta_responsavel');
+    });
+
+    it('link trocado não abre nem autoriza', async () => {
+      const { app, caminho, acesso } = await menor();
+      const falso = caminho.replace(/t=.*/, `t=${'a'.repeat(32)}`);
+      expect((await app.inject({ url: falso })).statusCode).toBe(404);
+      expect((await app.inject({ method: 'POST', url: falso, ...form({ ...aceite, acao: 'autorizar' }) })).statusCode).toBe(404);
+      expect(await acesso()).toBe('falta_responsavel');
+    });
+
+    it('quem tem 16 ou mais não recebe link', async () => {
+      const { pessoa } = await subir({ ia, porDia: 5, porMes: 100 });
+      expect((await (await pessoa()).chamar('GET', '/professor/link-responsavel')).statusCode).toBe(404);
+    });
   });
 });

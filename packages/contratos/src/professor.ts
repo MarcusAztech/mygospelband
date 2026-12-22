@@ -7,6 +7,8 @@ export const SituacaoProfessor = z.object({
   porDia: z.number().int(),
   /** Quantas perguntas esta pessoa ainda pode fazer hoje. Zero também quando acabaram as perguntas do mês de todo o app. */
   restantesHoje: z.number().int().min(0),
+  /** O que falta para esta pessoa usar: dizer quando nasceu ou, com menos de 16 anos, a autorização do responsável. */
+  acesso: z.enum(['liberado', 'falta_idade', 'falta_responsavel']),
 });
 export type SituacaoProfessor = z.infer<typeof SituacaoProfessor>;
 
@@ -27,3 +29,19 @@ export type PerguntarAoProfessor = z.infer<typeof PerguntarAoProfessor>;
 
 export const RespostaDoProfessor = z.object({ resposta: z.string(), restantesHoje: z.number().int().min(0) });
 export type RespostaDoProfessor = z.infer<typeof RespostaDoProfessor>;
+
+/** Menor de 16 anos só usa o professor com autorização de um responsável. */
+export const IDADE_SEM_RESPONSAVEL = 16;
+
+/** Anos completos em `hoje`. As duas datas são "AAAA-MM-DD". */
+export function idadeEm(nascimento: string, hoje: string): number {
+  const anos = Number(hoje.slice(0, 4)) - Number(nascimento.slice(0, 4));
+  return hoje.slice(5) < nascimento.slice(5) ? anos - 1 : anos;
+}
+
+export const InformarNascimento = z.object({ nascimento: z.iso.date() });
+export type InformarNascimento = z.infer<typeof InformarNascimento>;
+
+/** Página que o responsável abre sem ter conta. Serve para autorizar e, depois, para retirar a autorização. */
+export const LinkDoResponsavel = z.object({ url: z.url() });
+export type LinkDoResponsavel = z.infer<typeof LinkDoResponsavel>;

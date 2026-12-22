@@ -5,6 +5,7 @@ import { instrucoesDoProfessor } from '../conteudo/professor.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { professorUsos } from '../db/esquema/index.js';
+import { acessoAoProfessor } from './consentimento.js';
 import { buscarProgresso } from './ensino.js';
 import type { ProfessorIA } from './professor-ia.js';
 
@@ -23,9 +24,10 @@ const restantes = (p: Professor, uso: { minhas_hoje: number; todas_no_mes: numbe
   Math.max(0, Math.min(p.porDia - uso.minhas_hoje, p.porMes - uso.todas_no_mes));
 
 export async function situacaoDoProfessor(banco: Banco, usuarioId: string, professor: Professor | null): Promise<SituacaoProfessor> {
-  if (!professor) return { ligado: false, porDia: 0, restantesHoje: 0 };
+  const { acesso } = await acessoAoProfessor(banco, usuarioId);
+  if (!professor) return { ligado: false, porDia: 0, restantesHoje: 0, acesso };
   const { rows } = await comContexto(banco, { usuarioId }, (tx) => tx.execute<{ minhas_hoje: number; todas_no_mes: number }>(contar(diaLocal(new Date()))));
-  return { ligado: true, porDia: professor.porDia, restantesHoje: restantes(professor, rows[0]!) };
+  return { ligado: true, porDia: professor.porDia, restantesHoje: restantes(professor, rows[0]!), acesso };
 }
 
 /** A vaga é reservada antes de chamar a IA, com uma trava: perguntas ao mesmo tempo não passam do limite. */
@@ -44,12 +46,14 @@ async function reservar(banco: Banco, usuarioId: string, professor: Professor) {
 /** Se a IA não responder, a vaga volta e o erro sobe para a rota. */
 export async function perguntarAoProfessor(
   banco: Banco, usuarioId: string, professor: Professor, { pergunta, aulaId, anteriores = [] }: PerguntarAoProfessor,
-): Promise<RespostaDoProfessor | 'limite_do_dia' | 'limite_do_mes'> {
+): Promise<RespostaDoProfessor | 'limite_do_dia' | 'limite_do_mes' | 'falta_idade' | 'falta_responsavel'> {
+  const { acesso, menor } = await acessoAoProfessor(banco, usuarioId);
+  if (acesso !== 'liberado') return acesso;
   const vaga = await reservar(banco, usuarioId, professor);
   if (typeof vaga === 'string') return vaga;
   const daVaga = eq(professorUsos.id, vaga.id);
   try {
-    const instrucoes = instrucoesDoProfessor(aulaId ? await contextoDaAula(banco, usuarioId, aulaId) : undefined);
+    const instrucoes = instrucoesDoProfessor(aulaId ? await contextoDaAula(banco, usuarioId, aulaId) : undefined, menor);
     const { texto, tokensEntrada, tokensSaida } = await professor.ia.perguntar({ instrucoes, anteriores, pergunta });
     await comContexto(banco, { usuarioId }, (tx) => tx.update(professorUsos).set({ tokensEntrada, tokensSaida }).where(daVaga));
     return { resposta: texto ?? SEM_RESPOSTA, restantesHoje: vaga.restantesHoje };

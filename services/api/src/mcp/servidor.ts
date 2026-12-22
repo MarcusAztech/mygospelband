@@ -118,7 +118,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('professor_ver', {
     title: 'Ver se o professor de IA está ligado',
-    description: 'Diz se este servidor tem o professor de IA ligado e quantas perguntas eu ainda posso fazer hoje. Não faz pergunta. Só leitura.',
+    description: 'Diz se este servidor tem o professor de IA ligado, se eu já posso usar (falta dizer a idade ou a autorização do responsável) e quantas perguntas eu ainda posso fazer hoje. Não faz pergunta. Só leitura.',
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await situacaoDoProfessor(banco, usuarioId, professor)));

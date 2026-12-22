@@ -26,7 +26,7 @@ import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from '.
 import { CobrancaEscala } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
 import { DefinirPresenca } from '@mgb/contratos';
-import { RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
+import { LinkDoResponsavel, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
 
 /**
@@ -174,6 +174,9 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/versoes/${versaoId}/melodia`, DefinirMelodia, { metodo: 'PUT', corpo: { melodia }, token }),
   graus: (token: string, tom?: string) => pedir(`/v1/graus${tom ? `?tom=${encodeURIComponent(tom)}` : ''}`, TeoriaEmGraus, { token }),
   professor: (token: string) => pedir('/v1/professor', SituacaoProfessor, { token }),
+  informarNascimento: (token: string, nascimento: string) =>
+    pedir('/v1/professor/idade', SituacaoProfessor, { metodo: 'PUT', corpo: { nascimento }, token }),
+  linkDoResponsavel: (token: string) => pedir('/v1/professor/link-responsavel', LinkDoResponsavel, { token }),
   perguntarAoProfessor: (token: string, corpo: PerguntarAoProfessor) => pedir('/v1/professor/perguntas', RespostaDoProfessor, { metodo: 'POST', corpo, token }),
   cantarEmVozes: (token: string, musicaId?: string) => pedir(`/v1/vozes${musicaId ? `?musicaId=${musicaId}` : ''}`, CantarEmVozes, { token }),
   rodadaOuvido: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ouvido/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaOuvido, { token }),

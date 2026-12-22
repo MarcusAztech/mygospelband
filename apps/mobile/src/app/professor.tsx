@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { DizerNascimento, PedirAoResponsavel } from '@/lib/ensino/acesso-professor';
 import { useProfessor } from '@/lib/ensino/convite-professor';
 import { fraseRestantes, montarPergunta, sugestoesDePergunta } from '@/lib/ensino/professor';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -52,7 +53,11 @@ export default function TelaProfessor() {
         </>
       )}
       {professor.data && !professor.data.ligado && <Cartao titulo="Professor de IA"><Texto>O professor de IA ainda não está ligado neste servidor.</Texto></Cartao>}
-      {professor.data?.ligado && (
+      {professor.data?.ligado && professor.data.acesso === 'falta_idade' && <DizerNascimento token={token!} />}
+      {professor.data?.ligado && professor.data.acesso === 'falta_responsavel' && (
+        <PedirAoResponsavel token={token!} conferir={() => void professor.refetch()} conferindo={professor.isFetching} />
+      )}
+      {professor.data?.ligado && professor.data.acesso === 'liberado' && (
         <>
           <Cartao titulo={aula.data ? `Sobre a aula: ${aula.data.titulo}` : 'Pergunte sobre música'}>
             <Texto>{`Quem responde é uma inteligência artificial, e ela pode errar. ${aulaId ? 'Sua pergunta vai para a Anthropic com o conteúdo da aula, a sua nota e o seu nível.' : 'Sua pergunta vai para a Anthropic, a empresa da IA.'} Não escreva nome, telefone nem endereço.`}</Texto>
