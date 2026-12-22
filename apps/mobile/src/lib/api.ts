@@ -171,6 +171,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades/${id}`, z.null(), { metodo: 'DELETE', token }),
   historico: (token: string, igrejaId: string, antes?: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/historico?limite=40${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`, ListaHistorico, { token }),
+  cultosDoPeriodo: (token: string, igrejaId: string, de: string, ate: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`, ListaCultos, { token }),
   recados: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
