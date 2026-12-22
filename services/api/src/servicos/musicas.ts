@@ -180,3 +180,18 @@ export async function apagarVersao(tx: Transacao, igrejaId: string, musicaId: st
   }
   return true;
 }
+
+/** Põe e tira momentos do culto nas músicas da igreja. Devolve as que mudaram, sem repetir. */
+export async function marcarMomentos(tx: Transacao, igrejaId: string, mudancas: { tema: string; por: string[]; tirar: string[] }[]): Promise<string[]> {
+  const mudaram = new Set<string>();
+  for (const { tema, por, tirar } of mudancas) {
+    const tem = sql`${tema} = any(${musicas.temas})`;
+    const daIgreja = (ids: string[]) => and(eq(musicas.igrejaId, igrejaId), inArray(musicas.id, ids));
+    const postas = por.length ? await tx.update(musicas).set({ temas: sql`array_append(${musicas.temas}, ${tema}::text)` })
+      .where(and(daIgreja(por), sql`not ${tem}`)).returning({ id: musicas.id }) : [];
+    const tiradas = tirar.length ? await tx.update(musicas).set({ temas: sql`array_remove(${musicas.temas}, ${tema}::text)` })
+      .where(and(daIgreja(tirar), tem)).returning({ id: musicas.id }) : [];
+    for (const { id } of [...postas, ...tiradas]) mudaram.add(id);
+  }
+  return [...mudaram];
+}

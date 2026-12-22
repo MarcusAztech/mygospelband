@@ -81,6 +81,7 @@ export default function Musicas() {
       {igrejaId && mais && (
         <Cartao>
           <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
+          {todas.some((m) => m.camada === 'igreja') && <Acao titulo="Marcar o momento do culto de várias" aoTocar={() => router.push({ pathname: '/musicas-momentos', params: { igrejaId } })} />}
           {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
           <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
           {lider && <Acao titulo="Procurar músicas repetidas" aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}

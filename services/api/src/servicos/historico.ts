@@ -78,6 +78,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'dispensar_sugestao:musicas': return `tirou das sugestões a música${aspas(d.titulo)}`;
     case 'juntar:musicas': return `juntou o cadastro repetido da música${aspas(d.titulo)}`;
     case 'criar_lote:musicas': return d.quantas === 1 ? 'cadastrou 1 música pela lista' : `cadastrou ${Number(d.quantas) || 'várias'} músicas de uma vez`;
+    case 'momentos:musicas': return d.quantas === 1 ? 'mudou o momento do culto de 1 música' : `mudou o momento do culto de ${Number(d.quantas) || 'várias'} músicas`;
     case 'publicar_comunidade:publicacoes': return 'mandou uma música para a comunidade';
     case 'retirar_comunidade:publicacoes': return 'retirou uma música da comunidade';
     case 'salvar_letra:versao_letras': return 'salvou a letra de uma música';
