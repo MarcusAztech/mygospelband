@@ -32,7 +32,7 @@ export const paraEnviar = (itens: ItemRascunho[]) =>
 
 const NENHUMA: Musica[] = [];
 
-const itemDaMusica = (m: Musica): ItemRascunho => {
+export const itemDaMusica = (m: Musica): ItemRascunho => {
   const v = versaoPrincipal(m);
   return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null, recado: '' };
 };
