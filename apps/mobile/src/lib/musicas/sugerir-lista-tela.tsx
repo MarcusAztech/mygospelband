@@ -9,6 +9,7 @@ import { Pilulas } from '../pilulas';
 import { espaco } from '../tema';
 import { Aviso, Rotulo } from './campos-musica';
 import { NOME_TEMA } from './dados';
+import { epocaDe } from './epoca';
 import { sugerirLista, type Escolhida } from './sugerir-lista';
 
 /** Painel que completa o repertório. As músicas que a pessoa pôs na lista não saem. */
@@ -34,6 +35,7 @@ export function PainelSugerir({ data, igrejaId, token, naLista, aoSugerir }: {
     setVez((v) => v + 1);
   }
   const recomecar = () => setVez(0);
+  const epoca = epocaDe(new Date(data));
   const cheia = daPessoa.length >= Number(quantas);
 
   return (
@@ -45,6 +47,11 @@ export function PainelSugerir({ data, igrejaId, token, naLista, aoSugerir }: {
           <Rotulo>Tema, se quiser</Rotulo>
           <Pilulas opcoes={temas.map((t) => ({ valor: t, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => { setTema(t === tema ? null : t); recomecar(); }} />
         </>
+      )}
+      {epoca && musicas.data && !tema && (
+        <Texto suave>{temas.includes(epoca.tema)
+          ? `Este culto é perto d${epoca.nome}: as músicas marcadas como ${NOME_TEMA[epoca.tema]} têm preferência.`
+          : `Este culto é perto d${epoca.nome}, mas nenhuma música está marcada como ${NOME_TEMA[epoca.tema]}. Dá para marcar editando a música.`}</Texto>
       )}
       {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
       {cheia && <Texto suave>{`A lista já tem ${daPessoa.length} ${daPessoa.length === 1 ? 'música' : 'músicas'}. Aumente a quantidade para completar.`}</Texto>}
