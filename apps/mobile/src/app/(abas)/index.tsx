@@ -1,3 +1,4 @@
+import { fraseDaChegada } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -93,6 +94,8 @@ export default function Hoje() {
               <Texto forte>{dataBonita(proximo.data)}</Texto>
               {proximo.local && <Texto suave>{proximo.local}</Texto>}
               <Texto suave>{`Você: ${funcoes}`}</Texto>
+              {fraseDaChegada(proximo.data, proximo.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(proximo.data, proximo.chegadaMin)}`}</Texto>}
+              {proximo.observacao && <Texto>{`📝 ${proximo.observacao}`}</Texto>}
               {minha.confirmacao === 'pendente' && !atual!.minhas.some((e) => e.troca) && (
                 <View style={estilos.responder}>
                   <View style={{ flex: 1 }}><Botao titulo="Vou tocar" onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
