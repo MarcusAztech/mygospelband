@@ -661,7 +661,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
 
   app.get('/igrejas/:igrejaId/ministerios/:ministerioId/cuidado', {
     schema: {
-      summary: 'Cuidar da equipe: quem está parado, recusando ou puxado demais (liderança)',
+      summary: 'Cuidar da equipe: quem está parado, recusando, faltando ou puxado demais (liderança)',
       description: `Uma linha por pessoa do ministério que precisa de atenção, com uma frase pronta. Parado: sem tocar há ${DIAS_PARADO} dias e sem nada marcado (quem entrou há menos de ${DIAS_NOVATO} dias não conta). Recusando: as últimas ${RECUSAS_SEGUIDAS} respostas foram recusa. Puxado: 4 ou mais vezes em 30 dias e o dobro da média.`,
       tags: ['ministério'], operationId: 'cuidadoDaEquipe', security: seguranca,
       params: ParamIgreja.extend({ ministerioId: z.uuid() }),

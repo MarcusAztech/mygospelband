@@ -566,7 +566,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('semana_resumo_ver', {
     title: 'Ver o resumo da semana da escala',
-    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, puxado). Só liderança. Só leitura.',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado). Só liderança. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -835,7 +835,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('equipe_cuidado_ver', {
     title: 'Ver quem da equipe precisa de atenção',
-    description: 'Para a liderança: pessoas de um ministério que estão paradas (sem tocar há 45 dias e sem nada marcado), recusando seguido (últimas 3 respostas) ou puxadas demais (4+ vezes em 30 dias e o dobro da média), com uma frase pronta. Só leitura.',
+    description: 'Para a liderança: pessoas de um ministério que estão paradas (sem tocar há 45 dias e sem nada marcado), recusando seguido (últimas 3 respostas), confirmando e faltando (ausentes na chamada em 2 dos últimos 3 encontros com chamada) ou puxadas demais (4+ vezes em 30 dias e o dobro da média), com uma frase pronta. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),

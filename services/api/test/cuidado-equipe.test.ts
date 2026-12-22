@@ -36,6 +36,19 @@ describe('regra do cuidado com a equipe', () => {
     ], agora);
     expect(r.itens.map((i) => i.nome)).toEqual(['Ana']);
   });
+
+  it('quem confirma e não vem (chamada marcou ausente em 2 dos últimos 3) aparece como faltando', () => {
+    const conf = (d: number, presente: boolean | null) => ({ data: dias(d), confirmacao: 'confirmado' as const, presente });
+    const r = cuidadoDaEquipe([
+      pessoa('Hugo', [conf(-3, false), conf(-10, true), conf(-17, false), conf(-24, true)]),
+      pessoa('Iara', [conf(-3, false), conf(-10, true), conf(-17, true), conf(-24, false)]),
+      pessoa('Juca', [conf(-3, false), conf(-10, null), conf(-17, null)]),
+    ], agora);
+    expect(r.itens.map((i) => [i.nome, i.alerta])).toEqual([['Hugo', 'faltando']]);
+    expect(r.itens[0]!.frase).toBe('Hugo confirmou e não veio em 2 dos últimos 3 encontros com chamada. Vale perguntar se está tudo bem.');
+    // Ausente na chamada não conta como vez tocada.
+    expect(r.itens[0]!.vezes30).toBe(2);
+  });
 });
 
 describe.skipIf(!temBanco)('rota do cuidado com a equipe', () => {
@@ -60,6 +73,22 @@ describe.skipIf(!temBanco)('rota do cuidado com a equipe', () => {
     min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Banda da manhã' })).json().id;
   });
   afterAll(async () => { await fechar?.(); });
+
+  it('a chamada com ausência em 2 encontros acende "faltando"', async () => {
+    const outro = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Banda da tarde' })).json().id;
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const anaId = (await pedir(ana, 'GET', '/eu')).json().usuario.id;
+    const membroId = membros.find((m) => m.usuarioId === anaId)!.id;
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${outro}/membros`, { membros: [{ membroId, instrumentos: ['voz'] }] })).statusCode).toBe(200);
+    for (const [d, presente] of [[2, false], [9, true], [16, false]] as const) {
+      const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() - d * 86_400_000).toISOString(), ministerioId: outro })).json().id;
+      const e = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId, funcao: 'Voz' })).json().escala[0].id;
+      await pedir(ana, 'POST', `/igrejas/${igreja}/escalas/${e}/confirmacao`, { confirmacao: 'confirmado' });
+      expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/escalas/${e}/presenca`, { presente })).statusCode).toBe(200);
+    }
+    const r = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${outro}/cuidado`)).json();
+    expect(r.itens.map((i: { alerta: string }) => i.alerta)).toEqual(['faltando']);
+  });
 
   it('a liderança vê quem vem recusando; músico e ministério de outro lugar não', async () => {
     const pedido = (await pedir(ana, 'POST', `/igrejas/${igreja}/ministerios/${min}/pedidos`, { instrumentos: ['voz'] })).json();

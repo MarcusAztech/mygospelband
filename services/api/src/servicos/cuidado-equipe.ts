@@ -5,20 +5,22 @@ import type { Transacao } from '../db/cliente.js';
 type Confirmacao = DadosPessoa['escalas'][number]['confirmacao'];
 
 /** Duas funções no mesmo encontro contam uma vez só; recusa só se recusou todas. */
-function juntarPorEncontro(es: { data: Date; confirmacao: Confirmacao }[]) {
-  const por = new Map<number, { data: Date; confirmacao: Confirmacao }>();
+type EscalaLida = { data: Date; confirmacao: Confirmacao; presente: boolean | null };
+function juntarPorEncontro(es: EscalaLida[]) {
+  const por = new Map<number, EscalaLida>();
   for (const e of es) {
     const ja = por.get(e.data.getTime());
     if (!ja || ja.confirmacao === 'recusado' || (ja.confirmacao === 'pendente' && e.confirmacao === 'confirmado')) por.set(e.data.getTime(), e);
+    else if (ja.presente == null && e.presente != null) por.set(e.data.getTime(), { ...ja, presente: e.presente });
   }
   return [...por.values()];
 }
 
 type Linha = { membro_id: string; usuario_id: string | null; nome: string | null; avatar: string | null; entrou_em: Date | string;
-  datas: (string | null)[] | null; confirmacoes: (string | null)[] | null; pausa_ate: string | null };
+  datas: (string | null)[] | null; confirmacoes: (string | null)[] | null; presencas: (boolean | null)[] | null; pausa_ate: string | null };
 
 /**
- * Quem precisa de atenção num ministério: parado, recusando seguido ou puxado demais.
+ * Quem precisa de atenção num ministério: parado, recusando seguido, confirmando e faltando, ou puxado demais.
  * Olha 90 dias para trás e 60 para frente; ignora rascunho. Quem está de pausa (não pode por 7+ dias cobrindo hoje) só aparece se estiver puxado. Roda dentro de comContexto. Nulo = ministério não existe.
  */
 export async function cuidadoDoMinisterio(tx: Transacao, ministerioId: string, agora = new Date()): Promise<CuidadoEquipe | null> {
@@ -28,6 +30,7 @@ export async function cuidadoDoMinisterio(tx: Transacao, ministerioId: string, a
     SELECT mm.membro_id, m.usuario_id, u.nome, u.avatar, mm.criado_em AS entrou_em,
       array_agg((extract(epoch FROM c.data) * 1000)::bigint::text ORDER BY c.data DESC) FILTER (WHERE c.id IS NOT NULL) AS datas,
       array_agg(e.confirmacao::text ORDER BY c.data DESC) FILTER (WHERE c.id IS NOT NULL) AS confirmacoes,
+      array_agg(e.presente ORDER BY c.data DESC) FILTER (WHERE c.id IS NOT NULL) AS presencas,
       (SELECT (extract(epoch FROM max(i.fim)) * 1000)::bigint::text FROM indisponibilidades i
         WHERE i.membro_id = mm.membro_id AND i.recorrencia IS NULL AND i.inicio <= ${agora} AND i.fim > ${agora}
           AND i.fim - i.inicio >= ${`${DIAS_PAUSA} days`}::interval) AS pausa_ate
@@ -40,7 +43,7 @@ export async function cuidadoDoMinisterio(tx: Transacao, ministerioId: string, a
   const pessoas: DadosPessoa[] = rows.map((r) => ({
     membroId: r.membro_id, usuarioId: r.usuario_id, nome: r.nome ?? 'Conta removida', avatar: r.avatar, entrouEm: new Date(r.entrou_em),
     pausaAte: r.pausa_ate ? new Date(Number(r.pausa_ate)) : null,
-    escalas: juntarPorEncontro((r.datas ?? []).map((d, i) => ({ data: new Date(Number(d)), confirmacao: (r.confirmacoes?.[i] ?? 'pendente') as Confirmacao }))),
+    escalas: juntarPorEncontro((r.datas ?? []).map((d, i) => ({ data: new Date(Number(d)), confirmacao: (r.confirmacoes?.[i] ?? 'pendente') as Confirmacao, presente: r.presencas?.[i] ?? null }))),
   }));
   return { ministerioId, ...cuidadoDaEquipe(pessoas, agora) };
 }
