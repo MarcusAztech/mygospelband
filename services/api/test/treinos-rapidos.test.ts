@@ -13,7 +13,7 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
   let banco: Banco;
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
-  const pedir = (token: string, method: 'GET' | 'POST', url: string, payload?: object) =>
+  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
   const ver = async (token: string) => TreinosRapidos.parse((await pedir(token, 'GET', '/praticas-livres')).json());
   beforeAll(async () => {
@@ -40,7 +40,7 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     const hoje = diaLocal(new Date());
     const depois = await ver(ana!);
     const de = (r: TreinosRapidos, tipo: string) => r.itens.find((i) => i.tipo === tipo)!;
-    expect(de(depois, 'ouvido')).toEqual({ tipo: 'ouvido', minutos: 5, nivel: 2, ultima: { nota: 85, dia: hoje }, vezes: 3 });
+    expect(de(depois, 'ouvido')).toEqual({ tipo: 'ouvido', minutos: 5, paraMim: true, nivel: 2, ultima: { nota: 85, dia: hoje }, vezes: 3 });
     expect(de(depois, 'ritmo')).toMatchObject({ nivel: 3, ultima: { nota: 40 }, vezes: 1 });
     // Os que nunca foram feitos vêm antes.
     expect(depois.sugestao).toBe('pulso');
@@ -54,5 +54,32 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     }
     expect((await ver(ana!)).sugestao).toBe('graus');
     expect((await ver(bia!)).itens.every((i) => i.vezes === 0)).toBe(true);
+  });
+
+  it('sugere só o que serve para o instrumento, dito na igreja ou no nivelamento, sem esconder o resto', async () => {
+    const entrar = () => logar(app, enviador, `rapidos-i-${randomUUID().slice(0, 8)}@exemplo.com`);
+    const deFora = (r: TreinosRapidos) => r.itens.filter((i) => !i.paraMim).map((i) => i.tipo);
+    const [bruno, caio] = [await entrar(), await entrar()];
+    expect(deFora(await ver(bruno))).toEqual([]);
+
+    const { id } = (await pedir(bruno, 'POST', '/igrejas', { nome: 'Igreja dos Treinos' })).json();
+    const tocar = async (instrumentos: string[]) => expect((await pedir(bruno, 'PUT', `/igrejas/${id}/eu/instrumentos`, { instrumentos })).statusCode).toBe(200);
+    await tocar(['bateria']);
+    expect(deFora(await ver(bruno))).toEqual(['leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer']);
+    for (const tipo of ['ouvido', 'ritmo']) await pedir(bruno, 'POST', '/praticas-livres', { tipo, nota: 80 });
+    expect((await ver(bruno)).sugestao).toBe('pulso');
+    await pedir(bruno, 'POST', '/praticas-livres', { tipo: 'pulso', nota: 80 });
+    // Fez hoje tudo o que é dele: o resto fica na lista, mas não vira sugestão.
+    expect(await ver(bruno)).toMatchObject({ sugestao: null });
+    expect((await ver(bruno)).itens).toHaveLength(10);
+
+    await tocar(['bateria', 'violao']);
+    expect(deFora(await ver(bruno))).toEqual(['vozes', 'aquecer']);
+    // Só "outro" não diz nada sobre o que serve.
+    await tocar(['outro']);
+    expect(deFora(await ver(bruno))).toEqual([]);
+
+    expect((await pedir(caio, 'POST', '/nivelamentos', { instrumento: 'voz', experiencia: 'nunca', leCifra: false, tocaNoCulto: false })).statusCode).toBe(201);
+    expect(deFora(await ver(caio))).toEqual(['escalas', 'trocas']);
   });
 });

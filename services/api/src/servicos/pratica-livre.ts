@@ -1,9 +1,10 @@
-import { type NivelOuvido, type OuvidoFeito, type PraticaLivre, type RegistrarPraticaLivre, type TreinosRapidos } from '@mgb/contratos';
+import { InstrumentoEnsino, type NivelOuvido, type OuvidoFeito, type PraticaLivre, type RegistrarPraticaLivre, type TreinosRapidos } from '@mgb/contratos';
 import { and, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { diaLocal } from '../conteudo/dia.js';
 import { nivelDoOuvido } from '../conteudo/ouvido.js';
 import { comContexto, type Banco } from '../db/cliente.js';
-import { praticas } from '../db/esquema/index.js';
+import { nivelamentos, praticas } from '../db/esquema/index.js';
+import { buscarEu } from './consultas.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
 const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, graus: 1, vozes: 1, ritmo: 4, pulso: 1, leitura: 3, tom: 2, escalas: 2, trocas: 1, aquecer: 2 };
@@ -45,27 +46,43 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
 const ORDEM: PraticaLivre[] = ['ouvido', 'ritmo', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer'];
 
+const COM_HARMONIA: InstrumentoEnsino[] = ['teclado', 'voz', 'violao', 'guitarra', 'baixo'];
+/** Para quem serve cada uma. Sem linha aqui, serve para todos. */
+const SERVE_PARA: Partial<Record<PraticaLivre, InstrumentoEnsino[]>> = {
+  leitura: COM_HARMONIA, tom: COM_HARMONIA, graus: COM_HARMONIA, escalas: ['teclado', 'violao', 'guitarra', 'baixo'],
+  trocas: ['violao', 'guitarra'], vozes: ['voz'], aquecer: ['voz'],
+};
+
+/** O que a pessoa disse tocar nas igrejas ou escolheu no nivelamento. */
+async function instrumentosDaPessoa(banco: Banco, usuarioId: string): Promise<InstrumentoEnsino[]> {
+  const [{ igrejas }, nivelados] = await Promise.all([
+    buscarEu(banco, usuarioId),
+    comContexto(banco, { usuarioId }, (tx) => tx.selectDistinct({ instrumento: nivelamentos.instrumento }).from(nivelamentos).where(eq(nivelamentos.usuarioId, usuarioId))),
+  ]);
+  return [...igrejas.flatMap((i) => i.instrumentos), ...nivelados.map((n) => n.instrumento)].flatMap((i) => InstrumentoEnsino.safeParse(i).data ?? []);
+}
+
 export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
   const hoje = diaLocal(new Date());
   // Todo nome é o tipo, com ou sem "-nível" no fim.
   const tipo = sql<string>`split_part(${praticas.aulaId}, '-', 1)`;
-  const feitas = await comContexto(banco, { usuarioId }, (tx) => {
+  const [meus, feitas] = await Promise.all([instrumentosDaPessoa(banco, usuarioId), comContexto(banco, { usuarioId }, (tx) => {
     const todas = tx.select({
       tipo: tipo.as('tipo'), aulaId: praticas.aulaId, nota: praticas.nota, dia: praticas.dia,
       ordem: sql<number>`row_number() over (partition by ${tipo} order by ${praticas.criadoEm} desc)::int`.as('ordem'),
       vezes: sql<number>`count(*) over (partition by ${tipo})::int`.as('vezes'),
     }).from(praticas).where(and(eq(praticas.usuarioId, usuarioId), inArray(praticas.aulaId, PRATICAS_LIVRES))).as('todas');
     return tx.select().from(todas).where(lte(todas.ordem, 2)).orderBy(todas.ordem);
-  });
+  })]);
   const itens = ORDEM.map((t): TreinosRapidos['itens'][number] => {
     const dele = feitas.filter((f) => f.tipo === t);
     const nomes = temNivel(t) ? COM_NIVEL[t] : null;
     return {
-      tipo: t, minutos: MINUTOS[t], vezes: dele[0]?.vezes ?? 0,
+      tipo: t, minutos: MINUTOS[t], paraMim: !meus.length || !SERVE_PARA[t] || SERVE_PARA[t].some((i) => meus.includes(i)), vezes: dele[0]?.vezes ?? 0,
       nivel: nomes && nivelDoOuvido(dele.map((f) => ({ nivel: nivelDoNome(nomes, f.aulaId), nota: f.nota }))),
       ultima: dele[0] ? { nota: dele[0].nota, dia: dele[0].dia } : null,
     };
   });
-  const [parado] = itens.filter((i) => i.ultima?.dia !== hoje).sort((a, b) => (a.ultima?.dia ?? '').localeCompare(b.ultima?.dia ?? ''));
+  const [parado] = itens.filter((i) => i.paraMim && i.ultima?.dia !== hoje).sort((a, b) => (a.ultima?.dia ?? '').localeCompare(b.ultima?.dia ?? ''));
   return { hoje, itens, sugestao: parado?.tipo ?? null };
 }
