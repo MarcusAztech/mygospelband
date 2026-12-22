@@ -1,0 +1,73 @@
+import type { Culto, Musica } from '@mgb/contratos';
+import { dataBonita } from '../datas';
+import { versaoPrincipal } from './dados';
+
+/** Pontos de atenção de um repertório ainda em montagem. São avisos: nada impede de salvar. */
+
+const DIA = 86_400_000;
+const DIAS_PERTO = 14;
+const SEGUIDAS = 4;
+const RAPIDA = 110;
+const LENTA = 80;
+
+interface Item { musicaId: string; titulo: string; versaoId: string | null; cantaId: string | null }
+
+/** "A, B e C" */
+const juntar = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} e ${t[t.length - 1]}`);
+
+/** O maior trecho seguido em que `valor` é o mesmo e não é nulo. */
+function maiorSequencia<T>(valores: (T | null)[]): { de: number; ate: number } | null {
+  let melhor: { de: number; ate: number } | null = null;
+  let inicio = 0;
+  valores.forEach((v, n) => {
+    if (n === 0 || v !== valores[n - 1]) inicio = n;
+    if (v !== null && (!melhor || n - inicio > melhor.ate - melhor.de)) melhor = { de: inicio, ate: n };
+  });
+  return melhor;
+}
+
+export function conferirLista(itens: Item[], musicas: Map<string, Musica>, culto: Pick<Culto, 'id' | 'data' | 'tipo'>, cultos: Culto[]): string[] {
+  // Ensaio repete músicas de propósito, e quem canta descansa entre uma passada e outra.
+  if (culto.tipo === 'ensaio') return [];
+  const avisos: string[] = [];
+
+  const vistas = new Set<string>();
+  const dobradas = new Set<string>();
+  for (const i of itens) {
+    if (vistas.has(i.musicaId)) dobradas.add(i.titulo);
+    vistas.add(i.musicaId);
+  }
+  if (dobradas.size > 0) avisos.push(`${juntar([...dobradas])}: ${dobradas.size === 1 ? 'está' : 'estão'} duas vezes na lista.`);
+
+  const perto = cultos
+    .filter((c) => c.id !== culto.id && c.tipo !== 'ensaio' && Math.abs(Date.parse(c.data) - Date.parse(culto.data)) <= DIAS_PERTO * DIA)
+    .sort((a, b) => a.data.localeCompare(b.data));
+  for (const c of perto) {
+    const iguais = c.repertorio.filter((r) => vistas.has(r.musicaId)).map((r) => r.titulo);
+    if (iguais.length > 0) avisos.push(`${juntar([...new Set(iguais)])}: também em ${dataBonita(c.data)}.`);
+  }
+
+  // A lista de cultos só traz os que vêm; os que já passaram estão no uso de cada música.
+  const naLista = new Set(perto.map((c) => c.data.slice(0, 10)));
+  const haPouco = [...vistas].flatMap((id) => {
+    const m = musicas.get(id);
+    const antes = m?.uso?.ultimaVez ? Date.parse(culto.data) - Date.parse(m.uso.ultimaVez) : 0;
+    return m && antes >= DIA / 2 && antes <= DIAS_PERTO * DIA && !naLista.has(new Date(m.uso!.ultimaVez!).toISOString().slice(0, 10)) ? [m.titulo] : [];
+  });
+  if (haPouco.length > 0) avisos.push(`${juntar(haPouco)}: ${haPouco.length === 1 ? 'foi tocada' : 'foram tocadas'} nas duas semanas antes deste encontro.`);
+
+  const aprendendo = itens.filter((i) => musicas.get(i.musicaId)?.situacao === 'aprendendo').map((i) => i.titulo);
+  if (aprendendo.length > 1) avisos.push(`A banda ainda está aprendendo ${juntar(aprendendo)}. Mais de uma nova no mesmo dia pesa no ensaio.`);
+
+  const canto = maiorSequencia(itens.map((i) => i.cantaId));
+  if (canto && canto.ate - canto.de + 1 >= SEGUIDAS) avisos.push(`A mesma pessoa canta da ${canto.de + 1}ª à ${canto.ate + 1}ª, sem descanso para a voz.`);
+
+  const ritmos = itens.map((i) => {
+    const m = musicas.get(i.musicaId);
+    const bpm = m && ((m.versoes.find((v) => v.id === i.versaoId) ?? versaoPrincipal(m))?.bpm ?? m.bpm);
+    return !bpm ? null : bpm >= RAPIDA ? 'rápidas' : bpm <= LENTA ? 'lentas' : null;
+  });
+  const ritmo = maiorSequencia(ritmos);
+  if (ritmo && ritmo.ate - ritmo.de + 1 >= SEGUIDAS) avisos.push(`Da ${ritmo.de + 1}ª à ${ritmo.ate + 1}ª, todas são ${ritmos[ritmo.de]}.`);
+  return avisos;
+}

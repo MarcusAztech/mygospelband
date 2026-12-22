@@ -11,6 +11,7 @@ import { linkWhatsappGrupo } from './mensagem-culto';
 import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { aproximarTons, moverTom } from './musicas/ajustar-lista';
+import { conferirLista } from './musicas/conferir-lista';
 import { ColarRepertorio, type Colada } from './musicas/colar-repertorio-tela';
 import { Declaracao } from './musicas/comunidade';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
@@ -259,7 +260,9 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   useEffect(() => { setItens(JSON.parse(salvo) as ItemRascunho[]); }, [salvo]);
   const mudou = JSON.stringify(paraEnviar(itens)) !== JSON.stringify(paraEnviar(JSON.parse(salvo) as ItemRascunho[]));
 
-  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token, igrejaId), enabled: culto.tipo === 'ensaio' });
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token, igrejaId) });
+  const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
+  const atencao = useMemo(() => conferirLista(itens, new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), culto, cultos.data?.itens ?? []), [itens, musicas.data, culto, cultos.data]);
   const preparado = culto.tipo === 'ensaio' ? cultoDoEnsaio(culto, cultos.data?.itens ?? []) : null;
   const trazer = preparado && !mesmasMusicas(itens, preparado.repertorio) ? preparado : null;
 
@@ -312,6 +315,12 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
 
       <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} />
 
+      {atencao.length > 0 && (
+        <View style={estilos.atencao}>
+          <Texto forte>Vale conferir</Texto>
+          {atencao.map((t) => <Texto key={t} suave>{t}</Texto>)}
+        </View>
+      )}
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
       {mudou && <Aviso>Há mudanças que ainda não foram salvas.</Aviso>}
       {salvar.isSuccess && !mudou && <Texto suave>Repertório salvo.</Texto>}
@@ -388,6 +397,7 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   item: { gap: 6, paddingBottom: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.linha },
   ordem: { width: 22, fontFamily: fontes.titulo, color: cores.textoSuave },
+  atencao: { gap: 4, padding: espaco.p + 4, borderRadius: 14, borderWidth: 2, borderColor: cores.campoBorda },
   resultado: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: cores.primariaFundo, gap: 2 },
   textoResultado: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
 });
