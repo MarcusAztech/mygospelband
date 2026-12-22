@@ -28,6 +28,11 @@ export function Acao({ titulo, aoTocar, alerta, rotulo }: { titulo: string; aoTo
   );
 }
 
+/** Ações lado a lado, que passam para a linha de baixo quando não cabem. */
+export function Fila({ children }: { children: ReactNode }) {
+  return <View style={estilos.filaDeAcoes}>{children}</View>;
+}
+
 /** Links da versão: tocar abre no serviço. */
 export function Links({ links }: { links: LinkMusica[] }) {
   if (links.length === 0) return null;
@@ -86,7 +91,7 @@ export function CampoOrigem({ valor, aoMudar }: PropsMusica) {
       <Rotulo>De onde veio e quem liberou (obrigatório)</Rotulo>
       <Pilulas opcoes={ORIGENS.map((o) => ({ valor: o, rotulo: o }))} valor={ORIGENS.find((o) => valor.origem.startsWith(o)) ?? null}
         aoEscolher={(origem) => por({ origem })} />
-      <Campo value={valor.origem} onChangeText={(origem) => por({ origem })} placeholder="Detalhe, se quiser: nome do autor, álbum, autorização…" />
+      <Campo value={valor.origem} onChangeText={(origem) => por({ origem })} placeholder="Autor, álbum… (se quiser)" />
     </>
   );
 }
@@ -113,7 +118,7 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido
       <Campo value={valor.interprete} onChangeText={(interprete) => por({ interprete })} placeholder="Artista ou ministério da gravação" />
       <Rotulo>Nome da versão</Rotulo>
       <Pilulas opcoes={NOMES_VERSAO.map((n) => ({ valor: n, rotulo: n }))} valor={valor.nome} aoEscolher={(nome) => por({ nome })} />
-      <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder="Ou escreva: Ao vivo 2024, Versão da ceia…" />
+      <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder="Ou escreva: Ao vivo 2024…" />
       <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom desta versão" />
       {tudo ? <DetalhesVersao valor={valor} por={por} /> : <Acao titulo="Andamento, compasso, duração e mapa" aoTocar={() => setTudo(true)} />}
     </>
@@ -276,6 +281,7 @@ const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   acao: { borderRadius: raio.pilula, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', backgroundColor: cores.primariaFundo },
+  filaDeAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   textoAcao: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   tema: { borderWidth: 2, borderColor: cores.campoBorda, borderRadius: raio.pilula, paddingHorizontal: 12, minHeight: 38, justifyContent: 'center', backgroundColor: cores.cartao },
   temaAtivo: { backgroundColor: cores.primaria, borderColor: cores.primaria },

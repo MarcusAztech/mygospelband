@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
@@ -122,6 +123,7 @@ export default function Acompanhar() {
       </View>
       {/* Música nova começa do topo: a chave refaz a rolagem. */}
       <ScrollView key={ordem} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
+        {repertorio.length > 1 && <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />}
         <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
         {item?.versao && <MapaEmFila mapa={item.versao.mapa} />}
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
@@ -133,7 +135,7 @@ export default function Acompanhar() {
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         </View>
         {letra && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}
-        <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />
+        {proxima && !seguindo && <Botao secundario titulo={`Próxima: ${proxima.titulo}`} onPress={() => setNaMao(proxima.ordem)} />}
         {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}
       </ScrollView>
     </View>

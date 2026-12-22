@@ -1,10 +1,11 @@
 import type { Culto, Letra } from '@mgb/contratos';
 import { useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { Pilulas } from '../pilulas';
-import { Acao, Aviso } from './campos-musica';
+import { espaco } from '../tema';
+import { Acao, Aviso, Fila } from './campos-musica';
 import { folhaImpressa } from './folha-impressa';
 
 /** Abre a folha numa aba nova; lá a pessoa confere e manda para a impressora ou salva em PDF. Só no navegador. */
@@ -27,8 +28,8 @@ export function ImprimirRepertorio({ culto, letras }: { culto: Culto; letras: Le
     aba.document.getElementById('imprimir')?.addEventListener('click', () => aba.print());
   };
   return (
-    <>
-      <Acao titulo="Fechar a impressão" aoTocar={() => setAberto(false)} />
+    <View style={{ width: '100%', gap: espaco.p }}>
+      <Fila><Acao titulo="Fechar a impressão" aoTocar={() => setAberto(false)} /></Fila>
       <Pilulas opcoes={[{ valor: 'cifra', rotulo: 'Letra com cifra' }, { valor: 'letra', rotulo: 'Só a letra' }]} valor={conteudo} aoEscolher={setConteudo} />
       {conteudo === 'cifra' && <Pilulas opcoes={[{ valor: 'sem', rotulo: 'Sem desenhos' }, { valor: 'com', rotulo: 'Com desenho dos acordes' }]} valor={desenhos} aoEscolher={setDesenhos} />}
       <Pilulas opcoes={[{ valor: 'uma', rotulo: 'Cada música numa folha' }, { valor: 'seguidas', rotulo: 'Uma depois da outra' }]} valor={folha} aoEscolher={setFolha} />
@@ -36,6 +37,6 @@ export function ImprimirRepertorio({ culto, letras }: { culto: Culto; letras: Le
       <Botao titulo="Abrir para imprimir" onPress={abrir} />
       {bloqueada && <Aviso>O navegador bloqueou a aba nova. Libere as janelas deste site e tente de novo.</Aviso>}
       <Texto suave>Use só com a banda e a igreja, dentro da autorização de cada música.</Texto>
-    </>
+    </View>
   );
 }

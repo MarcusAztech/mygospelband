@@ -5,11 +5,12 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { baixar } from '@/lib/baixar';
+import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
-import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, Fila, Links } from '@/lib/musicas/campos-musica';
 import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { livroDoCulto } from '@/lib/musicas/chordpro';
@@ -52,10 +53,12 @@ export default function Ensaio() {
         <Cartao titulo={dataBonita(culto.data)}>
           <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
           {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
-          {culto.repertorio.length > 0 && <Acao titulo="Acompanhar no culto" aoTocar={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
-          {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
-          {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
-          {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
+          {culto.repertorio.length > 0 && <Botao titulo="Acompanhar no culto" onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
+          <Fila>
+            {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
+            {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
+            {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
+          </Fila>
         </Cartao>
       )}
       {culto?.repertorio.map((item) => (
@@ -65,9 +68,11 @@ export default function Ensaio() {
           preparo={(
             <>
               <MinhaAnotacao musicaId={item.musicaId} titulo={item.titulo} igrejaId={igrejaId} token={token!} />
-              <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
-              <Acao titulo="Treinar esta música" aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
-              <Acao titulo="Tocar com a banda de apoio" aoTocar={() => router.push({ pathname: '/banda/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+              <Fila>
+                <Acao titulo="Treinar" rotulo={`Treinar ${item.titulo}`} aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+                <Acao titulo="Banda de apoio" rotulo={`Tocar ${item.titulo} com a banda de apoio`} aoTocar={() => router.push({ pathname: '/banda/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+                <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
+              </Fila>
               {eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />}
             </>
           )} />
