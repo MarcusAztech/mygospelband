@@ -197,8 +197,14 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     onSuccess: () => { setSugestao(null); return atualizar(); },
   });
   const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSuccess: atualizar });
-  const semResposta = culto.escala.filter((e) => !e.convidado && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).length;
+  const semResposta = new Set(culto.escala.filter((e) => !e.convidado && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).map((e) => e.usuarioId)).size;
   const futuro = new Date(culto.data) > new Date();
+  // A chamada abre 3 horas antes (o ensaio às vezes começa cedo) e fica aberta depois.
+  const chamadaAberta = new Date(culto.data).getTime() - Date.now() <= 3 * 3_600_000;
+  const presenca = useMutation({
+    mutationFn: (v: { escalaId: string; presente: boolean | null }) => api.definirPresenca(token, igrejaId, v.escalaId, v.presente),
+    onSuccess: atualizar,
+  });
   const cobrar = useMutation({ mutationFn: () => api.cobrarEscala(token, igrejaId, culto.id) });
 
   return (
@@ -220,6 +226,20 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             {e.troca && <Text style={estilos.aviso}>{`🔁 Pediu troca${e.troca.recado ? `: “${e.troca.recado}”` : ''}. Esperando alguém assumir`}</Text>}
             {!e.convidado && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
               e.confirmacao === 'confirmado' && { color: cores.certo }]}>{STATUS[e.confirmacao]}</Text>}
+            {chamadaAberta && e.confirmacao !== 'recusado' && (
+              <View style={estilos.chamada} accessibilityLabel={`Chamada de ${e.nome}`}>
+                {([[true, 'Veio'], [false, 'Faltou']] as const).map(([valor, rotulo]) => {
+                  const ativo = e.presente === valor;
+                  return (
+                    <Pressable key={rotulo} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                      onPress={() => presenca.mutate({ escalaId: e.id, presente: ativo ? null : valor })}
+                      style={[estilos.botaoChamada, ativo && (valor ? estilos.veio : estilos.faltou)]}>
+                      <Text style={[estilos.textoChamada, ativo && { color: cores.sobrePrimaria }]}>{`${valor ? '✓' : '✗'} ${rotulo}`}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
             {e.confirmacao === 'recusado' && (
               <Substituir culto={culto} igrejaId={igrejaId} token={token} escalaId={e.id} funcao={e.funcao} aoTrocar={atualizar} />
             )}
@@ -336,6 +356,11 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 }
 
 const estilos = StyleSheet.create({
+  chamada: { flexDirection: 'row', gap: espaco.p, marginTop: 4 },
+  botaoChamada: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: raio.pilula, backgroundColor: cores.neutroSuave },
+  veio: { backgroundColor: cores.certo },
+  faltou: { backgroundColor: cores.alerta },
+  textoChamada: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
   grupoFuncoes: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.textoSuave },
   outra: { flexDirection: 'row', gap: espaco.p, alignItems: 'center' },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },

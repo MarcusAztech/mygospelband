@@ -1,0 +1,1 @@
+ALTER TABLE "escalas" ADD COLUMN "presente" boolean;

@@ -24,6 +24,7 @@ export function respostasDaPessoa(p: Pessoa): string[] {
   if (p.confirmou) r.push(`${p.confirmou} confirmou`);
   if (p.recusou) r.push(`${p.recusou} não pôde`);
   if (p.semResposta) r.push(`${p.semResposta} sem resposta`);
+  if (p.faltou) r.push(`faltou ${p.faltou === 1 ? '1 vez' : `${p.faltou} vezes`}`);
   return r;
 }
 
