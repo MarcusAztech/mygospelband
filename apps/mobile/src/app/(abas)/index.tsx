@@ -10,6 +10,7 @@ import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { minhasProximas } from '@/lib/minhas-escalas';
 import { nomeDoEvento } from '@/lib/evento';
 import { FaltaNoRepertorio } from '@/lib/musicas/falta-no-culto-cartao';
+import { SugeridasNoHoje } from '@/lib/musicas/sugeridas-cartao';
 import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -162,6 +163,8 @@ export default function Hoje() {
       )}
 
       {lider && token && igrejaId && cultos.data && <FaltaNoRepertorio cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
+
+      {lider && token && igrejaId && cultos.data && <SugeridasNoHoje cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
 
       <TicoDiz humor={minha?.confirmacao === 'pendente' ? 'desconfiado' : 'sorrindo'}>{fala}</TicoDiz>
 

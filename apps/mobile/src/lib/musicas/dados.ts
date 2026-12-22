@@ -93,6 +93,10 @@ export function textoSugestao(s: SugestaoMusica | null | undefined): string | nu
   return `Sugerida por ${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
 }
 
+/** Os recados de quem pediu, com o primeiro nome. No máximo dois, para caber no cartão. */
+export const recadosDaSugestao = (s: SugestaoMusica | null | undefined): string[] =>
+  (s?.por ?? []).filter((p) => p.recado).slice(0, 2).map((p) => `${p.nome.split(' ')[0]}: “${p.recado}”`);
+
 /** As que a banda pediu, da mais pedida para a menos. */
 export const sugeridas = (lista: Musica[]): Musica[] =>
   lista.filter((m) => m.sugestao?.por.length).sort((a, b) => b.sugestao!.por.length - a.sugestao!.por.length);
