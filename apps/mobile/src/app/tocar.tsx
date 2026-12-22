@@ -17,6 +17,7 @@ import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { usePelaLetra } from '@/lib/musicas/pela-letra';
 import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
+import { PorNaLista } from '@/lib/musicas/usar-em';
 import { useCapo } from '@/lib/musicas/usar-capo';
 import { useRolagem } from '@/lib/musicas/usar-rolagem';
 import { useTamanho } from '@/lib/musicas/usar-tamanho';
@@ -29,9 +30,9 @@ const NENHUMA: Musica[] = [];
 
 /** Cifra em tela cheia de qualquer música da igreja: para quando pedem uma que não está na lista. */
 export default function Tocar() {
-  const params = useLocalSearchParams<{ igrejaId?: string; musica?: string; versao?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; musica?: string; versao?: string; culto?: string }>();
   const router = useRouter();
-  const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
+  const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!token && !!igrejaId });
   const musica = musicas.data?.itens.find((m) => m.id === params.musica);
 
@@ -39,7 +40,7 @@ export default function Tocar() {
     return (
       <>
         <Cabecalho />
-        <Folha key={musica.id} musica={musica} versaoPedida={params.versao} token={token} igrejaId={igrejaId} aoTrocar={() => router.setParams({ musica: '', versao: '' })} />
+        <Folha key={musica.id} musica={musica} versaoPedida={params.versao} cultoId={lider ? params.culto : undefined} token={token} igrejaId={igrejaId} aoTrocar={() => router.setParams({ musica: '', versao: '' })} />
       </>
     );
   }
@@ -82,7 +83,7 @@ function Escolher({ musicas, token, igrejaId, aoEscolher }: { musicas: Musica[];
   );
 }
 
-function Folha({ musica, versaoPedida, token, igrejaId, aoTrocar }: { musica: Musica; versaoPedida?: string; token: string; igrejaId: string; aoTrocar: () => void }) {
+function Folha({ musica, versaoPedida, cultoId, token, igrejaId, aoTrocar }: { musica: Musica; versaoPedida?: string; /** Só para a liderança que veio de um encontro. */ cultoId?: string; token: string; igrejaId: string; aoTrocar: () => void }) {
   const versoes = musica.versoes.filter((v) => v.daIgreja);
   const [versaoId, setVersaoId] = useState(() => (versoes.find((v) => v.id === versaoPedida) ?? versoes.find((v) => v.principal) ?? versoes[0])?.id ?? null);
   const versao = versoes.find((v) => v.id === versaoId);
@@ -140,6 +141,7 @@ function Folha({ musica, versaoPedida, token, igrejaId, aoTrocar }: { musica: Mu
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; fimDaFolha.current = y + height; }}>
           {cifra && <FolhaLetra letra={cifra} tom={capo ? tomComCapo(tom, capo) : tom} escala={tamanho} mudo />}
         </View>
+        {!!cultoId && <PorNaLista musica={musica} versaoId={versaoId} tom={tom} cultoId={cultoId} igrejaId={igrejaId} token={token} />}
         {cifra && <Capotraste letra={cifra} tom={tom} casa={capo} aoMudar={setCasa} />}
       </ScrollView>
     </View>

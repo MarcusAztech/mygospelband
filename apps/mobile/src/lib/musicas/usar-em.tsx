@@ -115,6 +115,35 @@ export function PorNumEncontro({ musica, igrejaId, token }: { musica: Musica; ig
   );
 }
 
+/** Tocaram uma fora da lista: a liderança põe no fim da lista daquele encontro, no tom em que saiu, e o histórico fica certo. */
+export function PorNaLista({ musica, versaoId, tom, cultoId, igrejaId, token }: { musica: Musica; versaoId: string | null; tom: string | null; cultoId: string; igrejaId: string; token: string }) {
+  const cliente = useQueryClient();
+  const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token, igrejaId) });
+  const culto = cultos.data?.itens.find((c) => c.id === cultoId);
+  const por = useMutation({
+    mutationFn: async () => {
+      // Lê de novo antes de gravar: outra pessoa pode ter mexido na lista.
+      const agora = (await api.cultos(token, igrejaId)).itens.find((c) => c.id === cultoId);
+      if (!agora) throw new Error('Este encontro não existe mais.');
+      const lista = paraRascunho(agora.repertorio);
+      if (lista.some((i) => i.musicaId === musica.id)) return;
+      if (lista.length >= MAXIMO) throw new Error(`A lista já tem ${MAXIMO} músicas.`);
+      await api.definirRepertorio(token, igrejaId, cultoId, paraEnviar([...lista, { ...itemDaMusica(musica), versaoId, tom: tom ?? '' }]));
+    },
+    onSettled: () => {
+      for (const chave of [...MUDAM, 'letras-culto', 'partituras-culto']) void cliente.invalidateQueries({ queryKey: [chave, igrejaId] });
+    },
+  });
+  if (!culto) return null;
+  if (por.isSuccess || culto.repertorio.some((i) => i.musicaId === musica.id)) return <Texto suave>{`Está na lista de ${rotulo(culto)}.`}</Texto>;
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Fila><Acao titulo={por.isPending ? 'Pondo na lista…' : `Pôr na lista de ${rotulo(culto)}${tom ? `, em ${tom}` : ''}`} aoTocar={() => { if (!por.isPending) por.mutate(); }} /></Fila>
+      {por.isError && <Aviso>{por.error.message}</Aviso>}
+    </View>
+  );
+}
+
 /** Leva o repertório inteiro para um dos próximos encontros. Se ele já tem músicas, pergunta antes de trocar. */
 export function UsarEm({ repertorio, encontros, igrejaId, token }: { repertorio: Repertorio; encontros: Culto[]; igrejaId: string; token: string }) {
   const cliente = useQueryClient();
