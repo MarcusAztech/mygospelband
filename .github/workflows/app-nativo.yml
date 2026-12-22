@@ -4,6 +4,12 @@ name: App nativo
 # O Android roda quando muda o que afeta a parte nativa; o iOS, só à mão em Actions.
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Computador Mac do GitHub para compilar o iOS (troque se a fila de um não andar)
+        type: choice
+        options: [macos-26, macos-15, macos-15-intel]
+        default: macos-26
   pull_request:
     paths:
       - apps/mobile/app.json
@@ -59,7 +65,7 @@ jobs:
   # Os computadores Mac do GitHub demoram na fila: só à mão, para não prender cada PR.
   ios:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +83,8 @@ jobs:
       - name: Compilar para o simulador, sem assinatura
         working-directory: apps/mobile/ios
         run: |
+          # O macos-15 abre com um Xcode mais velho; usa o 26 mais novo que houver.
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
           xcodebuild -workspace *.xcworkspace -scheme MyGospelBand -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
