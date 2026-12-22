@@ -34,7 +34,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
   const porEmail = d.por === 'e-mail' ? ' pelo e-mail' : '';
   switch (`${acao}:${entidade}`) {
     case 'escalar:escalas':
-      return `escalou ${nomeMembro ?? (convidado ? `${convidado} (de fora)` : 'alguém')}${texto(d.funcao) ? ` em ${texto(d.funcao)}` : ''}`;
+      return `escalou ${nomeMembro ?? (convidado ? `${convidado} (de fora)` : 'alguém')}${texto(d.funcao) ? ` em ${texto(d.funcao)}` : ''}${d.rascunho === true ? ' (rascunho)' : ''}`;
     case 'desescalar:escalas': return 'tirou alguém da escala';
     case 'confirmado:escalas': return `confirmou a escala${porEmail}`;
     case 'recusado:escalas': return `recusou a escala${porEmail}`;
@@ -48,6 +48,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'alterar:equipes': return `mudou a equipe${aspas(d.nome)}`;
     case 'apagar:equipes': return `apagou a equipe${aspas(d.nome)}`;
     case 'cobrar:cultos': return `cobrou a resposta de ${Number(d.avisados) === 1 ? '1 pessoa' : `${Number(d.avisados) || 0} pessoas`} da escala${dataCurta(d.data).replace(' para ', ' de ')}`;
+    case 'publicar_escala:cultos': return `publicou a escala${dataCurta(d.data).replace(' para ', ' de ')} (${Number(d.pessoas) === 1 ? '1 pessoa' : `${Number(d.pessoas) || 0} pessoas`})`;
     case 'cancelar_troca:escalas': return 'desistiu da troca: vai poder tocar';
     case 'assumir_troca:escalas': return `assumiu ${texto(d.funcao) ?? 'a vaga'} no lugar de ${texto(d.de) ?? 'alguém'}`;
     case 'criar:cultos': return `criou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}${dataCurta(d.data)}`;

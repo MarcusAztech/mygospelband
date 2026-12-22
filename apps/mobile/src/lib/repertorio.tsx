@@ -232,7 +232,7 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
 /** E-mail para a escala com o repertório salvo. Só sai quando a liderança ou quem ministra toca. */
 function AvisarBanda({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
   const avisar = useMutation({ mutationFn: () => api.avisarRepertorio(token, igrejaId, culto.id) });
-  if (new Date(culto.data) <= new Date() || !culto.escala.some((e) => e.confirmacao !== 'recusado')) return null;
+  if (new Date(culto.data) <= new Date() || !culto.escala.some((e) => !e.rascunho && e.confirmacao !== 'recusado')) return null;
   const r = avisar.data;
   if (r) {
     return (
@@ -251,7 +251,7 @@ function AvisarBanda({ culto, igrejaId, token }: { culto: Culto; igrejaId: strin
 /** WhatsApp do músico de fora com o link da página do repertório, que abre sem conta. */
 function MandarAoConvidado({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
   // A mesma pessoa em duas funções aparece uma vez só.
-  const convidados = [...new Map(culto.escala.filter((e) => e.convidado && e.confirmacao !== 'recusado').map((e) => [e.nome, e])).values()];
+  const convidados = [...new Map(culto.escala.filter((e) => e.convidado && !e.rascunho && e.confirmacao !== 'recusado').map((e) => [e.nome, e])).values()];
   // O link vem antes do toque: buscar depois faria o navegador barrar a janela do WhatsApp.
   const link = useQuery({
     queryKey: ['link-convidado', igrejaId, culto.id, culto.data], queryFn: () => api.linkConvidado(token, igrejaId, culto.id),

@@ -104,11 +104,11 @@ export function alertaDaPessoa(e: ItemEscala): string | null {
 
 export interface ResumoDosEncontros { encontros: number; escalados: number; confirmados: number; semResposta: number }
 
-/** Os números dos próximos `dias`. Quem recusou não conta como escalado; convidado de fora não responde pelo app. */
+/** Os números dos próximos `dias`. Quem recusou ou está em rascunho não conta como escalado; convidado de fora não responde pelo app. */
 export function resumoDosEncontros(cultos: Culto[], agora: Date, dias = 14): ResumoDosEncontros {
   const fim = agora.getTime() + dias * 86_400_000;
   const proximos = cultos.filter((c) => !jaPassou(c, agora) && new Date(c.data).getTime() <= fim);
-  const escala = proximos.flatMap((c) => c.escala).filter((e) => !e.convidado && e.confirmacao !== 'recusado');
+  const escala = proximos.flatMap((c) => c.escala).filter((e) => !e.convidado && !e.rascunho && e.confirmacao !== 'recusado');
   const confirmados = escala.filter((e) => e.confirmacao === 'confirmado').length;
   return { encontros: proximos.length, escalados: escala.length, confirmados, semResposta: escala.length - confirmados };
 }

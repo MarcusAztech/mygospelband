@@ -50,7 +50,7 @@ import { listarEquipes } from '../servicos/equipes.js';
 import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
-import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
+import { descreverDiaFixo, fraseDasTarefas, soPublicado } from '@mgb/contratos';
 import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
@@ -183,7 +183,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('cultos_listar', {
     title: 'Listar cultos com escala e repertório',
-    description: 'Lista os cultos de uma igreja de que a conta participa, de ontem até os próximos N dias, com quem está escalado (e se confirmou) e as músicas. Só leitura.',
+    description: 'Lista os cultos de uma igreja de que a conta participa, de ontem até os próximos N dias, com quem está escalado (e se confirmou) e as músicas. "rascunho" marca quem a liderança ainda não publicou; só ela vê essas linhas. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       dias: z.number().int().min(1).max(120).default(30).describe('Quantos dias à frente'),
@@ -246,7 +246,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const cultos = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
       listarCultos(tx, new Date(), new Date(Date.now() + dias * 86_400_000)));
     const itens = cultos.flatMap((c) => {
-      const minhas = c.escala.filter((e) => e.usuarioId === usuarioId);
+      const minhas = c.escala.filter((e) => e.usuarioId === usuarioId && !e.rascunho);
       if (minhas.length === 0) return [];
       return [{
         cultoId: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local,
@@ -297,7 +297,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('escala_do_mes_ver', {
     title: 'Ver a escala do mês',
-    description: 'Todos os cultos, ensaios e eventos de um mês, uma linha por pessoa e função, com a resposta de cada um. Só leitura.',
+    description: 'Todos os cultos, ensaios e eventos de um mês, uma linha por pessoa e função, com a resposta de cada um. Quem está em rascunho não entra. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).describe('Mês no formato AAAA-MM, ex.: 2027-01'),
@@ -307,7 +307,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const { de, ate } = limitesDoMes(mes);
     const cultos = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate));
-    return resposta({ mes, linhas: linhasDoMes(cultos) });
+    return resposta({ mes, linhas: linhasDoMes(cultos.map(soPublicado)) });
   });
 
   servidor.registerTool('aniversariantes_listar', {

@@ -27,7 +27,7 @@ import { DefinirAniversario, ListaAniversariantes, MeuHistoricoEscala, MeuLimite
 import { z } from 'zod';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
-import { CobrancaEscala } from '@mgb/contratos';
+import { CobrancaEscala, EscalaPublicada } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
 import { DefinirPresenca } from '@mgb/contratos';
 import { PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlano } from '@mgb/contratos';
@@ -117,8 +117,8 @@ export const api = {
   cultos: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/cultos`, ListaCultos, { token }),
   cultosEntre: (token: string, igrejaId: string, de: Date, ate: Date) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos?de=${encodeURIComponent(de.toISOString())}&ate=${encodeURIComponent(ate.toISOString())}`, ListaCultos, { token }),
-  copiarEscala: (token: string, igrejaId: string, cultoId: string, deCultoId: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/copiar-escala/${deCultoId}`, EquipeEscalada, { metodo: 'POST', token }),
+  copiarEscala: (token: string, igrejaId: string, cultoId: string, deCultoId: string, rascunho: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/copiar-escala/${deCultoId}?rascunho=${rascunho}`, EquipeEscalada, { metodo: 'POST', token }),
   confirmarEscala: (token: string, igrejaId: string, escalaId: string, confirmacao: 'confirmado' | 'recusado') =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/confirmacao`, z.object({ confirmacao: z.string() }),
       { metodo: 'POST', corpo: { confirmacao }, token }),
@@ -128,9 +128,11 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, Culto, { metodo: 'PATCH', corpo: mudancas, token }),
   cancelarCulto: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}`, z.null(), { metodo: 'DELETE', token }),
-  escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string) =>
+  escalar: (token: string, igrejaId: string, cultoId: string, membroId: string, funcao: string, tom?: string, rascunho?: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
-      { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined }, token }),
+      { metodo: 'POST', corpo: { membroId, funcao, tom: tom || undefined, rascunho }, token }),
+  publicarEscala: (token: string, igrejaId: string, cultoIds: string[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/escala/publicar`, EscalaPublicada, { metodo: 'POST', corpo: { cultoIds }, token }),
   desescalar: (token: string, igrejaId: string, escalaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}`, z.null(), { metodo: 'DELETE', token }),
   definirRepertorio: (token: string, igrejaId: string, cultoId: string, itens: DefinirRepertorio['itens']) =>
@@ -235,9 +237,9 @@ export const api = {
   minhasTarefas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/eu/tarefas`, ListaMinhasTarefas, { token }),
   minhasMinistracoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/minhas-ministracoes`, ListaMinistracoes, { token }),
   convidados: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/convidados`, ListaConvidados, { token }),
-  escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string) =>
+  escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string, rascunho?: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/escala`, Culto,
-      { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao }, token }),
+      { metodo: 'POST', corpo: { convidado: { nome, contato: contato || undefined }, funcao, rascunho }, token }),
   definirAvatar: (token: string, avatar: string | null) =>
     pedir('/v1/eu/avatar', DefinirAvatar, { metodo: 'PUT', corpo: { avatar }, token }),
   indisponibilidades: (token: string, igrejaId: string) =>
@@ -259,8 +261,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/equipes`, Equipe, { metodo: 'POST', corpo, token }),
   apagarEquipe: (token: string, igrejaId: string, equipeId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/equipes/${equipeId}`, z.null(), { metodo: 'DELETE', token }),
-  escalarEquipe: (token: string, igrejaId: string, cultoId: string, equipeId: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/equipe/${equipeId}`, EquipeEscalada, { metodo: 'POST', token }),
+  escalarEquipe: (token: string, igrejaId: string, cultoId: string, equipeId: string, rascunho: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/equipe/${equipeId}?rascunho=${rascunho}`, EquipeEscalada, { metodo: 'POST', token }),
   linkConvidado: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/link-convidado`, LinkConvidado, { token }),
   avisarRepertorio: (token: string, igrejaId: string, cultoId: string) =>
@@ -314,9 +316,9 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/relatorio-escala?dias=${dias}${ministerioId ? `&ministerioId=${ministerioId}` : ''}`, RelatorioEscala, { token }),
   relatorioMusicas: (token: string, igrejaId: string, dias: number) =>
     pedir(`/v1/igrejas/${igrejaId}/relatorio-musicas?dias=${dias}`, RelatorioMusicas, { token }),
-  gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean) =>
+  gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean, rascunho: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cultos/gerar`, CultosGerados,
-      { metodo: 'POST', corpo: { semanas, escalar }, token }),
+      { metodo: 'POST', corpo: { semanas, escalar, rascunho }, token }),
   substitutos: (token: string, igrejaId: string, cultoId: string, funcao: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/substitutos?funcao=${encodeURIComponent(funcao)}`, Substitutos, { token }),
   sugestaoEscala: (token: string, igrejaId: string, cultoId: string) =>

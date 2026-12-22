@@ -1,4 +1,4 @@
-import { fraseDaChegada, linhasDoRepertorio, type Culto } from '@mgb/contratos';
+import { fraseDaChegada, linhasDoRepertorio, soPublicado, type Culto } from '@mgb/contratos';
 
 /*
  * Texto pronto para o grupo do WhatsApp do ministério: data, local, quem toca o quê
@@ -22,7 +22,7 @@ export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; 
   if (culto.observacao) linhas.push(`📝 ${culto.observacao}`);
 
   const pessoas = new Map<string, { nome: string; funcoes: string[]; confirmacao: keyof typeof MARCA }>();
-  for (const e of culto.escala) {
+  for (const e of soPublicado(culto).escala) {
     if (e.confirmacao === 'recusado') continue;
     const chave = e.membroId ?? `convidado:${e.nome}`;
     const p = pessoas.get(chave) ?? { nome: e.nome, funcoes: [], confirmacao: e.confirmacao };

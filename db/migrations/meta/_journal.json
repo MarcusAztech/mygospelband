@@ -393,6 +393,13 @@
       "when": 1797942837852,
       "tag": "0055_como_foi",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797944142977,
+      "tag": "0059_escala_rascunho",
+      "breakpoints": true
     }
   ]
 }

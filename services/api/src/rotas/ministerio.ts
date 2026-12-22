@@ -6,6 +6,7 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
+import { EscalaPublicada, PublicarEscala, soPublicado } from '@mgb/contratos';
 import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
@@ -13,7 +14,7 @@ import { momentosDoCulto } from '../servicos/roteiro.js';
 import { aplicarTarefasPadrao } from '../servicos/tarefas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
-import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
@@ -27,6 +28,7 @@ import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
+import { entraEmRascunho, publicarEscala } from '../servicos/rascunho.js';
 import { indisponiveisEm, minhasIndisponibilidades } from '../servicos/indisponivel.js';
 import { csvDoMes, folhaDoMes, limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 
@@ -52,7 +54,7 @@ async function escaladosAvisaveis(tx: Transacao, cultoId: string, exceto: string
   }).from(escalas)
     .innerJoin(membros, eq(membros.id, escalas.membroId))
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-    .where(and(eq(escalas.cultoId, cultoId), ne(escalas.confirmacao, 'recusado'), eq(usuarios.avisosEmail, true), ne(usuarios.id, exceto)))
+    .where(and(eq(escalas.cultoId, cultoId), eq(escalas.rascunho, false), ne(escalas.confirmacao, 'recusado'), eq(usuarios.avisosEmail, true), ne(usuarios.id, exceto)))
     .orderBy(asc(escalas.criadoEm));
 }
 
@@ -217,7 +219,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       }).from(escalas)
         .leftJoin(membros, eq(membros.id, escalas.membroId))
         .leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-        .where(and(eq(escalas.cultoId, c.id), eq(escalas.confirmacao, 'pendente')))
+        .where(and(eq(escalas.cultoId, c.id), eq(escalas.rascunho, false), eq(escalas.confirmacao, 'pendente')))
         .orderBy(asc(escalas.criadoEm));
       const comEmail = pendentes.flatMap((p) => (p.usuario_id && p.email && p.nome && p.avisos && p.usuario_id !== ctx.usuarioId
         ? [{ escala_id: p.escala_id, usuario_id: p.usuario_id, email: p.email, nome: p.nome, funcao: p.funcao }] : []));
@@ -272,9 +274,9 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         vagasSemGente += s.semGente.length;
         for (const e of s.sugestoes) {
           const [linha] = await tx.insert(escalas).values({
-            igrejaId: ctx.igrejaId, cultoId: c!.id, membroId: e.membroId, funcao: e.funcao,
+            igrejaId: ctx.igrejaId, cultoId: c!.id, membroId: e.membroId, funcao: e.funcao, rascunho: req.body.rascunho,
           }).returning({ id: escalas.id });
-          await auditar(tx, ctx, 'escalar', 'escalas', linha!.id, { membroId: e.membroId, funcao: e.funcao, rodizio: true });
+          await auditar(tx, ctx, 'escalar', 'escalas', linha!.id, { membroId: e.membroId, funcao: e.funcao, rodizio: true, ...(req.body.rascunho && { rascunho: true }) });
         }
       }
       const lista = novas.length === 0 ? [] : (await listarCultos(tx, novas[0]!, novas.at(-1)!, { ministerioId: m.id, verContato: true }))
@@ -295,6 +297,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       summary: 'Escala um membro, ou alguém de fora, no culto (liderança)',
       description: 'Se o membro marcou indisponibilidade na data, escala mesmo assim e avisa em "indisponivel". '
         + 'Para quem não é da igreja, mande "convidado" (nome e contato) no lugar de "membroId". '
+        + 'Com rascunho=true, só a liderança vê até publicar e ninguém é avisado. '
         + 'A mesma pessoa pode ser escalada em mais de uma função (uma chamada por função).',
       tags: ['ministério'], operationId: 'escalar', security: seguranca,
       params: ParamCulto, body: Escalar,
@@ -312,21 +315,41 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         if (!m) return null;
       }
       // Escalar de novo a mesma pessoa na mesma função não duplica (toque repetido no app).
-      const [repetida] = await tx.select({ id: escalas.id }).from(escalas).where(and(
+      const rascunho = await entraEmRascunho(tx, c.id, req.body.rascunho);
+      const [repetida] = await tx.select({ id: escalas.id, rascunho: escalas.rascunho }).from(escalas).where(and(
         eq(escalas.cultoId, c.id), eq(escalas.funcao, req.body.funcao),
         membroId ? eq(escalas.membroId, membroId) : eq(escalas.convidadoNome, convidado!.nome)));
       if (!repetida) {
         const [e] = await tx.insert(escalas).values({
           igrejaId: ctx.igrejaId, cultoId: c.id, membroId: membroId ?? null,
           convidadoNome: convidado?.nome ?? null, convidadoContato: convidado?.contato || null,
-          funcao: req.body.funcao, tom: req.body.tom ?? null,
+          funcao: req.body.funcao, tom: req.body.tom ?? null, rascunho,
         }).returning();
-        await auditar(tx, ctx, 'escalar', 'escalas', e!.id, req.body);
+        await auditar(tx, ctx, 'escalar', 'escalas', e!.id, { ...req.body, rascunho });
+      } else if (repetida.rascunho && !rascunho) {
+        // Pediram para avisar já alguém que estava em rascunho: publica só essa pessoa.
+        await tx.update(escalas).set({ rascunho: false, criadoEm: sql`now()` }).where(eq(escalas.id, repetida.id));
+        await auditar(tx, ctx, 'escalar', 'escalas', repetida.id, { ...req.body, rascunho });
       }
       return (await listarCultos(tx, c.data, c.data, { verContato: true })).find((x) => x.id === c.id)!;
     });
     if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto ou membro não encontrado.' });
     return res.code(201).send(culto);
+  });
+
+  app.post('/igrejas/:igrejaId/escala/publicar', {
+    schema: {
+      summary: 'Publica a escala em rascunho de um ou mais encontros (liderança)',
+      description: 'A banda passa a ver, e quem entrou recebe o aviso para confirmar em poucos minutos. '
+        + 'Encontro sem rascunho, ou que não é desta igreja, é ignorado. Quem já estava publicado não recebe nada de novo.',
+      tags: ['ministério'], operationId: 'publicarEscala', security: seguranca,
+      params: ParamIgreja, body: PublicarEscala,
+      response: { 200: EscalaPublicada, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => publicarEscala(tx, ctx, req.body.cultoIds));
   });
 
   app.delete('/igrejas/:igrejaId/escalas/:escalaId', {
@@ -388,7 +411,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ok = await comContexto(app.banco, ctx, async (tx) => {
       const membroId = await meuMembroId(tx, ctx);
       const r = await tx.update(escalas).set({ confirmacao: req.body.confirmacao })
-        .where(and(eq(escalas.id, req.params.escalaId), eq(escalas.membroId, membroId)))
+        .where(and(eq(escalas.id, req.params.escalaId), eq(escalas.membroId, membroId), eq(escalas.rascunho, false)))
         .returning({ id: escalas.id });
       if (r.length) await auditar(tx, ctx, req.body.confirmacao, 'escalas', req.params.escalaId);
       return r.length > 0;
@@ -435,7 +458,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (!ctx) return;
     const { de, ate } = limitesDoMes(req.query.mes);
     const { lista, igreja } = await comContexto(app.banco, ctx, async (tx) => ({
-      lista: await listarCultos(tx, de, ate, { ministerioId: req.query.ministerioId }),
+      // A planilha e a folha saem do app: só o que já foi publicado.
+      lista: (await listarCultos(tx, de, ate, { ministerioId: req.query.ministerioId })).map(soPublicado),
       igreja: (await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId)))[0]?.nome ?? '',
     }));
     res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff');

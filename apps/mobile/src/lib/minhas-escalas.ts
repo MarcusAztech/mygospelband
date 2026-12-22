@@ -13,7 +13,7 @@ export function minhasProximas(cultos: Culto[], usuarioId: string, agora: Date):
   return cultos
     .filter((c) => new Date(c.data).getTime() > agora.getTime() - 2 * 3600_000)
     .map((culto) => {
-      const minhas = culto.escala.filter((e) => e.usuarioId === usuarioId);
+      const minhas = culto.escala.filter((e) => e.usuarioId === usuarioId && !e.rascunho);
       const situacao: MinhaEscala['situacao'] = minhas.some((e) => e.confirmacao === 'pendente') ? 'pendente'
         : minhas.every((e) => e.confirmacao === 'recusado') ? 'recusado' : 'confirmado';
       return { culto, minhas, situacao };

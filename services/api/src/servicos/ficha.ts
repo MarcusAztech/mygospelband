@@ -17,7 +17,7 @@ export async function fichaDoMembro(tx: Transacao, igrejaId: string, membroId: s
   const linhas = await tx.select({
     cultoId: cultos.id, data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo, funcao: escalas.funcao, confirmacao: escalas.confirmacao,
   }).from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
-    .where(and(eq(escalas.membroId, membroId), gte(cultos.data, agora))).orderBy(asc(cultos.data), asc(escalas.criadoEm));
+    .where(and(eq(escalas.membroId, membroId), eq(escalas.rascunho, false), gte(cultos.data, agora))).orderBy(asc(cultos.data), asc(escalas.criadoEm));
   const proximas: FichaCompleta['proximas'] = [];
   for (const l of linhas) {
     const ja = proximas.find((p) => p.cultoId === l.cultoId);

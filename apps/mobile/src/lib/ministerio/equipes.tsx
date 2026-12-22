@@ -11,7 +11,7 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { encontrosParaCopiar, fraseDaEquipe } from './equipes-dados';
 
 /** Na escala do culto (liderança): escalar uma equipe salva, ou salvar a escala atual como equipe. */
-export function EquipesNoCulto({ culto, igrejaId, token, aoMudar }: { culto: Culto; igrejaId: string; token: string; aoMudar: () => unknown }) {
+export function EquipesNoCulto({ culto, igrejaId, token, rascunho, aoMudar }: { culto: Culto; igrejaId: string; token: string; rascunho: boolean; aoMudar: () => unknown }) {
   const cliente = useQueryClient();
   const equipes = useQuery({ queryKey: ['equipes', igrejaId], queryFn: () => api.equipes(token, igrejaId) });
   const lista = (equipes.data?.itens ?? []).filter((e) => !e.ministerioId || !culto.ministerioId || e.ministerioId === culto.ministerioId);
@@ -19,7 +19,7 @@ export function EquipesNoCulto({ culto, igrejaId, token, aoMudar }: { culto: Cul
   const [salvando, setSalvando] = useState(false);
   const [nome, setNome] = useState('');
   const escalar = useMutation({
-    mutationFn: (equipeId: string) => api.escalarEquipe(token, igrejaId, culto.id, equipeId),
+    mutationFn: (equipeId: string) => api.escalarEquipe(token, igrejaId, culto.id, equipeId, rascunho),
     onSuccess: (r) => { setResultado(fraseDaEquipe(r)); return aoMudar(); },
   });
   const doCulto = culto.escala.flatMap((e) => (e.membroId ? [{ membroId: e.membroId, funcao: e.funcao }] : []));
@@ -29,7 +29,7 @@ export function EquipesNoCulto({ culto, igrejaId, token, aoMudar }: { culto: Cul
   });
   const deOnde = anteriores.data ? encontrosParaCopiar(anteriores.data.itens, culto) : [];
   const copiar = useMutation({
-    mutationFn: (deCultoId: string) => api.copiarEscala(token, igrejaId, culto.id, deCultoId),
+    mutationFn: (deCultoId: string) => api.copiarEscala(token, igrejaId, culto.id, deCultoId, rascunho),
     onSuccess: (r) => { setResultado(fraseDaEquipe(r)); return aoMudar(); },
   });
   const salvar = useMutation({

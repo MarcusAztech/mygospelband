@@ -13,6 +13,7 @@ import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
 import { FUNCAO_DO_INSTRUMENTO, type InstrumentoApi } from './cores';
 import { EquipesNoCulto } from './equipes';
+import { ModoDaEscala, PublicarRascunho } from './rascunho';
 import { pressionado } from '@/lib/acessivel';
 
 /** Link do WhatsApp com a mensagem pronta, a partir de um número com DDD (com ou sem +55). */
@@ -26,8 +27,8 @@ export function linkWhatsapp(contato: string, mensagem: string): string | null {
 const STATUS = { pendente: '⏳ sem resposta', confirmado: '✓ confirmou', recusado: '✗ não pode ir' } as const;
 
 /** Quem recusou: lista quem pode entrar no lugar (rodízio) e troca com um toque. */
-function Substituir({ culto, igrejaId, token, escalaId, funcao, aoTrocar }: {
-  culto: Culto; igrejaId: string; token: string; escalaId: string; funcao: string; aoTrocar: () => Promise<unknown>;
+function Substituir({ culto, igrejaId, token, escalaId, funcao, rascunho, aoTrocar }: {
+  culto: Culto; igrejaId: string; token: string; escalaId: string; funcao: string; rascunho: boolean; aoTrocar: () => Promise<unknown>;
 }) {
   const [aberto, setAberto] = useState(false);
   const lista = useQuery({
@@ -35,7 +36,7 @@ function Substituir({ culto, igrejaId, token, escalaId, funcao, aoTrocar }: {
   });
   const trocar = useMutation({
     mutationFn: async (membroId: string) => {
-      await api.escalar(token, igrejaId, culto.id, membroId, funcao);
+      await api.escalar(token, igrejaId, culto.id, membroId, funcao, undefined, rascunho);
       await api.desescalar(token, igrejaId, escalaId);
     },
     onSuccess: aoTrocar,
@@ -144,6 +145,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const [convContato, setConvContato] = useState('');
   const [convFuncoes, setConvFuncoes] = useState<string[]>([]);
   const [chamar, setChamar] = useState<{ nome: string; link: string } | null>(null);
+  // Sem escolha nesta visita, segue o encontro: se já há rascunho, quem entrar também fica nele.
+  const [modo, setModo] = useState<boolean | null>(null);
+  const rascunho = modo ?? !!culto.escalaEmRascunho;
   const atualizar = () => Promise.all([
     cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
     cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] }),
@@ -169,7 +173,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 
   const escalar = useMutation({
     mutationFn: async () => {
-      for (const f of funcoes) await api.escalar(token, igrejaId, culto.id, membroId!, f, tom.trim());
+      for (const f of funcoes) await api.escalar(token, igrejaId, culto.id, membroId!, f, tom.trim(), rascunho);
     },
     onSuccess: () => { setMembroId(null); setFuncoes([]); setTom(''); return atualizar(); },
   });
@@ -178,12 +182,12 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const anteriores = (convidados.data?.itens ?? []).filter((c) => !jaNaEscala.has(c.nome.toLocaleLowerCase('pt-BR'))).slice(0, 8);
   const convidar = useMutation({
     mutationFn: async () => {
-      for (const f of convFuncoes) await api.escalarConvidado(token, igrejaId, culto.id, convNome.trim(), convContato.trim(), f);
+      for (const f of convFuncoes) await api.escalarConvidado(token, igrejaId, culto.id, convNome.trim(), convContato.trim(), f, rascunho);
     },
     onSuccess: () => {
       const data = new Date(culto.data).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       const link = linkWhatsapp(convContato, `Oi, ${convNome.trim().split(' ')[0]}! Você topa tocar com a gente (${convFuncoes.join(' e ')}) ${data}${culto.local ? ` no ${culto.local}` : ''}?`);
-      setChamar(link ? { nome: convNome.trim(), link } : null);
+      setChamar(link && !rascunho ? { nome: convNome.trim(), link } : null);
       setConvNome(''); setConvContato(''); setConvFuncoes([]); setDeFora(false);
       return atualizar();
     },
@@ -197,13 +201,13 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const aceitar = useMutation({
     mutationFn: async () => {
       for (const [k, s] of (sugestao?.sugestoes ?? []).entries()) {
-        if (!fora.has(k)) await api.escalar(token, igrejaId, culto.id, s.membroId, s.funcao);
+        if (!fora.has(k)) await api.escalar(token, igrejaId, culto.id, s.membroId, s.funcao, undefined, rascunho);
       }
     },
     onSuccess: () => { setSugestao(null); return atualizar(); },
   });
   const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSuccess: atualizar });
-  const semResposta = new Set(culto.escala.filter((e) => !e.convidado && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).map((e) => e.usuarioId)).size;
+  const semResposta = new Set(culto.escala.filter((e) => !e.convidado && !e.rascunho && e.confirmacao === 'pendente' && !e.troca && e.usuarioId !== usuarioId).map((e) => e.usuarioId)).size;
   const futuro = new Date(culto.data) > new Date();
   // A chamada abre 3 horas antes (o ensaio às vezes começa cedo) e fica aberta depois.
   const chamadaAberta = new Date(culto.data).getTime() - Date.now() <= 3 * 3_600_000;
@@ -216,9 +220,10 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 
   return (
     <Cartao titulo="Escala">
+      <PublicarRascunho cultos={[culto]} igrejaId={igrejaId} token={token} aoPublicar={() => { setModo(null); return atualizar(); }} />
       {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
       {futuro && faltam.length > 0 && <Etiqueta tom="ambar">{`Falta: ${fraseDasVagas(faltam)}`}</Etiqueta>}
-      {futuro && faltam.length > 0 && <ChamarParaVagas cultoId={culto.id} igrejaId={igrejaId} token={token} falta={fraseDasVagas(faltam)} />}
+      {futuro && faltam.length > 0 && !culto.escalaEmRascunho && <ChamarParaVagas cultoId={culto.id} igrejaId={igrejaId} token={token} falta={fraseDasVagas(faltam)} />}
       {futuro && ministerio?.vagas && faltam.length === 0 && culto.escala.length > 0 && <Etiqueta tom="marca">Vagas completas ✓</Etiqueta>}
       {culto.escala.map((e) => (
         <View key={e.id} style={estilos.linha}>
@@ -227,6 +232,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             <View style={estilos.linhaNome}>
               <Texto forte>{e.nome}</Texto>
               {e.convidado && <Etiqueta tom="ambar">De fora</Etiqueta>}
+              {e.rascunho && <Etiqueta>Rascunho</Etiqueta>}
             </View>
             <View style={estilos.linhaFuncao}>
               <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={16} />
@@ -236,9 +242,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             {e.passouDoLimite && <Text style={estilos.aviso}>Passa do tanto de vezes por mês que topa tocar</Text>}
             {e.choque && <Text style={estilos.aviso}>{e.choque}</Text>}
             {e.troca && <Text style={estilos.aviso}>{`🔁 Pediu troca${e.troca.recado ? `: “${e.troca.recado}”` : ''}. Esperando alguém assumir`}</Text>}
-            {!e.convidado && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
+            {!e.convidado && !e.rascunho && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
               e.confirmacao === 'confirmado' && { color: cores.certo }]}>{STATUS[e.confirmacao]}</Text>}
-            {chamadaAberta && e.confirmacao !== 'recusado' && (
+            {chamadaAberta && !e.rascunho && e.confirmacao !== 'recusado' && (
               <View style={estilos.chamada} accessibilityLabel={`Chamada de ${e.nome}`}>
                 {([[true, 'Veio'], [false, 'Faltou']] as const).map(([valor, rotulo]) => {
                   const ativo = e.presente === valor;
@@ -253,7 +259,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
               </View>
             )}
             {e.confirmacao === 'recusado' && (
-              <Substituir culto={culto} igrejaId={igrejaId} token={token} escalaId={e.id} funcao={e.funcao} aoTrocar={atualizar} />
+              <Substituir culto={culto} igrejaId={igrejaId} token={token} escalaId={e.id} funcao={e.funcao} rascunho={rascunho} aoTrocar={atualizar} />
             )}
           </View>
           {e.convidado && e.contato && linkWhatsapp(e.contato, 'Oi!') && (
@@ -289,7 +295,14 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
         </View>
       )}
 
-      <EquipesNoCulto culto={culto} igrejaId={igrejaId} token={token} aoMudar={atualizar} />
+      {futuro && (
+        <View style={{ gap: espaco.p }}>
+          <Text style={estilos.subtitulo}>Quem eu escalar agora</Text>
+          <ModoDaEscala rascunho={rascunho} aoMudar={setModo} />
+          <Texto suave>{rascunho ? 'Fica só com a liderança até você publicar.' : 'Recebe o aviso para confirmar em alguns minutos.'}</Texto>
+        </View>
+      )}
+      <EquipesNoCulto culto={culto} igrejaId={igrejaId} token={token} rascunho={rascunho} aoMudar={atualizar} />
 
       {!sugestao ? (
         <Botao secundario titulo="Sugerir a escala (rodízio)" onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />

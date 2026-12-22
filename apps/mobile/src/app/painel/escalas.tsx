@@ -1,4 +1,4 @@
-import type { Culto } from '@mgb/contratos';
+import type { Culto, ItemEscala } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { Avatar } from '@/lib/avatar';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Texto } from '@/lib/componentes';
 import { andarMes, cultosDoMes, diaCurto, limitesDoMes, mesDe, nomeDoMes } from '@/lib/escala-mes';
+import { ModoDaEscala, PublicarRascunho } from '@/lib/ministerio/rascunho';
 import { nomeDoEvento } from '@/lib/evento';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { alertaDaPessoa, gradeDaEscala, jaPassou, vagasPorMinisterio, type CelulaDaGrade } from '@/lib/painel/dados';
@@ -17,15 +18,18 @@ import { cores, espaco, fontes, raio } from '@/lib/tema';
 
 const MARCA = { confirmado: '✓', pendente: '…', recusado: '✗' } as const;
 const SITUACAO = { confirmado: 'confirmou', pendente: 'sem resposta', recusado: 'não pode ir' } as const;
+const situacao = (e: ItemEscala) => (e.rascunho ? 'rascunho, ainda não avisado' : SITUACAO[e.confirmacao]);
 
 /** O mês inteiro em grade: funções nas linhas, encontros nas colunas. Clicar num quadro escala ou tira gente ali mesmo. */
 export default function PainelEscalas() {
   const router = useRouter();
   const { token, igrejaId, pronto } = usePainel();
+  const cliente = useQueryClient();
   const [mes, setMes] = useState(() => mesDe(new Date()));
   const [ministerioId, setMinisterioId] = useState('todos');
   const [tecnica, setTecnica] = useState(false);
   const [comPassados, setComPassados] = useState(false);
+  const [modo, setModo] = useState<boolean | null>(null);
   const [aberta, setAberta] = useState<{ cultoId: string; funcao: string } | null>(null);
   const { de, ate } = limitesDoMes(mes);
   const cultos = useQuery({ queryKey: ['cultos-mes', igrejaId, de], queryFn: () => api.cultosDoPeriodo(token!, igrejaId!, de, ate), enabled: pronto });
@@ -38,7 +42,17 @@ export default function PainelEscalas() {
   const temOsDois = porVir.length > 0 && porVir.length < doMes.length;
   const colunas = temOsDois && !comPassados ? porVir : doMes;
   const grade = gradeDaEscala(colunas, vagasPorMinisterio(lista), agora, tecnica);
+  // Sem escolha nesta visita: se o mês já tem rascunho, continua nele.
+  const rascunho = modo ?? porVir.some((c) => c.escalaEmRascunho);
   const escolhido = colunas.find((c) => c.id === aberta?.cultoId);
+  const atualizar = () => Promise.all([
+    cliente.invalidateQueries({ queryKey: ['cultos-mes', igrejaId] }),
+    cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
+    cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] }),
+    cliente.invalidateQueries({ queryKey: ['historico-recente', igrejaId] }),
+    // Quem entrou num encontro muda quem está livre nos outros.
+    cliente.invalidateQueries({ queryKey: ['substitutos'] }),
+  ]);
   const mudarMes = (passo: number) => { setMes(andarMes(mes, passo)); setAberta(null); };
   const nome = (c: Culto) => [nomeDoEvento(c), lista.find((m) => m.id === c.ministerioId)?.nome].filter(Boolean).join(' · ');
 
@@ -64,6 +78,13 @@ export default function PainelEscalas() {
         <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos os ministérios' }, ...lista.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
           valor={ministerioId} aoEscolher={(v) => { setMinisterioId(v); setAberta(null); }} />
       )}
+      {porVir.length > 0 && (
+        <View style={estilos.controles}>
+          <Text style={estilos.nomeFuncao}>Quem eu escalar agora:</Text>
+          <ModoDaEscala rascunho={rascunho} aoMudar={setModo} />
+        </View>
+      )}
+      {pronto && <PublicarRascunho cultos={colunas} igrejaId={igrejaId!} token={token!} aoPublicar={() => { setModo(null); return atualizar(); }} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Texto>{cultos.error.message}</Texto>}
       {cultos.data && colunas.length === 0 && <Cartao><Texto>Nada marcado neste mês ainda.</Texto></Cartao>}
@@ -105,13 +126,13 @@ export default function PainelEscalas() {
                   ))}
                 </View>
               </ScrollView>
-              <Texto suave>✓ confirmou   … sem resposta   ✗ não pode ir   ⚠ precisa de atenção</Texto>
+              <Texto suave>✓ confirmou   … sem resposta   ✗ não pode ir   ⚠ precisa de atenção   ✎ rascunho, só a liderança vê</Texto>
             </Cartao>
           </Parte>
           {aberta && escolhido && (
             <Parte base={300}>
               <MontarQuadro key={`${escolhido.id}-${aberta.funcao}`} culto={escolhido} nome={nome(escolhido)} funcao={aberta.funcao} igrejaId={igrejaId!} token={token!}
-                passou={jaPassou(escolhido, agora)} aoFechar={() => setAberta(null)} />
+                passou={jaPassou(escolhido, agora)} rascunho={rascunho} atualizar={atualizar} aoFechar={() => setAberta(null)} />
             </Parte>
           )}
         </LadoALado>
@@ -124,14 +145,14 @@ function Quadro({ celula, rotulo, passou, escolhido, aoAbrir }: {
   celula: CelulaDaGrade; rotulo: string; passou: boolean; escolhido: boolean; aoAbrir: () => void;
 }) {
   const { pessoas, faltam } = celula;
-  const lido = pessoas.length ? pessoas.map((e) => `${e.nome} ${alertaDaPessoa(e)?.toLowerCase() ?? SITUACAO[e.confirmacao]}`).join(', ') : 'ninguém';
+  const lido = pessoas.length ? pessoas.map((e) => `${e.nome} ${alertaDaPessoa(e)?.toLowerCase() ?? situacao(e)}${e.rascunho && alertaDaPessoa(e) ? ', rascunho' : ''}`).join(', ') : 'ninguém';
   return (
     <Pressable accessibilityRole="button" aria-expanded={escolhido} onPress={aoAbrir}
       accessibilityLabel={`${rotulo}: ${lido}${faltam ? `. Falta ${faltam}` : ''}`}
       style={({ pressed }) => [estilos.quadro, faltam > 0 && estilos.quadroFalta, escolhido && estilos.quadroEscolhido, pressed && { opacity: 0.7 }]}>
       {pessoas.map((e) => (
-        <Text key={e.id} numberOfLines={1} style={[estilos.pessoa, e.confirmacao === 'recusado' && estilos.recusou, e.confirmacao === 'confirmado' && estilos.confirmou]}>
-          {`${e.confirmacao !== 'recusado' && alertaDaPessoa(e) ? '⚠' : MARCA[e.confirmacao]} ${e.nome.split(' ')[0]}`}
+        <Text key={e.id} numberOfLines={1} style={[estilos.pessoa, e.confirmacao === 'recusado' && estilos.recusou, e.confirmacao === 'confirmado' && estilos.confirmou, e.rascunho && estilos.emRascunho]}>
+          {`${e.confirmacao !== 'recusado' && alertaDaPessoa(e) ? '⚠' : e.rascunho ? '✎' : MARCA[e.confirmacao]} ${e.nome.split(' ')[0]}`}
         </Text>
       ))}
       {faltam > 0 && <Text style={estilos.falta}>{faltam === 1 ? 'Falta 1' : `Faltam ${faltam}`}</Text>}
@@ -141,22 +162,13 @@ function Quadro({ celula, rotulo, passou, escolhido, aoAbrir }: {
 }
 
 /** Quem está naquela função daquele encontro, e quem pode entrar. */
-function MontarQuadro({ culto, nome, funcao, igrejaId, token, passou, aoFechar }: {
-  culto: Culto; nome: string; funcao: string; igrejaId: string; token: string; passou: boolean; aoFechar: () => void;
+function MontarQuadro({ culto, nome, funcao, igrejaId, token, passou, rascunho, atualizar, aoFechar }: {
+  culto: Culto; nome: string; funcao: string; igrejaId: string; token: string; passou: boolean; rascunho: boolean; atualizar: () => Promise<unknown>; aoFechar: () => void;
 }) {
   const router = useRouter();
-  const cliente = useQueryClient();
   const pessoas = culto.escala.filter((e) => e.funcao === funcao);
   const livres = useQuery({ queryKey: ['substitutos', culto.id, funcao], queryFn: () => api.substitutos(token, igrejaId, culto.id, funcao), enabled: !passou });
-  const atualizar = () => Promise.all([
-    cliente.invalidateQueries({ queryKey: ['cultos-mes', igrejaId] }),
-    cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
-    cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] }),
-    cliente.invalidateQueries({ queryKey: ['historico-recente', igrejaId] }),
-    // Quem entrou num encontro muda quem está livre nos outros.
-    cliente.invalidateQueries({ queryKey: ['substitutos'] }),
-  ]);
-  const escalar = useMutation({ mutationFn: (membroId: string) => api.escalar(token, igrejaId, culto.id, membroId, funcao), onSettled: atualizar });
+  const escalar = useMutation({ mutationFn: (membroId: string) => api.escalar(token, igrejaId, culto.id, membroId, funcao, undefined, rascunho), onSettled: atualizar });
   const tirar = useMutation({ mutationFn: (escalaId: string) => api.desescalar(token, igrejaId, escalaId), onSettled: atualizar });
   const ocupado = escalar.isPending || tirar.isPending;
   const erro = escalar.error ?? tirar.error;
@@ -170,7 +182,7 @@ function MontarQuadro({ culto, nome, funcao, igrejaId, token, passou, aoFechar }
           <Avatar nome={e.nome} pixel={e.avatar} tamanho={36} />
           <View style={{ flex: 1, gap: 2 }}>
             <Texto forte>{e.nome}</Texto>
-            {e.convidado ? <Etiqueta tom="ambar">De fora</Etiqueta> : <Texto suave>{alertaDaPessoa(e) ?? SITUACAO[e.confirmacao]}</Texto>}
+            {e.convidado ? <Etiqueta tom="ambar">De fora</Etiqueta> : <Texto suave>{alertaDaPessoa(e) ?? situacao(e)}</Texto>}
           </View>
           {!passou && <Acao titulo="Tirar" descricao={`Tirar ${e.nome} de ${funcao}`} parado={ocupado} aoTocar={() => tirar.mutate(e.id)} />}
         </View>
@@ -178,7 +190,7 @@ function MontarQuadro({ culto, nome, funcao, igrejaId, token, passou, aoFechar }
       {!passou && (
         <>
           <Text style={estilos.secao} accessibilityRole="header">Quem pode entrar</Text>
-          <Texto suave>Até 5 pessoas livres nesta data, quem tocou menos primeiro. Quem você escalar recebe o aviso para confirmar.</Texto>
+          <Texto suave>Até 5 pessoas livres nesta data, quem tocou menos primeiro. {rascunho ? 'Quem você escalar fica em rascunho até publicar.' : 'Quem você escalar recebe o aviso para confirmar.'}</Texto>
           {livres.isPending && <ActivityIndicator color={cores.primaria} />}
           {livres.isError && <Texto>{livres.error.message}</Texto>}
           {livres.data?.itens.length === 0 && <Texto>Ninguém livre que toque isso. No encontro completo dá para escolher outra pessoa ou chamar alguém de fora.</Texto>}
@@ -225,6 +237,7 @@ const estilos = StyleSheet.create({
   quadroFalta: { backgroundColor: cores.ambarClaro },
   quadroEscolhido: { borderColor: cores.primaria },
   pessoa: { fontFamily: fontes.textoMedio, fontSize: 14, color: cores.texto },
+  emRascunho: { fontStyle: 'italic', color: cores.textoSuave },
   confirmou: { fontFamily: fontes.textoForte },
   recusou: { color: cores.alerta, textDecorationLine: 'line-through' },
   falta: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.ambarTexto },

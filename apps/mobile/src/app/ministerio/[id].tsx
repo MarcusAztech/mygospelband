@@ -10,6 +10,8 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
+import { PublicarRascunho } from '@/lib/ministerio/rascunho';
+import { fraseSemEscala } from '@/lib/ministerio/rascunho-dados';
 import { Palco } from '@/lib/ministerio/palco';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -24,6 +26,7 @@ export default function TelaMinisterio() {
   const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
   const router = useRouter();
   const { token } = useSessao();
+  const cliente = useQueryClient();
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId), enabled: !!token });
   const cultos = useQuery({
@@ -82,6 +85,11 @@ export default function TelaMinisterio() {
           <Cartao titulo="Escalas">
             {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
             {cultos.data?.itens.length === 0 && <Texto suave>{lider ? 'Nenhuma escala marcada. Cria a próxima aqui embaixo.' : 'Nenhuma escala marcada nos próximos 60 dias.'}</Texto>}
+            {lider && cultos.data && (
+              <PublicarRascunho cultos={cultos.data.itens} igrejaId={igrejaId} token={token!} aoPublicar={() => Promise.all([
+                cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] }), cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
+              ])} />
+            )}
             {cultos.data?.itens.map((c) => (
               <LinhaEscala key={c.id} culto={c} igrejaId={igrejaId} token={token!} meuId={meuId} lider={lider}
                 aoAbrir={() => router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId } })} />
@@ -103,8 +111,9 @@ function MontarMes({ igrejaId, ministerioId, token, encontros }: { igrejaId: str
   const [aberto, setAberto] = useState(false);
   const [semanas, setSemanas] = useState(4);
   const [escalar, setEscalar] = useState(true);
+  const [rascunho, setRascunho] = useState(false);
   const gerar = useMutation({
-    mutationFn: () => api.gerarCultos(token, igrejaId, ministerioId, semanas, escalar),
+    mutationFn: () => api.gerarCultos(token, igrejaId, ministerioId, semanas, escalar, escalar && rascunho),
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos-ministerio', igrejaId, ministerioId] }),
   });
   if (!aberto) return <Botao secundario titulo="Montar as próximas semanas" onPress={() => { setAberto(true); gerar.reset(); }} />;
@@ -128,6 +137,12 @@ function MontarMes({ igrejaId, ministerioId, token, encontros }: { igrejaId: str
         <Text style={estilos.caixa}>{escalar ? '☑' : '☐'}</Text>
         <Texto>Já escalar em rodízio (quem tocou menos entra primeiro)</Texto>
       </Pressable>
+      {escalar && (
+        <Pressable accessibilityRole="checkbox" aria-checked={rascunho} onPress={() => setRascunho((v) => !v)} style={estilos.marcar}>
+          <Text style={estilos.caixa}>{rascunho ? '☑' : '☐'}</Text>
+          <Texto>Deixar em rascunho (ninguém é avisado até você publicar)</Texto>
+        </Pressable>
+      )}
       {gerar.isError && <Texto>{gerar.error.message}</Texto>}
       {r && (
         <Texto>{[
@@ -157,7 +172,7 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
 }) {
   const cliente = useQueryClient();
   const router = useRouter();
-  const minhas = culto.escala.filter((e) => e.usuarioId === meuId);
+  const minhas = culto.escala.filter((e) => e.usuarioId === meuId && !e.rascunho);
   const pendente = minhas.find((e) => e.confirmacao === 'pendente');
   const confirmar = useMutation({
     mutationFn: async (confirmacao: 'confirmado' | 'recusado') => {
@@ -178,9 +193,9 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
           {lider && <Text style={estilos.link}>Montar ›</Text>}
         </View>
         <View style={estilos.rostos}>
-          {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
+          {culto.escala.length === 0 && <Texto suave>{fraseSemEscala(culto)}</Texto>}
           {culto.escala.map((e) => (
-            <View key={e.id} style={estilos.rosto} accessibilityLabel={`${e.nome}, ${e.funcao}, ${nomeConfirmacao[e.confirmacao]}`}>
+            <View key={e.id} style={[estilos.rosto, e.rascunho && { opacity: 0.55 }]} accessibilityLabel={`${e.nome}, ${e.funcao}, ${e.rascunho ? 'rascunho' : nomeConfirmacao[e.confirmacao]}`}>
               <Avatar nome={e.nome} pixel={e.avatar} tamanho={32} />
               <View style={[estilos.selo, { backgroundColor: e.confirmacao === 'confirmado' ? cores.certo : e.confirmacao === 'recusado' ? cores.alerta : cores.textoSuave }]}>
                 <IconeInstrumento funcao={e.funcao} cor={e.confirmacao === 'confirmado' ? cores.sobreCerto : e.confirmacao === 'recusado' ? cores.sobreAlerta : cores.cartao} tamanho={11} />
@@ -188,6 +203,7 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
             </View>
           ))}
         </View>
+        {culto.escala.some((e) => e.rascunho) && <Etiqueta>Rascunho: só a liderança vê</Etiqueta>}
         {culto.repertorio.length > 0 && <Texto suave>{`${culto.repertorio.length} música${culto.repertorio.length > 1 ? 's' : ''}: ${culto.repertorio.map((r) => r.titulo).join(', ')}`}</Texto>}
       </Pressable>
       {minhas.length > 0 && (pendente ? (

@@ -38,6 +38,7 @@ export async function prontidaoDoCulto(tx: Transacao, ctx: Ctx & { papel: PapelM
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(and(
       eq(escalas.cultoId, cultoId),
+      eq(escalas.rascunho, false),
       ne(escalas.confirmacao, 'recusado'),
       lideranca ? undefined : eq(membros.usuarioId, ctx.usuarioId),
     ))

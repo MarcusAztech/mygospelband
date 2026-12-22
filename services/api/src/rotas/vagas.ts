@@ -9,6 +9,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { comoChamar, dataPorExtenso, mensagensDeVagaAberta } from '../servicos/avisos.js';
 import type { Push } from '../servicos/push.js';
+import { cultosEmRascunho } from '../servicos/rascunho.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
 
 const seguranca = [{ bearer: [] }];
@@ -101,6 +102,7 @@ export const rotasVagas: FastifyPluginAsyncZod<{ push?: Push; enviador: Enviador
       await tx.execute(sql`SELECT id FROM cultos WHERE id = ${req.params.cultoId} FOR UPDATE`);
       const q = await quemPodePegar(tx, req.params.cultoId);
       if (!q) return 'sumiu' as const;
+      if ((await cultosEmRascunho(tx, [q.culto.id])).size) return 'rascunho' as const;
       const pessoas = q.pessoas.filter((p) => p.usuarioId !== ctx.usuarioId);
       if (pessoas.length === 0) return 'ninguem' as const;
       const [recente] = await tx.select({ id: auditoria.id }).from(auditoria).where(and(
@@ -124,6 +126,7 @@ export const rotasVagas: FastifyPluginAsyncZod<{ push?: Push; enviador: Enviador
       return { q, pessoas, mensagens };
     });
     if (r === 'sumiu') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Encontro não encontrado ou já passou.' });
+    if (r === 'rascunho') return res.code(422).send({ erro: 'em_rascunho', mensagem: 'Publique a escala antes de chamar gente para as vagas.' });
     if (r === 'ninguem') return res.code(422).send({ erro: 'ninguem_para_chamar', mensagem: 'Não há ninguém do ministério que possa pegar essas vagas.' });
     if (r === 'cedo') return res.code(429).send({ erro: 'chamado_agora', mensagem: 'Você já chamou para estas vagas há pouco. Dá para chamar de novo daqui a 6 horas.' });
     for (const m of r.mensagens) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'chamada de vaga não saiu por e-mail'));

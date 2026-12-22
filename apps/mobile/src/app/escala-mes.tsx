@@ -11,6 +11,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { fraseSemEscala } from '@/lib/ministerio/rascunho-dados';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -116,7 +117,8 @@ export default function TelaEscalaMes() {
           <Pressable key={c.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId: igrejaId! } })}>
             <Cartao titulo={diaCurto(c.data)} acao={<Etiqueta tom={c.tipo === 'culto' ? 'neutro' : 'marca'}>{nomeDoEvento(c)}</Etiqueta>}>
               {c.local && <Texto suave>{c.local}</Texto>}
-              {funcoes.length === 0 && <Texto suave>Escala ainda não montada.</Texto>}
+              {funcoes.length === 0 && !c.escalaEmRascunho && <Texto suave>Escala ainda não montada.</Texto>}
+              {c.escalaEmRascunho && <Texto suave>{c.escala.some((e) => e.rascunho) ? 'Tem gente em rascunho, ainda não publicada.' : fraseSemEscala(c)}</Texto>}
               {funcoes.map((f) => (
                 <View key={f.funcao} style={estilos.funcao}>
                   <Text style={estilos.nomeFuncao}>{f.funcao}</Text>
