@@ -1,7 +1,8 @@
 import { janelaDeRetorno, resumirNotas, DIAS_PARA_CONTAR, type MeuRetorno, type NotaEncontro, type RetornosDoEncontro } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Banco, Transacao } from '../db/cliente.js';
-import type { OpcoesAvisos } from './avisos.js';
+import { assinar, type OpcoesAvisos } from './avisos.js';
+import { cultoRetornos } from '../db/esquema/index.js';
 import { estaNaEscala } from './tarefas.js';
 
 type LinhaRetorno = { nota: number; funcionou: string | null; melhorar: string | null; alterado_em: Date | string };
@@ -53,13 +54,22 @@ export async function semRetorno(tx: Transacao, usuarioId: string, agora = new D
 /** Para o aviso no celular depois do encontro. */
 export interface PedidoDeRetorno { culto_id: string; usuario_id: string; igreja_id: string; tipo: string; titulo: string | null }
 
-export function cargaDoPedidoDeRetorno(p: PedidoDeRetorno) {
+/** O que vai assinado no botão da notificação: encontro, igreja, pessoa e nota. */
+export const chaveDoRetorno = (cultoId: string, igrejaId: string, usuarioId: string, nota: number) => `${cultoId}:${igrejaId}:${usuarioId}:${nota}`;
+
+export function cargaDoPedidoDeRetorno(p: PedidoDeRetorno, segredo?: string) {
+  // Responder sem abrir o app: cada botão grava a nota pelo link assinado (as duas notas mais comuns; a terceira, no app).
+  const acoes = segredo ? ([3, 2] as const).map((n) => ({
+    acao: `nota-${n}`, titulo: n === 3 ? '🤩 Foi demais' : '🙂 Foi bem', feito: 'Valeu por contar! Se quiser, diga no app o que dá para melhorar.',
+    url: `/v1/avisos/retorno/${p.culto_id}?i=${p.igreja_id}&u=${p.usuario_id}&n=${n}&t=${encodeURIComponent(assinar(segredo, 'retorno', chaveDoRetorno(p.culto_id, p.igreja_id, p.usuario_id, n)))}`,
+  })) : undefined;
   const nome = p.titulo ? `“${p.titulo}”` : p.tipo === 'ensaio' ? 'o ensaio' : p.tipo === 'evento' ? 'o evento' : 'o culto';
   return {
     titulo: `Como foi ${nome}?`,
     corpo: 'Um toque: dá para melhorar, foi bem ou foi demais. Só a liderança vê.',
     url: `/culto/${p.culto_id}?igrejaId=${p.igreja_id}`,
     etiqueta: `retorno-${p.culto_id}`,
+    ...(acoes ? { acoes } : {}),
   };
 }
 
@@ -67,12 +77,12 @@ export function cargaDoPedidoDeRetorno(p: PedidoDeRetorno) {
  * De 2 a 8 horas depois que o encontro começou, pede o "como foi" no celular de quem tocou e ainda não contou.
  * Uma vez por pessoa e encontro (mgb_retornos_pedir marca as linhas da escala). Devolve quantos avisos saíram.
  */
-export async function rodarPedidosDeRetorno(banco: Banco, o: Pick<OpcoesAvisos, 'push' | 'limite' | 'log'>): Promise<number> {
+export async function rodarPedidosDeRetorno(banco: Banco, o: Pick<OpcoesAvisos, 'push' | 'limite' | 'log'> & { segredo?: string }): Promise<number> {
   if (!o.push) return 0;
   const r = await banco.execute<PedidoDeRetorno & Record<string, unknown>>(sql`select * from mgb_retornos_pedir(${o.limite ?? 50})`);
   let n = 0;
   for (const p of r.rows) {
-    try { if (await o.push.avisar([p.usuario_id], cargaDoPedidoDeRetorno(p))) n++; } catch (e) { o.log?.('pedido de "como foi" não saiu', e); }
+    try { if (await o.push.avisar([p.usuario_id], cargaDoPedidoDeRetorno(p, o.segredo))) n++; } catch (e) { o.log?.('pedido de "como foi" não saiu', e); }
   }
   return n;
 }
@@ -92,4 +102,16 @@ export async function notasDoPeriodo(tx: Transacao, desde: Date, ate: Date): Pro
     cultoId: r.id, data: new Date(r.data).toISOString(), tipo: r.tipo, titulo: r.titulo, ministerioId: r.ministerio_id,
     responderam: r.notas!.length, naEscala: r.na_escala, media: resumirNotas(r.notas!).media, melhorar: (r.melhorar ?? []).slice(0, 3),
   }));
+}
+
+/** Grava (ou troca) o meu retorno se ainda posso. null = encontro não existe; { erro } = fora da janela ou fora da escala. */
+export async function salvarRetorno(tx: Transacao, ctx: { usuarioId: string; igrejaId: string }, cultoId: string, lideranca: boolean,
+  dados: { nota: NotaEncontro; funcionou: string | null; melhorar: string | null }) {
+  const eu = { usuarioId: ctx.usuarioId, lideranca };
+  const antes = await meuRetorno(tx, cultoId, eu);
+  if (!antes) return null;
+  if (!antes.podeContar) return { erro: antes.motivo! };
+  await tx.insert(cultoRetornos).values({ igrejaId: ctx.igrejaId, cultoId, usuarioId: ctx.usuarioId, ...dados })
+    .onConflictDoUpdate({ target: [cultoRetornos.cultoId, cultoRetornos.usuarioId], set: { ...dados, alteradoEm: sql`now()` } });
+  return (await meuRetorno(tx, cultoId, eu))!;
 }

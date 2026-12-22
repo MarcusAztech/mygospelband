@@ -49,11 +49,11 @@ export function comoChamar(a: Pick<AvisoReservado, 'tipo_evento' | 'titulo'>) {
 }
 
 /** Assinatura curta dos links do e-mail (quem tem o link responde sem entrar no app). */
-export function assinar(segredo: string, tipo: 'escala' | 'parar', id: string): string {
+export function assinar(segredo: string, tipo: 'escala' | 'parar' | 'retorno', id: string): string {
   return createHmac('sha256', segredo).update(`aviso:${tipo}:${id}`).digest('base64url').slice(0, 32);
 }
 
-export function conferir(segredo: string, tipo: 'escala' | 'parar', id: string, t: string | undefined): boolean {
+export function conferir(segredo: string, tipo: 'escala' | 'parar' | 'retorno', id: string, t: string | undefined): boolean {
   if (!t) return false;
   const certo = Buffer.from(assinar(segredo, tipo, id));
   const veio = Buffer.from(t);

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { usuarios } from '../db/esquema/index.js';
 import { conferir, dataPorExtenso } from '../servicos/avisos.js';
+import { chaveDoRetorno, meuRetorno, salvarRetorno } from '../servicos/retornos.js';
 import { escapar, pagina } from '../servicos/pagina.js';
 
 interface OpcoesRotasAvisos { segredo: string }
@@ -64,6 +65,25 @@ ${passou ? '<p>Esse culto já passou.</p>' : `
     const aviso = !r.rows[0]?.ok ? 'Não deu para mudar: o culto já passou.'
       : req.query.r === 'confirmado' ? 'Obrigado! A liderança já vê que você confirmou.' : 'Tudo bem, a liderança já foi avisada.';
     return paginaDaEscala(escalaId, req.query.t!, e, aviso);
+  });
+
+  // Botão "Foi demais"/"Foi bem" da notificação do "como foi": grava a nota sem abrir o app (link assinado).
+  app.post('/avisos/retorno/:cultoId', {
+    schema: { hide: true, params: z.object({ cultoId: z.uuid() }), querystring: z.object({ i: z.uuid(), u: z.uuid(), n: z.coerce.number().int().min(1).max(3), t: z.string().max(64) }) },
+    config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+  }, async (req, res) => {
+    const { cultoId } = req.params;
+    const { i, u, n, t } = req.query;
+    if (!conferir(segredo, 'retorno', chaveDoRetorno(cultoId, i, u, n), t)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esse link não vale mais.' });
+    const r = await comContexto(app.banco, { usuarioId: u, igrejaId: i }, async (tx) => {
+      // Já contou pelo app (talvez com comentário): o botão não apaga o que estava.
+      const ja = await meuRetorno(tx, cultoId, { usuarioId: u, lideranca: false });
+      if (ja?.retorno) return ja;
+      return salvarRetorno(tx, { usuarioId: u, igrejaId: i }, cultoId, false, { nota: n as 1 | 2 | 3, funcionou: null, melhorar: null });
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Encontro não encontrado.' });
+    if ('erro' in r) return res.code(409).send({ erro: 'fora_da_janela', mensagem: r.erro });
+    return { ok: true };
   });
 
   const ParamParar = z.object({ u: z.uuid(), t: z.string().max(64).optional() });

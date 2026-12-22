@@ -1,11 +1,9 @@
 import { DarRetorno, Erro, ListaSemRetorno, MeuRetorno, RetornosDoEncontro } from '@mgb/contratos';
-import { sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
-import { cultoRetornos } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { meuRetorno, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
+import { meuRetorno, retornosDoEncontro, salvarRetorno, semRetorno } from '../servicos/retornos.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -41,15 +39,8 @@ export const rotasRetornos: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const eu = { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel) };
-    const r = await comContexto(app.banco, ctx, async (tx) => {
-      const antes = await meuRetorno(tx, req.params.cultoId, eu);
-      if (!antes) return null;
-      if (!antes.podeContar) return { erro: antes.motivo! };
-      const dados = { nota: req.body.nota, funcionou: vazio(req.body.funcionou), melhorar: vazio(req.body.melhorar) };
-      await tx.insert(cultoRetornos).values({ igrejaId: ctx.igrejaId, cultoId: req.params.cultoId, usuarioId: ctx.usuarioId, ...dados })
-        .onConflictDoUpdate({ target: [cultoRetornos.cultoId, cultoRetornos.usuarioId], set: { ...dados, alteradoEm: sql`now()` } });
-      return meuRetorno(tx, req.params.cultoId, eu);
-    });
+    const dados = { nota: req.body.nota, funcionou: vazio(req.body.funcionou), melhorar: vazio(req.body.melhorar) };
+    const r = await comContexto(app.banco, ctx, (tx) => salvarRetorno(tx, ctx, req.params.cultoId, eu.lideranca, dados));
     if (!r) return res.code(404).send(naoEncontrado);
     if ('erro' in r) return res.code(409).send({ erro: 'fora_da_janela', mensagem: r.erro });
     return r;
