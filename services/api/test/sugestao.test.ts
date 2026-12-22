@@ -92,3 +92,13 @@ describe('vagas do ministério', () => {
     expect(fraseDasVagas([{ funcao: 'Voz', faltam: 2 }, { funcao: 'Baixo', faltam: 1 }])).toBe('Voz (2), Baixo');
   });
 });
+
+describe('encontroDaData', () => {
+  it('acha o horário fixo pelo dia e hora de Brasília', async () => {
+    const { encontroDaData } = await import('@mgb/contratos');
+    const encontros = [{ dia: 0, hora: '19:00', nome: 'Culto' }, { dia: 4, hora: '20:00', nome: 'Ensaio' }];
+    expect(encontroDaData(encontros, '2026-12-27T22:00:00Z')?.nome).toBe('Culto'); // domingo 19:00 em Brasília
+    expect(encontroDaData(encontros, '2026-12-24T23:00:00Z')?.nome).toBe('Ensaio'); // quinta 20:00
+    expect(encontroDaData(encontros, '2026-12-27T19:00:00Z')).toBeUndefined();
+  });
+});

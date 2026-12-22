@@ -17,7 +17,8 @@ import { cores, DESTAQUES, espaco, fontes, raio } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 import { pressionado } from '@/lib/acessivel';
 
-type EncontroForm = { dia: number; hora: string; nome: string };
+type EncontroForm = { dia: number; hora: string; nome: string; tipo?: 'culto' | 'ensaio'; chegadaMin?: number | null };
+const CHEGADAS = [null, 15, 30, 45, 60] as const;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Cadastro do ministério (criar ou editar): onde, quando, formação, nível, cor e quem toca o quê. */
@@ -138,10 +139,14 @@ export default function EditarMinisterio() {
                 <Text style={estilos.textoTirar}>✕</Text>
               </Pressable>
             </View>
+            <Pilulas<string> valor={e.tipo ?? 'culto'} aoEscolher={(t) => mudarEncontro(n, { tipo: t as 'culto' | 'ensaio' })}
+              opcoes={[{ valor: 'culto', rotulo: 'Culto' }, { valor: 'ensaio', rotulo: 'Ensaio' }]} />
+            <Pilulas<string> valor={String(e.chegadaMin ?? '')} aoEscolher={(c) => mudarEncontro(n, { chegadaMin: c ? Number(c) : null })}
+              opcoes={CHEGADAS.map((c) => ({ valor: String(c ?? ''), rotulo: c ? `Chegar ${c} min antes` : 'Chegar na hora' }))} />
           </View>
         ))}
         {!encontrosValidos && <Texto>Confira os horários (HH:MM) e dê um nome a cada encontro.</Texto>}
-        <Botao secundario titulo="Adicionar horário" onPress={() => setEncontros((v) => [...v, { dia: 4, hora: '20:00', nome: 'Ensaio' }])} />
+        <Botao secundario titulo="Adicionar horário" onPress={() => setEncontros((v) => [...v, { dia: 4, hora: '20:00', nome: 'Ensaio', tipo: 'ensaio' }])} />
       </Cartao>
 
       <Cartao titulo="Formação e nível">

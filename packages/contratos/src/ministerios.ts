@@ -24,8 +24,19 @@ export const Encontro = z.object({
   dia: z.number().int().min(0).max(6),
   hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   nome: z.string().trim().min(2).max(60),
+  /** Culto ou ensaio: os encontros criados por "gerar cultos" já saem com esse tipo. Sem ele, culto. */
+  tipo: z.enum(['culto', 'ensaio']).optional(),
+  /** Quantos minutos antes a equipe chega. Os encontros gerados já saem com essa chegada. */
+  chegadaMin: z.number().int().min(5).max(240).nullable().optional(),
 });
 export type Encontro = z.infer<typeof Encontro>;
+
+/** O encontro semanal que cai nesta data (dia e hora de Brasília), se houver. */
+export function encontroDaData<T extends { dia: number; hora: string }>(encontros: T[], data: Date | string): T | undefined {
+  const local = new Date(new Date(data).getTime() - 3 * 3600_000); // Brasília lido como UTC
+  const hora = `${String(local.getUTCHours()).padStart(2, '0')}:${String(local.getUTCMinutes()).padStart(2, '0')}`;
+  return encontros.find((e) => e.dia === local.getUTCDay() && e.hora === hora);
+}
 
 export const MembroDoMinisterio = z.object({
   membroId: z.uuid(),
