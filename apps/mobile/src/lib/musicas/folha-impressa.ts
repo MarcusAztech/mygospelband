@@ -1,10 +1,11 @@
-import { acordesPorParte, lerLetra, notaDaParte, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
+import { lerLetra, notaDaParte, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
 import { nomeDoEvento } from '../evento';
 import { dataDoCulto } from '../mensagem-culto';
 import { semitons } from '../tom';
 import { formaNoViolao, lerAcorde } from './acorde';
 import { sugerirCapo } from './capo';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from './dados';
+import { acordesDaLetra } from './acordes-da-letra';
 import { desenhoDoAcorde } from './desenho-acorde';
 
 /*
@@ -53,9 +54,7 @@ function linhasDaLetra(letra: Pick<Letra, 'conteudo' | 'tom'>, tom: string | nul
 
 /** Cada acorde da música uma vez, na ordem em que aparece, desenhado para o violão. */
 function desenhos(letra: Letra, tom: string | null): string {
-  const mover = semitons(letra.tom, tom);
-  const nomes = new Set(acordesPorParte(letra.conteudo ?? '').flatMap((p) => p.acordes).map((a) => transporAcorde(a, mover ?? 0, mover === null ? letra.tom : tom)));
-  const figuras = [...nomes].flatMap((nome) => {
+  const figuras = acordesDaLetra(letra, tom).flatMap((nome) => {
     const lido = lerAcorde(nome);
     const forma = lido && formaNoViolao(lido);
     return forma ? [`<figure>${seguro(nome)}${desenhoDoAcorde(forma)}</figure>`] : [];
