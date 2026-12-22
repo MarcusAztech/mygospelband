@@ -260,6 +260,13 @@
       "when": 1797907639783,
       "tag": "0036_anotacoes_musica",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797908036383,
+      "tag": "0037_vagas_ministerio",
+      "breakpoints": true
     }
   ]
 }

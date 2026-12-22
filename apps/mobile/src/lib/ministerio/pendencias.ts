@@ -1,4 +1,4 @@
-import type { Culto } from '@mgb/contratos';
+import { faltamNasVagas, fraseDasVagas, type Culto, type Vaga } from '@mgb/contratos';
 
 export interface Pendencia {
   cultoId: string;
@@ -12,9 +12,9 @@ const DIA = 86_400_000;
 
 /**
  * O que a liderança precisa resolver nas escalas dos próximos `dias`: culto sem ninguém,
- * quem recusou, quem marcou que não pode, quem não respondeu (perto do culto) e culto sem repertório.
+ * quem recusou, quem marcou que não pode, vagas do ministério sem gente, quem não respondeu (perto do culto) e culto sem repertório.
  */
-export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14): Pendencia[] {
+export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14, vagasPorMinisterio: Map<string, Vaga[]> = new Map()): Pendencia[] {
   const fim = agora.getTime() + dias * DIA;
   const lista: Pendencia[] = [];
   for (const c of cultos) {
@@ -27,6 +27,9 @@ export function pendenciasDaEscala(cultos: Culto[], agora: Date, dias = 14): Pen
       else if (e.indisponivel) add(`${e.nome} marcou que não pode (${e.funcao})`, 0);
       else if (e.troca) add(`${e.nome} pediu troca (${e.funcao}): ninguém assumiu ainda`, 0);
     }
+    const vagas = c.ministerioId ? vagasPorMinisterio.get(c.ministerioId) : undefined;
+    const faltam = vagas ? faltamNasVagas(vagas, c.escala) : [];
+    if (faltam.length) add(`falta ${fraseDasVagas(faltam)}`, 0);
     const semResposta = new Set(c.escala.filter((e) => e.confirmacao === 'pendente' && !e.convidado && !e.indisponivel && !e.troca)
       .map((e) => e.membroId)).size;
     if (semResposta > 0 && t - agora.getTime() <= 3 * DIA) {

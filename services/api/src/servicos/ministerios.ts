@@ -1,4 +1,4 @@
-import type { Ministerio, NivelMinisterio } from '@mgb/contratos';
+import type { Ministerio, NivelMinisterio, Vaga } from '@mgb/contratos';
 import { and, asc, eq, gte, inArray, min } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { cultos, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
@@ -39,6 +39,7 @@ export async function listarMinisterios(tx: Transacao, apenasId?: string): Promi
     nivel: m.nivel as NivelMinisterio | null,
     cor: m.cor,
     liderId: m.liderId,
+    vagas: (m.vagas as Vaga[] | null) ?? null,
     membros: participantes.filter((p) => p.ministerioId === m.id).map(({ ministerioId: _m, ...p }) => p),
     proximoCulto: ((d) => (d ? new Date(d).toISOString() : null))(proximos.find((p) => p.ministerioId === m.id)?.data),
   }));

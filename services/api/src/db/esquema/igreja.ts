@@ -36,6 +36,8 @@ export const ministerios = pgTable('ministerios', {
   nivel: text(),
   /** Cor do ministério no mapa (#RRGGBB). */
   cor: text(),
+  /** Vagas da escala por instrumento ([{instrumento, quantidade}]); nulo = formação padrão do tipo de banda. */
+  vagas: jsonb().$type<{ instrumento: string; quantidade: number }[]>(),
   ...carimbos,
 });
 

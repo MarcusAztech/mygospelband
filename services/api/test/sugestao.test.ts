@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { faltamNasVagas, fraseDasVagas } from '@mgb/contratos';
 import { datasDosEncontros, sugerir, vagasQueFaltam, type Candidato } from '../src/servicos/sugestao.js';
 
 const c = (membroId: string, instrumentos: Candidato['instrumentos'], vezes = 0, ultima: Date | null = null): Candidato =>
@@ -8,6 +9,7 @@ describe('sugestão de escala por rodízio', () => {
   it('vagas da formação menos o que já está na escala', () => {
     expect(vagasQueFaltam('Voz e violão', [], ['Voz'])).toEqual(['violao']);
     expect(vagasQueFaltam('Banda completa', [], ['Voz', 'Bateria'])).toEqual(['voz', 'teclado', 'violao', 'guitarra', 'baixo']);
+    expect(vagasQueFaltam('Banda completa', [], ['Voz'], [{ instrumento: 'voz', quantidade: 3 }, { instrumento: 'baixo', quantidade: 1 }])).toEqual(['voz', 'voz', 'baixo']);
     expect(vagasQueFaltam(null, ['teclado', 'voz', 'outro', 'teclado'], [])).toEqual(['teclado', 'voz', 'voz']);
   });
 
@@ -34,5 +36,14 @@ describe('sugestão de escala por rodízio', () => {
     expect(d.map((x) => x.toISOString())).toEqual([
       '2026-12-22T23:00:00.000Z', '2026-12-27T22:00:00.000Z', '2026-12-29T23:00:00.000Z', '2027-01-03T22:00:00.000Z',
     ]);
+  });
+});
+
+describe('vagas do ministério', () => {
+  it('diz o que falta, sem contar quem recusou', () => {
+    const vagas = [{ instrumento: 'voz' as const, quantidade: 2 }, { instrumento: 'baixo' as const, quantidade: 1 }, { instrumento: 'teclado' as const, quantidade: 1 }];
+    const f = faltamNasVagas(vagas, [{ funcao: 'Voz', confirmacao: 'confirmado' }, { funcao: 'Voz', confirmacao: 'recusado' }, { funcao: 'Teclado', confirmacao: 'pendente' }]);
+    expect(f).toEqual([{ funcao: 'Voz', faltam: 1 }, { funcao: 'Baixo', faltam: 1 }]);
+    expect(fraseDasVagas([{ funcao: 'Voz', faltam: 2 }, { funcao: 'Baixo', faltam: 1 }])).toBe('Voz (2), Baixo');
   });
 });

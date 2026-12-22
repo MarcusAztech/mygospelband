@@ -1,4 +1,4 @@
-import type { Encontro, NivelMinisterio, SalvarMinisterio } from '@mgb/contratos';
+import { FUNCAO_DA_VAGA, INSTRUMENTOS_DE_VAGA, type Encontro, type NivelMinisterio, type SalvarMinisterio, type Vaga } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -36,6 +36,7 @@ export default function EditarMinisterio() {
   const [tipoBanda, setTipoBanda] = useState('');
   const [nivel, setNivel] = useState<NivelMinisterio | null>(null);
   const [cor, setCor] = useState<string | null>(null);
+  const [vagas, setVagas] = useState<Partial<Record<Vaga['instrumento'], number>>>({});
   const [quem, setQuem] = useState<Map<string, InstrumentoApi[]>>(new Map());
   const [carregado, setCarregado] = useState(!id);
 
@@ -44,6 +45,7 @@ export default function EditarMinisterio() {
     if (!atual || carregado) return;
     setNome(atual.nome); setDescricao(atual.descricao ?? ''); setLocal(atual.local ?? '');
     setEncontros(atual.encontros); setTipoBanda(atual.tipoBanda ?? ''); setNivel(atual.nivel); setCor(atual.cor);
+    setVagas(Object.fromEntries((atual.vagas ?? []).map((v) => [v.instrumento, v.quantidade])));
     setQuem(new Map(atual.membros.map((p) => [p.membroId, p.instrumentos])));
     setCarregado(true);
   }, [atual, carregado]);
@@ -55,6 +57,7 @@ export default function EditarMinisterio() {
         nome: nome.trim(), descricao: descricao.trim() || null, local: local.trim() || null,
         encontros: encontros.map((e): Encontro => ({ ...e, nome: e.nome.trim() })),
         tipoBanda: tipoBanda.trim() || null, nivel, cor,
+        vagas: ((l) => (l.length ? l : null))(INSTRUMENTOS_DE_VAGA.flatMap((i) => (vagas[i] ? [{ instrumento: i, quantidade: vagas[i]! }] : []))),
       };
       const m = id ? await api.alterarMinisterio(token!, igrejaId, id, corpo) : await api.criarMinisterio(token!, igrejaId, corpo);
       await api.definirMembrosMinisterio(token!, igrejaId, m.id, [...quem].map(([membroId, instrumentos]) => ({ membroId, instrumentos })));
@@ -146,6 +149,25 @@ export default function EditarMinisterio() {
           opcoes={(Object.keys(NOMES_NIVEL) as NivelMinisterio[]).map((k) => ({ valor: k, rotulo: NOMES_NIVEL[k] }))} />
       </Cartao>
 
+      <Cartao titulo="Vagas da escala">
+        <Texto suave>Quantas pessoas em cada instrumento. O rodízio sugere por aqui e a escala mostra o que falta. Tudo zerado = usa o tipo de banda.</Texto>
+        {INSTRUMENTOS_DE_VAGA.map((i) => {
+          const n = vagas[i] ?? 0;
+          const mudar = (d: number) => setVagas((v) => ({ ...v, [i]: Math.max(0, Math.min(8, n + d)) }));
+          return (
+            <View key={i} style={estilos.vaga}>
+              <IconeInstrumento funcao={FUNCAO_DA_VAGA[i]} cor={cores.primariaTexto} tamanho={22} />
+              <Text style={estilos.nomeVaga}>{FUNCAO_DA_VAGA[i]}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Menos ${FUNCAO_DA_VAGA[i]}`} disabled={n === 0}
+                onPress={() => mudar(-1)} style={[estilos.passo, n === 0 && { opacity: 0.4 }]}><Text style={estilos.textoPasso}>−</Text></Pressable>
+              <Text accessibilityLabel={`${FUNCAO_DA_VAGA[i]}: ${n}`} style={estilos.quantos}>{n}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Mais ${FUNCAO_DA_VAGA[i]}`} disabled={n === 8}
+                onPress={() => mudar(1)} style={estilos.passo}><Text style={estilos.textoPasso}>+</Text></Pressable>
+            </View>
+          );
+        })}
+      </Cartao>
+
       <Cartao titulo={`Quem toca (${quem.size})`}>
         <Texto suave>Toque na pessoa para pôr no ministério e marque os instrumentos de cada uma.</Texto>
         {membros.isPending && <ActivityIndicator color={cores.primaria} />}
@@ -217,4 +239,9 @@ const estilos = StyleSheet.create({
   instrumento: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.cartao,
     borderWidth: 2, borderColor: cores.campoBorda },
   instrumentoAtivo: { backgroundColor: cores.primaria, borderColor: cores.primaria },
+  vaga: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, minHeight: 44 },
+  nomeVaga: { flex: 1, fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
+  passo: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.primariaClara },
+  textoPasso: { fontFamily: fontes.textoForte, fontSize: 20, color: cores.primariaTexto },
+  quantos: { width: 28, textAlign: 'center', fontFamily: fontes.textoForte, fontSize: 17, color: cores.texto },
 });
