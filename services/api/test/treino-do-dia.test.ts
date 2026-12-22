@@ -122,6 +122,15 @@ describe.skipIf(!temBanco)('treino do dia', () => {
     const ganhas = (await pedir(davi, 'GET', '/conquistas')).json().itens.filter((c: { ganha: boolean }) => c.ganha).map((c: { id: string }) => c.id);
     expect(ganhas).toEqual(['musica-inteira']);
 
+    // Uma música em 6/8 no culto puxa a aula de 6/8 para quem já está no módulo anterior.
+    await pedir(davi, 'POST', '/nivelamentos', { instrumento: 'baixo', experiencia: '1_a_3_anos', leCifra: true, tocaNoCulto: false });
+    const nivel = (await pedir(davi, 'GET', '/progresso')).json().niveis[0].nivel;
+    expect(nivel).toBe(2);
+    const seis = await criar('Em seis', { tom: 'G', bpm: 60, compasso: '6/8' });
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto}/repertorio`, { itens: [boa, seis] });
+    await pedir(davi, 'PUT', '/meta-pratica', { minutos: 30 });
+    expect((await doDia(davi)).itens.find((i) => i.tipo === 'aula')).toMatchObject({ aulaId: 'baixo-3-4', motivo: 'Para "Em seis", no culto em 2 dias. Esta música é em 6/8.' });
+
     // A liderança não ganha nada com a prática do outro.
     expect((await doDia(lider)).minutosFeitos).toBe(0);
   });
