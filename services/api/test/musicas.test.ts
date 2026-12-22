@@ -242,6 +242,29 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(await ver()).toBeNull();
   });
 
+  it('guarda quem canta e lembra o tom de cada pessoa', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Cantada ${rodada}`, origemDeclarada: 'Composição' })).json();
+    expect(m.tons).toEqual([]);
+    const { itens: membros } = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json();
+    const [ana, beto] = membros as { id: string; nome: string }[];
+    const marcar = async (dias: number, item: object) => {
+      const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + dias * 864e5).toISOString() })).json();
+      return pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto.id}/repertorio`, { itens: [{ musicaId: m.id, ...item }] });
+    };
+    const novo = await marcar(-3, { tom: 'A', cantaId: ana!.id });
+    expect(novo.json().repertorio[0].canta).toEqual({ id: ana!.id, nome: ana!.nome });
+    await marcar(-30, { tom: 'G', cantaId: ana!.id });
+    await marcar(-10, { tom: 'D', cantaId: beto!.id });
+    await marcar(-1, { cantaId: beto!.id });
+    expect((await marcar(-2, { tom: 'E' })).json().repertorio[0].canta).toBeNull();
+    const { tons } = (await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${m.id}`)).json();
+    expect(tons).toHaveLength(2);
+    expect(tons).toEqual(expect.arrayContaining([{ membroId: ana!.id, tom: 'A' }, { membroId: beto!.id, tom: 'D' }]));
+    // Pessoa de outra igreja não entra.
+    const { itens: deFora } = (await pedir(outro, 'GET', `/igrejas/${outraIgreja}/membros`)).json();
+    expect((await marcar(5, { cantaId: deFora[0].id })).statusCode).toBe(422);
+  });
+
   it('a liderança junta músicas repetidas sem perder versão, repertório nem treino', async () => {
     const criar = async (extra: object) =>
       (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Repetida ${rodada}`, origemDeclarada: 'Composição', ...extra })).json();

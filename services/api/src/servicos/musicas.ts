@@ -1,5 +1,5 @@
 import { servicoDoLink, type LinkMusica, type Musica, type SalvarVersao, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
-import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { sugestoesDasMusicas } from './sugestoes-musica.js';
@@ -35,9 +35,11 @@ async function buscar(tx: Transacao, filtro: SQL, limite: number, { daIgrejaAnte
   const porMusica = Map.groupBy(versoes, (v) => v.musicaId);
   const usos = publico ? null : await usoDasMusicas(tx, lista.map((m) => m.id));
   const sugestoes = publico ? null : await sugestoesDasMusicas(tx, lista.map((m) => m.id));
+  const tons = publico ? null : await tonsDeQuemCanta(tx, lista.map((m) => m.id));
   return lista.map((m) => ({
     ...m, versoes: (porMusica.get(m.id) ?? []).map(paraVersao), ...(usos ? { uso: usos.get(m.id) ?? SEM_USO } : {}),
     ...(sugestoes ? { sugestao: sugestoes.get(m.id) ?? null } : {}),
+    ...(tons ? { tons: tons.get(m.id) ?? [] } : {}),
   }));
 }
 
@@ -60,6 +62,21 @@ async function usoDasMusicas(tx: Transacao, ids: string[]): Promise<Map<string, 
     .groupBy(repertorioItens.musicaId);
   const iso = (d: string | null) => (d ? new Date(d).toISOString() : null);
   return new Map(linhas.map(({ musicaId, ...u }) => [musicaId, { ...u, ultimaVez: iso(u.ultimaVez), proximaVez: iso(u.proximaVez) }]));
+}
+
+/** O tom mais novo de cada pessoa em cada música, contando os cultos já marcados. */
+async function tonsDeQuemCanta(tx: Transacao, ids: string[]): Promise<Map<string, { membroId: string; tom: string }[]>> {
+  const linhas = await tx.selectDistinctOn([repertorioItens.musicaId, repertorioItens.cantaId], {
+    musicaId: repertorioItens.musicaId, membroId: repertorioItens.cantaId, tom: repertorioItens.tom,
+  })
+    .from(repertorioItens)
+    .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
+    .innerJoin(cultos, eq(cultos.id, repertorios.cultoId))
+    .where(and(inArray(repertorioItens.musicaId, ids), isNotNull(repertorioItens.cantaId), isNotNull(repertorioItens.tom)))
+    .orderBy(repertorioItens.musicaId, repertorioItens.cantaId, desc(cultos.data), asc(repertorioItens.ordem));
+  const mapa = new Map<string, { membroId: string; tom: string }[]>();
+  for (const l of linhas) mapa.set(l.musicaId, [...(mapa.get(l.musicaId) ?? []), { membroId: l.membroId!, tom: l.tom! }]);
+  return mapa;
 }
 
 function paraVersao(v: typeof musicaVersoes.$inferSelect): VersaoMusica {

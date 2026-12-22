@@ -13,7 +13,7 @@ const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
 const ParamCulto = ParamIgreja.extend({ cultoId: z.uuid() });
 const ParamRepertorio = ParamIgreja.extend({ repertorioId: z.uuid() });
-const itemInvalido = { erro: 'musica_invalida', mensagem: 'Alguma música ou versão não existe no catálogo da igreja.' };
+const itemInvalido = { erro: 'musica_invalida', mensagem: 'Alguma música, versão ou pessoa da lista não é da igreja. Atualize a página e tente de novo.' };
 const semRepertorio = { erro: 'nao_encontrado', mensagem: 'Repertório pronto não encontrado.' };
 
 export const rotasRepertorios: FastifyPluginAsyncZod = async (app) => {

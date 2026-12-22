@@ -55,6 +55,7 @@ function musica(item: ItemRepertorio, numero: number, letra: Letra | undefined, 
   return `<section class="musica">
 <div class="topo"><h2>${numero}. ${seguro(item.titulo)}</h2>${tom ? `<span class="tom">${seguro(tom)}</span>` : ''}</div>
 ${v ? `<p class="suave">${seguro(resumoVersao(v))}</p>` : ''}
+${item.canta ? `<p><b>Canta:</b> ${seguro(item.canta.nome)}</p>` : ''}
 ${mapa ? `<p><b>Mapa:</b> ${seguro(mapa)}</p>` : ''}
 ${v?.observacoes ? `<p>${seguro(v.observacoes)}</p>` : ''}
 ${outroTom ? `<p class="suave">${letra.tom ? `Cifra em ${seguro(letra.tom)}, como foi escrita.` : 'Cifra como foi escrita, sem tom informado.'}</p>` : ''}
@@ -75,7 +76,7 @@ export function folhaImpressa(culto: Pick<Culto, 'data' | 'local' | 'tipo' | 'ti
 <title>${seguro(`Repertório - ${nome} - ${quando}`)}</title><style>${ESTILO}</style></head>
 <body class="${classes}"><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
 <h1>${seguro(nome)}</h1><p>${seguro([quando, culto.local].filter(Boolean).join(' · '))}</p>
-<ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}</li>`).join('')}</ol>${tempo ? `<p>${seguro(tempo)}</p>` : ''}
+<ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}${i.canta ? ` · ${seguro(i.canta.nome)}` : ''}</li>`).join('')}</ol>${tempo ? `<p>${seguro(tempo)}</p>` : ''}
 ${itens.map((i, n) => musica(i, n + 1, letras.find((l) => l.versaoId === i.versao?.id && l.conteudo), opcoes.cifra)).join('\n')}
 </body></html>`;
 }

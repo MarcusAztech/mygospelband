@@ -1,7 +1,7 @@
 import type { DefinirRepertorio, ItemRepertorio, Repertorio } from '@mgb/contratos';
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, musicas, musicaVersoes, repertorioItens, repertorios } from '../db/esquema/index.js';
+import { cultos, membros, musicas, musicaVersoes, repertorioItens, repertorios, usuarios } from '../db/esquema/index.js';
 
 async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio & { repertorioId: string; cultoId: string | null })[]> {
   const linhas = await tx.select({
@@ -12,14 +12,17 @@ async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio 
       bpm: musicaVersoes.bpm, compasso: musicaVersoes.compasso, duracaoSegundos: musicaVersoes.duracaoSegundos,
       links: musicaVersoes.links, mapa: musicaVersoes.mapa, observacoes: musicaVersoes.observacoes,
     },
+    canta: { id: membros.id, nome: usuarios.nome },
   })
     .from(repertorioItens)
     .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
     .innerJoin(musicas, eq(musicas.id, repertorioItens.musicaId))
     .leftJoin(musicaVersoes, eq(musicaVersoes.id, repertorioItens.versaoId))
+    .leftJoin(membros, eq(membros.id, repertorioItens.cantaId))
+    .leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(filtro)
     .orderBy(asc(repertorioItens.ordem));
-  return linhas;
+  return linhas.map(({ canta, ...l }) => ({ ...l, canta: canta?.id && canta.nome ? { id: canta.id, nome: canta.nome } : null }));
 }
 
 export async function itensPorCulto(tx: Transacao, cultoIds: string[]): Promise<Map<string, ItemRepertorio[]>> {
@@ -52,12 +55,14 @@ export async function listarRepertorios(tx: Transacao, limite: number, id?: stri
 
 type Itens = DefinirRepertorio['itens'];
 
-/** Confere se a igreja enxerga todas as músicas e se cada versão é da música indicada. */
+/** Confere se a igreja enxerga todas as músicas, se cada versão é da música indicada e se quem canta é da igreja. */
 export async function itensValidos(tx: Transacao, itens: Itens): Promise<boolean> {
   const ids = [...new Set(itens.map((i) => i.musicaId))];
   // O RLS só devolve o que a igreja enxerga; o que é de outra igreja some aqui.
   const visiveis = ids.length ? await tx.select({ id: musicas.id }).from(musicas).where(inArray(musicas.id, ids)) : [];
   if (visiveis.length !== ids.length) return false;
+  const cantores = [...new Set(itens.flatMap((i) => i.cantaId ?? []))];
+  if (cantores.length && (await tx.select({ id: membros.id }).from(membros).where(inArray(membros.id, cantores))).length !== cantores.length) return false;
   const comVersao = itens.filter((i) => i.versaoId);
   if (comVersao.length === 0) return true;
   const versoes = await tx.select({ id: musicaVersoes.id, musicaId: musicaVersoes.musicaId }).from(musicaVersoes)
@@ -70,6 +75,6 @@ export async function gravarItens(tx: Transacao, igrejaId: string, repertorioId:
   await tx.delete(repertorioItens).where(eq(repertorioItens.repertorioId, repertorioId));
   if (itens.length === 0) return;
   await tx.insert(repertorioItens).values(itens.map((i, n) => ({
-    igrejaId, repertorioId, musicaId: i.musicaId, versaoId: i.versaoId ?? null, tom: i.tom || null, ordem: n + 1,
+    igrejaId, repertorioId, musicaId: i.musicaId, versaoId: i.versaoId ?? null, tom: i.tom || null, cantaId: i.cantaId ?? null, ordem: n + 1,
   })));
 }
