@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { avancar, RITMO_NORMAL, RITMOS, velocidade } from './rolagem';
+import { avancar, RITMO_NORMAL, RITMOS, velocidade, virar } from './rolagem';
 
 /** Rola a folha sozinha no tempo da música. Quem mexe com o dedo continua de onde parou. */
 export function useRolagem(alvo: RefObject<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>, { duracaoSegundos, musica, guiada }: {
@@ -37,6 +37,16 @@ export function useRolagem(alvo: RefObject<{ scrollTo: (o: { y: number; animated
   return {
     rolando, podeRolar: medida.tela > 0 && fim > 40, ritmo: RITMOS[ritmo]!,
     alternar: () => setRolando((r) => !r),
+    /** Vira a folha até `limite`, o fim da cifra. Devolve false quando não há mais o que virar. */
+    virar: (para: 'proxima' | 'anterior', limite: number) => {
+      // Folha ainda sem medida: espera, em vez de pular a música.
+      if (!medida.tela) return true;
+      const novo = virar(y.current, Math.min(limite - medida.tela, fim), medida.tela, para);
+      if (novo === null) return false;
+      y.current = novo;
+      alvo.current?.scrollTo({ y: novo, animated: !rolando });
+      return true;
+    },
     mudarRitmo: (n: number) => setRitmo((r) => Math.max(0, Math.min(RITMOS.length - 1, r + n))),
     propsDaFolha: {
       scrollEventThrottle: 16,

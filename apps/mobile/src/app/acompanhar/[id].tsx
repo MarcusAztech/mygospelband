@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
@@ -10,7 +10,7 @@ import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
-import { useTelaAcesa } from '@/lib/musicas/tela-telao';
+import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { acharTela, fileirasDoCulto, telasDoCulto } from '@/lib/musicas/telao';
 import { useRolagem } from '@/lib/musicas/usar-rolagem';
 import { useTelaRemota } from '@/lib/musicas/telao-remoto';
@@ -60,8 +60,17 @@ export default function Acompanhar() {
 
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const topoDaFolha = useRef(0);
+  const fimDaFolha = useRef(0);
   const irPara = (y: number) => rolagem.current?.scrollTo({ y: Math.max(0, topoDaFolha.current + y - 60), animated: true });
   const rolar = useRolagem(rolagem, { duracaoSegundos: item?.versao?.duracaoSegundos, musica: ordem, guiada: seguindo });
+  // Pedal de virar página (Bluetooth), que o aparelho enxerga como teclado.
+  useTeclado((comando) => {
+    if (comando !== 'proxima' && comando !== 'anterior') return;
+    // Seguindo o telão, quem troca de música é quem comanda.
+    if (rolar.virar(comando, fimDaFolha.current) || seguindo || !repertorio) return;
+    const outra = repertorio[repertorio.findIndex((r) => r.ordem === ordem) + (comando === 'proxima' ? 1 : -1)];
+    if (outra) setNaMao(outra.ordem);
+  }, { umaPorVez: true });
   const noTitulo = seguindo && !!telas[atual]?.abertura;
   useEffect(() => { if (noTitulo) rolagem.current?.scrollTo({ y: 0, animated: true }); }, [noTitulo, ordem]);
 
@@ -117,7 +126,7 @@ export default function Acompanhar() {
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
         <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />
         {pulsando !== ordem && metronomo}
-        <View style={estilos.folha} onLayout={(e) => { topoDaFolha.current = e.nativeEvent.layout.y; }}>
+        <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; topoDaFolha.current = y; fimDaFolha.current = y + height; }}>
           {letra
             ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} />
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
@@ -130,6 +139,7 @@ export default function Acompanhar() {
           </View>
         )}
         <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(ordem)} aoEscolher={(v) => setNaMao(Number(v))} />
+        {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}
       </ScrollView>
     </View>
   );
