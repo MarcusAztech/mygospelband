@@ -286,6 +286,25 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect(again.json()).toMatchObject({ cultos: [], jaExistiam: 2 });
   });
 
+  it('o horário fixo diz se é ensaio e a que horas chegar, e os encontros gerados já saem assim', async () => {
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, {
+      nome: `Ensaios ${rodada}`, encontros: [
+        { dia: 5, hora: '19:30', nome: 'Ensaio', tipo: 'ensaio', chegadaMin: 15 },
+        { dia: 0, hora: '18:00', nome: 'Culto de domingo' },
+      ],
+    })).json();
+    expect(min.encontros[0]).toMatchObject({ tipo: 'ensaio', chegadaMin: 15 });
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, {
+      nome: `Ruim ${rodada}`, encontros: [{ dia: 5, hora: '19:30', nome: 'Ensaio', chegadaMin: 600 }],
+    })).statusCode).toBe(400);
+    const { cultos } = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min.id}/cultos/gerar`, { semanas: 1 })).json();
+    expect(cultos).toHaveLength(2);
+    const ensaio = cultos.find((c: { data: string }) => new Date(c.data).getUTCDay() === 5);
+    const culto = cultos.find((c: { data: string }) => new Date(c.data).getUTCDay() === 0);
+    expect(ensaio).toMatchObject({ tipo: 'ensaio', chegadaMin: 15 });
+    expect(culto).toMatchObject({ tipo: 'culto', chegadaMin: null });
+  });
+
   it('o relatório por ministério conta só os cultos dele e mostra só quem participa', async () => {
     const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: `Jovens ${rodada}` })).json();
     await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min.id}/membros`, { membros: [{ membroId: membroMusico, instrumentos: ['voz'] }] });

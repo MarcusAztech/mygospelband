@@ -20,8 +20,8 @@ export const igrejas = pgTable('igrejas', {
 
 export const papelMembro = pgEnum('papel_membro', ['lider', 'musico', 'aluno', 'professor', 'admin']);
 
-/** Encontro fixo do ministério: dia da semana (0 = domingo), hora "HH:MM" e nome (ex.: "Culto da família"). */
-export interface Encontro { dia: number; hora: string; nome: string }
+/** Encontro fixo do ministério: dia da semana (0 = domingo), hora "HH:MM" e nome (ex.: "Culto da família"), tipo e chegada em minutos antes. */
+export interface Encontro { dia: number; hora: string; nome: string; tipo?: 'culto' | 'ensaio'; chegadaMin?: number | null }
 
 export const ministerios = pgTable('ministerios', {
   id: id(),

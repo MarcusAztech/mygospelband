@@ -3,7 +3,7 @@ import {
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
-import { RelatorioEscala } from '@mgb/contratos';
+import { encontroDaData, RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
 import { ListaDatasEspeciais, nomeDoEncontro, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
@@ -261,6 +261,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     schema: {
       summary: 'Cria os cultos das próximas semanas pelos encontros do ministério (liderança)',
       description: 'Usa os encontros semanais do ministério (dia e hora de Brasília) e pula datas que já têm culto dele. '
+        + 'Cada encontro novo sai com o tipo (culto ou ensaio) e a chegada do horário cadastrado. '
         + 'Com "escalar", preenche a escala de cada culto novo pelo rodízio, em ordem de data (quem toca num não é '
         + 'repetido logo no seguinte, se houver outra pessoa).',
       tags: ['ministério'], operationId: 'gerarCultos', security: seguranca,
@@ -282,7 +283,11 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       const novas = datas.filter((d) => !ocupadas.has(d.getTime()));
       let vagasSemGente = 0;
       for (const data of novas) {
-        const [c] = await tx.insert(cultos).values({ igrejaId: ctx.igrejaId, data, local: m.local, ministerioId: m.id }).returning();
+        const molde = encontroDaData(m.encontros, data);
+        const [c] = await tx.insert(cultos).values({
+          igrejaId: ctx.igrejaId, data, local: m.local, ministerioId: m.id,
+          tipo: molde?.tipo ?? 'culto', chegadaMin: molde?.chegadaMin ?? null,
+        }).returning();
         await auditar(tx, ctx, 'criar', 'cultos', c!.id, { data: data.toISOString(), ministerioId: m.id, gerado: true });
         await aplicarTarefasPadrao(tx, ctx.igrejaId, c!.id, m.tarefas);
         if (!req.body.escalar) continue;
