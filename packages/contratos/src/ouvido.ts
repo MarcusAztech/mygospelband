@@ -1,0 +1,33 @@
+import { z } from 'zod';
+
+/** Treino de ouvido: o app toca acordes e a pessoa diz o que ouviu. As notas são números MIDI, para o app sintetizar; nunca há áudio gravado. */
+const AcordeTocado = z.array(z.number().int().min(21).max(108)).min(3).max(6);
+
+export const PerguntaOuvido = z.object({
+  id: z.string(),
+  /** modo: maior ou menor. acorde: qual acorde veio depois da tônica. sequencia: qual dos caminhos de quatro acordes tocou. */
+  tipo: z.enum(['modo', 'acorde', 'sequencia']),
+  pergunta: z.string(),
+  /** De onde vieram os acordes, como: No tom de G, de "Nome da música". */
+  contexto: z.string(),
+  /** O acorde da tônica, tocado antes para situar o ouvido. Nulo quando não ajuda. */
+  tonica: AcordeTocado.nullable(),
+  opcoes: z.array(z.object({ rotulo: z.string(), acordes: z.array(AcordeTocado).min(1).max(4) })).min(2).max(4),
+  /** Posição da opção que é tocada. */
+  certa: z.number().int().min(0).max(3),
+  explicacao: z.string(),
+});
+export type PerguntaOuvido = z.infer<typeof PerguntaOuvido>;
+
+export const RodadaOuvido = z.object({
+  /** Músicas dos cultos recentes e próximos que entraram na rodada. Vazio: a rodada usa tons comuns. */
+  musicas: z.array(z.string()),
+  perguntas: z.array(PerguntaOuvido),
+});
+export type RodadaOuvido = z.infer<typeof RodadaOuvido>;
+
+export const RegistrarOuvido = z.object({ nota: z.number().int().min(0).max(100) });
+export type RegistrarOuvido = z.infer<typeof RegistrarOuvido>;
+
+export const OuvidoFeito = z.object({ nota: z.number().int(), minutos: z.number().int() });
+export type OuvidoFeito = z.infer<typeof OuvidoFeito>;

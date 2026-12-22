@@ -1,5 +1,6 @@
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
+import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -93,6 +94,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     description: 'Mostra o plano de prática de hoje da conta (revisões, aula nova e músicas do próximo culto), a meta em minutos, a semana e os dias seguidos. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinoDoDia(banco, usuarioId)));
+
+  servidor.registerTool('ouvido_rodada_ver', {
+    title: 'Ver uma rodada de treino de ouvido',
+    description: 'Monta oito perguntas de ouvido com os acordes das músicas dos cultos recentes e próximos das igrejas da conta. A rodada se faz no app, que toca as notas. Não traz a letra. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeOuvido(banco, usuarioId)));
 
   servidor.registerTool('conquistas_ver', {
     title: 'Ver as minhas conquistas',

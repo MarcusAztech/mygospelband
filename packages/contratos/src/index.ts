@@ -15,6 +15,7 @@ export * from './prontidao.js';
 export * from './comunidade.js';
 export * from './roteiro.js';
 export * from './dias-fixos.js';
+export * from './ouvido.js';
 export * from './aniversario.js';
 
 export const Saude = z.object({
