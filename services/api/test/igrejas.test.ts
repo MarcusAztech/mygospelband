@@ -121,4 +121,41 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
     expect((await definir(lider, 'vermelho')).statusCode).toBe(400);
     expect((await definir(lider, null)).json()).toEqual({ cor: null });
   });
+
+  it('liderança muda papéis e tira gente; a igreja nunca fica sem liderança; músico pode sair', async () => {
+    const pedir = (token: string, method: 'PATCH' | 'DELETE', id: string, payload?: object) =>
+      app.inject({ method, url: `/v1/igrejas/${igrejaId}/membros/${id}`, headers: auth(token), ...(payload ? { payload } : {}) });
+    const lista = async () => (await membros(lider)).json().itens as { id: string; papel: string; usuarioId: string }[];
+    const doLider = (await lista()).find((m) => m.papel === 'lider')!;
+    const doMusico = (await lista()).find((m) => m.papel === 'musico')!;
+
+    // O último líder não deixa a liderança nem sai.
+    expect((await pedir(lider, 'PATCH', doLider.id, { papel: 'musico' })).statusCode).toBe(409);
+    expect((await pedir(lider, 'DELETE', doLider.id)).statusCode).toBe(409);
+    // Músico não muda papel; ninguém vira admin sem ser admin.
+    expect((await pedir(musico, 'PATCH', doMusico.id, { papel: 'lider' })).statusCode).toBe(403);
+    expect((await pedir(lider, 'PATCH', doMusico.id, { papel: 'admin' })).statusCode).toBe(403);
+    // Músico não tira os outros.
+    expect((await pedir(musico, 'DELETE', doLider.id)).statusCode).toBe(403);
+
+    const promovido = await pedir(lider, 'PATCH', doMusico.id, { papel: 'lider' });
+    expect(promovido.statusCode).toBe(200);
+    expect(promovido.json()).toMatchObject({ id: doMusico.id, papel: 'lider' });
+    // Com dois líderes, o primeiro pode voltar a ser músico.
+    expect((await pedir(lider, 'PATCH', doLider.id, { papel: 'musico' })).statusCode).toBe(200);
+    expect((await pedir(musico, 'PATCH', doLider.id, { papel: 'lider' })).statusCode).toBe(200);
+    expect((await pedir(lider, 'PATCH', doMusico.id, { papel: 'musico' })).statusCode).toBe(200);
+
+    // Outra igreja não acha o membro.
+    const outra = (await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(estranho) })).json().igrejas[0].id;
+    expect((await app.inject({ method: 'DELETE', url: `/v1/igrejas/${outra}/membros/${doMusico.id}`, headers: auth(estranho) })).statusCode).toBe(404);
+
+    // O músico sai sozinho; o histórico registra.
+    expect((await pedir(musico, 'DELETE', doMusico.id)).statusCode).toBe(204);
+    expect((await membros(musico)).statusCode).toBe(404);
+    const frases = (await app.inject({ method: 'GET', url: `/v1/igrejas/${igrejaId}/historico`, headers: auth(lider) }))
+      .json().itens.map((h: { frase: string }) => h.frase) as string[];
+    expect(frases).toContain('saiu da igreja');
+    expect(frases.some((f) => /^mudou .+ para liderança$/.test(f))).toBe(true);
+  });
 });

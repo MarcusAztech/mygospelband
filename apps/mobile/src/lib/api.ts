@@ -12,6 +12,7 @@ import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, Su
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
 import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
+import { Membro, type PapelMembro } from '@mgb/contratos';
 import { z } from 'zod';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
@@ -116,6 +117,10 @@ export const api = {
   musicasDaIgreja: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas?limite=1000`, ListaMusicas, { token }),
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
+  alterarPapel: (token: string, igrejaId: string, membroId: string, papel: PapelMembro) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}`, Membro, { metodo: 'PATCH', corpo: { papel }, token }),
+  removerMembro: (token: string, igrejaId: string, membroId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}`, z.null(), { metodo: 'DELETE', token }),
   // ---------- Ensino ----------
   trilhas: () => pedir('/v1/trilhas', ListaTrilhas),
   treino: (token: string, igrejaId: string, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino) =>

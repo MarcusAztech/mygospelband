@@ -45,6 +45,9 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'definir_instrumentos:igrejas': return 'atualizou os instrumentos da igreja';
     case 'criar:convites': return 'gerou um convite para a igreja';
     case 'aceitar_convite:membros': return 'entrou na igreja pelo convite';
+    case 'mudar_papel:membros': return `mudou ${nomeMembro ?? 'alguém'} para ${PAPEL[String(d.papel)] ?? String(d.papel)}`;
+    case 'remover:membros': return `tirou ${texto(d.nome) ?? 'alguém'} da igreja`;
+    case 'sair:membros': return 'saiu da igreja';
     case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
@@ -63,6 +66,8 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
   if (acao === 'apagar') return `apagou ${sujeito}${nome}`;
   return `${acao.replace(/_/g, ' ')} (${sujeito})`;
 }
+
+const PAPEL: Record<string, string> = { lider: 'liderança', admin: 'administração', musico: 'músico', aluno: 'aluno', professor: 'professor' };
 
 function nomeDoEncontro(tipo: unknown): string {
   return tipo === 'ensaio' ? 'um ensaio' : tipo === 'evento' ? 'um evento' : 'um culto';

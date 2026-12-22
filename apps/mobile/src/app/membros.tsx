@@ -1,0 +1,102 @@
+import type { Membro, PapelMembro } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Avatar } from '@/lib/avatar';
+import { Botao } from '@/lib/campos';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { useIgreja } from '@/lib/igreja-atual';
+import { ehGestao, NOME_PAPEL, ordenarMembros, papeisQuePodeDar } from '@/lib/papeis';
+import { Pilulas } from '@/lib/pilulas';
+import { espaco } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+/** Liderança vê quem está na igreja, muda o papel de cada um e tira quem saiu do ministério. */
+export default function TelaMembros() {
+  const params = useLocalSearchParams<{ igrejaId?: string }>();
+  const { token, igrejaId, igreja, lider, carregando } = useIgreja(params.igrejaId);
+  const router = useRouter();
+  const [aberto, setAberto] = useState<string | null>(null);
+  const membros = useQuery({
+    queryKey: ['membros', igrejaId], queryFn: () => api.membros(token!, igrejaId!), enabled: !!token && !!igrejaId,
+  });
+  const lista = ordenarMembros(membros.data?.itens ?? []);
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Pessoas da igreja', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {(carregando || membros.isPending) && <ActivityIndicator />}
+      {!carregando && !lider && <Cartao titulo="Só a liderança"><Texto>Só a liderança muda os papéis das pessoas.</Texto></Cartao>}
+      {lider && membros.data && (
+        <>
+          <TicoDiz humor="sorrindo">
+            {`${lista.length} ${lista.length === 1 ? 'pessoa' : 'pessoas'} na ${igreja?.nome ?? 'igreja'}. Toque em alguém para mudar o papel.`}
+          </TicoDiz>
+          <Cartao titulo="Quem está na igreja">
+            {lista.map((m) => (
+              <View key={m.id}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto === m.id }}
+                  onPress={() => setAberto(aberto === m.id ? null : m.id)} style={estilos.linha}>
+                  <Avatar nome={m.nome} pixel={m.avatar} tamanho={36} />
+                  <View style={{ flex: 1 }}><Texto forte>{m.nome}</Texto></View>
+                  <View style={{ justifyContent: 'center' }}><Etiqueta tom={ehGestao(m.papel) ? 'marca' : 'neutro'}>{NOME_PAPEL[m.papel]}</Etiqueta></View>
+                </Pressable>
+                {aberto === m.id && igreja && (
+                  <EditarMembro membro={m} igrejaId={igrejaId!} token={token!} meuPapel={igreja.papel}
+                    aoTerminar={() => setAberto(null)} />
+                )}
+              </View>
+            ))}
+          </Cartao>
+          <Botao secundario titulo="Convidar mais gente" onPress={() => router.push('/perfil')} />
+        </>
+      )}
+    </Tela>
+  );
+}
+
+function EditarMembro({ membro, igrejaId, token, meuPapel, aoTerminar }: {
+  membro: Membro; igrejaId: string; token: string; meuPapel: PapelMembro; aoTerminar: () => void;
+}) {
+  const cliente = useQueryClient();
+  const [confirmar, setConfirmar] = useState(false);
+  const atualizar = () => Promise.all([
+    cliente.invalidateQueries({ queryKey: ['membros', igrejaId] }),
+    cliente.invalidateQueries({ queryKey: ['eu'] }),
+  ]);
+  const papel = useMutation({
+    mutationFn: (p: PapelMembro) => api.alterarPapel(token, igrejaId, membro.id, p),
+    onSuccess: async () => { await atualizar(); aoTerminar(); },
+  });
+  const remover = useMutation({
+    mutationFn: () => api.removerMembro(token, igrejaId, membro.id),
+    onSuccess: async () => { await atualizar(); aoTerminar(); },
+  });
+  const opcoes = papeisQuePodeDar(meuPapel).map((p) => ({ valor: p, rotulo: NOME_PAPEL[p] }));
+  const primeiro = membro.nome.split(' ')[0];
+  return (
+    <View style={estilos.editar}>
+      <Texto suave>Papel</Texto>
+      <Pilulas opcoes={opcoes} valor={membro.papel} aoEscolher={(p) => p !== membro.papel && papel.mutate(p)} />
+      {papel.isError && <Texto>{papel.error.message}</Texto>}
+      {!confirmar ? (
+        <Botao secundario titulo={`Tirar ${primeiro} da igreja`} onPress={() => setConfirmar(true)} />
+      ) : (
+        <>
+          <Texto>{`${primeiro} sai da igreja e das escalas daqui. Para voltar, precisa de um convite novo.`}</Texto>
+          {remover.isError && <Texto>{remover.error.message}</Texto>}
+          <Botao variante="ambar" titulo="Sim, tirar da igreja" onPress={() => remover.mutate()} carregando={remover.isPending} />
+          <Botao secundario titulo="Não" onPress={() => setConfirmar(false)} />
+        </>
+      )}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingVertical: espaco.p, minHeight: 48 },
+  editar: { gap: espaco.p, paddingBottom: espaco.m, paddingLeft: 44 },
+});
