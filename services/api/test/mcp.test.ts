@@ -67,6 +67,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'encontro_ficha_ver',
       'encontros_relatorio_ver',
       'encontros_sem_retorno_ver',
+      'equipe_cuidado_ver',
       'equipes_listar',
       'escala_do_mes_ver',
       'escala_relatorio_ver',

@@ -1,0 +1,71 @@
+import { z } from 'zod';
+
+/** "Cuidar da equipe": quem está parado, quem vem recusando e quem está sendo puxado demais num ministério. */
+export const AlertaEquipe = z.enum(['parado', 'recusando', 'puxado']);
+export type AlertaEquipe = z.infer<typeof AlertaEquipe>;
+
+export const PessoaCuidado = z.object({
+  membroId: z.uuid(), usuarioId: z.uuid().nullable(), nome: z.string(), avatar: z.string().nullable(),
+  alerta: AlertaEquipe, frase: z.string(),
+  ultimaVez: z.iso.datetime().nullable(), vezes30: z.number().int(), vezes90: z.number().int(),
+});
+export type PessoaCuidado = z.infer<typeof PessoaCuidado>;
+
+export const CuidadoEquipe = z.object({ ministerioId: z.uuid(), mediaVezes30: z.number(), itens: z.array(PessoaCuidado) });
+export type CuidadoEquipe = z.infer<typeof CuidadoEquipe>;
+
+/** Sem tocar há tantos dias (e sem nada marcado) conta como parado. */
+export const DIAS_PARADO = 45;
+/** Quem entrou há menos que isso ainda não conta como parado. */
+export const DIAS_NOVATO = 30;
+/** Tantas recusas seguidas (as respostas mais recentes) acendem o alerta. */
+export const RECUSAS_SEGUIDAS = 3;
+
+export interface DadosPessoa {
+  membroId: string; usuarioId: string | null; nome: string; avatar: string | null; entrouEm: Date;
+  /** Escalas deste ministério nos últimos 90 dias e nas próximas semanas, mais recentes primeiro. */
+  escalas: { data: Date; confirmacao: 'pendente' | 'confirmado' | 'recusado' }[];
+}
+
+const DIA = 86_400_000;
+
+/**
+ * Uma linha por pessoa que precisa de atenção (no máximo um alerta por pessoa, o mais forte primeiro:
+ * recusando, puxado, parado). "Puxado" = 4 ou mais vezes em 30 dias e pelo menos o dobro da média da equipe.
+ */
+export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { mediaVezes30: number; itens: Omit<PessoaCuidado, never>[] } {
+  const passou = (e: DadosPessoa['escalas'][number]) => e.data.getTime() <= agora.getTime();
+  const tocou = (e: DadosPessoa['escalas'][number]) => passou(e) && e.confirmacao !== 'recusado';
+  const contas = pessoas.map((p) => {
+    const tocadas = p.escalas.filter(tocou);
+    return {
+      p,
+      vezes30: tocadas.filter((e) => agora.getTime() - e.data.getTime() <= 30 * DIA).length,
+      vezes90: tocadas.length,
+      ultima: tocadas.reduce<Date | null>((m, e) => (!m || e.data > m ? e.data : m), null),
+      temProxima: p.escalas.some((e) => !passou(e) && e.confirmacao !== 'recusado'),
+      respostas: p.escalas.filter((e) => e.confirmacao !== 'pendente').sort((a, b) => b.data.getTime() - a.data.getTime()),
+    };
+  });
+  const mediaVezes30 = contas.length ? Math.round((contas.reduce((s, c) => s + c.vezes30, 0) / contas.length) * 10) / 10 : 0;
+  const itens: PessoaCuidado[] = [];
+  for (const c of contas) {
+    const base = {
+      membroId: c.p.membroId, usuarioId: c.p.usuarioId, nome: c.p.nome, avatar: c.p.avatar,
+      ultimaVez: c.ultima?.toISOString() ?? null, vezes30: c.vezes30, vezes90: c.vezes90,
+    };
+    const primeiro = c.p.nome.split(' ')[0];
+    if (c.respostas.length >= RECUSAS_SEGUIDAS && c.respostas.slice(0, RECUSAS_SEGUIDAS).every((e) => e.confirmacao === 'recusado')) {
+      itens.push({ ...base, alerta: 'recusando', frase: `${primeiro} recusou as últimas ${RECUSAS_SEGUIDAS} escalas. Vale uma conversa.` });
+    } else if (c.vezes30 >= 4 && c.vezes30 >= mediaVezes30 * 2) {
+      itens.push({ ...base, alerta: 'puxado', frase: `${primeiro} tocou ${c.vezes30} vezes em 30 dias (a média é ${String(mediaVezes30).replace('.', ',')}). Dá para dividir.` });
+    } else if (!c.temProxima && agora.getTime() - c.p.entrouEm.getTime() >= DIAS_NOVATO * DIA
+      && (!c.ultima || agora.getTime() - c.ultima.getTime() >= DIAS_PARADO * DIA)) {
+      const dias = c.ultima ? Math.floor((agora.getTime() - c.ultima.getTime()) / DIA) : null;
+      itens.push({ ...base, alerta: 'parado', frase: dias ? `${primeiro} não toca há ${dias} dias e não tem nada marcado.` : `${primeiro} ainda não tocou nos últimos 90 dias.` });
+    }
+  }
+  const ordem: Record<AlertaEquipe, number> = { recusando: 0, puxado: 1, parado: 2 };
+  itens.sort((a, b) => ordem[a.alerta] - ordem[b.alerta] || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return { mediaVezes30, itens };
+}
