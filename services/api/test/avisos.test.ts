@@ -35,6 +35,10 @@ describe('assinatura dos links', () => {
     expect(recusou.texto).toContain('abra “Casamento” e toque');
     // Sem tipo (culto) continua como antes.
     expect(mensagemDoAviso({ ...base, tipo: 'lembrete' }, 'https://x', SEGREDO_TESTE).assunto).toMatch(/^Amanhã tem culto: /);
+    const falta = mensagemDoAviso({ ...base, tipo: 'sem_resposta', tipo_evento: 'ensaio' }, 'https://x', SEGREDO_TESTE);
+    expect(falta.assunto).toMatch(/^Falta sua resposta: /);
+    expect(falta.texto).toContain('na escala do ensaio da');
+    expect(falta.texto).toContain('/v1/avisos/escala/');
   });
 });
 
@@ -115,6 +119,21 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     expect(novos.filter((x) => x.assunto.startsWith('Amanhã tem culto'))).toHaveLength(1);
     await rodar();
     expect(doMusico().length).toBe(antes + novos.length);
+  });
+
+  it('lembra uma vez quem não respondeu, de 1 a 3 dias antes', async () => {
+    const devida = await escalar(48, 30);
+    await escalar(48, 10); // entrou faz pouco: ainda não cobra
+    await escalar(100, 30); // falta mais de 3 dias
+    const confirmada = await escalar(50, 30);
+    await dono.query(`update escalas set confirmacao = 'confirmado' where id = $1`, [confirmada]);
+    const antes = doMusico().length;
+    await rodar();
+    const falta = doMusico().slice(antes).filter((x) => x.assunto.startsWith('Falta sua resposta'));
+    expect(falta).toHaveLength(1);
+    expect(falta[0]!.texto).toContain(`/v1/avisos/escala/${devida}?t=`);
+    await rodar();
+    expect(doMusico().slice(antes).filter((x) => x.assunto.startsWith('Falta sua resposta'))).toHaveLength(1);
   });
 
   it('o link mostra a página e o botão confirma; link adulterado não vale', async () => {
