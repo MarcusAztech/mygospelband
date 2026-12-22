@@ -1,4 +1,4 @@
-import { Aquecimento, Aula, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
+import { Aquecimento, Aula, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -15,6 +15,7 @@ import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeFrases } from '../servicos/frases.js';
 import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
+import { rodadaDeCifra } from '../servicos/tirar-cifra.js';
 import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
@@ -256,6 +257,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       response: { 200: RodadaTonica, 400: Erro, 401: Erro },
     },
   }, async (req) => rodadaDeTonica(logado.banco, req.usuarioId!, req.query));
+
+  logado.get('/cifra/rodada', {
+    schema: {
+      summary: 'Uma rodada de tirar a cifra de ouvido',
+      description: 'Trechos de quatro acordes (seis no difícil) para escrever um por um. `certos` aponta para `opcoes`, na ordem em que tocam. '
+        + 'Os tons vêm das músicas dos cultos recentes e próximos; os caminhos são sequências comuns, não a cifra da música. Sem nível, vale o que as minhas últimas notas pedem.',
+      tags: ['ensino'], operationId: 'verRodadaCifra', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      response: { 200: RodadaCifra, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDeCifra(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/tom/rodada', {
     schema: {
