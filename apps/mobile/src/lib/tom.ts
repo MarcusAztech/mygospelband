@@ -37,3 +37,20 @@ export function mudancaDeTom(gravacao: string | null, culto: string | null): str
   const capo = casa <= 7 ? ` No violão, capotraste na casa ${casa} com os acordes de ${gravacao}.` : '';
   return `A gravação está em ${gravacao}: ${quanto} ${n > 0 ? 'acima' : 'abaixo'} para chegar em ${culto}.${capo}`;
 }
+
+/** Como o ouvido sente a troca de uma música para a outra. Nulo quando falta um dos tons. */
+export function passagem(de: string | null, para: string | null): string | null {
+  const a = lerTom(de ?? '');
+  const b = lerTom(para ?? '');
+  if (!a || !b) return null;
+  // Tom menor conta como o maior relativo: Em e G têm as mesmas notas.
+  const maior = (t: { nota: string; menor: boolean }) => ((NOTAS as readonly string[]).indexOf(t.nota) + (t.menor ? 3 : 0)) % 12;
+  if (NOTAS.every((n) => n !== a.nota) || NOTAS.every((n) => n !== b.nota)) return null;
+  const distancia = (maior(b) - maior(a) + 12) % 12;
+  if (distancia === 0) return a.menor === b.menor ? 'mesmo tom' : 'tom relativo, as mesmas notas';
+  if (distancia === 5 || distancia === 7) return 'tom vizinho, passa fácil';
+  const n = a.menor === b.menor ? semitons(de, para) : null;
+  if (!n) return 'muda bastante de tom';
+  const quanto = Math.abs(n) === 1 ? 'meio tom' : Math.abs(n) === 2 ? '1 tom' : `${Math.abs(n)} semitons`;
+  return `${n > 0 ? 'sobe' : 'desce'} ${quanto}`;
+}

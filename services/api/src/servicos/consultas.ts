@@ -1,6 +1,6 @@
 import type { Eu } from '@mgb/contratos';
-import { eq } from 'drizzle-orm';
-import { comContexto, type Banco } from '../db/cliente.js';
+import { asc, eq } from 'drizzle-orm';
+import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { igrejas, membros, usuarios } from '../db/esquema/index.js';
 
 /**
@@ -12,11 +12,23 @@ export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
   return comContexto(banco, { usuarioId }, async (tx) => {
     const [usuario] = await tx.select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, avatar: usuarios.avatar, avisosEmail: usuarios.avisosEmail })
       .from(usuarios).where(eq(usuarios.id, usuarioId));
-    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor })
+    const lista = await tx.select({ id: igrejas.id, nome: igrejas.nome, papel: membros.papel, cor: igrejas.cor, instrumentos: membros.instrumentos })
       .from(membros)
       .innerJoin(igrejas, eq(igrejas.id, membros.igrejaId))
       .where(eq(membros.usuarioId, usuarioId))
       .orderBy(igrejas.nome);
     return { usuario: usuario!, igrejas: lista };
   });
+}
+
+/** Pessoas da igreja com papel e instrumentos, por nome. Roda dentro de comContexto da igreja. */
+export function listarMembros(tx: Transacao, igrejaId: string) {
+  return tx.select({
+    id: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome,
+    papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar,
+  })
+    .from(membros)
+    .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(eq(membros.igrejaId, igrejaId))
+    .orderBy(asc(usuarios.nome));
 }

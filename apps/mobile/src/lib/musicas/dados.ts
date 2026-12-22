@@ -1,4 +1,4 @@
-import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type Tema, type VersaoMusica } from '@mgb/contratos';
+import { pulsosDoCompasso, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica } from '@mgb/contratos';
 
 export { pulsosDoCompasso };
 
@@ -74,7 +74,8 @@ export const tomSugerido = (m: Musica, v: VersaoMusica | null) => v?.tom ?? m.to
 
 /** "Ao vivo · Banda Tal · 72 BPM · 6/8 · 5:12" */
 export function resumoVersao(v: Pick<VersaoMusica, 'nome' | 'interprete' | 'bpm'> & Partial<Pick<VersaoMusica, 'compasso' | 'duracaoSegundos'>>): string {
-  return [v.nome, v.interprete, v.bpm && `${v.bpm} BPM`, v.compasso, v.duracaoSegundos && duracaoTexto(v.duracaoSegundos)].filter(Boolean).join(' · ');
+  // Sem nome próprio, a versão leva o do artista: não repete.
+  return [v.nome, v.interprete !== v.nome && v.interprete, v.bpm && `${v.bpm} BPM`, v.compasso, v.duracaoSegundos && duracaoTexto(v.duracaoSegundos)].filter(Boolean).join(' · ');
 }
 
 /** Segundos da música pelo mapa. Nulo se falta o BPM ou os compassos de alguma parte. */
@@ -82,4 +83,83 @@ export function duracaoDoMapa(mapa: ParteMapa[], bpm: number | null, compasso: s
   if (!bpm || mapa.length === 0 || mapa.some((p) => !p.compassos)) return null;
   const compassos = mapa.reduce((s, p) => s + p.vezes * p.compassos!, 0);
   return Math.round((compassos * pulsosDoCompasso(compasso) * 60) / bpm);
+}
+
+/** "Sugerida por Ana" ou "Sugerida por Ana, Beto e mais 2". */
+export function textoSugestao(s: SugestaoMusica | null | undefined): string | null {
+  if (!s?.por.length) return null;
+  const nomes = s.por.map((p) => p.nome.split(' ')[0]);
+  if (nomes.length <= 2) return `Sugerida por ${nomes.join(' e ')}`;
+  return `Sugerida por ${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
+}
+
+/** As que a banda pediu, da mais pedida para a menos. */
+export const sugeridas = (lista: Musica[]): Musica[] =>
+  lista.filter((m) => m.sugestao?.por.length).sort((a, b) => b.sugestao!.por.length - a.sugestao!.por.length);
+
+const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const diasEntre = (antes: Date, depois: Date) => Math.round((inicioDoDia(depois) - inicioDoDia(antes)) / 86_400_000);
+
+/** "hoje", "ontem", "há 5 dias", "há 3 semanas", "há 4 meses". */
+export function haQuanto(iso: string, agora: Date): string {
+  const dias = Math.max(0, diasEntre(new Date(iso), agora));
+  if (dias < 2) return dias === 0 ? 'hoje' : 'ontem';
+  if (dias < 14) return `há ${dias} dias`;
+  if (dias < 60) return `há ${Math.floor(dias / 7)} semanas`;
+  if (dias < 365) return `há ${Math.floor(dias / 30)} meses`;
+  const anos = Math.floor(dias / 365);
+  return `há ${anos} ${anos === 1 ? 'ano' : 'anos'}`;
+}
+
+/** "Tocada há 3 semanas em A · 4 vezes em 6 meses · marcada para 28/12". Nulo se a música nunca entrou em culto. */
+export function textoUso(uso: UsoMusica | undefined, agora = new Date()): string | null {
+  if (!uso) return null;
+  const partes = [
+    uso.ultimaVez && `Tocada ${haQuanto(uso.ultimaVez, agora)}${uso.ultimoTom ? ` em ${uso.ultimoTom}` : ''}`,
+    uso.vezesRecentes > 1 && `${uso.vezesRecentes} vezes em 6 meses`,
+    uso.proximaVez && `marcada para ${new Date(uso.proximaVez).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`,
+  ].filter(Boolean).join(' · ');
+  return partes ? partes[0]!.toUpperCase() + partes.slice(1) : null;
+}
+
+/** Dias sem tocar para a música entrar em "Faz tempo que não toca". */
+export const DIAS_FAZ_TEMPO = 45;
+
+/** As que a igreja já tocou, não toca há um tempo e não estão marcadas, da mais esquecida para a mais recente. */
+export function fazTempo(lista: Musica[], agora = new Date()): Musica[] {
+  return lista
+    .filter((m) => m.uso?.ultimaVez && !m.uso.proximaVez && diasEntre(new Date(m.uso.ultimaVez), agora) >= DIAS_FAZ_TEMPO)
+    .sort((a, b) => a.uso!.ultimaVez!.localeCompare(b.uso!.ultimaVez!));
+}
+
+/** Tempo de música do repertório. Usa a duração da versão ou, sem ela, a conta pelo mapa da canção. */
+export function tempoDoRepertorio(versoes: (Pick<VersaoMusica, 'duracaoSegundos' | 'mapa' | 'bpm' | 'compasso'> | null | undefined)[]): { segundos: number; semTempo: number } {
+  const tempos = versoes.map((v) => (v ? v.duracaoSegundos ?? duracaoDoMapa(v.mapa, v.bpm, v.compasso) : null));
+  return { segundos: tempos.reduce<number>((s, t) => s + (t ?? 0), 0), semTempo: tempos.filter((t) => t === null).length };
+}
+
+/** "Cerca de 24 min de música, sem contar 2 que não têm duração". Nulo se nenhuma tem. */
+export function textoTempo({ segundos, semTempo }: { segundos: number; semTempo: number }): string | null {
+  if (segundos === 0) return null;
+  const min = Math.max(1, Math.round(segundos / 60));
+  const quanto = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+  return `Cerca de ${quanto} de música${semTempo ? `, sem contar ${semTempo} que não ${semTempo === 1 ? 'tem' : 'têm'} duração` : ''}`;
+}
+
+/**
+ * Grupos de músicas com o mesmo nome, sem contar acento, pontuação e o que vem entre parênteses.
+ * Só entram grupos com alguma música da igreja, porque só ela pode ser juntada. Em cada grupo,
+ * a mais indicada para ficar vem primeiro: a mais tocada, depois a com mais versões.
+ */
+export function mesmoNome(lista: Musica[]): Musica[][] {
+  const chave = (t: string) => simples(t).replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const grupos = new Map<string, Musica[]>();
+  for (const m of lista) {
+    const c = chave(m.titulo) || simples(m.titulo);
+    grupos.set(c, [...(grupos.get(c) ?? []), m]);
+  }
+  const vezes = (m: Musica) => (m.uso?.vezesRecentes ?? 0) + (m.uso?.proximaVez ? 1 : 0);
+  return [...grupos.values()]
+    .filter((g) => g.length > 1 && g.some((m) => m.camada === 'igreja'))
+    .map((g) => [...g].sort((a, b) => vezes(b) - vezes(a) || b.versoes.length - a.versoes.length));
 }

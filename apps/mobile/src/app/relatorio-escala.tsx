@@ -1,0 +1,93 @@
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Avatar } from '@/lib/avatar';
+import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { useIgreja } from '@/lib/igreja-atual';
+import { Pilulas } from '@/lib/pilulas';
+import { PERIODOS, fraseDaPessoa, respostasDaPessoa, resumoDoTico, sobrecarregados } from '@/lib/relatorio-escala';
+import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+type Periodo = (typeof PERIODOS)[number]['valor'];
+
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+/** Quem tocou quanto: para a liderança equilibrar o rodízio. */
+export default function TelaRelatorioEscala() {
+  const params = useLocalSearchParams<{ igrejaId?: string }>();
+  const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
+  const [periodo, setPeriodo] = useState<Periodo>('90');
+  const rel = useQuery({
+    queryKey: ['relatorio-escala', igrejaId, periodo],
+    queryFn: () => api.relatorioEscala(token!, igrejaId!, Number(periodo)),
+    enabled: !!token && !!igrejaId && lider,
+  });
+  const r = rel.data;
+  const muito = r ? sobrecarregados(r) : new Set<string>();
+  const maximo = Math.max(1, ...(r?.pessoas.map((p) => p.vezes) ?? [1]));
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Quem tocou quanto', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!carregando && !lider ? (
+        <TicoDiz>Esse relatório é só para a liderança.</TicoDiz>
+      ) : (
+        <>
+          <Pilulas opcoes={[...PERIODOS]} valor={periodo} aoEscolher={setPeriodo} />
+          {rel.isError && <Texto>{rel.error.message}</Texto>}
+          {r && <TicoDiz>{resumoDoTico(r)}</TicoDiz>}
+          {r && r.pessoas.length > 0 && (
+            <Cartao titulo="Pessoas">
+              {r.pessoas.map((p) => (
+                <View key={p.membroId} style={estilos.linha}>
+                  <Avatar nome={p.nome} pixel={p.avatar} tamanho={40} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <View style={estilos.topo}>
+                      <Text style={estilos.nome}>{p.nome}</Text>
+                      {muito.has(p.membroId) && <Etiqueta tom="ambar">tocando demais</Etiqueta>}
+                      {p.vezes === 0 && <Etiqueta tom="marca">chamar</Etiqueta>}
+                    </View>
+                    <View style={estilos.trilho}>
+                      <View style={[estilos.barra, { width: `${(p.vezes / maximo) * 100}%` }]} />
+                    </View>
+                    <Text style={estilos.frase}>{fraseDaPessoa(p)}</Text>
+                    {(respostasDaPessoa(p).length > 0 || p.ultima) && (
+                      <Text style={estilos.meta}>
+                        {[...respostasDaPessoa(p), p.ultima ? `última: ${dataCurta(p.ultima)}` : null].filter(Boolean).join(' · ')}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              ))}
+            </Cartao>
+          )}
+          {r && r.funcoes.length > 0 && (
+            <Cartao titulo="Funções">
+              <View style={estilos.funcoes}>
+                {r.funcoes.map((f) => <Etiqueta key={f.funcao}>{`${f.funcao}: ${f.vezes}`}</Etiqueta>)}
+              </View>
+              {r.convidados > 0 && (
+                <Texto suave>{`${r.convidados === 1 ? '1 vez' : `${r.convidados} vezes`} com gente de fora.`}</Texto>
+              )}
+            </Cartao>
+          )}
+        </>
+      )}
+    </Tela>
+  );
+}
+
+const estilos = StyleSheet.create({
+  linha: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.p },
+  topo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, flexWrap: 'wrap' },
+  nome: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.texto },
+  trilho: { height: 8, borderRadius: raio.pilula, backgroundColor: cores.campoBorda, overflow: 'hidden' },
+  barra: { height: 8, borderRadius: raio.pilula, backgroundColor: cores.primaria },
+  frase: { fontFamily: fontes.texto, fontSize: 14, color: cores.texto },
+  meta: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
+  funcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+});

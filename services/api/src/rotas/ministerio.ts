@@ -2,15 +2,22 @@ import {
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { RelatorioEscala } from '@mgb/contratos';
+import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
+import { roteiroMomentos } from '../db/esquema/index.js';
+import { momentosDoCulto } from '../servicos/roteiro.js';
+import { relatorioEscala } from '../servicos/relatorio.js';
+import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
 import {
-  cultos, escalas, indisponibilidades, membros, ministerios,
+  cultos, escalas, igrejas, indisponibilidades, membros, ministerios, usuarios,
 } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
+import { mensagensDeMudanca, type EscaladoAvisavel } from '../servicos/avisos.js';
+import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
@@ -30,7 +37,22 @@ async function meuMembroId(tx: Transacao, ctx: Ctx): Promise<string> {
   return m!.id;
 }
 
-export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
+/** Escalados (membros) do culto que querem e-mail, menos quem fez a mudança. */
+async function escaladosAvisaveis(tx: Transacao, cultoId: string, exceto: string): Promise<EscaladoAvisavel[]> {
+  return tx.select({
+    escala_id: escalas.id, usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, funcao: escalas.funcao,
+  }).from(escalas)
+    .innerJoin(membros, eq(membros.id, escalas.membroId))
+    .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(and(eq(escalas.cultoId, cultoId), ne(escalas.confirmacao, 'recusado'), eq(usuarios.avisosEmail, true), ne(usuarios.id, exceto)))
+    .orderBy(asc(escalas.criadoEm));
+}
+
+export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string }> = async (app, opcoes) => {
+  /** Manda sem segurar a resposta; falha de e-mail vai para o log. */
+  const enviarTodas = (lista: Mensagem[]) => {
+    for (const m of lista) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'aviso de mudança não saiu'));
+  };
   app.addHook('onRequest', app.exigirLogin);
 
   // ---------- Cultos ----------
@@ -98,20 +120,32 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const b = req.body;
-    const culto = await comContexto(app.banco, ctx, async (tx) => {
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [antes] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId)).for('update');
+      if (!antes) return null;
       const [c] = await tx.update(cultos).set({
         ...(b.data !== undefined && { data: new Date(b.data) }),
         ...(b.local !== undefined && { local: b.local || null }),
         ...(b.tipo !== undefined && { tipo: b.tipo }),
         ...(b.titulo !== undefined && { titulo: b.titulo || null }),
       }).where(eq(cultos.id, req.params.cultoId)).returning();
-      if (!c) return null;
-      await auditar(tx, ctx, 'alterar', 'cultos', c.id, { ...b, tipo: c.tipo });
+      await auditar(tx, ctx, 'alterar', 'cultos', c!.id, { ...b, tipo: c!.tipo });
       const verContato = PAPEIS_GESTAO.includes(ctx.papel);
-      return (await listarCultos(tx, c.data, c.data, { verContato })).find((x) => x.id === c.id)!;
+      const culto = (await listarCultos(tx, c!.data, c!.data, { verContato })).find((x) => x.id === c!.id)!;
+      // Avisa a escala só quando muda quando ou onde, e o culto ainda vai acontecer.
+      const mudou = antes.data.getTime() !== c!.data.getTime() || (antes.local ?? null) !== (c!.local ?? null);
+      if (!mudou || c!.data <= new Date()) return { culto, mensagens: [] };
+      const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
+      const mensagens = mensagensDeMudanca({
+        tipo: 'mudou', igreja: igreja?.nome ?? '', culto: { id: c!.id, tipo_evento: c!.tipo, titulo: c!.titulo },
+        antes: { data: antes.data, local: antes.local }, depois: { data: c!.data, local: c!.local },
+        pessoas: await escaladosAvisaveis(tx, c!.id, ctx.usuarioId), urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
+      });
+      return { culto, mensagens };
     });
-    if (!culto) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
-    return culto;
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    enviarTodas(r.mensagens);
+    return r.culto;
   });
 
   app.delete('/igrejas/:igrejaId/cultos/:cultoId', {
@@ -124,14 +158,21 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    const apagou = await comContexto(app.banco, ctx, async (tx) => {
-      const [c] = await tx.delete(cultos).where(eq(cultos.id, req.params.cultoId))
-        .returning({ id: cultos.id, data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo });
-      if (!c) return false;
+    const mensagens = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId)).for('update');
+      if (!c) return null;
+      // Antes de apagar: a escala sai junto com o culto.
+      const pessoas = c.data > new Date() ? await escaladosAvisaveis(tx, c.id, ctx.usuarioId) : [];
+      const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
+      await tx.delete(cultos).where(eq(cultos.id, c.id));
       await auditar(tx, ctx, 'apagar', 'cultos', c.id, { data: c.data.toISOString(), tipo: c.tipo, titulo: c.titulo });
-      return true;
+      return mensagensDeMudanca({
+        tipo: 'cancelado', igreja: igreja?.nome ?? '', culto: { id: c.id, tipo_evento: c.tipo, titulo: c.titulo },
+        antes: { data: c.data, local: c.local }, pessoas, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
+      });
     });
-    if (!apagou) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    if (!mensagens) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    enviarTodas(mensagens);
     return res.code(204).send(null);
   });
 
@@ -285,6 +326,72 @@ export const rotasMinisterio: FastifyPluginAsyncZod = async (app) => {
     });
     if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { membroIds: ids };
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/roteiro', {
+    schema: {
+      summary: 'Roteiro do culto: os momentos que não são música',
+      description: 'Abertura, oração, palavra, avisos… Cada momento diz quantas músicas do repertório vêm antes dele (posicao).',
+      tags: ['ministério'], operationId: 'verRoteiro', security: seguranca,
+      params: ParamCulto,
+      response: { 200: Roteiro, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, req.params.cultoId));
+      return c ? momentosDoCulto(tx, c.id) : null;
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return { momentos: r };
+  });
+
+  app.put('/igrejas/:igrejaId/cultos/:cultoId/roteiro', {
+    schema: {
+      summary: 'Montar o roteiro do culto (liderança)',
+      description: 'Troca todos os momentos pelos enviados, na ordem da lista. As músicas continuam no repertório.',
+      tags: ['ministério'], operationId: 'definirRoteiro', security: seguranca,
+      params: ParamCulto, body: DefinirRoteiro,
+      response: { 200: Roteiro, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select({ id: cultos.id, data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo })
+        .from(cultos).where(eq(cultos.id, req.params.cultoId));
+      if (!c) return null;
+      await tx.delete(roteiroMomentos).where(eq(roteiroMomentos.cultoId, c.id));
+      if (req.body.momentos.length) {
+        await tx.insert(roteiroMomentos).values(req.body.momentos.map((m, ordem) => ({
+          igrejaId: ctx.igrejaId, cultoId: c.id, ordem, posicao: m.posicao, titulo: m.titulo,
+          duracaoMin: m.duracaoMin ?? null, responsavel: m.responsavel || null, notas: m.notas || null,
+        })));
+      }
+      await auditar(tx, ctx, 'definir_roteiro', 'cultos', c.id, {
+        data: c.data.toISOString(), tipo: c.tipo, titulo: c.titulo, momentos: req.body.momentos.length,
+      });
+      return momentosDoCulto(tx, c.id);
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return { momentos: r };
+  });
+
+  app.get('/igrejas/:igrejaId/relatorio-escala', {
+    schema: {
+      summary: 'Quem tocou quanto nos últimos dias (liderança)',
+      description: 'Para cada pessoa da igreja: quantas vezes foi escalada, quantas confirmou, recusou ou ficou sem resposta, '
+        + 'em quais funções e quando tocou por último. Quem não tocou aparece com zero. Conta só cultos que já passaram.',
+      tags: ['ministério'], operationId: 'relatorioEscala', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(365).default(90) }),
+      response: { 200: RelatorioEscala, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => relatorioEscala(tx, ctx.igrejaId, req.query.dias));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/sugestao', {

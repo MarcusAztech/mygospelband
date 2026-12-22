@@ -3,15 +3,20 @@ import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
-import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
+import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
+import { RelatorioEscala } from '@mgb/contratos';
+import { ListaRecados, Recado } from '@mgb/contratos';
+import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
 import { type AlterarCulto, type TipoEvento } from '@mgb/contratos';
+import { Membro, type PapelMembro } from '@mgb/contratos';
+import { MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
 import { z } from 'zod';
 import { guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
@@ -116,6 +121,13 @@ export const api = {
   musicasDaIgreja: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas?limite=1000`, ListaMusicas, { token }),
   membros: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/membros`, ListaMembros, { token }),
+  mudarNome: (token: string, nome: string) => pedir('/v1/eu/nome', MudarNome, { metodo: 'PUT', corpo: { nome }, token }),
+  definirMeusInstrumentos: (token: string, igrejaId: string, instrumentos: InstrumentoContrato[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/instrumentos`, MeusInstrumentos, { metodo: 'PUT', corpo: { instrumentos }, token }),
+  alterarPapel: (token: string, igrejaId: string, membroId: string, papel: PapelMembro) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}`, Membro, { metodo: 'PATCH', corpo: { papel }, token }),
+  removerMembro: (token: string, igrejaId: string, membroId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}`, z.null(), { metodo: 'DELETE', token }),
   // ---------- Ensino ----------
   trilhas: () => pedir('/v1/trilhas', ListaTrilhas),
   treino: (token: string, igrejaId: string, cultoId: string, musicaId: string, instrumento: InstrumentoEnsino) =>
@@ -164,6 +176,22 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades/${id}`, z.null(), { metodo: 'DELETE', token }),
   historico: (token: string, igrejaId: string, antes?: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/historico?limite=40${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`, ListaHistorico, { token }),
+  cultosDoPeriodo: (token: string, igrejaId: string, de: string, ate: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`, ListaCultos, { token }),
+  roteiro: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/roteiro`, Roteiro, { token }),
+  definirRoteiro: (token: string, igrejaId: string, cultoId: string, momentos: MomentoRoteiro[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/roteiro`, Roteiro, { metodo: 'PUT', corpo: { momentos }, token }),
+  recados: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
+  criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados`, Recado, { metodo: 'POST', corpo: { texto, fixado, avisarPorEmail }, token }),
+  fixarRecado: (token: string, igrejaId: string, recadoId: string, fixado: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.object({ fixado: z.boolean() }), { metodo: 'PATCH', corpo: { fixado }, token }),
+  apagarRecado: (token: string, igrejaId: string, recadoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.null(), { metodo: 'DELETE', token }),
+  relatorioEscala: (token: string, igrejaId: string, dias: number) =>
+    pedir(`/v1/igrejas/${igrejaId}/relatorio-escala?dias=${dias}`, RelatorioEscala, { token }),
   gerarCultos: (token: string, igrejaId: string, ministerioId: string, semanas: number, escalar: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/cultos/gerar`, CultosGerados,
       { metodo: 'POST', corpo: { semanas, escalar }, token }),
@@ -183,8 +211,17 @@ export const api = {
   musica: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { token }),
   criarMusica: (token: string, igrejaId: string, corpo: CriarMusicaIgreja) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica, { metodo: 'POST', corpo, token }),
+  sugerirMusica: (token: string, igrejaId: string, id: string, recado: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/sugestao`, Musica, { metodo: 'PUT', corpo: { recado }, token }),
+  tirarSugestao: (token: string, igrejaId: string, id: string, todas = false) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${id}/sugestao${todas ? '?todas=1' : ''}`, Musica, { metodo: 'DELETE', token }),
+  criarMusicasEmLote: (token: string, igrejaId: string, itens: CriarMusicasEmLote['itens']) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/lote`, MusicasCriadas, { metodo: 'POST', corpo: { itens }, token }),
   alterarMusica: (token: string, igrejaId: string, id: string, corpo: SalvarMusica) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { metodo: 'PUT', corpo, token }),
+  /** Junta a repetida na que fica. A repetida é apagada. */
+  juntarMusicas: (token: string, igrejaId: string, ficaId: string, repetidaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${ficaId}/juntar`, Musica, { metodo: 'POST', corpo: { repetidaId }, token }),
   apagarMusica: (token: string, igrejaId: string, id: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, z.null(), { metodo: 'DELETE', token }),
   /** Cria a versão (sem versaoId) ou altera a que já existe. */

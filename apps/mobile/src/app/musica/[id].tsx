@@ -11,7 +11,8 @@ import { Acao, Aviso, CamposMusica, CamposVersao, Links, paraMusica, paraVersao,
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
 import { LetraDaVersao } from '@/lib/musicas/letra-versao';
 import { PartiturasDaVersao } from '@/lib/musicas/partituras';
-import { NOME_TEMA, resumoVersao } from '@/lib/musicas/dados';
+import { SugestaoDaMusica } from '@/lib/musicas/sugestao';
+import { NOME_TEMA, resumoVersao, textoUso } from '@/lib/musicas/dados';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -40,12 +41,15 @@ export default function PaginaMusica() {
               <Cartao titulo={m.titulo} acao={m.camada === 'igreja' ? <Acao titulo="Editar" aoTocar={() => setEditando('musica')} /> : undefined}>
                 {m.autores.length > 0 && <Texto>{m.autores.join(', ')}</Texto>}
                 <Texto suave>{[m.tomOriginal && `Tom original ${m.tomOriginal}`, m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ') || 'Tom original não informado'}</Texto>
+                <Texto suave>{textoUso(m.uso) ?? 'Ainda não entrou no repertório de nenhum culto.'}</Texto>
                 {m.temas.length > 0 && (
                   <View style={estilos.fila}>{m.temas.map((t) => <Etiqueta key={t} tom="marca">{NOME_TEMA[t as keyof typeof NOME_TEMA] ?? t}</Etiqueta>)}</View>
                 )}
                 <Texto suave>{`Origem: ${m.origemDeclarada}`}</Texto>
               </Cartao>
             )}
+
+          <SugestaoDaMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} />
 
           {m.versoes.map((v) => (editando === v.id
             ? <EditarVersao key={v.id} musica={m} versao={v} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />

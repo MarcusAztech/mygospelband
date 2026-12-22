@@ -135,13 +135,22 @@ export default function Ministerio() {
         </Cartao>
       )}
 
+      {igrejaId && (
+        <Botao secundario titulo="Escala do mês" onPress={() => router.push({ pathname: '/escala-mes', params: { igrejaId } })} />
+      )}
       {lider && (
         <View style={{ gap: espaco.p }}>
           <Botao titulo="Novo ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />
           <Botao secundario titulo="Instrumentos da igreja" onPress={() => router.push({ pathname: '/instrumentos', params: { igrejaId: igrejaId! } })} />
           <Botao secundario titulo="Novo culto ou ensaio" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
+          <Botao secundario titulo="Pessoas da igreja e papéis" onPress={() => router.push({ pathname: '/membros', params: { igrejaId: igrejaId! } })} />
+          <Botao secundario titulo="Mural de recados" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })} />
+          <Botao secundario titulo="Quem tocou quanto" onPress={() => router.push({ pathname: '/relatorio-escala', params: { igrejaId: igrejaId! } })} />
           <Botao secundario titulo="Histórico: quem fez o quê" onPress={() => router.push({ pathname: '/historico', params: { igrejaId: igrejaId! } })} />
         </View>
+      )}
+      {!lider && igrejaId && (
+        <Botao secundario titulo="Mural de recados" onPress={() => router.push({ pathname: '/recados', params: { igrejaId } })} />
       )}
     </Tela>
   );

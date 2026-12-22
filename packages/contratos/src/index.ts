@@ -12,6 +12,7 @@ export * from './partitura.js';
 export * from './musicas.js';
 export * from './prontidao.js';
 export * from './comunidade.js';
+export * from './roteiro.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),
@@ -57,11 +58,26 @@ export type Sessao = z.infer<typeof Sessao>;
 export const PapelMembro = z.enum(['lider', 'musico', 'aluno', 'professor', 'admin']);
 export type PapelMembro = z.infer<typeof PapelMembro>;
 
+export const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria', 'outro']);
+export type Instrumento = z.infer<typeof Instrumento>;
+
 export const Eu = z.object({
   usuario: Usuario.extend({ avatar: z.string().nullable(), avisosEmail: z.boolean() }),
-  igrejas: z.array(z.object({ id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable() })),
+  igrejas: z.array(z.object({
+    id: z.uuid(), nome: z.string(), papel: PapelMembro, cor: z.string().nullable(),
+    /** O que eu toco nesta igreja (eu mesmo marco; o rodízio usa quando o culto não é de um ministério). */
+    instrumentos: z.array(Instrumento),
+  })),
 });
 export type Eu = z.infer<typeof Eu>;
+
+export const MudarNome = z.object({ nome: z.string().trim().min(2).max(80) });
+export type MudarNome = z.infer<typeof MudarNome>;
+
+export const MeusInstrumentos = z.object({
+  instrumentos: z.array(Instrumento).max(7).refine((l) => new Set(l).size === l.length, { message: 'Instrumento repetido.' }),
+});
+export type MeusInstrumentos = z.infer<typeof MeusInstrumentos>;
 
 // ---------- Igrejas, convites e membros ----------
 
@@ -85,8 +101,6 @@ export type Convite = z.infer<typeof Convite>;
 export const AceitarConvite = z.object({ codigo: z.string().trim().min(4).max(32) });
 export type AceitarConvite = z.infer<typeof AceitarConvite>;
 
-export const Instrumento = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria', 'outro']);
-export type Instrumento = z.infer<typeof Instrumento>;
 
 export const Membro = z.object({
   id: z.uuid(),
@@ -100,6 +114,10 @@ export type Membro = z.infer<typeof Membro>;
 
 export const ListaMembros = z.object({ itens: z.array(Membro) });
 export type ListaMembros = z.infer<typeof ListaMembros>;
+
+/** Liderança muda o papel de alguém. "admin" só quem já é admin pode dar. */
+export const AlterarPapel = z.object({ papel: PapelMembro });
+export type AlterarPapel = z.infer<typeof AlterarPapel>;
 
 // ---------- Ministério: cultos, escala, repertório e indisponibilidade ----------
 
@@ -444,3 +462,52 @@ export type PreferenciasAvisos = z.infer<typeof PreferenciasAvisos>;
 export const LinkAgenda = z.object({ url: z.string().nullable() });
 export type LinkAgenda = z.infer<typeof LinkAgenda>;
 export * from './telao.js';
+
+/** Quem tocou quanto num período: para a liderança equilibrar o rodízio. */
+export const RelatorioEscala = z.object({
+  de: z.iso.datetime({ offset: true }),
+  ate: z.iso.datetime({ offset: true }),
+  /** Cultos, ensaios e eventos no período. */
+  cultos: z.number().int(),
+  pessoas: z.array(z.object({
+    membroId: z.uuid(),
+    nome: z.string(),
+    avatar: z.string().nullable(),
+    vezes: z.number().int(),
+    confirmou: z.number().int(),
+    recusou: z.number().int(),
+    semResposta: z.number().int(),
+    /** Funções em que tocou, da mais frequente para a menos. */
+    funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
+    ultima: z.iso.datetime({ offset: true }).nullable(),
+  })),
+  /** Quantas vezes cada função foi escalada (convidados de fora entram aqui). */
+  funcoes: z.array(z.object({ funcao: z.string(), vezes: z.number().int() })),
+  convidados: z.number().int(),
+});
+export type RelatorioEscala = z.infer<typeof RelatorioEscala>;
+
+/** Recado da liderança no mural da igreja. */
+export const Recado = z.object({
+  id: z.uuid(),
+  texto: z.string(),
+  fixado: z.boolean(),
+  criadoEm: z.iso.datetime({ offset: true }),
+  /** Quem escreveu; null se a conta foi apagada. */
+  autor: z.object({ nome: z.string(), avatar: z.string().nullable() }).nullable(),
+});
+export type Recado = z.infer<typeof Recado>;
+
+export const ListaRecados = z.object({ itens: z.array(Recado) });
+export type ListaRecados = z.infer<typeof ListaRecados>;
+
+export const CriarRecado = z.object({
+  texto: z.string().trim().min(2).max(1000),
+  fixado: z.boolean().default(false),
+  /** Manda também por e-mail para quem deixou os avisos ligados. */
+  avisarPorEmail: z.boolean().default(false),
+});
+export type CriarRecado = z.infer<typeof CriarRecado>;
+
+export const AlterarRecado = z.object({ fixado: z.boolean() });
+export type AlterarRecado = z.infer<typeof AlterarRecado>;

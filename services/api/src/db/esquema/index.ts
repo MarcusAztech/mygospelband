@@ -6,3 +6,6 @@ export * from './pratica.js';
 export * from './operacao.js';
 export * from './ensino.js';
 export * from './prontidao.js';
+export * from './sugestoes.js';
+export * from './recados.js';
+export * from './roteiro.js';

@@ -142,3 +142,91 @@ export function iniciarAvisos(banco: Banco, o: OpcoesAvisos, intervaloMs = 60_00
   t.unref?.();
   return () => clearInterval(t);
 }
+
+/** Quem está na escala de um culto que mudou ou foi cancelado (e quer receber e-mail). */
+export interface EscaladoAvisavel {
+  escala_id: string;
+  usuario_id: string;
+  email: string;
+  nome: string;
+  funcao: string;
+}
+
+/**
+ * E-mail na hora em que a liderança muda a data/local ou cancela. Uma mensagem por pessoa,
+ * juntando as funções dela no mesmo culto.
+ */
+export function mensagensDeMudanca(o: {
+  tipo: 'mudou' | 'cancelado';
+  igreja: string;
+  culto: { id: string; tipo_evento: 'culto' | 'ensaio' | 'evento'; titulo: string | null };
+  antes: { data: Date | string; local: string | null };
+  depois?: { data: Date | string; local: string | null };
+  pessoas: EscaladoAvisavel[];
+  urlPublica: string;
+  segredo: string;
+}): Mensagem[] {
+  const chamar = comoChamar(o.culto);
+  const porPessoa = new Map<string, EscaladoAvisavel & { funcoes: string[] }>();
+  for (const p of o.pessoas) {
+    const atual = porPessoa.get(p.usuario_id) ?? { ...p, funcoes: [] };
+    atual.funcoes.push(p.funcao);
+    porPessoa.set(p.usuario_id, atual);
+  }
+  const quandoAntes = dataPorExtenso(o.antes.data);
+  return [...porPessoa.values()].map((p) => {
+    const l = linksDoAviso(o.urlPublica, o.segredo, { escala_id: p.escala_id, usuario_id: p.usuario_id, culto_id: o.culto.id });
+    const primeiro = p.nome.split(' ')[0];
+    const funcoes = p.funcoes.join(' e ');
+    const rodape = `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`;
+    if (o.tipo === 'cancelado') {
+      return {
+        para: p.email,
+        assunto: `Cancelado: ${chamar.curto} de ${quandoAntes}`,
+        texto: `Oi, ${primeiro}!\n\nA liderança da ${o.igreja} cancelou ${chamar.no.replace(/^no /, 'o ')} de ${quandoAntes}`
+          + `${o.antes.local ? ` (${o.antes.local})` : ''}, em que você ia tocar ${funcoes}.\n\nVocê não precisa ir.${rodape}`,
+      };
+    }
+    const depois = o.depois!;
+    const mudouData = new Date(depois.data).getTime() !== new Date(o.antes.data).getTime();
+    const quandoDepois = dataPorExtenso(depois.data);
+    const linhas = mudouData ? `Antes: ${quandoAntes}\nAgora: ${quandoDepois}` : `Quando: ${quandoDepois}`;
+    const onde = depois.local !== o.antes.local
+      ? `\nOnde: ${depois.local ?? 'a confirmar'}${o.antes.local ? ` (antes: ${o.antes.local})` : ''}`
+      : depois.local ? `\nOnde: ${depois.local}` : '';
+    return {
+      para: p.email,
+      assunto: mudouData ? `Mudou o horário: ${chamar.curto} agora é ${quandoDepois}` : `Mudou o local: ${chamar.curto} de ${quandoDepois}`,
+      texto: `Oi, ${primeiro}!\n\nA liderança da ${o.igreja} mudou ${chamar.no.replace(/^no /, 'o ')} em que você está na escala (${funcoes}).\n\n`
+        + `${linhas}${onde}\n\nSe não puder mais, avise por aqui para a liderança se organizar:\n${l.responder}\n\n`
+        + `Repertório e escala completa: ${l.culto}${rodape}`,
+    };
+  });
+}
+
+/** Link para parar os avisos por e-mail, assinado, sem login. */
+export function linkParar(urlPublica: string, segredo: string, usuarioId: string): string {
+  return `${urlPublica.replace(/\/$/, '')}/v1/avisos/parar?u=${usuarioId}&t=${assinar(segredo, 'parar', usuarioId)}`;
+}
+
+/** Um e-mail por pessoa com o recado da liderança. */
+export function mensagensDoRecado(o: {
+  igreja: string;
+  autor: string;
+  texto: string;
+  pessoas: { usuario_id: string; email: string; nome: string }[];
+  urlPublica: string;
+  segredo: string;
+}): Mensagem[] {
+  const base = o.urlPublica.replace(/\/$/, '');
+  const resumo = o.texto.replace(/\s+/g, ' ').trim();
+  const corte = resumo.length > 60 ? resumo.slice(0, 58).replace(/\s+\S*$/, '').replace(/[,.;:]$/, '') : resumo;
+  const assunto = `Recado da liderança: ${corte}${corte === resumo ? '' : '…'}`;
+  return o.pessoas.map((p) => ({
+    para: p.email,
+    assunto,
+    texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.autor} deixou um recado no mural da ${o.igreja}:\n\n${o.texto}\n\n`
+      + `Veja o mural: ${base}/recados`
+      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+  }));
+}

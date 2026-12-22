@@ -1,12 +1,13 @@
 import {
-  AceitarConvite, Convite, CriarConvite, CriarIgreja, Erro, IdentidadeIgreja, IgrejaCriada, ListaMembros,
+  AceitarConvite, AlterarPapel, Convite, CriarConvite, CriarIgreja, Erro, IdentidadeIgreja, IgrejaCriada, ListaMembros, Membro,
 } from '@mgb/contratos';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { comContexto } from '../db/cliente.js';
+import { comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, convites, igrejas, membros, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { listarMembros } from '../servicos/consultas.js';
 import { gerarCodigoConvite, paraSubdominio, sufixoAleatorio } from '../servicos/texto.js';
 
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -126,15 +127,82 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
-    const itens = await comContexto(app.banco, ctx, (tx) =>
-      tx.select({
-        id: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome,
-        papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar,
-      })
-        .from(membros)
-        .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-        .where(eq(membros.igrejaId, ctx.igrejaId))
-        .orderBy(asc(usuarios.nome)));
-    return { itens };
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarMembros(tx, ctx.igrejaId)) };
+  });
+
+  /** Quantas pessoas da liderança sobram se este membro deixar de ser liderança (dentro da transação). */
+  const lideresSemEle = async (tx: Transacao, membroId: string) => {
+    const r = await tx.select({ n: count() }).from(membros)
+      .where(and(inArray(membros.papel, PAPEIS_GESTAO), ne(membros.id, membroId)));
+    return r[0]?.n ?? 0;
+  };
+  const SEM_LIDER = { erro: 'sem_lideranca', mensagem: 'A igreja não pode ficar sem liderança. Passe a liderança para outra pessoa antes.' };
+
+  app.patch('/igrejas/:igrejaId/membros/:membroId', {
+    schema: {
+      summary: 'Muda o papel de um membro (só liderança)',
+      description: 'A igreja precisa continuar com pelo menos uma pessoa na liderança. Só um administrador dá o papel de administrador.',
+      tags: ['igrejas'], operationId: 'alterarPapelMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }), body: AlterarPapel,
+      response: { 200: Membro, 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    if (req.body.papel === 'admin' && ctx.papel !== 'admin') {
+      return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só um administrador pode dar o papel de administrador.' });
+    }
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select().from(membros).where(eq(membros.id, req.params.membroId)).for('update');
+      if (!m) return 'nao_achou' as const;
+      if (m.papel === 'admin' && ctx.papel !== 'admin') return 'proibido' as const;
+      const deixaLideranca = PAPEIS_GESTAO.includes(m.papel) && !PAPEIS_GESTAO.includes(req.body.papel);
+      if (deixaLideranca && (await lideresSemEle(tx, m.id)) === 0) return 'sem_lider' as const;
+      await tx.update(membros).set({ papel: req.body.papel }).where(eq(membros.id, m.id));
+      await tx.insert(auditoria).values({
+        igrejaId: ctx.igrejaId, usuarioId: ctx.usuarioId, acao: 'mudar_papel', entidade: 'membros',
+        entidadeId: m.id, depois: { membroId: m.id, de: m.papel, papel: req.body.papel }, via: 'api',
+      });
+      const [u] = await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, m.usuarioId));
+      return { id: m.id, usuarioId: m.usuarioId, nome: u?.nome ?? '', papel: req.body.papel, instrumentos: m.instrumentos, avatar: u?.avatar ?? null };
+    });
+    if (r === 'nao_achou') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Membro não encontrado.' });
+    if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só um administrador muda o papel de outro administrador.' });
+    if (r === 'sem_lider') return res.code(409).send(SEM_LIDER);
+    return r;
+  });
+
+  app.delete('/igrejas/:igrejaId/membros/:membroId', {
+    schema: {
+      summary: 'Tira alguém da igreja (liderança) ou sai da igreja (o próprio membro)',
+      description: 'As escalas da pessoa nesta igreja saem junto. A igreja precisa continuar com pelo menos uma pessoa na liderança.',
+      tags: ['igrejas'], operationId: 'removerMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }),
+      response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const gestao = PAPEIS_GESTAO.includes(ctx.papel);
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select().from(membros).where(eq(membros.id, req.params.membroId)).for('update');
+      if (!m) return 'nao_achou' as const;
+      const proprio = m.usuarioId === ctx.usuarioId;
+      if (!proprio && !gestao) return 'proibido' as const;
+      if (!proprio && m.papel === 'admin' && ctx.papel !== 'admin') return 'proibido' as const;
+      if (PAPEIS_GESTAO.includes(m.papel) && (await lideresSemEle(tx, m.id)) === 0) return 'sem_lider' as const;
+      const [u] = await tx.select({ nome: usuarios.nome }).from(usuarios).where(eq(usuarios.id, m.usuarioId));
+      // O nome vai junto: depois que a pessoa sai, o histórico não acha mais o membro.
+      await tx.insert(auditoria).values({
+        igrejaId: ctx.igrejaId, usuarioId: ctx.usuarioId, acao: proprio ? 'sair' : 'remover', entidade: 'membros',
+        entidadeId: m.id, depois: { membroId: m.id, nome: u?.nome ?? null, papel: m.papel }, via: 'api',
+      });
+      await tx.delete(membros).where(eq(membros.id, m.id));
+      return 'ok' as const;
+    });
+    if (r === 'nao_achou') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Membro não encontrado.' });
+    if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só a liderança tira alguém da igreja.' });
+    if (r === 'sem_lider') return res.code(409).send(SEM_LIDER);
+    return res.code(204).send(null);
   });
 };

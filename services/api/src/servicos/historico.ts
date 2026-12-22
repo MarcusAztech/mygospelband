@@ -45,9 +45,21 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'definir_instrumentos:igrejas': return 'atualizou os instrumentos da igreja';
     case 'criar:convites': return 'gerou um convite para a igreja';
     case 'aceitar_convite:membros': return 'entrou na igreja pelo convite';
+    case 'mudar_papel:membros': return `mudou ${nomeMembro ?? 'alguém'} para ${PAPEL[String(d.papel)] ?? String(d.papel)}`;
+    case 'remover:membros': return `tirou ${texto(d.nome) ?? 'alguém'} da igreja`;
+    case 'sair:membros': return 'saiu da igreja';
+    case 'definir_roteiro:cultos': return `montou o roteiro ${nomeDoEncontro(d.tipo).replace(/^um /, 'do ')}${aspas(d.titulo)}${dataCurta(d.data).replace(' para ', ' de ')}`;
+    case 'criar:recados': return `deixou um recado no mural${d.fixado ? ' (fixado)' : ''}`;
+    case 'fixar:recados': return 'fixou um recado no mural';
+    case 'soltar:recados': return 'soltou um recado do topo do mural';
+    case 'apagar:recados': return 'apagou um recado do mural';
     case 'criar:indisponibilidades': return 'marcou dias em que não pode tocar';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
     case 'definir_repertorio:repertorios': return 'montou o repertório de um culto';
+    case 'sugerir:musicas': return `sugeriu a música${aspas(d.titulo)}`;
+    case 'dispensar_sugestao:musicas': return `tirou das sugestões a música${aspas(d.titulo)}`;
+    case 'juntar:musicas': return `juntou o cadastro repetido da música${aspas(d.titulo)}`;
+    case 'criar_lote:musicas': return d.quantas === 1 ? 'cadastrou 1 música pela lista' : `cadastrou ${Number(d.quantas) || 'várias'} músicas de uma vez`;
     case 'publicar_comunidade:publicacoes': return 'mandou uma música para a comunidade';
     case 'retirar_comunidade:publicacoes': return 'retirou uma música da comunidade';
     case 'salvar_letra:versao_letras': return 'salvou a letra de uma música';
@@ -63,6 +75,8 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
   if (acao === 'apagar') return `apagou ${sujeito}${nome}`;
   return `${acao.replace(/_/g, ' ')} (${sujeito})`;
 }
+
+const PAPEL: Record<string, string> = { lider: 'liderança', admin: 'administração', musico: 'músico', aluno: 'aluno', professor: 'professor' };
 
 function nomeDoEncontro(tipo: unknown): string {
   return tipo === 'ensaio' ? 'um ensaio' : tipo === 'evento' ? 'um evento' : 'um culto';

@@ -156,6 +156,147 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(curta.at(-1).titulo).toBe(titulo);
   });
 
+  it('diz quando a igreja tocou a música, sem contar ensaio nem o que outra igreja tocou', async () => {
+    const nova = async (token: string, ig: string) =>
+      (await pedir(token, 'POST', `/igrejas/${ig}/musicas`, { titulo: `Uso ${rodada}`, origemDeclarada: 'Composição' })).json();
+    const m = await nova(lider, igreja);
+    expect(m.uso).toEqual({ ultimaVez: null, ultimoTom: null, proximaVez: null, vezesRecentes: 0 });
+    const data = (dias: number) => new Date(Date.now() + dias * 864e5).toISOString();
+    const tocar = async (token: string, ig: string, musica: string, quando: string, tons: string[], tipo = 'culto') => {
+      const culto = (await pedir(token, 'POST', `/igrejas/${ig}/cultos`, { data: quando, tipo })).json();
+      const r = await pedir(token, 'PUT', `/igrejas/${ig}/cultos/${culto.id}/repertorio`, { itens: tons.map((tom) => ({ musicaId: musica, tom })) });
+      expect(r.statusCode).toBeLessThan(300);
+    };
+    const [ultima, proxima] = [data(-10), data(5)];
+    await tocar(lider, igreja, m.id, data(-300), ['C']);
+    await tocar(lider, igreja, m.id, data(-40), ['G']);
+    await tocar(lider, igreja, m.id, ultima, ['A', 'B']); // repetida no mesmo culto conta uma vez
+    await tocar(lider, igreja, m.id, data(-1), ['D'], 'ensaio');
+    await tocar(lider, igreja, m.id, proxima, ['E']);
+    await tocar(lider, igreja, m.id, data(12), ['E']);
+    const uso = { ultimaVez: ultima, ultimoTom: 'A', proximaVez: proxima, vezesRecentes: 2 };
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/musicas/${m.id}`)).json().uso).toEqual(uso);
+    const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/musicas?limite=1000`)).json().itens;
+    expect(lista.find((x: { id: string }) => x.id === m.id).uso).toEqual(uso);
+
+    // Música pública tocada por outra igreja: esta não fica sabendo.
+    const publica = lista.find((x: { camada: string }) => x.camada === 'nosso' || x.camada === 'comunidade');
+    await tocar(outro, outraIgreja, publica.id, data(-3), ['F']);
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/musicas/${publica.id}`)).json().uso.ultimoTom).toBe('F');
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${publica.id}`)).json().uso).toEqual(publica.uso);
+    const semLogin = (await app.inject({ method: 'GET', url: '/v1/musicas' })).json().itens;
+    expect(semLogin.every((x: object) => !('uso' in x))).toBe(true);
+  });
+
+  it('cadastra a lista inteira de uma vez, com uma linha no histórico; com um item errado, nada entra', async () => {
+    const titulos = async (token: string, ig: string) =>
+      (await pedir(token, 'GET', `/igrejas/${ig}/musicas?limite=1000`)).json().itens.map((m: { titulo: string }) => m.titulo) as string[];
+    const item = (n: number, extra = {}) => ({ titulo: `Lote ${n} ${rodada}`, origemDeclarada: 'Composição da igreja', ...extra });
+    const errado = await pedir(musico, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: [item(1), item(2, { origemDeclarada: '' })] });
+    expect(errado.statusCode).toBe(400);
+    expect(await titulos(lider, igreja)).not.toContain(`Lote 1 ${rodada}`);
+
+    const certo = await pedir(musico, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: [item(1), item(2, { versao: { nome: 'Banda', interprete: 'Banda', tom: 'F#m', bpm: 70 } })] });
+    expect(certo.statusCode).toBe(201);
+    const { ids } = certo.json();
+    expect(ids).toHaveLength(2);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${ids[1]}`)).json())
+      .toMatchObject({ camada: 'igreja', versoes: [{ interprete: 'Banda', tom: 'F#m', bpm: 70, principal: true, daIgreja: true }] });
+    expect(await titulos(outro, outraIgreja)).not.toContain(`Lote 1 ${rodada}`);
+    expect((await pedir(outro, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: [item(3)] })).statusCode).toBe(404);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: Array.from({ length: 301 }, (_, n) => item(n)) })).statusCode).toBe(400);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: Array.from({ length: 300 }, (_, n) => item(100 + n)) })).statusCode).toBe(201);
+    const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((h: { frase: string }) => h.frase);
+    expect(historico.slice(0, 2)).toEqual(['cadastrou 300 músicas de uma vez', 'cadastrou 2 músicas de uma vez']);
+  });
+
+  it('músico sugere, a liderança vê e dispensa, e a sugestão some quando a música entra num culto', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Pedida ${rodada}`, origemDeclarada: 'Composição' })).json();
+    expect(m.sugestao).toBeNull();
+    const url = `/igrejas/${igreja}/musicas/${m.id}/sugestao`;
+    const ver = async () => (await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${m.id}`)).json().sugestao;
+    const feita = (await pedir(musico, 'PUT', url, { recado: '  Para a ceia ' })).json().sugestao;
+    expect(feita).toMatchObject({ minha: true, por: [{ recado: 'Para a ceia' }] });
+    expect(await ver()).toMatchObject({ minha: false, por: [{ recado: 'Para a ceia' }] });
+    // De novo não soma: troca o recado.
+    expect((await pedir(musico, 'PUT', url, {})).json().sugestao.por).toEqual([{ nome: feita.por[0].nome, recado: null }]);
+    expect((await pedir(lider, 'PUT', url, {})).json().sugestao.por).toHaveLength(2);
+
+    // Cada um tira só a sua; dispensar todas é da liderança; outra igreja nem vê.
+    expect((await pedir(musico, 'DELETE', `${url}?todas=1`)).statusCode).toBe(403);
+    expect((await pedir(outro, 'PUT', url, {})).statusCode).toBe(404);
+    expect((await pedir(outro, 'PUT', `/igrejas/${outraIgreja}/musicas/${m.id}/sugestao`, {})).statusCode).toBe(404);
+    expect((await pedir(musico, 'DELETE', url)).json().sugestao).toMatchObject({ minha: false, por: [{}] });
+    expect((await pedir(lider, 'DELETE', `${url}?todas=1`)).json().sugestao).toBeNull();
+
+    // Culto antigo não atende o pedido; ensaio também não; culto por vir atende.
+    await pedir(musico, 'PUT', url, {});
+    const marcar = async (dias: number, tipo: string) => {
+      const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + dias * 864e5).toISOString(), tipo })).json();
+      await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto.id}/repertorio`, { itens: [{ musicaId: m.id }] });
+    };
+    await marcar(-7, 'culto');
+    await marcar(2, 'ensaio');
+    expect((await ver()).por).toHaveLength(1);
+    await marcar(7, 'culto');
+    expect(await ver()).toBeNull();
+  });
+
+  it('a liderança junta músicas repetidas sem perder versão, repertório nem treino', async () => {
+    const criar = async (extra: object) =>
+      (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Repetida ${rodada}`, origemDeclarada: 'Composição', ...extra })).json();
+    const fica = await criar({ temas: ['ceia'], versao: { nome: 'Ao vivo', tom: 'G' } });
+    const repetida = await criar({ autores: ['Fulana'], bpm: 72, temas: ['adoracao'], versao: { nome: 'Estúdio', tom: 'D' } });
+    const versaoId = repetida.versoes[0].id;
+    const montar = async (itens: object[]) => {
+      const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 9 * 864e5).toISOString() })).json();
+      expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto.id}/repertorio`, { itens })).statusCode).toBe(200);
+      return culto.id as string;
+    };
+    const so = await montar([{ musicaId: repetida.id, versaoId, tom: 'E' }]);
+    const duas = await montar([{ musicaId: fica.id }, { musicaId: repetida.id }]);
+    const letra = (id: string) => `/igrejas/${igreja}/musicas/${id}/versoes/${versaoId}/letra`;
+    expect((await pedir(musico, 'PUT', letra(repetida.id), { conteudo: 'Verso de teste', origem: 'composicao_propria', detalheOrigem: 'Fulana', declaro: true })).statusCode).toBe(200);
+    // O músico marcou só a repetida; a líder marcou as duas, e vale o que ela disse na que fica.
+    await pedir(musico, 'PUT', `/igrejas/${igreja}/musicas/${repetida.id}/preparo`, { estado: 'pronta' });
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/musicas/${repetida.id}/preparo`, { estado: 'pronta' });
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/musicas/${fica.id}/preparo`, { estado: 'treinando' });
+
+    const url = `/igrejas/${igreja}/musicas/${fica.id}/juntar`;
+    expect((await pedir(musico, 'POST', url, { repetidaId: repetida.id })).statusCode).toBe(403);
+    expect((await pedir(lider, 'POST', url, { repetidaId: fica.id })).statusCode).toBe(404);
+    const alheia = (await pedir(outro, 'POST', `/igrejas/${outraIgreja}/musicas`, { titulo: 'Alheia', origemDeclarada: 'Composição' })).json();
+    expect((await pedir(lider, 'POST', url, { repetidaId: alheia.id })).statusCode).toBe(404);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${alheia.id}/juntar`, { repetidaId: repetida.id })).statusCode).toBe(404);
+
+    const r = await pedir(lider, 'POST', url, { repetidaId: repetida.id });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ id: fica.id, autores: ['Fulana'], bpm: 72, temas: ['ceia', 'adoracao'] });
+    expect(r.json().versoes.map((v: Versao) => [v.nome, v.principal])).toEqual([['Ao vivo', true], ['Estúdio', false]]);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${repetida.id}`)).statusCode).toBe(404);
+    const cultos = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens as { id: string; repertorio: object[] }[];
+    const doCulto = (id: string) => cultos.find((x) => x.id === id)!.repertorio;
+    expect(doCulto(so)).toMatchObject([{ musicaId: fica.id, tom: 'E', versao: { id: versaoId } }]);
+    expect(doCulto(duas)).toMatchObject([{ musicaId: fica.id }]);
+    expect((await pedir(lider, 'GET', letra(fica.id))).json()).toMatchObject({ conteudo: 'Verso de teste', musicaId: fica.id });
+    const preparo = async (token: string) => (await pedir(token, 'GET', `/igrejas/${igreja}/cultos/${so}/prontidao`)).body;
+    const { itens: membros } = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json();
+    for (const m of membros) await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${so}/escala`, { membroId: m.id, funcao: 'Voz' });
+    expect(await preparo(musico)).toContain('"estado":"pronta"');
+    expect(await preparo(lider)).toContain('"estado":"treinando"');
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((h: { frase: string }) => h.frase))
+      .toContain(`juntou o cadastro repetido da música “Repetida ${rodada}”`);
+  });
+
+  it('não junta a repetida que está publicada na comunidade, mas ela pode ser a que fica', async () => {
+    const criar = async () => (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Publicada ${rodada}`, origemDeclarada: 'Composição' })).json().id;
+    const [publicada, comum] = [await criar(), await criar()];
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${publicada}/publicacao`,
+      { tipo: 'autor', autorizadoPor: 'Fulana', comprovacao: 'Autorização por escrito', declaro: true })).statusCode).toBe(201);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${comum}/juntar`, { repetidaId: publicada })).json().erro).toBe('publicada');
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${publicada}/juntar`, { repetidaId: comum })).statusCode).toBe(200);
+  });
+
   it('dado inválido responde 400 no formato de erro da API, com o nome do campo', async () => {
     const link = await pedir(lider, 'GET', '/links/dados?url=abc');
     expect([link.statusCode, link.json()]).toEqual([400, { erro: 'dados_invalidos', mensagem: 'Confira o que foi preenchido: url.' }]);

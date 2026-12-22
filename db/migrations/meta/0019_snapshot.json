@@ -1,5 +1,5 @@
 {
-  "id": "346bb003-14b3-4c50-9ea3-1a26c45d0f27",
+  "id": "3c65dd56-50ee-4d57-a03b-f79a0d05b18a",
   "prevId": "83c73e42-cab7-4d83-99e6-3624a30f6d8e",
   "version": "7",
   "dialect": "postgresql",
@@ -3385,158 +3385,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.treinos_musica": {
-      "name": "treinos_musica",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuid_generate_v7()"
-        },
-        "igreja_id": {
-          "name": "igreja_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "usuario_id": {
-          "name": "usuario_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "musica_id": {
-          "name": "musica_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "instrumento": {
-          "name": "instrumento",
-          "type": "instrumento",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "inteira": {
-          "name": "inteira",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nota": {
-          "name": "nota",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bpm": {
-          "name": "bpm",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "partes": {
-          "name": "partes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "alterado_em": {
-          "name": "alterado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "treinos_musica_usuario_musica": {
-          "name": "treinos_musica_usuario_musica",
-          "columns": [
-            {
-              "expression": "usuario_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "musica_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "criado_em",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "treinos_musica_igreja_id_igrejas_id_fk": {
-          "name": "treinos_musica_igreja_id_igrejas_id_fk",
-          "tableFrom": "treinos_musica",
-          "tableTo": "igrejas",
-          "columnsFrom": [
-            "igreja_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "treinos_musica_usuario_id_usuarios_id_fk": {
-          "name": "treinos_musica_usuario_id_usuarios_id_fk",
-          "tableFrom": "treinos_musica",
-          "tableTo": "usuarios",
-          "columnsFrom": [
-            "usuario_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "treinos_musica_musica_id_musicas_id_fk": {
-          "name": "treinos_musica_musica_id_musicas_id_fk",
-          "tableFrom": "treinos_musica",
-          "tableTo": "musicas",
-          "columnsFrom": [
-            "musica_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.auditoria": {
       "name": "auditoria",
       "schema": "",
@@ -3947,6 +3795,156 @@
         "preparos_musica_id_musicas_id_fk": {
           "name": "preparos_musica_id_musicas_id_fk",
           "tableFrom": "preparos",
+          "tableTo": "musicas",
+          "columnsFrom": [
+            "musica_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sugestoes_musica": {
+      "name": "sugestoes_musica",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuid_generate_v7()"
+        },
+        "igreja_id": {
+          "name": "igreja_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "membro_id": {
+          "name": "membro_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "musica_id": {
+          "name": "musica_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recado": {
+          "name": "recado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "alterado_em": {
+          "name": "alterado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sugestoes_musica_membro_musica": {
+          "name": "sugestoes_musica_membro_musica",
+          "columns": [
+            {
+              "expression": "membro_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "musica_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sugestoes_musica_musica_id_idx": {
+          "name": "sugestoes_musica_musica_id_idx",
+          "columns": [
+            {
+              "expression": "musica_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sugestoes_musica_igreja_id_idx": {
+          "name": "sugestoes_musica_igreja_id_idx",
+          "columns": [
+            {
+              "expression": "igreja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sugestoes_musica_igreja_id_igrejas_id_fk": {
+          "name": "sugestoes_musica_igreja_id_igrejas_id_fk",
+          "tableFrom": "sugestoes_musica",
+          "tableTo": "igrejas",
+          "columnsFrom": [
+            "igreja_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sugestoes_musica_membro_id_membros_id_fk": {
+          "name": "sugestoes_musica_membro_id_membros_id_fk",
+          "tableFrom": "sugestoes_musica",
+          "tableTo": "membros",
+          "columnsFrom": [
+            "membro_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sugestoes_musica_musica_id_musicas_id_fk": {
+          "name": "sugestoes_musica_musica_id_musicas_id_fk",
+          "tableFrom": "sugestoes_musica",
           "tableTo": "musicas",
           "columnsFrom": [
             "musica_id"

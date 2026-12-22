@@ -127,6 +127,27 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect((await pedir(musico, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/repertorio`, { itens: [] })).statusCode).toBe(403);
   });
 
+  it('o líder monta o roteiro com momentos entre as músicas; o músico só lê', async () => {
+    const vazio = await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`);
+    expect(vazio.json()).toEqual({ momentos: [] });
+    const momentos = [
+      { posicao: 0, titulo: 'Abertura', duracaoMin: 5, responsavel: 'Pr. João' },
+      { posicao: 1, titulo: 'Palavra', duracaoMin: 40, notas: 'Romanos 8' },
+      { posicao: 9, titulo: 'Encerramento' },
+    ];
+    const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().momentos.map((m: { titulo: string; posicao: number }) => [m.titulo, m.posicao]))
+      .toEqual([['Abertura', 0], ['Palavra', 1], ['Encerramento', 9]]);
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`)).json().momentos[0])
+      .toMatchObject({ titulo: 'Abertura', duracaoMin: 5, responsavel: 'Pr. João', notas: null });
+    expect((await pedir(musico, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos: [] })).statusCode).toBe(403);
+    expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`)).statusCode).toBe(404);
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos: [{ posicao: 0, titulo: '' }] })).statusCode).toBe(400);
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(hist.some((f: string) => f.startsWith('montou o roteiro do culto de '))).toBe(true);
+  });
+
   it('a outra igreja não vê nem mexe nos cultos desta', async () => {
     expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/cultos`)).statusCode).toBe(404);
     expect((await pedir(outroLider, 'POST', `/igrejas/${outraIgreja}/cultos/${cultoId}/escala`,
@@ -193,6 +214,24 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     await pedir(lider, 'DELETE', `/igrejas/${igreja}/escalas/${esc.escala[0].id}`);
   });
 
+  it('o relatório da escala conta quem tocou nos cultos que já passaram; só a liderança vê', async () => {
+    const ontem = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: ontem })).json();
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/escala`, { membroId: membroMusico, funcao: 'Baixo' });
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/escala`, { convidado: { nome: 'Zé de fora' }, funcao: 'Bateria' });
+    const r = await pedir(lider, 'GET', `/igrejas/${igreja}/relatorio-escala?dias=30`);
+    expect(r.statusCode).toBe(200);
+    const rel = r.json();
+    expect(rel.cultos).toBeGreaterThanOrEqual(1);
+    const m = rel.pessoas.find((p: { membroId: string }) => p.membroId === membroMusico);
+    expect(m.funcoes).toContainEqual({ funcao: 'Baixo', vezes: 1 });
+    expect(m.ultima).not.toBeNull();
+    expect(rel.convidados).toBeGreaterThanOrEqual(1);
+    expect(rel.pessoas.length).toBe(2); // o líder aparece mesmo sem ter tocado
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/relatorio-escala`)).statusCode).toBe(403);
+    expect((await pedir(lider, 'GET', `/igrejas/${outraIgreja}/relatorio-escala`)).statusCode).toBe(404);
+  });
+
   it('cria os cultos das próximas semanas pelos encontros e escala em rodízio', async () => {
     const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens;
     const membroLider = membros.find((m: { papel: string }) => m.papel !== 'musico').id;
@@ -236,14 +275,33 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect((await pedir(musico, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { local: 'Sala 2' })).statusCode).toBe(403);
     expect((await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, {})).statusCode).toBe(400);
     const nova = new Date(quarta.getTime() + 86_400_000).toISOString();
+    const paraMusico = () => enviador.mensagens.filter((x) => x.para === `musico-${rodada}@exemplo.com`);
+    const antesMudar = paraMusico().length;
     const m = await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { data: nova, local: 'Sala 2', titulo: null });
     expect(m.statusCode).toBe(200);
+    await new Promise((r) => setTimeout(r, 50));
+    const mudou = paraMusico().slice(antesMudar);
+    expect(mudou).toHaveLength(1);
+    expect(mudou[0]!.assunto).toMatch(/^Mudou o horário: ensaio agora é /);
+    expect(mudou[0]!.texto).toContain('Antes: ');
+    expect(mudou[0]!.texto).toContain('Onde: Sala 2');
+    expect(mudou[0]!.texto).toContain('/v1/avisos/escala/');
+    // Mudar só o nome não manda e-mail.
+    await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { titulo: 'Geral' });
+    await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${id}`, { titulo: null });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(paraMusico().length).toBe(antesMudar + 1);
     expect(m.json()).toMatchObject({ tipo: 'ensaio', titulo: null, local: 'Sala 2', data: nova });
     expect(m.json().escala).toHaveLength(1);
 
     expect((await pedir(outroLider, 'DELETE', `/igrejas/${outraIgreja}/cultos/${id}`)).statusCode).toBe(404);
     expect((await pedir(musico, 'DELETE', `/igrejas/${igreja}/cultos/${id}`)).statusCode).toBe(403);
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/cultos/${id}`)).statusCode).toBe(204);
+    await new Promise((r) => setTimeout(r, 50));
+    const cancelado = paraMusico().at(-1)!;
+    expect(cancelado.assunto).toMatch(/^Cancelado: ensaio de /);
+    expect(cancelado.texto).toContain('cancelou o ensaio de');
+    expect(cancelado.texto).toContain('Violão');
     const depois = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
     expect(depois.some((c: { id: string }) => c.id === id)).toBe(false);
 

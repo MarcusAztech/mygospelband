@@ -49,7 +49,7 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
     igrejaId = r.json().id;
     expect(r.json().subdominio).toBe(`igreja-cen-teste-${rodada}`);
     const eu = await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(lider) });
-    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider', cor: null }]);
+    expect(eu.json().igrejas).toEqual([{ id: igrejaId, nome: `Igreja Cên Teste ${rodada}`, papel: 'lider', cor: null, instrumentos: [] }]);
   });
 
   it('nome repetido ganha um subdomínio diferente', async () => {
@@ -120,5 +120,57 @@ describe.skipIf(!temBanco)('igrejas e convites', () => {
     expect((await definir(musico, '#000000')).statusCode).toBe(403);
     expect((await definir(lider, 'vermelho')).statusCode).toBe(400);
     expect((await definir(lider, null)).json()).toEqual({ cor: null });
+  });
+
+  it('liderança muda papéis e tira gente; a igreja nunca fica sem liderança; músico pode sair', async () => {
+    const pedir = (token: string, method: 'PATCH' | 'DELETE', id: string, payload?: object) =>
+      app.inject({ method, url: `/v1/igrejas/${igrejaId}/membros/${id}`, headers: auth(token), ...(payload ? { payload } : {}) });
+    const lista = async () => (await membros(lider)).json().itens as { id: string; papel: string; usuarioId: string }[];
+    const doLider = (await lista()).find((m) => m.papel === 'lider')!;
+    const doMusico = (await lista()).find((m) => m.papel === 'musico')!;
+
+    // O último líder não deixa a liderança nem sai.
+    expect((await pedir(lider, 'PATCH', doLider.id, { papel: 'musico' })).statusCode).toBe(409);
+    expect((await pedir(lider, 'DELETE', doLider.id)).statusCode).toBe(409);
+    // Músico não muda papel; ninguém vira admin sem ser admin.
+    expect((await pedir(musico, 'PATCH', doMusico.id, { papel: 'lider' })).statusCode).toBe(403);
+    expect((await pedir(lider, 'PATCH', doMusico.id, { papel: 'admin' })).statusCode).toBe(403);
+    // Músico não tira os outros.
+    expect((await pedir(musico, 'DELETE', doLider.id)).statusCode).toBe(403);
+
+    const promovido = await pedir(lider, 'PATCH', doMusico.id, { papel: 'lider' });
+    expect(promovido.statusCode).toBe(200);
+    expect(promovido.json()).toMatchObject({ id: doMusico.id, papel: 'lider' });
+    // Com dois líderes, o primeiro pode voltar a ser músico.
+    expect((await pedir(lider, 'PATCH', doLider.id, { papel: 'musico' })).statusCode).toBe(200);
+    expect((await pedir(musico, 'PATCH', doLider.id, { papel: 'lider' })).statusCode).toBe(200);
+    expect((await pedir(lider, 'PATCH', doMusico.id, { papel: 'musico' })).statusCode).toBe(200);
+
+    // Outra igreja não acha o membro.
+    const outra = (await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(estranho) })).json().igrejas[0].id;
+    expect((await app.inject({ method: 'DELETE', url: `/v1/igrejas/${outra}/membros/${doMusico.id}`, headers: auth(estranho) })).statusCode).toBe(404);
+
+    // O músico sai sozinho; o histórico registra.
+    expect((await pedir(musico, 'DELETE', doMusico.id)).statusCode).toBe(204);
+    expect((await membros(musico)).statusCode).toBe(404);
+    const frases = (await app.inject({ method: 'GET', url: `/v1/igrejas/${igrejaId}/historico`, headers: auth(lider) }))
+      .json().itens.map((h: { frase: string }) => h.frase) as string[];
+    expect(frases).toContain('saiu da igreja');
+    expect(frases.some((f) => /^mudou .+ para liderança$/.test(f))).toBe(true);
+  });
+
+  it('cada um muda o próprio nome e marca o que toca', async () => {
+    const put = (token: string, url: string, payload: object) => app.inject({ method: 'PUT', url: `/v1${url}`, headers: auth(token), payload });
+    expect((await put(lider, '/eu/nome', { nome: ' Marcos Líder ' })).json()).toEqual({ nome: 'Marcos Líder' });
+    expect((await put(lider, '/eu/nome', { nome: 'M' })).statusCode).toBe(400);
+    const r = await put(lider, `/igrejas/${igrejaId}/eu/instrumentos`, { instrumentos: ['violao', 'voz'] });
+    expect(r.statusCode).toBe(200);
+    expect((await put(lider, `/igrejas/${igrejaId}/eu/instrumentos`, { instrumentos: ['voz', 'voz'] })).statusCode).toBe(400);
+    expect((await put(estranho, `/igrejas/${igrejaId}/eu/instrumentos`, { instrumentos: ['voz'] })).statusCode).toBe(404);
+    const eu = (await app.inject({ method: 'GET', url: '/v1/eu', headers: auth(lider) })).json();
+    expect(eu.usuario.nome).toBe('Marcos Líder');
+    expect(eu.igrejas.find((i: { id: string }) => i.id === igrejaId).instrumentos).toEqual(['violao', 'voz']);
+    const lista = (await membros(lider)).json().itens as { nome: string; instrumentos: string[] }[];
+    expect(lista.find((m) => m.nome === 'Marcos Líder')?.instrumentos).toEqual(['violao', 'voz']);
   });
 });

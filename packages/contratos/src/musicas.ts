@@ -103,6 +103,28 @@ export const VersaoMusica = z.object({
 });
 export type VersaoMusica = z.infer<typeof VersaoMusica>;
 
+/** Quando a igreja tocou a música, pelos repertórios dos cultos e eventos (ensaio não conta). */
+export const UsoMusica = z.object({
+  ultimaVez: z.string().nullable(),
+  /** Tom marcado no repertório da última vez. */
+  ultimoTom: z.string().nullable(),
+  /** Próximo culto ou evento em que ela já está no repertório. */
+  proximaVez: z.string().nullable(),
+  /** Em quantos cultos e eventos entrou nos últimos 180 dias. */
+  vezesRecentes: z.number().int(),
+});
+export type UsoMusica = z.infer<typeof UsoMusica>;
+
+/** Quem da igreja pediu para tocar a música. Some quando ela entra num culto depois do pedido. */
+export const SugestaoMusica = z.object({
+  por: z.array(z.object({ nome: z.string(), recado: z.string().nullable() })),
+  /** Quem fez o pedido à API também sugeriu. */
+  minha: z.boolean(),
+});
+export type SugestaoMusica = z.infer<typeof SugestaoMusica>;
+export const SugerirMusica = z.object({ recado: z.string().trim().max(200).transform((t) => t || null).nullable().default(null) });
+export type SugerirMusica = z.input<typeof SugerirMusica>;
+
 export const Musica = z.object({
   id: z.uuid(),
   titulo: z.string(),
@@ -114,6 +136,9 @@ export const Musica = z.object({
   origemDeclarada: z.string(),
   /** Versões da igreja do pedido (a principal primeiro) e, depois, a de referência da música pública. */
   versoes: z.array(VersaoMusica),
+  /** Só vem nos pedidos feitos dentro de uma igreja. */
+  uso: UsoMusica.optional(),
+  sugestao: SugestaoMusica.nullable().optional(),
 });
 export type Musica = z.infer<typeof Musica>;
 
@@ -136,6 +161,12 @@ export const CriarMusicaIgreja = SalvarMusica.extend({
   versao: z.object(camposVersao).optional(),
 });
 export type CriarMusicaIgreja = z.input<typeof CriarMusicaIgreja>;
+
+/** A lista que a igreja já tem, de uma vez. Entram todas ou nenhuma. */
+export const MAXIMO_LOTE_MUSICAS = 300;
+export const CriarMusicasEmLote = z.object({ itens: z.array(CriarMusicaIgreja).min(1).max(MAXIMO_LOTE_MUSICAS) });
+export type CriarMusicasEmLote = z.input<typeof CriarMusicasEmLote>;
+export const MusicasCriadas = z.object({ ids: z.array(z.uuid()) });
 
 /** Título, artista e versão lidos de um link colado, para preencher o cadastro. */
 export const DadosDoLink = z.object({

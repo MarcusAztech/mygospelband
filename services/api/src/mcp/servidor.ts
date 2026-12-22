@@ -9,10 +9,13 @@ import { VERSAO } from '../config.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { PAPEIS_GESTAO, papelNaIgreja } from '../servicos/acesso.js';
 import { listarHistorico } from '../servicos/historico.js';
-import { sugestaoDoCulto } from '../servicos/sugestao.js';
+import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
-import { buscarEu } from '../servicos/consultas.js';
+import { buscarEu, listarMembros } from '../servicos/consultas.js';
+import { relatorioEscala } from '../servicos/relatorio.js';
+import { listarRecados } from '../servicos/recados.js';
+import { roteiroCompleto } from '../servicos/roteiro.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica, treinosDaPessoa } from '../servicos/treino.js';
@@ -120,6 +123,105 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     return resposta(s);
   });
 
+  servidor.registerTool('minhas_escalas_ver', {
+    title: 'Ver as minhas próximas escalas',
+    description: 'Lista os cultos, ensaios e eventos dos próximos N dias em que a conta está escalada, com as funções e se já respondeu. Só leitura: para confirmar, use o app ou o link do e-mail.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(1).max(120).default(60).describe('Quantos dias à frente'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const cultos = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
+      listarCultos(tx, new Date(), new Date(Date.now() + dias * 86_400_000)));
+    const itens = cultos.flatMap((c) => {
+      const minhas = c.escala.filter((e) => e.usuarioId === usuarioId);
+      if (minhas.length === 0) return [];
+      return [{
+        cultoId: c.id, data: c.data, tipo: c.tipo, titulo: c.titulo, local: c.local,
+        funcoes: minhas.map((e) => ({ funcao: e.funcao, tom: e.tom, confirmacao: e.confirmacao })),
+        musicas: c.repertorio.map((m) => ({ titulo: m.titulo, tom: m.tom })),
+      }];
+    });
+    return resposta({ itens });
+  });
+
+  servidor.registerTool('membros_listar', {
+    title: 'Listar as pessoas da igreja',
+    description: 'Lista quem está na igreja, com o papel (líder, músico, professor, aluno) e o que cada um toca. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMembros(tx, igrejaId));
+    return resposta({ itens: itens.map(({ avatar: _a, ...m }) => m) });
+  });
+
+  servidor.registerTool('substitutos_sugerir', {
+    title: 'Sugerir substitutos para uma função',
+    description: 'Para quando alguém não pode tocar: mostra até 5 pessoas livres que tocam a função no culto, pelo rodízio. Só para a liderança. Não grava nada: para trocar, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+      funcao: z.string().trim().min(2).max(60).describe('Função a cobrir, como aparece na escala (ex.: "Violão")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId, funcao }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança monta a escala.' }] };
+    }
+    const s = await comContexto(banco, { usuarioId, igrejaId }, (tx) => substitutosDoCulto(tx, cultoId, funcao));
+    if (!s) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(s);
+  });
+
+  servidor.registerTool('escala_relatorio_ver', {
+    title: 'Ver quem tocou quanto',
+    description: 'Para cada pessoa da igreja, nos últimos N dias: vezes escalada, confirmou, recusou, sem resposta, funções e último culto. Quem não tocou aparece com zero. Só para a liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(365).default(90).describe('Quantos dias para trás'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o relatório da escala.' }] };
+    }
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => relatorioEscala(tx, igrejaId, dias));
+    return resposta({ ...r, pessoas: r.pessoas.map(({ avatar: _a, ...p }) => p) });
+  });
+
+  servidor.registerTool('recados_listar', {
+    title: 'Ler o mural de recados da igreja',
+    description: 'Recados da liderança para a igreja: fixados primeiro, depois os mais novos (até 30). Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx));
+    return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
+  });
+
+  servidor.registerTool('roteiro_do_culto_ver', {
+    title: 'Ver o roteiro do culto',
+    description: 'Roteiro do culto na ordem: momentos (abertura, oração, palavra, avisos…) e músicas do repertório, com o horário previsto de cada item e a duração total. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => roteiroCompleto(tx, cultoId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(r);
+  });
+
   servidor.registerTool('ministerios_listar', {
     title: 'Listar ministérios da igreja',
     description: 'Lista os ministérios de uma igreja de que a conta participa: local, encontros, formação, nível, quem participa e com quais instrumentos, e o próximo culto. Só leitura.',
@@ -134,7 +236,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
 
   servidor.registerTool('musicas_da_igreja_listar', {
     title: 'Listar músicas da igreja com as versões',
-    description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links, mapa da canção e a luz de cada parte. Só leitura.',
+    description: 'Lista o catálogo que a igreja enxerga (público e "Da igreja"), com temas e as versões cadastradas: intérprete, tom, BPM, links, mapa da canção e a luz de cada parte. Também diz quando a igreja tocou cada música pela última vez, em que tom, quantas vezes em 180 dias, se já está marcada e quem da banda sugeriu. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       limite: z.number().int().min(1).max(200).default(100).describe('Quantas músicas, de 1 a 200'),

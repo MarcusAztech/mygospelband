@@ -1,0 +1,110 @@
+import { AlterarRecado, CriarRecado, Erro, ListaRecados, Recado } from '@mgb/contratos';
+import { and, eq, ne } from 'drizzle-orm';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import type { EnviadorEmail } from '../auth/email.js';
+import { comContexto } from '../db/cliente.js';
+import { igrejas, membros, recados, usuarios } from '../db/esquema/index.js';
+import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { auditar } from '../servicos/auditoria.js';
+import { mensagensDoRecado } from '../servicos/avisos.js';
+import { listarRecados } from '../servicos/recados.js';
+
+const seguranca = [{ bearer: [] }];
+const ParamIgreja = z.object({ igrejaId: z.uuid() });
+const ParamRecado = ParamIgreja.extend({ recadoId: z.uuid() });
+const naoEncontrado = { erro: 'nao_encontrado', mensagem: 'Recado não encontrado.' };
+
+/** Mural de recados: todo membro lê; a liderança escreve, fixa e apaga (o RLS garante o mesmo). */
+export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPublica: string; segredo: string }> = async (app, opcoes) => {
+  app.addHook('onRequest', app.exigirLogin);
+
+  app.get('/igrejas/:igrejaId/recados', {
+    schema: {
+      summary: 'Mural de recados da igreja',
+      description: 'Fixados primeiro, depois do mais novo para o mais velho (até 30).',
+      tags: ['ministério'], operationId: 'listarRecados', security: seguranca,
+      params: ParamIgreja,
+      response: { 200: ListaRecados, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarRecados(tx)) };
+  });
+
+  app.post('/igrejas/:igrejaId/recados', {
+    schema: {
+      summary: 'Deixar um recado no mural (liderança)',
+      description: 'Com avisarPorEmail, manda também um e-mail para cada membro que deixou os avisos ligados (menos quem escreveu).',
+      tags: ['ministério'], operationId: 'criarRecado', security: seguranca,
+      params: ParamIgreja, body: CriarRecado,
+      response: { 201: Recado, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const { recado, mensagens } = await comContexto(app.banco, ctx, async (tx) => {
+      const [r] = await tx.insert(recados).values({
+        igrejaId: ctx.igrejaId, autorId: ctx.usuarioId, texto: req.body.texto, fixado: req.body.fixado,
+      }).returning();
+      await auditar(tx, ctx, 'criar', 'recados', r!.id, { texto: r!.texto, fixado: r!.fixado });
+      const [eu] = await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId));
+      const recado = { id: r!.id, texto: r!.texto, fixado: r!.fixado, criadoEm: r!.criadoEm.toISOString(), autor: eu ?? null };
+      if (!req.body.avisarPorEmail) return { recado, mensagens: [] };
+      const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
+      const pessoas = await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome })
+        .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+        .where(and(eq(membros.igrejaId, ctx.igrejaId), eq(usuarios.avisosEmail, true), ne(usuarios.id, ctx.usuarioId)));
+      return {
+        recado,
+        mensagens: mensagensDoRecado({
+          igreja: igreja!.nome, autor: eu?.nome ?? 'A liderança', texto: r!.texto, pessoas,
+          urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
+        }),
+      };
+    });
+    for (const m of mensagens) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'recado não saiu por e-mail'));
+    return res.code(201).send(recado);
+  });
+
+  app.patch('/igrejas/:igrejaId/recados/:recadoId', {
+    schema: {
+      summary: 'Fixar ou soltar um recado (liderança)',
+      tags: ['ministério'], operationId: 'alterarRecado', security: seguranca,
+      params: ParamRecado, body: AlterarRecado,
+      response: { 200: z.object({ fixado: z.boolean() }), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const r = await tx.update(recados).set({ fixado: req.body.fixado }).where(eq(recados.id, req.params.recadoId)).returning({ id: recados.id });
+      if (r.length === 0) return false;
+      await auditar(tx, ctx, req.body.fixado ? 'fixar' : 'soltar', 'recados', req.params.recadoId);
+      return true;
+    });
+    if (!ok) return res.code(404).send(naoEncontrado);
+    return { fixado: req.body.fixado };
+  });
+
+  app.delete('/igrejas/:igrejaId/recados/:recadoId', {
+    schema: {
+      summary: 'Apagar um recado (liderança)',
+      tags: ['ministério'], operationId: 'apagarRecado', security: seguranca,
+      params: ParamRecado,
+      response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const r = await tx.delete(recados).where(eq(recados.id, req.params.recadoId)).returning({ texto: recados.texto });
+      if (r.length === 0) return false;
+      await auditar(tx, ctx, 'apagar', 'recados', req.params.recadoId, { texto: r[0]!.texto });
+      return true;
+    });
+    if (!ok) return res.code(404).send(naoEncontrado);
+    return res.code(204).send(null);
+  });
+};
