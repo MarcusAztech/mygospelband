@@ -93,6 +93,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'minhas_escalas_ver',
       'minhas_ministracoes_ver',
       'minhas_tarefas_ver',
+      'ministerio_indicadores_ver',
       'ministerios_listar',
       'musica_vezes_ver',
       'musicas_da_igreja_listar',

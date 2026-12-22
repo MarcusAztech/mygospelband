@@ -934,3 +934,4 @@ export const DecidirPedido = z.object({
   instrumentos: z.array(Instrumento).max(7).optional(),
 });
 export type DecidirPedido = z.infer<typeof DecidirPedido>;
+export * from './indicadores.js';

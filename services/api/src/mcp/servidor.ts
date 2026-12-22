@@ -42,6 +42,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { datasEspeciais } from '../servicos/datas-especiais.js';
 import { retrospectivaDoAno } from '../servicos/retrospectiva.js';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
@@ -755,6 +756,24 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!papel) return semIgreja;
     if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => cuidadoDoMinisterio(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('ministerio_indicadores_ver', {
+    title: 'Ver como a escala do ministério anda mês a mês',
+    description: 'Para a liderança: nos últimos meses de um ministério, encontros, pessoas diferentes, % confirmadas, recusas, % de presença, % de encontros com todas as vagas e a nota média do "como foi", com destaques do que mudou. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+      meses: z.number().int().min(2).max(12).default(6).describe('Quantos meses, contando o atual'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId, meses }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => indicadoresDoMinisterioNoBanco(tx, ministerioId, meses));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
     return resposta(r);
   });

@@ -16,7 +16,8 @@ import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mg
 import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
 import { DefinirPresenca } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
-import { MesPreenchido, PreencherMes } from '@mgb/contratos';
+import { IndicadoresMinisterio, MesPreenchido, PreencherMes } from '@mgb/contratos';
+import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { escalarEmLote } from '../servicos/escalar-lote.js';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
@@ -664,6 +665,25 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const r = await comContexto(app.banco, ctx, (tx) => cuidadoDoMinisterio(tx, req.params.ministerioId));
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return r;
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/indicadores', {
+    schema: {
+      summary: 'Como a escala do ministério anda mês a mês (liderança)',
+      description: 'Para cada um dos últimos meses (o atual até hoje): encontros, pessoas diferentes, % confirmadas, recusas, % de presença na chamada, '
+        + '% de encontros com todas as vagas e a nota média do "como foi". Convidado de fora e aprendiz não entram na confirmação. '
+        + 'Destaques dizem o que mudou 15 pontos ou mais do penúltimo para o último mês com encontros.',
+      tags: ['ministério'], operationId: 'indicadoresDoMinisterio', security: seguranca,
+      params: ParamIgreja.extend({ ministerioId: z.uuid() }),
+      querystring: z.object({ meses: z.coerce.number().int().min(2).max(12).default(6) }),
+      response: { 200: IndicadoresMinisterio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => indicadoresDoMinisterioNoBanco(tx, req.params.ministerioId, req.query.meses));
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     return r;
   });
