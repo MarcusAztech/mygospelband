@@ -6,6 +6,8 @@ import {
 import { RelatorioEscala } from '@mgb/contratos';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
+import { PlanoEnsaio } from '@mgb/contratos';
+import { planoDoEncontro } from '../servicos/plano-ensaio.js';
 import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, RECUSAS_SEGUIDAS } from '@mgb/contratos';
 import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mgb/contratos';
@@ -469,6 +471,23 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (req.query.formato === 'html') return res.header('content-type', 'text/html; charset=utf-8').send(folhaDoMes(igreja, req.query.mes, lista));
     return res.header('content-type', 'text/csv; charset=utf-8')
       .header('content-disposition', `attachment; filename="escala-${req.query.mes}.csv"`).send(csvDoMes(linhasDoMes(lista)));
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/plano-ensaio', {
+    schema: {
+      summary: 'Plano de ensaio: quanto tempo dar a cada música',
+      description: 'Divide o tempo do ensaio pelas músicas conforme a equipe já conhece (nova, tocada poucas vezes, faz tempo, conhecida), contando os cultos do ministério no último ano. Ensaio sem repertório usa o do próximo culto do ministério (até 14 dias).',
+      tags: ['ministério'], operationId: 'planoDeEnsaio', security: seguranca,
+      params: ParamIgreja.extend({ cultoId: z.uuid() }),
+      querystring: z.object({ minutos: z.coerce.number().int().min(20).max(300).default(90) }),
+      response: { 200: PlanoEnsaio, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => planoDoEncontro(tx, req.params.cultoId, req.query.minutos));
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Encontro não encontrado.' });
+    return r;
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/ficha', {
