@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
+import { ImagensDoTelao, useImagemTelao } from '@/lib/musicas/imagem-telao';
 import { BRANCO, LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { blocosDoCulto, telaDoAviso, fundosDoTelao, telasDoCulto, vestir, type Comando, type TelaTelao, type VisualTelao } from '@/lib/musicas/telao';
 import { useComandoRemoto } from '@/lib/musicas/telao-remoto';
@@ -17,7 +18,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 /** Controle do telão: mostra o que está no ar e o que vem depois, e passa a letra. */
 export default function Telao() {
   const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
-  const { token, igreja } = useIgreja(igrejaId);
+  const { token, igreja, lider } = useIgreja(igrejaId);
   const router = useRouter();
   // No meio do culto a internet pode cair: o que já foi carregado fica valendo.
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
@@ -40,6 +41,8 @@ export default function Telao() {
   const corIgreja = igreja?.cor;
   const crua = apagado ? null : avulso ?? telas[n] ?? null;
   const noAr = useMemo(() => crua && vestir(crua, visual, corIgreja), [crua, visual, corIgreja]);
+
+  const imagem = useImagemTelao(token, igrejaId, noAr);
 
   const irPara = (i: number) => { setPosicao(Math.max(0, Math.min(telas.length - 1, i))); setAvulso(null); setApagado(false); };
   // Com um aviso no ar, passar volta para o ponto do culto em que estava.
@@ -72,7 +75,7 @@ export default function Telao() {
         <>
           <Cartao titulo="No ar">
             <View accessibilityLabel="No ar agora" style={estilos.previa} onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
-              {largura > 0 && <LetraNoTelao tela={noAr} largura={largura} altura={(largura * 9) / 16} />}
+              {largura > 0 && <LetraNoTelao tela={noAr} imagem={imagem} largura={largura} altura={(largura * 9) / 16} />}
             </View>
             <Texto suave>{apagado ? 'Tela apagada' : avulso ? `Aviso no ar. Depois: ${telas[n]!.linhas[0]}` : depois ? `Depois: ${depois.linhas[0]}` : 'Esta é a última tela'}</Texto>
             <View style={estilos.fila}>
@@ -101,6 +104,7 @@ export default function Telao() {
                 </Pressable>
               ))}
             </View>
+            {token && <ImagensDoTelao token={token} igrejaId={igrejaId} lider={lider} visual={visual} aoMudar={mudarVisual} />}
             <Acao titulo={visual.maiusculas ? '✓ Tudo em maiúsculas' : 'Tudo em maiúsculas'} aoTocar={() => mudarVisual({ ...visual, maiusculas: !visual.maiusculas })} />
           </Cartao>
           {semLetra.length > 0 && <Texto suave>{`Sem letra guardada, só o título aparece: ${semLetra.map((t) => t.titulo).join(', ')}.`}</Texto>}
@@ -121,7 +125,7 @@ export default function Telao() {
       )}
       <Modal visible={cheia} animationType="none" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setCheia(false)}>
         <View style={{ flex: 1, backgroundColor: PRETO }}>
-          <LetraNoTelao tela={noAr} />
+          <LetraNoTelao tela={noAr} imagem={imagem} />
           <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Tela anterior" style={{ flex: 1 }} onPress={() => passar(-1)} />
             <Pressable accessibilityRole="button" accessibilityLabel="Próxima tela" style={{ flex: 2 }} onPress={() => passar(1)} />

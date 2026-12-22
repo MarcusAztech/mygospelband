@@ -13,6 +13,8 @@ export const TelaTelao = z.object({
   /** Cor de fundo (#RRGGBB). Sem ela, preto. A letra é sempre branca. */
   fundo: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   maiusculas: z.boolean().optional(),
+  /** Imagem da igreja atrás da letra. Quem projeta baixa o arquivo pelo id. */
+  imagem: z.uuid().optional(),
 });
 export type TelaTelao = z.infer<typeof TelaTelao>;
 
@@ -23,3 +25,20 @@ export type ComandarTelao = z.infer<typeof ComandarTelao>;
 /** `versao` muda a cada comando: o projetor manda a última que viu e espera a próxima. */
 export const EstadoTelao = ComandarTelao.extend({ versao: z.string() });
 export type EstadoTelao = z.infer<typeof EstadoTelao>;
+
+export const TAMANHO_MAXIMO_IMAGEM_TELAO = 1.5 * 1024 * 1024;
+export const IMAGENS_TELAO_POR_IGREJA = 12;
+
+export const EnviarImagemTelao = z.object({
+  nome: z.string().trim().min(2).max(80),
+  /** PNG ou JPG em base64. O tipo é lido do próprio arquivo. */
+  arquivo: z.base64().min(1).max(Math.ceil(TAMANHO_MAXIMO_IMAGEM_TELAO / 3) * 4),
+  /** JPG pequeno em base64, para a lista não baixar as imagens inteiras. */
+  miniatura: z.base64().min(1).max(20_000),
+});
+export type EnviarImagemTelao = z.infer<typeof EnviarImagemTelao>;
+
+export const ImagemTelao = z.object({ id: z.uuid(), nome: z.string(), tamanho: z.number().int(), miniatura: z.string() });
+export type ImagemTelao = z.infer<typeof ImagemTelao>;
+export const ListaImagensTelao = z.object({ itens: z.array(ImagemTelao) });
+export type ListaImagensTelao = z.infer<typeof ListaImagensTelao>;

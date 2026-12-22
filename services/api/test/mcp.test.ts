@@ -84,6 +84,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'repertorios_listar',
       'roteiro_do_culto_ver',
       'substitutos_sugerir',
+      'telao_imagens_listar',
       'tons_por_voz_ver',
       'treino_do_dia_ver',
       'treino_ver',
