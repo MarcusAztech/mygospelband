@@ -21,11 +21,14 @@ import { rotasConta } from './rotas/conta.js';
 import { rotasLegal } from './rotas/legal.js';
 import { rotasAgenda } from './rotas/agenda.js';
 import { rotasAvisos } from './rotas/avisos.js';
-import { iniciarAvisos } from './servicos/avisos.js';
+import { iniciarAvisos, type OpcoesAvisos } from './servicos/avisos.js';
 import { criarPush, type EnviadorPush } from './servicos/push.js';
 import { rotasPush } from './rotas/push.js';
 import { rodarLembretesDePratica } from './servicos/lembrete-pratica.js';
 import { rodarResumoSemanal } from './servicos/resumo-semanal.js';
+import { rotaAvisoStripe, rotasCobranca } from './rotas/cobranca.js';
+import { rodarAvisosDeRenovacao } from './servicos/cobranca.js';
+import { PagamentoForaDoAr, type Cobranca } from './servicos/cobranca-stripe.js';
 import { rotasComunidade } from './rotas/comunidade.js';
 import { rotasEnsino } from './rotas/ensino.js';
 import { rotasIgrejas } from './rotas/igrejas.js';
@@ -35,6 +38,7 @@ import { rotasMinisterios } from './rotas/ministerios.js';
 import { rotasRecados } from './rotas/recados.js';
 import { rotasTarefas } from './rotas/tarefas.js';
 import { rotasVagas } from './rotas/vagas.js';
+import { rotasConversa } from './rotas/conversa.js';
 import { rotasTrocas } from './rotas/trocas.js';
 import { rotasDisponibilidade } from './rotas/disponibilidade.js';
 import { rotasEquipes } from './rotas/equipes.js';
@@ -45,6 +49,8 @@ import { rotasProfessor } from './rotas/professor.js';
 import { rotasProntidao } from './rotas/prontidao.js';
 import { rotasVoz } from './rotas/voz.js';
 import { rotasTelao } from './rotas/telao.js';
+import { rotasBandaAoVivo } from './rotas/banda-ao-vivo.js';
+import { Bandas } from './servicos/banda-ao-vivo.js';
 import { rotasTreino } from './rotas/treino.js';
 import { rotasConvidado } from './rotas/convidado.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
@@ -79,6 +85,8 @@ export interface OpcoesApp {
   push?: { enviador?: EnviadorPush; contato?: string };
   /** Professor de IA e os limites dele. Sem isto, fica desligado. */
   professor?: Professor;
+  /** Cobrança das igrejas pelo Stripe. Sem isto, fica desligada e nada é pago. */
+  cobranca?: Cobranca;
 }
 
 /** Monta a API sem abrir porta, para os testes chamarem com `app.inject`. */
@@ -87,7 +95,11 @@ export async function criarApp(opcoes: OpcoesApp) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   // Dado inválido responde no mesmo formato dos outros erros, que é o que o app mostra e o que as rotas documentam.
-  app.setErrorHandler<FastifyError>((erro, _req, res) => {
+  app.setErrorHandler<FastifyError>((erro, req, res) => {
+    if (erro instanceof PagamentoForaDoAr) {
+      req.log.warn({ codigo: erro.codigo }, 'Stripe não respondeu');
+      return res.code(503).send({ erro: 'pagamento_fora', mensagem: 'A página de pagamento não respondeu agora. Tente de novo daqui a pouco.' });
+    }
     // O limite de pedidos lança um objeto comum, sem ser Error: o código precisa ser dito aqui.
     if (!erro.validation) return erro instanceof Error ? res.send(erro) : res.code((erro as FastifyError).statusCode ?? 500).send(erro);
     const campos = [...new Set(erro.validation.map((v) => v.instancePath.split('/')[1]).filter(Boolean))];
@@ -125,6 +137,8 @@ export async function criarApp(opcoes: OpcoesApp) {
 
   app.decorate('banco', opcoes.banco);
   app.decorate('professor', opcoes.professor ?? null);
+  app.decorate('cobranca', opcoes.cobranca ?? null);
+  app.decorate('bandas', new Bandas());
   await app.register(autenticacao);
   await app.register(rotasSaude);
   await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
@@ -149,8 +163,11 @@ export async function criarApp(opcoes: OpcoesApp) {
     assunto: urlPublica.startsWith('https://') ? urlPublica : `mailto:${opcoes.push?.contato ?? 'avisos@localhost'}`,
     log: (msg, erro) => app.log.warn({ err: erro }, msg),
   });
+  await app.register(rotasCobranca, { prefix: '/v1', urlPublica });
+  await app.register(rotaAvisoStripe, { prefix: '/v1' });
   await app.register(rotasPartituras, { prefix: '/v1' });
   await app.register(rotasTelao, { prefix: '/v1' });
+  await app.register(rotasBandaAoVivo, { prefix: '/v1', bandas: app.bandas });
   await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
   await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasProfessor, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
@@ -158,6 +175,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTarefas, { prefix: '/v1', push });
+  await app.register(rotasConversa, { prefix: '/v1', push });
   await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
@@ -166,11 +184,13 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasPush, { prefix: '/v1', push });
   await app.register(rotasAvisos, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasAgenda, { prefix: '/v1', segredo: opcoes.segredoLogin, urlPublica });
+  const cobranca = opcoes.cobranca;
   if (opcoes.avisos) {
     const parar = iniciarAvisos(opcoes.banco, {
       enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
-    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o)]);
+    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o),
+      ...(cobranca ? [(b: Banco, o: OpcoesAvisos) => rodarAvisosDeRenovacao(b, o, cobranca.teste)] : [])]);
     app.addHook('onClose', async () => parar());
   }
   await app.register(rotasMcp);
@@ -195,5 +215,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     banco: Banco;
     professor: Professor | null;
+    cobranca: Cobranca | null;
+    bandas: Bandas;
   }
 }

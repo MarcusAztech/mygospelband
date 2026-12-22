@@ -13,7 +13,9 @@ pnpm --filter @mgb/modulo start      # página em http://localhost:4710
 
 Com o módulo ligado, abra uma aula no Chrome ou no Edge do mesmo computador: ele aparece como "MyGospelBand Módulo", do mesmo jeito que um teclado. Na página do módulo dá para tocar com a mão ou deixar tocando sozinho, com o erro de tempo que você quiser, para ver o app corrigir.
 
-O app ouve o módulo, e cada aula aceita só o seu instrumento. Ele ainda não manda nada ao módulo, então não acende luz. As luzes da página só acendem quando algum programa manda as mensagens.
+O app ouve o módulo, e cada aula aceita só o seu instrumento. Nas aulas de teclado e bateria ele também manda as luzes e o andamento, que aparecem na página do módulo. Para isso o navegador pede uma segunda permissão de MIDI; quem negar continua com a aula, só que sem luz.
+
+Nas aulas de violão, guitarra e baixo, o app ouve as cordas pelo módulo no lugar do microfone e diz qual corda faltou ou saiu errada. As aulas de notas e acordes no braço não pedem permissão de MIDI: só acham o módulo se ela já foi dada, por exemplo numa aula de batida. Quem negar a segunda permissão segue pelo microfone.
 
 `MGB_MODULO_PORTA` troca a porta da página, que só abre neste computador.
 

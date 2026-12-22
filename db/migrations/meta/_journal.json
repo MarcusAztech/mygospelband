@@ -362,8 +362,22 @@
     {
       "idx": 51,
       "version": "7",
-      "when": 1797940382735,
-      "tag": "0051_excluir_conta",
+      "when": 1797940755440,
+      "tag": "0051_conversa_ministerio",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797941369328,
+      "tag": "0052_assinaturas",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797941429328,
+      "tag": "0053_excluir_conta",
       "breakpoints": true
     }
   ]

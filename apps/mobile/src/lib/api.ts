@@ -7,10 +7,12 @@ import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, Repertorio, typ
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
+import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
+import { ListaConversas, MensagemConversa, PaginaConversa } from '@mgb/contratos';
 import { ChamadaDeVagas, ListaVagasAbertas, QuemPodePegar } from '@mgb/contratos';
 import { ListaMinhasTarefas, ListaTarefas, TarefaCulto, type AlterarTarefa } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
@@ -28,6 +30,7 @@ import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from '.
 import { CobrancaEscala } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
 import { DefinirPresenca } from '@mgb/contratos';
+import { PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlano } from '@mgb/contratos';
 import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
 
@@ -282,6 +285,16 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/troca`, z.null(), { metodo: 'DELETE', token }),
   assumirTroca: (token: string, igrejaId: string, escalaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/assumir`, z.object({ funcao: z.string(), cultoId: z.string() }), { metodo: 'POST', token }),
+  conversas: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversas`, ListaConversas, { token }),
+  conversa: (token: string, igrejaId: string, ministerioId: string, o: { antes?: string; depois?: string } = {}) => {
+    const q = o.depois ? `?depois=${o.depois}` : o.antes ? `?antes=${o.antes}` : '';
+    return pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa${q}`, PaginaConversa, { token });
+  },
+  mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto }, token }),
+  apagarMensagem: (token: string, igrejaId: string, mensagemId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}`, z.null(), { metodo: 'DELETE', token }),
   recados: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
@@ -306,6 +319,13 @@ export const api = {
   agenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { token }),
   novoLinkAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'POST', token }),
   desligarAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'DELETE', token }),
+  assinatura: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/assinatura`, PlanoDaIgreja, { token }),
+  assinarPlano: (token: string, igrejaId: string, plano: IdPlano) =>
+    pedir(`/v1/igrejas/${igrejaId}/assinatura`, PaginaDePagamento, { metodo: 'POST', corpo: { plano }, token }),
+  portalAssinatura: (token: string, igrejaId: string, acao: AbrirPortal['acao']) =>
+    pedir(`/v1/igrejas/${igrejaId}/assinatura/portal`, PaginaDePagamento, { metodo: 'POST', corpo: { acao }, token }),
+  conferirAssinatura: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/assinatura/conferir`, PlanoDaIgreja, { metodo: 'POST', token }),
   agendaIgreja: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/agenda`, LinkAgenda, { token }),
   novoLinkAgendaIgreja: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/agenda`, LinkAgenda, { metodo: 'POST', token }),
   desligarAgendaIgreja: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/agenda`, LinkAgenda, { metodo: 'DELETE', token }),
@@ -401,6 +421,11 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao`, EstadoTelao, { metodo: 'PUT', corpo, token }),
   verTelao: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/telao${vista ? `?vista=${vista}` : ''}`, EstadoTelao, { token, sinal }),
+  hora: (sinal?: AbortSignal) => pedir('/v1/hora', Hora, { sinal }),
+  comandarBanda: (token: string, igrejaId: string, cultoId: string, corpo: ComandarBanda) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/banda`, EstadoBanda, { metodo: 'PUT', corpo, token }),
+  verBanda: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/banda${vista ? `?vista=${vista}` : ''}`, EstadoBanda, { token, sinal }),
   buscarMusicas: (token: string, termo: string) => pedir(`/v1/musicas/busca?termo=${encodeURIComponent(termo)}`, ListaMusicasEncontradas, { token }),
   pedirRetirada: (corpo: PedirRetirada) => pedir('/v1/direitos/pedidos', z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo }),
   pedidosRetirada: (token: string) => pedir('/v1/revisao/pedidos', ListaPedidosRetirada, { token }),

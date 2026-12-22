@@ -2,7 +2,7 @@ import { ministraNoCulto, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { dataBonita } from '@/lib/datas';
 import { Botao } from '@/lib/campos';
@@ -39,6 +39,13 @@ export default function Ministerio() {
     queryKey: ['ministerios', igrejaId],
     queryFn: () => api.ministerios(token!, igrejaId!),
     enabled: !!token && !!igrejaId,
+  });
+
+  // Contratar é só na web: as lojas não deixam o app mostrar preço nem levar a um pagamento de fora.
+  const assinatura = useQuery({
+    queryKey: ['assinatura', igrejaId],
+    queryFn: () => api.assinatura(token!, igrejaId!),
+    enabled: Platform.OS === 'web' && !!token && !!igrejaId && lider,
   });
 
   if (!token) {
@@ -154,11 +161,13 @@ export default function Ministerio() {
             ] : []),
           ] },
           { titulo: 'Igreja', itens: [
+            { icone: '💬', rotulo: 'Conversas', rota: '/conversas' },
             { icone: '📌', rotulo: 'Mural de recados', rota: '/recados' },
             { icone: '📆', rotulo: 'Agenda no calendário', rota: '/agenda-igreja' },
             ...(lider ? [
               { icone: '🙋', rotulo: 'Pessoas e papéis', rota: '/membros' },
               { icone: '🎸', rotulo: 'Instrumentos', rota: '/instrumentos' },
+              ...(assinatura.data?.ligada ? [{ icone: '💳', rotulo: 'Plano e assinatura', rota: '/plano' }] : []),
             ] : []),
           ] },
           ...(lider ? [{ titulo: 'Relatórios', itens: [

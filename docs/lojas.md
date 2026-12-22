@@ -10,6 +10,8 @@ Conferido em 22/12/2026. As regras mudam: confira os links antes de enviar.
 4. **Revisão do advogado** nos dois textos (`services/api/src/rotas/legal.ts`).
 5. **Teste em celular de verdade**, com o APK do workflow *App nativo*.
 
+6. **Conversa do ministério.** A Apple ([1.2](https://developer.apple.com/app-store/review/guidelines/)) pede, para conteúdo criado por usuários, como denunciar uma mensagem e como bloquear quem abusa. Hoje dá para apagar a mensagem e tirar a pessoa da igreja; falta denunciar.
+
 ## Contas
 
 | | Google Play | Apple |
@@ -86,11 +88,11 @@ Quando o som funcionar no app nativo, acrescente as aulas à descrição e às i
 
 ## Respostas dos formulários
 
-**Dados coletados (Apple e Google).** Ligados à pessoa, só para o app funcionar, sem rastreamento e sem anúncio: nome, e-mail, conteúdo criado (músicas, letras, recados, perguntas ao professor de IA), uso do app (aulas e treinos), identificador da conta. Nascimento só para o professor de IA. Contato de convidados e do responsável. Não coletamos localização, agenda de contatos, áudio nem foto. Transmissão criptografada: sim. A pessoa pode pedir a exclusão: sim.
+**Dados coletados (Apple e Google).** Ligados à pessoa, só para o app funcionar, sem rastreamento e sem anúncio: nome, e-mail, conteúdo criado (músicas, letras, recados, mensagens, perguntas ao professor de IA), uso do app (aulas e treinos), identificador da conta. Nascimento só para o professor de IA. Contato de convidados e do responsável. Não coletamos localização, agenda de contatos, áudio nem foto. Transmissão criptografada: sim. A pessoa pode pedir a exclusão: sim.
 
 **Compartilhamento:** a pergunta ao professor de IA vai para a Anthropic, se ele estiver ligado.
 
-**Classificação etária:** sem violência, sexo, apostas ou drogas. Há conteúdo criado por usuários (recados na igreja e músicas da comunidade), com denúncia. Há inteligência artificial que responde por texto, com autorização do responsável para menores de 16.
+**Classificação etária:** sem violência, sexo, apostas ou drogas. Há conteúdo criado por usuários (recados e conversa na igreja e músicas da comunidade), com denúncia. Há inteligência artificial que responde por texto, com autorização do responsável para menores de 16.
 
 **Público-alvo (Google):** 13 anos ou mais. Marcar crianças abaixo disso leva às regras do programa para famílias. Confirmar com o advogado junto com o ECA Digital.
 

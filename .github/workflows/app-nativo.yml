@@ -1,7 +1,7 @@
 name: App nativo
 
 # Gera o app Android e iOS sem conta de loja, para saber que ele compila. O APK serve para testar num celular Android.
-# Roda quando muda o que afeta a parte nativa, ou à mão em Actions.
+# O Android roda quando muda o que afeta a parte nativa; o iOS, só à mão em Actions.
 on:
   workflow_dispatch:
   pull_request:
@@ -55,7 +55,9 @@ jobs:
           path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
 
+  # Os computadores Mac do GitHub demoram na fila: só à mão, para não prender cada PR.
   ios:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 60
     steps:

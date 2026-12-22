@@ -56,8 +56,8 @@ export function tocarSons(sons: { nota: number; em: number; dura: number; volume
   return () => paradas.forEach((parar) => parar());
 }
 
-/** Clique curto; `forte` marca o primeiro tempo. */
-export function clique(quando: number, forte = false) {
+/** Clique curto; `forte` marca o primeiro tempo. `saida`: por onde ele sai, quando não é direto na caixa de som. */
+export function clique(quando: number, forte = false, saida?: AudioNode) {
   const ctx = audio();
   if (!ctx) return;
   const osc = ctx.createOscillator();
@@ -65,7 +65,7 @@ export function clique(quando: number, forte = false) {
   osc.frequency.value = forte ? 1600 : 1000;
   ganho.gain.setValueAtTime(0.4, quando);
   ganho.gain.exponentialRampToValueAtTime(0.001, quando + 0.05);
-  osc.connect(ganho).connect(ctx.destination);
+  osc.connect(ganho).connect(saida ?? ctx.destination);
   osc.start(quando);
   osc.stop(quando + 0.06);
 }

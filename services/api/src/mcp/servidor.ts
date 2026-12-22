@@ -32,6 +32,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { roteiroCompleto } from '../servicos/roteiro.js';
+import { guiaDoCulto, type Bandas } from '../servicos/banda-ao-vivo.js';
 import { listarTrocas } from '../servicos/trocas.js';
 import { minhasAnotacoes } from '../servicos/anotacoes.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas, relatorioMusicas, vezesDaMusica } from '../servicos/musicas.js';
@@ -49,8 +50,11 @@ import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo, fraseDasTarefas } from '@mgb/contratos';
+import { planoDaIgreja } from '../servicos/cobranca.js';
+import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
+import { lerConversa, listarConversas, podeConversar } from '../servicos/conversa.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -71,7 +75,7 @@ const semIgreja = { isError: true, content: [{ type: 'text' as const, text: 'Igr
  * Servidor MCP só de leitura (ADR 0001 da revisão crítica): na F1 nenhuma ferramenta grava nada.
  * Cada ferramenta chama a mesma consulta da rota REST correspondente.
  */
-export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null): McpServer {
+export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Professor | null, cobranca: Cobranca | null, bandas: Bandas): McpServer {
   const servidor = new McpServer({ name: 'mygospelband', version: VERSAO });
 
   servidor.registerTool('eu', {
@@ -388,6 +392,20 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     });
   });
 
+  servidor.registerTool('assinatura_ver', {
+    title: 'Ver o plano e a assinatura da igreja',
+    description: 'Planos com preço e limites, quantas pessoas e ministérios a igreja tem e a assinatura atual (plano, situação, próxima cobrança). Não contrata nem cancela. Só liderança. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê a assinatura.' }] };
+    }
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => planoDaIgreja(tx, igrejaId, cobranca)));
+  });
+
   servidor.registerTool('convidados_listar', {
     title: 'Ver quem de fora já tocou na igreja',
     description: 'Pessoas de fora da igreja que já estiveram na escala (nome, contato, funções e quantas vezes), da mais recente para a mais antiga. Só liderança. Só leitura.',
@@ -469,6 +487,33 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     return resposta(r);
   });
 
+  servidor.registerTool('conversas_listar', {
+    title: 'Listar as conversas dos meus ministérios',
+    description: 'Conversas de ministério que a conta pode abrir (é do ministério ou da liderança), com a última mensagem de cada uma. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarConversas(tx)) });
+  });
+
+  servidor.registerTool('conversa_ministerio_ver', {
+    title: 'Ler a conversa de um ministério',
+    description: 'As últimas 50 mensagens da conversa do ministério, da mais velha para a mais nova, com quem escreveu. Só leitura: para mandar mensagem, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "conversas_listar" ou "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => (await podeConversar(tx, ministerioId)
+      ? lerConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
+    return resposta({ itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+  });
+
   servidor.registerTool('push_aparelhos_ver', {
     title: 'Ver os meus aparelhos com notificação ligada',
     description: 'Aparelhos (celular, computador) em que liguei as notificações do app, do mais recente ao mais antigo. Só leitura.',
@@ -548,6 +593,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx));
     return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
+  });
+
+  servidor.registerTool('guia_do_culto_ver', {
+    title: 'Ver as faixas guia do culto',
+    description: 'Faixa guia de cada música do repertório: BPM, compasso, em que segundo entra cada parte e o que falta cadastrar para ela ficar completa. Diz também em que música e parte a banda está agora, se alguém começou. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => guiaDoCulto(tx, cultoId, bandas));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(r);
   });
 
   servidor.registerTool('roteiro_do_culto_ver', {
@@ -762,7 +822,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
  */
 export const rotasMcp: FastifyPluginAsync = async (app) => {
   app.post('/mcp', { onRequest: app.exigirLogin, schema: { hide: true } }, async (req, res) => {
-    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor);
+    const servidor = criarServidorMcp(app.banco, req.usuarioId!, app.professor, app.cobranca, app.bandas);
     const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.hijack();
     res.raw.on('close', () => {

@@ -1,5 +1,5 @@
 {
-  "id": "75a54f04-0bd0-4b4a-b7f4-d0701d6b03ab",
+  "id": "0b04e3c2-dd3d-497b-a9bd-e39ace4b28f9",
   "prevId": "7b2a0de7-fb10-43d1-8d43-c1703d4765c5",
   "version": "7",
   "dialect": "postgresql",
@@ -5891,6 +5891,147 @@
           "tableTo": "usuarios",
           "columnsFrom": [
             "feita_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.conversa_mensagens": {
+      "name": "conversa_mensagens",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuid_generate_v7()"
+        },
+        "igreja_id": {
+          "name": "igreja_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ministerio_id": {
+          "name": "ministerio_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "autor_id": {
+          "name": "autor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "texto": {
+          "name": "texto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "apagada_em": {
+          "name": "apagada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "alterado_em": {
+          "name": "alterado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "conversa_mensagens_ministerio_idx": {
+          "name": "conversa_mensagens_ministerio_idx",
+          "columns": [
+            {
+              "expression": "ministerio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "criado_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "conversa_mensagens_igreja_id_idx": {
+          "name": "conversa_mensagens_igreja_id_idx",
+          "columns": [
+            {
+              "expression": "igreja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "conversa_mensagens_igreja_id_igrejas_id_fk": {
+          "name": "conversa_mensagens_igreja_id_igrejas_id_fk",
+          "tableFrom": "conversa_mensagens",
+          "tableTo": "igrejas",
+          "columnsFrom": [
+            "igreja_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "conversa_mensagens_ministerio_id_ministerios_id_fk": {
+          "name": "conversa_mensagens_ministerio_id_ministerios_id_fk",
+          "tableFrom": "conversa_mensagens",
+          "tableTo": "ministerios",
+          "columnsFrom": [
+            "ministerio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "conversa_mensagens_autor_id_usuarios_id_fk": {
+          "name": "conversa_mensagens_autor_id_usuarios_id_fk",
+          "tableFrom": "conversa_mensagens",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "autor_id"
           ],
           "columnsTo": [
             "id"

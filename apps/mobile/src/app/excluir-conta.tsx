@@ -19,7 +19,7 @@ export default function TelaExcluirConta() {
       <Stack.Screen options={{ headerShown: true, title: 'Excluir minha conta', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
       <Cartao titulo="O que acontece">
         <Texto>Apagamos na hora o seu cadastro, avatar, progresso nas aulas, escalas, dias em que não pode tocar e anotações.</Texto>
-        <Texto>As músicas que você cadastrou e os recados que escreveu continuam com a igreja, sem o seu nome.</Texto>
+        <Texto>As músicas que você cadastrou e os recados e mensagens que escreveu continuam com a igreja, sem o seu nome.</Texto>
         <Texto forte>Não dá para desfazer.</Texto>
       </Cartao>
       {carregando ? <ActivityIndicator color={cores.primaria} /> : token ? <Confirmar token={token} /> : (
@@ -68,7 +68,7 @@ function Confirmar({ token }: { token: string }) {
   return (
     <Cartao titulo="Confirmar">
       {igrejasApagadas.length > 0 && (
-        <Aviso>{`Só você participa de ${lista(igrejasApagadas)}. Com a conta, saem também as músicas, os cultos e tudo que está lá.`}</Aviso>
+        <Aviso>{`Só você participa de ${lista(igrejasApagadas)}. Com a conta, saem também as músicas, os cultos e tudo que está lá. Se houver assinatura, ela é cancelada na hora.`}</Aviso>
       )}
       <Rotulo>{`Digite ${eu.data.usuario.email} para confirmar`}</Rotulo>
       <Campo accessibilityLabel="Seu e-mail, para confirmar" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" autoCorrect={false} />

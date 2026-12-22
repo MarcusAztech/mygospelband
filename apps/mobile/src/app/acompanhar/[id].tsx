@@ -3,6 +3,10 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { fileirasDaParte } from '@/lib/banda/lugar-na-cifra';
+import { PainelDaBanda } from '@/lib/banda/painel';
+import { liberarSom, useSomGuia } from '@/lib/banda/som-guia';
+import { relogioDaBanda, useBanda, useLugar } from '@/lib/banda/usar-banda';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
@@ -44,14 +48,29 @@ export default function Acompanhar() {
   const [tamanho, setTamanho] = useState(0);
   // Tela apagada, aviso e versículo não mudam nada aqui: a banda fica na cifra em que estava.
   const sinal = useTelaRemota({ token, igrejaId, cultoId: id }, (t) => { if (t && t.musica > 0) setNoAr(t); });
+  // A banda sincronizada: alguém começou a música pela faixa guia.
+  const banda = useBanda({ token, igrejaId, cultoId: id });
+  const lugar = useLugar(banda.andamento, relogioDaBanda);
+  const noTempo = lugar && lugar.fase !== 'fim' ? banda.andamento : null;
+  const [ouvindo, setOuvindo] = useState(false);
+  useSomGuia(noTempo, relogioDaBanda, ouvindo);
   useTelaAcesa();
 
   const atual = noAr && telas.length > 0 ? acharTela(telas, noAr) : -1;
-  const ordem = naMao ?? telas[atual]?.musica ?? repertorio?.[0]?.ordem;
+  // Quem passa a letra no telão manda na folha; sem ele, vale a música que a banda começou.
+  const peloTelao = naMao === null && sinal !== 'parado' && atual >= 0;
+  const ordem = naMao ?? (peloTelao ? telas[atual]?.musica : banda.andamento?.musica ?? telas[atual]?.musica) ?? repertorio?.[0]?.ordem;
   const item = repertorio?.find((r) => r.ordem === ordem);
-  const seguindo = naMao === null && sinal !== 'parado' && atual >= 0;
+  const pelaBanda = naMao === null && !peloTelao && !!noTempo;
+  const seguindo = peloTelao || pelaBanda;
   const proxima = repertorio?.[repertorio.findIndex((r) => r.ordem === ordem) + 1];
   const letra = letras.data?.itens.find((l) => l.versaoId === item?.versao?.id && l.conteudo);
+  const parteDaBanda = pelaBanda && lugar && lugar.fase !== 'fim' ? lugar.parte : null;
+  const destaque = useMemo(() => {
+    if (parteDaBanda !== null) return letra?.conteudo ? fileirasDaParte(letra.conteudo, noTempo!.partes, parteDaBanda) ?? undefined : undefined;
+    return peloTelao ? fileiras[atual] : undefined;
+    // As partes só mudam com a música, que troca a letra junto.
+  }, [parteDaBanda, letra, peloTelao, fileiras, atual]);
   const tom = item?.tom ?? item?.versao?.tom ?? null;
   // Sem saber o tom em que a cifra foi escrita, não dá para mudar os acordes com segurança.
   const podeCapo = !!letra && semitons(letra.tom, tom) !== null;
@@ -73,7 +92,7 @@ export default function Acompanhar() {
     const outra = repertorio[repertorio.findIndex((r) => r.ordem === ordem) + (comando === 'proxima' ? 1 : -1)];
     if (outra) setNaMao(outra.ordem);
   }, { umaPorVez: true });
-  const noTitulo = seguindo && !!telas[atual]?.abertura;
+  const noTitulo = peloTelao && !!telas[atual]?.abertura;
   useEffect(() => { if (noTitulo) rolagem.current?.scrollTo({ y: 0, animated: true }); }, [noTitulo, ordem]);
 
   if (!repertorio?.length || !letras.data) {
@@ -87,7 +106,8 @@ export default function Acompanhar() {
       </Tela>
     );
   }
-  const metronomo = item?.versao?.bpm
+  // Com a banda no tempo, a luz dela é a que vale.
+  const metronomo = item?.versao?.bpm && !noTempo
     ? <Metronomo mudo bpm={item.versao.bpm} compasso={item.versao.compasso} tocando={pulsando === ordem} aoAlternar={() => setPulsando((p) => (p === ordem ? null : ordem!))} />
     : null;
   return (
@@ -104,12 +124,19 @@ export default function Acompanhar() {
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
             {sinal === 'sem internet' ? <Aviso>Sem internet. Role a cifra com o dedo.</Aviso>
-              : <Texto suave>{seguindo ? 'Seguindo quem comanda o telão' : sinal === 'no ar' && naMao !== null ? 'Você saiu do lugar' : 'Esperando alguém transmitir pelo telão'}</Texto>}
+              : <Texto suave>{peloTelao ? 'Seguindo quem comanda o telão' : pelaBanda ? `Seguindo a banda${banda.por ? `, com ${banda.por.nome.split(' ')[0]}` : ''}` : naMao !== null && (sinal === 'no ar' || noTempo) ? 'Você saiu do lugar' : 'Esperando alguém começar pela faixa guia ou pelo telão'}</Texto>}
           </View>
-          {sinal !== 'parado' && naMao !== null && noAr && <Acao titulo="Voltar a seguir" aoTocar={() => setNaMao(null)} />}
+          {naMao !== null && ((sinal !== 'parado' && noAr) || noTempo) && <Acao titulo="Voltar a seguir" aoTocar={() => setNaMao(null)} />}
           <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => setTamanho((t) => Math.max(0, t - 1))} />
           <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => setTamanho((t) => Math.min(TAMANHOS.length - 1, t + 1))} />
         </View>
+        {noTempo && lugar && (
+          <View style={{ gap: espaco.p }}>
+            {noTempo.musica !== ordem && <Texto suave>{`A banda está em ${noTempo.titulo}`}</Texto>}
+            <PainelDaBanda pequeno andamento={noTempo} lugar={lugar} />
+            {Platform.OS === 'web' && <View style={{ alignItems: 'flex-start' }}><Acao titulo={ouvindo ? 'Calar o guia' : 'Ouvir o guia no fone'} aoTocar={() => { liberarSom(); setOuvindo((o) => !o); }} /></View>}
+          </View>
+        )}
         {letra && !seguindo && rolar.podeRolar && (
           <View style={estilos.linha}>
             <View style={{ flex: 1, alignItems: 'flex-start' }}><Acao titulo={rolar.rolando ? 'Parar de rolar' : 'Rolar sozinha'} aoTocar={rolar.alternar} /></View>
@@ -131,7 +158,7 @@ export default function Acompanhar() {
         {pulsando !== ordem && metronomo}
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; topoDaFolha.current = y; fimDaFolha.current = y + height; }}>
           {letra
-            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={seguindo ? fileiras[atual] : undefined} aoDestacar={irPara} mudo />
+            ? <FolhaLetra letra={letra} tom={tomDaMao} escala={TAMANHOS[tamanho]} destaque={destaque} aoDestacar={irPara} mudo />
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         </View>
         {letra && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}

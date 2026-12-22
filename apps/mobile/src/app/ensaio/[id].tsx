@@ -55,6 +55,7 @@ export default function Ensaio() {
           {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
           {culto.repertorio.length > 0 && <Botao titulo="Acompanhar no culto" onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           <Fila>
+            {culto.repertorio.length > 0 && <Acao titulo="Faixa guia" aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
             {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
@@ -71,6 +72,7 @@ export default function Ensaio() {
               <Fila>
                 <Acao titulo="Treinar" rotulo={`Treinar ${item.titulo}`} aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
                 <Acao titulo="Banda de apoio" rotulo={`Tocar ${item.titulo} com a banda de apoio`} aoTocar={() => router.push({ pathname: '/banda/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+                <Acao titulo="Faixa guia" rotulo={`Faixa guia de ${item.titulo}`} aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId, musica: String(item.ordem) } })} />
                 <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
               </Fila>
               {eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />}

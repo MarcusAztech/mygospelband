@@ -18,9 +18,10 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <h2>O que guardamos</h2>
 <ul>
 <li><b>Sua conta:</b> nome, e-mail, o que você toca e, se você quiser, dia e mês do aniversário, avatar e extensão da voz.</li>
-<li><b>Sua vida no ministério:</b> igrejas, escalas, respostas, presença, dias em que não pode tocar, recados e tarefas.</li>
+<li><b>Sua vida no ministério:</b> igrejas, escalas, respostas, presença, dias em que não pode tocar, recados, conversas e tarefas.</li>
 <li><b>Seu estudo:</b> aulas, notas, treinos, metas e anotações.</li>
 <li><b>O que a igreja coloca:</b> músicas, letras, cifras, partituras, imagens do telão e o nome e contato de músicos convidados de fora.</li>
+<li><b>Assinatura da igreja:</b> plano, valor, situação e data da próxima cobrança. Os dados do cartão são digitados na página do Stripe e não passam por nós.</li>
 <li><b>Data de nascimento:</b> só se você usar o professor de IA, para saber se precisa da autorização de um responsável. Nesse caso guardamos também o nome e o contato do responsável.</li>
 <li><b>Dados técnicos:</b> sessões abertas, endereço de internet (IP) nos registros do servidor e o histórico de quem mudou o quê na igreja.</li>
 </ul>
@@ -33,8 +34,9 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <p>Para o app funcionar: entrar na conta, montar escalas, mandar avisos, mostrar seu progresso e proteger o serviço. Não vendemos dados, não mostramos anúncios e não rastreamos você em outros apps ou sites.</p>
 <h2>Quem mais vê</h2>
 <ul>
-<li><b>Sua igreja:</b> as pessoas da mesma igreja veem seu nome, o que você toca e suas escalas. A liderança vê também sua presença e disponibilidade.</li>
+<li><b>Sua igreja:</b> as pessoas da mesma igreja veem seu nome, o que você toca e suas escalas. A liderança vê também sua presença e disponibilidade. A conversa de um ministério é vista por quem participa dele e pela liderança.</li>
 <li><b>Hostinger:</b> hospeda o servidor e envia os e-mails.</li>
+<li><b>Stripe:</b> recebe os pagamentos das igrejas que assinam. Vão o nome da igreja e o e-mail de quem contratou.</li>
 <li><b>Cloudflare:</b> protege e entrega o tráfego do site e do app.</li>
 <li><b>Google, Apple ou Mozilla:</b> entregam as notificações, se você ligar.</li>
 <li><b>Anthropic:</b> responde às perguntas do professor de IA, só quando você pergunta. Vão a pergunta, a aula, a nota e o nível, e se você tem menos de 16 anos. Seu nome e e-mail não vão. ${PRAZO_NA_ANTHROPIC}</li>
@@ -43,7 +45,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <h2>Crianças e adolescentes</h2>
 <p>Quem tem menos de 16 anos só usa o professor de IA com a autorização de um responsável, que pode retirar a autorização quando quiser.</p>
 <h2>Por quanto tempo</h2>
-<p>Enquanto a conta existir. Ao excluir a conta, apagamos na hora o cadastro, o progresso, as escalas e as sessões. O que você fez pela igreja, como cadastrar uma música ou escrever um recado, continua com ela, sem o seu nome no registro. Cópias de segurança antigas podem guardar esses dados por mais algum tempo.</p>
+<p>Enquanto a conta existir. Ao excluir a conta, apagamos na hora o cadastro, o progresso, as escalas e as sessões. O que você fez pela igreja, como cadastrar uma música ou escrever um recado ou uma mensagem, continua com ela, sem o seu nome no registro. Cópias de segurança antigas podem guardar esses dados por mais algum tempo.</p>
 <h2>Seus direitos</h2>
 <p>Pela Lei Geral de Proteção de Dados, você pode ver, corrigir, levar e apagar seus dados, e retirar um consentimento. Para corrigir, use o Perfil. Para apagar tudo, use <a href="/excluir-conta">excluir minha conta</a>. Para o resto, ${contato}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
 <p><a href="/termos">Termos de uso</a></p>`;
