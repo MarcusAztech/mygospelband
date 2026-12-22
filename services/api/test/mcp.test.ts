@@ -100,6 +100,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'letra_anteriores_ver',
       'letras_buscar',
       'letras_do_culto_ver',
+      'ligar_acordes_rodada_ver',
       'lugares_fixos_fora_ver',
       'marcos_ministerio_listar',
       'membro_ficha_ver',
