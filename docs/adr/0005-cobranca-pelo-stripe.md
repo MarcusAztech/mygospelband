@@ -1,4 +1,4 @@
-# ADR 0004: cobrança das igrejas pelo Stripe, em modo de teste
+# ADR 0005: cobrança das igrejas pelo Stripe, em modo de teste
 
 - Situação: aceita (22/12/2026)
 
