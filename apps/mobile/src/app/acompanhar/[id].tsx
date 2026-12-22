@@ -9,6 +9,7 @@ import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { useTelaAcesa } from '@/lib/musicas/tela-telao';
 import { acharTela, fileirasDoCulto, telasDoCulto } from '@/lib/musicas/telao';
+import { useRolagem } from '@/lib/musicas/usar-rolagem';
 import { useTelaRemota } from '@/lib/musicas/telao-remoto';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -54,6 +55,7 @@ export default function Acompanhar() {
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const topoDaFolha = useRef(0);
   const irPara = (y: number) => rolagem.current?.scrollTo({ y: Math.max(0, topoDaFolha.current + y - 60), animated: true });
+  const rolar = useRolagem(rolagem, { duracaoSegundos: item?.versao?.duracaoSegundos, musica: ordem, guiada: seguindo });
   const noTitulo = seguindo && !!telas[atual]?.abertura;
   useEffect(() => { if (noTitulo) rolagem.current?.scrollTo({ y: 0, animated: true }); }, [noTitulo, ordem]);
 
@@ -88,9 +90,17 @@ export default function Acompanhar() {
           <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => setTamanho((t) => Math.max(0, t - 1))} />
           <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => setTamanho((t) => Math.min(TAMANHOS.length - 1, t + 1))} />
         </View>
+        {letra && !seguindo && rolar.podeRolar && (
+          <View style={estilos.linha}>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}><Acao titulo={rolar.rolando ? 'Parar de rolar' : 'Rolar sozinha'} aoTocar={rolar.alternar} /></View>
+            <Texto suave>{`${String(rolar.ritmo).replace('.', ',')}×`}</Texto>
+            <Redondo rotulo="Rolar mais devagar" texto="−" aoTocar={() => rolar.mudarRitmo(-1)} />
+            <Redondo rotulo="Rolar mais rápido" texto="+" aoTocar={() => rolar.mudarRitmo(1)} />
+          </View>
+        )}
       </View>
       {/* Música nova começa do topo: a chave refaz a rolagem. */}
-      <ScrollView key={ordem} ref={rolagem} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
+      <ScrollView key={ordem} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
         <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
         <View style={estilos.folha} onLayout={(e) => { topoDaFolha.current = e.nativeEvent.layout.y; }}>
           {letra
