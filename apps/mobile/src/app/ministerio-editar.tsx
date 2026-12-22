@@ -15,6 +15,7 @@ import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
 import { cores, DESTAQUES, espaco, fontes, raio } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
+import { pressionado } from '@/lib/acessivel';
 
 type EncontroForm = { dia: number; hora: string; nome: string };
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -106,12 +107,12 @@ export default function EditarMinisterio() {
         <Campo value={local} onChangeText={setLocal} placeholder="Templo principal, salão, congregação…" />
         <Texto suave>Cor no mapa</Texto>
         <View style={estilos.cores}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Automática" accessibilityState={{ selected: cor === null }}
+          <Pressable accessibilityRole="button" accessibilityLabel="Automática" {...pressionado(cor === null)}
             onPress={() => setCor(null)} style={[estilos.cor, { backgroundColor: cores.neutroSuave }, cor === null && estilos.corAtiva]}>
             <Text style={estilos.auto}>Auto</Text>
           </Pressable>
           {DESTAQUES.map((d) => (
-            <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.nome} accessibilityState={{ selected: cor === d.cor }}
+            <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.nome} {...pressionado(cor === d.cor)}
               onPress={() => setCor(d.cor)} style={[estilos.cor, { backgroundColor: d.cor }, cor === d.cor && estilos.corAtiva]} />
           ))}
         </View>
@@ -175,7 +176,7 @@ export default function EditarMinisterio() {
           {membros.data?.itens.map((p) => {
             const dentro = quem.has(p.id);
             return (
-              <Pressable key={p.id} accessibilityRole="checkbox" accessibilityState={{ checked: dentro }} accessibilityLabel={p.nome}
+              <Pressable key={p.id} accessibilityRole="checkbox" aria-checked={dentro} accessibilityLabel={p.nome}
                 onPress={() => alternarPessoa(p.id, p.instrumentos as InstrumentoApi[])} style={[estilos.pessoa, dentro && estilos.pessoaDentro]}>
                 <Avatar nome={p.nome} pixel={p.avatar} tamanho={44} />
                 <Text style={estilos.nomePessoa} numberOfLines={2}>{p.nome}</Text>
@@ -193,7 +194,7 @@ export default function EditarMinisterio() {
               {INSTRUMENTOS.map((i) => {
                 const ativo = quem.get(p.id)?.includes(i) ?? false;
                 return (
-                  <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }}
+                  <Pressable key={i} accessibilityRole="checkbox" aria-checked={ativo}
                     accessibilityLabel={`${p.nome}: ${FUNCAO_DO_INSTRUMENTO[i]}`}
                     onPress={() => alternarInstrumento(p.id, i)} style={[estilos.instrumento, ativo && estilos.instrumentoAtivo]}>
                     <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[i]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />

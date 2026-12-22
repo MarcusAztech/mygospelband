@@ -15,6 +15,7 @@ import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
+import { pressionado } from '@/lib/acessivel';
 
 type Tocar = (acordes: { notas: number[] }[]) => void;
 
@@ -76,7 +77,7 @@ function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, aoMudar }: { teori
       <Texto suave>Maiúsculo é maior, minúsculo é menor, ° é diminuto. Toque para ouvir.</Texto>
       <View style={estilos.grade}>
         {graus.map((g) => (
-          <Pressable key={g.numero} accessibilityRole="button" accessibilityLabel={`${falar(g)}, ${PAPEIS[g.papel]}`} accessibilityState={{ selected: g.numero === aberto }}
+          <Pressable key={g.numero} accessibilityRole="button" accessibilityLabel={`${falar(g)}, ${PAPEIS[g.papel]}`} {...pressionado(g.numero === aberto)}
             onPress={() => { setAberto(g.numero); tocar([g]); }}
             style={({ pressed }) => [estilos.grau, g.numero === aberto && estilos.grauAberto, pressed && { opacity: 0.7 }]}>
             <Text style={estilos.romano}>{g.romano}</Text>
@@ -117,7 +118,7 @@ function CartaoMusicas({ musicas, tom, tocar }: { musicas: MusicaEmGraus[]; tom:
     <Cartao titulo="Nas músicas da igreja">
       <View style={estilos.grade}>
         {musicas.map((m, i) => (
-          <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: i === qual }} onPress={() => setQual(i)}
+          <Pressable key={i} accessibilityRole="button" {...pressionado(i === qual)} onPress={() => setQual(i)}
             style={[estilos.musica, i === qual && estilos.grauAberto]}>
             <Text style={estilos.titulo}>{m.titulo}</Text>
           </Pressable>

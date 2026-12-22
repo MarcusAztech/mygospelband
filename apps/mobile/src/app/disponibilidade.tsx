@@ -12,6 +12,7 @@ import { Acompanhamento, chavePedidos, usePedidos } from '@/lib/ministerio/dispo
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
+import { pressionado } from '@/lib/acessivel';
 
 const PRAZOS = [{ dias: 3, rotulo: 'Em 3 dias' }, { dias: 7, rotulo: 'Em 1 semana' }, { dias: 14, rotulo: 'Em 2 semanas' }];
 
@@ -43,7 +44,7 @@ export default function TelaDisponibilidade() {
           <Text style={estilos.rotulo}>Mês</Text>
           <View style={estilos.chips}>
             {meses.map((m) => (
-              <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: m === escolhido }} onPress={() => setMes(m)}
+              <Pressable key={m} accessibilityRole="button" {...pressionado(m === escolhido)} onPress={() => setMes(m)}
                 style={[estilos.chip, m === escolhido && estilos.chipAtivo]}>
                 <Text style={[estilos.textoChip, m === escolhido && { color: cores.sobrePrimaria }]}>{nomeDoMes(m).replace(/^./, (c) => c.toUpperCase())}</Text>
               </Pressable>
@@ -52,7 +53,7 @@ export default function TelaDisponibilidade() {
           <Text style={estilos.rotulo}>Prazo para marcar</Text>
           <View style={estilos.chips}>
             {PRAZOS.map((p) => (
-              <Pressable key={p.dias} accessibilityRole="button" accessibilityState={{ selected: p.dias === dias }} onPress={() => setDias(p.dias)}
+              <Pressable key={p.dias} accessibilityRole="button" {...pressionado(p.dias === dias)} onPress={() => setDias(p.dias)}
                 style={[estilos.chip, p.dias === dias && estilos.chipAtivo]}>
                 <Text style={[estilos.textoChip, p.dias === dias && { color: cores.sobrePrimaria }]}>{`${p.rotulo} (${diaEMes(prazoEmDias(p.dias))})`}</Text>
               </Pressable>

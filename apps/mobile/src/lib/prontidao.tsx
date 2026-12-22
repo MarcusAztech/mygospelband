@@ -117,7 +117,7 @@ function MarcarPreparo({ preparo, titulo, igrejaId, token }: { preparo: Preparo;
         {ESTADOS.map((o) => {
           const ativa = o.valor === estado;
           return (
-            <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ checked: ativa }} disabled={marcar.isPending}
+            <Pressable key={o.valor} accessibilityRole="radio" aria-checked={ativa} disabled={marcar.isPending}
               accessibilityLabel={`${titulo}: ${o.rotulo}`} onPress={() => marcar.mutate(o.valor)}
               style={[estilos.opcao, ativa && estilos[o.valor]]}>
               <Text style={[estilos.textoOpcao, ativa && { color: cores.texto }, ativa && o.valor === 'pronta' && { color: cores.sobrePrimaria },

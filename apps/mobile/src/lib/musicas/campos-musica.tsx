@@ -73,7 +73,7 @@ export function DetalhesMusica({ valor, aoMudar }: PropsMusica) {
         {TEMAS.map((t) => {
           const ativo = valor.temas.includes(t);
           return (
-            <Pressable key={t} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }} style={[estilos.tema, ativo && estilos.temaAtivo]}
+            <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo} style={[estilos.tema, ativo && estilos.temaAtivo]}
               onPress={() => por({ temas: ativo ? valor.temas.filter((x) => x !== t) : [...valor.temas, t] })}>
               <Text style={[estilos.textoTema, ativo && { color: cores.sobrePrimaria }]}>{NOME_TEMA[t]}</Text>
             </Pressable>

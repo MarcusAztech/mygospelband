@@ -23,7 +23,7 @@ export function EditorCena({ parte, bpm, aoMudar }: { parte: ParteMapa; bpm: num
 
   return (
     <View style={{ gap: espaco.p }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto }} accessibilityLabel={`Luz de ${parte.parte}: ${resumoCena(cena)}`}
+      <Pressable accessibilityRole="button" aria-expanded={aberto} accessibilityLabel={`Luz de ${parte.parte}: ${resumoCena(cena)}`}
         onPress={() => setAberto((a) => !a)} style={estilos.resumo}>
         {cena.cores.map((c) => <View key={c} style={[estilos.bola, { backgroundColor: CORES_LUZ[c], opacity: 0.3 + 0.7 * (cena.intensidade / 100) }]} />)}
         <Text style={estilos.textoResumo}>{`Luz: ${resumoCena(cena)}${parte.cena ? '' : ' (sugestão)'}`}</Text>
@@ -35,7 +35,7 @@ export function EditorCena({ parte, bpm, aoMudar }: { parte: ParteMapa; bpm: num
             {(Object.keys(CORES_LUZ) as CorLuz[]).map((c) => {
               const ativa = cena.cores.includes(c);
               return (
-                <Pressable key={c} accessibilityRole="checkbox" accessibilityState={{ checked: ativa }} accessibilityLabel={NOME_COR_LUZ[c]}
+                <Pressable key={c} accessibilityRole="checkbox" aria-checked={ativa} accessibilityLabel={NOME_COR_LUZ[c]}
                   onPress={() => tocarCor(c)} style={[estilos.cor, ativa && estilos.corAtiva]}>
                   <View style={[estilos.bolaGrande, { backgroundColor: CORES_LUZ[c] }]} />
                   <Text style={estilos.nomeCor}>{NOME_COR_LUZ[c]}</Text>

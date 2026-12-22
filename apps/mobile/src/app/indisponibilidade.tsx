@@ -13,6 +13,7 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 import { usePedidos, useResponder } from '@/lib/ministerio/disponibilidade';
 import { diaEMes } from '@/lib/disponibilidade';
+import { pressionado } from '@/lib/acessivel';
 
 const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -25,7 +26,7 @@ function Chips<T>({ opcoes, valor, mudar, rotulo }: { opcoes: { valor: T; rotulo
   return (
     <View style={estilos.igrejas} accessibilityLabel={rotulo}>
       {opcoes.map((o) => (
-        <Pressable key={o.rotulo} accessibilityRole="button" accessibilityState={{ selected: o.valor === valor }}
+        <Pressable key={o.rotulo} accessibilityRole="button" {...pressionado(o.valor === valor)}
           onPress={() => mudar(o.valor)} style={[estilos.chip, o.valor === valor && estilos.chipAtivo]}>
           <Text style={[estilos.textoChip, o.valor === valor && { color: cores.sobrePrimaria }]}>{o.rotulo}</Text>
         </Pressable>
@@ -146,7 +147,7 @@ export default function TelaIndisponibilidade() {
       {igrejas.length > 1 && (
         <View style={estilos.igrejas}>
           {igrejas.map((i) => (
-            <Pressable key={i.id} accessibilityRole="button" accessibilityState={{ selected: i.id === igrejaId }}
+            <Pressable key={i.id} accessibilityRole="button" {...pressionado(i.id === igrejaId)}
               onPress={() => { setPedida(i.id); setInicio(null); setAberto(null); }}
               style={[estilos.chip, i.id === igrejaId && estilos.chipAtivo]}>
               <Text style={[estilos.textoChip, i.id === igrejaId && { color: cores.sobrePrimaria }]}>{i.nome}</Text>

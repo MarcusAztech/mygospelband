@@ -39,7 +39,7 @@ export default function TelaMembros() {
           <Cartao titulo="Quem está na igreja">
             {lista.map((m) => (
               <View key={m.id}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto === m.id }}
+                <Pressable accessibilityRole="button" aria-expanded={aberto === m.id}
                   onPress={() => setAberto(aberto === m.id ? null : m.id)} style={estilos.linha}>
                   <Avatar nome={m.nome} pixel={m.avatar} tamanho={36} />
                   <View style={{ flex: 1 }}>

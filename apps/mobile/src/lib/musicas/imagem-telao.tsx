@@ -9,6 +9,7 @@ import { escolherArquivo, paraBase64, reduzirFoto, temArquivos } from './arquivo
 import { Acao, Aviso } from './campos-musica';
 import { BRANCO } from './tela-telao';
 import { fundoDaImagem, type TelaTelao, type VisualTelao } from './telao';
+import { pressionado } from '@/lib/acessivel';
 
 /** Baixa a imagem da tela uma vez e guarda enquanto o app está aberto: a troca de letra não pisca. */
 export function useImagemTelao(token: string | null, igrejaId: string | undefined, tela: TelaTelao | null): string | undefined {
@@ -54,7 +55,7 @@ export function ImagensDoTelao({ token, igrejaId, lider, visual, aoMudar }: {
       {itens.length > 0 && (
         <View style={estilos.fila}>
           {itens.map((i) => (
-            <Pressable key={i.id} accessibilityRole="button" accessibilityLabel={`Fundo: imagem ${i.nome}`} accessibilityState={{ selected: i === escolhida }}
+            <Pressable key={i.id} accessibilityRole="button" accessibilityLabel={`Fundo: imagem ${i.nome}`} {...pressionado(i === escolhida)}
               onPress={() => { setCerteza(null); aoMudar({ ...visual, fundo: fundoDaImagem(i.id) }); }} style={[estilos.imagem, i === escolhida && { borderColor: cores.primaria }]}>
               <Image source={{ uri: `data:image/jpeg;base64,${i.miniatura}` }} resizeMode="cover" accessible={false} style={StyleSheet.absoluteFill} />
               {i === escolhida && <View style={estilos.marca}><Text style={estilos.textoMarca}>✓</Text></View>}

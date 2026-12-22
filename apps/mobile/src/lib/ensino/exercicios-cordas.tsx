@@ -13,6 +13,7 @@ import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, volume } from './ouvido';
 import { tocarNota } from './som';
+import { pressionado } from '@/lib/acessivel';
 
 /* Exercícios de violão, guitarra e baixo: o microfone ouve o instrumento; o braço na tela é a alternativa. */
 
@@ -69,7 +70,7 @@ export function ExercicioAfinar({ ex, aoTerminar, aoAparelho }: Props<'afinar'>)
       <Medidor cents={terminou ? null : cents} tolerancia={ex.toleranciaCents} />
       <View style={estilos.cordas}>
         {cordas.map((c, i) => (
-          <Pressable key={c.corda} accessibilityRole="button" accessibilityState={{ selected: i === atual && !terminou }} accessibilityLabel={`${c.corda}ª corda, ${nomeNota(c.nota)}${prontas.includes(i) ? ', afinada' : ''}`}
+          <Pressable key={c.corda} accessibilityRole="button" {...pressionado(i === atual && !terminou)} accessibilityLabel={`${c.corda}ª corda, ${nomeNota(c.nota)}${prontas.includes(i) ? ', afinada' : ''}`}
             onPress={() => { setAtual(i); afinadaDesde.current = null; }}
             style={[estilos.corda, i === atual && !terminou && { borderColor: cores.primaria, borderWidth: 4 }, prontas.includes(i) && { backgroundColor: cores.certo, borderColor: cores.certo }]}>
             <Text style={[estilos.textoCorda, prontas.includes(i) && { color: cores.sobreCerto }]}>{`${nomeNota(c.nota)}${prontas.includes(i) ? ' ✓' : ''}`}</Text>

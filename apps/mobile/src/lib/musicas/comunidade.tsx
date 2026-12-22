@@ -84,7 +84,7 @@ export function CompartilharComunidade({ musica, token, igrejaId }: { musica: Mu
 /** Caixa de "declaro que…", usada onde alguém responde pelo direito de uma música. */
 export function Declaracao({ valor, aoMudar, children }: { valor: boolean; aoMudar: (v: boolean) => void; children: string }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: valor }} onPress={() => aoMudar(!valor)} style={estilos.linha}>
+    <Pressable accessibilityRole="checkbox" aria-checked={valor} onPress={() => aoMudar(!valor)} style={estilos.linha}>
       <View style={[estilos.caixa, valor && { backgroundColor: cores.primaria, borderColor: cores.primaria }]}>
         {valor && <Text style={estilos.marca}>✓</Text>}
       </View>
