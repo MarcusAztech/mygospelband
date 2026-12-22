@@ -32,6 +32,7 @@ export default function TelaDisponibilidade() {
     mutationFn: () => api.pedirDisponibilidade(token!, igrejaId!, escolhido!, prazoEmDias(dias)),
     onSuccess: atualizar,
   });
+  const lembrar = useMutation({ mutationFn: (id: string) => api.cobrarDisponibilidade(token!, igrejaId!, id) });
   const apagar = useMutation({ mutationFn: (id: string) => api.apagarPedidoDisponibilidade(token!, igrejaId!, id), onSuccess: atualizar });
 
   return (
@@ -66,6 +67,13 @@ export default function TelaDisponibilidade() {
       {(pedidos.data?.itens ?? []).map((p) => (
         <Cartao key={p.id} titulo={`${nomeDoMes(p.mes, true).replace(/^./, (c) => c.toUpperCase())}`}>
           <Acompanhamento p={p} igrejaId={igrejaId!} />
+          {lider && !!p.acompanhamento?.faltam.length && (
+            lembrar.isSuccess && lembrar.variables === p.id
+              ? <Texto suave>{`Lembrete enviado no celular de ${lembrar.data.lembrados} ${lembrar.data.lembrados === 1 ? 'pessoa' : 'pessoas'}.`}</Texto>
+              : <Botao secundario titulo={`🔔 Lembrar quem falta (${p.acompanhamento.faltam.length})`} onPress={() => lembrar.mutate(p.id)}
+                carregando={lembrar.isPending && lembrar.variables === p.id} />
+          )}
+          {lembrar.isError && lembrar.variables === p.id && <Texto>{lembrar.error.message}</Texto>}
           {lider && <Botao secundario titulo="Apagar o pedido" onPress={() => apagar.mutate(p.id)} carregando={apagar.isPending} />}
         </Cartao>
       ))}
