@@ -228,4 +228,40 @@ export const aulasBaixo: Aula[] = [
       { id: 'b', tipo: 'batida', instrucao: 'Ida e volta, um pouco mais rápido.', bpm: 80, ...golpesDeMao('B.......B.......BBBBBBBBBBBBBBBB', 2) },
     ],
   },
+  {
+    id: 'baixo-6-1', titulo: 'Contar um i e a', minutos: 8,
+    teoria: [
+      'A semicolcheia divide o tempo em quatro. Conte em voz alta, bem igual: um i e a, dois i e a.',
+      'Alterne indicador e médio também aqui. Toque leve: força demais atrasa a nota seguinte.',
+    ],
+    dica: 'Grave rápido embola. Encoste o dedo na corda para cortar a nota antes da próxima.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'Na corda Mi: uma no 1, quatro no 2, uma no 3, quatro no 4.', bpm: 60, ...golpesDeMao('B...BBBBB...BBBB', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'O número, o "e" e o "a", no 1 e no 3. No 2 e no 4, uma só.', bpm: 62, ...golpesDeMao('B.BBB...B.BBB...', 2, 4) },
+    ],
+  },
+  {
+    id: 'baixo-6-2', titulo: 'Colado no bumbo', minutos: 9,
+    teoria: [
+      'O bumbo de muita música lenta toca no 1, no "a" do 2 e no 3. O baixo faz igual, e os dois soam como um só.',
+      'A nota do "a" é curta; a do 3 é longa.',
+    ],
+    dica: 'Peça para a bateria tocar só o bumbo e toque junto. Se ouvir dois sons, ainda não está junto.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'No 1, no "a" do 2 e no 3.', bpm: 60, ...golpesDeMao('B......BB.......', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'O mesmo, com mais uma no "e" do 4.', bpm: 66, ...golpesDeMao('B......BB.....B.', 2, 4) },
+    ],
+  },
+  {
+    id: 'baixo-6-3', titulo: 'Empurrar para o 1', minutos: 9,
+    teoria: [
+      'No fim do compasso, três notas levam para o acorde seguinte: o 4, o "e" e o "a". A última é a mais perto do 1.',
+      'Use notas que caminhem até a fundamental seguinte, como você treinou na pentatônica.',
+    ],
+    dica: 'O enfeite termina onde o acorde começa. Se o 1 atrasou, corte uma nota.',
+    exercicios: [
+      { id: 'a', tipo: 'batida', instrucao: 'No 1 e, no fim, 4, "e", "a".', bpm: 62, ...golpesDeMao('B...........B.BB', 2, 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Junto com o bumbo que empurra.', bpm: 68, ...golpesDeMao('B......BB...B.BB', 2, 4) },
+    ],
+  },
 ];

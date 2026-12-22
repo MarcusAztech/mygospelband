@@ -65,7 +65,7 @@ const ESCRITOS: Escrito[] = [
     { id: 'tres-por-quatro', termo: '3/4', outros: ['Três por quatro', 'Valsa'], texto: 'Compasso de três tempos: UM, dois, três. É o da valsa e de muitos hinos.', veja: ['compasso', 'seis-por-oito'] },
     { id: 'seis-por-oito', termo: '6/8', outros: ['Seis por oito'], texto: 'Seis batidas rápidas em dois grupos de três: UM, dois, três, QUATRO, cinco, seis. O apoio no 1 e no 4 dá o balanço de muita música lenta de adoração.', veja: ['compasso', 'colcheia'] },
     { id: 'colcheia', termo: 'Colcheia', texto: 'Metade de um tempo no 4/4. Conta-se "um e dois e": cada número e cada "e" é uma colcheia.', veja: ['semicolcheia', 'contratempo', 'tempo'] },
-    { id: 'semicolcheia', termo: 'Semicolcheia', texto: 'Um quarto de tempo: cabem quatro em cada batida do 4/4. É a metade de uma colcheia.', veja: ['colcheia'] },
+    { id: 'semicolcheia', termo: 'Semicolcheia', texto: 'Um quarto de tempo: cabem quatro em cada batida do 4/4. É a metade de uma colcheia. Conta-se "um i e a".', veja: ['colcheia'] },
     { id: 'contratempo', termo: 'Contratempo', outros: ['O "e" do tempo'], formas: ['"e" do 2', '"e" do 3', 'no "e"'], texto: 'O meio do caminho entre dois tempos, o "e" da contagem "um e dois e". Tocar ali dá movimento.', veja: ['sincope', 'colcheia', 'tempo'] },
     { id: 'sincope', termo: 'Síncope', texto: 'Uma nota que começa em um lugar fraco e continua por cima do tempo forte. O corpo sente o tempo, mas a nota já tinha chegado.', veja: ['contratempo', 'groove'] },
     { id: 'groove', termo: 'Groove', outros: ['Balanço'], texto: 'O jeito de o ritmo andar e dar vontade de se mexer. Vem das notas, dos silêncios e de todos tocarem juntos.', veja: ['levada', 'pausa'] },

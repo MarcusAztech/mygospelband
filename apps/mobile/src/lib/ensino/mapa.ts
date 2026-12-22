@@ -1,7 +1,7 @@
 import type { Exercicio } from '@mgb/contratos';
 import { type avaliarAcompanhamento, type avaliarCanto, type avaliarMusica, type Estado, nomeNota, notaDaCorda, TOLERANCIA_MS } from './avaliacao';
 import { NOME_PECA } from './bateria';
-import { medida } from './compasso';
+import { medida, medidaDoExercicio } from './compasso';
 
 /** Mapa de erros: o que aconteceu em cada nota ou golpe, para a pessoa ver onde treinar. Sem React, para poder testar. */
 
@@ -31,12 +31,13 @@ export function mapaDaSequencia(ex: De<'notas' | 'acorde' | 'progressao' | 'cord
 }
 
 export function mapaDeGolpes(ex: De<'batida' | 'levada'>, desvios: Desvios): Grupo[] {
-  const m = medida(ex.compasso);
+  const m = medidaDoExercicio(ex);
   const ponto = (tempo: number, i: number) => {
     const passo = Math.round(tempo * m.passosPorTempo);
     const numero = String(m.numero(passo));
-    // No "e", o número do tempo vem junto: "2e".
-    return noTempo(m.rotulos[passo % m.passosPorCompasso] === numero ? numero : `${numero}e`, desvios[i] ?? null);
+    const rotulo = m.rotulos[passo % m.passosPorCompasso]!;
+    // Fora do número, ele vem junto: "2e".
+    return noTempo(rotulo === numero ? numero : numero + rotulo, desvios[i] ?? null);
   };
   if (ex.tipo === 'batida') return [{ titulo: '', pontos: ex.golpes.map((g, i) => ponto(g.tempo, i)) }];
   return [...new Set(ex.golpes.map((g) => g.peca))].map((peca) => ({

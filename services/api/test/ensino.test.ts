@@ -36,9 +36,25 @@ describe('conteúdo de cordas e bateria', () => {
   const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
     .flatMap((t) => t.modulos.flatMap((m) => m.aulas.flatMap((a) => buscarAula(a.id)!.exercicios)));
 
-  it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem cinco módulos, um por nível', (instrumento) => {
+  it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem um módulo por nível; o canto para no quinto', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4, 5]);
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual(instrumento === 'voz' ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]);
+  });
+
+  it('semicolcheia só aparece no módulo "Quatro por tempo", devagar o bastante para a nota separar uma da outra', () => {
+    for (const t of TRILHAS) for (const m of t.modulos) for (const a of m.aulas) {
+      const finos = buscarAula(a.id)!.exercicios.filter((e) => {
+        if (e.tipo !== 'batida' && e.tipo !== 'levada' && e.tipo !== 'acompanhar') return false;
+        const tempos = (e.tipo === 'acompanhar' ? e.acordes : e.golpes).map((g) => g.tempo);
+        if (e.compasso === '6/8') return false;
+        for (const x of tempos) expect([a.id, Number.isInteger(x * 4)]).toEqual([a.id, true]);
+        return tempos.some((x) => !Number.isInteger(x * 2));
+      });
+      expect([a.id, finos.length > 0]).toEqual([a.id, m.nivel === 6]);
+      // Acima disto, uma semicolcheia fica mais curta que a folga de cada golpe.
+      for (const e of finos) expect('bpm' in e && e.bpm).toBeLessThanOrEqual(80);
+      if (m.nivel === 6) expect([a.id, m.titulo]).toEqual([a.id, 'Quatro por tempo']);
+    }
   });
 
   it('o módulo "No culto" traz pelo menos quatro aulas e o compasso 3/4 onde ele se toca', () => {

@@ -238,3 +238,15 @@ describe('cantar a música inteira', () => {
     expect(avaliar(nota(100, 1000, 60), true).retorno).toContain('Até aqui');
   });
 });
+
+describe('semicolcheias', () => {
+  // Colcheia pontuada a 76 bpm: o andamento mais rápido das aulas de semicolcheia.
+  const BPM = 76;
+  const golpes = [0, 0.75, 1.5, 2.25, 3, 3.5].map((tempo) => ({ tempo }));
+  const tocar = (tempos: number[]) => avaliarGolpes(BPM, golpes, 0, tempos.map((t) => ({ t: (t * 60_000) / BPM })));
+  it('quem toca o desenho certo tira 100, e quem arredonda para colcheias não passa', () => {
+    expect(tocar(golpes.map((g) => g.tempo)).nota).toBe(100);
+    expect(tocar([0, 0.5, 1.5, 2, 3, 3.5]).nota).toBeLessThan(70);
+    expect(tocar([0, 1, 1.5, 2.5, 3, 3.5]).nota).toBeLessThan(70);
+  });
+});
