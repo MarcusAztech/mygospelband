@@ -144,3 +144,20 @@ export function ChamarGente({ ministerioId, nome, igrejaId, igrejaNome, token }:
     </View>
   );
 }
+
+/** Sair do ministério, em dois toques (sem caixa de diálogo). As escalas já marcadas continuam; a liderança é avisada. */
+export function SairDoMinisterio({ ministerioId, nome, igrejaId, token, aoSair }: {
+  ministerioId: string; nome: string; igrejaId: string; token: string; aoSair: () => void;
+}) {
+  const [certeza, setCerteza] = useState(false);
+  const sair = useMutation({ mutationFn: () => api.sairDoMinisterio(token, igrejaId, ministerioId), onSuccess: aoSair });
+  if (!certeza) return <Botao secundario titulo={`Sair do ${nome}`} onPress={() => setCerteza(true)} />;
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Texto>{`Você deixa de participar do ${nome}. As escalas que já estão marcadas continuam: se não puder ir, recuse ou peça troca. A liderança recebe um aviso.`}</Texto>
+      {sair.isError && <Texto>{sair.error.message}</Texto>}
+      <Botao titulo="Sim, sair" onPress={() => sair.mutate()} carregando={sair.isPending} />
+      <Botao secundario titulo="Ficar" onPress={() => setCerteza(false)} />
+    </View>
+  );
+}

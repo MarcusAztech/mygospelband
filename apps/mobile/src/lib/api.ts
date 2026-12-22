@@ -387,6 +387,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/pedidos-ministerio`, ListaPedidosMinisterio, { token }),
   pedirMinisterio: (token: string, igrejaId: string, ministerioId: string, instrumentos: InstrumentoPedido[], recado: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/pedidos`, PedidoMinisterio, { metodo: 'POST', corpo: { instrumentos, recado }, token }),
+  sairDoMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/sair`, z.null(), { metodo: 'POST', token }),
   desistirMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/pedidos/meu`, z.null(), { metodo: 'DELETE', token }),
   decidirPedido: (token: string, igrejaId: string, pedidoId: string, aceitar: boolean) =>

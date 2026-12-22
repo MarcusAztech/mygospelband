@@ -1,9 +1,9 @@
 import { DecidirPedido, Erro, ListaPedidosMinisterio, PedidoMinisterio, PedirMinisterio } from '@mgb/contratos';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
-import { membros, ministerioMembros, ministerios, pedidosMinisterio } from '../db/esquema/index.js';
+import { cultos, escalas, membros, ministerioMembros, ministerios, pedidosMinisterio } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { listarPedidos } from '../servicos/pedidos-ministerio.js';
@@ -141,5 +141,46 @@ export const rotasPedidosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = as
       ).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da decisão não saiu'));
     }
     return r;
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/sair', {
+    schema: {
+      summary: 'Sair deste ministério',
+      description: 'A pessoa deixa de participar e os lugares fixos dela ali deixam de valer (voltam se ela entrar de novo). As escalas já marcadas continuam: a liderança recebe aviso no celular com quantas são, para ver quem cobre.',
+      tags: ['ministério'], operationId: 'sairDoMinisterio', security: seguranca,
+      params: ParamMinisterio, response: { 204: z.null(), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [eu] = await tx.select({ id: membros.id }).from(membros)
+        .where(and(eq(membros.usuarioId, ctx.usuarioId), eq(membros.igrejaId, ctx.igrejaId)));
+      const [mi] = await tx.select({ id: ministerios.id, nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      if (!eu || !mi) return null;
+      const saiu = await tx.delete(ministerioMembros)
+        .where(and(eq(ministerioMembros.ministerioId, mi.id), eq(ministerioMembros.membroId, eu.id))).returning({ id: ministerioMembros.id });
+      if (saiu.length === 0) return null;
+      await auditar(tx, ctx, 'sair', 'ministerios', mi.id, { ministerio: mi.nome });
+      const marcadas = await tx.selectDistinct({ cultoId: cultos.id }).from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+        .where(and(eq(escalas.membroId, eu.id), eq(cultos.ministerioId, mi.id), gt(cultos.data, new Date()),
+          ne(escalas.confirmacao, 'recusado'), eq(escalas.rascunho, false)));
+      const lideres = await tx.select({ id: membros.usuarioId }).from(membros)
+        .where(and(eq(membros.igrejaId, ctx.igrejaId), inArray(membros.papel, PAPEIS_GESTAO)));
+      const [nome] = await tx.execute<{ nome: string | null }>(sql`SELECT nome FROM usuarios WHERE id = ${ctx.usuarioId}`).then((x) => x.rows);
+      return { ministerio: mi, marcadas: marcadas.length, nome: nome?.nome ?? 'Alguém',
+        lideres: lideres.map((l) => l.id).filter((id): id is string => !!id && id !== ctx.usuarioId) };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Você não participa deste ministério.' });
+    if (opcoes.push && r.lideres.length) {
+      const primeiro = r.nome.split(' ')[0];
+      void opcoes.push.avisar(r.lideres, {
+        titulo: `${primeiro} saiu do ${r.ministerio.nome}`,
+        corpo: r.marcadas === 0 ? 'Não tinha nenhum encontro marcado.'
+          : `Ainda está em ${r.marcadas === 1 ? '1 encontro marcado' : `${r.marcadas} encontros marcados`}: vale ver quem cobre.`,
+        url: `/ministerio/${r.ministerio.id}?igrejaId=${req.params.igrejaId}`, etiqueta: `saiu-${r.ministerio.id}-${ctx.usuarioId}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de quem saiu não saiu'));
+    }
+    return res.code(204).send(null);
   });
 };

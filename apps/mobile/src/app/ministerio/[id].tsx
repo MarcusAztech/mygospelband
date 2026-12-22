@@ -13,7 +13,7 @@ import { CuidarDaEquipe } from '@/lib/ministerio/cuidado';
 import { IndicadoresDoMinisterio } from '@/lib/ministerio/indicadores';
 import { CoberturaDoMinisterio } from '@/lib/ministerio/cobertura';
 import { EscalaFixaDoMinisterio } from '@/lib/ministerio/escala-fixa';
-import { ChamarGente, PedirParaEntrar } from '@/lib/ministerio/pedidos';
+import { ChamarGente, PedirParaEntrar, SairDoMinisterio } from '@/lib/ministerio/pedidos';
 import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
 import { PublicarRascunho } from '@/lib/ministerio/rascunho';
 import { fraseSemEscala } from '@/lib/ministerio/rascunho-dados';
@@ -88,6 +88,10 @@ export default function TelaMinisterio() {
             {meuId && !lider && igrejaId && token && m.membros.some((p) => p.usuarioId === meuId) && (
               <PedirParaEntrar ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token}
                 jaToco={m.membros.find((p) => p.usuarioId === meuId)!.instrumentos} />
+            )}
+            {meuId && igrejaId && token && m.membros.some((p) => p.usuarioId === meuId) && (
+              <SairDoMinisterio ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token}
+                aoSair={() => void cliente.invalidateQueries()} />
             )}
             {lider && igrejaId && token && (
               <ChamarGente ministerioId={m.id} nome={m.nome} igrejaId={igrejaId} token={token}
