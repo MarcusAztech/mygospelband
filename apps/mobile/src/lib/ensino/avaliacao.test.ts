@@ -220,6 +220,12 @@ describe('música inteira', () => {
     expect(avaliarMusica(60, golpes.slice(0, 4), partes.slice(0, 1), 0, toques, false, true)).toMatchObject({ nota: 100, retorno: expect.stringContaining('Até aqui') });
     expect(avaliar(certo).retorno).toContain('Do começo ao fim');
   });
+  it('com uma batida, faltar golpe não vira conversa de tempo 1', () => {
+    const batida = Array.from({ length: 16 }, (_, i) => ({ tempo: i }));
+    const r = avaliarMusica(60, batida, [{ nome: 'Verso', tempo: 0 }], 0, batida.filter((g) => g.tempo % 2 === 0).map((g) => ({ t: g.tempo * 1000 })));
+    expect(r.nota).toBe(50);
+    expect(r.retorno).toContain('faltaram golpes');
+  });
   it('na bateria, uma peça que não saiu segura a nota da parte e a geral, e o Tico diz qual', () => {
     // Dois compassos por parte: chimbal em toda colcheia, bumbo no 1 e no 3, caixa no 2 e no 4.
     const levada = [...Array.from({ length: 32 }, (_, i) => ({ tempo: i / 2, peca: 'chimbal' as const })),

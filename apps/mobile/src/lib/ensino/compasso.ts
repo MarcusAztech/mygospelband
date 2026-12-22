@@ -50,3 +50,9 @@ export function medidaDoExercicio({ compasso, golpes = [], acordes = [] }: {
 }): Medida {
   return medida(compasso, [...golpes, ...acordes].some((g) => !Number.isInteger(g.tempo * 2)));
 }
+
+/** Na música inteira, há mais para tocar que o tempo 1 de cada compasso? */
+export function temDesenho({ compasso, golpes }: { compasso: CompassoExercicio; golpes: { tempo: number }[] }): boolean {
+  const m = medida(compasso);
+  return golpes.some((g) => Math.round(g.tempo * m.passosPorTempo) % m.passosPorCompasso !== 0);
+}

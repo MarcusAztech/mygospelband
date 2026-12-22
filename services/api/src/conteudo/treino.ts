@@ -204,7 +204,7 @@ const ESCALAS = { maior: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10, 1
 /** Tônica entre 44 e 55, que serve de base para voz grave. O app sobe uma oitava para voz aguda. */
 const tonicaParaVoz = (tonica: number) => 44 + ((tonica - 44) % 12 + 12) % 12;
 
-/** A música do começo ao fim, pelo mapa. Conta o tempo 1 de cada compasso; na bateria, a levada; no canto, as notas do tom. */
+/** A música do começo ao fim, pelo mapa. Conta a batida escolhida ou, sem ela, o tempo 1 de cada compasso; na bateria, a levada; no canto, as notas do tom. */
 export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compasso, mapa, cifra, batida }: Dados & { mapa: ParteMapa[]; cifra?: PartesDaCifra | null }): Pick<Treino, 'avisos' | 'musicaInteira'> {
   const nada = (...avisos: string[]) => ({ musicaInteira: null, avisos });
   const aceito = CompassoExercicio.safeParse(compasso ?? '4/4');
@@ -237,13 +237,13 @@ export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compass
         instrucao: 'Cante a música do começo ao fim, seguindo o mapa. Conta cada nota segurada dentro do tom.' } };
   }
   // O desenho recomeça em cada parte, como a banda faz, mesmo quando ele dura mais de um compasso.
-  const golpes = instrumento === 'bateria' ? (batida
-    ? partes.flatMap((p) => soPecas(repetirBatida(batida, p.compassos * porCompasso)).map((g) => ({ ...g, tempo: p.tempo + g.tempo })))
-    : levadaDe(aceito.data, bpm, feitos).golpes)
-    : Array.from({ length: feitos }, (_, i) => ({ tempo: i * porCompasso }));
+  const golpes = batida ? partes.flatMap((p) => repetirBatida(batida, p.compassos * porCompasso).map((g) => ({ ...g, tempo: p.tempo + g.tempo })))
+    : instrumento === 'bateria' ? levadaDe(aceito.data, bpm, feitos).golpes
+      : Array.from({ length: feitos }, (_, i) => ({ tempo: i * porCompasso }));
   return { avisos: [], musicaInteira: { ...base, tipo: 'musica', golpes,
-    instrucao: instrumento === 'bateria' ? 'Siga o mapa do começo ao fim. Conta a levada; virada não desconta.'
-      : 'Siga o mapa com a sua cifra. Conta quem marca o tempo 1 de cada compasso; o resto é por sua conta.' } };
+    instrucao: instrumento === 'bateria' ? `Siga o mapa do começo ao fim${batida ? `, na levada ${batida.nome}` : ''}. Conta a levada; virada não desconta.`
+      : batida ? `Siga o mapa com a sua cifra, na batida ${batida.nome}. Conta cada golpe dela; toque a mais não desconta.`
+        : 'Siga o mapa com a sua cifra. Conta quem marca o tempo 1 de cada compasso; o resto é por sua conta.' } };
 }
 
 /** As três notas entre o Sol 55 e o Fá sustenido 66: assim a mão quase não anda de um acorde para o outro. */

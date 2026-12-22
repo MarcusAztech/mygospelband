@@ -8,6 +8,8 @@ import { AvisoDoAtraso } from './ajuste-do-som';
 import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './andamento';
 import { avaliarMusica, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
+import { medida, temDesenho } from './compasso';
+import { Grade } from './exercicios-golpes';
 import { mapaDaMusica } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
@@ -30,6 +32,8 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
   ex: Musica; aoTerminar: (nota: number) => void; aoAparelho: (a: string) => void; aoPassar?: (p: Passada) => void;
 }) {
   const bateria = ex.golpes.some((g) => g.peca);
+  const desenho = temDesenho(ex);
+  const m = medida(ex.compasso);
   const andamento = useAndamento(ex);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [entrada, setEntrada] = useState<'instrumento' | 'tela'>('instrumento');
@@ -95,6 +99,10 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
   return (
     <View style={{ gap: 12 }}>
       <MapaAndando ex={ex} tempo={andamento.tempo} />
+      {desenho && (
+        <Grade ex={{ ...ex, ...(bateria ? { tipo: 'levada', golpes: ex.golpes.flatMap(({ tempo, peca }) => (peca ? [{ tempo, peca }] : [])) } : { tipo: 'batida' }) }}
+          compasso={Math.floor((Math.max(0, andamento.tempo ?? 0) * m.passosPorTempo) / m.passosPorCompasso)} passo={null} />
+      )}
 
       {!tocando && !bateria && !midi.aparelho && (
         <Pilulas valor={entrada} aoEscolher={setEntrada} opcoes={[{ valor: 'instrumento', rotulo: 'Com o instrumento' }, { valor: 'tela', rotulo: 'Tocando na tela' }]} />
@@ -112,7 +120,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
           {(bateria ? PecaBateria.options.filter((p) => ex.golpes.some((g) => g.peca === p)) : [undefined]).map((p) => (
             <View key={p ?? 'tela'} role="button" aria-label={p ? NOME_PECA[p] : 'Tocar'} style={[estilos.peca, SO_WEB]}
               onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela.current(p); }}>
-              <Text style={estilos.nomePeca}>{p ? NOME_PECA[p] : 'Toque aqui no tempo 1'}</Text>
+              <Text style={estilos.nomePeca}>{p ? NOME_PECA[p] : desenho ? 'Toque aqui a batida' : 'Toque aqui no tempo 1'}</Text>
               {p && <Text style={estilos.legenda}>{`tecla ${TECLAS[p]}`}</Text>}
             </View>
           ))}

@@ -188,9 +188,13 @@ describe('com a batida que a pessoa escolheu', () => {
     Exercicio.parse(m);
   });
 
-  it('nas cordas, a música inteira continua contando só o tempo 1', () => {
-    const m = montarMusica('violao', { ...dados, mapa: [{ parte: 'Verso', vezes: 1, compassos: 2 }], batida: batida('mao-louvor') }).musicaInteira as Tipo<'musica'>;
-    expect(m.golpes.map((g) => g.tempo)).toEqual([0, 4]);
+  it('nas cordas, a música inteira confere a batida escolhida; sem escolha, só o tempo 1', () => {
+    const mapa = [{ parte: 'Verso', vezes: 1, compassos: 2 }];
+    const m = montarMusica('violao', { ...dados, mapa, batida: batida('mao-louvor') }).musicaInteira as Tipo<'musica'>;
+    expect(m.golpes.filter((g) => g.tempo >= 4)).toEqual([[4, 'baixo'], [5, 'baixo'], [5.5, 'cima'], [6.5, 'cima'], [7, 'baixo'], [7.5, 'cima']].map(([tempo, sentido]) => ({ tempo, sentido })));
+    expect(m.instrucao).toContain('Passa por cima do 3');
+    Exercicio.parse(m);
+    expect((montarMusica('violao', { ...dados, mapa }).musicaInteira as Tipo<'musica'>).golpes).toEqual([{ tempo: 0 }, { tempo: 4 }]);
   });
 });
 
