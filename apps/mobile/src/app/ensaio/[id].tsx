@@ -4,12 +4,15 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { baixar } from '@/lib/baixar';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Links } from '@/lib/musicas/campos-musica';
+import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Capotraste } from '@/lib/musicas/capotraste';
+import { livroDoCulto } from '@/lib/musicas/chordpro';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { ImprimirRepertorio } from '@/lib/musicas/imprimir';
@@ -52,6 +55,7 @@ export default function Ensaio() {
           {culto.repertorio.length > 0 && <Acao titulo="Acompanhar no culto" aoTocar={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
           {culto.repertorio.length > 0 && letras.data && <ImprimirRepertorio culto={culto} letras={letras.data.itens} />}
+          {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
         </Cartao>
       )}
       {culto?.repertorio.map((item) => (

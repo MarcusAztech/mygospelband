@@ -1,5 +1,6 @@
-import { Compasso, ehAcorde, lerLetra, Tom } from '@mgb/contratos';
-import { lerBpm } from './dados';
+import { Compasso, ehAcorde, lerLetra, Tom, transporAcorde, type ItemRepertorio, type Letra, type Musica } from '@mgb/contratos';
+import { semitons } from '../tom';
+import { lerBpm, simples } from './dados';
 
 /** ChordPro: o formato de cifra em texto que OnSong, SongBook Pro, OpenSong e outros programas abrem e gravam. */
 /** O mesmo limite da API para uma letra. */
@@ -66,15 +67,19 @@ export interface DadosDaCifra {
   titulo: string; autores: string[]; interprete: string | null; conteudo: string;
   /** Tom em que a cifra está escrita. */
   tom: string | null; bpm: number | null; compasso: string | null;
+  /** Tom em que ela deve sair. Sem ele, ou sem saber o tom da cifra, os acordes saem como foram escritos. */
+  paraTom?: string | null;
 }
 
 /** Grava a cifra da igreja em ChordPro, para abrir em outro programa ou guardar uma cópia. */
 export function gravarChordPro(d: DadosDaCifra): string {
   const valor = (v: string) => v.replace(/[{}\n]/g, ' ').trim();
+  const mover = semitons(d.tom, d.paraTom ?? null);
+  const tom = mover === null ? d.tom : d.paraTom!;
   const saida = [`{title: ${valor(d.titulo)}}`];
   for (const a of d.autores) saida.push(`{composer: ${valor(a)}}`);
   if (d.interprete) saida.push(`{artist: ${valor(d.interprete)}}`);
-  if (d.tom) saida.push(`{key: ${d.tom}}`);
+  if (tom) saida.push(`{key: ${tom}}`);
   if (d.bpm) saida.push(`{tempo: ${d.bpm}}`);
   if (d.compasso) saida.push(`{time: ${d.compasso}}`);
   saida.push('');
@@ -94,7 +99,7 @@ export function gravarChordPro(d: DadosDaCifra): string {
       noRefrao = /refr[ãa]o|coro|chorus/i.test(l.nome);
       saida.push(noRefrao ? `{start_of_chorus: ${valor(l.nome)}}` : `{comment: ${valor(l.nome)}}`);
     } else {
-      const texto = l.palavras.flat().map((t) => (!t.acorde ? t.texto : ehAcorde(t.acorde) ? `[${t.acorde}]${t.texto}` : `${t.acorde}${t.texto}`)).join('').trimEnd();
+      const texto = l.palavras.flat().map((t) => (!t.acorde ? t.texto : ehAcorde(t.acorde) ? `[${transporAcorde(t.acorde, mover ?? 0, tom)}]${t.texto}` : `${t.acorde}${t.texto}`)).join('').trimEnd();
       // "#" no começo da linha seria um comentário e sumiria.
       saida.push(texto.startsWith('#') ? ` ${texto}` : texto);
     }
@@ -142,3 +147,25 @@ export function decodificar(bytes: ArrayBuffer): string {
 /** Sem acento nem sinal: alguns sistemas trocam o nome inteiro por "download". */
 export const nomeDeArquivo = (titulo: string) =>
   titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w -]+/g, ' ').replace(/\s+/g, ' ').trim() || 'cifra';
+
+/** Várias músicas num arquivo só, que o app e os outros programas sabem separar. */
+const juntar = (cifras: string[]) => cifras.join('\n{new_song}\n');
+
+/** Cópia de segurança: todas as cifras da igreja, por ordem de nome, como foram escritas. */
+export function livroDaIgreja(musicas: Musica[], letras: Letra[]): string {
+  const porVersao = new Map(letras.map((l) => [l.versaoId, l]));
+  return juntar([...musicas].sort((a, b) => simples(a.titulo).localeCompare(simples(b.titulo))).flatMap((m) => m.versoes.flatMap((v) => {
+    const l = porVersao.get(v.id);
+    return l?.conteudo ? [gravarChordPro({ titulo: m.titulo, autores: m.autores, interprete: v.interprete, conteudo: l.conteudo, tom: l.tom, bpm: v.bpm, compasso: v.compasso })] : [];
+  })));
+}
+
+/** As cifras do culto, na ordem do repertório e no tom do culto. */
+export function livroDoCulto(repertorio: ItemRepertorio[], letras: Letra[]): string {
+  return juntar([...repertorio].sort((a, b) => a.ordem - b.ordem).flatMap((r) => {
+    const l = r.versao && letras.find((x) => x.versaoId === r.versao!.id);
+    return r.versao && l?.conteudo ? [gravarChordPro({
+      titulo: r.titulo, autores: [], interprete: r.versao.interprete, conteudo: l.conteudo, tom: l.tom, paraTom: r.tom ?? r.versao.tom, bpm: r.versao.bpm, compasso: r.versao.compasso,
+    })] : [];
+  }));
+}
