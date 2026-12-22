@@ -7,7 +7,7 @@ import { Botao, Campo } from '../campos';
 import { Texto } from '../componentes';
 import { cores, espaco } from '../tema';
 import { abrirPartitura, escolherPartitura, temArquivos, type ArquivoEscolhido } from './arquivo-partitura';
-import { Acao, Aviso, Rotulo } from './campos-musica';
+import { Acao, Aviso, Fila, Rotulo } from './campos-musica';
 import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from './origem';
 
 interface Acesso { igrejaId: string; token: string }
@@ -50,7 +50,7 @@ export function PartiturasDaVersao({ versaoId, musicaId, igrejaId, token, lider 
   });
   const apagar = useMutation({ mutationFn: (id: string) => api.apagarPartitura(token, igrejaId, id), onSuccess: () => { setCerteza(null); atualizar(); } });
 
-  if (!aberta) return <Acao titulo="Partituras" aoTocar={() => setAberta(true)} />;
+  if (!aberta) return <Fila><Acao titulo="Partituras" aoTocar={() => setAberta(true)} /></Fila>;
   if (lista.isPending) return <ActivityIndicator color={cores.primaria} />;
   if (lista.isError) return <Aviso>{lista.error.message}</Aviso>;
   const itens = lista.data.itens;
