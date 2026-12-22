@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
+import { criarPush, EnviadorPushMemoria } from '../src/servicos/push.js';
+import { rodarPedidosDeRetorno } from '../src/servicos/retornos.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('regras do "como foi"', () => {
@@ -27,11 +29,14 @@ describe.skipIf(!temBanco)('como foi o encontro', () => {
   const pedir = (token: string, method: 'GET' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
   let lider: string; let ana: string; let bia: string; let caio: string; let fora: string;
-  let igreja: string; let passado: string; let futuro: string; let antigo: string;
+  let igreja: string; let passado: string; let futuro: string; let antigo: string; let recente: string;
+  let banco: ReturnType<typeof criarBanco>['banco'];
+  const push = new EnviadorPushMemoria();
 
   beforeAll(async () => {
     await migrar(URL_DONO!);
     const b = criarBanco(URL_APP!);
+    banco = b.banco;
     app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
     fechar = async () => { await app.close(); await b.pool.end(); };
     const conta = (n: string) => logar(app, enviador, `rt-${n}-${rodada}@exemplo.com`);
@@ -47,6 +52,11 @@ describe.skipIf(!temBanco)('como foi o encontro', () => {
     passado = (await post(lider, `/igrejas/${igreja}/cultos`, { data: dia(-1) })).json().id;
     futuro = (await post(lider, `/igrejas/${igreja}/cultos`, { data: dia(2) })).json().id;
     antigo = (await post(lider, `/igrejas/${igreja}/cultos`, { data: dia(-20) })).json().id;
+    recente = (await post(lider, `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() - 3 * 3_600_000).toISOString() })).json().id;
+    await post(lider, `/igrejas/${igreja}/cultos/${recente}/escala`, { membroId: await membro(ana), funcao: 'Violão' });
+    await post(lider, `/igrejas/${igreja}/cultos/${recente}/escala`, { membroId: await membro(ana), funcao: 'Voz' });
+    await post(lider, `/igrejas/${igreja}/cultos/${recente}/escala`, { membroId: await membro(bia), funcao: 'Voz' });
+    await post(ana, '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/rt-ana-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
     for (const c of [passado, futuro, antigo]) {
       await post(lider, `/igrejas/${igreja}/cultos/${c}/escala`, { membroId: await membro(ana), funcao: 'Violão' });
       await post(lider, `/igrejas/${igreja}/cultos/${c}/escala`, { membroId: await membro(bia), funcao: 'Voz' });
@@ -54,9 +64,19 @@ describe.skipIf(!temBanco)('como foi o encontro', () => {
   });
   afterAll(async () => { await fechar?.(); });
 
+  it('pede o "como foi" no celular uma vez, horas depois do encontro', async () => {
+    await rodarPedidosDeRetorno(banco, { push: criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' }) });
+    const meus = push.enviados.filter((e) => e.endpoint.endsWith(`rt-ana-${rodada}`));
+    expect(meus).toHaveLength(1);
+    expect(meus[0]!.carga.titulo).toBe('Como foi o culto?');
+    expect(meus[0]!.carga.url).toContain(recente);
+    await rodarPedidosDeRetorno(banco, { push: criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' }) });
+    expect(push.enviados.filter((e) => e.endpoint.endsWith(`rt-ana-${rodada}`))).toHaveLength(1);
+  });
+
   it('aparece como pendente para quem tocou', async () => {
     const r = (await pedir(ana, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json();
-    expect(r.itens.map((i: { cultoId: string }) => i.cultoId)).toEqual([passado]);
+    expect(r.itens.map((i: { cultoId: string }) => i.cultoId)).toEqual([recente, passado]);
     expect((await pedir(caio, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json().itens).toEqual([]);
   });
 
@@ -67,7 +87,7 @@ describe.skipIf(!temBanco)('como foi o encontro', () => {
     const de_novo = await pedir(ana, 'PUT', `/igrejas/${igreja}/cultos/${passado}/retorno`, { nota: 3, funcionou: 'A abertura', melhorar: 'Passar som mais cedo' });
     expect(de_novo.json().retorno).toMatchObject({ nota: 3, melhorar: 'Passar som mais cedo' });
     await pedir(bia, 'PUT', `/igrejas/${igreja}/cultos/${passado}/retorno`, { nota: 2 });
-    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json().itens).toEqual([]);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/sem-retorno`)).json().itens.map((i: { cultoId: string }) => i.cultoId)).toEqual([recente]);
   });
 
   it('barra antes do encontro, depois de 14 dias e quem não tocou', async () => {

@@ -6,9 +6,11 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { assinar, dataPorExtenso, FUSO_AVISOS, type OpcoesAvisos } from './avisos.js';
 import { listarMinisterios } from './ministerios.js';
 import { listarCultos } from './ministerio.js';
+import { notasDoPeriodo, type NotaDoEncontro } from './retornos.js';
 
 const DIA = 86_400_000;
 const MARCA = { confirmado: '✓', pendente: '⏳', recusado: '✗' } as const;
+const caraDaMedia = (m: number | null) => (m === null ? '' : m >= 2.5 ? '🤩' : m >= 1.75 ? '🙂' : '😕');
 
 /** Segunda-feira da semana (Brasília), "AAAA-MM-DD", se agora já passou das 8h de segunda; senão null. */
 export function semanaDoResumo(agora: Date): string | null {
@@ -25,6 +27,7 @@ export interface DestinoResumo { igreja_id: string; igreja: string; usuario_id: 
 export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
+  notas: NotaDoEncontro[] = [],
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -42,6 +45,14 @@ export function mensagemDoResumo(
   }
   if (pedidos > 0) {
     linhas.push('', `${pedidos === 1 ? '1 música pedida' : `${pedidos} músicas pedidas`} pelas pessoas da igreja ${pedidos === 1 ? 'espera' : 'esperam'} resposta (no app, em Músicas → Sugeridas).`);
+  }
+  if (notas.length) {
+    linhas.push('', 'Como foram os encontros da semana passada (segundo quem tocou):');
+    for (const n of notas) {
+      const nome = nomeDoEncontro({ tipo: n.tipo as Culto['tipo'], titulo: n.titulo, ministerio: n.ministerioId ? nomesMinisterios.get(n.ministerioId) ?? null : null });
+      linhas.push(`• ${nome} · ${diaCurto(new Date(n.data))}: ${caraDaMedia(n.media)} ${String(n.media).replace('.', ',')} de 3 (${n.responderam} de ${n.naEscala} contaram)`);
+      for (const m of n.melhorar) linhas.push(`   Melhorar: ${m}`);
+    }
   }
   linhas.push('', 'Encontros:');
   for (const c of daSemana) {
@@ -74,14 +85,15 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => ({
+      const { cultos, ministerios, pedidos, notas } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => ({
         cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * DIA)),
         ministerios: await listarMinisterios(tx),
         pedidos: await contarSugestoesEsperando(tx),
+        notas: await notasDoPeriodo(tx, new Date(agora.getTime() - 7 * DIA), agora),
       }));
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);

@@ -27,6 +27,7 @@ import { criarPush, type EnviadorPush } from './servicos/push.js';
 import { rotasPush } from './rotas/push.js';
 import { rodarLembretesDePratica } from './servicos/lembrete-pratica.js';
 import { rodarResumoSemanal } from './servicos/resumo-semanal.js';
+import { rodarPedidosDeRetorno } from './servicos/retornos.js';
 import { rotaAvisoStripe, rotasCobranca } from './rotas/cobranca.js';
 import { rodarAvisosDeRenovacao } from './servicos/cobranca.js';
 import { PagamentoForaDoAr, type Cobranca } from './servicos/cobranca-stripe.js';
@@ -210,7 +211,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     const parar = iniciarAvisos(opcoes.banco, {
       enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
-    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o),
+    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o), (b, o) => rodarPedidosDeRetorno(b, o),
       ...(cobranca ? [(b: Banco, o: OpcoesAvisos) => rodarAvisosDeRenovacao(b, o, cobranca.teste)] : [])]);
     app.addHook('onClose', async () => parar());
   }

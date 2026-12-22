@@ -44,6 +44,8 @@ export const escalas = pgTable('escalas', {
   presente: boolean(),
   /** Ainda não publicada: só a liderança vê (RLS) e ninguém recebe aviso. */
   rascunho: boolean().notNull().default(false),
+  /** Quando o app pediu o "como foi" desta pessoa depois do encontro (um aviso só por encontro). */
+  retornoPedidoEm: timestamp({ withTimezone: true }),
   ...carimbos,
 });
 
