@@ -8,11 +8,12 @@ import { Botao, Campo } from './campos';
 import { Cartao, Texto } from './componentes';
 import { dataBonita } from './datas';
 import { Acao, Aviso, mover, Redondo, Rotulo } from './musicas/campos-musica';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, resumoVersao, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
+import { passagem } from './tom';
 
 export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null }
 
@@ -53,6 +54,8 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
     if (nova) adicionar(nova);
   }, [igrejaId, adicionar]));
 
+  const tempo = textoTempo(tempoDoRepertorio(itens.map((i) => porId.get(i.musicaId)?.versoes.find((v) => v.id === i.versaoId))));
+
   return (
     <>
       {itens.length === 0 && <Texto suave>Nenhuma música ainda.</Texto>}
@@ -60,6 +63,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
         const musica = porId.get(i.musicaId);
         const versao = musica?.versoes.find((v) => v.id === i.versaoId);
         // Sem a data marcada: aqui ela quase sempre é a deste próprio culto.
+        const troca = n > 0 ? passagem(itens[n - 1]!.tom, i.tom) : null;
         const uso = musica?.uso && textoUso({ ...musica.uso, proximaVez: null });
         return (
           <View key={`${i.musicaId}-${n}`} style={estilos.item}>
@@ -69,6 +73,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                 <Texto forte>{i.titulo}</Texto>
                 {versao && <Texto suave>{resumoVersao(versao)}</Texto>}
                 {uso && <Texto suave>{uso}</Texto>}
+                {troca && <Texto suave>{`De ${itens[n - 1]!.tom} para ${i.tom}: ${troca}`}</Texto>}
               </View>
               <Redondo rotulo={`Subir ${i.titulo}`} texto="↑" aoTocar={() => aoMudar((v) => mover(v, n, n - 1))} />
               <Redondo rotulo={`Descer ${i.titulo}`} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
@@ -84,6 +89,8 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
           </View>
         );
       })}
+
+      {tempo && <Texto forte>{tempo}</Texto>}
 
       <Rotulo>Adicionar música</Rotulo>
       <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por título, autor ou artista…" autoCorrect={false} />

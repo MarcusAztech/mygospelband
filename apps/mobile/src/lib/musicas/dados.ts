@@ -131,3 +131,17 @@ export function fazTempo(lista: Musica[], agora = new Date()): Musica[] {
     .filter((m) => m.uso?.ultimaVez && !m.uso.proximaVez && diasEntre(new Date(m.uso.ultimaVez), agora) >= DIAS_FAZ_TEMPO)
     .sort((a, b) => a.uso!.ultimaVez!.localeCompare(b.uso!.ultimaVez!));
 }
+
+/** Tempo de música do repertório. Usa a duração da versão ou, sem ela, a conta pelo mapa da canção. */
+export function tempoDoRepertorio(versoes: (Pick<VersaoMusica, 'duracaoSegundos' | 'mapa' | 'bpm' | 'compasso'> | null | undefined)[]): { segundos: number; semTempo: number } {
+  const tempos = versoes.map((v) => (v ? v.duracaoSegundos ?? duracaoDoMapa(v.mapa, v.bpm, v.compasso) : null));
+  return { segundos: tempos.reduce<number>((s, t) => s + (t ?? 0), 0), semTempo: tempos.filter((t) => t === null).length };
+}
+
+/** "Cerca de 24 min de música, sem contar 2 que não têm duração". Nulo se nenhuma tem. */
+export function textoTempo({ segundos, semTempo }: { segundos: number; semTempo: number }): string | null {
+  if (segundos === 0) return null;
+  const min = Math.max(1, Math.round(segundos / 60));
+  const quanto = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+  return `Cerca de ${quanto} de música${semTempo ? `, sem contar ${semTempo} que não ${semTempo === 1 ? 'tem' : 'têm'} duração` : ''}`;
+}
