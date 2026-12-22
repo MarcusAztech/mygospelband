@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './api';
 import { armazenamento } from './armazenamento';
-import { esquecerAbertas } from './musicas/lista-aberta';
+import { esquecerRascunhos } from './musicas/guardar-na-aba';
 import { esquecerCapos } from './musicas/usar-capo';
 import { esquecerVistos } from './musicas/usar-vistos';
 import { apagarCopias } from './sem-internet';
@@ -36,7 +36,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     await armazenamento.apagar(CHAVE);
     await apagarCopias();
     esquecerCapos();
-    esquecerAbertas();
+    esquecerRascunhos();
     esquecerVistos();
     setToken(null);
   }, [token]);
