@@ -9,6 +9,7 @@ import { Pilulas } from '../pilulas';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
 import { bpmDosToques, BUSCAS, duracaoDoMapa, duracaoTexto, lerBpm, lerDuracao, NOME_SERVICO, NOME_TEMA } from './dados';
+import { EditorQuemToca } from './quem-toca';
 import { EditorCena } from './editor-cena';
 import { PreviaLuz } from './previa-luz';
 import type { RascunhoMusica, RascunhoVersao } from './rascunhos';
@@ -242,7 +243,8 @@ function EditorMapa({ mapa, bpm, compasso, aoMudar }: { mapa: ParteMapa[]; bpm: 
             </View>
             <View style={{ flex: 1 }}><Texto suave>{p.vezes > 1 ? 'compassos em cada vez' : 'compassos'}</Texto></View>
           </View>
-          <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder="Dinâmica: só voz, cresce, todos…" />
+          <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder="Dinâmica: bem baixo, cresce…" />
+          <EditorQuemToca parte={p} aoMudar={(tocam) => trocar(n, { tocam })} />
           <EditorCena parte={p} bpm={bpm} aoMudar={(cena) => trocar(n, { cena })} />
         </View>
       ))}

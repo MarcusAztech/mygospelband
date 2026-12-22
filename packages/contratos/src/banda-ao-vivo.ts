@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { pulsosDoCompasso, type ItemRepertorio, type ParteMapa } from './musicas.js';
+import { notaDaParte, pulsosDoCompasso, type ItemRepertorio, type ParteMapa } from './musicas.js';
 
 /*
  * Faixa guia e banda sincronizada. O andamento de uma música é um plano curto: em que hora começou a parte atual
@@ -13,7 +13,7 @@ export const ParteAndamento = z.object({
   nome: z.string().min(1).max(40),
   /** Nulo = o mapa não diz: a parte dura até alguém mandar seguir. */
   compassos: z.number().int().min(1).max(64).nullable(),
-  observacao: z.string().max(120).optional(),
+  observacao: z.string().max(200).optional(),
   vez: z.number().int().min(1).max(16).optional(),
   de: z.number().int().min(2).max(16).optional(),
 });
@@ -70,7 +70,7 @@ export function partesDoAndamento(mapa: ParteMapa[]): ParteAndamento[] {
   if (mapa.length === 0) return [{ nome: 'Música', compassos: null }];
   return mapa.flatMap((p) => Array.from({ length: p.vezes }, (_, i) => ({
     nome: p.parte, compassos: p.compassos ?? null,
-    ...(p.observacao ? { observacao: p.observacao } : {}), ...(p.vezes > 1 ? { vez: i + 1, de: p.vezes } : {}),
+    ...(notaDaParte(p) ? { observacao: notaDaParte(p) } : {}), ...(p.vezes > 1 ? { vez: i + 1, de: p.vezes } : {}),
   })));
 }
 

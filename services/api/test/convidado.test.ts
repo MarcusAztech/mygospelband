@@ -35,7 +35,7 @@ describe.skipIf(!temBanco)('repertório para o músico convidado', () => {
     expect((await link(id)).json()).toEqual({ url: null });
     const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, {
       titulo: 'Canção <script>alert(1)</script>', origemDeclarada: 'Composição',
-      versao: { nome: 'Ao vivo', tom: 'G', bpm: 72, links: ['https://youtu.be/abc?a=1&b="2'], mapa: [{ parte: 'Refrão', vezes: 2 }] },
+      versao: { nome: 'Ao vivo', tom: 'G', bpm: 72, links: ['https://youtu.be/abc?a=1&b="2'], mapa: [{ parte: 'Refrão', vezes: 2, tocam: ['violao', 'voz'] }] },
     })).json();
     expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${id}/repertorio`, { itens: [{ musicaId: m.id, versaoId: m.versoes[0].id, recado: 'Só <b>voz</b>' }] })).statusCode).toBe(200);
     await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${id}/escala`, { convidado: { nome: 'Zeferino', contato: '11999998888' }, funcao: 'Baixo' });
@@ -47,7 +47,7 @@ describe.skipIf(!temBanco)('repertório para o músico convidado', () => {
     expect(r.body).toContain('Canção &lt;script&gt;');
     expect(r.body).not.toContain('<script>');
     expect(r.body).toContain('Só &lt;b&gt;voz');
-    expect(r.body).toMatch(/class="tom">G<.*Refrão ×2.*YouTube<\/a>/s);
+    expect(r.body).toMatch(/class="tom">G<.*Refrão ×2 \(Só voz e violão\).*YouTube<\/a>/s);
     expect(r.body).not.toMatch(/Zeferino|99999/);
 
     const outro = await culto(4);

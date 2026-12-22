@@ -1,4 +1,4 @@
-import type { Musica, VersaoMusica } from '@mgb/contratos';
+import { notaDaParte, type Musica, type VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -105,8 +105,8 @@ function CartaoVersao({ versao: v, editar, anexos }: { versao: VersaoMusica; edi
             <View key={n} style={estilos.linha}>
               <Text style={estilos.ordem}>{n + 1}</Text>
               <Texto forte>{`${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`}</Texto>
-              {(p.compassos || p.observacao) && (
-                <View style={{ flex: 1 }}><Texto suave>{[p.compassos && `${p.compassos} ${p.compassos === 1 ? 'compasso' : 'compassos'}`, p.observacao].filter(Boolean).join(' · ')}</Texto></View>
+              {(p.compassos || notaDaParte(p)) && (
+                <View style={{ flex: 1 }}><Texto suave>{[p.compassos && `${p.compassos} ${p.compassos === 1 ? 'compasso' : 'compassos'}`, notaDaParte(p)].filter(Boolean).join(' · ')}</Texto></View>
               )}
             </View>
           ))}
