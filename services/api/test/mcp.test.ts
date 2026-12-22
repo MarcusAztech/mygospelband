@@ -85,6 +85,8 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'guia_do_culto_ver',
       'historico_ver',
       'indisponibilidades_minhas_listar',
+      'indisponiveis_no_culto_ver',
+      'instrumentos_da_igreja_ver',
       'intervalos_rodada_ver',
       'leitura_rodada_ver',
       'letra_anteriores_ver',
@@ -161,6 +163,18 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect(ids).not.toContain(c.cultoB);
     const outra = await cliente.callTool({ name: 'cultos_listar', arguments: { igrejaId: c.igrejaB } });
     expect(outra.isError).toBe(true);
+    await cliente.close();
+  });
+
+  it('indisponiveis_no_culto_ver e instrumentos_da_igreja_ver respondem só para a própria igreja', async () => {
+    const cliente = await conectar(token);
+    const i = await cliente.callTool({ name: 'indisponiveis_no_culto_ver', arguments: { igrejaId: c.igrejaA, cultoId: c.cultoA } });
+    expect(i.isError).toBeFalsy();
+    expect(Array.isArray((i.structuredContent as { dados: { pessoas: unknown[] } }).dados.pessoas)).toBe(true);
+    expect((await cliente.callTool({ name: 'indisponiveis_no_culto_ver', arguments: { igrejaId: c.igrejaB, cultoId: c.cultoB } })).isError).toBe(true);
+    const ins = await cliente.callTool({ name: 'instrumentos_da_igreja_ver', arguments: { igrejaId: c.igrejaA } });
+    expect(Array.isArray((ins.structuredContent as { dados: { itens: unknown[] } }).dados.itens)).toBe(true);
+    expect((await cliente.callTool({ name: 'instrumentos_da_igreja_ver', arguments: { igrejaId: c.igrejaB } })).isError).toBe(true);
     await cliente.close();
   });
 

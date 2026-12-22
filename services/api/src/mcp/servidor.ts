@@ -1,5 +1,7 @@
 import { montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
-import { sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/index.js';
+import { indisponiveisEm } from '../servicos/indisponivel.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { avisosDeAulas } from '../servicos/avisos-aula.js';
 import { buscarProgresso } from '../servicos/ensino.js';
@@ -502,6 +504,43 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê os choques da escala.' }] };
     }
     return resposta({ dias, itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarChoques(tx, new Date(), dias)) });
+  });
+
+  servidor.registerTool('indisponiveis_no_culto_ver', {
+    title: 'Ver quem não pode tocar na data de um encontro',
+    description: 'Quem da igreja marcou que não pode tocar no dia de um encontro (indisponibilidade), para escalar sem chamar quem já avisou. Só liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do encontro (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
+    const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+      const [c] = await tx.select({ data: cultos.data }).from(cultos).where(eq(cultos.id, cultoId));
+      if (!c) return null;
+      const ids = [...await indisponiveisEm(tx, c.data)];
+      const pessoas = ids.length === 0 ? [] : await tx.select({ membroId: membros.id, nome: usuarios.nome })
+        .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId)).where(inArray(membros.id, ids)).orderBy(asc(usuarios.nome));
+      return { data: c.data.toISOString(), pessoas };
+    });
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Encontro não encontrado.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('instrumentos_da_igreja_ver', {
+    title: 'Ver os instrumentos que a igreja tem',
+    description: 'Os instrumentos que a igreja cadastrou (tipo, nome e quantidade). Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) =>
+      tx.select({ instrumento: igrejaInstrumentos.instrumento, nome: igrejaInstrumentos.nome, quantidade: igrejaInstrumentos.quantidade })
+        .from(igrejaInstrumentos).orderBy(asc(igrejaInstrumentos.instrumento), asc(igrejaInstrumentos.nome)));
+    return resposta({ itens });
   });
 
   servidor.registerTool('membro_ficha_ver', {
