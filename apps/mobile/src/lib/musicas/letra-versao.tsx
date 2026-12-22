@@ -1,10 +1,11 @@
-import type { Letra, Musica, VersaoMusica } from '@mgb/contratos';
+import type { Letra, LetraAnterior, Musica, VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { api, ErroApi } from '../api';
 import { Botao, Campo } from '../campos';
 import { Texto } from '../componentes';
+import { dataBonita } from '../datas';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco } from '../tema';
 import { baixar } from '../baixar';
@@ -38,6 +39,35 @@ function MapaPelaCifra({ versao, musicaId, igrejaId, token, conteudo, aoGuardar 
 
 interface Props { versao: VersaoMusica; musicaId: string; titulo: string; autores: string[]; igrejaId: string; token: string; lider: boolean; aoGuardarMusica: (m: Musica) => void }
 
+/** Como a letra estava antes de cada mudança. Usar um texto só abre o editor com ele: vale depois de salvar. */
+function Anteriores({ versao, musicaId, igrejaId, token, aoUsar }: Pick<Props, 'versao' | 'musicaId' | 'igrejaId' | 'token'> & { aoUsar: (a: LetraAnterior) => void }) {
+  const [vendo, setVendo] = useState<string | null>(null);
+  const lista = useQuery({ queryKey: ['letra-anteriores', igrejaId, versao.id], queryFn: () => api.letrasAnteriores(token, igrejaId, musicaId, versao.id) });
+  if (lista.isPending) return <ActivityIndicator color={cores.primaria} />;
+  if (lista.isError) return <Aviso>{lista.error.message}</Aviso>;
+  if (lista.data.itens.length === 0) return <Texto suave>Esta letra ainda não foi mudada.</Texto>;
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Rotulo>Como estava antes</Rotulo>
+      {lista.data.itens.map((a) => {
+        const quando = dataBonita(a.salvaEm);
+        return (
+          <View key={a.id} style={{ gap: espaco.p }}>
+            <Acao titulo={`${vendo === a.id ? 'Fechar' : 'Ver'}: salva ${quando}${a.por ? `, por ${a.por}` : ''}`} aoTocar={() => setVendo((v) => (v === a.id ? null : a.id))} />
+            {vendo === a.id && (
+              <>
+                <FolhaLetra letra={a} tom={a.tom} />
+                <Acao titulo="Voltar para este texto" aoTocar={() => aoUsar(a)} />
+              </>
+            )}
+          </View>
+        );
+      })}
+      <Texto suave>O app guarda as 10 últimas mudanças.</Texto>
+    </View>
+  );
+}
+
 /** Letra com cifra da versão: abre, escreve, confere e salva. Só a igreja vê. */
 export function LetraDaVersao(props: Props) {
   const { versao, musicaId, titulo, autores, igrejaId, token, lider } = props;
@@ -46,6 +76,8 @@ export function LetraDaVersao(props: Props) {
   const [aberta, setAberta] = useState(false);
   const [editando, setEditando] = useState(false);
   const [certeza, setCerteza] = useState(false);
+  const [anteriores, setAnteriores] = useState(false);
+  const [voltar, setVoltar] = useState<LetraAnterior | null>(null);
   const letra = useQuery({
     queryKey: chave, enabled: aberta,
     // Sem letra ainda não é erro: é o convite para escrever.
@@ -57,8 +89,11 @@ export function LetraDaVersao(props: Props) {
   const guardar = (l: Letra | null) => {
     cliente.setQueryData(chave, l);
     void cliente.invalidateQueries({ queryKey: ['letras-culto', igrejaId] });
+    void cliente.invalidateQueries({ queryKey: ['letra-anteriores', igrejaId, versao.id] });
     setEditando(false);
     setCerteza(false);
+    setAnteriores(false);
+    setVoltar(null);
   };
   const apagar = useMutation({ mutationFn: () => api.apagarLetra(token, igrejaId, musicaId, versao.id), onSuccess: () => guardar(null) });
 
@@ -67,7 +102,7 @@ export function LetraDaVersao(props: Props) {
   if (letra.isError) return <Aviso>{letra.error.message}</Aviso>;
   const l = letra.data;
   if (l?.retirada) return <Aviso>{`Esta letra saiu a pedido de quem tem o direito. Motivo: ${l.retirada.motivo}`}</Aviso>;
-  if (editando || !l) return <EditorLetra {...props} letra={l} aoSalvar={guardar} fechar={() => (l ? setEditando(false) : setAberta(false))} />;
+  if (editando || !l) return <EditorLetra {...props} letra={l} anterior={voltar} aoSalvar={guardar} fechar={() => { setVoltar(null); if (l) setEditando(false); else setAberta(false); }} />;
   const baixarCifra = () => baixar(gravarChordPro({
     titulo, autores, interprete: versao.interprete, conteudo: l.conteudo ?? '', tom: l.tom, bpm: versao.bpm, compasso: versao.compasso,
   }), `${nomeDeArquivo(titulo)}.cho`, 'text/plain');
@@ -79,20 +114,22 @@ export function LetraDaVersao(props: Props) {
       {apagar.isError && <Aviso>{apagar.error.message}</Aviso>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
         <Acao titulo="Editar letra" aoTocar={() => setEditando(true)} />
+        <Acao titulo={anteriores ? 'Fechar as anteriores' : 'Como estava antes'} aoTocar={() => setAnteriores((a) => !a)} />
         {temArquivos && <Acao titulo="Baixar em ChordPro" aoTocar={baixarCifra} />}
         {lider && <Acao alerta titulo={certeza ? 'Toque de novo para apagar' : 'Apagar letra'} aoTocar={() => (certeza ? apagar.mutate() : setCerteza(true))} />}
         <Acao titulo="Fechar letra" aoTocar={() => setAberta(false)} />
       </View>
+      {anteriores && <Anteriores versao={versao} musicaId={musicaId} igrejaId={igrejaId} token={token} aoUsar={(a) => { setVoltar(a); setEditando(true); }} />}
     </View>
   );
 }
 
-function EditorLetra({ versao, musicaId, igrejaId, token, letra, aoSalvar, fechar }: Props & { letra: Letra | null; aoSalvar: (l: Letra) => void; fechar: () => void }) {
-  const [conteudo, setConteudo] = useState(letra?.conteudo ?? '');
-  const [tom, setTom] = useState(letra?.tom ?? versao.tom ?? '');
+function EditorLetra({ versao, musicaId, igrejaId, token, letra, anterior, aoSalvar, fechar }: Props & { letra: Letra | null; anterior: LetraAnterior | null; aoSalvar: (l: Letra) => void; fechar: () => void }) {
+  const [conteudo, setConteudo] = useState(anterior?.conteudo ?? letra?.conteudo ?? '');
+  const [tom, setTom] = useState((anterior ? anterior.tom : letra?.tom ?? versao.tom) ?? '');
   const [origem, setOrigem] = useState<Origem>({ origem: letra?.origem ?? null, detalhe: letra?.detalheOrigem ?? '', declaro: false });
   const [conferindo, setConferindo] = useState(false);
-  const [recado, setRecado] = useState<{ texto: string; erro?: boolean } | null>(null);
+  const [recado, setRecado] = useState<{ texto: string; erro?: boolean } | null>(anterior && { texto: 'Este é o texto antigo. Confira e salve para ele valer. O de agora continua em "Como estava antes".' });
   /** Só preenche os campos: quem está escrevendo confere, diz a origem e salva. */
   const trazer = (texto: string) => {
     const lida = lerChordPro(texto);

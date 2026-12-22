@@ -77,6 +77,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'historico_ver',
       'indisponibilidades_minhas_listar',
       'leitura_rodada_ver',
+      'letra_anteriores_ver',
       'letras_buscar',
       'letras_do_culto_ver',
       'membro_ficha_ver',

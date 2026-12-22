@@ -40,6 +40,11 @@ export type ListaLetras = z.infer<typeof ListaLetras>;
 export const PaginaLetras = ListaLetras.extend({ depois: z.uuid().nullable() });
 export type PaginaLetras = z.infer<typeof PaginaLetras>;
 
+/** Como a letra estava antes de uma mudança. */
+export const LetraAnterior = z.object({ id: z.uuid(), conteudo: z.string(), tom: z.string().nullable(), salvaEm: z.string(), por: z.string().nullable() });
+export type LetraAnterior = z.infer<typeof LetraAnterior>;
+export const ListaLetrasAnteriores = z.object({ itens: z.array(LetraAnterior) });
+
 /** Música achada por um pedaço da letra: `trecho` é a linha em que ele começa, sem os acordes. */
 export const AchadaNaLetra = z.object({ musicaId: z.uuid(), versaoId: z.uuid(), trecho: z.string() });
 export type AchadaNaLetra = z.infer<typeof AchadaNaLetra>;
