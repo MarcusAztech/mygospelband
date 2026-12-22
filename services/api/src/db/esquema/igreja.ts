@@ -13,6 +13,8 @@ export const igrejas = pgTable('igrejas', {
   plano: text().notNull().default('essencial'),
   /** Cor de destaque da igreja (#RRGGBB), tirada da logo no app; o app usa como tema. */
   cor: text(),
+  /** Versão do link da agenda da igreja (.ics); nula ou negativa = desligada. Só cresce em módulo. */
+  agendaVersao: integer(),
   ...carimbos,
 });
 

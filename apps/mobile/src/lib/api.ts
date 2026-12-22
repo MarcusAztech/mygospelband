@@ -267,6 +267,9 @@ export const api = {
   agenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { token }),
   novoLinkAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'POST', token }),
   desligarAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'DELETE', token }),
+  agendaIgreja: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/agenda`, LinkAgenda, { token }),
+  novoLinkAgendaIgreja: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/agenda`, LinkAgenda, { metodo: 'POST', token }),
+  desligarAgendaIgreja: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/agenda`, LinkAgenda, { metodo: 'DELETE', token }),
   definirAvisos: (token: string, email: boolean) =>
     pedir('/v1/eu/avisos', PreferenciasAvisos, { metodo: 'PUT', corpo: { email }, token }),
   // ---------- Músicas, versões e repertórios prontos ----------
