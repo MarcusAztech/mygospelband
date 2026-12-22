@@ -26,6 +26,7 @@ import { evolucaoDosTreinos, treinosRapidos } from '../servicos/pratica-livre.js
 import { rodadaDeFrases } from '../servicos/frases.js';
 import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
+import { rodadaDeCifra } from '../servicos/tirar-cifra.js';
 import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
@@ -223,6 +224,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeTom(banco, usuarioId)));
 
+  servidor.registerTool('cifra_rodada_ver', {
+    title: 'Ver uma rodada de tirar a cifra de ouvido',
+    description: 'Monta trechos de quatro a seis acordes para escrever de ouvido, no nível da conta e nos tons das músicas dos cultos. A rodada se faz no app, que toca o som. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeCifra(banco, usuarioId)));
+
   servidor.registerTool('tonica_rodada_ver', {
     title: 'Ver uma rodada de achar o tom',
     description: 'Monta seis melodias curtas para descobrir de ouvido em que tom estão, no nível da conta. A rodada se faz no app, que toca o som. Só leitura.',
@@ -237,7 +244,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
-    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, ritmo, segurar o tempo, notas, tom, escalas, batidas, trocas de acordes, graus, vozes, aquecer a voz), se serve para o instrumento dela e qual vale fazer agora. Só leitura.',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, tirar a cifra, ritmo, segurar o tempo, notas, tom, escalas, batidas, trocas de acordes, graus, vozes, aquecer a voz), se serve para o instrumento dela e qual vale fazer agora. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 
