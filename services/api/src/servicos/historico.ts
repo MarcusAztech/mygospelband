@@ -48,6 +48,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'mudar_papel:membros': return `mudou ${nomeMembro ?? 'alguém'} para ${PAPEL[String(d.papel)] ?? String(d.papel)}`;
     case 'remover:membros': return `tirou ${texto(d.nome) ?? 'alguém'} da igreja`;
     case 'sair:membros': return 'saiu da igreja';
+    case 'definir_roteiro:cultos': return `montou o roteiro ${nomeDoEncontro(d.tipo).replace(/^um /, 'do ')}${aspas(d.titulo)}${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'criar:recados': return `deixou um recado no mural${d.fixado ? ' (fixado)' : ''}`;
     case 'fixar:recados': return 'fixou um recado no mural';
     case 'soltar:recados': return 'soltou um recado do topo do mural';

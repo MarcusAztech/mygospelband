@@ -10,6 +10,7 @@ import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { RelatorioEscala } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
+import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { IndisponiveisNoCulto, Indisponibilidade, LinkAgenda, ListaHistorico, SugestaoEscala, CultosGerados, ListaIndisponibilidades, PreferenciasAvisos } from '@mgb/contratos';
 // Ministério (escala): uma linha por recurso, para evitar conflito entre frentes.
 import { Substitutos } from '@mgb/contratos';
@@ -173,6 +174,10 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/historico?limite=40${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`, ListaHistorico, { token }),
   cultosDoPeriodo: (token: string, igrejaId: string, de: string, ate: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`, ListaCultos, { token }),
+  roteiro: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/roteiro`, Roteiro, { token }),
+  definirRoteiro: (token: string, igrejaId: string, cultoId: string, momentos: MomentoRoteiro[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/roteiro`, Roteiro, { metodo: 'PUT', corpo: { momentos }, token }),
   recados: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>

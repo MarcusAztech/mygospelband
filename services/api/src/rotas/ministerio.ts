@@ -3,6 +3,9 @@ import {
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
 import { RelatorioEscala } from '@mgb/contratos';
+import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
+import { roteiroMomentos } from '../db/esquema/index.js';
+import { momentosDoCulto } from '../servicos/roteiro.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -323,6 +326,56 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     });
     if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { membroIds: ids };
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/roteiro', {
+    schema: {
+      summary: 'Roteiro do culto: os momentos que não são música',
+      description: 'Abertura, oração, palavra, avisos… Cada momento diz quantas músicas do repertório vêm antes dele (posicao).',
+      tags: ['ministério'], operationId: 'verRoteiro', security: seguranca,
+      params: ParamCulto,
+      response: { 200: Roteiro, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, req.params.cultoId));
+      return c ? momentosDoCulto(tx, c.id) : null;
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return { momentos: r };
+  });
+
+  app.put('/igrejas/:igrejaId/cultos/:cultoId/roteiro', {
+    schema: {
+      summary: 'Montar o roteiro do culto (liderança)',
+      description: 'Troca todos os momentos pelos enviados, na ordem da lista. As músicas continuam no repertório.',
+      tags: ['ministério'], operationId: 'definirRoteiro', security: seguranca,
+      params: ParamCulto, body: DefinirRoteiro,
+      response: { 200: Roteiro, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [c] = await tx.select({ id: cultos.id, data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo })
+        .from(cultos).where(eq(cultos.id, req.params.cultoId));
+      if (!c) return null;
+      await tx.delete(roteiroMomentos).where(eq(roteiroMomentos.cultoId, c.id));
+      if (req.body.momentos.length) {
+        await tx.insert(roteiroMomentos).values(req.body.momentos.map((m, ordem) => ({
+          igrejaId: ctx.igrejaId, cultoId: c.id, ordem, posicao: m.posicao, titulo: m.titulo,
+          duracaoMin: m.duracaoMin ?? null, responsavel: m.responsavel || null, notas: m.notas || null,
+        })));
+      }
+      await auditar(tx, ctx, 'definir_roteiro', 'cultos', c.id, {
+        data: c.data.toISOString(), tipo: c.tipo, titulo: c.titulo, momentos: req.body.momentos.length,
+      });
+      return momentosDoCulto(tx, c.id);
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    return { momentos: r };
   });
 
   app.get('/igrejas/:igrejaId/relatorio-escala', {

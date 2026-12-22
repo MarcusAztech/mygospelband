@@ -15,6 +15,7 @@ import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
+import { roteiroCompleto } from '../servicos/roteiro.js';
 import { listarMusicasDaIgreja, listarMusicasPublicas } from '../servicos/musicas.js';
 import { prontidaoDoCulto } from '../servicos/prontidao.js';
 import { treinoDaMusica } from '../servicos/treino.js';
@@ -204,6 +205,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx));
     return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
+  });
+
+  servidor.registerTool('roteiro_do_culto_ver', {
+    title: 'Ver o roteiro do culto',
+    description: 'Roteiro do culto na ordem: momentos (abertura, oração, palavra, avisos…) e músicas do repertório, com o horário previsto de cada item e a duração total. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, cultoId }) => {
+    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => roteiroCompleto(tx, cultoId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Culto não encontrado.' }] };
+    return resposta(r);
   });
 
   servidor.registerTool('ministerios_listar', {

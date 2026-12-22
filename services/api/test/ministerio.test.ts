@@ -127,6 +127,27 @@ describe.skipIf(!temBanco)('escala, repertório e indisponibilidade', () => {
     expect((await pedir(musico, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/repertorio`, { itens: [] })).statusCode).toBe(403);
   });
 
+  it('o líder monta o roteiro com momentos entre as músicas; o músico só lê', async () => {
+    const vazio = await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`);
+    expect(vazio.json()).toEqual({ momentos: [] });
+    const momentos = [
+      { posicao: 0, titulo: 'Abertura', duracaoMin: 5, responsavel: 'Pr. João' },
+      { posicao: 1, titulo: 'Palavra', duracaoMin: 40, notas: 'Romanos 8' },
+      { posicao: 9, titulo: 'Encerramento' },
+    ];
+    const r = await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().momentos.map((m: { titulo: string; posicao: number }) => [m.titulo, m.posicao]))
+      .toEqual([['Abertura', 0], ['Palavra', 1], ['Encerramento', 9]]);
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`)).json().momentos[0])
+      .toMatchObject({ titulo: 'Abertura', duracaoMin: 5, responsavel: 'Pr. João', notas: null });
+    expect((await pedir(musico, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos: [] })).statusCode).toBe(403);
+    expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`)).statusCode).toBe(404);
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${cultoId}/roteiro`, { momentos: [{ posicao: 0, titulo: '' }] })).statusCode).toBe(400);
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(hist.some((f: string) => f.startsWith('montou o roteiro do culto de '))).toBe(true);
+  });
+
   it('a outra igreja não vê nem mexe nos cultos desta', async () => {
     expect((await pedir(outroLider, 'GET', `/igrejas/${igreja}/cultos`)).statusCode).toBe(404);
     expect((await pedir(outroLider, 'POST', `/igrejas/${outraIgreja}/cultos/${cultoId}/escala`,
