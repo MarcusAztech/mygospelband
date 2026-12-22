@@ -6,6 +6,7 @@ import { comContexto } from '../db/cliente.js';
 import { musicas, repertorioItens } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
+import { juntarMusicas } from '../servicos/juntar-musicas.js';
 import { lerLink, type Buscar } from '../servicos/links.js';
 import { apagarVersao, buscarMusica, listarMusicasDaIgreja, listarMusicasPublicas, salvarVersao } from '../servicos/musicas.js';
 import { sugerir, tirarSugestao } from '../servicos/sugestoes-musica.js';
@@ -163,6 +164,30 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar }> = asyn
       if (r === 'usada') return res.code(409).send({ erro: 'em_uso', mensagem: 'Essa música está em um repertório. Tire de lá antes de apagar.' });
       if (r === 'nada') return res.code(404).send(semMusica);
       return res.code(204).send(null);
+    });
+
+    privado.post('/igrejas/:igrejaId/musicas/:musicaId/juntar', {
+      schema: {
+        summary: 'Junta uma música repetida nesta e apaga a repetida (liderança)',
+        description: 'Versões, letras, partituras, repertórios e treino da repetida passam para esta. As sugestões da repetida saem. Não tem volta.',
+        tags: ['músicas'], operationId: 'juntarMusicas', security: seguranca,
+        params: ParamMusica, body: z.object({ repetidaId: z.uuid() }),
+        response: { 200: Musica, 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+      if (!ctx) return;
+      const { musicaId } = req.params;
+      const r = await comContexto(app.banco, ctx, async (tx) => {
+        const junta = await juntarMusicas(tx, ctx.igrejaId, musicaId, req.body.repetidaId);
+        if (junta.resultado !== 'ok') return junta.resultado;
+        // O cadastro da repetida fica inteiro no histórico, com a origem declarada.
+        await auditar(tx, ctx, 'juntar', 'musicas', musicaId, { titulo: junta.repetida.titulo, repetida: junta.repetida });
+        return (await buscarMusica(tx, musicaId))!;
+      });
+      if (r === 'nada') return res.code(404).send(semMusica);
+      if (r === 'publicada') return res.code(409).send({ erro: 'publicada', mensagem: 'A repetida está publicada na comunidade. Escolha ela para ficar ou retire da comunidade antes.' });
+      return r;
     });
 
     // ---------- Sugestões ----------

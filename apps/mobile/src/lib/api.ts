@@ -208,6 +208,9 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/musicas/lote`, MusicasCriadas, { metodo: 'POST', corpo: { itens }, token }),
   alterarMusica: (token: string, igrejaId: string, id: string, corpo: SalvarMusica) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { metodo: 'PUT', corpo, token }),
+  /** Junta a repetida na que fica. A repetida é apagada. */
+  juntarMusicas: (token: string, igrejaId: string, ficaId: string, repetidaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/${ficaId}/juntar`, Musica, { metodo: 'POST', corpo: { repetidaId }, token }),
   apagarMusica: (token: string, igrejaId: string, id: string) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, z.null(), { metodo: 'DELETE', token }),
   /** Cria a versão (sem versaoId) ou altera a que já existe. */

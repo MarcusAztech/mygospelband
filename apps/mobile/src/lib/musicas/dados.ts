@@ -145,3 +145,21 @@ export function textoTempo({ segundos, semTempo }: { segundos: number; semTempo:
   const quanto = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
   return `Cerca de ${quanto} de música${semTempo ? `, sem contar ${semTempo} que não ${semTempo === 1 ? 'tem' : 'têm'} duração` : ''}`;
 }
+
+/**
+ * Grupos de músicas com o mesmo nome, sem contar acento, pontuação e o que vem entre parênteses.
+ * Só entram grupos com alguma música da igreja, porque só ela pode ser juntada. Em cada grupo,
+ * a mais indicada para ficar vem primeiro: a mais tocada, depois a com mais versões.
+ */
+export function mesmoNome(lista: Musica[]): Musica[][] {
+  const chave = (t: string) => simples(t).replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const grupos = new Map<string, Musica[]>();
+  for (const m of lista) {
+    const c = chave(m.titulo) || simples(m.titulo);
+    grupos.set(c, [...(grupos.get(c) ?? []), m]);
+  }
+  const vezes = (m: Musica) => (m.uso?.vezesRecentes ?? 0) + (m.uso?.proximaVez ? 1 : 0);
+  return [...grupos.values()]
+    .filter((g) => g.length > 1 && g.some((m) => m.camada === 'igreja'))
+    .map((g) => [...g].sort((a, b) => vezes(b) - vezes(a) || b.versoes.length - a.versoes.length));
+}

@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, pulsosDoCompasso, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso } from './dados';
+import { bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, lerBpm, lerDuracao, mesmoNome, pulsosDoCompasso, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso } from './dados';
 import { levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -62,6 +62,14 @@ describe('dados da música', () => {
     expect(textoTempo({ segundos: 420, semTempo: 2 })).toBe('Cerca de 7 min de música, sem contar 2 que não têm duração');
     expect(textoTempo({ segundos: 3900, semTempo: 0 })).toBe('Cerca de 1h05 de música');
     expect(textoTempo({ segundos: 0, semTempo: 3 })).toBeNull();
+  });
+
+  it('agrupa músicas com o mesmo nome só quando a igreja tem uma delas', () => {
+    const m = (id: string, titulo: string, camada: 'igreja' | 'nosso' = 'igreja', vezesRecentes = 0) =>
+      ({ id, titulo, camada, versoes: [], uso: { ultimaVez: null, ultimoTom: null, proximaVez: null, vezesRecentes } }) as unknown as Musica;
+    const grupos = mesmoNome([m('a', 'Canção Nova'), m('b', 'cancao nova! (Ao Vivo)', 'igreja', 3), m('c', 'Outra'),
+      m('d', 'Pública', 'nosso'), m('e', 'Publica', 'nosso'), m('f', '(Santo)'), m('g', 'Santo')]);
+    expect(grupos.map((g) => g.map((x) => x.id))).toEqual([['b', 'a']]);
   });
 
   it('a música recém-cadastrada é entregue uma vez só, e só para a igreja certa', () => {

@@ -8,7 +8,7 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao } from '@/lib/musicas/campos-musica';
-import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, NOME_TEMA, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
+import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, mesmoNome, NOME_TEMA, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -20,7 +20,7 @@ const PAGINA = 50;
 export default function Musicas() {
   const router = useRouter();
   const [escolhida, setEscolhida] = useState<string | null>(null);
-  const { token, igrejas, igrejaId, carregando } = useIgreja(escolhida);
+  const { token, igrejas, igrejaId, lider, carregando } = useIgreja(escolhida);
   // Com igreja, traz também o banco dela e as versões; sem igreja, só o catálogo público.
   const musicas = useQuery({
     queryKey: igrejaId ? ['musicas-igreja', igrejaId] : ['musicas'],
@@ -33,6 +33,7 @@ export default function Musicas() {
   const todas = useMemo(() => daIgrejaPrimeiro(musicas.data?.itens ?? []), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(todas), [todas]);
   const pedidas = useMemo(() => sugeridas(todas), [todas]);
+  const iguais = useMemo(() => (lider ? mesmoNome(todas).length : 0), [lider, todas]);
   const [grupo, setGrupo] = useState<'sugeridas' | 'esquecidas' | null>(null);
   const doGrupo = grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : [];
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
@@ -51,6 +52,7 @@ export default function Musicas() {
         </View>
       )}
       {igrejaId && <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />}
+      {igrejaId && iguais > 0 && <Acao titulo={`Ver músicas com o mesmo nome (${iguais})`} aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}
       {!carregando && !!token && !igrejaId && (
         <Cartao>
           <Texto>Para cadastrar músicas e montar repertórios, entre na sua igreja ou crie uma.</Texto>
