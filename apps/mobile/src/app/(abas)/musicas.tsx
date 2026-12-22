@@ -11,6 +11,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
+import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from '@/lib/musicas/andamento';
 import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, paraCompletar, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { usePelaLetra } from '@/lib/musicas/pela-letra';
 import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
@@ -35,6 +36,7 @@ export default function Musicas() {
   });
   const [busca, setBusca] = useState('');
   const [tema, setTema] = useState<string | null>(null);
+  const [andamento, setAndamento] = useState<Andamento | null>(null);
   const [mostrar, setMostrar] = useState(PAGINA);
   const todas = useMemo(() => daIgrejaPrimeiro(musicas.data?.itens ?? []), [musicas.data]);
   const esquecidas = useMemo(() => fazTempo(todas), [todas]);
@@ -54,19 +56,20 @@ export default function Musicas() {
   // A última do grupo saiu: volta para todas, em vez de uma tela vazia.
   // Guardada só aparece no filtro dela ou para quem procura pelo nome.
   const base = useMemo(() => (doGrupo.length > 0 ? doGrupo : busca.trim() ? todas : todas.filter(emUso)), [doGrupo, busca, todas]);
-  const lista = useMemo(() => filtrarMusicas(base, busca, tema), [base, busca, tema]);
+  const lista = useMemo(() => filtrarMusicas(base, busca, tema).filter((m) => !andamento || andamentoDaMusica(m) === andamento), [base, busca, tema, andamento]);
   // Quem só lembra de um pedaço da letra também acha; as que o nome já trouxe não se repetem.
   const letra = usePelaLetra({ igrejaId, token, busca, musicas: todas });
-  const pelaLetra = letra.achadas.filter(({ musica }) => doGrupo.length === 0 && (!tema || musica.temas.includes(tema)) && !lista.includes(musica));
+  const pelaLetra = letra.achadas.filter(({ musica }) => doGrupo.length === 0 && (!tema || musica.temas.includes(tema)) && (!andamento || andamentoDaMusica(musica) === andamento) && !lista.includes(musica));
   // Sem busca nem filtro, o catálogo público fica fechado: a igreja vê primeiro o que é dela.
   const nossas = useMemo(() => lista.filter(nossa), [lista]);
   const publicas = lista.length - nossas.length;
   const [catalogo, setCatalogo] = useState(false);
   const separado = !!igrejaId && doGrupo.length === 0 && nossas.length > 0 && publicas > 0;
-  const fechado = separado && !catalogo && !busca.trim() && !tema;
+  const fechado = separado && !catalogo && !busca.trim() && !tema && !andamento;
   const visiveis = fechado ? nossas : lista;
   // Só os temas que existem no catálogo viram filtro.
   const completar = mais ? paraCompletar(todas).length : 0;
+  const andamentos = useMemo(() => opcoesDeAndamento(todas), [todas]);
   const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
 
   return (
@@ -115,6 +118,9 @@ export default function Musicas() {
       {temas.length > 0 && (
         <Pilulas opcoes={temas.map((t) => ({ valor: t as string, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => setTema(t === tema ? null : t)} />
       )}
+      {andamentos.length > 0 && (
+        <Pilulas opcoes={andamentos} valor={andamento} aoEscolher={(a) => { setAndamento(a === andamento ? null : a); setMostrar(PAGINA); }} />
+      )}
       {pedidas.length + esquecidas.length + faltando.length + novas.length + guardadas.length > 0 && (
         <Pilulas valor={grupo} aoEscolher={(g) => { setGrupo(g === grupo ? null : g); setMostrar(PAGINA); }}
           opcoes={[
@@ -134,7 +140,7 @@ export default function Musicas() {
         <TicoDiz>{igrejaId ? 'Nenhuma música ainda. Cadastra as primeiras que o repertório de domingo não se monta sozinho.'
           : 'O catálogo ainda tá vazio. Entra na sua igreja pelo Perfil para cadastrar as músicas de vocês.'}</TicoDiz>
       )}
-      {todas.length > 0 && lista.length === 0 && pelaLetra.length === 0 && <Texto suave>{letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.'}</Texto>}
+      {todas.length > 0 && lista.length === 0 && pelaLetra.length === 0 && <Texto suave>{letra.procurando ? 'Procurando nas letras…' : busca.trim() ? 'Nada com essa busca.' : 'Nenhuma com esse filtro.'}</Texto>}
       {pelaLetra.length > 0 && igrejaId && (
         <Cartao titulo="Encontrei na letra">
           {pelaLetra.map(({ musica, trecho }) => (

@@ -1,5 +1,6 @@
 import type { Culto, Musica } from '@mgb/contratos';
 import { dataBonita } from '../datas';
+import { andamentoDoBpm } from './andamento';
 import { versaoPrincipal } from './dados';
 
 /** Pontos de atenção de um repertório ainda em montagem. São avisos: nada impede de salvar. */
@@ -7,8 +8,6 @@ import { versaoPrincipal } from './dados';
 const DIA = 86_400_000;
 const DIAS_PERTO = 14;
 const SEGUIDAS = 4;
-const RAPIDA = 110;
-const LENTA = 80;
 
 interface Item { musicaId: string; titulo: string; versaoId: string | null; cantaId: string | null }
 
@@ -65,7 +64,8 @@ export function conferirLista(itens: Item[], musicas: Map<string, Musica>, culto
   const ritmos = itens.map((i) => {
     const m = musicas.get(i.musicaId);
     const bpm = m && ((m.versoes.find((v) => v.id === i.versaoId) ?? versaoPrincipal(m))?.bpm ?? m.bpm);
-    return !bpm ? null : bpm >= RAPIDA ? 'rápidas' : bpm <= LENTA ? 'lentas' : null;
+    const a = andamentoDoBpm(bpm);
+    return a === 'animadas' ? 'rápidas' : a === 'lentas' ? 'lentas' : null;
   });
   const ritmo = maiorSequencia(ritmos);
   if (ritmo && ritmo.ate - ritmo.de + 1 >= SEGUIDAS) avisos.push(`Da ${ritmo.de + 1}ª à ${ritmo.ate + 1}ª, todas são ${ritmos[ritmo.de]}.`);
