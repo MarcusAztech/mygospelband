@@ -158,6 +158,7 @@ export default function Ministerio() {
           { titulo: 'Escala', itens: [
             { icone: '🗓️', rotulo: 'Escala do mês', rota: '/escala-mes' },
             { icone: '🔁', rotulo: 'Trocas de escala', rota: '/trocas' },
+            { icone: '🎉', rotulo: 'Seu ano no ministério', rota: '/retrospectiva' },
             ...(lider ? [
               { icone: '👥', rotulo: 'Equipes fixas', rota: '/equipes' },
               { icone: '✋', rotulo: 'Disponibilidade do mês', rota: '/disponibilidade' },
