@@ -8,6 +8,8 @@ import { TicoDiz } from '../tico';
 import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { medida } from './compasso';
+import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
+import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { useMidi } from './midi';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
@@ -34,7 +36,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const [fase, setFase] = useState<Fase>('parado');
   /** Passo atual da grade; negativo durante a contagem. */
   const [passo, setPasso] = useState(0);
-  const [resultado, setResultado] = useState<{ nota: number; retorno: string } | null>(null);
+  const [resultado, setResultado] = useState<{ nota: number; retorno: string; mapa: Grupo[] } | null>(null);
   const [entrada, setEntrada] = useState<Entrada>('instrumento');
   const [fone, setFone] = useState<'sim' | 'nao'>('nao');
   const batidos = useRef<(Batido & { nota?: number })[]>([]);
@@ -110,8 +112,15 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       // O que veio depois do último tempo (deixar soar, soltar a mão) não conta.
       const fim = inicio + ex.tempos * intervalo - porPasso / 2 + (peloMicrofone ? 120 : 0);
       const valem = batidos.current.filter((b) => b.t < fim);
-      const r = ex.tipo === 'acompanhar' ? avaliarAcompanhamento(ex.bpm, ex.acordes, inicio, valem)
-        : avaliarGolpes(ex.bpm, ex.golpes, inicio, valem, peloMicrofone);
+      const avaliar = () => {
+        if (ex.tipo === 'acompanhar') {
+          const a = avaliarAcompanhamento(ex.bpm, ex.acordes, inicio, valem);
+          return { ...a, mapa: mapaDeAcordes(ex.acordes, a.porAcorde) };
+        }
+        const g = avaliarGolpes(ex.bpm, ex.golpes, inicio, valem, peloMicrofone);
+        return { ...g, mapa: mapaDeGolpes(ex, g.desvios) };
+      };
+      const r = avaliar();
       setResultado(r);
       setFase('fim');
       aoTerminar(r.nota);
@@ -180,6 +189,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       )}
 
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <MapaDeErros grupos={resultado.mapa} />}
       {parado && (
         <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques antes)`} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />

@@ -7,6 +7,8 @@ import { cores, fontes } from '../tema';
 import { avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
 import { Medidor } from './medidor';
+import { mapaDaSequencia } from './mapa';
+import { MapaDeErros } from './mapa-de-erros';
 import { detectarFrequencia, useEscuta } from './microfone';
 import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, reduzir, volume } from './ouvido';
 import { tocarNota } from './som';
@@ -174,6 +176,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho }: Props<'cordas' | 
       {!escuta.ligado && !estado.terminou && (
         <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Sem instrumento? Toque as bolinhas do desenho, uma de cada vez.' : 'Sem instrumento? Toque no desenho.'}</Text>
       )}
+      {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
       <Privacidade />
     </View>
