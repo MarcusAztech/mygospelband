@@ -171,8 +171,8 @@ export const api = {
     pedir('/v1/eu/avatar', DefinirAvatar, { metodo: 'PUT', corpo: { avatar }, token }),
   indisponibilidades: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, ListaIndisponibilidades, { token }),
-  marcarIndisponivel: (token: string, igrejaId: string, inicio: string, fim: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, Indisponibilidade, { metodo: 'POST', corpo: { inicio, fim }, token }),
+  marcarIndisponivel: (token: string, igrejaId: string, inicio: string, fim: string, recorrencia?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/indisponibilidades`, Indisponibilidade, { metodo: 'POST', corpo: { inicio, fim, recorrencia }, token }),
   apagarIndisponibilidade: (token: string, igrejaId: string, id: string) =>
     pedir(`/v1/igrejas/${igrejaId}/indisponibilidades/${id}`, z.null(), { metodo: 'DELETE', token }),
   historico: (token: string, igrejaId: string, antes?: string | null) =>

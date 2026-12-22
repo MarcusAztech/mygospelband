@@ -3,6 +3,7 @@ import {
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
 import { RelatorioEscala } from '@mgb/contratos';
+import { Indisponibilidade } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { roteiroMomentos } from '../db/esquema/index.js';
 import { momentosDoCulto } from '../servicos/roteiro.js';
@@ -21,6 +22,7 @@ import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
+import { indisponiveisEm, minhasIndisponibilidades } from '../servicos/indisponivel.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -320,9 +322,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ids = await comContexto(app.banco, ctx, async (tx) => {
       const [c] = await tx.select({ data: cultos.data }).from(cultos).where(eq(cultos.id, req.params.cultoId));
       if (!c) return null;
-      const linhas = await tx.selectDistinct({ membroId: indisponibilidades.membroId }).from(indisponibilidades)
-        .where(and(lte(indisponibilidades.inicio, c.data), gte(indisponibilidades.fim, c.data)));
-      return linhas.map((l) => l.membroId);
+      return [...await indisponiveisEm(tx, c.data)];
     });
     if (!ids) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return { membroIds: ids };
@@ -459,20 +459,17 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
-    const itens = await comContexto(app.banco, ctx, async (tx) => {
-      const membroId = await meuMembroId(tx, ctx);
-      return tx.select().from(indisponibilidades).where(eq(indisponibilidades.membroId, membroId))
-        .orderBy(asc(indisponibilidades.inicio));
-    });
-    return { itens: itens.map((i) => ({ id: i.id, inicio: i.inicio.toISOString(), fim: i.fim.toISOString() })) };
+    const itens = await comContexto(app.banco, ctx, (tx) => minhasIndisponibilidades(tx, ctx.igrejaId, ctx.usuarioId));
+    return { itens };
   });
 
   app.post('/igrejas/:igrejaId/indisponibilidades', {
     schema: {
-      summary: 'Marca um período em que não posso tocar',
+      summary: 'Marca um período ou um dia fixo em que não posso tocar',
+      description: 'Com recorrencia, vira dia fixo (toda semana, 1º a 4º ou último do mês): inicio é a partir de quando vale e, com fim, o horário do dia.',
       tags: ['ministério'], operationId: 'criarIndisponibilidade', security: seguranca,
       params: ParamIgreja, body: CriarIndisponibilidade,
-      response: { 201: z.object({ id: z.uuid(), inicio: z.string(), fim: z.string() }), 401: Erro, 404: Erro },
+      response: { 201: Indisponibilidade, 401: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
@@ -481,11 +478,12 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       const membroId = await meuMembroId(tx, ctx);
       const [linha] = await tx.insert(indisponibilidades).values({
         igrejaId: ctx.igrejaId, membroId, inicio: new Date(req.body.inicio), fim: new Date(req.body.fim),
+        recorrencia: req.body.recorrencia ?? null,
       }).returning();
       await auditar(tx, ctx, 'criar', 'indisponibilidades', linha!.id, req.body);
       return linha!;
     });
-    return res.code(201).send({ id: i.id, inicio: i.inicio.toISOString(), fim: i.fim.toISOString() });
+    return res.code(201).send({ id: i.id, inicio: i.inicio.toISOString(), fim: i.fim.toISOString(), recorrencia: i.recorrencia });
   });
 
   app.delete('/igrejas/:igrejaId/indisponibilidades/:indisponibilidadeId', {

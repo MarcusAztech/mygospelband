@@ -1,3 +1,4 @@
+import { caiNaRegra, descreverDiaFixo, lerRegraFixa, novoDiaFixo, PERIODOS_DO_DIA, type PeriodoDoDia } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -12,6 +13,56 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const ORDENS: { valor: number | null; rotulo: string }[] = [
+  { valor: null, rotulo: 'Toda semana' }, { valor: 1, rotulo: '1ª semana' }, { valor: 2, rotulo: '2ª' },
+  { valor: 3, rotulo: '3ª' }, { valor: 4, rotulo: '4ª' }, { valor: -1, rotulo: 'Última semana' },
+];
+
+function Chips<T>({ opcoes, valor, mudar, rotulo }: { opcoes: { valor: T; rotulo: string }[]; valor: T; mudar: (v: T) => void; rotulo: string }) {
+  return (
+    <View style={estilos.igrejas} accessibilityLabel={rotulo}>
+      {opcoes.map((o) => (
+        <Pressable key={o.rotulo} accessibilityRole="button" accessibilityState={{ selected: o.valor === valor }}
+          onPress={() => mudar(o.valor)} style={[estilos.chip, o.valor === valor && estilos.chipAtivo]}>
+          <Text style={[estilos.textoChip, o.valor === valor && { color: cores.sobrePrimaria }]}>{o.rotulo}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** "Todo domingo de manhã", "1º sábado do mês": para quem tem compromisso que se repete. */
+function DiasFixos({ fixos, salvar, apagar, salvando }: {
+  fixos: { id: string; inicio: string; fim: string; recorrencia: string }[];
+  salvar: (p: { inicio: string; fim: string; recorrencia: string }) => void;
+  apagar: (id: string) => void;
+  salvando: boolean;
+}) {
+  const [semana, setSemana] = useState(0);
+  const [ordem, setOrdem] = useState<number | null>(null);
+  const [periodo, setPeriodo] = useState<PeriodoDoDia>('dia');
+  const novo = novoDiaFixo({ semana, ordem }, periodo);
+  return (
+    <Cartao titulo="Dias fixos">
+      <Texto suave>Compromisso que se repete? Marca uma vez e vale para todos os meses.</Texto>
+      <Chips rotulo="Dia da semana" opcoes={DIAS.map((rotulo, valor) => ({ valor, rotulo }))} valor={semana} mudar={setSemana} />
+      <Chips rotulo="Quando" opcoes={ORDENS} valor={ordem} mudar={setOrdem} />
+      <Chips rotulo="Horário" valor={periodo} mudar={setPeriodo}
+        opcoes={(Object.keys(PERIODOS_DO_DIA) as PeriodoDoDia[]).map((valor) => ({ valor, rotulo: PERIODOS_DO_DIA[valor].rotulo }))} />
+      <Botao titulo={`Marcar: ${descreverDiaFixo(novo)}`} onPress={() => salvar(novo)} carregando={salvando} />
+      {fixos.map((f) => (
+        <View key={f.id} style={estilos.linha}>
+          <Text style={[estilos.textoLinha, { flex: 1 }]}>{descreverDiaFixo(f)}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${descreverDiaFixo(f)}`}
+            onPress={() => apagar(f.id)} style={estilos.apagar}>
+            <Text style={estilos.textoApagar}>Apagar</Text>
+          </Pressable>
+        </View>
+      ))}
+    </Cartao>
+  );
+}
 
 /** Dias em que não posso tocar: um toque marca o começo, outro o fim (ou "Só este dia"). */
 export default function TelaIndisponibilidade() {
@@ -28,12 +79,15 @@ export default function TelaIndisponibilidade() {
   const lista = useQuery({
     queryKey: chave, queryFn: () => api.indisponibilidades(token!, igrejaId!), enabled: !!token && !!igrejaId,
   });
-  const periodos = useMemo(() => lista.data?.itens ?? [], [lista.data]);
+  const periodos = useMemo(() => (lista.data?.itens ?? []).filter((p) => !p.recorrencia), [lista.data]);
+  const fixos = useMemo(() => (lista.data?.itens ?? []).flatMap((p) => (p.recorrencia ? [{ ...p, recorrencia: p.recorrencia }] : [])), [lista.data]);
+  const regras = fixos.flatMap((f) => { const r = lerRegraFixa(f.recorrencia); return r ? [r] : []; });
   const futuros = periodos.filter((p) => new Date(p.fim) >= hoje);
   const atualizar = () => cliente.invalidateQueries({ queryKey: chave });
 
   const marcar = useMutation({
-    mutationFn: (p: { inicio: string; fim: string }) => api.marcarIndisponivel(token!, igrejaId!, p.inicio, p.fim),
+    mutationFn: (p: { inicio: string; fim: string; recorrencia?: string }) =>
+      api.marcarIndisponivel(token!, igrejaId!, p.inicio, p.fim, p.recorrencia),
     onSuccess: () => { setInicio(null); return atualizar(); },
   });
   const apagar = useMutation({
@@ -92,12 +146,14 @@ export default function TelaIndisponibilidade() {
             if (!dia) return <View key={`v${i}`} style={estilos.casa} />;
             const passado = dia < hoje;
             const marcado = !!periodoDoDia(dia, periodos);
+            // Meio-dia do aparelho: o dia certo em qualquer fuso do Brasil.
+            const fixo = !marcado && regras.some((r) => caiNaRegra(r, new Date(dia.getTime() + 12 * 3_600_000)));
             const escolhido = inicio?.getTime() === dia.getTime();
             const rotulo = dia.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
             return (
               <Pressable key={dia.toISOString()} disabled={passado} onPress={() => tocar(dia)}
-                accessibilityRole="button" accessibilityLabel={`${rotulo}${marcado ? ', não posso' : ''}`}
-                style={[estilos.casa, marcado && estilos.marcado, escolhido && estilos.escolhido, passado && { opacity: 0.35 }]}>
+                accessibilityRole="button" accessibilityLabel={`${rotulo}${marcado ? ', não posso' : fixo ? ', dia fixo em que não posso' : ''}`}
+                style={[estilos.casa, marcado && estilos.marcado, fixo && estilos.fixo, escolhido && estilos.escolhido, passado && { opacity: 0.35 }]}>
                 <Text style={[estilos.numero, (marcado || escolhido) && { color: escolhido ? cores.sobrePrimaria : cores.alerta }]}>
                   {dia.getDate()}
                 </Text>
@@ -121,6 +177,8 @@ export default function TelaIndisponibilidade() {
         )}
         {(marcar.isError || apagar.isError) && <Texto>{(marcar.error ?? apagar.error)!.message}</Texto>}
       </Cartao>
+
+      <DiasFixos fixos={fixos} salvar={(p) => marcar.mutate(p)} apagar={(id) => apagar.mutate(id)} salvando={marcar.isPending} />
 
       <Cartao titulo="Marcados">
         {futuros.length === 0 && <Texto suave>Nenhum dia marcado. Disponível para tudo, que bênção.</Texto>}
@@ -151,6 +209,7 @@ const estilos = StyleSheet.create({
   semana: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: fontes.textoForte, color: cores.textoSuave, fontSize: 12, paddingVertical: 4 },
   casa: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: raio.campo },
   marcado: { backgroundColor: cores.alertaClaro },
+  fixo: { borderWidth: 2, borderColor: cores.alerta, borderStyle: 'dashed' },
   escolhido: { backgroundColor: cores.primaria },
   numero: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
   linha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
