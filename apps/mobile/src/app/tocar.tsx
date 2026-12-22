@@ -14,6 +14,7 @@ import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { filtrarMusicas, nossa, resumoVersao, versaoPrincipal } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { Imprimir } from '@/lib/musicas/imprimir';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
@@ -75,6 +76,7 @@ export default function Tocar() {
               irPara: (ordem) => router.setParams({ ordem: String(ordem) }),
               anterior: n > 0 ? () => router.setParams({ ordem: String(itens[n - 1]!.ordem) }) : undefined,
               proxima: proxima && (() => router.setParams({ ordem: String(proxima.ordem) })),
+              emenda: textoDaEmenda(item, proxima),
               aSeguir: proxima ? `A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : 'Última música',
             }} />
         </>
@@ -150,7 +152,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
   /** Volta para a busca. */
   aoTrocar?: () => void;
   /** Tocando um repertório: vai de uma música para a outra. */
-  andar?: { anterior?: () => void; proxima?: () => void; aSeguir: string; n: number; itens: { ordem: number; nome: string; tom: string | null }[]; irPara: (ordem: number) => void };
+  andar?: { anterior?: () => void; proxima?: () => void; aSeguir: string; emenda: string | null; n: number; itens: { ordem: number; nome: string; tom: string | null }[]; irPara: (ordem: number) => void };
   aviso?: string;
   rodape?: (versaoId: string | null, tom: string | null) => ReactNode;
 }) {
@@ -187,6 +189,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
           <View style={{ flex: 1 }}>
             <Text style={estilos.titulo} numberOfLines={1} accessibilityRole="header">{musica.titulo}</Text>
             {!!aviso && <Texto suave>{aviso}</Texto>}
+            {andar && <Texto suave={!andar.emenda} forte={!!andar.emenda}>{andar.emenda ?? andar.aSeguir}</Texto>}
             {!!ajuste && <Texto suave>{`O tom ${daLista ? 'do repertório' : 'de sempre'} é ${deSempre}`}</Texto>}
           </View>
           {muda && <Redondo rotulo="Descer meio tom" texto="−" aoTocar={() => setAjuste((a) => (a - 1) % 12)} />}
@@ -240,7 +243,6 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
             lista={{ nome: null, detalhe: '', arquivo: musica.titulo, itens: [{ musicaId: musica.id, titulo: musica.titulo, tom, ordem: 1, versao }] }} />
         )}
         {rodape?.(versaoId, tom)}
-        {andar && <Texto suave>{andar.aSeguir}</Texto>}
         <MinhaAnotacao soMudar musicaId={musica.id} titulo={musica.titulo} igrejaId={igrejaId} token={token} />
         {cifra && <Capotraste letra={cifra} tom={tom} casa={capo} aoMudar={setCasa} />}
       </ScrollView>
