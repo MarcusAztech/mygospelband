@@ -767,7 +767,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     schema: {
       summary: 'Sugere a escala do culto por rodízio (liderança)',
       description: 'Preenche as vagas da formação do ministério com quem toca o instrumento e tocou menos nos últimos 60 dias. '
-        + 'Deixa de fora quem já está na escala, quem marcou que não pode e quem já toca em outro culto no mesmo dia. Não grava nada.',
+        + 'Deixa de fora quem já está na escala, quem marcou que não pode e quem já toca em outro culto no mesmo dia. '
+        + 'Para as funções sem ninguém no ministério, "deFora" traz até 3 pessoas livres da igreja que tocam o instrumento. Não grava nada.',
       tags: ['ministério'], operationId: 'sugerirEscala', security: seguranca,
       params: ParamCulto,
       response: { 200: SugestaoEscala, 401: Erro, 403: Erro, 404: Erro },
@@ -775,7 +776,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    const s = await comContexto(app.banco, ctx, (tx) => sugestaoDoCulto(tx, req.params.cultoId));
+    const s = await comContexto(app.banco, ctx, (tx) => sugestaoDoCulto(tx, req.params.cultoId, true));
     if (!s) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     return s;
   });
