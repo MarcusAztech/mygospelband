@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
@@ -8,7 +8,8 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { AcharMusica } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CampoOrigem, CamposVersao, DetalhesMusica, musicaVazia, paraMusicaNova, Rotulo, versaoVazia } from '@/lib/musicas/campos-musica';
-import { duracaoTexto, simples } from '@/lib/musicas/dados';
+import { duracaoTexto } from '@/lib/musicas/dados';
+import { chaveDoNome, parecidasCom } from '@/lib/musicas/nomes-parecidos';
 import { levarAoRepertorio } from '@/lib/musicas/recem-cadastrada';
 import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -25,7 +26,8 @@ export default function MusicaNova() {
   const existentes = useQuery({
     queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId,
   });
-  const igual = musica.titulo.trim() ? existentes.data?.itens.find((m) => simples(m.titulo) === simples(musica.titulo)) : undefined;
+  const parecidas = useMemo(() => parecidasCom(musica.titulo, existentes.data?.itens ?? []), [musica.titulo, existentes.data]);
+  const mesmoNome = parecidas.length > 0 && chaveDoNome(parecidas[0]!.titulo) === chaveDoNome(musica.titulo);
   const corpo = paraMusicaNova(musica, versao);
 
   const salvar = useMutation({
@@ -56,10 +58,10 @@ export default function MusicaNova() {
           <Cartao titulo="Que música é?">
             <Rotulo>Título</Rotulo>
             <Campo value={musica.titulo} onChangeText={(titulo) => setMusica((m) => ({ ...m, titulo }))} placeholder="Nome da música" />
-            {igual && (
+            {parecidas.length > 0 && (
               <>
-                <Aviso>Já existe uma música com esse nome. Se for outra gravação, cadastre como versão dela.</Aviso>
-                <Acao titulo={`Abrir ${igual.titulo}`} aoTocar={() => router.replace({ pathname: '/musica/[id]', params: { id: igual.id, igrejaId } })} />
+                <Aviso>{`${mesmoNome ? 'Já existe uma música com esse nome.' : 'Já existe uma música com nome parecido.'} Se for a mesma em outra gravação, cadastre como versão dela.`}</Aviso>
+                {parecidas.map((m) => <Acao key={m.id} titulo={`Abrir ${m.titulo}`} aoTocar={() => router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })} />)}
               </>
             )}
           </Cartao>

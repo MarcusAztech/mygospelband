@@ -83,6 +83,7 @@ export default function Musicas() {
           <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
           {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
           <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
+          {lider && <Acao titulo="Procurar músicas repetidas" aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}
           {Platform.OS === 'web' && daPlanilha.length > 0 && (
             <Acao titulo={`Baixar as músicas da igreja em planilha (${daPlanilha.length})`}
               aoTocar={() => baixar(planilhaDasMusicas(daPlanilha), `musicas-da-igreja-${new Date().toLocaleDateString('sv-SE')}.csv`)} />
