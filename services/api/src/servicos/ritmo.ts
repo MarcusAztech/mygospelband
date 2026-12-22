@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
-import type { NivelOuvido, RodadaRitmo } from '@mgb/contratos';
+import type { NivelOuvido, RodadaEco, RodadaRitmo } from '@mgb/contratos';
 import { nivelDoOuvido } from '../conteudo/ouvido.js';
-import { montarRodadaDeRitmo } from '../conteudo/ritmo.js';
+import { montarRodadaDeEco, montarRodadaDeRitmo } from '../conteudo/ritmo.js';
 import type { Banco } from '../db/cliente.js';
 import { ultimasDaPratica } from './pratica-livre.js';
 
@@ -9,4 +9,9 @@ import { ultimasDaPratica } from './pratica-livre.js';
 export async function rodadaDeRitmo(banco: Banco, usuarioId: string, { semente = randomInt(0xffffffff), nivel }: { semente?: number; nivel?: NivelOuvido } = {}):
   Promise<RodadaRitmo> {
   return montarRodadaDeRitmo(semente, nivel ?? nivelDoOuvido(await ultimasDaPratica(banco, usuarioId, 'ritmo')));
+}
+
+export async function rodadaDeEco(banco: Banco, usuarioId: string, { semente = randomInt(0xffffffff), nivel }: { semente?: number; nivel?: NivelOuvido } = {}):
+  Promise<RodadaEco> {
+  return montarRodadaDeEco(semente, nivel ?? nivelDoOuvido(await ultimasDaPratica(banco, usuarioId, 'eco')));
 }

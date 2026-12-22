@@ -1,4 +1,4 @@
-import { type CompassoRitmo, type ExercicioRitmo, type FiguraRitmo, inicios, MEDIDA_RITMO, type NivelOuvido, type RodadaRitmo } from '@mgb/contratos';
+import { type CompassoRitmo, type ExercicioRitmo, type FiguraRitmo, inicios, MEDIDA_RITMO, type NivelOuvido, type RitmoParaRepetir, type RodadaEco, type RodadaRitmo } from '@mgb/contratos';
 import { type Embaralhar, sorteio } from './ouvido.js';
 
 /*
@@ -79,4 +79,25 @@ export function montarRodadaDeRitmo(semente: number, nivel: NivelOuvido): Rodada
       montar('4', 'ouvir', ultimo), montar('5', 'tocar', '4/4'), montar('6', 'tocar', ultimo),
     ],
   };
+}
+
+const PARA_REPETIR: Record<NivelOuvido, [CompassoRitmo, quantos: 1 | 2][]> = {
+  1: Array(5).fill(['4/4', 1]), 2: Array(5).fill(['4/4', 1]), 3: [['4/4', 1], ['4/4', 1], ['4/4', 2], ['6/8', 1], ['4/4', 2]],
+};
+
+/** Cinco ritmos para ouvir e repetir. O primeiro compasso começa no 1: é por ele que a pessoa sabe onde entrar. */
+export function montarRodadaDeEco(semente: number, nivel: NivelOuvido): RodadaEco {
+  const embaralhar = sorteio(semente);
+  const usados = new Set<string>();
+  const ritmos = PARA_REPETIR[nivel].map(([compasso, quantos], i): RitmoParaRepetir => {
+    const compassos: Celula[] = [];
+    while (compassos.length < quantos) {
+      const c = embaralhar(compassosPossiveis(nivel, compasso))
+        .find((x) => (compassos.length > 0 || !x[0]!.pausa) && !usados.has(`${compasso} ${inicios(x).join()}`))!;
+      usados.add(`${compasso} ${inicios(c).join()}`);
+      compassos.push(c);
+    }
+    return { id: `${i + 1}`, compasso, bpm: compasso === '6/8' ? BPM_COMPOSTO : NIVEIS[nivel].bpm, compassos };
+  });
+  return { nivel, ritmos };
 }

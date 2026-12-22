@@ -7,6 +7,7 @@ export const RAPIDOS = {
   intervalos: { icone: '📏', nome: 'Distância entre notas', explica: 'Ouça duas notas e diga quanto uma está longe da outra.', rota: '/intervalos' },
   frases: { icone: '🦜', nome: 'Repetir de ouvido', explica: 'O app toca uma frase curta e você toca de volta no seu instrumento.', rota: '/frases' },
   ritmo: { icone: '🥁', nome: 'Ler ritmo', explica: 'Leia as figuras e toque no tempo.', rota: '/ritmo' },
+  eco: { icone: '👏', nome: 'Repetir o ritmo', explica: 'O app bate um ritmo e você responde no compasso seguinte.', rota: '/eco' },
   pulso: { icone: '🧭', nome: 'Segurar o tempo', explica: 'O metrônomo some e você continua.', rota: '/pulso' },
   leitura: { icone: '🎼', nome: 'Ler notas', explica: 'Leia a pauta e toque no tecladinho.', rota: '/notas' },
   tom: { icone: '🔀', nome: 'Mudar de tom', explica: 'Troque os acordes de cabeça.', rota: '/mudar-tom' },
@@ -59,13 +60,13 @@ export const separarTreinos = (itens: Item[]) => ({ meus: itens.filter((i) => i.
 /** Na ordem da Escola: do que todos treinam ao que é de um instrumento só. */
 const ASSUNTOS: { nome: string; icone: string; tipos: PraticaLivre[] }[] = [
   { nome: 'Ouvido', icone: '🎧', tipos: ['ouvido', 'intervalos', 'frases'] },
-  { nome: 'Ritmo', icone: '🥁', tipos: ['ritmo', 'pulso'] },
+  { nome: 'Ritmo', icone: '🥁', tipos: ['ritmo', 'eco', 'pulso'] },
   { nome: 'Leitura e tons', icone: '🎼', tipos: ['leitura', 'tom', 'graus'] },
   { nome: 'No instrumento', icone: '🎸', tipos: ['escalas', 'trocas'] },
   { nome: 'Voz', icone: '🎤', tipos: ['vozes', 'aquecer'] },
 ];
 
-/** Doze treinos seguidos viravam uma lista comprida demais no celular. `resumo` diz o que há dentro sem abrir. */
+/** Todos seguidos viravam uma lista comprida demais no celular. `resumo` diz o que há dentro sem abrir. */
 export const porAssunto = (itens: Item[]) => ASSUNTOS
   .map(({ nome, icone, tipos }) => ({ nome, icone, itens: tipos.flatMap((t) => itens.filter((i) => i.tipo === t)) }))
   .filter((a) => a.itens.length > 0)

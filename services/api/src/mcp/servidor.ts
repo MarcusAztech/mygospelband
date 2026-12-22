@@ -23,7 +23,7 @@ import { rodadaDeFrases } from '../servicos/frases.js';
 import { rodadaDeIntervalos } from '../servicos/intervalos.js';
 import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
-import { rodadaDeRitmo } from '../servicos/ritmo.js';
+import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
@@ -173,6 +173,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta seis exercícios com figuras de ritmo no nível da conta: dois de ouvir e quatro de ler e tocar no tempo. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeRitmo(banco, usuarioId)));
+
+  servidor.registerTool('eco_rodada_ver', {
+    title: 'Ver uma rodada de ritmos para repetir',
+    description: 'Monta cinco ritmos curtos para ouvir e repetir no tempo, no nível da conta. A rodada se faz no app, que toca e confere. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeEco(banco, usuarioId)));
 
   servidor.registerTool('leitura_rodada_ver', {
     title: 'Ver uma rodada de leitura de notas',
