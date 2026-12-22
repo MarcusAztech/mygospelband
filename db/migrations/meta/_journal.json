@@ -169,6 +169,13 @@
       "when": 1797901549664,
       "tag": "0023_treinos-musica",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797901956404,
+      "tag": "0024_juntar_treinos",
+      "breakpoints": true
     }
   ]
 }
