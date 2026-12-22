@@ -1,8 +1,9 @@
-import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, ListaTrilhas, MetaPratica, Nivelamento, Progresso, ProgressoAula, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, ListaTrilhas, MetaPratica, Nivelamento, Progresso, ProgressoAula, QualidadeNotas, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
+import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
 
 const seguranca = [{ bearer: [] }];
@@ -50,7 +51,7 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req, res) => {
     if (!buscarAula(req.params.aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
-    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body.nota);
+    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body.nota, req.body.avaliacoes);
   });
 
   logado.post('/nivelamentos', {
@@ -89,4 +90,13 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       security: seguranca, response: { 200: ListaConquistas, 401: Erro },
     },
   }, async (req) => ({ itens: await conquistasDaPessoa(logado.banco, req.usuarioId!) }));
+
+  logado.get('/revisao/qualidade-notas', {
+    schema: {
+      summary: 'Quantas notas do app são contestadas, por tipo de exercício e entrada (revisores)',
+      description: 'Soma dos últimos 90 dias, sem dizer de quem são. A meta é ficar abaixo de 5%.',
+      tags: ['ensino'], operationId: 'verQualidadeNotas', security: seguranca, response: { 200: QualidadeNotas, 401: Erro, 403: Erro },
+    },
+  }, async (req, res) => (await qualidadeDasNotas(logado.banco, req.usuarioId!))
+    ?? res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem revisa vê isto.' }));
 };

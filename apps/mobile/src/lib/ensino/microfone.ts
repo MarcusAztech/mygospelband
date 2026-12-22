@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { somDoExercicio } from './confianca';
 import { audio } from './som';
 
 /*
@@ -6,12 +7,15 @@ import { audio } from './som';
  * o áudio não sai do aparelho.
  */
 
+function volumeDe(buf: Float32Array) {
+  let soma = 0;
+  for (const v of buf) soma += v * v;
+  return Math.sqrt(soma / buf.length);
+}
+
 /** Frequência fundamental de um trecho de áudio, ou null se for silêncio/ruído. O padrão cobre a voz humana. */
 export function detectarFrequencia(buf: Float32Array, taxa: number, minHz = 70, maxHz = 1100): number | null {
-  let rms = 0;
-  for (const v of buf) rms += v * v;
-  rms = Math.sqrt(rms / buf.length);
-  if (rms < 0.01) return null;
+  if (volumeDe(buf) < 0.01) return null;
   const minLag = Math.floor(taxa / maxHz);
   const maxLag = Math.min(Math.floor(taxa / minHz), buf.length - 1);
   let melhorLag = -1;
@@ -58,6 +62,7 @@ export async function abrirMicrofone(tamanho: number, aoQuadro: (buf: Float32Arr
     let quadro = 0;
     const ler = () => {
       analisador.getFloatTimeDomainData(buf);
+      somDoExercicio.quadro(volumeDe(buf));
       aoQuadro(buf, ctx.sampleRate, performance.now());
       quadro = requestAnimationFrame(ler);
     };

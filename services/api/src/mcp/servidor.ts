@@ -1,5 +1,6 @@
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso } from '../servicos/ensino.js';
+import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -86,6 +87,15 @@ export function criarServidorMcp(banco: Banco, usuarioId: string): McpServer {
     description: 'Lista as conquistas de ensino da conta, as ganhas e quanto falta para as outras. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: await conquistasDaPessoa(banco, usuarioId) }));
+
+  servidor.registerTool('qualidade_notas_ver', {
+    title: 'Ver quantas notas do app são contestadas',
+    description: 'Soma dos últimos 90 dias por tipo de exercício, entrada e confiança, sem dizer de quem são. Só para revisores. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => {
+    const q = await qualidadeDasNotas(banco, usuarioId);
+    return q ? resposta(q) : { isError: true, content: [{ type: 'text' as const, text: 'Só quem revisa vê isto.' }] };
+  });
 
   servidor.registerTool('cultos_listar', {
     title: 'Listar cultos com escala e repertório',
