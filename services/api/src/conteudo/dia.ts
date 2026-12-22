@@ -1,0 +1,189 @@
+import { NOTA_PARA_CONCLUIR, type Conquista, type InstrumentoEnsino, type ItemDoDia } from '@mgb/contratos';
+
+/** Regras do treino do dia, sem banco: sequência, revisão espaçada, plano e conquistas. Dias são "AAAA-MM-DD". */
+
+/** As igrejas ainda não têm fuso próprio; vale o mesmo dos avisos. */
+const FUSO = 'America/Sao_Paulo';
+const formato = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export const diaLocal = (quando: Date): string => formato.format(quando);
+
+export function somarDias(dia: string, n: number): string {
+  const d = new Date(`${dia}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Dias seguidos com prática. Hoje sem praticar ainda não quebra: a pessoa tem até o fim do dia. */
+export function sequencia(dias: string[], hoje: string): { atual: number; melhor: number } {
+  const praticou = new Set(dias);
+  let melhor = 0;
+  let corrida = 0;
+  let anterior: string | null = null;
+  for (const dia of [...praticou].sort()) {
+    corrida = anterior && somarDias(anterior, 1) === dia ? corrida + 1 : 1;
+    melhor = Math.max(melhor, corrida);
+    anterior = dia;
+  }
+  const viva = anterior === hoje || anterior === somarDias(hoje, -1);
+  return { atual: viva ? corrida : 0, melhor };
+}
+
+/** Quantos dias esperar até rever, a cada revisão boa. */
+const INTERVALOS = [1, 3, 7, 16, 35, 90];
+
+export type Revisao = { intervaloDias: number | null; revisarEm: string | null };
+
+/** Quando a aula volta, depois de uma nota. Nota baixa traz de volta amanhã; repetir antes da hora não muda nada. */
+export function proximaRevisao(atual: Revisao, { nota, hoje }: { nota: number; hoje: string }): Revisao {
+  const passou = nota >= NOTA_PARA_CONCLUIR;
+  const emDias = (n: number) => ({ intervaloDias: n, revisarEm: somarDias(hoje, n) });
+  if (atual.intervaloDias === null || atual.revisarEm === null) return passou ? emDias(INTERVALOS[0]!) : atual;
+  if (!passou) return emDias(INTERVALOS[0]!);
+  if (atual.revisarEm > hoje) return atual;
+  return emDias(INTERVALOS.find((n) => n > atual.intervaloDias!) ?? INTERVALOS.at(-1)!);
+}
+
+type ResumoTrilha = {
+  instrumento: InstrumentoEnsino;
+  modulos: { id: string; aulas: { id: string; titulo: string; minutos: number }[] }[];
+};
+type ProgressoDia = { aulaId: string; concluida: boolean; tentativas: number; melhorNota: number; revisarEm: string | null };
+export type MusicaDoDia = {
+  igrejaId: string; cultoId: string; musicaId: string; titulo: string; instrumento: InstrumentoEnsino;
+  diasAteOCulto: number; treinadaHoje: boolean; nota?: number | null;
+};
+
+/** Um treino de música dura mais ou menos isto; o app não cronometra. */
+export const MINUTOS_MUSICA = 5;
+/** Com o culto tão perto, a música passa na frente da aula. */
+const DIAS_CULTO_PERTO = 3;
+/** Depois de tantas tentativas sem passar, a aula anterior volta como reforço. */
+const TENTATIVAS_PARA_REFORCO = 2;
+
+export interface DadosDoDia {
+  hoje: string;
+  meta: number;
+  /** Tudo o que foi praticado hoje, inclusive música que não está no próximo culto. */
+  minutosFeitos: number;
+  trilhas: ResumoTrilha[];
+  /** Instrumento de hoje; nulo para quem ainda não escolheu nenhum. */
+  foco: InstrumentoEnsino | null;
+  /** Instrumentos praticados há pouco: só deles a revisão é cobrada. */
+  recentes: InstrumentoEnsino[];
+  niveis: Partial<Record<InstrumentoEnsino, number>>;
+  progresso: ProgressoDia[];
+  praticasHoje: { aulaId: string; nota: number; revisao: boolean }[];
+  musicas: MusicaDoDia[];
+}
+
+const quandoEOCulto = (dias: number) => (dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`);
+
+/** O que já foi feito hoje e, depois, o que falta até encher a meta. */
+export function montarDia(d: DadosDoDia): ItemDoDia[] {
+  const aulas = new Map(d.trilhas.flatMap((t) => t.modulos.flatMap((m) => m.aulas.map((a) => [a.id, { ...a, instrumento: t.instrumento }] as const))));
+  const progresso = new Map(d.progresso.map((p) => [p.aulaId, p]));
+  const feitasHoje = new Set(d.praticasHoje.map((p) => p.aulaId));
+
+  const itemAula = (tipo: 'aula' | 'revisao' | 'reforco', aulaId: string, motivo: string, nota: number | null = null): ItemDoDia => {
+    const { titulo, instrumento, minutos } = aulas.get(aulaId)!;
+    return { tipo, aulaId, titulo, instrumento, minutos, motivo, feito: nota !== null, nota };
+  };
+  const itemMusica = (m: MusicaDoDia): ItemDoDia => ({
+    tipo: 'musica', igrejaId: m.igrejaId, cultoId: m.cultoId, musicaId: m.musicaId, titulo: m.titulo, instrumento: m.instrumento,
+    minutos: MINUTOS_MUSICA, motivo: `Você está na escala ${quandoEOCulto(m.diasAteOCulto)}.`, feito: m.treinadaHoje, nota: m.nota ?? null,
+  });
+
+  // Aula que saiu do conteúdo não aparece mais.
+  const feitos = [
+    ...[...feitasHoje].filter((id) => aulas.has(id)).map((id) => {
+      const dela = d.praticasHoje.filter((p) => p.aulaId === id);
+      return itemAula(dela[0]!.revisao ? 'revisao' : 'aula', id, 'Feita hoje.', Math.max(...dela.map((p) => p.nota)));
+    }),
+    ...d.musicas.filter((m) => m.treinadaHoje).map(itemMusica),
+  ];
+
+  const cobrados = new Set([...d.recentes, ...(d.foco ? [d.foco] : [])]);
+  const paraRever = d.progresso
+    .filter((p) => p.concluida && p.revisarEm && !feitasHoje.has(p.aulaId) && cobrados.has(aulas.get(p.aulaId)?.instrumento as InstrumentoEnsino))
+    .sort((a, b) => a.revisarEm!.localeCompare(b.revisarEm!));
+  const vencidas = paraRever.filter((p) => p.revisarEm! <= d.hoje)
+    .map((p) => itemAula('revisao', p.aulaId, `Você passou com ${p.melhorNota}. Rever agora fixa.`));
+
+  const modulos = d.trilhas.find((t) => t.instrumento === d.foco)?.modulos ?? [];
+  const emOrdem = modulos.flatMap((m) => m.aulas.map((a) => a.id));
+  const doNivel = modulos.slice(((d.foco && d.niveis[d.foco]) ?? 1) - 1).flatMap((m) => m.aulas.map((a) => a.id));
+  const pendente = (id: string) => !progresso.get(id)?.concluida;
+  // Terminou do nível para cima: faltam as aulas que ele pulou.
+  const faltam = doNivel.some(pendente) ? doNivel.filter(pendente) : emOrdem.filter(pendente);
+  const novas: ItemDoDia[] = [];
+  const primeira = faltam[0];
+  if (primeira && !feitasHoje.has(primeira)) {
+    const anterior = emOrdem[emOrdem.indexOf(primeira) - 1];
+    const emperrou = (progresso.get(primeira)?.tentativas ?? 0) >= TENTATIVAS_PARA_REFORCO;
+    if (emperrou && anterior && !feitasHoje.has(anterior) && !vencidas.some((v) => 'aulaId' in v && v.aulaId === anterior)) {
+      novas.push(itemAula('reforco', anterior, `Para destravar "${aulas.get(primeira)!.titulo}".`));
+    }
+    faltam.forEach((id, i) => novas.push(itemAula('aula', id, i > 0 ? 'A seguinte da trilha.' : progresso.has(id) ? 'Falta passar nesta para seguir.' : 'A próxima da trilha.')));
+  }
+
+  const musicas = d.musicas.filter((m) => !m.treinadaHoje).sort((a, b) => a.diasAteOCulto - b.diasAteOCulto);
+  const urgentes = musicas.filter((m) => m.diasAteOCulto <= DIAS_CULTO_PERTO).map(itemMusica);
+  const outras = musicas.filter((m) => m.diasAteOCulto > DIAS_CULTO_PERTO).map(itemMusica);
+
+  // Reveza as filas para nenhuma tomar o dia inteiro. O reforço anda junto com a aula que ele destrava.
+  const filas: ItemDoDia[][] = [urgentes, vencidas, novas, outras];
+  const candidatos: ItemDoDia[] = [];
+  while (filas.some((f) => f.length)) {
+    for (const fila of filas) {
+      const item = fila.shift();
+      if (item) candidatos.push(item);
+      if (item?.tipo === 'reforco' && fila.length) candidatos.push(fila.shift()!);
+    }
+  }
+  if (!candidatos.length && !faltam.length && paraRever[0]) {
+    candidatos.push(itemAula('revisao', paraRever[0].aulaId, 'Trilha completa. Agora é manter em dia.'));
+  }
+
+  const pendentes: ItemDoDia[] = [];
+  let falta = d.meta - d.minutosFeitos;
+  for (const item of candidatos) {
+    if (falta <= 0) break;
+    pendentes.push(item);
+    falta -= item.minutos;
+  }
+  return [...feitos, ...pendentes];
+}
+
+export interface DadosConquistas {
+  progresso: { aulaId: string; concluida: boolean }[];
+  trilhas: ResumoTrilha[];
+  melhorSequencia: number;
+  notasCem: number;
+  musicasInteiras: number;
+  revisoes: number;
+}
+
+/** Tudo calculado do que a pessoa já fez: nada para guardar e nada que se perca. */
+export function conquistas(d: DadosConquistas): Conquista[] {
+  const feitas = new Set(d.progresso.filter((p) => p.concluida).map((p) => p.aulaId));
+  const completo = (m: { aulas: { id: string }[] }) => m.aulas.every((a) => feitas.has(a.id));
+  const modulos = d.trilhas.flatMap((t) => t.modulos).filter(completo).length;
+  const trilhas = d.trilhas.filter((t) => t.modulos.every(completo)).length;
+  const c = (id: string, titulo: string, descricao: string, valor: number, alvo: number): Conquista =>
+    ({ id, titulo, descricao, atual: Math.min(valor, alvo), alvo, ganha: valor >= alvo });
+  return [
+    c('primeira-aula', 'Primeiro passo', 'Conclua uma aula.', feitas.size, 1),
+    c('sequencia-3', 'Três dias seguidos', 'Pratique três dias seguidos.', d.melhorSequencia, 3),
+    c('primeira-revisao', 'Não esqueci', 'Reveja uma aula no prazo e passe de novo.', d.revisoes, 1),
+    c('nota-100', 'Sem errar', 'Tire 100 em uma aula ou música.', d.notasCem, 1),
+    c('musica-inteira', 'Do começo ao fim', `Passe uma música inteira com ${NOTA_PARA_CONCLUIR} ou mais.`, d.musicasInteiras, 1),
+    c('modulo-1', 'Módulo completo', 'Conclua todas as aulas de um módulo.', modulos, 1),
+    c('sequencia-7', 'Uma semana inteira', 'Pratique sete dias seguidos.', d.melhorSequencia, 7),
+    c('aulas-10', 'Dez aulas', 'Conclua dez aulas.', feitas.size, 10),
+    c('musicas-10', 'Repertório na mão', `Passe dez vezes uma música inteira com ${NOTA_PARA_CONCLUIR} ou mais.`, d.musicasInteiras, 10),
+    c('revisoes-20', 'Memória firme', 'Faça vinte revisões no prazo.', d.revisoes, 20),
+    c('sequencia-30', 'Um mês sem falhar', 'Pratique trinta dias seguidos.', d.melhorSequencia, 30),
+    c('trilha-1', 'Trilha completa', 'Conclua a trilha inteira de um instrumento.', trilhas, 1),
+  ];
+}

@@ -1,0 +1,135 @@
+import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type Conquista, type MetaPratica, type TreinoDoDia } from '@mgb/contratos';
+import { and, asc, desc, eq, gte, isNotNull, lte, max, ne, sql, sum } from 'drizzle-orm';
+import { conquistas, diaLocal, montarDia, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
+import { TRILHAS } from '../conteudo/trilhas.js';
+import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
+import { cultos, escalas, membros, metasPratica, praticas, progressoAulas, treinosMusica } from '../db/esquema/index.js';
+import { buscarEu } from './consultas.js';
+import { buscarProgresso } from './ensino.js';
+import { itensPorCulto } from './repertorios.js';
+import { treinoDaMusica } from './treino.js';
+
+const META_PADRAO = 10;
+/** Só o culto que está chegando interessa ao treino de hoje. */
+const DIAS_DE_CULTO = 14;
+/** Instrumento parado há mais tempo que isto não é cobrado na revisão. */
+const DIAS_RECENTE = 30;
+const MUSICAS_NO_DIA = 2;
+
+/** Função da escala que tem trilha, no nome que o app usa. */
+const INSTRUMENTO_DA_FUNCAO: Record<string, InstrumentoEnsino> = {
+  Teclado: 'teclado', Voz: 'voz', Violão: 'violao', Guitarra: 'guitarra', Baixo: 'baixo', Bateria: 'bateria',
+};
+
+const diasEntre = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 86_400_000);
+
+/** Músicas do próximo culto em que a pessoa está na escala desta igreja: as treinadas hoje e até duas para treinar, a mais esquecida primeiro. */
+async function musicasDoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, hoje: string): Promise<MusicaDoDia[]> {
+  const agora = new Date();
+  const naEscala = await tx.select({ cultoId: cultos.id, data: cultos.data, funcao: escalas.funcao }).from(escalas)
+    .innerJoin(membros, eq(membros.id, escalas.membroId))
+    .innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+    .where(and(eq(membros.usuarioId, ctx.usuarioId), ne(escalas.confirmacao, 'recusado'),
+      gte(cultos.data, agora), lte(cultos.data, new Date(agora.getTime() + DIAS_DE_CULTO * 86_400_000))))
+    .orderBy(asc(cultos.data), asc(escalas.criadoEm));
+  const proximo = naEscala.find((e) => INSTRUMENTO_DA_FUNCAO[e.funcao]);
+  if (!proximo) return [];
+  const { cultoId } = proximo;
+  const instrumento = INSTRUMENTO_DA_FUNCAO[proximo.funcao]!;
+
+  const treinos = await tx.select({ musicaId: treinosMusica.musicaId, ultimo: max(treinosMusica.criadoEm) }).from(treinosMusica)
+    .where(and(eq(treinosMusica.usuarioId, ctx.usuarioId), eq(treinosMusica.instrumento, instrumento))).groupBy(treinosMusica.musicaId);
+  const ultimoTreino = new Map(treinos.map((t) => [t.musicaId, t.ultimo?.getTime() ?? 0]));
+  const itens = (await itensPorCulto(tx, [cultoId])).get(cultoId) ?? [];
+  const unicas = itens.filter((i, n) => itens.findIndex((x) => x.musicaId === i.musicaId) === n)
+    .sort((a, b) => (ultimoTreino.get(a.musicaId) ?? 0) - (ultimoTreino.get(b.musicaId) ?? 0));
+
+  const lista: MusicaDoDia[] = [];
+  for (const { musicaId, titulo } of unicas) {
+    const ultimo = ultimoTreino.get(musicaId);
+    const treinadaHoje = !!ultimo && diaLocal(new Date(ultimo)) === hoje;
+    if (!treinadaHoje) {
+      if (lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
+      // Sem tom e sem BPM não há o que treinar.
+      if (!(await treinoDaMusica(tx, cultoId, musicaId, instrumento))?.exercicios.length) continue;
+    }
+    let nota: number | null = null;
+    if (treinadaHoje) {
+      const feitos = await tx.select({ nota: treinosMusica.nota, criadoEm: treinosMusica.criadoEm }).from(treinosMusica)
+        .where(and(eq(treinosMusica.usuarioId, ctx.usuarioId), eq(treinosMusica.musicaId, musicaId), eq(treinosMusica.instrumento, instrumento)))
+        .orderBy(desc(treinosMusica.criadoEm)).limit(50);
+      nota = Math.max(...feitos.filter((f) => diaLocal(f.criadoEm) === hoje).map((f) => f.nota));
+    }
+    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: diasEntre(hoje, diaLocal(proximo.data)), treinadaHoje, nota });
+  }
+  return lista;
+}
+
+/** O treino de hoje da própria pessoa, juntando as igrejas dela. */
+export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<TreinoDoDia> {
+  const hoje = diaLocal(new Date());
+  const { niveis } = await buscarProgresso(banco, usuarioId);
+  const { igrejas } = await buscarEu(banco, usuarioId);
+  const musicas: MusicaDoDia[] = [];
+  for (const { id: igrejaId } of igrejas) {
+    const ctx = { igrejaId, usuarioId };
+    musicas.push(...await comContexto(banco, ctx, (tx) => musicasDoCulto(tx, ctx, hoje)));
+  }
+
+  return comContexto(banco, { usuarioId }, async (tx) => {
+    const minhas = eq(praticas.usuarioId, usuarioId);
+    const porDia = await tx.select({ dia: praticas.dia, minutos: sum(praticas.minutos).mapWith(Number) }).from(praticas).where(minhas).groupBy(praticas.dia);
+    const porInstrumento = await tx.select({ instrumento: praticas.instrumento, ultima: max(praticas.criadoEm), dia: max(praticas.dia) })
+      .from(praticas).where(minhas).groupBy(praticas.instrumento).orderBy(desc(max(praticas.criadoEm)));
+    const deHoje = await tx.select({ aulaId: praticas.aulaId, nota: praticas.nota, revisao: praticas.revisao })
+      .from(praticas).where(and(minhas, eq(praticas.dia, hoje))).orderBy(asc(praticas.criadoEm));
+    const progresso = await tx.select({
+      aulaId: progressoAulas.aulaId, concluida: progressoAulas.concluida, tentativas: progressoAulas.tentativas,
+      melhorNota: progressoAulas.melhorNota, revisarEm: progressoAulas.revisarEm,
+    }).from(progressoAulas).where(eq(progressoAulas.usuarioId, usuarioId)).orderBy(asc(progressoAulas.aulaId));
+    const [metaSalva] = await tx.select({ minutos: metasPratica.minutos }).from(metasPratica).where(eq(metasPratica.usuarioId, usuarioId));
+
+    const meta = metaSalva?.minutos ?? META_PADRAO;
+    const praticados = porInstrumento.flatMap((p) => {
+      const lido = InstrumentoEnsino.safeParse(p.instrumento);
+      return lido.success ? [{ instrumento: lido.data, dia: p.dia! }] : [];
+    });
+    const foco = praticados[0]?.instrumento ?? niveis[0]?.instrumento ?? musicas[0]?.instrumento ?? null;
+    const minutosDoDia = new Map(porDia.map((d) => [d.dia, d.minutos]));
+    const minutosFeitos = minutosDoDia.get(hoje) ?? 0;
+    return {
+      dia: hoje, metaMinutos: meta, minutosFeitos,
+      sequencia: sequencia(porDia.map((d) => d.dia), hoje),
+      semana: Array.from({ length: 7 }, (_, i) => somarDias(hoje, i - 6)).map((dia) => ({ dia, minutos: minutosDoDia.get(dia) ?? 0 })),
+      precisaNivelar: foco === null,
+      itens: montarDia({
+        hoje, meta, minutosFeitos, trilhas: TRILHAS, foco,
+        recentes: praticados.filter((p) => p.dia >= somarDias(hoje, -DIAS_RECENTE)).map((p) => p.instrumento),
+        niveis: Object.fromEntries(niveis.map((n) => [n.instrumento, n.nivel])), progresso, musicas,
+        praticasHoje: deHoje.flatMap((p) => (p.aulaId ? [{ ...p, aulaId: p.aulaId }] : [])),
+      }),
+    };
+  });
+}
+
+export async function definirMeta(banco: Banco, usuarioId: string, { minutos }: MetaPratica): Promise<MetaPratica> {
+  await comContexto(banco, { usuarioId }, (tx) => tx.insert(metasPratica).values({ usuarioId, minutos })
+    .onConflictDoUpdate({ target: metasPratica.usuarioId, set: { minutos } }));
+  return { minutos };
+}
+
+export async function conquistasDaPessoa(banco: Banco, usuarioId: string): Promise<Conquista[]> {
+  return comContexto(banco, { usuarioId }, async (tx) => {
+    const minhas = eq(praticas.usuarioId, usuarioId);
+    const contar = (filtro: ReturnType<typeof sql>) => sql<number>`count(*) filter (where ${filtro})`.mapWith(Number);
+    const [numeros] = await tx.select({
+      notasCem: contar(sql`${praticas.nota} = 100`),
+      musicasInteiras: contar(sql`${praticas.inteira} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
+      revisoes: contar(sql`${praticas.revisao} and ${praticas.nota} >= ${NOTA_PARA_CONCLUIR}`),
+    }).from(praticas).where(minhas);
+    const dias = await tx.selectDistinct({ dia: praticas.dia }).from(praticas).where(minhas);
+    const progresso = await tx.select({ aulaId: progressoAulas.aulaId, concluida: progressoAulas.concluida }).from(progressoAulas)
+      .where(and(eq(progressoAulas.usuarioId, usuarioId), isNotNull(progressoAulas.concluidaEm)));
+    return conquistas({ ...numeros!, progresso, trilhas: TRILHAS, melhorSequencia: sequencia(dias.map((d) => d.dia), diaLocal(new Date())).melhor });
+  });
+}

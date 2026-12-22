@@ -1,0 +1,126 @@
+import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Texto } from '@/lib/componentes';
+import { IconeInstrumento } from '@/lib/instrumentos';
+import { useSessao } from '@/lib/sessao';
+import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { fraseSequencia, letrasDaSemana, resumoDoDia, rotaDoItem } from './dia';
+import { INSTRUMENTOS_ENSINO } from './instrumentos';
+
+const ROTULO: Record<ItemDoDia['tipo'], string> = { aula: 'Aula nova', revisao: 'Revisão', reforco: 'Reforço', musica: 'Música do culto' };
+
+export function useTreinoDoDia() {
+  const { token } = useSessao();
+  return useQuery({ queryKey: ['treino-do-dia', token], queryFn: () => api.treinoDoDia(token!), enabled: !!token });
+}
+
+/** O plano de hoje, com a meta, os dias seguidos e o que falta. `curto` mostra só os dois próximos, para não empurrar a escala na tela Hoje. */
+export function TreinoDeHoje({ curto }: { curto?: boolean }) {
+  const router = useRouter();
+  const { token } = useSessao();
+  const treino = useTreinoDoDia();
+  const t = treino.data;
+
+  if (!token || !t || t.precisaNivelar) {
+    return (
+      <Cartao destaque titulo="Treino de hoje">
+        <Texto claro>{treino.isError ? 'Não consegui montar o seu treino agora. As aulas continuam na Escola.'
+          : t?.precisaNivelar ? 'Responda três perguntas e eu monto um treino de 10 minutos por dia para o seu instrumento.'
+            : token ? 'Montando o seu treino…' : 'Uma aula curta com nota na hora: teclado, canto, violão, guitarra, baixo ou bateria.'}</Texto>
+        {t?.precisaNivelar
+          ? <Botao variante="ambar" titulo="Escolher meu instrumento" onPress={() => router.push('/nivelamento')} />
+          : (!token || treino.isError) && <Botao variante="ambar" titulo="Ir para a Escola" onPress={() => router.push('/escola')} />}
+      </Cartao>
+    );
+  }
+
+  const { percentual, bateuMeta, proximo } = resumoDoDia(t);
+  const visiveis = curto ? t.itens.filter((i) => !i.feito).slice(0, 2) : t.itens;
+  return (
+    <Cartao destaque titulo="Treino de hoje" acao={<Text style={estilos.minutos}>{`${t.minutosFeitos} de ${t.metaMinutos} min`}</Text>}>
+      <View style={estilos.barra} accessibilityLabel={`${percentual}% da meta de hoje`}><View style={[estilos.cheio, { width: `${percentual}%` }]} /></View>
+      <Texto claro>{fraseSequencia(t)}</Texto>
+      <View>{visiveis.map((i) => <LinhaDoDia key={`${i.tipo}-${i.tipo === 'musica' ? i.musicaId : i.aulaId}`} item={i} abrir={() => router.push(rotaDoItem(i))} />)}</View>
+      {bateuMeta ? <Texto claro forte>Meta de hoje batida. O que vier agora é lucro.</Texto>
+        : !proximo && <Texto claro>Por hoje, o plano acabou. Repita uma aula ou escolha outra na Escola.</Texto>}
+      {proximo && <Botao variante="ambar" titulo={t.minutosFeitos ? 'Seguir o treino' : 'Começar o treino'} onPress={() => router.push(rotaDoItem(proximo))} />}
+      <Pressable accessibilityRole="link" onPress={() => router.push('/minha-pratica')} style={estilos.ver}>
+        <Text style={estilos.textoVer}>Minha meta e conquistas ›</Text>
+      </Pressable>
+    </Cartao>
+  );
+}
+
+function LinhaDoDia({ item, abrir }: { item: ItemDoDia; abrir: () => void }) {
+  const { funcao, rotulo } = INSTRUMENTOS_ENSINO[item.instrumento];
+  return (
+    <Pressable accessibilityRole="button" onPress={abrir} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}
+      accessibilityLabel={`${ROTULO[item.tipo]}: ${item.titulo}, ${rotulo}, ${item.feito ? `feito, nota ${item.nota}` : `${item.minutos} minutos`}`}>
+      <View style={[estilos.bolinha, item.feito && estilos.feita]}>
+        {item.feito ? <Text style={estilos.marca}>✓</Text> : <IconeInstrumento funcao={funcao} cor={cores.sobrePrimaria} tamanho={18} />}
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={estilos.tipo}>{`${ROTULO[item.tipo]} · ${item.feito ? `nota ${item.nota}` : `${item.minutos} min`}`}</Text>
+        <Text style={estilos.nome}>{item.titulo}</Text>
+        {!item.feito && <Text style={estilos.tipo}>{item.motivo}</Text>}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Os últimos sete dias: cheio quando praticou. */
+export function Semana({ semana }: { semana: TreinoDoDia['semana'] }) {
+  return (
+    <View style={estilos.semana}>
+      {letrasDaSemana(semana).map((d) => (
+        <View key={d.dia} style={estilos.diaSemana} accessibilityLabel={`${d.nome}: ${d.minutos} minutos`}>
+          <View style={[estilos.circulo, d.minutos > 0 && estilos.praticou]}>
+            <Text style={[estilos.minutosDia, d.minutos > 0 && { color: cores.sobrePrimaria }]}>{d.minutos || ''}</Text>
+          </View>
+          <Text style={estilos.letra}>{d.letra}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Depois de uma nota: o que vem a seguir no plano de hoje. `jaNaTela` é a aula que a tela já oferece em outro botão. */
+export function SeguirTreino({ depoisDe, jaNaTela }: { depoisDe: string; jaNaTela?: string }) {
+  const router = useRouter();
+  const { data: t, isFetching } = useTreinoDoDia();
+  if (!t || isFetching || t.precisaNivelar) return null;
+  const { bateuMeta, proximo } = resumoDoDia(t);
+  if (bateuMeta) return <Cartao titulo="Meta de hoje batida"><Texto>{fraseSequencia(t)}</Texto></Cartao>;
+  const id = proximo && (proximo.tipo === 'musica' ? proximo.musicaId : proximo.aulaId);
+  if (!proximo || id === depoisDe) return null;
+  return (
+    <Cartao titulo={`Faltam ${t.metaMinutos - t.minutosFeitos} min para a meta`}>
+      <Texto suave>{`${ROTULO[proximo.tipo]}: ${proximo.titulo}. ${proximo.motivo}`}</Texto>
+      {id !== jaNaTela && <Botao variante="ambar" titulo={proximo.titulo} onPress={() => router.replace(rotaDoItem(proximo))} />}
+    </Cartao>
+  );
+}
+
+const estilos = StyleSheet.create({
+  minutos: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.sobrePrimaria },
+  barra: { height: 12, borderRadius: raio.pilula, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  cheio: { height: 12, borderRadius: raio.pilula, backgroundColor: cores.ambar },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, paddingVertical: 6, minHeight: 48 },
+  bolinha: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: cores.sobrePrimariaSuave, alignItems: 'center', justifyContent: 'center' },
+  feita: { backgroundColor: cores.certo, borderColor: cores.certo },
+  marca: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.sobrePrimaria },
+  tipo: { fontFamily: fontes.textoMedio, fontSize: 13, color: cores.sobrePrimariaSuave },
+  nome: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.sobrePrimaria },
+  ver: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  textoVer: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.sobrePrimaria },
+  semana: { flexDirection: 'row', justifyContent: 'space-between' },
+  diaSemana: { alignItems: 'center', gap: 4 },
+  circulo: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center' },
+  praticou: { backgroundColor: cores.primaria, borderColor: cores.primaria },
+  minutosDia: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.textoSuave },
+  letra: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
+});

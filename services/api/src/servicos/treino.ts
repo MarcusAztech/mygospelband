@@ -1,8 +1,9 @@
 import { InstrumentoEnsino, type RegistrarTreino, type Treino, type TreinoFeito } from '@mgb/contratos';
 import { and, desc, eq } from 'drizzle-orm';
+import { diaLocal, MINUTOS_MUSICA } from '../conteudo/dia.js';
 import { montarMusica, montarTreino, partesNoTom } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
-import { musicas, treinosMusica } from '../db/esquema/index.js';
+import { musicas, praticas, treinosMusica } from '../db/esquema/index.js';
 import { buscarLetra } from './letras.js';
 import { itensPorCulto } from './repertorios.js';
 
@@ -36,6 +37,9 @@ export async function registrarTreino(tx: Transacao, ctx: { igrejaId: string; us
   const [musica] = await tx.select({ id: musicas.id }).from(musicas).where(eq(musicas.id, musicaId));
   if (!musica) return null;
   const [linha] = await tx.insert(treinosMusica).values({ ...ctx, musicaId, ...feito, partes }).returning();
+  await tx.insert(praticas).values({
+    usuarioId: ctx.usuarioId, dia: diaLocal(linha!.criadoEm), instrumento: feito.instrumento, inteira: feito.inteira, nota: feito.nota, minutos: MINUTOS_MUSICA,
+  });
   return paraContrato(linha!);
 }
 

@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -26,6 +27,7 @@ export default function Escola() {
       {!token && (
         <TicoDiz humor="sorrindo">Pode fazer as aulas sem entrar. Mas se entrar, eu lembro de onde você parou (e das notas, boas e ruins).</TicoDiz>
       )}
+      {token && niveis.length > 0 && <TreinoDeHoje />}
       {token && progresso.isSuccess && niveis.length === 0 && (
         <Cartao destaque titulo="Comece pelo nivelamento">
           <Texto claro>Três perguntas rápidas para eu saber de onde você parte. Sem prova, sem vergonha.</Texto>

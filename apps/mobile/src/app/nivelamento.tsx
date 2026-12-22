@@ -6,6 +6,7 @@ import { StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { Pilulas } from '@/lib/pilulas';
@@ -37,7 +38,7 @@ export default function TelaNivelamento() {
   const nivelar = useMutation({
     mutationFn: () => api.nivelar(token!, { instrumento: instrumento!, experiencia: experiencia!,
       ...(instrumento === 'bateria' ? { tocaComMetronomo: base === 'sim' } : { leCifra: base === 'sim' }), tocaNoCulto: tocaNoCulto === 'sim' }),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ['progresso'] }),
+    onSuccess: () => Promise.all([['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
   const pronto = instrumento && experiencia && base && tocaNoCulto;
   const modulo = trilhas.data?.itens.flatMap((t) => t.modulos).find((m) => m.id === nivelar.data?.moduloInicial);

@@ -1,4 +1,5 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { carimbos, id, instrumento } from './comum.js';
 import { usuarios } from './identidade.js';
 
@@ -17,6 +18,9 @@ export const progressoAulas = pgTable('progresso_aulas', {
   tentativas: integer().notNull().default(1),
   concluida: boolean().notNull().default(false),
   concluidaEm: timestamp({ withTimezone: true }),
+  /** Revisão espaçada: o dia em que a aula volta e o intervalo que levou até ele. Nulos até concluir. */
+  revisarEm: date({ mode: 'string' }),
+  intervaloDias: integer(),
   ...carimbos,
 }, (t) => [uniqueIndex('progresso_aulas_usuario_aula').on(t.usuarioId, t.aulaId)]);
 
@@ -28,3 +32,27 @@ export const nivelamentos = pgTable('nivelamentos', {
   nivelSugerido: integer().notNull(),
   ...carimbos,
 });
+
+/** Cada prática terminada, de aula ou de música: alimenta a meta do dia, a sequência e as conquistas. */
+export const praticas = pgTable('praticas', {
+  id: id(),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  /** Dia em São Paulo. */
+  dia: date({ mode: 'string' }).notNull(),
+  instrumento: instrumento().notNull(),
+  /** Nulo quando foi o treino de uma música; os detalhes dele ficam em treinos_musica, da igreja. */
+  aulaId: text(),
+  /** A aula estava no prazo de revisão. */
+  revisao: boolean().notNull().default(false),
+  /** Passou uma música do começo ao fim. */
+  inteira: boolean().notNull().default(false),
+  nota: integer().notNull(),
+  minutos: integer().notNull(),
+  ...carimbos,
+}, (t) => [index('praticas_usuario_dia').on(t.usuarioId, t.dia)]);
+
+export const metasPratica = pgTable('metas_pratica', {
+  usuarioId: uuid().primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),
+  minutos: integer().notNull(),
+  ...carimbos,
+}, (t) => [check('metas_pratica_minutos', sql`${t.minutos} between 10 and 30`)]);

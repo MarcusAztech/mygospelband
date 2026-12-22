@@ -183,6 +183,13 @@
       "when": 1797902388584,
       "tag": "0025_troca_escala",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797902881312,
+      "tag": "0026_treino-do-dia",
+      "breakpoints": true
     }
   ]
 }
