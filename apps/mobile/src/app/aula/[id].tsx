@@ -78,7 +78,7 @@ export default function TelaAula() {
           )}
 
           {etapa >= 0 && etapa < total && (
-            <CartaoExercicio porPartes key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
+            <CartaoExercicio comAjuda key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
               nome={nomeNaAula} aoAvaliar={avaliou} aoAparelho={aoAparelho} aoAvancar={avancar} />
           )}
 
