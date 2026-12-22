@@ -45,3 +45,12 @@ export const Choque = z.object({ membroId: z.uuid(), nome: z.string(), encontros
 export type Choque = z.infer<typeof Choque>;
 export const ListaChoques = z.object({ dias: z.number().int(), itens: z.array(Choque) });
 export type ListaChoques = z.infer<typeof ListaChoques>;
+
+/** "Chegar às 18:00 (1h antes)" para o encontro, ou null sem chegada marcada. */
+export function fraseDaChegada(data: Date | string, chegadaMin: number | null | undefined): string | null {
+  if (!chegadaMin) return null;
+  const quando = horaDeBrasilia(new Date(new Date(data).getTime() - chegadaMin * 60_000));
+  const h = Math.floor(chegadaMin / 60); const m = chegadaMin % 60;
+  const antes = h && m ? `${h}h${String(m).padStart(2, '0')}` : h ? `${h}h` : `${m} min`;
+  return `Chegar às ${quando} (${antes} antes)`;
+}

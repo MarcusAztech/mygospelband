@@ -25,7 +25,7 @@ export function useCanalTelao(cultoId: string, aoReceber: (r: RecadoTelao) => vo
   return (r: RecadoTelao) => canal.current?.postMessage(r);
 }
 
-export function useTeclado(aoComando: (c: Comando) => void) {
+export function useTeclado(aoComando: (c: Comando) => void, { umaPorVez = false } = {}) {
   const agir = useRef(aoComando);
   useEffect(() => { agir.current = aoComando; });
   useEffect(() => {
@@ -39,11 +39,13 @@ export function useTeclado(aoComando: (c: Comando) => void) {
       // Antes dos botões: a barra de espaço avança a letra em vez de apertar o último botão tocado.
       e.preventDefault();
       e.stopPropagation();
+      // Pé que ficou no pedal conta como uma pisada só.
+      if (umaPorVez && e.repeat) return;
       agir.current(c);
     };
     window.addEventListener('keydown', ouvir, true);
     return () => window.removeEventListener('keydown', ouvir, true);
-  }, []);
+  }, [umaPorVez]);
 }
 
 /** Não deixa a tela apagar no meio do culto. O navegador solta a trava quando a aba some; por isso pede de novo na volta. */

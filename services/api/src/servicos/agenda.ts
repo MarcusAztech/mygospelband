@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { fraseDaChegada } from '@mgb/contratos';
 
 /** Assinatura do link da agenda: muda quando a versão muda (link antigo deixa de valer). */
 export function assinaturaAgenda(segredo: string, usuarioId: string, versao: number): string {
@@ -30,6 +31,8 @@ export interface EventoAgenda {
   alterado_em: Date | string;
   tipo_evento?: 'culto' | 'ensaio' | 'evento';
   titulo?: string | null;
+  chegada_min?: number | null;
+  observacao?: string | null;
 }
 
 /** Texto do iCalendar: escapa \, ; , e quebras de linha (RFC 5545, 3.3.11). */
@@ -70,7 +73,8 @@ export function montarIcs(nome: string, eventos: EventoAgenda[], urlPublica: str
     const encontro = e.titulo?.trim() || (e.tipo_evento === 'ensaio' ? 'Ensaio' : e.tipo_evento === 'evento' ? 'Evento' : null);
     const grupo = [encontro, e.ministerio ?? e.igreja].filter(Boolean).join(' · ');
     const situacao = e.confirmacao === 'confirmado' ? 'confirmado' : 'ainda sem resposta';
-    const descricao = [`Sua função: ${e.funcao} (${situacao})`, e.equipe ? `Equipe: ${e.equipe}` : null,
+    const descricao = [`Sua função: ${e.funcao} (${situacao})`, fraseDaChegada(e.data, e.chegada_min),
+      e.observacao ? `Recado: ${e.observacao}` : null, e.equipe ? `Equipe: ${e.equipe}` : null,
       `Repertório e escala: ${base}/culto/${e.culto_id}`].filter(Boolean).join('\n');
     linhas.push('BEGIN:VEVENT',
       `UID:${e.escala_id}@mygospelband`,
@@ -113,6 +117,8 @@ export interface EncontroAgenda {
   /** "Grande é o Senhor, Aclame". */
   musicas: string | null;
   alterado_em: Date | string;
+  chegada_min?: number | null;
+  observacao?: string | null;
 }
 
 /** Calendário da igreja: um evento por encontro, com quem toca e o repertório na descrição. */
@@ -129,6 +135,7 @@ export function montarIcsIgreja(igreja: string, encontros: EncontroAgenda[], url
     const encontro = e.titulo?.trim() || (e.tipo_evento === 'ensaio' ? 'Ensaio' : e.tipo_evento === 'evento' ? 'Evento' : 'Culto');
     const resumo = [encontro, e.ministerio].filter(Boolean).join(' · ');
     const descricao = [
+      [fraseDaChegada(e.data, e.chegada_min), e.observacao ? `Recado: ${e.observacao}` : null].filter(Boolean).join('\n') || null,
       e.equipe ? `Quem toca:\n${e.equipe}` : 'Escala ainda sem ninguém.',
       e.musicas ? `Repertório: ${e.musicas}` : null,
       `No app: ${base}/culto/${e.culto_id}`,

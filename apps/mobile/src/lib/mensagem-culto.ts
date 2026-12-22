@@ -1,4 +1,4 @@
-import { linhasDoRepertorio, type Culto } from '@mgb/contratos';
+import { fraseDaChegada, linhasDoRepertorio, type Culto } from '@mgb/contratos';
 
 /*
  * Texto pronto para o grupo do WhatsApp do ministério: data, local, quem toca o quê
@@ -17,6 +17,9 @@ export function dataDoCulto(iso: string, fuso = 'America/Sao_Paulo'): string {
 export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; link?: string | null } = {}): string {
   const linhas: string[] = [`*${opcoes.titulo ? `${opcoes.titulo} · ` : ''}${dataDoCulto(culto.data)}*`];
   if (culto.local) linhas.push(`📍 ${culto.local}`);
+  const chegada = fraseDaChegada(culto.data, culto.chegadaMin);
+  if (chegada) linhas.push(`🕐 ${chegada}`);
+  if (culto.observacao) linhas.push(`📝 ${culto.observacao}`);
 
   const pessoas = new Map<string, { nome: string; funcoes: string[]; confirmacao: keyof typeof MARCA }>();
   for (const e of culto.escala) {

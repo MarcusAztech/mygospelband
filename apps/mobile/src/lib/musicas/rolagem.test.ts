@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { avancar, RITMO_NORMAL, velocidade } from './rolagem';
+import { avancar, RITMO_NORMAL, velocidade, virar } from './rolagem';
 
 it('chega ao fim da folha junto com o fim da música', () => {
   const v = velocidade(1200, 300, RITMO_NORMAL);
@@ -14,4 +14,13 @@ it('não rola a folha que já cabe na tela, não passa do fim e não salta depoi
   expect(velocidade(-30, 300, RITMO_NORMAL)).toBe(0);
   expect(avancar(99, 100, 50, 200)).toBe(100);
   expect(avancar(0, 1000, 4, 60_000)).toBe(1);
+});
+
+it('o pedal vira a folha deixando um pedaço à vista e, no fim, pede a troca de música', () => {
+  expect(virar(0, 1000, 500, 'proxima')).toBe(400);
+  expect(virar(800, 1000, 500, 'proxima')).toBe(1000);
+  expect(virar(998, 1000, 500, 'proxima')).toBeNull();
+  expect(virar(0, -80, 500, 'proxima')).toBeNull();
+  expect(virar(300, 1000, 500, 'anterior')).toBe(0);
+  expect(virar(0, 1000, 500, 'anterior')).toBeNull();
 });

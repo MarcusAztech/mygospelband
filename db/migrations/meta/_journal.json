@@ -274,6 +274,13 @@
       "when": 1797908550291,
       "tag": "0038_agenda_igreja",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797909527666,
+      "tag": "0039_chegada_recado",
+      "breakpoints": true
     }
   ]
 }

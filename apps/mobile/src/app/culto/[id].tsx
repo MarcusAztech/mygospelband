@@ -1,3 +1,4 @@
+import { fraseDaChegada } from '@mgb/contratos';
 import { BotaoVoltar } from '@/lib/voltar';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -56,6 +57,8 @@ export default function MontarCulto() {
           <Cartao titulo={titulo ? `${titulo}` : dataBonita(culto.data)}>
             {titulo && <Texto forte>{dataBonita(culto.data)}</Texto>}
             {culto.local && <Texto suave>{culto.local}</Texto>}
+            {fraseDaChegada(culto.data, culto.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(culto.data, culto.chegadaMin)}`}</Texto>}
+            {culto.observacao && <Texto>{`📝 ${culto.observacao}`}</Texto>}
             <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
               mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
           </Cartao>
@@ -63,7 +66,7 @@ export default function MontarCulto() {
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
           <Repertorio culto={culto} igrejaId={igrejaId} token={token!} />
           <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
-          {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}`} culto={culto} igrejaId={igrejaId} token={token!}
+          {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}-${culto.chegadaMin}-${culto.observacao}`} culto={culto} igrejaId={igrejaId} token={token!}
             aoCancelar={() => router.replace(voltarPara as never)} />}
         </>
       )}

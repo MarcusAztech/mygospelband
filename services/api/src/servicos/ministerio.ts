@@ -74,6 +74,8 @@ export async function listarCultos(
     tipo: c.tipo,
     titulo: c.titulo,
     ministerioId: c.ministerioId,
+    chegadaMin: c.chegadaMin,
+    observacao: c.observacao,
     escala: escala.filter((e) => e.cultoId === c.id).map(({ cultoId: _c, dataCulto, ...e }) => ({
       ...e, indisponivel: estaIndisponivel(e.membroId, dataCulto), passouDoLimite: passou(e.membroId, dataCulto, e.confirmacao),
       choque: choque(e.membroId, c.id, dataCulto, e.confirmacao),

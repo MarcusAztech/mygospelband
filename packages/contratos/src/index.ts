@@ -178,6 +178,10 @@ export const Culto = z.object({
   tipo: TipoEvento,
   titulo: z.string().nullable(),
   ministerioId: z.uuid().nullable(),
+  /** Minutos antes do início em que a equipe chega (passagem de som). */
+  chegadaMin: z.number().int().nullable().optional(),
+  /** Recado da liderança para quem vai (roupa, o que levar...). */
+  observacao: z.string().nullable().optional(),
   escala: z.array(ItemEscala),
   repertorio: z.array(ItemRepertorio),
 });
@@ -192,15 +196,19 @@ export const CriarCulto = z.object({
   ministerioId: z.uuid().optional(),
   tipo: TipoEvento.optional(),
   titulo: z.string().trim().max(80).optional(),
+  chegadaMin: z.number().int().min(0).max(240).optional(),
+  observacao: z.string().trim().max(500).optional(),
 });
 export type CriarCulto = z.infer<typeof CriarCulto>;
 
-/** Muda data, local, tipo ou título. Local e título aceitam null para apagar. */
+/** Muda data, local, tipo, título, chegada ou recado. Os opcionais aceitam null para apagar. */
 export const AlterarCulto = z.object({
   data: z.iso.datetime({ offset: true }).optional(),
   local: z.string().trim().max(120).nullable().optional(),
   tipo: TipoEvento.optional(),
   titulo: z.string().trim().max(80).nullable().optional(),
+  chegadaMin: z.number().int().min(0).max(240).nullable().optional(),
+  observacao: z.string().trim().max(500).nullable().optional(),
 }).refine((c) => Object.values(c).some((v) => v !== undefined), { message: 'Diga o que mudar.' });
 export type AlterarCulto = z.infer<typeof AlterarCulto>;
 
