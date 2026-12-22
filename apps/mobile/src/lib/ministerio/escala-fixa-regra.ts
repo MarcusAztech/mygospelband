@@ -11,3 +11,9 @@ export function regraDaEscolha(dia: number, qual: Qual): string {
   return escreverRegraFixa({ semana: dia, ordem: qual === 'toda' ? null : Number(qual) });
 }
 
+
+/** "📌 Bia · Violão em 05/01: marcou que não pode." */
+export function fraseFixoFora(f: { data: string; nome: string; funcao: string; motivo: 'nao_pode' | 'outro' }): string {
+  const dia = new Date(f.data).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+  return `📌 ${f.nome} · ${f.funcao} em ${dia}: ${f.motivo === 'nao_pode' ? 'marcou que não pode' : 'ainda não está na escala'}.`;
+}
