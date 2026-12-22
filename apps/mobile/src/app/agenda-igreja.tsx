@@ -2,12 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, StyleSheet, Text } from 'react-native';
-import { google, mensagemDaAgenda, webcal } from '@/lib/agenda-links';
+import { doMinisterio, google, mensagemDaAgenda, mensagemDaAgendaMinisterio, webcal } from '@/lib/agenda-links';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
+import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -24,6 +25,11 @@ export default function TelaAgendaIgreja() {
   const ligar = useMutation({ mutationFn: () => api.novoLinkAgendaIgreja(token!, igrejaId!), onSuccess: definir });
   const desligar = useMutation({ mutationFn: () => api.desligarAgendaIgreja(token!, igrejaId!), onSuccess: definir });
   const url = agenda.data?.url ?? null;
+  const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId && !!url });
+  const nomes = (ministerios.data?.itens ?? []).map((m) => m.nome);
+  const [so, setSo] = useState<string | null>(null);
+  const escolhido = so && nomes.includes(so) ? so : nomes[0] ?? null;
+  const urlMinisterio = url && escolhido ? doMinisterio(url, escolhido) : null;
 
   async function copiar() {
     if (!url) return;
@@ -61,6 +67,15 @@ export default function TelaAgendaIgreja() {
             <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(mensagemDaAgenda(igreja?.nome ?? 'igreja', url)))} />
             <Texto suave>Mostra de 30 dias atrás até um ano à frente. O Google Agenda atualiza a cada poucas horas; o iPhone, a cada hora.</Texto>
           </Cartao>
+          {nomes.length > 1 && urlMinisterio && escolhido && (
+            <Cartao titulo="Só de um ministério">
+              <Texto suave>Para o grupo de um ministério: o calendário mostra só os encontros dele.</Texto>
+              <Pilulas opcoes={nomes.map((n) => ({ valor: n, rotulo: n }))} valor={escolhido} aoEscolher={setSo} />
+              <Botao titulo="Google Agenda" onPress={() => void Linking.openURL(google(urlMinisterio))} />
+              <Botao secundario titulo="iPhone ou Outlook" onPress={() => void Linking.openURL(webcal(urlMinisterio))} />
+              <Botao secundario titulo={`Mandar no grupo do ${escolhido}`} onPress={() => void Linking.openURL(linkWhatsappGrupo(mensagemDaAgendaMinisterio(escolhido, urlMinisterio)))} />
+            </Cartao>
+          )}
           <Cartao titulo="O link">
             <Text selectable style={estilos.link}>{url}</Text>
             {Platform.OS === 'web' && <Botao secundario titulo={copiado ? 'Copiado!' : 'Copiar o link'} onPress={() => void copiar()} />}

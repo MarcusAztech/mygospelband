@@ -139,6 +139,18 @@ describe.skipIf(!temBanco)('agenda das escalas', () => {
     expect((await pedir(fora, 'GET', `/igrejas/${igreja}/agenda`)).statusCode).toBe(404);
   });
 
+  it('agenda da igreja filtrada por um ministério (mesmo link, ?ministerio=)', async () => {
+    const { url } = (await pedir(lider, 'GET', `/igrejas/${igreja}/agenda`)).json();
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Banda da noite' })).json().id;
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 9 * 86_400_000).toISOString(), ministerioId: min })).statusCode).toBe(201);
+    const todos = await app.inject({ method: 'GET', url: caminho(url) });
+    const so = await app.inject({ method: 'GET', url: `${caminho(url)}?ministerio=${encodeURIComponent('banda da noite')}` });
+    expect(so.statusCode).toBe(200);
+    expect(so.body.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(todos.body.match(/BEGIN:VEVENT/g)!.length).toBeGreaterThan(1);
+    expect(so.body.split('\r\n ').join('')).toContain(`X-WR-CALNAME:Agenda ${rodada} · Banda da noite · MyGospelBand`);
+  });
+
   it('agenda da igreja: trocar invalida o antigo e desligar derruba o link', async () => {
     const velho = (await pedir(lider, 'GET', `/igrejas/${igreja}/agenda`)).json().url;
     const novo = (await pedir(lider, 'POST', `/igrejas/${igreja}/agenda`)).json().url;
