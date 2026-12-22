@@ -1,4 +1,4 @@
-import { nomeDoMes, type Culto } from '@mgb/contratos';
+import { nomeDoMes, type Culto, type RelatorioEscala } from '@mgb/contratos';
 
 const FUSO = 'America/Sao_Paulo';
 const RESPOSTA = { pendente: 'sem resposta', confirmado: 'confirmou', recusado: 'não pode' } as const;
@@ -64,4 +64,15 @@ export function folhaDoMes(igreja: string, mes: string, cultos: Culto[]): string
     + '@media print{body{margin:12mm}}</style></head><body>'
     + `<h1>${html(titulo)}</h1><p>${html(igreja)}</p>${blocos || '<p>Nenhum culto ou ensaio neste mês.</p>'}`
     + `<script>${SCRIPT_IMPRIMIR}</script></body></html>`;
+}
+
+/** "Quem tocou quanto" em planilha: uma linha por pessoa, com as funções e a última vez. */
+export function csvDoRelatorio(r: RelatorioEscala): string {
+  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit', year: 'numeric' });
+  const cabecalho = ['Pessoa', 'Vezes', 'Confirmou', 'Não pôde', 'Sem resposta', 'Veio', 'Faltou', 'Funções', 'Última vez'];
+  const corpo = r.pessoas.map((p) => [
+    p.nome, String(p.vezes), String(p.confirmou), String(p.recusou), String(p.semResposta), String(p.veio), String(p.faltou),
+    p.funcoes.map((f) => `${f.funcao} (${f.vezes})`).join(', '), p.ultima ? dia.format(new Date(p.ultima)) : '',
+  ].map(celula).join(';'));
+  return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
 }
