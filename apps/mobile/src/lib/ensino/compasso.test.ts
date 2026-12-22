@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avaliarAcompanhamento } from './avaliacao';
-import { medida, medidaDoExercicio } from './compasso';
+import { medida, medidaDoExercicio, temDesenho } from './compasso';
 
 describe('compasso', () => {
   it('4/4 conta quatro tempos em meios tempos', () => {
@@ -101,5 +101,14 @@ describe('acordes no tempo', () => {
       const soltas = [60, 64, 67].map((nota) => ({ nota, t: 2000, solta: true as const }));
       expect(troca([...juntas([60, 64, 67], 0), ...soltas, ...juntas([59, 64, 67], 4000)]).nota).toBe(100);
     });
+  });
+});
+
+describe('a música inteira vai além do tempo 1', () => {
+  it('com batida ou levada, sim; só com o começo de cada compasso, não', () => {
+    expect(temDesenho({ compasso: '4/4', golpes: [{ tempo: 0 }, { tempo: 4 }] })).toBe(false);
+    expect(temDesenho({ compasso: '4/4', golpes: [{ tempo: 0 }, { tempo: 2 }] })).toBe(true);
+    expect(temDesenho({ compasso: '6/8', golpes: [{ tempo: 0 }, { tempo: 2 }] })).toBe(false);
+    expect(temDesenho({ compasso: '6/8', golpes: [{ tempo: 0 }, { tempo: 2 / 3 }] })).toBe(true);
   });
 });

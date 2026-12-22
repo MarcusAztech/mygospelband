@@ -275,7 +275,7 @@ export function avaliarMusica(bpm: number, golpes: Golpe[], partes: { nome: stri
   const fraca = dados.filter((d) => d.nota !== null).sort((a, b) => a.nota! - b.nota!)[0];
   const retorno = !fraca ? 'Não ouvi você tocar. Espere a contagem e siga o mapa.'
     : fraca.nota! >= 90 ? (parouNoMeio ? 'Até aqui, no tempo. Agora passe a música até o fim.' : 'Do começo ao fim no tempo. Essa pode ir para o culto.')
-      : `A parte mais fraca foi ${fraca.nome}: ${fraca.peca ? `o golpe ${DA_PECA[fraca.peca]} não saiu firme` : fraca.faltou > fraca.total / 3 ? 'faltou marcar o tempo 1 dos compassos'
+      : `A parte mais fraca foi ${fraca.nome}: ${fraca.peca ? `o golpe ${DA_PECA[fraca.peca]} não saiu firme` : fraca.faltou > fraca.total / 3 ? 'faltaram golpes'
         : fraca.desvioMs < -25 ? 'você adiantou' : fraca.desvioMs > 25 ? 'você atrasou' : 'o tempo balançou'}. Treine esse pedaço sozinho.`;
   return { nota, retorno, porParte: dados.map(({ nome, nota: n }) => ({ nome, nota: n })), desvios: golpes.map((_, i) => desvio.get(i) ?? null) };
 }

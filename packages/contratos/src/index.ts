@@ -457,7 +457,8 @@ export const Exercicio = z.discriminatedUnion('tipo', [
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('musica'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
     partes: PartesDaMusica,
-    golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria.optional() })).min(1) }),
+    /** Com uma batida escolhida, cada golpe dela; sem ela, o tempo 1 de cada compasso. Na bateria, a levada. */
+    golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria.optional(), sentido: z.enum(['baixo', 'cima']).optional() })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('musica-canto'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
     partes: PartesDaMusica, tom: z.string(), tonica: z.number().int(), escala: z.array(z.number().int().min(0).max(11)).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('acompanhar'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
