@@ -1,6 +1,6 @@
 import type { FiguraRitmo } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { desenhar, descrever, golpesDoRitmo, legenda, notaDoRitmo, retornoDoRitmo, sonsDoRitmo } from './ler-ritmo';
+import { faseDoPasso, desenhar, descrever, golpesDoRitmo, legenda, notaDoRitmo, retornoDoRitmo, sonsDoRitmo } from './ler-ritmo';
 import { avaliarGolpes } from './avaliacao';
 
 /** "4 4 2 2 p4": números são semicolcheias, p é pausa. */
@@ -75,4 +75,18 @@ describe('retorno', () => {
 it('exercício pulado não entra na nota da rodada', () => {
   expect(notaDoRitmo([100, null, 50])).toBe(75);
   expect(notaDoRitmo([null, null])).toBeNull();
+});
+
+describe('repetir o ritmo', () => {
+  it('conta, toca a chamada e só então passa a vez', () => {
+    // 4/4: oito passos por compasso, um de contagem e um de chamada.
+    expect([-16, -9, -8, -1, 0, 7].map((passo) => faseDoPasso(passo, 8))).toEqual(['contando', 'contando', 'ouvindo', 'ouvindo', 'tocando', 'tocando']);
+    expect([-8, -1, 0].map((passo) => faseDoPasso(passo, 0))).toEqual(['contando', 'contando', 'tocando']);
+  });
+  it('o retorno fala em repetir, e não em ler', () => {
+    const golpes = golpesDoRitmo([r('4 4 4 4')], '4/4');
+    const feito = avaliarGolpes(60, golpes, 0, golpes.map((g) => ({ t: g.tempo * 1000 })));
+    expect(retornoDoRitmo(feito, 4, 'Repetiu')).toBe('Repetiu certo, no tempo.');
+    expect(retornoDoRitmo(avaliarGolpes(60, golpes, 0, golpes.map((g) => ({ t: g.tempo * 1000 + 80 }))), 4, 'Repetiu')).toMatch(/^Repetiu certo, mas atrasou 80 ms/);
+  });
 });

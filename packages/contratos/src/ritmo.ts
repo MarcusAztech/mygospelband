@@ -34,3 +34,10 @@ export type ExercicioRitmo = z.infer<typeof ExercicioRitmo>;
 
 export const RodadaRitmo = z.object({ nivel: NivelOuvido, exercicios: z.array(ExercicioRitmo) });
 export type RodadaRitmo = z.infer<typeof RodadaRitmo>;
+
+/** Um ritmo para ouvir e repetir no compasso seguinte. Só aparece escrito depois da resposta. */
+export const RitmoParaRepetir = z.object({ ...Comum, compassos: z.array(CompassoEscrito).min(1).max(2) });
+export type RitmoParaRepetir = z.infer<typeof RitmoParaRepetir>;
+
+export const RodadaEco = z.object({ nivel: NivelOuvido, ritmos: z.array(RitmoParaRepetir) });
+export type RodadaEco = z.infer<typeof RodadaEco>;

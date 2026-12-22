@@ -30,7 +30,7 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     const [ana, bia] = await Promise.all(['a', 'b'].map((x) => logar(app, enviador, `rapidos-${x}-${randomUUID().slice(0, 8)}@exemplo.com`)));
     const nada = await ver(ana!);
     expect(nada.itens.map((i) => [i.tipo, i.nivel, i.ultima, i.vezes])).toEqual([
-      ['ouvido', 1, null, 0], ['intervalos', 1, null, 0], ['frases', 1, null, 0], ['ritmo', 1, null, 0], ['pulso', 1, null, 0], ['leitura', 1, null, 0], ['tom', 1, null, 0], ['escalas', null, null, 0], ['trocas', null, null, 0], ['graus', null, null, 0], ['vozes', null, null, 0], ['aquecer', null, null, 0],
+      ['ouvido', 1, null, 0], ['intervalos', 1, null, 0], ['frases', 1, null, 0], ['ritmo', 1, null, 0], ['eco', 1, null, 0], ['pulso', 1, null, 0], ['leitura', 1, null, 0], ['tom', 1, null, 0], ['escalas', null, null, 0], ['trocas', null, null, 0], ['graus', null, null, 0], ['vozes', null, null, 0], ['aquecer', null, null, 0],
     ]);
     expect(nada.sugestao).toBe('ouvido');
 
@@ -45,7 +45,7 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     // Os que nunca foram feitos vêm antes.
     expect(depois.sugestao).toBe('intervalos');
 
-    for (const t of ['intervalos', 'frases', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer']) await fazer(t, 70);
+    for (const t of ['intervalos', 'frases', 'eco', 'pulso', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer']) await fazer(t, 70);
     expect((await ver(ana!)).sugestao).toBeNull();
     // O mais parado é o de dias atrás.
     const { id } = (await pedir(ana!, 'GET', '/eu')).json().usuario;
@@ -66,12 +66,12 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     const tocar = async (instrumentos: string[]) => expect((await pedir(bruno, 'PUT', `/igrejas/${id}/eu/instrumentos`, { instrumentos })).statusCode).toBe(200);
     await tocar(['bateria']);
     expect(deFora(await ver(bruno))).toEqual(['intervalos', 'frases', 'leitura', 'tom', 'escalas', 'trocas', 'graus', 'vozes', 'aquecer']);
-    for (const tipo of ['ouvido', 'ritmo']) await pedir(bruno, 'POST', '/praticas-livres', { tipo, nota: 80 });
+    for (const tipo of ['ouvido', 'ritmo', 'eco']) await pedir(bruno, 'POST', '/praticas-livres', { tipo, nota: 80 });
     expect((await ver(bruno)).sugestao).toBe('pulso');
     await pedir(bruno, 'POST', '/praticas-livres', { tipo: 'pulso', nota: 80 });
     // Fez hoje tudo o que é dele: o resto fica na lista, mas não vira sugestão.
     expect(await ver(bruno)).toMatchObject({ sugestao: null });
-    expect((await ver(bruno)).itens).toHaveLength(12);
+    expect((await ver(bruno)).itens).toHaveLength(13);
 
     await tocar(['bateria', 'violao']);
     expect(deFora(await ver(bruno))).toEqual(['vozes', 'aquecer']);

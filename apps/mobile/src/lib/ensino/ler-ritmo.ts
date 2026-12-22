@@ -81,13 +81,18 @@ export function sonsDoRitmo(figuras: FiguraRitmo[], compasso: CompassoRitmo, bpm
   return inicios(figuras).map((em, i) => ({ nota: NOTA_DO_SOM, em: em * segundos, dura: tocadas[i]!.dura * segundos - RESPIRO }));
 }
 
-export function retornoDoRitmo({ nota, acertos, sobras, desvioMs }: Pick<Golpes, 'nota' | 'acertos' | 'sobras' | 'desvioMs'>, total: number): string {
+export type FaseDoRitmo = 'contando' | 'ouvindo' | 'tocando';
+/** O passo 0 é o primeiro da pessoa. Antes dele vem a chamada, se houver, e antes dela a contagem. */
+export const faseDoPasso = (passo: number, passosDaChamada: number): FaseDoRitmo => (passo >= 0 ? 'tocando' : passo >= -passosDaChamada ? 'ouvindo' : 'contando');
+
+/** `feito`: o que a pessoa fez com o ritmo. */
+export function retornoDoRitmo({ nota, acertos, sobras, desvioMs }: Pick<Golpes, 'nota' | 'acertos' | 'sobras' | 'desvioMs'>, total: number, feito: 'Leu' | 'Repetiu' = 'Leu'): string {
   if (acertos === 0) return 'Não senti nenhum toque no tempo. Espere a contagem e toque junto.';
   if (acertos < total) return `${total - acertos === 1 ? 'Faltou 1' : `Faltaram ${total - acertos}`} de ${total} notas. Conte em voz alta e tente de novo.`;
   if (sobras > 0) return `${sobras === 1 ? 'Veio 1 toque' : `Vieram ${sobras} toques`} a mais. Na pausa e na nota longa, a mão espera.`;
-  if (desvioMs < -25) return `Leu certo, mas adiantou ${-desvioMs} ms em média. Espere o clique.`;
-  if (desvioMs > 25) return `Leu certo, mas atrasou ${desvioMs} ms em média. Antecipe um pouquinho.`;
-  return nota >= 90 ? 'Leu e tocou certo, no tempo.' : 'Leu certo, mas umas notas saíram tortas. Mais uma vez, contando em voz alta.';
+  if (desvioMs < -25) return `${feito} certo, mas adiantou ${-desvioMs} ms em média. Espere o clique.`;
+  if (desvioMs > 25) return `${feito} certo, mas atrasou ${desvioMs} ms em média. Antecipe um pouquinho.`;
+  return nota >= 90 ? `${feito === 'Leu' ? 'Leu e tocou' : feito} certo, no tempo.` : `${feito} certo, mas umas notas saíram tortas. Mais uma vez, contando em voz alta.`;
 }
 
 /** Média dos exercícios feitos. Nulo quando todos foram pulados. */
@@ -95,6 +100,12 @@ export function notaDoRitmo(notas: (number | null)[]): number | null {
   const feitas = notas.filter((x) => x !== null);
   return feitas.length ? Math.round(feitas.reduce((a, b) => a + b, 0) / feitas.length) : null;
 }
+
+export const NIVEIS_ECO: Record<NivelOuvido, { nome: string; explica: string }> = {
+  1: { nome: 'Fácil', explica: 'Um compasso, com notas de um tempo ou mais.' },
+  2: { nome: 'Normal', explica: 'Um compasso, e entram as notas de meio tempo.' },
+  3: { nome: 'Difícil', explica: 'Síncope, contratempo, 6/8 e dois compassos seguidos.' },
+};
 
 export const NIVEIS_RITMO: Record<NivelOuvido, { nome: string; explica: string }> = {
   1: { nome: 'Fácil', explica: 'Semínimas, mínimas e pausas.' },

@@ -1,18 +1,18 @@
-import { type ExercicioRitmo, inicios } from '@mgb/contratos';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ExercicioRitmo, type FiguraRitmo, inicios, type RitmoParaRepetir } from '@mgb/contratos';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { cores, espaco, fontes, raio } from '../tema';
 import { TicoDiz } from '../tico';
-import { avaliarGolpes, type Golpes } from './avaliacao';
+import type { Golpes } from './avaliacao';
 import { medida } from './compasso';
-import { golpesDoRitmo, legenda, retornoDoRitmo, sonsDoRitmo } from './ler-ritmo';
+import { legenda, retornoDoRitmo, sonsDoRitmo } from './ler-ritmo';
 import { CompassoEscrito, FiguraPequena } from './partitura-ritmo';
-import { audio, clique, tocarSons } from './som';
+import { audio, tocarSons } from './som';
+import { PeleDoRitmo, useTomada } from './tomada-de-ritmo';
 
-const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
 type De<T extends ExercicioRitmo['tipo']> = Extract<ExercicioRitmo, { tipo: T }>;
 /** `aoTerminar` recebe nulo quando a pessoa pula. */
 interface Props<T extends ExercicioRitmo['tipo']> { ex: De<T>; titulo: string; ultimo: boolean; aoTerminar: (nota: number | null) => void }
@@ -21,103 +21,79 @@ const proximo = (ultimo: boolean) => (ultimo ? 'Ver resultado' : 'Próximo');
 
 /** Ler o ritmo escrito e tocar no tempo, com o dedo ou a barra de espaço. */
 export function LerETocar({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'>) {
-  const m = medida(ex.compasso);
-  const porPasso = 60_000 / ex.bpm / m.passosPorTempo;
-  const [fase, setFase] = useState<'parado' | 'contando' | 'tocando'>('parado');
-  const [passo, setPasso] = useState(0);
-  const [feito, setFeito] = useState<Golpes | null>(null);
-  const [melhor, setMelhor] = useState<number | null>(null);
-  const [semSom, setSemSom] = useState(false);
-  const toques = useRef<number[]>([]);
-  const valendo = useRef(false);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const parar = useRef<(() => void) | null>(null);
-  const golpes = golpesDoRitmo(ex.compassos, ex.compasso);
-
-  const tocar = useCallback(() => { if (valendo.current) toques.current.push(performance.now()); }, []);
-  useEffect(() => () => { timers.current.forEach(clearTimeout); parar.current?.(); }, []);
-  useEffect(() => {
-    if (fase === 'parado' || typeof window === 'undefined' || !window.addEventListener) return;
-    const aoApertar = (e: KeyboardEvent) => {
-      if (e.code !== 'Space') return;
-      e.preventDefault();
-      if (!e.repeat) tocar();
-    };
-    window.addEventListener('keydown', aoApertar);
-    return () => window.removeEventListener('keydown', aoApertar);
-  }, [fase, tocar]);
-
-  const comecar = () => {
-    parar.current?.();
-    const ctx = audio();
-    setSemSom(!ctx);
-    const antes = 600;
-    const contagem = m.passosDaContagem;
-    const passos = m.passosPorCompasso * ex.compassos.length;
-    const inicio = performance.now() + antes + contagem * porPasso;
-    for (let i = -contagem; i < passos; i++) {
-      const som = m.clique(i);
-      if (som && ctx) clique(ctx.currentTime + (antes + (i + contagem) * porPasso) / 1000, som === 'forte');
-      timers.current.push(setTimeout(() => { setPasso(i); if (i === 0) setFase('tocando'); }, inicio - performance.now() + i * porPasso));
-    }
-    toques.current = [];
-    valendo.current = true;
-    setFeito(null);
-    setPasso(-contagem);
-    setFase('contando');
-    timers.current.push(setTimeout(() => {
-      valendo.current = false;
-      timers.current = [];
-      const r = avaliarGolpes(ex.bpm, golpes, inicio, toques.current.map((t) => ({ t })));
-      setFeito(r);
-      setMelhor((antes) => Math.max(antes ?? 0, r.nota));
-      setFase('parado');
-    }, inicio - performance.now() + passos * porPasso + 160));
-  };
-
-  const parado = fase === 'parado';
-  const atual = fase === 'tocando' ? Math.floor(passo / m.passosPorCompasso) : null;
-  let de = 0;
+  const { fase, numero, compassoAtual, cliques, feito, melhor, semSom, total, tocar, comecar, ouvir } = useTomada(ex);
   return (
     <Cartao titulo={titulo}>
       <Texto forte>Leia e toque no tempo</Texto>
-      <View>
-        {ex.compassos.map((figuras, i) => {
-          const quantas = inicios(figuras).length;
-          const desvios = feito?.desvios.slice(de, de + quantas);
-          de += quantas;
-          return <CompassoEscrito key={i} figuras={figuras} compasso={ex.compasso} mostrarFormula={i === 0} fim={i === ex.compassos.length - 1}
-            desvios={desvios} apagado={atual !== null && atual !== i} />;
-        })}
-      </View>
-      {parado && !feito && (
+      <RitmoEscrito {...ex} feito={feito} atual={compassoAtual} />
+      {fase === 'parado' && !feito && (
         <View style={estilos.legenda}>
           {legenda(ex.compassos.flat(), ex.compasso).map((l) => (
             <View key={l.texto} style={estilos.linhaLegenda}><FiguraPequena figura={l.figura} /><Text style={estilos.textoLegenda}>{l.texto}</Text></View>
           ))}
         </View>
       )}
-      {!parado && (
-        <View role="button" aria-label="Tocar" style={[estilos.pele, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocar(); }}>
-          <Text style={estilos.numero}>{m.numero(passo)}</Text>
-          <Text style={estilos.dica}>{fase === 'contando' ? 'Prepare, só ouvindo' : 'Toque aqui ou na barra de espaço'}</Text>
-        </View>
-      )}
+      {fase !== 'parado' && <PeleDoRitmo fase={fase} numero={numero} tocar={tocar} />}
       {semSom && <Aviso>Este aparelho não toca o clique aqui. Siga o número que aparece na contagem.</Aviso>}
-      {parado && feito && (
-        <View accessibilityLiveRegion="polite" style={{ gap: espaco.p }}>
-          <TicoDiz humor={feito.nota >= 80 ? 'animado' : 'desconfiado'}>{`Nota ${feito.nota}. ${retornoDoRitmo(feito, golpes.length)}`}</TicoDiz>
-          <Texto suave>✓ no tempo, ← adiantada, → atrasada, ○ faltou. Vale a sua melhor nota.</Texto>
-        </View>
-      )}
-      {parado && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques antes)`} onPress={comecar} />}
-      {parado && feito && (
+      {fase === 'parado' && feito && <Retorno feito={feito} texto={retornoDoRitmo(feito, total)} />}
+      {fase === 'parado' && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : `Começar (${cliques} cliques antes)`} onPress={comecar} />}
+      {fase === 'parado' && feito && (
         <>
-          <Botao secundario titulo="Ouvir como é" onPress={() => {
-            parar.current?.();
-            parar.current = tocarSons(sonsDoRitmo(ex.compassos.flat(), ex.compasso, ex.bpm));
-            if (!parar.current) setSemSom(true);
-          }} />
+          <Botao secundario titulo="Ouvir como é" onPress={ouvir} />
+          <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(melhor)} />
+        </>
+      )}
+    </Cartao>
+  );
+}
+
+function RitmoEscrito({ compasso, compassos, feito, atual = null }: Pick<De<'tocar'>, 'compasso'> & { compassos: FiguraRitmo[][]; feito: Golpes | null; atual?: number | null }) {
+  let de = 0;
+  return (
+    <View>
+      {compassos.map((figuras, i) => {
+        const quantas = inicios(figuras).length;
+        const desvios = feito?.desvios.slice(de, de + quantas);
+        de += quantas;
+        return <CompassoEscrito key={i} figuras={figuras} compasso={compasso} mostrarFormula={i === 0} fim={i === compassos.length - 1}
+          desvios={desvios} apagado={atual !== null && atual !== i} />;
+      })}
+    </View>
+  );
+}
+
+const Retorno = ({ feito: { nota }, texto }: { feito: Golpes; texto: string }) => (
+  <View accessibilityLiveRegion="polite" style={{ gap: espaco.p }}>
+    <TicoDiz humor={nota >= 80 ? 'animado' : 'desconfiado'}>{`Nota ${nota}. ${texto}`}</TicoDiz>
+    <Texto suave>✓ no tempo, ← adiantada, → atrasada, ○ faltou. Vale a sua melhor nota.</Texto>
+  </View>
+);
+
+/** Ouvir um ritmo e responder logo em seguida, sem parar o pulso. O escrito só aparece depois: antes, viraria leitura. */
+export function OuvirERepetir({ ex, titulo, ultimo, aoTerminar }: { ex: RitmoParaRepetir; titulo: string; ultimo: boolean; aoTerminar: (nota: number | null) => void }) {
+  const { fase, numero, cliques, feito, melhor, semSom, total, tocar, comecar, ouvir } = useTomada({ ...ex, comChamada: true });
+  const tamanho = ex.compassos.length === 1 ? 'um compasso' : 'dois compassos';
+  return (
+    <Cartao titulo={titulo}>
+      <Texto forte>Ouça o ritmo e repita em seguida</Texto>
+      <Texto suave>{`Em ${ex.compasso}: ${cliques} cliques, ${tamanho} do app e ${tamanho} seu${ex.compassos.length === 1 ? '' : 's'}, sem parar.`}</Texto>
+      {fase !== 'parado' && <PeleDoRitmo fase={fase} numero={numero} tocar={tocar} />}
+      {semSom && (
+        <>
+          <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para fazer este exercício.</Aviso>
+          <Botao secundario titulo="Pular" onPress={() => aoTerminar(null)} />
+        </>
+      )}
+      {fase === 'parado' && feito && (
+        <>
+          <RitmoEscrito {...ex} feito={feito} />
+          <Retorno feito={feito} texto={retornoDoRitmo(feito, total, 'Repetiu')} />
+        </>
+      )}
+      {fase === 'parado' && !semSom && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : 'Começar'} onPress={comecar} />}
+      {fase === 'parado' && feito && (
+        <>
+          <Botao secundario titulo="Só ouvir" onPress={ouvir} />
           <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(melhor)} />
         </>
       )}
@@ -192,9 +168,6 @@ const estilos = StyleSheet.create({
   legenda: { gap: 4 },
   linhaLegenda: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   textoLegenda: { flexShrink: 1, fontFamily: fontes.textoMedio, fontSize: 15, color: cores.texto },
-  pele: { minHeight: 150, borderRadius: 24, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', padding: 12 },
-  numero: { fontFamily: fontes.tituloForte, fontSize: 48, color: cores.primariaTexto },
-  dica: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.primariaTexto, textAlign: 'center' },
   opcao: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, padding: 8, borderRadius: raio.cartao, borderWidth: 2, borderColor: cores.campoBorda, backgroundColor: cores.cartao },
   certa: { borderColor: cores.certo },
   errada: { borderColor: cores.alerta },
