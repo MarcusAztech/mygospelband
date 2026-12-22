@@ -10,6 +10,7 @@ import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type E
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
+import { ListaMinhasTarefas, ListaTarefas, TarefaCulto, type AlterarTarefa } from '@mgb/contratos';
 import { Roteiro, type MomentoRoteiro } from '@mgb/contratos';
 import { ListaTrocas } from '@mgb/contratos';
 import { AparelhosPush, FichaCompleta, ListaConvidados, ListaMinistracoes, type InscreverPush } from '@mgb/contratos';
@@ -205,6 +206,17 @@ export const api = {
   ligarPush: (token: string, corpo: InscreverPush) => pedir('/v1/eu/push', z.object({ id: z.string() }), { metodo: 'POST', corpo, token }),
   desligarPush: (token: string, id: string) => pedir(`/v1/eu/push/${id}`, z.null(), { metodo: 'DELETE', token }),
   testarPush: (token: string) => pedir('/v1/eu/push/teste', z.object({ enviados: z.number() }), { metodo: 'POST', token }),
+  tarefas: (token: string, igrejaId: string, cultoId: string) => pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/tarefas`, ListaTarefas, { token }),
+  criarTarefa: (token: string, igrejaId: string, cultoId: string, texto: string, responsavelId: string | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/tarefas`, TarefaCulto, { metodo: 'POST', corpo: { texto, responsavelId }, token }),
+  alterarTarefa: (token: string, igrejaId: string, tarefaId: string, mudar: AlterarTarefa) =>
+    pedir(`/v1/igrejas/${igrejaId}/tarefas/${tarefaId}`, TarefaCulto, { metodo: 'PATCH', corpo: mudar, token }),
+  apagarTarefa: (token: string, igrejaId: string, tarefaId: string) => pedir(`/v1/igrejas/${igrejaId}/tarefas/${tarefaId}`, z.null(), { metodo: 'DELETE', token }),
+  marcarTarefa: (token: string, igrejaId: string, tarefaId: string, feita: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/tarefas/${tarefaId}/feita`, z.object({ feita: z.boolean() }), { metodo: 'PUT', corpo: { feita }, token }),
+  copiarTarefas: (token: string, igrejaId: string, cultoId: string, deCultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/tarefas/copiar/${deCultoId}`, ListaTarefas, { metodo: 'POST', token }),
+  minhasTarefas: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/eu/tarefas`, ListaMinhasTarefas, { token }),
   minhasMinistracoes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/minhas-ministracoes`, ListaMinistracoes, { token }),
   convidados: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/convidados`, ListaConvidados, { token }),
   escalarConvidado: (token: string, igrejaId: string, cultoId: string, nome: string, contato: string, funcao: string) =>

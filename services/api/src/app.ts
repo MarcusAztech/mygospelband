@@ -30,6 +30,7 @@ import { rotasLetras } from './rotas/letras.js';
 import { rotasMinisterio } from './rotas/ministerio.js';
 import { rotasMinisterios } from './rotas/ministerios.js';
 import { rotasRecados } from './rotas/recados.js';
+import { rotasTarefas } from './rotas/tarefas.js';
 import { rotasTrocas } from './rotas/trocas.js';
 import { rotasDisponibilidade } from './rotas/disponibilidade.js';
 import { rotasEquipes } from './rotas/equipes.js';
@@ -143,6 +144,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasTarefas, { prefix: '/v1', push });
   await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasEquipes, { prefix: '/v1' });
