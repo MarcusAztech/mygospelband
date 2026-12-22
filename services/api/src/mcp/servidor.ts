@@ -1,4 +1,4 @@
-import { pendenciasDaEscala } from '@mgb/contratos';
+import { montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { avisosDeAulas } from '../servicos/avisos-aula.js';
@@ -58,7 +58,7 @@ import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
 import { lerConversa, listarConversas, podeConversar } from '../servicos/conversa.js';
-import { retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
+import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 
 /**
  * Aviso que vai junto de todo conteúdo escrito por pessoas (títulos, nomes, letras):
@@ -565,6 +565,24 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => retornosDoEncontro(tx, cultoId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Encontro não encontrado.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('encontros_relatorio_ver', {
+    title: 'Relatório de como foram os encontros (liderança)',
+    description: 'Média geral e por mês das notas de quem tocou (1 dá para melhorar, 2 foi bem, 3 foi demais), quantos da escala responderam e cada encontro do período com o que pediram para melhorar. Só liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      dias: z.number().int().min(7).max(365).default(90).describe('Quantos dias para trás (padrão 90)'),
+      ministerioId: z.uuid().optional().describe('Só os encontros deste ministério (opcional)'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, dias, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o relatório dos encontros.' }] };
+    const agora = new Date();
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => notasDoPeriodo(tx, new Date(agora.getTime() - dias * 86_400_000), agora, ministerioId));
+    return resposta(montarRelatorioEncontros(itens));
   });
 
   servidor.registerTool('encontros_sem_retorno_ver', {

@@ -174,6 +174,7 @@ export default function Ministerio() {
           ] },
           ...(lider ? [{ titulo: 'Relatórios', itens: [
             { icone: '📊', rotulo: 'Quem tocou quanto', rota: '/relatorio-escala' },
+            { icone: '🤩', rotulo: 'Como foram os encontros', rota: '/relatorio-encontros' },
             { icone: '🕘', rotulo: 'Quem fez o quê', rota: '/historico' },
           ] }] : []),
         ]} aoAbrir={(rota) => router.push({ pathname: rota as never, params: { igrejaId } })} />

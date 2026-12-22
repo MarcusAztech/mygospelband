@@ -1,9 +1,9 @@
-import { DarRetorno, Erro, ListaSemRetorno, MeuRetorno, RetornosDoEncontro } from '@mgb/contratos';
+import { DarRetorno, Erro, ListaSemRetorno, MeuRetorno, montarRelatorioEncontros, RelatorioEncontros, RetornosDoEncontro } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { meuRetorno, retornosDoEncontro, salvarRetorno, semRetorno } from '../servicos/retornos.js';
+import { meuRetorno, notasDoPeriodo, retornosDoEncontro, salvarRetorno, semRetorno } from '../servicos/retornos.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -57,6 +57,24 @@ export const rotasRetornos: FastifyPluginAsyncZod = async (app) => {
     const r = await comContexto(app.banco, ctx, (tx) => retornosDoEncontro(tx, req.params.cultoId));
     if (!r) return res.code(404).send(naoEncontrado);
     return r;
+  });
+
+  app.get('/igrejas/:igrejaId/relatorio-encontros', {
+    schema: {
+      summary: 'Como foram os encontros no período, segundo quem tocou (liderança)',
+      description: 'Média geral e por mês das notas (1 a 3), quantos da escala responderam e cada encontro com até 3 "o que melhorar". '
+        + 'Conta só encontros que já começaram.',
+      tags: ['ministério'], operationId: 'relatorioEncontros', security: seguranca,
+      params: ParamIgreja,
+      querystring: z.object({ dias: z.coerce.number().int().min(7).max(365).default(90), ministerioId: z.uuid().optional() }),
+      response: { 200: RelatorioEncontros, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const agora = new Date();
+    const itens = await comContexto(app.banco, ctx, (tx) => notasDoPeriodo(tx, new Date(agora.getTime() - req.query.dias * 86_400_000), agora, req.query.ministerioId));
+    return montarRelatorioEncontros(itens);
   });
 
   app.get('/igrejas/:igrejaId/eu/sem-retorno', {
