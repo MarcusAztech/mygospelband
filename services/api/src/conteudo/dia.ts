@@ -191,6 +191,7 @@ export interface DadosConquistas {
 }
 
 const MODULOS_DA_BASE = 3;
+const MODULOS_DA_TRILHA = 7;
 
 /** Tudo calculado do que a pessoa já fez: nada para guardar e nada que se perca. */
 export function conquistas(d: DadosConquistas): Conquista[] {
@@ -202,6 +203,7 @@ export function conquistas(d: DadosConquistas): Conquista[] {
   const ateOCulto = d.trilhas.filter((t) => t.modulos.length > MODULOS_DA_BASE);
   const noCulto = ateOCulto.filter((t) => t.modulos.slice(0, MODULOS_DA_BASE + 1).every(completo)).length;
   const comABanda = ateOCulto.filter((t) => t.modulos.length > MODULOS_DA_BASE + 1 && t.modulos.slice(0, MODULOS_DA_BASE + 2).every(completo)).length;
+  const inteiras = d.trilhas.filter((t) => t.modulos.length >= MODULOS_DA_TRILHA && t.modulos.slice(0, MODULOS_DA_TRILHA).every(completo)).length;
   const c = (id: string, titulo: string, descricao: string, valor: number, alvo: number): Conquista =>
     ({ id, titulo, descricao, atual: Math.min(valor, alvo), alvo, ganha: valor >= alvo });
   return [
@@ -218,6 +220,7 @@ export function conquistas(d: DadosConquistas): Conquista[] {
     c('sequencia-30', 'Um mês sem falhar', 'Pratique trinta dias seguidos.', d.melhorSequencia, 30),
     c('trilha-1', 'Base completa', 'Conclua os três primeiros módulos de um instrumento.', bases, 1),
     c('no-culto', 'Pronto para o culto', 'Conclua também o módulo "No culto" de um instrumento.', noCulto, 1),
-    c('com-a-banda', 'Banda junta', 'Conclua os cinco módulos de um instrumento.', comABanda, 1),
+    c('com-a-banda', 'Banda junta', 'Conclua os cinco primeiros módulos de um instrumento.', comABanda, 1),
+    c('trilha-inteira', 'Trilha inteira', 'Conclua os sete primeiros módulos de um instrumento.', inteiras, 1),
   ];
 }
