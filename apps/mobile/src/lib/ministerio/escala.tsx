@@ -267,6 +267,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
           <View style={{ gap: espaco.p }}>
             <Botao secundario titulo={`Cobrar quem não respondeu (${semResposta})`} onPress={() => cobrar.mutate()} carregando={cobrar.isPending} />
             {cobrar.isError && <Texto>{cobrar.error.message}</Texto>}
+            <Texto suave>Quem não responder recebe sozinho um lembrete por e-mail de 1 a 3 dias antes.</Texto>
           </View>
         )
       )}

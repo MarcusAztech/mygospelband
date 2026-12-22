@@ -72,7 +72,7 @@ export const repertorioItens = pgTable('repertorio_itens', {
   ...carimbos,
 });
 
-export const tipoAviso = pgEnum('tipo_aviso', ['escalado', 'lembrete', 'recusou']);
+export const tipoAviso = pgEnum('tipo_aviso', ['escalado', 'lembrete', 'recusou', 'sem_resposta']);
 export const estadoAviso = pgEnum('estado_aviso', ['enviando', 'enviado', 'falhou']);
 
 /**
