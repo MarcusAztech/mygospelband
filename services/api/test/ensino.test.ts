@@ -96,6 +96,14 @@ describe('conteúdo de cordas e bateria', () => {
     for (const e of cantos) if (e.referencia === 'nenhuma') expect(e.melodia).toBeDefined();
   });
 
+  it('a corda vizinha é dita pela grossura: no desenho a fina fica em cima, e no instrumento, embaixo', () => {
+    const ambiguo = /\bcorda (abaixo|acima|de baixo|de cima|para baixo|para cima)|\bcordas (abaixo|acima)/;
+    const achados = TRILHAS.filter((t) => ['violao', 'guitarra', 'baixo'].includes(t.instrumento)).flatMap((t) => t.modulos).flatMap((m) => m.aulas)
+      .map((r) => buscarAula(r.id)!)
+      .flatMap((a) => [...a.teoria, a.dica, ...a.exercicios.map((e) => e.instrucao)].filter((x) => ambiguo.test(x)).map((x) => `${a.id}: ${x}`));
+    expect(achados).toEqual([]);
+  });
+
   it('as cordas citadas existem no instrumento', () => {
     for (const e of ['violao', 'guitarra', 'baixo'].flatMap(exerciciosDe)) {
       if (e.tipo === 'cordas') for (const n of e.notas) expect(n.corda).toBeLessThanOrEqual(e.afinacao.length);
