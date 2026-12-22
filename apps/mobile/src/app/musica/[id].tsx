@@ -160,6 +160,7 @@ function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao
   const guardar = useGuardar(igrejaId, fechar);
   const [r, setR] = useState(() => (versao ? rascunhoDaVersao(versao) : versaoVazia));
   const [procurando, setProcurando] = useState(false);
+  const comAndamento = musica.versoes.filter((v) => v.bpm || v.mapa.length > 0).slice(0, 3);
   const corpo = paraVersao(r);
   const salvar = useMutation({ mutationFn: () => api.salvarVersao(token, igrejaId, musica.id, corpo!, versao?.id), onSuccess: guardar });
   const apagar = useMutation({ mutationFn: () => api.apagarVersao(token, igrejaId, musica.id, versao!.id), onSuccess: guardar });
@@ -172,6 +173,14 @@ function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao
           setProcurando(false);
         }} />
       ) : <Acao titulo="Procurar artista e duração" aoTocar={() => setProcurando(true)} />}
+      {!versao && comAndamento.length > 0 && (
+        <View style={estilos.fila}>
+          {comAndamento.map((v) => (
+            <Acao key={v.id} titulo={`Copiar andamento e mapa de ${v.nome}`}
+              aoTocar={() => setR((x) => { const { bpm, compasso, mapa } = rascunhoDaVersao(v); return { ...x, bpm, compasso, mapa }; })} />
+          ))}
+        </View>
+      )}
       <CamposVersao valor={r} aoMudar={setR} token={token} termo={`${musica.titulo} ${r.interprete}`}
         aoLerLink={(d) => setR((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }))} />
       {musica.versoes.some((v) => v.daIgreja) && !versao?.principal && (
