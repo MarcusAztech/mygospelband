@@ -13,6 +13,7 @@ import { cantarEmVozes } from '../servicos/vozes.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
 import { rodadaDeOuvido } from '../servicos/ouvido.js';
 import { aulasDaIgreja, minhasAulasIndicadas } from '../servicos/aulas-indicadas.js';
+import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
@@ -157,6 +158,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta seis exercícios de notas na pauta no nível da conta: dois de dar o nome e quatro de tocar. A rodada se faz no app. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeLeitura(banco, usuarioId)));
+
+  servidor.registerTool('tom_rodada_ver', {
+    title: 'Ver uma rodada de mudar de tom',
+    description: 'Monta oito perguntas de mudar de tom de cabeça no nível da conta, com acordes das músicas dos cultos e, para quem toca violão ou guitarra, capotraste. A rodada se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDeTom(banco, usuarioId)));
 
   servidor.registerTool('professor_ver', {
     title: 'Ver se o professor de IA está ligado',
