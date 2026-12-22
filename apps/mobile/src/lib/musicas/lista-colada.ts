@@ -1,0 +1,107 @@
+import type { CriarMusicaIgreja } from '@mgb/contratos';
+import { lerBpm, simples } from './dados';
+
+/** Lê a lista de músicas colada de uma planilha, do bloco de notas ou do WhatsApp. Sem React, para poder testar. */
+
+export interface LinhaLida {
+  titulo: string; interprete: string; tom: string | null; bpm: number | null; link: string | null;
+  /** O que veio na linha e o app não soube onde pôr. */
+  sobra: string[];
+}
+
+const MARCADOR = /^\s*(?:\d{1,3}\s*[.)ºª°-]\s*|[-–—•*▪►✓✅]+\s+)/u;
+const COLUNAS: Record<string, keyof LinhaLida> = {
+  titulo: 'titulo', musica: 'titulo', nome: 'titulo', 'nome da musica': 'titulo', louvor: 'titulo', cancao: 'titulo',
+  artista: 'interprete', interprete: 'interprete', cantor: 'interprete', banda: 'interprete', ministerio: 'interprete', versao: 'interprete',
+  tom: 'tom', tonalidade: 'tom', bpm: 'bpm', andamento: 'bpm', link: 'link', youtube: 'link',
+};
+
+/** "f#m", "Tom: Bb", "(G)" → tom. Nulo se não for um tom. */
+export function lerTomEscrito(t: string): string | null {
+  const m = /^\(?\s*(?:tom\s*:?\s*)?([a-g])\s*([#♯b♭]?)\s*(m?)\s*\)?$/i.exec(t.trim());
+  // "M" maiúsculo é maior em algumas planilhas; só o minúsculo é menor.
+  return m ? `${m[1]!.toUpperCase()}${m[2]!.replace('♯', '#').replace(/[♭B]/, 'b')}${m[3] === 'm' ? 'm' : ''}` : null;
+}
+
+const lerAndamento = (t: string) => {
+  const m = /^(?:bpm\s*:?\s*)?(\d{2,3})\s*(?:bpm)?$/i.exec(t.trim());
+  return m ? lerBpm(m[1]!) ?? null : null;
+};
+const lerLink = (t: string) => (/^https:\/\/\S+\.\S+$/.test(t) && t.length <= 500 ? t : null);
+
+function partir(linha: string): string[] {
+  const separador = linha.includes('\t') ? /\t/ : linha.includes(';') ? /;/ : linha.includes('|') ? /\|/ : /\s+[-–—]\s+/;
+  return linha.split(separador).map((c) => c.trim().replace(/^"(.*)"$/, '$1').replace(/""/g, '"').trim());
+}
+
+/** Uma linha por música. A primeira linha pode dar o nome das colunas; sem isso, vale título, artista e o resto pelo jeito. */
+export function lerListaColada(texto: string, artistaPrimeiro = false): LinhaLida[] {
+  const linhas = texto.replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim());
+  if (linhas.length === 0) return [];
+  const nomes = partir(linhas[0]!).map((c) => COLUNAS[simples(c)]);
+  const conhecidos = nomes.filter(Boolean).length;
+  // Uma palavra só ("Louvor") pode ser o nome de uma música: na dúvida ela fica na lista, e a pessoa desmarca.
+  const cabecalho = nomes.includes('titulo') && conhecidos >= 2 && (conhecidos === nomes.length || conhecidos >= 3) ? nomes : null;
+  return linhas.slice(cabecalho ? 1 : 0).flatMap((l) => {
+    const saida: LinhaLida = { titulo: '', interprete: '', tom: null, bpm: null, link: null, sobra: [] };
+    const temColunas = l.includes('\t');
+    // Em planilha a célula vazia guarda o lugar; em texto solto ela só atrapalha.
+    const celulas = partir(temColunas ? l : l.replace(MARCADOR, '').replace(/\*([^*]+)\*/g, '$1'));
+    const textos: string[] = [];
+    celulas.forEach((c, i) => {
+      if (!c) return;
+      const coluna = cabecalho?.[i];
+      const link = lerLink(c);
+      // O primeiro texto é sempre nome: existe música chamada "A" ou "139".
+      const podeSerDado = coluna ? coluna !== 'titulo' && coluna !== 'interprete' : textos.length > 0 || (temColunas && i > 0);
+      const tom = podeSerDado ? lerTomEscrito(c) : null;
+      const bpm = podeSerDado ? lerAndamento(c) : null;
+      if (link && !saida.link) saida.link = link;
+      else if (tom && !saida.tom) saida.tom = tom;
+      else if (bpm && !saida.bpm) saida.bpm = bpm;
+      else if (coluna === 'titulo') saida.titulo = c;
+      else if (coluna === 'interprete') saida.interprete = c;
+      else if (cabecalho) saida.sobra.push(c);
+      else textos.push(c);
+    });
+    if (!cabecalho) {
+      if (artistaPrimeiro && textos.length > 1) textos.splice(0, 2, textos[1]!, textos[0]!);
+      [saida.titulo = '', saida.interprete = ''] = textos;
+      saida.sobra = textos.slice(2);
+    }
+    // "Nome da música (G)": o tom no fim do nome, comum em mensagem de grupo.
+    for (const campo of ['titulo', 'interprete'] as const) {
+      const fim = saida.tom ? null : /^(.+?)\s*\(([^()]+)\)$/.exec(saida[campo]);
+      const tom = fim && lerTomEscrito(`(${fim[2]})`);
+      if (tom) { saida.tom = tom; saida[campo] = fim[1]!; }
+    }
+    if (!saida.titulo) return [];
+    return [{ ...saida, titulo: saida.titulo.slice(0, 160), interprete: saida.interprete.slice(0, 120) }];
+  });
+}
+
+export type Situacao = 'nova' | 'ja tem' | 'repetida na lista';
+
+/** Compara pelo nome, sem acento e sem maiúscula. */
+export function situacoes(linhas: LinhaLida[], titulosDaIgreja: string[]): Situacao[] {
+  const tem = new Set(titulosDaIgreja.map(simples));
+  const vistas = new Set<string>();
+  return linhas.map((l) => {
+    const t = simples(l.titulo);
+    if (tem.has(t)) return 'ja tem';
+    if (vistas.has(t)) return 'repetida na lista';
+    vistas.add(t);
+    return 'nova';
+  });
+}
+
+/** Com artista, a origem é a gravação dele; sem artista, vale a que a pessoa informou para a lista. */
+export function musicaDaLinha(l: LinhaLida, origem: string): CriarMusicaIgreja {
+  return {
+    titulo: l.titulo, bpm: l.bpm,
+    origemDeclarada: l.interprete ? `Gravação de outro artista: ${l.interprete}` : origem.trim(),
+    versao: l.interprete || l.tom || l.bpm || l.link
+      ? { nome: l.interprete.slice(0, 80) || 'Original', interprete: l.interprete || null, tom: l.tom, bpm: l.bpm, links: l.link ? [l.link] : [] }
+      : undefined,
+  };
+}

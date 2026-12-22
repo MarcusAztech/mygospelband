@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
+import { Acao } from '@/lib/musicas/campos-musica';
 import { daIgrejaPrimeiro, fazTempo, filtrarMusicas, NOME_TEMA, resumoVersao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -46,6 +47,7 @@ export default function Musicas() {
           <View style={estilos.botao}><Botao secundario titulo="Repertórios" onPress={() => router.push({ pathname: '/repertorios', params: { igrejaId } })} /></View>
         </View>
       )}
+      {igrejaId && <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />}
       {!carregando && !!token && !igrejaId && (
         <Cartao>
           <Texto>Para cadastrar músicas e montar repertórios, entre na sua igreja ou crie uma.</Texto>

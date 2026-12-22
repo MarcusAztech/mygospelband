@@ -188,6 +188,28 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(semLogin.every((x: object) => !('uso' in x))).toBe(true);
   });
 
+  it('cadastra a lista inteira de uma vez, com uma linha no histórico; com um item errado, nada entra', async () => {
+    const titulos = async (token: string, ig: string) =>
+      (await pedir(token, 'GET', `/igrejas/${ig}/musicas?limite=1000`)).json().itens.map((m: { titulo: string }) => m.titulo) as string[];
+    const item = (n: number, extra = {}) => ({ titulo: `Lote ${n} ${rodada}`, origemDeclarada: 'Composição da igreja', ...extra });
+    const errado = await pedir(musico, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: [item(1), item(2, { origemDeclarada: '' })] });
+    expect(errado.statusCode).toBe(400);
+    expect(await titulos(lider, igreja)).not.toContain(`Lote 1 ${rodada}`);
+
+    const certo = await pedir(musico, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: [item(1), item(2, { versao: { nome: 'Banda', interprete: 'Banda', tom: 'F#m', bpm: 70 } })] });
+    expect(certo.statusCode).toBe(201);
+    const { ids } = certo.json();
+    expect(ids).toHaveLength(2);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${ids[1]}`)).json())
+      .toMatchObject({ camada: 'igreja', versoes: [{ interprete: 'Banda', tom: 'F#m', bpm: 70, principal: true, daIgreja: true }] });
+    expect(await titulos(outro, outraIgreja)).not.toContain(`Lote 1 ${rodada}`);
+    expect((await pedir(outro, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: [item(3)] })).statusCode).toBe(404);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: Array.from({ length: 301 }, (_, n) => item(n)) })).statusCode).toBe(400);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: Array.from({ length: 300 }, (_, n) => item(100 + n)) })).statusCode).toBe(201);
+    const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((h: { frase: string }) => h.frase);
+    expect(historico.slice(0, 2)).toEqual(['cadastrou 300 músicas de uma vez', 'cadastrou 2 músicas de uma vez']);
+  });
+
   it('dado inválido responde 400 no formato de erro da API, com o nome do campo', async () => {
     const link = await pedir(lider, 'GET', '/links/dados?url=abc');
     expect([link.statusCode, link.json()]).toEqual([400, { erro: 'dados_invalidos', mensagem: 'Confira o que foi preenchido: url.' }]);

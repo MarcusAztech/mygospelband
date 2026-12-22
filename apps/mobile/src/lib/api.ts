@@ -3,7 +3,7 @@ import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
 import { FilaRevisao, ListaPublicacoes, Publicacao, type EnviarParaComunidade } from '@mgb/contratos';
-import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
+import { DadosDoLink, ListaRepertorios, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type SalvarMusica, type SalvarRepertorio, type SalvarVersao } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { Letra, ListaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { EstadoTelao, type ComandarTelao } from '@mgb/contratos';
@@ -188,6 +188,8 @@ export const api = {
   musica: (token: string, igrejaId: string, id: string) => pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { token }),
   criarMusica: (token: string, igrejaId: string, corpo: CriarMusicaIgreja) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas`, Musica, { metodo: 'POST', corpo, token }),
+  criarMusicasEmLote: (token: string, igrejaId: string, itens: CriarMusicasEmLote['itens']) =>
+    pedir(`/v1/igrejas/${igrejaId}/musicas/lote`, MusicasCriadas, { metodo: 'POST', corpo: { itens }, token }),
   alterarMusica: (token: string, igrejaId: string, id: string, corpo: SalvarMusica) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${id}`, Musica, { metodo: 'PUT', corpo, token }),
   apagarMusica: (token: string, igrejaId: string, id: string) =>

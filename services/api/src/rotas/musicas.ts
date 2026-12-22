@@ -1,4 +1,4 @@
-import { CriarMusicaIgreja, DadosDoLink, Erro, Link, ListaMusicas, Musica, SalvarMusica, SalvarVersao } from '@mgb/contratos';
+import { CriarMusicaIgreja, CriarMusicasEmLote, DadosDoLink, Erro, Link, ListaMusicas, Musica, MusicasCriadas, SalvarMusica, SalvarVersao } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -91,6 +91,32 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar }> = asyn
         return (await buscarMusica(tx, linha!.id))!;
       });
       return res.code(201).send(m);
+    });
+
+    privado.post('/igrejas/:igrejaId/musicas/lote', {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        summary: 'Cadastra várias músicas de uma vez no banco "Da igreja" (qualquer membro)',
+        description: 'Entram todas ou nenhuma. Não procura repetidas: quem envia confere antes.',
+        tags: ['músicas'], operationId: 'criarMusicasEmLote', security: seguranca,
+        params: ParamIgreja, body: CriarMusicasEmLote,
+        response: { 201: MusicasCriadas, 400: Erro, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      const ids = await comContexto(app.banco, ctx, async (tx) => {
+        const criadas: string[] = [];
+        for (const { versao, ...dados } of req.body.itens) {
+          const [linha] = await tx.insert(musicas).values({ ...dados, igrejaId: ctx.igrejaId, camada: 'igreja' }).returning({ id: musicas.id });
+          if (versao) await salvarVersao(tx, ctx.igrejaId, linha!.id, { ...versao, principal: true });
+          criadas.push(linha!.id);
+        }
+        // Uma linha só no histórico: 300 iguais esconderiam o resto.
+        await auditar(tx, ctx, 'criar_lote', 'musicas', criadas[0]!, { quantas: criadas.length, ids: criadas });
+        return criadas;
+      });
+      return res.code(201).send({ ids });
     });
 
     privado.put('/igrejas/:igrejaId/musicas/:musicaId', {
