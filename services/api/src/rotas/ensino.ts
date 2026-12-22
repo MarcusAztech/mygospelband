@@ -1,11 +1,12 @@
-import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
+import { Aula, CantarEmVozes, CriarNivelamento, EnviarResultado, Erro, ListaConquistas, InstrumentoEnsino, ListaTrilhas, MetaPratica, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, RodadaOuvido, TeoriaEmGraus, TomEscolhido, TreinoDoDia } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
 import { buscarAula, nivelSugerido, TRILHAS } from '../conteudo/trilhas.js';
 import { buscarProgresso, registrarResultado, salvarNivelamento } from '../servicos/ensino.js';
 import { teoriaEmGraus } from '../servicos/graus.js';
-import { registrarOuvido, rodadaDeOuvido } from '../servicos/ouvido.js';
+import { rodadaDeOuvido } from '../servicos/ouvido.js';
+import { registrarPraticaLivre } from '../servicos/pratica-livre.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, definirMeta, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
@@ -124,7 +125,16 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       tags: ['ensino'], operationId: 'registrarOuvido', security: seguranca,
       body: RegistrarOuvido, response: { 201: OuvidoFeito, 400: Erro, 401: Erro },
     },
-  }, async (req, res) => res.code(201).send(await registrarOuvido(logado.banco, req.usuarioId!, req.body)));
+  }, async (req, res) => res.code(201).send(await registrarPraticaLivre(logado.banco, req.usuarioId!, { ...req.body, tipo: 'ouvido' })));
+
+  logado.post('/praticas-livres', {
+    schema: {
+      summary: 'Guarda uma prática fora das aulas: ouvido, graus ou vozes',
+      description: 'Conta os minutos e o dia na minha prática. Não muda nível nem progresso de aula.',
+      tags: ['ensino'], operationId: 'registrarPraticaLivre', security: seguranca,
+      body: RegistrarPraticaLivre, response: { 201: OuvidoFeito, 400: Erro, 401: Erro },
+    },
+  }, async (req, res) => res.code(201).send(await registrarPraticaLivre(logado.banco, req.usuarioId!, req.body)));
 
   logado.get('/graus', {
     schema: {

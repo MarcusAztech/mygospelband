@@ -8,6 +8,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { ExercicioCanto } from '@/lib/ensino/exercicios';
 import { nomeComOitava } from '@/lib/ensino/extensao';
+import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarSons } from '@/lib/ensino/som';
 import { exercicioDaLinha, naipeDaVoz, NOME_DO_NAIPE, outrasVozes, sonsDaLinha, sonsDoCoro } from '@/lib/ensino/vozes';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -83,6 +84,7 @@ type Modo = 'sozinho' | 'junto';
 function Linha({ parte: { acordes, cortada }, naipe }: { parte: ParteEmVozes; naipe: Naipe }) {
   const [modo, setModo] = useState<Modo | null>(null);
   const [semSom, setSemSom] = useState(false);
+  const guardar = useGuardarPratica('vozes');
   const parar = useRef<(() => void) | null>(null);
   useEffect(() => () => parar.current?.(), []);
   const tocar = useCallback((sons: Parameters<typeof tocarSons>[0]) => {
@@ -114,7 +116,9 @@ function Linha({ parte: { acordes, cortada }, naipe }: { parte: ParteEmVozes; na
       <Botao secundario titulo="Ouvir as quatro vozes" onPress={() => tocar(sonsDoCoro(acordes, naipe))} />
       <Texto forte>Agora você:</Texto>
       <Pilulas opcoes={[{ valor: 'sozinho', rotulo: 'Ouvir e repetir' }, { valor: 'junto', rotulo: 'Com as outras vozes' }]} valor={modo} aoEscolher={cantar} />
-      {modo && <ExercicioCanto key={modo} ex={ex} outras={outras} alturaReal aoTerminar={() => {}} aoAparelho={() => {}} />}
+      {/* Nota zero é silêncio ou microfone mudo: não conta como prática. */}
+      {modo && <ExercicioCanto key={modo} ex={ex} outras={outras} alturaReal aoTerminar={(nota) => { if (nota > 0) guardar.mutate(nota); }} aoAparelho={() => {}} />}
+      <DepoisDaPratica tipo="vozes" guardar={guardar} />
     </View>
   );
 }
