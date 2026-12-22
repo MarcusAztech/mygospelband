@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
+import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
@@ -78,7 +79,7 @@ export default function TelaAula() {
 
           {etapa >= 0 && etapa < total && (
             <CartaoExercicio key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
-              aoAvaliar={avaliou} aoAparelho={aoAparelho} aoAvancar={avancar} />
+              nome={nomeNaAula} aoAvaliar={avaliou} aoAparelho={aoAparelho} aoAvancar={avancar} />
           )}
 
           {etapa === total && (

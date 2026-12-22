@@ -25,6 +25,17 @@ const EM_LA = [
   { nome: 'A', notas: [A - 12, C + 1, E] }, { nome: 'E', notas: [G - 11, B - 12, E] },
   { nome: 'F#m', notas: [A - 12, C + 1, F + 1] }, { nome: 'D', notas: [A - 12, D, F + 1] },
 ];
+/** O tom de Lá menor: as teclas brancas de Dó, com a casa em outro lugar. */
+const EM_LA_MENOR = {
+  Am: { nome: 'Am', notas: [A - 12, C, E] }, Dm: { nome: 'Dm', notas: [A - 12, D, F] },
+  F: { nome: 'F', notas: [A - 12, C, F] }, G: { nome: 'G', notas: [B - 12, D, G] }, C: { nome: 'C', notas: [G - 12, C, E] },
+  E: { nome: 'E', notas: [G - 11, B - 12, E] }, E7: { nome: 'E7', notas: [G - 11, B - 12, D, E] },
+};
+const EM_MI_MENOR = {
+  Em: { nome: 'Em', notas: [G - 12, B - 12, E] }, Am: { nome: 'Am', notas: [A - 12, C, E] },
+  B7: { nome: 'B7', notas: [F - 11, A - 12, B - 12, D + 1] }, C: { nome: 'C', notas: [G - 12, C, E] },
+  G: { nome: 'G', notas: [G - 12, B - 12, D] }, D: { nome: 'D', notas: [F - 11, A - 12, D] },
+};
 const SETIMA = {
   D: { nome: 'D7', notas: [A - 12, C, D, F + 1] },
   G: { nome: 'G7', notas: [G - 12, B - 12, D, F] },
@@ -378,6 +389,55 @@ export const aulasTeclado: Aula[] = [
     dica: 'Solte o acorde antigo no 4. A mão precisa desse tempo para viajar.',
     exercicios: [
       { id: 'a', tipo: 'acompanhar', instrucao: 'G no 1. Depois D, Em e C, cada um no "a" do 4.', bpm: 60, tempos: 16, acordes: EM_SOL.map((a, i) => ({ ...a, tempo: i ? i * 4 - 0.25 : 0 })) },
+    ],
+  },
+  {
+    id: 'teclado-7-1', titulo: 'Quando a música descansa em Lá menor', minutos: 9,
+    teoria: [
+      'Lá menor usa as mesmas teclas brancas de Dó maior. O que muda é onde a música descansa: em Am, e não em C.',
+      'Am, F, C, G são os acordes que você já conhece, começando pelo Am. A mesma turma soa mais recolhida.',
+    ],
+    dica: 'Termine no Am e escute. Se deu vontade de parar ali, o tom é menor.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Am, F, C, G e volte para o Am.', acordes: [EM_LA_MENOR.Am, EM_LA_MENOR.F, EM_LA_MENOR.C, EM_LA_MENOR.G, EM_LA_MENOR.Am] },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'A mesma sequência, um acorde por compasso.', bpm: 69, ...noTempo([EM_LA_MENOR.Am, EM_LA_MENOR.F, EM_LA_MENOR.C, EM_LA_MENOR.G], 4) },
+    ],
+  },
+  {
+    id: 'teclado-7-2', titulo: 'O Ré menor', minutos: 8,
+    teoria: [
+      'O Ré menor (Dm) é Ré, Fá e Lá, só teclas brancas. Ele aparece em Lá menor e também em Dó maior.',
+      'Do Am para o Dm, o Lá fica parado. Só os outros dois dedos andam.',
+    ],
+    dica: 'O que separa D de Dm é uma tecla: Fá# no maior, Fá no menor.',
+    exercicios: [
+      { id: 'a', tipo: 'acorde', instrucao: 'Toque o Dm com o Lá embaixo.', nome: 'Dm', notas: EM_LA_MENOR.Dm.notas },
+      { id: 'b', tipo: 'progressao', instrucao: 'Am, Dm, G, C.', acordes: [EM_LA_MENOR.Am, EM_LA_MENOR.Dm, EM_LA_MENOR.G, EM_LA_MENOR.C] },
+      { id: 'c', tipo: 'acompanhar', instrucao: 'Am e Dm, um compasso de cada, duas vezes.', bpm: 69, ...noTempo([EM_LA_MENOR.Am, EM_LA_MENOR.Dm, EM_LA_MENOR.Am, EM_LA_MENOR.Dm], 4) },
+    ],
+  },
+  {
+    id: 'teclado-7-3', titulo: 'O Mi maior que leva ao Lá menor', minutos: 9,
+    teoria: [
+      'Para voltar ao Am com força, muita música usa o E maior, ou o E7. Ele traz uma tecla preta que não é do tom: o Sol#.',
+      'O Sol# fica colado no Lá e quer chegar nele. É só ouvir para perceber.',
+    ],
+    dica: 'Se na cifra de Lá menor aparecer E em vez de Em, não é erro. É ele chamando o Am.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'E e Am; depois E7 e Am.', acordes: [EM_LA_MENOR.E, EM_LA_MENOR.Am, EM_LA_MENOR.E7, EM_LA_MENOR.Am] },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'Am, F, E, Am, um por compasso.', bpm: 69, ...noTempo([EM_LA_MENOR.Am, EM_LA_MENOR.F, EM_LA_MENOR.E, EM_LA_MENOR.Am], 4) },
+    ],
+  },
+  {
+    id: 'teclado-7-4', titulo: 'Mi menor, o vizinho de Sol', minutos: 9,
+    teoria: [
+      'Mi menor usa as mesmas notas de Sol maior, com o Fá#. Em, C, G, D são os acordes de Sol começando pelo Em.',
+      'Quem chama o Em é o B7: Si, Ré#, Fá#, Lá. O Ré# fica colado no Mi, como o Sol# fica no Lá.',
+    ],
+    dica: 'Todo tom maior tem um menor com as mesmas notas. Dó tem Lá menor, Sol tem Mi menor.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'B7 e Em; depois Am, B7 e Em.', acordes: [EM_MI_MENOR.B7, EM_MI_MENOR.Em, EM_MI_MENOR.Am, EM_MI_MENOR.B7, EM_MI_MENOR.Em] },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'Em, C, G, D, um por compasso.', bpm: 72, ...noTempo([EM_MI_MENOR.Em, EM_MI_MENOR.C, EM_MI_MENOR.G, EM_MI_MENOR.D], 4) },
     ],
   },
 ];

@@ -39,6 +39,17 @@ describe('aulas que a música pede', () => {
     expect(ids('violao', { cifra: ['A', 'E'] })).toEqual(['violao-5-1']);
   });
 
+  it('música em tom menor leva à aula de tom menor, depois dos acordes que faltam', () => {
+    expect(ids('violao', { tom: 'Em', cifra: ['Em', 'Bm'] })).toEqual(['violao-2-1', 'violao-4-1', 'violao-7-1']);
+    for (const i of ['teclado', 'guitarra', 'baixo'] as const) expect([i, ids(i, { tom: 'Am' })]).toEqual([i, [`${i}-7-1`]]);
+    expect(ids('bateria', { tom: 'Am' })).toEqual([]);
+  });
+
+  it('Dm e os acordes que puxam para o tom menor têm aula', () => {
+    expect(ids('violao', { cifra: ['Dm', 'B7'] })).toEqual(['violao-7-2', 'violao-7-4']);
+    expect(ids('teclado', { cifra: ['Dm7', 'E7', 'B7'] })).toEqual(['teclado-7-2', 'teclado-7-3', 'teclado-7-4']);
+  });
+
   it('cada instrumento olha para o que é dele', () => {
     expect(ids('baixo', { cifra: ['G', 'D/F#'] })).toEqual(['baixo-4-1']);
     expect(ids('bateria', { bpm: 128, cifra: ['Bm'] })).toEqual(['bateria-4-1']);

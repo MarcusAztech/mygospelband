@@ -32,11 +32,13 @@ export function BarraProgresso({ etapa, total }: { etapa: number; total: number 
 const ESPERA_SEM_OUVIR_MS = 20_000;
 
 /** Quem usa passa `key` diferente por exercício, para começar cada um do zero. */
-export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar, titulo, seguinte }: {
+export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar, titulo, seguinte, nome }: {
   ex: Exercicio; etapa: number; total: number; avaliado: Avaliado | null;
   aoAvaliar: (a: Avaliado) => void; aoAparelho?: (aparelho: string) => void; aoPassar?: (p: Passada) => void; aoAvancar: () => void;
   /** No lugar de "Exercício 1" e de "Próximo exercício". */
   titulo?: string; seguinte?: string;
+  /** Como escrever as notas. Precisa ser sempre a mesma função. */
+  nome?: (nota: number) => string;
 }) {
   const aparelho = useRef(aparelhoInicial(ex.tipo));
   const [preso, setPreso] = useState(false);
@@ -57,7 +59,7 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
   return (
     <Cartao titulo={titulo ?? `Exercício ${etapa + 1}`}>
       <Texto forte>{ex.instrucao}</Texto>
-      <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} />
+      <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} nome={nome} />
       {!avaliado && preso && (
         <Botao secundario titulo="Toquei certo e o app não me ouve" onPress={() => aoAvaliar(naoMeOuviu(ex.tipo))} />
       )}

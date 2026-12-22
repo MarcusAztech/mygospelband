@@ -25,7 +25,7 @@ export const TRILHAS: Trilha[] = [
     id: 'teclado', instrumento: 'teclado', entrada: 'midi',
     titulo: 'Teclado para o louvor',
     descricao: 'Do Dó central a acompanhar com as duas mãos, no tempo e em 6/8. Precisa de um teclado com USB (MIDI).',
-    modulos: modulos(aulasTeclado, 'teclado', ['Conhecendo o teclado', 'Primeiros acordes', 'Acompanhar no tempo', 'No culto', 'Com a banda', 'Quatro por tempo']),
+    modulos: modulos(aulasTeclado, 'teclado', ['Conhecendo o teclado', 'Primeiros acordes', 'Acompanhar no tempo', 'No culto', 'Com a banda', 'Quatro por tempo', 'Tons menores']),
   },
   {
     id: 'voz', instrumento: 'voz', entrada: 'microfone',
@@ -37,19 +37,19 @@ export const TRILHAS: Trilha[] = [
     id: 'violao', instrumento: 'violao', entrada: 'microfone',
     titulo: 'Violão para o louvor',
     descricao: 'De afinar as cordas a acompanhar a congregação com batida firme. O app ouve seu violão pelo microfone.',
-    modulos: modulos(aulasViolao, 'violao', ['Conhecendo o violão', 'Acordes do louvor', 'Batida e troca no tempo', 'No culto', 'Com a banda', 'Quatro por tempo']),
+    modulos: modulos(aulasViolao, 'violao', ['Conhecendo o violão', 'Acordes do louvor', 'Batida e troca no tempo', 'No culto', 'Com a banda', 'Quatro por tempo', 'Tons menores']),
   },
   {
     id: 'guitarra', instrumento: 'guitarra', entrada: 'microfone',
     titulo: 'Guitarra na banda',
     descricao: 'Power chords, pentatônica e o lugar da guitarra na banda. Toque perto do microfone, com som limpo.',
-    modulos: modulos(aulasGuitarra, 'guitarra', ['Primeiras notas', 'Power chords', 'Base e solo', 'No culto', 'Com a banda', 'Quatro por tempo']),
+    modulos: modulos(aulasGuitarra, 'guitarra', ['Primeiras notas', 'Power chords', 'Base e solo', 'No culto', 'Com a banda', 'Quatro por tempo', 'Tons menores']),
   },
   {
     id: 'baixo', instrumento: 'baixo', entrada: 'microfone',
     titulo: 'Baixo: a base da banda',
     descricao: 'Tocar a nota certa do acorde, junto com o bumbo. Use o amplificador perto do microfone.',
-    modulos: modulos(aulasBaixo, 'baixo', ['Cordas soltas e primeiras casas', 'A nota do acorde', 'Linhas de baixo', 'No culto', 'Com a banda', 'Quatro por tempo']),
+    modulos: modulos(aulasBaixo, 'baixo', ['Cordas soltas e primeiras casas', 'A nota do acorde', 'Linhas de baixo', 'No culto', 'Com a banda', 'Quatro por tempo', 'Tons menores']),
   },
   {
     id: 'bateria', instrumento: 'bateria', entrada: 'bateria',

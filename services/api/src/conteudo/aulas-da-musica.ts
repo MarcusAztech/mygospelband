@@ -15,12 +15,13 @@ export const ACORDES_DA_AULA: Partial<Record<InstrumentoEnsino, Record<string, s
   violao: {
     'violao-2-1': ['Em'], 'violao-2-2': ['C', 'G'], 'violao-2-3': ['D'], 'violao-2-4': ['Am', 'F'],
     'violao-4-1': ['Bm'], 'violao-4-2': ['D/F#', 'G/B'], 'violao-4-3': ['Cadd9', 'Em7', 'Dsus4'],
-    'violao-5-1': ['A', 'E'], 'violao-5-2': ['D7', 'G7', 'E7'],
+    'violao-5-1': ['A', 'E'], 'violao-5-2': ['D7', 'G7', 'E7'], 'violao-7-2': ['Dm'], 'violao-7-4': ['B7'],
   },
   teclado: {
     'teclado-2-1': ['C'], 'teclado-2-2': ['G', 'Am', 'F'], 'teclado-2-6': ['D', 'Em'],
     'teclado-4-1': ['Gsus4', 'Dsus4'], 'teclado-4-2': ['Cadd9', 'Em7'], 'teclado-4-3': ['D/F#', 'G/B'], 'teclado-4-4': ['A', 'Bm'],
     'teclado-5-1': ['E', 'F#m'], 'teclado-5-2': ['D7', 'G7'],
+    'teclado-7-2': ['Dm'], 'teclado-7-3': ['E7'], 'teclado-7-4': ['B7'],
   },
 };
 const COMPASSO_DA_AULA: Partial<Record<InstrumentoEnsino, Record<string, string>>> = {
@@ -29,6 +30,9 @@ const COMPASSO_DA_AULA: Partial<Record<InstrumentoEnsino, Record<string, string>
   guitarra: { '6/8': 'guitarra-4-4', '3/4': 'guitarra-5-1' },
   baixo: { '6/8': 'baixo-3-4', '3/4': 'baixo-4-5' },
   bateria: { '6/8': 'bateria-3-4', '3/4': 'bateria-4-5' },
+};
+const TOM_MENOR_DA_AULA: Partial<Record<InstrumentoEnsino, string>> = {
+  teclado: 'teclado-7-1', violao: 'violao-7-1', guitarra: 'guitarra-7-1', baixo: 'baixo-7-1', voz: 'voz-4-2',
 };
 /** A partir daqui, colcheias no chimbal começam a correr. */
 const BPM_CHIMBAL_PELA_METADE = 110;
@@ -58,7 +62,6 @@ export function aulasDaMusica(instrumento: InstrumentoEnsino, { tom, bpm, compas
   const doCompasso = compasso && COMPASSO_DA_AULA[instrumento]?.[compasso];
   if (doCompasso) motivos.set(doCompasso, `Esta música é em ${compasso}.`);
   if (instrumento === 'bateria' && bpm && bpm >= BPM_CHIMBAL_PELA_METADE && (compasso ?? '4/4') === '4/4') motivos.set('bateria-4-1', `Esta música é rápida: ${bpm} BPM.`);
-  if (instrumento === 'voz' && tom?.endsWith('m')) motivos.set('voz-4-2', `Esta música é em tom menor: ${tom}.`);
 
   const porAula = new Map<string, string[]>();
   for (const texto of new Set(cifra ?? [])) {
@@ -66,6 +69,10 @@ export function aulasDaMusica(instrumento: InstrumentoEnsino, { tom, bpm, compas
     if (aula) porAula.set(aula, [...(porAula.get(aula) ?? []), texto]);
   }
   for (const [aula, acordes] of [...porAula].sort(([a], [b]) => a.localeCompare(b))) motivos.set(aula, `Esta música tem ${juntar(acordes)}.`);
+
+  // Por último: quem ainda não faz os acordes da música começa por eles.
+  const doTomMenor = tom?.endsWith('m') && TOM_MENOR_DA_AULA[instrumento];
+  if (doTomMenor) motivos.set(doTomMenor, `Esta música é em tom menor: ${tom}.`);
 
   const niveis = new Map(TRILHAS.flatMap((t) => t.modulos.flatMap((m) => m.aulas.map((a) => [a.id, m.nivel] as const))));
   return [...motivos]

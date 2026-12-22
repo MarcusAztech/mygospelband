@@ -7,6 +7,8 @@ const PEQUENOS = {
   D: [null, null, null, 2, 3, 2],
   Em: [null, null, null, 4, 5, 3],
   C: [null, null, null, 5, 5, 3],
+  Am: [null, null, null, 2, 1, 0],
+  Bm: [null, null, null, 4, 3, 2],
 };
 const pequenos = (...nomes: (keyof typeof PEQUENOS)[]) => nomes.map((nome) => ({ nome, casas: PEQUENOS[nome] }));
 /** Os do tom de Lá, perto da casa 2. */
@@ -255,6 +257,42 @@ export const aulasGuitarra: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'batida', instrucao: 'Em dois tempos: 1, "a" do 1, "e" do 2. Repita no 3 e no 4.', bpm: 62, ...golpesDeMao('B..C..B.B..C..B.', 2, 4) },
       { id: 'b', tipo: 'batida', instrucao: 'Atravessando o compasso: 1, "a" do 1, "e" do 2, "i" do 3, 4 e "e" do 4.', bpm: 68, ...golpesDeMao('B..C..B..C..B.B.', 2, 4) },
+    ],
+  },
+  {
+    id: 'guitarra-7-1', titulo: 'Mi menor nas cordas finas', minutos: 9,
+    teoria: [
+      'Mi menor usa as mesmas notas de Sol maior. O que muda é onde a música descansa: em Em, e não em G.',
+      'Os acordes pequenos de Em, C, G e D você já toca. Faltam os do próprio tom menor: Am e Bm, com a mesma forma, duas casas à frente.',
+    ],
+    dica: 'Termine no Em e escute. Se deu vontade de parar ali, o tom é menor.',
+    exercicios: [
+      { id: 'a', tipo: 'cifras', instrucao: 'Em, C, G, D e volte para o Em.', afinacao, acordes: pequenos('Em', 'C', 'G', 'D', 'Em') },
+      { id: 'b', tipo: 'cifras', instrucao: 'Am, Bm, Em.', afinacao, acordes: pequenos('Am', 'Bm', 'Em') },
+    ],
+  },
+  {
+    id: 'guitarra-7-2', titulo: 'A pentatônica com cordas soltas', minutos: 9,
+    teoria: [
+      'Em Mi menor a pentatônica começa na corda solta: Mi, Sol, Lá, Si e Ré. É o mesmo desenho que você fez na casa 5, no começo do braço.',
+      'As cordas soltas continuam soando e enchem a introdução sem outro instrumento.',
+    ],
+    dica: 'Corda solta soa até alguém mandar parar. Encoste a mão quando a frase acabar.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Subindo: Mi, Sol, Lá, Si, Ré, Mi.', afinacao, notas: noBraco([6, 0], [6, 3], [5, 0], [5, 2], [4, 0], [4, 2]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Uma frase nas cordas finas: Mi, Ré, Si, Lá, Sol, Mi.', afinacao, notas: noBraco([1, 0], [2, 3], [2, 0], [3, 2], [3, 0], [4, 2]) },
+    ],
+  },
+  {
+    id: 'guitarra-7-3', titulo: 'A nota que chama o Mi', minutos: 9,
+    teoria: [
+      'Antes de voltar para o Em, a banda costuma tocar B7. Esse acorde tem o Ré#, que não está na pentatônica.',
+      'Enquanto o B7 soa, troque o Ré pelo Ré#. Ele fica uma casa antes do Mi e quer chegar nele.',
+    ],
+    dica: 'Ré# fora do B7 parece erro. Dentro dele, parece que você estudou.',
+    exercicios: [
+      { id: 'a', tipo: 'cordas', instrucao: 'Na 4ª corda: Mi, Ré#, Mi.', afinacao, notas: noBraco([4, 2], [4, 1], [4, 2]) },
+      { id: 'b', tipo: 'cordas', instrucao: 'Descendo até a nota que chama: Sol, Fá#, Mi, Ré#, Mi.', afinacao, notas: noBraco([3, 0], [4, 4], [4, 2], [4, 1], [4, 2]) },
     ],
   },
 ];
