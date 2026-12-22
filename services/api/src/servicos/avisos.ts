@@ -6,7 +6,7 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { cultos, membros } from '../db/esquema/index.js';
 import type { CargaPush, Push } from './push.js';
 import { substitutosDoCulto } from './sugestao.js';
-import { itensPorCulto } from './repertorios.js';
+import { repertoriosParaUsuario } from './repertorios.js';
 
 /** Fuso usado nos e-mails. As igrejas do piloto estão no horário de Brasília. */
 export const FUSO_AVISOS = 'America/Sao_Paulo';
@@ -170,7 +170,7 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
     let erro: string | null = null;
     try {
       if (a.tipo === 'recusou') a.substitutos = await substitutosParaRecusa(banco, a).catch(() => []);
-      if (a.tipo === 'lembrete') a.repertorio = await repertorioDoAviso(banco, a).catch(() => []);
+      if (a.tipo === 'lembrete') a.repertorio = await repertoriosParaUsuario(banco, a.usuario_id, [a.culto_id]).then((m) => m.get(a.culto_id) ?? []).catch(() => []);
       await o.enviador.enviar(mensagemDoAviso(a, o.urlPublica, o.segredo));
       enviados++;
       // Push é extra: se falhar, o e-mail já saiu.
@@ -198,20 +198,6 @@ async function substitutosParaRecusa(banco: Banco, a: AvisoReservado): Promise<s
       return ((await substitutosDoCulto(tx, a.culto_id, a.funcao)) ?? []).slice(0, 3).map((x) => x.nome);
     });
     if (nomes) return nomes;
-  }
-  return [];
-}
-
-/** Repertório do encontro do aviso, lido no contexto de quem recebe (achando a igreja do encontro entre as igrejas dessa pessoa). */
-async function repertorioDoAviso(banco: Banco, a: AvisoReservado): Promise<ItemRepertorio[]> {
-  const minhas = await comContexto(banco, { usuarioId: a.usuario_id }, (tx) =>
-    tx.select({ igrejaId: membros.igrejaId }).from(membros).where(eq(membros.usuarioId, a.usuario_id)));
-  for (const { igrejaId } of minhas) {
-    const itens = await comContexto(banco, { usuarioId: a.usuario_id, igrejaId }, async (tx) => {
-      const [c] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, a.culto_id));
-      return c ? (await itensPorCulto(tx, [a.culto_id])).get(a.culto_id) ?? [] : null;
-    });
-    if (itens) return itens;
   }
   return [];
 }

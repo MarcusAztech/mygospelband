@@ -80,6 +80,10 @@ describe.skipIf(!temBanco)('agenda das escalas', () => {
     for (const [dias, funcao] of [[3, 'Violão'], [10, 'Voz']] as const) {
       const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + dias * 86400_000).toISOString(), local: 'Templo' })).json().id;
       await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: membro, funcao });
+      if (dias === 3) {
+        const musicaId = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: 'Grande é o Senhor', origemDeclarada: 'teste' })).json().id as string;
+        expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto}/repertorio`, { itens: [{ musicaId, tom: 'G' }] })).statusCode).toBe(200);
+      }
     }
   });
   afterAll(async () => { await fechar?.(); });
@@ -94,6 +98,10 @@ describe.skipIf(!temBanco)('agenda das escalas', () => {
     expect(r.headers['content-type']).toContain('text/calendar');
     expect(r.body.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(r.body).toContain('SUMMARY:Violão · Agenda');
+    // O encontro com repertório já traz as músicas na descrição; o outro continua só com o link.
+    const corrido = r.body.replace(/\r\n /g, '');
+    expect(corrido).toContain('Repertório:\\n1. Grande é o Senhor (G)\\nLetra\\, cifra e escala: https://app.teste/culto/');
+    expect(corrido).toContain('Repertório e escala: https://app.teste/culto/');
     // O líder não está nessas escalas.
     const doLider = (await pedir(lider, 'POST', '/eu/agenda')).json().url;
     expect((await app.inject({ method: 'GET', url: caminho(doLider) })).body).not.toContain('BEGIN:VEVENT');

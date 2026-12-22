@@ -9,6 +9,8 @@ import { auditar } from '../servicos/auditoria.js';
 import {
   conferirAgenda, conferirAgendaIgreja, montarIcs, montarIcsIgreja, urlAgenda, urlAgendaIgreja, type EncontroAgenda, type EventoAgenda,
 } from '../servicos/agenda.js';
+import { repertoriosParaUsuario } from '../servicos/repertorios.js';
+import type { ItemRepertorio } from '@mgb/contratos';
 
 interface OpcoesRotasAgenda { segredo: string; urlPublica: string }
 const seguranca = [{ bearer: [] }];
@@ -33,6 +35,10 @@ export const rotasAgenda: FastifyPluginAsyncZod<OpcoesRotasAgenda> = async (app,
       return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Agenda não encontrada. Gere um link novo no app, em Perfil.' });
     }
     const eventos = await app.banco.execute<EventoAgenda & Record<string, unknown>>(sql`select * from mgb_agenda_do_usuario(${m[1]!})`);
+    // Repertório só dos próximos encontros: o passado não precisa e a leitura passa pelo RLS de cada igreja.
+    const proximos = eventos.rows.filter((e) => new Date(e.data).getTime() > Date.now() - 6 * 3600_000).map((e) => e.culto_id);
+    const repertorios = await repertoriosParaUsuario(app.banco, m[1]!, [...new Set(proximos)]).catch(() => new Map<string, ItemRepertorio[]>());
+    for (const e of eventos.rows) e.repertorio = repertorios.get(e.culto_id);
     return res.type('text/calendar; charset=utf-8').header('cache-control', 'private, max-age=300')
       .send(montarIcs(u.nome, eventos.rows, urlPublica));
   });

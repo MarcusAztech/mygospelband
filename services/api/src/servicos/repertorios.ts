@@ -1,6 +1,6 @@
 import { minhasMinistracoes, podeMontarRepertorio, type DefinirRepertorio, type ItemRepertorio, type PapelMembro, type Repertorio } from '@mgb/contratos';
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import type { Transacao } from '../db/cliente.js';
+import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { PAPEIS_GESTAO } from './acesso.js';
 import { listarCultos } from './ministerio.js';
 import { cultos, membros, musicas, musicaVersoes, repertorioItens, repertorios, usuarios } from '../db/esquema/index.js';
@@ -25,6 +25,24 @@ async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio 
     .where(filtro)
     .orderBy(asc(repertorioItens.ordem));
   return linhas.map(({ canta, ...l }) => ({ ...l, canta: canta?.id && canta.nome ? { id: canta.id, nome: canta.nome } : null }));
+}
+
+/**
+ * Repertórios de vários encontros, lidos no contexto de uma pessoa (para avisos e agenda, que rodam fora de uma requisição).
+ * Passa por cada igreja da pessoa e respeita o RLS: só volta o que ela já poderia ver no app.
+ */
+export async function repertoriosParaUsuario(banco: Banco, usuarioId: string, cultoIds: string[]): Promise<Map<string, ItemRepertorio[]>> {
+  const todos = new Map<string, ItemRepertorio[]>();
+  if (!cultoIds.length) return todos;
+  const minhas = await comContexto(banco, { usuarioId }, (tx) =>
+    tx.select({ igrejaId: membros.igrejaId }).from(membros).where(eq(membros.usuarioId, usuarioId)));
+  for (const { igrejaId } of minhas) {
+    const faltam = cultoIds.filter((id) => !todos.has(id));
+    if (!faltam.length) break;
+    const daIgreja = await comContexto(banco, { usuarioId, igrejaId }, (tx) => itensPorCulto(tx, faltam));
+    for (const [id, itens] of daIgreja) if (itens.length) todos.set(id, itens);
+  }
+  return todos;
 }
 
 export async function itensPorCulto(tx: Transacao, cultoIds: string[]): Promise<Map<string, ItemRepertorio[]>> {
