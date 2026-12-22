@@ -62,7 +62,7 @@ export default function PaginaMusica() {
             : <CartaoVersao key={v.id} versao={v} editar={v.daIgreja ? () => setEditando(v.id) : undefined}
                 anexos={v.daIgreja && (
                   <>
-                    <LetraDaVersao versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
+                    <LetraDaVersao versao={v} musicaId={m.id} titulo={m.titulo} autores={m.autores} token={token} igrejaId={igrejaId} lider={lider} />
                     <TomPorVoz versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} />
                     <PartiturasDaVersao versaoId={v.id} musicaId={m.id} token={token} igrejaId={igrejaId} lider={lider} />
                   </>
