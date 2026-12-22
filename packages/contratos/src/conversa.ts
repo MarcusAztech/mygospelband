@@ -17,8 +17,14 @@ export const PaginaConversa = z.object({
   itens: z.array(MensagemConversa), antes: z.string().nullable(),
   /** Quem a pessoa silenciou nesta igreja: as mensagens deles não vêm em `itens`. */
   silenciados: z.array(z.object({ id: z.uuid(), nome: z.string() })).default([]),
+  /** Se esta conversa avisa no celular de quem lê. Nulo: a pessoa não é do ministério (a liderança lê, mas não recebe aviso). */
+  avisoNoCelular: z.boolean().nullable().optional(),
 });
 export type PaginaConversa = z.infer<typeof PaginaConversa>;
+
+/** Ligar ou desligar o aviso no celular de uma conversa (as mensagens continuam chegando na conversa). */
+export const AvisoDaConversa = z.object({ ligado: z.boolean() });
+export type AvisoDaConversa = z.infer<typeof AvisoDaConversa>;
 
 export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000) });
 export type EnviarMensagem = z.infer<typeof EnviarMensagem>;

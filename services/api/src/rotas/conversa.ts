@@ -1,10 +1,10 @@
 import {
-  DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
+  AvisoDaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { comContexto } from '../db/cliente.js';
+import { comContexto, type Transacao } from '../db/cliente.js';
 import { conversaDenuncias, conversaMensagens, conversaSilenciados, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { lerConversa, listarConversas, listarDenuncias, podeConversar, umaMensagem } from '../servicos/conversa.js';
@@ -49,10 +49,33 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const eu = { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel) };
-    const r = await comContexto(app.banco, ctx, async (tx) => (await podeConversar(tx, req.params.ministerioId)
-      ? lerConversa(tx, req.params.ministerioId, eu, req.query) : null));
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      if (!(await podeConversar(tx, req.params.ministerioId))) return null;
+      const [minha] = await minhaVaga(tx, req.params.ministerioId, ctx.usuarioId);
+      return { ...(await lerConversa(tx, req.params.ministerioId, eu, req.query)), avisoNoCelular: minha ? !minha.muda : null };
+    });
     if (!r) return res.code(404).send(naoEncontrada);
     return r;
+  });
+
+  app.put('/igrejas/:igrejaId/ministerios/:ministerioId/conversa/aviso', {
+    schema: {
+      summary: 'Ligar ou desligar o aviso no celular desta conversa',
+      description: 'Só para quem é do ministério. As mensagens continuam na conversa; só o aviso no celular para. Vale para todos os aparelhos.',
+      tags: ['ministério'], operationId: 'avisoDaConversa', security: seguranca,
+      params: ParamMinisterio, body: AvisoDaConversa, response: { 200: AvisoDaConversa, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const [minha] = await minhaVaga(tx, req.params.ministerioId, ctx.usuarioId);
+      if (!minha) return false;
+      await tx.update(ministerioMembros).set({ conversaMuda: !req.body.ligado }).where(eq(ministerioMembros.id, minha.id));
+      return true;
+    });
+    if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Você não faz parte deste ministério.' });
+    return { ligado: req.body.ligado };
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {
@@ -76,7 +99,8 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       const avisar = !anterior || Date.now() - new Date(anterior.criado_em).getTime() > SILENCIO_MS;
       const para = avisar ? (await tx.select({ id: membros.usuarioId }).from(ministerioMembros)
         .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
-        .where(eq(ministerioMembros.ministerioId, req.params.ministerioId))).map((p) => p.id).filter((id) => id !== ctx.usuarioId) : [];
+        .where(and(eq(ministerioMembros.ministerioId, req.params.ministerioId), eq(ministerioMembros.conversaMuda, false))))
+        .map((p) => p.id).filter((id) => id !== ctx.usuarioId) : [];
       // Quem silenciou esta pessoa também não quer o aviso dela.
       const calados = para.length ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
       const [min] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
@@ -221,3 +245,10 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     return res.code(204).send(null);
   });
 };
+
+/** A linha da pessoa no ministério (se ela participa), com o aviso da conversa. */
+function minhaVaga(tx: Transacao, ministerioId: string, usuarioId: string) {
+  return tx.select({ id: ministerioMembros.id, muda: ministerioMembros.conversaMuda }).from(ministerioMembros)
+    .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
+    .where(and(eq(ministerioMembros.ministerioId, ministerioId), eq(membros.usuarioId, usuarioId)));
+}

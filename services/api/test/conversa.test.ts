@@ -177,4 +177,24 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await pedir(bia, 'DELETE', `/igrejas/${igreja}/silenciados/${daAna}`)).statusCode).toBe(204);
     expect(await textos(bia)).toContain('Bia não ouve');
   });
+
+  it('quem desliga o aviso da conversa continua lendo, mas não recebe push dela', async () => {
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const membro = async (t: string) => { const id = (await pedir(t, 'GET', '/eu')).json().usuario.id; return membros.find((m) => m.usuarioId === id)!.id; };
+    const quieto = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: `Madrugada ${rodada}` })).json().id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${quieto}/membros`, {
+      membros: [{ membroId: await membro(ana), instrumentos: ['violao'] }, { membroId: await membro(bia), instrumentos: ['voz'] }] });
+    const url = `/igrejas/${igreja}/ministerios/${quieto}/conversa`;
+    expect((await pedir(bia, 'GET', url)).json().avisoNoCelular).toBe(true);
+    expect((await pedir(lider, 'GET', url)).json().avisoNoCelular).toBeNull(); // liderança lê, mas não é do ministério
+    expect((await pedir(lider, 'PUT', `${url}/aviso`, { ligado: false })).statusCode).toBe(404);
+    expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false })).json()).toEqual({ ligado: false });
+    expect((await pedir(bia, 'GET', url)).json().avisoNoCelular).toBe(false);
+    const antes = push.enviados.length;
+    await pedir(ana, 'POST', url, { texto: 'Alguém tem cabo P10 sobrando?' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.length).toBe(antes);
+    expect((await pedir(bia, 'GET', url)).json().itens.map((m: { texto: string }) => m.texto)).toEqual(['Alguém tem cabo P10 sobrando?']);
+    expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true })).json()).toEqual({ ligado: true });
+  });
 });

@@ -79,9 +79,26 @@ export default function TelaConversa() {
     },
   });
 
+  const aviso = useMutation({
+    mutationFn: (ligado: boolean) => api.avisoDaConversa(token!, igrejaId!, ministerioId, ligado),
+    onSuccess: (r) => cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, avisoNoCelular: r.ligado } : v),
+  });
+  const avisando = aviso.isPending ? aviso.variables : q.data?.avisoNoCelular;
+
   return (
     <View style={estilos.tela}>
-      <Stack.Screen options={{ headerShown: true, title: nome, headerLeft: () => <BotaoVoltar para="/conversas" /> }} />
+      <Stack.Screen options={{
+        headerShown: true, title: nome, headerLeft: () => <BotaoVoltar para="/conversas" />,
+        // Só quem é do ministério recebe aviso desta conversa no celular.
+        headerRight: avisando == null ? undefined : () => (
+          <Pressable accessibilityRole="switch" aria-checked={avisando} onPress={() => aviso.mutate(!avisando)}
+            accessibilityLabel={avisando ? 'Desligar o aviso desta conversa no celular' : 'Ligar o aviso desta conversa no celular'}
+            style={{ paddingHorizontal: 12 }}>
+            <Text style={{ fontSize: 20 }}>{avisando ? '🔔' : '🔕'}</Text>
+          </Pressable>
+        ),
+      }} />
+      {avisando === false && <Texto suave>{'  🔕 Aviso desta conversa desligado no seu celular. Toque no sino para ligar.'}</Texto>}
       <ScrollView ref={rolagem} contentContainerStyle={estilos.lista}
         onContentSizeChange={() => { if (!mais.isPending) rolagem.current?.scrollToEnd({ animated: false }); }}>
         {q.isPending && <ActivityIndicator color={cores.primaria} />}
