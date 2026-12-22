@@ -1,0 +1,48 @@
+-- Banco "Nosso": 40 hinos em domínio público. Só dados, sem letra nem cifra.
+-- Autor, tradutor e compositor mortos até 1954 (Lei 9.610, art. 41 e 14), conferidos um a um em hymnary.org.
+INSERT INTO musicas (camada, titulo, autores, temas, origem_declarada, licenca)
+SELECT 'nosso', h.titulo, h.autores, h.temas,
+  'Domínio público. Cantor Cristão nº ' || h.numero || ', conferido em hymnary.org/hymn/CC1971/' || h.numero, 'dominio_publico'
+FROM (VALUES
+  (8, 'A Deus, supremo benfeitor', array['Thomas Ken', 'Sarah Poulton Kalley', 'Louis Bourgeois'], array['hino', 'adoracao']),
+  (9, 'Santo, Santo, Santo', array['Reginald Heber', 'João Gomes da Rocha', 'John Bacchus Dykes'], array['hino', 'adoracao']),
+  (14, 'Ao Deus de Abraão louvai', array['Thomas Olivers', 'Robert Hawkey Moreton'], array['hino', 'adoracao']),
+  (15, 'A Deus demos glória', array['Fanny Jane Crosby', 'Joseph Jones', 'William Howard Doane'], array['hino', 'celebracao']),
+  (27, 'Eis dos anjos a harmonia', array['Charles Wesley', 'Robert Hawkey Moreton', 'Felix Mendelssohn'], array['hino', 'natal']),
+  (30, 'Noite de Paz', array['Joseph Mohr', 'William Edwin Entzminger', 'Franz Xavier Gruber'], array['hino', 'natal']),
+  (39, 'A Ovelha Perdida', array['Elizabeth Clephane', 'Sarah Poulton Kalley', 'Ira David Sankey'], array['hino']),
+  (44, 'A Linda História', array['Francis Harold Rowley', 'Salomão Luiz Ginsburg', 'Peter Philip Bilhorn'], array['hino']),
+  (50, 'Contai-me a velha história', array['Katherine Hankey', 'Sarah Poulton Kalley', 'William Howard Doane'], array['hino']),
+  (56, 'A Jesus, o Rei da glória', array['Henry Francis Lyte', 'Salomão Luiz Ginsburg', 'Henry John Gauntlett'], array['hino', 'adoracao']),
+  (60, 'Saudai o nome de Jesus', array['Edward Perronet', 'Justus Henry Nelson', 'James Ellor'], array['hino', 'adoracao']),
+  (62, 'Nome Precioso', array['Lydia Baxter', 'Benjamin Rufino Duarte', 'William Howard Doane'], array['hino']),
+  (70, 'Nome Adorável', array['John Newton', 'Bernard de Clairvaux', 'Henry Maxwell Wright', 'Friedrich Silcher'], array['hino', 'adoracao']),
+  (74, 'Graças ao bom Salvador', array['Robert Reid Kalley', 'John Bacchus Dykes'], array['hino']),
+  (82, 'O Gólgota', array['Cecil Frances Alexander', 'João Gomes da Rocha', 'Richard Storrs Willis'], array['hino', 'cruz']),
+  (86, 'Oh! que tão precioso sangue', array['Henry Maxwell Wright', 'Ethelbert William Bullinger'], array['hino', 'cruz']),
+  (89, 'O Poder do Sangue', array['Lewis Edgar Jones', 'Salomão Luiz Ginsburg'], array['hino', 'cruz']),
+  (101, 'Cristo já ressuscitou', array['Charles Wesley', 'Henry Maxwell Wright'], array['hino', 'pascoa']),
+  (105, 'Jesus sendo meu, sou muito feliz', array['Robert Reid Kalley', 'William Croft'], array['hino']),
+  (113, 'O Dia Glorioso', array['Ira David Sankey', 'Henry Maxwell Wright'], array['hino']),
+  (116, 'Vem, Espírito divino, grande ensinador', array['Fanny Jane Crosby', 'Sarah Poulton Kalley', 'William Howard Doane'], array['hino', 'espirito_santo']),
+  (118, 'Santo Espírito', array['Sarah Poulton Kalley', 'Melchior Teschner'], array['hino', 'espirito_santo']),
+  (126, 'Louvai', array['Fanny Jane Crosby', 'Salomão Luiz Ginsburg', 'Chester G. Allen'], array['hino', 'celebracao']),
+  (127, 'Jesus Bondoso', array['Manuel Antônio de Menezes', 'Ira David Sankey'], array['hino']),
+  (132, 'Fonte Tu de toda bênção', array['Robert Robinson', 'Justus Henry Nelson', 'John Wyeth'], array['hino']),
+  (135, 'Louvamos-Te, ó Deus', array['William Paton MacKay', 'James Theodore Houston', 'John Jenkins Husband'], array['hino', 'celebracao']),
+  (137, 'O Pão da Vida', array['Mary Artemisia Lathbury', 'Henry Maxwell Wright', 'William Fiske Sherwin'], array['hino']),
+  (139, 'Dia do Senhor', array['John Newton', 'George Benjamin Nind', 'Thomas Hastings'], array['hino']),
+  (147, 'Obediência no Batismo', array['Salomão Luiz Ginsburg', 'Lowell Mason'], array['hino']),
+  (148, 'Bendita a hora de oração', array['William W. Walford', 'Theodoro Rodrigues Teixeira', 'William Batchelder Bradbury'], array['hino', 'oracao']),
+  (152, 'Pastor Divino', array['Dorothy Ann Thrupp', 'Sarah Poulton Kalley', 'William Batchelder Bradbury'], array['hino', 'oracao']),
+  (168, 'Chuvas de Bênçãos', array['Daniel Webster Whittle', 'Salomão Luiz Ginsburg', 'James McGranahan'], array['hino']),
+  (169, 'Mais de Cristo', array['Eliza Edmunds Hewitt', 'Henry Maxwell Wright', 'John Robson Sweney'], array['hino']),
+  (171, 'Aviva-nos, Senhor', array['Albert Midlane', 'Fanny Jane Crosby', 'Salomão Luiz Ginsburg', 'William Howard Doane'], array['hino', 'oracao']),
+  (174, 'Faça-se a Luz', array['John Marriott', 'João Gomes da Rocha', 'Lowell Mason'], array['hino', 'missoes']),
+  (176, 'Tempo de Ser Santo', array['William Dunn Longstaff', 'Salomão Luiz Ginsburg', 'George Coles Stebbins'], array['hino']),
+  (187, 'Teus Pecados', array['Fanny Jane Crosby', 'William Edwin Entzminger', 'William Howard Doane'], array['hino']),
+  (370, 'Crendo em Cristo', array['Fanny Jane Crosby', 'William Edwin Entzminger', 'George Coles Stebbins'], array['hino']),
+  (398, 'Sou Feliz', array['Horatio Gates Spafford', 'William Edwin Entzminger', 'Philip Paul Bliss'], array['hino']),
+  (471, 'Vitorioso', array['Fanny Jane Crosby', 'Salomão Luiz Ginsburg', 'John Robson Sweney'], array['hino'])
+) AS h(numero, titulo, autores, temas)
+WHERE NOT EXISTS (SELECT 1 FROM musicas m WHERE m.camada = 'nosso' AND m.titulo = h.titulo);
