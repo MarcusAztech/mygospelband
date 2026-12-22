@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -35,6 +35,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function Acompanhar() {
   const { id, igrejaId } = useLocalSearchParams<{ id: string; igrejaId: string }>();
   const { token } = useSessao();
+  const router = useRouter();
   const cultos = useQuery({ queryKey: ['cultos', igrejaId], queryFn: () => api.cultos(token!, igrejaId), enabled: !!token });
   const letras = useQuery({ queryKey: ['letras-culto', igrejaId, id], queryFn: () => api.letrasDoCulto(token!, igrejaId, id), enabled: !!token });
   const partituras = useQuery({ queryKey: ['partituras-culto', igrejaId, id], queryFn: () => api.partiturasDoCulto(token!, igrejaId, id), enabled: !!token });
@@ -186,6 +187,7 @@ export default function Acompanhar() {
         </View>
         {letra && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}
         {proxima && !seguindo && <Botao secundario titulo={`Próxima: ${proxima.titulo}`} onPress={() => setNaMao(proxima.ordem)} />}
+        <View style={{ alignItems: 'flex-start' }}><Acao titulo="Pediram uma fora da lista?" rotulo="Abrir a cifra de uma música fora da lista" aoTocar={() => router.push({ pathname: '/tocar', params: { igrejaId } })} /></View>
         {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}
       </ScrollView>
     </View>

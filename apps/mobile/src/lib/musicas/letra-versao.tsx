@@ -1,8 +1,9 @@
 import type { Letra, LetraAnterior, Musica, VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
-import { api, ErroApi } from '../api';
+import { api } from '../api';
 import { Botao, Campo } from '../campos';
 import { Texto } from '../componentes';
 import { dataBonita } from '../datas';
@@ -10,6 +11,7 @@ import { SeletorTom } from '../seletor-tom';
 import { cores, espaco } from '../tema';
 import { baixar } from '../baixar';
 import { escolherArquivo, temArquivos } from './arquivo-partitura';
+import { buscarLetra } from './buscar-letra';
 import { Acao, Aviso, paraVersao, rascunhoDaVersao, Rotulo } from './campos-musica';
 import { ehChordPro, gravarChordPro, lerArquivoDeCifra, lerChordPro, nomeDeArquivo, TAMANHO_MAXIMO_CIFRA } from './chordpro';
 import { guardarNaAba, lerDaAba, tirarDaAba } from './guardar-na-aba';
@@ -38,16 +40,11 @@ function MapaPelaCifra({ versao, musicaId, igrejaId, token, conteudo, aoGuardar 
   );
 }
 
-const semLetra = (e: unknown) => {
-  if (e instanceof ErroApi && e.status === 404) return null;
-  throw e;
-};
-
 /** Letra já escrita em outra versão da mesma música: só preenche o editor, quem salva confere e declara de novo. */
 function DeOutraVersao({ versao, outras, musicaId, igrejaId, token, aoUsar }: Pick<Props, 'versao' | 'outras' | 'musicaId' | 'igrejaId' | 'token'> & { aoUsar: (l: Letra, nome: string) => void }) {
   const letras = useQuery({
     queryKey: ['letras-das-outras', igrejaId, versao.id, outras.map((v) => v.id)], enabled: outras.length > 0, gcTime: 0,
-    queryFn: () => Promise.all(outras.slice(0, 5).map(async (v) => ({ nome: v.nome, letra: await api.letra(token, igrejaId, musicaId, v.id).catch(semLetra) }))),
+    queryFn: () => Promise.all(outras.slice(0, 5).map(async (v) => ({ nome: v.nome, letra: await buscarLetra(token, igrejaId, musicaId, v.id) }))),
   });
   const prontas = (letras.data ?? []).flatMap(({ nome, letra }) => (letra?.conteudo && !letra.retirada ? [{ nome, letra }] : []));
   return prontas.map(({ nome, letra }) => <Acao key={letra.versaoId} titulo={`Aproveitar a letra de ${nome}`} aoTocar={() => aoUsar(letra, nome)} />);
@@ -88,6 +85,7 @@ function Anteriores({ versao, musicaId, igrejaId, token, aoUsar }: Pick<Props, '
 export function LetraDaVersao(props: Props) {
   const { versao, musicaId, titulo, autores, igrejaId, token, lider } = props;
   const cliente = useQueryClient();
+  const router = useRouter();
   const chave = ['letra', igrejaId, versao.id];
   const [aberta, setAberta] = useState(false);
   const [editando, setEditando] = useState(false);
@@ -96,8 +94,8 @@ export function LetraDaVersao(props: Props) {
   const [voltar, setVoltar] = useState<LetraAnterior | null>(null);
   const letra = useQuery({
     queryKey: chave, enabled: aberta,
-    // Sem letra ainda não é erro: é o convite para escrever.
-    queryFn: () => api.letra(token, igrejaId, musicaId, versao.id).catch(semLetra),
+    // Sem letra ainda é o convite para escrever.
+    queryFn: () => buscarLetra(token, igrejaId, musicaId, versao.id),
   });
   const guardar = (l: Letra | null) => {
     cliente.setQueryData(chave, l);
@@ -126,6 +124,7 @@ export function LetraDaVersao(props: Props) {
       <MapaPelaCifra versao={versao} musicaId={musicaId} igrejaId={igrejaId} token={token} conteudo={l.conteudo ?? ''} aoGuardar={props.aoGuardarMusica} />
       {apagar.isError && <Aviso>{apagar.error.message}</Aviso>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
+        <Acao titulo="Abrir em tela cheia" aoTocar={() => router.push({ pathname: '/tocar', params: { igrejaId, musica: musicaId, versao: versao.id } })} />
         <Acao titulo="Editar letra" aoTocar={() => setEditando(true)} />
         <Acao titulo={anteriores ? 'Fechar as anteriores' : 'Como estava antes'} aoTocar={() => setAnteriores((a) => !a)} />
         {temArquivos && <Acao titulo="Baixar em ChordPro" aoTocar={baixarCifra} />}
