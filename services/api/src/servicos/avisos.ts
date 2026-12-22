@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { linhasDoRepertorio, type ItemRepertorio } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import type { Banco } from '../db/cliente.js';
@@ -264,4 +265,27 @@ export function mensagensDeCobranca(o: {
         + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`,
     };
   });
+}
+
+/** A liderança avisa a escala de que o repertório está pronto (ou mudou). Um e-mail por pessoa. */
+export function mensagensDoRepertorio(o: {
+  igreja: string;
+  culto: { id: string; data: Date | string; local: string | null; tipo_evento: 'culto' | 'ensaio' | 'evento'; titulo: string | null };
+  repertorio: ItemRepertorio[];
+  pessoas: { usuario_id: string; email: string; nome: string }[];
+  urlPublica: string;
+  segredo: string;
+}): Mensagem[] {
+  const chamar = comoChamar(o.culto);
+  const quando = dataPorExtenso(o.culto.data);
+  const base = o.urlPublica.replace(/\/$/, '');
+  const porPessoa = new Map(o.pessoas.map((p) => [p.usuario_id, p]));
+  return [...porPessoa.values()].map((p) => ({
+    para: p.email,
+    assunto: `Repertório ${chamar.no.replace(/^no /, 'do ')}: ${quando}`,
+    texto: `Oi, ${p.nome.split(' ')[0]}!\n\nO repertório ${chamar.no.replace(/^no /, 'do ')} da ${o.igreja} está pronto para ensaiar.\n\n`
+      + `Quando: ${quando}${o.culto.local ? `\nOnde: ${o.culto.local}` : ''}\n\n${linhasDoRepertorio(o.repertorio).join('\n')}\n\n`
+      + `Letra, cifra e treino de cada música no app: ${base}/culto/${o.culto.id}`
+      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+  }));
 }

@@ -198,6 +198,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/equipes/${equipeId}`, z.null(), { metodo: 'DELETE', token }),
   escalarEquipe: (token: string, igrejaId: string, cultoId: string, equipeId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/equipe/${equipeId}`, EquipeEscalada, { metodo: 'POST', token }),
+  avisarRepertorio: (token: string, igrejaId: string, cultoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/repertorio/avisar`, CobrancaEscala, { metodo: 'POST', token }),
   cobrarEscala: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/cobrar`, CobrancaEscala, { metodo: 'POST', token }),
   apagarIndisponibilidade: (token: string, igrejaId: string, id: string) =>
