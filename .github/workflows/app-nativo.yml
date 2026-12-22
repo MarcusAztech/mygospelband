@@ -1,0 +1,80 @@
+name: App nativo
+
+# Gera o app Android e iOS sem conta de loja, para saber que ele compila. O APK serve para testar num celular Android.
+# Roda quando muda o que afeta a parte nativa, ou à mão em Actions.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - apps/mobile/app.json
+      - apps/mobile/package.json
+      - apps/mobile/assets/**
+      - .github/workflows/app-nativo.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-nativo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mgb/contratos --filter @mgb/protocolo build
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/mobile
+      - run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: apps/mobile/android
+      - name: Conferir versão do Android e permissões
+        working-directory: apps/mobile/android/app/build/outputs/apk/release
+        run: |
+          ferramenta=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          "$ferramenta" dump badging app-release.apk | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission)" | tee resumo.txt
+          grep -q "targetSdkVersion:'36'" resumo.txt
+          ! grep -E "RECORD_AUDIO|EXTERNAL_STORAGE|SYSTEM_ALERT_WINDOW" resumo.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mygospelband-android
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 14
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mgb/contratos --filter @mgb/protocolo build
+      - run: npx expo prebuild --platform ios --no-install
+        working-directory: apps/mobile
+      - run: pod install
+        working-directory: apps/mobile/ios
+      - name: Compilar para o simulador, sem assinatura
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -version
+          xcodebuild -workspace *.xcworkspace -scheme MyGospelBand -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO build -quiet

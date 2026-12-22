@@ -351,6 +351,13 @@
       "when": 1797918586142,
       "tag": "0049_avisos_aula",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797918646142,
+      "tag": "0050_excluir_conta",
+      "breakpoints": true
     }
   ]
 }

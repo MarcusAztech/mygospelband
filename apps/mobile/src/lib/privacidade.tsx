@@ -1,0 +1,16 @@
+import { Linking } from 'react-native';
+import { API_URL } from './api';
+import { Botao } from './campos';
+
+/** As páginas ficam na API, abertas sem login: são os mesmos endereços que as lojas pedem. */
+const abrir = (caminho: '/privacidade' | '/termos') =>
+  void Linking.openURL(`${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}${caminho}`);
+
+export function PrivacidadeETermos() {
+  return (
+    <>
+      <Botao secundario titulo="Política de privacidade" onPress={() => abrir('/privacidade')} />
+      <Botao secundario titulo="Termos de uso" onPress={() => abrir('/termos')} />
+    </>
+  );
+}

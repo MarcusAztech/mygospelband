@@ -27,6 +27,8 @@ const app = await criarApp({
   pastaWeb: config.pastaWeb && existsSync(config.pastaWeb) ? config.pastaWeb : undefined,
   log: true,
   urlPublica: config.urlPublica,
+  responsavel: config.responsavel,
+  contaDeRevisao: config.contaDeRevisao ?? undefined,
   avisos: config.avisos ? {} : undefined,
   professor: config.professor ? { ...config.professor, ia: new ProfessorClaude(config.professor.chave) } : undefined,
 });

@@ -17,6 +17,8 @@ import type { Buscar } from './servicos/links.js';
 import type { Professor } from './servicos/professor.js';
 import { rotasMcp } from './mcp/servidor.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasConta } from './rotas/conta.js';
+import { rotasLegal } from './rotas/legal.js';
 import { rotasAgenda } from './rotas/agenda.js';
 import { rotasAvisos } from './rotas/avisos.js';
 import { iniciarAvisos } from './servicos/avisos.js';
@@ -47,7 +49,7 @@ import { rotasTreino } from './rotas/treino.js';
 import { rotasConvidado } from './rotas/convidado.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
 import { rotasSaude } from './rotas/saude.js';
-import { VERSAO } from './config.js';
+import { VERSAO, type Responsavel } from './config.js';
 
 export interface OpcoesApp {
   banco: Banco;
@@ -67,6 +69,10 @@ export interface OpcoesApp {
   pastaWeb?: string;
   /** Endereço público do app, usado nos links dos e-mails e da agenda. */
   urlPublica?: string;
+  /** Nome e contato de quem responde pelos dados, para as páginas de privacidade e termos. */
+  responsavel?: Responsavel;
+  /** Conta que entra com código fixo, para a revisão das lojas. */
+  contaDeRevisao?: { email: string; codigo: string };
   /** Liga o envio dos avisos da escala (padrão: a cada minuto). */
   avisos?: { intervaloMs?: number };
   /** Notificações no aparelho. Sem `enviador`, usa o Web Push de verdade; `contato` vai para os serviços de push quando o app não tem endereço https. */
@@ -124,7 +130,10 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
     enviador: opcoes.enviador,
     limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
+    contaDeRevisao: opcoes.contaDeRevisao,
   });
+  await app.register(rotasConta, { prefix: '/v1' });
+  await app.register(rotasLegal, { responsavel: opcoes.responsavel ?? { nome: null, email: null } });
   await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink, buscarMusicas: opcoes.buscarMusicas });
   await app.register(rotasComunidade, { prefix: '/v1' });
 
