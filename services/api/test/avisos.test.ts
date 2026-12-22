@@ -164,6 +164,9 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
   it('quando alguém recusa, a liderança recebe um aviso (depois de 2 minutos, uma vez só)', async () => {
     const emailLider = `aviso-lider-${rodada}@exemplo.com`;
     const doLider = () => enviador.mensagens.filter((m) => m.para === emailLider);
+    // A liderança toca baixo e está livre: o aviso já diz quem pode.
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/eu/instrumentos`, { instrumentos: ['baixo'] })).statusCode).toBe(200);
+    const nomeLider = (await pedir(lider, 'GET', '/eu')).json().usuario.nome as string;
     const e = await escalar(70, 1);
     expect((await pedir(musico, 'POST', `/igrejas/${igreja}/escalas/${e}/confirmacao`, { confirmacao: 'recusado' })).statusCode).toBe(200);
     await rodar();
@@ -179,6 +182,8 @@ describe.skipIf(!temBanco)('avisos da escala por e-mail', () => {
     expect(m.assunto).toMatch(/^aviso-musico-.* não pode tocar /);
     expect(m.texto).toContain('Achar substituto');
     expect(m.texto).toContain('Função: Baixo');
+    expect(m.texto).toContain(`Quem está livre e toca Baixo, pelo rodízio: ${nomeLider}.`);
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/eu/instrumentos`, { instrumentos: [] });
   });
 
   it('falha no envio volta a tentar depois', async () => {

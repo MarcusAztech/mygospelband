@@ -30,6 +30,8 @@ describe('notificação no aparelho', () => {
     expect(cargaDoAviso({ ...a, tipo: 'lembrete' })).toMatchObject({ titulo: 'Amanhã tem culto' });
     expect(cargaDoAviso({ ...a, tipo: 'lembrete' }).corpo).toContain('Chegar às 18:00');
     expect(cargaDoAviso({ ...a, tipo: 'recusou', quem: 'Rui' })).toMatchObject({ titulo: 'Rui não pode tocar', url: '/culto/c1' });
+    expect(cargaDoAviso({ ...a, tipo: 'recusou', quem: 'Rui' }).corpo).toMatch(/Toque para achar substituto\.$/);
+    expect(cargaDoAviso({ ...a, tipo: 'recusou', quem: 'Rui', substitutos: ['Bia Souza', 'Caio'] }).corpo).toMatch(/\. Quem pode: Bia, Caio\.$/);
   });
 });
 

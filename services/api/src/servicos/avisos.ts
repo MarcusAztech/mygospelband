@@ -1,9 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fraseDaChegada, linhasDoRepertorio, type ItemRepertorio } from '@mgb/contratos';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
-import type { Banco } from '../db/cliente.js';
+import { comContexto, type Banco } from '../db/cliente.js';
+import { cultos, membros } from '../db/esquema/index.js';
 import type { CargaPush, Push } from './push.js';
+import { substitutosDoCulto } from './sugestao.js';
 
 /** Fuso usado nos e-mails. As igrejas do piloto estão no horário de Brasília. */
 export const FUSO_AVISOS = 'America/Sao_Paulo';
@@ -29,6 +31,8 @@ export interface AvisoReservado {
   /** Minutos antes em que a equipe chega e recado da liderança. */
   chegada_min?: number | null;
   observacao?: string | null;
+  /** No aviso "recusou": quem está livre e toca a função, pelo rodízio (até 3 nomes). */
+  substitutos?: string[];
 }
 
 /** Como o e-mail chama o encontro: "culto", "ensaio", "evento" ou o nome entre aspas. */
@@ -92,6 +96,7 @@ export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: 
       para: a.email,
       assunto: `${a.quem} não pode tocar ${quando}`,
       texto: `Oi, ${primeiro}!\n\n${a.quem} avisou que não pode ir ${chamar.ao} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
+        + (a.substitutos?.length ? `Quem está livre e toca ${a.funcao}, pelo rodízio: ${a.substitutos.join(', ')}.\n\n` : '')
         + `No app, abra ${chamar.curto.startsWith('“') ? chamar.curto : `o ${chamar.curto}`} e toque em "Achar substituto": ele mostra quem está livre e toca ${a.funcao}, pelo rodízio.\n${l.culto}${rodape}`,
     };
   }
@@ -127,7 +132,8 @@ export function cargaDoAviso(a: AvisoReservado, segredo?: string): CargaPush {
   const chamar = comoChamar(a);
   const etiqueta = `escala-${a.escala_id}`;
   if (a.tipo === 'recusou') {
-    return { titulo: `${a.quem} não pode tocar`, corpo: `${a.funcao} ${chamar.no}, ${quando}. Toque para achar substituto.`, url: `/culto/${a.culto_id}`, etiqueta: `recusou-${a.escala_id}` };
+    const quemPode = a.substitutos?.length ? ` Quem pode: ${a.substitutos.map((n) => n.split(' ')[0]).join(', ')}.` : ' Toque para achar substituto.';
+    return { titulo: `${a.quem} não pode tocar`, corpo: `${a.funcao} ${chamar.no}, ${quando}.${quemPode}`, url: `/culto/${a.culto_id}`, etiqueta: `recusou-${a.escala_id}` };
   }
   // Responder sem abrir o app: os botões fazem POST no mesmo link assinado do e-mail.
   const acoes = segredo ? (['confirmado', 'recusado'] as const).map((r) => ({
@@ -158,6 +164,7 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
   for (const a of r.rows) {
     let erro: string | null = null;
     try {
+      if (a.tipo === 'recusou') a.substitutos = await substitutosParaRecusa(banco, a).catch(() => []);
       await o.enviador.enviar(mensagemDoAviso(a, o.urlPublica, o.segredo));
       enviados++;
       // Push é extra: se falhar, o e-mail já saiu.
@@ -169,6 +176,24 @@ export async function rodarAvisos(banco: Banco, o: OpcoesAvisos): Promise<number
     await banco.execute(sql`select mgb_avisos_resultado(${a.aviso_id}, ${erro})`);
   }
   return enviados;
+}
+
+/**
+ * Para o aviso "recusou": até 3 pessoas livres que tocam a função, no contexto de quem recebe (a liderança),
+ * achando a igreja do encontro entre as igrejas dessa pessoa.
+ */
+async function substitutosParaRecusa(banco: Banco, a: AvisoReservado): Promise<string[]> {
+  const minhas = await comContexto(banco, { usuarioId: a.usuario_id }, (tx) =>
+    tx.select({ igrejaId: membros.igrejaId }).from(membros).where(eq(membros.usuarioId, a.usuario_id)));
+  for (const { igrejaId } of minhas) {
+    const nomes = await comContexto(banco, { usuarioId: a.usuario_id, igrejaId }, async (tx) => {
+      const [c] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, a.culto_id));
+      if (!c) return null;
+      return ((await substitutosDoCulto(tx, a.culto_id, a.funcao)) ?? []).slice(0, 3).map((x) => x.nome);
+    });
+    if (nomes) return nomes;
+  }
+  return [];
 }
 
 /** Roda os avisos a cada minuto, sem sobrepor uma rodada na outra. Devolve a função que para. */
