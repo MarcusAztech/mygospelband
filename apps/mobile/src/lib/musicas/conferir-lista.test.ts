@@ -36,6 +36,13 @@ describe('conferir o repertório', () => {
     expect(conferirLista(itens(['N1', 'E', 'N2']), m, culto('x', 0), [])).toEqual([expect.stringMatching(/aprendendo N1 e N2/)]);
   });
 
+  it('avisa a emenda com troca de tom grande e a que não tem próxima', () => {
+    const com = (tons: string[], recados: string[]) => itens(['E', 'A']).map((i, n) => ({ ...i, tom: tons[n] ?? '', recado: recados[n] ?? '' }));
+    expect(conferirLista(com(['C', 'F#'], ['Emenda na próxima']), m, culto('x', 0), [])).toEqual(['E emenda em A, de C para F#. Combinem a passagem no ensaio.']);
+    expect(conferirLista(com(['C', 'D'], ['Emenda na próxima']), m, culto('x', 0), [])).toEqual([]);
+    expect(conferirLista(com(['C', 'D'], ['', 'Emenda na próxima']), m, culto('x', 0), [])).toEqual([expect.stringMatching(/última da lista/)]);
+  });
+
   it('não opina sobre ensaio', () => {
     expect(conferirLista(itens(['A', 'A']), m, culto('x', 0, [], 'ensaio'), [])).toEqual([]);
   });

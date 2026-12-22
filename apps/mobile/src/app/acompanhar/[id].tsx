@@ -12,7 +12,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
-import { emendaNaProxima } from '@/lib/musicas/combinados';
+import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
@@ -26,7 +26,7 @@ import { useTelaRemota } from '@/lib/musicas/telao-remoto';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
-import { passagem, semitons, tomComCapo } from '@/lib/tom';
+import { semitons, tomComCapo } from '@/lib/tom';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const TAMANHOS = [1, 1.25, 1.5, 1.8];
@@ -78,8 +78,7 @@ export default function Acompanhar() {
   }, [parteDaBanda, letra, peloTelao, fileiras, atual]);
   const tom = item?.tom ?? item?.versao?.tom ?? null;
   // Sem pausa até a próxima: quem toca precisa saber antes de chegar ao fim.
-  const emenda = !!proxima && emendaNaProxima(item?.recado);
-  const troca = emenda ? passagem(tom, proxima.tom ?? proxima.versao?.tom ?? null) : null;
+  const emenda = item ? textoDaEmenda(item, proxima) : null;
   // Sem saber o tom em que a cifra foi escrita, não dá para mudar os acordes com segurança.
   const podeCapo = !!letra && semitons(letra.tom, tom) !== null;
   // Cada música tem o seu capotraste, o mesmo escolhido no ensaio.
@@ -125,7 +124,7 @@ export default function Acompanhar() {
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
             <Text style={estilos.titulo} numberOfLines={1} accessibilityRole="header">{item?.titulo}</Text>
-            <Texto suave={!emenda} forte={emenda}>{proxima ? `${item?.canta ? `${item.canta.nome.split(' ')[0]} canta · ` : ''}${emenda ? 'Emenda em' : 'A seguir'}: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}${emenda && troca ? `, ${troca}` : ''}` : `${item?.canta ? `${item.canta.nome.split(' ')[0]} canta · ` : ''}Última música`}</Texto>
+            <Texto suave={!emenda} forte={!!emenda}>{`${item?.canta ? `${item.canta.nome.split(' ')[0]} canta · ` : ''}${emenda ?? (proxima ? `A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : 'Última música')}`}</Texto>
           </View>
           <View style={estilos.tom} accessibilityLabel={`Tom ${tom ?? 'não informado'}`}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>
         </View>

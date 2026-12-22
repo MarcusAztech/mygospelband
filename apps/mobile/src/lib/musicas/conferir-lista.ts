@@ -1,6 +1,8 @@
 import type { Culto, Musica } from '@mgb/contratos';
 import { dataBonita } from '../datas';
+import { passagem } from '../tom';
 import { andamentoDoBpm } from './andamento';
+import { emendaNaProxima } from './combinados';
 import { versaoPrincipal } from './dados';
 
 /** Pontos de atenção de um repertório ainda em montagem. São avisos: nada impede de salvar. */
@@ -9,7 +11,7 @@ const DIA = 86_400_000;
 const DIAS_PERTO = 14;
 const SEGUIDAS = 4;
 
-interface Item { musicaId: string; titulo: string; versaoId: string | null; cantaId: string | null }
+interface Item { musicaId: string; titulo: string; versaoId: string | null; cantaId: string | null; tom?: string; recado?: string }
 
 /** "A, B e C" */
 const juntar = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} e ${t[t.length - 1]}`);
@@ -57,6 +59,15 @@ export function conferirLista(itens: Item[], musicas: Map<string, Musica>, culto
 
   const aprendendo = itens.filter((i) => musicas.get(i.musicaId)?.situacao === 'aprendendo').map((i) => i.titulo);
   if (aprendendo.length > 1) avisos.push(`A banda ainda está aprendendo ${juntar(aprendendo)}. Mais de uma nova no mesmo dia pesa no ensaio.`);
+
+  itens.forEach((i, n) => {
+    if (!emendaNaProxima(i.recado)) return;
+    const proxima = itens[n + 1];
+    if (!proxima) return void avisos.push(`${i.titulo}: o recado diz que emenda na próxima, mas é a última da lista.`);
+    // Subir ou descer até um tom é comum; mais que isso, a banda precisa de uma ponte.
+    const troca = passagem(i.tom || null, proxima.tom || null);
+    if (troca && /bastante|semitons/.test(troca)) avisos.push(`${i.titulo} emenda em ${proxima.titulo}, de ${i.tom} para ${proxima.tom}. Combinem a passagem no ensaio.`);
+  });
 
   const canto = maiorSequencia(itens.map((i) => i.cantaId));
   if (canto && canto.ate - canto.de + 1 >= SEGUIDAS) avisos.push(`A mesma pessoa canta da ${canto.de + 1}ª à ${canto.ate + 1}ª, sem descanso para a voz.`);
