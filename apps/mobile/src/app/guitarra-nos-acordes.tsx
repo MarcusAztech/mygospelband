@@ -1,24 +1,20 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { pressionado } from '@/lib/acessivel';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { EscolherSubida, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
+import { FileiraDeAcordes } from '@/lib/ensino/fileira-de-acordes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { type FormaDaGuitarra, formasDaGuitarra, type JeitoDaGuitarra, JEITOS_DA_GUITARRA, notasDaGuitarra, sonsDaGuitarra } from '@/lib/ensino/guitarra-nos-acordes';
 import { type CompassoDaBanda, contagemDe, TEMPOS } from '@/lib/ensino/improviso';
 import { audio, tocarNota } from '@/lib/ensino/som';
 import { lerAcorde } from '@/lib/musicas/acorde';
-import { Desenho } from '@/lib/musicas/acordes-da-musica';
 import { Aviso } from '@/lib/musicas/campos-musica';
-import { O_QUE_E_O_NUMERO } from '@/lib/musicas/desenho-acorde';
 import { NoViolao } from '@/lib/musicas/ver-acorde';
 import { Pilulas } from '@/lib/pilulas';
-import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const FORMAS: Record<FormaDaGuitarra, { rotulo: string; explica: string }> = {
@@ -70,16 +66,7 @@ export default function TelaGuitarraNosAcordes() {
         <Cartao titulo="A guitarra">
           <Pilulas valor={tipo} aoEscolher={setTipo} opcoes={(['pequenos', 'power'] as const).map((f) => ({ valor: f, rotulo: FORMAS[f].rotulo }))} />
           <Texto>{FORMAS[tipo].explica}</Texto>
-          <View style={estilos.fila}>
-            {formas.map((f, i) => (
-              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${i + 1}º acorde, ${acordes[i]}`} {...pressionado(i === atual)} style={[estilos.acorde, i === atual && estilos.agora]}
-                onPress={() => { setTocando(false); setOlhando(i); }}>
-                <Text style={estilos.nome}>{acordes[i]}</Text>
-                <Desenho forma={f} />
-              </Pressable>
-            ))}
-          </View>
-          <Texto suave>{O_QUE_E_O_NUMERO}</Texto>
+          <FileiraDeAcordes acordes={formas.map((f, k) => ({ nome: acordes[k]!, forma: f }))} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
           <Texto forte>{`${acordes[atual]}: ${notasDaGuitarra(forma).map(nomear).join(', ')}.`}</Texto>
           <NoViolao instrumento="guitarra" forma={forma} aoTocar={(n) => tocarNota(n, 1)} nome={nomear} soou={0} />
           <Pilulas valor={jeito} aoEscolher={setJeito} opcoes={jeitos.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))} />
@@ -96,10 +83,3 @@ export default function TelaGuitarraNosAcordes() {
     </Tela>
   );
 }
-
-const estilos = StyleSheet.create({
-  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
-  acorde: { minWidth: 88, alignItems: 'center', gap: 2, paddingVertical: espaco.p, paddingHorizontal: 5, borderRadius: raio.campo, borderWidth: 2, borderColor: cores.primariaFundo, backgroundColor: cores.primariaFundo },
-  agora: { borderColor: cores.primaria },
-  nome: { fontFamily: fontes.titulo, fontSize: 16, color: cores.primariaTexto },
-});

@@ -95,6 +95,7 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
         {fora === 'acordes' && acordes.length > 0 && (
           <Fila>
             <Acao titulo="Ver as duas mãos no teclado" aoTocar={() => { setTocando(false); router.push({ pathname: '/acompanhar-no-teclado', params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: tipo } }); }} />
+            <Acao titulo="Ver a batida e o dedilhado no violão" aoTocar={() => { setTocando(false); router.push({ pathname: '/violao-nos-acordes', params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: tipo, ...(comCapo && { capo: 'sim' }) } }); }} />
             <Acao titulo="Ver a guitarra nas cordas finas" aoTocar={() => { setTocando(false); router.push({ pathname: '/guitarra-nos-acordes', params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: tipo } }); }} />
           </Fila>
         )}

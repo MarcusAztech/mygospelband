@@ -6,6 +6,7 @@ import type { FormaDaGuitarra, JeitoDaGuitarra } from './guitarra-nos-acordes';
 import { type ParteDaBanda, TEMPOS } from './improviso';
 import type { EstiloDaLinha } from './linha-de-baixo';
 import type { TamanhoDaVirada } from './viradas';
+import type { JeitoDoViolao } from './violao-nos-acordes';
 
 /** Para continuar depois da aula, sem nota: a ferramenta que combina com o que ela ensinou. */
 export interface FerramentaDaAula { titulo: string; motivo: string; rota: Href }
@@ -24,6 +25,9 @@ const duasMaos = (acordes: string, jeito: JeitoDoTeclado, motivo: string): Ferra
 const apoio = (acordes: string, motivo: string): FerramentaDaAula => ({ titulo: 'Ver três vozes para uns acordes', motivo, rota: { pathname: '/vozes-de-apoio', params: { acordes } } });
 const guitarra = (acordes: string, forma: FormaDaGuitarra, jeito: JeitoDaGuitarra, motivo: string): FerramentaDaAula => ({
   titulo: 'Ver a guitarra em outros acordes', motivo, rota: { pathname: '/guitarra-nos-acordes', params: { acordes, forma, jeito } },
+});
+const violao = (acordes: string, jeito: JeitoDoViolao, motivo: string, mais: { compasso?: CompassoBatida; capo?: 'sim' } = {}): FerramentaDaAula => ({
+  titulo: 'Ver o violão em outros acordes', motivo, rota: { pathname: '/violao-nos-acordes', params: { acordes, jeito, ...mais } },
 });
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
@@ -55,6 +59,11 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'teclado-2-5': duasMaos('C G Am F', 'vai-e-vem', 'As mesmas mãos, agora uma respondendo à outra e com a banda.'),
   'teclado-4-6': duasMaos('G D Em C', 'quebrado', 'Outro fundo para a oração: uma nota por vez, sem pressa.'),
   'violao-1-3': dedos('violao', 'um-por-casa', 'Um dedo em cada casa: o costume que facilita todo o resto.'),
+  'violao-3-3': violao('G D Em C', 'batida', 'A mesma batida nos acordes da sua música, com a banda junto.'),
+  'violao-3-4': violao('G D Em C', 'batida', 'O balanço do 6/8 nos acordes da sua música.', { compasso: '6/8' }),
+  'violao-4-4': violao('Ab Eb Fm Db', 'batida', 'Escreva acordes difíceis e veja se um capotraste resolve.', { capo: 'sim' }),
+  'violao-4-5': violao('Em C G D', 'dedilhado', 'O dedilhado em outros acordes, sem parar e com a banda.'),
+  'violao-4-6': violao('G C D G', 'batida', 'O 3/4 nos acordes da sua música.', { compasso: '3/4' }),
   'guitarra-1-2': dedos('guitarra', 'um-por-casa', 'Palheta para baixo e para cima, agora com a outra mão junto.'),
   'guitarra-1-3': dedos('guitarra', 'pulando', 'Solte cada dedo para andar pelas casas sem olhar.'),
   'guitarra-2-2': guitarra('G C D Em', 'power', 'segurar', 'A mesma forma nos acordes da sua música, com a banda junto.'),

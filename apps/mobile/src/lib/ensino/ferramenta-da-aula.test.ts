@@ -79,6 +79,12 @@ describe('as outras ferramentas', () => {
     expect(ferramentaDaAula({ id: 'guitarra-4-2', exercicios: [] })?.rota).toMatchObject({ params: { forma: 'pequenos', jeito: 'quebrado' } });
   });
 
+  it('as aulas de batida, de dedilhado e de capotraste levam ao violão nos acordes', () => {
+    expect(ferramentaDaAula({ id: 'violao-3-3', exercicios: [] })?.rota).toMatchObject({ pathname: '/violao-nos-acordes', params: { jeito: 'batida' } });
+    expect(ferramentaDaAula({ id: 'violao-4-4', exercicios: [] })?.rota).toMatchObject({ pathname: '/violao-nos-acordes', params: { acordes: 'Ab Eb Fm Db' } });
+    expect(ferramentaDaAula({ id: 'violao-4-5', exercicios: [] })?.rota).toMatchObject({ params: { jeito: 'dedilhado' } });
+  });
+
   it('a aula de virada leva às viradas do compasso dela', () => {
     expect(ferramentaDaAula({ id: 'bateria-3-2', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '4/4', tamanho: 'media' } });
     expect(ferramentaDaAula({ id: 'bateria-7-4', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '6/8', tamanho: 'inteira' } });

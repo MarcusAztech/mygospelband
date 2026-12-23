@@ -8,6 +8,7 @@ describe('da palavra para a ferramenta', () => {
     expect(ferramentaDoTermo('rudimento')?.rota).toBe('/maos');
     expect(ferramentaDoTermo('segunda-voz')?.rota).toBe('/vozes-de-apoio');
     expect(ferramentaDoTermo('power-chord')?.rota).toBe('/guitarra-nos-acordes?forma=power');
+    expect(['dedilhado', 'capotraste'].map((t) => ferramentaDoTermo(t)?.rota)).toEqual(['/violao-nos-acordes?jeito=dedilhado', '/violao-nos-acordes']);
     expect(ferramentaDoTermo('virada')?.rota).toBe('/viradas');
     expect(ferramentaDoTermo('progressao')?.rota).toBe('/acordes?modo=tocar');
     expect(ferramentaDoTermo('bpm')?.nome).toBe('Metrônomo');
