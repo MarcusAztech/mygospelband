@@ -1,4 +1,4 @@
-import { nomeDoMes, type Culto, type ItemHistorico, type RelatorioEscala } from '@mgb/contratos';
+import { nomeDoMes, type Culto, type ItemHistorico, type Membro, type RelatorioEscala } from '@mgb/contratos';
 
 const FUSO = 'America/Sao_Paulo';
 const RESPOSTA = { pendente: 'sem resposta', confirmado: 'confirmou', recusado: 'não pode' } as const;
@@ -83,5 +83,23 @@ export function csvDoHistorico(itens: ItemHistorico[]): string {
   const quando = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const cabecalho = ['Quando', 'Quem', 'O que fez', 'Por onde'];
   const corpo = itens.map((i) => [quando.format(new Date(i.quando)).replace(',', ''), i.quem?.nome ?? '', i.frase, VIA[i.via] ?? i.via].map(celula).join(';'));
+  return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
+}
+
+const PAPEL: Record<Membro['papel'], string> = { admin: 'Administração', lider: 'Liderança', musico: 'Músico', professor: 'Professor', aluno: 'Aluno' };
+const INSTRUMENTO: Record<Membro['instrumentos'][number], string> = {
+  voz: 'Voz', teclado: 'Teclado', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro',
+};
+
+/**
+ * Pessoas da igreja em planilha (liderança): nome, papel, ministérios, instrumentos, aniversário (DD/MM, sem o de menores)
+ * e quantas vezes por mês topam tocar. Sem e-mail nem telefone, de propósito: a planilha costuma circular.
+ */
+export function csvDasPessoas(pessoas: (Membro & { aniversario?: string | null })[]): string {
+  const cabecalho = ['Nome', 'Papel', 'Ministérios', 'Instrumentos', 'Aniversário', 'Até quantas vezes por mês', 'Quer tocar pelo menos'];
+  const corpo = pessoas.map((p) => [
+    p.nome, PAPEL[p.papel] ?? p.papel, (p.ministerios ?? []).join(', '), p.instrumentos.map((i) => INSTRUMENTO[i] ?? i).join(', '),
+    p.aniversario ? p.aniversario.split('-').reverse().join('/') : '', p.maxPorMes == null ? '' : String(p.maxPorMes), p.minPorMes == null ? '' : String(p.minPorMes),
+  ].map(celula).join(';'));
   return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
 }
