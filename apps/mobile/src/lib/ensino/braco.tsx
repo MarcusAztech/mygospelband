@@ -1,11 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota, notaDaCorda } from './avaliacao';
+import { useCanhoto } from './canhoto';
 import { peloTeclado } from './pelo-teclado';
 import { estadoDaNota, rotuloNoDesenho, SINAL_NOTA } from './sinal';
 
 /*
  * Braço do instrumento, na posição de uma tablatura: a corda 1 (mais fina) em cima.
+ * Para canhoto, as casas crescem para a esquerda, como a pessoa vê o próprio braço.
  * Mostra onde apertar e serve para treinar sem instrumento.
  */
 
@@ -39,10 +41,12 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
   tonica?: number;
 }) {
   const cordas = afinacao.map((_, i) => i + 1);
+  const canhoto = useCanhoto();
+  const linha = [estilos.linha, canhoto && estilos.linhaCanhota];
   return (
-    <View style={estilos.caixa} accessibilityLabel="Braço do instrumento na tela">
+    <View style={[estilos.caixa, canhoto && estilos.caixaCanhota]} accessibilityLabel="Braço do instrumento na tela">
       {cordas.map((corda) => (
-        <View key={corda} style={estilos.linha}>
+        <View key={corda} style={linha}>
           <Text style={estilos.nome}>{nomeNota(notaDaCorda(afinacao, corda, 0))}</Text>
           {casas.map((casa) => {
             const nota = notaDaCorda(afinacao, corda, casa);
@@ -52,7 +56,7 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const muda = casa === 0 && abafadas.includes(corda);
             return (
               <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota)) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica)}
-                onPointerDown={() => aoTocar(nota)} style={[estilos.casa, casa === 0 && estilos.solta, SO_WEB]}>
+                onPointerDown={() => aoTocar(nota)} style={[estilos.casa, canhoto && estilos.casaCanhota, casa === 0 && (canhoto ? estilos.soltaCanhota : estilos.solta), SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {estado && (
                   <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }, nota % 12 === tonica && estilos.tonica]}>
@@ -65,7 +69,7 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
           })}
         </View>
       ))}
-      <View style={estilos.linha}>
+      <View style={linha}>
         <Text style={estilos.nome} />
         {casas.map((casa) => (
           <Text key={casa} style={[estilos.numero, COM_BOLINHA.has(casa) && { color: cores.primariaTexto }]}>
@@ -83,6 +87,10 @@ const estilos = StyleSheet.create({
   nome: { width: 36, textAlign: 'center', fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
   casa: { flex: 1, height: 36, justifyContent: 'center', alignItems: 'center', borderRightWidth: 2, borderColor: cores.campoBorda },
   solta: { borderRightWidth: 5 },
+  caixaCanhota: { paddingRight: 0, paddingLeft: 8 },
+  linhaCanhota: { flexDirection: 'row-reverse' },
+  casaCanhota: { borderRightWidth: 0, borderLeftWidth: 2 },
+  soltaCanhota: { borderLeftWidth: 5 },
   corda: { position: 'absolute', left: 0, right: 0, backgroundColor: cores.textoSuave },
   dedo: { minWidth: 30, height: 28, paddingHorizontal: 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   tonica: { borderRadius: 5, borderWidth: 3, borderColor: cores.texto },

@@ -18,6 +18,7 @@ import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
 import { NotasEsperando } from '@/lib/ensino/guardar-nota';
+import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -173,6 +174,7 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
         <FormaDoAcorde acorde={par.de} />
         <FormaDoAcorde acorde={par.para} />
         <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
+        <VirarBraco />
         {!!escuta.erro && <Aviso>{escuta.erro}</Aviso>}
         <Botao titulo={fase === 'fim' ? 'Mais um minuto, com o microfone' : 'Começar com o microfone'} desabilitado={guardar.isPending} onPress={() => void comecar(true)} />
         <Botao secundario titulo="Eu mesmo conto" desabilitado={guardar.isPending} onPress={() => void comecar(false)} />

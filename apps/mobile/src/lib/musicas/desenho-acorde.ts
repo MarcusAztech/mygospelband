@@ -6,15 +6,15 @@ const CASAS = 4;
 const ESQUERDA = 14;
 const TOPO = 14;
 
-/** As peças do desenho, iguais na tela e no papel. Corda grossa à esquerda, casas para baixo. */
-export function pecasDoAcorde(forma: Forma) {
+/** As peças do desenho, iguais na tela e no papel. Corda grossa à esquerda (à direita para `canhoto`), casas para baixo. */
+export function pecasDoAcorde(forma: Forma, canhoto = false) {
   const presas = forma.filter((c): c is number => !!c);
   const maior = Math.max(0, ...presas);
   const primeira = maior <= CASAS ? 1 : Math.min(...presas);
-  const x = (corda: number) => ESQUERDA + corda * CORDA;
+  const x = (corda: number) => ESQUERDA + (canhoto ? 5 - corda : corda) * CORDA;
   const y = (linha: number) => TOPO + linha * CASA;
   return {
-    largura: x(5) + 8,
+    largura: ESQUERDA + 5 * CORDA + 8,
     altura: y(CASAS) + 4,
     linhas: [...forma.map((_, i) => `M${x(i)} ${y(0)}V${y(CASAS)}`), ...Array.from({ length: CASAS + 1 }, (_, l) => `M${x(0)} ${y(l)}H${x(5)}`)],
     /** A pestana do braço, quando o desenho começa na primeira casa. */
