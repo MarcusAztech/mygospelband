@@ -1,4 +1,4 @@
-import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, MarcarRecadosLidos, Reagir, ReacoesDoRecado, Recado } from '@mgb/contratos';
+import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, MarcarRecadosLidos, Reagir, ReacoesDoRecado, Recado, RecadoAlterado } from '@mgb/contratos';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -162,22 +162,44 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
 
   app.patch('/igrejas/:igrejaId/recados/:recadoId', {
     schema: {
-      summary: 'Fixar ou soltar um recado (liderança)',
+      summary: 'Mudar um recado: fixar, corrigir o texto, reagendar ou publicar agora (liderança)',
+      description: 'Corrigir o texto não avisa ninguém de novo. A hora só muda enquanto o recado ainda está agendado (senão 409): '
+        + 'outra hora futura (até 60 dias) ou `publicarEm: null` para publicar agora, o que manda o aviso no celular (e o e-mail, se foi pedido).',
       tags: ['ministério'], operationId: 'alterarRecado', security: seguranca,
       params: ParamRecado, body: AlterarRecado,
-      response: { 200: z.object({ fixado: z.boolean() }), 401: Erro, 403: Erro, 404: Erro },
+      response: { 200: RecadoAlterado, 401: Erro, 403: Erro, 404: Erro, 409: Erro, 422: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    const ok = await comContexto(app.banco, ctx, async (tx) => {
-      const r = await tx.update(recados).set({ fixado: req.body.fixado }).where(eq(recados.id, req.params.recadoId)).returning({ id: recados.id });
-      if (r.length === 0) return false;
-      await auditar(tx, ctx, req.body.fixado ? 'fixar' : 'soltar', 'recados', req.params.recadoId);
-      return true;
+    const { fixado, texto, publicarEm } = req.body;
+    const nova = publicarEm ? new Date(publicarEm) : null;
+    if (nova && (nova.getTime() <= Date.now() + 60_000 || nova.getTime() > Date.now() + 60 * 86_400_000)) {
+      return res.code(422).send({ erro: 'hora_invalida', mensagem: 'Escolha uma hora daqui a pouco até 60 dias. Para sair já, publique agora.' });
+    }
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [atual] = await tx.select().from(recados).where(eq(recados.id, req.params.recadoId)).for('update');
+      if (!atual) return 'nao_encontrado' as const;
+      if (publicarEm !== undefined && !atual.avisoPendente) return 'ja_saiu' as const;
+      const agora = publicarEm === null;
+      const [depois] = await tx.update(recados).set({
+        ...(fixado !== undefined ? { fixado } : {}),
+        ...(texto !== undefined ? { texto } : {}),
+        ...(nova ? { publicarEm: nova } : {}),
+        ...(agora ? { publicarEm: sql`now()`, avisoPendente: false } : {}),
+      }).where(eq(recados.id, atual.id)).returning();
+      if (fixado !== undefined && fixado !== atual.fixado) await auditar(tx, ctx, fixado ? 'fixar' : 'soltar', 'recados', atual.id);
+      if (texto !== undefined && texto !== atual.texto) await auditar(tx, ctx, 'editar', 'recados', atual.id);
+      if (nova) await auditar(tx, ctx, 'reagendar', 'recados', atual.id, { agendadoPara: nova.toISOString() });
+      const avisos = agora ? await prepararAvisosDoRecado(tx, { igrejaId: ctx.igrejaId, recadoId: atual.id, email: atual.avisoEmail, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo }) : null;
+      if (agora) await auditar(tx, ctx, 'publicar', 'recados', atual.id);
+      const agendadoPara = depois!.publicarEm && depois!.publicarEm.getTime() > Date.now() ? depois!.publicarEm.toISOString() : null;
+      return { saida: { fixado: depois!.fixado, texto: depois!.texto, agendadoPara }, avisos };
     });
-    if (!ok) return res.code(404).send(naoEncontrado);
-    return { fixado: req.body.fixado };
+    if (r === 'nao_encontrado') return res.code(404).send(naoEncontrado);
+    if (r === 'ja_saiu') return res.code(409).send({ erro: 'ja_publicado', mensagem: 'Esse recado já foi publicado; a hora não muda mais.' });
+    if (r.avisos) mandarAvisosDoRecado(r.avisos, { enviador: opcoes.enviador, push: opcoes.push, log: (msg, erro) => app.log.warn({ err: erro }, msg) });
+    return r.saida;
   });
 
   app.delete('/igrejas/:igrejaId/recados/:recadoId', {

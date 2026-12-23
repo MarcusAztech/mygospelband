@@ -909,7 +909,14 @@ export const CriarRecado = z.object({
 });
 export type CriarRecado = z.infer<typeof CriarRecado>;
 
-export const AlterarRecado = z.object({ fixado: z.boolean() });
+/** Mudar um recado (liderança): fixar/soltar, corrigir o texto e, enquanto ainda está agendado, mudar a hora ou publicar agora (`publicarEm: null`). */
+export const AlterarRecado = z.object({
+  fixado: z.boolean().optional(),
+  texto: z.string().trim().min(2).max(1000).optional(),
+  publicarEm: z.iso.datetime({ offset: true }).nullable().optional(),
+}).refine((b) => b.fixado !== undefined || b.texto !== undefined || b.publicarEm !== undefined, { message: 'Diga o que mudar.' });
+export const RecadoAlterado = z.object({ fixado: z.boolean(), texto: z.string(), agendadoPara: z.string().nullable() });
+export type RecadoAlterado = z.infer<typeof RecadoAlterado>;
 export type AlterarRecado = z.infer<typeof AlterarRecado>;
 
 /** O músico não pode ir e oferece a vaga para alguém da igreja assumir. */

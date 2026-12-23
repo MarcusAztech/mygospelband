@@ -73,7 +73,7 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Recado mais novo' });
     const lista = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens;
     expect(lista.map((r: { texto: string }) => r.texto)).toEqual(['Bem-vindos ao mural', 'Recado mais novo', 'Ensaio sábado às 15h']);
-    expect((await pedir(lider, 'PATCH', `/igrejas/${igreja}/recados/${b.id}`, { fixado: false })).json()).toEqual({ fixado: false });
+    expect((await pedir(lider, 'PATCH', `/igrejas/${igreja}/recados/${b.id}`, { fixado: false })).json()).toMatchObject({ fixado: false, agendadoPara: null });
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/recados/${a.json().id}`)).statusCode).toBe(204);
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/recados/${a.json().id}`)).statusCode).toBe(404);
     const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
@@ -201,5 +201,28 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     expect(await ids()).toContain(r.id);
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id).agendadoPara).toBeUndefined();
     expect(await rodarRecadosAgendados(banco, { enviador, segredo: SEGREDO_TESTE, urlPublica: 'https://app.exemplo.com' })).toBe(0);
+  });
+
+  it('mudar o recado: corrigir o texto, reagendar e publicar agora (só enquanto está agendado)', async () => {
+    const daqui = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+    const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Reagendar ${rodada}`, publicarEm: daqui(180) })).json();
+    const mudar = (t: string, corpo: object) => pedir(t, 'PATCH', `/igrejas/${igreja}/recados/${r.id}`, corpo);
+    expect((await mudar(lider, {})).statusCode).toBe(400);
+    expect((await mudar(musico, { texto: 'Hackeado' })).statusCode).toBe(403);
+    expect((await mudar(lider, { texto: `Corrigido ${rodada}` })).json()).toMatchObject({ texto: `Corrigido ${rodada}`, agendadoPara: r.agendadoPara });
+    expect((await mudar(lider, { publicarEm: daqui(0) })).statusCode).toBe(422);
+    const outra = daqui(300);
+    expect(new Date((await mudar(lider, { publicarEm: outra })).json().agendadoPara).getTime()).toBe(new Date(outra).getTime());
+    const ids = async () => ((await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens as { id: string }[]).map((i) => i.id);
+    expect(await ids()).not.toContain(r.id);
+    const antes = push.enviados.length;
+    expect((await mudar(lider, { publicarEm: null })).json()).toMatchObject({ agendadoPara: null });
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(push.enviados.slice(antes).map((e) => [e.endpoint.split('/').pop(), e.carga.corpo])).toEqual([[`rec-musico-${rodada}`, `Corrigido ${rodada}`]]);
+    expect(await ids()).toContain(r.id);
+    expect((await mudar(lider, { publicarEm: daqui(120) })).statusCode).toBe(409);
+    expect(await rodarRecadosAgendados(banco, { enviador, segredo: SEGREDO_TESTE, urlPublica: 'https://app.exemplo.com' })).toBe(0);
+    const frases = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(frases).toEqual(expect.arrayContaining(['corrigiu um recado do mural', 'mudou a hora de um recado agendado do mural', 'publicou agora um recado que estava agendado']));
   });
 });
