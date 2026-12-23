@@ -1,0 +1,60 @@
+import type { Aula, Exercicio } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { folhaDaAula } from './folha-da-aula';
+
+const VIOLAO = [40, 45, 50, 55, 59, 64];
+const aula = (...exercicios: Exercicio[]): Aula => ({ id: 'violao-1-3', titulo: 'As primeiras casas', minutos: 7, teoria: ['Casa é o espaço <entre> dois trastes.'], dica: 'Chegue perto do traste.', exercicios });
+const comum = { id: 'a', instrucao: 'Toque assim.' };
+/** O texto de cada linha da grade, casa por casa. */
+const grades = (h: string) => [...h.matchAll(/<table class="grade">(.*?)<\/table>/gs)].map((t) => [...t[1]!.matchAll(/<tr>(.*?)<\/tr>/gs)].map((l) => [...l[1]!.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)].map((c) => c[1]).join('|')));
+
+describe('folha da aula para imprimir', () => {
+  it('leva o título, a explicação, a dica e cada exercício, sem deixar texto virar código', () => {
+    const h = folhaDaAula(aula({ ...comum, tipo: 'notas', notas: [60, 63, 67] }));
+    expect(h).toContain('<title>Aula - As primeiras casas</title>');
+    expect(h).toContain('Casa é o espaço &#60;entre&#62; dois trastes.');
+    expect(h).toContain('Chegue perto do traste.');
+    expect(h).toContain('Toque assim.');
+    // As aulas escrevem em sustenido.
+    expect(h).toContain('Dó · Ré# · Sol');
+  });
+
+  it('nota no braço vira tablatura, com a corda mais fina em cima', () => {
+    const h = folhaDaAula(aula({ ...comum, tipo: 'cordas', afinacao: VIOLAO, notas: [{ corda: 5, casa: 3 }, { corda: 4, casa: 0 }, { corda: 1, casa: 12 }] }));
+    const tab = h.match(/<pre>(.*?)<\/pre>/s)![1]!.split('\n');
+    expect(tab).toEqual([
+      'Mi  |-------12-|', 'Si  |----------|', 'Sol |----------|', 'Ré  |----0-----|', 'Lá  |-3--------|', 'Mi  |----------|',
+    ]);
+  });
+
+  it('frase comprida continua em outra tablatura', () => {
+    const notas = Array.from({ length: 20 }, () => ({ corda: 1, casa: 1 }));
+    expect(folhaDaAula(aula({ ...comum, tipo: 'cordas', afinacao: VIOLAO, notas })).match(/<pre>/g)).toHaveLength(2);
+  });
+
+  it('acorde do violão vem desenhado; no baixo, escrito corda por corda', () => {
+    const violao = folhaDaAula(aula({ ...comum, tipo: 'cifras', afinacao: VIOLAO, acordes: [{ nome: 'Em', casas: [0, 2, 2, 0, 0, 0] }] }));
+    expect(violao).toContain('<figure>Em<svg');
+    const baixo = folhaDaAula(aula({ ...comum, tipo: 'cifras', afinacao: [28, 33, 38, 43], acordes: [{ nome: 'E', casas: [0, 2, null, null] }] }));
+    expect(baixo).toContain('E: Mi 0 · Lá 2');
+  });
+
+  it('levada vira grade, e compasso repetido aparece uma vez só', () => {
+    const h = folhaDaAula(aula({ ...comum, tipo: 'levada', bpm: 60, tempos: 8, golpes: [0, 4].flatMap((t) => [{ tempo: t, peca: 'bumbo' as const }, { tempo: t, peca: 'chimbal' as const }, { tempo: t + 1.5, peca: 'chimbal' as const }]) }));
+    expect(grades(h)).toEqual([['Chimbal|●|||●||||', 'Bumbo|●|||||||', '|1|e|2|e|3|e|4|e']]);
+    expect(h).toContain('60 BPM, em 4/4');
+    expect(h).toContain('Repita: 2 compassos iguais.');
+  });
+
+  it('compassos diferentes vêm um embaixo do outro, com o sentido da mão', () => {
+    const h = folhaDaAula(aula({ ...comum, tipo: 'batida', bpm: 70, tempos: 6, compasso: '3/4', golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 3, sentido: 'baixo' }, { tempo: 3.5, sentido: 'cima' }] }));
+    expect(grades(h).map((g) => g[0])).toEqual(['Mão|↓|||||', 'Mão|↓|↑||||']);
+    expect(h).not.toContain('Repita');
+  });
+
+  it('no teclado, mostra as notas de cada acorde e onde ele troca', () => {
+    const h = folhaDaAula(aula({ ...comum, tipo: 'acompanhar', bpm: 70, tempos: 8, acordes: [{ nome: 'C', notas: [60, 64, 67], tempo: 0 }, { nome: 'G', notas: [55, 59, 62], tempo: 4 }] }));
+    expect(h).toContain('C: Dó · Mi · Sol');
+    expect(grades(h).map((g) => g[0])).toEqual(['Acorde|C|||||||', 'Acorde|G|||||||']);
+  });
+});
