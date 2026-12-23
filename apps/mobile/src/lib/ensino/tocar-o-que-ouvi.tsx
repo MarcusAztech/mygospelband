@@ -9,7 +9,7 @@ import { ferramentaDoInstrumento } from './acordes-da-musica';
 import { PartesNaFerramenta } from './cartao-acordes-da-musica';
 import { limitarBpm } from './ferramentas';
 import { acordesOuvidos, enderecoDaOuvida, type MusicaOuvida } from './musica-ouvida';
-import type { BateriaOuvida } from './levada-ouvida';
+import { type BateriaOuvida, levadaOuvida } from './levada-ouvida';
 import { LevadasDaGravacao } from './levadas-da-gravacao';
 import { escreverPares, trocasOuvidas } from './trocas-ouvidas';
 
@@ -23,7 +23,7 @@ export function TocarOQueOuvi({ musica }: { musica: MusicaOuvida & Omit<BateriaO
   const router = useRouter();
   const [daPessoa] = useOndeVer();
   const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
-  const endereco = useMemo(() => enderecoDaOuvida(musica), [musica]);
+  const endereco = useMemo(() => enderecoDaOuvida(musica, musica.bateria ? musica.partes.map((_, i) => levadaOuvida({ ...musica, toques: musica.bateria! }, i)) : []), [musica]);
   const partes = useMemo(() => acordesOuvidos(musica), [musica]);
   const trocas = useMemo(() => trocasOuvidas(musica.compassos), [musica]);
   if (!endereco) return null;

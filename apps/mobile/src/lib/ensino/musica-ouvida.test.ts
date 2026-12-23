@@ -57,3 +57,10 @@ describe('os acordes de cada parte para a ferramenta do instrumento', () => {
     expect(acordesOuvidos(ouvida([`Ponte: ${seguidos(24)}`])).map((p) => [p.partes[0], p.acordes.length])).toEqual([['Ponte, compassos 1 a 16', 16], ['Ponte, compassos 17 a 24', 8]]);
   });
 });
+
+it('a levada que o app ouviu em cada parte vai junto, menos a dividida em três', () => {
+  const musica = ouvida(['Verso: G | D', 'Refrão: C | D']);
+  const l = { batida: { compasso: '4/4' as const, golpes: [{ tempo: 0, peca: 'bumbo' as const }, { tempo: 2.25, peca: 'caixa' as const }] } };
+  const partes = lerPartes(enderecoDaOuvida(musica, [l, { batida: { ...l.batida, compasso: '6/8' as const } }])!.partes);
+  expect(partes.map((p) => p.levada)).toEqual(['1000000002000000', undefined]);
+});

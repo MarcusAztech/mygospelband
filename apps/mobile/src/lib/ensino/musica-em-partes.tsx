@@ -9,10 +9,10 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { AcordeAndando } from '@/lib/ensino/acorde-andando';
 import { AcordesNaVez, EscolherCompasso, EscolherParte, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
 import {
-  acordeNoRoteiro, BPM_COMUM, compassoDaVirada, compassoDoRoteiro, compassoValido, escreverMusica, type GolpeDaBateria, JEITOS_DA_PARTE, type JeitoDaParte, lerMusica, lerPartes, levadaDaParte, linkDaMusica, MAIS_COMPASSOS, MAIS_PARTES,
-  mudarTomDasPartes, NOMES_DAS_PARTES, PARTES_COMUNS, type ParteDaBateria, porAcordes, porParte, sonsDoRoteiro, totalDeCompassos, type ViradaDaParte, VIRADAS_DA_PARTE, viradaEscolhida,
+  acordeNoRoteiro, BPM_COMUM, compassoDaVirada, compassoDoRoteiro, compassoValido, escreverMusica, type GolpeDaBateria, JEITOS_DA_PARTE, type JeitoDaParte, lerMusica, lerPartes, golpesDaParte, linkDaMusica, MAIS_COMPASSOS, MAIS_PARTES,
+  mudarTomDasPartes, NOMES_DAS_PARTES, PARTES_COMUNS, type ParteDaBateria, porAcordes, porParte, sonsDoRoteiro, totalDeCompassos, usaAGravacao, type ViradaDaParte, VIRADAS_DA_PARTE, viradaEscolhida,
 } from '@/lib/ensino/bateria-na-musica';
-import { medida } from '@/lib/ensino/compasso';
+import { medida, medidaDoExercicio } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { BateriaDesenhada } from '@/lib/ensino/bateria-desenhada';
 import { Bateria3D } from '@/lib/ensino/em-3d/bateria-3d';
@@ -93,18 +93,25 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
   };
 
   const sons = useCallback((n: number, agora: number) => sonsDoRoteiro(partes, n, compasso, agora, fora), [partes, compasso, fora]);
-  const vez = useVoltas({ bpm, sobe: 0, porVolta: totalDeCompassos(partes), tempos: TEMPOS[compasso] }, contagemDe(compasso), tocando, sons, medida(compasso).passosPorCompasso);
+  // A levada da gravação pode ter semicolcheia: aí a tela anda de quatro em quatro por tempo.
+  const passos = medida(compasso, partes.some((p) => usaAGravacao(p, compasso))).passosPorCompasso;
+  const vez = useVoltas({ bpm, sobe: 0, porVolta: totalDeCompassos(partes), tempos: TEMPOS[compasso] }, contagemDe(compasso), tocando, sons, passos);
   const soa = vez && vez.compasso >= 0 ? compassoDoRoteiro(partes, vez.compasso, compasso, bpm) : null;
   // Parada, a pessoa escolhe a parte; tocando, a tela segue a banda.
   const atual = soa ? soa.parte : tocando ? 0 : Math.min(olhando, partes.length - 1);
   const parte = partes[atual]!;
   const depois = partes[atual + 1];
-  const acorde = soa ? acordeNoRoteiro(partes, vez!.compasso, (vez!.passo * TEMPOS[compasso]) / medida(compasso).passosPorCompasso, compasso) : acordeNoRoteiro([parte], 0, 0, compasso);
+  const daGravacao = usaAGravacao(parte, compasso);
+  const acorde = soa ? acordeNoRoteiro(partes, vez!.compasso, (vez!.passo * TEMPOS[compasso]) / passos, compasso) : acordeNoRoteiro([parte], 0, 0, compasso);
   const virada = viradaEscolhida(partes, atual, compasso, bpm);
+  const jeitoEscrito = (p: ParteDaBateria) => (usaAGravacao(p, compasso) ? 'Da gravação' : JEITOS[p.jeito].rotulo);
   const editar = (o: Partial<ParteDaBateria>) => { setOlhando(atual); mudar({ partes: partes.map((p, i) => (i === atual ? { ...p, ...o } : p)) }); };
   const levada = (golpes: GolpeDaBateria[]) => ({ id: 'parte', tipo: 'levada' as const, instrucao: '', bpm, compasso, tempos: TEMPOS[compasso], golpes });
-  const soando = levada(soa?.naVirada && virada ? compassoDaVirada(parte.jeito, virada) : levadaDaParte(parte.jeito, compasso));
-  const grade = (golpes: GolpeDaBateria[], passo: number | null) => <Grade ex={levada(golpes)} compasso={0} passo={passo} />;
+  const soando = levada(soa?.naVirada && virada ? compassoDaVirada(parte, virada) : golpesDaParte(parte, compasso));
+  /** O passo de agora na grade deste desenho, que pode ser mais larga. */
+  const passoEm = (golpes: GolpeDaBateria[]) => Math.floor((vez!.passo * medidaDoExercicio(levada(golpes)).passosPorCompasso) / passos);
+  const passoDaVez = soa ? passoEm(soando.golpes) : null;
+  const grade = (golpes: GolpeDaBateria[], daVez: boolean) => <Grade ex={levada(golpes)} compasso={0} passo={daVez ? passoEm(golpes) : null} />;
 
   const alternar = () => {
     const pode = tocando || !!audio();
@@ -118,10 +125,10 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         <Texto>{bateria ? 'Monte a música na ordem. Cada parte tem a sua levada, e uma virada leva à próxima. Toque numa parte para mudar.' : 'Monte a música na ordem. Toque numa parte para escrever os acordes dela.'}</Texto>
         <View style={estilos.partes}>
           {partes.map((p, i) => (
-            <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${i + 1}ª parte, ${p.nome}, ${p.compassos} compassos, ${JEITOS[p.jeito].rotulo}`} {...pressionado(i === atual)}
+            <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${i + 1}ª parte, ${p.nome}, ${p.compassos} compassos, ${jeitoEscrito(p)}`} {...pressionado(i === atual)}
               style={[estilos.parte, i === atual && estilos.agora]} onPress={() => { setTocando(false); setOlhando(i); }}>
               <Text style={estilos.nome}>{p.nome}</Text>
-              <Texto suave>{`${p.compassos} · ${JEITOS[p.jeito].rotulo.toLowerCase()}`}</Texto>
+              <Texto suave>{`${p.compassos} · ${jeitoEscrito(p).toLowerCase()}`}</Texto>
             </Pressable>
           ))}
         </View>
@@ -151,8 +158,9 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         <Texto suave>No fim a música recomeça. Aqui não tem nota: ouça se você está junto com a banda.</Texto>
       </Cartao>
       <Cartao titulo={parte.nome}>
-        <Pilulas valor={parte.jeito} aoEscolher={(jeito) => editar({ jeito })} opcoes={JEITOS_DA_PARTE.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))} />
-        <Texto>{bateria ? JEITOS[parte.jeito].explica : JEITOS_DA_BANDA[parte.jeito]}</Texto>
+        <Pilulas valor={daGravacao ? 'gravacao' : parte.jeito} aoEscolher={(j) => { if (j !== 'gravacao') editar({ jeito: j, levada: undefined }); }}
+          opcoes={[...(daGravacao ? [{ valor: 'gravacao' as const, rotulo: 'Da gravação' }] : []), ...JEITOS_DA_PARTE.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))]} />
+        <Texto>{daGravacao ? 'A bateria faz a levada que o app ouviu na gravação. Escolher outra tira esta.' : bateria ? JEITOS[parte.jeito].explica : JEITOS_DA_BANDA[parte.jeito]}</Texto>
         <AcordesDaParte key={`${atual} ${partes.length} ${escrita}`} parte={parte} aoMudar={(acordes) => { setOlhando(atual); mudar({ partes: porAcordes(partes, atual, acordes) }); }} />
         {partes.filter((p) => p.nome === parte.nome).length > 1 && <Texto suave>{`Vale para as outras partes ${parte.nome} que têm os mesmos acordes.`}</Texto>}
         {atual > 0 && (
@@ -163,14 +171,14 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         )}
         {bateria ? (
           <>
-            <Bateria3D ex={soando} compasso={0} passo={soa ? vez!.passo : null}><BateriaDesenhada ex={soando} compasso={0} passo={soa ? vez!.passo : null} /></Bateria3D>
-            {grade(levadaDaParte(parte.jeito, compasso), soa && !soa.naVirada ? vez!.passo : null)}
+            <Bateria3D ex={soando} compasso={0} passo={passoDaVez}><BateriaDesenhada ex={soando} compasso={0} passo={passoDaVez} /></Bateria3D>
+            {grade(golpesDaParte(parte, compasso), !!soa && !soa.naVirada)}
             <Texto suave>{atual ? 'No primeiro compasso, prato no 1.' : 'A música começa com prato no 1.'}</Texto>
             {depois && (
               <>
                 <Texto forte>{`Virada para ${depois.nome}`}</Texto>
                 <Pilulas valor={parte.virada} aoEscolher={(v) => editar({ virada: v })} opcoes={VIRADAS_DA_PARTE.map((v) => ({ valor: v, rotulo: VIRADA[v] }))} />
-                {virada ? <><Texto>{`${virada.nome}. ${virada.quando}`}</Texto>{grade(compassoDaVirada(parte.jeito, virada), soa?.naVirada ? vez!.passo : null)}</>
+                {virada ? <><Texto>{`${virada.nome}. ${virada.quando}`}</Texto>{grade(compassoDaVirada(parte, virada), !!soa?.naVirada)}</>
                   : <Texto suave>{parte.virada === 'sem' ? 'A levada segue até o fim da parte.' : `Nenhuma deste tamanho funciona bem em ${bpm} BPM. Escolha outro.`}</Texto>}
               </>
             )}
