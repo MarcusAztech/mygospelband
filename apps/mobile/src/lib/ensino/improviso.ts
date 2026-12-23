@@ -62,10 +62,12 @@ export interface PlanoDaBanda {
   /** Compassos em cada volta. */
   porVolta: number;
   tempos: number;
+  /** Até onde sobe, se for menos que `MAIS_RAPIDO`. */
+  ate?: number;
 }
 
 /** Andamento da volta `v`, contada a partir de zero. */
-const bpmDaVolta = ({ bpm, sobe }: PlanoDaBanda, v: number) => Math.max(bpm, Math.min(MAIS_RAPIDO, bpm + v * sobe));
+const bpmDaVolta = ({ bpm, sobe, ate = MAIS_RAPIDO }: PlanoDaBanda, v: number) => Math.max(bpm, Math.min(ate, bpm + v * sobe));
 const duracao = (p: PlanoDaBanda, v: number) => (p.tempos * 60) / bpmDaVolta(p, v);
 
 /** Quando começa o compasso `n`, contado do começo da banda, e em que andamento. */

@@ -1,6 +1,6 @@
 import type { Batida, Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, partesDaBatida, partesDoExercicio, porAndamento, serveNaMusica, sonsDaBatida, sonsDoExemplo, trocasDaBatida, ultimoCompasso } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, partesDaBatida, partesDoExercicio, porAndamento, serveNaMusica, sonsDaBatida, sonsDoCompassoDaBatida, sonsDoExemplo, suaVez, trocasDaBatida, ultimoCompasso } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -165,5 +165,26 @@ describe('a levada de uma aula ou de uma música, por partes', () => {
     const teclado = { ...ex, tipo: 'acompanhar' as const, acordes: [{ nome: 'C', notas: [60, 64, 67], tempo: 0 }, { nome: 'G', notas: [55, 59], tempo: 2 }] };
     expect(notas(teclado).map((s) => ['nota' in s && s.nota, s.em, 'dura' in s && s.dura])).toEqual([[60, 0, 1], [64, 0, 1], [67, 0, 1], [55, 1, 1], [59, 1, 1]]);
     expect(sonsDoExemplo(teclado).filter((s) => 'peca' in s)).toHaveLength(4);
+  });
+});
+
+describe('tocar junto, sem parar', () => {
+  // Dois compassos: bumbo no primeiro, caixa no segundo.
+  const dois: Batida = { ...levada, tempos: 8, golpes: [{ tempo: 0, peca: 'bumbo' }, { tempo: 5, peca: 'caixa' }] };
+  const pecas = (sons: ReturnType<typeof sonsDaBatida>) => sons.map((s) => ('peca' in s ? [s.peca, s.em] : ['nota', s.em]));
+  it('cada compasso traz só os golpes dele, contados do começo dele, e o desenho recomeça', () => {
+    const c = (n: number) => pecas(sonsDoCompassoDaBatida(dois, 'bateria', 60, n, 'exemplo'));
+    expect([c(0), c(1), c(2)]).toEqual([[['bumbo', 0]], [['caixa', 1]], [['bumbo', 0]]]);
+  });
+  it('revezando, o app toca duas vezes, espera duas e marca só o tempo na vez da pessoa', () => {
+    expect([0, 1, 2, 3, 4].map((n) => suaVez(mao, 'revezar', n))).toEqual([false, false, true, true, false]);
+    // Com virada, o desenho inteiro é de um só de cada vez.
+    const comVirada = { ...levada, tempos: 16 };
+    expect([0, 3, 4, 7, 8].map((n) => suaVez(comVirada, 'revezar', n))).toEqual([false, false, true, true, false]);
+    expect(pecas(sonsDoCompassoDaBatida(mao, 'violao', 60, 2, 'revezar'))).toEqual([['chimbal', 0], ['chimbal', 1], ['chimbal', 2], ['chimbal', 3]]);
+  });
+  it('só com o pulso é sempre a vez da pessoa; com o exemplo, ela toca por cima', () => {
+    expect([suaVez(mao, 'pulso', 0), suaVez(mao, 'exemplo', 2)]).toEqual([true, false]);
+    expect(sonsDoCompassoDaBatida(seis, 'violao', 60, 0, 'pulso')).toHaveLength(2);
   });
 });

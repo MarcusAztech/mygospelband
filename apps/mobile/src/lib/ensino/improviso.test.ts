@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { lerAcorde } from '../musicas/acorde';
 import { caminhosDoTom, notasParaDescansar, contagemDe, sonsDoCompasso, TEMPOS, compassoDaBandaEm, compassoNoInstante, MAIS_RAPIDO } from './improviso';
 
@@ -96,4 +96,11 @@ it('acha o compasso que soa em cada instante', () => {
     }
     expect(compassoNoInstante(plano, -0.5)).toBe(-1);
   }
+});
+
+describe('limite do andamento', () => {
+  it('quem pede um limite menor não passa dele', () => {
+    const plano = { bpm: 66, sobe: 5, porVolta: 1, tempos: 4, ate: 72 };
+    expect([0, 1, 2, 9].map((n) => compassoDaBandaEm(plano, n).bpm)).toEqual([66, 71, 72, 72]);
+  });
 });

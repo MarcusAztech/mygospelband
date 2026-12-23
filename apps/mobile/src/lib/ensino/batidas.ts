@@ -6,7 +6,7 @@ import { medidaDoExercicio } from './compasso';
 const COMPASSOS_DO_TREINO = 4;
 const COMPASSOS_PARA_OUVIR = 2;
 const MAO_DO_TEMPO = ['chimbal', 'prato'] as const;
-const TEMPOS_DO_COMPASSO = { '4/4': 4, '3/4': 3, '6/8': 2 } as const;
+export const TEMPOS_DO_COMPASSO = { '4/4': 4, '3/4': 3, '6/8': 2 } as const;
 
 /** O compasso que a grade mostra parada: nas batidas de vários compassos, a virada está no fim. */
 export const ultimoCompasso = ({ compasso, tempos }: Batida) => Math.max(0, tempos / TEMPOS_DO_COMPASSO[compasso] - 1);
@@ -112,6 +112,25 @@ function sonsDosGolpes(golpes: Golpes, instrumento: InstrumentoBatida, escrito: 
 /** Os sons em segundos a partir do começo. */
 export function sonsDaBatida(b: Batida, instrumento: InstrumentoBatida, bpm: number): SomDaBatida[] {
   const { tempos, golpes } = repetir(b, COMPASSOS_PARA_OUVIR);
+  return sonsDosGolpes(golpes, instrumento, { bpm, tempos });
+}
+
+/** O app toca sempre, reveza com a pessoa ou só marca o tempo. */
+export type ModoDeTocar = 'exemplo' | 'revezar' | 'pulso';
+const COMPASSOS_NA_VEZ = 2;
+
+/** Se o compasso `n`, contado a partir de zero, é da pessoa. Desenho de vários compassos não se parte ao meio. */
+export function suaVez(b: Batida, modo: ModoDeTocar, n: number): boolean {
+  if (modo !== 'revezar') return modo === 'pulso';
+  return Math.floor(n / Math.max(COMPASSOS_NA_VEZ, ultimoCompasso(b) + 1)) % 2 === 1;
+}
+
+/** Um compasso só, para repetir sem parar. Os segundos contam do começo dele. */
+export function sonsDoCompassoDaBatida(b: Batida, instrumento: InstrumentoBatida, bpm: number, n: number, modo: ModoDeTocar): SomDaBatida[] {
+  const tempos = TEMPOS_DO_COMPASSO[b.compasso];
+  if (suaVez(b, modo, n)) return marcaDosTempos({ bpm, tempos });
+  const de = (n % (ultimoCompasso(b) + 1)) * tempos;
+  const golpes = b.golpes.filter((g) => g.tempo >= de && g.tempo < de + tempos).map((g) => ({ ...g, tempo: g.tempo - de }));
   return sonsDosGolpes(golpes, instrumento, { bpm, tempos });
 }
 
