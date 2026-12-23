@@ -12,7 +12,7 @@ import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
 import { ExercicioGolpes } from './exercicios-golpes';
 import { ExercicioMusica, type Passada } from './exercicio-musica';
 import { ExercicioMusicaCanto } from './exercicio-musica-canto';
-import { fraseDosDedos } from './dedos-do-acorde';
+import { dedosNasTeclas, fraseDosDedos } from './dedos-do-acorde';
 import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
@@ -91,7 +91,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
         {depois && <Text style={estilos.passo}>{depois}</Text>}
       </View>
-      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome}
+      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome} dedos={acorde && dedosNasTeclas(acorde.notas)}
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now(), tela: true })}
         aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
       {dedos && <Texto suave>{`${dedos}. O 1 é o polegar.`}</Texto>}

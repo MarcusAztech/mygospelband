@@ -96,15 +96,30 @@ export function quadrosDaAula(exercicios: Exercicio[]): Quadro[] {
   });
 }
 
+/** Um acorde: não há ordem para mostrar. */
+export const soaJunto = ({ sons }: Quadro) => !sons.some((s) => s.em > 0);
+
 export interface Momento { /** Segundos a partir do começo do som. */ em: number; notas?: number[]; posicoes?: Posicao[]; passo?: number }
 
 /** O que acende enquanto soa. Vazio quando tudo soa junto e o desenho já mostra tudo. */
-export function momentosDe({ desenho: d, sons, onde }: Quadro): Momento[] {
+export function momentosDe(quadro: Quadro): Momento[] {
+  const { desenho: d, sons, onde } = quadro;
   if (d.tipo === 'grade') {
     const m = medidaDoExercicio(d.ex);
     return Array.from({ length: m.passosPorCompasso }, (_, passo) => ({ em: (passo * 60) / d.ex.bpm / m.passosPorTempo, passo }));
   }
-  if (!sons.some((s) => s.em > 0)) return [];
+  if (soaJunto(quadro)) return [];
   if (d.tipo === 'braco') return sons.map(({ em }, i) => ({ em, posicoes: [onde![i]!] }));
   return sons.flatMap((s) => ('nota' in s ? [{ em: s.em, notas: [s.nota] }] : []));
+}
+
+const DEVAGAR = 2;
+
+/** O som e as luzes de um quadro, na velocidade do exercício ou na metade dela. */
+export function paraTocar(quadro: Quadro, devagar: boolean): { sons: SomDaBatida[]; momentos: Momento[] } {
+  const vezes = devagar ? DEVAGAR : 1;
+  return {
+    sons: quadro.sons.map((s) => ({ ...s, em: s.em * vezes, ...('dura' in s ? { dura: s.dura * vezes } : {}) })),
+    momentos: momentosDe(quadro).map((m) => ({ ...m, em: m.em * vezes })),
+  };
 }

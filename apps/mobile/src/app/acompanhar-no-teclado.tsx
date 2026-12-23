@@ -7,7 +7,7 @@ import { type JeitoDoTeclado, JEITOS_DO_TECLADO, maosDosAcordes, queFicam, sonsD
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
-import { fraseDosDedos } from '@/lib/ensino/dedos-do-acorde';
+import { dedosNasTeclas, fraseDosDedos } from '@/lib/ensino/dedos-do-acorde';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { GradeDasMaos } from '@/lib/ensino/grade-das-maos';
@@ -76,7 +76,7 @@ export default function TelaAcompanharNoTeclado() {
           <Texto>{JEITOS[jeito].explica}</Texto>
           <Pilulas valor={String(atual)} aoEscolher={(i) => { setTocando(false); setOlhando(Number(i)); }} opcoes={acordes.map((a, i) => ({ valor: String(i), rotulo: a }))} />
           <GradeDasMaos toques={noTrecho(toquesDoCompasso(mao, jeito, compasso), trechos[atual]!)} compasso={compasso} passo={daVez === null ? null : vez!.passo} nomear={nomear} />
-          <Tecladinho notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} alvo={[mao.esquerda, ...mao.direita]} acertadas={[]} errada={null} nome={nomear} acesa="do acorde" aoTocar={(n) => tocarNota(n, 1)} aoSoltar={nada} />
+          <Tecladinho notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} alvo={[mao.esquerda, ...mao.direita]} acertadas={[]} errada={null} nome={nomear} acesa="do acorde" dedos={dedosNasTeclas([mao.esquerda, ...mao.direita])} aoTocar={(n) => tocarNota(n, 1)} aoSoltar={nada} />
           <Texto forte>{`Esquerda: ${nomear(mao.esquerda)}. Direita: ${mao.direita.map(nomear).join(', ')}.`}</Texto>
           {fraseDosDedos([mao.esquerda, ...mao.direita]) && <Texto suave>{`${fraseDosDedos([mao.esquerda, ...mao.direita])}.`}</Texto>}
           {troca() && <Texto>{troca()}</Texto>}

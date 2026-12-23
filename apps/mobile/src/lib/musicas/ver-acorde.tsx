@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Texto } from '../componentes';
 import { nomeNota, notaDaCorda, notasDaForma } from '../ensino/avaliacao';
 import { Braco, casasPara, type Posicao } from '../ensino/braco';
+import { dedosNasTeclas, NUMERO_NA_TECLA } from '../ensino/dedos-do-acorde';
 import { Instrumento3D } from '../ensino/em-3d/instrumento-3d';
 import { poseDoAcorde } from '../ensino/em-3d/pose';
 import { tocarNota } from '../ensino/som';
@@ -40,9 +41,10 @@ export function ComoSeFaz({ acorde, mudo }: { acorde: string; mudo?: boolean }) 
   return (
     <>
       <Pilulas opcoes={[{ valor: 'violao', rotulo: 'Violão' }, { valor: 'baixo', rotulo: 'Contrabaixo' }, { valor: 'teclado', rotulo: 'Teclado' }]} valor={instrumento} aoEscolher={(v) => { ultimo = v; setInstrumento(v); }} />
-      {instrumento === 'teclado' ? <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} />
+      {instrumento === 'teclado' ? <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} dedos={dedosNasTeclas(teclas)} />
         : instrumento === 'baixo' ? <NoBaixo posicoes={notasNoBaixo(lido)} baixo={lido.baixo} aoTocar={tocar} nome={nome} mudo={mudo} />
         : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} mudo={mudo} soou={soou} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
+      {instrumento === 'teclado' && dedosNasTeclas(teclas) && <Texto suave>{`${NUMERO_NA_TECLA} Na mão direita.`}</Texto>}
       {instrumento === 'teclado' && quantas > 1 && (
         <Texto suave>{qual === 0 ? `Na posição de sempre, ${nome(teclas[0]!)} fica embaixo.` : `${qual}ª inversão: as mesmas notas, com ${nome(teclas[0]!)} embaixo. A mão esquerda ou o baixo segura ${nome(lido.baixo)}.`}</Texto>
       )}

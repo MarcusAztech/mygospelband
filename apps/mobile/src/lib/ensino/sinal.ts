@@ -18,7 +18,8 @@ export function estadoDaNota(nota: number, { alvo, acertadas, errada }: { alvo: 
 export const rotuloComEstado = (nome: string, estado: EstadoNota | null) => (estado ? `${nome}, ${FRASE[estado]}` : nome);
 
 /** Com `tonica`, as notas acesas são o desenho de uma escala, e não um pedido para tocar. `acesa` diz o que as teclas acesas são, quando não são um pedido. */
-export function rotuloNoDesenho(nome: string, estado: EstadoNota | null, nota: number, tonica: number | undefined, acesa?: string) {
+export function rotuloNoDesenho(nome: string, estado: EstadoNota | null, nota: number, tonica: number | undefined, acesa?: string, dedo?: number): string {
+  if (dedo && estado === 'pedida') return `${rotuloNoDesenho(nome, estado, nota, tonica, acesa)}, dedo ${dedo}`;
   if (acesa && estado === 'pedida') return `${nome}, ${acesa}`;
   if (tonica === undefined || estado !== 'pedida') return rotuloComEstado(nome, estado);
   return `${nome}, ${nota % 12 === tonica ? 'dá nome à escala' : 'da escala'}`;

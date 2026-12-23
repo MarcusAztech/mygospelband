@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercicio } from '@mgb/contratos';
-import { momentosDe, quadrosDaAula } from './aula-no-instrumento';
+import { momentosDe, paraTocar, quadrosDaAula, soaJunto } from './aula-no-instrumento';
 
 const VIOLAO = [40, 45, 50, 55, 59, 64];
 const notas = (...n: number[]): Exercicio => ({ id: `n${n}`, tipo: 'notas', instrucao: '', notas: n });
@@ -77,5 +77,32 @@ describe('momentosDe', () => {
     const m = primeiro(levada(4, [0, 'bumbo'], [2.5, 'caixa']));
     expect(m).toHaveLength(8);
     expect(m[5]).toEqual({ em: 2.5, passo: 5 });
+  });
+});
+
+describe('soaJunto', () => {
+  it('só o acorde soa todo de uma vez', () => {
+    expect(soaJunto(quadrosDaAula([{ id: 'x', tipo: 'acorde', instrucao: '', nome: 'C', notas: [60, 64, 67] }])[0]!)).toBe(true);
+    expect(soaJunto(quadrosDaAula([notas(60, 64, 67)])[0]!)).toBe(false);
+  });
+});
+
+describe('paraTocar', () => {
+  const quadro = (ex: Exercicio) => quadrosDaAula([ex])[0]!;
+  it('devagar leva o dobro do tempo, com o som e a luz ainda juntos', () => {
+    const q = quadro(notas(60, 62, 64));
+    const { sons, momentos } = paraTocar(q, true);
+    expect(sons.map((s) => s.em)).toEqual(q.sons.map((s) => s.em * 2));
+    expect(momentos.map((m) => m.em)).toEqual(sons.map((s) => s.em));
+  });
+  it('a nota também dura o dobro, para não deixar buraco; a peça da bateria só muda de lugar', () => {
+    const q = quadro(notas(60, 62));
+    const dura = (sons: typeof q.sons) => sons.map((s) => ('dura' in s ? s.dura : null));
+    expect(dura(paraTocar(q, true).sons)).toEqual(dura(q.sons).map((d) => d! * 2));
+    expect(paraTocar(quadro(levada(4, [0, 'bumbo'], [2.5, 'caixa'])), true).momentos[5]).toEqual({ em: 5, passo: 5 });
+  });
+  it('na velocidade normal, nada muda', () => {
+    const q = quadro(notas(60, 62));
+    expect(paraTocar(q, false)).toEqual({ sons: q.sons, momentos: momentosDe(q) });
   });
 });
