@@ -694,6 +694,13 @@
       "when": 1798038853264,
       "tag": "0098_escalas_cheguei",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798040217331,
+      "tag": "0099_ministerio_equipamentos",
+      "breakpoints": true
     }
   ]
 }

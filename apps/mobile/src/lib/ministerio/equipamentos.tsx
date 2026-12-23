@@ -1,0 +1,130 @@
+import type { Equipamento, EstadoEquipamento, MudarEquipamento } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '../api';
+import { Botao, Campo } from '../campos';
+import { Cartao, Etiqueta, Texto } from '../componentes';
+import { cores, espaco, fontes, raio } from '../tema';
+
+const ROTULO: Record<EstadoEquipamento, string> = { ok: 'Ok', defeito: 'Com defeito', conserto: 'Em conserto', emprestado: 'Emprestado' };
+const TOM: Record<EstadoEquipamento, 'marca' | 'ambar' | 'neutro' | 'alerta'> = { ok: 'marca', defeito: 'alerta', conserto: 'ambar', emprestado: 'neutro' };
+
+/** Equipamentos do ministério na página dele: a liderança cadastra e cuida; quem é do ministério avisa defeito. */
+export function EquipamentosDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId: string; ministerioId: string; token: string }) {
+  const cliente = useQueryClient();
+  const chave = ['equipamentos', ministerioId];
+  const q = useQuery({ queryKey: chave, queryFn: () => api.equipamentos(token, igrejaId, ministerioId) });
+  const [aberto, setAberto] = useState(false);
+  const [mostrarTodos, setMostrarTodos] = useState(false);
+  const [nome, setNome] = useState('');
+  const [qtd, setQtd] = useState('1');
+  const recarregar = () => void cliente.invalidateQueries({ queryKey: chave });
+  const cadastrar = useMutation({
+    mutationFn: () => api.cadastrarEquipamento(token, igrejaId, ministerioId, { nome: nome.trim(), quantidade: Math.max(1, Math.min(999, Number(qtd) || 1)) }),
+    onSuccess: () => { setNome(''); setQtd('1'); recarregar(); },
+  });
+  if (!q.data) return null;
+  const { lideranca, comProblema, itens } = q.data;
+  if (!lideranca && itens.length === 0) return null;
+  const visiveis = mostrarTodos ? itens : itens.slice(0, 6);
+
+  return (
+    <Cartao titulo="🎛️ Equipamentos" acao={comProblema > 0 ? <Etiqueta tom="ambar">{`${comProblema} com problema`}</Etiqueta> : undefined}>
+      {itens.length === 0 && <Texto suave>Cadastre microfones, cabos, pedestais e o que mais o ministério usa. Quem é do ministério avisa aqui quando algo quebrar.</Texto>}
+      {visiveis.map((e) => <Item key={e.id} e={e} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
+      {itens.length > 6 && (
+        <Pressable accessibilityRole="button" onPress={() => setMostrarTodos(!mostrarTodos)} style={estilos.acao}>
+          <Text style={estilos.link}>{mostrarTodos ? 'Mostrar menos' : `Ver todos (${itens.length})`}</Text>
+        </Pressable>
+      )}
+      {lideranca && !aberto && <Botao secundario titulo="Cadastrar equipamento" onPress={() => setAberto(true)} />}
+      {lideranca && aberto && (
+        <View style={{ gap: espaco.p }}>
+          <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
+            <View style={{ flex: 1 }}><Campo value={nome} onChangeText={(t) => setNome(t.slice(0, 80))} accessibilityLabel="Nome do equipamento" placeholder="Ex.: Microfone sem fio" /></View>
+            <View style={{ width: 76 }}><Campo value={qtd} onChangeText={(t) => setQtd(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" accessibilityLabel="Quantidade" /></View>
+          </View>
+          {cadastrar.isError && <Texto>{cadastrar.error.message}</Texto>}
+          <View style={{ flexDirection: 'row', gap: espaco.p }}>
+            <View style={{ flex: 1 }}><Botao titulo="Cadastrar" onPress={() => cadastrar.mutate()} carregando={cadastrar.isPending} desabilitado={nome.trim().length < 2} /></View>
+            <View style={{ flex: 1 }}><Botao secundario titulo="Fechar" onPress={() => setAberto(false)} /></View>
+          </View>
+        </View>
+      )}
+    </Cartao>
+  );
+}
+
+function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
+  e: Equipamento; lideranca: boolean; igrejaId: string; ministerioId: string; token: string; aoMudar: () => void;
+}) {
+  const [modo, setModo] = useState<null | 'defeito' | 'emprestar'>(null);
+  const [nota, setNota] = useState('');
+  const fim = () => { setModo(null); setNota(''); aoMudar(); };
+  const avisar = useMutation({ mutationFn: () => api.avisarDefeito(token, igrejaId, ministerioId, e.id, nota.trim()), onSuccess: fim });
+  const mudar = useMutation({ mutationFn: (corpo: MudarEquipamento) => api.mudarEquipamento(token, igrejaId, ministerioId, e.id, corpo), onSuccess: fim });
+  const apagar = useMutation({ mutationFn: () => api.apagarEquipamento(token, igrejaId, ministerioId, e.id), onSuccess: aoMudar });
+  const ocupado = avisar.isPending || mudar.isPending || apagar.isPending;
+  return (
+    <View style={estilos.item}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, flexWrap: 'wrap' }}>
+        <Text style={estilos.nome}>{e.quantidade > 1 ? `${e.nome} (${e.quantidade})` : e.nome}</Text>
+        <Etiqueta tom={TOM[e.estado]}>{ROTULO[e.estado]}</Etiqueta>
+      </View>
+      {e.nota && <Text style={estilos.suave}>{`${e.estado === 'emprestado' ? 'Com quem: ' : ''}${e.nota}${e.alteradoPor && e.estado !== 'ok' ? ` · ${e.alteradoPor}` : ''}`}</Text>}
+      {modo && (
+        <View style={{ gap: espaco.p }}>
+          <Campo value={nota} onChangeText={(t) => setNota(t.slice(0, 200))} accessibilityLabel={modo === 'defeito' ? 'O que aconteceu' : 'Com quem está'}
+            placeholder={modo === 'defeito' ? 'O que aconteceu? Ex.: chiando quando mexe' : 'Com quem está? Ex.: com o Jovens até domingo'} />
+          <View style={{ flexDirection: 'row', gap: espaco.p }}>
+            <View style={{ flex: 1 }}>
+              <Botao titulo={modo === 'defeito' ? 'Avisar a liderança' : 'Emprestar'} carregando={ocupado} desabilitado={nota.trim().length < 3}
+                onPress={() => (modo === 'defeito' ? avisar.mutate() : mudar.mutate({ estado: 'emprestado', nota: nota.trim() }))} />
+            </View>
+            <View style={{ flex: 1 }}><Botao secundario titulo="Cancelar" onPress={() => setModo(null)} /></View>
+          </View>
+        </View>
+      )}
+      {!modo && (
+        <View style={{ flexDirection: 'row', gap: espaco.m, flexWrap: 'wrap', alignItems: 'center' }}>
+          {e.estado !== 'defeito' && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Avisar defeito em ${e.nome}`} disabled={ocupado} onPress={() => setModo('defeito')} style={estilos.acao}>
+              <Text style={estilos.alerta}>Avisar defeito</Text>
+            </Pressable>
+          )}
+          {lideranca && e.estado === 'defeito' && (
+            <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => mudar.mutate({ estado: 'conserto' })} style={estilos.acao}>
+              <Text style={estilos.link}>Mandou consertar</Text>
+            </Pressable>
+          )}
+          {lideranca && e.estado === 'ok' && (
+            <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => setModo('emprestar')} style={estilos.acao}>
+              <Text style={estilos.link}>Emprestar</Text>
+            </Pressable>
+          )}
+          {lideranca && e.estado !== 'ok' && (
+            <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => mudar.mutate({ estado: 'ok' })} style={estilos.acao}>
+              <Text style={estilos.link}>{e.estado === 'emprestado' ? 'Voltou' : 'Está ok'}</Text>
+            </Pressable>
+          )}
+          {lideranca && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${e.nome}`} disabled={ocupado} onPress={() => apagar.mutate()} style={estilos.acao}>
+              <Text style={estilos.alerta}>Apagar</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {(avisar.isError || mudar.isError) && <Texto>{(avisar.error ?? mudar.error)!.message}</Texto>}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  item: { gap: espaco.pp, padding: espaco.p, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
+  nome: { fontFamily: fontes.titulo, color: cores.texto, fontSize: 16, flexShrink: 1 },
+  suave: { fontFamily: fontes.texto, color: cores.textoSuave, fontSize: 14 },
+  acao: { minHeight: 44, justifyContent: 'center' },
+  link: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
+  alerta: { fontFamily: fontes.textoForte, color: cores.alerta, fontSize: 15 },
+});

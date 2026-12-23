@@ -31,6 +31,7 @@ import { iconeDoLink } from '@/lib/ministerio/links';
 import { SugestoesDoMinisterio } from '@/lib/ministerio/sugestoes';
 import { OracaoDoMinisterio } from '@/lib/ministerio/oracao';
 import { MetasDoMinisterio } from '@/lib/ministerio/metas';
+import { EquipamentosDoMinisterio } from '@/lib/ministerio/equipamentos';
 
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
 const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
@@ -148,6 +149,9 @@ export default function TelaMinisterio() {
           )}
           {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
             <MetasDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
+          )}
+          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
+            <EquipamentosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
           )}
           {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
             <SugestoesDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />

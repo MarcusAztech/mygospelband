@@ -805,6 +805,7 @@ export * from './ministerios.js';
 export * from './sugestoes-ministerio.js';
 export * from './oracao.js';
 export * from './metas-ministerio.js';
+export * from './equipamentos.js';
 
 /** Liga ou desliga os avisos da escala por e-mail (escalado e lembrete da véspera). */
 export const PreferenciasAvisos = z.object({ email: z.boolean() });
