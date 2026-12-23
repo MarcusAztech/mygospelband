@@ -228,10 +228,6 @@ export default function TelaConversa() {
               )}
               {aberta === m.id && !m.apagada && (
                 <View style={[estilos.reacoes, m.minha && estilos.linhaMinha]} accessibilityLabel="Reagir ou responder">
-                  <Pressable accessibilityRole="button" accessibilityLabel="Responder a esta mensagem"
-                    onPress={() => { setRespondendo(m); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande]}>
-                    <Text style={estilos.reacaoTexto}>↩ Responder</Text>
-                  </Pressable>
                   {EMOJIS_REACAO.map((e) => {
                     const minha = m.reacoes?.some((r) => r.emoji === e && r.eu) ?? false;
                     return (
@@ -241,6 +237,10 @@ export default function TelaConversa() {
                       </Pressable>
                     );
                   })}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Responder a esta mensagem"
+                    onPress={() => { setRespondendo(m); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande]}>
+                    <Text style={estilos.reacaoTexto}>↩ Responder</Text>
+                  </Pressable>
                 </View>
               )}
               {reagir.isError && reagir.variables?.id === m.id && <Texto>{reagir.error.message}</Texto>}
