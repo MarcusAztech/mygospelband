@@ -29,3 +29,15 @@ export const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'a
 export function mensagemDeMarco(m: { nome: string; anos: number; ministerio: string }): string {
   return `🎉 Hoje ${m.nome.split(' ')[0]} completa ${m.anos} ${m.anos === 1 ? 'ano' : 'anos'} servindo em ${m.ministerio}! Obrigado por tudo, que Deus continue abençoando. 🙌`;
 }
+
+/**
+ * Mensagem para a conversa do ministério no dia: chama cada pessoa por "@primeiro nome" (assim ela é avisada no celular).
+ * Junta quem faz aniversário e quem completa ano(s) de ministério hoje. Vazio se não há ninguém.
+ */
+export function parabensNaConversa(aniversarios: string[], marcos: { nome: string; anos: number }[], ministerio: string): string {
+  const arroba = (n: string) => `@${n.trim().split(/\s+/)[0]}`;
+  const partes: string[] = [];
+  if (aniversarios.length) partes.push(`🎂 Parabéns, ${juntarNomes(aniversarios.map(arroba))}! Feliz aniversário, que Deus abençoe muito.`);
+  for (const m of marcos) partes.push(`🎉 ${arroba(m.nome)}, hoje faz ${m.anos} ${m.anos === 1 ? 'ano' : 'anos'} que você serve em ${ministerio}. Obrigado!`);
+  return partes.join('\n');
+}

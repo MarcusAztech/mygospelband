@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { juntarNomes, mensagemDeParabens, montarAniversario } from './aniversario-dados';
+import { juntarNomes, mensagemDeParabens, montarAniversario, parabensNaConversa } from './aniversario-dados';
 
 describe('aniversário', () => {
   it('junta nomes em português', () => {
@@ -18,5 +18,12 @@ describe('aniversário', () => {
     expect(montarAniversario('', 3)).toBeNull();
     expect(montarAniversario('5', null)).toBeNull();
     expect(montarAniversario('1.5', 3)).toBeNull();
+  });
+
+  it('parabéns na conversa chama cada pessoa por @nome', () => {
+    expect(parabensNaConversa(['Ana Souza', 'Bia Lima'], [], 'Banda')).toBe('🎂 Parabéns, @Ana e @Bia! Feliz aniversário, que Deus abençoe muito.');
+    expect(parabensNaConversa([], [{ nome: 'Caio Reis', anos: 1 }], 'Banda da noite')).toBe('🎉 @Caio, hoje faz 1 ano que você serve em Banda da noite. Obrigado!');
+    expect(parabensNaConversa(['Ana'], [{ nome: 'Caio', anos: 3 }], 'Banda').split('\n')).toHaveLength(2);
+    expect(parabensNaConversa([], [], 'Banda')).toBe('');
   });
 });
