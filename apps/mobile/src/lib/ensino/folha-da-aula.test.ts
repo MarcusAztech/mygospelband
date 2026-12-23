@@ -19,6 +19,10 @@ describe('folha da aula para imprimir', () => {
     expect(h).toContain('Dó · Ré# · Sol');
   });
 
+  it('acorde do teclado traz os dedos', () => {
+    expect(folhaDaAula(aula({ ...comum, tipo: 'acorde', nome: 'C', notas: [60, 64, 67] }))).toContain('Dedos: 1, 3 e 5 na mão direita');
+  });
+
   it('nota no braço vira tablatura, com a corda mais fina em cima', () => {
     const h = folhaDaAula(aula({ ...comum, tipo: 'cordas', afinacao: VIOLAO, notas: [{ corda: 5, casa: 3 }, { corda: 4, casa: 0 }, { corda: 1, casa: 12 }] }));
     const tab = h.match(/<pre>(.*?)<\/pre>/s)![1]!.split('\n');
