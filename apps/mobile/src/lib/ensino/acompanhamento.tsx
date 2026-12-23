@@ -14,12 +14,12 @@ const FOLGA = 0.4;
 export interface Vez { compasso: number; passo: number; bpm: number }
 
 /** Repete até parar, depois da contagem. `sons` monta cada compasso e não pode mudar a cada desenho da tela. Nulo parado. */
-export function useVoltas({ bpm, sobe, porVolta, tempos }: PlanoDaBanda, cliques: number, tocando: boolean, sons: (compasso: number, bpm: number) => SomDaBatida[], passos = 1): Vez | null {
+export function useVoltas({ bpm, sobe, porVolta, tempos, ate }: PlanoDaBanda, cliques: number, tocando: boolean, sons: (compasso: number, bpm: number) => SomDaBatida[], passos = 1): Vez | null {
   const [vez, setVez] = useState<Vez | null>(null);
   useEffect(() => {
     const ctx = tocando ? audio() : null;
     if (!ctx) return;
-    const plano = { bpm, sobe, porVolta, tempos };
+    const plano = { bpm, sobe, porVolta, tempos, ate };
     const contagem = ctx.currentTime + 0.1;
     const inicio = contagem + (cliques * 60) / bpm;
     for (let t = 0; t < cliques; t++) clique(contagem + (t * 60) / bpm, t % tempos === 0);
@@ -47,7 +47,7 @@ export function useVoltas({ bpm, sobe, porVolta, tempos }: PlanoDaBanda, cliques
     marcar();
     const relogio = setInterval(marcar, 50);
     return () => { clearInterval(relogio); soando.forEach((s) => s.parar()); setVez(null); };
-  }, [bpm, sobe, porVolta, tempos, cliques, tocando, sons, passos]);
+  }, [bpm, sobe, porVolta, tempos, ate, cliques, tocando, sons, passos]);
   return vez;
 }
 

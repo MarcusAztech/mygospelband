@@ -16,6 +16,7 @@ import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { NotaDaParte } from '@/lib/ensino/por-partes';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarBatida } from '@/lib/ensino/tocar-batida';
+import { TocarJunto } from '@/lib/ensino/tocar-junto';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -39,6 +40,7 @@ export default function TelaBatidas() {
   // Sem escolha, vale o andamento que o servidor sugere para o compasso.
   const [escolhido, setEscolhido] = useState(Number(vindo.bpm) > 0 ? limitarBpm(Number(vindo.bpm)) : undefined);
   const [treinando, setTreinando] = useState<string | null>(null);
+  const [junto, setJunto] = useState<string | null>(null);
   const [maisAberto, setMaisAberto] = useState(false);
   const { tocando, semSom, ouvir, calar } = useOuvir();
   const batidas = useQuery({
@@ -59,6 +61,7 @@ export default function TelaBatidas() {
   const mudarBpm = (n: number) => { calar(); setEscolhido(n); };
   const { servem, outras } = porAndamento(b?.itens ?? [], bpm);
   const treino = b?.itens.find((x) => x.id === treinando);
+  const comigo = b?.itens.find((x) => x.id === junto);
   const cartao = (x: Batida) => (
     <Cartao key={x.id} titulo={x.nome}>
       <Texto>{x.quando}</Texto>
@@ -69,6 +72,7 @@ export default function TelaBatidas() {
         <Acao titulo={tocando === x.id ? 'Parar' : 'Ouvir'} rotulo={`${tocando === x.id ? 'Parar' : 'Ouvir'}: ${x.nome}`}
           aoTocar={() => (tocando === x.id ? calar() : ouvir(x, b!.instrumento, andamentoDaBatida(x, bpm)))} />
         <Acao titulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM`} rotulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM: ${x.nome}`} aoTocar={() => { calar(); setTreinando(x.id); }} />
+        <Acao titulo="Tocar junto" rotulo={`Tocar junto: ${x.nome}`} aoTocar={() => { calar(); setJunto(x.id); }} />
       </Fila>
       {vindo.musicaId && emUso === x.id && <Texto forte>{`Em uso em ${vindo.musica}.`}</Texto>}
       {combinada === x.id && <Texto suave>Combinada com a banda.</Texto>}
@@ -100,7 +104,8 @@ export default function TelaBatidas() {
         </>
       )}
       {b && treino && <Treinar key={treino.id} batida={treino} bpm={andamentoDaBatida(treino, bpm)} aoVoltar={() => setTreinando(null)} />}
-      {b && !treino && (
+      {b && comigo && <TocarJunto key={comigo.id} batida={comigo} instrumento={b.instrumento} bpm={andamentoDaBatida(comigo, bpm)} aoVoltar={() => setJunto(null)} />}
+      {b && !treino && !comigo && (
         <>
           <TicoDiz humor="sorrindo">Uma música aceita mais de uma batida. Escolha pelo compasso, pelo andamento e pelo que o resto da banda está fazendo.</TicoDiz>
           <Cartao titulo={vindo.musica ? `Para ${vindo.musica}` : 'Qual música?'}>
