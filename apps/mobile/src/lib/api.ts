@@ -1,4 +1,4 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, AoApagarMinisterio } from '@mgb/contratos';
 import { AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -253,6 +253,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios`, Ministerio, { metodo: 'POST', corpo, token }),
   alterarMinisterio: (token: string, igrejaId: string, ministerioId: string, corpo: SalvarMinisterio) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, Ministerio, { metodo: 'PUT', corpo, token }),
+  aoApagarMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/ao-apagar`, AoApagarMinisterio, { token }),
   apagarMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, z.null(), { metodo: 'DELETE', token }),
   definirMembrosMinisterio: (token: string, igrejaId: string, ministerioId: string, membros: { membroId: string; instrumentos: Instrumento[] }[]) =>
