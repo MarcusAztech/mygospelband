@@ -1313,7 +1313,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('equipamentos_ministerio_ver', {
     title: 'Ver os equipamentos do ministério',
-    description: 'Equipamentos de um ministério de que a pessoa faz parte (ou lidera), com quantidade, estado (ok, com defeito, em conserto, emprestado), nota e quem mexeu por último. Com problema primeiro. Só leitura.',
+    description: 'Equipamentos de um ministério de que a pessoa faz parte (ou lidera), com quantidade, estado (ok, com defeito, em conserto, emprestado), nota, revisão periódica (de quantos em quantos meses, última e próxima) e quem mexeu por último. Com problema primeiro, e quantos estão com a revisão vencida. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),

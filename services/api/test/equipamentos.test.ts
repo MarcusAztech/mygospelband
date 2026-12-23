@@ -83,7 +83,7 @@ describe.skipIf(!temBanco)('equipamentos do ministério', () => {
     expect(csv.statusCode).toBe(200);
     expect(csv.headers['content-type']).toContain('text/csv');
     expect(csv.headers['content-disposition']).toContain('equipamentos-louvor.csv');
-    expect(csv.body).toContain('Equipamento;Quantidade;Estado;Nota;Devolver até;Quem mexeu por último;Quando');
+    expect(csv.body).toContain('Equipamento;Quantidade;Estado;Nota;Devolver até;Próxima revisão;Quem mexeu por último;Quando');
     expect(csv.body).toContain('Microfone sem fio;4;Emprestado;Com o Jovens até domingo;20/12/2026;');
     expect((await pedir(caio, 'GET', `${url}/planilha`)).statusCode).toBe(404);
     // Atenção por ministério: com o cabo com defeito de novo, a Ana vê o equipamento; o Caio (de fora) não vê nada.
