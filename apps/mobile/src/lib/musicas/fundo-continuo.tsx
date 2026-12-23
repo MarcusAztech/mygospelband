@@ -1,6 +1,8 @@
 import { View } from 'react-native';
-import { Texto } from '@/lib/componentes';
+import { Cartao, Texto } from '@/lib/componentes';
+import { Pilulas } from '@/lib/pilulas';
 import { espaco } from '@/lib/tema';
+import { NOTAS } from '@/lib/tom';
 import { Acao, Redondo } from './campos-musica';
 import { mesmoFundo, notasDoFundo, VOLUMES } from './notas-do-fundo';
 import { mudarVolume, pararFundo, tocarFundo, useFundo, useTelaComFundo } from './usar-fundo';
@@ -28,5 +30,17 @@ export function BarraDoFundo({ tom }: { tom: string | null }) {
       <Redondo rotulo="Abaixar o fundo" texto="−" aoTocar={() => mudarVolume(-1)} />
       <Redondo rotulo="Aumentar o fundo" texto="+" aoTocar={() => mudarVolume(1)} />
     </View>
+  );
+}
+
+/** Fora de uma música, para a hora da oração: tocar numa nota liga o fundo nela ou passa para ela aos poucos. */
+export function CartaoDoFundo() {
+  const { tom } = useFundo();
+  return (
+    <Cartao titulo="Fundo contínuo">
+      <Texto suave>Um som parado, para a oração ou para emendar uma música na outra. Serve ao tom maior e ao menor.</Texto>
+      <Pilulas opcoes={NOTAS.map((n) => ({ valor: n, rotulo: n }))} valor={NOTAS.find((n) => mesmoFundo(n, tom)) ?? null} aoEscolher={tocarFundo} />
+      <BarraDoFundo tom={null} />
+    </Cartao>
   );
 }

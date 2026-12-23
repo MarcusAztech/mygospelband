@@ -16,12 +16,13 @@ import { useEscuta } from '@/lib/ensino/microfone';
 import { tocarNota } from '@/lib/ensino/som';
 import { AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
+import { CartaoDoFundo } from '@/lib/musicas/fundo-continuo';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
-/** Afinador e metrônomo para usar a qualquer hora: não pedem login nem internet. */
+/** Afinador, metrônomo e fundo contínuo para usar a qualquer hora: não pedem login nem internet. */
 export default function TelaFerramentas() {
   // Quem vem do treino de uma música traz a velocidade e o compasso dela, e já quer subir até lá.
   const { ate, compasso: pedido } = useLocalSearchParams<{ ate?: string; compasso?: string }>();
@@ -33,11 +34,12 @@ export default function TelaFerramentas() {
   const subida = <CartaoSubida alvo={alvo} compasso={compasso} tocando={tocando === 'subida'} aoAlternar={alternar('subida')} />;
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Afinador e metrônomo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Ferramentas', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {alvo && subida}
       <Afinador />
       <Andamento compasso={compasso} aoTrocarCompasso={setCompasso} tocando={tocando === 'andamento'} aoAlternar={alternar('andamento')} />
       {!alvo && subida}
+      <CartaoDoFundo />
       <CartaoAjusteDoSom />
     </Tela>
   );
