@@ -11,8 +11,8 @@ import { ListaDatasEspeciais, nomeDoEncontro, PlanoEnsaio, Retrospectiva } from 
 import { datasEspeciais } from '../servicos/datas-especiais.js';
 import { retrospectivaDoAno } from '../servicos/retrospectiva.js';
 import { planoDoEncontro } from '../servicos/plano-ensaio.js';
-import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, RECUSAS_SEGUIDAS } from '@mgb/contratos';
-import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, DIAS_PAUSA, PausasMinisterio, RECUSAS_SEGUIDAS } from '@mgb/contratos';
+import { cuidadoDoMinisterio, pausasDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mgb/contratos';
 import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
 import { DefinirPresenca, descreverIndisponibilidade } from '@mgb/contratos';
@@ -791,6 +791,22 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const r = await comContexto(app.banco, ctx, (tx) => cuidadoDoMinisterio(tx, req.params.ministerioId));
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return r;
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/pausas', {
+    schema: {
+      summary: 'Quem do ministério está de pausa e quem entra em pausa nos próximos 30 dias (liderança)',
+      description: `Pausa = marcou que não pode por ${DIAS_PAUSA} dias ou mais seguidos (dias fixos não contam). "agora": quem está de pausa, de quem volta primeiro para o último. "vem": quem começa uma pausa nos próximos 30 dias.`,
+      tags: ['ministério'], operationId: 'pausasDoMinisterio', security: seguranca,
+      params: ParamIgreja.extend({ ministerioId: z.uuid() }),
+      response: { 200: PausasMinisterio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => pausasDoMinisterio(tx, req.params.ministerioId));
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
     return r;
   });

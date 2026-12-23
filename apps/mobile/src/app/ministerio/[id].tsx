@@ -14,6 +14,7 @@ import { IndicadoresDoMinisterio } from '@/lib/ministerio/indicadores';
 import { CoberturaDoMinisterio } from '@/lib/ministerio/cobertura';
 import { EscalaFixaDoMinisterio } from '@/lib/ministerio/escala-fixa';
 import { MoverPessoa } from '@/lib/ministerio/mover';
+import { PausasDoMinisterio } from '@/lib/ministerio/pausas';
 import { ChamarGente, PedirParaEntrar, SairDoMinisterio } from '@/lib/ministerio/pedidos';
 import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
 import { PublicarRascunho } from '@/lib/ministerio/rascunho';
@@ -116,6 +117,7 @@ export default function TelaMinisterio() {
           </Cartao>
 
           {lider && igrejaId && token && <CuidarDaEquipe ministerioId={m.id} igrejaId={igrejaId} token={token} />}
+          {lider && igrejaId && token && <PausasDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <IndicadoresDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <CoberturaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {igrejaId && token && <EscalaFixaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} lider={lider} membros={m.membros} />}
