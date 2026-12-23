@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, ListaPedidosOracao, ListaSugestoesMinisterio, Orei, PedidoOracao, SalvarMensagem, SugestaoMandada, SugestoesNovas, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, ListaPedidosOracao, ListaSugestoesMinisterio, OracoesParaMim, Orei, PedidoOracao, SalvarMensagem, SugestaoMandada, SugestoesNovas, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -455,6 +455,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/eu/enquetes-fechadas`, ListaMinhasEnquetesFechadas, { token }),
   enquetesSemMeuVoto: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/enquetes`, ListaEnquetesSemMeuVoto, { token }),
+  oracoesParaMim: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/oracao`, OracoesParaMim, { token }),
   pedidosOracao: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/oracao`, ListaPedidosOracao, { token }),
   pedirOracao: (token: string, igrejaId: string, ministerioId: string, texto: string, soLideranca: boolean) =>

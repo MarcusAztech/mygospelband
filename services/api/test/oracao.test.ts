@@ -73,8 +73,16 @@ describe.skipIf(!temBanco)('pedidos de oração do ministério', () => {
     // E ninguém ora num pedido que não vê.
     expect((await pedir(bia, 'POST', `${url}/${reservado.id}/orei`)).statusCode).toBe(404);
 
+    // No Hoje da Bia aparece o aberto (não o "só a liderança"); no da Ana, nada (são dela); no do Caio, nada (não é do ministério).
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/oracao`)).json().itens.map((p: { texto: string; ministerio: string }) => [p.texto, p.ministerio]))
+      .toEqual([['Pela viagem da família no fim de semana', 'Coral']]);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/oracao`)).json().itens).toEqual([]);
+    expect((await pedir(caio, 'GET', `/igrejas/${igreja}/eu/oracao`)).json().itens).toEqual([]);
+
     // Orei: alterna e conta.
     expect((await pedir(bia, 'POST', `${url}/${aberto.json().id}/orei`)).json()).toEqual({ eu: true, oraram: 1 });
+    // Depois de orar, sai do Hoje dela.
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/oracao`)).json().itens).toEqual([]);
     expect((await pedir(lider, 'POST', `${url}/${aberto.json().id}/orei`)).json()).toEqual({ eu: true, oraram: 2 });
     expect((await pedir(bia, 'POST', `${url}/${aberto.json().id}/orei`)).json()).toEqual({ eu: false, oraram: 1 });
 

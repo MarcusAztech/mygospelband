@@ -67,7 +67,7 @@ import { listarHistorico } from '../servicos/historico.js';
 import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
-import { listarPedidosOracao } from '../servicos/oracao.js';
+import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
@@ -1201,6 +1201,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => notasDoMembro(tx, membroId, usuarioId));
     return resposta({ itens: itens.map((n) => ({ texto: n.texto, quem: n.autor, quando: n.criadoEm })) });
+  });
+
+  servidor.registerTool('oracao_para_mim_ver', {
+    title: 'Ver os pedidos de oração esperando a minha oração',
+    description: 'Pedidos de oração dos últimos 3 dias, dos ministérios de que a pessoa faz parte, que ainda esperam, não são dela e em que ela ainda não marcou "Orei". Até 5. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => oracoesParaMim(tx)));
   });
 
   servidor.registerTool('oracao_ministerio_ver', {

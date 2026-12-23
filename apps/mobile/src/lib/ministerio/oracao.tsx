@@ -19,7 +19,7 @@ export function OracaoDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
   const [soLideranca, setSoLideranca] = useState(false);
-  const recarregar = () => void cliente.invalidateQueries({ queryKey: chave });
+  const recarregar = () => { void cliente.invalidateQueries({ queryKey: chave }); void cliente.invalidateQueries({ queryKey: ['oracao-para-mim'] }); };
   const pedirM = useMutation({
     mutationFn: () => api.pedirOracao(token, igrejaId, ministerioId, texto.trim(), soLideranca),
     onSuccess: () => { setTexto(''); setSoLideranca(false); setAberto(false); recarregar(); },

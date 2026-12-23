@@ -1,11 +1,11 @@
-import { Erro, ListaPedidosOracao, MarcarPedidoOracao, Orei, PedidoOracao, PedirOracao } from '@mgb/contratos';
+import { Erro, ListaPedidosOracao, MarcarPedidoOracao, OracoesParaMim, Orei, PedidoOracao, PedirOracao } from '@mgb/contratos';
 import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { oracoesFeitas, pedidosOracao } from '../db/esquema/index.js';
 import { exigirIgreja } from '../servicos/acesso.js';
-import { lerPedidoOracao, listarPedidosOracao } from '../servicos/oracao.js';
+import { lerPedidoOracao, listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamMinisterio = z.object({ igrejaId: z.uuid(), ministerioId: z.uuid() });
@@ -18,6 +18,19 @@ const naoAchou = { erro: 'nao_encontrado', mensagem: 'Pedido não encontrado.' }
  */
 export const rotasOracao: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', app.exigirLogin);
+
+  app.get('/igrejas/:igrejaId/eu/oracao', {
+    schema: {
+      summary: 'Pedidos de oração recentes esperando a minha oração',
+      description: 'Para o Hoje: dos últimos 3 dias, dos ministérios de que a pessoa faz parte (ou lidera), que ainda esperam, não são dela e em que ela ainda não marcou "Orei". Até 5.',
+      tags: ['ministério'], operationId: 'oracoesParaMim', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: OracoesParaMim, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => oracoesParaMim(tx));
+  });
 
   app.get('/igrejas/:igrejaId/ministerios/:ministerioId/oracao', {
     schema: {
