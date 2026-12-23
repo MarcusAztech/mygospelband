@@ -5,6 +5,9 @@ import { sugerirCapo } from '../musicas/capo';
 import { lerTom } from '../tom';
 import { caminhosDoTom, levarAoTom } from './improviso';
 
+/** Onde a última sequência fica guardada neste aparelho. */
+export const CHAVE_DA_SEQUENCIA = 'mgb.minha-sequencia';
+
 /** Dois sistemas de cifra: mais que isso já é a música inteira, que tem o treino dela. */
 export const MAXIMO_DE_ACORDES = 16;
 

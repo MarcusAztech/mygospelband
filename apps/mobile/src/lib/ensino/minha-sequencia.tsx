@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { armazenamento } from '../armazenamento';
 import { Botao, Campo } from '../campos';
@@ -10,15 +11,14 @@ import { AcordesNaVez, EscolherCompasso, EscolherJeito, EscolherParte, EscolherS
 import { ControleBpm } from './controle-bpm';
 import { GuardarSequencia } from './guardar-sequencia';
 import type { CompassoDaBanda, JeitoDaBanda, ParteDaBanda } from './improviso';
-import { capoDaSequencia, lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
+import { capoDaSequencia, CHAVE_DA_SEQUENCIA, lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
 import { audio } from './som';
 
-/** A última sequência fica neste aparelho. */
-const CHAVE = 'mgb.minha-sequencia';
 const COMPASSOS = ['1', '2'] as const;
 
 /** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial`, `noBpm`, `noCompasso`, `noCada`, `semParte` e `noJeito` vêm de quem abriu a partir de outra tela. */
 export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', noCada = '1', semParte = null, noJeito = 'comum' }: { inicial?: string; noBpm?: number; noCompasso?: CompassoDaBanda; noCada?: (typeof COMPASSOS)[number]; semParte?: ParteDaBanda | null; noJeito?: JeitoDaBanda }) {
+  const router = useRouter();
   const [texto, setTexto] = useState(inicial);
   const [tomDasProntas, setTomDasProntas] = useState('G');
   const [verProntas, setVerProntas] = useState(false);
@@ -33,7 +33,7 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
   const [semSom, setSemSom] = useState(false);
   useEffect(() => {
     let aqui = true;
-    void armazenamento.ler(CHAVE).catch(() => null).then((guardado) => { if (aqui && guardado) setTexto((t) => t || guardado); });
+    void armazenamento.ler(CHAVE_DA_SEQUENCIA).catch(() => null).then((guardado) => { if (aqui && guardado) setTexto((t) => t || guardado); });
     return () => { aqui = false; };
   }, []);
 
@@ -54,7 +54,7 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
     const pode = tocando || !!audio();
     setSemSom(!pode);
     if (!pode) return;
-    if (!tocando) void armazenamento.gravar(CHAVE, texto).catch(() => undefined);
+    if (!tocando) void armazenamento.gravar(CHAVE_DA_SEQUENCIA, texto).catch(() => undefined);
     setTocando(!tocando);
   };
   return (
@@ -89,6 +89,9 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
         <EscolherCompasso valor={tipo} aoEscolher={setTipo} />
         <EscolherJeito valor={jeito} compasso={tipo} aoEscolher={setJeito} />
         <EscolherParte fora={fora} aoEscolher={setFora} />
+        {fora === 'baixo' && acordes.length > 0 && (
+          <Fila><Acao titulo="Ver uma linha de baixo para eles" aoTocar={() => { setTocando(false); router.push({ pathname: '/linha-de-baixo', params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: tipo } }); }} /></Fila>
+        )}
         <Texto suave>Compassos em cada acorde</Texto>
         <Pilulas valor={cada} aoEscolher={setCada} opcoes={COMPASSOS.map((v) => ({ valor: v, rotulo: v }))} />
         <EscolherSubida sobe={sobe} aoEscolher={setSobe} />

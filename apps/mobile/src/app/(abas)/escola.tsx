@@ -55,6 +55,7 @@ export default function Escola() {
         <Botao secundario titulo="Acordes" onPress={() => router.push('/acordes')} />
         <Botao secundario titulo="Exercícios de dedo, nas cordas e no teclado" onPress={() => router.push('/dedos')} />
         <Botao secundario titulo="Exercícios de mão, na bateria" onPress={() => router.push('/maos')} />
+        <Botao secundario titulo="Linha de baixo para os seus acordes" onPress={() => router.push('/linha-de-baixo')} />
         <Botao secundario titulo="Viradas da bateria" onPress={() => router.push('/viradas')} />
         <Botao secundario titulo="Respirar para cantar" onPress={() => router.push('/respirar')} />
         <Botao secundario titulo="Ver a minha voz" onPress={() => router.push('/ver-voz')} />

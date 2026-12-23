@@ -2,6 +2,7 @@ import type { AulaAberta, CompassoBatida } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { lerAcorde } from '../musicas/acorde';
 import { type ParteDaBanda, TEMPOS } from './improviso';
+import type { EstiloDaLinha } from './linha-de-baixo';
 import type { TamanhoDaVirada } from './viradas';
 
 /** Para continuar depois da aula, sem nota: a ferramenta que combina com o que ela ensinou. */
@@ -14,6 +15,7 @@ const maos = (exercicio: string, motivo: string): FerramentaDaAula => ({ titulo:
 const viradas = (compasso: CompassoBatida, tamanho: TamanhoDaVirada, motivo: string): FerramentaDaAula => ({
   titulo: 'Ver outras viradas', motivo, rota: { pathname: '/viradas', params: { compasso, tamanho } },
 });
+const linha = (acordes: string, estilo: EstiloDaLinha, motivo: string): FerramentaDaAula => ({ titulo: 'Montar uma linha de baixo', motivo, rota: { pathname: '/linha-de-baixo', params: { acordes, estilo } } });
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
   titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
@@ -47,6 +49,7 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'baixo-3-3': dedos('baixo', 'pulando', 'Solte cada dedo para a escala sair sem esforço.'),
   // As aulas de baixo só têm notas: os acordes que elas ensinam a ler vão aqui.
   'baixo-2-1': semVoce('baixo', 'Em C G D'), 'baixo-4-1': semVoce('baixo', 'G D/F# Em C G/B Am'), 'baixo-5-1': semVoce('baixo', 'A E F#m D'),
+  'baixo-2-2': linha('C G Am F', 'oitava', 'A mesma forma em outros acordes, com a banda junto.'), 'baixo-4-3': linha('G C D G', 'passagem', 'Veja a nota que leva a cada acorde e troque os acordes pelos da sua música.'),
   'baixo-7-1': semVoce('baixo', 'Am F C G'), 'baixo-7-3': semVoce('baixo', 'Am F E'),
   'bateria-3-2': viradas('4/4', 'media', 'Do mesmo tamanho desta, para ouvir e tocar junto sem parar.'),
   'bateria-4-6': viradas('6/8', 'media', 'Do mesmo tamanho desta, para ouvir e tocar junto sem parar.'),
