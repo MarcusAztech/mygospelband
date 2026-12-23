@@ -62,6 +62,8 @@ export * from './tarefas.js';
 export * from './conta.js';
 export * from './planos.js';
 export * from './banda-ao-vivo.js';
+export * from './partes.js';
+export * from './relogio.js';
 
 export const Saude = z.object({
   situacao: z.enum(['ok', 'degradado']),

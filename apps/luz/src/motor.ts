@@ -1,4 +1,4 @@
-import { ANEIS, aneisNoPalco, cenaDaParte, coresNoPalco, LUZ_GERAL, msDaParte, msDoPulso, type CenaLuz, type Culto, type ItemRepertorio, type ParteMapa, type PontoPalco } from '@mgb/contratos';
+import { ANEIS, aneisNoPalco, blocosDaParte, cenaDaParte, coresNoPalco, LUZ_GERAL, msDaParte, msDoPulso, ondeEsta, type Andamento, type CenaLuz, type Culto, type ItemRepertorio, type ParteMapa, type PontoPalco } from '@mgb/contratos';
 
 /** O que cada ponto de um aparelho mostra: cor (#RRGGBB) e anel, o passo em que ele entra quando a luz respira. */
 export interface Quadro { cores: string[]; aneis: number[]; intensidade: number }
@@ -23,6 +23,14 @@ const IDENTIFICAR_MS = 120_000;
 /** Atraso que só acontece se o computador dormiu ou travou. */
 const TRAVOU_MS = 1000;
 
+/** Em que parte do mapa cai a passada `n` do andamento. O mapa daqui pode ser mais velho que o da banda: aí vale o nome. */
+function parteNoMapa(mapa: ParteMapa[], a: Andamento, n: number): number | null {
+  const passadas = mapa.flatMap((p, i) => Array.from({ length: p.vezes }, () => i));
+  const i = passadas.length === a.partes.length ? passadas[n] : undefined;
+  if (i !== undefined && mapa[i]!.parte === a.partes[n]!.nome) return i;
+  return blocosDaParte(mapa.map((p) => p.parte), a.partes, n).at(-1) ?? null;
+}
+
 /** Guarda em que música e parte o culto está e mantém a luz viva. */
 export class Motor {
   private musica = 0;
@@ -34,6 +42,12 @@ export class Motor {
   /** Contagem da parte: hora de passar para a próxima e quando foi a última passagem sozinha. */
   private contagem: { relogio: NodeJS.Timeout; fim: number } | null = null;
   private passouSozinhaEm = 0;
+
+  /** Seguindo a faixa guia do app. `naMao`: alguém tocou na página durante a música, e a mão vale até ela acabar. */
+  private segueBanda = true;
+  private banda: { musica: number; titulo: string; naMao: boolean; posicao: string } | null = null;
+  /** Hora deste computador em que caiu um tempo da música, para o pulso da luz bater junto. */
+  private grade: number | null = null;
 
   constructor(private readonly aparelhos: Aparelho[], private culto: Culto | null = null) {}
 
@@ -54,7 +68,35 @@ export class Motor {
 
   comecar() { this.acender(); }
 
+  /** Chamado o tempo todo com o plano da banda e a hora do servidor. Só mexe na luz quando a parte muda. */
+  seguir(a: Andamento | null, agora: number) {
+    const l = a && ondeEsta(a, agora);
+    if (!a || !l || l.fase === 'fim') { this.banda = null; this.grade = null; return; }
+    if (this.banda?.musica !== a.musica) this.banda = { musica: a.musica, titulo: a.titulo, naMao: false, posicao: '' };
+    const b = this.banda;
+    if (!this.segueBanda || b.naMao || l.fase === 'contagem') return;
+    const musica = this.culto?.repertorio.findIndex((r) => r.ordem === a.musica) ?? -1;
+    const m = this.culto?.repertorio[musica];
+    const parte = m ? parteNoMapa(mapaDe(m), a, l.parte) : null;
+    // A posição da banda, e não a da luz: parte que o mapa daqui não conhece deixa a luz como está.
+    const posicao = `${musica}.${l.parte}`;
+    if (posicao === b.posicao) return;
+    b.posicao = posicao;
+    if (parte === null || (!this.geral && this.musica === musica && this.parte === parte)) return;
+    this.pararContagem();
+    Object.assign(this, { musica, parte, geral: false, passouSozinhaEm: 0, grade: Date.now() - (agora - l.comeco) });
+    this.acender();
+  }
+
+  seguirBanda(ligar: boolean) {
+    this.segueBanda = ligar;
+    if (this.banda) Object.assign(this.banda, { naMao: false, posicao: '' });
+  }
+
+  private pegarNaMao() { if (this.banda) this.banda.naMao = true; this.grade = null; }
+
   proxima() {
+    this.pegarNaMao();
     const m = this.culto?.repertorio[this.musica];
     if (!m) return;
     const acerto = this.automatico && !this.geral && Date.now() - this.passouSozinhaEm < ACERTO_MS;
@@ -70,6 +112,7 @@ export class Motor {
   }
 
   anterior() {
+    this.pegarNaMao();
     if (!this.culto?.repertorio.length) return;
     this.passouSozinhaEm = 0;
     if (this.geral) this.geral = false;
@@ -82,13 +125,14 @@ export class Motor {
   ir(musica: number, parte: number): boolean {
     const m = this.culto?.repertorio[musica];
     if (!m || !mapaDe(m)[parte]) return false;
+    this.pegarNaMao();
     Object.assign(this, { musica, parte, geral: false, passouSozinhaEm: 0 });
     this.acender();
     this.contar(Date.now());
     return true;
   }
 
-  luzGeral() { this.geral = true; this.pararContagem(); this.acender(); }
+  luzGeral() { this.pegarNaMao(); this.geral = true; this.pararContagem(); this.acender(); }
 
   /** Ligado no meio de uma parte, só começa a contar no próximo toque: o programa não ouve a música. */
   andarSozinha(ligar: boolean) {
@@ -119,6 +163,7 @@ export class Motor {
         titulo: x.titulo, tom: x.tom, bpm: x.versao?.bpm ?? null, partes: mapaDe(x).map((p) => ({ nome: p.parte, vezes: p.vezes, cena: cenaDaParte(p, x.versao?.bpm ?? null) })),
       })),
       musica: this.musica, parte: this.parte, geral: this.geral || !m, cena: this.cena(),
+      banda: { ligada: this.segueBanda, tocando: this.banda?.titulo ?? null, naMao: !!this.banda?.naMao },
       automatico: this.automatico, espera: this.espera(), faltaMs: this.contagem && Math.max(0, this.contagem.fim - Date.now()),
     };
   }
@@ -184,10 +229,15 @@ export class Motor {
     }
     if (cena.movimento === 'parado' || cena.intensidade === 0) return;
     const pulso = msDoPulso(this.culto?.repertorio[this.musica]?.versao?.bpm ?? null);
-    const comeco = Date.now() + Math.max(troca, 100);
+    const comeco = this.noTempo(Date.now() + Math.max(troca, 100), pulso);
     // Respirar vai do centro para as pontas; pulsar é o palco todo junto, no tempo.
     if (cena.movimento === 'respirar') for (const anel of new Set(aneis)) this.mover(cena, pulso, comeco + (anel * pulso * 2) / ANEIS, true, anel);
     else this.mover(cena, pulso, comeco, true);
+  }
+
+  /** O primeiro tempo da música a partir de `hora`. Sem a banda, qualquer hora serve. */
+  private noTempo(hora: number, pulso: number) {
+    return this.grade === null ? hora : this.grade + Math.ceil((hora - this.grade) / pulso) * pulso;
   }
 
   /** Desce e sobe o brilho, sempre pela hora marcada para não atrasar aos poucos. */

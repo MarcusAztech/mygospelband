@@ -86,6 +86,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       <View accessibilityLiveRegion="polite">{!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}</View>
+      {!estado.terminou && <Botao secundario titulo="Escutar como soa" onPress={() => { estado.alvo.forEach((nota) => tocarNota(nota, 1.2)); }} />}
       {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado, nome)} />}
       {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
     </View>

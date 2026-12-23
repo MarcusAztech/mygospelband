@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { audio } from '../ensino/som';
 import { decidirFaixa, ganhoDe, nomeDaFaixa, VOLUMES, type Corrida } from './faixas';
 import { apagarFaixa, donoDe, guardaDisponivel, guardarComeco, guardarFaixa, lerComeco, listarFaixas, type FaixaGuardada } from './guarda-faixas';
-import type { Relogio } from './relogio';
+import type { Relogio } from '@mgb/contratos';
 import { RelogioDoSom, saidaDe } from './som-guia';
 import { emPerformance } from './usar-banda';
 
