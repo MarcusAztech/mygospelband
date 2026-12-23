@@ -6,7 +6,9 @@ import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { lerPartes } from '@/lib/ensino/acordes-da-musica';
+import { lerPartes, type ParteEscrita } from '@/lib/ensino/acordes-da-musica';
+import { batidaNosAcordes } from '@/lib/ensino/batida-nos-acordes';
+import { lerCompassos } from '@/lib/ensino/compassos-escritos';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { andamentoDaBatida, exercicioDaBatida, partesDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from '@/lib/ensino/batidas';
 import { chaveDoCombinado } from '@/lib/ensino/combinado';
@@ -105,7 +107,7 @@ export default function TelaBatidas() {
           <Botao titulo="Tentar de novo" onPress={() => batidas.refetch()} />
         </>
       )}
-      {b && treino && <Treinar key={treino.id} batida={treino} bpm={andamentoDaBatida(treino, bpm)} aoVoltar={() => setTreinando(null)} />}
+      {b && treino && <Treinar key={treino.id} batida={treino} instrumento={b.instrumento} daMusica={b.compasso === vindo.compasso ? daMusica : []} bpm={andamentoDaBatida(treino, bpm)} aoVoltar={() => setTreinando(null)} />}
       {b && comigo && <TocarJunto key={comigo.id} batida={comigo} instrumento={b.instrumento} daMusica={b.compasso === vindo.compasso ? daMusica : undefined} bpm={andamentoDaBatida(comigo, bpm)} aoVoltar={() => setJunto(null)} />}
       {b && !treino && !comigo && (
         <>
@@ -177,12 +179,19 @@ function useOuvir() {
   return { tocando, semSom, ouvir, calar };
 }
 
-function Treinar({ batida, bpm, aoVoltar }: { batida: Batida; bpm: number; aoVoltar: () => void }) {
+const SO_O_RITMO = 'ritmo';
+
+function Treinar({ batida, instrumento, daMusica, bpm, aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; daMusica: ParteEscrita[]; bpm: number; aoVoltar: () => void }) {
   const partes = useMemo(() => partesDaBatida(batida), [batida]);
   const [parte, setParte] = useState(Math.max(0, partes.length - 1));
   const [notaDaParte, setNotaDaParte] = useState<number | null>(null);
   const inteira = parte >= partes.length - 1;
-  const ex = useMemo(() => exercicioDaBatida(partes[parte]?.batida ?? batida, bpm), [partes, parte, batida, bpm]);
+  const [trecho, setTrecho] = useState(daMusica[0]?.nome ?? SO_O_RITMO);
+  const ex = useMemo(() => {
+    const escrita = partes[parte]?.batida ?? batida;
+    const acordes = daMusica.find((p) => p.nome === trecho)?.acordes;
+    return exercicioDaBatida((acordes && instrumento !== 'bateria' && batidaNosAcordes(escrita, lerCompassos(acordes).compassos, instrumento).batida) || escrita, bpm);
+  }, [partes, parte, batida, bpm, daMusica, trecho, instrumento]);
   const guardar = useGuardarPratica('batidas');
   const { mutate, reset } = guardar;
   // Só a levada inteira vira nota guardada: a de uma parte faria a evolução parecer melhor do que é.
@@ -192,8 +201,12 @@ function Treinar({ batida, bpm, aoVoltar }: { batida: Batida; bpm: number; aoVol
   return (
     <Cartao titulo={batida.nome}>
       {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => irPara(Number(i))} />}
+      {instrumento !== 'bateria' && daMusica.length > 0 && (
+        <Pilulas valor={trecho} aoEscolher={(t) => { reset(); setTrecho(t); }} opcoes={[...daMusica.map((p) => ({ valor: p.nome, rotulo: p.nome })), { valor: SO_O_RITMO, rotulo: 'Só o ritmo' }]} />
+      )}
       <Texto>{ex.instrucao}</Texto>
-      <ExercicioNaTela key={parte} ex={ex} aoTerminar={terminar} aoAparelho={nada} />
+      {'acordes' in ex && <Texto suave>A nota é do ritmo. O app não confere o acorde, e pode errar o compasso em que ele troca.</Texto>}
+      <ExercicioNaTela key={`${parte} ${trecho}`} ex={ex} aoTerminar={terminar} aoAparelho={nada} />
       {notaDaParte !== null && !inteira && (
         <NotaDaParte nota={notaDaParte} seguinte={partes[parte + 1]!.rotulo} aoSeguir={() => irPara(parte + 1)} aviso="A nota guardada é a da levada inteira." />
       )}

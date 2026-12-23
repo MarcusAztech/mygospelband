@@ -10,7 +10,8 @@ import { atrasoDoSom } from './atraso-do-som';
 import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi } from './bateria';
 import { BateriaDesenhada } from './bateria-desenhada';
-import { sonsDoExemplo } from './batidas';
+import { AcordeDaBatida } from './acorde-da-batida';
+import { agoraEDepois, sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { compassoSeguinte } from './compassos-do-exercicio';
 import { dedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
@@ -86,7 +87,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const tocarNaTela = (peca?: PecaBateria) => {
     registrar({ t: performance.now(), peca });
     if (peca) tocarPeca(peca);
-    if (teclado) acordeEm(ex.acordes, passo / m.passosPorTempo).notas.forEach((n) => tocarNota(n, 0.8));
+    if (teclado) agoraEDepois(ex.acordes, passo / m.passosPorTempo).atual.notas.forEach((n) => tocarNota(n, 0.8));
   };
   const naTela = useRef(tocarNaTela);
   naTela.current = tocarNaTela;
@@ -197,17 +198,17 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       )}
       {teclado && fase !== 'fim' && (() => {
         // O próximo acorde aparece antes, para a mão se preparar.
-        const tempo = andando ? passo / m.passosPorTempo : 0;
-        const atual = acordeEm(ex.acordes, tempo);
-        const proximo = ex.acordes.find((a) => a.tempo > tempo + 0.01 && a.nome !== atual.nome);
+        const { atual, proximo } = agoraEDepois(ex.acordes, andando ? passo / m.passosPorTempo : 0);
         return <Text style={estilos.passo}>{proximo ? `${atual.nome} agora, depois ${proximo.nome}` : `${atual.nome} até o fim`}</Text>;
       })()}
       {teclado && (() => {
-        const atual = acordeEm(ex.acordes, andando ? passo / m.passosPorTempo : 0);
+        const atual = agoraEDepois(ex.acordes, andando ? passo / m.passosPorTempo : 0).atual;
         return <Tecladinho notas={ex.acordes.flatMap((a) => a.notas)} alvo={atual.notas} acertadas={[]} errada={null} dedos={dedosNasTeclas(atual.notas)}
           aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={(nota) => registrar({ t: performance.now(), nota, solta: true })} />;
       })()}
       {teclado && ex.acordes.some((a) => dedosNasTeclas(a.notas)) && <Text style={estilos.passo}>{NUMERO_NA_TECLA}</Text>}
+
+      {ex.tipo === 'batida' && ex.acordes && fase !== 'fim' && <AcordeDaBatida acordes={ex.acordes} tempo={andando ? passo / m.passosPorTempo : 0} mudo={!parado} />}
 
       {ex.tipo === 'levada' ? (
         <>
@@ -252,10 +253,6 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     </View>
   );
 }
-
-/** O acorde que está valendo num tempo (antes do primeiro, o primeiro). */
-const acordeEm = <T extends { tempo: number }>(acordes: T[], tempo: number): T =>
-  acordes.findLast((a) => a.tempo <= tempo + 0.01) ?? acordes[0]!;
 
 const pecasDe = (ex: NoTempo) => (ex.tipo === 'levada' ? PecaBateria.options.filter((p) => ex.golpes.some((g) => g.peca === p)) : []);
 

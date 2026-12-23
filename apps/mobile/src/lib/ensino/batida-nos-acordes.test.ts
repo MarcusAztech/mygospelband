@@ -1,7 +1,7 @@
 import type { Batida } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { batidaNosAcordes } from './batida-nos-acordes';
-import { sonsDoCompassoDaBatida, suaVez } from './batidas';
+import { agoraEDepois, exercicioDaBatida, sonsDoCompassoDaBatida, suaVez } from './batidas';
 
 const simples: Batida = { id: 'x', nome: 'Simples', quando: '', instrumentos: ['violao'], compasso: '4/4', bpmDe: 60, bpmAte: 120, tempos: 4, golpes: [0, 2].map((tempo) => ({ tempo, sentido: 'baixo' })) };
 const deDois: Batida = { ...simples, tempos: 8, golpes: [0, 2, 4, 5, 6, 7].map((tempo) => ({ tempo, sentido: 'baixo' })) };
@@ -43,5 +43,19 @@ describe('a batida nos acordes da pessoa', () => {
 
   it('sem nenhum acorde não há batida', () => {
     expect(batidaNosAcordes(simples, [], 'violao').batida).toBeNull();
+  });
+});
+
+describe('no exercício com nota', () => {
+  it('os acordes acompanham a batida até o fim, também quando ela repete para dar quatro compassos', () => {
+    const ex = exercicioDaBatida(batidaNosAcordes(simples, ['Em', 'C'], 'violao').batida!, 80);
+    expect(ex).toMatchObject({ tipo: 'batida', tempos: 16 });
+    expect(ex.tipo === 'batida' && ex.acordes?.map((a) => [a.tempo, a.nome])).toEqual([[0, 'Em'], [4, 'C'], [8, 'Em'], [12, 'C']]);
+    expect('acordes' in exercicioDaBatida(simples, 80)).toBe(false);
+  });
+  it('diz o acorde de agora e o próximo que muda; no último não há próximo', () => {
+    const acordes = ['Em', 'C', 'C', 'D'].map((nome, i) => ({ tempo: i * 4, nome }));
+    const dizer = (t: number) => { const { atual, proximo } = agoraEDepois(acordes, t); return [atual.nome, proximo?.nome]; };
+    expect([-1, 0, 4, 9, 12].map(dizer)).toEqual([['Em', 'C'], ['Em', 'C'], ['C', 'D'], ['C', 'D'], ['D', undefined]]);
   });
 });
