@@ -119,6 +119,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'meu_mes_ver',
       'meus_lugares_fixos_ver',
       'minhas_anotacoes_listar',
+      'minhas_enquetes_fechadas_ver',
       'minhas_escalas_ver',
       'minhas_ministracoes_ver',
       'minhas_notificacoes_ver',

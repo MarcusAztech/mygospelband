@@ -462,6 +462,9 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect(fechada.enquete).toMatchObject({ encerrada: true, encerraEm: null });
     const esperando = ((await pedir(lider, 'GET', `/igrejas/${igreja}/eu/enquetes`)).json().itens as { mensagemId: string }[]).map((i) => i.mensagemId);
     expect(esperando).not.toContain(m.id);
+    const fechadas = (await pedir(ana, 'GET', `/igrejas/${igreja}/eu/enquetes-fechadas`)).json().itens as { mensagemId: string; resultado: string; votantes: number }[];
+    expect(fechadas.find((f) => f.mensagemId === m.id)).toMatchObject({ votantes: 1, resultado: expect.stringContaining('Vou') });
+    expect(((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/enquetes-fechadas`)).json().itens as { mensagemId: string }[]).some((f) => f.mensagemId === m.id)).toBe(false);
     const reaberta = (await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}/enquete`, { encerrada: false })).json();
     expect(reaberta).toMatchObject({ encerrada: false, encerraEm: null });
     expect((await voto(lider, [1])).statusCode).toBe(200);

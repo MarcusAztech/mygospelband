@@ -31,4 +31,26 @@ const estilos = StyleSheet.create({
   item: { gap: 2, padding: 10, borderRadius: raio.cartao, backgroundColor: cores.fundo, minHeight: 44 },
   quem: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   texto: { fontFamily: fontes.texto, fontSize: 15, lineHeight: 21, color: cores.texto },
+  dica: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
 });
+
+/** No Hoje: as enquetes que a pessoa fez e que fecharam (últimos 3 dias), com o resultado. Tocar abre a conversa para contar. */
+export function MinhasEnquetesFechadas({ igrejaId, token }: { igrejaId: string; token: string }) {
+  const router = useRouter();
+  const q = useQuery({ queryKey: ['enquetes-fechadas', igrejaId], queryFn: () => api.minhasEnquetesFechadas(token, igrejaId) });
+  const itens = q.data?.itens ?? [];
+  if (itens.length === 0) return null;
+  return (
+    <Cartao titulo={itens.length === 1 ? '📊 Sua enquete fechou' : `📊 ${itens.length} enquetes suas fecharam`}>
+      {itens.slice(0, 3).map((x) => (
+        <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={`Enquete no ${x.ministerio}: ${x.pergunta}. ${x.resultado}`}
+          onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId } })} style={estilos.item}>
+          <Text style={estilos.quem}>{`No ${x.ministerio} · ${x.votantes} ${x.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`}</Text>
+          <Text style={estilos.texto} numberOfLines={2}>{x.pergunta}</Text>
+          <Text style={estilos.texto} numberOfLines={3}>{x.resultado}</Text>
+        </Pressable>
+      ))}
+      <Text style={estilos.dica}>Abra a conversa e toque em "Contar o resultado na conversa" para avisar a equipe.</Text>
+    </Cartao>
+  );
+}
