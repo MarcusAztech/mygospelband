@@ -67,6 +67,12 @@ describe('as outras ferramentas', () => {
     expect(ferramentaDaAula({ id: 'baixo-4-3', exercicios: [] })?.rota).toMatchObject({ params: { estilo: 'passagem' } });
   });
 
+  it('as aulas de inversão, das duas mãos e da oração levam às mãos no teclado', () => {
+    expect(ferramentaDaAula({ id: 'teclado-2-4', exercicios: [] })?.rota).toMatchObject({ pathname: '/acompanhar-no-teclado', params: { jeito: 'segurar' } });
+    expect(ferramentaDaAula({ id: 'teclado-2-5', exercicios: [] })?.rota).toMatchObject({ params: { jeito: 'vai-e-vem' } });
+    expect(ferramentaDaAula({ id: 'teclado-4-6', exercicios: [] })?.rota).toMatchObject({ params: { jeito: 'quebrado' } });
+  });
+
   it('a aula de virada leva às viradas do compasso dela', () => {
     expect(ferramentaDaAula({ id: 'bateria-3-2', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '4/4', tamanho: 'media' } });
     expect(ferramentaDaAula({ id: 'bateria-7-4', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '6/8', tamanho: 'inteira' } });

@@ -1,21 +1,19 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { armazenamento } from '@/lib/armazenamento';
-import { Botao, Campo } from '@/lib/campos';
+import { useCallback, useMemo, useState } from 'react';
+import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { EscolherCompasso, EscolherSubida, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
+import { EscolherSubida, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
+import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { type CompassoDaBanda, contagemDe, TEMPOS } from '@/lib/ensino/improviso';
 import { type EstiloDaLinha, ESTILOS_DA_LINHA, linhaDeBaixo, notaNaVez, sonsComALinha } from '@/lib/ensino/linha-de-baixo';
-import { CHAVE_DA_SEQUENCIA, lerSequencia, mudarTomDaSequencia } from '@/lib/ensino/sequencia';
 import { audio } from '@/lib/ensino/som';
 import { TablaturaDoBaixo } from '@/lib/ensino/tablatura-do-baixo';
-import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
+import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { BotaoVoltar } from '@/lib/voltar';
 
-const COMUM = 'G D Em C';
 const ESTILOS: Record<EstiloDaLinha, { rotulo: string; explica: string }> = {
   fundamental: { rotulo: 'Só a fundamental', explica: 'A nota que dá nome ao acorde, junto com o bumbo. Já segura a banda inteira.' },
   quinta: { rotulo: 'Com a quinta', explica: 'A quinta responde à fundamental: uma corda mais fina, duas casas à frente.' },
@@ -28,7 +26,7 @@ const PASSOS_POR_TEMPO = 6;
 /** Monta uma linha de baixo para os acordes da pessoa, em tablatura, com a banda em volta. Não pede login nem internet. */
 export default function TelaLinhaDeBaixo() {
   const vindo = useLocalSearchParams<{ acordes?: string; estilo?: string; bpm?: string; compasso?: string }>();
-  const [texto, setTexto] = useState(vindo.acordes ?? '');
+  const { texto, setTexto, acordes, naoEntendi } = useSequencia(vindo.acordes);
   const [estilo, setEstilo] = useState<EstiloDaLinha>(ESTILOS_DA_LINHA.find((e) => e === vindo.estilo) ?? 'fundamental');
   const [compasso, setCompasso] = useState<CompassoDaBanda>(vindo.compasso === '3/4' || vindo.compasso === '6/8' ? vindo.compasso : '4/4');
   const [bpm, setBpm] = useState(limitarBpm(Number(vindo.bpm) || 65));
@@ -36,14 +34,7 @@ export default function TelaLinhaDeBaixo() {
   const [quem, setQuem] = useState<'app' | 'eu'>('app');
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
-  useEffect(() => {
-    let aqui = true;
-    // Quem já escreveu uma sequência em Acordes encontra a mesma aqui.
-    void armazenamento.ler(CHAVE_DA_SEQUENCIA).catch(() => null).then((guardado) => { if (aqui) setTexto((t) => t || guardado || COMUM); });
-    return () => { aqui = false; };
-  }, []);
 
-  const { acordes, naoEntendi } = useMemo(() => lerSequencia(texto), [texto]);
   const linha = useMemo(() => linhaDeBaixo(acordes, estilo, compasso), [acordes, estilo, compasso]);
   const sons = useCallback((n: number, agora: number) => { const c = n % acordes.length; return sonsComALinha(acordes[c]!, linha[c]!, agora, compasso, quem === 'app'); }, [acordes, linha, compasso, quem]);
   const tempos = TEMPOS[compasso];
@@ -51,7 +42,6 @@ export default function TelaLinhaDeBaixo() {
   const daVez = vez && vez.compasso >= 0 && linha.length ? vez.compasso % linha.length : null;
   const soa = daVez === null ? null : { compasso: daVez, nota: notaNaVez(linha[daVez]!, vez!.passo / PASSOS_POR_TEMPO) };
 
-  const escrever = (t: string) => { setTocando(false); setTexto(t); };
   const alternar = () => {
     const pode = tocando || !!audio();
     setSemSom(!pode);
@@ -60,18 +50,8 @@ export default function TelaLinhaDeBaixo() {
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Linha de baixo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <Cartao titulo="Os acordes da música">
-        <Texto>Escreva os acordes e veja o que o baixo pode tocar. Cada um vale um compasso.</Texto>
-        <Campo value={texto} onChangeText={escrever} placeholder={`Ex.: ${COMUM}`} accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
-        {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. Vou montar sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
-        {acordes.length > 0 && (
-          <Fila>
-            <Acao titulo="Descer meio tom" aoTocar={() => escrever(mudarTomDaSequencia(texto, -1))} />
-            <Acao titulo="Subir meio tom" aoTocar={() => escrever(mudarTomDaSequencia(texto, 1))} />
-          </Fila>
-        )}
-        <EscolherCompasso valor={compasso} aoEscolher={setCompasso} />
-      </Cartao>
+      <EscreverSequencia explica="Escreva os acordes e veja o que o baixo pode tocar. Cada um vale um compasso." texto={texto} acordes={acordes} naoEntendi={naoEntendi}
+        compasso={compasso} aoEscrever={(t) => { setTocando(false); setTexto(t); }} aoEscolherCompasso={setCompasso} />
       {acordes.length > 0 && (
         <Cartao titulo="A linha">
           <Pilulas valor={estilo} aoEscolher={setEstilo} opcoes={ESTILOS_DA_LINHA.map((e) => ({ valor: e, rotulo: ESTILOS[e].rotulo }))} />

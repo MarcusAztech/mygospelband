@@ -92,6 +92,9 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
         {fora === 'baixo' && acordes.length > 0 && (
           <Fila><Acao titulo="Ver uma linha de baixo para eles" aoTocar={() => { setTocando(false); router.push({ pathname: '/linha-de-baixo', params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: tipo } }); }} /></Fila>
         )}
+        {fora === 'acordes' && acordes.length > 0 && (
+          <Fila><Acao titulo="Ver as duas mãos no teclado" aoTocar={() => { setTocando(false); router.push({ pathname: '/acompanhar-no-teclado', params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: tipo } }); }} /></Fila>
+        )}
         <Texto suave>Compassos em cada acorde</Texto>
         <Pilulas valor={cada} aoEscolher={setCada} opcoes={COMPASSOS.map((v) => ({ valor: v, rotulo: v }))} />
         <EscolherSubida sobe={sobe} aoEscolher={setSobe} />

@@ -1,6 +1,7 @@
 import type { AulaAberta, CompassoBatida } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { lerAcorde } from '../musicas/acorde';
+import type { JeitoDoTeclado } from './acompanhar-no-teclado';
 import { type ParteDaBanda, TEMPOS } from './improviso';
 import type { EstiloDaLinha } from './linha-de-baixo';
 import type { TamanhoDaVirada } from './viradas';
@@ -16,6 +17,9 @@ const viradas = (compasso: CompassoBatida, tamanho: TamanhoDaVirada, motivo: str
   titulo: 'Ver outras viradas', motivo, rota: { pathname: '/viradas', params: { compasso, tamanho } },
 });
 const linha = (acordes: string, estilo: EstiloDaLinha, motivo: string): FerramentaDaAula => ({ titulo: 'Montar uma linha de baixo', motivo, rota: { pathname: '/linha-de-baixo', params: { acordes, estilo } } });
+const duasMaos = (acordes: string, jeito: JeitoDoTeclado, motivo: string): FerramentaDaAula => ({
+  titulo: 'Ver as duas mãos em outros acordes', motivo, rota: { pathname: '/acompanhar-no-teclado', params: { acordes, jeito } },
+});
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
   titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
@@ -39,6 +43,9 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'teclado-1-3': dedos('teclado', 'saltando', 'Dedos que se mexem sozinhos deixam a escala mais limpa.'),
   'teclado-1-4': dedos('teclado', 'cinco', 'A mão esquerda costuma ser a mais lenta: treine só ela.', 'E'),
   'teclado-2-1': dedos('teclado', 'abrindo', 'Abrir a mão com calma ajuda a chegar no acorde.'),
+  'teclado-2-4': duasMaos('C F G Am', 'segurar', 'Veja a ordem das notas que faz a mão andar menos, com a banda junto.'),
+  'teclado-2-5': duasMaos('C G Am F', 'vai-e-vem', 'As mesmas mãos, agora uma respondendo à outra e com a banda.'),
+  'teclado-4-6': duasMaos('G D Em C', 'quebrado', 'Outro fundo para a oração: uma nota por vez, sem pressa.'),
   'violao-1-3': dedos('violao', 'um-por-casa', 'Um dedo em cada casa: o costume que facilita todo o resto.'),
   'guitarra-1-2': dedos('guitarra', 'um-por-casa', 'Palheta para baixo e para cima, agora com a outra mão junto.'),
   'guitarra-1-3': dedos('guitarra', 'pulando', 'Solte cada dedo para andar pelas casas sem olhar.'),
