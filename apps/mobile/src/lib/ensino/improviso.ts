@@ -121,8 +121,14 @@ export function compassoNoInstante(p: PlanoDaBanda, t: number): number {
 }
 
 /** As notas do acorde que estão na escala desenhada (`classes`, de 0 a 11). */
+export function classesParaDescansar(acorde: string, classes: number[]): number[] {
+  const { raiz, intervalos } = lerAcorde(acorde)!;
+  return intervalos.map((i) => (raiz + i) % 12).filter((n) => classes.includes(n));
+}
+
+/** As mesmas, em palavras. */
 export function notasParaDescansar(acorde: string, classes: number[]): string {
-  const { raiz, intervalos, nomes } = lerAcorde(acorde)!;
-  const notas = intervalos.map((i) => (raiz + i) % 12).filter((n) => classes.includes(n)).map((n) => nomes[n]!);
+  const { nomes } = lerAcorde(acorde)!;
+  const notas = classesParaDescansar(acorde, classes).map((n) => nomes[n]!);
   return notas.length > 1 ? `${notas.slice(0, -1).join(', ')} ou ${notas.at(-1)}` : notas.join('');
 }

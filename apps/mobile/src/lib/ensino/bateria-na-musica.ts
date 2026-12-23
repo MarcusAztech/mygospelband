@@ -5,7 +5,7 @@ import { duracaoProvavel } from './banda';
 import type { SomDaBatida } from './batidas';
 import { porCompassos } from './compassos-escritos';
 import { limitarBpm } from './ferramentas';
-import { acordesDoCompasso, type CompassoDaBanda, juntarNoCompasso, type ParteDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
+import { acordesDoCompasso, type CompassoDaBanda, juntarNoCompasso, type ParteDaBanda, sonsDoCompasso, TEMPOS, entradasDosAcordes } from './improviso';
 import { mudarTomDaSequencia } from './sequencia';
 import { nomeDaParte } from './trecho';
 import { lerDesenho, type TamanhoDaVirada, type Virada, viradasDe } from './viradas';
@@ -100,6 +100,15 @@ export function compassoDoRoteiro(partes: ParteDaBateria[], n: number, compasso:
   const golpes = virada ? compassoDaVirada(jeito, virada) : levadaDaParte(jeito, compasso);
   // O prato no 1 diz para a igreja que a parte mudou.
   return { parte: i, noCompasso: resta, faltam: compassos - resta, naVirada: !!virada, golpes: resta === 0 ? golpes.map((g) => (g.tempo === 0 && g.peca === 'chimbal' ? { ...g, peca: 'prato' } : g)) : golpes };
+}
+
+/** O acorde que soa no compasso `n`, no tempo `tempo`, e o próximo diferente dele. A música recomeça no fim. */
+export function acordeNoRoteiro(partes: ParteDaBateria[], n: number, tempo: number, compasso: CompassoDaBanda): { agora: string; depois: string | null } {
+  const escritos = partes.flatMap((p) => Array.from({ length: p.compassos }, (_, c) => acordesDoCompasso(p.acordes[c % p.acordes.length]!)));
+  const c = n % escritos.length;
+  const aqui = entradasDosAcordes(escritos[c]!.length, TEMPOS[compasso]).findLastIndex((e) => e <= tempo + 0.01);
+  const daqui = [...escritos[c]!.slice(aqui), ...escritos.slice(c + 1).flat(), ...escritos.slice(0, c + 1).flat()];
+  return { agora: daqui[0]!, depois: daqui.find((a) => a !== daqui[0]) ?? null };
 }
 
 const VOLUME = { bumbo: 0.7, caixa: 0.6, chimbal: 0.3, prato: 0.4 } as const;

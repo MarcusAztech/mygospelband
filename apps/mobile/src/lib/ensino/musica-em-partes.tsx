@@ -6,9 +6,10 @@ import { API_URL } from '@/lib/api';
 import { armazenamento } from '@/lib/armazenamento';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { AcordeAndando } from '@/lib/ensino/acorde-andando';
 import { AcordesNaVez, EscolherCompasso, EscolherParte, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
 import {
-  BPM_COMUM, compassoDaVirada, compassoDoRoteiro, compassoValido, escreverMusica, type GolpeDaBateria, JEITOS_DA_PARTE, type JeitoDaParte, lerMusica, lerPartes, levadaDaParte, linkDaMusica, MAIS_COMPASSOS, MAIS_PARTES,
+  acordeNoRoteiro, BPM_COMUM, compassoDaVirada, compassoDoRoteiro, compassoValido, escreverMusica, type GolpeDaBateria, JEITOS_DA_PARTE, type JeitoDaParte, lerMusica, lerPartes, levadaDaParte, linkDaMusica, MAIS_COMPASSOS, MAIS_PARTES,
   mudarTomDasPartes, NOMES_DAS_PARTES, PARTES_COMUNS, type ParteDaBateria, porAcordes, porParte, sonsDoRoteiro, totalDeCompassos, type ViradaDaParte, VIRADAS_DA_PARTE, viradaEscolhida,
 } from '@/lib/ensino/bateria-na-musica';
 import { medida } from '@/lib/ensino/compasso';
@@ -98,6 +99,7 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
   const atual = soa ? soa.parte : tocando ? 0 : Math.min(olhando, partes.length - 1);
   const parte = partes[atual]!;
   const depois = partes[atual + 1];
+  const acorde = soa ? acordeNoRoteiro(partes, vez!.compasso, (vez!.passo * TEMPOS[compasso]) / medida(compasso).passosPorCompasso, compasso) : acordeNoRoteiro([parte], 0, 0, compasso);
   const virada = viradaEscolhida(partes, atual, compasso, bpm);
   const editar = (o: Partial<ParteDaBateria>) => { setOlhando(atual); mudar({ partes: partes.map((p, i) => (i === atual ? { ...p, ...o } : p)) }); };
   const levada = (golpes: GolpeDaBateria[]) => ({ id: 'parte', tipo: 'levada' as const, instrucao: '', bpm, compasso, tempos: TEMPOS[compasso], golpes });
@@ -143,6 +145,8 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar com a banda'} onPress={alternar} />
         {soa ? <Texto forte>{soa.faltam > 1 ? `Faltam ${soa.faltam} compassos.${depois ? ` Depois vem ${depois.nome}.` : ''}` : depois ? `Agora prepara: vem ${depois.nome}.` : 'Último compasso.'}</Texto> : vez && <Texto forte>{fraseDaContagem(compasso)}</Texto>}
         {soa && <AcordesNaVez acordes={parte.acordes.map(nomeDoCompasso)} daVez={soa.noCompasso % parte.acordes.length} />}
+        {!bateria && soa && <Texto forte>{`Agora é ${acorde.agora}.${acorde.depois ? ` Depois vem ${acorde.depois}.` : ''}`}</Texto>}
+        {!bateria && <AcordeAndando acorde={acorde.agora} tocando={tocando} />}
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
         <Texto suave>No fim a música recomeça. Aqui não tem nota: ouça se você está junto com a banda.</Texto>
       </Cartao>

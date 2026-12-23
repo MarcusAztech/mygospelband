@@ -100,16 +100,18 @@ interface PropsDoBraco {
   caminho?: Posicao[]; vez?: number;
   /** No lugar do caminho, a mão que toca já pronta, para quem mostra também o ritmo. */
   outraMao?: OutraMao | null;
+  /** Quais dos lugares acender, com os outros ainda à vista no desenho. */
+  destaque?: Posicao[];
 }
 
 /** Vários lugares do braço, em desenho ou em 3D. Ao ouvir, a mão aperta um de cada vez. */
-export function LugaresNoBraco({ instrumento, afinacao, posicoes, dedos, agora, soou, nome, casas = casasPara(posicoes), tonica, caminho, vez, outraMao = caminho && maoNotaPorNota(instrumento, caminho, vez ?? null) }: PropsDoBraco) {
+export function LugaresNoBraco({ instrumento, afinacao, posicoes, dedos, agora, soou, nome, casas = casasPara(posicoes), tonica, caminho, vez, destaque, outraMao = caminho && maoNotaPorNota(instrumento, caminho, vez ?? null) }: PropsDoBraco) {
   const acesas = agora ?? posicoes;
   const qualDedo = dedoEm(dedos ?? null);
-  const marcas = acesas.map((p) => ({ ...p, dedo: qualDedo(p), texto: nome(notaDaCorda(afinacao, p.corda, p.casa)) }));
+  const marcas = (destaque ?? acesas).map((p) => ({ ...p, dedo: qualDedo(p), texto: nome(notaDaCorda(afinacao, p.corda, p.casa)) }));
   return (
     <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={tocar} soou={soou || null} outraMao={outraMao} pose={poseDasNotas(marcas, casaDoIndicador(posicoes, dedos ? posicoes.map(qualDedo) : null), !!dedos && !!agora)}>
-      <Braco afinacao={afinacao} casas={casas} alvo={acesas} acertadas={[]} errada={null} aoTocar={tocar} nome={nome} tonica={tonica} acesa={tonica === undefined ? () => 'nota da aula' : undefined} dedoEm={qualDedo} />
+      <Braco afinacao={afinacao} casas={casas} alvo={acesas} acertadas={[]} errada={null} aoTocar={tocar} nome={nome} tonica={tonica} acesa={tonica === undefined ? () => 'nota da aula' : undefined} dedoEm={qualDedo} destaque={destaque} />
     </Instrumento3D>
   );
 }
