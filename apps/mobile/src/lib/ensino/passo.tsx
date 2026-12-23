@@ -75,7 +75,7 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
   return (
     <Cartao titulo={cabecalho}>
       <Texto forte>{ex.instrucao}</Texto>
-      <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} aoErrar={setErros} nome={nome} />
+      <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} aoErrar={setErros} nome={nome} comProximo={comAjuda} />
       {!avaliado && preso && (
         <Botao secundario titulo="Toquei certo e o app não me ouve" onPress={() => aoAvaliar(naoMeOuviu(ex.tipo))} />
       )}
