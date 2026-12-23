@@ -12,6 +12,8 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
+import { holyricsDaIgreja } from '@/lib/musicas/holyrics';
+import { ParaHolyrics } from '@/lib/musicas/para-holyrics';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from '@/lib/musicas/andamento';
 import { textoHinario } from '@/lib/musicas/hinario';
 import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, paraCompletar, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
@@ -119,6 +121,9 @@ export default function Musicas() {
           )}
           {copia.isError && <Aviso>{copia.error.message}</Aviso>}
           {copia.data?.length === 0 && <Texto suave>A igreja ainda não tem cifras guardadas.</Texto>}
+          {lider && daPlanilha.length > 0 && (
+            <ParaHolyrics titulo="Baixar todas as letras para o Holyrics" nome={`holyrics-${new Date().toLocaleDateString('sv-SE')}`} juntar={async () => holyricsDaIgreja(todas, await api.letrasDaIgreja(token!, igrejaId))} />
+          )}
         </Cartao>
       )}
       {igrejaId && iguais > 0 && <Acao titulo={`Ver músicas com o mesmo nome (${iguais})`} aoTocar={() => router.push({ pathname: '/musicas-repetidas', params: { igrejaId } })} />}

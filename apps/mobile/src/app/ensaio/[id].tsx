@@ -19,6 +19,7 @@ import { livroDoCulto } from '@/lib/musicas/chordpro';
 import { diferencasDaPrincipal } from '@/lib/musicas/comparar-versoes';
 import { resumoVersao, tempoDoRepertorio, textoTempo, versaoPrincipal } from '@/lib/musicas/dados';
 import { textoDaEmenda } from '@/lib/musicas/combinados';
+import { holyricsDoCulto } from '@/lib/musicas/holyrics';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { doCulto } from '@/lib/musicas/folha-impressa';
 import { Imprimir } from '@/lib/musicas/imprimir';
@@ -27,6 +28,7 @@ import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { MudouDesdeAUltimaVez } from '@/lib/musicas/mudancas-cartao';
 import { ouvirTudo } from '@/lib/musicas/ouvir-tudo';
+import { ParaHolyrics } from '@/lib/musicas/para-holyrics';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
 import { videoDaVersao } from '@/lib/musicas/trechos-do-video';
@@ -82,6 +84,7 @@ export default function Ensaio() {
             {culto.repertorio.length > 0 && letras.data && <Imprimir titulo="Imprimir o repertório" lista={doCulto(culto)} letras={letras.data.itens} />}
             {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
           </Fila>
+          {letras.data?.itens.some((l) => l.conteudo) && <ParaHolyrics titulo="Baixar as letras deste culto para o Holyrics" nome={`holyrics-${new Date(culto.data).toLocaleDateString('sv-SE')}`} juntar={async () => holyricsDoCulto(culto.repertorio, letras.data.itens)} />}
         </Cartao>
       )}
       {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}

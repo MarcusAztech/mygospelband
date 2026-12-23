@@ -71,6 +71,7 @@ node mgb-luz.mjs holyrics 127.0.0.1:8091 TOKEN   # o endereço e a porta aparece
 - Quando alguém começa a música no app para a banda toda, o Holyrics abre a música de mesmo título, na contagem, e troca o slide um tempo antes de cada parte.
 - A parte de cada slide vem da descrição do slide ("Verse 1", "Chorus", "Refrão"). Se a música não tem nenhuma, vale a letra guardada no app, comparada pelo texto.
 - Se quem opera põe outra coisa na tela, o programa não mexe mais até a próxima música.
+- Para levar as letras do app ao Holyrics sem digitar de novo, use "Baixar as letras deste culto para o Holyrics", em Ensaiar, e abra o arquivo no Holyrics em Músicas, Importar, Outros, "Holyrics File JSON". O título vai igual ao do app, que é o que este programa procura.
 - O programa não cria nem altera músicas no Holyrics. A página de quem opera diz quais músicas do culto não foram achadas.
 - O token vai por HTTP comum. Se o Holyrics estiver em outro computador, use a rede da equipe.
 
