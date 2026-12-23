@@ -4,6 +4,7 @@ import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { mensagensDeCobranca } from '../src/servicos/avisos.js';
+import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('e-mail de cobrança', () => {
@@ -26,6 +27,7 @@ describe.skipIf(!temBanco)('cobrar quem não respondeu', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
+  const push = new EnviadorPushMemoria();
   const rodada = randomUUID().slice(0, 8);
   type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
   const pedir = (token: string, method: Metodo, url: string, payload?: object) =>
@@ -36,7 +38,7 @@ describe.skipIf(!temBanco)('cobrar quem não respondeu', () => {
   beforeAll(async () => {
     await migrar(URL_DONO!);
     const b = criarBanco(URL_APP!);
-    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, push: { enviador: push } });
     fechar = async () => { await app.close(); await b.pool.end(); };
     lider = await logar(app, enviador, `cb-lider-${rodada}@exemplo.com`);
     ana = await logar(app, enviador, `cb-ana-${rodada}@exemplo.com`);
@@ -55,16 +57,21 @@ describe.skipIf(!temBanco)('cobrar quem não respondeu', () => {
     escalaBia = r.json().escala.find((e: { membroId: string }) => e.membroId === membroBia).id;
     await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { convidado: { nome: 'Zé de fora' }, funcao: 'Baixo' });
     await pedir(bia, 'POST', `/igrejas/${igreja}/escalas/${escalaBia}/confirmacao`, { confirmacao: 'confirmado' });
+    await pedir(ana, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/cb-ana-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
+    await pedir(bia, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/cb-bia-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome' });
   });
   afterAll(async () => { await fechar?.(); });
 
   it('só a liderança cobra; e-mail só para quem está pendente; convidado volta pelo nome', async () => {
     expect((await pedir(ana, 'POST', `/igrejas/${igreja}/cultos/${culto}/cobrar`)).statusCode).toBe(403);
     enviador.mensagens = [];
+    push.enviados = [];
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/cobrar`);
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toEqual({ avisados: 1, semEmail: ['Zé de fora'] });
+    expect(r.json()).toEqual({ avisados: 1, semEmail: ['Zé de fora'], noCelular: 1 });
     await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.map((e) => [e.endpoint.split('/').pop(), e.carga.titulo])).toEqual([[`cb-ana-${rodada}`, 'Falta você responder: Culto']]);
+    expect(push.enviados[0]!.carga.url).toBe(`/culto/${culto}?igrejaId=${igreja}`);
     expect(enviador.mensagens.map((m) => m.para)).toEqual([`cb-ana-${rodada}@exemplo.com`]);
     expect(enviador.mensagens[0]!.assunto).toMatch(/^Falta você responder: Teclado/);
   });
