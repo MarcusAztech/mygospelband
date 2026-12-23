@@ -13,8 +13,8 @@ describe('cópia para usar sem internet', () => {
   });
 
   it('guarda também o que se estuda: trilhas, aulas, progresso e o treino da música do culto', () => {
-    for (const c of ['/v1/trilhas', '/v1/aulas/baixo-1-1', '/v1/progresso', '/v1/revisao-rapida', `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=baixo`, `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=violao&batida=balada%20lenta`]) expect(guardavel(c)).toBe(true);
-    for (const c of ['/v1/aulas/baixo-1-1/resultado', `/v1/igrejas/${id}/musicas/${id}/treinos`]) expect(guardavel(c)).toBe(false);
+    for (const c of ['/v1/trilhas', '/v1/aulas/baixo-1-1', '/v1/progresso', '/v1/revisao-rapida', '/v1/caderno', `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=baixo`, `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=violao&batida=balada%20lenta`]) expect(guardavel(c)).toBe(true);
+    for (const c of ['/v1/aulas/baixo-1-1/resultado', '/v1/aulas/baixo-1-1/anotacao', `/v1/igrejas/${id}/musicas/${id}/treinos`]) expect(guardavel(c)).toBe(false);
   });
 
   it('guarda os treinos rápidos e o dicionário', () => {

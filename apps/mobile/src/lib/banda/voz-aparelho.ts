@@ -34,6 +34,20 @@ export function falar(texto: string) {
   s.speak(fala);
 }
 
+/** Lê um texto por partes, em ritmo de explicação: o Chrome corta sozinho uma fala longa. Devolve como parar. */
+export function ler(partes: string[], aoTerminar: () => void): () => void {
+  const s = sintese();
+  const voz = vozEmPortugues();
+  if (!s || !voz || !partes.length) { aoTerminar(); return () => {}; }
+  s.cancel();
+  const falas = partes.map((parte) => Object.assign(new SpeechSynthesisUtterance(parte), { voice: voz, lang: voz.lang, rate: 0.95 }));
+  // Se outra fala cortar esta, a última nunca chega ao fim: o erro também encerra.
+  falas.forEach((fala) => { fala.onerror = aoTerminar; });
+  falas.at(-1)!.onend = aoTerminar;
+  falas.forEach((fala) => s.speak(fala));
+  return () => { falas.forEach((fala) => { fala.onend = null; fala.onerror = null; }); s.cancel(); };
+}
+
 export const calar = () => sintese()?.cancel();
 
 /** O iPhone só deixa a voz começar depois se ela já falou dentro de um toque da pessoa. */

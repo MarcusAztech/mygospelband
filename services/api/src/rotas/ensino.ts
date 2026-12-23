@@ -1,4 +1,4 @@
-import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica, RevisaoRapida, ListaSolos, Solo } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica, RevisaoRapida, AnotacaoAula, Caderno, SalvarAnotacao, PontosDaPratica, ListaSolos, Solo } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -16,8 +16,10 @@ import { verEscala } from '../servicos/escalas.js';
 import { evolucaoDosTreinos, registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { diaLocal } from '../conteudo/dia.js';
 import { revisaoRapida } from '../servicos/revisao-rapida.js';
+import { anotarNaAula, verCaderno } from '../servicos/caderno.js';
 import { diaDePratica } from '../servicos/dia-de-pratica.js';
 import { mesDePratica } from '../servicos/mes-de-pratica.js';
+import { pontosDaPratica } from '../servicos/pontos-da-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeFrases } from '../servicos/frases.js';
 import { rodadaDeIntervalos } from '../servicos/intervalos.js';
@@ -182,6 +184,15 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     return mesDePratica(logado.banco, req.usuarioId!, req.query.mes ?? hoje.slice(0, 7), hoje);
   });
 
+  logado.get('/praticas/pontos', {
+    schema: {
+      summary: 'O que mais me escapa',
+      description: 'A nota média no tempo, nas notas, nos acordes e no canto, por instrumento, nos últimos 30 dias e nos 30 anteriores. '
+        + 'Vem dos exercícios de aulas e músicas; área com menos de cinco exercícios não aparece, e nota contestada não conta. A mais fraca vem primeiro, com o treino rápido que ajuda. Só eu vejo.',
+      tags: ['ensino'], operationId: 'verPontosDaPratica', security: seguranca, response: { 200: PontosDaPratica, 401: Erro },
+    },
+  }, async (req) => pontosDaPratica(logado.banco, req.usuarioId!, diaLocal(new Date())));
+
   logado.get('/revisao-rapida', {
     schema: {
       summary: 'Revisão rápida: um exercício de cada aula vencida',
@@ -189,6 +200,28 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       tags: ['ensino'], operationId: 'verRevisaoRapida', security: seguranca, response: { 200: RevisaoRapida, 401: Erro },
     },
   }, async (req) => revisaoRapida(logado.banco, req.usuarioId!));
+
+  logado.get('/caderno', {
+    schema: {
+      summary: 'O meu caderno: as minhas anotações nas aulas',
+      description: 'A mexida por último primeiro. Só quem escreveu vê. Nem a liderança tem acesso.',
+      tags: ['ensino'], operationId: 'verCaderno', security: seguranca, response: { 200: Caderno, 401: Erro },
+    },
+  }, async (req) => verCaderno(logado.banco, req.usuarioId!));
+
+  logado.put('/aulas/:aulaId/anotacao', {
+    schema: {
+      summary: 'Guarda a minha anotação na aula; texto vazio apaga',
+      description: 'Uma por pessoa em cada aula. Só quem escreveu vê.',
+      tags: ['ensino'], operationId: 'anotarNaAula', security: seguranca,
+      params: ParamAula, body: SalvarAnotacao, response: { 200: AnotacaoAula, 400: Erro, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const { aulaId } = req.params;
+    if (!buscarAula(aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
+    await anotarNaAula(logado.banco, req.usuarioId!, aulaId, req.body.texto);
+    return { aulaId, texto: req.body.texto };
+  });
 
   logado.get('/praticas/dia', {
     schema: {

@@ -46,9 +46,11 @@ import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { diaLocal } from '../conteudo/dia.js';
+import { verCaderno } from '../servicos/caderno.js';
 import { revisaoRapida } from '../servicos/revisao-rapida.js';
 import { diaDePratica } from '../servicos/dia-de-pratica.js';
 import { mesDePratica } from '../servicos/mes-de-pratica.js';
+import { pontosDaPratica } from '../servicos/pontos-da-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -98,7 +100,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { lerConversa, listarConversas, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, minhasMencoes, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -188,6 +190,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await buscarProgresso(banco, usuarioId)));
 
+  servidor.registerTool('caderno_ver', {
+    title: 'Ver o meu caderno',
+    description: 'O que a própria pessoa anotou para si nas aulas, a mexida por último primeiro. Ninguém mais tem acesso. Só leitura.',
+    inputSchema: {}, annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await verCaderno(banco, usuarioId)));
+
   servidor.registerTool('revisao_rapida_ver', {
     title: 'Ver a minha revisão rápida',
     description: 'Mostra de três a cinco aulas concluídas que passaram do dia de rever, com um exercício de cada. Vazia com menos de três. Só leitura.',
@@ -210,6 +218,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const hoje = diaLocal(new Date());
     return resposta(await mesDePratica(banco, usuarioId, mes ?? hoje.slice(0, 7), hoje));
   });
+
+  servidor.registerTool('pontos_da_pratica_ver', {
+    title: 'Ver o que mais me escapa',
+    description: 'Mostra a nota média da conta no tempo, nas notas, nos acordes e no canto, por instrumento, nos últimos 30 dias e nos 30 anteriores, com o treino rápido que ajuda na área fraca. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await pontosDaPratica(banco, usuarioId, diaLocal(new Date()))));
 
   servidor.registerTool('treino_do_dia_ver', {
     title: 'Ver o meu treino de hoje',
@@ -911,7 +926,41 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => (await podeConversar(tx, ministerioId)
       ? lerConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
-    return resposta({ itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+    const fixada = r.fixada ? { quem: r.fixada.autor?.nome ?? null, texto: r.fixada.texto, quando: r.fixada.criadoEm } : null;
+    return resposta({ fixada, itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+  });
+
+  servidor.registerTool('mencoes_minhas_ver', {
+    title: 'Mensagens que me chamaram por @nome',
+    description: 'Dos últimos 30 dias, nas conversas dos ministérios que a conta pode abrir, as mensagens que chamaram a pessoa por "@nome" (ou "@todos" vindo da liderança), as mais novas primeiro. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+      const { rows } = await tx.execute<{ nome: string }>(sql`SELECT nome FROM usuarios WHERE id = ${usuarioId}`);
+      return minhasMencoes(tx, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel), nome: rows[0]?.nome ?? '' });
+    });
+    return resposta({ itens: itens.map((i) => ({ ministerio: i.ministerio, ministerioId: i.ministerioId, quem: i.mensagem.autor?.nome ?? null, texto: i.mensagem.texto, quando: i.mensagem.criadoEm })) });
+  });
+
+  servidor.registerTool('conversa_buscar', {
+    title: 'Buscar na conversa de um ministério',
+    description: 'Até 30 mensagens da conversa do ministério que têm o termo (sem diferenciar maiúscula nem acento), das mais novas para as mais velhas. Ignora mensagens apagadas e quem a conta silenciou. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "conversas_listar" ou "ministerios_listar")'),
+      termo: z.string().trim().min(2).max(100).describe('O que procurar, por exemplo "ensaio" ou "capotraste"'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId, termo }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => (await podeConversar(tx, ministerioId)
+      ? buscarNaConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }, termo) : null));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
+    return resposta({ termo, itens: r.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, quando: m.criadoEm })) });
   });
 
   servidor.registerTool('denuncias_listar', {

@@ -18,6 +18,7 @@ export default function TelaConversas() {
   const { token, igrejaId } = useIgreja(params.igrejaId);
   const router = useRouter();
   const q = useQuery({ queryKey: ['conversas', igrejaId], queryFn: () => api.conversas(token!, igrejaId!), enabled: !!token && !!igrejaId, refetchInterval: 15000 });
+  const mencoes = useQuery({ queryKey: ['mencoes', igrejaId], queryFn: () => api.minhasMencoes(token!, igrejaId!), enabled: !!token && !!igrejaId, refetchInterval: 30000 });
   const [lidas, setLidas] = useState<Record<string, string | null>>({});
   const itens = q.data?.itens ?? [];
   useFocusEffect(useCallback(() => {
@@ -31,6 +32,24 @@ export default function TelaConversas() {
       {q.isPending && <ActivityIndicator color={cores.primaria} />}
       {q.isError && <TicoDiz humor="desconfiado">{q.error.message}</TicoDiz>}
       {q.isSuccess && itens.length === 0 && <TicoDiz>Você ainda não está em nenhum ministério. Quando entrar, a conversa dele aparece aqui.</TicoDiz>}
+      {(mencoes.data?.itens.length ?? 0) > 0 && (
+        <View style={{ gap: espaco.p }}>
+          <Text style={estilos.secao}>Chamaram você</Text>
+          {mencoes.data!.itens.slice(0, 5).map((x) => (
+            <Pressable key={x.mensagem.id} accessibilityRole="button"
+              accessibilityLabel={`${x.mensagem.autor?.nome ?? 'Alguém'} chamou você no ${x.ministerio}: ${x.mensagem.texto}`}
+              onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId: igrejaId! } })}
+              style={estilos.item}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={estilos.ultima}>{`${x.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém'} no ${x.ministerio}`}</Text>
+                <Text style={estilos.ultimaNova} numberOfLines={2}>{x.mensagem.texto}</Text>
+              </View>
+              <Text style={estilos.quando}>{quandoFoi(x.mensagem.criadoEm, agora)}</Text>
+            </Pressable>
+          ))}
+          <Text style={estilos.secao}>Conversas</Text>
+        </View>
+      )}
       {itens.map((c) => {
         const nova = temNovidade(c.ultima, lidas[c.ministerioId]);
         return (
@@ -58,6 +77,7 @@ export default function TelaConversas() {
 const estilos = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: espaco.m, padding: espaco.m, borderRadius: raio.cartao, backgroundColor: cores.cartao },
   nome: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto },
+  secao: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.textoSuave, textTransform: 'uppercase', letterSpacing: 0.5 },
   ultima: { fontFamily: fontes.texto, fontSize: 14, color: cores.textoSuave },
   ultimaNova: { fontFamily: fontes.textoForte, color: cores.texto },
   quando: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },

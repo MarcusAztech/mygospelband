@@ -1,4 +1,4 @@
-import type { Denuncia, MensagemConversa, ResumoConversa } from '@mgb/contratos';
+import { type Denuncia, type MencaoConversa, type MensagemConversa, mencionados, type ResumoConversa } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -48,6 +48,42 @@ export async function mensagemFixada(tx: Transacao, ministerioId: string, eu: { 
     FROM ministerios mi JOIN conversa_mensagens c ON c.id = mi.mensagem_fixada_id LEFT JOIN usuarios u ON u.id = c.autor_id
     WHERE mi.id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}`);
   return rows[0] ? montar(rows[0], eu) : null;
+}
+
+const ACENTOS = 'áàâãäéèêëíìîïóòôõöúùûüç';
+const SEM_ACENTOS = 'aaaaaeeeeiiiiooooouuuuc';
+
+/** Busca o termo nas mensagens do ministério (sem diferenciar maiúscula nem acento), das mais novas para as mais velhas. */
+export async function buscarNaConversa(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }, termo: string, limite = 30) {
+  const t = termo.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
+    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id
+    WHERE c.ministerio_id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}
+      AND translate(lower(c.texto), ${ACENTOS}, ${SEM_ACENTOS}) LIKE '%' || translate(${t}, ${ACENTOS}, ${SEM_ACENTOS}) || '%'
+    ORDER BY c.id DESC LIMIT ${limite}`);
+  return rows.map((l) => montar(l, eu));
+}
+
+/** Quem pode ler a conversa (do ministério ou da liderança), para achar os "@nome" de uma mensagem. */
+export async function quemLeAConversa(tx: Transacao, ministerioId: string) {
+  const { rows } = await tx.execute<{ id: string; nome: string }>(sql`SELECT DISTINCT u.id, u.nome FROM membros m JOIN usuarios u ON u.id = m.usuario_id
+    WHERE m.igreja_id = mgb_igreja_atual() AND (m.papel IN ('lider', 'admin')
+      OR EXISTS (SELECT 1 FROM ministerio_membros mm WHERE mm.ministerio_id = ${ministerioId} AND mm.membro_id = m.id))`);
+  return rows;
+}
+
+/** As mensagens dos últimos 30 dias que chamam a pessoa por "@nome" (ou "@todos" vindo da liderança), as mais novas primeiro. */
+export async function minhasMencoes(tx: Transacao, eu: { usuarioId: string; lideranca: boolean; nome: string }, limite = 30): Promise<MencaoConversa[]> {
+  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; autor_lider: boolean }>(sql`
+    SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.ministerio_id, mi.nome AS ministerio,
+      EXISTS (SELECT 1 FROM membros ma WHERE ma.igreja_id = c.igreja_id AND ma.usuario_id = c.autor_id AND ma.papel IN ('lider', 'admin')) AS autor_lider
+    FROM conversa_mensagens c JOIN ministerios mi ON mi.id = c.ministerio_id LEFT JOIN usuarios u ON u.id = c.autor_id
+    WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL AND c.texto LIKE '%@%'
+      AND c.autor_id IS DISTINCT FROM ${eu.usuarioId} AND c.criado_em > now() - interval '30 days' AND ${SEM_SILENCIADOS}
+    ORDER BY c.id DESC LIMIT 300`);
+  const alvo = [{ id: eu.usuarioId, nome: eu.nome }];
+  return rows.filter((l) => mencionados(l.texto, alvo, { podeTodos: l.autor_lider }).length > 0).slice(0, limite)
+    .map((l) => ({ ministerioId: l.ministerio_id, ministerio: l.ministerio, mensagem: montar(l, eu) }));
 }
 
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {

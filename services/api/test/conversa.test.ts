@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { juntarMensagens, temNovidade } from '@mgb/contratos';
+import { juntarMensagens, mencionados, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -14,6 +14,20 @@ describe('regras da conversa', () => {
     expect(temNovidade({ criadoEm: '2026-12-22T10:00:00Z' }, null)).toBe(true);
     expect(temNovidade({ criadoEm: '2026-12-22T10:00:00Z' }, '2026-12-22T10:00:00Z')).toBe(false);
     expect(temNovidade({ criadoEm: '2026-12-22T10:00:01Z' }, '2026-12-22T10:00:00Z')).toBe(true);
+  });
+  it('destaca o termo buscado sem olhar acento', () => {
+    expect(partesDaBusca('Ensáio às 19h, ensaio geral', 'ensaio')).toEqual([
+      { texto: 'Ensáio', achou: true }, { texto: ' às 19h, ', achou: false }, { texto: 'ensaio', achou: true }, { texto: ' geral', achou: false }]);
+    expect(partesDaBusca('nada', '  ')).toEqual([{ texto: 'nada', achou: false }]);
+  });
+  it('acha quem foi chamado por @nome', () => {
+    const p = [{ id: '1', nome: 'Ana Souza' }, { id: '2', nome: 'Ânia Lima' }, { id: '3', nome: 'ana paula' }, { id: '4', nome: 'Bia' }];
+    expect(mencionados('Oi @ana, tudo bem?', p).map((x) => x.id)).toEqual(['1', '3']);
+    expect(mencionados('@ÂNIA e @bia', p).map((x) => x.id)).toEqual(['2', '4']);
+    expect(mencionados('mande para ana@exemplo.com', p)).toEqual([]);
+    expect(mencionados('@todos ensaio!', p)).toEqual([]);
+    expect(mencionados('@todos ensaio!', p, { podeTodos: true })).toHaveLength(4);
+    expect(partesComArroba('oi @Bia, e@x')).toEqual([{ texto: 'oi ', arroba: false }, { texto: '@Bia', arroba: true }, { texto: ', e@x', arroba: false }]);
   });
   it('junta sem repetir e em ordem', () => {
     const a = { id: 'a', criadoEm: '1' }; const b = { id: 'b', criadoEm: '2' }; const c = { id: 'c', criadoEm: '3' };
@@ -222,5 +236,46 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await pedir(bia, 'GET', url)).json().fixada).toBeNull();
     expect((await pedir(lider, 'PUT', `${url}/fixada`, { mensagemId: id })).statusCode).toBe(404);
     expect((await pedir(lider, 'PUT', `${url}/fixada`, { mensagemId: null })).json()).toEqual({ fixada: null });
+  });
+
+  it('busca nas mensagens sem diferenciar acento e sem as apagadas', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const a = (await pedir(ana, 'POST', url, { texto: 'Alguém leva o CAPOTRASTE no Ensaio?' })).json().id as string;
+    const b = (await pedir(bia, 'POST', url, { texto: 'ensáio confirmado, 100% certo' })).json().id as string;
+    const c = (await pedir(ana, 'POST', url, { texto: 'ensaio apagado' })).json().id as string;
+    await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${c}`);
+    const r = await pedir(bia, 'GET', `${url}/busca?q=${encodeURIComponent('ensaio')}`);
+    expect(r.statusCode).toBe(200);
+    const ids = r.json().itens.map((m: { id: string }) => m.id);
+    expect(ids.slice(0, 2)).toEqual([b, a]);
+    expect(ids).not.toContain(c);
+    expect((await pedir(bia, 'GET', `${url}/busca?q=${encodeURIComponent('0%')}`)).json().itens.map((m: { id: string }) => m.id)).toEqual([b]);
+    expect((await pedir(bia, 'GET', `${url}/busca?q=${encodeURIComponent('_%')}`)).json().itens).toEqual([]);
+    expect((await pedir(bia, 'GET', `${url}/busca?q=e`)).statusCode).toBe(400);
+    expect((await pedir(caio, 'GET', `${url}/busca?q=ensaio`)).statusCode).toBe(404);
+  });
+
+  it('@nome avisa a pessoa mesmo com o aviso da conversa desligado, e aparece nas menções dela', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    await pedir(bia, 'PUT', '/eu/nome', { nome: 'Bia Rocha' });
+    await pedir(ana, 'PUT', '/eu/nome', { nome: 'Ana Lima' });
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false });
+    const antes = push.enviados.length;
+    const id = (await pedir(ana, 'POST', url, { texto: '@Bia você leva o teclado?' })).json().id as string;
+    await new Promise((ok) => setTimeout(ok, 50));
+    const novos = push.enviados.slice(antes);
+    expect(novos.some((e) => JSON.stringify(e).includes('Ana chamou você no Banda da noite'))).toBe(true);
+    const m = (await pedir(bia, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens;
+    expect(m[0]).toMatchObject({ ministerioId: min, ministerio: 'Banda da noite', mensagem: { id } });
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens.map((x: { mensagem: { id: string } }) => x.mensagem.id)).not.toContain(id);
+    // @todos só vale vindo da liderança.
+    const t1 = (await pedir(bia, 'POST', url, { texto: '@todos alguém?' })).json().id as string;
+    const t2 = (await pedir(lider, 'POST', url, { texto: '@todos ensaio mudou' })).json().id as string;
+    const daAna = (await pedir(ana, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens.map((x: { mensagem: { id: string } }) => x.mensagem.id);
+    expect(daAna).toContain(t2);
+    expect(daAna).not.toContain(t1);
+    // Quem não lê a conversa não aparece.
+    expect((await pedir(caio, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens).toEqual([]);
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
   });
 });

@@ -1,5 +1,5 @@
 import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro } from '@mgb/contratos';
-import { RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
-import { DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, DenunciaFeita, ListaConversas, ListaDenuncias, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -192,9 +192,12 @@ export const api = {
   registrarTreino: (token: string, igrejaId: string, musicaId: string, treino: RegistrarTreino) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/treinos`, TreinoFeito, { metodo: 'POST', corpo: treino, token }),
   aula: (aulaId: string) => pedir(`/v1/aulas/${aulaId}`, AulaAberta),
+  caderno: (token: string) => pedir('/v1/caderno', Caderno, { token }),
+  anotarNaAula: (token: string, aulaId: string, texto: string) => pedir(`/v1/aulas/${aulaId}/anotacao`, AnotacaoAula, { metodo: 'PUT', corpo: { texto }, token }),
   revisaoRapida: (token: string) => pedir('/v1/revisao-rapida', RevisaoRapida, { token }),
   diaDePratica: (token: string, dia: string) => pedir(`/v1/praticas/dia?dia=${dia}`, DiaDePratica, { token }),
   mesDePratica: (token: string, mes: string) => pedir(`/v1/praticas/mes?mes=${mes}`, MesDePratica, { token }),
+  pontosDaPratica: (token: string) => pedir('/v1/praticas/pontos', PontosDaPratica, { token }),
   treinoDoDia: (token: string) => pedir('/v1/treino-do-dia', TreinoDoDia, { token }),
   conquistas: (token: string) => pedir('/v1/conquistas', ListaConquistas, { token }),
   definirLembretePratica: (token: string, hora: number | null) => pedir('/v1/lembrete-pratica', LembretePratica, { metodo: 'PUT', corpo: { hora }, token }),
@@ -431,6 +434,10 @@ export const api = {
   },
   mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto }, token }),
+  minhasMencoes: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
+  buscarNaConversa: (token: string, igrejaId: string, ministerioId: string, q: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/busca?q=${encodeURIComponent(q)}`, BuscaConversa, { token }),
   fixarMensagem: (token: string, igrejaId: string, ministerioId: string, mensagemId: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/fixada`, MensagemFixada, { metodo: 'PUT', corpo: { mensagemId }, token }),
   apagarMensagem: (token: string, igrejaId: string, mensagemId: string) =>

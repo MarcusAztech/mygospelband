@@ -1,4 +1,4 @@
-import { juntarMensagens, type MensagemConversa } from '@mgb/contratos';
+import { juntarMensagens, type MensagemConversa, partesComArroba, partesDaBusca } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -88,6 +88,16 @@ export default function TelaConversa() {
   });
   const fixada = q.data?.fixada ?? null;
 
+  // Busca: abre pela lupa no topo; com 2 letras ou mais, mostra as mensagens que têm o termo no lugar da conversa.
+  const [buscando, setBuscando] = useState(false);
+  const [termo, setTermo] = useState('');
+  const [termoAtrasado, setTermoAtrasado] = useState('');
+  useEffect(() => { const t = setTimeout(() => setTermoAtrasado(termo.trim()), 350); return () => clearTimeout(t); }, [termo]);
+  const busca = useQuery({
+    queryKey: ['conversa-busca', ministerioId, termoAtrasado], queryFn: () => api.buscarNaConversa(token!, igrejaId!, ministerioId, termoAtrasado),
+    enabled: buscando && termoAtrasado.length >= 2 && !!token && !!igrejaId,
+  });
+
   const aviso = useMutation({
     mutationFn: (ligado: boolean) => api.avisoDaConversa(token!, igrejaId!, ministerioId, ligado),
     onSuccess: (r) => cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, avisoNoCelular: r.ligado } : v),
@@ -99,15 +109,44 @@ export default function TelaConversa() {
       <Stack.Screen options={{
         headerShown: true, title: nome, headerLeft: () => <BotaoVoltar para="/conversas" />,
         // Só quem é do ministério recebe aviso desta conversa no celular.
-        headerRight: avisando == null ? undefined : () => (
+        headerRight: () => (
+          <View style={{ flexDirection: 'row' }}>
+            <Pressable accessibilityRole="button" aria-expanded={buscando} onPress={() => { setBuscando(!buscando); setTermo(''); }}
+              accessibilityLabel={buscando ? 'Fechar a busca' : 'Buscar na conversa'} style={{ paddingHorizontal: 12 }}>
+              <Text style={{ fontSize: 20 }}>{buscando ? '✕' : '🔍'}</Text>
+            </Pressable>
+            {avisando != null && (
           <Pressable accessibilityRole="switch" aria-checked={avisando} onPress={() => aviso.mutate(!avisando)}
             accessibilityLabel={avisando ? 'Desligar o aviso desta conversa no celular' : 'Ligar o aviso desta conversa no celular'}
             style={{ paddingHorizontal: 12 }}>
             <Text style={{ fontSize: 20 }}>{avisando ? '🔔' : '🔕'}</Text>
           </Pressable>
+            )}
+          </View>
         ),
       }} />
       {avisando === false && <Texto suave>{'  🔕 Aviso desta conversa desligado no seu celular. Toque no sino para ligar.'}</Texto>}
+      {buscando && (
+        <View style={estilos.busca}>
+          <Campo value={termo} onChangeText={setTermo} autoFocus accessibilityLabel="Buscar na conversa" placeholder="Buscar: ensaio, capotraste, horário…" maxLength={100} />
+          {termoAtrasado.length >= 2 && busca.isPending && <ActivityIndicator color={cores.primaria} />}
+          {busca.isError && <Texto>{busca.error.message}</Texto>}
+          {busca.isSuccess && busca.data.itens.length === 0 && <Texto suave>{`Nada com "${busca.data.termo}" nesta conversa.`}</Texto>}
+          {busca.isSuccess && busca.data.itens.length > 0 && (
+            <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: espaco.p }} accessibilityLiveRegion="polite">
+              <Texto suave>{busca.data.itens.length === 30 ? 'As 30 mais novas:' : `${busca.data.itens.length} encontrada${busca.data.itens.length > 1 ? 's' : ''}:`}</Texto>
+              {busca.data.itens.map((m) => (
+                <View key={m.id} style={estilos.achada}>
+                  <Text style={estilos.hora}>{`${m.minha ? 'Você' : m.autor?.nome ?? 'Conta removida'} · ${dia(m.criadoEm)} ${hora(m.criadoEm)}`}</Text>
+                  <Text style={estilos.texto}>
+                    {partesDaBusca(m.texto ?? '', busca.data.termo).map((p, i) => <Text key={i} style={p.achou ? estilos.achou : undefined}>{p.texto}</Text>)}
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      )}
       {fixada && (
         <View style={estilos.fixada} accessibilityLabel={`Mensagem fixada por ${fixada.autor?.nome ?? 'alguém'}: ${fixada.texto}`}>
           <Text style={estilos.fixadaTexto} numberOfLines={3}>
@@ -151,7 +190,7 @@ export default function TelaConversa() {
                   style={[estilos.balao, m.minha ? estilos.balaoMeu : estilos.balaoOutro]}>
                   {!m.minha && !mesmoAutor && <Text style={estilos.autor}>{m.autor?.nome ?? 'Conta removida'}</Text>}
                   <Text style={[estilos.texto, m.minha && estilos.textoMeu, m.apagada && estilos.apagada]}>
-                    {m.apagada ? 'Mensagem apagada' : m.texto}
+                    {m.apagada ? 'Mensagem apagada' : partesComArroba(m.texto ?? '').map((p, i) => <Text key={i} style={p.arroba ? estilos.arroba : undefined}>{p.texto}</Text>)}
                   </Text>
                   <Text style={[estilos.hora, m.minha && estilos.horaMinha]}>{hora(m.criadoEm)}</Text>
                 </Pressable>
@@ -176,7 +215,7 @@ export default function TelaConversa() {
       </ScrollView>
       <View style={estilos.escrever}>
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
-          placeholder="Escreva para o ministério…" style={estilos.campo} />
+          placeholder="Escreva para o ministério… (@nome chama alguém)" style={estilos.campo} />
         <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />
       </View>
       {mandar.isError && <View style={estilos.erro}><Texto>{mandar.error.message}</Texto></View>}
@@ -186,6 +225,10 @@ export default function TelaConversa() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cores.fundo },
+  arroba: { fontFamily: fontes.textoForte, textDecorationLine: 'underline' },
+  busca: { gap: espaco.p, padding: espaco.m, backgroundColor: cores.fundo, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  achada: { backgroundColor: cores.cartao, borderRadius: raio.cartao, padding: 10, gap: 2 },
+  achou: { fontFamily: fontes.textoForte, backgroundColor: cores.ambarClaro },
   fixada: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingHorizontal: espaco.m, paddingVertical: espaco.p, backgroundColor: cores.cartao, width: '100%', maxWidth: 720, alignSelf: 'center' },
   fixadaTexto: { flex: 1, fontFamily: fontes.texto, fontSize: 14, lineHeight: 20, color: cores.texto },
   lista: { padding: espaco.m, gap: 6, maxWidth: 720, width: '100%', alignSelf: 'center' },
