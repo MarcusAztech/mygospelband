@@ -1,12 +1,12 @@
-import { buscarPlano, limitesDoPlano, passaDoPlano, reais, type IdPlano, type Plano } from '@mgb/contratos';
+import { buscarPlano, limitesDoPlano, passaDoPlano, reais, type IdPlanoIgreja, type Plano } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
+import { ModoDeTeste, useVoltaDoPagamento } from '@/lib/pagamento';
 import { podeAssinar, situacaoEmFrase } from '@/lib/plano';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -28,17 +28,10 @@ export default function TelaPlano() {
     onSuccess: (novo) => cliente.setQueryData(chave, novo),
   });
   const irPara = ({ url }: { url: string }) => window.location.assign(url);
-  const assinar = useMutation({ mutationFn: (plano: IdPlano) => api.assinarPlano(token!, igrejaId!, plano), onSuccess: irPara });
+  const assinar = useMutation({ mutationFn: (plano: IdPlanoIgreja) => api.assinarPlano(token!, igrejaId!, plano), onSuccess: irPara });
   const portal = useMutation({ mutationFn: (acao: 'gerenciar' | 'cancelar') => api.portalAssinatura(token!, igrejaId!, acao), onSuccess: irPara });
 
-  // Na volta do Stripe, pergunta na hora em vez de esperar o aviso dele.
-  const conferiu = useRef(false);
-  const { mutate: conferirAgora } = conferir;
-  useEffect(() => {
-    if (!pode || !params.volta || conferiu.current) return;
-    conferiu.current = true;
-    conferirAgora();
-  }, [pode, params.volta, conferirAgora]);
+  useVoltaDoPagamento(pode && !!params.volta, conferir.mutate);
 
   const cabecalho = <Stack.Screen options={{ headerShown: true, title: 'Plano e assinatura', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />;
   if (carregando) return <Tela>{cabecalho}<ActivityIndicator color={cores.primaria} /></Tela>;
@@ -80,12 +73,7 @@ export default function TelaPlano() {
   return (
     <Tela>
       {cabecalho}
-      {teste && (
-        <Cartao>
-          <Etiqueta tom="ambar">Modo de teste</Etiqueta>
-          <Texto>Pode assinar à vontade: nenhum valor é cobrado. Use o cartão 4242 4242 4242 4242, qualquer validade futura e qualquer código. Não use um cartão de verdade.</Texto>
-        </Cartao>
-      )}
+      {teste && <ModoDeTeste />}
       {conferir.isPending && <Texto suave>Conferindo o pagamento…</Texto>}
       {erro && <Cartao><Texto>{erro.message}</Texto></Cartao>}
 

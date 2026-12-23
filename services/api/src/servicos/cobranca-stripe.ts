@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { buscarPlano, PLANOS, type IdPlano, type Plano, type SituacaoAssinatura } from '@mgb/contratos';
+import { buscarPlano, PLANO_INDIVIDUAL, PLANOS, type IdPlano, type Plano, type SituacaoAssinatura } from '@mgb/contratos';
 import Stripe from 'stripe';
 
 /** O que o Stripe diz da assinatura de um cliente. */
@@ -12,15 +12,18 @@ export interface AssinaturaNoStripe {
   cancelaNoFim: boolean;
 }
 
+/** Quem assina: a igreja ou, no plano Individual, a pessoa. */
+export type QuemAssina = { igrejaId: string } | { usuarioId: string };
+
 /** Quem cobra. Os testes trocam para não usar a internet. */
 export interface Cobranca {
   /** Modo de teste: nenhum valor é cobrado. */
   teste: boolean;
-  criarCliente(dados: { igrejaId: string; nome: string; email: string }): Promise<string>;
+  criarCliente(dados: { quem: QuemAssina; nome: string; email: string }): Promise<string>;
   /** Página do Stripe para pagar a primeira mensalidade. */
   abrirPagamento(dados: { clienteId: string; plano: Plano; volta: string }): Promise<string>;
-  /** Página do Stripe com faturas, troca de plano, forma de pagamento e cancelamento. */
-  abrirPortal(dados: { clienteId: string; cancelar?: string; volta: string }): Promise<string>;
+  /** Página do Stripe com faturas, forma de pagamento e cancelamento; para a igreja, também a troca de plano. */
+  abrirPortal(dados: { clienteId: string; para: 'igreja' | 'pessoa'; cancelar?: string; volta: string }): Promise<string>;
   assinaturaDe(clienteId: string): Promise<AssinaturaNoStripe | null>;
   /** Cancela na hora tudo o que o cliente assina e fecha os pagamentos abertos. */
   encerrar(clienteId: string): Promise<void>;
@@ -62,11 +65,14 @@ export function lerAssinatura(lista: Stripe.Subscription[]): AssinaturaNoStripe 
 /** O valor entra na chave: se o preço do plano mudar no código, nasce um preço novo e quem já assina fica no antigo. */
 const chaveDoPreco = (p: Plano) => `mgb_${p.id}_${p.centavos}`;
 
+/** Marca no endereço de onde a pessoa está voltando, para a tela conferir a assinatura na hora. */
+const comVolta = (endereco: string, de: 'pago' | 'portal') => `${endereco}${endereco.includes('?') ? '&' : '?'}volta=${de}`;
+
 export class CobrancaStripe implements Cobranca {
   readonly teste = true;
   private readonly stripe: Stripe;
   private precos?: Promise<Map<IdPlano, Stripe.Price>>;
-  private portal?: Promise<string>;
+  private readonly portais = new Map<'igreja' | 'pessoa', Promise<string>>();
 
   constructor(private readonly o: { chave: string; segredoAviso: string; pix?: boolean; endereco?: { host: string; port: number; protocol: 'http' } }) {
     this.stripe = new Stripe(o.chave, { timeout: 15_000, maxNetworkRetries: 1, ...o.endereco });
@@ -84,7 +90,7 @@ export class CobrancaStripe implements Cobranca {
   /** Acha os preços dos planos abertos e cria os que faltam, para ninguém precisar cadastrar nada no painel do Stripe. */
   private garantirPrecos() {
     this.precos ??= (async () => {
-      const abertos = PLANOS.filter((p) => p.aberto);
+      const abertos = [PLANO_INDIVIDUAL, ...PLANOS].filter((p) => p.aberto);
       const achados = await this.stripe.prices.list({ lookup_keys: abertos.map(chaveDoPreco), active: true, limit: 100 });
       const mapa = new Map<IdPlano, Stripe.Price>();
       for (const p of abertos) {
@@ -99,10 +105,15 @@ export class CobrancaStripe implements Cobranca {
     return this.precos;
   }
 
-  /** O portal precisa saber entre quais planos dá para trocar. Uma configuração por conjunto de preços. */
-  private garantirPortal() {
-    this.portal ??= (async () => {
-      const precos = [...(await this.garantirPrecos()).values()];
+  /**
+   * O portal precisa saber entre quais planos dá para trocar. Uma configuração por conjunto de preços.
+   * A da pessoa não troca de plano: assim a igreja não cai no Individual nem a pessoa num plano de igreja.
+   */
+  private garantirPortal(para: 'igreja' | 'pessoa') {
+    const guardado = this.portais.get(para);
+    if (guardado) return guardado;
+    const novo = (async () => {
+      const precos = [...await this.garantirPrecos()].filter(([id]) => (id === PLANO_INDIVIDUAL.id) === (para === 'pessoa')).map(([, preco]) => preco);
       const versao = createHash('sha256').update(precos.map((p) => p.id).sort().join()).digest('hex').slice(0, 16);
       const prontas = await this.stripe.billingPortal.configurations.list({ active: true, limit: 100 });
       const pronta = prontas.data.find((c) => c.metadata?.mgb === versao);
@@ -115,7 +126,7 @@ export class CobrancaStripe implements Cobranca {
           customer_update: { enabled: true, allowed_updates: ['email', 'name', 'address', 'tax_id'] },
           subscription_cancel: { enabled: true, mode: 'at_period_end' },
           // Sem acerto no meio do mês: subir de plano vale na hora e o preço novo entra na próxima cobrança; descer vale só na próxima.
-          subscription_update: {
+          subscription_update: para === 'pessoa' ? { enabled: false } : {
             enabled: true, default_allowed_updates: ['price'], proration_behavior: 'none',
             schedule_at_period_end: { conditions: [{ type: 'decreasing_item_amount' }] },
             products: precos.map((p) => ({ product: typeof p.product === 'string' ? p.product : p.product.id, prices: [p.id] })),
@@ -123,13 +134,14 @@ export class CobrancaStripe implements Cobranca {
         },
       }, { idempotencyKey: `portal-${versao}` });
       return nova.id;
-    })().catch((e) => { this.portal = undefined; throw e; });
-    return this.portal;
+    })().catch((e) => { this.portais.delete(para); throw e; });
+    this.portais.set(para, novo);
+    return novo;
   }
 
-  criarCliente({ igrejaId, nome, email }: { igrejaId: string; nome: string; email: string }) {
+  criarCliente({ quem, nome, email }: { quem: QuemAssina; nome: string; email: string }) {
     return this.pedir(async () => (await this.stripe.customers.create(
-      { name: nome, email, preferred_locales: ['pt-BR'], metadata: { igreja_id: igrejaId } },
+      { name: nome, email, preferred_locales: ['pt-BR'], metadata: 'igrejaId' in quem ? { igreja_id: quem.igrejaId } : { usuario_id: quem.usuarioId } },
     )).id);
   }
 
@@ -144,16 +156,16 @@ export class CobrancaStripe implements Cobranca {
         // CPF ou CNPJ, para a nota. As formas de pagamento são as ligadas no painel do Stripe.
         tax_id_collection: { enabled: true }, customer_update: { name: 'auto', address: 'auto' },
         ...(this.o.pix ? { payment_method_options: { pix: { mandate_options: { amount: plano.centavos, payment_schedule: 'monthly' as const } } } } : {}),
-        success_url: `${volta}&volta=pago`, cancel_url: volta,
+        success_url: comVolta(volta, 'pago'), cancel_url: volta,
       });
       if (!sessao.url) throw new Error('O Stripe não devolveu a página de pagamento.');
       return sessao.url;
     });
   }
 
-  abrirPortal({ clienteId, cancelar, volta }: { clienteId: string; cancelar?: string; volta: string }) {
+  abrirPortal({ clienteId, para, cancelar, volta }: { clienteId: string; para: 'igreja' | 'pessoa'; cancelar?: string; volta: string }) {
     return this.pedir(async () => (await this.stripe.billingPortal.sessions.create({
-      customer: clienteId, configuration: await this.garantirPortal(), locale: 'pt-BR', return_url: `${volta}&volta=portal`,
+      customer: clienteId, configuration: await this.garantirPortal(para), locale: 'pt-BR', return_url: comVolta(volta, 'portal'),
       ...(cancelar ? { flow_data: { type: 'subscription_cancel' as const, subscription_cancel: { subscription: cancelar } } } : {}),
     })).url);
   }

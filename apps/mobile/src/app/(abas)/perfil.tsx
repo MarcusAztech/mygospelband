@@ -28,6 +28,9 @@ export default function Perfil() {
   });
   const revisao = useQuery({ queryKey: ['sou-revisor', token], queryFn: () => api.souRevisor(token!), enabled: !!token });
 
+  // Contratar é só na web: as lojas não deixam o app mostrar preço nem levar a um pagamento de fora.
+  const plano = useQuery({ queryKey: ['meu-plano', token], queryFn: () => api.meuPlano(token!), enabled: Platform.OS === 'web' && !!token });
+
   // Sessão vencida ou encerrada em outro aparelho: limpa e volta para o estado de visitante.
   useEffect(() => {
     if (eu.error instanceof ErroApi && eu.error.status === 401) void sair(true);
@@ -96,6 +99,7 @@ export default function Perfil() {
       {Platform.OS === 'web' && <Botao secundario titulo="Notificações no celular" onPress={() => router.push('/notificacoes')} />}
       {igrejas.length > 0 && <Botao secundario titulo="Meu histórico: quanto já toquei" onPress={() => router.push('/meu-historico')} />}
       <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
+      {plano.data?.ligada && <Botao secundario titulo="Meu plano" onPress={() => router.push('/meu-plano')} />}
       {revisao.data?.revisor && <Botao secundario titulo="Avisos e pedidos de retirada" onPress={() => router.push('/revisao')} />}
       <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
       <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />

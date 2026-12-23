@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
-export const IdPlano = z.enum(['grupo', 'essencial', 'plus', 'premium', 'enterprise']);
+/** Planos de quem toca junto: a igreja ou o grupo assina. */
+export const IdPlanoIgreja = z.enum(['grupo', 'essencial', 'plus', 'premium', 'enterprise']);
+export type IdPlanoIgreja = z.infer<typeof IdPlanoIgreja>;
+export const IdPlano = z.enum(['individual', ...IdPlanoIgreja.options]);
 export type IdPlano = z.infer<typeof IdPlano>;
 
-/** Plano de grupo ou igreja, cobrado por mês. Limite nulo = sem limite. */
+/** Plano cobrado por mês. Limite nulo = sem limite. */
 export const Plano = z.object({
   id: IdPlano,
   nome: z.string(),
@@ -20,7 +23,7 @@ export type Plano = z.infer<typeof Plano>;
  * Preços e limites decididos em 20/12/2026. Mudar o preço aqui vale para quem assinar depois;
  * quem já assina continua no preço antigo até trocar de plano.
  */
-export const PLANOS: readonly Plano[] = [
+export const PLANOS: readonly (Plano & { id: IdPlanoIgreja })[] = [
   { id: 'grupo', nome: 'Grupo', centavos: 80_00, maxPessoas: 8, maxMinisterios: 1, aberto: true },
   { id: 'essencial', nome: 'Igreja Essencial', centavos: 150_00, maxPessoas: 20, maxMinisterios: 1, aberto: true },
   { id: 'plus', nome: 'Igreja Plus', centavos: 300_00, maxPessoas: 50, maxMinisterios: 3, aberto: false },
@@ -28,7 +31,10 @@ export const PLANOS: readonly Plano[] = [
   { id: 'enterprise', nome: 'Igreja Enterprise', centavos: 1_050_00, maxPessoas: null, maxMinisterios: null, aberto: false },
 ];
 
-export const buscarPlano = (id: string): Plano | undefined => PLANOS.find((p) => p.id === id);
+/** Para o músico que estuda por conta própria. Quem está numa igreja que assina não precisa dele. */
+export const PLANO_INDIVIDUAL: Plano = { id: 'individual', nome: 'Individual', centavos: 20_00, maxPessoas: 1, maxMinisterios: null, aberto: true };
+
+export const buscarPlano = (id: string): Plano | undefined => [PLANO_INDIVIDUAL, ...PLANOS].find((p) => p.id === id);
 
 /** "R$ 1.050" ou "R$ 80,50". */
 export function reais(centavos: number): string {
@@ -50,6 +56,7 @@ export function passaDoPlano(plano: Plano, uso: UsoDaIgreja): string | null {
 
 /** "Até 20 pessoas · 1 ministério". */
 export function limitesDoPlano(p: Plano): string {
+  if (p.maxPessoas === 1) return '1 pessoa';
   const pessoas = p.maxPessoas === null ? 'Pessoas sem limite' : `Até ${p.maxPessoas} pessoas`;
   const ministerios = p.maxMinisterios === null ? 'ministérios sem limite' : p.maxMinisterios === 1 ? '1 ministério' : `até ${p.maxMinisterios} ministérios`;
   return `${pessoas} · ${ministerios}`;
@@ -74,13 +81,24 @@ export const PlanoDaIgreja = z.object({
   ligada: z.boolean(),
   /** Modo de teste do Stripe: só cartões de teste, nenhum valor é cobrado. */
   teste: z.boolean(),
-  planos: z.array(Plano),
+  planos: z.array(Plano.extend({ id: IdPlanoIgreja })),
   uso: UsoDaIgreja,
   assinatura: Assinatura.nullable(),
 });
 export type PlanoDaIgreja = z.infer<typeof PlanoDaIgreja>;
 
-export const AssinarPlano = z.object({ plano: IdPlano });
+export const MeuPlano = z.object({
+  /** Falso = este servidor não cobra: nada para assinar. */
+  ligada: z.boolean(),
+  teste: z.boolean(),
+  plano: Plano,
+  /** Uma igreja da pessoa que assina um plano: ela já usa tudo, sem assinatura própria. */
+  igrejaQueCobre: z.string().nullable(),
+  assinatura: Assinatura.nullable(),
+});
+export type MeuPlano = z.infer<typeof MeuPlano>;
+
+export const AssinarPlano = z.object({ plano: IdPlanoIgreja });
 export type AssinarPlano = z.infer<typeof AssinarPlano>;
 
 /** `gerenciar` abre a página do Stripe com faturas, troca de plano e forma de pagamento; `cancelar` vai direto ao cancelamento. */

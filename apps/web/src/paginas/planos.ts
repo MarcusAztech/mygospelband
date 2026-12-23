@@ -1,4 +1,4 @@
-import { PLANOS, limitesDoPlano, reais } from '@mgb/contratos';
+import { PLANO_INDIVIDUAL, PLANOS, limitesDoPlano, reais } from '@mgb/contratos';
 import { APP, CODIGO, tico, type Pagina } from '../html.js';
 
 /** Para quem é cada plano. Preço, limite e se já abriu vêm de @mgb/contratos, que é o que a cobrança usa. */
@@ -31,7 +31,7 @@ export const planos: Pagina = {
 <caption>Preços previstos</caption>
 <thead><tr><th scope="col">Plano</th><th scope="col">Tamanho</th><th scope="col">Por mês</th><th scope="col">Situação</th></tr></thead>
 <tbody>
-${linha('Individual', 'Um músico que quer estudar por conta própria.', '1 pessoa', 'R$ 20', false)}
+${linha(PLANO_INDIVIDUAL.nome, 'Um músico que quer estudar por conta própria.', limitesDoPlano(PLANO_INDIVIDUAL), reais(PLANO_INDIVIDUAL.centavos), PLANO_INDIVIDUAL.aberto)}
 ${PLANOS.map((p) => linha(p.nome, PARA_QUEM[p.id], limitesDoPlano(p), reais(p.centavos), p.aberto)).join('\n')}
 </tbody>
 </table>

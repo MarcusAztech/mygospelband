@@ -22,7 +22,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <li><b>Pedidos de oração:</b> só se você escrever um. Podem falar de saúde e de fé, então guardamos só para mostrar a quem é do ministério (ou só à liderança, se você escolher), junto com quem marcou que orou. Não vão em aviso do celular nem em e-mail, são apagados sozinhos depois de 30 dias, e você ou a liderança podem apagar antes. Somem com a sua conta.</li>
 <li><b>Seu estudo:</b> aulas, notas, treinos, metas e anotações.</li>
 <li><b>O que a igreja coloca:</b> músicas, letras, cifras, partituras, imagens do telão e o nome e contato de músicos convidados de fora.</li>
-<li><b>Assinatura da igreja:</b> plano, valor, situação e data da próxima cobrança. Os dados do cartão são digitados na página do Stripe e não passam por nós.</li>
+<li><b>Assinatura, sua ou da igreja:</b> plano, valor, situação e data da próxima cobrança. Os dados do cartão são digitados na página do Stripe e não passam por nós.</li>
 <li><b>Data de nascimento:</b> só se você usar o professor de IA, para saber se precisa da autorização de um responsável. Nesse caso guardamos também o nome e o contato do responsável.</li>
 <li><b>Dados técnicos:</b> sessões abertas, endereço de internet (IP) nos registros do servidor e o histórico de quem mudou o quê na igreja.</li>
 </ul>
@@ -39,7 +39,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <ul>
 <li><b>Sua igreja:</b> as pessoas da mesma igreja veem seu nome, o que você toca e suas escalas. A liderança vê também sua presença, sua disponibilidade e se você já fez as aulas que ela indicou, sem a nota, e o que você conta sobre como foi o encontro. Ela também pode guardar anotações sobre quem participa: só a liderança lê, e você pode pedir para saber o que há sobre você. A conversa de um ministério é vista por quem participa dele e pela liderança, inclusive quem reagiu a cada mensagem. Se alguém denuncia uma mensagem, a liderança recebe uma cópia do texto, sem o nome de quem denunciou.</li>
 <li><b>Hostinger:</b> hospeda o servidor e envia os e-mails.</li>
-<li><b>Stripe:</b> recebe os pagamentos das igrejas que assinam. Vão o nome da igreja e o e-mail de quem contratou.</li>
+<li><b>Stripe:</b> recebe os pagamentos de quem assina. Vão o e-mail de quem contratou e o nome da igreja ou, no plano Individual, o da pessoa.</li>
 <li><b>Cloudflare:</b> protege e entrega o tráfego do site e do app.</li>
 <li><b>Google, Apple ou Mozilla:</b> entregam as notificações, se você ligar.</li>
 <li><b>Anthropic:</b> responde às perguntas do professor de IA, só quando você pergunta. Vão a pergunta, a aula, a nota e o nível, e se você tem menos de 16 anos. Seu nome e e-mail não vão. ${PRAZO_NA_ANTHROPIC}</li>
