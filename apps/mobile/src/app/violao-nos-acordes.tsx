@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { EscolherSubida, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
+import { EscolherSubida, fraseDaContagem, useBandaNosAcordes } from '@/lib/ensino/acompanhamento';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
@@ -10,9 +10,10 @@ import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { FileiraDeAcordes } from '@/lib/ensino/fileira-de-acordes';
 import { GradeDeLinhas, type LinhaDaGrade, toqueNoPasso } from '@/lib/ensino/grade-das-maos';
-import { type CompassoDaBanda, contagemDe, TEMPOS } from '@/lib/ensino/improviso';
+import type { CompassoDaBanda } from '@/lib/ensino/improviso';
 import { capoDaSequencia } from '@/lib/ensino/sequencia';
 import { audio, tocarNota } from '@/lib/ensino/som';
+import { noTrecho, trechosDe } from '@/lib/ensino/trechos';
 import { type Dedo, formasDoViolao, type JeitoDoViolao, JEITOS_DO_VIOLAO, sonsDoViolao, toquesDoViolao } from '@/lib/ensino/violao-nos-acordes';
 import { lerAcorde } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -31,7 +32,7 @@ const DEDOS: { dedo: Dedo; nome: string }[] = [{ dedo: 'A', nome: 'Anelar' }, { 
 /** O que o violão toca nos acordes da pessoa, com a banda em volta. Não pede login nem internet. */
 export default function TelaViolaoNosAcordes() {
   const vindo = useLocalSearchParams<{ acordes?: string; jeito?: string; bpm?: string; compasso?: string; capo?: string }>();
-  const { texto, setTexto, acordes, naoEntendi } = useSequencia(vindo.acordes);
+  const { texto, setTexto, acordes, compassos, naoEntendi } = useSequencia(vindo.acordes);
   const [jeito, setJeito] = useState<JeitoDoViolao>(JEITOS_DO_VIOLAO.find((j) => j === vindo.jeito) ?? 'batida');
   const [compasso, setCompasso] = useState<CompassoDaBanda>(vindo.compasso === '3/4' || vindo.compasso === '6/8' ? vindo.compasso : '4/4');
   const [bpm, setBpm] = useState(limitarBpm(Number(vindo.bpm) || 65));
@@ -45,16 +46,16 @@ export default function TelaViolaoNosAcordes() {
   const capo = useMemo(() => capoDaSequencia(acordes), [acordes]);
   const preso = comCapo ? capo : null;
   const naMao = useMemo(() => formasDoViolao(acordes, preso), [acordes, preso]);
-  const sons = useCallback((n: number, agora: number) => { const c = n % acordes.length; return sonsDoViolao(acordes[c]!, naMao[c]!.notas, jeito, agora, compasso, quem === 'app'); }, [acordes, naMao, jeito, compasso, quem]);
-  const vez = useVoltas({ bpm, sobe, porVolta: Math.max(1, acordes.length), tempos: TEMPOS[compasso] }, contagemDe(compasso), tocando && acordes.length > 0, sons, medida(compasso).passosPorCompasso);
-  const soa = vez && vez.compasso >= 0 && acordes.length > 0;
+  const trechos = useMemo(() => trechosDe(compassos, compasso), [compassos, compasso]);
+  const doAcorde = useCallback((i: number, agora: number) => sonsDoViolao(acordes[i]!, naMao[i]!.notas, jeito, agora, compasso, quem === 'app'), [acordes, naMao, jeito, compasso, quem]);
+  const { vez, daVez } = useBandaNosAcordes({ trechos, compasso, bpm, sobe, tocando, passos: medida(compasso).passosPorCompasso, doAcorde });
   // Parada, a pessoa escolhe o acorde; tocando, a tela segue a banda.
-  const atual = soa ? vez.compasso % acordes.length : tocando ? 0 : Math.min(olhando, acordes.length - 1);
+  const atual = daVez ?? (tocando ? 0 : Math.min(olhando, acordes.length - 1));
   const mao = naMao[atual];
   const nomear = (n: number) => lerAcorde(acordes[atual]!)!.nomes[n % 12] ?? nomeNaAula(n);
 
   const linhas = (): LinhaDaGrade[] => {
-    const toques = toquesDoViolao(mao!.notas, jeito, compasso);
+    const toques = noTrecho(toquesDoViolao(mao!.notas, jeito, compasso), trechos[atual]!);
     if (jeito === 'dedilhado') return DEDOS.map(({ dedo, nome }) => ({ nome, rotulo: nome, marca: (i) => { const t = toqueNoPasso(toques, compasso, i); return t?.dedo === dedo ? nomear(t.notas[0]!) : null; } }));
     return [{ nome: 'Mão', rotulo: 'A mão toca', marca: (i) => { const t = toqueNoPasso(toques, compasso, i); return t ? (t.sentido === 'cima' ? '↑' : '↓') : null; } }];
   };
@@ -81,7 +82,7 @@ export default function TelaViolaoNosAcordes() {
             : <Texto>{`Não achei uma posição confortável para ${mao.nome}. A banda toca esse.`}</Texto>}
           <Pilulas valor={jeito} aoEscolher={setJeito} opcoes={JEITOS_DO_VIOLAO.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))} />
           <Texto>{JEITOS[jeito].explica}</Texto>
-          {mao.forma && <GradeDeLinhas linhas={linhas()} compasso={compasso} passo={soa ? vez.passo : null} />}
+          {mao.forma && <GradeDeLinhas linhas={linhas()} compasso={compasso} passo={daVez === null ? null : vez!.passo} />}
           <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca o violão' }, { valor: 'eu', rotulo: 'Eu toco o violão' }]} />
           <ControleBpm bpm={bpm} aoMudar={setBpm} />
           <EscolherSubida sobe={sobe} aoEscolher={setSobe} />

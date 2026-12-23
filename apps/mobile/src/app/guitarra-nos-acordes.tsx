@@ -2,14 +2,16 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { EscolherSubida, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
+import { EscolherSubida, fraseDaContagem, useBandaNosAcordes } from '@/lib/ensino/acompanhamento';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
+import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { FileiraDeAcordes } from '@/lib/ensino/fileira-de-acordes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { type FormaDaGuitarra, formasDaGuitarra, type JeitoDaGuitarra, JEITOS_DA_GUITARRA, notasDaGuitarra, sonsDaGuitarra } from '@/lib/ensino/guitarra-nos-acordes';
-import { type CompassoDaBanda, contagemDe, TEMPOS } from '@/lib/ensino/improviso';
+import type { CompassoDaBanda } from '@/lib/ensino/improviso';
+import { trechosDe } from '@/lib/ensino/trechos';
 import { audio, tocarNota } from '@/lib/ensino/som';
 import { lerAcorde } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -31,7 +33,7 @@ const JEITOS: Record<JeitoDaGuitarra, { rotulo: string; explica: string }> = {
 /** O que a guitarra toca nos acordes da pessoa, com a banda em volta. Não pede login nem internet. */
 export default function TelaGuitarraNosAcordes() {
   const vindo = useLocalSearchParams<{ acordes?: string; forma?: string; jeito?: string; bpm?: string; compasso?: string }>();
-  const { texto, setTexto, acordes, naoEntendi } = useSequencia(vindo.acordes);
+  const { texto, setTexto, acordes, compassos, naoEntendi } = useSequencia(vindo.acordes);
   const [tipo, setTipo] = useState<FormaDaGuitarra>(vindo.forma === 'power' ? 'power' : 'pequenos');
   const [pedido, setJeito] = useState<JeitoDaGuitarra>(JEITOS_DA_GUITARRA[tipo].find((j) => j === vindo.jeito) ?? 'segurar');
   const [compasso, setCompasso] = useState<CompassoDaBanda>(vindo.compasso === '3/4' || vindo.compasso === '6/8' ? vindo.compasso : '4/4');
@@ -45,10 +47,11 @@ export default function TelaGuitarraNosAcordes() {
   const jeitos = JEITOS_DA_GUITARRA[tipo];
   const jeito = jeitos.includes(pedido) ? pedido : 'segurar';
   const formas = useMemo(() => formasDaGuitarra(acordes, tipo), [acordes, tipo]);
-  const sons = useCallback((n: number, agora: number) => { const c = n % acordes.length; return sonsDaGuitarra(acordes[c]!, formas[c]!, jeito, agora, compasso, quem === 'app'); }, [acordes, formas, jeito, compasso, quem]);
-  const vez = useVoltas({ bpm, sobe, porVolta: Math.max(1, acordes.length), tempos: TEMPOS[compasso] }, contagemDe(compasso), tocando && acordes.length > 0, sons, TEMPOS[compasso]);
+  const trechos = useMemo(() => trechosDe(compassos, compasso), [compassos, compasso]);
+  const doAcorde = useCallback((i: number, agora: number) => sonsDaGuitarra(acordes[i]!, formas[i]!, jeito, agora, compasso, quem === 'app'), [acordes, formas, jeito, compasso, quem]);
+  const { vez, daVez } = useBandaNosAcordes({ trechos, compasso, bpm, sobe, tocando, passos: medida(compasso).passosPorCompasso, doAcorde });
   // Parada, a pessoa escolhe o acorde; tocando, a tela segue a banda.
-  const atual = vez && vez.compasso >= 0 && acordes.length ? vez.compasso % acordes.length : tocando ? 0 : Math.min(olhando, acordes.length - 1);
+  const atual = daVez ?? (tocando ? 0 : Math.min(olhando, acordes.length - 1));
   const forma = formas[atual];
   const nomear = (n: number) => lerAcorde(acordes[atual]!)!.nomes[n % 12] ?? nomeNaAula(n);
 

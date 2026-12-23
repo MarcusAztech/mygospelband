@@ -71,3 +71,10 @@ it('a nota que soa é a última que já começou', () => {
   const linha = linhaDeBaixo(['C'], 'oitava', '4/4')[0]!;
   expect([0, 1.9, 2, 3.5].map((t) => notaNaVez(linha, t))).toEqual([0, 0, 1, 2]);
 });
+
+it('acorde que dura menos: a fundamental na entrada e a nota do estilo no último tempo dele', () => {
+  const linha = (estilo: Parameters<typeof linhaDeBaixo>[1]) => linhaDeBaixo(['C', 'F', 'G'], estilo, '4/4', [2, 2, 4]).map((c) => c.map((n) => [n.nome, n.tempo]));
+  expect(linha('quinta').slice(0, 2)).toEqual([[['Dó', 0], ['Sol', 1]], [['Fá', 0], ['Dó', 1]]]);
+  expect(linha('fundamental')).toEqual([[['Dó', 0]], [['Fá', 0]], [['Sol', 0], ['Sol', 2]]]);
+  expect(linhaDeBaixo(['C', 'F'], 'passagem', '3/4', [2, 1])[1]).toHaveLength(1);
+});

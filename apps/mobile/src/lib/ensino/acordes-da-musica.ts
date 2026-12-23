@@ -1,6 +1,7 @@
 import { compassoDaBatida, type Exercicio, type InstrumentoEnsino, pulsosDoCompasso } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { lerAcorde } from '../musicas/acorde';
+import { escreverCompassos, porCompassos } from './compassos-escritos';
 import { duracaoProvavel } from './banda';
 import { TEMPOS } from './improviso';
 import { MAXIMO_DE_ACORDES } from './sequencia';
@@ -9,7 +10,7 @@ import { nomeDaParte } from './trecho';
 /** Os acordes de cada parte de uma música do culto, prontos para as ferramentas que recebem uma sequência. */
 
 export type MusicaInteira = Extract<Exercicio, { tipo: 'musica' | 'musica-canto' }>;
-export interface AcordesDaParte { partes: string[]; acordes: string[]; /** Na música, os acordes trocam mais de uma vez por compasso. */ apertou: boolean }
+export interface AcordesDaParte { partes: string[]; /** Um texto por compasso; "G_D" divide o compasso. */ acordes: string[] }
 
 /** A cifra não diz quando o acorde troca: vale a mesma suposição da banda de apoio. */
 export function acordesPorParte(musica: MusicaInteira): AcordesDaParte[] {
@@ -20,11 +21,11 @@ export function acordesPorParte(musica: MusicaInteira): AcordesDaParte[] {
     const lidos = (acordes ?? []).filter(lerAcorde);
     if (!lidos.length) continue;
     const cada = duracaoProvavel(acordes!.length, compassos, musica.compasso) * (pulsosDoCompasso(musica.compasso) / TEMPOS[compasso]);
-    const seguidos = lidos.flatMap((a) => Array<string>(Math.max(1, Math.round(cada))).fill(a)).slice(0, MAXIMO_DE_ACORDES);
+    const seguidos = porCompassos(lidos, cada, Math.min(MAXIMO_DE_ACORDES, Math.ceil(lidos.length * cada)));
     const chave = seguidos.join(' ');
     const parte = nomeDaParte(nome);
     const ja = juntas.get(chave);
-    if (!ja) juntas.set(chave, { partes: [parte], acordes: seguidos, apertou: cada < 1 });
+    if (!ja) juntas.set(chave, { partes: [parte], acordes: seguidos });
     else if (!ja.partes.includes(parte)) ja.partes.push(parte);
   }
   return [...juntas.values()];
@@ -44,6 +45,6 @@ export function ferramentaDoInstrumento(instrumento: InstrumentoEnsino) {
   const f = POR_INSTRUMENTO[instrumento];
   return f && {
     titulo: f.titulo, explica: f.explica,
-    rota: (acordes: string[], { bpm, compasso }: Pick<MusicaInteira, 'bpm' | 'compasso'>): Href => ({ pathname: f.pathname, params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: compassoDaBatida(compasso)! } }),
+    rota: (acordes: string[], { bpm, compasso }: Pick<MusicaInteira, 'bpm' | 'compasso'>): Href => ({ pathname: f.pathname, params: { acordes: escreverCompassos(acordes), bpm: String(bpm), compasso: compassoDaBatida(compasso)! } }),
   };
 }

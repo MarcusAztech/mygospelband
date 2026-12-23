@@ -2,12 +2,13 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { EscolherSubida, fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
+import { EscolherSubida, fraseDaContagem, useBandaNosAcordes } from '@/lib/ensino/acompanhamento';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
-import { type CompassoDaBanda, contagemDe, TEMPOS } from '@/lib/ensino/improviso';
+import { type CompassoDaBanda, TEMPOS } from '@/lib/ensino/improviso';
 import { type EstiloDaLinha, ESTILOS_DA_LINHA, linhaDeBaixo, notaNaVez, sonsComALinha } from '@/lib/ensino/linha-de-baixo';
+import { trechosDe } from '@/lib/ensino/trechos';
 import { audio } from '@/lib/ensino/som';
 import { TablaturaDoBaixo } from '@/lib/ensino/tablatura-do-baixo';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -26,7 +27,7 @@ const PASSOS_POR_TEMPO = 6;
 /** Monta uma linha de baixo para os acordes da pessoa, em tablatura, com a banda em volta. Não pede login nem internet. */
 export default function TelaLinhaDeBaixo() {
   const vindo = useLocalSearchParams<{ acordes?: string; estilo?: string; bpm?: string; compasso?: string }>();
-  const { texto, setTexto, acordes, naoEntendi } = useSequencia(vindo.acordes);
+  const { texto, setTexto, acordes, compassos, naoEntendi } = useSequencia(vindo.acordes);
   const [estilo, setEstilo] = useState<EstiloDaLinha>(ESTILOS_DA_LINHA.find((e) => e === vindo.estilo) ?? 'fundamental');
   const [compasso, setCompasso] = useState<CompassoDaBanda>(vindo.compasso === '3/4' || vindo.compasso === '6/8' ? vindo.compasso : '4/4');
   const [bpm, setBpm] = useState(limitarBpm(Number(vindo.bpm) || 65));
@@ -35,12 +36,11 @@ export default function TelaLinhaDeBaixo() {
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
 
-  const linha = useMemo(() => linhaDeBaixo(acordes, estilo, compasso), [acordes, estilo, compasso]);
-  const sons = useCallback((n: number, agora: number) => { const c = n % acordes.length; return sonsComALinha(acordes[c]!, linha[c]!, agora, compasso, quem === 'app'); }, [acordes, linha, compasso, quem]);
-  const tempos = TEMPOS[compasso];
-  const vez = useVoltas({ bpm, sobe, porVolta: Math.max(1, acordes.length), tempos }, contagemDe(compasso), tocando && acordes.length > 0, sons, tempos * PASSOS_POR_TEMPO);
-  const daVez = vez && vez.compasso >= 0 && linha.length ? vez.compasso % linha.length : null;
-  const soa = daVez === null ? null : { compasso: daVez, nota: notaNaVez(linha[daVez]!, vez!.passo / PASSOS_POR_TEMPO) };
+  const trechos = useMemo(() => trechosDe(compassos, compasso), [compassos, compasso]);
+  const linha = useMemo(() => linhaDeBaixo(acordes, estilo, compasso, trechos.map((t) => t.dura)), [acordes, estilo, compasso, trechos]);
+  const doAcorde = useCallback((i: number, agora: number) => sonsComALinha(acordes[i]!, linha[i]!, agora, compasso, quem === 'app'), [acordes, linha, compasso, quem]);
+  const { vez, daVez } = useBandaNosAcordes({ trechos, compasso, bpm, sobe, tocando, passos: TEMPOS[compasso] * PASSOS_POR_TEMPO, doAcorde });
+  const soa = daVez === null ? null : { acorde: daVez, nota: notaNaVez(linha[daVez]!, vez!.passo / PASSOS_POR_TEMPO - trechos[daVez]!.de) };
 
   const alternar = () => {
     const pode = tocando || !!audio();

@@ -3,6 +3,8 @@ import { lerSequencia, MAXIMO_DE_ACORDES } from './sequencia';
 
 /** Os acordes escritos compasso a compasso, sem tela. */
 
+export const COMO_DIVIDIR = 'Se dois acordes dividem um compasso, separe os compassos com barra: G D | Em | C.';
+
 const MAIS_NO_COMPASSO = 4;
 
 /** Sem barra, cada acorde vale um compasso. Com barra, os que estão entre duas dividem o mesmo. O % sozinho repete o compasso de antes. */
@@ -20,6 +22,15 @@ export function lerCompassos(texto: string, maximo = MAXIMO_DE_ACORDES): { compa
     if (lido.acordes.length) compassos.push(juntarNoCompasso(lido.acordes));
   }
   return { compassos: compassos.slice(0, maximo), naoEntendi };
+}
+
+/** Os acordes de uma cifra, cada um durando `cada` compassos, em `quantos` compassos. */
+export function porCompassos(acordes: string[], cada: number, quantos: number): string[] {
+  const noMesmo = Math.max(1, Math.round(1 / cada));
+  return Array.from({ length: quantos }, (_, c) => {
+    const aqui = Array.from({ length: noMesmo }, (_, k) => acordes[Math.floor(c / cada + k) % acordes.length]!);
+    return juntarNoCompasso(aqui.filter((a, k) => a !== aqui[k - 1]));
+  });
 }
 
 export const temDividido = (compassos: string[]) => compassos.some((c) => acordesDoCompasso(c).length > 1);

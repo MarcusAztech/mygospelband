@@ -12,16 +12,16 @@ describe('acordesPorParte', () => {
       { nome: 'Verso', tempo: 0, compassos: 4, acordes: ['C', 'G', 'Am', 'F'] },
       { nome: 'Refrão (1 de 2)', tempo: 16, compassos: 4, acordes: ['F', 'G'] },
       { nome: 'Refrão (2 de 2)', tempo: 32, compassos: 4, acordes: ['F', 'G'] },
-    ]))).toEqual([{ partes: ['Verso'], acordes: ['C', 'G', 'Am', 'F'], apertou: false }, { partes: ['Refrão'], acordes: ['F', 'F', 'G', 'G'], apertou: false }]);
+    ]))).toEqual([{ partes: ['Verso'], acordes: ['C', 'G', 'Am', 'F'] }, { partes: ['Refrão'], acordes: ['F', 'F', 'G', 'G'] }]);
   });
   it('partes com os mesmos acordes ficam juntas', () => {
     expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 2, acordes: ['C', 'G'] }, { nome: 'Final', tempo: 8, compassos: 2, acordes: ['C', 'G'] }])).map((p) => p.partes)).toEqual([['Verso', 'Final']]);
   });
-  it('avisa quando na música a troca é mais rápida do que na ferramenta', () => {
-    expect(acordesPorParte(musica([{ nome: 'Ponte', tempo: 0, compassos: 2, acordes: ['C', 'G', 'Am', 'F'] }]))[0]).toMatchObject({ acordes: ['C', 'G', 'Am', 'F'], apertou: true });
+  it('quando a troca é mais rápida, os acordes dividem o compasso', () => {
+    expect(acordesPorParte(musica([{ nome: 'Ponte', tempo: 0, compassos: 2, acordes: ['C', 'G', 'Am', 'F'] }]))[0]).toMatchObject({ acordes: ['C_G', 'Am_F'] });
   });
   it('no 2/4, dois compassos da música enchem um da ferramenta', () => {
-    expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 8, acordes: ['C', 'G', 'Am', 'F'] }], { compasso: '2/4' }))[0]).toMatchObject({ acordes: ['C', 'G', 'Am', 'F'], apertou: false });
+    expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 8, acordes: ['C', 'G', 'Am', 'F'] }], { compasso: '2/4' }))[0]).toMatchObject({ acordes: ['C', 'G', 'Am', 'F'] });
   });
   it('sem acordes, sem os que o app entende, ou em compasso que a banda não toca, nada', () => {
     expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 4 }, { nome: 'Solo', tempo: 16, compassos: 4, acordes: ['xx'] }]))).toEqual([]);
@@ -35,6 +35,7 @@ describe('acordesPorParte', () => {
 it('cada instrumento abre a ferramenta dele, com os acordes, o andamento e o compasso', () => {
   const rota = (i: Parameters<typeof ferramentaDoInstrumento>[0]) => ferramentaDoInstrumento(i)?.rota(['C', 'G'], musica([], { compasso: '12/8' }));
   expect(rota('baixo')).toEqual({ pathname: '/linha-de-baixo', params: { acordes: 'C G', bpm: '72', compasso: '6/8' } });
+  expect(ferramentaDoInstrumento('baixo')!.rota(['C_G', 'Am'], musica([]))).toMatchObject({ params: { acordes: 'C G | Am' } });
   expect(rota('teclado')).toMatchObject({ pathname: '/acompanhar-no-teclado' });
   expect(rota('voz')).toMatchObject({ pathname: '/vozes-de-apoio' });
   expect(rota('guitarra')).toMatchObject({ pathname: '/guitarra-nos-acordes' });
