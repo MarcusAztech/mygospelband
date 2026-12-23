@@ -8,7 +8,7 @@ import { Tecladinho } from '../ensino/tecladinho';
 import { VirarBraco } from '../ensino/virar-braco';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
-import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formaNoViolao, lerAcorde, notasNoBaixo, notasNoTeclado, type Forma } from './acorde';
+import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formasNoViolao, lerAcorde, notasNoBaixo, notasNoTeclado, type Forma } from './acorde';
 import { Acao, Fila, Redondo } from './campos-musica';
 
 type Instrumento = 'violao' | 'baixo' | 'teclado';
@@ -20,7 +20,11 @@ let ultimo: Instrumento = 'violao';
 export function ComoSeFaz({ acorde, mudo }: { acorde: string; mudo?: boolean }) {
   const [instrumento, setInstrumento] = useState(ultimo);
   const lido = lerAcorde(acorde);
-  const forma = lido && formaNoViolao(lido);
+  const formas = lido ? formasNoViolao(lido) : [];
+  // Acorde novo começa pela forma de sempre.
+  const [escolhida, setEscolhida] = useState({ acorde, qual: 0 });
+  const qual = escolhida.acorde === acorde ? escolhida.qual : 0;
+  const forma = formas[qual];
   const teclas = lido ? notasNoTeclado(lido) : [];
   const notas = instrumento === 'violao' && forma ? notasDaForma(AFINACAO_VIOLAO, forma) : teclas;
   const nome = (nota: number) => lido?.nomes[nota % 12] ?? nomeNota(nota);
@@ -32,6 +36,12 @@ export function ComoSeFaz({ acorde, mudo }: { acorde: string; mudo?: boolean }) 
       {instrumento === 'teclado' ? <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} />
         : instrumento === 'baixo' ? <NoBaixo posicoes={notasNoBaixo(lido)} baixo={lido.baixo} aoTocar={tocar} nome={nome} />
         : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
+      {instrumento === 'violao' && formas.length > 1 && (
+        <Fila>
+          <Acao titulo={`Outra forma (${qual + 1} de ${formas.length})`} rotulo={`Ver outra forma. Esta é a ${qual + 1} de ${formas.length}.`}
+            aoTocar={() => setEscolhida({ acorde, qual: (qual + 1) % formas.length })} />
+        </Fila>
+      )}
       <Texto suave>{`Notas: ${[...new Set(notas.map(nome))].join(', ')}. No contrabaixo: ${nome(lido.baixo)}.`}</Texto>
       {!mudo && <Fila><Acao titulo="Ouvir o acorde" aoTocar={() => notas.forEach((n) => tocarNota(n, 1.6, undefined, 0.6 / notas.length))} /></Fila>}
     </>

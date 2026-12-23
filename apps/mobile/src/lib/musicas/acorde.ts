@@ -132,19 +132,28 @@ const MOVEIS: Record<string, Forma[]> = {
   '0,4,7,9,10': [[0, X, 0, 1, 2, X], [X, 0, 2, 0, 2, 2]],
   '0,3,5,7,10': [[0, X, 0, 0, -2, X], [X, 0, 0, 0, 1, 0]],
 };
+/** Só para quem pede outra forma: a do Ré, levada para cima nas quatro cordas finas. */
+const NAS_FINAS: Record<string, Forma> = { '0,4,7': [X, X, 0, 2, 3, 2], '0,3,7': [X, X, 0, 2, 3, 1] };
+/** Mais para cima que isso, o corpo do violão atrapalha a mão. */
+const CASA_MAIS_ALTA = 10;
 const NOMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-function conhecida(a: AcordeLido): Forma | null {
-  const chave = a.intervalos.join(',');
-  const aberta = ABERTAS[`${NOMES[a.raiz]} ${chave}`];
-  if (aberta) return aberta;
-  const opcoes = (MOVEIS[chave] ?? []).flatMap((forma) => {
+/** As formas que andam, já na casa onde dão este acorde, da mais perto da pestana para a mais longe. */
+function noLugar(a: AcordeLido, formas: Forma[]): Forma[] {
+  const opcoes = formas.flatMap((forma) => {
     const naCorda = AFINACAO_VIOLAO[forma.findIndex((c) => c !== null)]! % 12;
     const casa = (a.raiz - naCorda + 12) % 12;
     // Sem casa para trás da pestana do braço.
     return forma.some((c) => c !== null && c + casa < 0) ? [] : [{ casa, forma: forma.map((c) => (c === null ? null : c + casa)) }];
   });
-  return opcoes.sort((x, y) => x.casa - y.casa)[0]?.forma ?? null;
+  return opcoes.sort((x, y) => x.casa - y.casa).map((o) => o.forma);
+}
+
+function conhecida(a: AcordeLido): Forma | null {
+  const chave = a.intervalos.join(',');
+  const aberta = ABERTAS[`${NOMES[a.raiz]} ${chave}`];
+  if (aberta) return aberta;
+  return noLugar(a, MOVEIS[chave] ?? [])[0] ?? null;
 }
 
 /** Quanto a posição dá trabalho; nulo quando a mão não alcança. */
@@ -200,6 +209,17 @@ export function formaNoViolao(a: AcordeLido): Forma | null {
   };
   for (let de = 1; de <= 9; de += 1) montar(0, [], [0, de, de + 1, de + 2, de + 3]);
   return (melhor as { forma: Forma } | null)?.forma ?? null;
+}
+
+/** A forma de sempre e as outras que andam pelo braço, subindo. Com o baixo trocado, só a de sempre. */
+export function formasNoViolao(a: AcordeLido): Forma[] {
+  const primeira = formaNoViolao(a);
+  if (!primeira) return [];
+  if (a.baixo !== a.raiz) return [primeira];
+  const chave = a.intervalos.join(',');
+  const outras = noLugar(a, [...(MOVEIS[chave] ?? []), ...(NAS_FINAS[chave] ? [NAS_FINAS[chave]] : [])])
+    .filter((f) => String(f) !== String(primeira) && f.find((c) => c !== null)! <= CASA_MAIS_ALTA);
+  return [primeira, ...outras];
 }
 
 /** Notas para o teclado: o baixo embaixo e o acorde a partir do Dó central. */
