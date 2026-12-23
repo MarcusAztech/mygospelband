@@ -7,11 +7,13 @@ import { fraseDaContagem, useBandaNosAcordes } from '@/lib/ensino/acompanhamento
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
+import { nomeNosAcordes } from '@/lib/ensino/dedilhado';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import type { CompassoDaBanda } from '@/lib/ensino/improviso';
 import { trechosDe } from '@/lib/ensino/trechos';
 import { audio, tocarNota } from '@/lib/ensino/som';
+import { CantoNoInstrumento, VerVozNoInstrumento } from '@/lib/ensino/ver-voz-no-instrumento';
 import { fraseDoPasso, type QuemCanta, type Registro, sonsComAsVozes, VOZES_DE_APOIO, type VozDeApoio, vozesDosAcordes } from '@/lib/ensino/vozes-de-apoio';
 import { lerAcorde } from '@/lib/musicas/acorde';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
@@ -37,6 +39,7 @@ export default function TelaVozesDeApoio() {
 
   const minha = VOZES_DE_APOIO.indexOf(voz);
   const vozes = useMemo(() => vozesDosAcordes(acordes, registro), [acordes, registro]);
+  const daMinha = useMemo(() => vozes.map((v) => v[minha]!), [vozes, minha]);
   const trechos = useMemo(() => trechosDe(compassos, compasso), [compassos, compasso]);
   const doAcorde = useCallback((i: number, agora: number) => sonsComAsVozes(acordes[i]!, vozes[i]!, minha, agora, compasso, quem), [acordes, vozes, minha, compasso, quem]);
   const { vez, daVez } = useBandaNosAcordes({ trechos, compasso, bpm, tocando, passos: medida(compasso).passosPorCompasso, doAcorde });
@@ -76,6 +79,12 @@ export default function TelaVozesDeApoio() {
               );
             })}
           </View>
+          {tocando ? <VerVozNoInstrumento nota={daMinha[daVez ?? 0]!} nome={nomeNosAcordes([{ nome: acordes[daVez ?? 0]! }])} sem="Só o nome" aoTocar={(n) => { tocarNota(n, 1); }} /> : (
+            <>
+              <Texto forte>A minha voz no instrumento</Texto>
+              <CantoNoInstrumento notas={daMinha} nome={nomeNosAcordes(acordes.map((nome) => ({ nome })))} titulo="Ouvir a minha voz inteira" />
+            </>
+          )}
           <Fila><Acao titulo="Ouvir a minha primeira nota" aoTocar={() => comSom(() => { setTocando(false); tocarNota(vozes[0]![minha]!, 2); })} /></Fila>
           <Texto suave>O que o app canta</Texto>
           <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'minha', rotulo: 'Só a minha' }, { valor: 'todas', rotulo: 'As três' }, { valor: 'outras', rotulo: 'As outras duas' }]} />
