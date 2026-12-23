@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { desenhoDoTempo, fraseDoCaminho, porCompasso, type ToqueNoTempo } from './desenho-do-tempo';
+import { desenhoDoTempo, fraseDoCaminho, porCompasso, toquesDosGolpes, type ToqueNoTempo } from './desenho-do-tempo';
 
 const toques = (desvios: (number | null)[]): ToqueNoTempo[] => desvios.map((desvio, tempo) => ({ tempo, desvio }));
 
@@ -54,5 +54,12 @@ describe('fraseDoCaminho', () => {
     expect(fraseDoCaminho(toques([50, 55, 45, 50, 52, 48, 50, 51, 49]))).toBeNull();
     expect(fraseDoCaminho(toques([0, -40, -80]))).toBeNull();
     expect(fraseDoCaminho(toques([0, null, null, null, null, null, null, null, -80]))).toBeNull();
+  });
+});
+
+describe('toquesDosGolpes', () => {
+  it('põe cada erro no lugar do seu golpe, mesmo com notas de tamanhos diferentes', () => {
+    expect(toquesDosGolpes([{ tempo: 0 }, { tempo: 1.5 }, { tempo: 4 }], [10, null, -30])).toEqual([
+      { tempo: 0, desvio: 10 }, { tempo: 1.5, desvio: null }, { tempo: 4, desvio: -30 }]);
   });
 });
