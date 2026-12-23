@@ -17,6 +17,7 @@ import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
+import { BarraDoFundo, LigarFundo } from '@/lib/musicas/fundo-continuo';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
@@ -171,6 +172,7 @@ export default function Acompanhar() {
         )}
         {/* Ligado, o pulso fica à vista enquanto a folha rola. */}
         {pulsando === ordem && metronomo}
+        <BarraDoFundo tom={tom} />
       </View>
       {/* Música nova começa do topo: a chave refaz a rolagem. */}
       <ScrollView key={ordem} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
@@ -185,6 +187,7 @@ export default function Acompanhar() {
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
         {visao !== 'partitura' && <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />}
         {pulsando !== ordem && metronomo}
+        <LigarFundo tom={tom} />
         {podeCapo && (visao === 'cifra' || visao === 'acordes') && (
           <View style={{ gap: espaco.p }}>
             <View style={estilos.linha}>
