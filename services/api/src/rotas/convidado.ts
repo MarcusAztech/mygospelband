@@ -1,4 +1,4 @@
-import { Erro, LinkConvidado, notaDaParte, type ItemRepertorio } from '@mgb/contratos';
+import { Erro, LinkConvidado, nomeNoHinario, notaDaParte, type ItemRepertorio } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -37,6 +37,7 @@ function musica(m: ItemRepertorio): string {
   const mapa = v?.mapa.map((p) => `<span>${escapar(p.parte)}${p.vezes > 1 ? ` ×${p.vezes}` : ''}${notaDaParte(p) ? ` (${escapar(notaDaParte(p))})` : ''}</span>`).join('') ?? '';
   const links = v?.links.map((l) => `<a href="${escapar(l.url)}" target="_blank" rel="noopener noreferrer">${NOME_SERVICO[l.servico]}</a>`).join('') ?? '';
   return `<li>${tom ? `<span class="tom">${escapar(tom)}</span>` : ''}<h2>${m.ordem}. ${escapar(m.titulo)}</h2>`
+    + (m.hino ? `<p>${nomeNoHinario(m.hino)}</p>` : '')
     + (detalhes ? `<p>${escapar(detalhes)}</p>` : '')
     + (m.canta ? `<p>Quem canta: ${escapar(m.canta.nome.split(' ')[0]!)}</p>` : '')
     + (m.recado ? `<p><b>Neste encontro:</b> ${escapar(m.recado)}</p>` : '')

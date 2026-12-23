@@ -1,18 +1,12 @@
-import type { Musica } from '@mgb/contratos';
+import { nomeNoHinario, numeroNoHinario as numeroNaOrigem, type Musica } from '@mgb/contratos';
 
 /** Hinos pelo número do Cantor Cristão, que é como muita igreja os chama. Sem React, para poder testar. */
 
-const NA_ORIGEM = /cantor crist[ãa]o,?\s*(?:n[ºo°.]*\s*)?(\d{1,3})(?!\d)/iu;
-
-/** Número do hino no Cantor Cristão, lido da origem da música. */
-export function numeroNoHinario(m: Pick<Musica, 'origemDeclarada'>): number | null {
-  const n = Number(NA_ORIGEM.exec(m.origemDeclarada)?.[1]);
-  return n > 0 ? n : null;
-}
+export const numeroNoHinario = (m: Pick<Musica, 'origemDeclarada'>) => numeroNaOrigem(m.origemDeclarada);
 
 export const textoHinario = (m: Pick<Musica, 'origemDeclarada'>) => {
   const n = numeroNoHinario(m);
-  return n ? `Cantor Cristão nº ${n}` : null;
+  return n ? nomeNoHinario(n) : null;
 };
 
 const COM_NOME = /^(?:hino\s+)?(?:c\.?\s?c\.?|cantor crist[ãa]o)\s*[,-]?\s*(?:n[ºo°.]*\s*)?(\d{1,3})$/iu;

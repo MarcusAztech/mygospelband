@@ -1,4 +1,4 @@
-import type { Musica } from '@mgb/contratos';
+import { linhasDoRepertorio, type Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { casarLista } from './colar-repertorio';
 import { completarPelaLista } from './completar-pela-lista';
@@ -17,6 +17,12 @@ describe('hino pelo número', () => {
     expect(numeroNoHinario(lista[0]!)).toBe(15);
     expect(textoHinario(lista[1]!)).toBe('Cantor Cristão nº 150');
     expect(numeroNoHinario(lista[2]!)).toBeNull();
+  });
+
+  it('a mensagem da banda leva o número, e a lista colada de volta acha o hino', () => {
+    const linhas = linhasDoRepertorio([{ musicaId: 'x', titulo: 'Canto do Vale', tom: 'G', ordem: 1, versao: null, hino: 15 }, { musicaId: 'y', titulo: 'Rio Calmo', tom: null, ordem: 2, versao: null }]);
+    expect(linhas).toEqual(['1. Canto do Vale (G) · Cantor Cristão nº 15', '2. Rio Calmo']);
+    expect(casarLista(linhas.join('\n'), lista).map((l) => [l.opcoes[0]!.titulo, l.tom])).toEqual([['Canto do Vale', 'G'], ['Rio Calmo', null]]);
   });
 
   it('entende os jeitos de escrever, e só com o nome do hinário fora da busca', () => {

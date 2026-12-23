@@ -1,4 +1,4 @@
-import { minhasMinistracoes, podeMontarRepertorio, type DefinirRepertorio, type ItemRepertorio, type PapelMembro, type Repertorio } from '@mgb/contratos';
+import { minhasMinistracoes, numeroNoHinario, podeMontarRepertorio, type DefinirRepertorio, type ItemRepertorio, type PapelMembro, type Repertorio } from '@mgb/contratos';
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { PAPEIS_GESTAO } from './acesso.js';
@@ -8,7 +8,7 @@ import { cultos, membros, musicas, musicaVersoes, repertorioItens, repertorios, 
 async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio & { repertorioId: string; cultoId: string | null })[]> {
   const linhas = await tx.select({
     repertorioId: repertorioItens.repertorioId, cultoId: repertorios.cultoId,
-    musicaId: repertorioItens.musicaId, titulo: musicas.titulo, tom: repertorioItens.tom, ordem: repertorioItens.ordem, recado: repertorioItens.recado,
+    musicaId: repertorioItens.musicaId, titulo: musicas.titulo, tom: repertorioItens.tom, ordem: repertorioItens.ordem, recado: repertorioItens.recado, origem: musicas.origemDeclarada,
     versao: {
       id: musicaVersoes.id, nome: musicaVersoes.nome, interprete: musicaVersoes.interprete, tom: musicaVersoes.tom,
       bpm: musicaVersoes.bpm, compasso: musicaVersoes.compasso, duracaoSegundos: musicaVersoes.duracaoSegundos,
@@ -24,7 +24,10 @@ async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio 
     .leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(filtro)
     .orderBy(asc(repertorioItens.ordem));
-  return linhas.map(({ canta, ...l }) => ({ ...l, canta: canta?.id && canta.nome ? { id: canta.id, nome: canta.nome } : null }));
+  return linhas.map(({ canta, origem, ...l }) => {
+    const hino = numeroNoHinario(origem);
+    return { ...l, canta: canta?.id && canta.nome ? { id: canta.id, nome: canta.nome } : null, ...(hino ? { hino } : {}) };
+  });
 }
 
 /**

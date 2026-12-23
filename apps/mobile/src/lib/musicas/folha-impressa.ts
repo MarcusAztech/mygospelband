@@ -1,4 +1,4 @@
-import { lerLetra, notaDaParte, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
+import { lerLetra, nomeNoHinario, notaDaParte, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
 import { nomeDoEvento } from '../evento';
 import { dataDoCulto } from '../mensagem-culto';
 import { semitons } from '../tom';
@@ -106,7 +106,7 @@ export function folhaImpressa(lista: ListaImpressa, letras: Letra[], opcoes: Opc
 <title>${seguro(lista.arquivo)}</title><style>${ESTILO}</style></head>
 <body class="${classes}"><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
 ${lista.nome === null ? '' : `<h1>${seguro(lista.nome)}</h1>${lista.detalhe ? `<p>${seguro(lista.detalhe)}</p>` : ''}
-<ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}${i.canta ? ` · ${seguro(i.canta.nome)}` : ''}</li>`).join('')}</ol>${tempo ? `<p>${seguro(tempo)}</p>` : ''}`}
+<ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}${i.hino ? ` · ${nomeNoHinario(i.hino)}` : ''}${i.canta ? ` · ${seguro(i.canta.nome)}` : ''}</li>`).join('')}</ol>${tempo ? `<p>${seguro(tempo)}</p>` : ''}`}
 ${itens.map((i, n) => musica(i, lista.nome === null ? null : n + 1, letras.find((l) => l.versaoId === i.versao?.id && l.conteudo), opcoes)).join('\n')}
 </body></html>`;
 }

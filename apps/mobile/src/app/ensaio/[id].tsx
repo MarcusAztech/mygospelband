@@ -1,4 +1,4 @@
-import type { ItemEscala, ItemRepertorio, Letra, MembroDoMinisterio, QuemToca } from '@mgb/contratos';
+import { nomeNoHinario, type ItemEscala, type ItemRepertorio, type Letra, type MembroDoMinisterio, type QuemToca } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -132,6 +132,7 @@ function Musica({ item, muda, emenda, aoTreinarPassagem, letra, partituras, band
   const mudanca = mudancaDeTom(v?.tom ?? null, item.tom);
   return (
     <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>}>
+      {item.hino && <Texto suave>{nomeNoHinario(item.hino)}</Texto>}
       {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
       {muda.length > 0 && <Texto>{`Não é a versão de sempre. ${muda.join('. ')}.`}</Texto>}
       {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
