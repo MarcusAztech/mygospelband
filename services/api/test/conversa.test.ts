@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { juntarMensagens, temNovidade } from '@mgb/contratos';
+import { juntarMensagens, partesDaBusca, temNovidade } from '@mgb/contratos';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -14,6 +14,11 @@ describe('regras da conversa', () => {
     expect(temNovidade({ criadoEm: '2026-12-22T10:00:00Z' }, null)).toBe(true);
     expect(temNovidade({ criadoEm: '2026-12-22T10:00:00Z' }, '2026-12-22T10:00:00Z')).toBe(false);
     expect(temNovidade({ criadoEm: '2026-12-22T10:00:01Z' }, '2026-12-22T10:00:00Z')).toBe(true);
+  });
+  it('destaca o termo buscado sem olhar acento', () => {
+    expect(partesDaBusca('Ensáio às 19h, ensaio geral', 'ensaio')).toEqual([
+      { texto: 'Ensáio', achou: true }, { texto: ' às 19h, ', achou: false }, { texto: 'ensaio', achou: true }, { texto: ' geral', achou: false }]);
+    expect(partesDaBusca('nada', '  ')).toEqual([{ texto: 'nada', achou: false }]);
   });
   it('junta sem repetir e em ordem', () => {
     const a = { id: 'a', criadoEm: '1' }; const b = { id: 'b', criadoEm: '2' }; const c = { id: 'c', criadoEm: '3' };
@@ -222,5 +227,22 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await pedir(bia, 'GET', url)).json().fixada).toBeNull();
     expect((await pedir(lider, 'PUT', `${url}/fixada`, { mensagemId: id })).statusCode).toBe(404);
     expect((await pedir(lider, 'PUT', `${url}/fixada`, { mensagemId: null })).json()).toEqual({ fixada: null });
+  });
+
+  it('busca nas mensagens sem diferenciar acento e sem as apagadas', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const a = (await pedir(ana, 'POST', url, { texto: 'Alguém leva o CAPOTRASTE no Ensaio?' })).json().id as string;
+    const b = (await pedir(bia, 'POST', url, { texto: 'ensáio confirmado, 100% certo' })).json().id as string;
+    const c = (await pedir(ana, 'POST', url, { texto: 'ensaio apagado' })).json().id as string;
+    await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${c}`);
+    const r = await pedir(bia, 'GET', `${url}/busca?q=${encodeURIComponent('ensaio')}`);
+    expect(r.statusCode).toBe(200);
+    const ids = r.json().itens.map((m: { id: string }) => m.id);
+    expect(ids.slice(0, 2)).toEqual([b, a]);
+    expect(ids).not.toContain(c);
+    expect((await pedir(bia, 'GET', `${url}/busca?q=${encodeURIComponent('0%')}`)).json().itens.map((m: { id: string }) => m.id)).toEqual([b]);
+    expect((await pedir(bia, 'GET', `${url}/busca?q=${encodeURIComponent('_%')}`)).json().itens).toEqual([]);
+    expect((await pedir(bia, 'GET', `${url}/busca?q=e`)).statusCode).toBe(400);
+    expect((await pedir(caio, 'GET', `${url}/busca?q=ensaio`)).statusCode).toBe(404);
   });
 });

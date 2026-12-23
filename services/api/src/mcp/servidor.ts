@@ -97,7 +97,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { lerConversa, listarConversas, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -894,7 +894,26 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => (await podeConversar(tx, ministerioId)
       ? lerConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
-    return resposta({ itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+    const fixada = r.fixada ? { quem: r.fixada.autor?.nome ?? null, texto: r.fixada.texto, quando: r.fixada.criadoEm } : null;
+    return resposta({ fixada, itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+  });
+
+  servidor.registerTool('conversa_buscar', {
+    title: 'Buscar na conversa de um ministério',
+    description: 'Até 30 mensagens da conversa do ministério que têm o termo (sem diferenciar maiúscula nem acento), das mais novas para as mais velhas. Ignora mensagens apagadas e quem a conta silenciou. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "conversas_listar" ou "ministerios_listar")'),
+      termo: z.string().trim().min(2).max(100).describe('O que procurar, por exemplo "ensaio" ou "capotraste"'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId, termo }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => (await podeConversar(tx, ministerioId)
+      ? buscarNaConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }, termo) : null));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
+    return resposta({ termo, itens: r.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, quando: m.criadoEm })) });
   });
 
   servidor.registerTool('denuncias_listar', {

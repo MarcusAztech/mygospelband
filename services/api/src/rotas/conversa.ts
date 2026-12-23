@@ -1,5 +1,5 @@
 import {
-  AvisoDaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
+  AvisoDaConversa, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -8,7 +8,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { conversaDenuncias, conversaMensagens, conversaSilenciados, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { lerConversa, listarConversas, listarDenuncias, mensagemFixada, podeConversar, umaMensagem } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, podeConversar, umaMensagem } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -54,6 +54,26 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       if (!(await podeConversar(tx, req.params.ministerioId))) return null;
       const [minha] = await minhaVaga(tx, req.params.ministerioId, ctx.usuarioId);
       return { ...(await lerConversa(tx, req.params.ministerioId, eu, req.query)), avisoNoCelular: minha ? !minha.muda : null };
+    });
+    if (!r) return res.code(404).send(naoEncontrada);
+    return r;
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/conversa/busca', {
+    schema: {
+      summary: 'Buscar nas mensagens da conversa do ministério',
+      description: 'Até 30 mensagens que têm o termo, das mais novas para as mais velhas. Não diferencia maiúscula nem acento; ignora apagadas e quem você silenciou.',
+      tags: ['ministério'], operationId: 'buscarNaConversa', security: seguranca,
+      params: ParamMinisterio, querystring: z.object({ q: z.string().trim().min(2).max(100) }),
+      response: { 200: BuscaConversa, 400: Erro, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const eu = { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel) };
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      if (!(await podeConversar(tx, req.params.ministerioId))) return null;
+      return { termo: req.query.q, itens: await buscarNaConversa(tx, req.params.ministerioId, eu, req.query.q) };
     });
     if (!r) return res.code(404).send(naoEncontrada);
     return r;

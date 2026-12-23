@@ -50,6 +50,20 @@ export async function mensagemFixada(tx: Transacao, ministerioId: string, eu: { 
   return rows[0] ? montar(rows[0], eu) : null;
 }
 
+const ACENTOS = 'áàâãäéèêëíìîïóòôõöúùûüç';
+const SEM_ACENTOS = 'aaaaaeeeeiiiiooooouuuuc';
+
+/** Busca o termo nas mensagens do ministério (sem diferenciar maiúscula nem acento), das mais novas para as mais velhas. */
+export async function buscarNaConversa(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }, termo: string, limite = 30) {
+  const t = termo.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
+    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id
+    WHERE c.ministerio_id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}
+      AND translate(lower(c.texto), ${ACENTOS}, ${SEM_ACENTOS}) LIKE '%' || translate(${t}, ${ACENTOS}, ${SEM_ACENTOS}) || '%'
+    ORDER BY c.id DESC LIMIT ${limite}`);
+  return rows.map((l) => montar(l, eu));
+}
+
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {
   const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
     FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id WHERE c.id = ${id}`);
