@@ -1,0 +1,42 @@
+import type { Exercicio } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { acordesPorParte, ferramentaDoInstrumento } from './acordes-da-musica';
+
+const musica = (partes: object[], outros: object = {}) => ({
+  id: 'musica-inteira', tipo: 'musica', instrucao: '', bpm: 72, compasso: '4/4', tempos: 64, golpes: [{ tempo: 0 }], partes, ...outros,
+}) as unknown as Extract<Exercicio, { tipo: 'musica' }>;
+
+describe('acordesPorParte', () => {
+  it('cada parte uma vez, com um acorde por compasso', () => {
+    expect(acordesPorParte(musica([
+      { nome: 'Verso', tempo: 0, compassos: 4, acordes: ['C', 'G', 'Am', 'F'] },
+      { nome: 'Refrão (1 de 2)', tempo: 16, compassos: 4, acordes: ['F', 'G'] },
+      { nome: 'Refrão (2 de 2)', tempo: 32, compassos: 4, acordes: ['F', 'G'] },
+    ]))).toEqual([{ partes: ['Verso'], acordes: ['C', 'G', 'Am', 'F'], apertou: false }, { partes: ['Refrão'], acordes: ['F', 'F', 'G', 'G'], apertou: false }]);
+  });
+  it('partes com os mesmos acordes ficam juntas', () => {
+    expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 2, acordes: ['C', 'G'] }, { nome: 'Final', tempo: 8, compassos: 2, acordes: ['C', 'G'] }])).map((p) => p.partes)).toEqual([['Verso', 'Final']]);
+  });
+  it('avisa quando na música a troca é mais rápida do que na ferramenta', () => {
+    expect(acordesPorParte(musica([{ nome: 'Ponte', tempo: 0, compassos: 2, acordes: ['C', 'G', 'Am', 'F'] }]))[0]).toMatchObject({ acordes: ['C', 'G', 'Am', 'F'], apertou: true });
+  });
+  it('no 2/4, dois compassos da música enchem um da ferramenta', () => {
+    expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 8, acordes: ['C', 'G', 'Am', 'F'] }], { compasso: '2/4' }))[0]).toMatchObject({ acordes: ['C', 'G', 'Am', 'F'], apertou: false });
+  });
+  it('sem acordes, sem os que o app entende, ou em compasso que a banda não toca, nada', () => {
+    expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 4 }, { nome: 'Solo', tempo: 16, compassos: 4, acordes: ['xx'] }]))).toEqual([]);
+    expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 4, acordes: ['C'] }], { compasso: '5/4' }))).toEqual([]);
+  });
+  it('não passa do que a ferramenta aceita', () => {
+    expect(acordesPorParte(musica([{ nome: 'Verso', tempo: 0, compassos: 24, acordes: Array.from({ length: 24 }, (_, i) => (i % 5 ? 'C' : 'G')) }]))[0]!.acordes).toHaveLength(16);
+  });
+});
+
+it('cada instrumento abre a ferramenta dele, com os acordes, o andamento e o compasso', () => {
+  const rota = (i: Parameters<typeof ferramentaDoInstrumento>[0]) => ferramentaDoInstrumento(i)?.rota(['C', 'G'], musica([], { compasso: '12/8' }));
+  expect(rota('baixo')).toEqual({ pathname: '/linha-de-baixo', params: { acordes: 'C G', bpm: '72', compasso: '6/8' } });
+  expect(rota('teclado')).toMatchObject({ pathname: '/acompanhar-no-teclado' });
+  expect(rota('voz')).toMatchObject({ pathname: '/vozes-de-apoio' });
+  expect(rota('violao')).toMatchObject({ pathname: '/acordes', params: { modo: 'tocar', fora: 'acordes' } });
+  expect(ferramentaDoInstrumento('bateria')).toBeNull();
+});

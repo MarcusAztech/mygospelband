@@ -251,6 +251,10 @@ describe('montar a música inteira', () => {
       expect(acordes(['Ponte', 'Verso 3'], [secao(null, 'G'), secao('Verso 1', 'G'), secao('Verso 2', 'Em')])).toEqual([undefined, undefined]);
     });
 
+    it('quem canta também recebe os acordes, para achar a voz de apoio', () => {
+      expect(acordes(['Verso'], [secao('Verso', 'G', 'C')], 'voz')).toEqual([['G', 'C']]);
+    });
+
     it('bateria não precisa de acorde, e a cifra muda para o tom do culto', () => {
       expect(acordes(['Verso'], [secao('Verso', 'G')], 'bateria')).toEqual([undefined]);
       expect(partesNoTom({ conteudo: '[Verso]\nG   D/F#', tom: 'G' }, 'A')).toEqual([{ parte: 'Verso', acordes: ['A', 'E/G#'] }]);
