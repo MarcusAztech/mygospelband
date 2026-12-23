@@ -897,6 +897,12 @@ export const LeiturasDoRecado = z.object({
 export type LeiturasDoRecado = z.infer<typeof LeiturasDoRecado>;
 
 export const ListaRecados = z.object({ itens: z.array(Recado) });
+/** Procurar no mural (pedaço do texto) ou ver os recados mais antigos que uma data (o `criadoEm` do último que apareceu). */
+export const FiltroRecados = z.object({
+  busca: z.string().trim().min(2).max(60).optional(),
+  antes: z.iso.datetime({ offset: true }).optional(),
+});
+export type FiltroRecados = z.infer<typeof FiltroRecados>;
 export type ListaRecados = z.infer<typeof ListaRecados>;
 
 export const CriarRecado = z.object({

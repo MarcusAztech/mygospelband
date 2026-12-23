@@ -10,8 +10,18 @@ import type { Push } from './push.js';
  * Mural da igreja: fixados primeiro, depois do mais novo para o mais velho. Roda dentro de comContexto.
  * Com `euId`, diz se a conta já leu cada recado; com `lideranca`, conta quantas pessoas da igreja já leram.
  */
-export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?: string; lideranca?: boolean } = {}): Promise<Recado[]> {
-  const { euId, lideranca = false } = opcoes;
+/**
+ * Mural: fixados primeiro e depois os mais novos. Com `busca` (pedaço do texto) ou `antes` (data, para ver os mais antigos),
+ * a lista vai só pela data, do mais novo para o mais velho.
+ */
+export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?: string; lideranca?: boolean; busca?: string; antes?: string } = {}): Promise<Recado[]> {
+  const { euId, lideranca = false, busca, antes } = opcoes;
+  const quando = sql`coalesce(${recados.publicarEm}, ${recados.criadoEm})`;
+  const filtros = [
+    busca ? sql`${recados.texto} ilike ${'%' + busca.replace(/[\\%_]/g, (c) => '\\' + c) + '%'}` : undefined,
+    antes ? sql`${quando} < ${new Date(antes).toISOString()}::timestamptz` : undefined,
+  ].filter((f) => f !== undefined);
+  const soPorData = filtros.length > 0;
   const linhas = await tx.select({
     id: recados.id, texto: recados.texto, fixado: recados.fixado, criadoEm: sql<Date>`coalesce(${recados.publicarEm}, ${recados.criadoEm})`.mapWith(recados.criadoEm),
     agendado: sql<boolean>`coalesce(${recados.publicarEm} > now(), false)`,
@@ -28,7 +38,8 @@ export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?:
       : sql<number | null>`null`,
   }).from(recados)
     .leftJoin(usuarios, eq(usuarios.id, recados.autorId))
-    .orderBy(desc(recados.fixado), desc(sql`coalesce(${recados.publicarEm}, ${recados.criadoEm})`))
+    .where(soPorData ? and(...filtros) : undefined)
+    .orderBy(...(soPorData ? [desc(quando)] : [desc(recados.fixado), desc(quando)]))
     .limit(limite);
   const reacoes = euId ? await reacoesDosRecados(tx, linhas.map((l) => l.id), euId) : new Map<string, ReacaoMensagem[]>();
   return linhas.map((l) => ({

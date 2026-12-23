@@ -77,16 +77,35 @@ export default function TelaRecados() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const { token, igrejaId, igreja, lider } = useIgreja(params.igrejaId);
   const cliente = useQueryClient();
-  const chave = ['recados', igrejaId];
-  const lista = useQuery({ queryKey: chave, queryFn: () => api.recados(token!, igrejaId!), enabled: !!token && !!igrejaId });
+  const [procura, setProcura] = useState('');
+  const [busca, setBusca] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => { setBusca(procura.trim().length >= 2 ? procura.trim() : ''); setAntigos([]); setFim(false); }, 350);
+    return () => clearTimeout(t);
+  }, [procura]);
+  const chave = ['recados', igrejaId, busca];
+  const lista = useQuery({ queryKey: chave, queryFn: () => api.recados(token!, igrejaId!, { busca: busca || undefined }), enabled: !!token && !!igrejaId });
+  const [antigos, setAntigos] = useState<Recado[]>([]);
+  const [fim, setFim] = useState(false);
+  const todos = [...(lista.data?.itens ?? []), ...antigos.filter((a) => !lista.data?.itens.some((x) => x.id === a.id))];
+  const maisAntigos = useMutation({
+    mutationFn: () => {
+      const antes = todos.reduce((m, r) => (r.criadoEm < m ? r.criadoEm : m), todos[0]!.criadoEm);
+      return api.recados(token!, igrejaId!, { busca: busca || undefined, antes });
+    },
+    onSuccess: (r) => { setAntigos((a) => [...a, ...r.itens]); if (r.itens.length < 30) setFim(true); },
+  });
   const [texto, setTexto] = useState('');
   const [fixar, setFixar] = useState(false);
   const [email, setEmail] = useState(false);
   const [apagando, setApagando] = useState<string | null>(null);
-  const recarregar = () => cliente.invalidateQueries({ queryKey: chave });
+  const recarregar = () => { setAntigos([]); setFim(false); return cliente.invalidateQueries({ queryKey: ['recados', igrejaId] }); };
   const reagir = useMutation({
     mutationFn: (v: { id: string; emoji: EmojiReacao }) => api.reagirRecado(token!, igrejaId!, v.id, v.emoji),
-    onSuccess: (r) => cliente.setQueryData<ListaRecados>(chave, (d) => d && { itens: d.itens.map((x) => (x.id === r.recadoId ? { ...x, reacoes: r.reacoes } : x)) }),
+    onSuccess: (r) => {
+      cliente.setQueryData<ListaRecados>(chave, (d) => d && { itens: d.itens.map((x) => (x.id === r.recadoId ? { ...x, reacoes: r.reacoes } : x)) });
+      setAntigos((a) => a.map((x) => (x.id === r.recadoId ? { ...x, reacoes: r.reacoes } : x)));
+    },
   });
   const [depois, setDepois] = useState(false);
   const [dia, setDia] = useState(amanha());
@@ -144,10 +163,14 @@ export default function TelaRecados() {
         </Cartao>
       )}
       {lista.isError && <Texto>{lista.error.message}</Texto>}
-      {lista.isSuccess && lista.data.itens.length === 0 && (
+      {(busca || (lista.data?.itens.length ?? 0) >= 5) && (
+        <Campo value={procura} onChangeText={setProcura} placeholder="Procurar no mural" accessibilityLabel="Procurar no mural" autoCorrect={false} />
+      )}
+      {lista.isSuccess && lista.data.itens.length === 0 && busca !== '' && <Texto suave>{`Nenhum recado com "${busca}".`}</Texto>}
+      {lista.isSuccess && lista.data.itens.length === 0 && busca === '' && (
         <TicoDiz>{lider ? 'Mural vazio. Um recado aqui evita trinta mensagens repetidas no grupo.' : `Nenhum recado da liderança${igreja ? ` da ${igreja.nome}` : ''} por enquanto.`}</TicoDiz>
       )}
-      {lista.data?.itens.map((r) => (
+      {todos.map((r) => (
         <Cartao key={r.id} acao={r.agendadoPara ? <Etiqueta tom="ambar">{`⏰ ${quandoAgendado(r.agendadoPara)}`}</Etiqueta> : r.fixado ? <Etiqueta tom="marca">📌 fixado</Etiqueta> : undefined}>
           <View style={estilos.autor}>
             <Avatar nome={r.autor?.nome ?? '?'} pixel={r.autor?.avatar ?? null} tamanho={32} />
@@ -183,6 +206,10 @@ export default function TelaRecados() {
           ))}
         </Cartao>
       ))}
+      {lista.isSuccess && (lista.data.itens.length >= 30 || antigos.length > 0) && !fim && (
+        <Botao secundario titulo="Ver recados mais antigos" onPress={() => maisAntigos.mutate()} carregando={maisAntigos.isPending} />
+      )}
+      {maisAntigos.isError && <Texto>{maisAntigos.error.message}</Texto>}
     </Tela>
   );
 }

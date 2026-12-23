@@ -225,4 +225,19 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     const frases = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
     expect(frases).toEqual(expect.arrayContaining(['corrigiu um recado do mural', 'mudou a hora de um recado agendado do mural', 'publicou agora um recado que estava agendado']));
   });
+
+  it('procurar no mural e ver os recados mais antigos', async () => {
+    const criados: { id: string; criadoEm: string }[] = [];
+    for (const t of [`Busca antiga ${rodada} 100%`, `Busca do meio ${rodada}`, `Busca nova ${rodada}`]) {
+      criados.push((await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: t })).json());
+      await new Promise((ok) => setTimeout(ok, 15));
+    }
+    const listar = async (q: string) => ((await pedir(musico, 'GET', `/igrejas/${igreja}/recados?${q}`)).json().itens as { id: string; texto: string }[]);
+    expect((await listar(`busca=${encodeURIComponent(`Busca do meio ${rodada}`)}`)).map((r) => r.id)).toEqual([criados[1]!.id]);
+    expect((await listar(`busca=${encodeURIComponent(`${rodada} 100%`)}`)).map((r) => r.id)).toEqual([criados[0]!.id]);
+    expect((await listar(`busca=${encodeURIComponent('%_')}`)).length).toBe(0);
+    const antigos = await listar(`busca=${encodeURIComponent(`Busca`)}&antes=${encodeURIComponent(criados[2]!.criadoEm)}`);
+    expect(antigos.map((r) => r.id).slice(0, 2)).toEqual([criados[1]!.id, criados[0]!.id]);
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/recados?antes=ontem`)).statusCode).toBe(400);
+  });
 });
