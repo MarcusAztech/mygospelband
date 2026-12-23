@@ -271,7 +271,7 @@ export default function TelaConversa() {
       )}
       <View style={estilos.escrever}>
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
-          placeholder="Escreva para o ministério… (@nome chama alguém)" style={estilos.campo} />
+          placeholder={lider ? "Escreva… (@nome chama alguém; @escala chama quem está no próximo encontro)" : "Escreva para o ministério… (@nome chama alguém)"} style={estilos.campo} />
         <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />
       </View>
       {mandar.isError && <View style={estilos.erro}><Texto>{mandar.error.message}</Texto></View>}

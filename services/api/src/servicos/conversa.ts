@@ -153,3 +153,13 @@ export async function listarDenuncias(tx: Transacao): Promise<Denuncia[]> {
     motivos: r.motivos ?? [], quantas: r.quantas, criadoEm: new Date(r.criado_em).toISOString(),
   }));
 }
+
+/** Quem está escalado (escala publicada, sem recusa) no próximo encontro do ministério nos próximos 14 dias, para o "@escala". */
+export async function escaladosDoProximo(tx: Transacao, ministerioId: string, agora = new Date()): Promise<string[]> {
+  const { rows } = await tx.execute<{ id: string }>(sql`
+    WITH proximo AS (SELECT id FROM cultos WHERE ministerio_id = ${ministerioId} AND data >= ${agora.toISOString()}::timestamptz - interval '3 hours'
+      AND data < ${agora.toISOString()}::timestamptz + interval '14 days' ORDER BY data LIMIT 1)
+    SELECT DISTINCT m.usuario_id AS id FROM escalas e JOIN proximo p ON p.id = e.culto_id JOIN membros m ON m.id = e.membro_id
+    WHERE NOT e.rascunho AND e.confirmacao <> 'recusado'`);
+  return rows.map((r) => r.id);
+}
