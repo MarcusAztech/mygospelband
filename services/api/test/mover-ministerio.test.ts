@@ -52,6 +52,13 @@ describe.skipIf(!temBanco)('passar alguém para outro ministério', () => {
     await new Promise((ok) => setTimeout(ok, 50));
     expect(push.enviados.some((e) => e.endpoint.endsWith(`mv-${rodada}`) && e.carga.titulo === 'Você agora faz parte do Noite')).toBe(true);
     expect(JSON.stringify((await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json())).toMatch(/do Manhã para o Noite/);
+    // O histórico também sai em planilha.
+    const csv = await pedir(lider, 'GET', `/igrejas/${igreja}/historico/planilha?dias=1`);
+    expect(csv.statusCode).toBe(200);
+    expect(csv.headers['content-type']).toMatch(/text\/csv/);
+    expect(csv.body.startsWith('\uFEFFQuando;Quem;O que fez;Por onde')).toBe(true);
+    expect(csv.body).toMatch(/passou .* do Manhã para o Noite;app/);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/historico/planilha`)).statusCode).toBe(403);
     // Já não está no antigo.
     expect((await pedir(lider, 'POST', url, { para })).statusCode).toBe(404);
   });

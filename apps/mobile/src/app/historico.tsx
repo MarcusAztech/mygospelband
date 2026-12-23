@@ -2,8 +2,8 @@ import { DIAS_LIXEIRA, type ItemHistorico, type ItemLixeira, type Restaurado, ty
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { api } from '@/lib/api';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { api, baixarTexto } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
@@ -116,6 +116,19 @@ export default function TelaHistorico() {
     enabled: !!token && !!igrejaId && lider,
   });
   const itens = historico.data?.pages.flatMap((p) => p.itens) ?? [];
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null);
+  /** Só no navegador: baixa os últimos 90 dias numa planilha que abre no Excel. */
+  const baixar = async () => {
+    setErroArquivo(null);
+    try {
+      const csv = await baixarTexto(token!, `/v1/igrejas/${igrejaId}/historico/planilha?dias=90`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'historico-90-dias.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { setErroArquivo((e as Error).message); }
+  };
   const grupos: { dia: string; itens: ItemHistorico[] }[] = [];
   for (const i of itens) {
     const d = dia(i.quando);
@@ -132,6 +145,8 @@ export default function TelaHistorico() {
         <>
           <TicoDiz>{`Tudo que mudou${igreja ? ` em ${igreja.nome}` : ''}: quem escalou, quem confirmou, quem mexeu no repertório. Sem fofoca, só fatos.`}</TicoDiz>
           {token && igrejaId && lider && <Lixeira token={token} igrejaId={igrejaId} />}
+          {Platform.OS === 'web' && lider && token && <Botao secundario titulo="📥 Baixar 90 dias em planilha (Excel)" onPress={() => void baixar()} />}
+          {erroArquivo && <Texto>{erroArquivo}</Texto>}
           {historico.isError && <Texto>{historico.error.message}</Texto>}
           {historico.isSuccess && itens.length === 0 && <Texto suave>Nada por aqui ainda.</Texto>}
           {grupos.map((g) => (

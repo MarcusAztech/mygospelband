@@ -1,4 +1,4 @@
-import { nomeDoMes, type Culto, type RelatorioEscala } from '@mgb/contratos';
+import { nomeDoMes, type Culto, type ItemHistorico, type RelatorioEscala } from '@mgb/contratos';
 
 const FUSO = 'America/Sao_Paulo';
 const RESPOSTA = { pendente: 'sem resposta', confirmado: 'confirmou', recusado: 'não pode' } as const;
@@ -74,5 +74,14 @@ export function csvDoRelatorio(r: RelatorioEscala): string {
     p.nome, String(p.vezes), String(p.confirmou), String(p.recusou), String(p.semResposta), String(p.veio), String(p.faltou),
     p.funcoes.map((f) => `${f.funcao} (${f.vezes})`).join(', '), p.ultima ? dia.format(new Date(p.ultima)) : '',
   ].map(celula).join(';'));
+  return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
+}
+
+const VIA: Record<string, string> = { api: 'app', sistema: 'link do e-mail ou automático', mcp: 'assistente (MCP)' };
+/** Histórico da igreja em planilha: uma linha por mudança, da mais nova para a mais velha. */
+export function csvDoHistorico(itens: ItemHistorico[]): string {
+  const quando = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const cabecalho = ['Quando', 'Quem', 'O que fez', 'Por onde'];
+  const corpo = itens.map((i) => [quando.format(new Date(i.quando)).replace(',', ''), i.quem?.nome ?? '', i.frase, VIA[i.via] ?? i.via].map(celula).join(';'));
   return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
 }
