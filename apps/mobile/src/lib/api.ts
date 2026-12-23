@@ -465,6 +465,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
   marcarRecadosLidos: (token: string, igrejaId: string, ids: string[]) =>
     pedir(`/v1/igrejas/${igrejaId}/recados/lidos`, z.object({ marcados: z.number() }), { metodo: 'POST', corpo: { ids }, token }),
+  lembrarRecado: (token: string, igrejaId: string, recadoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}/lembrar`, z.object({ avisados: z.number() }), { metodo: 'POST', token }),
   leiturasDoRecado: (token: string, igrejaId: string, recadoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}/leituras`, LeiturasDoRecado, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
