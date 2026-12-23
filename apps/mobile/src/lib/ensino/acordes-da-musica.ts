@@ -30,20 +30,20 @@ export function acordesPorParte(musica: MusicaInteira): AcordesDaParte[] {
   return [...juntas.values()];
 }
 
-interface Ferramenta { titulo: string; explica: string; pathname: '/linha-de-baixo' | '/acompanhar-no-teclado' | '/vozes-de-apoio' | '/guitarra-nos-acordes' | '/acordes'; extra?: Record<string, string> }
-const COM_A_BANDA: Ferramenta = { titulo: 'Tocar cada parte com a banda', explica: 'A banda toca sem os acordes: essa parte é sua.', pathname: '/acordes', extra: { modo: 'tocar', fora: 'acordes' } };
+interface Ferramenta { titulo: string; explica: string; pathname: '/linha-de-baixo' | '/acompanhar-no-teclado' | '/vozes-de-apoio' | '/guitarra-nos-acordes' | '/violao-nos-acordes' }
 const POR_INSTRUMENTO: Record<InstrumentoEnsino, Ferramenta | null> = {
   baixo: { titulo: 'Linha de baixo de cada parte', explica: 'Veja em tablatura o que o baixo pode tocar.', pathname: '/linha-de-baixo' },
   teclado: { titulo: 'As duas mãos em cada parte', explica: 'Veja o que cada mão faz e toque com a banda.', pathname: '/acompanhar-no-teclado' },
   voz: { titulo: 'Vozes de apoio de cada parte', explica: 'Veja três vozes para cantar junto e escolha a sua.', pathname: '/vozes-de-apoio' },
   guitarra: { titulo: 'A guitarra em cada parte', explica: 'Veja acordes pequenos ou power chords e toque com a banda.', pathname: '/guitarra-nos-acordes' },
-  violao: COM_A_BANDA, bateria: null,
+  violao: { titulo: 'O violão em cada parte', explica: 'Veja a forma de cada acorde e toque a batida ou o dedilhado com a banda.', pathname: '/violao-nos-acordes' },
+  bateria: null,
 };
 
 export function ferramentaDoInstrumento(instrumento: InstrumentoEnsino) {
   const f = POR_INSTRUMENTO[instrumento];
   return f && {
     titulo: f.titulo, explica: f.explica,
-    rota: (acordes: string[], { bpm, compasso }: Pick<MusicaInteira, 'bpm' | 'compasso'>): Href => ({ pathname: f.pathname, params: { ...f.extra, acordes: acordes.join(' '), bpm: String(bpm), compasso: compassoDaBatida(compasso)! } }),
+    rota: (acordes: string[], { bpm, compasso }: Pick<MusicaInteira, 'bpm' | 'compasso'>): Href => ({ pathname: f.pathname, params: { acordes: acordes.join(' '), bpm: String(bpm), compasso: compassoDaBatida(compasso)! } }),
   };
 }

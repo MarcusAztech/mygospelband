@@ -4,32 +4,43 @@ import type { ToqueDaMao } from './acompanhar-no-teclado';
 import { medida } from './compasso';
 import type { CompassoDaBanda } from './improviso';
 
-const MAOS = [{ mao: 'D', nome: 'Direita' }, { mao: 'E', nome: 'Esquerda' }] as const;
+export interface LinhaDaGrade { nome: string; /** Para o leitor de tela. */ rotulo: string; /** O que se vê em cada passo; nulo onde não toca. */ marca: (passo: number) => string | null }
 
-/** Quando cada mão toca no compasso. Nota sozinha vai pelo nome; o acorde inteiro é uma bolinha. */
-export function GradeDasMaos({ toques, compasso, passo, nomear }: { toques: ToqueDaMao[]; compasso: CompassoDaBanda; passo: number | null; nomear: (nota: number) => string }) {
-  const m = medida(compasso);
-  const noPasso = (mao: 'E' | 'D', i: number) => toques.find((t) => t.mao === mao && Math.round(t.tempo * m.passosPorTempo) === i);
+/** Um compasso em quadradinhos, uma linha para cada mão, dedo ou o que for, com a contagem embaixo. */
+export function GradeDeLinhas({ linhas, compasso, passo }: { linhas: LinhaDaGrade[]; compasso: CompassoDaBanda; passo: number | null }) {
+  const { rotulos } = medida(compasso);
   return (
     <View style={estilos.grade}>
-      {MAOS.map(({ mao, nome }) => (
-        <View key={mao} style={estilos.linha} role="img" aria-label={`Mão ${nome.toLowerCase()}: ${m.rotulos.flatMap((r, i) => (noPasso(mao, i) ? [r === 'e' ? `"e" do ${m.rotulos[i - 1]}` : `no ${r}`] : [])).join(', ')}`}>
+      {linhas.map(({ nome, rotulo, marca }) => (
+        <View key={nome} style={estilos.linha} role="img" aria-label={`${rotulo}: ${rotulos.flatMap((r, i) => (marca(i) !== null ? [r === 'e' ? `"e" do ${rotulos[i - 1]}` : `no ${r}`] : [])).join(', ')}`}>
           <Text style={estilos.nome}>{nome}</Text>
-          {m.rotulos.map((_, i) => {
-            const t = noPasso(mao, i);
-            return (
-              <View key={i} style={[estilos.celula, t && estilos.cheia, i === passo && estilos.agora]}>
-                <Text style={estilos.marca} numberOfLines={1}>{t ? (t.notas.length > 1 ? '●' : nomear(t.notas[0]!)) : ''}</Text>
-              </View>
-            );
-          })}
+          {rotulos.map((_, i) => (
+            <View key={i} style={[estilos.celula, marca(i) !== null && estilos.cheia, i === passo && estilos.agora]}>
+              <Text style={estilos.marca} numberOfLines={1}>{marca(i) ?? ''}</Text>
+            </View>
+          ))}
         </View>
       ))}
       <View style={estilos.linha} aria-hidden>
         <Text style={estilos.nome} />
-        {m.rotulos.map((r, i) => <Text key={i} style={estilos.contagem}>{r}</Text>)}
+        {rotulos.map((r, i) => <Text key={i} style={estilos.contagem}>{r}</Text>)}
       </View>
     </View>
+  );
+}
+
+/** O toque que cai num passo da grade. Terços de tempo não são exatos: vale o passo mais perto. */
+export const toqueNoPasso = <T extends { tempo: number }>(toques: T[], compasso: CompassoDaBanda, passo: number) => toques.find((t) => Math.round(t.tempo * medida(compasso).passosPorTempo) === passo);
+
+const MAOS = [{ mao: 'D', nome: 'Direita' }, { mao: 'E', nome: 'Esquerda' }] as const;
+
+/** Quando cada mão toca no compasso. Nota sozinha vai pelo nome; o acorde inteiro é uma bolinha. */
+export function GradeDasMaos({ toques, compasso, passo, nomear }: { toques: ToqueDaMao[]; compasso: CompassoDaBanda; passo: number | null; nomear: (nota: number) => string }) {
+  return (
+    <GradeDeLinhas compasso={compasso} passo={passo} linhas={MAOS.map(({ mao, nome }) => ({
+      nome, rotulo: `Mão ${nome.toLowerCase()}`,
+      marca: (i) => { const t = toqueNoPasso(toques.filter((x) => x.mao === mao), compasso, i); return t ? (t.notas.length > 1 ? '●' : nomear(t.notas[0]!)) : null; },
+    }))} />
   );
 }
 
