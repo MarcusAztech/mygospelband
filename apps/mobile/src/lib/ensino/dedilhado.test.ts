@@ -31,7 +31,7 @@ describe('exercício de dedilhado', () => {
     const quadro = quadroDoDedilhado({ dedos: [...PIMA] }, [G, D]);
     const vezes = momentosDe(quadro).map((m) => notaDaVez({ dedos: [...PIMA] }, [G, D], m.vez!));
     expect(vezes).toHaveLength(8);
-    expect(vezes[0]).toEqual({ acorde: G, onde: { corda: 6, casa: 3 }, frase: 'G: polegar na 6ª corda' });
-    expect(vezes[7]).toEqual({ acorde: D, onde: { corda: 1, casa: 2 }, frase: 'D: anelar na 1ª corda' });
+    expect(vezes[0]).toEqual({ acorde: G, dedo: 'P', onde: { corda: 6, casa: 3 }, frase: 'G: polegar na 6ª corda' });
+    expect(vezes[7]).toEqual({ acorde: D, dedo: 'A', onde: { corda: 1, casa: 2 }, frase: 'D: anelar na 1ª corda' });
   });
 });

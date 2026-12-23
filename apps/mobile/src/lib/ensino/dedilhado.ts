@@ -2,11 +2,10 @@ import type { DedoDaMaoDireita, DesenhoDeDedilhado, Exercicio, SequenciaDeDedilh
 import { AFINACAO_VIOLAO, lerAcorde } from '../musicas/acorde';
 import { noBraco, type Quadro } from './aula-no-instrumento';
 import { nomeNota, notaDaCorda } from './avaliacao';
+import { NOME_DO_DEDO as DEDO } from './em-3d/dedilha';
 import { sonsDaEscala } from './escalas';
 
 type Acordes = SequenciaDeDedilhado['acordes'];
-
-const DEDO: Record<DedoDaMaoDireita, string> = { P: 'polegar', I: 'indicador', M: 'médio', A: 'anelar' };
 
 /** Dedos por extenso, para quem ainda não conhece P, I, M e A. */
 export const falarDesenho = (dedos: DedoDaMaoDireita[]) => dedos.map((d) => DEDO[d]).join(', ');
@@ -37,7 +36,8 @@ export function notaDaVez(desenho: Pick<DesenhoDeDedilhado, 'dedos'>, acordes: A
   const { corda, casa } = exercicioDoDedilhado(desenho, acordes).notas[vez]!;
   const { dedos } = desenho;
   const acorde = acordes[Math.floor(vez / dedos.length)]!;
-  return { acorde, onde: { corda, casa }, frase: `${acorde.nome}: ${DEDO[dedos[vez % dedos.length]!]} na ${corda}ª corda` };
+  const dedo = dedos[vez % dedos.length]!;
+  return { acorde, dedo, onde: { corda, casa }, frase: `${acorde.nome}: ${DEDO[dedo]} na ${corda}ª corda` };
 }
 
 /** Cada nota com o nome que tem no acorde: em E é Sol#, e não Lá♭. */
