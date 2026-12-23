@@ -109,6 +109,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'marcos_ministerio_listar',
       'membro_ao_remover_ver',
       'membro_ficha_ver',
+      'membro_notas_ver',
       'membros_listar',
       'mencoes_minhas_ver',
       'meu_historico_escala_ver',

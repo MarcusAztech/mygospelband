@@ -11,6 +11,7 @@ import { nomeDoEvento } from '@/lib/evento';
 import { IndicarAulas } from '@/lib/ensino/aulas-indicadas';
 import { useIgreja } from '@/lib/igreja-atual';
 import { FUNCAO_DO_INSTRUMENTO } from '@/lib/ministerio/cores';
+import { NotasDoMembro } from '@/lib/ministerio/notas-membro';
 import { NOME_PAPEL } from '@/lib/papeis';
 import { Pilulas } from '@/lib/pilulas';
 import { espaco } from '@/lib/tema';
@@ -80,6 +81,7 @@ export default function FichaDoMembro() {
               onPress={() => router.push({ pathname: '/indisponibilidade', params: { igrejaId: igrejaId!, membroId: params.membroId!, nome: f.membro.nome } })} />
           </Cartao>
 
+          <NotasDoMembro key={`notas-${params.membroId}`} token={token!} igrejaId={igrejaId!} membroId={params.membroId!} nome={f.membro.nome} />
           <IndicarAulas key={params.membroId} token={token!} igrejaId={igrejaId!} membro={{ ...f.membro, id: params.membroId! }} />
 
           <Cartao titulo="Como tem sido">

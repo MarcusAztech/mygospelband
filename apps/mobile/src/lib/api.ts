@@ -1,4 +1,4 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro } from '@mgb/contratos';
 import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -271,6 +271,12 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/duplicar`, Ministerio, { metodo: 'POST', corpo, token }),
   apagarMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, z.null(), { metodo: 'DELETE', token }),
+  notasDoMembro: (token: string, igrejaId: string, membroId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/notas`, ListaNotasMembro, { token }),
+  criarNotaMembro: (token: string, igrejaId: string, membroId: string, texto: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/notas`, NotaMembro, { metodo: 'POST', corpo: { texto }, token }),
+  apagarNotaMembro: (token: string, igrejaId: string, notaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/notas-membro/${notaId}`, z.null(), { metodo: 'DELETE', token }),
   pausasDoMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/pausas`, PausasMinisterio, { token }),
   moverDeMinisterio: (token: string, igrejaId: string, de: string, membroId: string, para: string) =>

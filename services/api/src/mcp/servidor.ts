@@ -70,6 +70,7 @@ import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio, pausasDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { notasDoMembro } from '../servicos/notas-membro.js';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
 import { listarMarcos } from '../servicos/marcos.js';
@@ -1089,6 +1090,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => cuidadoDoMinisterio(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('membro_notas_ver', {
+    title: 'Ler as notas da liderança sobre uma pessoa',
+    description: 'Para a liderança: as notas que a liderança escreveu sobre uma pessoa da igreja (preferências, o que está aprendendo, combinados), da mais nova para a mais velha. A própria pessoa não vê as notas sobre ela. Só leitura: para escrever, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      membroId: z.uuid().describe('Id do membro (veja "membros_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, membroId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => notasDoMembro(tx, membroId, usuarioId));
+    return resposta({ itens: itens.map((n) => ({ texto: n.texto, quem: n.autor, quando: n.criadoEm })) });
   });
 
   servidor.registerTool('ministerio_pausas_ver', {
