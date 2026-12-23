@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CartaoPergunta } from '@/lib/ensino/cartao-pergunta';
+import { DistanciaNoInstrumento } from '@/lib/ensino/distancia-no-instrumento';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarAcordes } from '@/lib/ensino/som';
@@ -80,7 +81,7 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
           </TicoDiz>
         )}
         <CartaoPergunta key={etapa} p={{ ...p, pergunta: PERGUNTA_DO_SENTIDO[p.sentido] }} tocarOpcao={(opcao) => tocarAcordes(distanciaEmSons(p, opcao))}
-          etapa={etapa} total={perguntas.length} resposta={respostas[etapa] ?? null} aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
+          etapa={etapa} total={perguntas.length} resposta={respostas[etapa] ?? null} aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} depois={<DistanciaNoInstrumento p={p} />} />
       </>
     );
   }

@@ -52,9 +52,8 @@ export function entreNotas(base: number, semitons: number): [string, string] {
   return [LETRAS[letra]!, (outra.acidente < nota.acidente ? outra : nota).nome];
 }
 
-function explicar(base: number, sentido: Sentido, semitons: number): string {
+function explicar([a, b]: [string, string], semitons: number): string {
   const { nome, feminino, lembrar } = INTERVALOS[semitons]!;
-  const [a, b] = entreNotas(base, sentido === 'desce' ? -semitons : semitons);
   const artigo = semitons <= 2 ? '' : feminino ? 'uma ' : 'um ';
   return `Era ${artigo}${nome.toLowerCase()}: de ${a} a ${b}. ${lembrar}.`;
 }
@@ -77,11 +76,12 @@ export function montarRodadaDeIntervalos(semente: number, nivel: NivelOuvido): R
       const outras = embaralhar(distancias.filter((d) => d !== certa));
       // No difícil, a vizinha sempre está entre as opções: é com ela que o ouvido se confunde.
       if (nivel === 3) outras.sort((a, b) => Number(Math.abs(b - certa) === 1) - Number(Math.abs(a - certa) === 1));
+      const nomes = entreNotas(base, sentido === 'desce' ? -certa : certa);
       const lista = [certa, ...outras.slice(0, opcoes - 1)].sort((a, b) => a - b);
       return {
         id: `i${i + 1}`, base, sentido, certa: lista.indexOf(certa),
         opcoes: lista.map((semitons) => ({ semitons, rotulo: INTERVALOS[semitons]!.nome })),
-        explicacao: explicar(base, sentido, certa),
+        explicacao: explicar(nomes, certa), nomes,
       };
     }),
   };
