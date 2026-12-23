@@ -229,6 +229,21 @@ export function notasNoTeclado(a: AcordeLido): number[] {
   return [mao[0]! - ((a.raiz - a.baixo + 12) % 12), ...mao.filter((n) => n % 12 !== a.baixo)];
 }
 
+/** Quantas notas cabem numa mão sem aperto. */
+const NOTAS_NA_MAO = 4;
+/** Inversão que começa acima do Sol central desce uma oitava, para ficar no meio do teclado. */
+const MAIS_AGUDA = 67;
+
+/** O acorde e as inversões dele, na ordem. Com o baixo trocado ou com notas demais para a mão, só o acorde. */
+export function formasNoTeclado(a: AcordeLido): number[][] {
+  const mao = notasNoTeclado(a);
+  if (a.baixo !== a.raiz || mao.length > NOTAS_NA_MAO) return [mao];
+  return mao.map((_, vez) => {
+    const invertido = [...mao.slice(vez), ...mao.slice(0, vez).map((n) => n + 12)];
+    return vez > 0 && invertido[0]! > MAIS_AGUDA ? invertido.map((n) => n - 12) : invertido;
+  });
+}
+
 /** Um dedo por casa, com as soltas: a mão não sai do lugar, e nenhuma nota aparece em duas cordas. */
 const CASAS_DO_BAIXO = 4;
 
