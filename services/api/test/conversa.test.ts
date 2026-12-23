@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { juntarMensagens, juntarReacoes, mencionados, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
+import { juntarMensagens, juntarReacoes, mencionados, mencoesNaoLidas, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -34,6 +34,12 @@ describe('regras da conversa', () => {
     expect(r).toEqual([{ emoji: '🙏', total: 2, eu: true, nomes: ['Bia'] }, { emoji: '🔥', total: 1, eu: false, nomes: ['Ana'] }]);
     expect(quemReagiu(r[0]!)).toBe('Você e Bia');
     expect(quemReagiu({ emoji: '👍', total: 4, eu: false, nomes: ['A', 'B', 'C', 'D'] })).toBe('A, B e mais 2');
+  });
+  it('mostra só menções não lidas e recentes', () => {
+    const agora = new Date('2026-12-23T12:00:00Z');
+    const m = (id: string, criadoEm: string) => ({ ministerioId: id, mensagem: { criadoEm } });
+    const itens = [m('a', '2026-12-23T10:00:00Z'), m('a', '2026-12-22T10:00:00Z'), m('b', '2026-12-10T10:00:00Z'), m('c', '2026-12-21T10:00:00Z')];
+    expect(mencoesNaoLidas(itens, { a: '2026-12-22T12:00:00Z', c: null }, agora)).toEqual([itens[0], itens[3]]);
   });
   it('junta sem repetir e em ordem', () => {
     const a = { id: 'a', criadoEm: '1' }; const b = { id: 'b', criadoEm: '2' }; const c = { id: 'c', criadoEm: '3' };
