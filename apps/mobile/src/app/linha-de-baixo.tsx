@@ -8,6 +8,7 @@ import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { type CompassoDaBanda, TEMPOS } from '@/lib/ensino/improviso';
+import { alternaNaLinha } from '@/lib/ensino/em-3d/alterna';
 import { dedosDaLinha, type EstiloDaLinha, ESTILOS_DA_LINHA, linhaDeBaixo, notaNaVez, sonsComALinha } from '@/lib/ensino/linha-de-baixo';
 import { LugaresNoBraco } from '@/lib/ensino/no-instrumento';
 import { trechosDe } from '@/lib/ensino/trechos';
@@ -52,6 +53,7 @@ export default function TelaLinhaDeBaixo() {
   const atual = daVez ?? (tocando ? 0 : Math.min(olhando, acordes.length - 1));
   const noBraco = linha[atual] ?? [];
   const dedos = dedosDaLinha(noBraco);
+  const outraMao = alternaNaLinha(linha, soa && { ...soa, volta: Math.floor(vez!.compasso / (trechos.at(-1)!.compasso + 1)) }, atual);
   const nomes = new Map(noBraco.map((n) => [n.nota, n.nome]));
 
   const alternar = () => {
@@ -71,7 +73,7 @@ export default function TelaLinhaDeBaixo() {
           <TablaturaDoBaixo acordes={acordes} linha={linha} compasso={compasso} soa={soa} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
           <Texto suave>A corda mais fina fica em cima. O número é a casa, e 0 é a corda solta. Toque num acorde para ver no braço.</Texto>
           <Texto forte>{`${acordes[atual]}: ${[...new Set(nomes.values())].join(', ')}.`}</Texto>
-          <LugaresNoBraco instrumento="baixo" afinacao={AFINACAO_BAIXO} posicoes={noBraco} agora={soa ? [noBraco[soa.nota]!] : undefined} soou={soa ? 1 + soa.acorde * 10 + soa.nota : 0}
+          <LugaresNoBraco instrumento="baixo" afinacao={AFINACAO_BAIXO} posicoes={noBraco} agora={soa ? [noBraco[soa.nota]!] : undefined} soou={soa ? 1 + soa.acorde * 10 + soa.nota : 0} outraMao={outraMao}
             dedos={dedos ? noBraco.flatMap(({ corda, casa }, i) => (dedos[i] ? [{ corda, casa, dedo: dedos[i] }] : [])) : undefined} nome={(n) => nomes.get(n) ?? nomeNaAula(n)} />
           {dedos?.some(Boolean) && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
           <VirarBraco />

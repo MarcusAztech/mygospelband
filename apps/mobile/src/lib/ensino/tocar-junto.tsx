@@ -8,6 +8,7 @@ import { EscolherSubida, fraseDaContagem, useVoltas } from './acompanhamento';
 import { BateriaDesenhada } from './bateria-desenhada';
 import { Bateria3D } from './em-3d/bateria-3d';
 import { exercicioDaBatida, type ModoDeTocar, partesDaBatida, sonsDoCompassoDaBatida, suaVez, TEMPOS_DO_COMPASSO, ultimoCompasso } from './batidas';
+import { MaoDaBatidaNoBraco } from './mao-da-batida';
 import { medidaDoExercicio } from './compasso';
 import { ControleBpm } from './controle-bpm';
 import { Grade } from './exercicios-golpes';
@@ -48,6 +49,7 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
       {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => setParte(Number(i))} />}
       <Texto suave>{b.quando}</Texto>
       {ex.tipo === 'levada' && <Bateria3D ex={ex} compasso={compasso} passo={soa?.passo ?? null}><BateriaDesenhada ex={ex} compasso={compasso} passo={soa?.passo ?? null} /></Bateria3D>}
+      {instrumento !== 'bateria' && <MaoDaBatidaNoBraco batida={b} instrumento={instrumento} soa={soa} />}
       <Grade ex={ex} compasso={compasso} passo={soa?.passo ?? null} />
       {vez && <Texto forte>{soa ? `${suaVez(b, modo, soa.compasso) ? 'Agora é você' : modo === 'revezar' ? 'Ouça' : 'Junto com o app'}, em ${soa.bpm} BPM.` : fraseDaContagem(b.compasso)}</Texto>}
       <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={tocar} />

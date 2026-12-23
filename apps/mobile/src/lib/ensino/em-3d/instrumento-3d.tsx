@@ -6,6 +6,7 @@ import { paletaAtual } from '../../tema';
 import { notaDaCorda } from '../avaliacao';
 import { useCanhoto } from '../canhoto';
 import type { Cena } from './cena';
+import { dizerAlterna } from './alterna';
 import { dizerBatida } from './batida-na-mao';
 import { dizerDedilha } from './dedilha';
 import { DesenhoOu3D, PALCO, VISTAS } from './desenho-ou-3d';
@@ -22,8 +23,9 @@ type VistaEscolhida = Vista | 'sem-mao' | 'outra-mao';
 const NA_OUTRA_MAO: Record<OutraMao['jeito'], string> = {
   dedilha: 'Na mão que toca, P é o polegar, I o indicador, M o médio e A o anelar.',
   batida: 'Descendo, a palheta vai da corda mais grossa para a mais fina. Subindo, faz o contrário.',
+  alterna: 'Na mão que toca, I é o indicador e M o médio. Cada um toca e descansa na corda mais grossa ao lado.',
 };
-const dizerOutraMao = (o: OutraMao) => (o.jeito === 'dedilha' ? dizerDedilha(o.cordas) : dizerBatida((o.vez ?? o.proxima).cordas));
+const dizerOutraMao = (o: OutraMao) => (o.jeito === 'dedilha' ? dizerDedilha(o.cordas) : o.jeito === 'alterna' ? dizerAlterna() : dizerBatida((o.vez ?? o.proxima).cordas));
 const OUTRA_MAO = { valor: 'outra-mao' as const, rotulo: 'A mão que toca' };
 
 function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => void }) {

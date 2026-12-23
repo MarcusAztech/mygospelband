@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import type { Levada, PoseNaBateria } from './baquetas';
+import type { Alterna } from './alterna';
 import type { Batida } from './batida-na-mao';
 import type { Dedilha } from './dedilha';
 import type { Instrumento3D } from './medidas';
 import type { Pose } from './pose';
 import type { PoseNoTeclado } from './pose-no-teclado';
 
-/** A mão que toca as cordas: um dedo em cada uma, ou a palheta atravessando todas. */
-export type OutraMao = Dedilha | Batida;
+/** A mão que toca as cordas: um dedo em cada uma, a palheta atravessando todas, ou dois dedos se revezando no contrabaixo. */
+export type OutraMao = Dedilha | Batida | Alterna;
 
 export interface PropsDoInstrumento {
   instrumento: Instrumento3D;

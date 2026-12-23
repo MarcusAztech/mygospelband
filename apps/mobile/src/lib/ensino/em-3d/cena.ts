@@ -70,7 +70,7 @@ export class Cena extends Palco3D {
         placa: (texto) => this.placa(texto, COR_DEDO, 0.5),
         palheta: () => this.palheta(),
       };
-      this.outraMao = this.poseDaOutra.jeito === 'dedilha' ? new MaoQueDedilha(this.m, oficina) : new MaoDaBatida(this.m, oficina);
+      this.outraMao = this.poseDaOutra.jeito === 'batida' ? new MaoDaBatida(this.m, oficina) : new MaoQueDedilha(this.m, oficina, this.poseDaOutra.jeito);
       this.cena.add(this.outraMao.grupo);
     }
     this.cena.add(this.marcas);
@@ -381,7 +381,7 @@ export class Cena extends Palco3D {
   private moverCamera(passou: number): boolean {
     const { m, pose } = this;
     // Do lado do braço do violão: de frente, os nós dos dedos escondem as pontas.
-    if (this.naOutraMao) return this.levarCamera(passou, new V(18.6, 0.6, 0.4), 6.4, 5.2, 0.5, -0.6);
+    if (this.naOutraMao && this.outraMao) return this.levarCamera(passou, new V(this.outraMao.x, 0.6, 0.4), 6.4, 5.2, 0.5, -0.6);
     const casas = pose.enquadra ?? [pose.posicao, pose.posicao + 2, ...(pose.dedos ?? []).map((d) => d.casa), ...pose.marcas.map((n) => n.casa).filter((c) => c > 0)];
     const comAntes = pose.marcas.some((n) => n.casa === 0) || pose.abafadas.length > 0 || pose.enquadra?.[0] === 1;
     const de = comAntes && !(pose.enquadra && pose.enquadra[0] > 1) ? this.antesDaMao() - 0.5 : m.xDoTraste(Math.min(...casas) - 1), ate = m.xDoTraste(Math.max(...casas));
