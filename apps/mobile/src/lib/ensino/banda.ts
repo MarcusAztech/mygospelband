@@ -19,6 +19,9 @@ export interface Som { quem: Musico; tempo: number; dura: number; peca?: PecaBat
 export interface Desenho { tempos: number; golpes: { tempo: number }[] }
 export interface AcordeNoTempo { nome: string; tempo: number; dura: number }
 
+/** O fim do nome que `trechoDaMusica` dá a cada volta de uma parte repetida. */
+const DA_VOLTA = /, \dª vez$/;
+
 const temposDo = (compasso: CompassoExercicio) => { const m = medida(compasso); return m.passosPorCompasso / m.passosPorTempo; };
 
 export const duracoesPossiveis = (compasso: CompassoExercicio): Duracao[] => (temposDo(compasso) % 2 ? [1, 2] : [0.5, 1, 2]);
@@ -45,19 +48,26 @@ function temposDoDesenho(ex: Pick<Musica, 'tempos' | 'partes'>, { tempos, golpes
   });
 }
 
-/** `duracoes` vai pelo nome da parte, sem o "(1 de 2)". `doBaixo` é a batida que a pessoa escolheu; sem ela, o baixo toca a cada dois tempos. */
-export function montarBanda(ex: Pick<Musica, 'compasso' | 'tempos' | 'partes'>, golpes: Musica['golpes'], duracoes: Record<string, Duracao>, doBaixo?: Desenho | null) {
+/** Onde cada acorde cai. A cifra não diz: vale a duração que a pessoa acertou para a parte ou a mais provável. */
+export function acordesNoTempo(ex: Pick<Musica, 'compasso' | 'tempos' | 'partes'>, duracoes: Record<string, Duracao>): AcordeNoTempo[] {
   const porCompasso = temposDo(ex.compasso);
-  const acordes: AcordeNoTempo[] = ex.partes.flatMap((parte, i) => {
+  return ex.partes.flatMap((parte, i) => {
     if (!parte.acordes?.length) return [];
     const nomes = parte.acordes;
     const fim = ex.partes[i + 1]?.tempo ?? ex.tempos;
-    const passo = porCompasso * (duracoes[nomeDaParte(parte.nome)] ?? duracaoProvavel(nomes.length, parte.compassos, ex.compasso));
+    const guardada = duracoes[nomeDaParte(parte.nome)] ?? duracoes[parte.nome.replace(DA_VOLTA, '')];
+    const passo = porCompasso * (guardada && duracoesPossiveis(ex.compasso).includes(guardada) ? guardada : duracaoProvavel(nomes.length, parte.compassos, ex.compasso));
     return Array.from({ length: Math.ceil((fim - parte.tempo) / passo) }, (_, k) => {
       const tempo = parte.tempo + k * passo;
       return { nome: nomes[k % nomes.length]!, tempo, dura: Math.min(passo, fim - tempo) };
     });
   });
+}
+
+/** `duracoes` vai pelo nome da parte, sem o "(1 de 2)". `doBaixo` é a batida que a pessoa escolheu; sem ela, o baixo toca a cada dois tempos. */
+export function montarBanda(ex: Pick<Musica, 'compasso' | 'tempos' | 'partes'>, golpes: Musica['golpes'], duracoes: Record<string, Duracao>, doBaixo?: Desenho | null) {
+  const porCompasso = temposDo(ex.compasso);
+  const acordes = acordesNoTempo(ex, duracoes);
 
   const sons: Som[] = golpes.flatMap((g) => (g.peca ? [{ quem: 'bateria' as const, tempo: g.tempo, dura: 0, peca: g.peca }] : []));
   const semSom = new Set<string>();

@@ -1,6 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { acordeAgora, duracaoProvavel, duracoesPossiveis, montarBanda } from './banda';
+import { acordeAgora, acordesNoTempo, duracaoProvavel, duracoesPossiveis, montarBanda } from './banda';
 
 type Musica = Extract<Exercicio, { tipo: 'musica' }>;
 const musica = (partes: Musica['partes'], compasso: Musica['compasso'] = '4/4'): Musica => {
@@ -100,5 +100,19 @@ describe('a banda de apoio', () => {
     expect(acordeAgora(acordes, 5)).toEqual({ agora: 'G/B', depois: 'Am' });
     expect(acordeAgora(acordes, 15)).toEqual({ agora: 'F', depois: null });
     expect(acordeAgora([], 0)).toBeNull();
+  });
+});
+
+describe('os acordes no tempo, para quem só quer vê-los', () => {
+  it('são os mesmos que a banda toca', () => {
+    const m = musica([verso, { nome: 'Refrão', tempo: 16, compassos: 4, acordes: ['F', 'G'] }]);
+    expect(acordesNoTempo(m, {})).toEqual(montarBanda(m, [], {}).acordes);
+  });
+  it('a duração que a pessoa acertou na banda vale aqui; a que o compasso não aceita, não', () => {
+    const tempos = (d: object) => acordesNoTempo(musica([verso]), d as never).map((a) => a.tempo);
+    expect(tempos({ Verso: 2 })).toEqual([0, 8]);
+    // Ao repetir uma parte, cada volta tem o número no nome.
+    expect(acordesNoTempo(musica([{ ...verso, nome: 'Verso, 2ª vez' }]), { Verso: 2 }).map((a) => a.tempo)).toEqual([0, 8]);
+    expect(tempos({ Verso: 7 })).toEqual([0, 4, 8, 12]);
   });
 });
