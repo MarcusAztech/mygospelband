@@ -74,7 +74,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[]; lixeira?: string[]; pausas?: string[]; aniversarios?: string[]; denuncias?: number; recados?: string[] } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[]; lixeira?: string[]; pausas?: string[]; aniversarios?: string[]; denuncias?: number; recados?: string[]; agendados?: string[] } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -102,6 +102,10 @@ export function mensagemDoResumo(
   if (extras.recados?.length) {
     linhas.push('', 'Recados do mural que pouca gente abriu (no app, no mural, dá para lembrar quem não abriu):');
     for (const c of extras.recados) linhas.push(`• ${c}`);
+  }
+  if (extras.agendados?.length) {
+    linhas.push('', 'Recados agendados para sair no mural nesta semana:');
+    for (const c of extras.agendados) linhas.push(`• ${c}`);
   }
   if (extras.cuidado?.length) {
     linhas.push('', 'Cuidar da equipe:');
@@ -222,7 +226,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
           cuidado: cuidado.slice(0, 10),
           pedidosEntrar: (await listarPedidos(tx, d.usuario_id)).length,
           denuncias: (await listarDenuncias(tx)).length,
-          recados: recadosPoucoLidos(await listarRecados(tx, 30, { euId: d.usuario_id, lideranca: true }), agora),
+          ...(await listarRecados(tx, 30, { euId: d.usuario_id, lideranca: true }).then((rs) => ({ recados: recadosPoucoLidos(rs, agora), agendados: recadosAgendados(rs, agora) }))),
         };
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
@@ -252,5 +256,18 @@ export function recadosPoucoLidos(itens: Recado[], agora: Date): string[] {
       const texto = r.texto.replace(/\s+/g, ' ');
       const trecho = texto.length > 60 ? `${texto.slice(0, 59).trimEnd()}…` : texto;
       return `"${trecho}": ${r.leituras!.lidos} de ${r.leituras!.total} abriram.`;
+    });
+}
+
+/** Recados agendados para sair nos próximos 7 dias: `"trecho": qui., 24/12, 08:00` (hora de Brasília), do mais perto ao mais longe. */
+export function recadosAgendados(itens: Recado[], agora: Date): string[] {
+  const quando = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return itens
+    .filter((r) => r.agendadoPara && new Date(r.agendadoPara).getTime() - agora.getTime() <= 7 * DIA)
+    .sort((a, b) => a.agendadoPara!.localeCompare(b.agendadoPara!))
+    .map((r) => {
+      const texto = r.texto.replace(/\s+/g, ' ');
+      const trecho = texto.length > 60 ? `${texto.slice(0, 59).trimEnd()}…` : texto;
+      return `"${trecho}": ${quando.format(new Date(r.agendadoPara!))}`;
     });
 }

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { faltaCriarNosMinisterios, mensagemDoResumo, mesQueVem, recadosPoucoLidos, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
+import { faltaCriarNosMinisterios, mensagemDoResumo, mesQueVem, recadosAgendados, recadosPoucoLidos, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
 import { lixeiraVencendo } from '../src/servicos/lixeira.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
@@ -178,6 +178,18 @@ describe('resumo semanal (texto)', () => {
       [], agora, 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [], { recados: frases });
     expect(m.texto).toContain('Recados do mural que pouca gente abriu');
     expect(m.texto).toContain('• "Recado b": 1 de 10 abriram.');
+  });
+
+  it('lista os recados agendados para sair na semana', () => {
+    const agora = new Date('2027-01-11T11:00:00Z');
+    const r = (id: string, quando: string | null) => ({ id, texto: `Recado ${id}`, fixado: false, criadoEm: quando ?? agora.toISOString(), autor: null, ...(quando ? { agendadoPara: quando } : {}) });
+    const frases = recadosAgendados([r('longe', '2027-01-25T11:00:00Z'), r('quinta', '2027-01-14T11:00:00Z'), r('ja', null), r('amanha', '2027-01-12T21:30:00Z')], agora);
+    expect(frases).toHaveLength(2);
+    expect(frases[0]).toMatch(/^"Recado amanha": ter\.?, 12\/01,? 18:30$/);
+    expect(frases[1]).toMatch(/^"Recado quinta": qui\.?, 14\/01,? 08:00$/);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], agora, 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [], { agendados: frases });
+    expect(m.texto).toContain('Recados agendados para sair no mural nesta semana:');
   });
 
   it('uma vez por mês, lista as funções sem reserva', () => {
