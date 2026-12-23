@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { criarBanco, comContexto } from '../src/db/cliente.js';
-import { recados, recadosLidos } from '../src/db/esquema/index.js';
+import { recados, recadosLidos, recadosReacoes } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
 import { mensagensDoRecado } from '../src/servicos/avisos.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
@@ -147,5 +147,24 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     await pedir(musico, 'POST', `/igrejas/${igreja}/recados/lidos`, { ids: [outroRecado.id] });
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados/${outroRecado.id}/lembrar`)).json()).toEqual({ avisados: 0 });
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados/${randomUUID()}/lembrar`)).statusCode).toBe(404);
+  });
+
+  it('reações no recado: cada um deixa e tira a sua, todo mundo da igreja vê quem reagiu', async () => {
+    const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Reagir ${rodada}` })).json();
+    const reagir = (t: string, emoji: string, id = r.id) => pedir(t, 'POST', `/igrejas/${igreja}/recados/${id}/reacao`, { emoji });
+    expect((await reagir(musico, '🙏')).json()).toEqual({ recadoId: r.id, reacoes: [{ emoji: '🙏', total: 1, eu: true, nomes: [] }] });
+    await reagir(lider, '🙏');
+    await reagir(lider, '🔥');
+    const doMusico = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id);
+    expect(doMusico.reacoes).toEqual([{ emoji: '🙏', total: 2, eu: true, nomes: [expect.any(String)] }, { emoji: '🔥', total: 1, eu: false, nomes: [expect.any(String)] }]);
+    expect((await reagir(musico, '🙏')).json().reacoes[0]).toMatchObject({ total: 1, eu: false });
+    expect((await reagir(musico, '💩')).statusCode).toBe(400);
+    expect((await reagir(outro, '🙏')).statusCode).toBe(404);
+    expect((await reagir(musico, '🙏', randomUUID())).statusCode).toBe(404);
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id;
+    await expect(comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) =>
+      tx.insert(recadosReacoes).values({ igrejaId: igreja, recadoId: r.id, usuarioId: liderId, emoji: '👍' }))).rejects.toThrow();
+    const tirados = await comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) => tx.delete(recadosReacoes).returning());
+    expect(tirados).toEqual([]);
   });
 });

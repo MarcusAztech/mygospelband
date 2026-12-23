@@ -1,4 +1,4 @@
-import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, MarcarRecadosLidos, Recado } from '@mgb/contratos';
+import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, MarcarRecadosLidos, Reagir, ReacoesDoRecado, Recado } from '@mgb/contratos';
 import { and, eq, gte, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { mensagensDoRecado } from '../servicos/avisos.js';
 import type { Push } from '../servicos/push.js';
-import { leiturasDoRecado, listarRecados, marcarRecadosLidos } from '../servicos/recados.js';
+import { leiturasDoRecado, listarRecados, marcarRecadosLidos, reagirAoRecado } from '../servicos/recados.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -109,6 +109,21 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do recado não saiu'));
     }
     return res.code(201).send(recado);
+  });
+
+  app.post('/igrejas/:igrejaId/recados/:recadoId/reacao', {
+    schema: {
+      summary: 'Deixar ou tirar uma reação num recado do mural',
+      description: 'Qualquer pessoa da igreja. Um dos emojis da lista (🙏 ❤️ 👍 🔥 🙌 😂); tocar de novo no mesmo tira. Não avisa no celular. Devolve as reações do recado.',
+      tags: ['ministério'], operationId: 'reagirRecado', security: seguranca,
+      params: ParamRecado, body: Reagir, response: { 200: ReacoesDoRecado, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => reagirAoRecado(tx, ctx.igrejaId, ctx.usuarioId, req.params.recadoId, req.body.emoji));
+    if (!r) return res.code(404).send(naoEncontrado);
+    return { recadoId: req.params.recadoId, reacoes: r };
   });
 
   app.post('/igrejas/:igrejaId/recados/:recadoId/lembrar', {

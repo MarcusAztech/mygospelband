@@ -1,7 +1,7 @@
-import type { LeiturasDoRecado, Recado } from '@mgb/contratos';
+import { juntarReacoes, type LeiturasDoRecado, type ReacaoMensagem, type Recado } from '@mgb/contratos';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { membros, recados, recadosLidos, usuarios } from '../db/esquema/index.js';
+import { membros, recados, recadosLidos, recadosReacoes, usuarios } from '../db/esquema/index.js';
 
 /**
  * Mural da igreja: fixados primeiro, depois do mais novo para o mais velho. Roda dentro de comContexto.
@@ -26,12 +26,37 @@ export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?:
     .leftJoin(usuarios, eq(usuarios.id, recados.autorId))
     .orderBy(desc(recados.fixado), desc(recados.criadoEm))
     .limit(limite);
+  const reacoes = euId ? await reacoesDosRecados(tx, linhas.map((l) => l.id), euId) : new Map<string, ReacaoMensagem[]>();
   return linhas.map((l) => ({
     id: l.id, texto: l.texto, fixado: l.fixado, criadoEm: l.criadoEm.toISOString(),
     autor: l.nome === null ? null : { nome: l.nome, avatar: l.avatar },
-    ...(euId ? { lido: !!l.lido } : {}),
+    ...(euId ? { lido: !!l.lido, reacoes: reacoes.get(l.id) ?? [] } : {}),
     ...(lideranca ? { leituras: { lidos: l.lidos ?? 0, total: l.total ?? 0 } } : {}),
   }));
+}
+
+/** Reações dos recados, juntadas por emoji (quem reagiu, sem você em `nomes`). */
+export async function reacoesDosRecados(tx: Transacao, ids: string[], euId: string): Promise<Map<string, ReacaoMensagem[]>> {
+  const mapa = new Map<string, ReacaoMensagem[]>();
+  if (ids.length === 0) return mapa;
+  const linhas = await tx.select({ recadoId: recadosReacoes.recadoId, emoji: recadosReacoes.emoji, usuarioId: recadosReacoes.usuarioId, nome: usuarios.nome })
+    .from(recadosReacoes).innerJoin(usuarios, eq(usuarios.id, recadosReacoes.usuarioId))
+    .where(inArray(recadosReacoes.recadoId, ids)).orderBy(recadosReacoes.criadoEm);
+  for (const id of ids) {
+    const dela = linhas.filter((l) => l.recadoId === id);
+    if (dela.length) mapa.set(id, juntarReacoes(dela, euId));
+  }
+  return mapa;
+}
+
+/** Deixa a reação, ou tira se a pessoa já tinha deixado esse emoji. Null se o recado não existe na igreja. */
+export async function reagirAoRecado(tx: Transacao, igrejaId: string, usuarioId: string, recadoId: string, emoji: string): Promise<ReacaoMensagem[] | null> {
+  const [r] = await tx.select({ id: recados.id }).from(recados).where(and(eq(recados.id, recadoId), eq(recados.igrejaId, igrejaId)));
+  if (!r) return null;
+  const tirou = await tx.delete(recadosReacoes).where(and(eq(recadosReacoes.recadoId, recadoId), eq(recadosReacoes.usuarioId, usuarioId), eq(recadosReacoes.emoji, emoji)))
+    .returning({ e: recadosReacoes.emoji });
+  if (tirou.length === 0) await tx.insert(recadosReacoes).values({ igrejaId, recadoId, usuarioId, emoji }).onConflictDoNothing();
+  return (await reacoesDosRecados(tx, [recadoId], usuarioId)).get(recadoId) ?? [];
 }
 
 /** Marca a leitura da conta nos recados vistos. Ids de outra igreja ou já apagados são ignorados. Devolve quantos ficaram marcados agora. */

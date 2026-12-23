@@ -1,8 +1,9 @@
-import type { ListaRecados, Recado } from '@mgb/contratos';
+import { EMOJIS_REACAO, type EmojiReacao, type ListaRecados, quemReagiu, type Recado } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { pressionado } from '@/lib/acessivel';
 import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
 import { Botao, Campo } from '@/lib/campos';
@@ -53,6 +54,24 @@ function QuemLeu({ recado, token, igrejaId }: { recado: Recado; token: string; i
 }
 
 /** Mural da igreja: todo mundo lê; a liderança escreve, fixa e apaga. */
+/** Os seis emojis embaixo do recado: tocar deixa ou tira a sua reação; o número aparece quando alguém reagiu. */
+function ReacoesNoRecado({ recado, aoReagir }: { recado: Recado; aoReagir: (emoji: EmojiReacao) => void }) {
+  return (
+    <View style={estilos.reacoes} accessibilityLabel="Reagir ao recado">
+      {EMOJIS_REACAO.map((e) => {
+        const r = recado.reacoes?.find((x) => x.emoji === e);
+        return (
+          <Pressable key={e} accessibilityRole="button" {...pressionado(!!r?.eu)}
+            accessibilityLabel={r ? `${e} ${r.total}: ${quemReagiu(r)}` : `Reagir com ${e}`} accessibilityHint={r?.eu ? 'Toque para tirar a sua' : undefined}
+            onPress={() => aoReagir(e)} style={[estilos.reacao, r?.eu && estilos.reacaoMinha, !r && estilos.reacaoVazia]}>
+            <Text style={estilos.reacaoTexto}>{r ? `${e} ${r.total}` : e}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function TelaRecados() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const { token, igrejaId, igreja, lider } = useIgreja(params.igrejaId);
@@ -64,6 +83,10 @@ export default function TelaRecados() {
   const [email, setEmail] = useState(false);
   const [apagando, setApagando] = useState<string | null>(null);
   const recarregar = () => cliente.invalidateQueries({ queryKey: chave });
+  const reagir = useMutation({
+    mutationFn: (v: { id: string; emoji: EmojiReacao }) => api.reagirRecado(token!, igrejaId!, v.id, v.emoji),
+    onSuccess: (r) => cliente.setQueryData<ListaRecados>(chave, (d) => d && { itens: d.itens.map((x) => (x.id === r.recadoId ? { ...x, reacoes: r.reacoes } : x)) }),
+  });
   const criar = useMutation({
     mutationFn: () => api.criarRecado(token!, igrejaId!, texto.trim(), fixar, email),
     onSuccess: () => { setTexto(''); setFixar(false); setEmail(false); void recarregar(); },
@@ -113,6 +136,7 @@ export default function TelaRecados() {
             <Text style={estilos.quando}>{quandoFoi(r.criadoEm, agora)}</Text>
           </View>
           <Text style={estilos.texto}>{r.texto}</Text>
+          <ReacoesNoRecado recado={r} aoReagir={(emoji) => reagir.mutate({ id: r.id, emoji })} />
           {lider && <QuemLeu recado={r} token={token!} igrejaId={igrejaId!} />}
           {lider && (apagando === r.id ? (
             <View style={estilos.acoes}>
@@ -133,6 +157,11 @@ export default function TelaRecados() {
 }
 
 const estilos = StyleSheet.create({
+  reacoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  reacao: { minHeight: 36, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 999, backgroundColor: cores.fundo, borderWidth: 1, borderColor: cores.campoBorda },
+  reacaoVazia: { opacity: 0.7 },
+  reacaoMinha: { borderColor: cores.primaria, backgroundColor: cores.ambarClaro },
+  reacaoTexto: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.texto },
   campo: { minHeight: 96, textAlignVertical: 'top' },
   marcar: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingVertical: 4 },
   caixa: { width: 24, height: 24, borderRadius: raio.campo / 3, borderWidth: 2, borderColor: cores.campoBorda, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.cartao },

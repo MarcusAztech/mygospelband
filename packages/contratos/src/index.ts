@@ -3,6 +3,7 @@
  * A API valida entrada e saída com estes esquemas e gera o OpenAPI a partir deles,
  * então o app e a documentação nunca divergem do servidor.
  */
+import { ReacaoMensagem as ReacaoDoRecado } from './conversa.js';
 import { montarRevisaoRapida } from './revisao-rapida.js';
 import { camposDoEnvio } from './envio.js';
 import { PecaBateria } from './batidas.js';
@@ -873,8 +874,14 @@ export const Recado = z.object({
   lido: z.boolean().optional(),
   /** Só para a liderança: quantas pessoas da igreja já leram, de quantas (sem contar quem escreveu). */
   leituras: z.object({ lidos: z.number().int(), total: z.number().int() }).optional(),
+  /** Reações (mesmos emojis da conversa), na ordem de EMOJIS_REACAO. Quem lê o mural vê quem reagiu. */
+  reacoes: z.array(ReacaoDoRecado).optional(),
 });
 export type Recado = z.infer<typeof Recado>;
+
+/** As reações de um recado depois de reagir. */
+export const ReacoesDoRecado = z.object({ recadoId: z.uuid(), reacoes: z.array(ReacaoDoRecado) });
+export type ReacoesDoRecado = z.infer<typeof ReacoesDoRecado>;
 
 /** Marca como lidos os recados que a pessoa viu no mural. */
 export const MarcarRecadosLidos = z.object({ ids: z.array(z.uuid()).min(1).max(50) });
