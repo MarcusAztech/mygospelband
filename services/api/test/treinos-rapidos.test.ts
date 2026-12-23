@@ -53,6 +53,9 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
       await comContexto(banco, { usuarioId: id }, (tx) => tx.update(praticas).set({ dia: somarDias(hoje, -dias) }).where(and(eq(praticas.usuarioId, id), eq(praticas.aulaId, aulaId))));
     }
     expect((await ver(ana!)).sugestao).toBe('graus');
+    // Na manhã seguinte, o que ficou fraco vem primeiro, com o porquê.
+    await comContexto(banco, { usuarioId: id }, (tx) => tx.update(praticas).set({ dia: somarDias(hoje, -1) }).where(and(eq(praticas.usuarioId, id), eq(praticas.dia, hoje))));
+    expect(await ver(ana!)).toMatchObject({ sugestao: 'ritmo', motivoDaSugestao: 'Ficou abaixo de 70 da última vez. Retome antes de um novo.' });
     expect((await ver(bia!)).itens.every((i) => i.vezes === 0)).toBe(true);
   });
 

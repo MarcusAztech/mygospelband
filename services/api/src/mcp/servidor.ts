@@ -303,7 +303,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('treinos_rapidos_ver', {
     title: 'Ver os meus treinos rápidos',
-    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, tirar a cifra, ritmo, segurar o tempo, notas, tom, escalas, batidas, trocas de acordes, decorar a música, graus, vozes, cantar pelo número, aquecer a voz), se serve para o instrumento dela e qual vale fazer agora. Só leitura.',
+    description: 'Mostra o nível, a última nota e quantas vezes a conta fez cada treino fora das aulas (ouvido, tirar a cifra, ritmo, segurar o tempo, notas, tom, escalas, batidas, trocas de acordes, decorar a música, graus, vozes, cantar pelo número, aquecer a voz), se serve para o instrumento dela, qual vale fazer agora e por quê. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await treinosRapidos(banco, usuarioId)));
 

@@ -2,6 +2,7 @@ import { type EvolucaoDosTreinos, InstrumentoEnsino, type NivelOuvido, type Ouvi
 import { and, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { diaLocal } from '../conteudo/dia.js';
 import { nivelDoOuvido } from '../conteudo/ouvido.js';
+import { sugerirRapido } from '../conteudo/sugestao-de-rapido.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { nivelamentos, praticas } from '../db/esquema/index.js';
 import { buscarEu } from './consultas.js';
@@ -115,6 +116,6 @@ export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<T
       ultima: dele[0] ? { nota: dele[0].nota, dia: dele[0].dia } : null,
     };
   });
-  const [parado] = itens.filter((i) => i.paraMim && i.ultima?.dia !== hoje).sort((a, b) => (a.ultima?.dia ?? '').localeCompare(b.ultima?.dia ?? ''));
-  return { hoje, itens, sugestao: parado?.tipo ?? null };
+  const agora = sugerirRapido(itens, hoje);
+  return { hoje, itens, sugestao: agora?.tipo ?? null, motivoDaSugestao: agora?.motivo ?? null };
 }
