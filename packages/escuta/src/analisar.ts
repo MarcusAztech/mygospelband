@@ -125,7 +125,7 @@ export async function ouvir(som: Float32Array, separados: Record<Instrumento, Fl
     const cantado = await notasDe(separados.voz, modelos, (f) => andou(0.87 + 0.13 * f));
     notas = {
       outros: lerNotas(outros.soando, outros.comecando, { de: 52, ate: 98 }),
-      baixo: linhaDoBaixo(lerNotas(graves.soando, graves.comecando, { de: 26, ate: 62 })),
+      baixo: linhaDoBaixo(lerNotas(graves.soando, graves.comecando, { de: 26, ate: 62 }), separados.baixo),
       voz: linhaDaVoz(lerNotas(cantado.soando, cantado.comecando, { de: 43, ate: 84 }), separados.voz),
     };
   }

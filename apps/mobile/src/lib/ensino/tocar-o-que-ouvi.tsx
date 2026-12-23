@@ -8,9 +8,11 @@ import { useOndeVer } from './acorde-andando';
 import { ferramentaDoInstrumento } from './acordes-da-musica';
 import { PartesNaFerramenta } from './cartao-acordes-da-musica';
 import { limitarBpm } from './ferramentas';
-import { acordesOuvidos, enderecoDaOuvida, type MusicaOuvida } from './musica-ouvida';
-import { type BateriaOuvida, levadaOuvida } from './levada-ouvida';
+import { acordesOuvidos, enderecoDaOuvida } from './musica-ouvida';
+import { levadaOuvida } from './levada-ouvida';
 import { LevadasDaGravacao } from './levadas-da-gravacao';
+import type { MusicaComBaixo } from './ritmo-do-baixo';
+import { RitmosDoBaixo } from './ritmos-do-baixo';
 import { escreverPares, trocasOuvidas } from './trocas-ouvidas';
 
 const INSTRUMENTOS: { valor: InstrumentoEnsino; rotulo: string }[] = [
@@ -19,7 +21,7 @@ const INSTRUMENTOS: { valor: InstrumentoEnsino; rotulo: string }[] = [
 ];
 
 /** Da gravação para o instrumento: a música inteira com a banda do app, ou cada parte na ferramenta de quem toca. Some quando não há acordes para tocar. */
-export function TocarOQueOuvi({ musica }: { musica: MusicaOuvida & Omit<BateriaOuvida, 'toques'> & { /** Nulo sem os instrumentos separados. */ bateria?: BateriaOuvida['toques'] | null } }) {
+export function TocarOQueOuvi({ musica }: { musica: MusicaComBaixo }) {
   const router = useRouter();
   const [daPessoa] = useOndeVer();
   const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
@@ -35,6 +37,7 @@ export function TocarOQueOuvi({ musica }: { musica: MusicaOuvida & Omit<BateriaO
       <Pilulas valor={instrumento} aoEscolher={setEscolhido} opcoes={INSTRUMENTOS} />
       <Botao titulo="A música inteira com a banda" onPress={() => router.push({ pathname: instrumento === 'bateria' ? '/bateria-na-musica' : '/musica-em-partes', params: endereco })} />
       {instrumento === 'bateria' && <LevadasDaGravacao musica={musica} toques={musica.bateria ?? null} />}
+      {instrumento === 'baixo' && <RitmosDoBaixo musica={musica} />}
       {ferramenta && (
         <>
           <Texto forte>{ferramenta.titulo}</Texto>

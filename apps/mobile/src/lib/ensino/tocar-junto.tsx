@@ -26,7 +26,7 @@ const MODOS: { valor: ModoDeTocar; rotulo: string }[] = [
 ];
 
 /** Repete a batida até a pessoa parar, sem nota, para ela tocar por cima no próprio instrumento. */
-export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolher outra batida', daMusica = [], aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; outra?: string; /** As partes da música de onde a pessoa veio. */ daMusica?: ParteEscrita[]; aoVoltar: () => void }) {
+export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolher outra batida', daMusica = [], ouvidos, aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; outra?: string; /** As partes da música de onde a pessoa veio. */ daMusica?: ParteEscrita[]; /** `daMusica` veio de uma gravação, com cada acorde no seu compasso. */ ouvidos?: boolean; aoVoltar: () => void }) {
   const partes = useMemo(() => partesDaBatida(batida), [batida]);
   const [parte, setParte] = useState(Math.max(0, partes.length - 1));
   const [modo, setModo] = useState<ModoDeTocar>('exemplo');
@@ -67,7 +67,7 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
           {daMusica.length > 0 && (
             <>
               <Pilulas valor={texto} aoEscolher={(t) => { setTocando(false); setTexto(t); }} opcoes={daMusica.map((p) => ({ valor: p.acordes, rotulo: p.nome }))} />
-              <Texto suave>O app não sabe em que compasso cada acorde cai. Confira de ouvido e ajuste aqui.</Texto>
+              <Texto suave>{ouvidos ? 'São os acordes que o app ouviu. Confira de ouvido e ajuste aqui.' : 'O app não sabe em que compasso cada acorde cai. Confira de ouvido e ajuste aqui.'}</Texto>
             </>
           )}
           <Campo value={texto} onChangeText={(t) => { setTocando(false); setTexto(t); }} placeholder="Ex.: G D Em C" accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
