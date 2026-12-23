@@ -24,6 +24,8 @@ import { MapaDeErros } from './mapa-de-erros';
 import { useMidi } from './midi';
 import { oQueVem } from './o-que-vem';
 import { luzesDosAcordes } from './modulo';
+import { poseNoTeclado } from './em-3d/pose-no-teclado';
+import { Teclado3D } from './em-3d/teclado-3d';
 import { audio, clique, tocarNota } from './som';
 import { escolherVozAguda, vozAguda } from './voz';
 import { type VozCantada, VozNaAula } from './voz-na-aula';
@@ -84,7 +86,11 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
   const acorde = estado.terminou ? null : ex.tipo === 'progressao' ? ex.acordes[estado.passo] : ex.tipo === 'acorde' ? ex : null;
   const dedos = acorde && fraseDosDedos(acorde.notas);
   const naMao = ex.tipo === 'notas' ? dedosDasNotas(ex.notas) : null;
+  const dedosDaVez = acorde ? dedosNasTeclas(acorde.notas) : naMao?.dedos;
   const depois = comProximo && oQueVem(ex, estado.passo, nome);
+  /** O teclado de verdade já soa sozinho; o da tela, só se o app tocar. */
+  const naTela = (nota: number) => { tocarNota(nota, 0.6); registrar({ tipo: 'toque', nota, t: performance.now(), tela: true }); };
+  const soltar = (nota: number) => registrar({ tipo: 'solta', nota, t: performance.now(), tela: true });
 
   return (
     <View style={{ gap: 12 }}>
@@ -93,9 +99,10 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
         {depois && <Text style={estilos.passo}>{depois}</Text>}
       </View>
-      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome} dedos={acorde ? dedosNasTeclas(acorde.notas) : naMao?.dedos}
-        aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now(), tela: true })}
-        aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
+      <Teclado3D notas={todas} pose={{ ...poseNoTeclado(acorde ? acorde.notas : todas, dedosDaVez, { mao: naMao?.mao, agora: estado.terminou ? [] : estado.alvo }), certas: estado.acertadas, errada: estado.errada }}
+        nome={nome} aoTocar={(n) => { naTela(n); soltar(n); }}>
+        <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome} dedos={dedosDaVez} aoTocar={naTela} aoSoltar={soltar} />
+      </Teclado3D>
       {dedos && <Texto suave>{`${dedos}. O 1 é o polegar.`}</Texto>}
       {naMao && !estado.terminou && <Texto suave>{fraseDaMao(naMao)}</Texto>}
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
@@ -158,7 +165,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
         <Text style={estilos.passo}>{fase === 'parado' ? 'batidas por minuto' : fase === 'contando' ? 'prepare' : fase === 'tocando' ? `de ${ex.batidas}` : 'pronto'}</Text>
       </View>
       <Tecladinho notas={[ex.nota]} alvo={[ex.nota]} acertadas={[]} errada={null}
-        aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now() })} aoSoltar={() => {}} />
+        aoTocar={(n) => { registrar({ tipo: 'toque', nota: n, t: performance.now() }); tocarNota(n, 0.3); }} aoSoltar={() => {}} />
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
       {resultado && <ToquesNoTempo toques={resultado.desvios.map((desvio, tempo) => ({ tempo, desvio }))} />}

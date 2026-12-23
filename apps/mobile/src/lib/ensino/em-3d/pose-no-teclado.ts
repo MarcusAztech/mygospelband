@@ -6,7 +6,13 @@ export const TECLA = { branca: 6.3, preta: 4, larguraDaPreta: 0.58 };
 
 export type Mao = 'esquerda' | 'direita';
 export interface MaoNoTeclado { mao: Mao; /** A nota embaixo de cada dedo, de 1 (polegar) a 5. */ dedos: Partial<Record<number, number>> }
-export interface PoseNoTeclado { apertadas: number[]; maos: MaoNoTeclado[] }
+export interface PoseNoTeclado {
+  apertadas: number[];
+  maos: MaoNoTeclado[];
+  /** Num exercício, o que a pessoa já acertou neste passo e a tecla errada. */
+  certas?: number[];
+  errada?: number | null;
+}
 
 const LUGAR = [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 export const xDaTecla = (nota: number) => Math.floor(nota / 12) * 7 + LUGAR[nota % 12]!;
@@ -76,7 +82,15 @@ export function xDosDedos({ mao, dedos }: MaoNoTeclado): Record<number, number> 
 }
 
 /** Para o leitor de tela. */
-export function dizerMaos({ apertadas, maos }: PoseNoTeclado, nome: (nota: number) => string): string {
+export function dizerMaos({ apertadas, maos, certas = [], errada = null }: PoseNoTeclado, nome: (nota: number) => string): string {
+  return [
+    ditasAsMaos(apertadas, maos, nome),
+    certas.length ? `Já tocadas: ${certas.map(nome).join(', ')}.` : '',
+    errada === null ? '' : `Tecla errada: ${nome(errada)}.`,
+  ].filter(Boolean).join(' ');
+}
+
+function ditasAsMaos(apertadas: number[], maos: MaoNoTeclado[], nome: (nota: number) => string): string {
   if (!maos.length) return apertadas.length ? `Teclas apertadas: ${apertadas.map(nome).join(', ')}.` : '';
   return maos.map(({ mao, dedos }) => `Mão ${mao}: ${Object.entries(dedos).sort((a, b) => a[1]! - b[1]!).map(([d, n]) => `dedo ${d} em ${nome(n!)}`).join(', ')}.`).join(' ');
 }
