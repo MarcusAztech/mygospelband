@@ -158,6 +158,8 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'qualidade_notas_ver',
       'recado_leituras_ver',
       'recados_listar',
+      'rede_convites_ver',
+      'rede_musicos_buscar',
       'repertorios_listar',
       'retrospectiva_ver',
       'revisao_rapida_ver',
@@ -234,6 +236,15 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect(Array.isArray((ins.structuredContent as { dados: { itens: unknown[] } }).dados.itens)).toBe(true);
     expect((await cliente.callTool({ name: 'instrumentos_da_igreja_ver', arguments: { igrejaId: c.igrejaB } })).isError).toBe(true);
     await cliente.close();
+  });
+
+  it('a rede de músicos pede maioridade e responde pela cidade', async () => {
+    const cliente = await conectar(token);
+    const buscar = (cidade: string) => cliente.callTool({ name: 'rede_musicos_buscar', arguments: { cidade } });
+    expect((await buscar('Xyzzylândia')).isError).toBe(true);
+    expect((await buscar('Campinas SP')).isError).toBe(true);
+    const convites = await cliente.callTool({ name: 'rede_convites_ver', arguments: {} });
+    expect((convites.structuredContent as { dados: object }).dados).toEqual({ itens: [] });
   });
 
   it('membros_listar e minhas_escalas_ver respondem só para a própria igreja', async () => {

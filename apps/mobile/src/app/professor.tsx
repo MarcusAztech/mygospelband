@@ -1,4 +1,4 @@
-import type { TrocaComProfessor } from '@mgb/contratos';
+import { IDADE_SEM_RESPONSAVEL, type TrocaComProfessor } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -53,7 +53,11 @@ export default function TelaProfessor() {
         </>
       )}
       {professor.data && !professor.data.ligado && <Cartao titulo="Professor de IA"><Texto>O professor de IA ainda não está ligado neste servidor.</Texto></Cartao>}
-      {professor.data?.ligado && professor.data.acesso === 'falta_idade' && <DizerNascimento token={token!} />}
+      {professor.data?.ligado && professor.data.acesso === 'falta_idade' && (
+        <DizerNascimento aoGuardar={(data) => api.informarNascimento(token!, data)}
+          porque={`Quem tem menos de ${IDADE_SEM_RESPONSAVEL} anos usa o professor de IA com a autorização de um responsável.`}
+          sigilo="A data não aparece para a igreja nem vai para a inteligência artificial." />
+      )}
       {professor.data?.ligado && professor.data.acesso === 'falta_responsavel' && (
         <PedirAoResponsavel token={token!} conferir={() => void professor.refetch()} conferindo={professor.isFetching} />
       )}

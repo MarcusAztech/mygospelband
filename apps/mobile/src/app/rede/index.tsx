@@ -1,0 +1,70 @@
+import { IDADE_DA_REDE } from '@mgb/contratos';
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { api } from '@/lib/api';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { DizerNascimento } from '@/lib/ensino/acesso-professor';
+import { INSTRUMENTOS } from '@/lib/ministerio/cores';
+import { Aviso } from '@/lib/musicas/campos-musica';
+import { Pilulas } from '@/lib/pilulas';
+import { BuscarNaRede } from '@/lib/rede/buscar';
+import { ConvitesDaRede } from '@/lib/rede/convites';
+import { MeuPerfilNaRede } from '@/lib/rede/perfil';
+import { useSessao } from '@/lib/sessao';
+import { cores } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+const ABAS = [{ valor: 'buscar', rotulo: 'Buscar' }, { valor: 'convites', rotulo: 'Convites' }, { valor: 'perfil', rotulo: 'Meu perfil' }] as const;
+type Aba = (typeof ABAS)[number]['valor'];
+
+/** Rede de músicos: achar quem toca por perto, convidar com cachê ou voluntário e aparecer para outras igrejas. Só para maiores de 18. */
+export default function TelaRede() {
+  const params = useLocalSearchParams<{ aba?: string; cultoId?: string; igrejaId?: string; instrumento?: string }>();
+  const router = useRouter();
+  const { token, carregando } = useSessao();
+  const [aba, setAba] = useState<Aba>(ABAS.find((a) => a.valor === params.aba)?.valor ?? 'buscar');
+  const minha = useQuery({ queryKey: ['rede', 'eu', token], queryFn: () => api.minhaRede(token!), enabled: !!token });
+  // Veio da escala de um encontro: o convite leva a data e o local dele.
+  const doEncontro = !!params.cultoId && !!params.igrejaId;
+  const cultos = useQuery({ queryKey: ['cultos', params.igrejaId], queryFn: () => api.cultos(token!, params.igrejaId!), enabled: !!token && doEncontro });
+  const culto = cultos.data?.itens.find((c) => c.id === params.cultoId);
+  const acesso = minha.data?.acesso;
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Rede de músicos', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {(carregando || (!!token && minha.isPending) || (acesso === 'liberado' && doEncontro && cultos.isPending)) && <ActivityIndicator color={cores.primaria} />}
+      {!carregando && !token && (
+        <Cartao>
+          <Texto>Ache quem toca perto da sua igreja, ou apareça para quem procura.</Texto>
+          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        </Cartao>
+      )}
+      {minha.isError && <Aviso>{minha.error.message}</Aviso>}
+      {acesso === 'falta_idade' && (
+        <>
+          <TicoDiz>{`Aqui igreja acha músico e músico acha igreja. Só para maiores de ${IDADE_DA_REDE}, então preciso saber quando você nasceu.`}</TicoDiz>
+          <DizerNascimento aoGuardar={(data) => api.dizerIdadeNaRede(token!, data)} porque={`A rede de músicos é só para quem tem ${IDADE_DA_REDE} anos ou mais.`} sigilo="A data não aparece para ninguém." />
+        </>
+      )}
+      {acesso === 'menor' && <TicoDiz>{`A rede é só para maiores de ${IDADE_DA_REDE}. Até lá, treina: quando chegar tua vez, vão brigar por você.`}</TicoDiz>}
+      {acesso === 'suspenso' && <Cartao titulo="Conta suspensa na rede"><Texto>Quem cuida do MyGospelBand tirou a sua conta da rede de músicos depois de uma denúncia. O resto do app continua funcionando. Para contestar, use o contato que está nos termos de uso, no Perfil.</Texto></Cartao>}
+      {acesso === 'suspenso' && <ConvitesDaRede token={token!} />}
+      {acesso === 'liberado' && !(doEncontro && cultos.isPending) && (
+        <>
+          <Pilulas opcoes={[...ABAS]} valor={aba} aoEscolher={setAba} />
+          {aba === 'buscar' && doEncontro && !culto && <Aviso>Não achei esse encontro. O convite vai pedir a data e o local.</Aviso>}
+          {aba === 'buscar' && (
+            <BuscarNaRede token={token!} perfil={minha.data!.perfil} encontro={culto ? { culto, igrejaId: params.igrejaId! } : null}
+              instrumentoPedido={INSTRUMENTOS.find((i) => i === params.instrumento) ?? null} />
+          )}
+          {aba === 'convites' && <ConvitesDaRede token={token!} />}
+          {aba === 'perfil' && <MeuPerfilNaRede token={token!} minha={minha.data!} />}
+        </>
+      )}
+    </Tela>
+  );
+}

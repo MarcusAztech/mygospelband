@@ -17,6 +17,7 @@ import { FaltaNoRepertorio } from '@/lib/musicas/falta-no-culto-cartao';
 import { SugeridasNoHoje } from '@/lib/musicas/sugeridas-cartao';
 import { PrimeirosPassos } from '@/lib/primeiros-passos-cartao';
 import { MeuPreparo } from '@/lib/prontidao';
+import { RedeNoHoje } from '@/lib/rede/convites';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -154,6 +155,7 @@ export default function Hoje() {
         </Cartao>
       )}
 
+      {token && <RedeNoHoje token={token} />}
       {token && igrejaId && <MencoesNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <EnquetesNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <SugestoesNoHoje igrejaId={igrejaId} token={token} />}

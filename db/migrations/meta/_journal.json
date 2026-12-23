@@ -708,6 +708,13 @@
       "when": 1798041469711,
       "tag": "0100_assinaturas_pessoais",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798042748453,
+      "tag": "0101_rede_de_musicos",
+      "breakpoints": true
     }
   ]
 }

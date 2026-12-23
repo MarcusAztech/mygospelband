@@ -41,6 +41,10 @@ import { MesPreenchido } from '@mgb/contratos';
 import { Cheguei, DefinirPresenca } from '@mgb/contratos';
 import { MeuPlano, PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlanoIgreja } from '@mgb/contratos';
 import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
+import {
+  type BuscarMusicos, Cidade, ConviteAberto, ConviteRede, type CriarConviteRede, type DenunciarNaRede, ListaBloqueados, ListaCidades, ListaConvitesRede, ListaDenunciasRede,
+  ListaMusicosPerto, MensagemRede, MinhaRede, type Posicao, type ResponderConviteRede, type SalvarPerfilRede,
+} from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
 
 /**
@@ -697,6 +701,22 @@ export const api = {
   resolverAvisoDaAula: (token: string, id: string, resposta: string) =>
     pedir(`/v1/revisao/aulas/${id}`, z.null(), { metodo: 'POST', corpo: { resposta }, token }),
   qualidadeNotas: (token: string) => pedir('/v1/revisao/qualidade-notas', QualidadeNotas, { token }),
+  cidades: (token: string, busca: string) => pedir(`/v1/cidades?busca=${encodeURIComponent(busca)}`, ListaCidades, { token }),
+  cidadePerto: (token: string, corpo: Posicao) => pedir('/v1/cidades/perto', Cidade, { metodo: 'POST', corpo, token }),
+  minhaRede: (token: string) => pedir('/v1/rede/eu', MinhaRede, { token }),
+  dizerIdadeNaRede: (token: string, nascimento: string) => pedir('/v1/rede/idade', MinhaRede, { metodo: 'PUT', corpo: { nascimento }, token }),
+  salvarMinhaRede: (token: string, corpo: SalvarPerfilRede) => pedir('/v1/rede/eu', MinhaRede, { metodo: 'PUT', corpo, token }),
+  buscarNaRede: (token: string, corpo: BuscarMusicos) => pedir('/v1/rede/buscar', ListaMusicosPerto, { metodo: 'POST', corpo, token }),
+  convitesDaRede: (token: string) => pedir('/v1/rede/convites', ListaConvitesRede, { token }),
+  convidarNaRede: (token: string, corpo: CriarConviteRede) => pedir('/v1/rede/convites', ConviteRede, { metodo: 'POST', corpo, token }),
+  conviteDaRede: (token: string, id: string) => pedir(`/v1/rede/convites/${id}`, ConviteAberto, { token }),
+  responderNaRede: (token: string, id: string, corpo: ResponderConviteRede) => pedir(`/v1/rede/convites/${id}/resposta`, ConviteRede, { metodo: 'POST', corpo, token }),
+  escreverNoConvite: (token: string, id: string, texto: string) => pedir(`/v1/rede/convites/${id}/mensagens`, z.object({ mensagens: z.array(MensagemRede) }), { metodo: 'POST', corpo: { texto }, token }),
+  bloqueadosNaRede: (token: string) => pedir('/v1/rede/bloqueios', ListaBloqueados, { token }),
+  bloquearNaRede: (token: string, usuarioId: string, bloqueado: boolean) => pedir('/v1/rede/bloqueios', z.null(), { metodo: 'PUT', corpo: { usuarioId, bloqueado }, token }),
+  denunciarNaRede: (token: string, corpo: DenunciarNaRede) => pedir('/v1/rede/denuncias', z.null(), { metodo: 'POST', corpo, token }),
+  denunciasDaRede: (token: string) => pedir('/v1/rede/denuncias', ListaDenunciasRede, { token }),
+  decidirNaRede: (token: string, id: string, suspender: boolean) => pedir(`/v1/rede/denuncias/${id}/decisao`, z.null(), { metodo: 'POST', corpo: { suspender }, token }),
   revisao: (token: string) => pedir('/v1/revisao', FilaRevisao, { token }),
   decidirDenuncia: (token: string, id: string, retirar: boolean) =>
     pedir(`/v1/revisao/denuncias/${id}`, z.object({ feito: z.literal(true) }), { metodo: 'POST', corpo: { retirar }, token }),

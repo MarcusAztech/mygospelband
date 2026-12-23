@@ -1,0 +1,258 @@
+import { z } from 'zod';
+import { reais } from './planos.js';
+
+/**
+ * Rede de músicos: quem quer tocar em outras igrejas aparece na busca por perto e recebe convites, com cachê ou voluntários.
+ * Só para maiores de 18 anos. O cachê é combinado aqui e pago direto entre as pessoas: o app não cobra nem guarda dinheiro.
+ */
+
+/** Cópia do enum do index para não criar importação em círculo. */
+const InstrumentoRede = z.enum(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria', 'outro']);
+
+export const IDADE_DA_REDE = 18;
+export const RAIOS_KM = [5, 10, 25, 50, 100, 200] as const;
+export const MAX_CACHE_CENTAVOS = 20_000_00;
+/** Convites sem resposta que uma pessoa pode ter ao mesmo tempo, para ninguém sair chamando todo mundo. */
+export const MAX_CONVITES_ABERTOS = 15;
+/** Mensagens seguidas antes de a outra pessoa responder. */
+export const MAX_MENSAGENS_SEM_RESPOSTA = 3;
+/** A conversa do convite fecha tantos dias depois da data de tocar. */
+export const DIAS_CONVERSA_ABERTA = 7;
+
+/** `falta_idade`: precisa dizer quando nasceu. `suspenso`: quem mantém o app tirou da rede depois de uma denúncia. */
+export const AcessoRede = z.enum(['liberado', 'falta_idade', 'menor', 'suspenso']);
+export type AcessoRede = z.infer<typeof AcessoRede>;
+
+export const AceitaTocar = z.enum(['voluntario', 'cache', 'os_dois']);
+export type AceitaTocar = z.infer<typeof AceitaTocar>;
+
+/** O servidor arredonda para um quadrado de uns 2 km antes de usar, e nunca devolve. */
+export const Posicao = z.object({ lat: z.number().min(-35).max(7), lon: z.number().min(-75).max(-28) });
+export type Posicao = z.infer<typeof Posicao>;
+
+export const Cidade = z.object({ id: z.number().int(), nome: z.string(), uf: z.string().length(2) });
+export type Cidade = z.infer<typeof Cidade>;
+export const ListaCidades = z.object({ itens: z.array(Cidade) });
+export type ListaCidades = z.infer<typeof ListaCidades>;
+export const nomeDaCidade = (c: Pick<Cidade, 'nome' | 'uf'>) => `${c.nome}, ${c.uf}`;
+
+const Centavos = z.number().int().min(100).max(MAX_CACHE_CENTAVOS);
+const Telefone = z.string().transform((t) => t.replace(/\D/g, '')).pipe(z.string().regex(/^\d{10,13}$/, 'Confira o WhatsApp, com DDD.'));
+const LinkDeVideo = z.url({ protocol: /^https$/ }).max(300)
+  .refine((u) => /^(www\.|m\.|music\.)?(youtube\.com|youtu\.be|instagram\.com|vimeo\.com)$/.test(new URL(u).hostname), 'Use um link do YouTube, Instagram ou Vimeo.');
+
+export const PerfilRede = z.object({
+  visivel: z.boolean(),
+  sobre: z.string(),
+  instrumentos: z.array(InstrumentoRede),
+  cidade: Cidade,
+  /** De onde a distância é contada: o centro da cidade ou o lugar aproximado que a pessoa mandou. */
+  lugar: z.enum(['cidade', 'aproximado']),
+  raioKm: z.number().int(),
+  aceita: AceitaTocar,
+  cacheMinimoCentavos: z.number().int().nullable(),
+  veiculo: z.boolean(),
+  instrumentoProprio: z.boolean(),
+  video: z.string().nullable(),
+  /** Só aparece para quem teve o convite aceito. */
+  whatsapp: z.string().nullable(),
+});
+export type PerfilRede = z.infer<typeof PerfilRede>;
+
+export const MinhaRede = z.object({ acesso: AcessoRede, perfil: PerfilRede.nullable() });
+export type MinhaRede = z.infer<typeof MinhaRede>;
+
+export const SalvarPerfilRede = z.object({
+  visivel: z.boolean(),
+  sobre: z.string().trim().max(400).default(''),
+  instrumentos: z.array(InstrumentoRede).min(1).max(7).refine((l) => new Set(l).size === l.length, { message: 'Instrumento repetido.' }),
+  cidadeId: z.number().int(),
+  /** Sem este campo, fica como está; nulo volta para o centro da cidade. Trocar de cidade sem mandar também volta. */
+  posicao: Posicao.nullable().optional(),
+  raioKm: z.number().int().min(1).max(200),
+  aceita: AceitaTocar,
+  cacheMinimoCentavos: Centavos.nullable().default(null),
+  veiculo: z.boolean(),
+  instrumentoProprio: z.boolean(),
+  video: LinkDeVideo.nullable().default(null),
+  whatsapp: Telefone.nullable().default(null),
+});
+export type SalvarPerfilRede = z.infer<typeof SalvarPerfilRede>;
+
+export const BuscarMusicos = z.object({
+  onde: z.union([z.object({ cidadeId: z.number().int() }), z.object({ posicao: Posicao })]),
+  raioKm: z.number().int().min(1).max(200).default(25),
+  instrumento: InstrumentoRede.optional(),
+  /** `voluntario` e `cache` incluem quem topa os dois. */
+  aceita: z.enum(['voluntario', 'cache']).optional(),
+  /** Só quem não pediu mínimo, ou pediu até este valor. */
+  cacheMaximoCentavos: Centavos.optional(),
+  veiculo: z.boolean().optional(),
+  instrumentoProprio: z.boolean().optional(),
+  /** Tira quem já aceitou outro convite da rede perto dessa hora. */
+  quando: z.iso.datetime({ offset: true }).optional(),
+  pular: z.number().int().min(0).max(500).default(0),
+});
+export type BuscarMusicos = z.input<typeof BuscarMusicos>;
+
+/** O que qualquer pessoa da rede vê: sem sobrenome inteiro, contato, igreja, nível nem lugar. */
+export const MusicoPerto = z.object({
+  usuarioId: z.uuid(),
+  nome: z.string(),
+  avatar: z.string().nullable(),
+  sobre: z.string(),
+  instrumentos: z.array(InstrumentoRede),
+  cidade: Cidade,
+  /** "Até N km": a distância vem em faixas, para ninguém descobrir o endereço. */
+  ateKm: z.number().int(),
+  aceita: AceitaTocar,
+  cacheMinimoCentavos: z.number().int().nullable(),
+  veiculo: z.boolean(),
+  instrumentoProprio: z.boolean(),
+  video: z.string().nullable(),
+  /** Convite em aberto ou aceito que eu já mandei para esta pessoa, para tocar daqui para a frente. */
+  conviteId: z.uuid().nullable(),
+});
+export type MusicoPerto = z.infer<typeof MusicoPerto>;
+export const ListaMusicosPerto = z.object({ itens: z.array(MusicoPerto), temMais: z.boolean() });
+export type ListaMusicosPerto = z.infer<typeof ListaMusicosPerto>;
+
+/** `vencido`: ninguém fechou e a data passou. */
+export const SituacaoConvite = z.enum(['aberto', 'aceito', 'recusado', 'cancelado', 'vencido']);
+export type SituacaoConvite = z.infer<typeof SituacaoConvite>;
+
+export const TaxaContratacao = z.object({
+  centavos: z.number().int(),
+  /** Hoje sempre falso: a cobrança da taxa não está ligada. */
+  cobrada: z.boolean(),
+});
+
+export const ConviteRede = z.object({
+  id: z.uuid(),
+  sentido: z.enum(['enviado', 'recebido']),
+  outro: z.object({
+    usuarioId: z.uuid(), nome: z.string(), avatar: z.string().nullable(),
+    /** Só depois do aceite, e se a pessoa cadastrou. */
+    whatsapp: z.string().nullable(),
+  }),
+  igreja: z.string().nullable(),
+  /** Encontro da igreja que originou o convite. Só para quem convidou. */
+  culto: z.object({ id: z.uuid(), igrejaId: z.uuid() }).nullable(),
+  instrumento: InstrumentoRede,
+  quando: z.string(),
+  local: z.string(),
+  detalhes: z.string(),
+  /** Nulo = voluntário. */
+  valorCentavos: z.number().int().nullable(),
+  pedeVeiculo: z.boolean(),
+  pedeInstrumento: z.boolean(),
+  situacao: SituacaoConvite,
+  /** Falta a minha resposta (ao convite ou ao valor que a outra pessoa propôs). */
+  minhaVez: z.boolean(),
+  motivo: z.string().nullable(),
+  podeConversar: z.boolean(),
+  /** Página com as músicas do encontro, para quem aceitou. */
+  repertorioUrl: z.string().nullable(),
+  /** Taxa do app para quem contrata com cachê. O músico recebe o valor inteiro. */
+  taxa: TaxaContratacao.nullable(),
+  criadoEm: z.string(),
+});
+export type ConviteRede = z.infer<typeof ConviteRede>;
+export const ListaConvitesRede = z.object({ itens: z.array(ConviteRede) });
+export type ListaConvitesRede = z.infer<typeof ListaConvitesRede>;
+
+export const CriarConviteRede = z.object({
+  paraId: z.uuid(),
+  /** Encontro da igreja (só a liderança dela). Data e local vêm dele, e quem aceita entra na escala como convidado. */
+  culto: z.object({ igrejaId: z.uuid(), cultoId: z.uuid() }).optional(),
+  instrumento: InstrumentoRede,
+  /** Obrigatório sem `culto`. */
+  quando: z.iso.datetime({ offset: true }).optional(),
+  local: z.string().trim().max(160).default(''),
+  detalhes: z.string().trim().max(500).default(''),
+  valorCentavos: Centavos.nullable(),
+  pedeVeiculo: z.boolean().default(false),
+  pedeInstrumento: z.boolean().default(false),
+}).refine((c) => c.culto || (c.quando && c.local.length >= 3), { message: 'Diga quando e onde.', path: ['quando'] });
+export type CriarConviteRede = z.input<typeof CriarConviteRede>;
+
+const Motivo = z.string().trim().max(200).optional();
+export const ResponderConviteRede = z.discriminatedUnion('acao', [
+  /** Leva o valor que a pessoa viu: se ele mudou nesse meio-tempo, não aceita. */
+  z.object({ acao: z.literal('aceitar'), valorCentavos: Centavos.nullable() }),
+  z.object({ acao: z.literal('recusar'), motivo: Motivo }),
+  z.object({ acao: z.literal('propor'), valorCentavos: Centavos }),
+  z.object({ acao: z.literal('cancelar'), motivo: Motivo }),
+]);
+export type ResponderConviteRede = z.infer<typeof ResponderConviteRede>;
+
+export const MensagemRede = z.object({ id: z.uuid(), minha: z.boolean(), texto: z.string(), criadoEm: z.string() });
+export type MensagemRede = z.infer<typeof MensagemRede>;
+export const MandarMensagemRede = z.object({ texto: z.string().trim().min(1).max(1000) });
+export type MandarMensagemRede = z.infer<typeof MandarMensagemRede>;
+export const ConviteAberto = z.object({ convite: ConviteRede, mensagens: z.array(MensagemRede) });
+export type ConviteAberto = z.infer<typeof ConviteAberto>;
+
+export const MudarBloqueio = z.object({ usuarioId: z.uuid(), bloqueado: z.boolean() });
+export type MudarBloqueio = z.infer<typeof MudarBloqueio>;
+export const ListaBloqueados = z.object({ itens: z.array(z.object({ usuarioId: z.uuid(), nome: z.string() })) });
+export type ListaBloqueados = z.infer<typeof ListaBloqueados>;
+
+export const MotivoDenuncia = z.enum(['ofensa', 'assedio', 'golpe', 'falso', 'menor', 'outro']);
+export type MotivoDenuncia = z.infer<typeof MotivoDenuncia>;
+export const NOMES_MOTIVO_DENUNCIA: Record<MotivoDenuncia, string> = {
+  ofensa: 'Ofensa', assedio: 'Assédio ou conteúdo sexual', golpe: 'Golpe ou calote', falso: 'Perfil falso', menor: 'Parece ser menor de 18', outro: 'Outro motivo',
+};
+export const DenunciarNaRede = z.object({
+  usuarioId: z.uuid(),
+  /** Com o convite, as últimas mensagens dele vão junto para quem mantém o app. */
+  conviteId: z.uuid().optional(),
+  motivo: MotivoDenuncia,
+  texto: z.string().trim().max(500).default(''),
+});
+export type DenunciarNaRede = z.input<typeof DenunciarNaRede>;
+
+/** Para quem mantém o app. Sem o nome de quem denunciou. */
+export const DenunciaRede = z.object({
+  id: z.uuid(), sobre: z.object({ usuarioId: z.uuid(), nome: z.string() }), motivo: MotivoDenuncia, texto: z.string(),
+  perfil: z.string(), conversa: z.array(z.object({ doDenunciado: z.boolean(), texto: z.string() })),
+  /** Quantas pessoas diferentes já denunciaram esta conta. */
+  denunciantes: z.number().int(), suspenso: z.boolean(), criadoEm: z.string(),
+});
+export type DenunciaRede = z.infer<typeof DenunciaRede>;
+export const ListaDenunciasRede = z.object({ itens: z.array(DenunciaRede) });
+export type ListaDenunciasRede = z.infer<typeof ListaDenunciasRede>;
+export const DecidirDenunciaRede = z.object({ suspender: z.boolean() });
+
+/** "Ana Paula de Souza" vira "Ana S.": o nome inteiro só aparece depois do aceite. */
+export function nomeCurto(nome: string): string {
+  const partes = nome.trim().split(/\s+/);
+  const ultimo = partes.length > 1 ? partes.at(-1)! : '';
+  return ultimo ? `${partes[0]} ${ultimo[0]!.toUpperCase()}.` : partes[0]!;
+}
+
+/** Faixa que contém a distância: 3 km vira 5. */
+export function faixaDeDistancia(km: number): number {
+  return [2, 5, 10, 15, 25, 50, 100, 150].find((f) => km <= f) ?? 200;
+}
+
+export function fraseDoValor(centavos: number | null): string {
+  return centavos === null ? 'Voluntário' : `Cachê de ${reais(centavos)}`;
+}
+
+/** Taxa fixa de quem assina, decidida em 20/12/2026. */
+const TAXA_DO_PLANO: Record<string, number> = { individual: 10_00, grupo: 8_00, essencial: 6_00, plus: 5_00, premium: 3_00, enterprise: 2_00 };
+
+/** Taxa do app por contratação com cachê: fixa para quem assina, 10% para quem não assina. Voluntário não tem taxa. */
+export function taxaDaContratacao(plano: string | null, valorCentavos: number | null): number {
+  if (valorCentavos === null) return 0;
+  return (plano && TAXA_DO_PLANO[plano]) || Math.round(valorCentavos * 0.1);
+}
+
+/** "1.234,50" ou "150" em centavos; nulo se não for um valor. */
+export function lerReais(texto: string): number | null {
+  const t = texto.trim().replace(/^R\$\s*/i, '');
+  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(t)) return null;
+  const [inteiro, resto = ''] = t.replace(/\./g, '').split(',');
+  return Number(inteiro) * 100 + Number(resto.padEnd(2, '0'));
+}
