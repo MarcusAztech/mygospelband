@@ -58,3 +58,14 @@ it('em 3/4 e em 6/8 a levada muda e nada passa do fim do compasso', () => {
 it('a contagem tem compassos inteiros, e nunca só dois cliques', () => {
   expect((['4/4', '3/4', '6/8'] as const).map(contagemDe)).toEqual([4, 3, 4]);
 });
+
+it('a banda sai de cena no instrumento da pessoa, e o resto fica igual', () => {
+  for (const compasso of ['4/4', '3/4', '6/8'] as const) {
+    const inteira = sonsDoCompasso('G', 80, compasso);
+    const quem = (s: (typeof inteira)[number]) => ('peca' in s ? 'bateria' : s.nota < 41 ? 'baixo' : 'acordes');
+    expect(new Set(inteira.map(quem))).toEqual(new Set(['bateria', 'baixo', 'acordes']));
+    for (const fora of ['bateria', 'baixo', 'acordes'] as const) {
+      expect([fora, sonsDoCompasso('G', 80, compasso, fora)]).toEqual([fora, inteira.filter((s) => quem(s) !== fora)]);
+    }
+  }
+});

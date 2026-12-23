@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { lerSequencia, MAXIMO_DE_ACORDES } from './sequencia';
+import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia } from './sequencia';
 
 const acordes = (texto: string) => lerSequencia(texto).acordes;
 
@@ -23,4 +23,23 @@ it('aceita a primeira letra minúscula e diz o que não entendeu', () => {
 it('vazio não é erro, e sequência comprida para no limite', () => {
   expect(lerSequencia('  ')).toEqual({ acordes: [], naoEntendi: [] });
   expect(acordes(Array(40).fill('G').join(' '))).toHaveLength(MAXIMO_DE_ACORDES);
+});
+
+it('muda o tom de tudo e deixa o resto como a pessoa escreveu', () => {
+  expect(mudarTomDaSequencia('| g | D/F# | % | xis | C7(9,13) |', 2)).toBe('| A | E/G# | % | xis | D7(9,13) |');
+  expect(mudarTomDaSequencia('  ', 1)).toBe('  ');
+});
+
+it('escreve os acordes do jeito do tom de chegada, tirado do primeiro acorde', () => {
+  expect(mudarTomDaSequencia('A E F#m D', 1)).toBe('Bb F Gm Eb');
+  expect(mudarTomDaSequencia('Am F C G', 2)).toBe('Bm G D A');
+  expect(mudarTomDaSequencia('Dm Bb F C', 2)).toBe('Em C G D');
+  expect(mudarTomDaSequencia('Bm G D A', -1)).toBe('Bbm Gb Db Ab');
+});
+
+it('subir e descer volta ao mesmo lugar, e doze meios tons também', () => {
+  for (const texto of ['G D/F# Em C', 'Am F C G', 'Bb F Gm Eb', 'E B C#m A']) {
+    expect(mudarTomDaSequencia(mudarTomDaSequencia(texto, 1), -1)).toBe(texto);
+    expect(Array.from({ length: 12 }).reduce<string>((t) => mudarTomDaSequencia(t, 1), texto)).toBe(texto);
+  }
 });

@@ -1,4 +1,6 @@
+import { transporAcorde } from '@mgb/contratos';
 import { lerAcorde } from '../musicas/acorde';
+import { moverTom } from '../musicas/ajustar-lista';
 
 /** Dois sistemas de cifra: mais que isso já é a música inteira, que tem o treino dela. */
 export const MAXIMO_DE_ACORDES = 16;
@@ -17,4 +19,17 @@ export function lerSequencia(texto: string): { acordes: string[]; naoEntendi: st
     else naoEntendi.push(pedaco);
   }
   return { acordes: acordes.slice(0, MAXIMO_DE_ACORDES), naoEntendi };
+}
+
+/** Sobe ou desce tudo, sem mexer nos separadores nem no que não é acorde. O primeiro acorde diz se a escrita vai com # ou com b. */
+export function mudarTomDaSequencia(texto: string, semitons: number): string {
+  const primeiro = lerSequencia(texto).acordes[0];
+  if (!primeiro) return texto;
+  const [, raiz, menor] = /^([A-G][#b]?)(m(?!aj))?/.exec(primeiro)!;
+  const chegada = moverTom(raiz! + (menor ?? ''), semitons);
+  // Com os separadores num grupo, o split os devolve nas posições ímpares.
+  return texto.split(new RegExp(`(${ENTRE_ACORDES.source})`)).map((pedaco, i) => {
+    const acorde = comMaiuscula(pedaco);
+    return i % 2 === 0 && lerAcorde(acorde) ? transporAcorde(acorde, semitons, chegada) : pedaco;
+  }).join('');
 }

@@ -3,9 +3,9 @@ import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
-import { AcordesNaVez, EscolherCompasso, fraseDaContagem, useAcompanhamento } from './acompanhamento';
+import { AcordesNaVez, EscolherCompasso, EscolherParte, fraseDaContagem, useAcompanhamento } from './acompanhamento';
 import { ControleBpm } from './controle-bpm';
-import { caminhosDoTom, type CompassoDaBanda, notasParaDescansar } from './improviso';
+import { caminhosDoTom, type CompassoDaBanda, notasParaDescansar, type ParteDaBanda } from './improviso';
 import { audio } from './som';
 
 /** Embaixo do desenho da escala: uma banda simples repete quatro acordes do tom e a pessoa inventa por cima. */
@@ -14,10 +14,11 @@ export function Improvisar({ tom, classes }: { tom: string; classes: number[] })
   const [qual, setQual] = useState(0);
   const [bpm, setBpm] = useState(75);
   const [tipo, setTipo] = useState<CompassoDaBanda>('4/4');
+  const [fora, setFora] = useState<ParteDaBanda | null>(null);
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
   const acordes = caminhos[qual]!;
-  const compasso = useAcompanhamento(acordes, bpm, tocando, tipo);
+  const compasso = useAcompanhamento(acordes, bpm, tocando, tipo, fora);
   const daVez = compasso === null ? null : acordes[Math.max(compasso, 0)]!;
   const alternar = () => {
     const pode = tocando || !!audio();
@@ -30,6 +31,7 @@ export function Improvisar({ tom, classes }: { tom: string; classes: number[] })
       <Pilulas valor={String(qual)} aoEscolher={(v) => setQual(Number(v))} opcoes={caminhos.map((c, i) => ({ valor: String(i), rotulo: c.join(' · ') }))} />
       <ControleBpm bpm={bpm} aoMudar={setBpm} />
       <EscolherCompasso valor={tipo} aoEscolher={setTipo} />
+      <EscolherParte fora={fora} aoEscolher={setFora} />
       {daVez && (
         <>
           <AcordesNaVez acordes={acordes} daVez={compasso} />
