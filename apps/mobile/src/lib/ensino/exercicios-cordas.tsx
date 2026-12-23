@@ -15,6 +15,7 @@ import { Medidor } from './medidor';
 import { mapaDaSequencia } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
 import { conferirCorda, conferirForma, JANELA_DA_BATIDA_MS } from './cordas-modulo';
+import { oQueVem } from './o-que-vem';
 import { useMidi } from './midi';
 import { useEscuta } from './microfone';
 import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, volume } from './ouvido';
@@ -107,7 +108,7 @@ const ESPERA_ACORDE_MS = 380;
 /** Só acusa outro acorde quando ele ganha com folga; na dúvida, pede para tocar de novo sem descontar. */
 const CLAREZA_MINIMA = 0.05;
 
-export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota }: Props<'cordas' | 'cifras'> & { aoErrar?: (erros: boolean[]) => void; nome?: (nota: number) => string }) {
+export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota, comProximo }: Props<'cordas' | 'cifras'> & { aoErrar?: (erros: boolean[]) => void; nome?: (nota: number) => string; comProximo?: boolean }) {
   const ajuste = ajusteDe(ex.afinacao);
   const instrumento = useInstrumentoDaTela(ex.afinacao);
   const [toques, setToques] = useState<Toque[]>([]);
@@ -178,6 +179,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
   const alvo = estado.terminou ? [] : ex.tipo === 'cordas' ? [ex.notas[estado.passo]!] : posicoesDe(acorde!.casas);
   const legenda = ex.tipo === 'cordas' && !estado.terminou && ex.notas[estado.passo]!.legenda;
   const dedos = useMemo(() => (ex.tipo === 'cordas' ? dedosDaMao(ex.notas) : null), [ex]);
+  const depois = comProximo && oQueVem(ex, estado.passo, nome);
   const abafadas = acorde?.casas.flatMap((c, i) => (c === null ? [n - i] : [])) ?? [];
 
   const ouvirComoSoa = () => {
@@ -198,6 +200,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
         {legenda && <Text style={estilos.passo}>{legenda}</Text>}
         {dedos && !estado.terminou && <Text style={estilos.passo}>{`${ex.tipo === 'cordas' && ex.notas[estado.passo]!.casa > 0 ? `${ex.notas[estado.passo]!.casa}ª casa, ` : ''}${fraseDoDedo(dedos[estado.passo]!)}`}</Text>}
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
+        {depois && <Text style={estilos.passo}>{depois}</Text>}
       </View>
       <Instrumento3D instrumento={instrumento} afinacao={ex.afinacao} aoTocar={naTela} soou={toques.length || null}
         pose={acorde && !estado.terminou ? poseDoAcorde(acorde.casas) : poseDasNotas(alvo.map((n) => ({ ...n, dedo: dedos?.[estado.passo], texto: nome(notaDaCorda(ex.afinacao, n.corda, n.casa)) })), casaDoIndicador(ex.tipo === 'cordas' ? ex.notas : [], dedos), !!dedos)}>
