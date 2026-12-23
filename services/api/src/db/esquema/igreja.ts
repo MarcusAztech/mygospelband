@@ -62,6 +62,8 @@ export const ministerioMembros = pgTable('ministerio_membros', {
   conversaMuda: boolean().notNull().default(false),
   /** Aviso da conversa desligado só até esta hora (depois volta sozinho). */
   conversaMudaAte: timestamp({ withTimezone: true }),
+  /** Quando a pessoa foi lembrada dos primeiros passos que faltam (migração 0107); uma vez só. */
+  passosLembradoEm: timestamp({ withTimezone: true }),
   ...carimbos,
 }, (t) => [uniqueIndex('ministerio_membros_unico').on(t.ministerioId, t.membroId)]);
 
