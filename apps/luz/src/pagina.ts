@@ -19,7 +19,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 footer{position:fixed;inset:auto 0 0;background:#141129;padding:12px 16px;border-top:1px solid #4A4270}
 footer div{max-width:560px;margin:auto;display:grid;grid-template-columns:1fr 2fr;gap:8px}
 #proxima{background:#5A48E0;font-size:20px;min-height:72px}
-#automatico[aria-pressed=true]{border-color:#FFD45C;background:#4B3FA8}
+#automatico[aria-pressed=true],#banda[aria-pressed=true]{border-color:#FFD45C;background:#4B3FA8}
 #geral{grid-column:1/-1;background:#FFD9A0;color:#1B1838}
 #aviso{color:#FFB3B3;font-weight:700}
 select{font:inherit;width:100%;min-height:46px;padding:8px;border-radius:14px;border:2px solid #4A4270;background:#141129;color:#fff;margin:4px 0 12px}
@@ -29,7 +29,7 @@ input{font:inherit;font-size:24px;letter-spacing:.2em;width:100%;padding:12px;bo
 <h1>Luz do culto</h1><p id="aviso" role="alert"></p>
 <form id="entrada" hidden><label for="senha">Senha que aparece no computador da luz</label>
 <input id="senha" inputmode="numeric" autocomplete="off" maxlength="6"><button>Entrar</button></form>
-<section id="painel" hidden><label for="culto">Culto</label><select id="culto"></select><p id="agora" aria-live="polite"></p><div id="cor"></div><button id="automatico" aria-pressed="false">Automático</button><p id="tempo"></p><p id="fitas"></p><p id="nota"></p><div id="musicas"></div></section>
+<section id="painel" hidden><label for="culto">Culto</label><select id="culto"></select><p id="agora" aria-live="polite"></p><div id="cor"></div><button id="banda" aria-pressed="true">Seguir a banda</button><p id="guia" aria-live="polite"></p><button id="automatico" aria-pressed="false">Automático</button><p id="tempo"></p><p id="fitas"></p><p id="nota"></p><div id="musicas"></div></section>
 </main><footer id="controles" hidden><div><button id="anterior">Anterior</button><button id="proxima">Próxima parte</button><button id="geral">Luz geral</button></div></footer>
 <script>
 const CORES=${JSON.stringify(CORES_LUZ)};
@@ -51,9 +51,17 @@ function tempo(d){
   if(d.faltaMs===null)return ESPERA[d.espera]||'';
   return d.musicas[d.musica].partes[d.parte+1].nome+' em '+Math.ceil(d.faltaMs/1000)+' s. Se a banda mudar, toque na parte certa.';
 }
-let ligado=false;
+let ligado=false,comBanda=true;
+function guia(b){
+  if(!b.ligada)return'A luz não segue a faixa guia do app.';
+  if(!b.tocando)return'Quando alguém começar a música para a banda toda no app, a luz vai junto.';
+  return b.naMao?'Você mudou a luz na mão. Ela volta a seguir na próxima música.':'Seguindo a banda em '+b.tocando+'. Se você tocar numa parte, a sua escolha vale até a próxima música.';
+}
 function mostrar(d){
   ligado=d.automatico;$('automatico').setAttribute('aria-pressed',String(ligado));$('automatico').textContent=ligado?'Automático ligado':'Automático desligado';
+  const solta=d.banda.ligada&&!d.banda.naMao;comBanda=solta;$('banda').setAttribute('aria-pressed',String(solta));
+  $('banda').textContent=solta?'Seguindo a banda':d.banda.ligada?'Voltar a seguir a banda':'Seguir a banda';$('guia').textContent=guia(d.banda);
+  $('automatico').hidden=$('tempo').hidden=solta&&!!d.banda.tocando;
   $('tempo').textContent=tempo(d);
   const m=d.musicas[d.musica];
   $('agora').textContent=d.geral?'Luz geral':m.titulo+': '+m.partes[d.parte].nome;
@@ -74,6 +82,7 @@ function mostrar(d){
 }
 $('entrada').onsubmit=(e)=>{e.preventDefault();senha=$('senha').value.trim();try{localStorage.setItem('mgb.luz',senha)}catch{}pedir('/estado')};
 $('culto').onchange=()=>{const id=$('culto').value;$('culto').blur();pedir('/comando',{acao:'culto',id})};
+$('banda').onclick=()=>pedir('/comando',{acao:'banda',ligar:!comBanda});
 $('automatico').onclick=()=>pedir('/comando',{acao:'automatico',ligar:!ligado});
 for(const a of['anterior','proxima','geral'])$(a).onclick=()=>pedir('/comando',{acao:a});
 pedir('/estado');setInterval(()=>{if(!$('painel').hidden&&!document.hidden)pedir('/estado')},500);

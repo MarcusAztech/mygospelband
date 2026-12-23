@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { medir, Relogio } from './relogio';
+import { medir, Relogio } from '@mgb/contratos';
 
 describe('relógio da banda', () => {
   it('fica com a resposta mais rápida, que é a que menos erra', () => {

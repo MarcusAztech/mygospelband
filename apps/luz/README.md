@@ -1,6 +1,6 @@
 # Luz do culto
 
-Programa que roda no computador da igreja e leva a luz de cada música do MyGospelBand para fitas LED com [WLED](https://kno.wled.ge) e refletores DMX ligados num conversor Art-Net. Quem opera abre uma página no celular e toca em "Próxima parte".
+Programa que roda no computador da igreja e leva a luz de cada música do MyGospelBand para fitas LED com [WLED](https://kno.wled.ge) e refletores DMX ligados num conversor Art-Net. A luz segue sozinha a faixa guia do app; sem ela, quem opera abre uma página no celular e toca em "Próxima parte". O mesmo programa passa a letra no Holyrics.
 
 ## Usar
 
@@ -22,7 +22,23 @@ Precisa de um conversor de rede para DMX que aceite Art-Net. No refletor, escolh
 
 O Art-Net não confirma a chegada: "recebendo" na página quer dizer só que o computador está enviando. Só um programa deve mandar luz para o mesmo universo: feche o QLC+ ou a mesa antes de usar este.
 
+## Holyrics
+
+A letra projetada pelo [Holyrics](https://holyrics.com.br) segue a faixa guia do app. No Holyrics, em Arquivo, Configurações, API Server: ligue o acesso local e, em "gerenciar permissões", crie um token que permita `GetSongPlaylist`, `SearchSong`, `ShowSong`, `GetCurrentPresentation` e `ActionGoToIndex`. Depois:
+
+```bash
+node mgb-luz.mjs holyrics 127.0.0.1:8091 TOKEN   # o endereço e a porta aparecem na mesma tela do Holyrics
+```
+
+- Quando alguém começa a música no app para a banda toda, o Holyrics abre a música de mesmo título, na contagem, e troca o slide um tempo antes de cada parte.
+- A parte de cada slide vem da descrição do slide ("Verse 1", "Chorus", "Refrão"). Se a música não tem nenhuma, vale a letra guardada no app, comparada pelo texto.
+- Se quem opera põe outra coisa na tela, o programa não mexe mais até a próxima música.
+- O programa não cria nem altera músicas no Holyrics. A página de quem opera diz quais músicas do culto não foram achadas.
+- O token vai por HTTP comum. Se o Holyrics estiver em outro computador, use a rede da equipe.
+
 ## Como funciona
+
+- A luz segue quem comanda a música no app, em "Para a banda toda". Sem internet no meio da música, segue pelo último plano. Tocar numa parte na página vale até a próxima música.
 
 - Baixa os cultos a cada 5 minutos e guarda uma cópia. Sem internet, usa a última cópia. A escala (nomes e contatos) não é guardada.
 - Trocar de culto ou de música é sempre de quem opera. O programa só escolhe o culto ao abrir ou quando o atual já passou.

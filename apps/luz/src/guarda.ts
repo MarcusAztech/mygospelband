@@ -14,6 +14,7 @@ const Config = z.object({
   igrejaId: z.uuid().nullable().default(null),
   fitas: z.array(z.string()).default([]),
   refletores: z.array(z.object({ ip: z.string(), universo: z.number().int(), canal: z.number().int(), canais: z.string() })).default([]),
+  holyrics: z.object({ endereco: z.url(), token: z.string() }).nullable().default(null),
   senha: z.string().nullable().default(null),
 });
 export type Config = z.infer<typeof Config>;
