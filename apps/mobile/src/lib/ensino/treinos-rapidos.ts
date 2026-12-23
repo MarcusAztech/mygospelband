@@ -26,6 +26,7 @@ export const RAPIDOS = {
   vozes: { icone: '🎤', nome: 'Cantar em vozes', explica: 'Aprenda a linha da sua voz.', rota: '/vozes' },
   numeros: { icone: '🎯', nome: 'Cantar pelo número', explica: 'Leia 1, 3, 5 e ache cada nota sem ouvir antes.', rota: '/cantar-numeros' },
   aquecer: { icone: '🔥', nome: 'Aquecer a voz', explica: 'Dois minutos antes de cantar, na sua extensão.', rota: '/aquecer' },
+  palavras: { icone: '💬', nome: 'Palavras de músico', explica: 'Leia o que quer dizer e ache a palavra.', rota: '/palavras' },
 } as const satisfies Record<PraticaLivre, { icone: string; nome: string; explica: string; rota: string }>;
 
 export const NIVEL: Record<NivelOuvido, string> = { 1: 'fácil', 2: 'normal', 3: 'difícil' };
@@ -71,7 +72,7 @@ export const separarTreinos = (itens: Item[]) => ({ meus: itens.filter((i) => i.
 const ASSUNTOS: { nome: string; icone: string; tipos: PraticaLivre[] }[] = [
   { nome: 'Ouvido', icone: '🎧', tipos: ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases'] },
   { nome: 'Ritmo', icone: '🥁', tipos: ['ritmo', 'eco', 'pulso', 'puxar', 'compasso'] },
-  { nome: 'Leitura e tons', icone: '🎼', tipos: ['leitura', 'tom', 'graus'] },
+  { nome: 'Leitura e teoria', icone: '🎼', tipos: ['leitura', 'tom', 'graus', 'palavras'] },
   { nome: 'No instrumento', icone: '🎸', tipos: ['batidas', 'escalas', 'trocas', 'dedilhado', 'inversoes', 'ligar', 'decorar'] },
   { nome: 'Voz', icone: '🎤', tipos: ['vozes', 'numeros', 'aquecer'] },
 ];

@@ -1,4 +1,4 @@
-import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica, RevisaoRapida, AnotacaoAula, Caderno, SalvarAnotacao, PontosDaPratica } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaPalavras, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica, RevisaoRapida, AnotacaoAula, Caderno, SalvarAnotacao, PontosDaPratica } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -27,6 +27,7 @@ import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeCifra } from '../servicos/tirar-cifra.js';
 import { rodadaDeDecorar } from '../servicos/decorar.js';
 import { rodadaDeNumeros } from '../servicos/numeros.js';
+import { rodadaDePalavras } from '../servicos/palavras.js';
 import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
@@ -311,6 +312,17 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
       response: { 200: RodadaCompasso, 400: Erro, 401: Erro },
     },
   }, async (req) => rodadaDeCompasso(logado.banco, req.usuarioId!, req.query));
+
+  logado.get('/palavras/rodada', {
+    schema: {
+      summary: 'Uma rodada de palavras de músico',
+      description: 'Seis explicações do dicionário, com ___ no lugar da palavra, para dizer qual é. Até quatro vêm das aulas que já fiz; as outras são do que eu toco. '
+        + 'Sem nível, vale o que as minhas últimas notas pedem. A mesma semente e o mesmo nível dão a mesma rodada enquanto eu não fizer aula nova.',
+      tags: ['ensino'], operationId: 'verRodadaPalavras', security: seguranca,
+      querystring: z.object({ semente: z.coerce.number().int().min(0).max(0xffffffff).optional(), nivel: z.coerce.number().pipe(NivelOuvido).optional() }),
+      response: { 200: RodadaPalavras, 400: Erro, 401: Erro },
+    },
+  }, async (req) => rodadaDePalavras(logado.banco, req.usuarioId!, req.query));
 
   logado.get('/leitura/rodada', {
     schema: {

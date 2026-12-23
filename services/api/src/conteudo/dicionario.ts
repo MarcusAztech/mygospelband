@@ -29,7 +29,7 @@ const ESCRITOS: Escrito[] = [
     { id: 'tonica', termo: 'Tônica', texto: 'A primeira nota da escala, que dá nome ao tom. É onde a música soa em casa.', veja: ['tom', 'fundamental'] },
     { id: 'escala', termo: 'Escala', texto: 'Uma fila de notas em ordem, do grave ao agudo, que combinam entre si. A de Dó maior é Dó, Ré, Mi, Fá, Sol, Lá, Si, Dó.', som: { legenda: 'Escala de Dó maior', passos: ESCALA_DE_DO.map((n) => [n]) }, veja: ['tom', 'pentatonica', 'meio-tom'] },
     { id: 'pentatonica', termo: 'Pentatônica', texto: 'Uma escala de cinco notas. Quase não tem nota que soe errada, por isso é o começo de muitos solos.', som: { legenda: 'Pentatônica de Lá menor', passos: [57, 60, 62, 64, 67, 69].map((n) => [n]) }, veja: ['escala'] },
-    { id: 'meio-tom', termo: 'Meio tom', outros: ['Semitom'], formas: ['meio em meio tom'], texto: 'A menor distância entre duas notas no teclado e no braço: uma tecla para a vizinha, contando as pretas, ou uma casa para a seguinte. Dois meios tons fazem um tom inteiro.', som: { legenda: 'Mi e Fá', passos: [[64], [65]] }, veja: ['sustenido', 'bemol', 'casa'] },
+    { id: 'meio-tom', termo: 'Meio tom', outros: ['Semitom'], formas: ['meio em meio tom', 'meios tons'], texto: 'A menor distância entre duas notas no teclado e no braço: uma tecla para a vizinha, contando as pretas, ou uma casa para a seguinte. Dois meios tons fazem um tom inteiro.', som: { legenda: 'Mi e Fá', passos: [[64], [65]] }, veja: ['sustenido', 'bemol', 'casa'] },
     { id: 'sustenido', termo: 'Sustenido', outros: ['#'], texto: 'Meio tom acima da nota. Fá# é a tecla preta logo à direita do Fá, ou uma casa à frente dele no braço.', som: { legenda: 'Fá e Fá#', passos: [[65], [66]] }, veja: ['bemol', 'meio-tom'] },
     { id: 'bemol', termo: 'Bemol', outros: ['♭'], formas: ['bemóis'], texto: 'Meio tom abaixo da nota. Si♭ é a tecla preta logo à esquerda do Si. É a mesma tecla do Lá#: o nome depende do tom da música.', som: { legenda: 'Si e Si♭', passos: [[71], [70]] }, veja: ['sustenido', 'meio-tom'] },
     { id: 'intervalo', termo: 'Intervalo', texto: 'A distância entre duas notas. O nome vem de contar os degraus da escala, com a primeira e a última na conta: de Dó a Mi são três, então é uma terça.', veja: ['terca', 'quinta', 'oitava'] },
@@ -92,7 +92,7 @@ const ESCRITOS: Escrito[] = [
     { id: 'virada', termo: 'Virada', so: ['bateria'], texto: 'A passagem que a bateria faz para ligar uma parte à outra. Só dá certo se o próximo tempo 1 chegar na hora.', veja: ['prato-de-ataque', 'levada'] },
   ]),
   ...doTema('voz', [
-    { id: 'afinacao', termo: 'Afinação', outros: ['Afinar'], formas: ['afine', 'afinado', 'desafinado', 'desafina'], texto: 'Acertar a altura exata da nota. O instrumento se afina antes de tocar; a voz se afina ouvindo, o tempo todo.', veja: ['grave-e-agudo'] },
+    { id: 'afinacao', termo: 'Afinação', outros: ['Afinar'], formas: ['afina', 'afine', 'afinado', 'desafinado', 'desafina'], texto: 'Acertar a altura exata da nota. O instrumento se afina antes de tocar; a voz se afina ouvindo, o tempo todo.', veja: ['grave-e-agudo'] },
     { id: 'melodia', termo: 'Melodia', texto: 'A linha de notas que a gente sai cantarolando. No louvor, é o que a congregação canta.', veja: ['segunda-voz', 'unissono'] },
     { id: 'segunda-voz', termo: 'Segunda voz', outros: ['Backing vocal', 'Dueto'], texto: 'Outra linha cantada junto com a melodia, em notas diferentes que combinam. A mais comum anda uma terça acima ou abaixo.', som: { legenda: 'A melodia sozinha e com a terça', passos: [[60], [62], [64], [60, 64], [62, 65], [64, 67]] }, veja: ['terca', 'melodia', 'naipes'] },
     { id: 'unissono', termo: 'Uníssono', texto: 'Todos cantando ou tocando a mesma nota. Homens e mulheres cantam em uníssono mesmo quando há uma oitava entre eles.', veja: ['melodia', 'segunda-voz', 'oitava'] },
@@ -121,9 +121,13 @@ const TODAS_AS_AULAS = TRILHAS.flatMap((t) => t.modulos.flatMap((m) => m.aulas.m
 
 const semFormula = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function aulasQueUsam({ termo, outros = [], formas = [], menos = [], so }: Escrito): TermoDoDicionario['aulas'] {
-  // Só a palavra inteira: "tom" não está em "tomar". Letra com acento também conta como letra.
-  const palavra = new RegExp(`(?<![\\p{L}\\d])(?:${[termo, ...outros, ...formas].map(semFormula).join('|')})s?(?![\\p{L}\\d])`, 'iu');
+/** Só a palavra inteira: "tom" não está em "tomar". Letra com acento também conta como letra. */
+const palavraInteira = ({ termo, outros = [], formas = [] }: Escrito, marcas = '') =>
+  new RegExp(`(?<![\\p{L}\\d])(?:${[termo, ...outros, ...formas].map(semFormula).join('|')})s?(?![\\p{L}\\d])`, `iu${marcas}`);
+
+function aulasQueUsam(e: Escrito): TermoDoDicionario['aulas'] {
+  const { menos = [], so } = e;
+  const palavra = palavraInteira(e);
   const semOutroSentido = (texto: string) => menos.reduce((t, m) => t.replaceAll(m, ''), texto);
   return TODAS_AS_AULAS.filter((a) => (!so || so.includes(a.instrumento)) && palavra.test(semOutroSentido(a.texto)))
     .map(({ id, titulo, instrumento }) => ({ id, titulo, instrumento }));
@@ -133,3 +137,9 @@ export const DICIONARIO: TermoDoDicionario[] = ESCRITOS.map((e) => {
   const { id, termo, tema, texto, outros = [], som = null, veja = [] } = e;
   return { id, termo, outros, tema, texto, som, veja, aulas: aulasQueUsam(e) };
 });
+
+/** A explicação com uma lacuna no lugar da própria palavra, para perguntar qual é. */
+export function textoSemAPalavra(id: string): string {
+  const e = ESCRITOS.find((t) => t.id === id)!;
+  return e.texto.replace(palavraInteira(e, 'g'), '___');
+}
