@@ -6,27 +6,43 @@ import { Cartao, Texto } from '../componentes';
 import { AcordeAndando, useOndeVer } from '../ensino/acorde-andando';
 import { minutos } from '../ensino/solo-no-instrumento';
 import { SoloNoInstrumento } from '../ensino/ver-solo';
-import { Acao, Aviso, Fila, Rotulo } from '../musicas/campos-musica';
+import { Acao, Aviso, Fila, Redondo, Rotulo } from '../musicas/campos-musica';
+import { moverTom } from '../musicas/ajustar-lista';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes, raio } from '../tema';
+import { semitons } from '../tom';
 import { acordesDeAgora, capoDaEscuta, comCapo, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm } from './contas';
 import type { Faixas } from './ouvinte';
-import { type Som, useSom } from './usar-som';
+import { MAIS_SEMITONS, noTom } from './outro-tom';
+import { type Som, useNoTom, useSom } from './usar-som';
 import { useTocador } from './usar-tocador';
 
 const VELOCIDADES = [1, 0.85, 0.7, 0.5];
 
+function dizerTom(subir: number, tom: string | null): string {
+  if (!subir) return tom ? `No tom da gravação, ${tom}` : 'No tom da gravação';
+  const quanto = `${Math.abs(subir)} ${Math.abs(subir) === 1 ? 'semitom' : 'semitons'} ${subir > 0 ? 'acima' : 'abaixo'}`;
+  return tom ? `Em ${moverTom(tom, subir)}, ${quanto} da gravação` : `${quanto} da gravação`;
+}
+
 /** O que o app entendeu da gravação: tom, acordes na hora, partes e solos. Tudo aqui é palpite para a pessoa conferir. */
-export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear }: {
+export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, tomDaIgreja, aoRefazer, aoRenomear }: {
   analise: Analise; gravacao: Blob; faixas: Faixas | null;
+  /** Semitons acima ou abaixo da gravação. */
+  subir: number; aoSubir: (semitons: number) => void;
+  /** O do cadastro da versão, quando há. */
+  tomDaIgreja: string | null;
   /** Nulo quando a escuta veio guardada de outro dia: sem ouvir de novo não dá para refazer. */
   aoRefazer: ((p: { bpm: number; compasso: number }) => void) | null;
   aoRenomear: (qual: number, nome: string) => void;
 }) {
   const [som, setSom] = useState<Som>('tudo');
-  const daMusica = useMemo(() => instrumentosDaMusica(a.partes), [a.partes]);
+  const daMusica = useMemo(() => instrumentosDaMusica(ouvida.partes), [ouvida.partes]);
   const { blob, preparando, falhou } = useSom(gravacao, faixas, som);
-  const tocador = useTocador(blob);
+  const noOutro = useNoTom(blob, gravacao, subir);
+  const a = useMemo(() => noTom(ouvida, noOutro.semitons), [ouvida, noOutro.semitons]);
+  const tocador = useTocador(noOutro.blob, noOutro.razao);
+  const ateAIgreja = semitons(ouvida.tom, tomDaIgreja);
   const [onde] = useOndeVer();
   const capo = useMemo(() => capoDaEscuta(a), [a]);
   const [querCapo, setQuerCapo] = useState(false);
@@ -45,7 +61,7 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
   return (
     <>
       <Cartao titulo="O que o app ouviu">
-        <Text style={estilos.resumo}>{[a.tom && `Tom ${a.tom}`, `${Math.round(a.bpm)} BPM`, `${a.tempos}/4`].filter(Boolean).join(' · ')}</Text>
+        <Text style={estilos.resumo}>{[ouvida.tom && `Tom ${ouvida.tom}`, `${Math.round(a.bpm)} BPM`, `${a.tempos}/4`].filter(Boolean).join(' · ')}</Text>
         {aoRefazer && (
           <>
             <Texto suave>Bateu o pé e não é esse andamento? O app às vezes conta em dobro ou pela metade.</Texto>
@@ -83,6 +99,19 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
           </>
         )}
         <Botao titulo={tocador.tocando ? 'Parar' : 'Tocar e acompanhar'} onPress={tocador.alternar} />
+        <View style={estilos.tom}>
+          <View style={{ flex: 1 }}><Texto>{dizerTom(subir, ouvida.tom)}</Texto></View>
+          <Redondo rotulo="Meio tom abaixo" texto="−" aoTocar={() => aoSubir(Math.max(-MAIS_SEMITONS, subir - 1))} />
+          <Redondo rotulo="Meio tom acima" texto="+" aoTocar={() => aoSubir(Math.min(MAIS_SEMITONS, subir + 1))} />
+        </View>
+        {(subir !== 0 || !!ateAIgreja) && (
+          <Fila>
+            {!!ateAIgreja && ateAIgreja !== subir && <Acao titulo={`No tom do cadastro: ${tomDaIgreja}`} aoTocar={() => aoSubir(ateAIgreja)} />}
+            {subir !== 0 && <Acao titulo="No tom da gravação" aoTocar={() => aoSubir(0)} />}
+          </Fila>
+        )}
+        {noOutro.preparando && <Texto suave>Mudando o tom da gravação…</Texto>}
+        {noOutro.falhou && <Aviso>Não consegui mudar o tom desta gravação neste aparelho. Ela continua no tom dela.</Aviso>}
         <Rotulo>Velocidade</Rotulo>
         <Pilulas valor={String(tocador.velocidade)} aoEscolher={(v) => tocador.setVelocidade(Number(v))} opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 1 ? 'Normal' : `${v * 100}%` }))} />
         {tocador.volta ? (
@@ -175,6 +204,7 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
 });
 
 const estilos = StyleSheet.create({
+  tom: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   resumo: { fontFamily: fontes.titulo, fontSize: 22, color: cores.texto },
   visor: { alignItems: 'center', backgroundColor: cores.primariaClara, borderRadius: raio.campo, padding: espaco.m },
   parte: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.primariaTexto },

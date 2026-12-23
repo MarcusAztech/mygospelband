@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ondeVoltar, type Trecho } from './contas';
 
-/** Toca a gravação ou uma das faixas dela, sem perder o lugar ao trocar. */
-export function useTocador(som: Blob | null) {
+/**
+ * Toca a gravação ou uma das faixas dela, sem perder o lugar ao trocar. Em outro tom, um segundo do arquivo são `razao`
+ * segundos da música (outro-tom.ts): por fora daqui, todo tempo é o da música.
+ */
+export function useTocador(som: Blob | null, razao = 1) {
   const audio = useRef<HTMLAudioElement | null>(null);
+  const escala = useRef(razao);
   const parar = useRef<number | null>(null);
   const [agora, setAgora] = useState(0);
   const [tocando, setTocando] = useState(false);
@@ -16,14 +20,17 @@ export function useTocador(som: Blob | null) {
     if (!som) return;
     const a = audio.current ??= new Audio();
     const url = URL.createObjectURL(som);
-    const { currentTime, paused } = a;
+    const { paused } = a;
+    const lugar = a.currentTime * escala.current;
+    escala.current = razao;
+    const agoraNaMusica = () => a.currentTime * razao;
     a.src = url;
-    a.currentTime = currentTime;
+    a.currentTime = lugar / razao;
     if (!paused) a.play().catch(() => setTocando(false));
     const mudou = () => setTocando(!a.paused);
     const acabou = () => {
       if (!repetindo.current) return;
-      a.currentTime = repetindo.current.de;
+      a.currentTime = repetindo.current.de / razao;
       a.play().catch(() => setTocando(false));
     };
     const falhou = () => setErro(true);
@@ -31,14 +38,14 @@ export function useTocador(som: Blob | null) {
     for (const e of ['play', 'pause', 'ended']) a.addEventListener(e, mudou);
     a.addEventListener('ended', acabou);
     a.addEventListener('error', falhou);
-    const marcar = () => setAgora(a.currentTime);
+    const marcar = () => setAgora(agoraNaMusica());
     a.addEventListener('seeked', marcar);
     const relogio = setInterval(() => {
       if (a.paused) return;
       marcar();
-      if (parar.current !== null && a.currentTime >= parar.current) { parar.current = null; a.pause(); return; }
-      const de = ondeVoltar(a.currentTime, repetindo.current);
-      if (de !== null) a.currentTime = de;
+      if (parar.current !== null && agoraNaMusica() >= parar.current) { parar.current = null; a.pause(); return; }
+      const de = ondeVoltar(agoraNaMusica(), repetindo.current);
+      if (de !== null) a.currentTime = de / razao;
     }, 80);
     return () => {
       clearInterval(relogio);
@@ -48,7 +55,7 @@ export function useTocador(som: Blob | null) {
       a.removeEventListener('seeked', marcar);
       URL.revokeObjectURL(url);
     };
-  }, [som]);
+  }, [som, razao]);
   useEffect(() => () => { audio.current?.pause(); audio.current = null; }, []);
 
   useEffect(() => {
@@ -56,9 +63,9 @@ export function useTocador(som: Blob | null) {
     if (!a) return;
     // Trocar de faixa volta para a velocidade padrão, então ela muda junto. O tom fica o mesmo.
     a.preservesPitch = true;
-    a.defaultPlaybackRate = velocidade;
-    a.playbackRate = velocidade;
-  }, [velocidade]);
+    a.defaultPlaybackRate = velocidade / razao;
+    a.playbackRate = velocidade / razao;
+  }, [velocidade, som, razao]);
 
   const repetir = useCallback((trecho: Trecho | null) => { repetindo.current = trecho; setVolta(trecho); }, []);
   /** Com `ate`, para sozinho ali. Sair da parte que está repetindo desliga a repetição. */
@@ -67,7 +74,7 @@ export function useTocador(som: Blob | null) {
     if (!a) return;
     const v = repetindo.current;
     if (v && (ate !== null || de < v.de || de >= v.ate)) repetir(null);
-    a.currentTime = de;
+    a.currentTime = de / escala.current;
     parar.current = ate;
     if (tocar) a.play().catch(() => setErro(true));
   }, [repetir]);
