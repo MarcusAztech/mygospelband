@@ -1,7 +1,7 @@
 import { chamaAEscala, type Denuncia, type MinhaEnqueteFechada, resultadoDaEnquete, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { type Banco, comContexto, type Transacao } from '../db/cliente.js';
-import { auditoria, conversaMensagens, ministerios } from '../db/esquema/index.js';
+import { auditoria, conversaEnquetes, conversaMensagens, ministerios } from '../db/esquema/index.js';
 import type { OpcoesAvisos } from './avisos.js';
 
 const POR_PAGINA = 50;
@@ -326,6 +326,10 @@ export async function faltamVotar(banco: Banco, ctx: { usuarioId: string; igreja
     const [ultimo] = await tx.select({ em: auditoria.criadoEm }).from(auditoria)
       .where(and(eq(auditoria.acao, 'lembrar'), eq(auditoria.entidade, 'conversa_enquetes'), eq(auditoria.entidadeId, mensagemId)))
       .orderBy(desc(auditoria.criadoEm)).limit(1);
-    return { faltam: faltam.map((f) => ({ nome: f.nome, avatar: f.avatar })), lembradoEm: ultimo ? ultimo.em.toISOString() : null };
+    // O lembrete automático (perto do prazo) também conta como lembrete.
+    const [auto] = await tx.select({ em: conversaEnquetes.lembreteAutoEm }).from(conversaEnquetes).where(eq(conversaEnquetes.mensagemId, mensagemId));
+    const datas = [ultimo?.em, auto?.em].filter((d): d is Date => !!d);
+    const lembradoEm = datas.length ? new Date(Math.max(...datas.map((d) => d.getTime()))).toISOString() : null;
+    return { faltam: faltam.map((f) => ({ nome: f.nome, avatar: f.avatar })), lembradoEm };
   });
 }
