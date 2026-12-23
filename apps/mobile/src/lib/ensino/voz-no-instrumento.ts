@@ -4,7 +4,8 @@ import type { Ponto } from './linha-da-voz';
 
 /** A nota que se canta, no instrumento. Sem React, para poder testar. */
 
-const PAROU_MS = 180;
+/** Também é o quanto a nota já soava quando se confirma. */
+export const PAROU_MS = 180;
 /** A partir daqui, a voz está entre duas notas. */
 const NO_MEIO = 0.4;
 export const CASAS_DA_VOZ = [0, 1, 2, 3, 4];

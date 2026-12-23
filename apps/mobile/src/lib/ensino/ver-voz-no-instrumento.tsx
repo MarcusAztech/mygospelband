@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Cartao, Texto } from '../componentes';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
 import { Acao, Fila } from '../musicas/campos-musica';
@@ -7,7 +7,7 @@ import { EscolherOndeVer, ROTULO_DE_ONDE, useOndeVer } from './acorde-andando';
 import { nomeNota } from './avaliacao';
 import { poseNoTeclado } from './em-3d/pose-no-teclado';
 import { Teclado3D } from './em-3d/teclado-3d';
-import { CABEM, quadroDaMelodia } from './melodia-cantada';
+import { CABEM, comORitmo, type Melodia, type NoTempo, quadroDaMelodia } from './melodia-cantada';
 import { LugaresNoBraco, TrechoNoInstrumento } from './no-instrumento';
 import type { OndeVer } from './onde-ver';
 import { Tecladinho } from './tecladinho';
@@ -44,27 +44,32 @@ function Desenhado({ nota, onde, aoTocar, nome }: { nota: number; onde: Exclude<
   );
 }
 
-/** Notas de cantar, uma de cada vez, no instrumento que a pessoa escolher. */
-export function CantoNoInstrumento({ notas, titulo, nome = nomeNota }: { notas: number[]; titulo: string; nome?: (nota: number) => string }) {
+/** Notas de cantar, uma de cada vez, no instrumento que a pessoa escolher. Sem `ritmo`, todas duram o mesmo. */
+export function CantoNoInstrumento({ notas, ritmo, titulo, nome = nomeNota }: { notas: number[]; ritmo?: NoTempo[]; titulo: string; nome?: (nota: number) => string }) {
   const [daPessoa, escolher] = useOndeVer();
   const onde = daPessoa === 'nome' ? 'teclado' : daPessoa;
-  const quadro = useMemo(() => quadroDaMelodia(notas, onde), [notas, onde]);
+  const quadro = useMemo(() => {
+    const q = quadroDaMelodia(notas, onde);
+    return q && ritmo ? comORitmo(q, ritmo) : q;
+  }, [notas, ritmo, onde]);
   return (
     <>
       <Pilulas valor={onde} aoEscolher={escolher} opcoes={(['violao', 'baixo', 'teclado'] as const).map((o) => ({ valor: o, rotulo: ROTULO_DE_ONDE[o] }))} />
-      {quadro ? <TrechoNoInstrumento key={`${onde} ${notas.join()}`} quadro={quadro} nome={nome} titulo={titulo} /> : <Texto>Essa melodia vai do muito grave ao muito agudo e não cabe neste instrumento.</Texto>}
+      {quadro ? <TrechoNoInstrumento key={`${onde} ${notas.join()} ${!!ritmo}`} quadro={quadro} nome={nome} titulo={titulo} /> : <Texto>Essa melodia vai do muito grave ao muito agudo e não cabe neste instrumento.</Texto>}
     </>
   );
 }
 
 /** O que se cantou, nota por nota, para tocar no instrumento da pessoa. */
-export function MelodiaNoInstrumento({ notas, aoTirarUltima }: { notas: number[]; aoTirarUltima: () => void }) {
+export function MelodiaNoInstrumento({ melodia: { notas, ritmo }, aoTirarUltima }: { melodia: Melodia; aoTirarUltima: () => void }) {
+  const [noRitmo, setNoRitmo] = useState(true);
   return (
     <Cartao titulo="A melodia que você cantou">
       <Texto forte>{notas.map(nomeNota).join('  ')}</Texto>
-      <Texto suave>{`São as notas em que a sua voz parou, sem o ritmo.${notas.length >= CABEM ? ` Cabem ${CABEM}: cante um pedaço de cada vez.` : ''}`}</Texto>
+      <Texto suave>{`São as notas em que a sua voz parou. As muito rápidas ficam de fora.${notas.length >= CABEM ? ` Cabem ${CABEM}: cante um pedaço de cada vez.` : ''}`}</Texto>
       <Fila><Acao titulo="Tirar a última" aoTocar={aoTirarUltima} /></Fila>
-      <CantoNoInstrumento notas={notas} titulo="Ouvir a melodia" />
+      <Pilulas valor={noRitmo ? 'ritmo' : 'iguais'} aoEscolher={(v) => setNoRitmo(v === 'ritmo')} opcoes={[{ valor: 'ritmo', rotulo: 'No ritmo que cantei' }, { valor: 'iguais', rotulo: 'Uma nota por vez' }]} />
+      <CantoNoInstrumento notas={notas} ritmo={noRitmo ? ritmo : undefined} titulo="Ouvir a melodia" />
     </Cartao>
   );
 }
