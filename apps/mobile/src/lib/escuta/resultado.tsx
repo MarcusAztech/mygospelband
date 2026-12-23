@@ -9,11 +9,11 @@ import { SoloNoInstrumento } from '../ensino/ver-solo';
 import { Acao, Aviso, Fila, Rotulo } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes, raio } from '../tema';
-import { acordesDeAgora, instrumentosDaMusica, linhasDaParte, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm } from './contas';
+import { acordesDeAgora, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm } from './contas';
 import type { Faixas } from './ouvinte';
+import { type Som, useSom } from './usar-som';
 import { useTocador } from './usar-tocador';
 
-type Som = 'tudo' | Instrumento;
 const VELOCIDADES = [1, 0.85, 0.7, 0.5];
 
 /** O que o app entendeu da gravação: tom, acordes na hora, partes e solos. Tudo aqui é palpite para a pessoa conferir. */
@@ -25,7 +25,8 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
 }) {
   const [som, setSom] = useState<Som>('tudo');
   const daMusica = useMemo(() => instrumentosDaMusica(a.partes), [a.partes]);
-  const tocador = useTocador(som === 'tudo' || !faixas ? gravacao : faixas[som]);
+  const { blob, preparando, falhou } = useSom(gravacao, faixas, som);
+  const tocador = useTocador(blob);
   const { agora, depois } = acordesDeAgora(a, tocador.agora);
   const qual = trechoEm(a.partes, tocador.agora);
   // Antes do primeiro compasso, a parte da vez já é a primeira.
@@ -57,8 +58,16 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
         {!!(agora || depois) && <AcordeAndando acorde={agora || depois} tocando={tocador.tocando} />}
         {faixas && (
           <>
-            <Rotulo>O que tocar</Rotulo>
-            <Pilulas<Som> valor={som} aoEscolher={setSom} opcoes={[{ valor: 'tudo', rotulo: 'A música' }, ...daMusica.map((k) => ({ valor: k as Som, rotulo: NOME_DO_INSTRUMENTO[k] }))]} />
+            <Rotulo>O que ouvir</Rotulo>
+            <Pilulas<Som> valor={som} aoEscolher={setSom} opcoes={[{ valor: 'tudo', rotulo: 'A música' }, ...daMusica.map((k) => ({ valor: `so-${k}` as Som, rotulo: NOME_DO_INSTRUMENTO[k] }))]} />
+            {daMusica.length > 1 && (
+              <>
+                <Rotulo>Tirar um, para você fazer a parte dele</Rotulo>
+                <Pilulas<Som> valor={som} aoEscolher={(s) => setSom(s === som ? 'tudo' : s)} opcoes={daMusica.map((k) => ({ valor: `sem-${k}` as Som, rotulo: `Sem ${NA_FRASE[k]}` }))} />
+              </>
+            )}
+            {preparando && <Texto suave>Tirando o instrumento da música…</Texto>}
+            {falhou && <Aviso>Não consegui tirar o instrumento. Faltou memória neste aparelho.</Aviso>}
           </>
         )}
         <Botao titulo={tocador.tocando ? 'Parar' : 'Tocar e acompanhar'} onPress={tocador.alternar} />

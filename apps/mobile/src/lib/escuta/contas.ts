@@ -6,7 +6,7 @@ import type { Analise, Instrumento, Parte } from '@mgb/escuta';
 type Compasso = (typeof COMPASSOS)[number];
 
 export const NOME_DO_INSTRUMENTO: Record<Instrumento, string> = { voz: 'Voz', bateria: 'Bateria', baixo: 'Baixo', outros: 'Guitarra, violão e teclado' };
-const NA_FRASE: Record<Instrumento, string> = { voz: 'voz', bateria: 'bateria', baixo: 'baixo', outros: 'guitarra, violão ou teclado' };
+export const NA_FRASE: Record<Instrumento, string> = { voz: 'voz', bateria: 'bateria', baixo: 'baixo', outros: 'guitarra, violão ou teclado' };
 /** Abaixo disso, o instrumento quase não aparece na parte. */
 const TOCA = 0.25;
 
