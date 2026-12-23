@@ -1,5 +1,5 @@
 /** O cabeçalho das faixas que a escuta grava (packages/escuta/src/wav.ts): um canal, 16 bits. */
-const CABECA = 44;
+export const CABECA = 44;
 
 /** Várias faixas da mesma música numa só, do mesmo tamanho e no mesmo formato. Somar antes evita vários tocadores fora de tempo. */
 export function somar(faixas: ArrayBuffer[]): ArrayBuffer {

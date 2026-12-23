@@ -1,7 +1,7 @@
 import type { Etapa } from '@mgb/escuta';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { api } from '@/lib/api';
 import { donoDe } from '@/lib/banda/guarda-faixas';
@@ -13,6 +13,7 @@ import { TocarOQueOuvi } from '@/lib/ensino/tocar-o-que-ouvi';
 import { Aproveitar } from '@/lib/escuta/aproveitar';
 import { manterNomes, minutosQueFaltam, renomear, temposDoCompasso } from '@/lib/escuta/contas';
 import { esquecerEscuta, esquecerFaixasDaEscuta, guardarEscuta, guardarFaixasDaEscuta, lerEscuta, lerFaixasDaEscuta } from '@/lib/escuta/guarda-escuta';
+import { noTom } from '@/lib/escuta/outro-tom';
 import { criarOuvinte, daParaOuvir, daParaSeparar, PAROU, type Faixas, type Ouvinte } from '@/lib/escuta/ouvinte';
 import { Resultado } from '@/lib/escuta/resultado';
 import { useIgreja } from '@/lib/igreja-atual';
@@ -57,6 +58,7 @@ export default function OuvirMusica() {
   const [erro, setErro] = useState<string | null>(null);
   const [escuta, setEscuta] = useState<Escuta | null>(null);
   const ouvinte = useRef<Ouvinte | null>(null);
+  const [subir, setSubir] = useState(0);
   const [podeRefazer, setPodeRefazer] = useState(false);
   useEffect(() => () => ouvinte.current?.fechar(), []);
   useEffect(() => {
@@ -80,6 +82,7 @@ export default function OuvirMusica() {
     setErro(null);
     setEscuta(null);
     setPodeRefazer(false);
+    if (!antes) setSubir(0);
     ouvinte.current?.fechar();
     const o = ouvinte.current = criarOuvinte((etapa, feito) => setAndando((a) => ({ etapa, feito, desde: a?.etapa === etapa ? a.desde : Date.now() })));
     setAndando({ etapa: 'baixar', feito: 0, desde: Date.now() });
@@ -102,6 +105,7 @@ export default function OuvirMusica() {
     ouvinte.current?.montar(pedido).then((r) => escuta && guardar({ ...escuta, analise: r.analise }), (e: Error) => setErro(e.message));
   };
   const escolher = () => { setErro(null); void escolherArquivo('audio/*', async (f) => f).then((f) => f && setArquivo(f)); };
+  const noTomDaPessoa = useMemo(() => escuta && noTom(escuta.analise, subir), [escuta, subir]);
   const faltam = andando && minutosQueFaltam(andando.feito, Date.now() - andando.desde);
   const separa = Platform.OS === 'web' && daParaSeparar();
 
@@ -152,9 +156,9 @@ export default function OuvirMusica() {
       {escuta && !andando && (
         <>
           <Texto suave>É um rascunho feito pelo app, e ele erra. Confira de ouvido antes de passar para a banda.</Texto>
-          <Resultado key={escuta.nome} analise={escuta.analise} gravacao={escuta.gravacao} faixas={escuta.faixas} aoRefazer={podeRefazer ? refazer : null}
+          <Resultado key={escuta.nome} analise={escuta.analise} gravacao={escuta.gravacao} faixas={escuta.faixas} subir={subir} aoSubir={setSubir} tomDaIgreja={versao?.tom ?? null} aoRefazer={podeRefazer ? refazer : null}
             aoRenomear={(qual, nome) => guardar({ ...escuta, analise: { ...escuta.analise, partes: renomear(escuta.analise.partes, qual, nome) } })} />
-          <TocarOQueOuvi musica={escuta.analise} />
+          <TocarOQueOuvi musica={noTomDaPessoa!} />
           <Aproveitar analise={escuta.analise} faixas={escuta.faixas} alvo={alvo} nome={escuta.nome} />
         </>
       )}

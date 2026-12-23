@@ -1,6 +1,7 @@
-import { INSTRUMENTOS, type Instrumento } from '@mgb/escuta';
-import { useEffect, useState } from 'react';
-import { somar } from './mistura';
+import { emMono, gravarWav, HERTZ_DA_GRAVACAO, INSTRUMENTOS, type Instrumento } from '@mgb/escuta';
+import { useEffect, useRef, useState } from 'react';
+import { CABECA, somar } from './mistura';
+import { cabecaNoTom } from './outro-tom';
 import type { Faixas } from './ouvinte';
 
 /** A música, um instrumento sozinho ou a música sem ele. */
@@ -22,4 +23,38 @@ export function useSom(gravacao: Blob, faixas: Faixas | null, som: Som): { blob:
   if (!fora) return { blob: faixas[som.slice(3) as Instrumento], preparando: false, falhou: false };
   const pronta = mistura?.som === som && mistura.de === faixas ? mistura : null;
   return { blob: pronta?.blob ?? gravacao, preparando: !pronta, falhou: pronta?.blob === null };
+}
+
+/** A gravação chega em MP3 e outros formatos. Vira um WAV como o das faixas, num canal só. */
+async function abrirEmWav(gravacao: Blob): Promise<Blob> {
+  const som = await new OfflineAudioContext(1, 1, HERTZ_DA_GRAVACAO).decodeAudioData(await gravacao.arrayBuffer());
+  const canais = Array.from({ length: som.numberOfChannels }, (_, c) => som.getChannelData(c));
+  return new Blob([gravarWav(emMono(canais), HERTZ_DA_GRAVACAO)], { type: 'audio/wav' });
+}
+
+/** O mesmo som em outro tom. Enquanto não fica pronto, segue no tom da gravação, e `semitons` é o do que está tocando. */
+export function useNoTom(som: Blob, gravacao: Blob, semitons: number): { blob: Blob; razao: number; semitons: number; preparando: boolean; falhou: boolean } {
+  const aberta = useRef<{ de: Blob; wav: Promise<Blob> } | null>(null);
+  const [pronto, setPronto] = useState<{ de: Blob; semitons: number; blob: Blob | null; razao: number } | null>(null);
+  useEffect(() => {
+    if (!semitons) return;
+    let vale = true;
+    const abrir = () => {
+      if (som !== gravacao) return Promise.resolve(som);
+      if (aberta.current?.de !== som) aberta.current = { de: som, wav: abrirEmWav(som) };
+      return aberta.current.wav;
+    };
+    void (async () => {
+      const wav = await abrir();
+      const { cabeca, razao } = cabecaNoTom(await wav.slice(0, CABECA).arrayBuffer(), semitons);
+      if (vale) setPronto({ de: som, semitons, razao, blob: new Blob([cabeca, wav.slice(CABECA)], { type: 'audio/wav' }) });
+    })().catch(() => {
+      aberta.current = null;
+      if (vale) setPronto({ de: som, semitons, razao: 1, blob: null });
+    });
+    return () => { vale = false; };
+  }, [som, gravacao, semitons]);
+  const este = semitons && pronto?.de === som && pronto.semitons === semitons ? pronto : null;
+  if (este?.blob) return { blob: este.blob, razao: este.razao, semitons, preparando: false, falhou: false };
+  return { blob: som, razao: 1, semitons: 0, preparando: semitons !== 0 && !este, falhou: !!este };
 }
