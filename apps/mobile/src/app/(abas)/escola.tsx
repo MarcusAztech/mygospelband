@@ -11,6 +11,7 @@ import { aulasQueFaltam } from '@/lib/ensino/adiantar-estudo';
 import { AulasIndicadasParaMim } from '@/lib/ensino/aulas-indicadas';
 import { BuscaNaEscola } from '@/lib/ensino/busca-na-escola';
 import { ImprimirTrilha } from '@/lib/ensino/imprimir-trilha';
+import { CartaoFerramentas } from '@/lib/ensino/cartao-ferramentas';
 import { CartaoRevisao } from '@/lib/ensino/cartao-revisao';
 import { CartaoTreinosRapidos } from '@/lib/ensino/cartao-treinos-rapidos';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
@@ -49,17 +50,7 @@ export default function Escola() {
       <CartaoRevisao />
       {trilhas.data && <BuscaNaEscola trilhas={trilhas.data.itens} porAula={porAula} meus={niveis.map((n) => n.instrumento)} comLogin={!!token} />}
       <CartaoTreinosRapidos />
-      <Cartao titulo="Ferramentas">
-        <Texto>Afine, acerte o andamento, deixe um fundo tocando e veja como se faz um acorde a qualquer hora, sem abrir aula.</Texto>
-        <Botao secundario titulo="Afinador, metrônomo e fundo" onPress={() => router.push('/ferramentas')} />
-        <Botao secundario titulo="Acordes" onPress={() => router.push('/acordes')} />
-        <Botao secundario titulo="Exercícios de dedo, nas cordas e no teclado" onPress={() => router.push('/dedos')} />
-        <Botao secundario titulo="Exercícios de mão, na bateria" onPress={() => router.push('/maos')} />
-        <Botao secundario titulo="Linha de baixo para os seus acordes" onPress={() => router.push('/linha-de-baixo')} />
-        <Botao secundario titulo="Viradas da bateria" onPress={() => router.push('/viradas')} />
-        <Botao secundario titulo="Respirar para cantar" onPress={() => router.push('/respirar')} />
-        <Botao secundario titulo="Ver a minha voz" onPress={() => router.push('/ver-voz')} />
-      </Cartao>
+      {(!token || !progresso.isPending) && <CartaoFerramentas meus={niveis.map((n) => n.instrumento)} />}
       <Cartao titulo="Dicionário do músico">
         <Texto>Pestana, inversão, contratempo: o que cada palavra quer dizer, com exemplo para ouvir.</Texto>
         <Botao secundario titulo="Abrir o dicionário" onPress={() => router.push('/dicionario')} />
