@@ -20,6 +20,7 @@ const linha = (acordes: string, estilo: EstiloDaLinha, motivo: string): Ferramen
 const duasMaos = (acordes: string, jeito: JeitoDoTeclado, motivo: string): FerramentaDaAula => ({
   titulo: 'Ver as duas mãos em outros acordes', motivo, rota: { pathname: '/acompanhar-no-teclado', params: { acordes, jeito } },
 });
+const apoio = (acordes: string, motivo: string): FerramentaDaAula => ({ titulo: 'Ver três vozes para uns acordes', motivo, rota: { pathname: '/vozes-de-apoio', params: { acordes } } });
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
   titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
@@ -37,6 +38,9 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'voz-1-2': verVoz('A linha mostra se cada nota chegou no lugar.'),
   'voz-3-1': verVoz('A linha mostra se a sua nota fica parada.'),
   'voz-6-1': verVoz('Meio tom ou um tom: na linha dá para ver a diferença.'),
+  'voz-5-1': apoio('C G Am F', 'Troque os acordes pelos da sua música e veja a nota de cada voz.'),
+  'voz-6-4': apoio('C F G C', 'As três vozes em outros acordes, com a banda junto.'),
+  'voz-7-4': apoio('G D Em C', 'Tire a sua voz e cante com as outras duas.'),
   'voz-4-3': respirar('Frase comprida pede ar até o fim.'),
   'voz-5-4': respirar('Segurar o fim da frase é questão de fôlego.'),
   'teclado-1-2': dedos('teclado', 'cinco', 'As mesmas cinco notas, com o andamento que você escolher.'),
