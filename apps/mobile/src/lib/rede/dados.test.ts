@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { comoToca, fraseDaVez, noMapa, proximosNaRede, recursos, situacaoDoConvite } from './dados';
+
+const sem = (t: string | null) => t?.replace(/\u00a0/g, ' ');
+
+describe('rede de músicos', () => {
+  it('diz como a pessoa toca', () => {
+    expect(comoToca({ aceita: 'voluntario', cacheMinimoCentavos: null })).toBe('Toca como voluntário');
+    expect(sem(comoToca({ aceita: 'os_dois', cacheMinimoCentavos: 150_00 }))).toMatch(/^Toca como voluntário ou com cachê a partir de R\$ 150/);
+    expect(comoToca({ aceita: 'cache', cacheMinimoCentavos: null })).toBe('Toca com cachê a combinar');
+    expect(recursos({ veiculo: false, instrumentoProprio: false })).toBeNull();
+  });
+  it('mostra de quem é a vez', () => {
+    expect(situacaoDoConvite({ situacao: 'aberto', minhaVez: true }).rotulo).toBe('Falta você responder');
+    const c = { situacao: 'aberto', minhaVez: true, valorCentavos: 200_00 } as const;
+    expect(sem(fraseDaVez({ ...c, sentido: 'recebido' }, 'Ana S.'))).toMatch(/^Ana S\. oferece R\$ 200/);
+    expect(sem(fraseDaVez({ ...c, sentido: 'enviado' }, 'Ana S.'))).toMatch(/^Ana S\. pede cachê de R\$ 200/);
+    expect(fraseDaVez({ ...c, situacao: 'aceito', sentido: 'enviado' }, 'Ana S.')).toBeNull();
+  });
+  it('no Hoje, só o que espera resposta minha ou vai acontecer', () => {
+    const c = (situacao: string, minhaVez: boolean, quando: string) => ({ situacao, minhaVez, quando }) as never;
+    const itens = [c('aberto', true, '2027-01-02'), c('aberto', false, '2027-01-02'), c('aceito', false, '2027-01-02'), c('aceito', false, '2026-01-02')];
+    expect(proximosNaRede(itens, new Date('2026-12-23'))).toHaveLength(2);
+  });
+  it('no mapa, quem está mais longe fica mais longe do centro e ninguém sai dele', () => {
+    const [a, b, c] = noMapa([{ ateKm: 2 }, { ateKm: 25 }, { ateKm: 50 }], 25).map((p) => Math.hypot(p.x, p.y));
+    expect(a!).toBeLessThan(b!);
+    expect(c!).toBeLessThanOrEqual(0.901);
+  });
+});

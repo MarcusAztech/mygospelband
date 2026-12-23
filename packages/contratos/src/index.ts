@@ -1132,3 +1132,4 @@ export * from './lixeira.js';
 export * from './caderno.js';
 export * from './pontos-da-pratica.js';
 export * from './palavras.js';
+export * from './rede.js';

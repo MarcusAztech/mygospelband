@@ -57,7 +57,7 @@ import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { CompassoBatida, InstrumentoBatida, InstrumentoEnsino, InstrumentoEscala, Mes, MINIMO_TRECHO_LETRA, TipoEscala, TomEscolhido } from '@mgb/contratos';
+import { BuscarMusicos, CompassoBatida, Instrumento, InstrumentoBatida, InstrumentoEnsino, InstrumentoEscala, Mes, MINIMO_TRECHO_LETRA, nomeDaCidade, TipoEscala, TomEscolhido } from '@mgb/contratos';
 import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
@@ -70,6 +70,8 @@ import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
 import { equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
+import { acessoARede, buscarMusicos, listarConvites } from '../servicos/rede.js';
+import { buscarCidades } from '../conteudo/cidades.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
@@ -1061,6 +1063,32 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
     return resposta({ termo, itens: r.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, quando: m.criadoEm })) });
   });
+
+  servidor.registerTool('rede_musicos_buscar', {
+    title: 'Buscar músicos por perto',
+    description: 'Músicos maiores de 18 que se mostraram na rede, do mais perto para o mais longe, com instrumento, cachê mínimo e distância em faixas (nunca o endereço). Diga a cidade; se houver mais de uma com o nome, junte a sigla do estado. Só leitura: o convite sai pelo app.',
+    inputSchema: {
+      cidade: z.string().trim().min(2).max(80).describe('Cidade, com a sigla do estado se precisar: "Campinas SP"'),
+      raioKm: z.number().int().min(5).max(200).default(25),
+      instrumento: Instrumento.optional(),
+      aceita: z.enum(['voluntario', 'cache']).optional().describe('Só quem toca como voluntário ou só quem aceita cachê'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ cidade, ...filtros }) => {
+    const achada = buscarCidades(cidade)[0];
+    if (!achada) return { isError: true, content: [{ type: 'text' as const, text: 'Não encontrei essa cidade.' }] };
+    const r = await comContexto(banco, { usuarioId }, async (tx) => (await acessoARede(tx) === 'liberado'
+      ? buscarMusicos(tx, BuscarMusicos.parse({ onde: { cidadeId: achada.id }, ...filtros })) : null));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'A rede é para maiores de 18. Confira a sua situação no app, em Rede de músicos.' }] };
+    return resposta({ cidade: nomeDaCidade(achada), ...r });
+  });
+
+  servidor.registerTool('rede_convites_ver', {
+    title: 'Ver os meus convites da rede de músicos',
+    description: 'Convites que a conta mandou e recebeu para tocar, com data, local, valor combinado, situação e de quem é a vez. Só leitura: para responder ou conversar, use o app.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta({ itens: await comContexto(banco, { usuarioId }, (tx) => listarConvites(tx, usuarioId)) }));
 
   servidor.registerTool('denuncias_listar', {
     title: 'Ver as mensagens denunciadas (liderança)',

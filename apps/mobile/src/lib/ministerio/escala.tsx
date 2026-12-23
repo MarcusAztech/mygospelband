@@ -3,6 +3,7 @@ import { horaCurta } from './cheguei';
 import { resumoDaChegada } from './chegada-resumo';
 import { ChamarParaVagas } from './vagas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
@@ -13,7 +14,7 @@ import { useIgreja } from '../igreja-atual';
 import { FUNCOES, FUNCOES_TECNICAS, funcaoLivre, IconeInstrumento } from '../instrumentos';
 import { SeletorTom } from '../seletor-tom';
 import { cores, espaco, fontes, raio } from '../tema';
-import { FUNCAO_DO_INSTRUMENTO, type InstrumentoApi } from './cores';
+import { FUNCAO_DO_INSTRUMENTO, INSTRUMENTO_DA_FUNCAO, type InstrumentoApi } from './cores';
 import { EquipesNoCulto } from './equipes';
 import { ModoDaEscala, PublicarRascunho } from './rascunho';
 import { Marcar } from './repetir-culto';
@@ -130,6 +131,7 @@ function Pessoa({ nome, avatar, ativa, escalada, naoPode, aoEscolher }: {
  */
 export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igrejaId: string; token: string }) {
   const cliente = useQueryClient();
+  const router = useRouter();
   const membros = useQuery({ queryKey: ['membros', igrejaId], queryFn: () => api.membros(token, igrejaId) });
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token, igrejaId) });
   const ministerio = ministerios.data?.itens.find((m) => m.id === culto.ministerioId);
@@ -419,7 +421,13 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
       )}
 
       {!deFora ? (
-        <Botao secundario titulo="Chamar alguém de fora" onPress={() => setDeFora(true)} />
+        <>
+          <Botao secundario titulo="Chamar alguém de fora" onPress={() => setDeFora(true)} />
+          {futuro && lider && (
+            <Botao secundario titulo="Procurar na rede de músicos"
+              onPress={() => router.push({ pathname: '/rede', params: { cultoId: culto.id, igrejaId, instrumento: INSTRUMENTO_DA_FUNCAO[faltam[0]?.funcao ?? ''] ?? '' } })} />
+          )}
+        </>
       ) : (
         <View style={estilos.escolha}>
           <Texto forte>Alguém de fora da igreja</Texto>

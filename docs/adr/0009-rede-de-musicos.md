@@ -1,0 +1,32 @@
+# ADR 0009: rede de músicos por perto, com cachê combinado entre as pessoas
+
+- Situação: aceita (23/12/2026)
+
+## Contexto
+
+O Marcus pediu uma rede de músicos com busca por perto e cachê: a igreja acha quem toca, e quem toca acha igreja.
+É a primeira parte do app que liga pessoas de igrejas diferentes, então o isolamento por igreja não basta.
+
+## Decisão
+
+- **Só maiores de 18 anos, dos dois lados.** A data de nascimento é dita uma vez e não aparece para ninguém.
+- **O dinheiro não passa pelo app.** O cachê é combinado no convite (com contraproposta) e pago direto. A taxa por
+  contratação (R$ 10 no Individual até R$ 2 no Enterprise, 10% sem assinatura, nada no voluntário) só é calculada e
+  mostrada a quem contrata, com `cobrada: false`. Cobrar depende da cobrança real estar ligada.
+- **Lugar.** A cidade vem de uma lista no código (IBGE, 5.571 municípios), sem serviço de mapa. Quem quiser, no
+  navegador, manda onde está; o servidor arredonda para um quadrado de uns 2 km antes de guardar e nunca devolve. A
+  distância sai em faixas. No desenho em anéis a direção é sorteada. Quem insistir em buscar de vários pontos chega, no
+  máximo, ao quadrado.
+- **O que um estranho vê** sai só de funções do banco: "Ana S.", instrumento, cidade, faixa, texto do perfil. Nome
+  inteiro e WhatsApp só depois do aceite.
+- **Conversa só dentro de um convite**, com até 3 mensagens antes da primeira resposta e até 15 convites em aberto.
+- **Bloquear, denunciar e suspender desde o começo.** A denúncia leva cópia do perfil e da conversa para os revisores,
+  porque nenhuma liderança de igreja responde por gente de fora.
+- **Convite de um encontro** só pela liderança. O aceite põe a pessoa na escala como convidada, já confirmada; tirar da
+  escala, cancelar o encontro ou desistir desfaz os dois lados, e mudar a data avisa quem aceitou.
+
+## Consequências
+
+- Idade e perfil são declarados: o app não confere documento nem antecedentes, e os termos dizem isso.
+- No aplicativo nativo a busca é só pela cidade, para não pedir permissão de localização por enquanto.
+- Faltam avaliações dos dois lados e o pedido aberto ("preciso de um baterista domingo").

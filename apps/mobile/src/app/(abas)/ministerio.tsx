@@ -175,6 +175,7 @@ export default function Ministerio() {
           { titulo: 'Igreja', itens: [
             { icone: '💬', rotulo: 'Conversas', rota: '/conversas' },
             { icone: '📌', rotulo: 'Mural de recados', rota: '/recados' },
+            { icone: '🤝', rotulo: 'Rede de músicos', rota: '/rede' },
             { icone: '📆', rotulo: 'Agenda no calendário', rota: '/agenda-igreja' },
             ...(lider ? [
               ...(Platform.OS === 'web' ? [{ icone: '🖥️', rotulo: 'Painel para tela grande', rota: '/painel' }] : []),
