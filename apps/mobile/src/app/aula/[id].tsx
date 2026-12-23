@@ -16,6 +16,7 @@ import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { comparaComMelhor, jaFezEstaAula } from '@/lib/ensino/melhor-nota';
 import { ferramentaDaAula } from '@/lib/ensino/ferramenta-da-aula';
 import { faltaNoModulo, moduloDaAula } from '@/lib/ensino/modulo-inteiro';
+import { NoInstrumento } from '@/lib/ensino/no-instrumento';
 import { OuvirTexto } from '@/lib/ensino/ouvir-texto';
 import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
 import { FirmarAula, SeguirTreino } from '@/lib/ensino/treino-de-hoje';
@@ -116,6 +117,7 @@ export default function TelaAula() {
               </Cartao>
               <TicoDiz humor="sorrindo">{aula.data.dica}</TicoDiz>
               <OuvirTexto key={id} partes={[...aula.data.teoria, aula.data.dica]} />
+              <NoInstrumento key={`desenho-${id}`} exercicios={aula.data.exercicios} />
               {parada && <Botao titulo={`Continuar do exercício ${parada.etapa + 1}`} onPress={() => continuar(parada)} />}
               <Botao secundario={!!parada} titulo={parada ? 'Começar do início' : 'Bora praticar'} onPress={() => setEtapa(0)} />
               <AnotacaoDaAula aulaId={id} titulo={aula.data.titulo} />

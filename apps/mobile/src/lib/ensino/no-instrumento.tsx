@@ -1,0 +1,87 @@
+import type { Exercicio } from '@mgb/contratos';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Botao } from '../campos';
+import { Cartao, Texto } from '../componentes';
+import { AFINACAO_VIOLAO } from '../musicas/acorde';
+import { Aviso } from '../musicas/campos-musica';
+import { NoViolao } from '../musicas/ver-acorde';
+import { Pilulas } from '../pilulas';
+import { quadrosDaAula, type Quadro } from './aula-no-instrumento';
+import { nomeNaAula, notaDaCorda } from './avaliacao';
+import { Braco, casasPara } from './braco';
+import { Instrumento3D } from './em-3d/instrumento-3d';
+import { poseDasNotas } from './em-3d/pose';
+import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
+import { Grade } from './exercicios-golpes';
+import { tocarNota } from './som';
+import { Tecladinho } from './tecladinho';
+import { tocarBatida } from './tocar-batida';
+import { VirarBraco } from './virar-braco';
+
+const nada = () => undefined;
+const tocar = (nota: number) => { tocarNota(nota, 1); };
+
+/** Antes de praticar: o que a explicação diz, no desenho do instrumento, para ver, tocar e ouvir. */
+export function NoInstrumento({ exercicios }: { exercicios: Exercicio[] }) {
+  const quadros = useMemo(() => quadrosDaAula(exercicios), [exercicios]);
+  const [qual, setQual] = useState(0);
+  const [soou, setSoou] = useState(0);
+  const [tocando, setTocando] = useState(false);
+  const [semSom, setSemSom] = useState(false);
+  const calar = useRef<(() => void) | null>(null);
+  const parar = useCallback(() => { calar.current?.(); calar.current = null; setTocando(false); }, []);
+  // Quem sai para praticar não leva o som junto.
+  useEffect(() => () => calar.current?.(), []);
+  const quadro = quadros[qual];
+  if (!quadro) return null;
+
+  const ouvir = () => {
+    calar.current = tocarBatida(quadro.sons, parar);
+    setSemSom(!calar.current);
+    if (!calar.current) return;
+    setTocando(true);
+    setSoou((n) => n + 1);
+  };
+  return (
+    <Cartao titulo="No instrumento">
+      {quadros.length > 1 && <Pilulas opcoes={quadros.map((q, i) => ({ valor: String(i), rotulo: q.rotulo }))} valor={String(qual)} aoEscolher={(i) => { parar(); setSoou(0); setQual(Number(i)); }} />}
+      <Desenhado key={qual} quadro={quadro} soou={soou} />
+      <Botao secundario titulo={tocando ? 'Parar' : 'Ouvir como soa'} onPress={tocando ? parar : ouvir} />
+      {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+    </Cartao>
+  );
+}
+
+function Desenhado({ quadro: { desenho: d }, soou }: { quadro: Quadro; soou: number }) {
+  if (d.tipo === 'teclas') {
+    return (
+      <>
+        <Tecladinho notas={d.notas} alvo={d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" />
+        <Texto suave>{`${[...new Set(d.notas.map(nomeNaAula))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
+      </>
+    );
+  }
+  if (d.tipo === 'forma') return <AcordeNoBraco forma={d.casas} soou={soou} />;
+  if (d.tipo === 'grade') return <Grade ex={d.ex} compasso={d.compasso} passo={null} />;
+  return <NotasNoBraco {...d} soou={soou} />;
+}
+
+function AcordeNoBraco({ forma, soou }: { forma: (number | null)[]; soou: number }) {
+  const instrumento = useInstrumentoDaTela(AFINACAO_VIOLAO);
+  return <NoViolao instrumento={instrumento === 'guitarra' ? 'guitarra' : 'violao'} forma={forma} aoTocar={tocar} nome={nomeNaAula} soou={soou} />;
+}
+
+function NotasNoBraco({ afinacao, posicoes, soou }: { afinacao: number[]; posicoes: { corda: number; casa: number }[]; soou: number }) {
+  const instrumento = useInstrumentoDaTela(afinacao);
+  const apertadas = posicoes.map((p) => p.casa).filter((c) => c > 0);
+  const marcas = posicoes.map((p) => ({ ...p, texto: nomeNaAula(notaDaCorda(afinacao, p.corda, p.casa)) }));
+  return (
+    <>
+      <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={tocar} soou={soou || null} pose={poseDasNotas(marcas, apertadas.length ? Math.min(...apertadas) : 1, false)}>
+        <Braco afinacao={afinacao} casas={casasPara(posicoes)} alvo={posicoes} acertadas={[]} errada={null} aoTocar={tocar} nome={nomeNaAula} acesa={() => 'nota da aula'} />
+      </Instrumento3D>
+      <Texto suave>A corda mais fina fica em cima. Toque no desenho para ouvir.</Texto>
+      <VirarBraco />
+    </>
+  );
+}
