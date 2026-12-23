@@ -93,7 +93,7 @@ describe.skipIf(!temBanco)('escala em rascunho', () => {
     const agenda = new URL((await pedir(ana, 'POST', '/eu/agenda')).json().url as string).pathname;
     const antes = para('ana').length;
     await rodar();
-    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${c}/cobrar`)).json()).toEqual({ avisados: 0, semEmail: [] });
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${c}/cobrar`)).json()).toEqual({ avisados: 0, semEmail: [], noCelular: 0 });
     await pedir(lider, 'PATCH', `/igrejas/${igreja}/cultos/${c}`, { local: 'Salão novo' });
     expect(para('ana')).toHaveLength(antes);
     const mes = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit' }).format(new Date(dia(2)));
