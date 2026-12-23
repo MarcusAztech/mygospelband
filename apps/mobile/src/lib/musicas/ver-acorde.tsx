@@ -81,14 +81,14 @@ export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: b
   );
 }
 
-function NoTeclado({ teclas, aoTocar, nome, soDesenho }: { teclas: number[]; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean }) {
+export function NoTeclado({ teclas, aoTocar, nome, soDesenho }: { teclas: number[]; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean }) {
   const dedos = dedosNasTeclas(teclas);
   const desenho = <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={aoTocar} aoSoltar={nada} nome={nome} dedos={dedos} />;
   return soDesenho ? desenho : <Teclado3D notas={teclas} pose={poseNoTeclado(teclas, dedos)} nome={nome} aoTocar={aoTocar}>{desenho}</Teclado3D>;
 }
 
 /** O baixista não monta o acorde: escolhe entre as notas dele, começando pela que segura a banda. */
-function NoBaixo({ posicoes, baixo, aoTocar, nome, soDesenho }: { posicoes: Posicao[]; baixo: number; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean }) {
+export function NoBaixo({ posicoes, baixo, aoTocar, nome, soDesenho }: { posicoes: Posicao[]; baixo: number; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean }) {
   const desenho = (
       <Braco afinacao={AFINACAO_BAIXO} casas={casasPara(posicoes)} alvo={posicoes} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} tonica={baixo}
         acesa={(nota) => (nota % 12 === baixo ? 'a nota do baixo' : 'nota do acorde')} />
