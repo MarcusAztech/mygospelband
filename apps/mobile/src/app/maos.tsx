@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
@@ -19,7 +19,8 @@ const CLIQUES = 4;
 
 /** Exercícios de mão da bateria: a mão de cada toque, com exemplo e velocidade que sobe. Não pede login, bateria nem internet. */
 export default function TelaMaos() {
-  const [id, setId] = useState(RUDIMENTOS[0]!.id);
+  const { exercicio } = useLocalSearchParams<{ exercicio?: string }>();
+  const [id, setId] = useState((RUDIMENTOS.find((x) => x.id === exercicio) ?? RUDIMENTOS[0]!).id);
   const [comeca, setComeca] = useState<'D' | 'E'>(useCanhoto() ? 'E' : 'D');
   const [ouvir, setOuvir] = useState<'exemplo' | 'pulso'>('exemplo');
   const [bpm, setBpm] = useState(60);
