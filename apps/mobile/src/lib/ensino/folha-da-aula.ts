@@ -5,6 +5,7 @@ import { nomeNaAula } from './avaliacao';
 import { NOME_PECA } from './bateria';
 import { medidaDoExercicio } from './compasso';
 import { dedosDaMao } from './dedo-da-nota';
+import { fraseDosDedos } from './dedos-do-acorde';
 
 /* A aula, ou a trilha, numa página de impressão, em HTML puro. Sem React, para poder testar. */
 
@@ -27,7 +28,10 @@ article{break-before:page;margin-top:2em}.escrever{border-bottom:1px solid #999;
 
 const p = (texto: string, classe = '') => `<p${classe && ` class="${classe}"`}>${seguro(texto)}</p>`;
 const emFila = (notas: number[]) => notas.map(nomeNaAula).join(' · ');
-const doAcorde = (a: { nome: string; notas: number[] }) => p(`${a.nome}: ${emFila(a.notas)}`, 'notas');
+const doAcorde = (a: { nome: string; notas: number[] }) => {
+  const dedos = fraseDosDedos(a.notas);
+  return p(`${a.nome}: ${emFila(a.notas)}`, 'notas') + (dedos ? p(dedos, 'suave') : '');
+};
 const semRepetir = <T extends { nome: string }>(acordes: T[]) => acordes.filter((a, i) => acordes.findIndex((b) => b.nome === a.nome) === i);
 
 /** Uma linha por corda, a mais fina em cima, como nas revistas. */
