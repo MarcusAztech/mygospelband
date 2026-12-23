@@ -11,6 +11,7 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'teclado-1-2': { tipo: 'leitura', motivo: 'As mesmas cinco notas, agora escritas na pauta.' },
   'teclado-1-3': { tipo: 'escalas', motivo: 'Toque a escala de Dó de novo e experimente a de outro tom.' },
   'teclado-1-4': { tipo: 'leitura', motivo: 'As notas graves ficam na clave de fá, a partir do nível normal.' },
+  'teclado-2-1': { tipo: 'palavras', motivo: 'Acorde, cifra, escala: veja se as palavras desta aula ficaram.' },
   'teclado-2-2': { tipo: 'ouvido', motivo: 'Um desses acordes é menor. Veja se você percebe só de ouvir.' },
   'teclado-2-3': { tipo: 'cifra', motivo: 'Você tocou a sequência. Agora descubra uma só de ouvir.' },
   'teclado-2-4': { tipo: 'inversoes', motivo: 'Agora escolha você a ordem das notas, para a mão andar o mínimo.' },
@@ -59,6 +60,7 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
   'voz-7-4': { tipo: 'pulso', motivo: 'Sem a banda, o tempo também é seu. Veja se ele fica firme.' },
 
   'violao-1-3': { tipo: 'leitura', motivo: 'As notas que você achou no braço, agora escritas na pauta.' },
+  'violao-2-1': { tipo: 'palavras', motivo: 'Acorde, casa, abafar: veja se as palavras desta aula ficaram.' },
   'violao-2-2': { tipo: 'trocas', motivo: 'Fazer C e G é metade. A outra metade é trocar sem parar.' },
   'violao-2-3': { tipo: 'trocas', motivo: 'Um minuto entre dois acordes deixa a sequência sem buraco.' },
   'violao-2-4': { tipo: 'trocas', motivo: 'Acorde difícil perde o susto quando a mão chega nele muitas vezes.' },
@@ -84,6 +86,7 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
 
   'guitarra-1-2': { tipo: 'pulso', motivo: 'Aqui o metrônomo some no meio e você continua sozinho.' },
   'guitarra-1-3': { tipo: 'leitura', motivo: 'As notas que você achou no braço, agora escritas na pauta.' },
+  'guitarra-2-1': { tipo: 'palavras', motivo: 'Esta aula trouxe muitas palavras novas. Veja quais ficaram.' },
   'guitarra-2-3': { tipo: 'decorar', motivo: 'Você tocou a sequência olhando. Agora guarde de cabeça os acordes de uma música.' },
   'guitarra-3-1': { tipo: 'batidas', motivo: 'Escolha outra levada e treine no andamento de uma música.' },
   'guitarra-3-2': { tipo: 'escalas', motivo: 'Veja a pentatônica de outros tons no braço.' },
@@ -127,6 +130,7 @@ export const TREINO_DA_AULA: Record<string, TreinoDaAula> = {
 
   'bateria-1-1': { tipo: 'eco', motivo: 'Conte por dentro: ouça um ritmo e responda no compasso seguinte.' },
   'bateria-1-2': { tipo: 'pulso', motivo: 'Se o chimbal é o relógio, veja se ele anda sem o metrônomo.' },
+  'bateria-2-1': { tipo: 'palavras', motivo: 'Bumbo, chimbal, colcheia: veja se as palavras desta aula ficaram.' },
   'bateria-2-2': { tipo: 'batidas', motivo: 'Há outras levadas. Ache a que combina com a música do culto.' },
   'bateria-2-3': { tipo: 'batidas', motivo: 'Treine o bumbo dobrado no andamento de uma música.' },
   'bateria-3-2': { tipo: 'batidas', motivo: 'Há levadas prontas com virada no quarto compasso.' },

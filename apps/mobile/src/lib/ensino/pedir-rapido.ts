@@ -27,6 +27,7 @@ export const PEDIDO_DO_RAPIDO: Record<PraticaLivre, (token: string) => Promise<u
   vozes: (t) => api.cantarEmVozes(t),
   numeros: (t) => api.rodadaNumeros(t),
   aquecer: (t) => api.aquecimento(t, vozAguda() ? 'aguda' : 'grave'),
+  palavras: (t) => api.rodadaPalavras(t),
 };
 
 /** Só os do instrumento da pessoa: os outros ela abre quando tiver internet. */

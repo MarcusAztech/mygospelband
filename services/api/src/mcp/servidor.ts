@@ -40,6 +40,7 @@ import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeCifra } from '../servicos/tirar-cifra.js';
 import { rodadaDeDecorar } from '../servicos/decorar.js';
 import { rodadaDeNumeros } from '../servicos/numeros.js';
+import { rodadaDePalavras } from '../servicos/palavras.js';
 import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
@@ -333,6 +334,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta quatro frases curtas escritas em números (1 é a casa do tom), no nível da conta, na altura da voz dela e nos tons das músicas dos cultos. A rodada se faz no app, com o microfone. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeNumeros(banco, usuarioId)));
+
+  servidor.registerTool('palavras_rodada_ver', {
+    title: 'Ver uma rodada de palavras de músico',
+    description: 'Monta seis explicações do dicionário, sem a palavra, para dizer qual é, no nível da conta e a partir das aulas que ela já fez. A rodada se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDePalavras(banco, usuarioId)));
 
   servidor.registerTool('tonica_rodada_ver', {
     title: 'Ver uma rodada de achar o tom',
