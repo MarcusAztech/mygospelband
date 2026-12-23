@@ -51,7 +51,8 @@ export default function TelaRevisaoRapida() {
     if (item && avaliado) enviar.mutate({ item, avaliado, aparelho: aparelho.current });
     setEtapa(etapa + 1);
   };
-  const convite = revisao.data && conviteDaRevisao(revisao.data);
+  const { data } = revisao;
+  const convite = data && conviteDaRevisao(data);
   const fim = rodada && etapa >= total ? resultadoDaRevisao(rodada, notas.map((n) => notaQueVale(n))) : null;
 
   return (
@@ -60,11 +61,11 @@ export default function TelaRevisaoRapida() {
       {!token && <Cartao titulo="Revisão rápida"><Texto>Entre na sua conta para eu saber o que você já estudou.</Texto><Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} /></Cartao>}
       {!rodada && token && revisao.isPending && <ActivityIndicator />}
       {!rodada && revisao.isError && <Cartao titulo="Revisão rápida"><Aviso>{`Não consegui carregar a revisão. ${revisao.error.message}`}</Aviso><Botao secundario titulo="Tentar de novo" onPress={() => revisao.refetch()} /></Cartao>}
-      {!rodada && revisao.data && (convite ? (
+      {!rodada && data && (convite ? (
         <Cartao titulo="Um exercício de cada">
           <Texto>{convite}</Texto>
           <Texto suave>Os assuntos vêm misturados, como no culto. A melhor nota de cada aula não muda.</Texto>
-          <Botao titulo="Começar" onPress={() => setRodada(revisao.data.itens)} />
+          <Botao titulo="Começar" onPress={() => setRodada(data.itens)} />
         </Cartao>
       ) : (
         <Cartao titulo="Revisão em dia">

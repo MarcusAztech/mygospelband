@@ -31,6 +31,7 @@ interface Partes {
 /** As notas que ainda não chegaram ao servidor. São de uma pessoa só: sair da conta apaga. */
 export function criarFila({ ler, gravar, lerDono, gravarDono, enviar, agora = Date.now, esperaMs = ESPERA_MS }: Partes) {
   let total = 0;
+  let aulas: string[] = [];
   let sessao = 0;
   let enviando: Promise<number> | null = null;
   let vez: Promise<unknown> = Promise.resolve();
@@ -42,10 +43,15 @@ export function criarFila({ ler, gravar, lerDono, gravarDono, enviar, agora = Da
       return Array.isArray(notas) ? notas.filter((n: Nota) => agora() - Date.parse(n?.corpo?.feitoEm) < VALIDADE_MS) : [];
     } catch { return []; }
   };
-  const contar = (n: number) => { if (n !== total) { total = n; olhando.forEach((f) => f()); } };
+  const contar = (notas: Nota[]) => {
+    if (notas.length === total) return;
+    total = notas.length;
+    aulas = notas.flatMap((n) => (n.tipo === 'aula' ? n.ids : []));
+    olhando.forEach((f) => f());
+  };
   /** Uma mudança de cada vez: duas notas juntas não podem apagar uma à outra. */
   const mudar = (como: (notas: Nota[]) => Nota[]) => {
-    const feita = vez.then(async () => { const novas = como(await lerNotas()); await gravar(JSON.stringify(novas)); contar(novas.length); });
+    const feita = vez.then(async () => { const novas = como(await lerNotas()); await gravar(JSON.stringify(novas)); contar(novas); });
     vez = feita.catch(() => undefined);
     return feita;
   };
@@ -80,8 +86,10 @@ export function criarFila({ ler, gravar, lerDono, gravarDono, enviar, agora = Da
 
   return {
     quantas: () => total,
+    /** As aulas com nota ainda no aparelho. É a mesma lista até a fila mudar. */
+    aulasEsperando: () => aulas,
     assinar: (f: () => void) => { olhando.add(f); return () => { olhando.delete(f); }; },
-    abrir: async () => { await vez; contar((await lerNotas()).length); },
+    abrir: async () => { await vez; contar(await lerNotas()); },
     esquecer: async () => { sessao++; await mudar(() => []); await gravarDono(''); },
     /** Quem está na conta agora. Sessão vencida não apaga nada, mas a nota de uma pessoa nunca vai na conta de outra. */
     async deQuem(usuarioId: string) {

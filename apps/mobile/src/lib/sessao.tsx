@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api } from './api';
 import { armazenamento } from './armazenamento';
 import { filaDeNotas } from './ensino/fila-de-notas';
+import { aulaNoMeio } from './ensino/guardar-aula-no-meio';
 import { esquecerRascunhos } from './musicas/guardar-na-aba';
 import { esquecerCapos } from './musicas/usar-capo';
 import { esquecerVistos } from './musicas/usar-vistos';
@@ -38,6 +39,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     await armazenamento.apagar(CHAVE);
     await apagarCopias();
     if (!venceu) await filaDeNotas.esquecer();
+    await aulaNoMeio.apagar();
     esquecerCapos();
     esquecerRascunhos();
     esquecerVistos();

@@ -1,14 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useMemo, useSyncExternalStore } from 'react';
 import { api } from '../api';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { useSessao } from '../sessao';
-import { conviteDaRevisao } from './revisao-rapida';
+import { filaDeNotas } from './fila-de-notas';
+import { conviteDaRevisao, semAsJaRevistas } from './revisao-rapida';
 
 export function useRevisaoRapida() {
   const { token } = useSessao();
-  return useQuery({ queryKey: ['revisao-rapida', token], queryFn: () => api.revisaoRapida(token!), enabled: !!token });
+  const esperando = useSyncExternalStore(filaDeNotas.assinar, filaDeNotas.aulasEsperando, filaDeNotas.aulasEsperando);
+  const consulta = useQuery({ queryKey: ['revisao-rapida', token], queryFn: () => api.revisaoRapida(token!), enabled: !!token });
+  const { data } = consulta;
+  return { ...consulta, data: useMemo(() => data && semAsJaRevistas(data, esperando), [data, esperando]) };
 }
 
 /** Na Escola, só quando três aulas ou mais já passaram do dia de rever. */
