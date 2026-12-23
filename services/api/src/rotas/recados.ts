@@ -4,11 +4,11 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { EnviadorEmail } from '../auth/email.js';
 import { comContexto } from '../db/cliente.js';
-import { auditoria, recados, usuarios } from '../db/esquema/index.js';
+import { auditoria, ministerios, recados, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import type { Push } from '../servicos/push.js';
-import { leiturasDoRecado, listarRecados, mandarAvisosDoRecado, marcarRecadosLidos, prepararAvisosDoRecado, reagirAoRecado } from '../servicos/recados.js';
+import { alcancaOMembro, leiturasDoRecado, listarRecados, mandarAvisosDoRecado, marcarRecadosLidos, prepararAvisosDoRecado, reagirAoRecado } from '../servicos/recados.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -70,7 +70,8 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
     schema: {
       summary: 'Deixar um recado no mural (liderança)',
       description: 'Com avisarPorEmail, manda também um e-mail para cada membro que deixou os avisos ligados (menos quem escreveu). '
-        + 'Com publicarEm (até 60 dias), o recado fica agendado: só a liderança vê até a hora, e o aviso no celular (e o e-mail) sai nessa hora.',
+        + 'Com publicarEm (até 60 dias), o recado fica agendado: só a liderança vê até a hora, e o aviso no celular (e o e-mail) sai nessa hora. '
+        + 'Com ministerioId, o recado é só para aquele ministério: só quem é dele (e a liderança) vê e recebe o aviso.',
       tags: ['ministério'], operationId: 'criarRecado', security: seguranca,
       params: ParamIgreja, body: CriarRecado,
       response: { 201: Recado, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
@@ -83,22 +84,29 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
     if (publicarEm && publicarEm.getTime() > Date.now() + 60 * 86_400_000) {
       return res.code(422).send({ erro: 'longe_demais', mensagem: 'Dá para agendar um recado para até 60 dias.' });
     }
-    const { recado, avisos } = await comContexto(app.banco, ctx, async (tx) => {
+    const feito = await comContexto(app.banco, ctx, async (tx) => {
+      const [min] = req.body.ministerioId
+        ? await tx.select({ id: ministerios.id, nome: ministerios.nome }).from(ministerios).where(and(eq(ministerios.id, req.body.ministerioId), eq(ministerios.igrejaId, ctx.igrejaId)))
+        : [];
+      if (req.body.ministerioId && !min) return null;
       const [r] = await tx.insert(recados).values({
-        igrejaId: ctx.igrejaId, autorId: ctx.usuarioId, texto: req.body.texto, fixado: req.body.fixado,
+        igrejaId: ctx.igrejaId, autorId: ctx.usuarioId, texto: req.body.texto, fixado: req.body.fixado, ministerioId: min?.id ?? null,
         ...(agendado ? { publicarEm, avisoPendente: true, avisoEmail: req.body.avisarPorEmail } : {}),
       }).returning();
-      await auditar(tx, ctx, 'criar', 'recados', r!.id, { texto: r!.texto, fixado: r!.fixado, ...(agendado ? { agendadoPara: publicarEm!.toISOString() } : {}) });
+      await auditar(tx, ctx, 'criar', 'recados', r!.id, { texto: r!.texto, fixado: r!.fixado, ...(agendado ? { agendadoPara: publicarEm!.toISOString() } : {}), ...(min ? { ministerio: min.nome } : {}) });
       const [eu] = await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId));
       const recado: Recado = {
         id: r!.id, texto: r!.texto, fixado: r!.fixado, criadoEm: (agendado ? publicarEm! : r!.criadoEm).toISOString(), autor: eu ?? null,
         ...(agendado ? { agendadoPara: publicarEm!.toISOString() } : {}),
+        ...(min ? { ministerio: min } : {}),
       };
       const avisos = agendado ? null : await prepararAvisosDoRecado(tx, {
         igrejaId: ctx.igrejaId, recadoId: r!.id, email: req.body.avisarPorEmail, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
       });
       return { recado, avisos };
     });
+    if (!feito) return res.code(422).send({ erro: 'ministerio_invalido', mensagem: 'Esse ministério não é desta igreja.' });
+    const { recado, avisos } = feito;
     if (avisos) mandarAvisosDoRecado(avisos, { enviador: opcoes.enviador, push: opcoes.push, log: (msg, erro) => app.log.warn({ err: erro }, msg) });
     return res.code(201).send(recado);
   });
@@ -141,6 +149,7 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
       const quem = await tx.execute<{ usuario_id: string }>(sql`
         select m.usuario_id from membros m
         where m.igreja_id = ${ctx.igrejaId} and m.usuario_id <> ${ctx.usuarioId}
+          and ${alcancaOMembro(recado.ministerioId, { id: sql`m.id`, papel: sql`m.papel` })}
           and m.usuario_id is distinct from ${recado.autorId}
           and not exists (select 1 from recados_lidos l where l.recado_id = ${recado.id} and l.usuario_id = m.usuario_id)`);
       const ids = quem.rows.map((q) => q.usuario_id);

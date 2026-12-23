@@ -631,6 +631,13 @@
       "when": 1798019992433,
       "tag": "0089_enquete_prazo",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798020783251,
+      "tag": "0090_recado_do_ministerio",
+      "breakpoints": true
     }
   ]
 }
