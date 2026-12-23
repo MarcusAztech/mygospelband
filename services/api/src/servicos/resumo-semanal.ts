@@ -182,7 +182,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados, agendados } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
@@ -231,7 +231,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados, agendados }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);

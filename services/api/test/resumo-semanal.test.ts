@@ -227,6 +227,9 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 10 * 60_000).toISOString() });
     const musica = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Pedida ${rodada}`, origemDeclarada: 'Composição' })).json().id;
     expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/musicas/${musica}/sugestao`, {})).statusCode).toBe(200);
+    // Recado agendado (dentro da semana do resumo): tem de aparecer no e-mail de verdade, não só no texto montado à mão.
+    const publicarEm = new Date(Math.max(Date.now() + 5 * 60_000, agora.getTime() + 86_400_000)).toISOString();
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Ensaio geral ${rodada}`, publicarEm })).statusCode).toBe(201);
   });
   afterAll(async () => { await fechar?.(); });
 
@@ -240,6 +243,7 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     expect(doLider()[0]!.assunto).toMatch(/^Semana na Resumo .+: 1 encontro, 1 para resolver$/);
     expect(doLider()[0]!.texto).toContain('ninguém escalado');
     expect(doLider()[0]!.texto).toContain('1 música pedida pelas pessoas da igreja espera resposta (no app, em Músicas → Sugeridas)');
+    expect(doLider()[0]!.texto).toContain(`Recados agendados para sair no mural nesta semana:\n• "Ensaio geral ${rodada}": `);
   });
 
   it('fora de segunda de manhã não faz nada', async () => {
