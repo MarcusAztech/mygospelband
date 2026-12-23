@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas } from './igreja.js';
 import { usuarios } from './identidade.js';
@@ -13,3 +13,15 @@ export const recados = pgTable('recados', {
   fixado: boolean().notNull().default(false),
   ...carimbos,
 }, (t) => [index('recados_igreja_id_idx').on(t.igrejaId)]);
+
+/** Quem já abriu cada recado do mural. A pessoa marca só a própria leitura; a liderança vê a de todos. */
+export const recadosLidos = pgTable('recados_lidos', {
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  recadoId: uuid().notNull().references(() => recados.id, { onDelete: 'cascade' }),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  lidoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.recadoId, t.usuarioId] }),
+  index('recados_lidos_igreja_id_idx').on(t.igrejaId),
+  index('recados_lidos_usuario_id_idx').on(t.usuarioId),
+]);

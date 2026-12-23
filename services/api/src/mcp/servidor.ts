@@ -68,7 +68,7 @@ import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
-import { listarRecados } from '../servicos/recados.js';
+import { leiturasDoRecado, listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio, pausasDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { notasDoMembro } from '../servicos/notas-membro.js';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
@@ -1265,9 +1265,30 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
-    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx));
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const lideranca = PAPEIS_GESTAO.includes(papel);
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx, 30, { euId: usuarioId, lideranca }));
     return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
+  });
+
+  servidor.registerTool('recado_leituras_ver', {
+    title: 'Ver quem já leu um recado do mural',
+    description: 'Para a liderança: quem da igreja já abriu o recado (com a hora) e quem ainda não abriu. Quem escreveu fica de fora. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      recadoId: z.uuid().describe('Id do recado (veja "recados_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, recadoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê quem leu os recados.' }] };
+    }
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => leiturasDoRecado(tx, igrejaId, recadoId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Recado não encontrado.' }] };
+    return resposta({ leram: r.leram.map(({ avatar: _a, ...p }) => p), faltam: r.faltam.map((p) => p.nome) });
   });
 
   servidor.registerTool('guia_do_culto_ver', {

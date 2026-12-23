@@ -869,8 +869,23 @@ export const Recado = z.object({
   criadoEm: z.iso.datetime({ offset: true }),
   /** Quem escreveu; null se a conta foi apagada. */
   autor: z.object({ nome: z.string(), avatar: z.string().nullable() }).nullable(),
+  /** A conta já abriu este recado. */
+  lido: z.boolean().optional(),
+  /** Só para a liderança: quantas pessoas da igreja já leram, de quantas (sem contar quem escreveu). */
+  leituras: z.object({ lidos: z.number().int(), total: z.number().int() }).optional(),
 });
 export type Recado = z.infer<typeof Recado>;
+
+/** Marca como lidos os recados que a pessoa viu no mural. */
+export const MarcarRecadosLidos = z.object({ ids: z.array(z.uuid()).min(1).max(50) });
+export type MarcarRecadosLidos = z.infer<typeof MarcarRecadosLidos>;
+
+/** Quem já leu e quem ainda não leu um recado (só a liderança vê). */
+export const LeiturasDoRecado = z.object({
+  leram: z.array(z.object({ nome: z.string(), avatar: z.string().nullable(), lidoEm: z.iso.datetime({ offset: true }) })),
+  faltam: z.array(z.object({ nome: z.string(), avatar: z.string().nullable() })),
+});
+export type LeiturasDoRecado = z.infer<typeof LeiturasDoRecado>;
 
 export const ListaRecados = z.object({ itens: z.array(Recado) });
 export type ListaRecados = z.infer<typeof ListaRecados>;

@@ -1,7 +1,7 @@
 import type { Recado } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
@@ -19,6 +19,31 @@ function Marcar({ rotulo, ligado, aoTrocar }: { rotulo: string; ligado: boolean;
       <View style={[estilos.caixa, ligado && estilos.caixaLigada]}>{ligado && <Text style={estilos.visto}>✓</Text>}</View>
       <Text style={estilos.rotulo}>{rotulo}</Text>
     </Pressable>
+  );
+}
+
+/** Para a liderança: quantos já leram, e ao tocar, quem leu e quem ainda não leu. */
+function QuemLeu({ recado, token, igrejaId }: { recado: Recado; token: string; igrejaId: string }) {
+  const [aberto, setAberto] = useState(false);
+  const leituras = useQuery({
+    queryKey: ['recado-leituras', recado.id], enabled: aberto,
+    queryFn: () => api.leiturasDoRecado(token, igrejaId, recado.id),
+  });
+  if (!recado.leituras || recado.leituras.total === 0) return null;
+  const { lidos, total } = recado.leituras;
+  return (
+    <View style={estilos.leituras}>
+      <Pressable accessibilityRole="button" aria-expanded={aberto} onPress={() => setAberto(!aberto)}>
+        <Text style={estilos.lidoPor}>{lidos === total ? `✓ Todos leram (${total})` : `👀 Lido por ${lidos} de ${total}`} · {aberto ? 'esconder' : 'ver quem'}</Text>
+      </Pressable>
+      {aberto && leituras.isError && <Texto>{leituras.error.message}</Texto>}
+      {aberto && leituras.data && (
+        <View style={estilos.listaLeitura}>
+          {leituras.data.leram.length > 0 && <Text style={estilos.quando}>Leram: {leituras.data.leram.map((p) => p.nome.split(' ')[0]).join(', ')}</Text>}
+          {leituras.data.faltam.length > 0 && <Text style={estilos.quando}>Ainda não abriram: {leituras.data.faltam.map((p) => p.nome.split(' ')[0]).join(', ')}</Text>}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -47,6 +72,14 @@ export default function TelaRecados() {
     onSuccess: () => { setApagando(null); void recarregar(); },
   });
   const agora = new Date();
+  // Abrir o mural conta como ler os recados que ainda não estavam marcados.
+  const marcados = useRef(new Set<string>());
+  useEffect(() => {
+    const novos = (lista.data?.itens ?? []).filter((r) => r.lido === false && !marcados.current.has(r.id)).map((r) => r.id);
+    if (!token || !igrejaId || novos.length === 0) return;
+    novos.forEach((id) => marcados.current.add(id));
+    void api.marcarRecadosLidos(token, igrejaId, novos.slice(0, 50)).catch(() => novos.forEach((id) => marcados.current.delete(id)));
+  }, [lista.data, token, igrejaId]);
 
   return (
     <Tela>
@@ -73,6 +106,7 @@ export default function TelaRecados() {
             <Text style={estilos.quando}>{quandoFoi(r.criadoEm, agora)}</Text>
           </View>
           <Text style={estilos.texto}>{r.texto}</Text>
+          {lider && <QuemLeu recado={r} token={token!} igrejaId={igrejaId!} />}
           {lider && (apagando === r.id ? (
             <View style={estilos.acoes}>
               <Texto>Apagar este recado?</Texto>
@@ -102,5 +136,8 @@ const estilos = StyleSheet.create({
   nome: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto, flex: 1 },
   quando: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
   texto: { fontFamily: fontes.texto, fontSize: 16, lineHeight: 23, color: cores.texto },
+  leituras: { gap: 4 },
+  lidoPor: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.textoSuave, paddingVertical: 4 },
+  listaLeitura: { gap: 2 },
   acoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p, alignItems: 'center' },
 });
