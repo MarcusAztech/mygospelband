@@ -1,6 +1,8 @@
 import type { DedoDaMaoDireita, DesenhoDeDedilhado, Exercicio, SequenciaDeDedilhado } from '@mgb/contratos';
 import { AFINACAO_VIOLAO, lerAcorde } from '../musicas/acorde';
-import { nomeNota } from './avaliacao';
+import { noBraco, type Quadro } from './aula-no-instrumento';
+import { nomeNota, notaDaCorda } from './avaliacao';
+import { sonsDaEscala } from './escalas';
 
 type Acordes = SequenciaDeDedilhado['acordes'];
 
@@ -20,6 +22,22 @@ export function exercicioDoDedilhado({ dedos }: Pick<DesenhoDeDedilhado, 'dedos'
       return dedos.map((d) => ({ corda: corda[d], casa: casas[6 - corda[d]]!, legenda: `${nome}, ${DEDO[d]}` }));
     }),
   };
+}
+
+const VOLUME = 0.3;
+
+/** O dedilhado como quadro, para ouvir com o desenho acompanhando. */
+export function quadroDoDedilhado(desenho: Pick<DesenhoDeDedilhado, 'dedos'>, acordes: Acordes): Quadro {
+  const { afinacao, notas } = exercicioDoDedilhado(desenho, acordes);
+  return noBraco('O dedilhado', afinacao, notas, sonsDaEscala(notas.map((n) => notaDaCorda(afinacao, n.corda, n.casa))).map((s) => ({ ...s, volume: VOLUME })));
+}
+
+/** Na nota de número `vez`: o acorde que a mão segura, a corda que soa e o dedo que a toca. */
+export function notaDaVez(desenho: Pick<DesenhoDeDedilhado, 'dedos'>, acordes: Acordes, vez: number) {
+  const { corda, casa } = exercicioDoDedilhado(desenho, acordes).notas[vez]!;
+  const { dedos } = desenho;
+  const acorde = acordes[Math.floor(vez / dedos.length)]!;
+  return { acorde, onde: { corda, casa }, frase: `${acorde.nome}: ${DEDO[dedos[vez % dedos.length]!]} na ${corda}ª corda` };
 }
 
 /** Cada nota com o nome que tem no acorde: em E é Sol#, e não Lá♭. */

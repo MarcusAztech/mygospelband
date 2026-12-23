@@ -1,19 +1,27 @@
 import { META_DE_TROCAS, type ParDeAcordes, SEGUNDOS_DA_TROCA, type TrocasFeitas } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
+import { dedosNaTroca, trocaParaOuvir } from '@/lib/ensino/dedos-na-troca';
+import { Instrumento3D } from '@/lib/ensino/em-3d/instrumento-3d';
+import { useEm3D } from '@/lib/ensino/em-3d/escolha';
+import { poseDoAcorde } from '@/lib/ensino/em-3d/pose';
 import { FormaDoAcorde } from '@/lib/ensino/forma-do-acorde';
+import { BotoesDeOuvir, useOuvirQuadro } from '@/lib/ensino/ouvir-quadro';
 import { useEscuta } from '@/lib/ensino/microfone';
 import { brilho, cromaDe, OuvinteAtaques, reconhecerAcorde, volume } from '@/lib/ensino/ouvido';
 import { audio, clique, tocarNota } from '@/lib/ensino/som';
 import { SeguirDepoisDaPratica } from '@/lib/ensino/pratica-livre';
 import { criarContador, fraseDoPar, fraseDoResultado } from '@/lib/ensino/trocas';
+import { AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
+import { O_QUE_E_O_NUMERO } from '@/lib/musicas/desenho-acorde';
+import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
@@ -171,8 +179,7 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
       {fase === 'fim' && guardar.isSuccess && <NotasEsperando />}
       {fase === 'fim' && guardar.isError && <Botao titulo="Guardar de novo" onPress={() => mutate(trocas())} />}
       <Cartao titulo={titulo}>
-        <FormaDoAcorde acorde={par.de} />
-        <FormaDoAcorde acorde={par.para} />
+        <MaoNaTroca par={par} />
         <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
         <VirarBraco />
         {!!escuta.erro && <Aviso>{escuta.erro}</Aviso>}
@@ -182,6 +189,32 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
       </Cartao>
       {fase === 'fim' && guardar.isSuccess && <SeguirDepoisDaPratica tipo="trocas" />}
       <Botao secundario titulo="Escolher outro par" onPress={aoVoltar} />
+    </>
+  );
+}
+
+const tocar = (nota: number) => { tocarNota(nota, 1); };
+
+/** Os dois acordes, com o dedo que fica parado em outra cor; em 3D, a mão indo de um para o outro. */
+function MaoNaTroca({ par: { de, para } }: { par: ParDeAcordes }) {
+  const { quadro, qualSoa } = useMemo(() => trocaParaOuvir(de.casas, para.casas), [de, para]);
+  const dedos = useMemo(() => dedosNaTroca(de.casas, para.casas), [de, para]);
+  const som = useOuvirQuadro(quadro);
+  const [escolhido, setEscolhido] = useState(0);
+  const vez = som.agora?.vez;
+  const soa = vez === undefined ? null : qualSoa(vez);
+  const mostrado = [de, para][soa ?? escolhido]!;
+  const em3D = useEm3D();
+  return (
+    <>
+      {dedos && <Texto>{`De ${de.nome} para ${para.nome}: ${dedos.frase}`}</Texto>}
+      {em3D && <Pilulas opcoes={[de, para].map((a, i) => ({ valor: String(i), rotulo: a.nome }))} valor={String(soa ?? escolhido)} aoEscolher={(i) => { som.parar(); setEscolhido(Number(i)); }} />}
+      <Instrumento3D instrumento="violao" afinacao={AFINACAO_VIOLAO} aoTocar={tocar} pose={poseDoAcorde(mostrado.casas)} soou={soa === null ? null : `${som.soou} ${soa}`}>
+        {[de, para].map((a, i) => <FormaDoAcorde key={a.nome} acorde={a} destaque={dedos?.ficam} soando={soa === i} />)}
+      </Instrumento3D>
+      {!em3D && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
+      {!em3D && !!dedos?.ficam.length && <Texto suave>A cor diferente marca o dedo que fica parado.</Texto>}
+      <BotoesDeOuvir quadro={quadro} titulo="Ouvir a troca" som={som} />
     </>
   );
 }

@@ -7,6 +7,8 @@ export interface PropsDoInstrumento {
   pose: Pose;
   /** Muda a cada vez que a posição soa, para as cordas vibrarem. */
   soou?: number | string | null;
+  /** Num dedilhado, a corda que soa agora: só ela vibra. */
+  soando?: { corda: number } | null;
   aoTocar: (nota: number, onde: { corda: number; casa: number }) => void;
   afinacao: number[];
   /** O desenho do braço, que continua sendo o padrão. */

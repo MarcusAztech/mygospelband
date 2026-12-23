@@ -41,7 +41,7 @@ const doAcorde = ({ nome, notas }: { nome: string; notas: number[] }): Quadro =>
   const dedos = dedosNasTeclas(notas);
   return { ...teclas(nome, notas, juntas(notas)), ...(dedos && { maos: { dedos, explica: NUMERO_NA_TECLA } }) };
 };
-const noBraco = (rotulo: string, afinacao: number[], tocadas: Posicao[], sons: SomDaBatida[]): Quadro => ({
+export const noBraco = (rotulo: string, afinacao: number[], tocadas: Posicao[], sons: SomDaBatida[]): Quadro => ({
   rotulo, sons, onde: tocadas.map(({ corda, casa }) => ({ corda, casa })),
   desenho: { tipo: 'braco', afinacao, posicoes: tocadas.filter((p, i) => tocadas.findIndex((x) => x.corda === p.corda && x.casa === p.casa) === i).map(({ corda, casa }) => ({ corda, casa })) },
 });
@@ -118,7 +118,7 @@ export function quadrosDaAula(exercicios: Exercicio[]): Quadro[] {
   });
 }
 
-export interface Momento { /** Segundos a partir do começo do som. */ em: number; notas?: number[]; posicoes?: Posicao[]; passo?: number }
+export interface Momento { /** Segundos a partir do começo do som. */ em: number; notas?: number[]; posicoes?: Posicao[]; /** Qual das notas do trecho, a partir de zero: o mesmo lugar pode soar mais de uma vez. */ vez?: number; passo?: number }
 
 /** O que acende enquanto soa. Vazio quando tudo soa junto e o desenho já mostra tudo. */
 export function momentosDe({ desenho: d, sons, onde }: Quadro): Momento[] {
@@ -127,7 +127,7 @@ export function momentosDe({ desenho: d, sons, onde }: Quadro): Momento[] {
     return Array.from({ length: m.passosPorCompasso }, (_, passo) => ({ em: (passo * 60) / d.ex.bpm / m.passosPorTempo, passo }));
   }
   if (!sons.some((s) => s.em > 0)) return [];
-  if (d.tipo === 'braco') return sons.map(({ em }, i) => ({ em, posicoes: [onde![i]!] }));
+  if (d.tipo === 'braco') return sons.map(({ em }, i) => ({ em, posicoes: [onde![i]!], vez: i }));
   return sons.flatMap((s) => ('nota' in s ? [{ em: s.em, notas: [s.nota] }] : []));
 }
 

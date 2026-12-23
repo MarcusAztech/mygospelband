@@ -1,20 +1,18 @@
 import type { DesenhoDeDedilhado, SequenciaDeDedilhado, TreinoDeDedilhado } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { notaDaCorda } from '@/lib/ensino/avaliacao';
-import { exercicioDoDedilhado, falarDesenho, nomeNosAcordes } from '@/lib/ensino/dedilhado';
-import { sonsDaEscala } from '@/lib/ensino/escalas';
+import { exercicioDoDedilhado, falarDesenho, nomeNosAcordes, notaDaVez, quadroDoDedilhado } from '@/lib/ensino/dedilhado';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
-import { FormaDoAcorde } from '@/lib/ensino/forma-do-acorde';
+import { BotoesDeOuvir, useOuvirQuadro } from '@/lib/ensino/ouvir-quadro';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
-import { tocarSons } from '@/lib/ensino/som';
-import { VirarBraco } from '@/lib/ensino/virar-braco';
+import { tocarNota } from '@/lib/ensino/som';
 import { Aviso } from '@/lib/musicas/campos-musica';
+import { NoViolao } from '@/lib/musicas/ver-acorde';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
 import { espaco } from '@/lib/tema';
@@ -22,6 +20,7 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const nada = () => undefined;
+const tocar = (nota: number) => { tocarNota(nota, 1); };
 
 /** Dedilhado: escolher os acordes e o desenho da mão direita, ouvir e tocar com correção. */
 export default function TelaDedilhado() {
@@ -55,18 +54,17 @@ function Escolher({ treino: { desenhos, sequencias } }: { treino: TreinoDeDedilh
   // Sem escolha, vale o desenho que cai bem no compasso da música.
   const [escolhido, setEscolhido] = useState<string>();
   const [praticando, setPraticando] = useState(false);
-  const [semSom, setSemSom] = useState(false);
-  const parar = useRef<(() => void) | null>(null);
-  useEffect(() => () => parar.current?.(), []);
+  const [naMao, setNaMao] = useState<string>();
   const sequencia = sequencias[qual]!;
   const desenho = desenhos.find((d) => d.id === (escolhido ?? sequencia.desenho)) ?? desenhos[0]!;
-  const calar = () => { parar.current?.(); parar.current = null; };
-  const ouvir = () => {
-    calar();
-    const { afinacao, notas } = exercicioDoDedilhado(desenho, sequencia.acordes);
-    parar.current = tocarSons(sonsDaEscala(notas.map((n) => notaDaCorda(afinacao, n.corda, n.casa))));
-    setSemSom(!parar.current);
-  };
+  const { acordes } = sequencia;
+  const quadro = useMemo(() => quadroDoDedilhado(desenho, acordes), [desenho, acordes]);
+  const nome = useMemo(() => nomeNosAcordes(acordes), [acordes]);
+  const som = useOuvirQuadro(quadro);
+  const vez = som.agora?.vez;
+  const daVez = vez === undefined ? null : notaDaVez(desenho, acordes, vez);
+  // Ouvindo, o desenho segue a música; parado, fica no acorde que a pessoa escolheu.
+  const mostrado = daVez?.acorde ?? acordes.find((a) => a.nome === naMao) ?? acordes[0]!;
 
   if (praticando) return <Praticar sequencia={sequencia} desenho={desenho} aoVoltar={() => setPraticando(false)} />;
   return (
@@ -74,22 +72,21 @@ function Escolher({ treino: { desenhos, sequencias } }: { treino: TreinoDeDedilh
       <TicoDiz humor="sorrindo">Faça o acorde inteiro e deixe a mão parada. Só os dedos da outra mão mexem.</TicoDiz>
       <Cartao titulo="Quais acordes?">
         <Pilulas opcoes={sequencias.map((s, i) => ({ valor: String(i), rotulo: `${s.musica ? `${s.musica} · ` : ''}${s.acordes.map((a) => a.nome).join(' ')}` }))}
-          valor={String(qual)} aoEscolher={(v) => { calar(); setQual(Number(v)); setEscolhido(undefined); }} />
+          valor={String(qual)} aoEscolher={(v) => { som.recomecar(); setNaMao(undefined); setQual(Number(v)); setEscolhido(undefined); }} />
         {sequencia.musica && <Texto suave>São acordes seguidos da música, em forma simples. O dedilhado é de estudo, não o da gravação.</Texto>}
       </Cartao>
       <Cartao titulo="Qual desenho?">
-        <Pilulas opcoes={desenhos.map((d) => ({ valor: d.id, rotulo: d.nome }))} valor={desenho.id} aoEscolher={(v) => { calar(); setEscolhido(v); }} />
+        <Pilulas opcoes={desenhos.map((d) => ({ valor: d.id, rotulo: d.nome }))} valor={desenho.id} aoEscolher={(v) => { som.recomecar(); setEscolhido(v); }} />
         <Texto>{desenho.explica}</Texto>
         <Texto forte>{`Ordem: ${falarDesenho(desenho.dedos)}.`}</Texto>
         <Texto suave>O polegar toca a corda mais grossa do acorde. O indicador fica na 3ª corda, o médio na 2ª e o anelar na 1ª.</Texto>
-        {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-        <Botao titulo="Praticar" onPress={() => { calar(); setPraticando(true); }} />
-        <Botao secundario titulo="Ouvir como fica" onPress={ouvir} />
+        <Botao titulo="Praticar" onPress={() => { som.recomecar(); setPraticando(true); }} />
       </Cartao>
-      <Cartao titulo="Os acordes no braço">
-        {sequencia.acordes.filter((a, i, todos) => todos.findIndex((b) => b.nome === a.nome) === i).map((a) => <FormaDoAcorde key={a.nome} acorde={a} />)}
-        <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
-        <VirarBraco />
+      <Cartao titulo="Veja e ouça">
+        <Pilulas opcoes={[...new Set(acordes.map((a) => a.nome))].map((n) => ({ valor: n, rotulo: n }))} valor={mostrado.nome} aoEscolher={(n) => { som.parar(); setNaMao(n); }} />
+        <Texto forte>{daVez?.frase ?? 'Ao ouvir, acompanhe aqui a corda e o dedo da vez.'}</Texto>
+        <BotoesDeOuvir quadro={quadro} titulo="Ouvir como fica" som={som} />
+        <NoViolao forma={mostrado.casas} aoTocar={tocar} nome={nome} soou={daVez ? `${som.soou} ${vez}` : ''} soando={daVez?.onde} />
       </Cartao>
     </>
   );
