@@ -50,6 +50,12 @@ export async function registrarPraticaLivre(banco: Banco, usuarioId: string, { t
 
 const nivelDoNome = (nomes: Record<NivelOuvido, string>, aulaId: string | null): NivelOuvido => (aulaId === nomes[1] ? 1 : aulaId === nomes[3] ? 3 : 2);
 
+/** O treino e o nível que um praticas.aula_id quer dizer; nulo quando é aula. */
+export function treinoDoNome(aulaId: string): { treino: PraticaLivre; nivel: NivelOuvido | null } | null {
+  const treino = ORDEM.find((t) => (temNivel(t) ? Object.values(COM_NIVEL[t]).includes(aulaId) : t === aulaId));
+  return treino ? { treino, nivel: temNivel(treino) ? nivelDoNome(COM_NIVEL[treino], aulaId) : null } : null;
+}
+
 /** As duas últimas rodadas da prática, a mais nova primeiro. */
 export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: keyof typeof COM_NIVEL): Promise<{ nivel: NivelOuvido; nota: number }[]> {
   const nomes = COM_NIVEL[tipo];

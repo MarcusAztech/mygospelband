@@ -45,6 +45,7 @@ import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { diaLocal } from '../conteudo/dia.js';
+import { diaDePratica } from '../servicos/dia-de-pratica.js';
 import { mesDePratica } from '../servicos/mes-de-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
@@ -168,6 +169,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Mostra as aulas feitas pela conta (melhor nota, tentativas, se concluiu) e o nível por instrumento. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await buscarProgresso(banco, usuarioId)));
+
+  servidor.registerTool('pratica_do_dia_ver', {
+    title: 'Ver o que pratiquei num dia',
+    description: 'Mostra as aulas, as músicas e os treinos rápidos do dia, na ordem em que foram feitos, com a nota e os minutos. Só leitura.',
+    inputSchema: { dia: z.iso.date().describe('AAAA-MM-DD, ex.: 2026-12-22') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ dia }) => resposta(await diaDePratica(banco, usuarioId, dia)));
 
   servidor.registerTool('pratica_do_mes_ver', {
     title: 'Ver o meu mês de prática',

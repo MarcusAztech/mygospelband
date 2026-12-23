@@ -1,5 +1,6 @@
-import type { MesDePratica } from '@mgb/contratos';
+import type { InstrumentoEnsino, MesDePratica, PraticaDoDia } from '@mgb/contratos';
 import { gradeDoMes } from '../calendario';
+import { NIVEL, RAPIDOS } from './treinos-rapidos';
 
 /** Hoje em Brasília, que é o dia que vale para a prática. O Brasil não tem horário de verão. */
 export const hojeEmBrasilia = (agora = Date.now()): string => new Date(agora - 3 * 3_600_000).toISOString().slice(0, 10);
@@ -38,4 +39,21 @@ export function fraseDaComparacao({ mes, dias, antes, primeiroMes }: MesDePratic
   const diferenca = dias.length - antes.dias;
   if (!diferenca) return `Os mesmos dias do mês anterior${ate}.`;
   return `${contarDias(Math.abs(diferenca))} a ${diferenca > 0 ? 'mais' : 'menos'} do que no mês anterior${ate}.`;
+}
+
+export function nomeDoDia(dia: string): string {
+  const [ano, m, d] = dia.split('-').map(Number) as [number, number, number];
+  return new Date(ano, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+}
+
+const NO_INSTRUMENTO: Record<InstrumentoEnsino, string> = { teclado: 'no teclado', voz: 'no canto', violao: 'no violão', guitarra: 'na guitarra', baixo: 'no baixo', bateria: 'na bateria' };
+const semNoNa = (texto: string) => texto.replace(/^n[oa] /, '');
+
+/** Uma linha da lista do dia. */
+export function linhaDaPratica(p: PraticaDoDia): { nome: string; detalhe: string } {
+  const fim = `${p.minutos} min · nota ${p.nota}`;
+  if (p.tipo === 'rapido') return { nome: RAPIDOS[p.treino].nome, detalhe: `Treino rápido · ${p.nivel ? `nível ${NIVEL[p.nivel]} · ` : ''}${fim}` };
+  const onde = NO_INSTRUMENTO[p.instrumento];
+  if (p.tipo === 'aula') return { nome: p.titulo, detalhe: `Aula de ${semNoNa(onde)} · ${fim}` };
+  return { nome: p.titulo ?? 'Música que não está mais nas suas igrejas', detalhe: `${p.inteira ? 'Música inteira' : 'Treino'} ${onde} · ${fim}` };
 }

@@ -42,7 +42,7 @@ export function linhaDoRepertorio({ cultoId, igrejaId, dias, musicas, passadasHo
 }
 
 /** Tudo o que muda quando a pessoa termina uma prática. */
-export const CHAVES_DA_PRATICA = [['treino-do-dia'], ['conquistas'], ['aulas-indicadas'], ['treinos-rapidos'], ['mes-de-pratica']];
+export const CHAVES_DA_PRATICA = [['treino-do-dia'], ['conquistas'], ['aulas-indicadas'], ['treinos-rapidos'], ['mes-de-pratica'], ['dia-de-pratica']];
 
 /** O treino de uma música indica aulas ainda não concluídas: concluir uma ou mudar de nível muda a lista. */
 export const DO_TREINO_DA_MUSICA = { predicate: ({ queryKey: c }: { queryKey: readonly unknown[] }) => c[0] === 'cultos' && c[2] === 'treino' };
