@@ -1,4 +1,4 @@
-import type { CriarMusicaIgreja, Letra, Musica, SalvarLetra, SalvarVersao, VersaoMusica } from '@mgb/contratos';
+import { temAcordes, type CriarMusicaIgreja, type Letra, type Musica, type SalvarLetra, type SalvarVersao, type VersaoMusica } from '@mgb/contratos';
 import { lerChordPro, lerFicha, separarMusicas, TAMANHO_MAXIMO_CIFRA, type CifraLida, type FichaDoArquivo } from './chordpro';
 import { simples, versaoPrincipal } from './dados';
 import { lerHolyrics } from './holyrics';
@@ -80,8 +80,9 @@ export async function guardarCifra(porta: PortaCifras, c: CifraDoArquivo, destin
   if (destino.tipo === 'versao') {
     musica = destino.musica;
     versaoId = destino.versao.id;
-    // Letra retirada também conta: ela não pode voltar.
-    if (await porta.letra(musica.id, versaoId)) return { jaTinha: true, musica };
+    const atual = await porta.letra(musica.id, versaoId);
+    // A cifra entra no lugar da letra sem acordes, que fica no histórico. Letra retirada não pode voltar.
+    if (atual && (atual.conteudo === null || temAcordes(atual.conteudo) || !temAcordes(c.conteudo))) return { jaTinha: true, musica };
   } else if (destino.tipo === 'nova') {
     musica = await porta.criarMusica({ titulo: c.titulo, autores: c.autores, bpm: c.bpm, origemDeclarada: origem.texto.slice(0, 300), versao });
     versaoId = musica.versoes[0]!.id;

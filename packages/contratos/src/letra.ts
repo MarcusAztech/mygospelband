@@ -37,7 +37,11 @@ export type Letra = z.infer<typeof Letra>;
 export const ListaLetras = z.object({ itens: z.array(Letra) });
 export type ListaLetras = z.infer<typeof ListaLetras>;
 /** Versões que já têm letra, cifra ou partitura, mesmo a que foi retirada: essa não volta. Sem o texto. */
-export const VersoesComLetra = z.object({ versoes: z.array(z.uuid()) });
+export const VersoesComLetra = z.object({
+  versoes: z.array(z.uuid()),
+  /** Destas, as que têm só a letra: falta a cifra, e não há partitura. */
+  semAcordes: z.array(z.uuid()),
+});
 export type VersoesComLetra = z.infer<typeof VersoesComLetra>;
 /** Todas as letras da igreja, em páginas. `depois` vai no próximo pedido; nulo = acabou. */
 export const PaginaLetras = ListaLetras.extend({ depois: z.uuid().nullable() });
@@ -173,6 +177,10 @@ export function lerLetra(conteudo: string): LinhaLetra[] {
   }
   return saida;
 }
+
+/** A letra tem algum acorde? A que veio do programa de projeção não tem. */
+export const temAcordes = (conteudo: string): boolean =>
+  lerLetra(conteudo).some((l) => l.tipo === 'verso' && l.palavras.some((p) => p.some((t) => !!t.acorde && ehAcorde(t.acorde))));
 
 const SUSTENIDOS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const BEMOIS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];

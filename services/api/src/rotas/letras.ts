@@ -138,14 +138,14 @@ export const rotasLetras: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
     privado.get('/igrejas/:igrejaId/letras/versoes', {
       schema: {
         summary: 'Quais versões da igreja já têm letra, cifra ou partitura (qualquer membro)',
-        description: 'Só os ids, sem o texto. Serve para saber o que falta escrever.',
+        description: 'Só os ids, sem o texto. Serve para saber o que falta escrever. `semAcordes` são as que têm a letra, mas não a cifra.',
         tags: ['músicas'], operationId: 'versoesComLetra', security: seguranca,
         params: ParamIgreja, response: { 200: VersoesComLetra, 401: Erro, 404: Erro },
       },
     }, async (req, res) => {
       const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
       if (!ctx) return;
-      return { versoes: await comContexto(app.banco, ctx, (tx) => versoesComLetra(tx, ctx.igrejaId)) };
+      return comContexto(app.banco, ctx, (tx) => versoesComLetra(tx, ctx.igrejaId));
     });
 
     privado.get('/igrejas/:igrejaId/letras/busca', {

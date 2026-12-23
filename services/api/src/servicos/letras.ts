@@ -1,6 +1,5 @@
-import { acharNaLetra, type AchadaNaLetra, type DecidirRetirada, type Letra, type LetraAnterior, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
+import { acharNaLetra, type AchadaNaLetra, type DecidirRetirada, type Letra, type LetraAnterior, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra, temAcordes, type VersoesComLetra } from '@mgb/contratos';
 import { and, asc, desc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
-import { union } from 'drizzle-orm/pg-core';
 import type { z } from 'zod';
 import type { Transacao } from '../db/cliente.js';
 import { versaoRetirada } from './partituras.js';
@@ -45,12 +44,13 @@ export async function letrasDoCulto(tx: Transacao, cultoId: string): Promise<Let
 }
 
 /** Quais versões da igreja já têm letra, cifra ou partitura. A retirada também conta: não há o que escrever nela. */
-export async function versoesComLetra(tx: Transacao, igrejaId: string): Promise<string[]> {
-  const linhas = await union(
-    tx.select({ id: versaoLetras.versaoId }).from(versaoLetras).where(eq(versaoLetras.igrejaId, igrejaId)),
-    tx.select({ id: versaoPartituras.versaoId }).from(versaoPartituras).where(eq(versaoPartituras.igrejaId, igrejaId)),
-  );
-  return linhas.map((l) => l.id);
+export async function versoesComLetra(tx: Transacao, igrejaId: string): Promise<VersoesComLetra> {
+  const letras = await tx.select({ id: versaoLetras.versaoId, conteudo: versaoLetras.conteudo, retiradaEm: versaoLetras.retiradaEm }).from(versaoLetras).where(eq(versaoLetras.igrejaId, igrejaId));
+  const comPartitura = new Set((await tx.selectDistinct({ id: versaoPartituras.versaoId }).from(versaoPartituras).where(eq(versaoPartituras.igrejaId, igrejaId))).map((p) => p.id));
+  return {
+    versoes: [...new Set([...letras.map((l) => l.id), ...comPartitura])],
+    semAcordes: letras.filter((l) => l.conteudo && !l.retiradaEm && !comPartitura.has(l.id) && !temAcordes(l.conteudo)).map((l) => l.id),
+  };
 }
 
 /** Todas as letras da igreja, sem as que foram retiradas. */
