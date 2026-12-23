@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { AFINACAO_VIOLAO, formaNoViolao, lerAcorde, notasNoTeclado } from './acorde';
+import { describe, expect, it } from 'vitest';
+import { AFINACAO_VIOLAO, formaNoViolao, lerAcorde, notasNoTeclado, AFINACAO_BAIXO, notasNoBaixo } from './acorde';
 
 const intervalos = (a: string) => lerAcorde(a)?.intervalos.join(',');
 const forma = (a: string) => formaNoViolao(lerAcorde(a)!)?.map((c) => c ?? 'x').join('');
@@ -49,4 +49,25 @@ it('no teclado, o baixo trocado fica embaixo', () => {
   expect(notasNoTeclado(lerAcorde('C')!)).toEqual([60, 64, 67]);
   expect(notasNoTeclado(lerAcorde('D/F#')!)).toEqual([54, 62, 69]);
   expect(notasNoTeclado(lerAcorde('C/D')!)).toEqual([50, 60, 64, 67]);
+});
+
+describe('contrabaixo', () => {
+  const casas = (acorde: string) => notasNoBaixo(lerAcorde(acorde)!).map((p) => `${p.corda}:${p.casa}`);
+
+  it('mostra as notas do acorde nas quatro primeiras casas, da corda grossa para a fina', () => {
+    // Sol, Si, Ré, Sol, Si: um dedo por casa, sem sair do lugar.
+    expect(casas('G')).toEqual(['4:3', '3:2', '2:0', '1:0', '1:4']);
+  });
+
+  it('inclui a nota depois da barra, mesmo quando ela não é do acorde', () => {
+    expect(casas('C/D')).toEqual(expect.arrayContaining(['2:0']));
+  });
+
+  it('em todo acorde a nota do baixo aparece, e só entram notas dele', () => {
+    for (const raiz of ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) for (const tipo of ['', 'm', '7', 'm7(b5)', 'sus4', '/G']) {
+      const lido = lerAcorde(raiz + tipo)!;
+      const classes = notasNoBaixo(lido).map((p) => (AFINACAO_BAIXO[4 - p.corda]! + p.casa) % 12);
+      expect([raiz + tipo, new Set(classes)]).toEqual([raiz + tipo, new Set([...lido.intervalos.map((i) => (lido.raiz + i) % 12), lido.baixo])]);
+    }
+  });
 });
