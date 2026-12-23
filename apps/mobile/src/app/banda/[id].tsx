@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { AcordeAndando } from '@/lib/ensino/acorde-andando';
 import { useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { MapaAndando, useAndamento } from '@/lib/ensino/andamento';
 import { acordeAgora, duracaoProvavel, duracoesPossiveis, montarBanda, type Desenho, type Duracao, type Musico, type Som } from '@/lib/ensino/banda';
@@ -137,6 +138,7 @@ function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
             <Text style={estilos.depois}>{acorde.depois ? `depois ${acorde.depois}` : 'até o fim'}</Text>
           </View>
         )}
+        {acorde && <AcordeAndando acorde={acorde.agora} tocando={tocando} />}
         <Botao titulo={tocando ? 'Parar' : `Tocar (${andamento.cliques} cliques antes)`} variante={tocando ? 'secundario' : 'primario'} onPress={tocando ? parar : comecar} />
         <Texto forte>Quem toca</Texto>
         <View style={estilos.fila}>
