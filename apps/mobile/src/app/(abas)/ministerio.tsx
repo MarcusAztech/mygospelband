@@ -357,7 +357,7 @@ function MeuMesNaEscala({ token, igrejaId }: { token: string; igrejaId: string }
   return (
     <Cartao titulo="Seu mês na escala">
       <Texto>{fraseDoMeuMes(q.data)}</Texto>
-      <Texto suave>Até quantas vezes e pelo menos quantas vezes você topa tocar fica em Perfil → Editar perfil.</Texto>
+      <Texto suave>Até quantas vezes e pelo menos quantas vezes você topa tocar fica em Perfil → Meu nome e o que eu toco.</Texto>
     </Cartao>
   );
 }

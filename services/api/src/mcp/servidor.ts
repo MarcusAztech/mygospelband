@@ -54,6 +54,7 @@ import { mesDePratica } from '../servicos/mes-de-pratica.js';
 import { pontosDaPratica } from '../servicos/pontos-da-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
+import { meusDados } from '../servicos/meus-dados.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
@@ -1423,6 +1424,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!papel) return semIgreja;
     return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => obrigadosParaMim(tx)));
   });
+
+  servidor.registerTool('meus_dados_ver', {
+    title: 'Ver todos os meus dados',
+    description: 'Tudo o que a pessoa cadastrou ou fez no app, como no "Baixar todos os meus dados" (LGPD): conta, prática, rede de músicos e, por igreja, escalas, mensagens, recados e pedidos de oração dela. Não traz dados de outras pessoas. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await meusDados(banco, usuarioId)));
 
   servidor.registerTool('compras_esperando_ver', {
     title: 'Ver onde há pedidos de compra esperando',

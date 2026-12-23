@@ -53,7 +53,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <h2>Por quanto tempo</h2>
 <p>Enquanto a conta existir, menos os pedidos de oração, que ficam 30 dias. Ao excluir a conta, apagamos na hora o cadastro, o progresso, as escalas, as sessões e o perfil, os convites, as vagas, as conversas e as avaliações da rede de músicos. O que você fez pela igreja, como cadastrar uma música ou escrever um recado ou uma mensagem, continua com ela, sem o seu nome no registro. Cópias de segurança antigas podem guardar esses dados por mais algum tempo.</p>
 <h2>Seus direitos</h2>
-<p>Pela Lei Geral de Proteção de Dados, você pode ver, corrigir, levar e apagar seus dados, e retirar um consentimento. Para corrigir, use o Perfil. Para apagar tudo, use <a href="/excluir-conta">excluir minha conta</a>. Para o resto, ${contato}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+<p>Pela Lei Geral de Proteção de Dados, você pode ver, corrigir, levar e apagar seus dados, e retirar um consentimento. Para corrigir, use o Perfil. Para levar, use Perfil → Baixar todos os meus dados: vem um arquivo com tudo o que você cadastrou ou fez no app, sem dados de outras pessoas. Para apagar tudo, use <a href="/excluir-conta">excluir minha conta</a>. Para o resto, ${contato}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
 <p><a href="/termos">Termos de uso</a></p>`;
 
   const TERMOS = `<p>Atualizados em ${ATUALIZADO}. O MyGospelBand é mantido por ${quem}. Ao usar o app, você concorda com estes termos.</p>

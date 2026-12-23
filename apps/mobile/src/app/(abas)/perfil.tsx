@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BaixarMeusDados } from '@/lib/meus-dados';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
@@ -107,6 +108,7 @@ export default function Perfil() {
       {igrejas.length > 0 && <SairDaIgreja token={token} usuarioId={usuario.id} igrejas={igrejas} />}
       <PrivacidadeETermos />
       <Botao secundario titulo="Sair da conta" onPress={() => void sair()} />
+      <BaixarMeusDados token={token} />
       <Botao secundario titulo="Excluir minha conta" onPress={() => router.push('/excluir-conta')} />
     </Tela>
   );

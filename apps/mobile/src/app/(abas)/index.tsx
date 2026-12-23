@@ -104,6 +104,13 @@ export default function Hoje() {
         </View>
       </View>
 
+      {token && eu.data && !igrejaId && eu.data.usuario.nome === eu.data.usuario.email.split('@')[0] && (
+        <Cartao titulo="Como a igreja vai te chamar?">
+          <Texto suave>Por enquanto o seu nome é o começo do seu e-mail. Ponha o nome que o pessoal conhece e o que você toca.</Texto>
+          <Botao titulo="Pôr meu nome" onPress={() => router.push('/editar-perfil')} />
+        </Cartao>
+      )}
+
       {token && igrejaId && <Apresentacao igrejaId={igrejaId} token={token} />}
 
       {lider && token && igrejaId && cultos.data && <PrimeirosPassos cultos={cultos.data.itens} igrejaId={igrejaId} token={token} />}
@@ -154,7 +161,14 @@ export default function Hoje() {
               )}
             </>
           ) : (
-            <Texto suave>{eu.data?.igrejas.length === 0 ? 'Entre numa igreja pelo Perfil para ver suas escalas.' : 'Você não está em nenhuma escala nos próximos 60 dias.'}</Texto>
+            eu.data?.igrejas.length === 0 ? (
+              <>
+                <Texto suave>Entre na sua igreja com o convite do líder, ou cadastre a igreja se você for o líder.</Texto>
+                <Botao titulo="Entrar ou cadastrar a igreja" onPress={() => router.push('/perfil')} />
+              </>
+            ) : (
+              <Texto suave>Você não está em nenhuma escala nos próximos 60 dias.</Texto>
+            )
           )}
         </Cartao>
       ) : (
@@ -228,7 +242,7 @@ export default function Hoje() {
       <TicoDiz humor={minha?.confirmacao === 'pendente' ? 'desconfiado' : 'sorrindo'}>{fala}</TicoDiz>
 
       <Text style={estilos.rodape}>
-        {saude.isError ? 'Sem conexão com o servidor' : saude.data ? `Servidor ok · versão ${saude.data.versao}` : 'Conferindo o servidor…'}
+        {saude.isError ? 'Sem conexão com o servidor' : ''}
       </Text>
     </Tela>
   );
