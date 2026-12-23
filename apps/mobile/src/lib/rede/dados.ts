@@ -1,4 +1,4 @@
-import { type AceitaTocar, type ConviteRede, fraseDoValor, type MusicoPerto, reais } from '@mgb/contratos';
+import { type AceitaTocar, type ConviteRede, fraseDoValor, type MusicoPerto, reais, type ReputacaoRede } from '@mgb/contratos';
 
 /** Frases e contas da rede de músicos. Sem React, para testar. */
 
@@ -12,7 +12,8 @@ export const recursos = (p: { veiculo: boolean; instrumentoProprio: boolean }): 
   [p.veiculo && '🚗 Vai de carro ou moto', p.instrumentoProprio && '🎒 Leva o próprio instrumento'].filter(Boolean).join('  ') || null;
 
 type Situacao = { rotulo: string; tom: 'neutro' | 'marca' | 'ambar' | 'alerta' };
-export function situacaoDoConvite(c: Pick<ConviteRede, 'situacao' | 'minhaVez'>): Situacao {
+export function situacaoDoConvite(c: Pick<ConviteRede, 'situacao' | 'minhaVez'> & { avaliacao?: ConviteRede['avaliacao'] }): Situacao {
+  if (c.avaliacao) return c.avaliacao.pode ? { rotulo: 'Falta avaliar', tom: 'ambar' } : { rotulo: 'Aconteceu', tom: 'neutro' };
   if (c.situacao === 'aberto') return c.minhaVez ? { rotulo: 'Falta você responder', tom: 'ambar' } : { rotulo: 'Esperando resposta', tom: 'neutro' };
   return ({
     aceito: { rotulo: 'Combinado', tom: 'marca' }, recusado: { rotulo: 'Não deu', tom: 'alerta' },
@@ -29,8 +30,14 @@ export function fraseDaVez(c: Pick<ConviteRede, 'situacao' | 'minhaVez' | 'senti
     : `${nome} pede ${fraseDoValor(c.valorCentavos).toLowerCase().replace('r$', 'R$')}.`;
 }
 
+export const NOMES_DA_NOTA = ['Muito ruim', 'Ruim', 'Foi bem', 'Muito bom', 'Excelente'] as const;
+export const estrelas = (nota: number) => '★'.repeat(nota) + '☆'.repeat(5 - nota);
+/** "★ 4,8 · 5 pessoas avaliaram". */
+export const fraseDaReputacao = (r: ReputacaoRede) => `★ ${r.media.toFixed(1).replace('.', ',')} · ${r.pessoas} pessoas avaliaram`;
+export const diaDoMes = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
 export const proximosNaRede = (itens: ConviteRede[], agora: Date) =>
-  itens.filter((c) => (c.situacao === 'aberto' && c.minhaVez) || (c.situacao === 'aceito' && new Date(c.quando) > agora));
+  itens.filter((c) => (c.situacao === 'aberto' && c.minhaVez) || (c.situacao === 'aceito' && new Date(c.quando) > agora) || c.avaliacao?.pode);
 
 /**
  * Lugar de cada pessoa no mapa de anéis, de 0 a 1 a partir do centro. O anel é a faixa de distância; o ângulo é sorteado

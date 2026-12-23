@@ -8,8 +8,9 @@ import type { AoQuadro } from './entrada-microfone';
 import { TRECHO_DA_FRASE } from './exercicio-frase';
 import { useEscuta } from './microfone';
 import { TrechoNoInstrumento } from './no-instrumento';
+import { ImprimirSolo } from './imprimir-solo';
 import { PraticarFrase } from './praticar-frase';
-import { minutos, type NotaDoSolo, soloNoInstrumento } from './solo-no-instrumento';
+import { fraseDaOitava, minutos, type NotaDoSolo, soloNoInstrumento } from './solo-no-instrumento';
 
 /** O solo de uma gravação, frase por frase, no instrumento da pessoa. `aoOuvirOriginal` toca aquele pedaço da gravação, em segundos. */
 export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento', nome = nomeNota, aoOuvirOriginal }: {
@@ -37,10 +38,11 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
             {vez < solo.frases.length - 1 && <Acao titulo="Próxima frase" aoTocar={() => setQual(vez + 1)} />}
             {aoOuvirOriginal && <Acao titulo="Ouvir na gravação" aoTocar={() => aoOuvirOriginal(frase.de, frase.ate)} />}
           </Fila>
-          {solo.oitavas !== 0 && <Texto suave>{`Para caber aqui, o solo está ${Math.abs(solo.oitavas) === 1 ? 'uma oitava' : `${Math.abs(solo.oitavas)} oitavas`} ${solo.oitavas < 0 ? 'abaixo' : 'acima'} da gravação.`}</Texto>}
+          {solo.oitavas !== 0 && <Texto suave>{fraseDaOitava(solo.oitavas)}</Texto>}
           <Pilulas valor={toca ? 'eu' : 'app'} aoEscolher={(v) => setToca(v === 'eu')} opcoes={[{ valor: 'app', rotulo: 'O app toca' }, { valor: 'eu', rotulo: 'Agora eu toco' }]} />
           {toca ? <PraticarFrase key={`${onde} ${vez} ${frase.de}`} quadro={frase.quadro} onde={onde} nome={nome} escuta={escuta} som={som} aoTerminar={vez < solo.frases.length - 1 ? () => setQual(vez + 1) : undefined} />
             : <TrechoNoInstrumento key={`${onde} ${vez} ${frase.de}`} quadro={frase.quadro} nome={nome} titulo="Ouvir a frase" />}
+          <ImprimirSolo solo={solo} onde={onde} titulo={titulo} nome={nome} />
           {frase.duvidas.length > 0 && <Texto suave>{`O app não teve certeza de: ${[...new Set(frase.duvidas.map(nome))].join(', ')}. Confira de ouvido.`}</Texto>}
         </>
       )}

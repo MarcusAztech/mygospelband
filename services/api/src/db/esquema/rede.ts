@@ -1,11 +1,11 @@
-import { boolean, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id, instrumento } from './comum.js';
 import { igrejas } from './igreja.js';
 import { cultos, escalas } from './ministerio.js';
 import { usuarios } from './identidade.js';
 
 /**
- * Rede de músicos (migração 0101, ADR 0009). Liga pessoas de igrejas diferentes, então o RLS aqui é por pessoa, não por igreja.
+ * Rede de músicos (migração 0101, ADR 0010). Liga pessoas de igrejas diferentes, então o RLS aqui é por pessoa, não por igreja.
  * O perfil só é lido por quem é dono dele; os outros veem o cartão que mgb_rede_buscar devolve, sem contato nem lugar.
  */
 export const redePerfis = pgTable('rede_perfis', {
@@ -68,6 +68,21 @@ export const redeMensagens = pgTable('rede_mensagens', {
   texto: text().notNull(),
   criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('rede_mensagens_convite_id_idx').on(t.conviteId), index('rede_mensagens_autor_id_idx').on(t.autorId)]);
+
+/** Como foi tocar juntos: uma por pessoa em cada convite aceito. Fechada: só aparece quando os dois avaliaram ou depois de 14 dias, e quem confere são as funções. */
+export const redeAvaliacoes = pgTable('rede_avaliacoes', {
+  id: id(),
+  conviteId: uuid().notNull().references(() => redeConvites.id, { onDelete: 'cascade' }),
+  autorId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  sobreId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  nota: integer().notNull(),
+  texto: text().notNull().default(''),
+  resposta: text(),
+  ...carimbos,
+}, (t) => [
+  unique('rede_avaliacoes_uma_por_pessoa').on(t.conviteId, t.autorId),
+  index('rede_avaliacoes_autor_id_idx').on(t.autorId), index('rede_avaliacoes_sobre_id_idx').on(t.sobreId),
+]);
 
 /** Quem eu não quero ver nem que me veja. A outra pessoa não fica sabendo. */
 export const redeBloqueios = pgTable('rede_bloqueios', {

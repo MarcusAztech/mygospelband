@@ -77,3 +77,6 @@ export function soloNoInstrumento(notas: NotaDoSolo[], onde: Exclude<OndeVer, 'n
 }
 
 export const minutos = (segundos: number) => `${Math.floor(segundos / 60)}:${String(Math.floor(segundos % 60)).padStart(2, '0')}`;
+
+/** Vazio quando está na altura da gravação. */
+export const fraseDaOitava = (oitavas: number) => (oitavas ? `Para caber aqui, o solo está ${Math.abs(oitavas) === 1 ? 'uma oitava' : `${Math.abs(oitavas)} oitavas`} ${oitavas < 0 ? 'abaixo' : 'acima'} da gravação.` : '');

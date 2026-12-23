@@ -158,6 +158,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'qualidade_notas_ver',
       'recado_leituras_ver',
       'recados_listar',
+      'rede_avaliacoes_ver',
       'rede_convites_ver',
       'rede_musicos_buscar',
       'repertorios_listar',

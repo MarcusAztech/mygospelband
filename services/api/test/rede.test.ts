@@ -232,6 +232,103 @@ describe.skipIf(!temBanco)('rede de músicos', () => {
     expect((await pedir(pedro, 'PUT', '/rede/bloqueios', { usuarioId: randomUUID(), bloqueado: true })).statusCode).toBe(404);
   });
 
+  it('avaliações: só depois de tocar, uma por pessoa, e só aparecem quando os dois avaliaram ou o prazo acabou', async () => {
+    const [ugo, vera, xico] = [await conta('Ugo Farias'), await conta('Vera Costa Lins'), await conta('Xico Sales')];
+    await pedir(vera, 'PUT', '/rede/eu', perfil());
+    const combinar = async (de: Conta) => {
+      const { id } = (await convidar(de, vera)).json();
+      expect((await pedir(vera, 'POST', `/rede/convites/${id}/resposta`, { acao: 'aceitar', valorCentavos: 200_00 })).statusCode).toBe(200);
+      return id as string;
+    };
+    const passar = (id: string, dias: number) => dono.query(`update rede_convites set quando = now() - $2 * interval '1 day' where id = $1`, [id, dias]);
+    const avaliar = (q: Conta, id: string, nota: number, texto = '') => pedir(q, 'POST', `/rede/convites/${id}/avaliacao`, { nota, texto });
+    const ver = async (q: Conta, id: string) => (await pedir(q, 'GET', `/rede/convites/${id}`)).json().convite;
+    const id = await combinar(ugo);
+    expect((await ver(ugo, id)).avaliacao).toBeNull();
+    expect((await avaliar(ugo, id, 5)).json().erro).toBe('cedo');
+    await passar(id, 1);
+    expect((await ver(ugo, id)).avaliacao).toMatchObject({ pode: true, minha: null, dela: null });
+    expect((await avaliar(xico, id, 1)).statusCode).toBe(404);
+    expect((await avaliar(ugo, id, 6)).statusCode).toBe(400);
+    push.enviados.length = 0;
+    expect((await avaliar(ugo, id, 4, 'Pontual e preparada')).json().avaliacao).toMatchObject({ pode: false, minha: { nota: 4 }, dela: null });
+    expect((await avaliar(ugo, id, 1)).json().erro).toBe('ja_avaliou');
+    // Vera sabe que falta a dela, sem ver a nota em lugar nenhum.
+    expect((await recebeu(vera)).map((c) => c.titulo)).toEqual(['Avaliaram como foi. Falta a sua']);
+    expect((await ver(vera, id)).avaliacao).toMatchObject({ pode: true, dela: null });
+    expect((await pedir(vera, 'GET', `/rede/pessoas/${vera.id}/avaliacoes`)).json()).toEqual({ comoMusico: null, itens: [] });
+    const responder = (q: Conta, texto: string) => pedir(q, 'POST', `/rede/convites/${id}/avaliacao/resposta`, { texto });
+    expect((await responder(vera, 'Oi?')).statusCode).toBe(404);
+    expect((await avaliar(vera, id, 5, 'Som ótimo')).json().avaliacao).toMatchObject({ pode: false, dela: { nota: 4, texto: 'Pontual e preparada' } });
+    expect((await responder(vera, 'Obrigada!')).json().avaliacao.dela.resposta).toBe('Obrigada!');
+    expect((await responder(vera, 'De novo')).statusCode).toBe(404);
+    expect((await ver(ugo, id)).avaliacao).toMatchObject({ minha: { resposta: 'Obrigada!' }, dela: { nota: 5, texto: 'Som ótimo' } });
+    // A denúncia leva o que a pessoa escreveu na avaliação.
+    await pedir(vera, 'POST', '/rede/denuncias', { usuarioId: ugo.id, conviteId: id, motivo: 'ofensa' });
+    const { rows: [d] } = await dono.query('select conversa from rede_denuncias where sobre_id = $1', [ugo.id]);
+    expect(d.conversa.at(-1)).toEqual({ doDenunciado: true, texto: 'Avaliação, nota 4: Pontual e preparada' });
+
+    // Só um avaliou: aparece quando o prazo acaba, e aí ninguém avalia mais.
+    const dois = await combinar(xico);
+    await passar(dois, 2);
+    await avaliar(xico, dois, 3, 'Atrasou');
+    expect((await ver(vera, dois)).avaliacao.dela).toBeNull();
+    await passar(dois, 15);
+    expect((await ver(vera, dois)).avaliacao).toMatchObject({ pode: false, dela: { nota: 3 } });
+    expect((await avaliar(vera, dois, 1)).json().erro).toBe('prazo');
+    // Direto na tabela, ninguém lê.
+    await expect(comContexto(banco, { usuarioId: vera.id }, (tx) => tx.execute(sql`select * from rede_avaliacoes`))).rejects.toThrow();
+
+    // Com 2 pessoas ainda não há média; com a terceira, há. A mesma pessoa de novo só troca a nota dela.
+    const media = async () => (await buscar(xico)).find((m) => m.usuarioId === vera.id)!.reputacao;
+    expect(await media()).toBeNull();
+    const yara = await conta('Yara Pio');
+    for (const [q, nota] of [[yara, 5], [xico, 4]] as const) {
+      const outro = await combinar(q);
+      await passar(outro, 1);
+      await avaliar(q, outro, nota);
+      await passar(outro, 16);
+    }
+    expect(await media()).toEqual({ media: 4.3, pessoas: 3 });
+    // Os textos são só para a própria pessoa e para quem lidera uma igreja.
+    const ler = (q: Conta) => pedir(q, 'GET', `/rede/pessoas/${vera.id}/avaliacoes`);
+    expect((await ler(xico)).statusCode).toBe(403);
+    await pedir(yara, 'POST', '/igrejas', { nome: `Aval ${rodada}` });
+    const lidas = (await ler(yara)).json();
+    expect(lidas.comoMusico).toEqual({ media: 4.3, pessoas: 3 });
+    expect(lidas.itens.map((i: { texto: string }) => i.texto)).toContain('Pontual e preparada');
+    expect(JSON.stringify(lidas)).not.toMatch(new RegExp(`Ugo|Xico|${ugo.id}|${xico.id}`));
+    // Quem foi suspenso deixa de contar.
+    await dono.query('insert into rede_suspensos (usuario_id) values ($1)', [ugo.id]);
+    expect(await media()).toBeNull();
+    expect(JSON.stringify((await ler(yara)).json())).not.toContain('Pontual');
+    // Bloqueou: a nota fica, o texto some.
+    await pedir(vera, 'PUT', '/rede/bloqueios', { usuarioId: xico.id, bloqueado: true });
+    expect((await ver(vera, dois)).avaliacao.dela).toEqual({ nota: 3, texto: '', resposta: null });
+  });
+
+  it('a nota de quem convida é da igreja quando o convite é por ela', async () => {
+    const [zeca, ...musicos] = [await conta('Zeca Moura'), await conta('Ivo Um'), await conta('Joel Dois'), await conta('Kika Três'), await conta('Luan Quatro')];
+    const igrejaId = (await pedir(zeca, 'POST', '/igrejas', { nome: `Nota ${rodada}` })).json().id;
+    const chamar = async (m: Conta) => {
+      await pedir(m, 'PUT', '/rede/eu', perfil());
+      const cultoId = (await pedir(zeca, 'POST', `/igrejas/${igrejaId}/cultos`, { data: daqui(6), local: 'Templo' })).json().id;
+      return (await pedir(zeca, 'POST', '/rede/convites', { paraId: m.id, instrumento: 'bateria', culto: { igrejaId, cultoId }, valorCentavos: null })).json().id as string;
+    };
+    for (const m of musicos.slice(0, 3)) {
+      const id = await chamar(m);
+      await pedir(m, 'POST', `/rede/convites/${id}/resposta`, { acao: 'aceitar', valorCentavos: null });
+      await dono.query(`update rede_convites set quando = now() - interval '1 day' where id = $1`, [id]);
+      expect((await pedir(m, 'POST', `/rede/convites/${id}/avaliacao`, { nota: 5 })).statusCode).toBe(201);
+      await dono.query(`update rede_convites set quando = now() - interval '15 days' where id = $1`, [id]);
+    }
+    const id = await chamar(musicos[3]!);
+    const nota = async (convite: string) => (await pedir(musicos[3]!, 'GET', `/rede/convites/${convite}`)).json().convite.outro.reputacao;
+    expect(await nota(id)).toEqual({ media: 5, pessoas: 3 });
+    // Num convite particular da mesma pessoa, a nota da igreja não vale.
+    expect(await nota((await convidar(zeca, musicos[3]!)).json().id)).toBeNull();
+  });
+
   it('denúncia vai para o revisor com a conversa; suspender tira da rede e dá para voltar atrás', async () => {
     const [rita, saulo, tina] = [await conta('Rita Gomes'), await conta('Saulo Braga'), await conta('Tina Revisora')];
     await pedir(saulo, 'PUT', '/rede/eu', perfil());

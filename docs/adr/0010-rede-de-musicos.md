@@ -1,4 +1,4 @@
-# ADR 0009: rede de músicos por perto, com cachê combinado entre as pessoas
+# ADR 0010: rede de músicos por perto, com cachê combinado entre as pessoas
 
 - Situação: aceita (23/12/2026)
 
@@ -24,9 +24,14 @@ O Marcus pediu uma rede de músicos com busca por perto e cachê: a igreja acha 
   porque nenhuma liderança de igreja responde por gente de fora.
 - **Convite de um encontro** só pela liderança. O aceite põe a pessoa na escala como convidada, já confirmada; tirar da
   escala, cancelar o encontro ou desistir desfaz os dois lados, e mudar a data avisa quem aceitou.
+- **Avaliação dos dois lados** (migração 0102), só em convite aceito, de 2 horas a 14 dias depois do horário, uma por
+  pessoa e sem edição. Uma só lê a da outra quando as duas avaliaram ou o prazo acabou, para ninguém devolver nota. A
+  média aparece a partir de 3 pessoas diferentes e, de cada uma, vale a última nota. De quem convida por uma igreja, a
+  nota é da igreja. Os textos ficam entre as partes e quem lidera alguma igreja. Suspender alguém tira as avaliações dele.
 
 ## Consequências
 
 - Idade e perfil são declarados: o app não confere documento nem antecedentes, e os termos dizem isso.
 - No aplicativo nativo a busca é só pela cidade, para não pedir permissão de localização por enquanto.
-- Faltam avaliações dos dois lados e o pedido aberto ("preciso de um baterista domingo").
+- Excluir a conta apaga as avaliações que a pessoa escreveu e as que recebeu, então a média dos outros pode mudar.
+- Falta o pedido aberto ("preciso de um baterista domingo").
