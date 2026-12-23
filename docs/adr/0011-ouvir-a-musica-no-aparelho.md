@@ -19,6 +19,9 @@ do aparelho, contra o ADR 0005.
   (`packages/escuta/LICENCAS.md`). Andamento, compassos, partes e solos são contas nossas, sem modelo.
 - Os modelos vêm do nosso servidor. Os dois pequenos ficam no repositório; o SCNet (13 MB) entra na construção da imagem,
   com revisão fixa e conferência do arquivo.
+- A bateria também é conta nossa. Dos modelos prontos, o ADTOF e o LarsNet não permitem uso comercial, e o STRUM aprendeu com
+  material da comunidade sem licença clara. O do Magenta (Onsets and Frames, treinado no E-GMD) foi medido nas mesmas 98
+  gravações sintéticas: errou mais em bumbo, caixa e chimbal, e ganhou nos tambores, que passaram a ser achados pela altura do som.
 - WebAssembly só é liberado para a pasta `/escuta/`, e só a página `/ouvir-musica` fica isolada, para usar vários núcleos.
 - O resultado é rascunho. Vai para o editor da cifra, e só vale depois que a pessoa confere, diz a origem e salva.
 

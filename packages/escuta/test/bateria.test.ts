@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { acharBateria, type PecaDaBateria } from '../src/bateria.js';
 import { HZ } from './ajuda.js';
 
-/** Bateria de mentira: um grave que cai, um corpo com chiado e um chiado só agudo. */
-function tocar(toques: [PecaDaBateria, number][], segundos: number): Float32Array {
+/** Número é tambor, na altura dele em hertz. Bateria de mentira: um grave que cai, um corpo com chiado e um chiado só agudo. */
+function tocar(toques: [PecaDaBateria | number, number][], segundos: number): Float32Array {
   const som = new Float32Array(Math.ceil(segundos * HZ));
   toques.forEach(([peca, em], k) => {
     const de = Math.round(em * HZ);
@@ -15,7 +15,8 @@ function tocar(toques: [PecaDaBateria, number][], segundos: number): Float32Arra
       const agudo = ruido - 2 * a + b;
       [a, b] = [ruido, a];
       const t = i / HZ;
-      if (peca === 'bumbo') som[de + i]! += 0.6 * Math.sin(2 * Math.PI * (55 * t + 2 * (1 - Math.exp(-t * 40)))) * Math.exp(-t * 14);
+      if (typeof peca === 'number') som[de + i]! += (0.35 * Math.sin(2 * Math.PI * peca * t) + 0.03 * ruido) * Math.exp(-t * 9);
+      else if (peca === 'bumbo') som[de + i]! += 0.6 * Math.sin(2 * Math.PI * (55 * t + 2 * (1 - Math.exp(-t * 40)))) * Math.exp(-t * 14);
       else if (peca === 'caixa') som[de + i]! += (0.25 * Math.sin(2 * Math.PI * 200 * t) + 0.2 * ruido) * Math.exp(-t * 18);
       else som[de + i]! += 0.03 * agudo * Math.exp(-t * (peca === 'prato' ? 2.5 : 45));
     }
@@ -54,6 +55,22 @@ describe('ouvir a bateria', () => {
   it('o som que fica soando é prato, não chimbal', () => {
     const r = acharBateria(tocar([...certos.filter(([p, em]) => !(p === 'chimbal' && em === 0.5)), ['prato', 0.5]], 21));
     conferir(so(r, 'prato'), [0.5]);
+  });
+
+  it('diz qual tambor bateu, do mais agudo ao surdo, e não confunde com bumbo nem com caixa', () => {
+    // No último compasso, dois toques em cada um de quatro lugares: caixa, 160, 125 e 90 Hz.
+    const antes = certos.filter(([, em]) => em < 0.5 + 28 * (T / 2) - 0.01);
+    const vira = [200, 160, 125, 90].flatMap((hz, k) => [0, 1].map((n): [PecaDaBateria | number, number] => [hz === 200 ? 'caixa' : hz, 0.5 + 28 * (T / 2) + (2 * k + n) * (T / 4)]));
+    const r = acharBateria(tocar([...antes, ...vira], 21));
+    const tambores = r.filter((t) => t.tom);
+    expect(tambores.map((t) => t.tom)).toEqual(['agudo', 'agudo', 'medio', 'medio', 'surdo', 'surdo']);
+    conferir(tambores.map((t) => t.em), vira.slice(2).map(([, em]) => em));
+    conferir(so(r.filter((t) => !t.tom), 'caixa'), [...antes, ...vira].filter(([p]) => p === 'caixa').map(([, em]) => em));
+    conferir(so(r.filter((t) => !t.tom), 'bumbo'), antes.filter(([p]) => p === 'bumbo').map(([, em]) => em));
+  });
+
+  it('sem tambor, nenhum toque diz que é', () => {
+    expect(acharBateria(tocar(certos, 21)).some((t) => t.tom)).toBe(false);
   });
 
   it('silêncio e som curto não têm bateria', () => {
