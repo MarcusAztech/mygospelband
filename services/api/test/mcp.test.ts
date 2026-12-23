@@ -189,6 +189,14 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     await cliente.close();
   });
 
+  it('semana_resumo_ver traz as enquetes com pouca gente votando', async () => {
+    const cliente = await conectar(token);
+    const r = await cliente.callTool({ name: 'semana_resumo_ver', arguments: { igrejaId: c.igrejaA } });
+    expect(r.isError).toBeFalsy();
+    expect((r.structuredContent as { dados: { enquetesPoucoVotadas: string[] } }).dados.enquetesPoucoVotadas).toEqual([]);
+    await cliente.close();
+  });
+
   it('cultos_listar mostra os cultos da própria igreja e recusa outra igreja', async () => {
     const cliente = await conectar(token);
     const minha = await cliente.callTool({ name: 'cultos_listar', arguments: { igrejaId: c.igrejaA } });

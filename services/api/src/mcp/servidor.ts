@@ -102,7 +102,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { buscarNaConversa, enquetesDaConversa, faltamVotar, minhasEnquetesFechadas, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, enquetesPoucoVotadas, faltamVotar, minhasEnquetesFechadas, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -774,7 +774,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('semana_resumo_ver', {
     title: 'Ver o resumo da semana da escala',
-    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa e quem faz aniversário nesta semana, e o que sai da lixeira de vez, mais os recados do mural que pouca gente abriu. Só liderança. Só leitura.',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa e quem faz aniversário nesta semana, e o que sai da lixeira de vez, mais os recados do mural que pouca gente abriu, os agendados da semana e as enquetes da conversa com pouca gente votando. Só liderança. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -784,7 +784,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
     }
     const agora = new Date();
-    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados, agendados } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados, agendados, enquetes } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
       const ministerios = await listarMinisterios(tx);
       const cuidado = [];
       for (const m of ministerios) for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, ...p });
@@ -795,6 +795,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
         cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)), ministerios, cuidado, lixeira, pausas: pausasDaSemana(todasPausas, agora),
         aniversarios: aniversariosDaSemana(await listarAniversariantes(tx, igrejaId, agora, 6)),
         denuncias: (await listarDenuncias(tx)).length,
+        enquetes: await enquetesPoucoVotadas(tx, agora),
         ...(await listarRecados(tx, 30, { euId: usuarioId, lideranca: true }).then((rs) => ({ recados: recadosPoucoLidos(rs, agora), agendados: recadosAgendados(rs, agora) }))),
       };
     });
@@ -809,6 +810,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       denunciasEsperando: denuncias,
       recadosPoucoLidos: recados,
       recadosAgendados: agendados,
+      enquetesPoucoVotadas: enquetes,
     });
   });
 
