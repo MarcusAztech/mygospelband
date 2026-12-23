@@ -1,0 +1,45 @@
+import type { InstrumentoEnsino, Trilha } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { acharNaEscola } from './achar-aula';
+
+const trilha = (instrumento: InstrumentoEnsino, titulo: string, modulos: [string, string[]][]): Trilha => ({
+  id: instrumento, instrumento, titulo, descricao: '', entrada: 'microfone',
+  modulos: modulos.map(([nome, aulas], m) => ({ id: `${instrumento}-${m + 1}`, titulo: nome, aulas: aulas.map((a, i) => ({ id: `${instrumento}-${m + 1}-${i + 1}`, titulo: a, minutos: 5 })) })) as Trilha['modulos'],
+});
+const trilhas = [
+  trilha('violao', 'Violão na igreja', [['Primeiros sons', ['Afinar as seis cordas']], ['Pestana', ['Meia pestana', 'O Fá inteiro']]]),
+  trilha('baixo', 'Baixo na igreja', [['Primeiros sons', ['Afinar o baixo', 'Dois dedos, som igual']]]),
+];
+const nomes = (busca: string, meus: InstrumentoEnsino[] = []) => acharNaEscola(trilhas, busca, meus).map((a) => a.nome);
+
+describe('achar uma aula na Escola', () => {
+  it('acha pelo nome, sem ligar para acento nem maiúscula', () => {
+    expect(nomes('FÁ')).toContain('O Fá inteiro');
+    expect(nomes('fa inteiro')).toEqual(['O Fá inteiro']);
+  });
+
+  it('com menos de duas letras não procura', () => {
+    expect(nomes('')).toEqual([]);
+    expect(nomes(' f ')).toEqual([]);
+  });
+
+  it('quem tem a palavra no nome vem antes de quem só está no módulo', () => {
+    expect(nomes('pestana')).toEqual(['Meia pestana', 'O Fá inteiro']);
+  });
+
+  it('todas as palavras contam, inclusive a do instrumento', () => {
+    expect(nomes('afinar baixo')).toEqual(['Afinar o baixo']);
+    expect(nomes('sons violão')).toEqual(['Afinar as seis cordas']);
+    expect(nomes('afinar trompete')).toEqual([]);
+  });
+
+  it('o instrumento da pessoa vem na frente', () => {
+    expect(nomes('afinar')).toEqual(['Afinar as seis cordas', 'Afinar o baixo']);
+    expect(nomes('afinar', ['baixo'])).toEqual(['Afinar o baixo', 'Afinar as seis cordas']);
+  });
+
+  it('acha também os treinos rápidos, com a tela de cada um', () => {
+    expect(acharNaEscola(trilhas, 'segurar o tempo', [])).toEqual([{ chave: 'pulso', nome: 'Segurar o tempo', onde: 'Treino rápido', rota: '/pulso', aulaId: null }]);
+    expect(acharNaEscola(trilhas, 'meia pestana', [])).toEqual([{ chave: 'violao-2-1', nome: 'Meia pestana', onde: 'Violão · Pestana · 5 min', rota: '/aula/violao-2-1', aulaId: 'violao-2-1' }]);
+  });
+});
