@@ -102,7 +102,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { buscarNaConversa, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -935,6 +935,27 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     return resposta({ fixada, itens: r.itens.map((m) => ({
       quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm,
       ...(m.enquete ? { enquete: { votantes: m.enquete.votantes, multipla: m.enquete.multipla, opcoes: m.enquete.opcoes.map((o) => ({ texto: o.texto, votos: o.total, euVotei: o.eu })) } } : {}),
+    })) });
+  });
+
+  servidor.registerTool('enquetes_ministerio_ver', {
+    title: 'Ver as enquetes da conversa de um ministério',
+    description: 'Até 30 enquetes da conversa do ministério, as abertas primeiro: pergunta, quem perguntou, se está encerrada, quantas pessoas votaram e os votos de cada opção (com o meu). Só leitura: para votar ou encerrar, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "conversas_listar" ou "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => (await podeConversar(tx, ministerioId)
+      ? enquetesDaConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
+    if (!itens) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
+    return resposta({ itens: itens.filter((m) => m.enquete).map((m) => ({
+      mensagemId: m.id, pergunta: m.texto, quem: m.autor?.nome ?? null, quando: m.criadoEm,
+      encerrada: m.enquete!.encerrada, votantes: m.enquete!.votantes, multipla: m.enquete!.multipla,
+      opcoes: m.enquete!.opcoes.map((o) => ({ texto: o.texto, votos: o.total, euVotei: o.eu })),
     })) });
   });
 

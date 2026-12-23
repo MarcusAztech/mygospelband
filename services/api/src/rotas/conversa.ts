@@ -1,6 +1,6 @@
 import {
   EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, ListaEnquetesSemMeuVoto, Votar,
-  AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
+  AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, EnquetesDaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -9,7 +9,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -106,6 +106,24 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       if (!(await podeConversar(tx, req.params.ministerioId))) return null;
       return { termo: req.query.q, itens: await buscarNaConversa(tx, req.params.ministerioId, eu, req.query.q) };
     });
+    if (!r) return res.code(404).send(naoEncontrada);
+    return r;
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/conversa/enquetes', {
+    schema: {
+      summary: 'Enquetes da conversa do ministério',
+      description: 'Até 30 enquetes, com os votos: as abertas primeiro, depois as encerradas, das mais novas para as mais velhas. Ignora apagadas e quem você silenciou.',
+      tags: ['ministério'], operationId: 'enquetesDaConversa', security: seguranca,
+      params: ParamMinisterio,
+      response: { 200: EnquetesDaConversa, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const eu = { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel) };
+    const r = await comContexto(app.banco, ctx, async (tx) => (await podeConversar(tx, req.params.ministerioId)
+      ? { itens: await enquetesDaConversa(tx, req.params.ministerioId, eu) } : null));
     if (!r) return res.code(404).send(naoEncontrada);
     return r;
   });

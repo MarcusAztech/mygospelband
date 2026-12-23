@@ -495,6 +495,11 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect(fechada).toMatchObject({ encerrada: true, votantes: 1 });
     expect((await voto(bia, [0])).statusCode).toBe(409);
     expect((await voto(lider, [])).statusCode).toBe(409);
+    const enquetes = (await pedir(bia, 'GET', `${url}/enquetes`)).json().itens as { id: string; enquete: { encerrada: boolean } }[];
+    expect(enquetes.find((i) => i.id === m.id)?.enquete.encerrada).toBe(true);
+    expect(enquetes.every((i) => i.enquete)).toBe(true);
+    expect(enquetes.findIndex((i) => i.enquete.encerrada)).toBe(enquetes.filter((i) => !i.enquete.encerrada).length);
+    expect((await pedir(caio, 'GET', `${url}/enquetes`)).statusCode).toBe(404);
     await expect(comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
       tx.insert(conversaVotos).values({ igrejaId: igreja, mensagemId: m.id, usuarioId: biaId, opcao: 0 }))).rejects.toThrow();
     const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id;

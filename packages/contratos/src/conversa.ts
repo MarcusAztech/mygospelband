@@ -178,6 +178,9 @@ export type MensagemFixada = z.infer<typeof MensagemFixada>;
 /** Busca nas mensagens da conversa: as mais novas primeiro, até 30, sem apagadas e sem quem a pessoa silenciou. */
 export const BuscaConversa = z.object({ termo: z.string(), itens: z.array(MensagemConversa) });
 export type BuscaConversa = z.infer<typeof BuscaConversa>;
+/** As enquetes de uma conversa: abertas primeiro, depois as encerradas. */
+export const EnquetesDaConversa = z.object({ itens: z.array(MensagemConversa) });
+export type EnquetesDaConversa = z.infer<typeof EnquetesDaConversa>;
 
 /** Partes do texto para destacar o termo buscado (sem diferenciar maiúscula nem acento). */
 export function partesDaBusca(texto: string, termo: string): { texto: string; achou: boolean }[] {
