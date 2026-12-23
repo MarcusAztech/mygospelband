@@ -39,7 +39,7 @@ const doAcorde = (a: { nome: string; notas: number[] }) => {
 const semRepetir = <T extends { nome: string }>(acordes: T[]) => acordes.filter((a, i) => acordes.findIndex((b) => b.nome === a.nome) === i);
 
 /** Uma linha por corda, a mais fina em cima, como nas revistas. */
-function tablatura({ afinacao, notas }: De<'cordas'>): string {
+export function tablatura({ afinacao, notas }: Pick<De<'cordas'>, 'afinacao' | 'notas'>): string {
   const dedos = dedosDaMao(notas);
   const pedacos = Array.from({ length: Math.ceil(notas.length / NOTAS_POR_TABLATURA) }, (_, i) => notas.slice(i * NOTAS_POR_TABLATURA, (i + 1) * NOTAS_POR_TABLATURA));
   const tabs = pedacos.map((parte, qual) => `<pre>${[...afinacao].reverse().map((solta, i) => {
