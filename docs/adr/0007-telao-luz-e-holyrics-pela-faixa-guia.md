@@ -1,4 +1,4 @@
-# ADR 0006: telão, luzes e Holyrics seguem a faixa guia
+# ADR 0007: telão, luzes e Holyrics seguem a faixa guia
 
 - Situação: aceita (23/12/2026)
 
