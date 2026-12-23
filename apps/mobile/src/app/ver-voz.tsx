@@ -1,0 +1,147 @@
+import { Stack } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { nomeNota } from '@/lib/ensino/avaliacao';
+import { NOTA_MAXIMA, NOTA_MINIMA, nomeComOitava } from '@/lib/ensino/extensao';
+import { alturaNoQuadro, criarLinha, type Faixa, faixaDaLinha, fraseDaNota, type NotaSegurada, notaSegurada, type Ponto, tracosDaLinha } from '@/lib/ensino/linha-da-voz';
+import { detectarFrequencia, useEscuta } from '@/lib/ensino/microfone';
+import { tocarNota } from '@/lib/ensino/som';
+import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
+import { Pilulas } from '@/lib/pilulas';
+import { cores, espaco, fontes, raio } from '@/lib/tema';
+import { TicoDiz } from '@/lib/tico';
+import { BotaoVoltar } from '@/lib/voltar';
+
+const ALTURA = 240, NOMES = 44, MOSTRA_MS = 6000;
+/** O desenho não precisa das 50 leituras por segundo do microfone. */
+const DESENHAR_MS = 60;
+const DURA_DA_NOTA = 1.5;
+
+/** A afinação de quem canta desenhada na hora. Sem nota, sem login e sem internet. */
+export default function TelaVerVoz() {
+  const [marcada, setMarcada] = useState(false);
+  const [alvo, setAlvo] = useState(57);
+  const [ouvindo, setOuvindo] = useState(false);
+  const [quadro, setQuadro] = useState<{ pontos: Ponto[]; faixa: Faixa }>(() => ({ pontos: [], faixa: faixaDaLinha([], null) }));
+  const [ultima, setUltima] = useState<{ nota: NotaSegurada; alvo?: number } | null>(null);
+  const mudoAte = useRef(0);
+  const pararNota = useRef<(() => void) | null>(null);
+  useEffect(() => () => pararNota.current?.(), []);
+
+  const doAlvo = marcada ? alvo : undefined;
+  const ouvirAlvo = (nota: number) => {
+    pararNota.current?.();
+    pararNota.current = tocarNota(nota, DURA_DA_NOTA);
+    // O microfone desenharia a nota que o próprio app toca.
+    mudoAte.current = performance.now() + DURA_DA_NOTA * 1000 + 200;
+  };
+  const mudarAlvo = (nota: number) => {
+    const dentro = Math.max(NOTA_MINIMA, Math.min(NOTA_MAXIMA, nota));
+    setAlvo(dentro);
+    setUltima(null);
+    ouvirAlvo(dentro);
+  };
+  const comecar = () => {
+    setQuadro({ pontos: [], faixa: faixaDaLinha([], null) });
+    setUltima(null);
+    setOuvindo(true);
+  };
+  const medir = (pontos: Ponto[]) => {
+    const nota = notaSegurada(pontos, doAlvo);
+    if (nota) setUltima({ nota, alvo: doAlvo });
+  };
+
+  const voz = quadro.pontos.at(-1)?.midi ?? null;
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Ver a minha voz', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Cartao titulo="A linha da sua voz">
+        <Texto>Cante "ô" e segure. A linha sobe quando a voz sobe e fica reta quando a nota está parada.</Texto>
+        <Pilulas valor={marcada ? 'marcada' : 'livre'} aoEscolher={(v) => { setMarcada(v === 'marcada'); setUltima(null); }}
+          opcoes={[{ valor: 'livre', rotulo: 'Cantar livre' }, { valor: 'marcada', rotulo: 'Acertar uma nota' }]} />
+        {marcada && (
+          <View style={estilos.linha}>
+            <Redondo rotulo="Descer a nota marcada" texto="−" aoTocar={() => mudarAlvo(alvo - 1)} />
+            <Text style={estilos.alvo} accessibilityLiveRegion="polite">{nomeComOitava(alvo)}</Text>
+            <Redondo rotulo="Subir a nota marcada" texto="+" aoTocar={() => mudarAlvo(alvo + 1)} />
+            <Acao titulo="Ouvir a nota" aoTocar={() => ouvirAlvo(alvo)} />
+          </View>
+        )}
+        <Text style={estilos.agora}>{voz === null ? '–' : nomeNota(Math.round(voz))}</Text>
+        <Desenho {...quadro} alvo={doAlvo} />
+        {ouvindo && (
+          <Escuta mudoAte={mudoAte} aoCalar={medir}
+            aoLer={(pontos) => setQuadro((q) => ({ pontos, faixa: faixaDaLinha(pontos, q.pontos.some((p) => p.midi !== null) ? q.faixa : null) }))} />
+        )}
+        {ouvindo ? <Botao secundario titulo="Parar" onPress={() => { setOuvindo(false); medir(quadro.pontos); }} />
+          : <Botao variante="ambar" titulo={quadro.pontos.length ? 'Cantar de novo' : 'Ligar o microfone'} onPress={comecar} />}
+        {marcada && <Texto suave>A nota marcada vale em qualquer oitava: cante na altura que for boa para você.</Texto>}
+      </Cartao>
+      <View accessibilityLiveRegion="polite">
+        {ultima && <TicoDiz humor={ultima.nota.jeito === 'firme' ? 'animado' : 'sorrindo'}>{fraseDaNota(ultima.nota, ultima.alvo)}</TicoDiz>}
+      </View>
+      <Texto suave>Ondinhas iguais em volta da nota são vibrato, e isso é bom. O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
+    </Tela>
+  );
+}
+
+/** Fica montada só enquanto escuta: ao sair, o microfone desliga. */
+function Escuta({ mudoAte, aoLer, aoCalar }: { mudoAte: { current: number }; aoLer: (p: Ponto[]) => void; aoCalar: (p: Ponto[]) => void }) {
+  const linha = useRef(criarLinha());
+  const desenhado = useRef(0);
+  const cantava = useRef(false);
+  const { ligar, erro } = useEscuta(2048, (buf, taxa, t) => {
+    const pontos = linha.current(t, t < mudoAte.current ? null : detectarFrequencia(buf, taxa));
+    const canta = pontos.at(-1)!.midi !== null;
+    if (cantava.current && !canta) aoCalar(pontos);
+    cantava.current = canta;
+    if (t - desenhado.current < DESENHAR_MS) return;
+    desenhado.current = t;
+    aoLer(pontos);
+  });
+  useEffect(() => { void ligar(); }, [ligar]);
+  return erro ? <Aviso>{erro}</Aviso> : null;
+}
+
+const mesmaNota = (a: number, b: number) => (a - b) % 12 === 0;
+
+function Desenho({ pontos, faixa, alvo }: { pontos: Ponto[]; faixa: Faixa; alvo?: number }) {
+  const [largura, setLargura] = useState(280);
+  const passo = ALTURA / (faixa.ate - faixa.de);
+  const notas = Array.from({ length: faixa.ate - faixa.de - 1 }, (_, i) => faixa.de + 1 + i);
+  const tracos = tracosDaLinha(pontos, faixa, { largura: largura - NOMES - 8, altura: ALTURA, mostraMs: MOSTRA_MS });
+  const cantando = pontos.at(-1)?.midi != null;
+  const ponta = tracos.at(-1)?.at(-1);
+  return (
+    <View style={estilos.quadro} onLayout={(e) => setLargura(e.nativeEvent.layout.width)} role="img"
+      accessibilityLabel="Desenho da altura da voz nos últimos segundos. Quando você para, o Tico diz como foi a nota.">
+      <Svg width={largura} height={ALTURA}>
+        {notas.map((n) => {
+          const y = alturaNoQuadro(n, faixa, ALTURA);
+          return alvo !== undefined && mesmaNota(n, alvo)
+            ? <Rect key={n} x={NOMES} y={y - passo / 4} width={largura} height={passo / 2} fill={cores.certoClaro} stroke={cores.certo} strokeWidth={1.5} strokeDasharray="6 4" />
+            : <Line key={n} x1={NOMES} x2={largura} y1={y} y2={y} stroke={cores.textoSuave} strokeOpacity={0.3} strokeWidth={1} />;
+        })}
+        {tracos.map((t, i) => (
+          <Polyline key={i} points={t.map((p) => `${(p.x + NOMES).toFixed(1)},${p.y.toFixed(1)}`).join(' ')} fill="none" stroke={cores.primariaTexto} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+        {cantando && ponta && <Circle cx={ponta.x + NOMES} cy={ponta.y} r={7} fill={cores.primariaTexto} />}
+      </Svg>
+      {notas.map((n) => (
+        <Text key={n} style={[estilos.nome, { top: alturaNoQuadro(n, faixa, ALTURA) - 9 }, alvo !== undefined && mesmaNota(n, alvo) && estilos.nomeMarcado]}>{nomeNota(n)}</Text>
+      ))}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: espaco.p },
+  alvo: { minWidth: 60, textAlign: 'center', fontFamily: fontes.titulo, fontSize: 22, color: cores.primariaTexto },
+  agora: { fontFamily: fontes.tituloForte, fontSize: 40, color: cores.primariaTexto, textAlign: 'center' },
+  quadro: { height: ALTURA, borderRadius: raio.campo, backgroundColor: cores.neutroSuave, overflow: 'hidden' },
+  nome: { position: 'absolute', left: 8, fontFamily: fontes.textoMedio, fontSize: 12, lineHeight: 18, color: cores.textoSuave },
+  nomeMarcado: { fontFamily: fontes.textoForte, color: cores.texto },
+});

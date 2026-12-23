@@ -11,6 +11,7 @@ export const FERRAMENTAS_DA_ESCOLA: { id: string; nome: string; explica: string;
   { id: 'dedos', nome: 'Exercícios de dedo', explica: 'Soltar os dedos no violão, na guitarra, no baixo e no teclado. Agilidade, aranha, digitação, aquecimento.', rota: '/dedos', pedeLogin: false },
   { id: 'maos', nome: 'Exercícios de mão, na bateria', explica: 'Toque simples, duplo, paradiddle e acentos. Baqueta, rudimentos.', rota: '/maos', pedeLogin: false },
   { id: 'respirar', nome: 'Respirar para cantar', explica: 'Fôlego e respiração para frases longas.', rota: '/respirar', pedeLogin: false },
+  { id: 'ver-voz', nome: 'Ver a minha voz', explica: 'A afinação de quem canta desenhada na hora: segurar a nota, desafinar, vibrato..', rota: '/ver-voz', pedeLogin: false },
   { id: 'dicionario', nome: 'Dicionário do músico', explica: 'O que cada palavra quer dizer.', rota: '/dicionario', pedeLogin: false },
   { id: 'caderno', nome: 'Meu caderno', explica: 'As suas anotações das aulas.', rota: '/caderno', pedeLogin: true },
   { id: 'pratica', nome: 'Minha prática', explica: 'Dias, meta, conquistas e o que mais escapa.', rota: '/minha-pratica', pedeLogin: true },
