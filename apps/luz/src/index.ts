@@ -4,7 +4,7 @@ import { isIPv4 } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { CORES_LUZ } from '@mgb/contratos';
-import { erroNoRefletor, LETRAS, seBatem, Universo, universos, type Refletor } from './artnet.js';
+import { erroNoRefletor, LETRAS, seBatem, tamanhoDe, Universo, universos, type Refletor } from './artnet.js';
 import { lerControlador } from './controlador.js';
 import { Banda } from './banda.js';
 import { gravarBaixado, gravarConfig, lerBaixado, lerConfig, PASTA, type Baixado } from './guarda.js';
@@ -24,6 +24,7 @@ const AJUDA = `Luz do culto, MyGospelBand
   refletor <IP do conversor> <canal inicial> <canais> [universo]
                   cadastra um refletor DMX ligado num conversor Art-Net
                   (exemplo: refletor 192.168.0.60 1 drgbw--)
+                  (moving: refletor 192.168.0.60 20 pPtT[255]drgb--)
   controlador <IP>
                   cadastra de uma vez as luzes do controlador do MyGospelBand
   tirar <IP>      tira a fita, os refletores ou o controlador desse endereço
@@ -36,7 +37,7 @@ const AJUDA = `Luz do culto, MyGospelBand
   simular         abre um palco de mentira, para testar sem nenhuma luz
 
 Canais do refletor, uma letra para cada um, na ordem do manual:
-${Object.entries(LETRAS).map(([l, nome]) => `  ${l}  ${nome}`).join('\n')}
+${Object.entries(LETRAS).map(([l, nome]) => `  ${l.padEnd(5)}  ${nome}`).join('\n')}
 
 Os dados ficam em ${PASTA}`;
 
@@ -78,14 +79,14 @@ async function cadastrarFita(texto: string) {
 async function cadastrarRefletor([ip, canal, canais, universo = '0']: string[]) {
   if (!ip || !canal || !canais) throw new Error('Faltou informação. Exemplo: refletor 192.168.0.60 1 drgbw--');
   if (!isIPv4(ip)) throw new Error(`${ip} não é um endereço IP.`);
-  const novo: Refletor = { ip, universo: Number(universo), canal: Number(canal), canais: canais.toLowerCase() };
+  const novo: Refletor = { ip, universo: Number(universo), canal: Number(canal), canais };
   const erro = erroNoRefletor(novo);
   if (erro) throw new Error(erro);
   const config = await lerConfig();
   // Refletores no mesmo canal inicial são o mesmo cadastro: a luz deles é igual.
   const outros = config.refletores.filter((r) => r.ip !== ip || r.universo !== novo.universo || r.canal !== novo.canal);
   const invadido = outros.find((r) => seBatem(r, novo));
-  if (invadido) throw new Error(`Esses canais batem com ${invadido.nome ?? 'o refletor'}, no canal ${invadido.canal}, que usa ${invadido.canais.length * (invadido.trechos ?? 1)} canais.`);
+  if (invadido) throw new Error(`Esses canais batem com ${invadido.nome ?? 'o refletor'}, no canal ${invadido.canal}, que usa ${tamanhoDe(invadido)} canais.`);
   await gravarConfig({ ...config, refletores: [...outros, novo] });
 
   console.log('Refletor cadastrado. Olhe para ele: deve acender vermelho, verde e azul, nessa ordem.');
@@ -237,7 +238,7 @@ try {
   else if (comando === 'fita' && valor) await cadastrarFita(valor);
   else if (comando === 'refletor') await cadastrarRefletor(valores);
   else if (comando === 'controlador' && valor) await cadastrarControlador(valor);
-  else if (comando === 'simular') await simular();
+  else if (comando === 'simular') await simular(valor === 'fita');
   else if (comando === 'holyrics') await cadastrarHolyrics(valores);
   else if (comando === 'tirar' && valor) await tirar(valor);
   else if (comando === 'lista') await listar();

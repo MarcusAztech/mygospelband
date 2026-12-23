@@ -44,6 +44,34 @@ describe('Art-Net', () => {
     }
   });
 
+  it('moving: giro com ajuste fino, valor fixo, e sem cor própria apaga pelo dimmer', () => {
+    const dmx = new Uint8Array(512);
+    const moving = refletor({ canais: 'pPtT[255]d-' });
+    expect(erroNoRefletor(moving)).toBeNull();
+    expect(seBatem(moving, refletor({ canal: 7 }))).toBe(true);
+    expect(seBatem(moving, refletor({ canal: 8 }))).toBe(false);
+    escrever(dmx, moving, [255, 255, 255], 100, 0, { pan: 0.5, tilt: 1 });
+    expect([...dmx.subarray(0, 7)]).toEqual([128, 0, 255, 255, 255, 255, 0]);
+    escrever(dmx, moving, [0, 0, 0], 100);
+    expect(dmx[5]).toBe(0);
+    for (const canais of ['pd', 'pt', 'drgb[256]', 'drgbD', 'Pdrgb']) expect(erroNoRefletor(refletor({ canais }))).not.toBeNull();
+    expect(erroNoRefletor({ ...moving, trechos: 2 })).not.toBeNull();
+  });
+
+  it('moving nunca anda depressa nem sai dos pontos guardados', async () => {
+    const c = await conversor();
+    const u = new Universo('127.0.0.1', 0, [refletor({ canais: 'ptdrgb' })], c.porta);
+    fechar.push(() => u.fechar());
+    u.miras = [{ palco: { pan: 0.4, tilt: 0.5 }, alto: { pan: 0.6, tilt: 0.3 } }];
+    u.aplicar({ ...quadro(['#FFFFFF']), varrer: 200 }, 0);
+    await new Promise((r) => setTimeout(r, 1000));
+    const pan = c.pacotes.map((p) => p[18]! / 255);
+    expect(Math.max(...pan)).toBeGreaterThan(0.45);
+    expect([Math.min(...pan) >= 0.39, Math.max(...pan) <= 0.61]).toEqual([true, true]);
+    // 0,4 do curso por segundo dá no máximo 0,032 por passo, mais o arredondamento do canal.
+    pan.slice(1).forEach((v, i) => expect(Math.abs(v - pan[i]!)).toBeLessThan(0.04));
+  });
+
   it('faz a transição em passos, chega na cor e repete o quadro parado', async () => {
     const c = await conversor();
     const u = new Universo('127.0.0.1', 0, [refletor(), refletor({ canal: 5 })], c.porta);

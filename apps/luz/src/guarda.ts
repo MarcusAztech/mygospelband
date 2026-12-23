@@ -23,7 +23,10 @@ export type Config = z.infer<typeof Config>;
 const Baixado = z.object({ em: z.string(), cultos: z.array(Culto) });
 export type Baixado = z.infer<typeof Baixado>;
 
-const Marcacao = z.object({ foto: z.number().nullable(), marcas: z.record(z.string(), z.array(PontoPalco).min(1).max(2)) });
+const Mira = z.object({ pan: z.number().min(0).max(1), tilt: z.number().min(0).max(1) });
+const Marcacao = z.object({
+  miras: z.record(z.string(), z.object({ palco: Mira.optional(), alto: Mira.optional() })).default({}),
+  foto: z.number().nullable(), marcas: z.record(z.string(), z.array(PontoPalco).min(1).max(2)) });
 export type Marcacao = z.infer<typeof Marcacao>;
 
 async function ler<T>(nome: string, tipo: z.ZodType<T>, pasta: string): Promise<T | null> {
@@ -50,5 +53,5 @@ export const gravarBaixado = (b: Baixado, pasta = PASTA) => gravar('cultos.json'
 export const lerBaixado = (pasta = PASTA): Promise<Baixado | null> => ler('cultos.json', Baixado, pasta).catch(() => null);
 
 /** Marcação estragada não pode impedir a luz do culto: segue sem ela, e a pessoa marca de novo. */
-export const lerPalco = async (pasta = PASTA): Promise<Marcacao> => (await ler('palco.json', Marcacao, pasta).catch(() => null)) ?? { foto: null, marcas: {} };
+export const lerPalco = async (pasta = PASTA): Promise<Marcacao> => (await ler('palco.json', Marcacao, pasta).catch(() => null)) ?? { foto: null, marcas: {}, miras: {} };
 export const gravarPalco = (m: Marcacao, pasta = PASTA) => gravar('palco.json', m, pasta);

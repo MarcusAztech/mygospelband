@@ -46,20 +46,35 @@ describe('palco pela foto', () => {
     await vi.waitFor(() => expect([acesos(), simulado.estado()[1]]).toEqual([[1], [255, 255, 255]]), 2000);
     const fita = luz('Fita do palco');
     await comandar({ acao: 'identificar', luz: fita.id, ponta: 1 });
-    await vi.waitFor(() => expect(acesos()).toEqual([17]), 2000);
+    await vi.waitFor(() => expect(acesos()).toEqual([21]), 2000);
 
     expect((await comandar({ acao: 'marcar', luz: fita.id, marcas: [{ x: 0, y: 1 }] })).status).toBe(400);
     expect((await comandar({ acao: 'marcar', luz: fita.id, marcas: [{ x: 0, y: 1 }, { x: 1.1, y: 1 }] })).status).toBe(400);
     expect((await comandar({ acao: 'marcar', luz: 'outra', marcas: [{ x: 0, y: 1 }] })).status).toBe(400);
     expect((await comandar({ acao: 'marcar', luz: fita.id, marcas: [{ x: 0, y: 1 }, { x: 1, y: 1 }] })).status).toBe(200);
-    expect(palco.estado().pontos[17]).toEqual({ x: 1, y: 1 });
+    expect(palco.estado().pontos[21]).toEqual({ x: 1, y: 1 });
     expect(palco.estado().pontos[0]).toBeNull();
     await comandar({ acao: 'terminar' });
-    await vi.waitFor(() => expect(acesos()).toHaveLength(18), 3000);
+    await vi.waitFor(() => expect(acesos()).toHaveLength(22), 3000);
 
     // Programa aberto de novo: o lugar continua lá.
     const outro = await montar(pasta);
     expect(outro.palco.estado().luzes.find((l) => l.nome === 'Fita do palco')!.marcas).toHaveLength(2);
+  });
+
+  it('guarda os pontos do moving e só anda entre eles', async () => {
+    const pasta = await pastaNova();
+    const { simulado, palco, comandar } = await montar(pasta);
+    const { id } = palco.estado().luzes.find((l) => l.nome === 'Moving 1')!;
+    const onde = () => simulado.miras()[8]!;
+    await comandar({ acao: 'mirar', luz: id, pan: 0.6, tilt: 0.45, guardar: 'palco' });
+    await vi.waitFor(() => { expect(onde().pan).toBeCloseTo(0.6, 3); expect(onde().tilt).toBeCloseTo(0.45, 3); }, 2000);
+    expect((await comandar({ acao: 'mirar', luz: palco.estado().luzes[0]!.id, pan: 0, tilt: 0 })).status).toBe(400);
+    expect((await comandar({ acao: 'mirar', luz: id, pan: 2, tilt: 0 })).status).toBe(400);
+    await comandar({ acao: 'mirar', luz: id, pan: 0.7, tilt: 0.3, guardar: 'alto' });
+    await comandar({ acao: 'terminar' });
+    await vi.waitFor(() => expect(onde().pan).toBeCloseTo(0.6, 3), 2000);
+    expect((await montar(pasta)).palco.estado().luzes.find((l) => l.id === id)!.miras).toEqual({ palco: { pan: 0.6, tilt: 0.45 }, alto: { pan: 0.7, tilt: 0.3 } });
   });
 
   it('guarda a foto só com a senha, recusa o que não é JPEG e apaga as marcas quando ela muda', async () => {
@@ -76,13 +91,13 @@ describe('palco pela foto', () => {
     expect(Object.keys((await lerPalco(pasta)).marcas)).toEqual([id]);
     expect((await pedir('/palco/foto', 'DELETE')).status).toBe(200);
     expect((await pedir('/palco/foto')).status).toBe(404);
-    expect(await lerPalco(pasta)).toEqual({ foto: null, marcas: {} });
+    expect(await lerPalco(pasta)).toEqual({ foto: null, marcas: {}, miras: {} });
   });
 
   it('marcação estragada não impede a luz do culto', async () => {
     const pasta = await pastaNova();
     await writeFile(join(pasta, 'palco.json'), '{"marcas":');
-    expect(await lerPalco(pasta)).toEqual({ foto: null, marcas: {} });
+    expect(await lerPalco(pasta)).toEqual({ foto: null, marcas: {}, miras: {} });
   });
 
   it('fita WLED também entra, com começo e fim', () => {
@@ -102,7 +117,7 @@ describe('controlador nosso', () => {
     const endereco = await responder(descricaoSimulada());
     const { nome, refletores } = await lerControlador(endereco);
     expect(nome).toBe('Controlador simulado');
-    expect(refletores.at(-1)).toMatchObject({ ip: '127.0.0.1', controlador: endereco, nome: 'Fita do palco', canal: 25, trechos: 12 });
+    expect(refletores.at(-1)).toMatchObject({ ip: '127.0.0.1', controlador: endereco, nome: 'Fita do palco', canal: 51, trechos: 12 });
   });
   it('recusa outro aparelho e descrição que se contradiz', async () => {
     const d = descricaoSimulada();

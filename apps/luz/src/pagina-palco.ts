@@ -25,9 +25,10 @@ button[aria-pressed=true]{border-color:#FFD45C;background:#4B3FA8}
 #palco.marcando{cursor:crosshair;box-shadow:0 0 0 3px #FFD45C}
 #pergunta{font-size:18px;font-weight:700;color:#F2F0FA}
 ul{list-style:none;padding:0;margin:0}
-li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #332C5C}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #332C5C}
 li span{flex:1}
 select,#senha{font:inherit;width:100%;min-height:46px;padding:8px;border-radius:14px;border:2px solid #4A4270;background:#141129;color:#fff;margin:4px 0 8px}
+input[type=range]{width:100%;height:46px;accent-color:#FFD45C}
 [hidden]{display:none!important}
 </style></head><body><main>
 <a href="/">Voltar para a luz do culto</a>
@@ -38,6 +39,9 @@ select,#senha{font:inherit;width:100%;min-height:46px;padding:8px;border-radius:
 <div id="palco"><img id="foto" alt="Foto do palco" hidden><canvas id="desenho" aria-hidden="true"></canvas></div>
 <div id="passo" hidden><p id="pergunta" aria-live="polite"></p>
 <div class="fila"><button id="pular">Não aparece na foto</button><button id="parar">Parar</button></div></div>
+<div id="mira" hidden><p id="mira-nome" aria-live="polite"></p><p>Ande com as barras até o facho chegar onde você quer e guarde os dois pontos. Não aponte para os olhos de ninguém.</p>
+<label for="pan">Giro</label><input id="pan" type="range" min="0" max="1000"><label for="tilt">Inclinação</label><input id="tilt" type="range" min="0" max="1000">
+<div class="fila"><button data-guardar="palco">Guardar: no palco</button><button data-guardar="alto">Guardar: no alto</button><button id="mira-pronta" class="principal">Pronto</button></div><p id="mira-estado"></p></div>
 <div id="normal">
 <div class="fila" id="acoes"><button id="comecar" class="principal"></button><button id="trocar" aria-expanded="false">Trocar a foto</button></div>
 <div id="fotos"><p id="sobre-foto"></p><div class="fila">
@@ -54,7 +58,7 @@ select,#senha{font:inherit;width:100%;min-height:46px;padding:8px;border-radius:
 const $=(i)=>document.getElementById(i);
 const el=(t,texto)=>{const e=document.createElement(t);e.textContent=texto;return e};
 let senha='';try{senha=localStorage.getItem('mgb.luz')||''}catch{}
-let d=null,versaoFoto=null,musica=0,parte=0,fila=[],marcas=[],ocupado=false,cenaDesde=0;
+let d=null,versaoFoto=null,musica=0,parte=0,fila=[],marcas=[],ocupado=false,cenaDesde=0,mirando=null,mirarDepois=false;
 const ctx=$('desenho').getContext('2d');
 const quieto=matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -97,6 +101,20 @@ async function reduzir(arquivo){
   return new Promise((ok,erro)=>c.toBlob((b)=>b?ok(b):erro(new Error()),'image/jpeg',.82));
 }
 
+async function mirar(guardar){
+  if(!mirando)return;
+  // Arrastando a barra, vale a última posição.
+  if(ocupado&&!guardar){mirarDepois=true;return}
+  while(ocupado)await new Promise((r)=>setTimeout(r,30));
+  mirarDepois=false;
+  await mandar({acao:'mirar',luz:mirando,pan:$('pan').value/1000,tilt:$('tilt').value/1000,...(guardar&&{guardar})});
+  if(mirarDepois)mirar();
+}
+function abrirMira(l){
+  if(ocupado)return;
+  const p=l.miras.palco||l.miras.alto||{pan:.5,tilt:.5};
+  $('pan').value=p.pan*1000;$('tilt').value=p.tilt*1000;mirando=l.id;mirar();$('mira').scrollIntoView({block:'center'});
+}
 const daVez=()=>d.luzes.find((l)=>l.id===fila[0]);
 function perguntar(){
   const l=daVez();
@@ -118,9 +136,15 @@ async function tocar(x,y){
 }
 
 function mostrar(){
-  const l=daVez(),faltam=d.luzes.filter((x)=>!x.marcas.length),total=d.luzes.length;
+  const l=mirando?null:daVez(),faltam=d.luzes.filter((x)=>!x.marcas.length),total=d.luzes.length;
   $('palco').className=(d.foto===null?'sem-foto':'')+(l?' marcando':'');
-  $('passo').hidden=!l;$('normal').hidden=!!l;
+  const mv=d.luzes.find((x)=>x.id===mirando);
+  $('passo').hidden=!l;$('mira').hidden=!mv;$('normal').hidden=!!l||!!mv;
+  if(mv){
+    $('mira-nome').textContent=mv.nome;
+    const tem=[mv.miras.palco&&'no palco',mv.miras.alto&&'no alto'].filter(Boolean);
+    $('mira-estado').textContent=tem.length===2?'Os dois pontos estão guardados. Nas partes com movimento, ele anda devagar entre eles.':tem.length?'Guardado: '+tem[0]+'. Falta o outro ponto para ele andar com a música.':'Nenhum ponto guardado: ele fica parado no meio.';
+  }
   if(l)$('pergunta').textContent=l.nome+': '+(l.pontas===1?'toque na luz que está acesa.':marcas.length?'agora toque na outra ponta, que acendeu.':'toque na ponta que está acesa.')+(fila.length>1?' Depois '+(fila.length===2?'falta 1.':'faltam '+(fila.length-1)+'.'):'');
   $('comecar').hidden=!faltam.length;
   $('comecar').textContent=faltam.length===total?'Marcar as luzes':'Marcar as que faltam ('+faltam.length+')';
@@ -133,8 +157,9 @@ function mostrar(){
   $('cuidado').hidden=!total;
   $('luzes').replaceChildren(...(total?d.luzes.map((x)=>{
     const li=el('li','');li.append(el('span',x.nome+(x.marcas.length?'':' (sem lugar)')));
-    const b=el('button',x.marcas.length?'Marcar de novo':'Marcar');b.setAttribute('aria-label',b.textContent+': '+x.nome);
+    const b=el('button',x.marcas.length?'Remarcar':'Marcar');b.setAttribute('aria-label',b.textContent+': '+x.nome);
     b.onclick=()=>{if(ocupado)return;fila=[x.id];perguntar();$('palco').scrollIntoView({block:'center'})};li.append(b);
+    if(x.miras){const t=el('button','Mirar'+(x.miras.palco&&x.miras.alto?'':' (falta)'));t.setAttribute('aria-label','Mirar: '+x.nome);t.onclick=()=>abrirMira(x);li.append(t)}
     if(x.marcas.length){const t=el('button','Tirar');t.setAttribute('aria-label','Tirar a marca: '+x.nome);t.onclick=()=>mandar({acao:'desmarcar',luz:x.id});li.append(t)}
     return li;
   }):[el('li','Nenhuma luz cadastrada no computador ainda.')]));
@@ -163,6 +188,15 @@ function brilho(x,y,raio,cor,a){
   g.addColorStop(0,h(a));g.addColorStop(.25,h(a*.55));g.addColorStop(1,h(0));
   ctx.fillStyle=g;ctx.fillRect(x-raio,y-raio,raio*2,raio*2);
 }
+/** O moving da prévia: não mostra o ângulo de verdade, só se ele está parado ou andando. */
+function facho(x,y,L,p,pulso,agora,anel,cor,miras){
+  const anda=p.movimento!=='parado'&&p.intensidade&&!quieto.matches&&miras.palco&&miras.alto;
+  const k=anda?(1-Math.cos(Math.PI*(agora-cenaDesde)/Math.max(4000,pulso*8)))/2:0,lado=x<L/2?-1:1;
+  const g=ctx.createLinearGradient(0,0,0,-L*.4);
+  g.addColorStop(0,cor+Math.round(150*p.intensidade/100*forca(p,pulso,anel,agora)).toString(16).padStart(2,'0'));g.addColorStop(1,cor+'00');
+  ctx.save();ctx.translate(x,y);ctx.rotate(lado*(.1+k*.6));ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(-L*.008,0);ctx.lineTo(L*.008,0);ctx.lineTo(L*.05,-L*.4);ctx.lineTo(-L*.05,-L*.4);ctx.fill();ctx.restore();
+}
 function desenhar(agora){
   requestAnimationFrame(desenhar);
   const caixa=$('palco').getBoundingClientRect(),k=devicePixelRatio||1,L=Math.round(caixa.width*k),A=Math.round(caixa.height*k);
@@ -170,13 +204,14 @@ function desenhar(agora){
   if(ctx.canvas.width!==L||ctx.canvas.height!==A){ctx.canvas.width=L;ctx.canvas.height=A}
   ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,L,A);
   const m=d.musicas[musica],p=m?.partes[parte];
-  if(!fila.length&&p&&d.pontos.some(Boolean)){
+  if(!fila.length&&!mirando&&p&&d.pontos.some(Boolean)){
     ctx.fillStyle='rgba(8,6,20,.62)';ctx.fillRect(0,0,L,A);
     ctx.globalCompositeOperation='lighter';
     let i=0;
     for(const l of d.luzes){
       for(let t=0;t<l.trechos;t++,i++){
         const q=d.pontos[i];
+        if(q&&l.miras)facho(q.x*L,q.y*A,L,p,m.pulso,agora,d.aneis[i],p.cores[i],l.miras);
         if(q)brilho(q.x*L,q.y*A,L*(l.trechos>1?.09:.2),p.cores[i],p.intensidade/100*forca(p,m.pulso,d.aneis[i],agora));
       }
     }
@@ -197,6 +232,9 @@ $('palco').onclick=(e)=>{
   const c=$('palco').getBoundingClientRect(),n=(v)=>Math.min(1,Math.max(0,v));
   tocar(n((e.clientX-c.left)/c.width),n((e.clientY-c.top)/c.height));
 };
+for(const i of['pan','tilt'])$(i).oninput=()=>mirar();
+for(const b of document.querySelectorAll('[data-guardar]'))b.onclick=()=>mirar(b.dataset.guardar);
+$('mira-pronta').onclick=async()=>{while(ocupado)await new Promise((r)=>setTimeout(r,30));mirando=null;mandar({acao:'terminar'})};
 $('comecar').onclick=()=>{if(ocupado)return;fila=d.luzes.filter((l)=>!l.marcas.length).map((l)=>l.id);perguntar();$('palco').scrollIntoView({block:'center'})};
 $('pular').onclick=()=>{if(ocupado)return;fila.shift();perguntar()};
 $('parar').onclick=()=>{if(!ocupado)terminar()};
