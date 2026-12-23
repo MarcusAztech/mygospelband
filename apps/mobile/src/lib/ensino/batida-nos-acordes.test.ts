@@ -1,6 +1,6 @@
 import type { Batida } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { batidaNosAcordes } from './batida-nos-acordes';
+import { batidaNosAcordes, sonsComABanda } from './batida-nos-acordes';
 import { agoraEDepois, exercicioDaBatida, sonsDoCompassoDaBatida, suaVez } from './batidas';
 
 const simples: Batida = { id: 'x', nome: 'Simples', quando: '', instrumentos: ['violao'], compasso: '4/4', bpmDe: 60, bpmAte: 120, tempos: 4, golpes: [0, 2].map((tempo) => ({ tempo, sentido: 'baixo' })) };
@@ -57,5 +57,31 @@ describe('no exercício com nota', () => {
     const acordes = ['Em', 'C', 'C', 'D'].map((nome, i) => ({ tempo: i * 4, nome }));
     const dizer = (t: number) => { const { atual, proximo } = agoraEDepois(acordes, t); return [atual.nome, proximo?.nome]; };
     expect([-1, 0, 4, 9, 12].map(dizer)).toEqual([['Em', 'C'], ['Em', 'C'], ['C', 'D'], ['C', 'D'], ['D', undefined]]);
+  });
+});
+
+describe('a batida com a banda em volta', () => {
+  const pecas = (sons: ReturnType<typeof sonsComABanda>) => new Set(sons.flatMap((s) => ('peca' in s ? [s.peca] : [])));
+  const alturas = (sons: ReturnType<typeof sonsComABanda>) => sons.flatMap((s) => ('nota' in s ? [s.nota] : []));
+  it('bateria e baixo entram, o baixo segue o acorde do compasso, e o violão é um só', () => {
+    const b = batidaNosAcordes(simples, ['Em', 'C'], 'violao');
+    const segundo = sonsComABanda(b, 'violao', 60, 1, 'exemplo');
+    expect(pecas(segundo)).toEqual(new Set(['bumbo', 'caixa', 'chimbal']));
+    expect(alturas(segundo)).toContain(36);
+    expect(alturas(segundo)).toHaveLength(2 + notas(b.batida!, 'violao', 1).length);
+  });
+  it('na vez da pessoa a banda segue e só o instrumento dela se cala', () => {
+    const b = batidaNosAcordes(simples, ['Em', 'C'], 'violao');
+    expect(alturas(sonsComABanda(b, 'violao', 60, 2, 'revezar')).filter((n) => n >= 40)).toEqual([]);
+    expect(pecas(sonsComABanda(b, 'violao', 60, 2, 'revezar')).has('caixa')).toBe(true);
+  });
+  it('quem é do contrabaixo não tem outro baixo por baixo', () => {
+    const b = batidaNosAcordes(simples, ['Em'], 'baixo');
+    const minhaVez = alturas(sonsComABanda(b, 'baixo', 60, 0, 'pulso'));
+    expect(minhaVez.length).toBeGreaterThan(0);
+    expect(Math.min(...minhaVez)).toBeGreaterThan(43);
+  });
+  it('acorde sem posição fica fora da banda também', () => {
+    expect(batidaNosAcordes(simples, ['Em_C', 'G'], 'violao').tocados).toEqual(['Em_C', 'G']);
   });
 });

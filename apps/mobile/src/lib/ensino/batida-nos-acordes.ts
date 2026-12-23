@@ -1,8 +1,7 @@
 import type { Batida, InstrumentoBatida } from '@mgb/contratos';
-import type { AcordeNaBatida } from './batidas';
-import { TEMPOS_DO_COMPASSO } from './batidas';
+import { type AcordeNaBatida, type ModoDeTocar, type SomDaBatida, sonsDoCompassoDaBatida, TEMPOS_DO_COMPASSO } from './batidas';
 import { formasDaGuitarra } from './guitarra-nos-acordes';
-import { acordesDoCompasso, entradasDosAcordes } from './improviso';
+import { acordesDoCompasso, entradasDosAcordes, juntarNoCompasso, sonsDoCompasso } from './improviso';
 import { linhaDeBaixo } from './linha-de-baixo';
 import { formasDoViolao } from './violao-nos-acordes';
 
@@ -21,18 +20,22 @@ const NO_INSTRUMENTO: Record<DeCordas, (acordes: string[]) => (NaMao | null)[]> 
   baixo: (acordes) => linhaDeBaixo(acordes, 'fundamental', '4/4').map(([n]) => n ? { nome: n.nome, casas: [4, 3, 2, 1].map((corda) => (corda === n.corda ? n.casa : null)) } : null),
 };
 
+/** `tocados` são os compassos que sobraram, para a banda seguir os mesmos. */
+export interface NosAcordes { batida: BatidaComAcordes | null; tocados: string[]; semPosicao: string[] }
+
 /** `compassos` como `lerCompassos` devolve. A volta termina quando o desenho e os acordes terminam juntos. `semPosicao` são os acordes que ficaram de fora. */
-export function batidaNosAcordes(b: Batida, compassos: string[], instrumento: DeCordas): { batida: BatidaComAcordes | null; semPosicao: string[] } {
+export function batidaNosAcordes(b: Batida, compassos: string[], instrumento: DeCordas): NosAcordes {
   const nomes = [...new Set(compassos.flatMap(acordesDoCompasso))];
   const mao = new Map(NO_INSTRUMENTO[instrumento](nomes).map((m, i) => [nomes[i]!, m]));
   const semPosicao = nomes.filter((n) => !mao.get(n));
-  const escritos = compassos.map((c) => acordesDoCompasso(c).flatMap((n) => mao.get(n) ?? [])).filter((c) => c.length);
-  if (!escritos.length) return { batida: null, semPosicao };
+  const tocados = compassos.map((c) => juntarNoCompasso(acordesDoCompasso(c).filter((n) => mao.get(n)))).filter(Boolean);
+  if (!tocados.length) return { batida: null, tocados, semPosicao };
+  const escritos = tocados.map((c) => acordesDoCompasso(c).map((n) => mao.get(n)!));
   const porCompasso = TEMPOS_DO_COMPASSO[b.compasso];
   const doDesenho = b.tempos / porCompasso;
   const total = (doDesenho * escritos.length) / mdc(doDesenho, escritos.length);
   return {
-    semPosicao,
+    semPosicao, tocados,
     batida: {
       ...b, tempos: total * porCompasso,
       golpes: Array.from({ length: total / doDesenho }, (_, v) => b.golpes.map((g) => ({ ...g, tempo: v * b.tempos + g.tempo }))).flat(),
@@ -43,4 +46,13 @@ export function batidaNosAcordes(b: Batida, compassos: string[], instrumento: De
       }).flat(),
     },
   };
+}
+
+/** O compasso `n` com bateria e baixo em volta. A marca dos tempos sai: a bateria já marca. No lugar do instrumento da pessoa, só o dela. */
+export function sonsComABanda({ batida, tocados }: Pick<NosAcordes, 'batida' | 'tocados'>, instrumento: DeCordas, bpm: number, n: number, modo: ModoDeTocar): SomDaBatida[] {
+  if (!batida) return [];
+  return [
+    ...sonsDoCompasso(tocados[n % tocados.length]!, bpm, batida.compasso, instrumento === 'baixo' ? 'baixo' : 'acordes'),
+    ...sonsDoCompassoDaBatida(batida, instrumento, bpm, n, modo).filter((s) => 'nota' in s),
+  ];
 }
