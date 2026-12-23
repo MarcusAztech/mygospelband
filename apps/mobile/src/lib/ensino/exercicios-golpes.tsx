@@ -12,6 +12,7 @@ import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
+import { marcasDaLevada } from './maos-da-levada';
 import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { MESMA_BATIDA_MS } from './cordas-modulo';
@@ -256,8 +257,9 @@ export function Grade({ ex, compasso, passo }: { ex: NoTempo; compasso: number; 
   const passos = m.rotulos.map((_, i) => i);
   // Terços de tempo não são exatos em ponto flutuante: compara pelo passo mais perto.
   const cai = (tempo: number, i: number) => Math.round(tempo * m.passosPorTempo) === compasso * m.passosPorCompasso + i;
+  const maos = ex.tipo === 'levada' ? marcasDaLevada(ex.golpes) : null;
   const linhas: { nome: string; marca: (i: number) => string | null }[] = ex.tipo === 'levada'
-    ? pecasDe(ex).reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => (ex.golpes.some((g) => g.peca === p && cai(g.tempo, i)) ? '●' : null) }))
+    ? pecasDe(ex).reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => maos?.marcas[ex.golpes.findIndex((g) => g.peca === p && cai(g.tempo, i))] ?? null }))
     : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => {
       // Com doze células por compasso o nome não cabe; ele aparece logo abaixo da grade.
       const a = ex.acordes.find((x) => cai(x.tempo, i));
@@ -284,6 +286,7 @@ export function Grade({ ex, compasso, passo }: { ex: NoTempo; compasso: number; 
         <Text style={[estilos.nomeLinha, fina && estilos.nomeFino]} />
         {passos.map((i) => <Text key={i} style={[estilos.contagem, fina && estilos.contagemFina, fina && i % m.passosPorTempo === 0 && i > 0 && estilos.outroTempo]}>{m.rotulos[i]}</Text>)}
       </View>
+      {!!maos?.legenda && <Text style={estilos.aviso}>{maos.legenda}</Text>}
     </View>
   );
 }
