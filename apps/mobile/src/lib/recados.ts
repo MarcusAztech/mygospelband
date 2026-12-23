@@ -44,3 +44,9 @@ export function quandoAgendado(iso: string): string {
   const dia = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '').replace(',', '');
   return `${dia} às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+/** Texto para repassar o recado no grupo do WhatsApp (com o nome da igreja e de quem escreveu, quando há). */
+export function recadoParaGrupo(r: Pick<Recado, 'texto' | 'autor'>, igreja?: string): string {
+  const titulo = igreja ? `📢 Recado da ${igreja}` : '📢 Recado';
+  return `${titulo}\n\n${r.texto.trim()}${r.autor ? `\n\n— ${r.autor.nome}` : ''}`;
+}
