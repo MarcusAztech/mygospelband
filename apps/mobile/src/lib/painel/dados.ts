@@ -22,7 +22,7 @@ export const MENU: { titulo: string | null; itens: ItemDoMenu[] }[] = [
     { rotulo: 'Trocas', rota: '/trocas' },
   ] },
   { titulo: 'Música', itens: [
-    { rotulo: 'Músicas', rota: '/painel/musicas', tambem: ['/musica', '/musica-nova', '/musicas-lista', '/musicas-completar', '/musicas-momentos', '/musicas-repetidas', '/musicas-arrumar'] },
+    { rotulo: 'Músicas', rota: '/painel/musicas', tambem: ['/musica', '/musica-nova', '/musicas-lista', '/musicas-completar', '/musicas-momentos', '/musicas-repetidas', '/musicas-arrumar', '/musicas-planilha', '/musicas-andamento'] },
     { rotulo: 'Repertórios', rota: '/repertorios', tambem: ['/repertorio'] },
     { rotulo: 'O que mais tocou', rota: '/relatorio-musicas' },
   ] },

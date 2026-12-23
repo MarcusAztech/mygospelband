@@ -10,6 +10,7 @@ import { escolherArquivo, temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Aviso, CampoOrigem, musicaVazia } from '@/lib/musicas/campos-musica';
 import { Declaracao } from '@/lib/musicas/comunidade';
 import { linhasDaPlanilha } from '@/lib/musicas/ler-planilha';
+import { versoesRapidas } from '@/lib/musicas/meio-tempo';
 import { destinosDaPlanilha, musicasDaTabela, paraCriar, type DestinoLido, type MusicaLida, type PlanilhaLida } from '@/lib/musicas/planilha-de-musicas';
 import { cores, espaco } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -38,6 +39,7 @@ export default function MusicasPorPlanilha() {
   const destinos = useMemo(() => destinosDaPlanilha(lida?.musicas ?? [], existentes.data?.itens ?? []), [lida, existentes.data]);
   const vao = (lida?.musicas ?? []).flatMap((m, n) => (destinos[n]!.tipo !== 'ja tem' && !fora.has(m) ? [{ m, d: destinos[n]! }] : []));
   const versoes = vao.reduce((n, { m, d }) => n + (d.tipo === 'completar' ? d.faltam.length : m.versoes.length), 0);
+  const rapidas = useMemo(() => versoesRapidas(existentes.data?.itens ?? []).length, [existentes.data]);
   const semArtista = vao.filter(({ m, d }) => d.tipo === 'nova' && !m.interprete && m.origem.length < 3).length;
   const faltaOrigem = semArtista > 0 && origem.origem.trim().length < 3;
 
@@ -80,7 +82,13 @@ export default function MusicasPorPlanilha() {
           {salvar.isSuccess && (
             <Cartao titulo="Pronto">
               <Texto>{`${quantas(salvar.data.musicas, 'música entrou', 'músicas entraram')}, com ${quantas(salvar.data.versoes, 'versão', 'versões')}.`}</Texto>
-              <Botao titulo="Ver as músicas" onPress={() => router.replace('/musicas')} />
+              {rapidas > 0 && (
+                <>
+                  <Texto suave>{`${quantas(rapidas, 'versão está', 'versões estão')} com BPM de música animada. Muita planilha conta em dobro: vale conferir antes de usar o metrônomo.`}</Texto>
+                  <Botao titulo="Conferir o BPM" onPress={() => router.replace({ pathname: '/musicas-andamento', params: { igrejaId } })} />
+                </>
+              )}
+              <Botao secundario={rapidas > 0} titulo="Ver as músicas" onPress={() => router.replace('/musicas')} />
             </Cartao>
           )}
           <Cartao titulo="Escolha a planilha">

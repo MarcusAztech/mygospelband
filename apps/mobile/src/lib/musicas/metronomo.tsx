@@ -6,15 +6,10 @@ import { cores, espaco, fontes } from '@/lib/tema';
 import { pulsosDoCompasso } from './dados';
 
 /**
- * Metrônomo da música. Os cliques são marcados no relógio do áudio com folga de 0,3 s,
- * para o tempo não balançar quando a tela está ocupada.
+ * Toca o clique e diz em que pulso está; -1 é nenhum. Os cliques são marcados no relógio do áudio
+ * com folga de 0,3 s, para o tempo não balançar quando a tela está ocupada.
  */
-export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false }: {
-  bpm: number; compasso: string | null; tocando: boolean; aoAlternar: () => void;
-  /** Só a luz, sem clique: para usar no culto. */
-  mudo?: boolean;
-}) {
-  const pulsos = pulsosDoCompasso(compasso);
+export function usarClique({ bpm, pulsos, tocando, mudo = false }: { bpm: number; pulsos: number; tocando: boolean; mudo?: boolean }): number {
   const [pulso, setPulso] = useState(-1);
 
   useEffect(() => {
@@ -35,6 +30,17 @@ export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false }: 
     const relogio = setInterval(marcar, 50);
     return () => { clearInterval(relogio); setPulso(-1); };
   }, [tocando, bpm, pulsos, mudo]);
+  return pulso;
+}
+
+/** Metrônomo da música. */
+export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false }: {
+  bpm: number; compasso: string | null; tocando: boolean; aoAlternar: () => void;
+  /** Só a luz, sem clique: para usar no culto. */
+  mudo?: boolean;
+}) {
+  const pulsos = pulsosDoCompasso(compasso);
+  const pulso = usarClique({ bpm, pulsos, tocando, mudo });
 
   return (
     <View style={{ gap: espaco.p }}>
