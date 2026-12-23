@@ -10,6 +10,7 @@ import { alturaNoQuadro, criarLinha, type Faixa, faixaDaLinha, fraseDaNota, type
 import { anotar, MELODIA_VAZIA, tirarUltima } from '@/lib/ensino/melodia-cantada';
 import { detectarFrequencia, useEscuta } from '@/lib/ensino/microfone';
 import { tocarNota } from '@/lib/ensino/som';
+import { TomDaCantada } from '@/lib/ensino/tom-da-cantada';
 import { MelodiaNoInstrumento, VerVozNoInstrumento } from '@/lib/ensino/ver-voz-no-instrumento';
 import { notaParada } from '@/lib/ensino/voz-no-instrumento';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
@@ -99,6 +100,7 @@ export default function TelaVerVoz() {
         {ultima && <TicoDiz humor={ultima.nota.jeito === 'firme' ? 'animado' : 'sorrindo'}>{fraseDaNota(ultima.nota, ultima.alvo)}</TicoDiz>}
       </View>
       {temMelodia && <MelodiaNoInstrumento notas={melodia.notas} aoTirarUltima={() => setMelodia(tirarUltima)} />}
+      {temMelodia && <TomDaCantada notas={melodia.notas} />}
       <Texto suave>Ondinhas iguais em volta da nota são vibrato, e isso é bom. O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
     </Tela>
   );
