@@ -11,13 +11,13 @@ import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { FileiraDeAcordes } from '@/lib/ensino/fileira-de-acordes';
 import { GradeDeLinhas, type LinhaDaGrade, toqueNoPasso } from '@/lib/ensino/grade-das-maos';
 import type { CompassoDaBanda } from '@/lib/ensino/improviso';
+import { MaoQueAcompanha } from '@/lib/ensino/mao-que-acompanha';
 import { capoDaSequencia } from '@/lib/ensino/sequencia';
 import { audio, tocarNota } from '@/lib/ensino/som';
 import { noTrecho, trechosDe } from '@/lib/ensino/trechos';
 import { type Dedo, formasDoViolao, type JeitoDoViolao, JEITOS_DO_VIOLAO, sonsDoViolao, toquesDoViolao } from '@/lib/ensino/violao-nos-acordes';
 import { lerAcorde } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
-import { NoViolao } from '@/lib/musicas/ver-acorde';
 import { Pilulas } from '@/lib/pilulas';
 import { juntar } from '@/lib/prontidao-dados';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -54,8 +54,8 @@ export default function TelaViolaoNosAcordes() {
   const mao = naMao[atual];
   const nomear = (n: number) => lerAcorde(acordes[atual]!)!.nomes[n % 12] ?? nomeNaAula(n);
 
+  const toques = mao ? noTrecho(toquesDoViolao(mao.notas, jeito, compasso), trechos[atual]!) : [];
   const linhas = (): LinhaDaGrade[] => {
-    const toques = noTrecho(toquesDoViolao(mao!.notas, jeito, compasso), trechos[atual]!);
     if (jeito === 'dedilhado') return DEDOS.map(({ dedo, nome }) => ({ nome, rotulo: nome, marca: (i) => { const t = toqueNoPasso(toques, compasso, i); return t?.dedo === dedo ? nomear(t.notas[0]!) : null; } }));
     return [{ nome: 'Mão', rotulo: 'A mão toca', marca: (i) => { const t = toqueNoPasso(toques, compasso, i); return t ? (t.sentido === 'cima' ? '↑' : '↓') : null; } }];
   };
@@ -78,7 +78,7 @@ export default function TelaViolaoNosAcordes() {
             </>
           )}
           <FileiraDeAcordes acordes={naMao} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
-          {mao.forma ? <NoViolao forma={mao.forma} aoTocar={(n) => tocarNota(n + (preso?.casa ?? 0), 1)} nome={(n) => nomear(n + (preso?.casa ?? 0))} soou={0} />
+          {mao.forma ? <MaoQueAcompanha instrumento="violao" acordes={naMao} atual={atual} notas={mao.notas} toques={toques} compasso={compasso} vez={daVez === null ? null : vez} aoTocar={(n) => tocarNota(n + (preso?.casa ?? 0), 1)} nome={(n) => nomear(n + (preso?.casa ?? 0))} />
             : <Texto>{`Não achei uma posição confortável para ${mao.nome}. A banda toca esse.`}</Texto>}
           <Pilulas valor={jeito} aoEscolher={setJeito} opcoes={JEITOS_DO_VIOLAO.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))} />
           <Texto>{JEITOS[jeito].explica}</Texto>

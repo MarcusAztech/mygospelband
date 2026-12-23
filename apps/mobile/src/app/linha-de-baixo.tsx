@@ -3,15 +3,20 @@ import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { EscolherSubida, fraseDaContagem, useBandaNosAcordes } from '@/lib/ensino/acompanhamento';
+import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { type CompassoDaBanda, TEMPOS } from '@/lib/ensino/improviso';
-import { type EstiloDaLinha, ESTILOS_DA_LINHA, linhaDeBaixo, notaNaVez, sonsComALinha } from '@/lib/ensino/linha-de-baixo';
+import { dedosDaLinha, type EstiloDaLinha, ESTILOS_DA_LINHA, linhaDeBaixo, notaNaVez, sonsComALinha } from '@/lib/ensino/linha-de-baixo';
+import { LugaresNoBraco } from '@/lib/ensino/no-instrumento';
 import { trechosDe } from '@/lib/ensino/trechos';
 import { audio } from '@/lib/ensino/som';
+import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { TablaturaDoBaixo } from '@/lib/ensino/tablatura-do-baixo';
+import { AFINACAO_BAIXO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
+import { O_QUE_E_O_NUMERO } from '@/lib/musicas/desenho-acorde';
 import { Pilulas } from '@/lib/pilulas';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -33,6 +38,7 @@ export default function TelaLinhaDeBaixo() {
   const [bpm, setBpm] = useState(limitarBpm(Number(vindo.bpm) || 65));
   const [sobe, setSobe] = useState(0);
   const [quem, setQuem] = useState<'app' | 'eu'>('app');
+  const [olhando, setOlhando] = useState(0);
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
 
@@ -41,6 +47,12 @@ export default function TelaLinhaDeBaixo() {
   const doAcorde = useCallback((i: number, agora: number) => sonsComALinha(acordes[i]!, linha[i]!, agora, compasso, quem === 'app'), [acordes, linha, compasso, quem]);
   const { vez, daVez } = useBandaNosAcordes({ trechos, compasso, bpm, sobe, tocando, passos: TEMPOS[compasso] * PASSOS_POR_TEMPO, doAcorde });
   const soa = daVez === null ? null : { acorde: daVez, nota: notaNaVez(linha[daVez]!, vez!.passo / PASSOS_POR_TEMPO - trechos[daVez]!.de) };
+
+  // Parada, a pessoa escolhe o acorde; tocando, o braço segue a banda.
+  const atual = daVez ?? (tocando ? 0 : Math.min(olhando, acordes.length - 1));
+  const noBraco = linha[atual] ?? [];
+  const dedos = dedosDaLinha(noBraco);
+  const nomes = new Map(noBraco.map((n) => [n.nota, n.nome]));
 
   const alternar = () => {
     const pode = tocando || !!audio();
@@ -51,13 +63,18 @@ export default function TelaLinhaDeBaixo() {
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Linha de baixo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       <EscreverSequencia explica="Escreva os acordes e veja o que o baixo pode tocar. Cada um vale um compasso." texto={texto} acordes={acordes} naoEntendi={naoEntendi}
-        compasso={compasso} aoEscrever={(t) => { setTocando(false); setTexto(t); }} aoEscolherCompasso={setCompasso} />
+        compasso={compasso} aoEscrever={(t) => { setTocando(false); setOlhando(0); setTexto(t); }} aoEscolherCompasso={setCompasso} />
       {acordes.length > 0 && (
         <Cartao titulo="A linha">
           <Pilulas valor={estilo} aoEscolher={setEstilo} opcoes={ESTILOS_DA_LINHA.map((e) => ({ valor: e, rotulo: ESTILOS[e].rotulo }))} />
           <Texto>{ESTILOS[estilo].explica}</Texto>
-          <TablaturaDoBaixo acordes={acordes} linha={linha} compasso={compasso} soa={soa} />
-          <Texto suave>A corda mais fina fica em cima. O número é a casa, e 0 é a corda solta.</Texto>
+          <TablaturaDoBaixo acordes={acordes} linha={linha} compasso={compasso} soa={soa} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
+          <Texto suave>A corda mais fina fica em cima. O número é a casa, e 0 é a corda solta. Toque num acorde para ver no braço.</Texto>
+          <Texto forte>{`${acordes[atual]}: ${[...new Set(nomes.values())].join(', ')}.`}</Texto>
+          <LugaresNoBraco instrumento="baixo" afinacao={AFINACAO_BAIXO} posicoes={noBraco} agora={soa ? [noBraco[soa.nota]!] : undefined} soou={soa ? 1 + soa.acorde * 10 + soa.nota : 0}
+            dedos={dedos ? noBraco.flatMap(({ corda, casa }, i) => (dedos[i] ? [{ corda, casa, dedo: dedos[i] }] : [])) : undefined} nome={(n) => nomes.get(n) ?? nomeNaAula(n)} />
+          {dedos?.some(Boolean) && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
+          <VirarBraco />
           <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca a linha' }, { valor: 'eu', rotulo: 'Eu toco o baixo' }]} />
           <ControleBpm bpm={bpm} aoMudar={setBpm} />
           <EscolherSubida sobe={sobe} aoEscolher={setSobe} />
