@@ -1,9 +1,12 @@
 import type { Batida, InstrumentoBatida } from '@mgb/contratos';
 import { useCallback, useMemo, useState } from 'react';
-import { Botao } from '../campos';
+import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
+import { batidaNosAcordes } from './batida-nos-acordes';
+import { COMO_DIVIDIR } from './compassos-escritos';
+import { useSequencia } from './escrever-sequencia';
 import { EscolherSubida, fraseDaContagem, useVoltas } from './acompanhamento';
 import { BateriaDesenhada } from './bateria-desenhada';
 import { Bateria3D } from './em-3d/bateria-3d';
@@ -30,13 +33,18 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
   const [sobe, setSobe] = useState(0);
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
-  const b = partes[parte]?.batida ?? batida;
+  const [meus, setMeus] = useState(false);
+  const { texto, setTexto, compassos, naoEntendi } = useSequencia();
+  const escrita = partes[parte]?.batida ?? batida;
+  const nosMeus = useMemo(() => (meus && instrumento !== 'bateria' ? batidaNosAcordes(escrita, compassos, instrumento) : null), [meus, instrumento, escrita, compassos]);
+  const b = nosMeus?.batida ?? escrita;
+  const deFora = [...naoEntendi, ...(nosMeus?.semPosicao ?? [])];
   const ex = useMemo(() => exercicioDaBatida(b, bpm), [b, bpm]);
   const sons = useCallback((n: number, agora: number) => sonsDoCompassoDaBatida(b, instrumento, agora, n, modo), [b, instrumento, modo]);
   const plano = { bpm, sobe, porVolta: POR_VOLTA, tempos: TEMPOS_DO_COMPASSO[b.compasso], ate: batida.bpmAte };
   const vez = useVoltas(plano, contagemDe(b.compasso), tocando, sons, medidaDoExercicio(ex).passosPorCompasso);
   const soa = vez && vez.compasso >= 0 ? vez : null;
-  const compasso = soa ? soa.compasso % (ultimoCompasso(b) + 1) : ultimoCompasso(b);
+  const compasso = soa ? soa.compasso % (ultimoCompasso(b) + 1) : nosMeus?.batida ? 0 : ultimoCompasso(b);
 
   const tocar = () => {
     const pode = tocando || !!audio();
@@ -48,6 +56,19 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
       <Texto>Toque no seu instrumento, junto com o app. Repete até você parar e não tem nota.</Texto>
       {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => setParte(Number(i))} />}
       <Texto suave>{b.quando}</Texto>
+      {instrumento !== 'bateria' && (
+        <Pilulas valor={meus ? 'meus' : 'um'} aoEscolher={(v) => { setTocando(false); setMeus(v === 'meus'); }}
+          opcoes={[{ valor: 'um', rotulo: instrumento === 'baixo' ? 'Uma nota só' : 'Um acorde só' }, { valor: 'meus', rotulo: 'Nos meus acordes' }]} />
+      )}
+      {nosMeus && (
+        <>
+          <Campo value={texto} onChangeText={(t) => { setTocando(false); setTexto(t); }} placeholder="Ex.: G D Em C" accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
+          <Texto suave>{`Cada acorde vale um compasso. ${COMO_DIVIDIR}`}</Texto>
+          {deFora.length > 0 && <Aviso>{`Ficou de fora: ${deFora.join(', ')}.`}</Aviso>}
+          {!nosMeus.batida && <Texto>Sem nenhum acorde escrito, a batida fica em Sol.</Texto>}
+          {instrumento === 'guitarra' && nosMeus.batida && <Texto suave>Na guitarra, cada acorde vira um power chord: a fundamental e a quinta.</Texto>}
+        </>
+      )}
       {ex.tipo === 'levada' && <Bateria3D ex={ex} compasso={compasso} passo={soa?.passo ?? null}><BateriaDesenhada ex={ex} compasso={compasso} passo={soa?.passo ?? null} /></Bateria3D>}
       {instrumento !== 'bateria' && <MaoDaBatidaNoBraco batida={b} instrumento={instrumento} soa={soa} />}
       <Grade ex={ex} compasso={compasso} passo={soa?.passo ?? null} />

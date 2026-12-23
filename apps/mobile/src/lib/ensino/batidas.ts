@@ -145,12 +145,12 @@ export function suaVez(b: Batida, modo: ModoDeTocar, n: number): boolean {
 }
 
 /** Um compasso só, para repetir sem parar. Os segundos contam do começo dele. */
-export function sonsDoCompassoDaBatida(b: Batida, instrumento: InstrumentoBatida, bpm: number, n: number, modo: ModoDeTocar): SomDaBatida[] {
+export function sonsDoCompassoDaBatida(b: Batida & { acordes?: AcordeNaBatida[] }, instrumento: InstrumentoBatida, bpm: number, n: number, modo: ModoDeTocar): SomDaBatida[] {
   const tempos = TEMPOS_DO_COMPASSO[b.compasso];
   if (suaVez(b, modo, n)) return marcaDosTempos({ bpm, tempos });
   const de = (n % (ultimoCompasso(b) + 1)) * tempos;
   const golpes = b.golpes.filter((g) => g.tempo >= de && g.tempo < de + tempos).map((g) => ({ ...g, tempo: g.tempo - de }));
-  return sonsDosGolpes(golpes, instrumento, { bpm, tempos });
+  return sonsDosGolpes(golpes, instrumento, { bpm, tempos, acordes: b.acordes?.map((a) => ({ ...a, tempo: a.tempo - de })) });
 }
 
 /** Como um exercício de tempo deve soar, inteiro. */

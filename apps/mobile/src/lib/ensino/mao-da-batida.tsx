@@ -24,7 +24,8 @@ export function MaoDaBatidaNoBraco({ batida, instrumento, soa, mostra = 0 }: { b
     const { nome, lugar } = notaDoBaixo(batida, batida.golpes[qual ?? parado]!.tempo);
     return (
       <>
-        <Texto suave>{`O app toca a nota ${nome}. O ritmo é o mesmo em qualquer nota.`}</Texto>
+        <Texto suave>{new Set(batida.acordes?.map((a) => a.nome)).size > 1 ? dizerAcordes(batida) : `O app toca a nota ${nome}. O ritmo é o mesmo em qualquer nota.`}</Texto>
+        {(batida.acordes?.length ?? 0) > 1 && <Texto forte>{nome}</Texto>}
         <LugaresNoBraco instrumento="baixo" afinacao={AFINACAO_BAIXO} posicoes={[lugar]} dedos={undefined} soou={soou} nome={nomeNaAula}
           outraMao={alternaNaLinha([batida.golpes.map(() => lugar)], qual === null ? null : { acorde: 0, nota: qual, volta })} />
       </>
