@@ -6,10 +6,11 @@ import { api, baixarTexto } from '../api';
 import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
-import { textoDaDevolucao } from './devolucao';
+import { textoDaDevolucao, textoDaRevisao } from './devolucao';
 import { prazoDaquiA } from './metas-prazo';
 
 const DEVOLVER = [{ rotulo: '3 dias', dias: 3 }, { rotulo: '1 semana', dias: 7 }, { rotulo: '2 semanas', dias: 14 }, { rotulo: 'Sem data', dias: null }] as const;
+const REVISAR = [{ rotulo: 'Todo mês', meses: 1 }, { rotulo: '3 meses', meses: 3 }, { rotulo: '6 meses', meses: 6 }, { rotulo: '1 ano', meses: 12 }, { rotulo: 'Não revisar', meses: null }] as const;
 const ROTULO: Record<EstadoEquipamento, string> = { ok: 'Ok', defeito: 'Com defeito', conserto: 'Em conserto', emprestado: 'Emprestado' };
 const TOM: Record<EstadoEquipamento, 'marca' | 'ambar' | 'neutro' | 'alerta'> = { ok: 'marca', defeito: 'alerta', conserto: 'ambar', emprestado: 'neutro' };
 
@@ -28,13 +29,14 @@ export function EquipamentosDoMinisterio({ igrejaId, ministerioId, token }: { ig
     onSuccess: () => { setNome(''); setQtd('1'); recarregar(); },
   });
   if (!q.data) return null;
-  const { lideranca, comProblema, atrasados, itens } = q.data;
+  const { lideranca, comProblema, atrasados, revisaoVencida, itens } = q.data;
   if (!lideranca && itens.length === 0) return null;
   const visiveis = mostrarTodos ? itens : itens.slice(0, 6);
 
   return (
-    <Cartao titulo="🎛️ Equipamentos" acao={comProblema + atrasados > 0
-      ? <Etiqueta tom="ambar">{[comProblema && `${comProblema} com problema`, atrasados && `${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}`].filter(Boolean).join(' · ')}</Etiqueta>
+    <Cartao titulo="🎛️ Equipamentos" acao={comProblema + atrasados + revisaoVencida > 0
+      ? <Etiqueta tom="ambar">{[comProblema && `${comProblema} com problema`, atrasados && `${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}`,
+          revisaoVencida && `${revisaoVencida} para revisar`].filter(Boolean).join(' · ')}</Etiqueta>
       : undefined}>
       {itens.length === 0 && <Texto suave>Cadastre microfones, cabos, pedestais e o que mais o ministério usa. Quem é do ministério avisa aqui quando algo quebrar.</Texto>}
       {visiveis.map((e) => <Item key={e.id} e={e} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
@@ -79,15 +81,17 @@ async function baixarPlanilha(token: string, igrejaId: string, ministerioId: str
 function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
   e: Equipamento; lideranca: boolean; igrejaId: string; ministerioId: string; token: string; aoMudar: () => void;
 }) {
-  const [modo, setModo] = useState<null | 'defeito' | 'emprestar'>(null);
+  const [modo, setModo] = useState<null | 'defeito' | 'emprestar' | 'revisao'>(null);
   const [nota, setNota] = useState('');
   const [dias, setDias] = useState<number | null>(7);
   const fim = () => { setModo(null); setNota(''); setDias(7); aoMudar(); };
   const devolucao = e.estado === 'emprestado' && e.devolverAte ? textoDaDevolucao(e.devolverAte, new Date()) : null;
   const avisar = useMutation({ mutationFn: () => api.avisarDefeito(token, igrejaId, ministerioId, e.id, nota.trim()), onSuccess: fim });
   const mudar = useMutation({ mutationFn: (corpo: MudarEquipamento) => api.mudarEquipamento(token, igrejaId, ministerioId, e.id, corpo), onSuccess: fim });
+  const revisado = useMutation({ mutationFn: () => api.equipamentoRevisado(token, igrejaId, ministerioId, e.id), onSuccess: aoMudar });
+  const revisao = e.revisarEm && e.revisarCadaMeses ? textoDaRevisao(e.revisarEm, e.revisarCadaMeses, new Date()) : null;
   const apagar = useMutation({ mutationFn: () => api.apagarEquipamento(token, igrejaId, ministerioId, e.id), onSuccess: aoMudar });
-  const ocupado = avisar.isPending || mudar.isPending || apagar.isPending;
+  const ocupado = avisar.isPending || mudar.isPending || apagar.isPending || revisado.isPending;
   return (
     <View style={estilos.item}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, flexWrap: 'wrap' }}>
@@ -96,7 +100,22 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
       </View>
       {e.nota && <Text style={estilos.suave}>{`${e.estado === 'emprestado' ? 'Com quem: ' : ''}${e.nota}${e.alteradoPor && e.estado !== 'ok' ? ` · ${e.alteradoPor}` : ''}`}</Text>}
       {devolucao && <Text style={[estilos.suave, devolucao.atrasado && { color: cores.alerta }]}>{devolucao.texto}</Text>}
-      {modo && (
+      {revisao && <Text style={[estilos.suave, revisao.vencida && { color: cores.alerta }]}>{`🧰 ${revisao.texto}`}</Text>}
+      {modo === 'revisao' && (
+        <View style={{ gap: espaco.p }}>
+          <Text style={estilos.suave}>Revisar (trocar cordas, pilhas, conferir cabos) de quanto em quanto tempo?</Text>
+          <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' }}>
+            {REVISAR.map((r) => (
+              <Pressable key={r.rotulo} accessibilityRole="radio" aria-checked={e.revisarCadaMeses === r.meses} disabled={ocupado}
+                onPress={() => mudar.mutate({ revisarCadaMeses: r.meses })} style={[estilos.chip, e.revisarCadaMeses === r.meses && estilos.chipAtivo]}>
+                <Text style={estilos.chipTexto}>{r.rotulo}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Botao secundario titulo="Fechar" onPress={() => setModo(null)} />
+        </View>
+      )}
+      {modo && modo !== 'revisao' && (
         <View style={{ gap: espaco.p }}>
           <Campo value={nota} onChangeText={(t) => setNota(t.slice(0, 200))} accessibilityLabel={modo === 'defeito' ? 'O que aconteceu' : 'Com quem está'}
             placeholder={modo === 'defeito' ? 'O que aconteceu? Ex.: chiando quando mexe' : 'Com quem está? Ex.: com o Jovens'} />
@@ -142,6 +161,16 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
               <Text style={estilos.link}>{e.estado === 'emprestado' ? 'Voltou' : 'Está ok'}</Text>
             </Pressable>
           )}
+          {lideranca && revisao?.vencida && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Marcar ${e.nome} como revisado hoje`} disabled={ocupado} onPress={() => revisado.mutate()} style={estilos.acao}>
+              <Text style={estilos.link}>Revisado hoje</Text>
+            </Pressable>
+          )}
+          {lideranca && (
+            <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => setModo('revisao')} style={estilos.acao}>
+              <Text style={estilos.link}>{e.revisarCadaMeses ? 'Revisão' : 'Revisar de tempos em tempos'}</Text>
+            </Pressable>
+          )}
           {lideranca && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${e.nome}`} disabled={ocupado} onPress={() => apagar.mutate()} style={estilos.acao}>
               <Text style={estilos.alerta}>Apagar</Text>
@@ -149,7 +178,7 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
           )}
         </View>
       )}
-      {(avisar.isError || mudar.isError) && <Texto>{(avisar.error ?? mudar.error)!.message}</Texto>}
+      {(avisar.isError || mudar.isError || revisado.isError) && <Texto>{(avisar.error ?? mudar.error ?? revisado.error)!.message}</Texto>}
     </View>
   );
 }

@@ -70,7 +70,7 @@ export default function TelaMinisterio() {
     sugestoesNaoLidas: qSug.data?.todas ? qSug.data.naoLidas : 0,
     pedidosSemOracao: qOra.data?.itens.filter((p) => !p.respondidoEm && !p.meu && !p.eu).length,
     enquetesSemVoto: enquetesAbertas(qEnq.data?.itens ?? [], 99).filter((e) => !e.votei).length,
-    equipamentosComProblema: qEq.data ? qEq.data.comProblema + qEq.data.atrasados : undefined,
+    equipamentosComProblema: qEq.data ? qEq.data.comProblema + qEq.data.atrasados + qEq.data.revisaoVencida : undefined,
   });
 
   return (

@@ -1,4 +1,4 @@
-import { date, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { date, index, integer, pgTable, smallint, text, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, ministerios } from './igreja.js';
 import { usuarios } from './identidade.js';
@@ -22,6 +22,12 @@ export const ministerioEquipamentos = pgTable('ministerio_equipamentos', {
   devolverAte: date({ mode: 'string' }),
   /** Dia em que a liderança foi lembrada do atraso (migração 0107). Mudar a data de devolver limpa a marca. */
   lembradoEm: date({ mode: 'string' }),
+  /** Revisão periódica (migração 0108): de quantos em quantos meses revisar (trocar cordas, pilhas, conferir cabos). Nulo = não tem. */
+  revisarCadaMeses: smallint(),
+  /** Última revisão feita. Ligar a revisão sem data começa a contar de hoje. */
+  revisadoEm: date({ mode: 'string' }),
+  /** Dia em que a liderança foi lembrada da revisão vencida. Marcar como revisado limpa. */
+  revisaoLembradaEm: date({ mode: 'string' }),
   alteradoPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
   ...carimbos,
 }, (t) => [

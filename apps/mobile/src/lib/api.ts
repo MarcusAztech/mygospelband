@@ -483,6 +483,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/${equipamentoId}`, Equipamento, { metodo: 'PATCH', corpo, token }),
   avisarDefeito: (token: string, igrejaId: string, ministerioId: string, equipamentoId: string, nota: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/${equipamentoId}/defeito`, Equipamento, { metodo: 'POST', corpo: { nota }, token }),
+  equipamentoRevisado: (token: string, igrejaId: string, ministerioId: string, equipamentoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/${equipamentoId}/revisado`, Equipamento, { metodo: 'POST', token }),
   apagarEquipamento: (token: string, igrejaId: string, ministerioId: string, equipamentoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/${equipamentoId}`, z.null(), { metodo: 'DELETE', token }),
   relatorioDoMes: (token: string, igrejaId: string, ministerioId: string, mes: string) =>

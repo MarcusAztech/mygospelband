@@ -2,6 +2,7 @@ import { AtencaoDosMinisterios, AvisarDefeito, CadastrarEquipamento, Equipamento
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { diaLocal } from '../conteudo/dia.js';
 import { comContexto } from '../db/cliente.js';
 import { membros, ministerioEquipamentos, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
@@ -107,7 +108,7 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
   app.patch('/igrejas/:igrejaId/ministerios/:ministerioId/equipamentos/:equipamentoId', {
     schema: {
       summary: 'Mudar um equipamento (liderança)',
-      description: 'Nome, quantidade, estado (ok, defeito, conserto, emprestado), nota e, se emprestado, o dia para voltar. Voltar para "ok" sem mandar nota limpa a nota; sair de "emprestado" limpa o dia.',
+      description: 'Nome, quantidade, estado (ok, defeito, conserto, emprestado), nota, se emprestado o dia para voltar, e de quantos em quantos meses revisar. Voltar para "ok" sem mandar nota limpa a nota; sair de "emprestado" limpa o dia; ligar a revisão sem nenhuma anterior começa a contar de hoje.',
       tags: ['ministério'], operationId: 'mudarEquipamento', security: seguranca,
       params: ParamEquipamento, body: MudarEquipamento, response: { 200: Equipamento, 401: Erro, 403: Erro, 404: Erro },
     },
@@ -121,7 +122,11 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
       const estado = req.body.estado ?? antes.estado;
       const devolverAte = estado !== 'emprestado' ? null : req.body.devolverAte !== undefined ? req.body.devolverAte : antes.devolverAte;
       const nota = req.body.nota !== undefined ? req.body.nota || null : estado === 'ok' && req.body.estado ? null : antes.nota;
+      const cada = req.body.revisarCadaMeses !== undefined ? req.body.revisarCadaMeses : antes.revisarCadaMeses;
+      const revisadoEm = cada === null ? antes.revisadoEm : antes.revisadoEm ?? diaLocal(new Date());
       await tx.update(ministerioEquipamentos).set({
+        revisarCadaMeses: cada, revisadoEm,
+        ...(cada !== antes.revisarCadaMeses ? { revisaoLembradaEm: null } : {}),
         nome: req.body.nome ?? antes.nome, quantidade: req.body.quantidade ?? antes.quantidade, estado, nota, alteradoPor: ctx.usuarioId,
         devolverAte,
         ...(devolverAte !== antes.devolverAte ? { lembradoEm: null } : {}),
@@ -130,6 +135,31 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
     });
     if (r === 'nao') return res.code(404).send(semEquipamento);
     if (r === 'proibido') return res.code(403).send(soLideranca);
+    return r;
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/equipamentos/:equipamentoId/revisado', {
+    schema: {
+      summary: 'Marcar a revisão como feita hoje (liderança)',
+      description: 'Para equipamento com revisão periódica: a próxima passa a contar de hoje.',
+      tags: ['ministério'], operationId: 'equipamentoRevisado', security: seguranca,
+      params: ParamEquipamento, response: { 200: Equipamento, 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const antes = await lerEquipamento(tx, req.params.equipamentoId);
+      if (!antes || antes.ministerioId !== req.params.ministerioId) return 'nao' as const;
+      if (!(await acesso(tx, req.params.ministerioId)).lideranca) return 'proibido' as const;
+      if (!antes.revisarCadaMeses) return 'sem_revisao' as const;
+      await tx.update(ministerioEquipamentos).set({ revisadoEm: diaLocal(new Date()), revisaoLembradaEm: null, alteradoPor: ctx.usuarioId })
+        .where(eq(ministerioEquipamentos.id, antes.id));
+      return (await lerEquipamento(tx, antes.id))!;
+    });
+    if (r === 'nao') return res.code(404).send(semEquipamento);
+    if (r === 'proibido') return res.code(403).send(soLideranca);
+    if (r === 'sem_revisao') return res.code(409).send({ erro: 'sem_revisao', mensagem: 'Este equipamento não tem revisão periódica. Escolha de quantos em quantos meses revisar.' });
     return r;
   });
 

@@ -757,6 +757,13 @@
       "when": 1798050565973,
       "tag": "0107_lembretes_ministerio",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1798051373935,
+      "tag": "0108_revisao_equipamentos",
+      "breakpoints": true
     }
   ]
 }

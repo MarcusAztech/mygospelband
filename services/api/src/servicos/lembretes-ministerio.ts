@@ -5,7 +5,7 @@ import type { OpcoesAvisos } from './avisos.js';
 import type { CargaPush } from './push.js';
 
 export type LembreteMinisterio = {
-  tipo: 'equipamento' | 'meta' | 'passos';
+  tipo: 'equipamento' | 'revisao' | 'meta' | 'passos';
   ref_id: string; igreja_id: string; ministerio_id: string; ministerio: string; titulo: string | null; para: string[];
 };
 
@@ -14,6 +14,9 @@ export function cargaDoLembrete(l: LembreteMinisterio): CargaPush {
   const pagina = (aba: string) => `/ministerio/${l.ministerio_id}?igrejaId=${l.igreja_id}&aba=${aba}`;
   if (l.tipo === 'equipamento') {
     return { titulo: `🔧 ${l.titulo} ainda não voltou`, corpo: `Emprestado do ${l.ministerio}, já passou do dia de devolver.`, url: pagina('recursos'), etiqueta: `lembrete-equipamento-${l.ref_id}` };
+  }
+  if (l.tipo === 'revisao') {
+    return { titulo: `🧰 Hora de revisar: ${l.titulo}`, corpo: `A revisão do ${l.ministerio} venceu. Depois de revisar, marque como feita.`, url: pagina('recursos'), etiqueta: `lembrete-revisao-${l.ref_id}` };
   }
   if (l.tipo === 'meta') {
     return { titulo: `🎯 Prazo chegando no ${l.ministerio}`, corpo: `"${l.titulo}" vence em até 3 dias.`, url: pagina('recursos'), etiqueta: `lembrete-meta-${l.ref_id}` };
@@ -24,7 +27,7 @@ export function cargaDoLembrete(l: LembreteMinisterio): CargaPush {
 const horaLocal = (d: Date) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23' }).format(d));
 
 /**
- * Lembretes do Ministério no celular, das 9h às 20h de São Paulo: equipamento emprestado atrasado e meta a até 3 dias do prazo
+ * Lembretes do Ministério no celular, das 9h às 20h de São Paulo: equipamento emprestado atrasado, revisão vencida e meta a até 3 dias do prazo
  * (para a liderança) e primeiros passos por fazer depois de 7 dias no ministério (para a pessoa). Cada um sai uma vez.
  */
 export async function rodarLembretesDoMinisterio(banco: Banco, o: Pick<OpcoesAvisos, 'push' | 'limite' | 'log'>, agora = new Date()): Promise<number> {
