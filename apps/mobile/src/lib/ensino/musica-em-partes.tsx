@@ -15,9 +15,11 @@ import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { Grade } from '@/lib/ensino/exercicios-golpes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
-import { type CompassoDaBanda, contagemDe, type ParteDaBanda, TEMPOS } from '@/lib/ensino/improviso';
+import { type CompassoDaBanda, acordesDoCompasso, contagemDe, type ParteDaBanda, TEMPOS } from '@/lib/ensino/improviso';
 import { ferramentaDoInstrumento } from '@/lib/ensino/acordes-da-musica';
-import { lerSequencia, MAXIMO_DE_ACORDES } from '@/lib/ensino/sequencia';
+import { escreverCompassos, lerCompassos, nomeDoCompasso, temDividido } from '@/lib/ensino/compassos-escritos';
+import { MAXIMO_DE_ACORDES } from '@/lib/ensino/sequencia';
+import { GuardarMusica } from '@/lib/ensino/guardar-musica';
 import { audio } from '@/lib/ensino/som';
 import { TAMANHOS } from '@/lib/ensino/viradas';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
@@ -41,13 +43,13 @@ const COMPASSOS = [2, 4, 8, 16];
 
 /** Os acordes de uma parte. Só muda a música quando entende algum. */
 function AcordesDaParte({ parte, aoMudar }: { parte: ParteDaBateria; aoMudar: (acordes: string[]) => void }) {
-  const [texto, setTexto] = useState(parte.acordes.join(' '));
-  const { naoEntendi } = lerSequencia(texto, MAIS_COMPASSOS);
+  const [texto, setTexto] = useState(escreverCompassos(parte.acordes));
+  const { naoEntendi } = lerCompassos(texto, MAIS_COMPASSOS);
   return (
     <>
-      <Texto suave>Acordes, um por compasso. Use % para repetir.</Texto>
+      <Texto suave>Acordes, um por compasso. Use % para repetir. Se dois dividem o compasso, separe os compassos com barra: G D | Em | C.</Texto>
       <Campo value={texto} placeholder="Ex.: G D Em C" accessibilityLabel={`Acordes de ${parte.nome}`} autoCorrect={false} autoCapitalize="none"
-        onChangeText={(t) => { setTexto(t); const { acordes } = lerSequencia(t, MAIS_COMPASSOS); if (acordes.length) aoMudar(acordes); }} />
+        onChangeText={(t) => { setTexto(t); const { compassos } = lerCompassos(t, MAIS_COMPASSOS); if (compassos.length) aoMudar(compassos); }} />
       {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. A banda toca sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
     </>
   );
@@ -136,7 +138,7 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         <ControleBpm bpm={bpm} aoMudar={(n) => mudar({ bpm: n })} />
         <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar com a banda'} onPress={alternar} />
         {soa ? <Texto forte>{soa.faltam > 1 ? `Faltam ${soa.faltam} compassos.${depois ? ` Depois vem ${depois.nome}.` : ''}` : depois ? `Agora prepara: vem ${depois.nome}.` : 'Último compasso.'}</Texto> : vez && <Texto forte>{fraseDaContagem(compasso)}</Texto>}
-        {soa && <AcordesNaVez acordes={parte.acordes} daVez={soa.noCompasso % parte.acordes.length} />}
+        {soa && <AcordesNaVez acordes={parte.acordes.map(nomeDoCompasso)} daVez={soa.noCompasso % parte.acordes.length} />}
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
         <Texto suave>No fim a música recomeça. Aqui não tem nota: ouça se você está junto com a banda.</Texto>
       </Cartao>
@@ -161,14 +163,15 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
           </>
         ) : (
           <>
-            <Texto suave>Ver o que tocar nesta parte:</Texto>
-            <Fila>{INSTRUMENTOS.map(([id, nome]) => <Acao key={id} titulo={nome} rotulo={`Ver ${parte.nome} em ${nome}`} aoTocar={() => router.push(ferramentaDoInstrumento(id)!.rota(parte.acordes.slice(0, MAXIMO_DE_ACORDES), { bpm, compasso }))} />)}</Fila>
+            <Texto suave>{temDividido(parte.acordes) ? 'Ver o que tocar nesta parte (lá, cada acorde dura um compasso):' : 'Ver o que tocar nesta parte:'}</Texto>
+            <Fila>{INSTRUMENTOS.map(([id, nome]) => <Acao key={id} titulo={nome} rotulo={`Ver ${parte.nome} em ${nome}`} aoTocar={() => router.push(ferramentaDoInstrumento(id)!.rota(parte.acordes.flatMap(acordesDoCompasso).slice(0, MAXIMO_DE_ACORDES), { bpm, compasso }))} />)}</Fila>
           </>
         )}
         <Texto suave>Compassos nesta parte</Texto>
         <Pilulas valor={String(parte.compassos)} aoEscolher={(c) => editar({ compassos: Number(c) })} opcoes={[...new Set([...COMPASSOS, parte.compassos])].sort((a, b) => a - b).map((c) => ({ valor: String(c), rotulo: String(c) }))} />
         {partes.length > 1 && <Fila><Acao alerta titulo="Tirar esta parte" rotulo={`Tirar ${parte.nome}, a ${atual + 1}ª parte`} aoTocar={() => { mudar({ partes: partes.filter((_, i) => i !== atual) }); setOlhando(Math.max(0, atual - 1)); }} /></Fila>}
       </Cartao>
+      <GuardarMusica atual={{ partes, bpm, compasso }} aoAbrir={(m) => { mudar(m); setOlhando(0); setEscrita((n) => n + 1); }} />
     </Tela>
   );
 }

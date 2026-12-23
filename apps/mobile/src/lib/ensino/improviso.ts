@@ -50,18 +50,33 @@ export function levarAoTom(tom: string, { emDo, emLaMenor }: { emDo: string[][];
 
 export const caminhosDoTom = (tom: string) => levarAoTom(tom, { emDo: EM_DO, emLaMenor: EM_LA_MENOR });
 
+/** Mais de um acorde no mesmo compasso viaja num texto só: "G_D". */
+const NO_MESMO = '_';
+export const acordesDoCompasso = (compasso: string) => compasso.split(NO_MESMO);
+export const juntarNoCompasso = (acordes: string[]) => acordes.join(NO_MESMO);
+
+/** Em que tempo entra cada acorde do compasso. A cifra não diz: dois dividem ao meio, e o que sobra fica com o primeiro. */
+export function entradasDosAcordes(quantos: number, tempos: number): number[] {
+  if (quantos > tempos) return Array.from({ length: quantos }, (_, i) => (i * tempos) / quantos);
+  if (quantos === 2) return [0, Math.ceil(tempos / 2)];
+  return Array.from({ length: quantos }, (_, i) => (i ? tempos - quantos + i : 0));
+}
+
 /** Um compasso: bateria, baixo e o acorde por baixo, sem cobrir quem toca. Jeito que o compasso não tem vira o comum. `fora` é a parte que a pessoa faz no lugar da banda. */
 export function sonsDoCompasso(acorde: string, bpm: number, compasso: CompassoDaBanda = '4/4', fora: ParteDaBanda | null = null, jeito: JeitoDaBanda = 'comum'): SomDaBatida[] {
   const tempo = 60 / bpm;
   const tempos = TEMPOS[compasso];
   const levada = LEVADAS[compasso][jeito] ?? LEVADAS[compasso].comum;
-  const lido = lerAcorde(acorde)!;
-  const baixo = 28 + ((lido.baixo - 28) % 12 + 12) % 12;
-  const duraBaixo = (i: number) => ((levada.baixo[i + 1] ?? tempos) - levada.baixo[i]!) * 0.9;
+  const lidos = acordesDoCompasso(acorde).map((a) => lerAcorde(a)!);
+  const entradas = entradasDosAcordes(lidos.length, tempos);
+  // O baixo marca cada troca, mesmo onde a levada não tocaria.
+  const doBaixo = [...new Set([...levada.baixo, ...entradas])].sort((a, b) => a - b);
+  const baixoEm = (t: number) => 28 + ((lidos[entradas.findLastIndex((e) => e <= t)]!.baixo - 28) % 12 + 12) % 12;
+  const duraBaixo = (i: number) => ((doBaixo[i + 1] ?? tempos) - doBaixo[i]!) * 0.9;
   const pecas = (peca: 'bumbo' | 'caixa' | 'chimbal', onde: number[], volume: number) => onde.map((t) => ({ peca, em: t * tempo, volume }));
   const partes: Record<ParteDaBanda, SomDaBatida[]> = {
-    acordes: notasNoTeclado(lido).map((nota) => ({ nota: nota > 67 ? nota - 12 : nota, em: 0, dura: tempos * tempo, volume: 0.05 })),
-    baixo: levada.baixo.map((t, i) => ({ nota: baixo, em: t * tempo, dura: duraBaixo(i) * tempo, volume: 0.22 })),
+    acordes: lidos.flatMap((lido, i) => notasNoTeclado(lido).map((nota) => ({ nota: nota > 67 ? nota - 12 : nota, em: entradas[i]! * tempo, dura: ((entradas[i + 1] ?? tempos) - entradas[i]!) * tempo, volume: 0.05 }))),
+    baixo: doBaixo.map((t, i) => ({ nota: baixoEm(t), em: t * tempo, dura: duraBaixo(i) * tempo, volume: 0.22 })),
     bateria: [
       ...pecas('bumbo', levada.bumbo, 0.6), ...pecas('caixa', levada.caixa, 0.5),
       ...pecas('chimbal', Array.from({ length: tempos * levada.divide }, (_, i) => i / levada.divide), 0.25),
