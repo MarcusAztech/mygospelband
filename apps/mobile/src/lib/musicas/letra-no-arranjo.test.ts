@@ -41,6 +41,7 @@ describe('letra na ordem do arranjo', () => {
   });
 
   it('o acorde que cresce não gruda no seguinte', () => {
+    expect(transporTexto('Bb  Eb \n[Ab]la', 0)).toBe('Bb  Eb \n[Ab]la');
     expect(transporTexto('C G F\nla la la', 1)).toBe('C# G# F#\nla la la');
     expect(mapaEscrito([{ parte: 'Refrão', vezes: 3, mudaTom: 3 }, { parte: 'Final', vezes: 1, mudaTom: -4 }])).toBe('Refrão 3x (sobe 1 tom e meio) · Final (desce 2 tons)');
     expect(partesDoAndamento([{ parte: 'Refrão', vezes: 2, mudaTom: 1, observacao: 'Forte' }]).map((p) => [p.observacao, p.mudaTom])).toEqual([['sobe meio tom · Forte', 1], ['Forte', undefined]]);

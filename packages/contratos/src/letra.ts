@@ -208,6 +208,8 @@ export function transporAcorde(acorde: string, semitons: number, tomDeChegada: s
 
 /** Move os acordes de um trecho da cifra, nos dois jeitos de escrever. O acorde continua em cima da mesma sílaba. */
 export function transporTexto(texto: string, semitons: number): string {
+  // Sem mudança, o texto fica igual ao que a pessoa escreveu, inclusive Bb no lugar de A#.
+  if (!semitons) return texto;
   return texto.split('\n').map((linha) => {
     if (!ehLinhaDeAcordes(linha)) return linha.replace(/\[([^\]]+)\]/g, (tudo, dentro: string) => (ehAcorde(dentro.trim()) ? `[${transporAcorde(dentro.trim(), semitons, null)}]` : tudo));
     let nova = '';
