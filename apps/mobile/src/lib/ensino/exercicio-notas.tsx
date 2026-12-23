@@ -1,5 +1,5 @@
 import { type ExercicioLeitura, midiEscrito, nomeEscrito } from '@mgb/contratos';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
@@ -11,6 +11,7 @@ import { useMidi } from './midi';
 import { PautaDeNotas, type SituacaoDaNota } from './partitura-notas';
 import { tocarNota } from './som';
 import { Tecladinho } from './tecladinho';
+import { VerOQueLeu } from './ver-o-que-leu';
 
 type De<T extends ExercicioLeitura['tipo']> = Extract<ExercicioLeitura, { tipo: T }>;
 interface Props<T extends ExercicioLeitura['tipo']> { ex: De<T>; titulo: string; ultimo: boolean; aoTerminar: (nota: number) => void }
@@ -20,6 +21,7 @@ const proximo = (ultimo: boolean) => (ultimo ? 'Ver resultado' : 'Próximo');
 export function DarONome({ ex, titulo, ultimo, aoTerminar }: Props<'nomear'>) {
   const [resposta, setResposta] = useState<string | null>(null);
   const certa = nomeEscrito(ex.nota);
+  const so = useMemo(() => [ex.nota], [ex.nota]);
   return (
     <Cartao titulo={titulo}>
       <Texto forte>Que nota é esta?</Texto>
@@ -32,6 +34,7 @@ export function DarONome({ ex, titulo, ultimo, aoTerminar }: Props<'nomear'>) {
             <Texto forte>{resposta === certa ? `✓ Isso, é ${certa}.` : `✕ Você disse ${resposta}. É ${certa}, ${ondeFica(ex.nota, ex.clave)}.`}</Texto>
             {resposta !== certa && <Texto suave>{DICA_CLAVE[ex.clave]}</Texto>}
             <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(resposta === certa ? 100 : 0)} />
+            <VerOQueLeu clave={ex.clave} notas={so} />
           </View>
         )}
     </Cartao>
@@ -67,14 +70,15 @@ export function LerETocarNotas({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'
               : `Nota ${em + 1} de ${ex.notas.length}`}</Texto>
         </View>
       )}
-      <Tecladinho notas={teclasDaLeitura(ex.notas)} alvo={mostrar} acertadas={[]} errada={errada} aoTocar={(n) => tocar(n, true)}
-        aoSoltar={(n) => { parar.current.get(n)?.(); parar.current.delete(n); }} />
+      {daVez && <Tecladinho notas={teclasDaLeitura(ex.notas)} alvo={mostrar} acertadas={[]} errada={errada} aoTocar={(n) => tocar(n, true)}
+        aoSoltar={(n) => { parar.current.get(n)?.(); parar.current.delete(n); }} />}
       {!daVez && (
         <View style={estilos.bloco} accessibilityLiveRegion="polite">
           <TicoDiz humor={nota >= 75 ? 'animado' : 'desconfiado'}>
             {`Nota ${nota}. ${ex.notas.map(nomeEscrito).join(', ')}. ${nota === 100 ? 'Tudo de primeira.' : 'O ○ marca as que você achou depois de errar.'}`}
           </TicoDiz>
           <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(nota)} />
+          <VerOQueLeu clave={ex.clave} notas={ex.notas} />
         </View>
       )}
     </Cartao>
