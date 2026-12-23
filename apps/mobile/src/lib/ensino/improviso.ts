@@ -23,11 +23,14 @@ export const contagemDe = (compasso: CompassoDaBanda) => (compasso === '6/8' ? 2
 const EM_DO = [['C', 'G', 'Am', 'F'], ['Am', 'F', 'C', 'G'], ['C', 'F', 'C', 'G']];
 const EM_LA_MENOR = [['Am', 'F', 'C', 'G'], ['Am', 'G', 'F', 'G'], ['Am', 'Dm', 'Am', 'Em']];
 
-export function caminhosDoTom(tom: string): string[][] {
+/** Leva para o tom o que está escrito em Dó maior ou, se o tom é menor, em Lá menor. */
+export function levarAoTom(tom: string, { emDo, emLaMenor }: { emDo: string[][]; emLaMenor: string[][] }): string[][] {
   const menor = tom.endsWith('m');
   const semitons = (lerAcorde(tom)!.raiz - (menor ? 9 : 0) + 12) % 12;
-  return (menor ? EM_LA_MENOR : EM_DO).map((c) => c.map((acorde) => (semitons ? transporAcorde(acorde, semitons, tom) : acorde)));
+  return (menor ? emLaMenor : emDo).map((c) => c.map((acorde) => (semitons ? transporAcorde(acorde, semitons, tom) : acorde)));
 }
+
+export const caminhosDoTom = (tom: string) => levarAoTom(tom, { emDo: EM_DO, emLaMenor: EM_LA_MENOR });
 
 /** Um compasso: bateria simples, baixo no começo de cada metade e o acorde por baixo, sem cobrir quem toca. `fora` é a parte que a pessoa faz no lugar da banda. */
 export function sonsDoCompasso(acorde: string, bpm: number, compasso: CompassoDaBanda = '4/4', fora: ParteDaBanda | null = null): SomDaBatida[] {

@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia } from './sequencia';
+import { describe, expect, it } from 'vitest';
+import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
 
 const acordes = (texto: string) => lerSequencia(texto).acordes;
 
@@ -42,4 +42,28 @@ it('subir e descer volta ao mesmo lugar, e doze meios tons também', () => {
     expect(mudarTomDaSequencia(mudarTomDaSequencia(texto, 1), -1)).toBe(texto);
     expect(Array.from({ length: 12 }).reduce<string>((t) => mudarTomDaSequencia(t, 1), texto)).toBe(texto);
   }
+});
+
+describe('sequências prontas', () => {
+  it('são escritas no tom pedido, sem repetir', () => {
+    const emSol = sequenciasProntas('G').map((q) => q.join(' '));
+    expect(emSol).toContain('G D Em C');
+    expect(emSol).toContain('Am D G');
+    expect(new Set(emSol).size).toBe(emSol.length);
+    expect(sequenciasProntas('Em').map((q) => q.join(' '))).toContain('Em C G D');
+  });
+
+  it('usam bemol nos tons que se escrevem assim', () => {
+    expect(sequenciasProntas('F').flat()).toContain('Bb');
+    expect(sequenciasProntas('F').flat()).not.toContain('A#');
+  });
+
+  it('todas são entendidas quando viram texto', () => {
+    for (const tom of ['C', 'F#', 'Bb', 'Am', 'G#m']) for (const q of sequenciasProntas(tom)) expect(lerSequencia(q.join(' '))).toEqual({ acordes: q, naoEntendi: [] });
+  });
+
+  it('sem tom, ou com um que não existe, não há nenhuma', () => {
+    expect(sequenciasProntas('')).toEqual([]);
+    expect(sequenciasProntas('H')).toEqual([]);
+  });
 });
