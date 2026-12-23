@@ -449,8 +449,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete/faltam`, FaltamVotar, { token }),
   lembrarEnquete: (token: string, igrejaId: string, mensagemId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete/lembrar`, z.object({ avisados: z.number() }), { metodo: 'POST', token }),
-  encerrarEnquete: (token: string, igrejaId: string, mensagemId: string, encerrada: boolean) =>
-    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete`, EnqueteDaMensagem, { metodo: 'PATCH', corpo: { encerrada }, token }),
+  encerrarEnquete: (token: string, igrejaId: string, mensagemId: string, encerrada: boolean, prazoHoras?: number | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete`, EnqueteDaMensagem, { metodo: 'PATCH', corpo: { encerrada, ...(prazoHoras !== undefined ? { prazoHoras } : {}) }, token }),
   minhasEnquetesFechadas: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/enquetes-fechadas`, ListaMinhasEnquetesFechadas, { token }),
   enquetesSemMeuVoto: (token: string, igrejaId: string) =>

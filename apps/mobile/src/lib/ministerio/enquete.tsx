@@ -25,6 +25,12 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
     mutationFn: (encerrada: boolean) => api.encerrarEnquete(token, igrejaId, mensagem.id, encerrada),
     onSuccess: aoVotar,
   });
+  // Mudar o prazo: 0 = sem prazo (o servidor recebe null).
+  const mudarPrazo = useMutation({
+    mutationFn: (h: number) => api.encerrarEnquete(token, igrejaId, mensagem.id, false, h || null),
+    onSuccess: (r) => { setVendoPrazo(false); aoVotar(r); },
+  });
+  const [vendoPrazo, setVendoPrazo] = useState(false);
   const [vendoFaltam, setVendoFaltam] = useState(false);
   const faltam = useQuery({
     queryKey: ['enquete-faltam', mensagem.id, e.votantes], queryFn: () => api.faltamVotar(token, igrejaId, mensagem.id), enabled: vendoFaltam,
@@ -53,6 +59,11 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
           <Pressable accessibilityRole="button" disabled={encerrar.isPending} onPress={() => encerrar.mutate(!fechada)} style={estilos.encerrar}>
             <Text style={estilos.encerrarTexto}>{fechada ? '↺ Reabrir a votação' : '🔒 Encerrar a votação'}</Text>
           </Pressable>
+          {!fechada && (
+            <Pressable accessibilityRole="button" aria-expanded={vendoPrazo} onPress={() => setVendoPrazo(!vendoPrazo)} style={estilos.encerrar}>
+              <Text style={estilos.encerrarTexto}>{vendoPrazo ? 'Deixar o prazo como está' : e.encerraEm ? '⏳ Mudar o prazo' : '⏳ Pôr um prazo'}</Text>
+            </Pressable>
+          )}
           {fechada && aoContarResultado && (
             <Pressable accessibilityRole="button" onPress={() => aoContarResultado(resultadoDaEnquete(e))} style={estilos.encerrar}>
               <Text style={estilos.encerrarTexto}>📣 Contar o resultado na conversa</Text>
@@ -87,6 +98,17 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
       )}
       {lembrar.isError && <Texto>{lembrar.error.message}</Texto>}
       {votar.isError && <Texto>{votar.error.message}</Texto>}
+      {vendoPrazo && !fechada && (
+        <View style={estilos.linha} accessibilityRole="radiogroup" accessibilityLabel="Novo prazo da votação">
+          <Text style={estilos.dica}>Fecha sozinha em (a contar de agora):</Text>
+          {PRAZOS.map(([h, rotulo]) => (
+            <Pressable key={h} accessibilityRole="button" disabled={mudarPrazo.isPending} onPress={() => mudarPrazo.mutate(h)} style={estilos.marcar}>
+              <Text style={estilos.texto}>{rotulo}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {mudarPrazo.isError && <Texto>{mudarPrazo.error.message}</Texto>}
       {encerrar.isError && <Texto>{encerrar.error.message}</Texto>}
     </View>
   );

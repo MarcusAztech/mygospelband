@@ -47,8 +47,11 @@ export const FaltamVotar = z.object({
 });
 export type FaltamVotar = z.infer<typeof FaltamVotar>;
 
-/** Encerrar (true) ou reabrir (false) a enquete. */
-export const EncerrarEnquete = z.object({ encerrada: z.boolean() });
+/** Encerrar (true) ou reabrir/manter aberta (false). Com `prazoHoras` (só aberta): fecha sozinha daqui a tantas horas; nulo tira o prazo. */
+export const EncerrarEnquete = z.object({
+  encerrada: z.boolean(),
+  prazoHoras: z.number().int().min(1).max(720).nullable().optional(),
+}).refine((x) => !(x.encerrada && x.prazoHoras != null), { message: 'Prazo só vale para enquete aberta.', path: ['prazoHoras'] });
 export type EncerrarEnquete = z.infer<typeof EncerrarEnquete>;
 
 /** Junta os votos de uma enquete. Quem não aparece em `linhas` (ex.: silenciado por quem lê) não conta. */
