@@ -239,6 +239,10 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     // Sugestão não lida na caixinha de um ministério.
     const banda = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Banda' })).json().id;
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/sugestoes`, { texto: 'Ensaiar mais cedo', anonima: true })).statusCode).toBe(201);
+    // Meta com prazo em 3 dias (entra), outra com prazo longe (não entra).
+    const dia = (n: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(agora.getTime() + n * 86_400_000));
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/metas`, { titulo: 'Aprender 4 músicas', total: 4, prazo: dia(3) })).statusCode).toBe(201);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/metas`, { titulo: 'Gravar um ensaio', prazo: dia(60) })).statusCode).toBe(201);
   });
   afterAll(async () => { await fechar?.(); });
 
@@ -254,6 +258,9 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     expect(doLider()[0]!.texto).toContain('1 música pedida pelas pessoas da igreja espera resposta (no app, em Músicas → Sugeridas)');
     expect(doLider()[0]!.texto).toContain(`Recados agendados para sair no mural nesta semana:\n• "Ensaio geral ${rodada}": `);
     expect(doLider()[0]!.texto).toContain('Caixinha de sugestões (no app, na página de cada ministério):\n• Banda: 1 sugestão nova na caixinha.');
+    const d3 = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(new Date(agora.getTime() + 3 * 86_400_000));
+    expect(doLider()[0]!.texto).toContain(`Metas dos ministérios (no app, na página de cada ministério):\n• Banda: "Aprender 4 músicas" (0 de 4), prazo em ${d3}.`);
+    expect(doLider()[0]!.texto).not.toContain('Gravar um ensaio');
   });
 
   it('fora de segunda de manhã não faz nada', async () => {
