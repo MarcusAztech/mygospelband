@@ -42,6 +42,11 @@ describe('folha da aula para imprimir', () => {
     expect(folhaDaAula(aula({ ...comum, tipo: 'cordas', afinacao: VIOLAO, notas })).match(/<pre>/g)).toHaveLength(2);
   });
 
+  it('notas e acordes do teclado vêm desenhados nas teclas; no canto, só os nomes', () => {
+    expect(folhaDaAula(aula({ ...comum, tipo: 'notas', notas: [60, 62] }))).toContain('<svg class="teclas"');
+    expect(folhaDaAula(aula({ ...comum, tipo: 'acorde', nome: 'C', notas: [60, 64, 67] }))).toContain('<svg class="teclas"');
+    expect(folhaDaAula(aula({ ...comum, tipo: 'cantar', notas: [60, 62], toleranciaCents: 40, segundosPorNota: 1 }))).not.toContain('<svg');
+  });
   it('acorde do violão vem desenhado; no baixo, escrito corda por corda', () => {
     const violao = folhaDaAula(aula({ ...comum, tipo: 'cifras', afinacao: VIOLAO, acordes: [{ nome: 'Em', casas: [0, 2, 2, 0, 0, 0] }] }));
     expect(violao).toContain('<figure>Em<svg');

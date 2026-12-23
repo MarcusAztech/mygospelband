@@ -5,6 +5,7 @@ import { nomeNaAula } from './avaliacao';
 import { NOME_PECA } from './bateria';
 import { medidaDoExercicio } from './compasso';
 import { marcasDaLevada } from './maos-da-levada';
+import { desenhoDasTeclas } from './desenho-das-teclas';
 import { dedosDaMao } from './dedo-da-nota';
 import { fraseDosDedos } from './dedos-do-acorde';
 
@@ -24,6 +25,7 @@ pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1em;line-height:
 .grade{border-collapse:collapse;margin:.5em 0;break-inside:avoid}.grade td{border:1px solid #777;min-width:1.9em;height:1.7em;text-align:center;font-weight:700;padding:0 .15em}
 .grade th{font-size:.8em;text-align:left;padding-right:.6em}.grade tr:last-child td{border:0;font-weight:400;font-size:.8em;height:auto}.grade .t{border-left:2.5px solid #111}
 .notas{font-weight:700}.dias{display:flex;flex-wrap:wrap;gap:.6em;margin-top:.4em}.dias span{border:1.5px solid #111;border-radius:.3em;width:4.5em;height:2.6em;padding:.1em .3em;font-size:.8em}
+.acorde{display:inline-block;vertical-align:top;margin:0 1.5em .4em 0;break-inside:avoid}svg.teclas{display:block;max-width:100%;margin:.3em 0;break-inside:avoid}
 article{break-before:page;margin-top:2em}.escrever{border-bottom:1px solid #999;height:2em}
 `;
 
@@ -31,7 +33,7 @@ const p = (texto: string, classe = '') => `<p${classe && ` class="${classe}"`}>$
 const emFila = (notas: number[]) => notas.map(nomeNaAula).join(' · ');
 const doAcorde = (a: { nome: string; notas: number[] }) => {
   const dedos = fraseDosDedos(a.notas);
-  return p(`${a.nome}: ${emFila(a.notas)}`, 'notas') + (dedos ? p(dedos, 'suave') : '');
+  return `<div class="acorde">${p(`${a.nome}: ${emFila(a.notas)}`, 'notas')}${desenhoDasTeclas(a.notas)}${dedos ? p(dedos, 'suave') : ''}</div>`;
 };
 const semRepetir = <T extends { nome: string }>(acordes: T[]) => acordes.filter((a, i) => acordes.findIndex((b) => b.nome === a.nome) === i);
 
@@ -74,7 +76,8 @@ function grades(ex: NoTempo): string {
 
 function desenho(ex: Exercicio): string {
   switch (ex.tipo) {
-    case 'notas': case 'cantar': return p(emFila(ex.notas), 'notas');
+    case 'notas': return p(emFila(ex.notas), 'notas') + desenhoDasTeclas(ex.notas);
+    case 'cantar': return p(emFila(ex.notas), 'notas');
     case 'acorde': return doAcorde(ex);
     case 'progressao': return (ex.acordes.length > 1 ? p(`Na ordem: ${ex.acordes.map((a) => a.nome).join(' · ')}`, 'notas') : '') + semRepetir(ex.acordes).map(doAcorde).join('');
     case 'ritmo': return p(`${nomeNaAula(ex.nota)}, ${ex.batidas} vezes, em ${ex.bpm} BPM`, 'notas');
