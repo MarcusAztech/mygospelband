@@ -9,6 +9,7 @@ import { ferramentaDoInstrumento } from './acordes-da-musica';
 import { PartesNaFerramenta } from './cartao-acordes-da-musica';
 import { limitarBpm } from './ferramentas';
 import { acordesOuvidos, enderecoDaOuvida, type MusicaOuvida } from './musica-ouvida';
+import { escreverPares, trocasOuvidas } from './trocas-ouvidas';
 
 const INSTRUMENTOS: { valor: InstrumentoEnsino; rotulo: string }[] = [
   { valor: 'violao', rotulo: 'Violão' }, { valor: 'guitarra', rotulo: 'Guitarra' }, { valor: 'baixo', rotulo: 'Contrabaixo' },
@@ -22,6 +23,7 @@ export function TocarOQueOuvi({ musica }: { musica: MusicaOuvida }) {
   const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
   const endereco = useMemo(() => enderecoDaOuvida(musica), [musica]);
   const partes = useMemo(() => acordesOuvidos(musica), [musica]);
+  const trocas = useMemo(() => trocasOuvidas(musica.compassos), [musica]);
   if (!endereco) return null;
   const instrumento = escolhido ?? (daPessoa === 'nome' ? 'violao' : daPessoa);
   const ferramenta = ferramentaDoInstrumento(instrumento);
@@ -35,6 +37,13 @@ export function TocarOQueOuvi({ musica }: { musica: MusicaOuvida }) {
           <Texto forte>{ferramenta.titulo}</Texto>
           <Texto suave>{ferramenta.explica}</Texto>
           <PartesNaFerramenta partes={partes} ferramenta={ferramenta} andamento={{ bpm: limitarBpm(Math.round(musica.bpm)), compasso: endereco.compasso }} />
+        </>
+      )}
+      {(instrumento === 'violao' || instrumento === 'guitarra') && trocas.length > 0 && (
+        <>
+          <Texto forte>As trocas que ela mais pede</Texto>
+          <Texto>{trocas.map((t) => `${t.de} ⇄ ${t.para}, ${t.vezes} ${t.vezes === 1 ? 'vez' : 'vezes'}`).join(' · ')}</Texto>
+          <Botao secundario titulo="Treinar um minuto de cada" onPress={() => router.push({ pathname: '/trocas-acordes', params: { pares: escreverPares(trocas) } })} />
         </>
       )}
     </Cartao>
