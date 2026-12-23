@@ -26,6 +26,9 @@ export function tomDaPessoa(m: DaMusica | undefined, c: Cantor): string | undefi
   return m?.tons?.find((t) => t.membroId === c.id)?.tom ?? versaoDaPessoa(m?.versoes ?? [], c.nome)?.tom ?? undefined;
 }
 
+/** Já cantou a música ou tem versão com o seu nome. */
+export const cantaEsta = (m: DaMusica, c: Cantor): boolean => !!m.tons?.some((t) => t.membroId === c.id) || !!versaoDaPessoa(m.versoes, c.nome);
+
 /**
  * Versão e tom quando muda quem canta. Se a versão era a de quem saiu, volta a principal;
  * outra versão, escolhida de propósito, fica.

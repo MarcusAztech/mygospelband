@@ -4,7 +4,7 @@ import { parecidas, type Vizinhas } from './parecidas';
 
 const musica = (id: string, p: Partial<Musica> = {}) =>
   ({ id, titulo: id, camada: 'igreja', temas: [], versoes: [], bpm: null, tomOriginal: null, autores: [], ...p }) as unknown as Musica;
-const v: Vizinhas = { antes: 'G', depois: null, naLista: [], cantaId: null, data: new Date('2026-12-22T12:00:00Z') };
+const v: Vizinhas = { antes: 'G', depois: null, naLista: [], canta: null, data: new Date('2026-12-22T12:00:00Z') };
 const sai = musica('sai', { temas: ['adoracao'], bpm: 70, tomOriginal: 'G' });
 const nomes = (lista: Musica[], p: Partial<Vizinhas> = {}, de = sai) => parecidas(de, lista, { ...v, ...p }).map((x) => x.musica.id);
 
@@ -30,9 +30,10 @@ describe('trocar por uma parecida', () => {
     expect(nomes([natal, musica('comum', { temas: ['adoracao'] })], {}, musica('x', { temas: ['natal', 'adoracao'] }))).toEqual(['n']);
   });
 
-  it('tocada há pouco perde a vez, e quem canta continua se já cantou a outra', () => {
+  it('tocada há pouco perde a vez, e quem canta continua se também canta a outra', () => {
     const ha = (dias: number) => ({ uso: { ultimaVez: new Date(v.data.getTime() - dias * 864e5).toISOString() } }) as unknown as Partial<Musica>;
-    const r = parecidas(sai, [musica('a', { temas: ['adoracao'], ...ha(7) }), musica('b', { temas: ['adoracao'], ...ha(60), tons: [{ membroId: 'ana', tom: 'C' }] })], { ...v, cantaId: 'ana' });
-    expect(r.map((x) => [x.musica.id, x.canta])).toEqual([['b', { id: 'ana', tom: 'C' }], ['a', null]]);
+    const r = parecidas(sai, [musica('a', { temas: ['adoracao'], ...ha(7) }), musica('b', { temas: ['adoracao'], ...ha(60), tons: [{ membroId: 'ana', tom: 'C' }] }),
+      musica('c', { temas: ['adoracao'], ...ha(20), versoes: [{ id: 'v', nome: 'Ana', tom: 'G', daIgreja: true }] as Musica['versoes'] })], { ...v, canta: { id: 'ana', nome: 'Ana' } });
+    expect(r.map((x) => [x.musica.id, x.fica])).toEqual([['b', true], ['c', true], ['a', false]]);
   });
 });

@@ -19,7 +19,8 @@ import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from './musicas/
 import { alternarCombinado, COMBINADOS, temCombinado } from './musicas/combinados';
 import { textoHinario } from './musicas/hinario';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
-import { dividirVozes, vozesDaEscala } from './musicas/dividir-vozes';
+import { cantor, dividirVozes, vozesDaEscala, type Voz } from './musicas/dividir-vozes';
+import { aoMudarQuemCanta, cantaEsta, tomDaPessoa, type Cantor } from './musicas/versao-de-quem-canta';
 import { fecharAberta, guardarAberta, retomarAberta } from './musicas/lista-aberta';
 import { parecidas } from './musicas/parecidas';
 import { usePelaLetra } from './musicas/pela-letra';
@@ -43,10 +44,21 @@ export const paraEnviar = (itens: ItemRascunho[]) =>
 const MAXIMO_ITENS = 30;
 const PAGINA = 5;
 const NENHUMA: Musica[] = [];
+const SEM_VOZES: Voz[] = [];
 
 export const itemDaMusica = (m: Musica): ItemRascunho => {
   const v = versaoPrincipal(m);
   return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null, recado: '' };
+};
+/** A música já com quem canta, na versão e no tom da pessoa. */
+const itemDeQuemCanta = (m: Musica, c: Cantor): ItemRascunho => {
+  const base = itemDaMusica(m);
+  return { ...base, cantaId: c.id, ...aoMudarQuemCanta(base, m, null, c) };
+};
+const textoDeQuemCanta = (m: Musica, c: Cantor): string => {
+  const { versaoId, tom } = itemDeQuemCanta(m, c);
+  const versao = m.versoes.find((v) => v.id === versaoId);
+  return [versao && resumoVersao(versao), tom && `tom ${tom}`].filter(Boolean).join(' · ');
 };
 
 /** O tom e a versão escritos na lista valem mais que os de sempre. */
@@ -57,8 +69,10 @@ const itemColado = ({ musica, tom, versaoId }: Colada): ItemRascunho => {
 };
 
 /** Lista de músicas do repertório: ordem, versão e tom de cada uma, e a busca para adicionar. */
-export function EditorItens({ itens, aoMudar, igrejaId, token }: {
+export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES }: {
   itens: ItemRascunho[]; aoMudar: (f: (v: ItemRascunho[]) => ItemRascunho[]) => void; igrejaId: string; token: string;
+  /** Quem está na escala para cantar: dá para ver só as músicas de cada um. */
+  vozes?: Voz[];
 }) {
   const router = useRouter();
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
@@ -74,7 +88,10 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
   const [tema, setTema] = useState<string | null>(null);
   const [combina, setCombina] = useState(false);
   const [andamento, setAndamento] = useState<Andamento | null>(null);
+  const [vozId, setVozId] = useState<string | null>(null);
   const [quantas, setQuantas] = useState(PAGINA);
+  const comMusicas = useMemo(() => vozes.map((v) => ({ ...v, quantas: (musicas.data?.itens ?? []).filter((m) => emUso(m) && cantaEsta(m, cantor(v))).length })).filter((v) => v.quantas > 0), [vozes, musicas.data]);
+  const voz = comMusicas.find((v) => v.id === vozId) ?? null;
   // Só os momentos que alguma música em uso tem viram filtro.
   const temas = useMemo(() => TEMAS.filter((t) => (musicas.data?.itens ?? []).some((m) => emUso(m) && m.temas.includes(t))), [musicas.data]);
   const andamentos = useMemo(() => opcoesDeAndamento((musicas.data?.itens ?? []).filter(emUso)), [musicas.data]);
@@ -85,16 +102,17 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
     const doGrupo = busca ? [] : grupo === 'sugeridas' ? pedidas : grupo === 'esquecidas' ? esquecidas : [];
     const base = doGrupo.length > 0 ? doGrupo : daIgrejaPrimeiro(musicas.data?.itens ?? []);
     return filtrarMusicas(base, busca, !busca && grupo === 'momento' ? tema : null)
-      .filter((m) => !jaTem.has(m.id) && (busca || (emUso(m) && (!andamento || andamentoDaMusica(m) === andamento) && (!combina || !ultimoTom || passaFacil(ultimoTom, tomSugerido(m, versaoPrincipal(m)))))));
-  }, [busca, musicas.data, itens, grupo, pedidas, esquecidas, tema, combina, ultimoTom, andamento]);
+      .filter((m) => !jaTem.has(m.id) && (busca || (emUso(m) && (!andamento || andamentoDaMusica(m) === andamento) && (!voz || cantaEsta(m, cantor(voz)))
+        && (!combina || !ultimoTom || passaFacil(ultimoTom, (voz && tomDaPessoa(m, cantor(voz))) ?? tomSugerido(m, versaoPrincipal(m)))))));
+  }, [busca, musicas.data, itens, grupo, pedidas, esquecidas, tema, combina, ultimoTom, andamento, voz]);
   const encontradas = possiveis.slice(0, busca ? 8 : quantas);
 
   const letra = usePelaLetra({ igrejaId, token, busca, musicas: musicas.data?.itens ?? NENHUMA });
   const pelaLetra = letra.achadas.filter(({ musica }) => !encontradas.includes(musica) && !itens.some((i) => i.musicaId === musica.id)).slice(0, 5);
 
   const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
-  const adicionar = useCallback((m: Musica) => {
-    aoMudar((l) => [...l, itemDaMusica(m)]);
+  const adicionar = useCallback((m: Musica, c?: Cantor | null) => {
+    aoMudar((l) => [...l, c ? itemDeQuemCanta(m, c) : itemDaMusica(m)]);
     setBusca('');
   }, [aoMudar]);
   // Voltou do cadastro feito daqui: a música nova já entra na lista.
@@ -166,7 +184,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                   {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
                 </Fila>
                 {musica && trocando === i.musicaId && (
-                  <Parecidas sai={musica} n={n} itens={itens} musicas={musicas.data?.itens ?? NENHUMA}
+                  <Parecidas sai={musica} n={n} itens={itens} vozes={vozes} musicas={musicas.data?.itens ?? NENHUMA}
                     aoEscolher={(novo) => { trocar(n, novo); setTrocando(null); }} />
                 )}
               </View>
@@ -200,15 +218,19 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
       {!busca && andamentos.length > 0 && (
         <Pilulas opcoes={andamentos} valor={andamento} aoEscolher={(a) => { setAndamento(a === andamento ? null : a); setQuantas(PAGINA); }} />
       )}
+      {!busca && comMusicas.length > 0 && (
+        <Pilulas opcoes={comMusicas.map((v) => ({ valor: v.id, rotulo: `${v.nome} canta (${v.quantas})` }))} valor={vozId} aoEscolher={(v) => { setVozId(v === vozId ? null : v); setQuantas(PAGINA); }} />
+      )}
       {!busca && ultimoTom !== '' && (
         <Declaracao valor={combina} aoMudar={(v) => { setCombina(v); setQuantas(PAGINA); }}>{`Só as que combinam com ${ultimoTom}, o tom da última`}</Declaracao>
       )}
       {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
       {itens.length < MAXIMO_ITENS && encontradas.map((m) => (
-        <Pressable key={m.id} onPress={() => adicionar(m)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
+        <Pressable key={m.id} onPress={() => adicionar(m, voz && !busca ? cantor(voz) : null)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
           <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
           {m.situacao && <Texto suave>{NOME_SITUACAO[m.situacao]}</Texto>}
-          {versaoPrincipal(m) ? <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto> : textoHinario(m) && <Texto suave>{textoHinario(m)}</Texto>}
+          {voz && !busca ? <Texto suave>{textoDeQuemCanta(m, cantor(voz))}</Texto>
+            : versaoPrincipal(m) ? <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto> : textoHinario(m) && <Texto suave>{textoHinario(m)}</Texto>}
           {textoUso(m.uso) && <Texto suave>{textoUso(m.uso)}</Texto>}
           {m.sugestao && <Texto suave>{textoSugestao(m.sugestao)}</Texto>}
         </Pressable>
@@ -220,24 +242,30 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
         </Pressable>
       ))}
       {!busca && possiveis.length > quantas && itens.length < MAXIMO_ITENS && <Fila><Acao titulo={`Mostrar mais (${possiveis.length - quantas})`} rotulo="Mostrar mais músicas" aoTocar={() => setQuantas((q) => q + 10)} /></Fila>}
-      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : (tema && grupo === 'momento') || combina || andamento ? 'Nenhuma com esse filtro.' : 'Não há outras músicas no catálogo.'}</Texto>}
+      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : (tema && grupo === 'momento') || combina || andamento || voz ? 'Nenhuma com esse filtro.' : 'Não há outras músicas no catálogo.'}</Texto>}
       <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
     </>
   );
 }
 
 /** Músicas da igreja que cabem no lugar desta. O recado sai junto com ela: era sobre a outra música. */
-function Parecidas({ sai, n, itens, musicas, aoEscolher }: { sai: Musica; n: number; itens: ItemRascunho[]; musicas: Musica[]; aoEscolher: (i: ItemRascunho) => void }) {
+function Parecidas({ sai, n, itens, vozes, musicas, aoEscolher }: { sai: Musica; n: number; itens: ItemRascunho[]; vozes: Voz[]; musicas: Musica[]; aoEscolher: (i: ItemRascunho) => void }) {
   const [data] = useState(() => new Date());
+  const cantaId = itens[n]?.cantaId ?? null;
+  const canta = useMemo((): Cantor | null => {
+    const voz = vozes.find((v) => v.id === cantaId);
+    // Fora da escala, só o histórico diz o que a pessoa canta.
+    return voz ? cantor(voz) : cantaId ? { id: cantaId, nome: '' } : null;
+  }, [vozes, cantaId]);
   const opcoes = useMemo(() => parecidas(sai, musicas, {
-    antes: itens[n - 1]?.tom || null, depois: itens[n + 1]?.tom || null, naLista: itens.map((i) => i.musicaId), cantaId: itens[n]?.cantaId ?? null, data,
-  }), [sai, n, itens, musicas, data]);
+    antes: itens[n - 1]?.tom || null, depois: itens[n + 1]?.tom || null, naLista: itens.map((i) => i.musicaId), canta, data,
+  }), [sai, n, itens, canta, musicas, data]);
   if (opcoes.length === 0) return <Texto suave>Não achei outra parecida. O app compara o momento do culto e o andamento: vale completar esses dados nas músicas.</Texto>;
   return (
     <>
-      {opcoes.map(({ musica, motivo, canta }) => (
+      {opcoes.map(({ musica, motivo, fica }) => (
         <Pressable key={musica.id} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Pôr ${musica.titulo} no lugar de ${sai.titulo}`}
-          onPress={() => aoEscolher({ ...itemDaMusica(musica), ...(canta ? { cantaId: canta.id, tom: canta.tom } : {}) })}>
+          onPress={() => aoEscolher(canta && fica ? itemDeQuemCanta(musica, canta) : itemDaMusica(musica))}>
           <Text style={estilos.textoResultado}>{musica.titulo}</Text>
           <Texto suave>{motivo}</Texto>
           {textoUso(musica.uso) && <Texto suave>{textoUso(musica.uso)}</Texto>}
@@ -322,7 +350,7 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
   const porId = useMemo(() => new Map((musicas.data?.itens ?? []).map((m) => [m.id, m])), [musicas.data]);
   const atencao = useMemo(() => conferirLista(itens, porId, culto, cultos.data?.itens ?? []), [itens, porId, culto, cultos.data]);
-  const vozes = vozesDaEscala(culto.escala);
+  const vozes = useMemo(() => vozesDaEscala(culto.escala), [culto.escala]);
   const [divididas, setDivididas] = useState<{ antes: ItemRascunho[]; depois: ItemRascunho[] } | null>(null);
   const dividir = () => {
     const depois = dividirVozes(itens, porId, vozes);
@@ -389,7 +417,7 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
           aoSugerir={(tirar, por) => setItens((v) => [...v.filter((i) => !tirar.includes(i.musicaId)), ...por.map(itemDaMusica)])} />
       )}
 
-      <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} />
+      <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} vozes={vozes} />
 
       {divididas?.depois === itens ? (
         <>
