@@ -8,7 +8,7 @@ import { Cartao, Texto } from '@/lib/componentes';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
-import { fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
+import { antesDoTreino, fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
 import { INSTRUMENTOS_ENSINO } from './instrumentos';
 import { instrumentoDeclarado } from './treino';
 import { rapidoParaFirmar, rapidoParaSeguir } from './treinos-rapidos';
@@ -49,6 +49,7 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
   }
 
   const { percentual, bateuMeta, proximo } = resumoDoDia(t);
+  const antes = antesDoTreino(t);
   const visiveis = curto ? t.itens.filter((i) => !i.feito).slice(0, 2) : t.itens;
   return (
     <Cartao destaque titulo="Treino de hoje" acao={<Text style={estilos.minutos}>{`${t.minutosFeitos} de ${t.metaMinutos} min`}</Text>}>
@@ -60,6 +61,11 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
         : !proximo && <Texto claro>{rapido ? `O plano de hoje acabou e faltam ${t.metaMinutos - t.minutosFeitos} min para a meta. Um treino rápido ajuda.` : 'Por hoje, o plano acabou. Repita uma aula ou escolha outra na Escola.'}</Texto>}
       {rapido && <Botao variante="ambar" titulo={`${rapido.nome}, ${rapido.minutos} min`} onPress={() => router.push(rapido.rota)} />}
       {proximo && <Botao variante="ambar" titulo={t.minutosFeitos ? 'Seguir o treino' : 'Começar o treino'} onPress={() => router.push(rotaDoItem(proximo))} />}
+      {antes && (
+        <Pressable accessibilityRole="link" onPress={() => router.push(antes.rota)} style={estilos.ver}>
+          <Text style={estilos.textoVer}>{`${antes.titulo} ›`}</Text>
+        </Pressable>
+      )}
       <Pressable accessibilityRole="link" onPress={() => router.push('/minha-pratica')} style={estilos.ver}>
         <Text style={estilos.textoVer}>Minha meta e conquistas ›</Text>
       </Pressable>

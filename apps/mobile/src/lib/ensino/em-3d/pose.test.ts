@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formasNoViolao, lerAcorde } from '../../musicas/acorde';
-import { dedosDaForma, dizerPose, poseDasNotas, poseDoAcorde } from './pose';
+import { dedosDaMao } from '../dedo-da-nota';
+import { casaDoIndicador, dedosDaForma, dizerPose, poseDasNotas, poseDoAcorde } from './pose';
 
 const X = null;
 /** "corda:dedo", da mais grossa para a mais fina. */
@@ -35,12 +36,21 @@ describe('pose', () => {
   it('sem dedos bastantes, mostra só as marcas', () => {
     expect(poseDoAcorde([1, 0, 2, 3, 4, 5])).toMatchObject({ dedos: null, marcas: [{ corda: 5, casa: 0 }, ...[6, 4, 3, 2, 1].map((corda) => ({ corda }))] });
   });
-  it('uma nota por vez usa um dedo por casa', () => {
-    const todas = [{ casa: 0 }, { casa: 2 }, { casa: 3 }];
-    expect(poseDasNotas([{ corda: 5, casa: 3 }], todas)).toMatchObject({ posicao: 2, dedos: [{ dedo: 2 }] });
-    expect(poseDasNotas([{ corda: 5, casa: 0 }], todas)).toMatchObject({ dedos: [], marcas: [{ corda: 5, casa: 0 }] });
-    expect(poseDasNotas([{ corda: 1, casa: 7 }], [{ casa: 1 }, { casa: 7 }])).toMatchObject({ posicao: 4, dedos: [{ dedo: 4 }] });
+  it('uma nota por vez usa o mesmo dedo que o texto da aula, com a mão parada', () => {
+    const notas = [{ corda: 5, casa: 0 }, { corda: 5, casa: 2 }, { corda: 5, casa: 3 }];
+    const dedos = dedosDaMao(notas);
+    const posicao = casaDoIndicador(notas, dedos);
+    expect(posicao).toBe(1);
+    expect(poseDasNotas([{ ...notas[2]!, dedo: dedos![2] }], posicao)).toMatchObject({ posicao: 1, dedos: [{ casa: 3, dedo: 3 }], marcas: [] });
+    expect(poseDasNotas([{ ...notas[0]!, dedo: dedos![0] }], posicao)).toMatchObject({ dedos: [], marcas: [{ corda: 5, casa: 0 }] });
   });
+  it('quando a mão precisa andar, não mostra mão nenhuma', () => {
+    const notas = [{ corda: 1, casa: 1 }, { corda: 1, casa: 9 }];
+    const pose = poseDasNotas([{ ...notas[1]!, dedo: dedosDaMao(notas)?.[1], texto: 'Dó#' }], casaDoIndicador(notas, null));
+    expect(pose).toMatchObject({ dedos: null, posicao: 1, marcas: [{ corda: 1, casa: 9, texto: 'Dó#' }] });
+    expect(dizerPose(pose)).toBe('Corda 1, casa 9, Dó#.');
+  });
+  it('trecho só de cordas soltas', () => { expect(casaDoIndicador([{ casa: 0 }], null)).toBe(1); });
   it('diz a posição em palavras', () => {
     expect(dizerPose(poseDoAcorde([X, X, 3, 2, 1, 1]))).toBe('Dedo 1 (indicador): casa 1, pestana da corda 2 à 1. Dedo 2 (médio): casa 2, corda 3. Dedo 3 (anelar): casa 3, corda 4. Não se tocam: cordas 6 e 5.');
   });

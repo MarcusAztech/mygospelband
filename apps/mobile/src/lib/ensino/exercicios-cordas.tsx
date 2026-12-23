@@ -5,10 +5,11 @@ import { Botao } from '../campos';
 import { Texto } from '../componentes';
 import { cores, fontes } from '../tema';
 import { ajusteDe, alturaDe } from './altura';
-import { avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
+import { avaliarSequencia, centsDaNota, nomeNota, notaDaCorda, type Toque } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
+import { dedosDaMao, fraseDoDedo } from './dedo-da-nota';
 import { Instrumento3D } from './em-3d/instrumento-3d';
-import { poseDasNotas, poseDoAcorde } from './em-3d/pose';
+import { casaDoIndicador, poseDasNotas, poseDoAcorde } from './em-3d/pose';
 import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
 import { Medidor } from './medidor';
 import { mapaDaSequencia } from './mapa';
@@ -176,6 +177,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
   const acorde = ex.tipo === 'cifras' ? ex.acordes[estado.passo] : undefined;
   const alvo = estado.terminou ? [] : ex.tipo === 'cordas' ? [ex.notas[estado.passo]!] : posicoesDe(acorde!.casas);
   const legenda = ex.tipo === 'cordas' && !estado.terminou && ex.notas[estado.passo]!.legenda;
+  const dedos = useMemo(() => (ex.tipo === 'cordas' ? dedosDaMao(ex.notas) : null), [ex]);
   const abafadas = acorde?.casas.flatMap((c, i) => (c === null ? [n - i] : [])) ?? [];
 
   const ouvirComoSoa = () => {
@@ -194,10 +196,11 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{estado.terminou ? '✓' : acorde?.nome ?? nome(estado.alvo[0]!)}</Text>
         {legenda && <Text style={estilos.passo}>{legenda}</Text>}
+        {dedos && !estado.terminou && <Text style={estilos.passo}>{`${ex.tipo === 'cordas' && ex.notas[estado.passo]!.casa > 0 ? `${ex.notas[estado.passo]!.casa}ª casa, ` : ''}${fraseDoDedo(dedos[estado.passo]!)}`}</Text>}
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
       <Instrumento3D instrumento={instrumento} afinacao={ex.afinacao} aoTocar={naTela} soou={toques.length || null}
-        pose={acorde && !estado.terminou ? poseDoAcorde(acorde.casas) : poseDasNotas(alvo, todas)}>
+        pose={acorde && !estado.terminou ? poseDoAcorde(acorde.casas) : poseDasNotas(alvo.map((n) => ({ ...n, dedo: dedos?.[estado.passo], texto: nome(notaDaCorda(ex.afinacao, n.corda, n.casa)) })), casaDoIndicador(ex.tipo === 'cordas' ? ex.notas : [], dedos))}>
         <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
           acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome} />
       </Instrumento3D>

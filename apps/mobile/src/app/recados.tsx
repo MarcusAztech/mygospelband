@@ -29,6 +29,7 @@ function QuemLeu({ recado, token, igrejaId }: { recado: Recado; token: string; i
     queryKey: ['recado-leituras', recado.id], enabled: aberto,
     queryFn: () => api.leiturasDoRecado(token, igrejaId, recado.id),
   });
+  const lembrar = useMutation({ mutationFn: () => api.lembrarRecado(token, igrejaId, recado.id) });
   if (!recado.leituras || recado.leituras.total === 0) return null;
   const { lidos, total } = recado.leituras;
   return (
@@ -41,6 +42,10 @@ function QuemLeu({ recado, token, igrejaId }: { recado: Recado; token: string; i
         <View style={estilos.listaLeitura}>
           {leituras.data.leram.length > 0 && <Text style={estilos.quando}>Leram: {leituras.data.leram.map((p) => p.nome.split(' ')[0]).join(', ')}</Text>}
           {leituras.data.faltam.length > 0 && <Text style={estilos.quando}>Ainda não abriram: {leituras.data.faltam.map((p) => p.nome.split(' ')[0]).join(', ')}</Text>}
+          {leituras.data.faltam.length > 0 && (lembrar.isSuccess
+            ? <Texto suave>{lembrar.data.avisados === 0 ? 'Todo mundo já abriu.' : `Lembrete enviado para ${lembrar.data.avisados} ${lembrar.data.avisados === 1 ? 'pessoa' : 'pessoas'} no celular.`}</Texto>
+            : <Botao secundario titulo={`Lembrar quem não abriu (${leituras.data.faltam.length})`} onPress={() => lembrar.mutate()} carregando={lembrar.isPending} />)}
+          {lembrar.isError && <Texto>{lembrar.error.message}</Texto>}
         </View>
       )}
     </View>

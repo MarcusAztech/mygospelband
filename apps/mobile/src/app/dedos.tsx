@@ -13,7 +13,7 @@ import { audio, tocarNota } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
 import { BotaoDeAquecer, useAquecimento } from '@/lib/ensino/usar-aquecimento';
 import { Instrumento3D } from '@/lib/ensino/em-3d/instrumento-3d';
-import { poseDasNotas } from '@/lib/ensino/em-3d/pose';
+import { casaDoIndicador, poseDasNotas } from '@/lib/ensino/em-3d/pose';
 import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -112,7 +112,7 @@ function NasCordas({ instrumento, passos, afinacao, agora }: { instrumento: 'vio
   return (
     <>
       <Instrumento3D instrumento={instrumento} afinacao={afinacao} soou={agora} aoTocar={(nota) => tocarNota(nota)}
-        pose={poseDasNotas(passos[agora ?? 0]!.notas, todas)}>
+        pose={poseDasNotas(passos[agora ?? 0]!.notas, casaDoIndicador(todas, todas.map((n) => n.dedo)))}>
         <Braco afinacao={afinacao} casas={casasPara(todas)} alvo={agora === null ? todas : passos[agora]!.notas} acertadas={[]} errada={null}
           aoTocar={(nota) => tocarNota(nota)} escrito={(nota) => dedo.get(nota) ?? nomeNota(nota)} acesa={(nota) => `dedo ${dedo.get(nota)}`} />
       </Instrumento3D>

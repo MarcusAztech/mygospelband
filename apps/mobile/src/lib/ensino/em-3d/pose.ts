@@ -2,7 +2,7 @@ import type { Forma } from '../../musicas/acorde';
 
 /** Que dedo aperta cada corda, para a mão em 3D. Sem desenho, para poder testar. */
 
-/** `dedo`: 1 é o indicador, 4 é o mínimo. `ate`: na pestana, a corda mais fina que o dedo cobre. */
+/** `dedo`: 1 é o indicador, 4 é o mindinho. `ate`: na pestana, a corda mais fina que o dedo cobre. */
 export interface DedoNoBraco { corda: number; casa: number; dedo: number; ate?: number }
 /** Nota mostrada sem dedo: a corda solta ou os lugares de um exercício. */
 export interface Marca { corda: number; casa: number; texto?: string }
@@ -49,19 +49,23 @@ export function poseDoAcorde(forma: Forma): Pose {
   };
 }
 
-/** Uma nota por vez. `todas` são as do exercício e dizem onde a mão fica; sem o dedo, vale um dedo por casa. */
-export function poseDasNotas(agora: { corda: number; casa: number; dedo?: number }[], todas: { casa: number }[]): Pose {
-  const casas = todas.map((n) => n.casa).filter((c) => c > 0);
-  const primeira = casas.length ? Math.min(...casas) : 1;
-  const maisAlta = Math.max(0, ...agora.map((n) => n.casa));
-  const posicao = Math.max(primeira, maisAlta - 3);
+/** Onde a mão fica num trecho de notas, pelo dedo de cada uma; sem dedos, na nota mais perto da pestana. */
+export function casaDoIndicador(notas: { casa: number }[], dedos: (number | null)[] | null): number {
+  const i = dedos?.findIndex((d) => d !== null) ?? -1;
+  if (i >= 0) return notas[i]!.casa - dedos![i]! + 1;
+  return Math.min(...notas.map((n) => n.casa).filter((c) => c > 0), notas.some((n) => n.casa > 0) ? Infinity : 1);
+}
+
+/** Uma nota por vez, com a mão parada em `posicao`. Nota apertada sem dedo definido: some a mão e fica só a marca. */
+export function poseDasNotas(agora: (Marca & { dedo?: number | null })[], posicao: number): Pose {
+  const semDedo = agora.some((n) => n.casa > 0 && !n.dedo);
   return {
-    dedos: agora.filter((n) => n.casa > 0).map((n) => ({ corda: n.corda, casa: n.casa, dedo: n.dedo ?? n.casa - posicao + 1 })),
-    posicao, marcas: agora.filter((n) => n.casa === 0).map(({ corda, casa }) => ({ corda, casa })), abafadas: [],
+    dedos: semDedo ? null : agora.flatMap(({ corda, casa, dedo }) => (dedo ? [{ corda, casa, dedo }] : [])), posicao,
+    marcas: agora.filter((n) => semDedo || !n.dedo).map(({ corda, casa, texto }) => (casa && texto ? { corda, casa, texto } : { corda, casa })), abafadas: [],
   };
 }
 
-const NOMES = ['indicador', 'médio', 'anelar', 'mínimo'];
+const NOMES = ['indicador', 'médio', 'anelar', 'mindinho'];
 
 /** A pose em palavras, para quem não vê o desenho e para quem quer conferir. */
 export function dizerPose({ dedos, marcas, abafadas }: Pose): string {
@@ -69,6 +73,7 @@ export function dizerPose({ dedos, marcas, abafadas }: Pose): string {
   const soltas = marcas.filter((m) => m.casa === 0).map((m) => m.corda);
   return [
     ...(dedos ?? []).map((d) => `Dedo ${d.dedo} (${NOMES[d.dedo - 1]}): casa ${d.casa}, ${d.ate ? `pestana da corda ${d.corda} à ${d.ate}` : `corda ${d.corda}`}.`),
+    ...marcas.filter((m) => m.casa > 0).map((m) => `Corda ${m.corda}, casa ${m.casa}${m.texto ? `, ${m.texto}` : ''}.`),
     ...(soltas.length ? [`Soam soltas: ${cordas(soltas)}.`] : []),
     ...(abafadas.length ? [`Não se toca${abafadas.length > 1 ? 'm' : ''}: ${cordas(abafadas)}.`] : []),
   ].join(' ');

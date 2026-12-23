@@ -58,7 +58,7 @@ function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => v
   const dito = dizerPose(pose);
   return (
     <>
-      <View ref={caixa} style={estilos.palco} role="img" aria-label={`Instrumento em 3D com a mão na posição. ${dito}`} />
+      <View ref={caixa} style={estilos.palco} role="img" aria-label={`Instrumento em 3D${pose.dedos ? ' com a mão na posição' : ''}. ${dito}`} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={pose.dedos ? VISTAS : VISTAS.slice(0, 3)} />
       <Texto suave>Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.</Texto>
     </>
