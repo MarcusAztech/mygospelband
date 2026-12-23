@@ -23,7 +23,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON lixeira_ministerios TO mgb_app;
 -- A conversa e os pedidos têm RLS de "só o próprio autor escreve": ao restaurar um ministério, a liderança
 -- devolve as linhas guardadas por esta função, que confere o papel e força igreja e ministério.
 CREATE OR REPLACE FUNCTION mgb_lixeira_devolver_conversa(p_ministerio uuid, p_mensagens jsonb, p_pedidos jsonb) RETURNS integer
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   v_igreja uuid := mgb_igreja_atual();
   v_n integer;
