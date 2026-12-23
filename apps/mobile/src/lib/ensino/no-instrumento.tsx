@@ -74,7 +74,8 @@ function Desenhado({ quadro, agora, soou, nome = nomeNaAula }: { quadro: Quadro;
     return (
       <>
         {d.ex.tipo === 'levada' && <Bateria3D ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null}><BateriaDesenhada ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} /></Bateria3D>}
-        {d.ex.tipo === 'batida' && quemBate && <MaoDaBatidaNoBraco batida={d.ex} instrumento={quemBate} soa={agora?.passo === undefined ? null : { compasso: d.compasso, passo: agora.passo }} />}
+        {/* A guitarra não bate no acorde aberto que o app toca quando a aula não diz o acorde. */}
+        {d.ex.tipo === 'batida' && quemBate && (quemBate !== 'guitarra' || d.ex.acordes) && <MaoDaBatidaNoBraco batida={d.ex} instrumento={quemBate} mostra={d.compasso} soa={agora?.passo === undefined ? null : { compasso: d.compasso, passo: agora.passo }} />}
         <Grade ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} />
         {d.ex.tipo === 'levada' && <Texto suave>Toque numa peça para ouvir.</Texto>}
       </>

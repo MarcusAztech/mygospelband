@@ -3,7 +3,7 @@ import { medidaDoExercicio } from './compasso';
 
 export type ExercicioDeGolpes = Extract<Exercicio, { tipo: 'batida' | 'levada' }>;
 
-const temposDoCompasso = (ex: ExercicioDeGolpes) => { const m = medidaDoExercicio(ex); return m.passosPorCompasso / m.passosPorTempo; };
+export const temposDoCompasso = (ex: Parameters<typeof medidaDoExercicio>[0]) => { const m = medidaDoExercicio(ex); return m.passosPorCompasso / m.passosPorTempo; };
 export const quantosCompassos = (ex: ExercicioDeGolpes) => Math.ceil(ex.tempos / temposDoCompasso(ex));
 
 /** Os golpes de um compasso só, com o tempo contado do começo dele. */

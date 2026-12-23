@@ -522,7 +522,9 @@ export const Exercicio = z.discriminatedUnion('tipo', [
   z.object({ id: z.string(), tipo: z.literal('cifras'), instrucao: z.string(), afinacao: Afinacao,
     acordes: z.array(z.object({ nome: z.string(), casas: z.array(z.number().int().min(0).max(24).nullable()) })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('batida'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
-    golpes: z.array(z.object({ tempo: z.number().min(0), sentido: z.enum(['baixo', 'cima']).optional() })).min(1) }),
+    golpes: z.array(z.object({ tempo: z.number().min(0), sentido: z.enum(['baixo', 'cima']).optional() })).min(1),
+    /** O que soa a partir de cada tempo, da corda mais grossa para a mais fina: um acorde ou uma corda só. Sem ele, a aula vale para qualquer acorde. */
+    acordes: z.array(z.object({ tempo: z.number(), nome: z.string(), casas: z.array(z.number().int().min(0).max(24).nullable()) })).min(1).optional() }),
   z.object({ id: z.string(), tipo: z.literal('levada'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio.optional(),
     golpes: z.array(z.object({ tempo: z.number().min(0), peca: PecaBateria })).min(1) }),
   z.object({ id: z.string(), tipo: z.literal('musica'), instrucao: z.string(), bpm: z.number().int(), tempos: z.number().int(), compasso: CompassoExercicio,
