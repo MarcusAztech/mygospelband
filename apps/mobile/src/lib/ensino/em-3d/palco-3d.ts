@@ -218,9 +218,9 @@ export abstract class Palco3D {
     this.primeira = false;
   };
 
-  /** Leva a câmera aos poucos para mostrar `largura` por `altura` em volta de `mira`. Verdadeiro enquanto ainda anda. */
-  protected levarCamera(passou: number, mira: THREE.Vector3, largura: number, altura: number, inclinacao: number): boolean {
-    const { lado, alto } = this.giro;
+  /** Leva a câmera aos poucos para mostrar `largura` por `altura` em volta de `mira`, de frente ou já virada de `deLado`. Verdadeiro enquanto ainda anda. */
+  protected levarCamera(passou: number, mira: THREE.Vector3, largura: number, altura: number, inclinacao: number, deLado = 0): boolean {
+    const { alto } = this.giro, lado = this.giro.lado + deLado;
     const elevacao = Math.min(1.5, Math.max(0.12, inclinacao + alto));
     const meiaAltura = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     // Cabe na largura; em tela muito larga, também não deixa o instrumento escapar por cima.

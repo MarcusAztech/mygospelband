@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Levada } from './baquetas';
+import type { Levada, PoseNaBateria } from './baquetas';
 import type { Instrumento3D } from './medidas';
 import type { Pose } from './pose';
 import type { PoseNoTeclado } from './pose-no-teclado';
@@ -24,6 +24,20 @@ export interface PropsDoTeclado {
   nome: (nota: number) => string;
   aoTocar: (nota: number) => void;
   /** O desenho das teclas, que continua sendo o padrão. */
+  children: ReactNode;
+}
+
+export interface PropsDasBaquetas {
+  pose: PoseNaBateria;
+  /** Muda a cada passo: dois toques iguais seguidos são duas batidas. */
+  vez: string;
+  /** Para o leitor de tela, o que está sendo tocado. */
+  diz: string;
+  /** O que explicar embaixo quando as mãos aparecem. */
+  nota: string;
+  /** Exercício só na caixa: a câmera chega perto dela. */
+  naCaixa?: boolean;
+  /** O desenho, que continua sendo o padrão. */
   children: ReactNode;
 }
 

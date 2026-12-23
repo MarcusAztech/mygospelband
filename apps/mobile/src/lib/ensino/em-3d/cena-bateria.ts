@@ -13,7 +13,7 @@ const BAQUETA = 4;
 /** Onde a mão segura, a contar da ponta. */
 const PEGADA = 3;
 /** Quanto a ponta espera acima da peça, e quanto tempo leva para subir de volta depois do toque. */
-const ESPERA = 1.1, SUBIDA_MS = 200;
+const ESPERA = { alta: 2.2, media: 1.1, baixa: 0.5 }, SUBIDA_MS = 200;
 const BRILHO_MS = 260;
 
 /** Centro do lugar em que a baqueta bate, já na altura da pele ou do prato. */
@@ -27,14 +27,14 @@ const DESCANSO = { D: new V(2.3, 0.6, 2.4), E: new V(-2.9, 0.4, 3.4) };
 const OMBRO = { D: new V(4, 3, 11), E: new V(-1.5, 3, 11) };
 const BUMBO = { x: 2, y: -2.5, z: -3.2, raio: 2.8, fundo: 3.4 };
 
-interface NaMao { mao: Mao; baqueta: THREE.Group; punho: THREE.Group; antebraco: THREE.Mesh; manga: THREE.Mesh; letra: THREE.Sprite; alvo: THREE.Vector3; bateu: number }
+interface NaMao { mao: Mao; baqueta: THREE.Group; punho: THREE.Group; antebraco: THREE.Mesh; manga: THREE.Mesh; letra: THREE.Sprite; alvo: THREE.Vector3; espera: number; bateu: number }
 interface Peca { material: THREE.MeshPhysicalMaterial; cor: number; balanca?: THREE.Object3D }
 
-export interface OpcoesDaBateria { cor: string; pose: PoseNaBateria; aoTocar: (peca: PecaBateria) => void }
+export interface OpcoesDaBateria { cor: string; pose: PoseNaBateria; naCaixa?: boolean; aoTocar: (peca: PecaBateria) => void }
 
 export class CenaDaBateria extends Palco3D {
   private readonly kit = new THREE.Group();
-  private readonly pecas = {} as Record<PecaBateria, Peca>;
+  private readonly pecas: Partial<Record<PecaBateria, Peca>> = {};
   private readonly acesaDesde: Partial<Record<PecaBateria, number>> = {};
   private readonly maos: NaMao[] = [];
   private readonly batedor = new THREE.Group();
@@ -49,8 +49,11 @@ export class CenaDaBateria extends Palco3D {
     this.iluminar(0);
     this.cena.add(this.kit);
     this.montarTambores();
-    this.montarPratos();
-    this.montarPedal();
+    if (!opcoes.naCaixa) {
+      this.montarBumbo();
+      this.montarPratos();
+      this.montarPedal();
+    }
     this.maos.push(this.novaMao('D'), this.novaMao('E'));
     this.comecar();
   }
@@ -101,20 +104,26 @@ export class CenaDaBateria extends Palco3D {
     const caixa = this.tambor('caixa', 1.8, 1.3);
     caixa.position.copy(ALVO.caixa);
     this.haste(ALVO.caixa.x, ALVO.caixa.z, -1.4);
-    // O bumbo fica deitado, com a pele de quem toca virada para cá.
-    const bumbo = this.tambor('bumbo', BUMBO.raio, BUMBO.fundo);
-    bumbo.position.set(BUMBO.x, BUMBO.y, BUMBO.z + BUMBO.fundo / 2);
-    bumbo.rotation.x = Math.PI / 2;
     const chao = new THREE.Mesh(new THREE.CircleGeometry(11, 64), new THREE.MeshStandardMaterial({ color: 0x1d1a30, roughness: 0.95 }));
     chao.rotation.x = -Math.PI / 2;
     chao.position.y = CHAO;
     chao.receiveShadow = true;
     this.kit.add(chao);
-    const nome = (p: PecaBateria, x: number, y: number, z: number) => { const s = this.placa(NOME_PECA[p], COR_NOTA, 0.72); s.position.set(x, y, z); this.kit.add(s); };
-    nome('bumbo', BUMBO.x, BUMBO.y + BUMBO.raio + 0.55, BUMBO.z);
-    nome('caixa', ALVO.caixa.x + 0.9, 0.15, ALVO.caixa.z - 2.3);
-    nome('chimbal', ALVO.chimbal.x, ALVO.chimbal.y + 0.4, ALVO.chimbal.z - 2.3);
-    nome('prato', ALVO.prato.x, ALVO.prato.y + 0.5, ALVO.prato.z - 2.7);
+    this.nome('caixa', ALVO.caixa.x + 0.9, 0.15, ALVO.caixa.z - 2.3);
+  }
+
+  private nome(p: PecaBateria, x: number, y: number, z: number) {
+    const s = this.placa(NOME_PECA[p], COR_NOTA, 0.72);
+    s.position.set(x, y, z);
+    this.kit.add(s);
+  }
+
+  /** Deitado, com a pele de quem toca virada para cá. */
+  private montarBumbo() {
+    const bumbo = this.tambor('bumbo', BUMBO.raio, BUMBO.fundo);
+    bumbo.position.set(BUMBO.x, BUMBO.y, BUMBO.z + BUMBO.fundo / 2);
+    bumbo.rotation.x = Math.PI / 2;
+    this.nome('bumbo', BUMBO.x, BUMBO.y + BUMBO.raio + 0.55, BUMBO.z);
   }
 
   private montarPratos() {
@@ -135,9 +144,11 @@ export class CenaDaBateria extends Palco3D {
     };
     prato('chimbal', 1.75, 0);
     prato('prato', 2.4, 0.28);
-    const debaixo = this.peca(perfil(1.75), this.pecas.chimbal.material, ALVO.chimbal.x, ALVO.chimbal.y - 0.16, ALVO.chimbal.z, this.kit);
+    const debaixo = this.peca(perfil(1.75), this.pecas.chimbal!.material, ALVO.chimbal.x, ALVO.chimbal.y - 0.16, ALVO.chimbal.z, this.kit);
     debaixo.rotation.x = Math.PI;
     this.daPeca('chimbal', debaixo);
+    this.nome('chimbal', ALVO.chimbal.x, ALVO.chimbal.y + 0.4, ALVO.chimbal.z - 2.3);
+    this.nome('prato', ALVO.prato.x, ALVO.prato.y + 0.5, ALVO.prato.z - 2.7);
   }
 
   private montarPedal() {
@@ -175,7 +186,7 @@ export class CenaDaBateria extends Palco3D {
     const grupo = this.osso(0.42, 0.34, pele, this.cena), manga = this.osso(0.62, 0.52, this.manga, this.cena);
     const letra = this.placa(mao, COR_DEDO, 0.8);
     this.cena.add(baqueta, punho, letra);
-    return { mao, baqueta, punho, antebraco: grupo, manga, letra, alvo: this.lugar(mao).clone(), bateu: -Infinity };
+    return { mao, baqueta, punho, antebraco: grupo, manga, letra, alvo: this.lugar(mao).clone(), espera: ESPERA.media, bateu: -Infinity };
   }
 
   // ---------- Toques ----------
@@ -214,7 +225,9 @@ export class CenaDaBateria extends Palco3D {
     const bate = this.quanto(m.bateu, agora, SUBIDA_MS);
     // Na hora do toque a mão já tem de estar lá; depois vai com calma para a próxima peça.
     m.alvo.lerp(alvo, this.primeira ? 1 : 1 - Math.exp(-passou * (bate > 0.5 ? 60 : 11)));
-    const altura = pose.peca ? ESPERA * (1 - bate * bate) : 0.3;
+    const espera = ESPERA[pose.altura ?? 'media'];
+    m.espera += (espera - m.espera) * (this.primeira ? 1 : 1 - Math.exp(-passou * 14));
+    const altura = pose.peca ? m.espera * (1 - bate * bate) : 0.3;
     const ombro = OMBRO[m.mao];
     const rumo = new V().subVectors(ombro, m.alvo).setY(0).normalize();
     // O punho gira: a mão desce pouco e a ponta desce muito.
@@ -227,7 +240,7 @@ export class CenaDaBateria extends Palco3D {
     ligar(m.antebraco, meio, pulso);
     ligar(m.manga, cotovelo, meio);
     m.letra.position.copy(punho).add(new V(0, 0.95, 0));
-    return bate > 0 || m.alvo.distanceTo(alvo) > 0.01;
+    return bate > 0 || Math.abs(espera - m.espera) > 0.01 || m.alvo.distanceTo(alvo) > 0.01;
   }
 
   private moverPe(agora: number): boolean {
@@ -252,6 +265,10 @@ export class CenaDaBateria extends Palco3D {
   }
 
   private moverCamera(passou: number): boolean {
+    if (this.opcoes.naCaixa) {
+      // Um pouco de lado: por trás, a mão esconde a ponta da baqueta e não se vê a altura.
+      return this.vista === 'cima' ? this.levarCamera(passou, new V(-0.2, 0.3, 2.6), 8, 8, 1.4) : this.levarCamera(passou, new V(-0.2, 0.7, 2.4), 7, 7, 0.6, -0.75);
+    }
     const mira = { perto: new V(0.1, 0.1, 0.9), cima: new V(0.1, 0, 0.9), inteira: new V(0, -1.4, 0) }[this.vista];
     return this.levarCamera(passou, mira, { perto: 15, cima: 15.5, inteira: 20 }[this.vista], 10, { perto: 0.82, cima: 1.4, inteira: 0.42 }[this.vista]);
   }

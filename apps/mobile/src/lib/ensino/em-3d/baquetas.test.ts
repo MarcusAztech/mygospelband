@@ -1,6 +1,7 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { baquetasNoPasso, dizerBateria } from './baquetas';
+import { maosDe, RUDIMENTOS } from '../rudimentos';
+import { baquetasNoPasso, baquetasNoRudimento, dizerBateria } from './baquetas';
 
 type Levada = Extract<Exercicio, { tipo: 'levada' }>;
 const chimbal = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((tempo) => ({ tempo, peca: 'chimbal' as const }));
@@ -32,4 +33,26 @@ describe('baquetasNoPasso', () => {
 
 it('diz em voz alta as mãos da levada, não o instante', () => {
   expect(dizerBateria(ex, 0)).toBe('Neste compasso: bumbo com o pé, caixa com a esquerda, chimbal com a direita, prato com a direita.');
+});
+
+describe('baquetasNoRudimento', () => {
+  const r = (id: string) => RUDIMENTOS.find((x) => x.id === id)!;
+  it('as duas mãos ficam na caixa e só bate a do toque da vez', () => {
+    const maos = maosDe(r('duplo'), false);
+    expect([0, 1, 2, 3].map((p) => { const { D, E } = baquetasNoRudimento(maos, [], p); return [D!.bate, E!.bate]; })).toEqual([[true, false], [true, false], [false, true], [false, true]]);
+    expect(baquetasNoRudimento(maos, [], 0)).toMatchObject({ D: { peca: 'caixa' }, E: { peca: 'caixa' }, pe: false, acesas: ['caixa'] });
+  });
+  it('a baqueta sobe só quando o próximo toque daquela mão é forte, dando a volta no compasso', () => {
+    const { acentos } = r('acento-que-anda'), maos = maosDe(r('acento-que-anda'), false);
+    const alturas = (p: number | null) => { const { D, E } = baquetasNoRudimento(maos, acentos, p); return [D!.altura, E!.altura]; };
+    expect(alturas(null)).toEqual(['alta', 'baixa']);
+    expect(alturas(0)).toEqual(['baixa', 'baixa']);
+    expect(alturas(3)).toEqual(['baixa', 'alta']);
+    expect(alturas(4)).toEqual(['baixa', 'alta']);
+    expect(alturas(14)).toEqual(['alta', 'alta']);
+    expect(alturas(15)).toEqual(['alta', 'baixa']);
+  });
+  it('parado, ninguém bate', () => {
+    expect(baquetasNoRudimento(maosDe(r('simples'), true), [0], null)).toMatchObject({ D: { bate: false }, E: { bate: false, altura: 'alta' }, acesas: [] });
+  });
 });
