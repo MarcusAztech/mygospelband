@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { comContexto, criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
+import { apagarOracoesAntigas } from '../src/servicos/oracao.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
@@ -92,5 +94,24 @@ describe.skipIf(!temBanco)('pedidos de oração do ministério', () => {
     // Pelo banco, ninguém pede em nome de outra pessoa.
     await expect(comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
       tx.execute(sql`insert into pedidos_oracao (igreja_id, ministerio_id, autor_id, texto) values (${igreja}, ${min}, ${anaId}, 'falso')`))).rejects.toThrow();
+  });
+
+  it('passados 30 dias o pedido é apagado de verdade; os recentes ficam', async () => {
+    const t = await logar(app, enviador, `or-prazo-${rodada}@exemplo.com`);
+    const igreja = (await pedir(t, 'POST', '/igrejas', { nome: `Prazo ${rodada}` })).json().id;
+    const min = (await pedir(t, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Coral' })).json().id;
+    const url = `/igrejas/${igreja}/ministerios/${min}/oracao`;
+    const [velho, novo] = [(await pedir(t, 'POST', url, { texto: 'Pedido velho' })).json().id, (await pedir(t, 'POST', url, { texto: 'Pedido novo' })).json().id];
+    const dono = new pg.Client({ connectionString: URL_DONO });
+    await dono.connect();
+    try {
+      await dono.query(`update pedidos_oracao set criado_em = now() - interval '31 days' where id = $1`, [velho]);
+      await dono.query(`update pedidos_oracao set criado_em = now() - interval '29 days' where id = $1`, [novo]);
+      expect(await apagarOracoesAntigas(banco)).toBeGreaterThanOrEqual(1);
+      const { rows } = await dono.query('select id from pedidos_oracao where id = any($1)', [[velho, novo]]);
+      expect(rows).toEqual([{ id: novo }]);
+    } finally { await dono.end(); }
+    // Ninguém encurta o prazo pela API.
+    await expect(banco.execute(sql`select mgb_apagar_oracoes_antigas(1)`)).rejects.toThrow();
   });
 });

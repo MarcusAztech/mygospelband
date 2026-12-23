@@ -51,6 +51,8 @@ Colunas comuns: `id` (UUID v7, cresce com o tempo), `criado_em` e `alterado_em` 
 | `conversa_mensagens` | Conversa do ministério | Quem é do ministério e a liderança |
 | `conversa_denuncias` | Mensagens denunciadas | Quem denunciou vê a sua; a liderança vê todas, menos as contra a própria mensagem |
 | `conversa_silenciados` | Quem cada um silenciou na conversa | Só a própria pessoa |
+| `pedidos_oracao` | Pedidos de oração (dado sensível; apagados depois de 30 dias) | Quem é do ministério, ou só quem pediu e a liderança |
+| `oracoes_feitas` | Quem marcou que orou | Quem vê o pedido |
 | `auditoria` | Quem fez o quê; não dá para mudar nem apagar pela API | Igreja (só lê e acrescenta) |
 | `assinaturas` | Plano da igreja e situação no Stripe; nenhum dado de cartão | Igreja (só lê) |
 

@@ -1,6 +1,6 @@
 import { DIAS_PEDIDO_ORACAO, type ListaPedidosOracao, type PedidoOracao } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
-import type { Transacao } from '../db/cliente.js';
+import type { Banco, Transacao } from '../db/cliente.js';
 
 type Linha = { id: string; ministerio_id: string; texto: string; autor_id: string; nome: string | null; so_lideranca: boolean;
   respondido_em: Date | string | null; criado_em: Date | string; oraram: number; eu: boolean; meu: boolean };
@@ -39,4 +39,10 @@ export async function listarPedidosOracao(tx: Transacao, ministerioId: string): 
     WHERE p.ministerio_id = ${ministerioId} AND p.criado_em > now() - make_interval(days => ${DIAS_PEDIDO_ORACAO})
     ORDER BY (p.respondido_em IS NULL) DESC, p.criado_em DESC, p.id DESC LIMIT 50`);
   return { lideranca: acesso.lideranca, itens: rows.map(doBanco) };
+}
+
+/** Passado o prazo em que aparecem na lista, os pedidos são apagados de verdade. Devolve quantos. Roda junto dos avisos. */
+export async function apagarOracoesAntigas(banco: Banco): Promise<number> {
+  const { rows } = await banco.execute<{ n: number }>(sql`SELECT mgb_apagar_oracoes_antigas(${DIAS_PEDIDO_ORACAO}) AS n`);
+  return rows[0]!.n;
 }
