@@ -782,6 +782,7 @@ export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{
 export type IdentidadeIgreja = z.infer<typeof IdentidadeIgreja>;
 
 export * from './envio.js';
+export * from './mes-de-pratica.js';
 export * from './ministerios.js';
 
 /** Liga ou desliga os avisos da escala por e-mail (escalado e lembrete da véspera). */
