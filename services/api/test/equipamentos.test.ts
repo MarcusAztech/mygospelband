@@ -69,6 +69,7 @@ describe.skipIf(!temBanco)('equipamentos do ministério', () => {
     // A liderança empresta, conserta e volta para ok (a nota some).
     expect((await pedir(lider, 'PATCH', `${url}/${mic.json().id}`, { estado: 'emprestado', nota: 'Com o Jovens até domingo', devolverAte: '2026-12-20' })).json())
       .toMatchObject({ estado: 'emprestado', devolverAte: '2026-12-20' });
+    expect((await pedir(ana, 'GET', url)).json().atrasados).toBe(1);
     // No resumo da semana: o emprestado que já devia ter voltado.
     const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id as string;
     expect(await comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => equipamentosComProblema(tx, new Date('2026-12-23T12:00:00Z'))))

@@ -24,6 +24,8 @@ export const ListaEquipamentos = z.object({
   lideranca: z.boolean(),
   /** Quantos não estão ok (defeito ou conserto). */
   comProblema: z.number().int(),
+  /** Quantos emprestados já deviam ter voltado. */
+  atrasados: z.number().int(),
   itens: z.array(Equipamento),
 });
 export type ListaEquipamentos = z.infer<typeof ListaEquipamentos>;
