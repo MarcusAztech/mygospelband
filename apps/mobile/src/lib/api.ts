@@ -3,7 +3,7 @@ import { RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
-import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, type MusicaDoTreinoRapido, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
+import { ListaSolos, Solo, BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, type MusicaDoTreinoRapido, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, MomentosMarcados, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type MarcarMomentos, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { EscalaFixa, ListaEscalasFixas, LugaresFixosFora, MeusLugaresFixos, type CriarEscalaFixa } from '@mgb/contratos';
@@ -218,6 +218,8 @@ export const api = {
   cantarEmVozes: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/vozes${consulta(comecar)}`, CantarEmVozes, { token }),
   rodadaOuvido: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ouvido/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaOuvido, { token }),
   dicionario: () => pedir('/v1/dicionario', Dicionario),
+  solos: () => pedir('/v1/solos', ListaSolos),
+  solo: (id: string) => pedir(`/v1/solos/${id}`, Solo),
   evolucaoDosTreinos: (token: string) => pedir('/v1/praticas-livres/evolucao', EvolucaoDosTreinos, { token }),
   treinosRapidos: (token: string) => pedir('/v1/praticas-livres', TreinosRapidos, { token }),
   escala: (token: string, pedido: { tom?: string; tipo?: TipoEscala; instrumento?: InstrumentoEscala } & MusicaDoTreinoRapido) => {

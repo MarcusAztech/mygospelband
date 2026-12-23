@@ -26,6 +26,7 @@ import { rodadaDeInversoes } from '../servicos/inversoes.js';
 import { rodadaDeLigar } from '../servicos/ligar-acordes.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
+import { buscarSolo, RESUMOS_DOS_SOLOS } from '../conteudo/solos.js';
 import { batidasDaIgreja } from '../servicos/batidas-combinadas.js';
 import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
@@ -157,6 +158,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Explica em português simples as palavras de música que as aulas e a banda usam, e diz em quais aulas cada uma aparece. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: DICIONARIO }));
+
+  servidor.registerTool('solos_listar', {
+    title: 'Listar os solos',
+    description: 'Lista os solos de guitarra que o app mostra e toca numa guitarra em 3D, com nível, tom e crédito. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta({ itens: RESUMOS_DOS_SOLOS }));
+
+  servidor.registerTool('solo_ver', {
+    title: 'Ver um solo',
+    description: 'Mostra um solo nota por nota: corda, casa, dedo, técnica e os acordes da base. O solo se toca no app. Só leitura.',
+    inputSchema: { soloId: z.string().max(40).describe('O id que vem em solos_listar, como noite-de-paz') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ soloId }) => {
+    const solo = buscarSolo(soloId);
+    return solo ? resposta(solo) : { isError: true, content: [{ type: 'text' as const, text: 'Solo não encontrado.' }] };
+  });
 
   servidor.registerTool('prova_nivelamento_ver', {
     title: 'Ver a prova tocada do nivelamento',

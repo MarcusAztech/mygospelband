@@ -46,6 +46,10 @@ export default function Escola() {
       <CartaoRevisao />
       {trilhas.data && <BuscaNaEscola trilhas={trilhas.data.itens} porAula={porAula} meus={niveis.map((n) => n.instrumento)} comRapidos={!!token} />}
       <CartaoTreinosRapidos />
+      <Cartao titulo="Solos">
+        <Texto>Veja a mão tocar numa guitarra em 3D, nota por nota, na velocidade que você quiser. Depois é a sua vez.</Texto>
+        <Botao secundario titulo="Ver os solos" onPress={() => router.push('/solos')} />
+      </Cartao>
       <Cartao titulo="Afinador e metrônomo">
         <Texto>Afine o instrumento e acerte o andamento em qualquer hora, sem abrir aula.</Texto>
         <Botao secundario titulo="Abrir as ferramentas" onPress={() => router.push('/ferramentas')} />

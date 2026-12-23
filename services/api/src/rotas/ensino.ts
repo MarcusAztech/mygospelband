@@ -1,4 +1,4 @@
-import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica, RevisaoRapida } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica, RevisaoRapida, ListaSolos, Solo } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -29,6 +29,7 @@ import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
+import { buscarSolo, RESUMOS_DOS_SOLOS } from '../conteudo/solos.js';
 import { verPulso } from '../servicos/pulso.js';
 import { rodadaDePuxar } from '../servicos/puxar.js';
 import { rodadaDeCompasso } from '../servicos/qual-compasso.js';
@@ -55,6 +56,22 @@ export const rotasEnsino: FastifyPluginAsyncZod = async (app) => {
       tags: ['ensino'], operationId: 'verDicionario', response: { 200: Dicionario },
     },
   }, async () => ({ itens: DICIONARIO }));
+
+  app.get('/solos', {
+    schema: {
+      summary: 'Solos para ver, ouvir e tocar',
+      description: 'Melodias de domínio público e estudos nossos, com arranjo próprio. Aberto, como as aulas.',
+      tags: ['ensino'], operationId: 'listarSolos', response: { 200: ListaSolos },
+    },
+  }, async () => ({ itens: RESUMOS_DOS_SOLOS }));
+
+  app.get('/solos/:soloId', {
+    schema: {
+      summary: 'Um solo nota por nota',
+      description: 'Corda, casa, dedo e técnica de cada nota, com os acordes da base. O som é feito no aparelho.',
+      tags: ['ensino'], operationId: 'verSolo', params: z.object({ soloId: z.string().regex(/^[a-z-]{1,40}$/) }), response: { 200: Solo, 404: Erro },
+    },
+  }, async (req, res) => buscarSolo(req.params.soloId) ?? res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Solo não encontrado.' }));
 
   app.get('/aulas/:aulaId', {
     schema: {

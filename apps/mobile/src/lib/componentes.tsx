@@ -4,11 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TicoDiz, type Humor } from './tico';
 import { cores, espaco, fontes, raio, sombraCartao } from './tema';
 
-/** Tela com rolagem, fundo de papel e respiro no topo. */
-export function Tela({ children, titulo, subtitulo }: { children: ReactNode; titulo?: string; subtitulo?: string }) {
+/** Tela com rolagem, fundo de papel e respiro no topo. `larga` aproveita o computador, para o que é de olhar. */
+export function Tela({ children, titulo, subtitulo, larga }: { children: ReactNode; titulo?: string; subtitulo?: string; larga?: boolean }) {
   const margens = useSafeAreaInsets();
   return (
-    <ScrollView style={estilos.tela} contentContainerStyle={[estilos.conteudo, { paddingTop: margens.top + espaco.m }]}>
+    <ScrollView style={estilos.tela} contentContainerStyle={[estilos.conteudo, larga && { maxWidth: 880 }, { paddingTop: margens.top + espaco.m }]}>
       {titulo && (
         <View style={{ gap: 2, marginBottom: espaco.p }}>
           <Text style={estilos.tituloTela} accessibilityRole="header">{titulo}</Text>
