@@ -248,6 +248,7 @@ export default function EditarMinisterio() {
       {id && (confirmarApagar ? (
         <Cartao titulo="Apagar mesmo?">
           {aoApagar.isLoading && <ActivityIndicator />}
+          <Texto suave>Fica 30 dias na lixeira (Histórico): dá para trazer de volta com tudo.</Texto>
           {frases?.somem.length ? <Texto>{`Some junto:\n${frases.somem.map((f) => `• ${f}`).join('\n')}`}</Texto> : null}
           {frases?.ficam.length ? <Texto suave>{`Fica:\n${frases.ficam.map((f) => `• ${f}`).join('\n')}`}</Texto> : null}
           {(!frases || (!frases.somem.length && !frases.ficam.length)) && !aoApagar.isLoading && (

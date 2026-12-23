@@ -3,8 +3,8 @@ import {
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
-import { encontroDaData, ListaLixeira, RelatorioEscala, Restaurado } from '@mgb/contratos';
-import { guardarNaLixeira, listarLixeira, restaurarDaLixeira } from '../servicos/lixeira.js';
+import { encontroDaData, ListaLixeira, RelatorioEscala, Restaurado, RestauradoMinisterio } from '@mgb/contratos';
+import { guardarNaLixeira, listarLixeira, restaurarDaLixeira, listarLixeiraMinisterios, restaurarMinisterioDaLixeira } from '../servicos/lixeira.js';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
 import { ListaDatasEspeciais, nomeDoEncontro, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
@@ -213,14 +213,14 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
 
   app.get('/igrejas/:igrejaId/lixeira', {
     schema: {
-      summary: 'Encontros apagados nos últimos 30 dias (liderança)',
+      summary: 'Encontros e ministérios apagados nos últimos 30 dias (liderança)',
       tags: ['ministério'], operationId: 'verLixeira', security: seguranca,
       params: ParamIgreja, response: { 200: ListaLixeira, 401: Erro, 403: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    return { itens: await comContexto(app.banco, ctx, (tx) => listarLixeira(tx)) };
+    return comContexto(app.banco, ctx, async (tx) => ({ itens: await listarLixeira(tx), ministerios: await listarLixeiraMinisterios(tx) }));
   });
 
   app.post('/igrejas/:igrejaId/lixeira/:cultoId/restaurar', {
@@ -268,6 +268,27 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de encontro restaurado não saiu'));
     }
     return r.resto;
+  });
+
+  app.post('/igrejas/:igrejaId/lixeira/ministerios/:ministerioId/restaurar', {
+    schema: {
+      summary: 'Devolve um ministério apagado, com quem participa, lugares fixos, conversa e pedidos (liderança)',
+      description: 'Volta com os mesmos ids. Quem saiu da igreja não volta. Encontros e equipes que ficaram sem ministério voltam para ele.',
+      tags: ['ministério'], operationId: 'restaurarMinisterioDaLixeira', security: seguranca,
+      params: ParamIgreja.extend({ ministerioId: z.uuid() }), response: { 200: RestauradoMinisterio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const feito = await restaurarMinisterioDaLixeira(tx, req.params.ministerioId);
+      if (!feito) return null;
+      const { nome, ...resto } = feito;
+      await auditar(tx, ctx, 'restaurar', 'ministerios', feito.ministerioId, { ministerio: nome, pessoas: feito.pessoas, semVolta: feito.semVolta });
+      return resto;
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esse ministério não está mais na lixeira.' });
+    return r;
   });
 
   app.post('/igrejas/:igrejaId/cultos/:cultoId/cobrar', {

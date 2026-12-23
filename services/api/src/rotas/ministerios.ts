@@ -21,6 +21,7 @@ import { listarMarcos } from '../servicos/marcos.js';
 import { listarChoques } from '../servicos/choques.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { aoApagarMinisterio } from '../servicos/ao-apagar.js';
+import { guardarMinisterioNaLixeira } from '../servicos/lixeira.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -242,7 +243,8 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
   app.delete('/igrejas/:igrejaId/ministerios/:ministerioId', {
     schema: {
       summary: 'Apaga o ministério (liderança)',
-      description: 'Os cultos dele continuam, sem ministério. Veja antes o que some em GET .../ao-apagar.',
+      description: 'Os cultos dele continuam, sem ministério. Veja antes o que some em GET .../ao-apagar. '
+        + 'Fica 30 dias na lixeira: POST /igrejas/:id/lixeira/ministerios/:ministerioId/restaurar devolve tudo.',
       tags: ['ministério'], operationId: 'apagarMinisterio', security: seguranca,
       params: ParamMinisterio,
       response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
@@ -251,8 +253,10 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const ok = await comContexto(app.banco, ctx, async (tx) => {
+      const nome = await guardarMinisterioNaLixeira(tx, ctx.igrejaId, ctx.usuarioId, req.params.ministerioId);
+      if (nome === null) return false;
       const r = await tx.delete(ministerios).where(eq(ministerios.id, req.params.ministerioId)).returning({ id: ministerios.id });
-      if (r.length) await auditar(tx, ctx, 'apagar', 'ministerios', req.params.ministerioId);
+      if (r.length) await auditar(tx, ctx, 'apagar', 'ministerios', req.params.ministerioId, { ministerio: nome });
       return r.length > 0;
     });
     if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });

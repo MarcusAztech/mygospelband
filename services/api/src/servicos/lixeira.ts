@@ -1,7 +1,9 @@
-import { DIAS_LIXEIRA, type ItemLixeira, type Restaurado } from '@mgb/contratos';
-import { and, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { DIAS_LIXEIRA, type ItemLixeira, type ItemLixeiraMinisterio, type Restaurado, type RestauradoMinisterio } from '@mgb/contratos';
+import { and, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, lixeiraCultos, membros, ministerios, repertorios, roteiroMomentos, tarefasCulto, usuarios } from '../db/esquema/index.js';
+import {
+  cultos, equipes, escalas, escalasFixas, lixeiraCultos, lixeiraMinisterios, membros, ministerioMembros, ministerios, repertorios, roteiroMomentos, tarefasCulto, usuarios,
+} from '../db/esquema/index.js';
 
 type Linha<T extends { $inferSelect: unknown }> = T['$inferSelect'];
 interface Guardado {
@@ -77,5 +79,88 @@ export async function restaurarDaLixeira(tx: Transacao, id: string, agora = new 
   return {
     cultoId: id, escalas: voltam.length, semVolta: d.escalas.length - voltam.length, repertorio,
     encontro: { data: new Date(d.culto.data).toISOString(), tipo: d.culto.tipo, titulo: d.culto.titulo },
+  };
+}
+
+// ---------- Ministérios ----------
+
+interface GuardadoMinisterio {
+  ministerio: Linha<typeof ministerios>;
+  membros: Linha<typeof ministerioMembros>[];
+  fixas: Linha<typeof escalasFixas>[];
+  /** Linhas cruas (snake_case) para a função do banco devolver com jsonb_populate_recordset. */
+  mensagens: Record<string, unknown>[];
+  pedidos: Record<string, unknown>[];
+  /** Ficaram sem ministério (ON DELETE SET NULL): voltam para ele se ainda estiverem sem. */
+  cultoIds: string[];
+  equipeIds: string[];
+}
+
+/** Guarda o ministério e o que sai junto com ele antes de apagar. Chame antes do DELETE. */
+/** Devolve o nome do ministério, ou null se ele não existe. */
+export async function guardarMinisterioNaLixeira(tx: Transacao, igrejaId: string, usuarioId: string, ministerioId: string): Promise<string | null> {
+  const [m] = await tx.select().from(ministerios).where(eq(ministerios.id, ministerioId));
+  if (!m) return null;
+  const cruas = async (tabela: 'conversa_mensagens' | 'pedidos_ministerio') => {
+    const { rows } = await tx.execute<{ j: Record<string, unknown>[] }>(
+      sql`SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) AS j FROM ${sql.identifier(tabela)} t WHERE t.ministerio_id = ${ministerioId}`);
+    return rows[0]?.j ?? [];
+  };
+  const dados: GuardadoMinisterio = {
+    ministerio: m,
+    membros: await tx.select().from(ministerioMembros).where(eq(ministerioMembros.ministerioId, ministerioId)),
+    fixas: await tx.select().from(escalasFixas).where(eq(escalasFixas.ministerioId, ministerioId)),
+    mensagens: await cruas('conversa_mensagens'),
+    pedidos: await cruas('pedidos_ministerio'),
+    cultoIds: (await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.ministerioId, ministerioId))).map((c) => c.id),
+    equipeIds: (await tx.select({ id: equipes.id }).from(equipes).where(eq(equipes.ministerioId, ministerioId))).map((e) => e.id),
+  };
+  const json = dados as unknown as Record<string, unknown>;
+  await tx.delete(lixeiraMinisterios).where(and(eq(lixeiraMinisterios.igrejaId, igrejaId), lt(lixeiraMinisterios.apagadoEm, new Date(Date.now() - DIAS_LIXEIRA * DIA))));
+  await tx.insert(lixeiraMinisterios).values({ id: m.id, igrejaId, apagadoPor: usuarioId, dados: json })
+    .onConflictDoUpdate({ target: lixeiraMinisterios.id, set: { dados: json, apagadoEm: new Date(), apagadoPor: usuarioId } });
+  return m.nome;
+}
+
+/** Ministérios apagados nos últimos 30 dias. Só a liderança vê (RLS). */
+export async function listarLixeiraMinisterios(tx: Transacao, agora = new Date()): Promise<ItemLixeiraMinisterio[]> {
+  const linhas = await tx.select({ id: lixeiraMinisterios.id, apagadoEm: lixeiraMinisterios.apagadoEm, dados: lixeiraMinisterios.dados, quem: usuarios.nome })
+    .from(lixeiraMinisterios).leftJoin(usuarios, eq(usuarios.id, lixeiraMinisterios.apagadoPor))
+    .where(gte(lixeiraMinisterios.apagadoEm, new Date(agora.getTime() - DIAS_LIXEIRA * DIA))).orderBy(desc(lixeiraMinisterios.apagadoEm)).limit(50);
+  return linhas.map((l) => {
+    const d = l.dados as unknown as GuardadoMinisterio;
+    return {
+      id: l.id, nome: d.ministerio.nome, pessoas: d.membros.length,
+      mensagens: d.mensagens.filter((x) => !x.apagada_em).length,
+      apagadoEm: l.apagadoEm.toISOString(), apagadoPor: l.quem,
+    };
+  });
+}
+
+/** Devolve o ministério com os mesmos ids. Quem saiu da igreja não volta. Null se não estiver na lixeira. */
+export async function restaurarMinisterioDaLixeira(tx: Transacao, id: string, agora = new Date()): Promise<(RestauradoMinisterio & { nome: string }) | null> {
+  const [l] = await tx.select().from(lixeiraMinisterios)
+    .where(and(eq(lixeiraMinisterios.id, id), gte(lixeiraMinisterios.apagadoEm, new Date(agora.getTime() - DIAS_LIXEIRA * DIA))));
+  if (!l) return null;
+  const d = l.dados as unknown as GuardadoMinisterio;
+  const [existe] = await tx.select({ id: ministerios.id }).from(ministerios).where(eq(ministerios.id, id));
+  if (existe) return null;
+  await tx.insert(ministerios).values(datas(d.ministerio, CARIMBOS));
+  const ids = [...new Set([...d.membros, ...d.fixas].map((x) => x.membroId))];
+  const ainda = new Set(ids.length ? (await tx.select({ id: membros.id }).from(membros).where(inArray(membros.id, ids))).map((x) => x.id) : []);
+  const voltam = d.membros.filter((x) => ainda.has(x.membroId));
+  if (voltam.length) await tx.insert(ministerioMembros).values(voltam.map((x) => datas(x, CARIMBOS))).onConflictDoNothing();
+  const fixas = d.fixas.filter((x) => ainda.has(x.membroId) && voltam.some((v) => v.membroId === x.membroId));
+  if (fixas.length) await tx.insert(escalasFixas).values(fixas.map((x) => datas(x, CARIMBOS))).onConflictDoNothing();
+  const { rows } = await tx.execute<{ n: number }>(
+    sql`SELECT mgb_lixeira_devolver_conversa(${id}::uuid, ${JSON.stringify(d.mensagens)}::jsonb, ${JSON.stringify(d.pedidos)}::jsonb) AS n`);
+  const religados = (d.cultoIds.length
+    ? await tx.update(cultos).set({ ministerioId: id }).where(and(inArray(cultos.id, d.cultoIds), isNull(cultos.ministerioId))).returning({ id: cultos.id })
+    : []).length;
+  if (d.equipeIds.length) await tx.update(equipes).set({ ministerioId: id }).where(and(inArray(equipes.id, d.equipeIds), isNull(equipes.ministerioId)));
+  await tx.delete(lixeiraMinisterios).where(eq(lixeiraMinisterios.id, id));
+  return {
+    ministerioId: id, nome: d.ministerio.nome, pessoas: voltam.length, semVolta: d.membros.length - voltam.length,
+    mensagens: Number(rows[0]?.n ?? 0), encontros: religados,
   };
 }
