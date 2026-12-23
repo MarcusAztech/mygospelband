@@ -23,3 +23,4 @@ export * from './batidas-combinadas.js';
 export * from './notas-membro.js';
 export * from './sugestoes-ministerio.js';
 export * from './oracao.js';
+export * from './metas-ministerio.js';
