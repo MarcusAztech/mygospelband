@@ -89,6 +89,7 @@ export default function MusicasPorPlanilha() {
                 </>
               )}
               <Botao secundario={rapidas > 0} titulo="Ver as músicas" onPress={() => router.replace('/musicas')} />
+              <Botao secundario titulo="Escrever as cifras que faltam" onPress={() => router.replace({ pathname: '/musicas-sem-cifra', params: { igrejaId } })} />
             </Cartao>
           )}
           <Cartao titulo="Escolha a planilha">

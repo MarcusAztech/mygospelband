@@ -7,7 +7,7 @@ import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, MomentosMarcados, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type MarcarMomentos, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { EscalaFixa, ListaEscalasFixas, LugaresFixosFora, MeusLugaresFixos, type CriarEscalaFixa } from '@mgb/contratos';
-import { Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
+import { Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra, VersoesComLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
 import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
@@ -610,6 +610,7 @@ export const api = {
   },
   acharPelaLetra: (token: string, igrejaId: string, trecho: string) =>
     pedir(`/v1/igrejas/${igrejaId}/letras/busca?trecho=${encodeURIComponent(trecho)}`, ListaAchadasNaLetra, { token }),
+  versoesComLetra: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/letras/versoes`, VersoesComLetra, { token }),
   letrasDoCulto: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/letras`, ListaLetras, { token }),
   partituras: (token: string, igrejaId: string, musicaId: string, versaoId: string) =>

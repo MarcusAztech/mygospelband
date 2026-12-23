@@ -1,9 +1,10 @@
 import { acharNaLetra, type AchadaNaLetra, type DecidirRetirada, type Letra, type LetraAnterior, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
 import { and, asc, desc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
+import { union } from 'drizzle-orm/pg-core';
 import type { z } from 'zod';
 import type { Transacao } from '../db/cliente.js';
 import { versaoRetirada } from './partituras.js';
-import { cultos, musicas, musicaVersoes, repertorioItens, repertorios, usuarios, versaoLetras, versaoLetrasAnteriores } from '../db/esquema/index.js';
+import { cultos, musicas, musicaVersoes, repertorioItens, repertorios, usuarios, versaoLetras, versaoLetrasAnteriores, versaoPartituras } from '../db/esquema/index.js';
 
 const colunas = {
   versaoId: versaoLetras.versaoId, musicaId: musicaVersoes.musicaId, conteudo: versaoLetras.conteudo, tom: versaoLetras.tom,
@@ -41,6 +42,15 @@ export async function letrasDoCulto(tx: Transacao, cultoId: string): Promise<Let
     .where(eq(repertorios.cultoId, cultoId)).orderBy(asc(repertorioItens.ordem));
   // A mesma versão pode aparecer duas vezes no culto; a letra vai uma vez só.
   return [...new Map(linhas.map((l) => [l.versaoId, paraLetra(l)])).values()];
+}
+
+/** Quais versões da igreja já têm letra, cifra ou partitura. A retirada também conta: não há o que escrever nela. */
+export async function versoesComLetra(tx: Transacao, igrejaId: string): Promise<string[]> {
+  const linhas = await union(
+    tx.select({ id: versaoLetras.versaoId }).from(versaoLetras).where(eq(versaoLetras.igrejaId, igrejaId)),
+    tx.select({ id: versaoPartituras.versaoId }).from(versaoPartituras).where(eq(versaoPartituras.igrejaId, igrejaId)),
+  );
+  return linhas.map((l) => l.id);
 }
 
 /** Todas as letras da igreja, sem as que foram retiradas. */

@@ -1,5 +1,5 @@
 import {
-  chaveDaLetra, DecidirRetirada, Erro, Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, ListaLetrasEncontradas, ListaPedidosRetirada, MINIMO_TRECHO_LETRA, PaginaLetras, PedirRetirada, SalvarLetra,
+  chaveDaLetra, DecidirRetirada, Erro, Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, ListaLetrasEncontradas, ListaPedidosRetirada, MINIMO_TRECHO_LETRA, PaginaLetras, PedirRetirada, SalvarLetra, VersoesComLetra,
 } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { souRevisor } from '../servicos/comunidade.js';
 import {
-  acharPelaLetra, apagarLetra, buscarLetra, decidirRetirada, letrasAnteriores, letrasDaIgreja, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra,
+  acharPelaLetra, apagarLetra, buscarLetra, decidirRetirada, letrasAnteriores, letrasDaIgreja, letrasDoCulto, listarPedidosRetirada, pedirRetirada, procurarLetras, salvarLetra, versoesComLetra,
 } from '../servicos/letras.js';
 
 const seguranca = [{ bearer: [] }];
@@ -133,6 +133,19 @@ export const rotasLetras: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
       const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
       if (!ctx) return;
       return comContexto(app.banco, ctx, (tx) => letrasDaIgreja(tx, ctx.igrejaId, req.query.depois, req.query.limite));
+    });
+
+    privado.get('/igrejas/:igrejaId/letras/versoes', {
+      schema: {
+        summary: 'Quais versões da igreja já têm letra, cifra ou partitura (qualquer membro)',
+        description: 'Só os ids, sem o texto. Serve para saber o que falta escrever.',
+        tags: ['músicas'], operationId: 'versoesComLetra', security: seguranca,
+        params: ParamIgreja, response: { 200: VersoesComLetra, 401: Erro, 404: Erro },
+      },
+    }, async (req, res) => {
+      const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+      if (!ctx) return;
+      return { versoes: await comContexto(app.banco, ctx, (tx) => versoesComLetra(tx, ctx.igrejaId)) };
     });
 
     privado.get('/igrejas/:igrejaId/letras/busca', {
