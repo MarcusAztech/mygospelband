@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { comContexto, criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
+import { equipamentosComProblema } from '../src/servicos/equipamentos.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
@@ -66,7 +67,14 @@ describe.skipIf(!temBanco)('equipamentos do ministério', () => {
     expect(lista.itens.map((e: { nome: string }) => e.nome)).toEqual(['Cabo P10', 'Microfone sem fio']);
 
     // A liderança empresta, conserta e volta para ok (a nota some).
-    expect((await pedir(lider, 'PATCH', `${url}/${mic.json().id}`, { estado: 'emprestado', nota: 'Com o Jovens até domingo' })).json().estado).toBe('emprestado');
+    expect((await pedir(lider, 'PATCH', `${url}/${mic.json().id}`, { estado: 'emprestado', nota: 'Com o Jovens até domingo', devolverAte: '2026-12-20' })).json())
+      .toMatchObject({ estado: 'emprestado', devolverAte: '2026-12-20' });
+    // No resumo da semana: o emprestado que já devia ter voltado.
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id as string;
+    expect(await comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => equipamentosComProblema(tx, new Date('2026-12-23T12:00:00Z'))))
+      .toContain('Louvor: Microfone sem fio emprestado (Com o Jovens até domingo), devia ter voltado em 20/12.');
+    // A data não vale fora de "emprestado".
+    expect((await pedir(lider, 'PATCH', `${url}/${cabo.id}`, { devolverAte: '2026-12-30' })).json().devolverAte).toBeNull();
     expect((await pedir(lider, 'PATCH', `${url}/${cabo.id}`, { estado: 'ok' })).json()).toMatchObject({ estado: 'ok', nota: null });
     expect((await pedir(lider, 'GET', url)).json().comProblema).toBe(0);
     // Planilha: quem é do ministério baixa; quem é de fora não.
@@ -74,8 +82,8 @@ describe.skipIf(!temBanco)('equipamentos do ministério', () => {
     expect(csv.statusCode).toBe(200);
     expect(csv.headers['content-type']).toContain('text/csv');
     expect(csv.headers['content-disposition']).toContain('equipamentos-louvor.csv');
-    expect(csv.body).toContain('Equipamento;Quantidade;Estado;Nota;Quem mexeu por último;Quando');
-    expect(csv.body).toContain('Microfone sem fio;4;Emprestado;Com o Jovens até domingo;');
+    expect(csv.body).toContain('Equipamento;Quantidade;Estado;Nota;Devolver até;Quem mexeu por último;Quando');
+    expect(csv.body).toContain('Microfone sem fio;4;Emprestado;Com o Jovens até domingo;20/12/2026;');
     expect((await pedir(caio, 'GET', `${url}/planilha`)).statusCode).toBe(404);
     // Atenção por ministério: com o cabo com defeito de novo, a Ana vê o equipamento; o Caio (de fora) não vê nada.
     await pedir(ana, 'POST', `${url}/${cabo.id}/defeito`, { nota: 'Chiando de novo' });

@@ -107,7 +107,7 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
   app.patch('/igrejas/:igrejaId/ministerios/:ministerioId/equipamentos/:equipamentoId', {
     schema: {
       summary: 'Mudar um equipamento (liderança)',
-      description: 'Nome, quantidade, estado (ok, defeito, conserto, emprestado) e nota. Voltar para "ok" sem mandar nota limpa a nota.',
+      description: 'Nome, quantidade, estado (ok, defeito, conserto, emprestado), nota e, se emprestado, o dia para voltar. Voltar para "ok" sem mandar nota limpa a nota; sair de "emprestado" limpa o dia.',
       tags: ['ministério'], operationId: 'mudarEquipamento', security: seguranca,
       params: ParamEquipamento, body: MudarEquipamento, response: { 200: Equipamento, 401: Erro, 403: Erro, 404: Erro },
     },
@@ -122,6 +122,7 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
       const nota = req.body.nota !== undefined ? req.body.nota || null : estado === 'ok' && req.body.estado ? null : antes.nota;
       await tx.update(ministerioEquipamentos).set({
         nome: req.body.nome ?? antes.nome, quantidade: req.body.quantidade ?? antes.quantidade, estado, nota, alteradoPor: ctx.usuarioId,
+        devolverAte: estado !== 'emprestado' ? null : req.body.devolverAte !== undefined ? req.body.devolverAte : antes.devolverAte,
       }).where(eq(ministerioEquipamentos.id, antes.id));
       return (await lerEquipamento(tx, antes.id))!;
     });

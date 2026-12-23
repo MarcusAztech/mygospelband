@@ -1,4 +1,4 @@
-import { index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { date, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, ministerios } from './igreja.js';
 import { usuarios } from './identidade.js';
@@ -18,6 +18,8 @@ export const ministerioEquipamentos = pgTable('ministerio_equipamentos', {
   estado: text().notNull().default('ok'),
   /** O que aconteceu (defeito) ou com quem está (emprestado). */
   nota: text(),
+  /** Emprestado: dia combinado para voltar (migração 0105). Some quando sai de "emprestado". */
+  devolverAte: date({ mode: 'string' }),
   alteradoPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
   ...carimbos,
 }, (t) => [

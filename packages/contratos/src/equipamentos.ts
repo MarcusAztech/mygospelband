@@ -12,6 +12,8 @@ export const Equipamento = z.object({
   estado: EstadoEquipamento,
   /** O que aconteceu (defeito/conserto) ou com quem está (emprestado). */
   nota: z.string().nullable(),
+  /** Emprestado: dia (AAAA-MM-DD) combinado para voltar, se houver. */
+  devolverAte: z.string().nullable(),
   /** Quem mexeu por último e quando. */
   alteradoPor: z.string().nullable(),
   alteradoEm: z.string(),
@@ -41,6 +43,8 @@ export const MudarEquipamento = z.object({
   quantidade: z.number().int().min(1).max(999).optional(),
   estado: EstadoEquipamento.optional(),
   nota: Nota.optional(),
+  /** Só vale com "emprestado"; em outro estado fica vazio. */
+  devolverAte: z.iso.date().nullable().optional(),
 });
 export type MudarEquipamento = z.infer<typeof MudarEquipamento>;
 

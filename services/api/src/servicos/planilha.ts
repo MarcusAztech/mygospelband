@@ -109,10 +109,10 @@ const ESTADO_EQUIPAMENTO: Record<string, string> = { ok: 'Ok', defeito: 'Com def
 
 /** Equipamentos do ministério em planilha (Excel abre direto): nome, quantidade, estado, nota, quem mexeu por último e quando. */
 export function csvDosEquipamentos(itens: Equipamento[]): string {
-  const cabecalho = ['Equipamento', 'Quantidade', 'Estado', 'Nota', 'Quem mexeu por último', 'Quando'];
+  const cabecalho = ['Equipamento', 'Quantidade', 'Estado', 'Nota', 'Devolver até', 'Quem mexeu por último', 'Quando'];
   const quando = (iso: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso));
   const corpo = itens.map((e) => [
-    e.nome, String(e.quantidade), ESTADO_EQUIPAMENTO[e.estado] ?? e.estado, e.nota ?? '', e.alteradoPor ?? '', quando(e.alteradoEm),
+    e.nome, String(e.quantidade), ESTADO_EQUIPAMENTO[e.estado] ?? e.estado, e.nota ?? '', e.devolverAte ? `${e.devolverAte.slice(8, 10)}/${e.devolverAte.slice(5, 7)}/${e.devolverAte.slice(0, 4)}` : '', e.alteradoPor ?? '', quando(e.alteradoEm),
   ].map(celula).join(';'));
   return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
 }
