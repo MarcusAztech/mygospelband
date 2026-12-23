@@ -11,6 +11,7 @@ import { Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { AcoesDaMensagem } from '@/lib/ministerio/denuncia';
 import { marcarLida } from '@/lib/ministerio/conversa-lida';
+import { ProximoNaConversa } from '@/lib/ministerio/proximo-conversa';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -157,6 +158,7 @@ export default function TelaConversa() {
           )}
         </View>
       )}
+      {!buscando && token && igrejaId && <ProximoNaConversa igrejaId={igrejaId} ministerioId={ministerioId} token={token} />}
       {fixada && (
         <View style={estilos.fixada} accessibilityLabel={`Mensagem fixada por ${fixada.autor?.nome ?? 'alguém'}: ${fixada.texto}`}>
           <Text style={estilos.fixadaTexto} numberOfLines={3}>
