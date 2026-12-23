@@ -17,7 +17,7 @@ export const DESTAQUES = [
 const BASE = {
   claro: {
     fundo: '#FBF8F3', cartao: '#FFFFFF', texto: '#17162B', textoSuave: '#5E5B70',
-    ambar: '#F2B544', ambarDegrau: '#C98A12', ambarClaro: '#FFF3D6', ambarTexto: '#8A5A00',
+    ambar: '#F2B544', ambarDegrau: '#C98A12', ambarClaro: '#FFF3D6', ambarTexto: '#8A5A00', sobreAmbar: '#17162B',
     alerta: '#C2410C', alertaClaro: '#FDEBE1', sobreAlerta: '#FFFFFF',
     certo: '#217A46', certoClaro: '#DDF3E4', sobreCerto: '#FFFFFF',
     campoBorda: '#ECE7F7', linha: '#EFEAE2', neutroSuave: '#F3F0EA', rosto: '#FF9DB0',
@@ -25,7 +25,7 @@ const BASE = {
   },
   escuro: {
     fundo: '#14131D', cartao: '#211F2E', texto: '#F2F0FA', textoSuave: '#ABA8BF',
-    ambar: '#F2B544', ambarDegrau: '#B07A0E', ambarClaro: '#3A3020', ambarTexto: '#F6CF7A',
+    ambar: '#F2B544', ambarDegrau: '#B07A0E', ambarClaro: '#3A3020', ambarTexto: '#F6CF7A', sobreAmbar: '#17162B',
     alerta: '#FF8A4C', alertaClaro: '#3D2620', sobreAlerta: '#17162B',
     certo: '#4CC584', certoClaro: '#1F3A2C', sobreCerto: '#17162B',
     campoBorda: '#3A3750', linha: '#2E2C3E', neutroSuave: '#2A2838', rosto: '#FF9DB0',

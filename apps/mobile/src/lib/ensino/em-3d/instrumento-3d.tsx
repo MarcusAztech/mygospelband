@@ -52,7 +52,7 @@ function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => v
   // As telas montam a posição a cada desenho: compara o que ela diz, não o objeto.
   const chave = JSON.stringify(pose);
   useEffect(() => { cena.current?.mudarPose(atual.current.pose); }, [chave]);
-  useEffect(() => { if (soou !== null && soou !== undefined) cena.current?.soar(); }, [soou, chave]);
+  useEffect(() => { if (soou !== null && soou !== undefined) cena.current?.soar(atual.current.soando?.corda); }, [soou, chave]);
   useEffect(() => { mostrar(vista); }, [vista]);
 
   const dito = dizerPose(pose);

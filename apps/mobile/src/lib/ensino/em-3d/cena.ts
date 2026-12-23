@@ -137,11 +137,12 @@ export class Cena {
   mudarPose(pose: Pose) { this.pose = pose; this.porMarcas(); this.sujo = true; }
   mudarVista(vista: Vista) { this.vista = vista; this.giro = { lado: 0, alto: 0 }; this.sujo = true; }
   mostrarMao(sim: boolean) { this.comMao = sim; this.sujo = true; }
-  /** Faz vibrar as cordas que a posição toca. */
-  soar() {
+  /** Faz vibrar as cordas que a posição toca, ou só uma delas. */
+  soar(so?: number) {
     const ate = performance.now() + TOQUE_MS;
     const { dedos, marcas } = this.pose;
     this.cordas.forEach((c, i) => {
+      if (so !== undefined && so !== i + 1) return;
       if (marcas.some((n) => n.corda === i + 1) || dedos?.some((d) => i + 1 <= d.corda && i + 1 >= (d.ate ?? d.corda))) c.ate = ate;
     });
     this.sujo = true;

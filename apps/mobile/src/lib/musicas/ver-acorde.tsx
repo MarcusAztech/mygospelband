@@ -96,17 +96,17 @@ function NoBaixo({ posicoes, baixo, aoTocar, nome, mudo }: { posicoes: Posicao[]
 }
 
 /** Uma forma no braço, em desenho ou em 3D, com os dedos em palavras. */
-export function NoViolao({ forma, aoTocar, nome, mudo, soou, instrumento = 'violao' }: { instrumento?: 'violao' | 'guitarra'; forma: Forma; aoTocar: (nota: number) => void; nome: (nota: number) => string; mudo?: boolean; soou: number }) {
+export function NoViolao({ forma, aoTocar, nome, mudo, soou, soando, instrumento = 'violao' }: { instrumento?: 'violao' | 'guitarra'; forma: Forma; aoTocar: (nota: number) => void; nome: (nota: number) => string; mudo?: boolean; soou: number | string; soando?: Posicao | null }) {
   const alvo = forma.flatMap((casa, i) => (casa === null ? [] : [{ corda: 6 - i, casa }]));
   const casas = casasPara(alvo);
   const desenho = (
-      <Braco afinacao={AFINACAO_VIOLAO} casas={casas[0] === 0 ? casas : [0, ...casas]} alvo={alvo} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} dedoEm={dedoEm(dedosDaForma(forma))}
+      <Braco afinacao={AFINACAO_VIOLAO} casas={casas[0] === 0 ? casas : [0, ...casas]} alvo={alvo} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} dedoEm={dedoEm(dedosDaForma(forma))} destaque={soando ? [soando] : []}
         abafadas={forma.flatMap((casa, i) => (casa === null ? [6 - i] : []))} />
   );
   return (
     <>
       {/* No meio do culto fica só o desenho, que abre na hora. */}
-      {mudo ? desenho : <Instrumento3D instrumento={instrumento} afinacao={AFINACAO_VIOLAO} aoTocar={aoTocar} pose={poseDoAcorde(forma)} soou={soou || null}>{desenho}</Instrumento3D>}
+      {mudo ? desenho : <Instrumento3D instrumento={instrumento} afinacao={AFINACAO_VIOLAO} aoTocar={aoTocar} pose={poseDoAcorde(forma)} soou={soou || null} soando={soando}>{desenho}</Instrumento3D>}
       {dizerDedos(forma) && <Texto>{dizerDedos(forma)}</Texto>}
       <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
       <VirarBraco />

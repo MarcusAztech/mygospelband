@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avaliarSequencia, notaDaCorda } from './avaliacao';
-import { exercicioDoDedilhado, falarDesenho, nomeNosAcordes } from './dedilhado';
+import { momentosDe } from './aula-no-instrumento';
+import { exercicioDoDedilhado, falarDesenho, nomeNosAcordes, notaDaVez, quadroDoDedilhado } from './dedilhado';
 
 const G = { nome: 'G', casas: [3, 2, 0, 0, 0, 3] };
 const D = { nome: 'D', casas: [null, null, 0, 2, 3, 2] };
@@ -25,5 +26,12 @@ describe('exercício de dedilhado', () => {
   });
   it('diz o desenho por extenso', () => {
     expect(falarDesenho([...PIMA])).toBe('polegar, indicador, médio, anelar');
+  });
+  it('ao ouvir, diz que acorde a mão segura, que corda soa e com que dedo', () => {
+    const quadro = quadroDoDedilhado({ dedos: [...PIMA] }, [G, D]);
+    const vezes = momentosDe(quadro).map((m) => notaDaVez({ dedos: [...PIMA] }, [G, D], m.vez!));
+    expect(vezes).toHaveLength(8);
+    expect(vezes[0]).toEqual({ acorde: G, onde: { corda: 6, casa: 3 }, frase: 'G: polegar na 6ª corda' });
+    expect(vezes[7]).toEqual({ acorde: D, onde: { corda: 1, casa: 2 }, frase: 'D: anelar na 1ª corda' });
   });
 });
