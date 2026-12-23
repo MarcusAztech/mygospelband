@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
 import { Cartao, Texto } from '@/lib/componentes';
@@ -15,9 +15,11 @@ export interface PerguntaNaTela { pergunta: string; contexto?: string; opcoes: {
  * Pergunta de ouvido: ouvir, escolher e, depois da resposta, comparar o som das opções. `tocarOpcao` devolve como parar, ou nulo sem som.
  * Sem `tocarOpcao`, a pergunta é só de ler: responde na hora e as opções não tocam.
  */
-export function CartaoPergunta({ p, tocarOpcao, etapa, total, resposta, aoResponder, aoAvancar }: {
+export function CartaoPergunta({ p, tocarOpcao, etapa, total, resposta, aoResponder, aoAvancar, depois }: {
   p: PerguntaNaTela; tocarOpcao?: (opcao: number) => (() => void) | null; etapa: number; total: number; resposta: number | null;
   aoResponder: (opcao: number) => void; aoAvancar: () => void;
+  /** O que mostrar junto da explicação, já respondida. */
+  depois?: ReactNode;
 }) {
   const [ouviu, setOuviu] = useState(false);
   const [semSom, setSemSom] = useState(false);
@@ -57,6 +59,7 @@ export function CartaoPergunta({ p, tocarOpcao, etapa, total, resposta, aoRespon
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
           <Texto forte>{`${resposta === p.certa ? 'Isso!' : 'Quase.'} ${p.explicacao}`}</Texto>
           {tocarOpcao && <Texto suave>Toque nas opções para comparar o som de cada uma.</Texto>}
+          {depois}
           <Botao titulo={etapa + 1 < total ? 'Próxima pergunta' : 'Ver resultado'} onPress={aoAvancar} />
         </View>
       )}

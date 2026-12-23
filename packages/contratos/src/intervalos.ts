@@ -12,6 +12,8 @@ export const PerguntaIntervalo = z.object({
   /** Posição da opção que é tocada. */
   certa: z.number().int().min(0).max(3),
   explicacao: z.string(),
+  /** O nome da nota de base e o da outra, com a letra que a distância pede. Falta nas rodadas guardadas no aparelho antes disto. */
+  nomes: z.tuple([z.string(), z.string()]).optional(),
 });
 export type PerguntaIntervalo = z.infer<typeof PerguntaIntervalo>;
 

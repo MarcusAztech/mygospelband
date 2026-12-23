@@ -53,6 +53,9 @@ describe('distância entre duas notas', () => {
     expect(entreNotas(60, -1)).toEqual(['Dó', 'Si']);
     expect(entreNotas(60, 12)).toEqual(['Dó', 'Dó']);
   });
+  it('manda o nome das duas notas, o mesmo da explicação, para o desenho no instrumento', () => {
+    for (const nivel of [1, 2, 3] as const) for (const p of perguntas(nivel)) expect(p.explicacao).toContain(`: de ${p.nomes![0]} a ${p.nomes![1]}.`);
+  });
   it('explica com o nome, as notas e um jeito de lembrar', () => {
     const p = perguntas(1).find((x) => certa(x) === 7)!;
     expect(p.explicacao).toMatch(/^Era uma quinta: de .+ a .+\. .+\.$/);

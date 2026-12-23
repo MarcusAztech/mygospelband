@@ -6,11 +6,13 @@ import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { AcordeAndando } from '@/lib/ensino/acorde-andando';
 import { CartaoPergunta } from '@/lib/ensino/cartao-pergunta';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarAcordes } from '@/lib/ensino/som';
 import { NIVEIS_OUVIDO, notaDaRodada, paraRevisar, partitura } from '@/lib/ensino/treino-ouvido';
+import { lerAcorde } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -81,7 +83,8 @@ function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepe
         )}
         <CartaoPergunta key={etapa} p={p} tocarOpcao={(opcao) => tocarAcordes(partitura(p, opcao))} etapa={etapa} total={perguntas.length}
           resposta={respostas[etapa] ?? null}
-          aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
+          aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar}
+          depois={p.tipo === 'acorde' && lerAcorde(p.opcoes[p.certa]!.rotulo) && <AcordeAndando acorde={p.opcoes[p.certa]!.rotulo} tocando={false} />} />
       </>
     );
   }

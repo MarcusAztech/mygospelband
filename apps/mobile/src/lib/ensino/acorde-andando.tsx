@@ -14,22 +14,31 @@ function guardada(): OndeVer {
   try { return lerOndeVer(globalThis.localStorage?.getItem(CHAVE)); } catch { return 'nome'; }
 }
 
-/** O acorde da vez no instrumento da pessoa, mudando junto com a banda. A escolha fica no aparelho. */
-export function AcordeAndando({ acorde, tocando }: { acorde: string; tocando: boolean }) {
+/** Onde a pessoa quer ver o que toca. A escolha fica no aparelho e vale nas outras telas. */
+export function useOndeVer(): [OndeVer, (o: OndeVer) => void] {
   const [onde, setOnde] = useState(guardada);
-  const escolher = (o: OndeVer) => {
+  return [onde, (o) => {
     setOnde(o);
     try { globalThis.localStorage?.setItem(CHAVE, o); } catch { /* sem espaço ou bloqueado: vale só agora */ }
-  };
+  }];
+}
+
+export function EscolherOndeVer({ titulo, sem = ROTULO.nome, valor, aoEscolher }: { titulo: string; sem?: string; valor: OndeVer; aoEscolher: (o: OndeVer) => void }) {
+  return (
+    <>
+      <Texto forte>{titulo}</Texto>
+      <Pilulas valor={valor} aoEscolher={aoEscolher} opcoes={ONDE_VER.map((o) => ({ valor: o, rotulo: o === 'nome' ? sem : ROTULO[o] }))} />
+    </>
+  );
+}
+
+/** O acorde da vez no instrumento da pessoa, mudando junto com a banda. */
+export function AcordeAndando({ acorde, tocando }: { acorde: string; tocando: boolean }) {
+  const [onde, escolher] = useOndeVer();
   return (
     <>
       {/* Tocando, o desenho fica logo abaixo do nome do acorde. */}
-      {!tocando && (
-        <>
-          <Texto forte>Ver o acorde</Texto>
-          <Pilulas valor={onde} aoEscolher={escolher} opcoes={ONDE_VER.map((o) => ({ valor: o, rotulo: ROTULO[o] }))} />
-        </>
-      )}
+      {!tocando && <EscolherOndeVer titulo="Ver o acorde" valor={onde} aoEscolher={escolher} />}
       {onde !== 'nome' && <Desenhado acorde={acorde} instrumento={onde} />}
     </>
   );
