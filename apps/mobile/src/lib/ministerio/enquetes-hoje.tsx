@@ -18,7 +18,7 @@ export function EnquetesNoHoje({ igrejaId, token }: { igrejaId: string; token: s
         const quem = x.autor?.split(' ')[0] ?? 'Alguém';
         return (
           <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={`Enquete de ${quem} no ${x.ministerio}: ${x.pergunta}`}
-            onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId } })} style={estilos.item}>
+            onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId, enquetes: '1' } })} style={estilos.item}>
             <Text style={estilos.quem}>{`${quem} perguntou no ${x.ministerio}${x.votantes ? ` · ${x.votantes} já ${x.votantes === 1 ? 'votou' : 'votaram'}` : ''}`}</Text>
             <Text style={estilos.texto} numberOfLines={2}>{x.pergunta}</Text>
             {x.encerraEm && <Text style={estilos.prazo}>{`⏳ ${quandoFecha(x.encerraEm)}`}</Text>}
@@ -47,7 +47,7 @@ export function MinhasEnquetesFechadas({ igrejaId, token }: { igrejaId: string; 
     <Cartao titulo={itens.length === 1 ? '📊 Sua enquete fechou' : `📊 ${itens.length} enquetes suas fecharam`}>
       {itens.slice(0, 3).map((x) => (
         <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={`Enquete no ${x.ministerio}: ${x.pergunta}. ${x.resultado}`}
-          onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId } })} style={estilos.item}>
+          onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId, enquetes: '1' } })} style={estilos.item}>
           <Text style={estilos.quem}>{`No ${x.ministerio} · ${x.votantes} ${x.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`}</Text>
           <Text style={estilos.texto} numberOfLines={2}>{x.pergunta}</Text>
           <Text style={estilos.texto} numberOfLines={3}>{x.resultado}</Text>
