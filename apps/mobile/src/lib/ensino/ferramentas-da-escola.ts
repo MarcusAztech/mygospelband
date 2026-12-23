@@ -22,6 +22,7 @@ export const FERRAMENTAS_DA_ESCOLA: {
   { id: 'viradas', nome: 'Viradas da bateria', explica: 'Escolher uma virada pelo tamanho, ouvir e tocar junto. Passagem, repique.', rota: '/viradas', pedeLogin: false, cartao: 'Viradas da bateria', so: ['bateria'] },
   { id: 'respirar', nome: 'Respirar para cantar', explica: 'Fôlego e respiração para frases longas.', rota: '/respirar', pedeLogin: false, cartao: 'Respirar para cantar', so: ['voz'] },
   { id: 'ver-voz', nome: 'Ver a minha voz', explica: 'A afinação de quem canta desenhada na hora: segurar a nota, desafinar, vibrato.', rota: '/ver-voz', pedeLogin: false, cartao: 'Ver a minha voz', so: ['voz'] },
+  { id: 'vozes-de-apoio', nome: 'Vozes de apoio', explica: 'Três vozes para os acordes da música: a nota de cada uma e para onde ela anda. Segunda voz, harmonia, backing vocal, coro.', rota: '/vozes-de-apoio', pedeLogin: false, cartao: 'Vozes de apoio para os seus acordes', so: ['voz'] },
   { id: 'dicionario', nome: 'Dicionário do músico', explica: 'O que cada palavra quer dizer.', rota: '/dicionario', pedeLogin: false },
   { id: 'caderno', nome: 'Meu caderno', explica: 'As suas anotações das aulas.', rota: '/caderno', pedeLogin: true },
   { id: 'pratica', nome: 'Minha prática', explica: 'Dias, meta, conquistas e o que mais escapa.', rota: '/minha-pratica', pedeLogin: true },

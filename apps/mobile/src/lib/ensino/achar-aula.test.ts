@@ -53,6 +53,7 @@ describe('achar uma aula na Escola', () => {
     expect(rotas('paradiddle')).toEqual(['/maos']);
     expect(rotas('contrabaixo')).toEqual(['/linha-de-baixo']);
     expect(rotas('arpejo')).toEqual(['/acompanhar-no-teclado']);
+    expect(rotas('backing')).toEqual(['/vozes-de-apoio']);
     expect(rotas('virada')).toEqual(['/viradas']);
     expect(rotas('aranha')).toEqual(['/dedos']);
     expect(rotas('dicionário')).toEqual(['/dicionario']);
