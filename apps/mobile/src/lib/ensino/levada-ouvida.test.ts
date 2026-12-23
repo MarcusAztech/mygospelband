@@ -48,6 +48,11 @@ describe('a levada de uma parte da gravação', () => {
     expect(nele.batida.golpes.filter((g) => g.tempo === 2.5).map((g) => g.peca)).toEqual(['chimbal']);
     expect(nele.tambores).toBe(true);
   });
+  it('diz se a mão do chimbal parece ir na condução ou no chimbal aberto', () => {
+    const base = ouvida(['XhYhXhYh', 'XhYhXhYh', 'XhYhXhYh']);
+    const com = (soa: number | undefined, quantos = 99) => levadaOuvida({ ...base, toques: base.toques.map((t, i) => (t.peca === 'chimbal' && i < quantos ? { ...t, soa } : t)) }, 0)!.mao;
+    expect([com(0.1), com(0.35), com(0.7), com(undefined), com(0.7, 5)]).toEqual([null, 'conducao', 'aberto', null, null]);
+  });
   it('compasso incompleto na ponta não conta', () => {
     const o = ouvida(['XhYhXhYh', 'XhYhXhYh', 'XhYhXhYh']);
     const meio = { ...o, compassos: [{ em: 1 - 2 * T, ate: 1 }, ...o.compassos], partes: [{ nome: 'Verso', compasso: 0, compassos: 4 }] };

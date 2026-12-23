@@ -4,7 +4,7 @@ import { hann, quadros } from './fft.js';
 export type PecaDaBateria = 'bumbo' | 'caixa' | 'chimbal' | 'prato';
 export type Tambor = 'agudo' | 'medio' | 'surdo';
 /** `forca` de 0 a 1, comparada com a pancada mais forte da mesma peça. `tom` diz que foi um dos tambores, e qual; aí `peca` é sempre a caixa, para quem só conhece as quatro. */
-export interface Toque { em: number; peca: PecaDaBateria; forca: number; tom?: Tambor }
+export interface Toque { em: number; peca: PecaDaBateria; forca: number; tom?: Tambor; /** No chimbal, quanto do chiado resta um décimo de segundo depois, de 0 a 1. Só onde nada o cobre. Fechado cala; aberto e condução continuam. */ soa?: number }
 
 const N = 1024;
 const SALTO = 128;
@@ -184,6 +184,7 @@ export function acharBateria(som: Float32Array): Toque[] {
   const bumbo = quantos.map((h) => h[0]! >= LIMITE[0]! + 0.25 * h[1]!);
   const chimbal = comOChimbalEscondido(ataques.map(horaDe), tem(2), bumbo, caixa, !!pecas[0] && !!pecas[2] && media(pecas[0], BRILHO) > 0.6 * media(pecas[2], BRILHO));
   const pratos = pratosDeAtaque(e, ataques, chimbal);
+  const soam = quantoSoa(e, ataques, chimbal, caixa);
   const faixaDe = (hz: number) => Math.max(0, BORDAS.findIndex((b) => (b * HERTZ) / N > hz) - 1);
   const antes = (q: number, f: number) => Math.min(forte(q - 4, f), forte(q - 6, f));
   const tomEm = leitorDeTom(som);
@@ -193,7 +194,7 @@ export function acharBateria(som: Float32Array): Toque[] {
     const h = quantos[i]!;
     const em = horaDe(q);
     const t = tambores[i];
-    const metal = pratos[i] ? [{ em, peca: 'prato' as const, forca: 1 }] : chimbal[i] ? [{ em, peca: 'chimbal' as const, forca: forca(h, 2) }] : [];
+    const metal = pratos[i] ? [{ em, peca: 'prato' as const, forca: 1 }] : chimbal[i] ? [{ em, peca: 'chimbal' as const, forca: forca(h, 2), ...(soam[i] !== undefined && { soa: soam[i] }) }] : [];
     if (t) return [...(t.comBumbo ? [{ em, peca: 'bumbo' as const, forca: forca(h, 0) }] : []), { em, peca: 'caixa', forca: forca(h, 1), tom: t.tambor }, ...metal];
     return [
       ...(bumbo[i] ? [{ em, peca: 'bumbo' as const, forca: forca(h, 0) }] : []),
@@ -235,10 +236,23 @@ function comOChimbalEscondido(horas: number[], chimbal: boolean[], bumbo: boolea
   return tem;
 }
 
+const AGUDOS = [...ESTEIRA, ...BRILHO];
+const chiadoEm = ({ linhas, dados }: ReturnType<typeof espectro>) => (q: number) => (q < 0 || q >= linhas ? 0 : media(dados.subarray(q * FAIXAS, (q + 1) * FAIXAS), AGUDOS));
+
+/** Mede o chimbal só onde a caixa não chia junto e a próxima pancada demora. */
+function quantoSoa(e: ReturnType<typeof espectro>, ataques: number[], chimbal: boolean[], caixa: boolean[]): (number | undefined)[] {
+  const chiado = chiadoEm(e);
+  return ataques.map((q, i) => {
+    const caixaAntes = i > 0 && caixa[i - 1] && q - ataques[i - 1]! < 0.2 * POR_SEGUNDO;
+    if (!chimbal[i] || caixa[i] || caixaAntes || (ataques[i + 1] ?? Infinity) - q < 0.13 * POR_SEGUNDO) return undefined;
+    const pico = Math.max(...[0, 1, 2, 3, 4, 5].map((k) => chiado(q + k)));
+    return pico > 0 ? Math.min(1, ...[0.08, 0.09, 0.1, 0.11].map((s) => chiado(q + Math.round(s * POR_SEGUNDO)) / pico)) : undefined;
+  });
+}
+
 /** Prato de ataque é o que continua soando bem depois da pancada. Se quase todos continuam, é chimbal aberto ou condução. */
-function pratosDeAtaque({ linhas, dados }: ReturnType<typeof espectro>, ataques: number[], chimbal: boolean[]): boolean[] {
-  const agudos = [...ESTEIRA, ...BRILHO];
-  const chiado = (q: number) => (q < 0 || q >= linhas ? 0 : media(dados.subarray(q * FAIXAS, (q + 1) * FAIXAS), agudos));
+function pratosDeAtaque(e: ReturnType<typeof espectro>, ataques: number[], chimbal: boolean[]): boolean[] {
+  const chiado = chiadoEm(e);
   const sobra = ataques.map((q) => { let s = Infinity; for (let k = Math.round(0.1 * POR_SEGUNDO); k < 0.3 * POR_SEGUNDO; k += 1) s = Math.min(s, chiado(q + k)); return s; });
   const picos = ataques.filter((_, i) => chimbal[i]).map((q) => Math.max(chiado(q), chiado(q + 3)));
   const comum = noLugar(picos, 0.5);

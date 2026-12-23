@@ -10,19 +10,24 @@ export interface BateriaOuvida {
   tempos: number;
   compassos: readonly { em: number; ate: number }[];
   partes: readonly { nome: string; compasso: number; compassos: number; /** Quanto a bateria aparece na parte, de 0 a 1. */ tocam?: { bateria: number } | null }[];
-  toques: readonly { em: number; peca: PecaBateria; forca: number; /** Foi num tambor, e não na peça escrita. */ tom?: string }[];
+  toques: readonly { em: number; peca: PecaBateria; forca: number; /** Foi num tambor, e não na peça escrita. */ tom?: string; /** Quanto o chimbal continua soando, de 0 a 1. */ soa?: number }[];
 }
-export interface LevadaOuvida { batida: Batida; /** Os compassos da música, contados do 1, em que a bateria sai dela. */ fora: number[]; /** Os tambores tocam em boa parte dos compassos, e o desenho não os mostra. */ tambores: boolean }
+export interface LevadaOuvida { batida: Batida; /** Os compassos da música, contados do 1, em que a bateria sai dela. */ fora: number[]; /** Os tambores tocam em boa parte dos compassos, e o desenho não os mostra. */ tambores: boolean; /** Onde a mão do chimbal parece bater, se não for nele fechado. */ mao: 'aberto' | 'conducao' | null }
 
 type Golpe = { tempo: number; peca: PecaBateria };
 const PECAS: PecaBateria[] = ['prato', 'bumbo', 'caixa', 'chimbal'];
 const chave = (passo: number, peca: PecaBateria) => `${passo} ${peca}`;
 
 /** Em que tempo do compasso caiu cada toque, sem prender em nada. O que vem um pouco antes do 1 já é do compasso. */
-function doCompasso({ toques, tempos }: BateriaOuvida, { em, ate }: { em: number; ate: number }): { golpes: Golpe[]; tambores: number } {
+function doCompasso({ toques, tempos }: BateriaOuvida, { em, ate }: { em: number; ate: number }): { golpes: Golpe[]; tambores: number; soam: number[] } {
   const tempo = (ate - em) / tempos;
   const daqui = toques.filter((t) => t.em >= em - tempo / 8 && t.em < ate - tempo / 8);
-  return { golpes: daqui.filter((t) => !t.tom).map((t) => ({ tempo: (t.em - em) / tempo, peca: t.peca })), tambores: daqui.filter((t) => t.tom).length };
+  return { golpes: daqui.filter((t) => !t.tom).map((t) => ({ tempo: (t.em - em) / tempo, peca: t.peca })), tambores: daqui.filter((t) => t.tom).length, soam: daqui.flatMap((t) => (t.peca === 'chimbal' && t.soa !== undefined ? [t.soa] : [])) };
+}
+/** O valor do meio, porque um toque só engana. Poucos toques não dizem nada. */
+function maoDoChimbal(soam: number[]): LevadaOuvida['mao'] {
+  const meio = soam.length < 6 ? 0 : [...soam].sort((a, b) => a - b)[Math.floor(soam.length / 2)]!;
+  return meio >= 0.5 ? 'aberto' : meio >= 0.25 ? 'conducao' : null;
 }
 /** Só os que caem entre os tempos dizem se cada um se divide em quatro ou em três. */
 const longeDaGrade = (golpes: Golpe[], porTempo: number) => golpes.filter((g) => Math.abs(g.tempo - Math.round(g.tempo)) > 0.15).reduce((s, g) => s + Math.abs(g.tempo - Math.round(g.tempo * porTempo) / porTempo), 0);
@@ -74,6 +79,7 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
     },
     fora,
     tambores: lidos.filter((l) => l.tambores > 0).length >= lidos.length / 2,
+    mao: maoDoChimbal(lidos.flatMap((l) => l.soam)),
   };
 }
 
@@ -83,7 +89,7 @@ export function levadasOuvidas(musica: BateriaOuvida): (LevadaOuvida & { nomes: 
   musica.partes.forEach(({ nome, compasso }, i) => {
     const l = levadaOuvida(musica, i);
     if (!l) return;
-    const qual = JSON.stringify([l.batida.compasso, l.batida.golpes]);
+    const qual = JSON.stringify([l.batida.compasso, l.batida.golpes, l.mao]);
     const ja = juntas.get(qual);
     if (!ja) {
       const repetido = [...juntas.values()].some((x) => x.nomes.includes(nome));
