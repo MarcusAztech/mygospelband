@@ -12,3 +12,28 @@ export function somar(faixas: ArrayBuffer[]): ArrayBuffer {
   }
   return saida;
 }
+
+export interface Batida { em: number; forte: boolean }
+/** Os tempos de cada compasso. A banda acelera e segura, então valem os compassos ouvidos, e não o BPM. */
+export const temposDaMusica = (compassos: readonly { em: number; ate: number }[], porCompasso: number): Batida[] =>
+  compassos.flatMap(({ em, ate }) => Array.from({ length: porCompasso }, (_, i) => ({ em: em + ((ate - em) * i) / porCompasso, forte: i === 0 })));
+
+const DURA = 0.04;
+/** Com o clique, a música desce um pouco: os dois juntos no máximo distorcem. */
+const MUSICA = 0.7;
+/** O clique dentro do próprio som: assim ele não escorrega ao mudar a velocidade nem ao repetir. */
+export function comClique(wav: ArrayBuffer, batidas: readonly Batida[], hertz: number): ArrayBuffer {
+  const saida = wav.slice(0);
+  const som = new Int16Array(saida, CABECA);
+  for (let i = 0; i < som.length; i += 1) som[i] = Math.round(som[i]! * MUSICA);
+  const quantas = Math.round(DURA * hertz);
+  for (const { em, forte } of batidas) {
+    const de = Math.round(em * hertz);
+    const [altura, volume] = forte ? [1760, 15_000] : [1320, 9_000];
+    for (let i = 0; i < quantas && de + i < som.length; i += 1) {
+      const x = Math.sin((2 * Math.PI * altura * i) / hertz) * volume * (1 - i / quantas) ** 2;
+      som[de + i] = Math.max(-32768, Math.min(32767, Math.round(som[de + i]! + x)));
+    }
+  }
+  return saida;
+}

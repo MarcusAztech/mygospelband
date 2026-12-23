@@ -12,9 +12,10 @@ import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes, raio } from '../tema';
 import { semitons } from '../tom';
 import { acordesDeAgora, capoDaEscuta, comCapo, degrauDaVolta, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm, VELOCIDADES } from './contas';
+import { temposDaMusica } from './mistura';
 import type { Faixas } from './ouvinte';
 import { MAIS_SEMITONS, noTom } from './outro-tom';
-import { type Som, useNoTom, useSom } from './usar-som';
+import { type Som, useAjustado, useSom } from './usar-som';
 import { useTocador } from './usar-tocador';
 
 const porCento = (v: number) => `${Math.round(v * 100)}%`;
@@ -39,7 +40,9 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
   const [som, setSom] = useState<Som>('tudo');
   const daMusica = useMemo(() => instrumentosDaMusica(ouvida.partes), [ouvida.partes]);
   const { blob, preparando, falhou } = useSom(gravacao, faixas, som);
-  const noOutro = useNoTom(blob, gravacao, subir);
+  const [clique, setClique] = useState(false);
+  const batidas = useMemo(() => (clique ? temposDaMusica(ouvida.compassos, ouvida.tempos) : null), [clique, ouvida.compassos, ouvida.tempos]);
+  const noOutro = useAjustado(blob, gravacao, subir, batidas);
   const a = useMemo(() => noTom(ouvida, noOutro.semitons), [ouvida, noOutro.semitons]);
   const tocador = useTocador(noOutro.blob, noOutro.razao);
   const ateAIgreja = semitons(ouvida.tom, tomDaIgreja);
@@ -115,8 +118,15 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
             {subir !== 0 && <Acao titulo="No tom da gravação" aoTocar={() => aoSubir(0)} />}
           </Fila>
         )}
-        {noOutro.preparando && <Texto suave>Mudando o tom da gravação…</Texto>}
-        {noOutro.falhou && <Aviso>Não consegui mudar o tom desta gravação neste aparelho. Ela continua no tom dela.</Aviso>}
+        {noOutro.preparando && <Texto suave>Preparando a gravação…</Texto>}
+        {noOutro.falhou && <Aviso>Não consegui preparar a gravação assim neste aparelho. Ela toca como foi gravada.</Aviso>}
+        {ouvida.compassos.length > 0 && (
+          <>
+            <Rotulo>Clique</Rotulo>
+            <Pilulas valor={clique ? 'com' : 'sem'} aoEscolher={(v) => setClique(v === 'com')} opcoes={[{ valor: 'sem', rotulo: 'Sem clique' }, { valor: 'com', rotulo: 'Com clique' }]} />
+            {clique && <Texto suave>{`O clique segue os tempos que o app ouviu. Se não bater com a música, ${aoRefazer ? 'acerte o andamento lá em cima' : 'ouça a gravação de novo para acertar o andamento'} ou desligue.`}</Texto>}
+          </>
+        )}
         <Rotulo>Velocidade</Rotulo>
         <Pilulas valor={String(tocador.velocidade)} aoEscolher={(v) => { setSubindo(false); tocador.setVelocidade(Number(v)); }} opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 1 ? 'Normal' : porCento(v) }))} />
         {tocador.volta ? (

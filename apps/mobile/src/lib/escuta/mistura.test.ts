@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { somar } from './mistura';
+import { comClique, somar, temposDaMusica } from './mistura';
 
 const CABECA = 44;
 const wav = (amostras: number[], marca = 7) => {
@@ -23,5 +23,29 @@ describe('somar as faixas separadas', () => {
     const a = wav([5]);
     somar([a, wav([6])]);
     expect(som(a)).toEqual([5]);
+  });
+});
+
+describe('o clique por cima da gravação', () => {
+  it('acha cada tempo dentro dos compassos, mesmo quando a banda acelera', () => {
+    expect(temposDaMusica([{ em: 1, ate: 3 }, { em: 3, ate: 4 }], 4)).toEqual([
+      { em: 1, forte: true }, { em: 1.5, forte: false }, { em: 2, forte: false }, { em: 2.5, forte: false },
+      { em: 3, forte: true }, { em: 3.25, forte: false }, { em: 3.5, forte: false }, { em: 3.75, forte: false },
+    ]);
+  });
+  it('soa só nos tempos, mais forte no primeiro, sem mexer em quem chamou', () => {
+    const base = wav(Array(1000).fill(0));
+    const s = som(comClique(base, [{ em: 0.1, forte: true }, { em: 0.5, forte: false }], 1000));
+    const pico = (de: number, ate: number) => Math.max(...s.slice(de, ate).map(Math.abs));
+    expect(pico(0, 100)).toBe(0);
+    expect(pico(100, 140)).toBeGreaterThan(pico(500, 540));
+    expect(pico(500, 540)).toBeGreaterThan(1000);
+    expect(pico(200, 500)).toBe(0);
+    expect(som(base).every((x) => x === 0)).toBe(true);
+  });
+  it('abaixa a música para o clique caber, e ignora tempo depois do fim', () => {
+    const s = som(comClique(wav(Array(100).fill(30000)), [{ em: 9, forte: true }], 1000));
+    expect(s[50]).toBeLessThan(25000);
+    expect(s).toHaveLength(100);
   });
 });
