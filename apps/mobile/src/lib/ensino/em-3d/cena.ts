@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { Dedilha } from './dedilha';
+import { MaoQueToca } from './mao-que-toca';
 import { type Instrumento3D, type Medidas, medidasDe } from './medidas';
 import { CIMA, COR_DEDO, COR_NOTA, dobra, ligar, Palco3D } from './palco-3d';
 import type { Pose } from './pose';
@@ -14,6 +16,8 @@ export interface OpcoesDaCena {
   /** Espelha tudo, como a pessoa canhota vê o próprio braço. */
   canhoto: boolean;
   pose: Pose;
+  /** Só no dedilhado: a outra mão aparece sobre a boca do violão. */
+  dedilha?: Dedilha | null;
   aoTocar: (corda: number, casa: number) => void;
 }
 
@@ -43,6 +47,9 @@ export class Cena extends Palco3D {
   private pose: Pose;
   private posicao: number;
   private comMao = true;
+  private readonly outraMao: MaoQueToca | null = null;
+  private dedilha: Dedilha | null;
+  private naOutraMao = false;
   private toque: { corda: number; casa: number; ate: number } | null = null;
 
   constructor(caixa: HTMLElement, private readonly opcoes: OpcoesDaCena) {
@@ -54,6 +61,15 @@ export class Cena extends Palco3D {
     this.montarBraco();
     this.montarCorpo();
     this.montarMao();
+    this.dedilha = opcoes.dedilha ?? null;
+    if (this.dedilha) {
+      this.outraMao = new MaoQueToca(this.m, {
+        osso: (a, b, material) => this.osso(a, b, this[material], this.cena),
+        esfera: (r) => this.peca(new THREE.SphereGeometry(r, 28, 20), this.pele),
+        placa: (texto) => this.placa(texto, COR_DEDO, 0.5),
+      });
+      this.cena.add(this.outraMao.grupo);
+    }
     this.cena.add(this.marcas);
     this.marcaToque = this.anel(COR_NOTA);
     this.cena.add(this.marcaToque);
@@ -65,10 +81,13 @@ export class Cena extends Palco3D {
 
   mudarPose(pose: Pose) { this.pose = pose; this.porMarcas(); this.sujo = true; }
   mostrarMao(sim: boolean) { this.comMao = sim; this.sujo = true; }
+  mudarDedilha(dedilha: Dedilha | null) { this.dedilha = dedilha; this.sujo = true; }
+  olharOutraMao(sim: boolean) { this.naOutraMao = sim && !!this.outraMao; this.sujo = true; }
   /** Faz vibrar as cordas que a posição toca, ou só uma delas. */
   soar(so?: number) {
     const ate = performance.now() + TOQUE_MS;
     const { dedos, marcas } = this.pose;
+    if (this.dedilha?.vez) this.outraMao?.puxar(this.dedilha.vez, performance.now());
     this.cordas.forEach((c, i) => {
       if (so !== undefined && so !== i + 1) return;
       if (marcas.some((n) => n.corda === i + 1) || dedos?.some((d) => i + 1 <= d.corda && i + 1 >= (d.ate ?? d.corda))) c.ate = ate;
@@ -254,7 +273,7 @@ export class Cena extends Palco3D {
 
   protected mover(passou: number, agora: number): boolean {
     if (this.toque && agora > this.toque.ate) this.toque = null;
-    const andou = [this.moverDedos(passou), this.porCordas(agora), this.moverCamera(passou)];
+    const andou = [this.moverDedos(passou), this.porCordas(agora), this.moverOutraMao(passou, agora), this.moverCamera(passou)];
     return !!this.toque || andou.some(Boolean);
   }
 
@@ -314,6 +333,12 @@ export class Cena extends Palco3D {
     return andando;
   }
 
+  private moverOutraMao(passou: number, agora: number): boolean {
+    if (!this.outraMao) return false;
+    this.outraMao.grupo.visible = this.comMao && !!this.dedilha;
+    return !!this.dedilha && this.outraMao.mover(this.dedilha, this.primeira ? 1 : 1 - Math.exp(-passou * 14), agora);
+  }
+
   private porCordas(agora: number): boolean {
     const { m } = this;
     let vibrando = false;
@@ -343,6 +368,8 @@ export class Cena extends Palco3D {
   /** Leva a câmera aos poucos para onde deve. Verdadeiro enquanto ainda anda. */
   private moverCamera(passou: number): boolean {
     const { m, pose } = this;
+    // Do lado do braço do violão: de frente, os nós dos dedos escondem as pontas.
+    if (this.naOutraMao) return this.levarCamera(passou, new V(18.6, 0.6, 0.4), 6.4, 5.2, 0.5, -0.6);
     const casas = pose.enquadra ?? [pose.posicao, pose.posicao + 2, ...(pose.dedos ?? []).map((d) => d.casa), ...pose.marcas.map((n) => n.casa).filter((c) => c > 0)];
     const comAntes = pose.marcas.some((n) => n.casa === 0) || pose.abafadas.length > 0 || pose.enquadra?.[0] === 1;
     const de = comAntes && !(pose.enquadra && pose.enquadra[0] > 1) ? this.antesDaMao() - 0.5 : m.xDoTraste(Math.min(...casas) - 1), ate = m.xDoTraste(Math.max(...casas));

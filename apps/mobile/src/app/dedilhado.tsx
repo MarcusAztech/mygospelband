@@ -86,7 +86,7 @@ function Escolher({ treino: { desenhos, sequencias } }: { treino: TreinoDeDedilh
         <Pilulas opcoes={[...new Set(acordes.map((a) => a.nome))].map((n) => ({ valor: n, rotulo: n }))} valor={mostrado.nome} aoEscolher={(n) => { som.parar(); setNaMao(n); }} />
         <Texto forte>{daVez?.frase ?? 'Ao ouvir, acompanhe aqui a corda e o dedo da vez.'}</Texto>
         <BotoesDeOuvir quadro={quadro} titulo="Ouvir como fica" som={som} />
-        <NoViolao forma={mostrado.casas} aoTocar={tocar} nome={nome} soou={daVez ? `${som.soou} ${vez}` : ''} soando={daVez?.onde} />
+        <NoViolao forma={mostrado.casas} aoTocar={tocar} nome={nome} soou={daVez ? `${som.soou} ${vez}` : ''} soando={daVez?.onde} dedo={daVez?.dedo ?? null} />
       </Cartao>
     </>
   );

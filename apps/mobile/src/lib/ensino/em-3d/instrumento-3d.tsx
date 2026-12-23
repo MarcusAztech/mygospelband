@@ -6,6 +6,7 @@ import { paletaAtual } from '../../tema';
 import { notaDaCorda } from '../avaliacao';
 import { useCanhoto } from '../canhoto';
 import type { Cena } from './cena';
+import { dizerDedilha } from './dedilha';
 import { DesenhoOu3D, PALCO, VISTAS } from './desenho-ou-3d';
 import type { Vista } from './palco-3d';
 import { dizerPose } from './pose';
@@ -16,16 +17,25 @@ export function Instrumento3D({ children, ...props }: PropsDoInstrumento) {
   return <DesenhoOu3D desenho={children} em3D={(aoFalhar) => <Palco {...props} aoFalhar={aoFalhar} />} />;
 }
 
+type VistaEscolhida = Vista | 'sem-mao' | 'outra-mao';
+const OUTRA_MAO = { valor: 'outra-mao' as const, rotulo: 'A mão que toca' };
 
 function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => void }) {
-  const { instrumento, pose, soou, aoFalhar } = props;
+  const { instrumento, pose, dedilha, soou, aoFalhar } = props;
+  const comOutra = !!dedilha;
   const canhoto = useCanhoto();
   const caixa = useRef<ComponentRef<typeof View>>(null);
   const cena = useRef<Cena | null>(null);
-  const [vista, setVista] = useState<Vista | 'sem-mao'>('perto');
+  const [escolhida, setVista] = useState<VistaEscolhida>('perto');
+  // Ao sair do dedilhado para a batida, a outra mão some e a vista volta para o braço.
+  const vista = escolhida === 'outra-mao' && !comOutra ? 'perto' : escolhida;
   const atual = useRef({ ...props, vista });
   atual.current = { ...props, vista };
-  const mostrar = (v: Vista | 'sem-mao') => { cena.current?.mudarVista(v === 'sem-mao' ? 'cima' : v); cena.current?.mostrarMao(v !== 'sem-mao'); };
+  const mostrar = (v: VistaEscolhida) => {
+    cena.current?.mudarVista(v === 'sem-mao' ? 'cima' : v === 'outra-mao' ? 'perto' : v);
+    cena.current?.olharOutraMao(v === 'outra-mao');
+    cena.current?.mostrarMao(v !== 'sem-mao');
+  };
 
   useEffect(() => {
     let vivo = true;
@@ -33,26 +43,27 @@ function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => v
     import('./cena').then(({ Cena: Classe }) => {
       if (!vivo || !caixa.current) return;
       cena.current = new Classe(caixa.current as unknown as HTMLElement, {
-        instrumento, canhoto, cor: paletaAtual.primaria, pose: atual.current.pose,
+        instrumento, canhoto, cor: paletaAtual.primaria, pose: atual.current.pose, dedilha: atual.current.dedilha,
         aoTocar: (corda, casa) => atual.current.aoTocar(notaDaCorda(atual.current.afinacao, corda, casa), { corda, casa }),
       });
       mostrar(atual.current.vista);
     }).catch(() => { if (vivo) aoFalhar(); });
     return () => { vivo = false; cena.current?.fechar(); cena.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [instrumento, canhoto]);
+  }, [instrumento, canhoto, comOutra]);
   // As telas montam a posição a cada desenho: compara o que ela diz, não o objeto.
-  const chave = JSON.stringify(pose);
-  useEffect(() => { cena.current?.mudarPose(atual.current.pose); }, [chave]);
+  const chave = JSON.stringify([pose, dedilha]);
+  useEffect(() => { cena.current?.mudarDedilha(atual.current.dedilha ?? null); cena.current?.mudarPose(atual.current.pose); }, [chave]);
   useEffect(() => { if (soou !== null && soou !== undefined) cena.current?.soar(atual.current.soando?.corda); }, [soou, chave]);
   useEffect(() => { mostrar(vista); }, [vista]);
 
-  const dito = dizerPose(pose);
+  const dito = [dizerPose(pose), dedilha && dizerDedilha(dedilha.cordas)].filter(Boolean).join(' ');
+  const vistas = pose.dedos ? VISTAS : VISTAS.slice(0, 3);
   return (
     <>
       <View ref={caixa} style={PALCO} role="img" aria-label={`Instrumento em 3D${pose.dedos ? ' com a mão na posição' : ''}. ${dito}`} />
-      <Pilulas valor={vista} aoEscolher={setVista} opcoes={pose.dedos ? VISTAS : VISTAS.slice(0, 3)} />
-      <Texto suave>Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.</Texto>
+      <Pilulas valor={vista} aoEscolher={setVista} opcoes={comOutra ? [vistas[0]!, OUTRA_MAO, ...vistas.slice(1)] : vistas} />
+      <Texto suave>Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.{comOutra ? ' Na mão que toca, P é o polegar, I o indicador, M o médio e A o anelar.' : ''}</Texto>
     </>
   );
 }
