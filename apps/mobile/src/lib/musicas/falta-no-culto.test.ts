@@ -23,3 +23,9 @@ it('pega o próximo culto que já tem músicas, em até duas semanas', () => {
   expect(proximoComMusicas(lista, agora)?.id).toBe('depois');
   expect(proximoComMusicas(lista.slice(0, 1), agora)).toBeNull();
 });
+
+it('avisa que a letra não segue o arranjo, e leva à música', () => {
+  const c = culto('c', '2026-12-25T22:00:00Z', [item('Fora da ordem', 'G', { id: 'a', tom: null })]);
+  const letras = [{ versaoId: 'a', conteudo: 'Letra', foraDoArranjo: ['Ponte'] }] as unknown as Letra[];
+  expect(faltaNoRepertorio(c, letras).map((f) => [f.texto, f.onde])).toEqual([['Falta pôr no mapa da versão: Ponte', 'musica']]);
+});
