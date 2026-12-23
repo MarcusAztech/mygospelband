@@ -11,6 +11,7 @@ import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
+import { comparaComMelhor, jaFezEstaAula } from '@/lib/ensino/melhor-nota';
 import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
 import { FirmarAula, SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
@@ -31,9 +32,13 @@ export default function TelaAula() {
   const cliente = useQueryClient();
   const aula = useQuery({ queryKey: ['aula', id], queryFn: () => api.aula(id) });
   const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas });
+  const progresso = useQuery({ queryKey: ['progresso'], queryFn: () => api.progresso(token!), enabled: !!token });
+  const jaFez = token ? progresso.data?.aulas.find((a) => a.aulaId === id) : undefined;
   const [etapa, setEtapa] = useState(-1); // -1 teoria; 0..n-1 exercício; n resultado
   const [notas, setNotas] = useState<(Avaliado | null)[]>([]);
   const [refazendo, setRefazendo] = useState<number[] | null>(null); // só estes exercícios, com as outras notas mantidas
+  const [antes, setAntes] = useState<number>(); // a melhor nota antes desta tentativa
+  const melhorAqui = useRef<number | undefined>(undefined); // sem internet, o progresso só muda depois
   const aparelho = useRef<string | undefined>(undefined);
 
   const enviar = useMutation({
@@ -57,7 +62,11 @@ export default function TelaAula() {
   const avancar = () => {
     const seguinte = etapaSeguinte(etapa, total, refazendo);
     setEtapa(seguinte);
-    if (seguinte === total && token) enviar.mutate(media);
+    if (seguinte !== total || !token) return;
+    const conhecidas = [jaFez?.melhorNota, melhorAqui.current].filter((n) => n !== undefined);
+    setAntes(conhecidas.length ? Math.max(...conhecidas) : undefined);
+    melhorAqui.current = Math.max(media, melhorAqui.current ?? 0);
+    enviar.mutate(media);
   };
   const fracos = exerciciosFracos(notas, total);
   const refazer = (quais: number[] | null) => {
@@ -80,6 +89,7 @@ export default function TelaAula() {
             <>
               <Cartao titulo={aula.data.titulo}>
                 <Etiqueta tom="marca">{`${aula.data.minutos} min · ${total} exercício${total > 1 ? 's' : ''}`}</Etiqueta>
+                {jaFez && <Texto suave>{jaFezEstaAula(jaFez)}</Texto>}
                 {aula.data.teoria.map((p, i) => <Texto key={i}>{p}</Texto>)}
               </Cartao>
               <TicoDiz humor="sorrindo">{aula.data.dica}</TicoDiz>
@@ -100,6 +110,7 @@ export default function TelaAula() {
               <Cartao destaque titulo="Resultado">
                 <Text style={estilos.notaFinal}>{media}</Text>
                 <Texto claro>{media >= NOTA_PARA_CONCLUIR ? 'Aula concluída.' : `${media >= NOTA_PARA_CONCLUIR - 15 ? 'Faltou pouco: com' : 'Com'} ${NOTA_PARA_CONCLUIR} a aula fica concluída.`}</Texto>
+                {comparaComMelhor(antes, media) && <Texto claro>{comparaComMelhor(antes, media)}</Texto>}
               </Cartao>
               <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
                 {media >= 90 ? 'Mandou bem. Já pode chamar o líder para ver.'
