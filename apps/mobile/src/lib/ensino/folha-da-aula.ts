@@ -7,6 +7,7 @@ import { medidaDoExercicio } from './compasso';
 import { marcasDaLevada } from './maos-da-levada';
 import { desenhoDasTeclas } from './desenho-das-teclas';
 import { dedosDaMao } from './dedo-da-nota';
+import { dedosDasNotas, fraseDaMao } from './dedos-das-notas';
 import { dedosNasTeclas, fraseDosDedos } from './dedos-do-acorde';
 
 /* A aula, ou a trilha, numa página de impressão, em HTML puro. Sem React, para poder testar. */
@@ -76,7 +77,10 @@ function grades(ex: NoTempo): string {
 
 function desenho(ex: Exercicio): string {
   switch (ex.tipo) {
-    case 'notas': return p(emFila(ex.notas), 'notas') + desenhoDasTeclas(ex.notas);
+    case 'notas': {
+      const mao = dedosDasNotas(ex.notas);
+      return p(emFila(ex.notas), 'notas') + desenhoDasTeclas(ex.notas, mao?.dedos) + (mao ? p(fraseDaMao(mao), 'suave') : '');
+    }
     case 'cantar': return p(emFila(ex.notas), 'notas');
     case 'acorde': return doAcorde(ex);
     case 'progressao': return (ex.acordes.length > 1 ? p(`Na ordem: ${ex.acordes.map((a) => a.nome).join(' · ')}`, 'notas') : '') + semRepetir(ex.acordes).map(doAcorde).join('');

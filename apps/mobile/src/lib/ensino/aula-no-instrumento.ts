@@ -3,6 +3,8 @@ import { notaDaCorda, notasDaForma } from './avaliacao';
 import { type SomDaBatida, sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { escritaDoCompasso, type ExercicioDeGolpes, golpesDoCompasso, quantosCompassos } from './compassos-do-exercicio';
+import { dedosDasNotas, fraseDaMao } from './dedos-das-notas';
+import { dedosNasTeclas, type DedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
 
 /* O que a aula ensina, desenhado no instrumento antes de praticar. Sai dos próprios exercícios: nunca discorda deles. */
 
@@ -17,6 +19,8 @@ export interface Quadro {
   rotulo: string; desenho: Desenho; sons: SomDaBatida[];
   /** No braço, onde cada som é tocado: a mesma nota existe em mais de uma corda. */
   onde?: Posicao[];
+  /** No teclado, que dedo vai em cada tecla. */
+  maos?: { dedos: DedosNasTeclas; explica: string };
 }
 
 const CORDAS_DO_VIOLAO = 6;
@@ -30,6 +34,10 @@ const umaPorVez = (notas: number[]): SomDaBatida[] => notas.slice(0, PARA_OUVIR)
 const juntas = (notas: number[]): SomDaBatida[] => notas.map((nota) => ({ nota, em: 0, dura: DURACAO_DO_ACORDE, volume: 0.6 / notas.length }));
 
 const teclas = (rotulo: string, notas: number[], sons: SomDaBatida[]): Quadro => ({ rotulo, desenho: { tipo: 'teclas', notas: [...new Set(notas)].sort((a, b) => a - b) }, sons });
+const doAcorde = ({ nome, notas }: { nome: string; notas: number[] }): Quadro => {
+  const dedos = dedosNasTeclas(notas);
+  return { ...teclas(nome, notas, juntas(notas)), ...(dedos && { maos: { dedos, explica: NUMERO_NA_TECLA } }) };
+};
 const noBraco = (rotulo: string, afinacao: number[], tocadas: Posicao[], sons: SomDaBatida[]): Quadro => ({
   rotulo, sons, onde: tocadas.map(({ corda, casa }) => ({ corda, casa })),
   desenho: { tipo: 'braco', afinacao, posicoes: tocadas.filter((p, i) => tocadas.findIndex((x) => x.corda === p.corda && x.casa === p.casa) === i).map(({ corda, casa }) => ({ corda, casa })) },
@@ -50,12 +58,15 @@ function compassosDiferentes(ex: ExercicioDeGolpes): Quadro[] {
 
 function doExercicio(ex: Exercicio): Quadro[] {
   switch (ex.tipo) {
-    case 'notas': return [teclas('As notas', ex.notas, umaPorVez(ex.notas))];
+    case 'notas': {
+      const naMao = dedosDasNotas(ex.notas);
+      return [{ ...teclas('As notas', ex.notas, umaPorVez(ex.notas)), ...(naMao && { maos: { dedos: naMao.dedos, explica: fraseDaMao(naMao) } }) }];
+    }
     // De memória, mostrar as notas antes entregaria o exercício.
     case 'cantar': return ex.referencia === 'nenhuma' ? [] : [teclas('As notas', ex.notas, umaPorVez(ex.notas))];
     case 'ritmo': return [teclas('A nota', [ex.nota], umaPorVez([ex.nota]))];
-    case 'acorde': return [teclas(ex.nome, ex.notas, juntas(ex.notas))];
-    case 'progressao': case 'acompanhar': return ex.acordes.map((a) => teclas(a.nome, a.notas, juntas(a.notas)));
+    case 'acorde': return [doAcorde(ex)];
+    case 'progressao': case 'acompanhar': return ex.acordes.map(doAcorde);
     case 'afinar': return [noBraco('As cordas soltas', ex.afinacao, ex.afinacao.map((_, i) => ({ corda: ex.afinacao.length - i, casa: 0 })), umaPorVez(ex.afinacao))];
     case 'cordas': return [noBraco('No braço', ex.afinacao, ex.notas, umaPorVez(ex.notas.map((n) => notaDaCorda(ex.afinacao, n.corda, n.casa))))];
     case 'cifras': return ex.acordes.map(({ nome, casas }) => {
@@ -96,19 +107,15 @@ export function quadrosDaAula(exercicios: Exercicio[]): Quadro[] {
   });
 }
 
-/** Um acorde: não há ordem para mostrar. */
-export const soaJunto = ({ sons }: Quadro) => !sons.some((s) => s.em > 0);
-
 export interface Momento { /** Segundos a partir do começo do som. */ em: number; notas?: number[]; posicoes?: Posicao[]; passo?: number }
 
 /** O que acende enquanto soa. Vazio quando tudo soa junto e o desenho já mostra tudo. */
-export function momentosDe(quadro: Quadro): Momento[] {
-  const { desenho: d, sons, onde } = quadro;
+export function momentosDe({ desenho: d, sons, onde }: Quadro): Momento[] {
   if (d.tipo === 'grade') {
     const m = medidaDoExercicio(d.ex);
     return Array.from({ length: m.passosPorCompasso }, (_, passo) => ({ em: (passo * 60) / d.ex.bpm / m.passosPorTempo, passo }));
   }
-  if (soaJunto(quadro)) return [];
+  if (!sons.some((s) => s.em > 0)) return [];
   if (d.tipo === 'braco') return sons.map(({ em }, i) => ({ em, posicoes: [onde![i]!] }));
   return sons.flatMap((s) => ('nota' in s ? [{ em: s.em, notas: [s.nota] }] : []));
 }
