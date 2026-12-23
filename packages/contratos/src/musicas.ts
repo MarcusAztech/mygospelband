@@ -277,12 +277,23 @@ export const ItemRepertorio = z.object({
   canta: z.object({ id: z.uuid(), nome: z.string() }).nullable().optional(),
   /** Combinado só para este repertório: "começa só com voz", "emenda na próxima". O que vale sempre fica na versão. */
   recado: z.string().nullable().optional(),
+  /** Número do hino no Cantor Cristão. Só vem quando a música tem. */
+  hino: z.number().int().optional(),
 });
 export type ItemRepertorio = z.infer<typeof ItemRepertorio>;
 
 /** Página do repertório para o músico de fora, que abre sem conta. Nulo sem repertório ou depois que o link venceu. */
 export const LinkConvidado = z.object({ url: z.string().nullable() });
 export type LinkConvidado = z.infer<typeof LinkConvidado>;
+
+const HINO_NA_ORIGEM = /cantor crist[ãa]o,?\s*(?:n[ºo°.]*\s*)?(\d{1,3})(?!\d)/iu;
+
+/** Número do hino no Cantor Cristão, lido da origem da música ("Cantor Cristão nº 15"). */
+export function numeroNoHinario(origemDeclarada: string): number | null {
+  const n = Number(HINO_NA_ORIGEM.exec(origemDeclarada)?.[1]);
+  return n > 0 ? n : null;
+}
+export const nomeNoHinario = (numero: number) => `Cantor Cristão nº ${numero}`;
 
 /** Onde dá para ouvir, do que abre sem conta para o que pede. Cifra e outros sites ficam só no app. */
 const PARA_OUVIR: ServicoMusica[] = ['youtube', 'youtube_music', 'spotify'];
@@ -292,7 +303,7 @@ export function linhasDoRepertorio(repertorio: ItemRepertorio[]): string[] {
   return [...repertorio].sort((a, b) => a.ordem - b.ordem).flatMap((m, i) => {
     const v = m.versao;
     const tom = m.tom ?? v?.tom;
-    const linha = `${i + 1}. ${m.titulo}${tom ? ` (${tom})` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`;
+    const linha = `${i + 1}. ${m.titulo}${tom ? ` (${tom})` : ''}${m.hino ? ` · ${nomeNoHinario(m.hino)}` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`;
     const recado = m.recado ? [`    📝 ${m.recado}`] : [];
     if (!v) return [linha, ...recado];
     const ouvir = PARA_OUVIR.map((s) => v.links.find((l) => l.servico === s)).find((l) => !!l);
