@@ -41,6 +41,8 @@ export type ParteDaBatida = { rotulo: string; batida: Batida };
 export function partesDaBatida(b: Batida): ParteDaBatida[] {
   const inteira = { rotulo: 'Inteira', batida: b };
   const parte = (rotulo: string, quando: string, golpes: Batida['golpes'], tempos = b.tempos) => ({ rotulo, batida: { ...b, quando, golpes, tempos } });
+  // Dois compassos são uma levada comprida, sem virada para treinar à parte.
+  if (ultimoCompasso(b) === 1) return [];
   if (ultimoCompasso(b) > 0) {
     const t = TEMPOS_DO_COMPASSO[b.compasso];
     const compasso = (n: number) => b.golpes.filter((g) => g.tempo >= n * t && g.tempo < (n + 1) * t).map((g) => ({ ...g, tempo: g.tempo - n * t }));

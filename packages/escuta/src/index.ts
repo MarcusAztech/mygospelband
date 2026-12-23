@@ -1,5 +1,6 @@
 export * from './acordes.js';
 export * from './analisar.js';
+export { acharBateria, type PecaDaBateria, type Toque } from './bateria.js';
 export * from './cifra.js';
 export { HERTZ } from './cqt.js';
 export type { Nota } from './notas.js';
