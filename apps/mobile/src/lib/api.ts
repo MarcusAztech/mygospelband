@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, DenunciaFeita, ListaConversas, ListaDenuncias, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -431,6 +431,8 @@ export const api = {
   },
   mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto }, token }),
+  minhasMencoes: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
   buscarNaConversa: (token: string, igrejaId: string, ministerioId: string, q: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/busca?q=${encodeURIComponent(q)}`, BuscaConversa, { token }),
   fixarMensagem: (token: string, igrejaId: string, ministerioId: string, mensagemId: string | null) =>

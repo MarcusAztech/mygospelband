@@ -102,3 +102,38 @@ export function partesDaBusca(texto: string, termo: string): { texto: string; ac
 }
 // Tira acento letra por letra, sem mudar o tamanho do texto (os índices batem com o original).
 const semAcento = (s: string) => Array.from(s, (c) => { const b = c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return b.length === 1 ? b : c; }).join('');
+
+const normal = (s: string) => semAcento(s.toLowerCase());
+/** Os "@nome" do texto, já sem o @ (só letras; para no espaço ou na pontuação). */
+export function arrobasDoTexto(texto: string): string[] {
+  return Array.from(texto.matchAll(/(^|[^\p{L}\p{N}_])@([\p{L}]{2,30})/gu), (m) => normal(m[2]!));
+}
+/**
+ * Quem o texto menciona: "@Ana" chama quem tem o primeiro nome Ana (se houver duas Anas, as duas);
+ * "@todos" chama todo mundo da lista (só quando `podeTodos`: a liderança). Sem diferenciar maiúscula nem acento.
+ */
+export function mencionados<P extends { id: string; nome: string }>(texto: string, pessoas: P[], o: { podeTodos?: boolean } = {}): P[] {
+  const arrobas = new Set(arrobasDoTexto(texto));
+  if (!arrobas.size) return [];
+  if (o.podeTodos && arrobas.has('todos')) return pessoas;
+  return pessoas.filter((p) => arrobas.has(normal(p.nome.trim().split(/\s+/)[0] ?? '')));
+}
+/** O texto em pedaços, marcando os "@nome" para o app destacar. */
+export function partesComArroba(texto: string): { texto: string; arroba: boolean }[] {
+  const partes: { texto: string; arroba: boolean }[] = [];
+  let i = 0;
+  for (const m of texto.matchAll(/(^|[^\p{L}\p{N}_])(@[\p{L}]{2,30})/gu)) {
+    const ini = m.index! + m[1]!.length;
+    if (ini > i) partes.push({ texto: texto.slice(i, ini), arroba: false });
+    partes.push({ texto: m[2]!, arroba: true });
+    i = ini + m[2]!.length;
+  }
+  if (i < texto.length) partes.push({ texto: texto.slice(i), arroba: false });
+  return partes;
+}
+
+/** Mensagens recentes (30 dias) que mencionam a pessoa, nas conversas que ela pode abrir. */
+export const MencaoConversa = z.object({ ministerioId: z.uuid(), ministerio: z.string(), mensagem: MensagemConversa });
+export type MencaoConversa = z.infer<typeof MencaoConversa>;
+export const ListaMencoes = z.object({ itens: z.array(MencaoConversa) });
+export type ListaMencoes = z.infer<typeof ListaMencoes>;

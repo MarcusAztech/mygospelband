@@ -1,14 +1,14 @@
 import {
-  AvisoDaConversa, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
+  AvisoDaConversa, arrobasDoTexto, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { conversaDenuncias, conversaMensagens, conversaSilenciados, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
+import { conversaDenuncias, conversaMensagens, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, podeConversar, umaMensagem } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, umaMensagem } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -36,6 +36,22 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     return { itens: await comContexto(app.banco, ctx, (tx) => listarConversas(tx)) };
+  });
+
+  app.get('/igrejas/:igrejaId/eu/mencoes', {
+    schema: {
+      summary: 'Mensagens que chamaram você por @nome',
+      description: 'Dos últimos 30 dias, nas conversas que você pode abrir, as mais novas primeiro (até 30). "@todos" conta quando veio da liderança.',
+      tags: ['ministério'], operationId: 'minhasMencoes', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: ListaMencoes, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, async (tx) => {
+      const [u] = await tx.select({ nome: usuarios.nome }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId));
+      return { itens: await minhasMencoes(tx, { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel), nome: u?.nome ?? '' }) };
+    });
   });
 
   app.get('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {
@@ -129,7 +145,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {
     schema: {
       summary: 'Mandar mensagem na conversa do ministério',
-      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa).',
+      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança) é avisado sempre, mesmo com o aviso desta conversa desligado.',
       tags: ['ministério'], operationId: 'mandarMensagem', security: seguranca,
       params: ParamMinisterio, body: EnviarMensagem, response: { 201: MensagemConversa, 401: Erro, 404: Erro },
     },
@@ -152,13 +168,29 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       // Quem silenciou esta pessoa também não quer o aviso dela.
       const calados = para.length ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
       const [min] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
-      return { mensagem: (await umaMensagem(tx, m!.id, eu))!, para: para.filter((id) => !calados.includes(id)), ministerio: min?.nome ?? 'Ministério' };
+      // "@nome" avisa a pessoa mesmo com o aviso da conversa desligado e dentro dos 2 minutos (quem silenciou o autor, não).
+      const chamados = arrobasDoTexto(req.body.texto).length
+        ? mencionados(req.body.texto, await quemLeAConversa(tx, req.params.ministerioId), { podeTodos: eu.lideranca }).map((p) => p.id) : [];
+      const caladosMencao = chamados.length ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
+      const mencionadosIds = chamados.filter((id) => id !== ctx.usuarioId && !caladosMencao.includes(id));
+      return {
+        mensagem: (await umaMensagem(tx, m!.id, eu))!, ministerio: min?.nome ?? 'Ministério', mencionados: mencionadosIds,
+        para: para.filter((id) => !calados.includes(id) && !mencionadosIds.includes(id)),
+      };
     });
     if (!r) return res.code(404).send(naoEncontrada);
+    const texto = req.body.texto.replace(/\s+/g, ' ');
+    const curto = texto.length > 120 ? `${texto.slice(0, 117)}…` : texto;
+    const autor = r.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém';
+    if (opcoes.push && r.mencionados.length) {
+      void opcoes.push.avisar(r.mencionados, {
+        titulo: `${autor} chamou você no ${r.ministerio}`, corpo: curto,
+        url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `conversa-mencao-${r.mensagem.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da menção não saiu'));
+    }
     if (opcoes.push && r.para.length) {
-      const texto = req.body.texto.replace(/\s+/g, ' ');
       void opcoes.push.avisar(r.para, {
-        titulo: r.ministerio, corpo: `${r.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém'}: ${texto.length > 120 ? `${texto.slice(0, 117)}…` : texto}`,
+        titulo: r.ministerio, corpo: `${autor}: ${curto}`,
         url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `conversa-${req.params.ministerioId}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da conversa não saiu'));
     }

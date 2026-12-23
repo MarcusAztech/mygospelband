@@ -98,7 +98,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, minhasMencoes, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -903,6 +903,21 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
     const fixada = r.fixada ? { quem: r.fixada.autor?.nome ?? null, texto: r.fixada.texto, quando: r.fixada.criadoEm } : null;
     return resposta({ fixada, itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+  });
+
+  servidor.registerTool('mencoes_minhas_ver', {
+    title: 'Mensagens que me chamaram por @nome',
+    description: 'Dos últimos 30 dias, nas conversas dos ministérios que a conta pode abrir, as mensagens que chamaram a pessoa por "@nome" (ou "@todos" vindo da liderança), as mais novas primeiro. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+      const { rows } = await tx.execute<{ nome: string }>(sql`SELECT nome FROM usuarios WHERE id = ${usuarioId}`);
+      return minhasMencoes(tx, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel), nome: rows[0]?.nome ?? '' });
+    });
+    return resposta({ itens: itens.map((i) => ({ ministerio: i.ministerio, ministerioId: i.ministerioId, quem: i.mensagem.autor?.nome ?? null, texto: i.mensagem.texto, quando: i.mensagem.criadoEm })) });
   });
 
   servidor.registerTool('conversa_buscar', {
