@@ -27,7 +27,7 @@ async function abrir(arquivo: Blob): Promise<Float32Array[]> {
 }
 
 /**
- * Quem ouve a música, num trabalhador à parte para a tela não travar. O áudio fica no aparelho (ADR 0009).
+ * Quem ouve a música, num trabalhador à parte para a tela não travar. O áudio fica no aparelho (ADR 0011).
  * Um por tela: `fechar` devolve a memória.
  */
 export function criarOuvinte(aoAndar: (etapa: Etapa, feito: number) => void) {
