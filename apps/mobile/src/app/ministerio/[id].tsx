@@ -32,13 +32,15 @@ import { SugestoesDoMinisterio } from '@/lib/ministerio/sugestoes';
 import { OracaoDoMinisterio } from '@/lib/ministerio/oracao';
 import { MetasDoMinisterio } from '@/lib/ministerio/metas';
 import { EquipamentosDoMinisterio } from '@/lib/ministerio/equipamentos';
+import { abaInicial, abasDoMinisterio, type AbaMinisterio } from '@/lib/ministerio/abas';
+import { pressionado } from '@/lib/acessivel';
 
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
 const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
 
 /** Um ministério: o palco com os músicos, o cadastro e a lista de escalas. */
 export default function TelaMinisterio() {
-  const { id, igrejaId, pedir } = useLocalSearchParams<{ id: string; igrejaId: string; pedir?: string }>();
+  const { id, igrejaId, pedir, aba: abaPedida } = useLocalSearchParams<{ id: string; igrejaId: string; pedir?: string; aba?: string }>();
   const router = useRouter();
   const { token } = useSessao();
   const cliente = useQueryClient();
@@ -53,6 +55,8 @@ export default function TelaMinisterio() {
   const lider = papel === 'lider' || papel === 'admin';
   const [movendo, setMovendo] = useState<string | null>(null);
   const meuId = eu.data?.usuario.id;
+  const [abaEscolhida, setAba] = useState<AbaMinisterio | null>(null);
+  const aba = abaEscolhida ?? abaInicial(pedir === '1' ? 'pessoas' : abaPedida, lider);
 
   return (
     <Tela>
@@ -65,20 +69,6 @@ export default function TelaMinisterio() {
 
           {m.boasVindas && mostrarBoasVindas(m.membros.find((p) => p.usuarioId === meuId)?.desde, new Date()) && (
             <Cartao titulo={`Boas-vindas ao ${m.nome}! 🎉`}><Texto>{m.boasVindas}</Texto></Cartao>
-          )}
-          {(m.links?.length ?? 0) > 0 && (
-            <Cartao titulo="Links do ministério">
-              {m.links!.map((l) => (
-                <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={`Abrir ${l.titulo}`} onPress={() => void Linking.openURL(l.url)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, minHeight: 44 }}>
-                  <Text style={{ fontSize: 20 }}>{iconeDoLink(l.url)}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={estilos.link}>{l.titulo}</Text>
-                    <Texto suave>{new URL(l.url).hostname.replace(/^www\./, '')}</Texto>
-                  </View>
-                </Pressable>
-              ))}
-            </Cartao>
           )}
           <Cartao titulo={m.nome} acao={lider ? (
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId, id } })}>
@@ -95,6 +85,16 @@ export default function TelaMinisterio() {
             <Info rotulo="Nível dos músicos" valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
           </Cartao>
 
+          <View style={estilos.abas} accessibilityRole="tablist">
+            {abasDoMinisterio(lider).map((a) => (
+              <Pressable key={a.aba} accessibilityRole="tab" aria-selected={aba === a.aba} {...pressionado(aba === a.aba)} onPress={() => setAba(a.aba)}
+                style={[estilos.aba, aba === a.aba && estilos.abaAtiva]}>
+                <Text style={[estilos.abaTexto, aba === a.aba && estilos.abaTextoAtivo]}>{a.rotulo}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {aba === 'pessoas' && <>
           <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} ministerioNome={m.nome} token={token!}
             podeConversar={!!(lider || (meuId && m.membros.some((p) => p.usuarioId === meuId)))} />
 
@@ -141,6 +141,8 @@ export default function TelaMinisterio() {
             )}
           </Cartao>
 
+          </>}
+          {aba === 'juntos' && <>
           {igrejaId && token && (lider || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
             <RecadosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} lider={lider} />
           )}
@@ -148,22 +150,41 @@ export default function TelaMinisterio() {
             <EnquetesDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
           )}
           {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
-            <MetasDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
-          )}
-          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
-            <EquipamentosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
-          )}
-          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
             <SugestoesDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
           )}
           {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
             <OracaoDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
           )}
+          </>}
+          {aba === 'recursos' && <>
+          {(m.links?.length ?? 0) > 0 && (
+            <Cartao titulo="Links do ministério">
+              {m.links!.map((l) => (
+                <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={`Abrir ${l.titulo}`} onPress={() => void Linking.openURL(l.url)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, minHeight: 44 }}>
+                  <Text style={{ fontSize: 20 }}>{iconeDoLink(l.url)}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={estilos.link}>{l.titulo}</Text>
+                    <Texto suave>{new URL(l.url).hostname.replace(/^www\./, '')}</Texto>
+                  </View>
+                </Pressable>
+              ))}
+            </Cartao>
+          )}
+          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
+            <MetasDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
+          )}
+          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
+            <EquipamentosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
+          )}
+          </>}
+          {aba === 'cuidar' && lider && <>
           {lider && igrejaId && token && <CuidarDaEquipe ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <PausasDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <IndicadoresDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <CoberturaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
-          {igrejaId && token && <EscalaFixaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} lider={lider} membros={m.membros} />}
+          </>}
+          {aba === 'escalas' && <>
           <Cartao titulo="Escalas">
             {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
             {cultos.data?.itens.length === 0 && <Texto suave>{lider ? 'Nenhuma escala marcada. Cria a próxima aqui embaixo.' : 'Nenhuma escala marcada nos próximos 60 dias.'}</Texto>}
@@ -182,6 +203,8 @@ export default function TelaMinisterio() {
             {lider && m && cultos.data && <FaltaCriar encontros={encontrosSemCulto(m.encontros, cultos.data.itens, new Date())} />}
             {lider && m && <MontarMes igrejaId={igrejaId} ministerioId={id} token={token!} encontros={m.encontros.length} />}
           </Cartao>
+          {igrejaId && token && <EscalaFixaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} lider={lider} membros={m.membros} />}
+          </>}
         </>
       )}
     </Tela>
@@ -319,6 +342,11 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
 }
 
 const estilos = StyleSheet.create({
+  abas: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  aba: { minHeight: 44, paddingHorizontal: espaco.m, borderRadius: raio.pilula, justifyContent: 'center', backgroundColor: cores.cartao },
+  abaAtiva: { backgroundColor: cores.primaria },
+  abaTexto: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.primariaTexto },
+  abaTextoAtivo: { color: cores.sobrePrimaria },
   montar: { gap: espaco.p, padding: espaco.m, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
   opcoes: { flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' },
   opcao: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: raio.pilula, backgroundColor: cores.primariaClara },

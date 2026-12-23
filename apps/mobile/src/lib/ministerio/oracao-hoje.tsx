@@ -22,7 +22,7 @@ export function OracaoNoHoje({ igrejaId, token }: { igrejaId: string; token: str
       {itens.map((p) => (
         <View key={p.id} style={estilos.item}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Pedido de ${p.autor.nome.split(' ')[0]} no ${p.ministerio}. Abrir o ministério`}
-            onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: p.ministerioId, igrejaId } })} style={{ gap: 2 }}>
+            onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: p.ministerioId, igrejaId, aba: 'juntos' } })} style={{ gap: 2 }}>
             <Text style={estilos.quem}>{`${p.autor.nome.split(' ')[0]} no ${p.ministerio}`}</Text>
             <Text style={estilos.texto} numberOfLines={3}>{p.texto}</Text>
           </Pressable>

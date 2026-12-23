@@ -118,7 +118,7 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
     if (opcoes.push && r.quem.length) {
       void opcoes.push.avisar(r.quem, {
         titulo: `🔧 ${r.equipamento.nome} com defeito (${r.ministerio})`, corpo: r.equipamento.nota ?? 'Toque para ver.',
-        url: `/ministerio/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `equipamento-${r.equipamento.id}`,
+        url: `/ministerio/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}&aba=recursos`, etiqueta: `equipamento-${r.equipamento.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do defeito não saiu'));
     }
     return r.equipamento;
