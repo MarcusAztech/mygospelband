@@ -28,6 +28,7 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
   const qual = trechoEm(a.partes, tocador.agora);
   const compasso = trechoEm(a.compassos, tocador.agora);
   const nomeDaNota = useMemo(() => nomeNaMusica(a), [a]);
+  const comNome = useMemo(() => a.acordes.flatMap(({ nome, em }) => (nome ? [{ nome, em }] : [])), [a.acordes]);
   const { ir } = tocador;
   const tocarDe = useMemo(() => (em: number) => ir(em), [ir]);
   return (
@@ -68,7 +69,7 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
       {a.solos === null ? null : a.solos.length === 0
         ? <Cartao titulo="Solos"><Texto>Não achei solo nesta gravação.</Texto></Cartao>
         : a.solos.map((s) => (
-          <SoloNoInstrumento key={s.em} notas={s.notas} nome={nomeDaNota} titulo={`Solo de ${minutos(s.em)} a ${minutos(s.ate)}`} aoOuvirOriginal={ir} />
+          <SoloNoInstrumento key={s.em} notas={s.notas} acordes={comNome} nome={nomeDaNota} titulo={`Solo de ${minutos(s.em)} a ${minutos(s.ate)}`} aoOuvirOriginal={ir} />
         ))}
     </>
   );
