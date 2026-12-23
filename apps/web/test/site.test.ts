@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { PLANOS, reais } from '@mgb/contratos';
+import { PLANO_INDIVIDUAL, PLANOS, reais } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { BASE, montar } from '../src/html.js';
 import { PAGINAS } from '../src/paginas.js';
@@ -31,7 +31,9 @@ describe('site de apresentação', () => {
 
   it('a página de planos mostra o preço que a cobrança usa', () => {
     const html = paginas.find((p) => p.caminho === 'planos')!.html;
-    for (const p of PLANOS) expect(html).toContain(`${p.nome}<`);
-    for (const p of PLANOS) expect(html).toContain(reais(p.centavos));
+    for (const p of [PLANO_INDIVIDUAL, ...PLANOS]) {
+      expect(html).toContain(`${p.nome}<`);
+      expect(html).toContain(reais(p.centavos));
+    }
   });
 });

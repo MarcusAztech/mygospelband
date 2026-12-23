@@ -70,6 +70,7 @@ function Confirmar({ token }: { token: string }) {
       {igrejasApagadas.length > 0 && (
         <Aviso>{`Só você participa de ${lista(igrejasApagadas)}. Com a conta, saem também as músicas, os cultos e tudo que está lá. Se houver assinatura, ela é cancelada na hora.`}</Aviso>
       )}
+      {previa.data.assinaturaPropria && <Aviso>A sua assinatura do plano Individual é cancelada na hora.</Aviso>}
       <Rotulo>{`Digite ${eu.data.usuario.email} para confirmar`}</Rotulo>
       <Campo accessibilityLabel="Seu e-mail, para confirmar" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" autoCorrect={false} />
       {excluir.isError && <Aviso>{excluir.error.message}</Aviso>}

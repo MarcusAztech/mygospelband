@@ -39,7 +39,7 @@ import { CobrancaEscala, EscalaPublicada } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
 import { MesPreenchido } from '@mgb/contratos';
 import { Cheguei, DefinirPresenca } from '@mgb/contratos';
-import { PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlano } from '@mgb/contratos';
+import { MeuPlano, PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlanoIgreja } from '@mgb/contratos';
 import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
 
@@ -559,8 +559,12 @@ export const api = {
   agenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { token }),
   novoLinkAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'POST', token }),
   desligarAgenda: (token: string) => pedir('/v1/eu/agenda', LinkAgenda, { metodo: 'DELETE', token }),
+  meuPlano: (token: string) => pedir('/v1/eu/assinatura', MeuPlano, { token }),
+  assinarIndividual: (token: string) => pedir('/v1/eu/assinatura', PaginaDePagamento, { metodo: 'POST', token }),
+  meuPortal: (token: string, acao: AbrirPortal['acao']) => pedir('/v1/eu/assinatura/portal', PaginaDePagamento, { metodo: 'POST', corpo: { acao }, token }),
+  conferirMeuPlano: (token: string) => pedir('/v1/eu/assinatura/conferir', MeuPlano, { metodo: 'POST', token }),
   assinatura: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/assinatura`, PlanoDaIgreja, { token }),
-  assinarPlano: (token: string, igrejaId: string, plano: IdPlano) =>
+  assinarPlano: (token: string, igrejaId: string, plano: IdPlanoIgreja) =>
     pedir(`/v1/igrejas/${igrejaId}/assinatura`, PaginaDePagamento, { metodo: 'POST', corpo: { plano }, token }),
   portalAssinatura: (token: string, igrejaId: string, acao: AbrirPortal['acao']) =>
     pedir(`/v1/igrejas/${igrejaId}/assinatura/portal`, PaginaDePagamento, { metodo: 'POST', corpo: { acao }, token }),

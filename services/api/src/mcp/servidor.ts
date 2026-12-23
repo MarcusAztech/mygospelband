@@ -102,7 +102,7 @@ import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { meuHistoricoEscala } from '../servicos/meu-historico.js';
 import { limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 import { descreverDiaFixo, fraseDasTarefas, soPublicado } from '@mgb/contratos';
-import { planoDaIgreja } from '../servicos/cobranca.js';
+import { meuPlano, planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
@@ -835,6 +835,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     }
     return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => planoDaIgreja(tx, igrejaId, cobranca)));
   });
+
+  servidor.registerTool('meu_plano_ver', {
+    title: 'Ver o meu plano Individual',
+    description: 'Preço do plano Individual, a assinatura da própria pessoa (situação, próxima cobrança) e a igreja dela que já assina, se houver. Não contrata nem cancela. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await meuPlano(banco, usuarioId, cobranca)));
 
   servidor.registerTool('convidados_listar', {
     title: 'Ver quem de fora já tocou na igreja',

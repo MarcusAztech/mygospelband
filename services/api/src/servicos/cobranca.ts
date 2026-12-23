@@ -1,17 +1,28 @@
-import { buscarPlano, PLANOS, reais, type PlanoDaIgreja } from '@mgb/contratos';
+import { buscarPlano, PLANO_INDIVIDUAL, PLANOS, reais, type Assinatura, type MeuPlano, type PlanoDaIgreja } from '@mgb/contratos';
 import { eq, sql } from 'drizzle-orm';
 import type { Mensagem } from '../auth/email.js';
 import { comContexto, type Banco, type Contexto, type Transacao } from '../db/cliente.js';
-import { assinaturas, igrejas, membros, ministerios, usuarios } from '../db/esquema/index.js';
+import { assinaturas, assinaturasPessoais, igrejas, membros, ministerios, usuarios } from '../db/esquema/index.js';
 import { FUSO_AVISOS, type OpcoesAvisos } from './avisos.js';
 import type { Cobranca } from './cobranca-stripe.js';
 
-type Ctx = Required<Contexto>;
+/** Com a igreja, a assinatura é dela; só com a pessoa, é o plano Individual. */
+type Ctx = { usuarioId: string; igrejaId?: string };
+
+type LinhaDoStripe = Pick<typeof assinaturas.$inferSelect, 'plano' | 'centavos' | 'situacao' | 'proximaCobranca' | 'cancelaNoFim'>;
+
+/** Nulo quando o pagamento foi aberto e não terminou. */
+function lerLinha(a: LinhaDoStripe | undefined): Assinatura | null {
+  const plano = buscarPlano(a?.plano ?? '');
+  return a?.situacao && plano ? {
+    plano: plano.id, centavos: a.centavos ?? plano.centavos, situacao: a.situacao,
+    proximaCobranca: a.proximaCobranca?.toISOString() ?? null, cancelaNoFim: a.cancelaNoFim,
+  } : null;
+}
 
 /** Plano, uso e assinatura da igreja. Roda dentro de comContexto da igreja. */
 export async function planoDaIgreja(tx: Transacao, igrejaId: string, cobranca: Cobranca | null): Promise<PlanoDaIgreja> {
   const [a] = await tx.select().from(assinaturas).where(eq(assinaturas.igrejaId, igrejaId));
-  const plano = buscarPlano(a?.plano ?? '');
   return {
     ligada: cobranca !== null,
     teste: cobranca?.teste ?? false,
@@ -20,11 +31,17 @@ export async function planoDaIgreja(tx: Transacao, igrejaId: string, cobranca: C
       pessoas: await tx.$count(membros, eq(membros.igrejaId, igrejaId)),
       ministerios: await tx.$count(ministerios, eq(ministerios.igrejaId, igrejaId)),
     },
-    assinatura: a?.situacao && plano ? {
-      plano: plano.id, centavos: a.centavos ?? plano.centavos, situacao: a.situacao,
-      proximaCobranca: a.proximaCobranca?.toISOString() ?? null, cancelaNoFim: a.cancelaNoFim,
-    } : null,
+    assinatura: lerLinha(a),
   };
+}
+
+/** O plano Individual da pessoa logada. */
+export async function meuPlano(banco: Banco, usuarioId: string, cobranca: Cobranca | null): Promise<MeuPlano> {
+  return comContexto(banco, { usuarioId }, async (tx) => {
+    const [a] = await tx.select().from(assinaturasPessoais).where(eq(assinaturasPessoais.usuarioId, usuarioId));
+    const { rows } = await tx.execute<{ nome: string | null }>(sql`select mgb_igreja_que_cobre() as nome`);
+    return { ligada: cobranca !== null, teste: cobranca?.teste ?? false, plano: PLANO_INDIVIDUAL, igrejaQueCobre: rows[0]!.nome, assinatura: lerLinha(a) };
+  });
 }
 
 /**
@@ -36,32 +53,41 @@ export async function atualizarAssinatura(banco: Banco, cobranca: Cobranca, clie
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`assinatura:${clienteId}`}))`);
     const a = await cobranca.assinaturaDe(clienteId);
     if (!a) return;
-    await tx.execute(sql`select mgb_assinatura_gravar(${clienteId}, ${a.id}, ${a.plano}, ${a.centavos}, ${a.situacao},
-      ${a.proximaCobranca?.toISOString() ?? null}::timestamptz, ${a.cancelaNoFim})`);
+    const dados = sql`${clienteId}, ${a.id}, ${a.plano}, ${a.centavos}, ${a.situacao}, ${a.proximaCobranca?.toISOString() ?? null}::timestamptz, ${a.cancelaNoFim}`;
+    const { rows } = await tx.execute<{ achou: boolean }>(sql`select mgb_assinatura_gravar(${dados}) as achou`);
+    if (!rows[0]!.achou) await tx.execute(sql`select mgb_assinatura_pessoal_gravar(${dados})`);
   });
 }
 
-const clienteDa = async (banco: Banco, ctx: Contexto & { igrejaId: string }) => comContexto(banco, ctx, async (tx) =>
-  (await tx.select({ cliente: assinaturas.stripeCliente, assinatura: assinaturas.stripeAssinatura, situacao: assinaturas.situacao })
-    .from(assinaturas).where(eq(assinaturas.igrejaId, ctx.igrejaId)))[0] ?? null);
+const clienteDe = async (banco: Banco, ctx: Contexto) => comContexto(banco, ctx, async (tx) => {
+  const [linha] = ctx.igrejaId
+    ? await tx.select().from(assinaturas).where(eq(assinaturas.igrejaId, ctx.igrejaId))
+    : await tx.select().from(assinaturasPessoais).where(eq(assinaturasPessoais.usuarioId, ctx.usuarioId!));
+  return linha ? { cliente: linha.stripeCliente, assinatura: linha.stripeAssinatura, situacao: linha.situacao } : null;
+});
 
-/** Cliente da igreja no Stripe, com a situação conferida agora. Nulo quando a igreja nunca abriu um pagamento. */
+/** O cliente no Stripe, com a situação conferida agora. Nulo quando nunca abriu um pagamento. */
 export async function conferirAssinatura(banco: Banco, cobranca: Cobranca, ctx: Ctx) {
-  const antes = await clienteDa(banco, ctx);
+  const antes = await clienteDe(banco, ctx);
   if (!antes) return null;
   await atualizarAssinatura(banco, cobranca, antes.cliente);
-  return clienteDa(banco, ctx);
+  return clienteDe(banco, ctx);
 }
 
-/** O cliente da igreja no Stripe, criado na primeira vez. Quem está contratando vira o responsável. */
+/** O cliente no Stripe, criado na primeira vez. Na igreja, quem está contratando vira o responsável. */
 export async function garantirCliente(banco: Banco, cobranca: Cobranca, ctx: Ctx, existente?: string): Promise<string> {
   let cliente = existente;
   if (!cliente) {
-    const [dados] = await comContexto(banco, ctx, (tx) => tx.select({ nome: igrejas.nome, email: usuarios.email })
-      .from(igrejas).innerJoin(usuarios, eq(usuarios.id, ctx.usuarioId)).where(eq(igrejas.id, ctx.igrejaId)));
-    cliente = await cobranca.criarCliente({ igrejaId: ctx.igrejaId, ...dados! });
+    const { igrejaId, usuarioId } = ctx;
+    const dados = await comContexto(banco, ctx, async (tx) => {
+      const [eu] = await tx.select({ nome: usuarios.nome, email: usuarios.email }).from(usuarios).where(eq(usuarios.id, usuarioId));
+      const [igreja] = igrejaId ? await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, igrejaId)) : [];
+      return { ...eu!, ...igreja };
+    });
+    cliente = await cobranca.criarCliente({ quem: igrejaId ? { igrejaId } : { usuarioId }, ...dados });
   }
-  const { rows } = await comContexto(banco, ctx, (tx) => tx.execute<{ cliente: string }>(sql`select mgb_assinatura_cliente(${cliente}) as cliente`));
+  const { rows } = await comContexto(banco, ctx, (tx) => tx.execute<{ cliente: string }>(ctx.igrejaId
+    ? sql`select mgb_assinatura_cliente(${cliente}) as cliente` : sql`select mgb_assinatura_pessoal_cliente(${cliente}) as cliente`));
   return rows[0]!.cliente;
 }
 
@@ -69,45 +95,53 @@ export async function garantirCliente(banco: Banco, cobranca: Cobranca, ctx: Ctx
  * Cancela na hora a assinatura da igreja no Stripe; chame antes de apagar a igreja. Lança erro se não conseguir,
  * inclusive quando a cobrança foi desligada com a assinatura ainda valendo: nesse caso, não apague.
  */
-export async function encerrarAssinaturaDaIgreja(banco: Banco, cobranca: Cobranca | null, igrejaId: string): Promise<void> {
-  const a = await clienteDa(banco, { igrejaId });
+export const encerrarAssinaturaDaIgreja = (banco: Banco, cobranca: Cobranca | null, igrejaId: string) => encerrar(banco, cobranca, { igrejaId });
+
+/** O mesmo para o plano Individual, antes de apagar a conta. */
+export const encerrarAssinaturaPessoal = (banco: Banco, cobranca: Cobranca | null, usuarioId: string) => encerrar(banco, cobranca, { usuarioId });
+
+async function encerrar(banco: Banco, cobranca: Cobranca | null, ctx: Contexto): Promise<void> {
+  const a = await clienteDe(banco, ctx);
   if (!a) return;
   if (!cobranca) {
     if (!a.situacao || a.situacao === 'encerrada') return;
-    throw new Error('A igreja tem assinatura e a cobrança está desligada neste servidor.');
+    throw new Error('Há uma assinatura valendo e a cobrança está desligada neste servidor.');
   }
   await cobranca.encerrar(a.cliente);
   await atualizarAssinatura(banco, cobranca, a.cliente);
 }
 
-interface Renovacao { igreja_id: string; igreja: string; email: string; nome: string; plano: string; centavos: number; proxima_cobranca: Date | string }
+/** Sem igreja, é o plano Individual da própria pessoa. */
+interface Renovacao { igreja_id?: string; igreja?: string; email: string; nome: string; plano: string; centavos: number; proxima_cobranca: Date | string }
 
 export function mensagemDaRenovacao(r: Renovacao, urlPublica: string, teste: boolean): Mensagem {
   const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO_AVISOS, day: 'numeric', month: 'long' }).format(new Date(r.proxima_cobranca));
   const plano = buscarPlano(r.plano)?.nome ?? r.plano;
   return {
     para: r.email,
-    assunto: `${teste ? '[Teste] ' : ''}A assinatura da ${r.igreja} renova em ${dia}`,
+    assunto: `${teste ? '[Teste] ' : ''}${r.igreja ? `A assinatura da ${r.igreja}` : `O seu plano ${plano}`} renova em ${dia}`,
     texto: [
       `Oi, ${r.nome.split(' ')[0]}!`, '',
-      `O plano ${plano} da ${r.igreja} renova em ${dia}, por ${reais(r.centavos)}.`,
+      `${r.igreja ? `O plano ${plano} da ${r.igreja}` : `O seu plano ${plano}`} renova em ${dia}, por ${reais(r.centavos)}.`,
       ...(teste ? ['Esta assinatura é de teste: nenhum valor vai ser cobrado.'] : []), '',
-      'Para trocar de plano, mudar a forma de pagamento ou cancelar antes disso:',
-      `${urlPublica.replace(/\/$/, '')}/plano?igrejaId=${r.igreja_id}`, '',
-      `—\nMyGospelBand · ${r.igreja}`,
+      `Para ${r.igreja ? 'trocar de plano, ' : ''}mudar a forma de pagamento ou cancelar antes disso:`,
+      `${urlPublica.replace(/\/$/, '')}${r.igreja ? `/plano?igrejaId=${r.igreja_id}` : '/meu-plano'}`, '',
+      `—\nMyGospelBand${r.igreja ? ` · ${r.igreja}` : ''}`,
     ].join('\n'),
   };
 }
 
 /** Avisa por e-mail quem contratou, até 7 dias antes de cada renovação e uma vez por cobrança. */
 export async function rodarAvisosDeRenovacao(banco: Banco, o: Pick<OpcoesAvisos, 'enviador' | 'urlPublica' | 'limite' | 'log'>, teste: boolean): Promise<number> {
-  const { rows } = await banco.execute<Renovacao & Record<string, unknown>>(sql`select * from mgb_renovacoes_reservar(${o.limite ?? 50})`);
+  const limite = o.limite ?? 50;
+  const { rows: deIgrejas } = await banco.execute<Renovacao & Record<string, unknown>>(sql`select * from mgb_renovacoes_reservar(${limite})`);
+  const { rows: dePessoas } = await banco.execute<Renovacao & { usuario_id: string } & Record<string, unknown>>(sql`select * from mgb_renovacoes_pessoais_reservar(${limite})`);
   let enviados = 0;
-  for (const r of rows) {
+  for (const r of [...deIgrejas, ...dePessoas]) {
     try {
       await o.enviador.enviar(mensagemDaRenovacao(r, o.urlPublica, teste));
       enviados++;
-    } catch (e) { o.log?.(`aviso de renovação da igreja ${r.igreja_id} falhou`, e); }
+    } catch (e) { o.log?.(`aviso de renovação de ${r.igreja_id ?? r.usuario_id} falhou`, e); }
   }
   return enviados;
 }

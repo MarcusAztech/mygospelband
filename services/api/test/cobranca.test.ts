@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { limitesDoPlano, passaDoPlano, PLANOS, reais, buscarPlano } from '@mgb/contratos';
+import { limitesDoPlano, passaDoPlano, PLANO_INDIVIDUAL, PLANOS, reais, buscarPlano } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import Stripe from 'stripe';
@@ -9,7 +9,7 @@ import { lerConfig } from '../src/config.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { encerrarAssinaturaDaIgreja, mensagemDaRenovacao, rodarAvisosDeRenovacao } from '../src/servicos/cobranca.js';
-import { AvisoInvalido, CobrancaStripe, lerAssinatura, PagamentoForaDoAr, type AssinaturaNoStripe, type Cobranca } from '../src/servicos/cobranca-stripe.js';
+import { AvisoInvalido, CobrancaStripe, lerAssinatura, PagamentoForaDoAr, type AssinaturaNoStripe, type Cobranca, type QuemAssina } from '../src/servicos/cobranca-stripe.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('planos', () => {
@@ -17,6 +17,7 @@ describe('planos', () => {
     expect(PLANOS.map((p) => [p.id, reais(p.centavos)])).toEqual([
       ['grupo', 'R$ 80'], ['essencial', 'R$ 150'], ['plus', 'R$ 300'], ['premium', 'R$ 600'], ['enterprise', 'R$ 1.050']]);
     expect(PLANOS.filter((p) => p.aberto).map((p) => p.id)).toEqual(['grupo', 'essencial']);
+    expect([PLANO_INDIVIDUAL.aberto, reais(PLANO_INDIVIDUAL.centavos), limitesDoPlano(PLANO_INDIVIDUAL)]).toEqual([true, 'R$ 20', '1 pessoa']);
     expect(reais(8050)).toBe('R$ 80,50');
   });
   it('dizem os limites e o que passa deles', () => {
@@ -79,13 +80,13 @@ describe('leitura do Stripe', () => {
 class CobrancaMemoria implements Cobranca {
   teste = true;
   assinaturas = new Map<string, AssinaturaNoStripe>();
-  clientes: { igrejaId: string; nome: string; email: string }[] = [];
+  clientes: { quem: QuemAssina; nome: string; email: string }[] = [];
   chamadas: string[] = [];
   fora = false;
   private bater() { if (this.fora) throw new PagamentoForaDoAr('segredo_interno'); }
-  async criarCliente(d: { igrejaId: string; nome: string; email: string }) { this.bater(); this.clientes.push(d); return `cus_${d.igrejaId}`; }
+  async criarCliente(d: { quem: QuemAssina; nome: string; email: string }) { this.bater(); this.clientes.push(d); return `cus_${'igrejaId' in d.quem ? d.quem.igrejaId : d.quem.usuarioId}`; }
   async abrirPagamento(d: { clienteId: string; plano: { id: string }; volta: string }) { this.bater(); this.chamadas.push(`pagar ${d.plano.id} ${d.volta}`); return 'https://checkout.stripe.com/x'; }
-  async abrirPortal(d: { cancelar?: string }) { this.bater(); this.chamadas.push(`portal ${d.cancelar ?? '-'}`); return 'https://billing.stripe.com/x'; }
+  async abrirPortal(d: { para: string; cancelar?: string }) { this.bater(); this.chamadas.push(`portal ${d.para} ${d.cancelar ?? '-'}`); return 'https://billing.stripe.com/x'; }
   async assinaturaDe(c: string) { this.bater(); return this.assinaturas.get(c) ?? null; }
   async encerrar(c: string) { this.bater(); const a = this.assinaturas.get(c); if (a) this.assinaturas.set(c, { ...a, situacao: 'encerrada' }); }
   clienteDoAviso(corpo: Buffer, assinatura: string) { if (assinatura !== 'certa') throw new AvisoInvalido(); return (JSON.parse(corpo.toString()) as { cliente: string | null }).cliente; }
@@ -157,7 +158,7 @@ describe.skipIf(!temBanco)('assinatura da igreja', () => {
     const r = await pedir(lider, 'POST', url(), { plano: 'essencial' });
     expect(r.json()).toEqual({ url: 'https://checkout.stripe.com/x' });
     expect(cobranca.chamadas).toEqual([`pagar essencial https://app.teste/plano?igrejaId=${igreja}`]);
-    expect(cobranca.clientes).toEqual([{ igrejaId: igreja, nome: `Cobrança ${rodada} ${n}`, email: `co-lider-${rodada}@exemplo.com` }]);
+    expect(cobranca.clientes).toEqual([{ quem: { igrejaId: igreja }, nome: `Cobrança ${rodada} ${n}`, email: `co-lider-${rodada}@exemplo.com` }]);
     expect((await pedir(lider, 'GET', url())).json().assinatura).toBeNull();
 
     // Desistiu e tentou de novo: usa o mesmo cliente.
@@ -194,7 +195,7 @@ describe.skipIf(!temBanco)('assinatura da igreja', () => {
     cobranca.chamadas = [];
     await pedir(lider, 'POST', url('/portal'), {});
     await pedir(lider, 'POST', url('/portal'), { acao: 'cancelar' });
-    expect(cobranca.chamadas).toEqual(['portal -', 'portal sub_1']);
+    expect(cobranca.chamadas).toEqual(['portal igreja -', 'portal igreja sub_1']);
     cobranca.assinaturas.set(cliente, ativa({ situacao: 'encerrada' }));
     expect((await pedir(lider, 'POST', url('/portal'), { acao: 'cancelar' })).statusCode).toBe(404);
     expect((await pedir(lider, 'POST', url('/portal'), {})).statusCode).toBe(200);
@@ -318,5 +319,116 @@ describe.skipIf(!temBanco)('assinatura da igreja', () => {
       expect((await pedir(lider, 'POST', url(resto), { plano: 'grupo' }, desligado)).json().erro).toBe('cobranca_desligada');
     }
     expect((await desligado.inject({ method: 'POST', url: '/v1/cobranca/aviso', headers: { 'content-type': 'application/json' }, payload: '{}' })).statusCode).toBe(404);
+  });
+
+  describe('plano Individual', () => {
+    let eu: string; let id: string; let email: string;
+    let k = 0;
+    // Uma pessoa nova por teste, sem igreja.
+    beforeEach(async () => {
+      email = `ind-${++k}-${rodada}@exemplo.com`;
+      eu = await logar(app, enviador, email);
+      id = (await pedir(eu, 'GET', '/eu')).json().usuario.id;
+      cliente = `cus_${id}`;
+    });
+    const individual = (o: Partial<AssinaturaNoStripe> = {}) => ativa({ plano: 'individual', centavos: 2000, ...o });
+    const assinar = async (a = individual()) => {
+      expect((await pedir(eu, 'POST', '/eu/assinatura')).statusCode).toBe(200);
+      cobranca.assinaturas.set(cliente, a);
+      expect((await avisar(cliente)).statusCode).toBe(200);
+    };
+    const ver = async () => (await pedir(eu, 'GET', '/eu/assinatura')).json();
+
+    it('assina, e só vale depois do aviso', async () => {
+      expect(await ver()).toMatchObject({ ligada: true, teste: true, plano: { id: 'individual', centavos: 2000 }, igrejaQueCobre: null, assinatura: null });
+      expect((await pedir(eu, 'POST', '/eu/assinatura')).json()).toEqual({ url: 'https://checkout.stripe.com/x' });
+      expect(cobranca.chamadas).toEqual(['pagar individual https://app.teste/meu-plano']);
+      expect(cobranca.clientes).toEqual([{ quem: { usuarioId: id }, nome: expect.any(String), email }]);
+      expect((await ver()).assinatura).toBeNull();
+      await assinar();
+      expect(cobranca.clientes).toHaveLength(1);
+      expect((await ver()).assinatura).toMatchObject({ plano: 'individual', centavos: 2000, situacao: 'ativa' });
+      expect((await pedir(eu, 'POST', '/eu/assinatura')).json().erro).toBe('ja_assina');
+      cobranca.assinaturas.set(cliente, individual({ situacao: 'processando' }));
+      expect((await pedir(eu, 'POST', '/eu/assinatura')).json().erro).toBe('pagamento_em_andamento');
+      cobranca.assinaturas.set(cliente, individual({ situacao: 'encerrada' }));
+      expect((await pedir(eu, 'POST', '/eu/assinatura/conferir')).json().assinatura.situacao).toBe('encerrada');
+      expect((await pedir(eu, 'POST', '/eu/assinatura')).statusCode).toBe(200);
+    });
+
+    it('portal da pessoa, separado do da igreja', async () => {
+      expect((await pedir(eu, 'POST', '/eu/assinatura/portal', {})).json().erro).toBe('sem_assinatura');
+      await assinar();
+      cobranca.chamadas = [];
+      await pedir(eu, 'POST', '/eu/assinatura/portal', {});
+      await pedir(eu, 'POST', '/eu/assinatura/portal', { acao: 'cancelar' });
+      expect(cobranca.chamadas).toEqual(['portal pessoa -', 'portal pessoa sub_1']);
+    });
+
+    it('a igreja não assina o Individual', async () => {
+      expect((await pedir(lider, 'POST', url(), { plano: 'individual' })).statusCode).toBe(400);
+    });
+
+    it('quem é de uma igreja que assina não paga duas vezes', async () => {
+      const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+      await pedir(eu, 'POST', '/convites/aceitar', { codigo });
+      expect((await ver()).igrejaQueCobre).toBeNull();
+      cliente = `cus_${igreja}`;
+      await contratar(ativa());
+      expect((await ver()).igrejaQueCobre).toBe(`Cobrança ${rodada} ${n}`);
+      expect((await pedir(eu, 'POST', '/eu/assinatura')).json().erro).toBe('igreja_ja_assina');
+      // A igreja marcou o cancelamento: a pessoa já pode garantir o seu.
+      cobranca.assinaturas.set(cliente, ativa({ cancelaNoFim: true }));
+      await avisar(cliente);
+      expect((await pedir(eu, 'POST', '/eu/assinatura')).statusCode).toBe(200);
+    });
+
+    it('outra pessoa não vê, e o app não grava direto', async () => {
+      await assinar();
+      expect((await pedir(fora, 'GET', '/eu/assinatura')).json().assinatura).toBeNull();
+      expect((await app.inject({ method: 'GET', url: '/v1/eu/assinatura' })).statusCode).toBe(401);
+      const visto = await banco.execute(sql`select usuario_id from assinaturas_pessoais`);
+      expect(visto.rows).toEqual([]);
+      await expect(banco.execute(sql`update assinaturas_pessoais set situacao = 'ativa'`)).rejects.toThrow();
+      await expect(banco.execute(sql`select mgb_assinatura_pessoal_cliente('cus_x')`)).rejects.toThrow();
+    });
+
+    it('avisa a pessoa antes de renovar, uma vez', async () => {
+      await assinar(individual({ proximaCobranca: daqui(5) }));
+      const rodar = async () => {
+        const e = new EnviadorMemoria();
+        await rodarAvisosDeRenovacao(banco, { enviador: e, urlPublica: 'https://app.teste', limite: 1000 }, true);
+        return e.mensagens.filter((m) => m.para === email);
+      };
+      const [m, ...resto] = await rodar();
+      expect(resto).toEqual([]);
+      expect(m!.assunto).toMatch(/^\[Teste\] O seu plano Individual renova em /);
+      expect(m!.texto).toContain('R$ 20');
+      expect(m!.texto).toContain('https://app.teste/meu-plano');
+      expect(m!.texto).not.toContain('undefined');
+      expect(await rodar()).toEqual([]);
+    });
+
+    it('excluir a conta cancela antes; se o Stripe falhar, nada é apagado', async () => {
+      await assinar();
+      const excluir = () => app.inject({ method: 'DELETE', url: '/v1/eu', headers: { authorization: `Bearer ${eu}` }, payload: { email } });
+      expect((await pedir(eu, 'GET', '/eu/exclusao')).json().assinaturaPropria).toBe(true);
+      cobranca.fora = true;
+      expect((await excluir()).statusCode).toBe(503);
+      expect((await pedir(eu, 'GET', '/eu')).statusCode).toBe(200);
+      cobranca.fora = false;
+      expect((await excluir()).statusCode).toBe(204);
+      expect(cobranca.assinaturas.get(cliente)!.situacao).toBe('encerrada');
+      expect(await dono('select 1 from assinaturas_pessoais where usuario_id = $1', [id])).toEqual([]);
+      // O aviso do cancelamento chega depois, sem a conta: não quebra.
+      expect((await avisar(cliente)).statusCode).toBe(200);
+    });
+
+    it('desligada: não abre nada', async () => {
+      expect((await pedir(eu, 'GET', '/eu/assinatura', undefined, desligado)).json()).toMatchObject({ ligada: false });
+      for (const resto of ['', '/portal', '/conferir']) {
+        expect((await pedir(eu, 'POST', `/eu/assinatura${resto}`, {}, desligado)).json().erro).toBe('cobranca_desligada');
+      }
+    });
   });
 });
