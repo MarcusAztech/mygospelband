@@ -1,5 +1,5 @@
 import type { InstrumentoEnsino, NivelOuvido, PerguntaDePalavra, RodadaPalavras, TermoDoDicionario } from '@mgb/contratos';
-import { DICIONARIO, textoSemAPalavra } from './dicionario.js';
+import { DICIONARIO, serveA, textoSemAPalavra } from './dicionario.js';
 import { sorteio, type Embaralhar } from './ouvido.js';
 
 /*
@@ -24,7 +24,7 @@ export function montarRodadaDePalavras(semente: number, nivel: NivelOuvido, { au
   const embaralhar = sorteio(semente);
   const feitas = new Set(aulasFeitas);
   const vistas = DICIONARIO.filter((t) => t.aulas.some((a) => feitas.has(a.id)));
-  const novas = DICIONARIO.filter((t) => !vistas.includes(t) && (!instrumentos.length || !t.aulas.length || t.aulas.some((a) => instrumentos.includes(a.instrumento))));
+  const novas = DICIONARIO.filter((t) => !vistas.includes(t) && serveA(t, instrumentos));
   const [dasAulas, daVez] = [embaralhar(vistas), embaralhar(novas)];
   // Se um dos lados não chega, o outro completa.
   const escolhidas = [...dasAulas.slice(0, DAS_AULAS), ...daVez, ...dasAulas.slice(DAS_AULAS)].slice(0, PERGUNTAS);

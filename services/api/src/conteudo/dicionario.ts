@@ -39,6 +39,8 @@ const ESCRITOS: Escrito[] = [
     { id: 'grave-e-agudo', termo: 'Grave e agudo', outros: ['Altura'], formas: ['grave', 'agudo', 'aguda'], texto: 'Grave é o som grosso, como o do baixo. Agudo é o som fino, como o de um apito. Não é o volume: dá para tocar um grave bem baixinho.', som: { legenda: 'Grave e depois agudo', passos: [[43], [79]] }, veja: ['oitava'] },
     { id: 'transpor', termo: 'Transpor', outros: ['Mudar o tom'], texto: 'Levar a música inteira para outro tom, andando a mesma distância em todas as notas e acordes. É o que se faz quando a música está alta ou baixa para quem canta.', veja: ['tom', 'capotraste', 'graus'] },
     { id: 'modulacao', termo: 'Modulação', outros: ['Subir o tom'], texto: 'Mudar de tom no meio da música. É comum subir um tom inteiro no último refrão. A banda precisa combinar antes em qual acorde vira.', som: { legenda: 'Dó, depois Lá, que prepara, e Ré', passos: [DO, [61, 64, 69], [62, 66, 69]] }, veja: ['tom', 'transpor'] },
+    { id: 'partitura', termo: 'Partitura', outros: ['Pentagrama', 'Pauta'], texto: 'A música escrita em cinco linhas. A altura do ponto diz a nota; o formato dele diz quanto tempo ela dura.', veja: ['clave', 'cifra'] },
+    { id: 'clave', termo: 'Clave', outros: ['Clave de Sol', 'Clave de Fá'], texto: 'O sinal no começo das cinco linhas, que diz qual nota mora em cada uma. A de Sol serve às notas agudas; a de Fá, às graves, como as do baixo e da mão esquerda do teclado.', veja: ['partitura', 'grave-e-agudo'] },
   ]),
   ...doTema('acordes', [
     { id: 'acorde', termo: 'Acorde', texto: 'Três ou mais notas que soam juntas. O de Dó maior é Dó, Mi e Sol.', som: { legenda: 'Dó, Mi, Sol e o acorde', passos: [[60], [64], [67], DO] }, veja: ['maior-e-menor', 'fundamental', 'cifra'] },
@@ -54,6 +56,9 @@ const ESCRITOS: Escrito[] = [
     { id: 'resolver', termo: 'Resolver', outros: ['Resolução'], texto: 'Sair de um acorde que deixa tensão e chegar em um que descansa. O V quase sempre quer voltar para o I.', som: { legenda: 'G7 e C', passos: [[55, 59, 62, 65], [55, 60, 64]] }, veja: ['graus', 'sus4'] },
     { id: 'acorde-com-setima', termo: 'Acorde com sétima', outros: ['Sétima'], formas: ['Em7'], texto: 'O acorde ganha mais uma nota, a sétima a partir da fundamental. G7 puxa para o Dó; Em7 deixa o Mi menor mais macio.', som: { legenda: 'Em e Em7', passos: [[52, 55, 59, 64], [52, 55, 59, 62]] }, veja: ['acorde', 'resolver'] },
     { id: 'arpejo', termo: 'Arpejo', texto: 'As notas do acorde tocadas uma de cada vez, e não juntas.', som: { legenda: 'Arpejo de Dó maior', passos: [[60], [64], [67], [72]] }, veja: ['acorde', 'dedilhado'] },
+    { id: 'harmonia', termo: 'Harmonia', outros: ['Harmonização'], texto: 'Os acordes que acompanham a melodia e o caminho que eles fazem. A mesma melodia muda de clima quando os acordes por baixo dela mudam.', veja: ['progressao', 'melodia', 'acorde'] },
+    { id: 'acorde-diminuto', termo: 'Acorde diminuto', outros: ['Diminuto'], so: ['teclado', 'violao', 'guitarra', 'baixo'], texto: 'Três notas bem juntas, com três meios tons entre uma e outra. Soa tenso e quer ir logo para outro acorde. Na cifra leva dim ou uma bolinha: Bdim, B°.', som: { legenda: 'Bdim e C', passos: [[59, 62, 65], DO] }, veja: ['resolver', 'maior-e-menor'] },
+    { id: 'acorde-com-nona', termo: 'Acorde com nona', outros: ['Nona', 'add9'], formas: ['Cadd9', 'C9'], so: ['teclado', 'violao', 'guitarra', 'baixo'], texto: 'O acorde comum com mais uma nota: a segunda da escala, uma oitava acima. Deixa o som mais aberto. Cadd9 é só isso. C9, no rigor, traz também a sétima, mas muita cifra escreve um pelo outro.', som: { legenda: 'C e Cadd9', passos: [DO, [...DO, 74]] }, veja: ['acorde-com-setima', 'acorde'] },
   ]),
   ...doTema('ritmo', [
     { id: 'pulso', termo: 'Pulso', texto: 'A marcação regular que faz a pessoa bater o pé. A banda inteira toca em cima dele, mesmo quando ninguém o toca.', veja: ['bpm', 'compasso', 'metronomo'] },
@@ -70,6 +75,9 @@ const ESCRITOS: Escrito[] = [
     { id: 'sincope', termo: 'Síncope', texto: 'Uma nota que começa em um lugar fraco e continua por cima do tempo forte. O corpo sente o tempo, mas a nota já tinha chegado.', veja: ['contratempo', 'groove'] },
     { id: 'groove', termo: 'Groove', outros: ['Balanço'], texto: 'O jeito de o ritmo andar e dar vontade de se mexer. Vem das notas, dos silêncios e de todos tocarem juntos.', veja: ['levada', 'pausa'] },
     { id: 'pausa', termo: 'Pausa', outros: ['Silêncio'], texto: 'O silêncio que faz parte da música e tem duração, como uma nota. Contar a pausa é tão importante quanto tocar.', veja: ['compasso', 'groove'] },
+    { id: 'tercina', termo: 'Tercina', outros: ['Quiáltera'], texto: 'Três notas iguais no espaço em que caberiam duas. Em uma batida do 4/4, são três toques em vez de duas colcheias.', veja: ['colcheia', 'seis-por-oito'] },
+    { id: 'anacruse', termo: 'Anacruse', outros: ['Levare'], texto: 'As notas que a melodia canta antes do primeiro tempo 1. Quem conta a entrada precisa deixar espaço para elas.', veja: ['compasso', 'tempo', 'melodia'] },
+    { id: 'meio-tempo', termo: 'Meio tempo', outros: ['Half time'], texto: 'A bateria passa a marcar a caixa só no 3, e a música parece andar na metade da velocidade. O metrônomo continua igual.', veja: ['levada', 'bpm', 'caixa'] },
   ]),
   ...doTema('instrumentos', [
     { id: 'casa', termo: 'Casa', so: CORDAS, texto: 'O espaço entre dois trastes no braço do violão, da guitarra ou do baixo. Cada casa à frente sobe meio tom.', veja: ['traste', 'corda-solta', 'meio-tom'] },
@@ -90,6 +98,12 @@ const ESCRITOS: Escrito[] = [
     { id: 'chimbal', termo: 'Chimbal', outros: ['Hi-hat'], texto: 'Dois pratos pequenos, um sobre o outro, que abrem e fecham com o pé. É o relógio da bateria. Muita gente chama de contratempo.', veja: ['levada', 'colcheia'] },
     { id: 'prato-de-ataque', termo: 'Prato de ataque', outros: ['Crash'], formas: ['prato'], so: ['bateria'], texto: 'O prato de som aberto e longo que avisa a entrada de uma parte nova, quase sempre no tempo 1.', veja: ['virada'] },
     { id: 'virada', termo: 'Virada', so: ['bateria'], texto: 'A passagem que a bateria faz para ligar uma parte à outra. Só dá certo se o próximo tempo 1 chegar na hora.', veja: ['prato-de-ataque', 'levada'] },
+    { id: 'ligado', termo: 'Ligado', outros: ['Hammer-on', 'Pull-off'], formas: ['ligados'], menos: ['aberta e ligada'], so: CORDAS, texto: 'Fazer a segunda nota só com a mão do braço, sem tocar a corda de novo: um dedo bate na casa ou sai dela puxando a corda.', veja: ['slide', 'casa'] },
+    { id: 'slide', termo: 'Slide', outros: ['Escorregar'], formas: ['deslize'], so: CORDAS, texto: 'Levar o dedo de uma casa até outra sem soltar a corda, para o som passear entre as duas notas.', veja: ['ligado', 'casa'] },
+    { id: 'bend', termo: 'Bend', outros: ['Puxar a corda'], so: ['guitarra', 'violao'], texto: 'Empurrar a corda para o lado com o dedo, até a nota subir. O ouvido é que diz quando ela chegou na altura certa.', veja: ['vibrato', 'slide', 'afinacao'] },
+    { id: 'nota-fantasma', termo: 'Nota fantasma', outros: ['Ghost note'], formas: ['notas fantasmas'], so: ['bateria', 'baixo'], texto: 'Um toque bem fraco, que quase não se ouve, mas faz o ritmo andar. Na bateria, costuma ser na caixa; no baixo, é a corda abafada.', veja: ['groove', 'caixa', 'abafar'] },
+    { id: 'rudimento', termo: 'Rudimento', outros: ['Paradiddle', 'Toque duplo'], so: ['bateria'], texto: 'Um exercício curto que diz qual mão bate em cada toque, como direita, esquerda, direita, direita. Treina as mãos para as viradas.', veja: ['virada', 'caixa'] },
+    { id: 'pedal-de-sustentacao', termo: 'Pedal de sustentação', outros: ['Sustain'], so: ['teclado'], texto: 'O que deixa as notas soando depois que a mão sai das teclas. Solte e pise de novo a cada troca de acorde, senão o som embola.', veja: ['acorde', 'fundo-musical'] },
   ]),
   ...doTema('voz', [
     { id: 'afinacao', termo: 'Afinação', outros: ['Afinar'], formas: ['afina', 'afine', 'afinado', 'desafinado', 'desafina'], texto: 'Acertar a altura exata da nota. O instrumento se afina antes de tocar; a voz se afina ouvindo, o tempo todo.', veja: ['grave-e-agudo'] },
@@ -100,6 +114,9 @@ const ESCRITOS: Escrito[] = [
     { id: 'naipes', termo: 'Naipes', outros: ['Soprano', 'Contralto', 'Tenor'], texto: 'Os grupos de voz, da mais aguda à mais grave: soprano, contralto, tenor e baixo. Cada um canta a sua linha.', veja: ['segunda-voz', 'extensao'] },
     { id: 'voz-de-cabeca', termo: 'Voz de cabeça', outros: ['Falsete'], texto: 'O jeito mais leve de cantar as notas agudas, que parece vibrar na cabeça e não no peito. O falsete é parecido, com mais ar.', veja: ['extensao', 'aquecimento'] },
     { id: 'aquecimento', termo: 'Aquecimento', formas: ['aquecer'], so: ['voz'], texto: 'Exercícios leves antes de cantar, começando no meio da voz. Dor ou rouquidão é sinal para parar.', veja: ['extensao'] },
+    { id: 'vibrato', termo: 'Vibrato', texto: 'A nota longa que balança de leve, um pouco acima e um pouco abaixo da altura certa. Aparece com a voz solta; não precisa forçar.', veja: ['afinacao', 'apoio'] },
+    { id: 'apoio', termo: 'Apoio', outros: ['Respiração'], formas: ['respira'], so: ['voz'], texto: 'Soltar o ar aos poucos enquanto canta, com a barriga e as costelas ajudando a segurar. É o que mantém a nota longa firme até o fim.', veja: ['aquecimento', 'vibrato'] },
+    { id: 'timbre', termo: 'Timbre', texto: 'A cor do som. É o que faz a gente saber se foi o violão ou o teclado que tocou, mesmo que a nota seja igual.', veja: ['grave-e-agudo', 'dinamica'] },
   ]),
   ...doTema('banda', [
     { id: 'estrofe', termo: 'Estrofe', outros: ['Verso'], texto: 'A parte que conta a história. A letra muda e a música se repete. A banda costuma tocar mais leve.', veja: ['refrao', 'ponte'] },
@@ -111,6 +128,11 @@ const ESCRITOS: Escrito[] = [
     { id: 'fundo-musical', termo: 'Fundo musical', outros: ['Pad'], formas: ['fundo para a oração'], texto: 'Acordes longos e baixinhos que seguram o ambiente na oração ou na palavra. Pad é o som de teclado contínuo mais usado para isso.', veja: ['dinamica'] },
     { id: 'faixa-guia', termo: 'Faixa guia', outros: ['Trilha de apoio', 'VS'], texto: 'Uma gravação que toca nos fones ou nas caixas junto com a banda, com clique e avisos ou com instrumentos que faltam.', veja: ['metronomo'] },
     { id: 'ministracao', termo: 'Ministração', outros: ['Momento espontâneo'], texto: 'O momento em que quem lidera ora ou canta fora do roteiro. A banda repete poucos acordes e espera o sinal.', veja: ['fundo-musical', 'dinamica'] },
+    { id: 'tag', termo: 'Tag', texto: 'A última frase da música, repetida para encerrar. Quem lidera avisa, e a banda repete os mesmos acordes até o sinal.', veja: ['refrao', 'vamp'] },
+    { id: 'vamp', termo: 'Vamp', texto: 'Um trecho curto, de poucos acordes, tocado em círculo enquanto alguém fala ou ora. Só acaba quando vem o sinal.', veja: ['ministracao', 'tag'] },
+    { id: 'repertorio', termo: 'Repertório', outros: ['Setlist'], texto: 'A lista das músicas do culto, na ordem e no tom em que vão ser tocadas.', veja: ['tom', 'introducao'] },
+    { id: 'passagem-de-som', termo: 'Passagem de som', outros: ['Soundcheck'], texto: 'Tocar antes do culto para acertar o volume de cada um. Um toca por vez e depois a banda inteira. Não é hora de ensaiar.', veja: ['retorno', 'dinamica'] },
+    { id: 'retorno', termo: 'Retorno', outros: ['Monitor', 'In-ear'], texto: 'O som que volta para quem toca, por uma caixa no chão ou por fones. Peça só o que você precisa para não se perder: o clique, a voz, o bumbo.', veja: ['passagem-de-som', 'faixa-guia'] },
   ]),
 ];
 
@@ -137,6 +159,15 @@ export const DICIONARIO: TermoDoDicionario[] = ESCRITOS.map((e) => {
   const { id, termo, tema, texto, outros = [], som = null, veja = [] } = e;
   return { id, termo, outros, tema, texto, som, veja, aulas: aulasQueUsam(e) };
 });
+
+const SO = new Map(ESCRITOS.map((e) => [e.id, e.so]));
+
+/** Se a palavra interessa a quem toca algum destes instrumentos. A que não está em aula nenhuma e não diz de quem é serve a todos. */
+export function serveA(t: TermoDoDicionario, instrumentos: InstrumentoEnsino[]): boolean {
+  if (!instrumentos.length) return true;
+  const deQuem = t.aulas.length ? t.aulas.map((a) => a.instrumento) : SO.get(t.id);
+  return !deQuem || deQuem.some((i) => instrumentos.includes(i));
+}
 
 /** A explicação com uma lacuna no lugar da própria palavra, para perguntar qual é. */
 export function textoSemAPalavra(id: string): string {
