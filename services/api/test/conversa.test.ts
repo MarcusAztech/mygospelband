@@ -453,6 +453,17 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     await expect(comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
       tx.insert(conversaVotos).values({ igrejaId: igreja, mensagemId: m.id, usuarioId: biaId, opcao: 4 }))).rejects.toThrow();
 
+    // Lembrar quem não votou: só quem fez a enquete ou a liderança, 1 vez a cada 12 h.
+    const lembrar = (t: string, id = m.id) => pedir(t, 'POST', `/igrejas/${igreja}/conversa/${id}/enquete/lembrar`);
+    expect((await lembrar(bia)).statusCode).toBe(403);
+    expect((await lembrar(caio)).statusCode).toBe(404);
+    const antesPush = push.enviados.length;
+    expect((await lembrar(ana)).json()).toEqual({ avisados: 1 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.slice(antesPush).some((x) => x.carga.titulo === '📊 Falta o seu voto no Banda da noite')).toBe(true);
+    expect((await lembrar(ana)).statusCode).toBe(429);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.some((i: { frase: string }) => /de votar numa enquete do Banda da noite/.test(i.frase))).toBe(true);
+
     // Encerrar: quem fez a enquete ou a liderança; encerrada, ninguém vota nem tira o voto.
     const encerrar = (t: string, encerrada: boolean, id = m.id) => pedir(t, 'PATCH', `/igrejas/${igreja}/conversa/${id}/enquete`, { encerrada });
     expect(daAna.enquete.podeEncerrar).toBe(true);
@@ -475,6 +486,7 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await encerrar(lider, false)).json().encerrada).toBe(false);
     expect((await voto(bia, [0])).statusCode).toBe(200);
     expect((await encerrar(lider, true, multi.id)).json().encerrada).toBe(true);
+    expect((await lembrar(lider, multi.id)).statusCode).toBe(409);
 
     await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
     expect((await voto(bia, [0])).statusCode).toBe(404);

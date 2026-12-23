@@ -2,11 +2,11 @@ import {
   EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, Votar,
   AvisoDaConversa, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
-import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+import { auditoria, conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe } from '../servicos/conversa.js';
@@ -326,6 +326,51 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     if (r === 'nao_encontrada') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Enquete não encontrada.' });
     if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem fez a enquete ou a liderança pode encerrar.' });
     return r;
+  });
+
+  app.post('/igrejas/:igrejaId/conversa/:mensagemId/enquete/lembrar', {
+    schema: {
+      summary: 'Lembrar quem ainda não votou numa enquete da conversa',
+      description: 'Quem fez a enquete ou a liderança. Manda um aviso no celular para quem é do ministério e ainda não votou (menos quem pede e quem silenciou quem pede). '
+        + 'Devolve quantas pessoas foram lembradas. Um lembrete por enquete a cada 12 horas; enquete encerrada não lembra.',
+      tags: ['ministério'], operationId: 'lembrarEnquete', security: seguranca,
+      params: ParamMensagem, response: { 200: z.object({ avisados: z.number().int() }), 401: Erro, 403: Erro, 404: Erro, 409: Erro, 429: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const { mensagemId } = req.params;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [msg] = await tx.select({ ministerioId: conversaMensagens.ministerioId, texto: conversaMensagens.texto, apagadaEm: conversaMensagens.apagadaEm, nome: ministerios.nome })
+        .from(conversaMensagens).innerJoin(ministerios, eq(ministerios.id, conversaMensagens.ministerioId)).where(eq(conversaMensagens.id, mensagemId));
+      const e = (await enquetesDe(tx, [mensagemId], ctx.usuarioId)).get(mensagemId);
+      if (!msg || msg.apagadaEm || !e) return 'nao_encontrada' as const;
+      if (!e.podeEncerrar) return 'proibido' as const;
+      if (e.encerrada) return 'encerrada' as const;
+      const [recente] = await tx.select({ id: auditoria.id }).from(auditoria).where(and(eq(auditoria.acao, 'lembrar'),
+        eq(auditoria.entidade, 'conversa_enquetes'), eq(auditoria.entidadeId, mensagemId), gte(auditoria.criadoEm, new Date(Date.now() - 12 * 3_600_000)))).limit(1);
+      if (recente) return 'cedo' as const;
+      const { rows } = await tx.execute<{ id: string }>(sql`
+        SELECT DISTINCT m.usuario_id AS id FROM ministerio_membros mm JOIN membros m ON m.id = mm.membro_id
+        WHERE mm.ministerio_id = ${msg.ministerioId} AND m.usuario_id <> ${ctx.usuarioId}
+          AND NOT EXISTS (SELECT 1 FROM conversa_votos v WHERE v.mensagem_id = ${mensagemId} AND v.usuario_id = m.usuario_id)
+          AND m.usuario_id NOT IN (SELECT q FROM mgb_quem_me_silenciou() AS q)`);
+      const ids = rows.map((x) => x.id);
+      if (ids.length) await auditar(tx, ctx, 'lembrar', 'conversa_enquetes', mensagemId, { avisados: ids.length, ministerio: msg.nome });
+      return { ids, ministerioId: msg.ministerioId, ministerio: msg.nome, texto: msg.texto ?? '' };
+    });
+    if (r === 'nao_encontrada') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Enquete não encontrada.' });
+    if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem fez a enquete ou a liderança pode lembrar.' });
+    if (r === 'encerrada') return res.code(409).send({ erro: 'encerrada', mensagem: 'Essa enquete já foi encerrada.' });
+    if (r === 'cedo') return res.code(429).send({ erro: 'lembrado_agora', mensagem: 'Você já lembrou desta enquete há pouco. Dá para lembrar de novo daqui a 12 horas.' });
+    if (opcoes.push && r.ids.length) {
+      const texto = r.texto.replace(/\s+/g, ' ');
+      void opcoes.push.avisar(r.ids, {
+        titulo: `📊 Falta o seu voto no ${r.ministerio}`, corpo: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto,
+        url: `/conversa/${r.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `enquete-${mensagemId}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'lembrete da enquete não saiu'));
+    }
+    return { avisados: r.ids.length };
   });
 
   app.post('/igrejas/:igrejaId/conversa/:mensagemId/reacao', {
