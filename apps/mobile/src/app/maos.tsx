@@ -6,6 +6,8 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { EscolherSubida, useVoltas } from '@/lib/ensino/acompanhamento';
 import { useCanhoto } from '@/lib/ensino/canhoto';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
+import { baquetasNoRudimento } from '@/lib/ensino/em-3d/baquetas';
+import { Baquetas3D } from '@/lib/ensino/em-3d/bateria-3d';
 import { maosDe, RUDIMENTOS, sonsDoRudimento } from '@/lib/ensino/rudimentos';
 import { audio } from '@/lib/ensino/som';
 import { BotaoDeAquecer, useAquecimento } from '@/lib/ensino/usar-aquecimento';
@@ -55,6 +57,8 @@ export default function TelaMaos() {
       </Cartao>
       <Cartao titulo={r.nome}>
         <Texto>{r.explica}</Texto>
+        <Baquetas3D naCaixa pose={baquetasNoRudimento(maos, r.acentos, toque)} vez={`${vez?.compasso} ${toque}`} diz={`As duas mãos na caixa: ${r.nome}.`}
+          nota="D é a mão direita e E é a esquerda. A baqueta que sobe mais prepara o toque forte.">{null}</Baquetas3D>
         <View style={{ gap: espaco.p }}>
           {Array.from({ length: r.tempos }, (_, t) => {
             const doTempo = maos.slice(t * porTempo, (t + 1) * porTempo);

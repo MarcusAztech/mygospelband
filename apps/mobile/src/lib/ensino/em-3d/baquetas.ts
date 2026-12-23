@@ -7,7 +7,12 @@ import type { Mao } from '../rudimentos';
 
 export type Levada = Extract<Exercicio, { tipo: 'levada' }>;
 /** `peca` nula: a mão descansa, porque não toca nada neste exercício. */
-export interface Baqueta { peca: PecaBateria | null; bate: boolean }
+export interface Baqueta {
+  peca: PecaBateria | null;
+  bate: boolean;
+  /** Onde a baqueta espera o próximo toque: alta para o forte, baixa para o fraco. Sem isto, no meio. */
+  altura?: 'alta' | 'baixa';
+}
 /** Mão nula: há mais de um jeito comum de dividir, e o desenho não escolhe. */
 export interface PoseNaBateria { D: Baqueta | null; E: Baqueta | null; pe: boolean; acesas: PecaBateria[] }
 
@@ -25,6 +30,17 @@ export function baquetasNoPasso(ex: Levada, compasso: number, passo: number | nu
     return { peca: vez?.peca ?? null, bate: passo !== null && vez?.em === aqui };
   };
   return { D: daMao('D'), E: daMao('E'), pe: acesas.includes('bumbo'), acesas };
+}
+
+/** Exercício de mão: tudo na caixa. A altura vem do próximo toque de cada mão, que é o que faz o acento soar. */
+export function baquetasNoRudimento(maos: Mao[], acentos: number[], passo: number | null): PoseNaBateria {
+  const daMao = (mao: Mao): Baqueta => {
+    const bate = passo !== null && maos[passo] === mao;
+    const comeco = passo === null ? 0 : passo + 1;
+    const proximo = maos.map((_, i) => (comeco + i) % maos.length).find((i) => maos[i] === mao);
+    return { peca: 'caixa', bate, altura: proximo !== undefined && acentos.includes(proximo) ? 'alta' : 'baixa' };
+  };
+  return { D: daMao('D'), E: daMao('E'), pe: false, acesas: passo === null ? [] : ['caixa'] };
 }
 
 const COM: Record<string, string> = { D: 'com a direita', E: 'com a esquerda', 'D e E': 'com as duas mãos', 'pé': 'com o pé' };
