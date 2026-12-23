@@ -1,4 +1,4 @@
-import { Erro, ListaSugestoesMinisterio, MandarSugestao, MarcarSugestao, SugestaoMandada } from '@mgb/contratos';
+import { Erro, ListaSugestoesMinisterio, MandarSugestao, MarcarSugestao, SugestaoMandada, SugestoesNovas } from '@mgb/contratos';
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { membros, ministerioSugestoes, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { cuidaDasSugestoes, listarSugestoes } from '../servicos/sugestoes-ministerio.js';
+import { cuidaDasSugestoes, listarSugestoes, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -17,6 +17,19 @@ const naoAchou = { erro: 'nao_encontrado', mensagem: 'Ministério não encontrad
 /** Caixinha de sugestões do ministério: quem é dele manda (com nome ou anônimo); a liderança lê e marca como lida. */
 export const rotasSugestoesMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
+
+  app.get('/igrejas/:igrejaId/sugestoes-novas', {
+    schema: {
+      summary: 'Sugestões não lidas nos ministérios que eu lidero',
+      description: 'Para o Hoje: cada ministério (de que a pessoa é liderança, da igreja ou do ministério) com sugestões não lidas na caixinha. Para as outras pessoas, vem vazio.',
+      tags: ['ministério'], operationId: 'sugestoesNovas', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: SugestoesNovas, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => sugestoesNovas(tx));
+  });
 
   app.get('/igrejas/:igrejaId/ministerios/:ministerioId/sugestoes', {
     schema: {

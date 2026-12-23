@@ -162,6 +162,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'semana_resumo_ver',
       'substitutos_sugerir',
       'sugestoes_ministerio_ver',
+      'sugestoes_novas_ver',
       'tarefas_do_culto_ver',
       'telao_imagens_listar',
       'tom_rodada_ver',

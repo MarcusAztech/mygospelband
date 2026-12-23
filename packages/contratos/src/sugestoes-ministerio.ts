@@ -33,3 +33,9 @@ export type SugestaoMandada = z.infer<typeof SugestaoMandada>;
 
 export const MarcarSugestao = z.object({ lida: z.boolean() });
 export type MarcarSugestao = z.infer<typeof MarcarSugestao>;
+
+/** Para o Hoje da liderança: ministérios com sugestões não lidas na caixinha. */
+export const SugestoesNovas = z.object({
+  itens: z.array(z.object({ ministerioId: z.uuid(), ministerio: z.string(), naoLidas: z.number().int() })),
+});
+export type SugestoesNovas = z.infer<typeof SugestoesNovas>;
