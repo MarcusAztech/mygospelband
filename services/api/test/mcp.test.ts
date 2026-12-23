@@ -196,6 +196,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     const r = await cliente.callTool({ name: 'semana_resumo_ver', arguments: { igrejaId: c.igrejaA } });
     expect(r.isError).toBeFalsy();
     expect((r.structuredContent as { dados: { enquetesPoucoVotadas: string[] } }).dados.enquetesPoucoVotadas).toEqual([]);
+    expect((r.structuredContent as { dados: { sugestoesNaoLidas: string[] } }).dados.sugestoesNaoLidas).toEqual([]);
     await cliente.close();
   });
 
