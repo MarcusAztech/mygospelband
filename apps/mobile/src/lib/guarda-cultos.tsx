@@ -55,7 +55,7 @@ export function GuardaCultos() {
       return guardadas;
     },
   });
-  // O estudo: o plano do dia, as próximas aulas das trilhas da pessoa, o treino das músicas dos cultos em que ela está escalada, os treinos rápidos e o que ela já praticou.
+  // O estudo: o plano do dia, as próximas aulas das trilhas da pessoa, o treino das músicas dos cultos em que ela está escalada, os treinos rápidos, a revisão e o que ela já praticou.
   useQuery({
     queryKey: ['guardar-estudo', token], enabled: !!token && Platform.OS === 'web', staleTime: 6 * HORA, refetchInterval: 6 * HORA, retry: false,
     queryFn: async () => {
@@ -73,7 +73,7 @@ export function GuardaCultos() {
         }
       }
       const mes = hojeEmBrasilia(agora).slice(0, 7);
-      pedidos.push(() => api.mesDePratica(token!, mes), () => api.mesDePratica(token!, mesAoLado(mes, -1)), () => api.conquistas(token!), () => api.evolucaoDosTreinos(token!));
+      pedidos.push(() => api.mesDePratica(token!, mes), () => api.mesDePratica(token!, mesAoLado(mes, -1)), () => api.revisaoRapida(token!), () => api.conquistas(token!), () => api.evolucaoDosTreinos(token!));
       // Por último: aulas e músicas do culto importam mais, e são muitos.
       pedidos.push(() => api.dicionario(), () => api.minhaVoz(token!), ...rapidosParaAdiantar(rapidos.itens).map((pedir) => () => pedir(token!)));
       // De três em três; o que falhar fica para a próxima, sem segurar o resto.

@@ -34,6 +34,17 @@ describe('fila de notas', () => {
     expect([guardadas(m), fila.quantas()]).toEqual([[], 0]);
   });
 
+  it('diz de quais aulas são as notas que esperam, e a lista só troca quando a fila muda', async () => {
+    const { m, fila } = montar(semRede);
+    await fila.enviarOuGuardar('t', 'aula', ['baixo-1-2'], { nota: 80 });
+    await fila.enviarOuGuardar('t', 'livre', [], { tipo: 'graus', nota: 60 });
+    expect(fila.aulasEsperando()).toEqual(['baixo-1-2']);
+    expect(fila.aulasEsperando()).toBe(fila.aulasEsperando());
+    m.aoEnviar = () => ({});
+    await fila.enviarTudo('t');
+    expect(fila.aulasEsperando()).toEqual([]);
+  });
+
   it('sem internet, guarda; quando volta, envia a mesma nota com o mesmo código e a hora de quando foi feita', async () => {
     const { m, fila } = montar(semRede);
     expect(await fila.enviarOuGuardar('t', 'livre', [], { tipo: 'graus', nota: 60 })).toBeNull();

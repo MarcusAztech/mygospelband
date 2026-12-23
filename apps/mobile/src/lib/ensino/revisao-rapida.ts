@@ -1,6 +1,16 @@
 import { NOTA_PARA_CONCLUIR, type InstrumentoEnsino, type RevisaoRapida } from '@mgb/contratos';
 import { INSTRUMENTOS_ENSINO } from './instrumentos';
 
+const MINIMO = 3; // o mesmo do servidor
+
+/** Tira as aulas cuja nota ainda espera no aparelho: para o servidor, elas continuam vencidas. */
+export function semAsJaRevistas(revisao: RevisaoRapida, esperando: string[]): RevisaoRapida {
+  const itens = revisao.itens.filter((i) => !esperando.includes(i.aulaId));
+  if (itens.length === revisao.itens.length) return revisao;
+  if (itens.length < MINIMO) return { instrumento: null, minutos: 0, itens: [] };
+  return { ...revisao, itens, minutos: Math.round((revisao.minutos * itens.length) / revisao.itens.length) };
+}
+
 /** Nulo quando não há o bastante para rever. */
 export function conviteDaRevisao({ itens, minutos }: Pick<RevisaoRapida, 'itens' | 'minutos'>): string | null {
   const primeira = itens[0];
