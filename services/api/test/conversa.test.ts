@@ -368,6 +368,9 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     await new Promise((ok) => setTimeout(ok, 50));
     const aviso = push.enviados.slice(antes).find((e) => e.endpoint.endsWith(`cv-${rodada}`));
     expect(aviso?.carga.titulo).toMatch(/chamou você no Banda da noite/);
+    const daBia = (await pedir(bia, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens.map((x: { mensagem: { texto: string } }) => x.mensagem.texto);
+    expect(daBia).toContain('@escala cheguem 18h para passar o som');
+    expect(daBia).not.toContain('@escala alguém tem a cifra?');
     await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
   });
 });

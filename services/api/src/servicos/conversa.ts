@@ -1,4 +1,4 @@
-import { type Denuncia, juntarReacoes, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
+import { chamaAEscala, type Denuncia, juntarReacoes, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -101,10 +101,14 @@ export async function quemLeAConversa(tx: Transacao, ministerioId: string) {
 
 /** As mensagens dos últimos 30 dias que chamam a pessoa por "@nome" (ou "@todos" vindo da liderança) ou respondem a uma mensagem dela, as mais novas primeiro. */
 export async function minhasMencoes(tx: Transacao, eu: { usuarioId: string; lideranca: boolean; nome: string }, limite = 30): Promise<MencaoConversa[]> {
-  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; autor_lider: boolean; r_minha: boolean }>(sql`
+  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; autor_lider: boolean; r_minha: boolean; na_escala: boolean }>(sql`
     SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor, c.ministerio_id, mi.nome AS ministerio,
       EXISTS (SELECT 1 FROM membros ma WHERE ma.igreja_id = c.igreja_id AND ma.usuario_id = c.autor_id AND ma.papel IN ('lider', 'admin')) AS autor_lider,
-      EXISTS (SELECT 1 FROM conversa_mensagens om WHERE om.id = c.resposta_a_id AND om.autor_id = ${eu.usuarioId}) AS r_minha
+      EXISTS (SELECT 1 FROM conversa_mensagens om WHERE om.id = c.resposta_a_id AND om.autor_id = ${eu.usuarioId}) AS r_minha,
+      EXISTS (SELECT 1 FROM escalas e JOIN membros me ON me.id = e.membro_id
+        WHERE me.usuario_id = ${eu.usuarioId} AND NOT e.rascunho AND e.confirmacao <> 'recusado'
+          AND e.culto_id = (SELECT cu.id FROM cultos cu WHERE cu.ministerio_id = c.ministerio_id AND cu.data >= c.criado_em - interval '3 hours'
+            AND cu.data < c.criado_em + interval '14 days' ORDER BY cu.data LIMIT 1)) AS na_escala
     FROM conversa_mensagens c JOIN ministerios mi ON mi.id = c.ministerio_id LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
     WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL
       AND (c.texto LIKE '%@%' OR EXISTS (SELECT 1 FROM conversa_mensagens om WHERE om.id = c.resposta_a_id AND om.autor_id = ${eu.usuarioId}))
@@ -112,7 +116,7 @@ export async function minhasMencoes(tx: Transacao, eu: { usuarioId: string; lide
     ORDER BY c.id DESC LIMIT 300`);
   const alvo = [{ id: eu.usuarioId, nome: eu.nome }];
   return rows.flatMap((l) => {
-    const tipo = mencionados(l.texto, alvo, { podeTodos: l.autor_lider }).length > 0 ? 'mencao' as const
+    const tipo = mencionados(l.texto, alvo, { podeTodos: l.autor_lider }).length > 0 || (l.autor_lider && l.na_escala && chamaAEscala(l.texto)) ? 'mencao' as const
       : l.resposta_a_id && l.r_minha ? 'resposta' as const : null;
     return tipo ? [{ ministerioId: l.ministerio_id, ministerio: l.ministerio, mensagem: montar(l, eu), tipo }] : [];
   }).slice(0, limite);
