@@ -13,6 +13,7 @@ import { CuidarDaEquipe } from '@/lib/ministerio/cuidado';
 import { IndicadoresDoMinisterio } from '@/lib/ministerio/indicadores';
 import { CoberturaDoMinisterio } from '@/lib/ministerio/cobertura';
 import { EscalaFixaDoMinisterio } from '@/lib/ministerio/escala-fixa';
+import { MoverPessoa } from '@/lib/ministerio/mover';
 import { ChamarGente, PedirParaEntrar, SairDoMinisterio } from '@/lib/ministerio/pedidos';
 import { coresDosMinisterios, DIAS, FUNCAO_DO_INSTRUMENTO, NOMES_NIVEL } from '@/lib/ministerio/cores';
 import { PublicarRascunho } from '@/lib/ministerio/rascunho';
@@ -41,6 +42,7 @@ export default function TelaMinisterio() {
   const m = posicao >= 0 ? ministerios.data!.itens[posicao] : undefined;
   const papel = eu.data?.igrejas.find((i) => i.id === igrejaId)?.papel;
   const lider = papel === 'lider' || papel === 'admin';
+  const [movendo, setMovendo] = useState<string | null>(null);
   const meuId = eu.data?.usuario.id;
 
   return (
@@ -73,7 +75,10 @@ export default function TelaMinisterio() {
           <Cartao titulo={`Quem toca (${m.membros.length})`}>
             {m.membros.length === 0 && <Texto suave>Ninguém ainda.</Texto>}
             {m.membros.map((p) => (
-              <View key={p.membroId} style={estilos.linha}>
+              <View key={p.membroId}>
+              <Pressable style={estilos.linha} disabled={!lider} accessibilityRole={lider ? 'button' : undefined}
+                aria-expanded={lider ? movendo === p.membroId : undefined} accessibilityHint={lider ? 'Toque para passar para outro ministério' : undefined}
+                onPress={() => setMovendo(movendo === p.membroId ? null : p.membroId)}>
                 <Avatar nome={p.nome} pixel={p.avatar} tamanho={36} />
                 <View style={{ flex: 1 }}>
                   <Texto forte>{p.nome}</Texto>
@@ -86,6 +91,11 @@ export default function TelaMinisterio() {
                     </View>
                   ))}
                 </View>
+              </Pressable>
+              {lider && movendo === p.membroId && igrejaId && token && (
+                <MoverPessoa igrejaId={igrejaId} token={token} de={m.id} membroId={p.membroId} nome={p.nome}
+                  outros={ministerios.data!.itens.filter((o) => o.id !== m.id)} fechar={() => setMovendo(null)} />
+              )}
               </View>
             ))}
             {meuId && !m.membros.some((p) => p.usuarioId === meuId) && !lider && igrejaId && token && (
