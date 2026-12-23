@@ -9,6 +9,7 @@ import { tocarNota } from './som';
 
 const CHAVE = 'mgb.banda.ver';
 export const ROTULO_DE_ONDE: Record<OndeVer, string> = { nome: 'Só o nome', violao: 'Violão', baixo: 'Contrabaixo', teclado: 'Teclado' };
+const nada = () => undefined;
 const tocar = (nota: number) => { tocarNota(nota, 1); };
 function guardada(): OndeVer {
   try { return lerOndeVer(globalThis.localStorage?.getItem(CHAVE)); } catch { return 'nome'; }
@@ -39,23 +40,24 @@ export function EscolherOndeVer({ titulo, sem = ROTULO_DE_ONDE.nome, valor, aoEs
 }
 
 /** O acorde da vez no instrumento da pessoa, mudando junto com a banda. */
-export function AcordeAndando({ acorde, tocando }: { acorde: string; tocando: boolean }) {
+export function AcordeAndando({ acorde, tocando, valendo }: { acorde: string; tocando: boolean; /** Valendo nota: só o desenho, e sem som, que o microfone contaria como golpe. */ valendo?: boolean }) {
   const [onde, escolher] = useOndeVer();
   return (
     <>
       {/* Tocando, o desenho fica logo abaixo do nome do acorde. */}
       {!tocando && <EscolherOndeVer titulo="Ver o acorde" valor={onde} aoEscolher={escolher} />}
-      {onde !== 'nome' && <Desenhado acorde={acorde} instrumento={onde} />}
+      {onde !== 'nome' && <Desenhado acorde={acorde} instrumento={onde} valendo={valendo} />}
     </>
   );
 }
 
-function Desenhado({ acorde, instrumento }: { acorde: string; instrumento: Exclude<OndeVer, 'nome'> }) {
+function Desenhado({ acorde, instrumento, valendo }: { valendo?: boolean; acorde: string; instrumento: Exclude<OndeVer, 'nome'> }) {
   const d = noInstrumentoDaPessoa(acorde, instrumento);
   if (!d) return <Texto>{`Ainda não sei mostrar ${acorde} aqui.`}</Texto>;
+  const aoTocar = valendo ? nada : tocar;
   const nomes = lerAcorde(acorde)?.nomes;
   const nome = (nota: number) => nomes?.[nota % 12] ?? nomeNaAula(nota);
-  if (d.instrumento === 'violao') return <NoViolao forma={d.forma} aoTocar={tocar} nome={nome} soou="" />;
-  if (d.instrumento === 'baixo') return <NoBaixo posicoes={d.posicoes} baixo={d.baixo} aoTocar={tocar} nome={nome} />;
-  return <NoTeclado teclas={d.teclas} aoTocar={tocar} nome={nome} />;
+  if (d.instrumento === 'violao') return <NoViolao forma={d.forma} aoTocar={aoTocar} soDesenho={valendo} nome={nome} soou="" />;
+  if (d.instrumento === 'baixo') return <NoBaixo posicoes={d.posicoes} baixo={d.baixo} aoTocar={aoTocar} soDesenho={valendo} nome={nome} />;
+  return <NoTeclado teclas={d.teclas} aoTocar={aoTocar} soDesenho={valendo} nome={nome} />;
 }

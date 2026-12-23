@@ -205,6 +205,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
     expect((r.structuredContent as { dados: { enquetesPoucoVotadas: string[] } }).dados.enquetesPoucoVotadas).toEqual([]);
     expect((r.structuredContent as { dados: { sugestoesNaoLidas: string[] } }).dados.sugestoesNaoLidas).toEqual([]);
     expect((r.structuredContent as { dados: { metasDaSemana: string[] } }).dados.metasDaSemana).toEqual([]);
+    expect((r.structuredContent as { dados: { equipamentosComProblema: string[] } }).dados.equipamentosComProblema).toEqual([]);
     await cliente.close();
   });
 

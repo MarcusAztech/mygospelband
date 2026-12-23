@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { AcordeAndando } from '@/lib/ensino/acorde-andando';
 import { useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { MapaAndando, useAndamento } from '@/lib/ensino/andamento';
+import { guardarDuracoes, lerDuracoes } from '@/lib/ensino/duracoes-guardadas';
 import { acordeAgora, duracaoProvavel, duracoesPossiveis, montarBanda, type Desenho, type Duracao, type Musico, type Som } from '@/lib/ensino/banda';
 import { tocarNota, tocarPeca } from '@/lib/ensino/som';
 import { nomeDaParte, partesParaRepetir, trechoDaMusica, VELOCIDADES, type Velocidade } from '@/lib/ensino/trecho';
@@ -62,12 +63,6 @@ const TUDO = 'Música inteira';
 const MUSICOS: { quem: Musico; rotulo: string }[] = [{ quem: 'bateria', rotulo: 'Bateria' }, { quem: 'baixo', rotulo: 'Baixo' }, { quem: 'acordes', rotulo: 'Acordes' }];
 const ROTULO_DURACAO: Record<Duracao, string> = { 0.5: 'Meio compasso', 1: '1 compasso', 2: '2 compassos' };
 
-/** O acerto da pessoa fica no aparelho, por música. */
-const chave = (musicaId: string) => `mgb.banda.${musicaId}`;
-function lerDuracoes(musicaId: string): Record<string, Duracao> {
-  try { return JSON.parse(globalThis.localStorage?.getItem(chave(musicaId)) ?? '{}') as Record<string, Duracao>; } catch { return {}; }
-}
-
 function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
   musica: Musica; levada: Musica; musicaId: string; nomeDaLevada?: string; linha: Desenho | null; nomeDaLinha?: string;
 }) {
@@ -85,7 +80,7 @@ function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
   const ajustar = (nome: string, d: Duracao) => {
     const novas = { ...duracoes, [nome]: d };
     setDuracoes(novas);
-    try { globalThis.localStorage?.setItem(chave(musicaId), JSON.stringify(novas)); } catch { /* sem espaço ou bloqueado: vale só agora */ }
+    guardarDuracoes(musicaId, novas);
   };
 
   const { ex, banda } = useMemo(() => {
