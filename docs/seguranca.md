@@ -30,6 +30,8 @@ Abrir o link só mostra; mudar algo exige apertar o botão (POST), porque leitor
 
 - **Content-Security-Policy**: só roda script do próprio endereço ou conhecido (por hash). Texto digitado não vira código.
   Script, fonte, imagem ou chamada de outro site é barrado de propósito: para liberar um, mude a regra e diga o motivo no PR.
+- **WebAssembly** só roda no que vem de `/escuta/` (o trabalhador que ouve a música). A página do app continua sem poder.
+  Só `/ouvir-musica` fica isolada de outros sites (COOP e COEP), para usar vários núcleos do computador.
 - **HSTS**, `nosniff`, proibido abrir dentro de outro site, endereço da página não vai para outros sites,
   microfone e MIDI só para o próprio app, câmera e localização desligadas.
 - Dados (`/v1`) respondem `no-store`. As cópias para usar sem internet são do app, que as apaga ao sair da conta.

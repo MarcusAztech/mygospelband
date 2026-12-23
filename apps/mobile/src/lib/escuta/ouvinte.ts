@@ -1,0 +1,67 @@
+import { HERTZ_DA_GRAVACAO, PASTA_DA_ESCUTA, type Analise, type DoTrabalhador, type Etapa, type Instrumento, type ParaOTrabalhador, type Pedido } from '@mgb/escuta';
+
+export type Faixas = Record<Instrumento, Blob>;
+export interface Resultado { analise: Analise; faixas: Faixas | null }
+
+/** Dá para ouvir neste aparelho? Precisa do navegador, com WebAssembly. */
+export const daParaOuvir = () => typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined' && typeof OfflineAudioContext !== 'undefined';
+
+/** Separar pede uns 3 GB de memória livre. Celular e tablet não dão conta: a aba fecha no meio. */
+export function daParaSeparar(): boolean {
+  if (!daParaOuvir() || !window.matchMedia?.('(pointer: fine)').matches) return false;
+  const memoria = (navigator as { deviceMemory?: number }).deviceMemory;
+  return memoria === undefined || memoria >= 8;
+}
+
+const MAIOR = 300 * 1024 * 1024;
+/** Mais do que isto não é uma música, e a conta não caberia na memória. */
+const MAIS_LONGA = 12 * 60;
+
+async function abrir(arquivo: Blob): Promise<Float32Array[]> {
+  if (arquivo.size > MAIOR) throw new Error('Este arquivo é grande demais. Escolha um de até 300 MB.');
+  const som = await new OfflineAudioContext(2, 1, HERTZ_DA_GRAVACAO).decodeAudioData(await arquivo.arrayBuffer())
+    .catch(() => { throw new Error('Não consegui abrir este arquivo. Use MP3, M4A, WAV ou OGG.'); });
+  if (som.duration < 15) throw new Error('A gravação é curta demais. Escolha uma com pelo menos 15 segundos.');
+  if (som.duration > MAIS_LONGA) throw new Error('A gravação passa de 12 minutos. Escolha uma música só.');
+  return Array.from({ length: Math.min(2, som.numberOfChannels) }, (_, c) => som.getChannelData(c).slice());
+}
+
+/**
+ * Quem ouve a música, num trabalhador à parte para a tela não travar. O áudio fica no aparelho (ADR 0009).
+ * Um por tela: `fechar` devolve a memória.
+ */
+export function criarOuvinte(aoAndar: (etapa: Etapa, feito: number) => void) {
+  let trabalhador: Worker | null = null;
+  let recusarAtual: ((e: Error) => void) | null = null;
+
+  const pedir = (p: ParaOTrabalhador, leva: Transferable[] = []) => new Promise<Resultado>((resolver, recusar) => {
+    recusarAtual = recusar;
+    trabalhador ??= new Worker(`${PASTA_DA_ESCUTA}trabalhador.js`, { type: 'module' });
+    trabalhador.onmessage = ({ data }: MessageEvent<DoTrabalhador>) => {
+      if (data.tipo === 'andou') { aoAndar(data.etapa, data.feito); return; }
+      if (data.tipo === 'erro') { recusar(new Error(data.mensagem)); return; }
+      const f = data.faixas;
+      resolver({ analise: data.analise, faixas: f && (Object.fromEntries(Object.entries(f).map(([k, v]) => [k, new Blob([v], { type: 'audio/wav' })])) as Faixas) });
+    };
+    trabalhador.onerror = () => { fechar(); recusar(new Error('Não consegui ouvir a música neste navegador. Atualize a página e tente de novo.')); };
+    trabalhador.postMessage(p, leva);
+  });
+
+  function fechar() {
+    trabalhador?.terminate();
+    trabalhador = null;
+  }
+  return {
+    ouvir: async (arquivo: Blob, separar: boolean, pedido: Pedido) => {
+      const canais = await abrir(arquivo);
+      return pedir({ tipo: 'ouvir', canais, separar, pedido }, canais.map((c) => c.buffer));
+    },
+    /** Refaz andamento, compassos e partes. Só depois de `ouvir`, com o mesmo trabalhador. */
+    montar: (pedido: Pedido) => pedir({ tipo: 'montar', pedido }),
+    podeMontar: () => trabalhador !== null,
+    parar: () => { fechar(); recusarAtual?.(new Error(PAROU)); },
+    fechar,
+  };
+}
+export const PAROU = 'parou';
+export type Ouvinte = ReturnType<typeof criarOuvinte>;

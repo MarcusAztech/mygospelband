@@ -1,0 +1,30 @@
+# Separa um som curto com o modelo de verdade. O arquivo não fica no repositório, então o CI comum não faz isso.
+name: Escuta
+
+on:
+  pull_request:
+    paths:
+      - packages/escuta/**
+      - .github/workflows/escuta.yml
+
+permissions:
+  contents: read
+
+jobs:
+  separar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Baixar o modelo e conferir que é ele
+        run: |
+          mkdir -p "$RUNNER_TEMP/modelos/scnet" && cd "$RUNNER_TEMP/modelos/scnet"
+          curl -fsSL --retry 3 -o scnet.int8.onnx https://huggingface.co/audiojs/scnet/resolve/e71bcdb42bce1d62b7fae25ba90fcbcf90f73f46/scnet.int8.onnx
+          echo "98228931494151762a1c4ab1ec7899a894b1f81fd4a509921a9d2f9bacc50845  scnet.int8.onnx" | sha256sum -c
+      - name: Separar
+        run: ESCUTA_SEPARADOR="$RUNNER_TEMP/modelos" pnpm --filter @mgb/escuta exec vitest run test/separar.test.ts

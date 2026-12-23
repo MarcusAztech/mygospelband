@@ -87,8 +87,10 @@ export function LetraDaVersao(props: Props) {
   const cliente = useQueryClient();
   const router = useRouter();
   const chave = ['letra', igrejaId, versao.id];
-  const [aberta, setAberta] = useState(false);
-  const [editando, setEditando] = useState(false);
+  // Quem estava escrevendo, ou veio de "Ouvir uma gravação" com o rascunho pronto, já encontra o editor aberto.
+  const [comRascunho] = useState(() => lerDaAba(`letra.${versao.id}`) !== null);
+  const [aberta, setAberta] = useState(comRascunho);
+  const [editando, setEditando] = useState(comRascunho);
   const [certeza, setCerteza] = useState(false);
   const [anteriores, setAnteriores] = useState(false);
   const [voltar, setVoltar] = useState<LetraAnterior | null>(null);
@@ -138,6 +140,7 @@ export function LetraDaVersao(props: Props) {
 }
 
 function EditorLetra({ versao, outras, musicaId, igrejaId, token, letra, anterior, aoSalvar, fechar }: Props & { letra: Letra | null; anterior: LetraAnterior | null; aoSalvar: (l: Letra) => void; fechar: () => void }) {
+  const router = useRouter();
   // Saiu no meio da escrita: continua de onde parou, se a letra salva ainda é a mesma. Voltar a um texto antigo é outra escolha.
   const chave = `letra.${versao.id}`;
   const salva = letra?.conteudo ?? '';
@@ -181,7 +184,12 @@ function EditorLetra({ versao, outras, musicaId, igrejaId, token, letra, anterio
     <View style={{ gap: espaco.p }}>
       <Rotulo>Letra e cifra</Rotulo>
       <Texto suave>Só a sua igreja vê. Ponha os acordes na linha de cima ou entre colchetes, e o nome da parte entre colchetes.</Texto>
-      {temArquivos && <Acao titulo="Trazer de um arquivo" aoTocar={abrirArquivo} />}
+      {temArquivos && (
+        <Fila>
+          <Acao titulo="Trazer de um arquivo" aoTocar={abrirArquivo} />
+          <Acao titulo="Ouvir uma gravação" rotulo="Ouvir uma gravação e montar o rascunho da cifra" aoTocar={() => router.push({ pathname: '/ouvir-musica', params: { igrejaId, musica: musicaId, versao: versao.id } })} />
+        </Fila>
+      )}
       {!letra && !conteudo.trim() && (
         <DeOutraVersao versao={versao} outras={outras} musicaId={musicaId} igrejaId={igrejaId} token={token} aoUsar={(l, nome) => {
           setConteudo(l.conteudo ?? '');

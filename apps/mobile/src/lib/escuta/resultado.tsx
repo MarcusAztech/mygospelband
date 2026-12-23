@@ -1,0 +1,141 @@
+import type { Analise, Instrumento, Parte } from '@mgb/escuta';
+import { memo, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Botao, Campo } from '../campos';
+import { Cartao, Texto } from '../componentes';
+import { minutos } from '../ensino/solo-no-instrumento';
+import { SoloNoInstrumento } from '../ensino/ver-solo';
+import { Acao, Aviso, Fila, Rotulo } from '../musicas/campos-musica';
+import { Pilulas } from '../pilulas';
+import { cores, espaco, fontes, raio } from '../tema';
+import { acordesDeAgora, instrumentosDaMusica, linhasDaParte, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm } from './contas';
+import type { Faixas } from './ouvinte';
+import { useTocador } from './usar-tocador';
+
+type Som = 'tudo' | Instrumento;
+
+/** O que o app entendeu da gravação: tom, acordes na hora, partes e solos. Tudo aqui é palpite para a pessoa conferir. */
+export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear }: {
+  analise: Analise; gravacao: Blob; faixas: Faixas | null;
+  /** Nulo quando a escuta veio guardada de outro dia: sem ouvir de novo não dá para refazer. */
+  aoRefazer: ((p: { bpm: number; compasso: number }) => void) | null;
+  aoRenomear: (qual: number, nome: string) => void;
+}) {
+  const [som, setSom] = useState<Som>('tudo');
+  const daMusica = useMemo(() => instrumentosDaMusica(a.partes), [a.partes]);
+  const tocador = useTocador(som === 'tudo' || !faixas ? gravacao : faixas[som]);
+  const { agora, depois } = acordesDeAgora(a, tocador.agora);
+  const qual = trechoEm(a.partes, tocador.agora);
+  const compasso = trechoEm(a.compassos, tocador.agora);
+  const nomeDaNota = useMemo(() => nomeNaMusica(a), [a]);
+  const { ir } = tocador;
+  const tocarDe = useMemo(() => (em: number) => ir(em), [ir]);
+  return (
+    <>
+      <Cartao titulo="O que o app ouviu">
+        <Text style={estilos.resumo}>{[a.tom && `Tom ${a.tom}`, `${Math.round(a.bpm)} BPM`, `${a.tempos}/4`].filter(Boolean).join(' · ')}</Text>
+        {aoRefazer && (
+          <>
+            <Texto suave>Bateu o pé e não é esse andamento? O app às vezes conta em dobro ou pela metade.</Texto>
+            <Fila>
+              {a.bpm * 2 <= 240 && <Acao titulo={`Contar ${Math.round(a.bpm * 2)} BPM`} aoTocar={() => aoRefazer({ bpm: a.bpm * 2, compasso: a.tempos })} />}
+              {a.bpm / 2 >= 35 && <Acao titulo={`Contar ${Math.round(a.bpm / 2)} BPM`} aoTocar={() => aoRefazer({ bpm: a.bpm / 2, compasso: a.tempos })} />}
+              <Acao titulo={a.tempos === 3 ? 'É em 4/4' : 'É em 3/4'} aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos === 3 ? 4 : 3 })} />
+            </Fila>
+          </>
+        )}
+        <View style={estilos.visor} aria-hidden>
+          <Text style={estilos.parte}>{a.partes[qual]?.nome ?? ' '}</Text>
+          <Text style={estilos.acorde}>{agora || '–'}</Text>
+          <Text style={estilos.depois}>{depois ? `Depois: ${depois}` : ' '}</Text>
+        </View>
+        {faixas && (
+          <>
+            <Rotulo>O que tocar</Rotulo>
+            <Pilulas<Som> valor={som} aoEscolher={setSom} opcoes={[{ valor: 'tudo', rotulo: 'A música' }, ...daMusica.map((k) => ({ valor: k as Som, rotulo: NOME_DO_INSTRUMENTO[k] }))]} />
+          </>
+        )}
+        <Botao titulo={tocador.tocando ? 'Parar' : 'Tocar e acompanhar'} onPress={tocador.alternar} />
+        <Texto suave>{`${minutos(tocador.agora)} de ${minutos(a.duracao)}. Toque num compasso abaixo para ir até ele.`}</Texto>
+        {tocador.erro && <Aviso>Não consegui tocar esta gravação.</Aviso>}
+      </Cartao>
+
+      {a.partes.length === 0 && <Cartao><Texto>Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.</Texto></Cartao>}
+      {a.partes.map((p, i) => (
+        <CartaoParte key={p.compasso} a={a} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
+      ))}
+
+      {a.solos === null ? null : a.solos.length === 0
+        ? <Cartao titulo="Solos"><Texto>Não achei solo nesta gravação.</Texto></Cartao>
+        : a.solos.map((s) => (
+          <SoloNoInstrumento key={s.em} notas={s.notas} nome={nomeDaNota} titulo={`Solo de ${minutos(s.em)} a ${minutos(s.ate)}`} aoOuvirOriginal={ir} />
+        ))}
+    </>
+  );
+}
+
+/** Só redesenha a parte que está tocando: música comprida tem mais de cem compassos. */
+const CartaoParte = memo(function CartaoParte({ a, p, i, daMusica, compasso, tocarDe, tocarTrecho, aoRenomear }: {
+  a: Analise; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; tocarDe: (em: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
+}) {
+  const [mudando, setMudando] = useState(false);
+  const [outro, setOutro] = useState('');
+  const [vendoBaixo, setVendoBaixo] = useState(false);
+  const doBaixo = useMemo(() => (daMusica.includes('baixo') ? a.baixo?.filter((n) => n.em >= p.em - 0.05 && n.em < p.ate - 0.05) ?? [] : []), [a.baixo, daMusica, p.em, p.ate]);
+  const quem = quemTocaNaParte(p, daMusica);
+  const dar = (nome: string) => { if (nome.trim()) aoRenomear(i, nome.trim()); setMudando(false); setOutro(''); };
+  return (
+    <Cartao titulo={p.nome}>
+      <Texto suave>{[`${minutos(p.em)} a ${minutos(p.ate)}`, p.compassos === 1 ? '1 compasso' : `${p.compassos} compassos`, quem].filter(Boolean).join(' · ')}</Texto>
+      <View style={{ gap: espaco.pp }}>
+        {linhasDaParte(a, p).map((linha, l) => (
+          <View key={l} style={estilos.linha}>
+            {linha.map((c, j) => {
+              const n = p.compasso + l * 4 + j;
+              const ativo = n === compasso;
+              return (
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Compasso ${n + 1}, ${c.texto === '%' ? 'sem acorde' : c.texto}. Tocar daqui`} onPress={() => tocarDe(c.em)}
+                  style={[estilos.compasso, ativo && { backgroundColor: cores.primaria }]}>
+                  <Text style={[estilos.cifra, ativo && { color: cores.sobrePrimaria }]}>{c.texto}</Text>
+                </Pressable>
+              );
+            })}
+            {Array.from({ length: 4 - linha.length }, (_, j) => <View key={`v${j}`} style={{ flex: 1 }} />)}
+          </View>
+        ))}
+      </View>
+      {mudando ? (
+        <>
+          <Pilulas valor={p.nome} aoEscolher={dar} opcoes={NOMES_DE_PARTE.map((n) => ({ valor: n as string, rotulo: n }))} />
+          <Campo accessibilityLabel="Outro nome para a parte" placeholder="Outro nome" value={outro} onChangeText={setOutro} maxLength={30} onSubmitEditing={() => dar(outro)} />
+          <Fila>
+            {outro.trim() !== '' && <Acao titulo="Usar este nome" aoTocar={() => dar(outro)} />}
+            <Acao titulo="Deixar como está" aoTocar={() => setMudando(false)} />
+          </Fila>
+        </>
+      ) : (
+        <Fila>
+          <Acao titulo="Mudar o nome" rotulo={`Mudar o nome de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setMudando(true)} />
+          {doBaixo.length > 2 && <Acao titulo={vendoBaixo ? 'Fechar o baixo' : 'Ver o baixo'} rotulo={`${vendoBaixo ? 'Fechar' : 'Ver'} a linha do baixo de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setVendoBaixo((v) => !v)} />}
+        </Fila>
+      )}
+      {vendoBaixo && (
+        <>
+          <Texto suave>No baixo o app erra mais: conta como nota nova a que ainda estava soando.</Texto>
+          <SoloNoInstrumento notas={doBaixo} nome={nomeNaMusica(a)} titulo="A linha do baixo" aoOuvirOriginal={tocarTrecho} />
+        </>
+      )}
+    </Cartao>
+  );
+});
+
+const estilos = StyleSheet.create({
+  resumo: { fontFamily: fontes.titulo, fontSize: 22, color: cores.texto },
+  visor: { alignItems: 'center', backgroundColor: cores.primariaClara, borderRadius: raio.campo, padding: espaco.m },
+  parte: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.primariaTexto },
+  acorde: { fontFamily: fontes.titulo, fontSize: 56, lineHeight: 68, color: cores.texto },
+  depois: { fontFamily: fontes.textoMedio, fontSize: 15, color: cores.textoSuave },
+  linha: { flexDirection: 'row', gap: espaco.pp },
+  compasso: { flex: 1, minHeight: 44, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  cifra: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto, textAlign: 'center' },
+});
