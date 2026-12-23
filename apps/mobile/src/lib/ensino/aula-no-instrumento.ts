@@ -21,6 +21,8 @@ export type Desenho =
   | { tipo: 'grade'; ex: ExercicioDeGolpes; compasso: number };
 export interface Quadro {
   rotulo: string; desenho: Desenho; sons: SomDaBatida[];
+  /** O que soa junto sem acender nada no desenho. */
+  fundo?: SomDaBatida[];
   /** Segundos de uma volta. Sem ele, a última nota ocupa o mesmo espaço que a anterior. */
   volta?: number;
   /** No braço, onde cada som é tocado: a mesma nota existe em mais de uma corda. */
@@ -154,7 +156,7 @@ export function paraTocar(quadro: Quadro, devagar: boolean, voltas = 1): { sons:
   const volta = quadro.volta ?? duracaoDaVolta(luzes);
   const repetir = <T extends { em: number }>(itens: T[]) => Array.from({ length: volta === null ? 1 : voltas }, (_, v) => itens.map((x) => ({ ...x, em: (x.em + v * (volta ?? 0)) * vezes }))).flat();
   return {
-    sons: repetir(quadro.sons).map((s) => ('dura' in s ? { ...s, dura: s.dura * vezes } : s)),
+    sons: [...repetir(quadro.sons), ...repetir(quadro.fundo ?? [])].map((s) => ('dura' in s ? { ...s, dura: s.dura * vezes } : s)),
     momentos: repetir(luzes),
   };
 }

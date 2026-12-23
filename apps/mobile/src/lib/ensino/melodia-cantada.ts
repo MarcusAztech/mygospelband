@@ -40,12 +40,12 @@ export const PAUSA_MAXIMA = 3000;
 const RESPIRO = 0.4;
 
 /** O mesmo desenho, com cada nota no tempo em que foi cantada. */
-export function comORitmo(quadro: Quadro, ritmo: NoTempo[]): Quadro {
+export function comORitmo(quadro: Quadro, ritmo: NoTempo[], pausaMaxima = PAUSA_MAXIMA): Quadro {
   let em = 0, volta = 0;
   const sons = quadro.sons.map((som, i) => {
     const { em: comeca, ate } = ritmo[i]!;
-    if (i) em += Math.min(comeca - ritmo[i - 1]!.em, PAUSA_MAXIMA) / 1000;
-    const dura = Math.min(ate - comeca, PAUSA_MAXIMA) / 1000;
+    if (i) em += Math.min(comeca - ritmo[i - 1]!.em, pausaMaxima) / 1000;
+    const dura = Math.min(ate - comeca, pausaMaxima) / 1000;
     volta = em + dura + RESPIRO;
     return 'nota' in som ? { ...som, em, dura } : { ...som, em };
   });
