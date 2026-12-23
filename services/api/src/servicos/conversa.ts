@@ -80,8 +80,10 @@ export async function enquetesDe(tx: Transacao, ids: string[], euId: string): Pr
   const mapa = new Map<string, EnqueteDaMensagem>();
   if (ids.length === 0) return mapa;
   const lista = sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `);
-  const { rows: enquetes } = await tx.execute<{ mensagem_id: string; opcoes: string[]; multipla: boolean }>(sql`
-    SELECT mensagem_id, opcoes, multipla FROM conversa_enquetes WHERE mensagem_id IN (${lista})`);
+  const { rows: enquetes } = await tx.execute<{ mensagem_id: string; opcoes: string[]; multipla: boolean; encerrada: boolean; pode: boolean }>(sql`
+    SELECT e.mensagem_id, e.opcoes, e.multipla, e.encerrada_em IS NOT NULL AS encerrada,
+      (c.autor_id = mgb_usuario_atual() OR mgb_na_lideranca()) AS pode
+    FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id WHERE e.mensagem_id IN (${lista})`);
   if (enquetes.length === 0) return mapa;
   const { rows: votos } = await tx.execute<{ mensagem_id: string; opcao: number; usuario_id: string; nome: string }>(sql`
     SELECT v.mensagem_id, v.opcao, v.usuario_id, u.nome FROM conversa_votos v JOIN usuarios u ON u.id = v.usuario_id
@@ -90,7 +92,7 @@ export async function enquetesDe(tx: Transacao, ids: string[], euId: string): Pr
     ORDER BY v.criado_em`);
   for (const e of enquetes) {
     const dela = votos.filter((v) => v.mensagem_id === e.mensagem_id).map((v) => ({ opcao: Number(v.opcao), usuarioId: v.usuario_id, nome: v.nome }));
-    mapa.set(e.mensagem_id, juntarVotos(e.opcoes, e.multipla, dela, euId));
+    mapa.set(e.mensagem_id, juntarVotos(e.opcoes, e.multipla, dela, euId, { encerrada: e.encerrada, podeEncerrar: e.pode }));
   }
   return mapa;
 }

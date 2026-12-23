@@ -16,14 +16,19 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar }: {
     mutationFn: (opcoes: number[]) => api.votarEnquete(token, igrejaId, mensagem.id, opcoes),
     onSuccess: aoVotar,
   });
+  const encerrar = useMutation({
+    mutationFn: (encerrada: boolean) => api.encerrarEnquete(token, igrejaId, mensagem.id, encerrada),
+    onSuccess: aoVotar,
+  });
+  const fechada = e.encerrada;
   const maior = Math.max(1, ...e.opcoes.map((o) => o.total));
   return (
     <View style={[estilos.enquete, mensagem.minha && { alignSelf: 'flex-end' }]} accessibilityLabel={`Enquete: ${mensagem.texto ?? ''}`}>
-      <Text style={estilos.dica}>{`📊 ${e.multipla ? 'Pode marcar mais de uma' : 'Uma resposta'} · ${e.votantes} ${e.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`}</Text>
+      <Text style={estilos.dica}>{`📊 ${fechada ? 'Encerrada' : e.multipla ? 'Pode marcar mais de uma' : 'Uma resposta'} · ${e.votantes} ${e.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`}</Text>
       {e.opcoes.map((o, i) => (
         <Pressable key={i} accessibilityRole={e.multipla ? 'checkbox' : 'radio'} {...pressionado(o.eu)} aria-checked={o.eu}
-          accessibilityLabel={`${o.texto}: ${o.total} ${o.total === 1 ? 'voto' : 'votos'}`} disabled={votar.isPending}
-          onPress={() => votar.mutate(votoAoTocar(e, i))} style={[estilos.opcao, o.eu && estilos.opcaoMinha]}>
+          accessibilityLabel={`${o.texto}: ${o.total} ${o.total === 1 ? 'voto' : 'votos'}`} disabled={votar.isPending || fechada}
+          onPress={() => votar.mutate(votoAoTocar(e, i))} style={[estilos.opcao, o.eu && estilos.opcaoMinha, fechada && o.total === maior && o.total > 0 && estilos.opcaoVencedora]}>
           <View style={[estilos.barra, { width: `${Math.round((o.total / maior) * 100)}%` }]} />
           <Text style={estilos.texto}>{`${o.eu ? '✓ ' : ''}${o.texto}`}</Text>
           <Text style={estilos.total}>{o.total}</Text>
@@ -32,7 +37,13 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar }: {
       {e.opcoes.some((o) => o.nomes.length > 0 || o.eu) && (
         <Text style={estilos.dica}>{e.opcoes.filter((o) => o.total > 0).map((o) => `${o.texto}: ${[...(o.eu ? ['você'] : []), ...o.nomes.map((n) => n.split(' ')[0])].join(', ')}`).join(' · ')}</Text>
       )}
+      {e.podeEncerrar && (
+        <Pressable accessibilityRole="button" disabled={encerrar.isPending} onPress={() => encerrar.mutate(!fechada)} style={estilos.encerrar}>
+          <Text style={estilos.encerrarTexto}>{fechada ? '↺ Reabrir a votação' : '🔒 Encerrar a votação'}</Text>
+        </Pressable>
+      )}
       {votar.isError && <Texto>{votar.error.message}</Texto>}
+      {encerrar.isError && <Texto>{encerrar.error.message}</Texto>}
     </View>
   );
 }
@@ -64,6 +75,9 @@ const estilos = StyleSheet.create({
   dica: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
   opcao: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderRadius: raio.campo, borderWidth: 1, borderColor: cores.campoBorda, paddingHorizontal: 12, overflow: 'hidden' },
   opcaoMinha: { borderColor: cores.primaria, borderWidth: 2 },
+  opcaoVencedora: { backgroundColor: cores.primariaClara },
+  encerrar: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 4 },
+  encerrarTexto: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   barra: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: cores.primariaClara },
   texto: { flex: 1, fontFamily: fontes.textoMedio, fontSize: 15, color: cores.texto },
   total: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.texto },

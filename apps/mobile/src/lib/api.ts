@@ -445,6 +445,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto, ...(respostaA ? { respostaA } : {}), ...(enquete ? { enquete } : {}) }, token }),
   votarEnquete: (token: string, igrejaId: string, mensagemId: string, opcoes: number[]) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/voto`, EnqueteDaMensagem, { metodo: 'POST', corpo: { opcoes }, token }),
+  encerrarEnquete: (token: string, igrejaId: string, mensagemId: string, encerrada: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete`, EnqueteDaMensagem, { metodo: 'PATCH', corpo: { encerrada }, token }),
   minhasMencoes: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
   buscarNaConversa: (token: string, igrejaId: string, ministerioId: string, q: string) =>

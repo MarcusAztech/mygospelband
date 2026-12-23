@@ -21,9 +21,12 @@ export const EnquetePedida = z.object({
 });
 export type EnquetePedida = z.infer<typeof EnquetePedida>;
 
-/** Enquete com os votos. `nomes`: quem votou na opção, sem você. `votantes`: quantas pessoas votaram. */
+/** Enquete com os votos. `nomes`: quem votou na opção, sem você. `votantes`: quantas pessoas votaram.
+ * `encerrada`: ninguém mais vota. `podeEncerrar`: você fez a enquete ou está na liderança. */
 export const EnqueteDaMensagem = z.object({
   multipla: z.boolean(),
+  encerrada: z.boolean(),
+  podeEncerrar: z.boolean(),
   votantes: z.number().int(),
   opcoes: z.array(z.object({ texto: z.string(), total: z.number().int(), eu: z.boolean(), nomes: z.array(z.string()) })),
 });
@@ -33,10 +36,16 @@ export type EnqueteDaMensagem = z.infer<typeof EnqueteDaMensagem>;
 export const Votar = z.object({ opcoes: z.array(z.number().int().min(0).max(5)).max(6) });
 export type Votar = z.infer<typeof Votar>;
 
+/** Encerrar (true) ou reabrir (false) a enquete. */
+export const EncerrarEnquete = z.object({ encerrada: z.boolean() });
+export type EncerrarEnquete = z.infer<typeof EncerrarEnquete>;
+
 /** Junta os votos de uma enquete. Quem não aparece em `linhas` (ex.: silenciado por quem lê) não conta. */
-export function juntarVotos(opcoes: string[], multipla: boolean, linhas: { opcao: number; usuarioId: string; nome: string }[], euId: string): EnqueteDaMensagem {
+export function juntarVotos(opcoes: string[], multipla: boolean, linhas: { opcao: number; usuarioId: string; nome: string }[], euId: string,
+  estado: { encerrada: boolean; podeEncerrar: boolean } = { encerrada: false, podeEncerrar: false }): EnqueteDaMensagem {
   return {
     multipla,
+    ...estado,
     votantes: new Set(linhas.map((l) => l.usuarioId)).size,
     opcoes: opcoes.map((texto, i) => {
       const dela = linhas.filter((l) => l.opcao === i);
