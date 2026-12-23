@@ -132,6 +132,18 @@ export default function TelaConversa() {
     enabled: buscando && termoAtrasado.length >= 2 && !!token && !!igrejaId,
   });
 
+  // Enquetes: o 📊 no topo mostra as enquetes desta conversa (abertas primeiro) para votar sem rolar a conversa.
+  const [vendoEnquetes, setVendoEnquetes] = useState(false);
+  const chaveEnquetes = ['conversa-enquetes', ministerioId];
+  const enquetes = useQuery({
+    queryKey: chaveEnquetes, queryFn: () => api.enquetesDaConversa(token!, igrejaId!, ministerioId),
+    enabled: vendoEnquetes && !!token && !!igrejaId,
+  });
+  const votouNaLista = (id: string, e: EnqueteDaMensagem) => {
+    cliente.setQueryData(chaveEnquetes, (v: typeof enquetes.data) => v ? { itens: v.itens.map((x) => (x.id === id ? { ...x, enquete: e } : x)) } : v);
+    trocarEnquete(id, e);
+  };
+
   const [escolherSilencio, setEscolherSilencio] = useState(false);
   const aviso = useMutation({
     mutationFn: (v: { ligado: boolean; horas?: number }) => api.avisoDaConversa(token!, igrejaId!, ministerioId, v.ligado, v.horas),
@@ -147,7 +159,11 @@ export default function TelaConversa() {
         // Só quem é do ministério recebe aviso desta conversa no celular.
         headerRight: () => (
           <View style={{ flexDirection: 'row' }}>
-            <Pressable accessibilityRole="button" aria-expanded={buscando} onPress={() => { setBuscando(!buscando); setTermo(''); }}
+            <Pressable accessibilityRole="button" aria-expanded={vendoEnquetes} onPress={() => { setVendoEnquetes(!vendoEnquetes); setBuscando(false); }}
+              accessibilityLabel={vendoEnquetes ? 'Fechar as enquetes' : 'Ver as enquetes desta conversa'} style={{ paddingHorizontal: 12 }}>
+              <Text style={{ fontSize: 20 }}>{vendoEnquetes ? '✕' : '📊'}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" aria-expanded={buscando} onPress={() => { setBuscando(!buscando); setTermo(''); setVendoEnquetes(false); }}
               accessibilityLabel={buscando ? 'Fechar a busca' : 'Buscar na conversa'} style={{ paddingHorizontal: 12 }}>
               <Text style={{ fontSize: 20 }}>{buscando ? '✕' : '🔍'}</Text>
             </Pressable>
@@ -196,7 +212,25 @@ export default function TelaConversa() {
           )}
         </View>
       )}
-      {!buscando && token && igrejaId && <ProximoNaConversa igrejaId={igrejaId} ministerioId={ministerioId} token={token} />}
+      {vendoEnquetes && (
+        <View style={estilos.busca}>
+          {enquetes.isPending && <ActivityIndicator color={cores.primaria} />}
+          {enquetes.isError && <Texto>{enquetes.error.message}</Texto>}
+          {enquetes.isSuccess && enquetes.data.itens.length === 0 && <Texto suave>Nenhuma enquete nesta conversa ainda. Faça uma pelo 📊 da caixa de escrever.</Texto>}
+          {enquetes.isSuccess && enquetes.data.itens.length > 0 && (
+            <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: espaco.m }}>
+              {enquetes.data.itens.map((m) => (
+                <View key={m.id} style={estilos.achada}>
+                  <Text style={estilos.hora}>{`${m.minha ? 'Você' : m.autor?.nome ?? 'Conta removida'} · ${dia(m.criadoEm)} ${hora(m.criadoEm)}`}</Text>
+                  <Text style={estilos.texto}>{m.texto}</Text>
+                  {m.enquete && token && igrejaId && <EnqueteNaConversa mensagem={m} token={token} igrejaId={igrejaId} aoVotar={(e) => votouNaLista(m.id, e)} />}
+                </View>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      )}
+      {!buscando && !vendoEnquetes && token && igrejaId && <ProximoNaConversa igrejaId={igrejaId} ministerioId={ministerioId} token={token} />}
       {fixada && (
         <View style={estilos.fixada} accessibilityLabel={`Mensagem fixada por ${fixada.autor?.nome ?? 'alguém'}: ${fixada.texto}`}>
           <Text style={estilos.fixadaTexto} numberOfLines={3}>

@@ -127,6 +127,15 @@ export async function buscarNaConversa(tx: Transacao, ministerioId: string, eu: 
   return rows.map((l) => montar(l, eu));
 }
 
+/** As enquetes da conversa do ministério (até 30): as abertas primeiro, depois as encerradas, das mais novas para as mais velhas. */
+export async function enquetesDaConversa(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }, limite = 30) {
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.editada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, NULL AS r_texto, NULL AS r_autor
+    FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id LEFT JOIN usuarios u ON u.id = c.autor_id
+    WHERE c.ministerio_id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}
+    ORDER BY e.encerrada_em IS NOT NULL, c.id DESC LIMIT ${limite}`);
+  return comEnquetes(tx, rows.map((l) => montar(l, eu)), eu.usuarioId);
+}
+
 /** Quem pode ler a conversa (do ministério ou da liderança), para achar os "@nome" de uma mensagem. */
 export async function quemLeAConversa(tx: Transacao, ministerioId: string) {
   const { rows } = await tx.execute<{ id: string; nome: string }>(sql`SELECT DISTINCT u.id, u.nome FROM membros m JOIN usuarios u ON u.id = m.usuario_id
