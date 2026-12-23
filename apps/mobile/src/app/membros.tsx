@@ -25,6 +25,7 @@ export default function TelaMembros() {
     queryKey: ['membros', igrejaId], queryFn: () => api.membros(token!, igrejaId!), enabled: !!token && !!igrejaId,
   });
   const lista = ordenarMembros(membros.data?.itens ?? []);
+  const semMinisterio = lista.filter((m) => m.ministerios?.length === 0 && m.papel !== 'aluno');
 
   return (
     <Tela>
@@ -36,6 +37,12 @@ export default function TelaMembros() {
           <TicoDiz humor="sorrindo">
             {`${lista.length} ${lista.length === 1 ? 'pessoa' : 'pessoas'} na ${igreja?.nome ?? 'igreja'}. Toque em alguém para ver a ficha ou mudar o papel.`}
           </TicoDiz>
+          {semMinisterio.length > 0 && (
+            <Cartao titulo={`Ainda sem ministério (${semMinisterio.length})`}>
+              <Texto suave>Essas pessoas não aparecem na escala de nenhum ministério. Chame para um deles na página do ministério → Editar.</Texto>
+              <Texto>{semMinisterio.map((m) => m.nome).join(', ')}</Texto>
+            </Cartao>
+          )}
           <Cartao titulo="Quem está na igreja">
             {lista.map((m) => (
               <View key={m.id}>
@@ -46,6 +53,7 @@ export default function TelaMembros() {
                     <Texto forte>{m.nome}</Texto>
                     {m.instrumentos.length > 0 && <Texto suave>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(' · ')}</Texto>}
                     {m.maxPorMes !== null && <Texto suave>{`Topa tocar até ${m.maxPorMes === 1 ? '1 vez' : `${m.maxPorMes} vezes`} por mês`}</Texto>}
+                    {!!m.ministerios?.length && <Texto suave>{`🎵 ${m.ministerios.join(' · ')}`}</Texto>}
                     {!!m.minPorMes && <Texto suave>{`Quer tocar pelo menos ${m.minPorMes === 1 ? '1 vez' : `${m.minPorMes} vezes`} por mês`}</Texto>}
                   </View>
                   <View style={{ justifyContent: 'center' }}><Etiqueta tom={ehGestao(m.papel) ? 'marca' : 'neutro'}>{NOME_PAPEL[m.papel]}</Etiqueta></View>
