@@ -73,7 +73,7 @@ export function GuardaCultos() {
         }
       }
       const mes = hojeEmBrasilia(agora).slice(0, 7);
-      pedidos.push(() => api.mesDePratica(token!, mes), () => api.mesDePratica(token!, mesAoLado(mes, -1)), () => api.revisaoRapida(token!), () => api.caderno(token!), () => api.conquistas(token!), () => api.evolucaoDosTreinos(token!));
+      pedidos.push(() => api.mesDePratica(token!, mes), () => api.mesDePratica(token!, mesAoLado(mes, -1)), () => api.revisaoRapida(token!), () => api.caderno(token!), () => api.pontosDaPratica(token!), () => api.conquistas(token!), () => api.evolucaoDosTreinos(token!));
       // Por último: aulas e músicas do culto importam mais, e são muitos.
       pedidos.push(() => api.dicionario(), () => api.minhaVoz(token!), ...rapidosParaAdiantar(rapidos.itens).map((pedir) => () => pedir(token!)));
       // De três em três; o que falhar fica para a próxima, sem segurar o resto.

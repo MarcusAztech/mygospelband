@@ -131,6 +131,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'ouvido_rodada_ver',
       'partituras_do_culto_ver',
       'pedidos_ministerio_ver',
+      'pontos_da_pratica_ver',
       'pratica_do_dia_ver',
       'pratica_do_mes_ver',
       'professor_ver',
