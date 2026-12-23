@@ -1,6 +1,6 @@
 import {
   EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, ListaEnquetesSemMeuVoto, Votar,
-  AvisoDaConversa, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
+  AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -83,7 +83,8 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const r = await comContexto(app.banco, ctx, async (tx) => {
       if (!(await podeConversar(tx, req.params.ministerioId))) return null;
       const [minha] = await minhaVaga(tx, req.params.ministerioId, ctx.usuarioId);
-      return { ...(await lerConversa(tx, req.params.ministerioId, eu, req.query)), avisoNoCelular: minha ? !minha.muda : null };
+      const voltaEm = minha && !minha.muda && minha.ate && minha.ate.getTime() > Date.now() ? minha.ate.toISOString() : null;
+      return { ...(await lerConversa(tx, req.params.ministerioId, eu, req.query)), avisoNoCelular: minha ? !minha.muda && !voltaEm : null, avisoVoltaEm: voltaEm };
     });
     if (!r) return res.code(404).send(naoEncontrada);
     return r;
@@ -112,9 +113,10 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.put('/igrejas/:igrejaId/ministerios/:ministerioId/conversa/aviso', {
     schema: {
       summary: 'Ligar ou desligar o aviso no celular desta conversa',
-      description: 'Só para quem é do ministério. As mensagens continuam na conversa; só o aviso no celular para. Vale para todos os aparelhos.',
+      description: 'Só para quem é do ministério. As mensagens continuam na conversa; só o aviso no celular para. Vale para todos os aparelhos. '
+        + 'Com `horas`, desliga só por esse tempo e volta sozinho. Ser chamado por @nome continua avisando.',
       tags: ['ministério'], operationId: 'avisoDaConversa', security: seguranca,
-      params: ParamMinisterio, body: AvisoDaConversa, response: { 200: AvisoDaConversa, 401: Erro, 404: Erro },
+      params: ParamMinisterio, body: AvisoDaConversa, response: { 200: AvisoDaConversaFeito, 401: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
@@ -122,11 +124,12 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const ok = await comContexto(app.banco, ctx, async (tx) => {
       const [minha] = await minhaVaga(tx, req.params.ministerioId, ctx.usuarioId);
       if (!minha) return false;
-      await tx.update(ministerioMembros).set({ conversaMuda: !req.body.ligado }).where(eq(ministerioMembros.id, minha.id));
-      return true;
+      const ate = !req.body.ligado && req.body.horas ? new Date(Date.now() + req.body.horas * 3_600_000) : null;
+      await tx.update(ministerioMembros).set({ conversaMuda: !req.body.ligado && !ate, conversaMudaAte: ate }).where(eq(ministerioMembros.id, minha.id));
+      return { ligado: req.body.ligado, voltaEm: ate?.toISOString() ?? null };
     });
     if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Você não faz parte deste ministério.' });
-    return { ligado: req.body.ligado };
+    return ok;
   });
 
   app.put('/igrejas/:igrejaId/ministerios/:ministerioId/conversa/fixada', {
@@ -188,7 +191,8 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       const avisar = !anterior || Date.now() - new Date(anterior.criado_em).getTime() > SILENCIO_MS;
       const para = avisar ? (await tx.select({ id: membros.usuarioId }).from(ministerioMembros)
         .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
-        .where(and(eq(ministerioMembros.ministerioId, req.params.ministerioId), eq(ministerioMembros.conversaMuda, false))))
+        .where(and(eq(ministerioMembros.ministerioId, req.params.ministerioId), eq(ministerioMembros.conversaMuda, false),
+          sql`(${ministerioMembros.conversaMudaAte} IS NULL OR ${ministerioMembros.conversaMudaAte} <= now())`)))
         .map((p) => p.id).filter((id) => id !== ctx.usuarioId) : [];
       // Quem silenciou esta pessoa também não quer o aviso dela.
       const calados = para.length ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
@@ -521,7 +525,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
 
 /** A linha da pessoa no ministério (se ela participa), com o aviso da conversa. */
 function minhaVaga(tx: Transacao, ministerioId: string, usuarioId: string) {
-  return tx.select({ id: ministerioMembros.id, muda: ministerioMembros.conversaMuda }).from(ministerioMembros)
+  return tx.select({ id: ministerioMembros.id, muda: ministerioMembros.conversaMuda, ate: ministerioMembros.conversaMudaAte }).from(ministerioMembros)
     .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
     .where(and(eq(ministerioMembros.ministerioId, ministerioId), eq(membros.usuarioId, usuarioId)));
 }

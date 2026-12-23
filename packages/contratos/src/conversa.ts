@@ -101,14 +101,22 @@ export const PaginaConversa = z.object({
   silenciados: z.array(z.object({ id: z.uuid(), nome: z.string() })).default([]),
   /** Se esta conversa avisa no celular de quem lê. Nulo: a pessoa não é do ministério (a liderança lê, mas não recebe aviso). */
   avisoNoCelular: z.boolean().nullable().optional(),
+  /** O aviso foi desligado por um tempo e volta sozinho nesta hora. */
+  avisoVoltaEm: z.string().nullable().optional(),
   /** Mensagem que a liderança fixou no topo (ensaio, combinados). Nula se não há ou se foi apagada. */
   fixada: MensagemConversa.nullable().optional(),
 });
 export type PaginaConversa = z.infer<typeof PaginaConversa>;
 
 /** Ligar ou desligar o aviso no celular de uma conversa (as mensagens continuam chegando na conversa). */
-export const AvisoDaConversa = z.object({ ligado: z.boolean() });
+export const AvisoDaConversa = z.object({
+  ligado: z.boolean(),
+  /** Com `ligado: false`, desliga só por estas horas (até 7 dias); sem, fica desligado até a pessoa ligar. */
+  horas: z.number().int().min(1).max(168).optional(),
+});
 export type AvisoDaConversa = z.infer<typeof AvisoDaConversa>;
+export const AvisoDaConversaFeito = z.object({ ligado: z.boolean(), voltaEm: z.string().nullable() });
+export type AvisoDaConversaFeito = z.infer<typeof AvisoDaConversaFeito>;
 
 export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000), respostaA: z.uuid().optional(), enquete: EnquetePedida.optional() });
 export type EnviarMensagem = z.infer<typeof EnviarMensagem>;

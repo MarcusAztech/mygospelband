@@ -58,6 +58,8 @@ export const ministerioMembros = pgTable('ministerio_membros', {
   instrumentos: instrumento().array().notNull().default(sql`'{}'`),
   /** A pessoa desligou o aviso no celular da conversa deste ministério (as mensagens continuam lá). */
   conversaMuda: boolean().notNull().default(false),
+  /** Aviso da conversa desligado só até esta hora (depois volta sozinho). */
+  conversaMudaAte: timestamp({ withTimezone: true }),
   ...carimbos,
 }, (t) => [uniqueIndex('ministerio_membros_unico').on(t.ministerioId, t.membroId)]);
 

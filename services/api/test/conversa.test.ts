@@ -236,7 +236,7 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await pedir(bia, 'GET', url)).json().avisoNoCelular).toBe(true);
     expect((await pedir(lider, 'GET', url)).json().avisoNoCelular).toBeNull(); // liderança lê, mas não é do ministério
     expect((await pedir(lider, 'PUT', `${url}/aviso`, { ligado: false })).statusCode).toBe(404);
-    expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false })).json()).toEqual({ ligado: false });
+    expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false })).json()).toEqual({ ligado: false, voltaEm: null });
     expect((await pedir(bia, 'GET', url)).json().avisoNoCelular).toBe(false);
     const antes = push.enviados.length;
     await pedir(ana, 'POST', url, { texto: 'Alguém tem cabo P10 sobrando?' });
@@ -252,7 +252,19 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const depois = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios`)).json().itens.find((m: { id: string }) => m.id === quieto);
     expect(depois.membros.map((p: { desde: string }) => p.desde)).toEqual(desde);
     expect(depois.membros.find((p: { instrumentos: string[] }) => p.instrumentos.length === 2)).toBeTruthy();
-    expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true })).json()).toEqual({ ligado: true });
+    expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true })).json()).toEqual({ ligado: true, voltaEm: null });
+
+    // Desligar só por um tempo: volta sozinho.
+    const porUmaHora = (await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false, horas: 1 })).json();
+    expect(porUmaHora.ligado).toBe(false);
+    expect(new Date(porUmaHora.voltaEm).getTime()).toBeGreaterThan(Date.now() + 59 * 60_000);
+    expect((await pedir(bia, 'GET', url)).json()).toMatchObject({ avisoNoCelular: false, avisoVoltaEm: porUmaHora.voltaEm });
+    expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false, horas: 200 })).statusCode).toBe(400);
+    const dono = new pg.Client({ connectionString: URL_DONO! });
+    await dono.connect();
+    await dono.query(`update ministerio_membros set conversa_muda_ate = now() - interval '1 minute' where ministerio_id = $1`, [quieto]);
+    await dono.end();
+    expect((await pedir(bia, 'GET', url)).json()).toMatchObject({ avisoNoCelular: true, avisoVoltaEm: null });
   });
 
   it('a liderança fixa uma mensagem no topo, e ela sai quando é apagada', async () => {
