@@ -1,6 +1,6 @@
 import type { FraseEmNumeros } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { exercicioDosNumeros, situarFrase, sonsDaFrase } from './numeros';
+import { exercicioDosNumeros, nomeNaFrase, situarFrase, sonsDaFrase } from './numeros';
 
 const frase: FraseEmNumeros = { id: 'n1', tom: 'G', tomFalado: 'Sol maior', musica: 'Aurora', casa: [55, 59, 62], numeros: [1, 7, 1, 3], notas: [55, 54, 55, 59] };
 
@@ -18,4 +18,18 @@ describe('cantar pelo número', () => {
     for (const [i, s] of sons.entries()) if (i) expect(s.em).toBeCloseTo(sons[i - 1]!.em + sons[i - 1]!.dura);
     expect(sonsDaFrase(frase, false)[0]).toMatchObject({ nota: 55, em: 0 });
   });
+});
+
+it('cada número tem o nome certo no tom, com sustenido ou bemol', () => {
+  const nomes = (tom: string, notas: number[]) => {
+    const nome = nomeNaFrase({ tom, numeros: [1, 2, 3, 4, 5, 6, 7], notas });
+    return notas.map(nome).join(' ');
+  };
+  expect(nomes('E', [52, 54, 56, 57, 59, 61, 51])).toBe('Mi Fá# Sol# Lá Si Dó# Ré#');
+  expect(nomes('Eb', [51, 53, 55, 56, 58, 60, 50])).toBe('Mi♭ Fá Sol Lá♭ Si♭ Dó Ré');
+  expect(nomes('F#', [54, 56, 58, 59, 61, 63, 53])).toBe('Fá# Sol# Lá# Si Dó# Ré# Mi#');
+  expect(nomes('Cm', [48, 50, 51, 53, 55, 56, 58])).toBe('Dó Ré Mi♭ Fá Sol Lá♭ Si♭');
+});
+it('a mesma nota uma oitava acima tem o mesmo nome', () => {
+  expect(nomeNaFrase({ tom: 'E', numeros: [3], notas: [56] })(68)).toBe('Sol#');
 });

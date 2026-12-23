@@ -8,10 +8,11 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { ExercicioCanto } from '@/lib/ensino/exercicios';
 import { notaDoRitmo as media } from '@/lib/ensino/ler-ritmo';
-import { exercicioDosNumeros, NIVEIS_NUMEROS, situarFrase, sonsDaFrase } from '@/lib/ensino/numeros';
+import { exercicioDosNumeros, nomeNaFrase, NIVEIS_NUMEROS, situarFrase, sonsDaFrase } from '@/lib/ensino/numeros';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarSons } from '@/lib/ensino/som';
+import { CantoNoInstrumento } from '@/lib/ensino/ver-voz-no-instrumento';
 import { vozAguda } from '@/lib/ensino/voz';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
@@ -117,6 +118,7 @@ function CartaoFrase({ frase, medida, titulo, ultima, aoAvancar }: {
   // Vale a primeira vez em que o microfone ouviu: depois dela a pessoa pode escutar a frase, e aí já não é achar sozinha.
   const [nota, setNota] = useState<number | null>(null);
   const [semSom, setSemSom] = useState(false);
+  const [vendo, setVendo] = useState(false);
   const parar = useRef<(() => void) | null>(null);
   useEffect(() => () => parar.current?.(), []);
   // O exercício guarda as amostras por referência: não pode ganhar uma frase nova a cada desenho.
@@ -136,6 +138,8 @@ function CartaoFrase({ frase, medida, titulo, ultima, aoAvancar }: {
         <>
           <Texto forte>{`Vale a primeira tentativa: nota ${nota}.`}</Texto>
           <Botao secundario titulo="Ouvir como é a frase" onPress={ouvir} />
+          {vendo ? <CantoNoInstrumento notas={frase.notas} nome={nomeNaFrase(frase)} titulo="Ouvir a frase no instrumento" />
+            : <Botao secundario titulo="Ver a frase no instrumento" onPress={() => setVendo(true)} />}
           <Botao titulo={ultima ? 'Ver a nota da rodada' : 'Próxima frase'} onPress={() => aoAvancar(nota)} />
         </>
       )}

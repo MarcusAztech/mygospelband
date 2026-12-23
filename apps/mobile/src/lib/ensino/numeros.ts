@@ -1,4 +1,5 @@
 import type { Exercicio, FraseEmNumeros, NivelOuvido } from '@mgb/contratos';
+import { nomeNota } from './avaliacao';
 import type { tocarSons } from './som';
 
 /** Cantar pelo número: 1 é a casa do tom, e cada número é um degrau da escala. */
@@ -21,3 +22,18 @@ const DURA = 0.7;
 /** Para conferir depois de cantar. */
 export const sonsDaFrase = ({ notas }: FraseEmNumeros, aguda: boolean): Parameters<typeof tocarSons>[0] =>
   notas.map((n, i) => ({ nota: n + (aguda ? 12 : 0), em: i * DURA, dura: DURA }));
+
+const LETRAS = ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'];
+const NATURAIS = [0, 2, 4, 5, 7, 9, 11];
+
+/** Cada número é uma letra do tom, na ordem: o 3 de Mi maior é Sol#, e não Lá♭. */
+export function nomeNaFrase({ tom, numeros, notas }: Pick<FraseEmNumeros, 'tom' | 'numeros' | 'notas'>): (nota: number) => string {
+  const casa = 'CDEFGAB'.indexOf(tom[0]!);
+  const nomes = new Map(numeros.map((numero, i) => {
+    const letra = (casa + numero - 1) % 7, classe = notas[i]! % 12;
+    // De -6 a 5: quanto a nota se afasta da tecla branca de mesma letra.
+    const desvio = ((classe - NATURAIS[letra]! + 18) % 12) - 6;
+    return [classe, `${LETRAS[letra]}${(desvio < 0 ? '♭' : '#').repeat(Math.abs(desvio))}`] as const;
+  }));
+  return (nota) => nomes.get(nota % 12) ?? nomeNota(nota);
+}
