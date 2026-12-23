@@ -1,4 +1,4 @@
-import { detalheDoEncontro, encontrosSemCulto, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
+import { descreverAniversario, detalheDoEncontro, encontrosSemCulto, quandoFazAniversario, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -72,6 +72,8 @@ export default function TelaMinisterio() {
             <Info rotulo="Formação" valor={m.tipoBanda} />
             <Info rotulo="Nível dos músicos" valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
           </Cartao>
+
+          <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token!} />
 
           <Cartao titulo={`Quem toca (${m.membros.length})`}>
             {m.membros.length === 0 && <Texto suave>Ninguém ainda.</Texto>}
@@ -297,3 +299,25 @@ const estilos = StyleSheet.create({
   botaoMini: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
   textoMini: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
 });
+
+/** Quem do ministério faz aniversário nos próximos 30 dias (some quando não há ninguém). */
+function AniversariosDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId: string; ministerioId: string; token: string }) {
+  const q = useQuery({
+    queryKey: ['aniversariantes', igrejaId, ministerioId], queryFn: () => api.aniversariantes(token, igrejaId, 30, ministerioId), enabled: !!token,
+  });
+  const itens = q.data?.itens ?? [];
+  if (itens.length === 0) return null;
+  return (
+    <Cartao titulo="🎂 Aniversários que vêm aí">
+      {itens.map((a) => (
+        <View key={a.usuarioId} style={estilos.linha}>
+          <Avatar nome={a.nome} pixel={a.avatar} tamanho={32} />
+          <View style={{ flex: 1 }}>
+            <Texto forte>{a.nome}</Texto>
+            <Texto suave>{`${quandoFazAniversario(a.emDias)} · ${descreverAniversario(a.aniversario)}`}</Texto>
+          </View>
+        </View>
+      ))}
+    </Cartao>
+  );
+}

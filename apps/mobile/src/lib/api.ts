@@ -164,8 +164,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/ficha?dias=${dias}`, FichaCompleta, { token }),
   meuHistoricoEscala: (token: string, igrejaId: string, dias: number) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/historico-escala?dias=${dias}`, MeuHistoricoEscala, { token }),
-  aniversariantes: (token: string, igrejaId: string, dias = 7) =>
-    pedir(`/v1/igrejas/${igrejaId}/aniversariantes?dias=${dias}`, ListaAniversariantes, { token }),
+  aniversariantes: (token: string, igrejaId: string, dias = 7, ministerioId?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/aniversariantes?dias=${dias}${ministerioId ? `&ministerio=${ministerioId}` : ''}`, ListaAniversariantes, { token }),
   marcosMinisterio: (token: string, igrejaId: string, dias = 7) =>
     pedir(`/v1/igrejas/${igrejaId}/marcos-ministerio?dias=${dias}`, ListaMarcosMinisterio, { token }),
   mudarNome: (token: string, nome: string) => pedir('/v1/eu/nome', MudarNome, { metodo: 'PUT', corpo: { nome }, token }),

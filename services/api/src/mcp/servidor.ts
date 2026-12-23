@@ -658,11 +658,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       dias: z.number().int().min(0).max(366).default(30).describe('Quantos dias à frente olhar; 0 = só hoje'),
+      ministerioId: z.uuid().optional().describe('Só quem participa deste ministério (opcional)'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async ({ igrejaId, dias }) => {
+  }, async ({ igrejaId, dias, ministerioId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias));
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias, ministerioId));
     return resposta({ dias, itens: itens.map(({ avatar: _a, ...a }) => a) });
   });
 

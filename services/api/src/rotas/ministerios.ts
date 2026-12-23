@@ -516,16 +516,16 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
   app.get('/igrejas/:igrejaId/aniversariantes', {
     schema: {
       summary: 'Quem faz aniversário nos próximos dias',
-      description: 'Só quem marcou o aniversário no perfil (dia e mês) e não é menor de 16. dias=0 mostra só hoje.',
+      description: 'Só quem marcou o aniversário no perfil (dia e mês) e não é menor de 16. dias=0 mostra só hoje. Com `ministerio`, só quem participa daquele ministério.',
       tags: ['igrejas'], operationId: 'listarAniversariantes', security: seguranca,
       params: z.object({ igrejaId: z.uuid() }),
-      querystring: z.object({ dias: z.coerce.number().int().min(0).max(366).default(30) }),
+      querystring: z.object({ dias: z.coerce.number().int().min(0).max(366).default(30), ministerio: z.uuid().optional() }),
       response: { 200: ListaAniversariantes, 401: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
-    const itens = await comContexto(app.banco, ctx, (tx) => listarAniversariantes(tx, ctx.igrejaId, new Date(), req.query.dias));
+    const itens = await comContexto(app.banco, ctx, (tx) => listarAniversariantes(tx, ctx.igrejaId, new Date(), req.query.dias, req.query.ministerio));
     return { dias: req.query.dias, itens };
   });
 
