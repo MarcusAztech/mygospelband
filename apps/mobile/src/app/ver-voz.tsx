@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 import { Botao } from '@/lib/campos';
@@ -7,11 +7,15 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { GuardarMelodia } from '@/lib/ensino/guardar-melodia';
 import { NOTA_MAXIMA, NOTA_MINIMA, nomeComOitava } from '@/lib/ensino/extensao';
+import { nomeDoQueSeLeu } from '@/lib/ensino/leitura-no-instrumento';
 import { alturaNoQuadro, criarLinha, type Faixa, faixaDaLinha, fraseDaNota, type NotaSegurada, notaSegurada, type Ponto, tracosDaLinha } from '@/lib/ensino/linha-da-voz';
+import { MelodiaEscritaNaPauta } from '@/lib/ensino/melodia-escrita';
+import { melodiaNaPauta } from '@/lib/ensino/melodia-na-pauta';
 import { anotar, MELODIA_VAZIA, tirarUltima } from '@/lib/ensino/melodia-cantada';
 import { detectarFrequencia, useEscuta } from '@/lib/ensino/microfone';
 import { tocarNota } from '@/lib/ensino/som';
 import { TomDaCantada } from '@/lib/ensino/tom-da-cantada';
+import { tonsDaMelodia } from '@/lib/ensino/tom-da-melodia';
 import { MelodiaNoInstrumento, VerVozNoInstrumento } from '@/lib/ensino/ver-voz-no-instrumento';
 import { notaParada } from '@/lib/ensino/voz-no-instrumento';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
@@ -66,6 +70,8 @@ export default function TelaVerVoz() {
 
   const voz = quadro.pontos.at(-1)?.midi ?? null;
   const temMelodia = !ouvindo && melodia.notas.length > 1;
+  const tom = useMemo(() => tonsDaMelodia(melodia.notas)[0]?.cifra, [melodia.notas]);
+  const escrita = useMemo(() => melodiaNaPauta(melodia.notas, tom), [melodia.notas, tom]);
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Ver a minha voz', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
@@ -100,7 +106,8 @@ export default function TelaVerVoz() {
       <View accessibilityLiveRegion="polite">
         {ultima && <TicoDiz humor={ultima.nota.jeito === 'firme' ? 'animado' : 'sorrindo'}>{fraseDaNota(ultima.nota, ultima.alvo)}</TicoDiz>}
       </View>
-      {temMelodia && <MelodiaNoInstrumento melodia={melodia} aoTirarUltima={() => setMelodia(tirarUltima)} />}
+      {temMelodia && <MelodiaNoInstrumento melodia={melodia} nome={nomeDoQueSeLeu(escrita.linhas.flat())} aoTirarUltima={() => setMelodia(tirarUltima)} />}
+      {temMelodia && <MelodiaEscritaNaPauta escrita={escrita} />}
       {temMelodia && <TomDaCantada notas={melodia.notas} />}
       {!ouvindo && <GuardarMelodia atual={temMelodia ? melodia : null} aoAbrir={setMelodia} />}
       <Texto suave>Ondinhas iguais em volta da nota são vibrato, e isso é bom. O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>

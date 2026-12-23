@@ -61,15 +61,15 @@ export function CantoNoInstrumento({ notas, ritmo, titulo, nome = nomeNota }: { 
 }
 
 /** O que se cantou, nota por nota, para tocar no instrumento da pessoa. */
-export function MelodiaNoInstrumento({ melodia: { notas, ritmo }, aoTirarUltima }: { melodia: Melodia; aoTirarUltima: () => void }) {
+export function MelodiaNoInstrumento({ melodia: { notas, ritmo }, nome, aoTirarUltima }: { melodia: Melodia; nome: (nota: number) => string; aoTirarUltima: () => void }) {
   const [noRitmo, setNoRitmo] = useState(true);
   return (
     <Cartao titulo="A melodia que você cantou">
-      <Texto forte>{notas.map(nomeNota).join('  ')}</Texto>
+      <Texto forte>{notas.map(nome).join('  ')}</Texto>
       <Texto suave>{`São as notas em que a sua voz parou. As muito rápidas ficam de fora.${notas.length >= CABEM ? ` Cabem ${CABEM}: cante um pedaço de cada vez.` : ''}`}</Texto>
       <Fila><Acao titulo="Tirar a última" aoTocar={aoTirarUltima} /></Fila>
       <Pilulas valor={noRitmo ? 'ritmo' : 'iguais'} aoEscolher={(v) => setNoRitmo(v === 'ritmo')} opcoes={[{ valor: 'ritmo', rotulo: 'No ritmo que cantei' }, { valor: 'iguais', rotulo: 'Uma nota por vez' }]} />
-      <CantoNoInstrumento notas={notas} ritmo={noRitmo ? ritmo : undefined} titulo="Ouvir a melodia" />
+      <CantoNoInstrumento notas={notas} ritmo={noRitmo ? ritmo : undefined} nome={nome} titulo="Ouvir a melodia" />
     </Cartao>
   );
 }
