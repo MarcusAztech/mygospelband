@@ -2,7 +2,7 @@ import { EMOJIS_REACAO, type EmojiReacao, type ListaRecados, quemReagiu, type Re
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, type TextInputInstance, View } from 'react-native';
 import { pressionado } from '@/lib/acessivel';
 import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
@@ -99,6 +99,12 @@ export default function TelaRecados() {
   const [texto, setTexto] = useState('');
   const [fixar, setFixar] = useState(false);
   const [email, setEmail] = useState(false);
+  const campoNovo = useRef<TextInputInstance>(null);
+  /** "Usar de novo": copia o recado para a caixa de "Novo recado" (texto, fixado e para quem) e leva o foco até lá. */
+  const usarDeNovo = (r: Recado) => {
+    setTexto(r.texto); setFixar(r.fixado); setParaMinisterio(r.ministerio?.id ?? null); setDepois(false);
+    setTimeout(() => campoNovo.current?.focus(), 50);
+  };
   const [paraMinisterio, setParaMinisterio] = useState<string | null>(params.ministerioId ?? null);
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId && lider });
   const [apagando, setApagando] = useState<string | null>(null);
@@ -148,7 +154,7 @@ export default function TelaRecados() {
       <Stack.Screen options={{ headerShown: true, title: 'Mural de recados', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {lider && (
         <Cartao titulo="Novo recado">
-          <Campo value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel="Recado"
+          <Campo ref={campoNovo} value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel="Recado"
             placeholder="Ensaio geral sábado às 15h. Tragam as cifras impressas." style={estilos.campo} />
           {(ministerios.data?.itens.length ?? 0) > 1 && (
             <View style={estilos.para} accessibilityRole="radiogroup" accessibilityLabel="Para quem é o recado">
@@ -217,6 +223,7 @@ export default function TelaRecados() {
               {r.agendadoPara && <Botao titulo="Publicar agora" onPress={() => alterar.mutate({ id: r.id, publicarEm: null })} carregando={alterar.isPending && alterar.variables?.publicarEm === null} />}
               <Botao secundario titulo={r.fixado ? 'Soltar do topo' : 'Fixar no topo'} onPress={() => fixarRecado.mutate(r)} />
               {corrigindo?.id !== r.id && <Botao secundario titulo="Corrigir" onPress={() => setCorrigindo({ id: r.id, texto: r.texto })} />}
+              <Botao secundario titulo="Usar de novo" onPress={() => usarDeNovo(r)} />
               {!r.agendadoPara && <Botao secundario titulo="Mandar no WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(recadoParaGrupo(r, igreja?.nome)))} />}
               <Botao secundario titulo="Apagar" onPress={() => setApagando(r.id)} />
             </View>
