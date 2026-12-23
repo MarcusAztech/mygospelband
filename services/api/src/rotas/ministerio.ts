@@ -227,7 +227,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     schema: {
       summary: 'Devolve um encontro apagado, com a escala, as tarefas, o roteiro e o repertório (liderança)',
       description: 'Volta com os mesmos ids. Quem saiu da igreja não volta para a escala; o repertório volta se ainda existir sem encontro. '
-        + 'Ninguém recebe aviso de "voltou": quem foi escalado há pouco pode receber de novo o aviso de escala.',
+        + 'Se o encontro ainda vai acontecer, quem está na escala recebe e-mail e notificação de que não foi cancelado (avisados).',
       tags: ['ministério'], operationId: 'restaurarDaLixeira', security: seguranca,
       params: ParamCulto, response: { 200: Restaurado, 401: Erro, 403: Erro, 404: Erro },
     },
@@ -239,10 +239,35 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       if (!feito) return null;
       const { encontro, ...resto } = feito;
       await auditar(tx, ctx, 'restaurar', 'cultos', feito.cultoId, { ...encontro, escalas: feito.escalas, semVolta: feito.semVolta });
-      return resto;
+      const [c] = await tx.select().from(cultos).where(eq(cultos.id, feito.cultoId));
+      if (!c || c.data <= new Date()) return { resto: { ...resto, avisados: 0 }, mensagens: [], push: null };
+      // Quem recebeu "cancelado" fica sabendo que voltou (e-mail para quem quer e push para todos da escala).
+      const pessoas = await escaladosAvisaveis(tx, c.id, ctx.usuarioId);
+      const daEscala = await tx.selectDistinct({ id: membros.usuarioId }).from(escalas)
+        .innerJoin(membros, eq(membros.id, escalas.membroId))
+        .where(and(eq(escalas.cultoId, c.id), eq(escalas.rascunho, false), ne(escalas.confirmacao, 'recusado'), ne(membros.usuarioId, ctx.usuarioId)));
+      const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
+      const [mi] = c.ministerioId ? await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, c.ministerioId)) : [];
+      const ids = daEscala.map((d) => d.id).filter((x): x is string => !!x);
+      return {
+        resto: { ...resto, avisados: ids.length },
+        mensagens: mensagensDeMudanca({
+          tipo: 'voltou', igreja: igreja?.nome ?? '', culto: { id: c.id, tipo_evento: c.tipo, titulo: c.titulo },
+          antes: { data: c.data, local: c.local }, pessoas, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
+        }),
+        push: ids.length ? { ids, encontro: nomeDoEncontro({ tipo: c.tipo, titulo: c.titulo, ministerio: mi?.nome ?? null }), data: c.data, cultoId: c.id } : null,
+      };
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esse encontro não está mais na lixeira.' });
-    return r;
+    enviarTodas(r.mensagens);
+    if (r.push && opcoes.push) {
+      const p = r.push;
+      void opcoes.push.avisar(p.ids, {
+        titulo: 'Não foi cancelado', corpo: `${p.encontro} · ${dataPorExtenso(p.data)} voltou. Você continua na escala.`,
+        url: `/culto/${p.cultoId}?igrejaId=${req.params.igrejaId}`, etiqueta: `escala-${p.cultoId}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de encontro restaurado não saiu'));
+    }
+    return r.resto;
   });
 
   app.post('/igrejas/:igrejaId/cultos/:cultoId/cobrar', {

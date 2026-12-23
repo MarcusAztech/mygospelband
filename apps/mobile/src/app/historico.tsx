@@ -31,6 +31,7 @@ function fraseRestaurado(r: Restaurado): string {
   const partes = [r.escalas === 1 ? '1 pessoa voltou para a escala' : `${r.escalas} pessoas voltaram para a escala`];
   if (r.semVolta) partes.push(r.semVolta === 1 ? '1 não está mais na igreja' : `${r.semVolta} não estão mais na igreja`);
   if (r.repertorio) partes.push('o repertório também');
+  if (r.avisados) partes.push(r.avisados === 1 ? '1 pessoa foi avisada de que não foi cancelado' : `${r.avisados} pessoas foram avisadas de que não foi cancelado`);
   return `Voltou! ${partes.join(', ')}.`;
 }
 

@@ -56,7 +56,7 @@ export async function listarLixeira(tx: Transacao, agora = new Date()): Promise<
  * Devolve o encontro com os mesmos ids: escala (de quem ainda é da igreja), tarefas, roteiro e o repertório,
  * se ele ainda existir sem encontro. Null se não estiver na lixeira (ou passou do prazo).
  */
-export async function restaurarDaLixeira(tx: Transacao, id: string, agora = new Date()): Promise<(Restaurado & { encontro: { data: string; tipo: string; titulo: string | null } }) | null> {
+export async function restaurarDaLixeira(tx: Transacao, id: string, agora = new Date()): Promise<(Omit<Restaurado, 'avisados'> & { encontro: { data: string; tipo: string; titulo: string | null } }) | null> {
   const [l] = await tx.select().from(lixeiraCultos)
     .where(and(eq(lixeiraCultos.id, id), gte(lixeiraCultos.apagadoEm, new Date(agora.getTime() - DIAS_LIXEIRA * DIA))));
   if (!l) return null;

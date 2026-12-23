@@ -26,5 +26,7 @@ export const Restaurado = z.object({
   /** Pessoas que não estão mais na igreja: não voltam para a escala. */
   semVolta: z.number().int(),
   repertorio: z.boolean(),
+  /** Quantas pessoas da escala foram avisadas de que o encontro voltou (só encontro futuro). */
+  avisados: z.number().int().default(0),
 });
 export type Restaurado = z.infer<typeof Restaurado>;
