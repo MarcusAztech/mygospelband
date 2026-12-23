@@ -50,6 +50,7 @@ export default function Escola() {
         <Texto>Afine, acerte o andamento, deixe um fundo tocando e veja como se faz um acorde a qualquer hora, sem abrir aula.</Texto>
         <Botao secundario titulo="Afinador, metrônomo e fundo" onPress={() => router.push('/ferramentas')} />
         <Botao secundario titulo="Acordes" onPress={() => router.push('/acordes')} />
+        <Botao secundario titulo="Exercícios de mão, na bateria" onPress={() => router.push('/maos')} />
       </Cartao>
       <Cartao titulo="Dicionário do músico">
         <Texto>Pestana, inversão, contratempo: o que cada palavra quer dizer, com exemplo para ouvir.</Texto>

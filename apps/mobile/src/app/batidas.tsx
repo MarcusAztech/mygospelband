@@ -117,6 +117,7 @@ export default function TelaBatidas() {
             {b.compasso === '6/8' && <Texto suave>No 6/8, conte dois pulsos por compasso: no 1 e no 4.</Texto>}
             <BaterAndamento aoMudar={mudarBpm} />
           </Cartao>
+          {b.instrumento === 'bateria' && <Botao secundario titulo="Exercícios de mão" onPress={() => { calar(); router.push('/maos'); }} />}
           {lider && <Texto suave>“Combinar com a banda” vale no treino e na banda de apoio de todos da igreja, e avisa no celular quem vai tocar a música nas próximas duas semanas. “Usar nesta música” vale só para você.</Texto>}
           {combinar.isError && <Aviso>{`Não consegui salvar o combinado. ${combinar.error.message}`}</Aviso>}
           {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
