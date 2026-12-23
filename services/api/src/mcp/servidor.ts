@@ -1279,14 +1279,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('recados_listar', {
     title: 'Ler o mural de recados da igreja',
-    description: 'Recados da liderança para a igreja: fixados primeiro, depois os mais novos (até 30). Só leitura.',
-    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    description: 'Recados da liderança para a igreja: fixados primeiro, depois os mais novos (até 30). Dá para procurar por um pedaço do texto ou ver os mais antigos que uma data. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      busca: z.string().trim().min(2).max(60).optional().describe('Pedaço do texto do recado'),
+      antes: z.iso.datetime({ offset: true }).optional().describe('Só recados mais antigos que esta data (o criadoEm do último que apareceu)'),
+    },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async ({ igrejaId }) => {
+  }, async ({ igrejaId, busca, antes }) => {
     const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
     if (!papel) return semIgreja;
     const lideranca = PAPEIS_GESTAO.includes(papel);
-    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx, 30, { euId: usuarioId, lideranca }));
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx, 30, { euId: usuarioId, lideranca, busca, antes }));
     return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
   });
 

@@ -1,4 +1,4 @@
-import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, MarcarRecadosLidos, Reagir, ReacoesDoRecado, Recado, RecadoAlterado } from '@mgb/contratos';
+import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, FiltroRecados, MarcarRecadosLidos, Reagir, ReacoesDoRecado, Recado, RecadoAlterado } from '@mgb/contratos';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -22,16 +22,17 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
   app.get('/igrejas/:igrejaId/recados', {
     schema: {
       summary: 'Mural de recados da igreja',
-      description: 'Fixados primeiro, depois do mais novo para o mais velho (até 30). Diz se a conta já leu cada um; para a liderança, quantas pessoas já leram.',
+      description: 'Fixados primeiro, depois do mais novo para o mais velho (até 30). Diz se a conta já leu cada um; para a liderança, quantas pessoas já leram. '
+        + 'Com `busca` (pedaço do texto) ou `antes` (o `criadoEm` do último recado visto, para ver os mais antigos), vai só pela data.',
       tags: ['ministério'], operationId: 'listarRecados', security: seguranca,
-      params: ParamIgreja,
+      params: ParamIgreja, querystring: FiltroRecados,
       response: { 200: ListaRecados, 401: Erro, 404: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const lideranca = PAPEIS_GESTAO.includes(ctx.papel);
-    return { itens: await comContexto(app.banco, ctx, (tx) => listarRecados(tx, 30, { euId: ctx.usuarioId, lideranca })) };
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarRecados(tx, 30, { euId: ctx.usuarioId, lideranca, ...req.query })) };
   });
 
   app.post('/igrejas/:igrejaId/recados/lidos', {
