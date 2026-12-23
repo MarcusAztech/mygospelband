@@ -19,10 +19,19 @@ export interface Oficina {
   osso: (raioA: number, raioB: number, material: 'pele' | 'manga') => THREE.Mesh;
   esfera: (raio: number) => THREE.Mesh;
   placa: (texto: string) => THREE.Sprite;
+  palheta: () => THREE.Object3D;
+}
+/** O que a cena pede de qualquer mão que toca. */
+export interface OutraMaoNaCena<T> {
+  readonly grupo: THREE.Group;
+  /** O golpe de agora acabou de soar. */
+  tocar(pose: T, agora: number): void;
+  /** Verdadeiro enquanto ainda anda. */
+  mover(pose: T, suave: number, agora: number): boolean;
 }
 interface Dedo { ossos: THREE.Mesh[]; juntas: THREE.Mesh[]; letra: THREE.Sprite; tamanho: number; corda: number; puxou: number }
 
-export class MaoQueToca {
+export class MaoQueDedilha implements OutraMaoNaCena<Dedilha> {
   readonly grupo = new THREE.Group();
   private readonly dedos = {} as Record<DedoDaMaoDireita, Dedo>;
 
@@ -50,9 +59,8 @@ export class MaoQueToca {
     ligar(por(oficina.osso(1.2, 0.92, 'manga')), cotovelo, meio);
   }
 
-  puxar(dedo: DedoDaMaoDireita, agora: number) { this.dedos[dedo].puxou = agora; }
+  tocar({ vez }: Dedilha, agora: number) { if (vez) this.dedos[vez].puxou = agora; }
 
-  /** Verdadeiro enquanto algum dedo ainda anda. */
   mover({ cordas, vez }: Dedilha, suave: number, agora: number): boolean {
     let andando = false;
     DEDOS.forEach((d, i) => {

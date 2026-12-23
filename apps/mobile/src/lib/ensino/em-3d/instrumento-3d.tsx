@@ -6,11 +6,12 @@ import { paletaAtual } from '../../tema';
 import { notaDaCorda } from '../avaliacao';
 import { useCanhoto } from '../canhoto';
 import type { Cena } from './cena';
+import { dizerBatida } from './batida-na-mao';
 import { dizerDedilha } from './dedilha';
 import { DesenhoOu3D, PALCO, VISTAS } from './desenho-ou-3d';
 import type { Vista } from './palco-3d';
 import { dizerPose } from './pose';
-import type { PropsDoInstrumento } from './tipos';
+import type { OutraMao, PropsDoInstrumento } from './tipos';
 
 /** O desenho do braço e, para quem quiser, o instrumento em 3D com a mão na posição. */
 export function Instrumento3D({ children, ...props }: PropsDoInstrumento) {
@@ -18,11 +19,16 @@ export function Instrumento3D({ children, ...props }: PropsDoInstrumento) {
 }
 
 type VistaEscolhida = Vista | 'sem-mao' | 'outra-mao';
+const NA_OUTRA_MAO: Record<OutraMao['jeito'], string> = {
+  dedilha: 'Na mão que toca, P é o polegar, I o indicador, M o médio e A o anelar.',
+  batida: 'Descendo, a palheta vai da corda mais grossa para a mais fina. Subindo, faz o contrário.',
+};
+const dizerOutraMao = (o: OutraMao) => (o.jeito === 'dedilha' ? dizerDedilha(o.cordas) : dizerBatida((o.vez ?? o.proxima).cordas));
 const OUTRA_MAO = { valor: 'outra-mao' as const, rotulo: 'A mão que toca' };
 
 function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => void }) {
-  const { instrumento, pose, dedilha, soou, aoFalhar } = props;
-  const comOutra = !!dedilha;
+  const { instrumento, pose, outraMao, soou, aoFalhar } = props;
+  const comOutra = outraMao?.jeito ?? null;
   const canhoto = useCanhoto();
   const caixa = useRef<ComponentRef<typeof View>>(null);
   const cena = useRef<Cena | null>(null);
@@ -43,7 +49,7 @@ function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => v
     import('./cena').then(({ Cena: Classe }) => {
       if (!vivo || !caixa.current) return;
       cena.current = new Classe(caixa.current as unknown as HTMLElement, {
-        instrumento, canhoto, cor: paletaAtual.primaria, pose: atual.current.pose, dedilha: atual.current.dedilha,
+        instrumento, canhoto, cor: paletaAtual.primaria, pose: atual.current.pose, outraMao: atual.current.outraMao,
         aoTocar: (corda, casa) => atual.current.aoTocar(notaDaCorda(atual.current.afinacao, corda, casa), { corda, casa }),
       });
       mostrar(atual.current.vista);
@@ -52,18 +58,18 @@ function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instrumento, canhoto, comOutra]);
   // As telas montam a posição a cada desenho: compara o que ela diz, não o objeto.
-  const chave = JSON.stringify([pose, dedilha]);
-  useEffect(() => { cena.current?.mudarDedilha(atual.current.dedilha ?? null); cena.current?.mudarPose(atual.current.pose); }, [chave]);
+  const chave = JSON.stringify([pose, outraMao]);
+  useEffect(() => { cena.current?.mudarOutraMao(atual.current.outraMao ?? null); cena.current?.mudarPose(atual.current.pose); }, [chave]);
   useEffect(() => { if (soou !== null && soou !== undefined) cena.current?.soar(atual.current.soando?.corda); }, [soou, chave]);
   useEffect(() => { mostrar(vista); }, [vista]);
 
-  const dito = [dizerPose(pose), dedilha && dizerDedilha(dedilha.cordas)].filter(Boolean).join(' ');
+  const dito = [dizerPose(pose), outraMao && dizerOutraMao(outraMao)].filter(Boolean).join(' ');
   const vistas = pose.dedos ? VISTAS : VISTAS.slice(0, 3);
   return (
     <>
       <View ref={caixa} style={PALCO} role="img" aria-label={`Instrumento em 3D${pose.dedos ? ' com a mão na posição' : ''}. ${dito}`} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={comOutra ? [vistas[0]!, OUTRA_MAO, ...vistas.slice(1)] : vistas} />
-      <Texto suave>Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.{comOutra ? ' Na mão que toca, P é o polegar, I o indicador, M o médio e A o anelar.' : ''}</Texto>
+      <Texto suave>Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.{comOutra ? ` ${NA_OUTRA_MAO[comOutra]}` : ''}</Texto>
     </>
   );
 }

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import type { Dedilha } from './dedilha';
-import { MaoQueToca } from './mao-que-toca';
+import { MaoDaBatida } from './mao-da-batida';
+import { MaoQueDedilha, type Oficina, type OutraMaoNaCena } from './mao-que-toca';
 import { type Instrumento3D, type Medidas, medidasDe } from './medidas';
 import { CIMA, COR_DEDO, COR_NOTA, dobra, ligar, Palco3D } from './palco-3d';
 import type { Pose } from './pose';
+import type { OutraMao } from './tipos';
 
 /*
  * Violão, guitarra e contrabaixo em 3D com a mão que faz as notas, só com formas nossas: nenhum modelo pronto nem marca
@@ -16,8 +17,8 @@ export interface OpcoesDaCena {
   /** Espelha tudo, como a pessoa canhota vê o próprio braço. */
   canhoto: boolean;
   pose: Pose;
-  /** Só no dedilhado: a outra mão aparece sobre a boca do violão. */
-  dedilha?: Dedilha | null;
+  /** A mão que toca. Uma cena é sempre de um jeito só: dedilhado ou batida. */
+  outraMao?: OutraMao | null;
   aoTocar: (corda: number, casa: number) => void;
 }
 
@@ -47,8 +48,8 @@ export class Cena extends Palco3D {
   private pose: Pose;
   private posicao: number;
   private comMao = true;
-  private readonly outraMao: MaoQueToca | null = null;
-  private dedilha: Dedilha | null;
+  private readonly outraMao: OutraMaoNaCena<OutraMao> | null = null;
+  private poseDaOutra: OutraMao | null;
   private naOutraMao = false;
   private toque: { corda: number; casa: number; ate: number } | null = null;
 
@@ -61,13 +62,15 @@ export class Cena extends Palco3D {
     this.montarBraco();
     this.montarCorpo();
     this.montarMao();
-    this.dedilha = opcoes.dedilha ?? null;
-    if (this.dedilha) {
-      this.outraMao = new MaoQueToca(this.m, {
+    this.poseDaOutra = opcoes.outraMao ?? null;
+    if (this.poseDaOutra) {
+      const oficina: Oficina = {
         osso: (a, b, material) => this.osso(a, b, this[material], this.cena),
         esfera: (r) => this.peca(new THREE.SphereGeometry(r, 28, 20), this.pele),
         placa: (texto) => this.placa(texto, COR_DEDO, 0.5),
-      });
+        palheta: () => this.palheta(),
+      };
+      this.outraMao = this.poseDaOutra.jeito === 'dedilha' ? new MaoQueDedilha(this.m, oficina) : new MaoDaBatida(this.m, oficina);
       this.cena.add(this.outraMao.grupo);
     }
     this.cena.add(this.marcas);
@@ -81,13 +84,13 @@ export class Cena extends Palco3D {
 
   mudarPose(pose: Pose) { this.pose = pose; this.porMarcas(); this.sujo = true; }
   mostrarMao(sim: boolean) { this.comMao = sim; this.sujo = true; }
-  mudarDedilha(dedilha: Dedilha | null) { this.dedilha = dedilha; this.sujo = true; }
+  mudarOutraMao(pose: OutraMao | null) { this.poseDaOutra = pose; this.sujo = true; }
   olharOutraMao(sim: boolean) { this.naOutraMao = sim && !!this.outraMao; this.sujo = true; }
   /** Faz vibrar as cordas que a posição toca, ou só uma delas. */
   soar(so?: number) {
     const ate = performance.now() + TOQUE_MS;
     const { dedos, marcas } = this.pose;
-    if (this.dedilha?.vez) this.outraMao?.puxar(this.dedilha.vez, performance.now());
+    if (this.poseDaOutra) this.outraMao?.tocar(this.poseDaOutra, performance.now());
     this.cordas.forEach((c, i) => {
       if (so !== undefined && so !== i + 1) return;
       if (marcas.some((n) => n.corda === i + 1) || dedos?.some((d) => i + 1 <= d.corda && i + 1 >= (d.ate ?? d.corda))) c.ate = ate;
@@ -224,6 +227,15 @@ export class Cena extends Palco3D {
     this.cena.add(this.mao);
   }
 
+  /** Um triângulo de cantos redondos, em pé, com a ponta para baixo e a face virada para as cordas vizinhas. */
+  private palheta() {
+    const s = new THREE.Shape();
+    s.moveTo(0, -0.42);
+    s.quadraticCurveTo(0.12, -0.36, 0.36, 0.2); s.quadraticCurveTo(0.42, 0.42, 0, 0.42);
+    s.quadraticCurveTo(-0.42, 0.42, -0.36, 0.2); s.quadraticCurveTo(-0.12, -0.36, 0, -0.42);
+    return this.peca(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false, curveSegments: 12 }), this.fosco(0xffc24d, 0.35));
+  }
+
   // ---------- Marcas ----------
 
   private anel(cor: string) {
@@ -335,8 +347,8 @@ export class Cena extends Palco3D {
 
   private moverOutraMao(passou: number, agora: number): boolean {
     if (!this.outraMao) return false;
-    this.outraMao.grupo.visible = this.comMao && !!this.dedilha;
-    return !!this.dedilha && this.outraMao.mover(this.dedilha, this.primeira ? 1 : 1 - Math.exp(-passou * 14), agora);
+    this.outraMao.grupo.visible = this.comMao && !!this.poseDaOutra;
+    return !!this.poseDaOutra && this.outraMao.mover(this.poseDaOutra, this.primeira ? 1 : 1 - Math.exp(-passou * 14), agora);
   }
 
   private porCordas(agora: number): boolean {

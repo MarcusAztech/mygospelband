@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Levada, PoseNaBateria } from './baquetas';
+import type { Batida } from './batida-na-mao';
 import type { Dedilha } from './dedilha';
 import type { Instrumento3D } from './medidas';
 import type { Pose } from './pose';
 import type { PoseNoTeclado } from './pose-no-teclado';
+
+/** A mão que toca as cordas: um dedo em cada uma, ou a palheta atravessando todas. */
+export type OutraMao = Dedilha | Batida;
 
 export interface PropsDoInstrumento {
   instrumento: Instrumento3D;
@@ -12,8 +16,8 @@ export interface PropsDoInstrumento {
   soou?: number | string | null;
   /** Num dedilhado, a corda que soa agora: só ela vibra. */
   soando?: { corda: number } | null;
-  /** Só no dedilhado: mostra também a mão que toca. Não pode aparecer no meio: ou a tela tem, ou não tem. */
-  dedilha?: Dedilha | null;
+  /** Mostra também a mão que toca. */
+  outraMao?: OutraMao | null;
   aoTocar: (nota: number, onde: { corda: number; casa: number }) => void;
   afinacao: number[];
   /** O desenho do braço, que continua sendo o padrão. */

@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { exercicioDoDedilhado, falarDesenho, nomeNosAcordes, notaDaVez, quadroDoDedilhado } from '@/lib/ensino/dedilhado';
+import { cordasDaMao } from '@/lib/ensino/em-3d/dedilha';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { BotoesDeOuvir, useOuvirQuadro } from '@/lib/ensino/ouvir-quadro';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
@@ -86,7 +87,7 @@ function Escolher({ treino: { desenhos, sequencias } }: { treino: TreinoDeDedilh
         <Pilulas opcoes={[...new Set(acordes.map((a) => a.nome))].map((n) => ({ valor: n, rotulo: n }))} valor={mostrado.nome} aoEscolher={(n) => { som.parar(); setNaMao(n); }} />
         <Texto forte>{daVez?.frase ?? 'Ao ouvir, acompanhe aqui a corda e o dedo da vez.'}</Texto>
         <BotoesDeOuvir quadro={quadro} titulo="Ouvir como fica" som={som} />
-        <NoViolao forma={mostrado.casas} aoTocar={tocar} nome={nome} soou={daVez ? `${som.soou} ${vez}` : ''} soando={daVez?.onde} dedo={daVez?.dedo ?? null} />
+        <NoViolao forma={mostrado.casas} aoTocar={tocar} nome={nome} soou={daVez ? `${som.soou} ${vez}` : ''} soando={daVez?.onde} outraMao={{ jeito: 'dedilha', cordas: cordasDaMao(mostrado.casas), vez: daVez?.dedo ?? null }} />
       </Cartao>
     </>
   );

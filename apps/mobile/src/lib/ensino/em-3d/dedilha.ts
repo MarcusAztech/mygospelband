@@ -6,6 +6,7 @@ import { juntar } from '../../prontidao-dados';
 
 export type CordasDaMao = Partial<Record<DedoDaMaoDireita, number>>;
 export interface Dedilha {
+  jeito: 'dedilha';
   cordas: CordasDaMao;
   /** O dedo que toca agora; nulo com o som parado. */
   vez: DedoDaMaoDireita | null;
