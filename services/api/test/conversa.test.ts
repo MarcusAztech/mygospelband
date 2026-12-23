@@ -206,4 +206,21 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect(depois.membros.find((p: { instrumentos: string[] }) => p.instrumentos.length === 2)).toBeTruthy();
     expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true })).json()).toEqual({ ligado: true });
   });
+
+  it('a liderança fixa uma mensagem no topo, e ela sai quando é apagada', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const id = (await pedir(ana, 'POST', url, { texto: 'Ensaio sábado 15h, tragam as cifras' })).json().id as string;
+    expect((await pedir(ana, 'PUT', `${url}/fixada`, { mensagemId: id })).statusCode).toBe(403);
+    const r = await pedir(lider, 'PUT', `${url}/fixada`, { mensagemId: id });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().fixada).toMatchObject({ id, texto: 'Ensaio sábado 15h, tragam as cifras' });
+    expect((await pedir(bia, 'GET', url)).json().fixada?.id).toBe(id);
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${outroMin}/conversa/fixada`, { mensagemId: id })).statusCode).toBe(404);
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json();
+    expect(JSON.stringify(hist)).toMatch(/fixou/i);
+    expect((await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${id}`)).statusCode).toBe(204);
+    expect((await pedir(bia, 'GET', url)).json().fixada).toBeNull();
+    expect((await pedir(lider, 'PUT', `${url}/fixada`, { mensagemId: id })).statusCode).toBe(404);
+    expect((await pedir(lider, 'PUT', `${url}/fixada`, { mensagemId: null })).json()).toEqual({ fixada: null });
+  });
 });

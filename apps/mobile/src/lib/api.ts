@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { ListaRecados, Recado } from '@mgb/contratos';
-import { DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa } from '@mgb/contratos';
+import { DenunciaFeita, ListaConversas, ListaDenuncias, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -429,6 +429,8 @@ export const api = {
   },
   mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto }, token }),
+  fixarMensagem: (token: string, igrejaId: string, ministerioId: string, mensagemId: string | null) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/fixada`, MensagemFixada, { metodo: 'PUT', corpo: { mensagemId }, token }),
   apagarMensagem: (token: string, igrejaId: string, mensagemId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}`, z.null(), { metodo: 'DELETE', token }),
   denunciarMensagem: (token: string, igrejaId: string, mensagemId: string, motivo?: string) =>

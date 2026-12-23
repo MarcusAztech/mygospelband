@@ -540,6 +540,13 @@
       "when": 1797991388883,
       "tag": "0076_ministerio_boas_vindas",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797992033508,
+      "tag": "0077_conversa_fixada",
+      "breakpoints": true
     }
   ]
 }

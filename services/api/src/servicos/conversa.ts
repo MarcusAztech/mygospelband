@@ -39,7 +39,15 @@ export async function lerConversa(tx: Transacao, ministerioId: string, eu: { usu
   if (!o.depois) pagina.reverse();
   const { rows: silenciados } = await tx.execute<{ id: string; nome: string }>(sql`SELECT u.id, u.nome FROM conversa_silenciados s
     JOIN usuarios u ON u.id = s.silenciado_id WHERE s.igreja_id = mgb_igreja_atual() AND s.usuario_id = mgb_usuario_atual() ORDER BY u.nome`);
-  return { silenciados, itens: pagina.map((l) => montar(l, eu)), antes: !o.depois && temMais ? pagina[0]!.id : null };
+  return { silenciados, itens: pagina.map((l) => montar(l, eu)), antes: !o.depois && temMais ? pagina[0]!.id : null, fixada: await mensagemFixada(tx, ministerioId, eu) };
+}
+
+/** A mensagem fixada no topo, se ainda existe e não foi apagada (e o autor não foi silenciado por quem lê). */
+export async function mensagemFixada(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }) {
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
+    FROM ministerios mi JOIN conversa_mensagens c ON c.id = mi.mensagem_fixada_id LEFT JOIN usuarios u ON u.id = c.autor_id
+    WHERE mi.id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}`);
+  return rows[0] ? montar(rows[0], eu) : null;
 }
 
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {

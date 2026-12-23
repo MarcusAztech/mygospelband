@@ -19,6 +19,8 @@ export const PaginaConversa = z.object({
   silenciados: z.array(z.object({ id: z.uuid(), nome: z.string() })).default([]),
   /** Se esta conversa avisa no celular de quem lê. Nulo: a pessoa não é do ministério (a liderança lê, mas não recebe aviso). */
   avisoNoCelular: z.boolean().nullable().optional(),
+  /** Mensagem que a liderança fixou no topo (ensaio, combinados). Nula se não há ou se foi apagada. */
+  fixada: MensagemConversa.nullable().optional(),
 });
 export type PaginaConversa = z.infer<typeof PaginaConversa>;
 
@@ -72,3 +74,9 @@ export function juntarMensagens<T extends { id: string; criadoEm: string }>(atua
   for (const m of novas) porId.set(m.id, m);
   return [...porId.values()].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm) || a.id.localeCompare(b.id));
 }
+
+/** A liderança fixa uma mensagem no topo da conversa (nulo tira). */
+export const FixarMensagem = z.object({ mensagemId: z.uuid().nullable() });
+export type FixarMensagem = z.infer<typeof FixarMensagem>;
+export const MensagemFixada = z.object({ fixada: MensagemConversa.nullable() });
+export type MensagemFixada = z.infer<typeof MensagemFixada>;
