@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
-import { EnviadorPushMemoria } from '../src/servicos/push.js';
+import pg from 'pg';
+import { criarPush, EnviadorPushMemoria } from '../src/servicos/push.js';
+import { rodarRecadosAgendados } from '../src/servicos/recados.js';
 import { criarBanco, comContexto } from '../src/db/cliente.js';
 import { recados, recadosLidos, recadosReacoes } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
@@ -166,5 +168,38 @@ describe.skipIf(!temBanco)('mural de recados', () => {
       tx.insert(recadosReacoes).values({ igrejaId: igreja, recadoId: r.id, usuarioId: liderId, emoji: '👍' }))).rejects.toThrow();
     const tirados = await comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) => tx.delete(recadosReacoes).returning());
     expect(tirados).toEqual([]);
+  });
+
+  it('recado agendado: só a liderança vê antes da hora; na hora, aparece e avisa no celular', async () => {
+    const daqui = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Longe demais', publicarEm: daqui(61 * 24 * 60) })).statusCode).toBe(422);
+    const antes = push.enviados.length;
+    const criado = await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Agendado ${rodada}`, publicarEm: daqui(120), avisarPorEmail: true });
+    expect(criado.statusCode).toBe(201);
+    const r = criado.json();
+    expect(r.agendadoPara).toBeTruthy();
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.length).toBe(antes);
+    const doLider = (await pedir(lider, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id);
+    expect(doLider.agendadoPara).toBe(r.agendadoPara);
+    const ids = async () => ((await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens as { id: string }[]).map((i) => i.id);
+    expect(await ids()).not.toContain(r.id);
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/recados/${r.id}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados/${r.id}/lembrar`)).statusCode).toBe(409);
+    expect(await rodarRecadosAgendados(banco, { enviador, segredo: SEGREDO_TESTE, urlPublica: 'https://app.exemplo.com', push: criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' }) })).toBe(0);
+
+    // Chega a hora (o dono do banco adianta o relógio do recado).
+    const dono = new pg.Client({ connectionString: URL_DONO! });
+    await dono.connect();
+    await dono.query(`update recados set publicar_em = now() - interval '1 minute' where id = $1`, [r.id]);
+    await dono.end();
+    const emails = enviador.mensagens.length;
+    expect(await rodarRecadosAgendados(banco, { enviador, segredo: SEGREDO_TESTE, urlPublica: 'https://app.exemplo.com', push: criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' }) })).toBe(1);
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(push.enviados.slice(antes).map((e) => [e.endpoint.split('/').pop(), e.carga.corpo])).toEqual([[`rec-musico-${rodada}`, `Agendado ${rodada}`]]);
+    expect(enviador.mensagens.length).toBeGreaterThan(emails);
+    expect(await ids()).toContain(r.id);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id).agendadoPara).toBeUndefined();
+    expect(await rodarRecadosAgendados(banco, { enviador, segredo: SEGREDO_TESTE, urlPublica: 'https://app.exemplo.com' })).toBe(0);
   });
 });

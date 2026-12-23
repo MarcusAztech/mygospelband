@@ -30,6 +30,7 @@ import { rodarResumoSemanal } from './servicos/resumo-semanal.js';
 import { rodarPedidosDeRetorno } from './servicos/retornos.js';
 import { rotaAvisoStripe, rotasCobranca } from './rotas/cobranca.js';
 import { rodarAvisosDeRenovacao } from './servicos/cobranca.js';
+import { rodarRecadosAgendados } from './servicos/recados.js';
 import { PagamentoForaDoAr, type Cobranca } from './servicos/cobranca-stripe.js';
 import { rotasComunidade } from './rotas/comunidade.js';
 import { rotasAulasIndicadas } from './rotas/aulas-indicadas.js';
@@ -215,7 +216,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     const parar = iniciarAvisos(opcoes.banco, {
       enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
-    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o), (b, o) => rodarPedidosDeRetorno(b, o),
+    }, opcoes.avisos.intervaloMs, [(b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o), (b, o) => rodarPedidosDeRetorno(b, o), (b, o) => rodarRecadosAgendados(b, o),
       ...(cobranca ? [(b: Banco, o: OpcoesAvisos) => rodarAvisosDeRenovacao(b, o, cobranca.teste)] : [])]);
     app.addHook('onClose', async () => parar());
   }

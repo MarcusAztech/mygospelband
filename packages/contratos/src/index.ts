@@ -876,6 +876,8 @@ export const Recado = z.object({
   leituras: z.object({ lidos: z.number().int(), total: z.number().int() }).optional(),
   /** Reações (mesmos emojis da conversa), na ordem de EMOJIS_REACAO. Quem lê o mural vê quem reagiu. */
   reacoes: z.array(ReacaoDoRecado).optional(),
+  /** Só a liderança vê: o recado está agendado para esta hora (até lá, `criadoEm` também é essa hora). */
+  agendadoPara: z.iso.datetime({ offset: true }).optional(),
 });
 export type Recado = z.infer<typeof Recado>;
 
@@ -902,6 +904,8 @@ export const CriarRecado = z.object({
   fixado: z.boolean().default(false),
   /** Manda também por e-mail para quem deixou os avisos ligados. */
   avisarPorEmail: z.boolean().default(false),
+  /** Publicar mais tarde (até 60 dias): a igreja só vê, e só recebe o aviso, nessa hora. */
+  publicarEm: z.iso.datetime({ offset: true }).optional(),
 });
 export type CriarRecado = z.infer<typeof CriarRecado>;
 

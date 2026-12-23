@@ -1,7 +1,10 @@
 import { juntarReacoes, type LeiturasDoRecado, type ReacaoMensagem, type Recado } from '@mgb/contratos';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
-import type { Transacao } from '../db/cliente.js';
-import { membros, recados, recadosLidos, recadosReacoes, usuarios } from '../db/esquema/index.js';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import type { EnviadorEmail, Mensagem as MensagemEmail } from '../auth/email.js';
+import { type Banco, comContexto, type Transacao } from '../db/cliente.js';
+import { igrejas, membros, recados, recadosLidos, recadosReacoes, usuarios } from '../db/esquema/index.js';
+import { mensagensDoRecado, type OpcoesAvisos } from './avisos.js';
+import type { Push } from './push.js';
 
 /**
  * Mural da igreja: fixados primeiro, depois do mais novo para o mais velho. Roda dentro de comContexto.
@@ -10,7 +13,8 @@ import { membros, recados, recadosLidos, recadosReacoes, usuarios } from '../db/
 export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?: string; lideranca?: boolean } = {}): Promise<Recado[]> {
   const { euId, lideranca = false } = opcoes;
   const linhas = await tx.select({
-    id: recados.id, texto: recados.texto, fixado: recados.fixado, criadoEm: recados.criadoEm,
+    id: recados.id, texto: recados.texto, fixado: recados.fixado, criadoEm: sql<Date>`coalesce(${recados.publicarEm}, ${recados.criadoEm})`.mapWith(recados.criadoEm),
+    agendado: sql<boolean>`coalesce(${recados.publicarEm} > now(), false)`,
     nome: usuarios.nome, avatar: usuarios.avatar,
     lido: euId
       ? sql<boolean>`exists (select 1 from recados_lidos l where l.recado_id = ${recados.id} and l.usuario_id = ${euId})`
@@ -24,13 +28,14 @@ export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?:
       : sql<number | null>`null`,
   }).from(recados)
     .leftJoin(usuarios, eq(usuarios.id, recados.autorId))
-    .orderBy(desc(recados.fixado), desc(recados.criadoEm))
+    .orderBy(desc(recados.fixado), desc(sql`coalesce(${recados.publicarEm}, ${recados.criadoEm})`))
     .limit(limite);
   const reacoes = euId ? await reacoesDosRecados(tx, linhas.map((l) => l.id), euId) : new Map<string, ReacaoMensagem[]>();
   return linhas.map((l) => ({
     id: l.id, texto: l.texto, fixado: l.fixado, criadoEm: l.criadoEm.toISOString(),
     autor: l.nome === null ? null : { nome: l.nome, avatar: l.avatar },
     ...(euId ? { lido: !!l.lido, reacoes: reacoes.get(l.id) ?? [] } : {}),
+    ...(l.agendado ? { agendadoPara: l.criadoEm.toISOString() } : {}),
     ...(lideranca ? { leituras: { lidos: l.lidos ?? 0, total: l.total ?? 0 } } : {}),
   }));
 }
@@ -86,4 +91,51 @@ export async function leiturasDoRecado(tx: Transacao, igrejaId: string, recadoId
     leram: outros.filter((p) => p.lidoEm).map((p) => ({ nome: p.nome, avatar: p.avatar, lidoEm: p.lidoEm!.toISOString() })),
     faltam: outros.filter((p) => !p.lidoEm).map((p) => ({ nome: p.nome, avatar: p.avatar })),
   };
+}
+
+/** O que sai quando um recado aparece para a igreja: e-mail (se pedido) e push para todo mundo da igreja, menos quem escreveu. */
+export interface AvisosDoRecado { igrejaId: string; recado: Recado; mensagens: MensagemEmail[]; ids: string[] }
+
+/** Monta os avisos de um recado já publicado (dentro de comContexto da igreja). Null se o recado não está visível. */
+export async function prepararAvisosDoRecado(tx: Transacao, o: { igrejaId: string; recadoId: string; email: boolean; urlPublica: string; segredo: string }): Promise<AvisosDoRecado | null> {
+  const [r] = await tx.select({ texto: recados.texto, fixado: recados.fixado, autorId: recados.autorId, quando: sql<Date>`coalesce(${recados.publicarEm}, ${recados.criadoEm})`.mapWith(recados.criadoEm) })
+    .from(recados).where(and(eq(recados.id, o.recadoId), eq(recados.igrejaId, o.igrejaId)));
+  if (!r) return null;
+  const [autor] = r.autorId ? await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, r.autorId)) : [];
+  const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, o.igrejaId));
+  const todos = await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, avisos: usuarios.avisosEmail })
+    .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
+    .where(and(eq(membros.igrejaId, o.igrejaId), r.autorId ? ne(usuarios.id, r.autorId) : undefined));
+  const recado: Recado = { id: o.recadoId, texto: r.texto, fixado: r.fixado, criadoEm: r.quando.toISOString(), autor: autor ?? null };
+  const mensagens = o.email ? mensagensDoRecado({
+    igreja: igreja?.nome ?? 'sua igreja', autor: autor?.nome ?? 'A liderança', texto: r.texto,
+    pessoas: todos.filter((p) => p.avisos).map(({ avisos: _, ...p }) => p), urlPublica: o.urlPublica, segredo: o.segredo,
+  }) : [];
+  return { igrejaId: o.igrejaId, recado, mensagens, ids: todos.map((p) => p.usuario_id) };
+}
+
+/** Manda os avisos sem esperar (falha só vai para o log). */
+export function mandarAvisosDoRecado(a: AvisosDoRecado, o: { enviador: EnviadorEmail; push?: Push; log?: (msg: string, erro?: unknown) => void }): void {
+  for (const m of a.mensagens) void o.enviador.enviar(m).catch((erro: unknown) => o.log?.('recado não saiu por e-mail', erro));
+  if (o.push && a.ids.length) {
+    const texto = a.recado.texto.replace(/\s+/g, ' ');
+    void o.push.avisar(a.ids, {
+      titulo: `${a.recado.fixado ? '📌 ' : ''}Recado de ${(a.recado.autor?.nome ?? 'a liderança').split(' ')[0]}`,
+      corpo: texto.length > 140 ? `${texto.slice(0, 139)}…` : texto,
+      url: `/recados?igrejaId=${a.igrejaId}`, etiqueta: `recado-${a.recado.id}`,
+    }).catch((erro: unknown) => o.log?.('push do recado não saiu', erro));
+  }
+}
+
+/** Na rodada de avisos: publica os recados agendados que chegaram na hora (manda push e e-mail). Devolve quantos. */
+export async function rodarRecadosAgendados(banco: Banco, o: OpcoesAvisos): Promise<number> {
+  const { rows } = await banco.execute<{ recado_id: string; igreja_id: string; autor_id: string | null; aviso_email: boolean }>(sql`select * from mgb_recados_a_publicar(20)`);
+  for (const r of rows) {
+    try {
+      const a = await comContexto(banco, { usuarioId: r.autor_id ?? undefined, igrejaId: r.igreja_id }, (tx) =>
+        prepararAvisosDoRecado(tx, { igrejaId: r.igreja_id, recadoId: r.recado_id, email: r.aviso_email, urlPublica: o.urlPublica, segredo: o.segredo }));
+      if (a) mandarAvisosDoRecado(a, o);
+    } catch (e) { o.log?.(`recado agendado ${r.recado_id} não avisou`, e); }
+  }
+  return rows.length;
 }

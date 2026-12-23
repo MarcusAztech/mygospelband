@@ -610,6 +610,13 @@
       "when": 1798013704871,
       "tag": "0086_recados_reacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798014385738,
+      "tag": "0087_recado_agendado",
+      "breakpoints": true
     }
   ]
 }
