@@ -180,3 +180,13 @@ export function quemReagiu(r: ReacaoMensagem): string {
   if (nomes.length <= 3) return nomes.length <= 1 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`;
   return `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
 }
+
+/** Menções e respostas ainda não vistas: mais novas que o "lida até" da conversa e dos últimos `dias` dias. */
+export function mencoesNaoLidas<T extends { ministerioId: string; mensagem: { criadoEm: string } }>(itens: T[], lidas: Record<string, string | null | undefined>, agora: Date, dias = 7): T[] {
+  const limite = agora.getTime() - dias * 86_400_000;
+  return itens.filter((x) => {
+    const t = new Date(x.mensagem.criadoEm).getTime();
+    const lida = lidas[x.ministerioId];
+    return t >= limite && (!lida || t > new Date(lida).getTime());
+  });
+}
