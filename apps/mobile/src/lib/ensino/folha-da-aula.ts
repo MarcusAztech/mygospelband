@@ -4,6 +4,7 @@ import { ESTILO, seguro } from '../musicas/folha-impressa';
 import { nomeNaAula } from './avaliacao';
 import { NOME_PECA } from './bateria';
 import { medidaDoExercicio } from './compasso';
+import { marcasDaLevada } from './maos-da-levada';
 import { dedosDaMao } from './dedo-da-nota';
 import { fraseDosDedos } from './dedos-do-acorde';
 
@@ -57,9 +58,10 @@ function grades(ex: NoTempo): string {
   const m = medidaDoExercicio(ex);
   // Terços de tempo não são exatos em ponto flutuante: compara pelo passo mais perto.
   const passoDe = (tempo: number) => Math.round(tempo * m.passosPorTempo);
+  const maos = ex.tipo === 'levada' ? marcasDaLevada(ex.golpes) : null;
   const linhas: { nome: string; marca: (passo: number) => string }[] = ex.tipo === 'levada'
     ? PecaBateria.options.filter((peca) => ex.golpes.some((g) => g.peca === peca)).reverse()
-      .map((peca) => ({ nome: NOME_PECA[peca], marca: (i) => (ex.golpes.some((g) => g.peca === peca && passoDe(g.tempo) === i) ? '●' : '') }))
+      .map((peca) => ({ nome: NOME_PECA[peca], marca: (i) => maos?.marcas[ex.golpes.findIndex((g) => g.peca === peca && passoDe(g.tempo) === i)] ?? '' }))
     : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => ex.acordes.find((a) => passoDe(a.tempo) === i)?.nome ?? '' }]
       : [{ nome: 'Mão', marca: (i) => { const g = ex.golpes.find((x) => passoDe(x.tempo) === i); return g ? (g.sentido === 'cima' ? '↑' : '↓') : ''; } }];
   const linha = (nome: string, celulas: string[]) =>
@@ -67,7 +69,7 @@ function grades(ex: NoTempo): string {
   const compassos = Array.from({ length: Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso) }, (_, c) =>
     `<table class="grade">${[...linhas.map((l) => linha(l.nome, m.rotulos.map((_r, i) => l.marca(c * m.passosPorCompasso + i)))), linha('', m.rotulos)].join('')}</table>`);
   const iguais = compassos.length > 1 && compassos.every((c) => c === compassos[0]);
-  return `${p(`${ex.bpm} BPM, em ${ex.compasso ?? '4/4'}`, 'suave')}${iguais ? compassos[0]! + p(`Repita: ${compassos.length} compassos iguais.`, 'suave') : compassos.join('')}`;
+  return `${p(`${ex.bpm} BPM, em ${ex.compasso ?? '4/4'}`, 'suave')}${iguais ? compassos[0]! + p(`Repita: ${compassos.length} compassos iguais.`, 'suave') : compassos.join('')}${maos?.legenda ? p(maos.legenda, 'suave') : ''}`;
 }
 
 function desenho(ex: Exercicio): string {

@@ -51,9 +51,10 @@ describe('folha da aula para imprimir', () => {
 
   it('levada vira grade, e compasso repetido aparece uma vez só', () => {
     const h = folhaDaAula(aula({ ...comum, tipo: 'levada', bpm: 60, tempos: 8, golpes: [0, 4].flatMap((t) => [{ tempo: t, peca: 'bumbo' as const }, { tempo: t, peca: 'chimbal' as const }, { tempo: t + 1.5, peca: 'chimbal' as const }]) }));
-    expect(grades(h)).toEqual([['Chimbal|●|||●||||', 'Bumbo|●|||||||', '|1|e|2|e|3|e|4|e']]);
+    expect(grades(h)).toEqual([['Chimbal|D|||D||||', 'Bumbo|●|||||||', '|1|e|2|e|3|e|4|e']]);
     expect(h).toContain('60 BPM, em 4/4');
     expect(h).toContain('Repita: 2 compassos iguais.');
+    expect(h).toContain('D é a mão direita, E é a esquerda e ● é o pé');
   });
 
   it('compassos diferentes vêm um embaixo do outro, com o sentido da mão', () => {
