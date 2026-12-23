@@ -13,7 +13,7 @@ import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
 import { listarLixeira, listarLixeiraMinisterios, lixeiraVencendo } from '../servicos/lixeira.js';
-import { recadosPoucoLidos } from '../servicos/resumo-semanal.js';
+import { recadosAgendados, recadosPoucoLidos } from '../servicos/resumo-semanal.js';
 import { aoApagarMinisterio } from '../servicos/ao-apagar.js';
 import { aoRemoverMembro } from '../servicos/ao-remover.js';
 import { listarConvidados } from '../servicos/convidados.js';
@@ -784,7 +784,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
     }
     const agora = new Date();
-    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados, agendados } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
       const ministerios = await listarMinisterios(tx);
       const cuidado = [];
       for (const m of ministerios) for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, ...p });
@@ -795,7 +795,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
         cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)), ministerios, cuidado, lixeira, pausas: pausasDaSemana(todasPausas, agora),
         aniversarios: aniversariosDaSemana(await listarAniversariantes(tx, igrejaId, agora, 6)),
         denuncias: (await listarDenuncias(tx)).length,
-        recados: recadosPoucoLidos(await listarRecados(tx, 30, { euId: usuarioId, lideranca: true }), agora),
+        ...(await listarRecados(tx, 30, { euId: usuarioId, lideranca: true }).then((rs) => ({ recados: recadosPoucoLidos(rs, agora), agendados: recadosAgendados(rs, agora) }))),
       };
     });
     const pendencias = pendenciasDaEscala(cultos, agora, 7, new Map(ministerios.map((m) => [m.id, m.vagas ?? []])));
@@ -808,6 +808,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       aniversarios,
       denunciasEsperando: denuncias,
       recadosPoucoLidos: recados,
+      recadosAgendados: agendados,
     });
   });
 
