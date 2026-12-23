@@ -605,7 +605,10 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
       await dono.query(`update conversa_mensagens set criado_em = now() - interval '7 hours' where id = $1`, [m.id]);
     };
     await perto();
+    const lembrado = async () => (await pedir(ana, 'GET', `/igrejas/${igreja}/conversa/${m.id}/enquete/faltam`)).json().lembradoEm;
+    expect(await lembrado()).toBeNull();
     const avisos = await rodar();
+    expect(await lembrado()).not.toBeNull();
     expect(avisos.map((x) => x.endpoint.split('/').pop())).toEqual([`cv-${rodada}`]);
     expect(avisos[0]!.carga).toMatchObject({ titulo: '⏳ A enquete do Banda da noite fecha logo', corpo: `Lembrete auto ${rodada}`, url: expect.stringContaining('&enquetes=1') });
     expect(await rodar()).toHaveLength(0);
