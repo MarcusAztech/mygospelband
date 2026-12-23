@@ -6,7 +6,7 @@ import { aoMudarQuemCanta, tomDaPessoa, type Cantor } from './versao-de-quem-can
 
 /** `nome` é o primeiro, para mostrar; o completo acha a versão da pessoa. */
 export interface Voz { id: string; nome: string; completo: string }
-const cantor = (v: Voz): Cantor => ({ id: v.id, nome: v.completo });
+export const cantor = (v: Voz): Cantor => ({ id: v.id, nome: v.completo });
 
 /** Quem está na escala para cantar, uma vez cada um. Quem recusou, quem é de fora e quem só aprende não entram. */
 export function vozesDaEscala(escala: Pick<ItemEscala, 'membroId' | 'nome' | 'funcao' | 'confirmacao' | 'aprendiz'>[]): Voz[] {
