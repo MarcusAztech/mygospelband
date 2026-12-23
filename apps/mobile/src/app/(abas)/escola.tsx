@@ -44,7 +44,7 @@ export default function Escola() {
       )}
       <AulasIndicadasParaMim />
       <CartaoRevisao />
-      {trilhas.data && <BuscaNaEscola trilhas={trilhas.data.itens} porAula={porAula} meus={niveis.map((n) => n.instrumento)} comRapidos={!!token} />}
+      {trilhas.data && <BuscaNaEscola trilhas={trilhas.data.itens} porAula={porAula} meus={niveis.map((n) => n.instrumento)} comLogin={!!token} />}
       <CartaoTreinosRapidos />
       <Cartao titulo="Ferramentas">
         <Texto>Afine, acerte o andamento, deixe um fundo tocando e veja como se faz um acorde a qualquer hora, sem abrir aula.</Texto>
