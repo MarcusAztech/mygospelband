@@ -1,5 +1,5 @@
 import type { Eu } from '@mgb/contratos';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { igrejas, membros, usuarios } from '../db/esquema/index.js';
 
@@ -26,6 +26,8 @@ export function listarMembros(tx: Transacao, igrejaId: string) {
   return tx.select({
     id: membros.id, usuarioId: membros.usuarioId, nome: usuarios.nome,
     papel: membros.papel, instrumentos: membros.instrumentos, avatar: usuarios.avatar, maxPorMes: membros.maxPorMes, minPorMes: membros.minPorMes,
+    ministerios: sql<string[]>`coalesce((SELECT array_agg(mi.nome ORDER BY mi.nome) FROM ministerio_membros mm
+      JOIN ministerios mi ON mi.id = mm.ministerio_id WHERE mm.membro_id = ${membros.id}), '{}')`,
   })
     .from(membros)
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))

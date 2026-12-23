@@ -202,6 +202,8 @@ export const Membro = z.object({
   maxPorMes: z.number().int().nullable(),
   /** Quer tocar pelo menos tantas vezes por mês; nulo = tanto faz. */
   minPorMes: z.number().int().nullable().optional(),
+  /** Ministérios de que a pessoa participa, por nome (na lista de pessoas). Vazio = ainda não entrou em nenhum. */
+  ministerios: z.array(z.string()).optional(),
 });
 export type Membro = z.infer<typeof Membro>;
 

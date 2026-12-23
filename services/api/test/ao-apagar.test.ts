@@ -114,5 +114,7 @@ describe.skipIf(!temBanco)('o que some ao apagar um ministério', () => {
     expect(com.membros.map((m: { membroId: string; instrumentos: string[] }) => [m.membroId, m.instrumentos])).toEqual([[membro, ['baixo']]]);
     const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
     expect(historico).toContain('criou o ministério Banda jovem a partir de Banda da manhã');
+    const pessoas = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; ministerios: string[] }[];
+    expect(pessoas.find((p) => p.id === membro)!.ministerios).toEqual(expect.arrayContaining(['Banda da manhã', 'Banda jovem']));
   });
 });
