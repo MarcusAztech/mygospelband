@@ -14,15 +14,17 @@ const ABRE_A_MAO = 4;
 /** Da mais perto da altura certa para a mais longe. */
 const OITAVAS = [0, -1, 1, -2, -3];
 
-/** Todas as notas com a mão parada, o mais perto da ponta do braço que der. As cordas soltas só entram na primeira posição. */
-export function comAMaoParada(notas: number[], afinacao: number[]): { primeira: number; lugares: Posicao[] } | null {
-  for (let primeira = 1; primeira + ABRE_A_MAO <= ATE_A_CASA + 1; primeira++) {
+/** Cada jeito de tocar todas as notas com a mão parada, da ponta do braço para cima. As cordas soltas só entram na primeira posição. */
+export function posicoesDaMao(notas: number[], afinacao: number[], ateACasa = ATE_A_CASA): { primeira: number; lugares: Posicao[] }[] {
+  return Array.from({ length: ateACasa - ABRE_A_MAO + 1 }, (_, i) => i + 1).flatMap((primeira) => {
     const lugares = notas.map((nota) => afinacao.map((solta, i) => ({ corda: afinacao.length - i, casa: nota - solta }))
-      .filter(({ casa }) => (casa === 0 && primeira === 1) || (casa >= primeira && casa <= primeira + ABRE_A_MAO)).sort((a, b) => a.casa - b.casa)[0]);
-    if (lugares.every((l) => l !== undefined)) return { primeira, lugares };
-  }
-  return null;
+      .filter(({ casa }) => (casa === 0 && primeira === 1) || (casa >= primeira && casa <= Math.min(primeira + ABRE_A_MAO, ateACasa))).sort((a, b) => a.casa - b.casa)[0]);
+    return lugares.every((l) => l !== undefined) ? [{ primeira, lugares }] : [];
+  });
 }
+
+/** O mais perto da ponta do braço que der. */
+export const comAMaoParada = (notas: number[], afinacao: number[]) => posicoesDaMao(notas, afinacao)[0] ?? null;
 
 /** Um lugar do braço de cada vez, com o dedo de cada um quando a mão fica parada. */
 export function umLugarPorVez(rotulo: string, afinacao: number[], lugares: Posicao[]): Quadro {
