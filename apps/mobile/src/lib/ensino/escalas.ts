@@ -43,6 +43,6 @@ export function quadroDaEscala({ afinacao, tom, notas: daEscala }: Pick<EscalaDo
   const { direita } = dedosDaEscala(daEscala[0]!.classe, tom.endsWith('m'));
   return {
     ...comum, desenho: { tipo: 'teclas', notas: subindo },
-    ...(subindo.length === NOTAS_COM_A_OITAVA && { maos: { dedos: Object.fromEntries(subindo.map((n, i) => [n, direita[i]!])), explica: `Com a mão direita. ${NUMERO_NA_TECLA}` } }),
+    ...(subindo.length === NOTAS_COM_A_OITAVA && { maos: { mao: 'direita' as const, dedos: Object.fromEntries(subindo.map((n, i) => [n, direita[i]!])), explica: `Com a mão direita. ${NUMERO_NA_TECLA}` } }),
   };
 }

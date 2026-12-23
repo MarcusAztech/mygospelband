@@ -6,6 +6,8 @@ import { Braco, casasPara, type Posicao } from '../ensino/braco';
 import { dedosNasTeclas, NUMERO_NA_TECLA } from '../ensino/dedos-do-acorde';
 import { Instrumento3D } from '../ensino/em-3d/instrumento-3d';
 import { dedoEm, dedosDaForma, poseDoAcorde } from '../ensino/em-3d/pose';
+import { poseNoTeclado } from '../ensino/em-3d/pose-no-teclado';
+import { Teclado3D } from '../ensino/em-3d/teclado-3d';
 import { tocarNota } from '../ensino/som';
 import { Tecladinho } from '../ensino/tecladinho';
 import { VirarBraco } from '../ensino/virar-braco';
@@ -41,7 +43,7 @@ export function ComoSeFaz({ acorde, mudo, soDesenho }: { acorde: string; mudo?: 
   return (
     <>
       <Pilulas opcoes={[{ valor: 'violao', rotulo: 'Violão' }, { valor: 'baixo', rotulo: 'Contrabaixo' }, { valor: 'teclado', rotulo: 'Teclado' }]} valor={instrumento} aoEscolher={(v) => { ultimo = v; setInstrumento(v); }} />
-      {instrumento === 'teclado' ? <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} dedos={dedosNasTeclas(teclas)} />
+      {instrumento === 'teclado' ? <NoTeclado teclas={teclas} aoTocar={tocar} nome={nome} soDesenho={soDesenho} />
         : instrumento === 'baixo' ? <NoBaixo posicoes={notasNoBaixo(lido)} baixo={lido.baixo} aoTocar={tocar} nome={nome} soDesenho={soDesenho} />
         : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} soDesenho={soDesenho} soou={soou} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
       {instrumento === 'teclado' && dedosNasTeclas(teclas) && <Texto suave>{`${NUMERO_NA_TECLA} Na mão direita.`}</Texto>}
@@ -76,6 +78,12 @@ export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: b
       </View>
     </Modal>
   );
+}
+
+function NoTeclado({ teclas, aoTocar, nome, soDesenho }: { teclas: number[]; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean }) {
+  const dedos = dedosNasTeclas(teclas);
+  const desenho = <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={aoTocar} aoSoltar={nada} nome={nome} dedos={dedos} />;
+  return soDesenho ? desenho : <Teclado3D notas={teclas} pose={poseNoTeclado(teclas, dedos)} nome={nome} aoTocar={aoTocar}>{desenho}</Teclado3D>;
 }
 
 /** O baixista não monta o acorde: escolhe entre as notas dele, começando pela que segura a banda. */
