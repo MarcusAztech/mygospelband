@@ -7,8 +7,11 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { NOTA_MAXIMA, NOTA_MINIMA, nomeComOitava } from '@/lib/ensino/extensao';
 import { alturaNoQuadro, criarLinha, type Faixa, faixaDaLinha, fraseDaNota, type NotaSegurada, notaSegurada, type Ponto, tracosDaLinha } from '@/lib/ensino/linha-da-voz';
+import { anotar, MELODIA_VAZIA, tirarUltima } from '@/lib/ensino/melodia-cantada';
 import { detectarFrequencia, useEscuta } from '@/lib/ensino/microfone';
 import { tocarNota } from '@/lib/ensino/som';
+import { MelodiaNoInstrumento, VerVozNoInstrumento } from '@/lib/ensino/ver-voz-no-instrumento';
+import { notaParada } from '@/lib/ensino/voz-no-instrumento';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -27,12 +30,15 @@ export default function TelaVerVoz() {
   const [ouvindo, setOuvindo] = useState(false);
   const [quadro, setQuadro] = useState<{ pontos: Ponto[]; faixa: Faixa }>(() => ({ pontos: [], faixa: faixaDaLinha([], null) }));
   const [ultima, setUltima] = useState<{ nota: NotaSegurada; alvo?: number } | null>(null);
+  /** A última em que a voz parou, para achar no instrumento. */
+  const [cantada, setCantada] = useState<number | null>(null);
+  const [melodia, setMelodia] = useState(MELODIA_VAZIA);
   const mudoAte = useRef(0);
   const pararNota = useRef<(() => void) | null>(null);
   useEffect(() => () => pararNota.current?.(), []);
 
   const doAlvo = marcada ? alvo : undefined;
-  const ouvirAlvo = (nota: number) => {
+  const ouvirNota = (nota: number) => {
     pararNota.current?.();
     pararNota.current = tocarNota(nota, DURA_DA_NOTA);
     // O microfone desenharia a nota que o próprio app toca.
@@ -42,11 +48,13 @@ export default function TelaVerVoz() {
     const dentro = Math.max(NOTA_MINIMA, Math.min(NOTA_MAXIMA, nota));
     setAlvo(dentro);
     setUltima(null);
-    ouvirAlvo(dentro);
+    ouvirNota(dentro);
   };
   const comecar = () => {
     setQuadro({ pontos: [], faixa: faixaDaLinha([], null) });
     setUltima(null);
+    setCantada(null);
+    setMelodia(MELODIA_VAZIA);
     setOuvindo(true);
   };
   const medir = (pontos: Ponto[]) => {
@@ -55,6 +63,7 @@ export default function TelaVerVoz() {
   };
 
   const voz = quadro.pontos.at(-1)?.midi ?? null;
+  const temMelodia = !ouvindo && melodia.notas.length > 1;
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Ver a minha voz', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
@@ -67,22 +76,29 @@ export default function TelaVerVoz() {
             <Redondo rotulo="Descer a nota marcada" texto="−" aoTocar={() => mudarAlvo(alvo - 1)} />
             <Text style={estilos.alvo} accessibilityLiveRegion="polite">{nomeComOitava(alvo)}</Text>
             <Redondo rotulo="Subir a nota marcada" texto="+" aoTocar={() => mudarAlvo(alvo + 1)} />
-            <Acao titulo="Ouvir a nota" aoTocar={() => ouvirAlvo(alvo)} />
+            <Acao titulo="Ouvir a nota" aoTocar={() => ouvirNota(alvo)} />
           </View>
         )}
         <Text style={estilos.agora}>{voz === null ? '–' : nomeNota(Math.round(voz))}</Text>
         <Desenho {...quadro} alvo={doAlvo} />
         {ouvindo && (
           <Escuta mudoAte={mudoAte} aoCalar={medir}
-            aoLer={(pontos) => setQuadro((q) => ({ pontos, faixa: faixaDaLinha(pontos, q.pontos.some((p) => p.midi !== null) ? q.faixa : null) }))} />
+            aoLer={(pontos) => {
+              setQuadro((q) => ({ pontos, faixa: faixaDaLinha(pontos, q.pontos.some((p) => p.midi !== null) ? q.faixa : null) }));
+              const nota = notaParada(pontos);
+              if (nota !== null) setCantada(nota);
+              setMelodia((m) => anotar(m, pontos));
+            }} />
         )}
         {ouvindo ? <Botao secundario titulo="Parar" onPress={() => { setOuvindo(false); medir(quadro.pontos); }} />
           : <Botao variante="ambar" titulo={quadro.pontos.length ? 'Cantar de novo' : 'Ligar o microfone'} onPress={comecar} />}
+        {!temMelodia && <VerVozNoInstrumento nota={cantada} aoTocar={ouvirNota} />}
         {marcada && <Texto suave>A nota marcada vale em qualquer oitava: cante na altura que for boa para você.</Texto>}
       </Cartao>
       <View accessibilityLiveRegion="polite">
         {ultima && <TicoDiz humor={ultima.nota.jeito === 'firme' ? 'animado' : 'sorrindo'}>{fraseDaNota(ultima.nota, ultima.alvo)}</TicoDiz>}
       </View>
+      {temMelodia && <MelodiaNoInstrumento notas={melodia.notas} aoTirarUltima={() => setMelodia(tirarUltima)} />}
       <Texto suave>Ondinhas iguais em volta da nota são vibrato, e isso é bom. O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
     </Tela>
   );

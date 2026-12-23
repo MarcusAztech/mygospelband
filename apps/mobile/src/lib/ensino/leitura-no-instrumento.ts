@@ -25,7 +25,7 @@ export const SOA_ABAIXO: Record<OndeSeLe, string | null> = {
 };
 
 /** O lugar mais perto da ponta do braço. */
-const maisPertoDaPonta = (nota: number, afinacao: number[]): Posicao =>
+export const maisPertoDaPonta = (nota: number, afinacao: number[]): Posicao =>
   afinacao.map((solta, i) => ({ corda: afinacao.length - i, casa: nota - solta })).filter((p) => p.casa >= 0).sort((a, b) => a.casa - b.casa)[0]!;
 
 export function quadroDaLeitura(escritas: NotaEscrita[], onde: OndeSeLe): Quadro {
