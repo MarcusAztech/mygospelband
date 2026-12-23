@@ -7,6 +7,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CartaoCaderno } from '@/lib/ensino/caderno';
 import { CartaoMes } from '@/lib/ensino/cartao-mes';
+import { CartaoPontos } from '@/lib/ensino/cartao-pontos';
 import { fraseSequencia } from '@/lib/ensino/dia';
 import { EvolucaoDosRapidos } from '@/lib/ensino/evolucao-dos-rapidos';
 import { Semana, useTreinoDoDia } from '@/lib/ensino/treino-de-hoje';
@@ -79,6 +80,7 @@ export default function MinhaPratica() {
         </>
       )}
       <CartaoMes />
+      <CartaoPontos />
       <CartaoCaderno />
       <EvolucaoDosRapidos />
       {conquistas.data && (

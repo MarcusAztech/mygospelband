@@ -49,6 +49,7 @@ import { verCaderno } from '../servicos/caderno.js';
 import { revisaoRapida } from '../servicos/revisao-rapida.js';
 import { diaDePratica } from '../servicos/dia-de-pratica.js';
 import { mesDePratica } from '../servicos/mes-de-pratica.js';
+import { pontosDaPratica } from '../servicos/pontos-da-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -200,6 +201,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const hoje = diaLocal(new Date());
     return resposta(await mesDePratica(banco, usuarioId, mes ?? hoje.slice(0, 7), hoje));
   });
+
+  servidor.registerTool('pontos_da_pratica_ver', {
+    title: 'Ver o que mais me escapa',
+    description: 'Mostra a nota média da conta no tempo, nas notas, nos acordes e no canto, por instrumento, nos últimos 30 dias e nos 30 anteriores, com o treino rápido que ajuda na área fraca. Só leitura.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await pontosDaPratica(banco, usuarioId, diaLocal(new Date()))));
 
   servidor.registerTool('treino_do_dia_ver', {
     title: 'Ver o meu treino de hoje',

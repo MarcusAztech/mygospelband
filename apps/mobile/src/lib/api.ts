@@ -1,5 +1,5 @@
 import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro } from '@mgb/contratos';
-import { AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
@@ -197,6 +197,7 @@ export const api = {
   revisaoRapida: (token: string) => pedir('/v1/revisao-rapida', RevisaoRapida, { token }),
   diaDePratica: (token: string, dia: string) => pedir(`/v1/praticas/dia?dia=${dia}`, DiaDePratica, { token }),
   mesDePratica: (token: string, mes: string) => pedir(`/v1/praticas/mes?mes=${mes}`, MesDePratica, { token }),
+  pontosDaPratica: (token: string) => pedir('/v1/praticas/pontos', PontosDaPratica, { token }),
   treinoDoDia: (token: string) => pedir('/v1/treino-do-dia', TreinoDoDia, { token }),
   conquistas: (token: string) => pedir('/v1/conquistas', ListaConquistas, { token }),
   definirLembretePratica: (token: string, hora: number | null) => pedir('/v1/lembrete-pratica', LembretePratica, { metodo: 'PUT', corpo: { hora }, token }),
