@@ -1,4 +1,4 @@
-import { juntarMensagens, type MensagemConversa, partesDaBusca } from '@mgb/contratos';
+import { juntarMensagens, type MensagemConversa, partesComArroba, partesDaBusca } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -190,7 +190,7 @@ export default function TelaConversa() {
                   style={[estilos.balao, m.minha ? estilos.balaoMeu : estilos.balaoOutro]}>
                   {!m.minha && !mesmoAutor && <Text style={estilos.autor}>{m.autor?.nome ?? 'Conta removida'}</Text>}
                   <Text style={[estilos.texto, m.minha && estilos.textoMeu, m.apagada && estilos.apagada]}>
-                    {m.apagada ? 'Mensagem apagada' : m.texto}
+                    {m.apagada ? 'Mensagem apagada' : partesComArroba(m.texto ?? '').map((p, i) => <Text key={i} style={p.arroba ? estilos.arroba : undefined}>{p.texto}</Text>)}
                   </Text>
                   <Text style={[estilos.hora, m.minha && estilos.horaMinha]}>{hora(m.criadoEm)}</Text>
                 </Pressable>
@@ -215,7 +215,7 @@ export default function TelaConversa() {
       </ScrollView>
       <View style={estilos.escrever}>
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
-          placeholder="Escreva para o ministério…" style={estilos.campo} />
+          placeholder="Escreva para o ministério… (@nome chama alguém)" style={estilos.campo} />
         <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />
       </View>
       {mandar.isError && <View style={estilos.erro}><Texto>{mandar.error.message}</Texto></View>}
@@ -225,6 +225,7 @@ export default function TelaConversa() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cores.fundo },
+  arroba: { fontFamily: fontes.textoForte, textDecorationLine: 'underline' },
   busca: { gap: espaco.p, padding: espaco.m, backgroundColor: cores.fundo, width: '100%', maxWidth: 720, alignSelf: 'center' },
   achada: { backgroundColor: cores.cartao, borderRadius: raio.cartao, padding: 10, gap: 2 },
   achou: { fontFamily: fontes.textoForte, backgroundColor: cores.ambarClaro },
