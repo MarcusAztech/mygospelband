@@ -147,6 +147,8 @@ export const Ministerio = z.object({
   vagas: z.array(Vaga).nullable(),
   /** Tarefas que entram sozinhas em cada encontro novo. */
   tarefas: z.array(z.string()).nullable().optional(),
+  /** Recado de boas-vindas da liderança para quem entra no ministério. */
+  boasVindas: z.string().nullable().optional(),
   membros: z.array(MembroDoMinisterio),
   /** Data do próximo culto ou ensaio marcado para este ministério. */
   proximoCulto: z.string().nullable(),
@@ -168,6 +170,7 @@ export const SalvarMinisterio = z.object({
   vagas: z.array(Vaga).max(6).refine((l) => new Set(l.map((v) => v.instrumento)).size === l.length, { message: 'Instrumento repetido nas vagas.' })
     .nullable().optional(),
   tarefas: z.array(z.string().trim().min(2).max(200)).max(15).nullable().optional(),
+  boasVindas: z.string().trim().max(500).nullable().optional(),
 });
 export type SalvarMinisterio = z.infer<typeof SalvarMinisterio>;
 
@@ -262,3 +265,15 @@ export const DuplicarMinisterio = z.object({
   comPessoas: z.boolean().default(false),
 });
 export type DuplicarMinisterio = z.infer<typeof DuplicarMinisterio>;
+
+/** Corpo da notificação de quem entra: o recado da liderança (curto) ou o texto padrão. */
+export function corpoDeBoasVindas(boasVindas: string | null | undefined, padrao: string): string {
+  const t = boasVindas?.replace(/\s+/g, ' ').trim();
+  if (!t) return padrao;
+  return t.length > 140 ? `${t.slice(0, 138).replace(/\s+\S*$/, '')}…` : t;
+}
+
+/** Mostrar o cartão de boas-vindas a quem entrou há até 14 dias. */
+export function mostrarBoasVindas(desde: string | null | undefined, agora: Date): boolean {
+  return !!desde && agora.getTime() - new Date(desde).getTime() <= 14 * 86_400_000;
+}

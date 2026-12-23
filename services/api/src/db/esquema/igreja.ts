@@ -42,6 +42,8 @@ export const ministerios = pgTable('ministerios', {
   vagas: jsonb().$type<{ instrumento: string; quantidade: number }[]>(),
   /** Tarefas que entram sozinhas em cada encontro novo do ministério ("levar os cabos"). */
   tarefas: jsonb().$type<string[]>(),
+  /** Recado de boas-vindas para quem entra (vai na notificação e no cartão da página do ministério). */
+  boasVindas: text(),
   ...carimbos,
 });
 

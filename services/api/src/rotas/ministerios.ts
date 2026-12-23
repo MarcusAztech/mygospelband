@@ -1,7 +1,7 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite, MeuMinimo, MeuMes, mesDe,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  AoApagarMinisterio, DuplicarMinisterio, Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
+  AoApagarMinisterio, corpoDeBoasVindas, DuplicarMinisterio, Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -29,7 +29,7 @@ const ParamMinisterio = ParamIgreja.extend({ ministerioId: z.uuid() });
 /** Campos do corpo que vão para a tabela (só os que vieram). */
 function camposMinisterio(b: SalvarMinisterio) {
   const c: Partial<typeof ministerios.$inferInsert> = { nome: b.nome };
-  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId', 'vagas', 'tarefas'] as const) {
+  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId', 'vagas', 'tarefas', 'boasVindas'] as const) {
     if (b[k] !== undefined) (c as Record<string, unknown>)[k] = b[k];
   }
   return c;
@@ -343,7 +343,7 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
       const mi = resultado.ministerio;
       void opcoes.push.avisar(resultado.avisar, {
         titulo: `Você agora faz parte do ${mi.nome}`,
-        corpo: 'A liderança pôs você no ministério. Toque para ver quem toca e os próximos encontros.',
+        corpo: corpoDeBoasVindas(mi.boasVindas, 'A liderança pôs você no ministério. Toque para ver quem toca e os próximos encontros.'),
         url: `/ministerio/${mi.id}?igrejaId=${req.params.igrejaId}`, etiqueta: `entrou-${mi.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de quem entrou no ministério não saiu'));
     }

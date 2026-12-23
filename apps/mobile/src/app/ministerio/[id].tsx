@@ -1,4 +1,4 @@
-import { detalheDoEncontro, encontrosSemCulto, tempoNoMinisterio, type Culto } from '@mgb/contratos';
+import { detalheDoEncontro, encontrosSemCulto, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -52,6 +52,9 @@ export default function TelaMinisterio() {
         <>
           <Palco membros={m.membros} cor={coresDosMinisterios(ministerios.data!.itens).get(m.id)!} />
 
+          {m.boasVindas && mostrarBoasVindas(m.membros.find((p) => p.usuarioId === meuId)?.desde, new Date()) && (
+            <Cartao titulo={`Boas-vindas ao ${m.nome}! 🎉`}><Texto>{m.boasVindas}</Texto></Cartao>
+          )}
           <Cartao titulo={m.nome} acao={lider ? (
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId, id } })}>
               <Text style={estilos.link}>Editar</Text>

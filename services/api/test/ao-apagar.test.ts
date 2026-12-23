@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { frasesAoApagar, frasesAoRemover } from '@mgb/contratos';
+import { corpoDeBoasVindas, frasesAoApagar, frasesAoRemover, mostrarBoasVindas } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
@@ -14,6 +14,20 @@ describe('frases do que some ao apagar um ministério', () => {
       ficam: ['1 encontro marcado continua, com a escala, sem ministério'],
     });
     expect(frasesAoApagar({ nome: 'X', pessoas: 0, mensagens: 0, lugaresFixos: 0, pedidos: 0, encontrosFuturos: 0, equipes: 0 })).toEqual({ somem: [], ficam: [] });
+  });
+});
+
+describe('boas-vindas do ministério', () => {
+  it('usa o recado curto ou o texto padrão, e mostra o cartão por 14 dias', () => {
+    expect(corpoDeBoasVindas(null, 'padrão')).toBe('padrão');
+    expect(corpoDeBoasVindas('   ', 'padrão')).toBe('padrão');
+    const longo = corpoDeBoasVindas('palavra '.repeat(40), 'p');
+    expect(longo.length).toBeLessThanOrEqual(139);
+    expect(longo.endsWith('palavra…')).toBe(true);
+    const agora = new Date('2026-12-23T12:00:00Z');
+    expect(mostrarBoasVindas('2026-12-10T12:00:00Z', agora)).toBe(true);
+    expect(mostrarBoasVindas('2026-12-08T11:00:00Z', agora)).toBe(false);
+    expect(mostrarBoasVindas(undefined, agora)).toBe(false);
   });
 });
 
