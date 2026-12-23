@@ -110,3 +110,65 @@ export function linhaDoBaixo(notas: Nota[]): Nota[] {
   }
   return linha.filter((n) => n.dura >= 0.06);
 }
+
+const PEDACO = 220;
+
+/** Força da voz a cada 10 ms, medida em volta. */
+function forcaDaVoz(som: Float32Array): Float32Array {
+  const saida = new Float32Array(Math.ceil(som.length / PEDACO));
+  for (let i = 0; i < saida.length; i += 1) {
+    let s = 0;
+    const [de, ate] = [Math.max(0, i * PEDACO - PEDACO / 2), Math.min(som.length, i * PEDACO + (3 * PEDACO) / 2)];
+    for (let j = de; j < ate; j += 1) s += som[j]! ** 2;
+    saida[i] = Math.sqrt(s / Math.max(1, ate - de));
+  }
+  return saida;
+}
+
+/**
+ * A melodia cantada, uma nota por vez. O modelo acerta a altura da voz, mas corta a nota longa em pedaços por causa
+ * do vibrato. Aqui os pedaços voltam a ser uma nota, a não ser que a voz tenha parado entre eles: aí é outra sílaba.
+ */
+export function linhaDaVoz(notas: Nota[], som: Float32Array): Nota[] {
+  const forca = forcaDaVoz(som);
+  const quadro = (s: number) => Math.min(forca.length - 1, Math.max(0, Math.round((s * 22_050) / PEDACO)));
+  const maior = (de: number, ate: number) => forca.subarray(quadro(de), quadro(ate) + 1).reduce((a, b) => Math.max(a, b), 0);
+  const menor = (de: number, ate: number) => forca.subarray(quadro(de), quadro(ate) + 1).reduce((a, b) => Math.min(a, b), Infinity);
+  const alta = [...forca].sort((a, b) => a - b)[Math.floor(forca.length * 0.8)] ?? 0;
+  const piso = alta * 0.12;
+
+  const fim = (n: Nota) => n.em + n.dura;
+  const parou = (a: Nota, b: Nota) => {
+    const volta = Math.min(maior(a.em, fim(a)), maior(b.em, fim(b)));
+    return menor(fim(a) - 0.06, b.em + 0.06) < volta * 0.35;
+  };
+  const emendada = (a: Nota, b: Nota): Nota => ({ ...a, dura: fim(b) - a.em, certeza: (a.certeza * a.dura + b.certeza * b.dura) / (a.dura + b.dura) });
+  const juntar = (linha: Nota[]) => linha.reduce<Nota[]>((junto, n) => {
+    const ultima = junto.at(-1);
+    if (ultima && ultima.nota === n.nota && n.em - fim(ultima) < 0.1 && !parou(ultima, n)) junto[junto.length - 1] = emendada(ultima, n);
+    else junto.push(n);
+    return junto;
+  }, []);
+
+  // O que soa quando a voz calou é eco ou sobra de outro instrumento. O fim da nota é onde a voz some.
+  const cantadas = linhaDeCima(notas).flatMap((n) => {
+    if (maior(n.em, fim(n)) < piso) return [];
+    let ate = quadro(fim(n));
+    while (ate > quadro(n.em) && forca[ate]! < piso) ate -= 1;
+    return [{ ...n, dura: Math.min(n.dura, Math.max(0, (ate * PEDACO) / 22_050 - n.em)) }];
+  });
+  const inteiras = juntar(cantadas);
+  // Escorregada curta para o semitom ao lado, sem a voz parar, é da nota que ela encosta.
+  for (let i = 0; i < inteiras.length; i += 1) {
+    const n = inteiras[i]!;
+    if (n.dura >= 0.14) continue;
+    const antes = inteiras[i - 1];
+    const depois = inteiras[i + 1];
+    if (antes && Math.abs(antes.nota - n.nota) === 1 && n.em - fim(antes) < 0.05 && !parou(antes, n)) antes.dura = fim(n) - antes.em;
+    else if (depois && Math.abs(depois.nota - n.nota) === 1 && depois.em - fim(n) < 0.05 && !parou(n, depois)) { depois.dura = fim(depois) - n.em; depois.em = n.em; }
+    else continue;
+    inteiras.splice(i, 1);
+    i -= 1;
+  }
+  return juntar(inteiras).filter((n) => n.dura >= 0.08);
+}
