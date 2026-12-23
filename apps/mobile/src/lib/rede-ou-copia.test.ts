@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guardavel, redeOuCopia } from './rede-ou-copia';
+import { falhaDeRede, guardavel, redeOuCopia } from './rede-ou-copia';
 
 const id = '01a29aed-a862-737b-9ae0-a7ca1e0995ad';
 const copia = async () => ({ em: 5, dados: 'velho' });
@@ -10,6 +10,17 @@ describe('cópia para usar sem internet', () => {
   it('guarda só o que a banda usa no culto', () => {
     for (const c of ['/v1/eu', `/v1/igrejas/${id}/cultos`, `/v1/igrejas/${id}/anotacoes`, `/v1/igrejas/${id}/cultos/${id}/letras`, `/v1/igrejas/${id}/musicas?limite=1000`, `/v1/igrejas/${id}/repertorios?limite=100`, `/v1/igrejas/${id}/musicas/${id}/versoes/${id}/letra`]) expect(guardavel(c)).toBe(true);
     for (const c of [`/v1/igrejas/${id}/cultos/${id}/telao`, `/v1/igrejas/${id}/membros`, '/v1/revisao/pedidos', `/v1/igrejas/${id}/letras`, `/v1/igrejas/${id}/musicas/${id}/versoes/${id}/letra/anteriores`]) expect(guardavel(c)).toBe(false);
+  });
+
+  it('guarda também o que se estuda: trilhas, aulas, progresso e o treino da música do culto', () => {
+    for (const c of ['/v1/trilhas', '/v1/aulas/baixo-1-1', '/v1/progresso', `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=baixo`, `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=violao&batida=balada%20lenta`]) expect(guardavel(c)).toBe(true);
+    for (const c of ['/v1/treino-do-dia', '/v1/aulas/baixo-1-1/resultado', '/v1/praticas-livres', `/v1/igrejas/${id}/musicas/${id}/treinos`]) expect(guardavel(c)).toBe(false);
+  });
+
+  it('sem conexão, a mensagem é em português; pedido cancelado continua cancelado', () => {
+    expect((falhaDeRede(new TypeError('Failed to fetch')) as Error).message).toBe('Sem conexão com a internet agora.');
+    const cancelado = Object.assign(new Error('aborted'), { name: 'AbortError' });
+    expect(falhaDeRede(cancelado)).toBe(cancelado);
   });
 
   it('a rede vale mais que a cópia, e a cópia vale quando a rede cai ou demora', async () => {
