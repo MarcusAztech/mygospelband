@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
+import { capoDaSequencia, lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
 
 const acordes = (texto: string) => lerSequencia(texto).acordes;
 
@@ -65,5 +65,17 @@ describe('sequências prontas', () => {
   it('sem tom, ou com um que não existe, não há nenhuma', () => {
     expect(sequenciasProntas('')).toEqual([]);
     expect(sequenciasProntas('H')).toEqual([]);
+  });
+});
+
+describe('capotraste na sequência', () => {
+  it('diz a casa que tira a pestana e as formas que a mão faz, na mesma ordem', () => {
+    expect(capoDaSequencia(['Ab', 'Eb', 'Fm', 'Db'])).toEqual({ casa: 1, formas: ['G', 'D', 'Em', 'C'], semPestana: true });
+    expect(capoDaSequencia(['Bb', 'F/A', 'Gm'])).toMatchObject({ casa: 3, formas: ['G', 'D/F#', 'Em'] });
+  });
+
+  it('nada a dizer quando já está fácil ou não há acordes', () => {
+    expect(capoDaSequencia(['G', 'D', 'Em', 'C'])).toBeNull();
+    expect(capoDaSequencia([])).toBeNull();
   });
 });
