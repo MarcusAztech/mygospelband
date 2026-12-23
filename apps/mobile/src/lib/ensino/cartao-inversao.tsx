@@ -5,6 +5,9 @@ import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { cores, espaco, fontes } from '../tema';
 import { nomeNosAcordes } from './dedilhado';
+import { dedosNaInversao, dedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
+import { poseNoTeclado } from './em-3d/pose-no-teclado';
+import { Teclado3D } from './em-3d/teclado-3d';
 import { conferirTroca, notaDaTroca, recadoDaTroca, type Troca } from './inversoes';
 import { useMidi } from './midi';
 import { tocarNota } from './som';
@@ -47,6 +50,11 @@ export function CartaoInversao({ sequencia, passo, titulo, ultima, aoAvancar }: 
     if (!terminou && seguradas.current.size === 3) { setJuntas([]); conferir([...seguradas.current]); }
   });
 
+  // A mão mostrada: no acorde de saída enquanto a pessoa procura, e no de chegada depois.
+  const mao = terminou ? para.notas : de.notas;
+  const dedos = dedosNasTeclas(mao);
+  const caminho = terminou ? dedosNaInversao(de.notas, para.notas, nome) : null;
+  const todas = sequencia.acordes.flatMap((a) => a.notas);
   const alvo = terminou ? para.notas : juntas.length ? juntas : de.notas;
   return (
     <Cartao titulo={titulo}>
@@ -56,9 +64,14 @@ export function CartaoInversao({ sequencia, passo, titulo, ultima, aoAvancar }: 
         <Text style={estilos.para}>{para.nome}</Text>
       </View>
       <Texto>{terminou ? `A mão fica aqui, em ${para.nome}.` : `As teclas acesas mostram a mão em ${de.nome}. Toque ${para.nome} andando o mínimo.`}</Texto>
-      <Tecladinho notas={sequencia.acordes.flatMap((a) => a.notas)} alvo={alvo} acertadas={[]} errada={null} nome={nome} acesa={!terminou && juntas.length ? 'escolhida' : 'a mão está aqui'} aoTocar={naTela} aoSoltar={() => undefined} />
+      <Teclado3D notas={todas} pose={{ ...poseNoTeclado(mao, dedos), certas: juntas }} nome={nome} aoTocar={naTela}>
+        <Tecladinho notas={todas} alvo={alvo} acertadas={[]} errada={null} nome={nome} acesa={!terminou && juntas.length ? 'escolhida' : 'a mão está aqui'} aoTocar={naTela} aoSoltar={() => undefined}
+          dedos={juntas.length ? null : dedos} />
+      </Teclado3D>
+      {dedos && <Texto suave>{NUMERO_NA_TECLA}</Texto>}
       <View accessibilityLiveRegion="polite">
         {troca && !viu && <Texto forte>{recadoDaTroca(para.nome, troca)}</Texto>}
+        {caminho && <Texto>{caminho}</Texto>}
         {!terminou && <Texto suave>{juntas.length ? `${juntas.length} de 3 notas. Toque de novo para tirar uma.` : aparelho ? `Toque as três juntas no ${aparelho}, só com a mão direita.` : 'Na tela, toque as três notas, uma de cada vez.'}</Texto>}
       </View>
       {!terminou && <Botao secundario titulo={`Ouvir ${de.nome}`} onPress={() => soar(de.notas)} />}

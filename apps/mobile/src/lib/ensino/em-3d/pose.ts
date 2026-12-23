@@ -13,6 +13,8 @@ export interface Pose {
   posicao: number;
   marcas: Marca[];
   abafadas: number[];
+  /** Primeira e última casa à vista, para a câmera não andar enquanto a pessoa marca. */
+  enquadra?: [number, number];
 }
 
 const apertadas = (forma: Forma) => forma.flatMap((casa, i) => (casa ? [{ corda: forma.length - i, casa }] : []));
@@ -45,6 +47,14 @@ export function dedosDaForma(forma: Forma): DedoNoBraco[] | null {
     dedos.push({ ...n, dedo: Math.min(Math.max(depoisDoUltimo, n.casa - casa + 1), 4 - (resto.length - 1 - i)) });
   });
   return dedos;
+}
+
+/** Mais longe que isto, em casas, uma mão só não cobre. */
+const ABERTURA = 4;
+/** Se há dedos que bastem e se eles chegam. Corda solta não conta. */
+export function alcanca(forma: Forma): boolean {
+  const casas = apertadas(forma).map((n) => n.casa);
+  return dedosDaForma(forma) !== null && (casas.length === 0 || Math.max(...casas) - Math.min(...casas) <= ABERTURA);
 }
 
 /** O dedo que aperta cada lugar do braço, para o desenho. A pestana vale para todas as cordas que cobre. */

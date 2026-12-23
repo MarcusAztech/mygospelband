@@ -1,4 +1,4 @@
-import { AFINACAO_VIOLAO, lerAcorde } from './acorde';
+import { AFINACAO_VIOLAO, type Forma, lerAcorde } from './acorde';
 
 /** O caminho contrário de `lerAcorde`: das notas que soam para o nome da cifra. Sem React, para poder testar. */
 
@@ -56,6 +56,9 @@ export function apertar(mao: Dedo[], { corda, casa }: Dedo): Dedo[] {
   const outras = mao.filter((d) => d.corda !== corda);
   return mao.some((d) => d.corda === corda && d.casa === casa) ? outras : [...outras, { corda, casa }];
 }
+
+/** A mão marcada como forma de acorde: corda sem marca não se toca. */
+export const formaDaMao = (mao: Dedo[]): Forma => AFINACAO_VIOLAO.map((_, i) => mao.find((d) => d.corda === 6 - i)?.casa ?? null);
 
 /** As notas da mão no violão, da mais grave para a mais aguda. */
 export const notasDaMao = (mao: Dedo[]) => mao.map((d) => AFINACAO_VIOLAO[6 - d.corda]! + d.casa).sort((a, b) => a - b);

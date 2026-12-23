@@ -220,7 +220,7 @@ export class CenaDoTeclado extends Palco3D {
   }
 
   private moverCamera(passou: number): boolean {
-    const xs = [...this.pose.apertadas, ...this.pose.maos.flatMap((m) => Object.values(m.dedos) as number[])].map(xDaTecla);
+    const xs = (this.pose.enquadra ?? [...this.pose.apertadas, ...this.pose.maos.flatMap((m) => Object.values(m.dedos) as number[])]).map(xDaTecla);
     const inteira = this.vista === 'inteira' || !xs.length;
     const de = inteira ? this.inicio : Math.min(...xs) - 1, ate = inteira ? this.fim : Math.max(...xs) + 1;
     // De cima, os nomes atrás das teclas também precisam caber.

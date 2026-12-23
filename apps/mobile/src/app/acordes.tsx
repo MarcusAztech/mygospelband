@@ -5,6 +5,12 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { Braco, type Posicao } from '@/lib/ensino/braco';
+import { dedosNasTeclas, NUMERO_NA_TECLA } from '@/lib/ensino/dedos-do-acorde';
+import { Instrumento3D } from '@/lib/ensino/em-3d/instrumento-3d';
+import { alcanca, dedoEm, dedosDaForma, poseDasNotas, poseDoAcorde } from '@/lib/ensino/em-3d/pose';
+import { poseNoTeclado } from '@/lib/ensino/em-3d/pose-no-teclado';
+import { useInstrumentoDaTela } from '@/lib/ensino/em-3d/qual-instrumento';
+import { Teclado3D } from '@/lib/ensino/em-3d/teclado-3d';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { JEITOS } from '@/lib/ensino/improviso';
 import { MinhaSequencia } from '@/lib/ensino/minha-sequencia';
@@ -13,7 +19,7 @@ import { Tecladinho } from '@/lib/ensino/tecladinho';
 import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { AFINACAO_VIOLAO, lerAcorde } from '@/lib/musicas/acorde';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
-import { apertar, montarNome, nomesDasNotas, notasDaMao, RAIZES, TIPOS_DE_ACORDE, type TipoDeAcorde } from '@/lib/musicas/nome-do-acorde';
+import { apertar, formaDaMao, montarNome, nomesDasNotas, notasDaMao, RAIZES, TIPOS_DE_ACORDE, type TipoDeAcorde } from '@/lib/musicas/nome-do-acorde';
 import { ComoSeFaz } from '@/lib/musicas/ver-acorde';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -78,6 +84,12 @@ function Descobrir({ aoVer }: { aoVer: (nome: string) => void }) {
   const nomear = (n: number) => lido?.nomes[n % 12] ?? nomeNota(n);
   const de = TRECHOS[trecho];
   const casas = [0, ...Array.from({ length: 5 }, (_, i) => de + i)];
+  const desenhado = useInstrumentoDaTela(AFINACAO_VIOLAO);
+  const forma = formaDaMao(mao);
+  const chega = alcanca(forma);
+  const naCorda = (nota: number, onde: Posicao) => { if (!mao.some((d) => d.corda === onde.corda && d.casa === onde.casa)) tocarNota(nota, 1); setMao(apertar(mao, onde)); };
+  const naTecla = (n: number) => { if (!teclas.includes(n)) tocarNota(n, 1); setTeclas(teclas.includes(n) ? teclas.filter((t) => t !== n) : [...teclas, n]); };
+  const dedos = dedosNasTeclas(teclas);
   const foraDaTela = mao.filter((d) => !casas.includes(d.casa));
   return (
     <>
@@ -86,16 +98,20 @@ function Descobrir({ aoVer }: { aoVer: (nome: string) => void }) {
         {instrumento === 'violao' ? (
           <>
             <Pilulas valor={trecho} aoEscolher={setTrecho} opcoes={(Object.keys(TRECHOS) as Trecho[]).map((t) => ({ valor: t, rotulo: `Casas ${TRECHOS[t]} a ${TRECHOS[t] + 4}` }))} />
-            <Braco afinacao={AFINACAO_VIOLAO} casas={casas} alvo={mao} acertadas={[]} errada={null} nome={nomear}
-              aoTocar={(nota, onde) => { if (!mao.some((d) => d.corda === onde.corda && d.casa === onde.casa)) tocarNota(nota, 1); setMao(apertar(mao, onde)); }} />
+            <Instrumento3D instrumento={desenhado} afinacao={AFINACAO_VIOLAO} aoTocar={naCorda} pose={{ ...(mao.length && chega ? poseDoAcorde(forma) : poseDasNotas(mao, de, false)), enquadra: [de, de + 4] }}>
+              <Braco afinacao={AFINACAO_VIOLAO} casas={casas} alvo={mao} acertadas={[]} errada={null} nome={nomear} aoTocar={naCorda} dedoEm={dedoEm(chega ? dedosDaForma(forma) : null)} />
+            </Instrumento3D>
+            {!chega && <Texto suave>Uma mão só não alcança tudo isso. Confira as casas marcadas.</Texto>}
             <Texto suave>Toque em cada corda que soa, até nas soltas. A mais fina fica em cima. Toque de novo para tirar.</Texto>
             {foraDaTela.length > 0 && <Texto suave>{`Também marcadas: ${foraDaTela.map((d) => `corda ${d.corda}, casa ${d.casa}`).join('; ')}.`}</Texto>}
             <VirarBraco />
           </>
         ) : (
           <>
-            <Tecladinho notas={TECLAS} alvo={teclas} acertadas={[]} errada={null} aoSoltar={nada} nome={nomear} acesa="marcada"
-              aoTocar={(n) => { if (!teclas.includes(n)) tocarNota(n, 1); setTeclas(teclas.includes(n) ? teclas.filter((t) => t !== n) : [...teclas, n]); }} />
+            <Teclado3D notas={TECLAS} pose={{ ...poseNoTeclado(teclas, dedos), enquadra: TECLAS }} nome={nomear} aoTocar={naTecla}>
+              <Tecladinho notas={TECLAS} alvo={teclas} acertadas={[]} errada={null} aoSoltar={nada} nome={nomear} acesa="marcada" dedos={dedos} aoTocar={naTecla} />
+            </Teclado3D>
+            {dedos && <Texto suave>{NUMERO_NA_TECLA}</Texto>}
             <Texto suave>Toque em cada tecla do acorde. Toque de novo para tirar.</Texto>
           </>
         )}

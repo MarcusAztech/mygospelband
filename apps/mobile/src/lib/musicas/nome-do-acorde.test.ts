@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { AFINACAO_VIOLAO, formaNoViolao, lerAcorde, notasNoTeclado } from './acorde';
-import { apertar, montarNome, nomesDasNotas, notasDaMao, TIPOS_DE_ACORDE } from './nome-do-acorde';
+import { alcanca } from '../ensino/em-3d/pose';
+import { apertar, formaDaMao, montarNome, nomesDasNotas, notasDaMao, TIPOS_DE_ACORDE } from './nome-do-acorde';
 
 it('dá o nome do acorde pelas notas, em qualquer ordem e com notas repetidas', () => {
   expect(nomesDasNotas([60, 64, 67])[0]).toBe('C');
@@ -37,4 +38,13 @@ it('cada corda guarda um dedo só, e tocar de novo no mesmo lugar tira', () => {
   expect(apertar(g, { corda: 6, casa: 1 })).toEqual([{ corda: 5, casa: 2 }, { corda: 6, casa: 1 }]);
   expect(apertar(g, { corda: 5, casa: 2 })).toEqual([{ corda: 6, casa: 3 }]);
   expect(notasDaMao([...g, { corda: 4, casa: 0 }])).toEqual([43, 47, 50]);
+});
+
+it('a mão marcada vira forma, da corda grossa para a fina, e diz se dá para alcançar', () => {
+  expect(formaDaMao([{ corda: 1, casa: 0 }, { corda: 5, casa: 3 }, { corda: 2, casa: 1 }])).toEqual([null, 3, null, null, 1, 0]);
+  // Corda solta não estica a mão.
+  expect(alcanca([null, 3, null, null, 1, 0])).toBe(true);
+  expect(alcanca([0, 7, 9, 9, 8, 7])).toBe(true);
+  expect(alcanca([1, null, null, null, null, 6])).toBe(false);
+  expect(alcanca([1, 2, 3, 4, 3, 2])).toBe(false);
 });

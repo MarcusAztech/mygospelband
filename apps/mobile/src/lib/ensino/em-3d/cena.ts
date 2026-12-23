@@ -343,9 +343,9 @@ export class Cena extends Palco3D {
   /** Leva a câmera aos poucos para onde deve. Verdadeiro enquanto ainda anda. */
   private moverCamera(passou: number): boolean {
     const { m, pose } = this;
-    const casas = [pose.posicao, pose.posicao + 2, ...(pose.dedos ?? []).map((d) => d.casa), ...pose.marcas.map((n) => n.casa).filter((c) => c > 0)];
-    const comAntes = pose.marcas.some((n) => n.casa === 0) || pose.abafadas.length > 0;
-    const de = comAntes ? this.antesDaMao() - 0.5 : m.xDoTraste(Math.min(...casas) - 1), ate = m.xDoTraste(Math.max(...casas));
+    const casas = pose.enquadra ?? [pose.posicao, pose.posicao + 2, ...(pose.dedos ?? []).map((d) => d.casa), ...pose.marcas.map((n) => n.casa).filter((c) => c > 0)];
+    const comAntes = pose.marcas.some((n) => n.casa === 0) || pose.abafadas.length > 0 || pose.enquadra?.[0] === 1;
+    const de = comAntes && !(pose.enquadra && pose.enquadra[0] > 1) ? this.antesDaMao() - 0.5 : m.xDoTraste(Math.min(...casas) - 1), ate = m.xDoTraste(Math.max(...casas));
     const largura = { perto: Math.max(7.4, ate - de + 1.6), cima: Math.max(7.4, ate - de + 1.6), inteira: m.escala + 20 }[this.vista];
     const mira = new V(this.vista === 'inteira' ? m.escala * 0.55 : (de + ate) / 2, 0, this.vista === 'perto' ? -0.35 : 0);
     return this.levarCamera(passou, mira, largura, this.vista === 'inteira' ? 17 : 5.2, { perto: 0.95, cima: 1.5, inteira: 1.05 }[this.vista]);

@@ -1,6 +1,8 @@
 import { type AcordeLido, lerAcorde } from '../musicas/acorde';
+import { juntar } from '../prontidao-dados';
 import type { SomDaBatida } from './batidas';
 import { medida } from './compasso';
+import { caminhoDosDedos } from './dedos-do-acorde';
 import { type CompassoDaBanda, type JeitoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
 
 /** O que cada mão faz no teclado para acompanhar os acordes da pessoa. Sem som nem tela. */
@@ -59,6 +61,19 @@ export function maosDosAcordes(acordes: string[], perto: boolean): Maos[] {
 
 /** As notas da mão direita que não saem do lugar na troca. */
 export const queFicam = (de: Maos, para: Maos) => de.direita.filter((n) => para.direita.includes(n));
+
+/** O que cada mão faz para chegar ao próximo acorde. */
+export function dizerTroca(de: Maos, para: Maos, nome: (nota: number) => string): string {
+  const mesmaEsquerda = de.esquerda === para.esquerda;
+  const ficam = queFicam(de, para).map(nome);
+  const mesmaDireita = ficam.length === de.direita.length && ficam.length === para.direita.length;
+  if (mesmaEsquerda && mesmaDireita) return 'As duas mãos ficam onde estão.';
+  const esquerda = mesmaEsquerda ? `A esquerda fica em ${nome(para.esquerda)}.` : `A esquerda vai de ${nome(de.esquerda)} para ${nome(para.esquerda)}.`;
+  if (mesmaDireita) return `${esquerda} A direita não sai do lugar.`;
+  const caminho = caminhoDosDedos(de.direita, para.direita, nome);
+  if (caminho) return `${esquerda} Na direita: ${juntar(caminho)}.`;
+  return `${esquerda} ${ficam.length ? `Na direita, ${ficam.length > 1 ? 'ficam' : 'fica'} ${juntar(ficam)}.` : 'A direita muda inteira.'}`;
+}
 
 /** Em que pulso cada mão toca. O quebrado divide o pulso em `divide` partes. */
 const RITMOS: Record<CompassoDaBanda, { divide: number } & Record<Exclude<JeitoDoTeclado, 'quebrado'>, { E: number[]; D: number[] }>> = {
