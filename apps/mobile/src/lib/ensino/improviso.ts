@@ -49,6 +49,39 @@ export function sonsDoCompasso(acorde: string, bpm: number, compasso: CompassoDa
   return (['acordes', 'baixo', 'bateria'] as const).flatMap((parte) => (parte === fora ? [] : partes[parte]));
 }
 
+/** Até onde a banda acelera sozinha. */
+export const MAIS_RAPIDO = 160;
+
+export interface PlanoDaBanda {
+  bpm: number;
+  /** Quanto o andamento sobe a cada volta inteira da sequência; zero não sobe. */
+  sobe: number;
+  /** Compassos em cada volta. */
+  porVolta: number;
+  tempos: number;
+}
+
+/** Andamento da volta `v`, contada a partir de zero. */
+const bpmDaVolta = ({ bpm, sobe }: PlanoDaBanda, v: number) => Math.max(bpm, Math.min(MAIS_RAPIDO, bpm + v * sobe));
+const duracao = (p: PlanoDaBanda, v: number) => (p.tempos * 60) / bpmDaVolta(p, v);
+
+/** Quando começa o compasso `n`, contado do começo da banda, e em que andamento. */
+export function compassoDaBandaEm(p: PlanoDaBanda, n: number): { em: number; bpm: number } {
+  const volta = Math.floor(n / p.porVolta);
+  let em = (n % p.porVolta) * duracao(p, volta);
+  for (let v = 0; v < volta; v++) em += p.porVolta * duracao(p, v);
+  return { em, bpm: bpmDaVolta(p, volta) };
+}
+
+/** O compasso que soa neste instante; -1 antes de a banda entrar. */
+export function compassoNoInstante(p: PlanoDaBanda, t: number): number {
+  if (t < 0) return -1;
+  let volta = 0;
+  let resta = t;
+  for (let dura = p.porVolta * duracao(p, 0); resta >= dura; dura = p.porVolta * duracao(p, volta)) { resta -= dura; volta += 1; }
+  return volta * p.porVolta + Math.min(p.porVolta - 1, Math.floor(resta / duracao(p, volta)));
+}
+
 /** As notas do acorde que estão na escala desenhada (`classes`, de 0 a 11). */
 export function notasParaDescansar(acorde: string, classes: number[]): string {
   const { raiz, intervalos, nomes } = lerAcorde(acorde)!;

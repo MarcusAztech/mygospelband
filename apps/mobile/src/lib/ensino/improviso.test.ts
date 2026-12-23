@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { lerAcorde } from '../musicas/acorde';
-import { caminhosDoTom, notasParaDescansar, contagemDe, sonsDoCompasso, TEMPOS } from './improviso';
+import { caminhosDoTom, notasParaDescansar, contagemDe, sonsDoCompasso, TEMPOS, compassoDaBandaEm, compassoNoInstante, MAIS_RAPIDO } from './improviso';
 
 it('leva os caminhos para o tom, com os nomes que ele usa', () => {
   expect(caminhosDoTom('C')[0]).toEqual(['C', 'G', 'Am', 'F']);
@@ -67,5 +67,33 @@ it('a banda sai de cena no instrumento da pessoa, e o resto fica igual', () => {
     for (const fora of ['bateria', 'baixo', 'acordes'] as const) {
       expect([fora, sonsDoCompasso('G', 80, compasso, fora)]).toEqual([fora, inteira.filter((s) => quem(s) !== fora)]);
     }
+  }
+});
+
+it('sem subir, os compassos têm todos o mesmo tamanho', () => {
+  const plano = { bpm: 60, sobe: 0, porVolta: 4, tempos: 4 };
+  expect([0, 1, 4, 9].map((n) => compassoDaBandaEm(plano, n))).toEqual([0, 4, 16, 36].map((em) => ({ em, bpm: 60 })));
+});
+
+it('subindo, cada volta inteira fica mais rápida e emenda na anterior', () => {
+  const plano = { bpm: 60, sobe: 60, porVolta: 2, tempos: 4 };
+  // Primeira volta: dois compassos de 4 s. Segunda, a 120: dois de 2 s.
+  expect([0, 1, 2, 3].map((n) => compassoDaBandaEm(plano, n))).toEqual([{ em: 0, bpm: 60 }, { em: 4, bpm: 60 }, { em: 8, bpm: 120 }, { em: 10, bpm: 120 }]);
+});
+
+it('para de subir no limite, e quem já começou acima dele não é freado', () => {
+  expect(compassoDaBandaEm({ bpm: 100, sobe: 5, porVolta: 1, tempos: 4 }, 500).bpm).toBe(MAIS_RAPIDO);
+  expect(compassoDaBandaEm({ bpm: MAIS_RAPIDO + 20, sobe: 5, porVolta: 1, tempos: 4 }, 500).bpm).toBe(MAIS_RAPIDO + 20);
+});
+
+it('acha o compasso que soa em cada instante', () => {
+  for (const sobe of [0, 5]) {
+    const plano = { bpm: 65, sobe, porVolta: 3, tempos: 3 };
+    for (const n of [0, 1, 2, 3, 7, 80, 200]) {
+      const { em } = compassoDaBandaEm(plano, n);
+      const fim = compassoDaBandaEm(plano, n + 1).em;
+      expect([sobe, n, compassoNoInstante(plano, em + 0.001), compassoNoInstante(plano, fim - 0.001)]).toEqual([sobe, n, n, n]);
+    }
+    expect(compassoNoInstante(plano, -0.5)).toBe(-1);
   }
 });

@@ -5,7 +5,7 @@ import { Cartao, Texto } from '../componentes';
 import { Acao, Aviso, Fila } from '../musicas/campos-musica';
 import { ComoSeFaz } from '../musicas/ver-acorde';
 import { Pilulas } from '../pilulas';
-import { AcordesNaVez, EscolherCompasso, EscolherParte, fraseDaContagem, useAcompanhamento } from './acompanhamento';
+import { AcordesNaVez, EscolherCompasso, EscolherParte, EscolherSubida, fraseDaContagem, useAcompanhamento } from './acompanhamento';
 import { ControleBpm } from './controle-bpm';
 import type { CompassoDaBanda, ParteDaBanda } from './improviso';
 import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia } from './sequencia';
@@ -22,6 +22,7 @@ export function MinhaSequencia() {
   const [cada, setCada] = useState<(typeof COMPASSOS)[number]>('1');
   const [tipo, setTipo] = useState<CompassoDaBanda>('4/4');
   const [fora, setFora] = useState<ParteDaBanda | null>(null);
+  const [sobe, setSobe] = useState(0);
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
   useEffect(() => {
@@ -33,7 +34,8 @@ export function MinhaSequencia() {
   const { acordes, naoEntendi } = useMemo(() => lerSequencia(texto), [texto]);
   const repeticoes = Number(cada);
   const compassos = useMemo(() => acordes.flatMap((a) => Array<string>(repeticoes).fill(a)), [acordes, repeticoes]);
-  const compasso = useAcompanhamento(compassos, bpm, tocando && acordes.length > 0, tipo, fora);
+  const vez = useAcompanhamento(compassos, bpm, tocando && acordes.length > 0, tipo, fora, sobe);
+  const compasso = vez?.compasso ?? null;
   const daVez = compasso === null ? null : compasso < 0 ? -1 : Math.floor(compasso / repeticoes);
   const agora = daVez === null ? null : acordes[Math.max(daVez, 0)];
   const depois = daVez === null || daVez < 0 ? null : acordes[(daVez + 1) % acordes.length];
@@ -64,8 +66,10 @@ export function MinhaSequencia() {
         <EscolherParte fora={fora} aoEscolher={setFora} />
         <Texto suave>Compassos em cada acorde</Texto>
         <Pilulas valor={cada} aoEscolher={setCada} opcoes={COMPASSOS.map((v) => ({ valor: v, rotulo: v }))} />
+        <EscolherSubida sobe={sobe} aoEscolher={setSobe} />
         <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar a banda'} onPress={alternar} desabilitado={!acordes.length} />
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+        {sobe > 0 && vez && <Texto forte>{`Agora em ${vez.bpm} BPM.`}</Texto>}
         {acordes.length > 0 && <AcordesNaVez acordes={acordes} daVez={daVez} />}
       </Cartao>
       {agora && (
