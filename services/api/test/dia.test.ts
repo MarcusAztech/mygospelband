@@ -85,6 +85,23 @@ describe('plano do dia', () => {
     const progresso = [feita('baixo-1-1', '2026-12-20'), feita('baixo-1-2', '2026-12-19'), feita('baixo-2-1', HOJE)];
     expect(resumo(montarDia({ ...base, progresso }))).toEqual([['revisao', 'baixo-1-2', false], ['aula', 'baixo-2-2', false]]);
   });
+  it('na volta de uma pausa, relembrar vem antes de matéria nova', () => {
+    const progresso = [feita('baixo-1-1', '2026-12-01'), feita('baixo-1-2', '2026-12-02')];
+    const volta = montarDia({ ...base, progresso, parado: 14 });
+    expect(resumo(volta)).toEqual([['revisao', 'baixo-1-1', false], ['revisao', 'baixo-1-2', false]]);
+    expect(volta[0]!.motivo).toBe('Para voltar ao ritmo. Você passou com 80.');
+    // Pausa curta segue o plano de sempre.
+    expect(resumo(montarDia({ ...base, progresso, parado: 13 }))[1]).toEqual(['aula', 'baixo-2-1', false]);
+  });
+  it('na volta sem o bastante para rever, a aula nova completa a meta', () => {
+    expect(resumo(montarDia({ ...base, progresso: [feita('baixo-1-1', '2026-12-01')], parado: 40 }))).toEqual([['revisao', 'baixo-1-1', false], ['aula', 'baixo-1-2', false]]);
+    expect(resumo(montarDia({ ...base, parado: 40 }))).toEqual(resumo(montarDia(base)));
+  });
+  it('na volta, a música do culto e a aula indicada continuam no dia', () => {
+    const indicadas = [{ aulaId: 'baixo-2-1', motivo: 'Ana indicou.' }];
+    const itens = resumo(montarDia({ ...base, meta: 15, indicadas, musicas: [{ ...musica, diasAteOCulto: 1 }], progresso: [feita('baixo-1-1', '2026-12-01')], parado: 20 }));
+    expect(itens).toEqual([['aula', 'baixo-2-1', false], ['musica', 'm', false], ['revisao', 'baixo-1-1', false]]);
+  });
   it('não cobra revisão de instrumento que a pessoa largou', () => {
     expect(resumo(montarDia({ ...base, progresso: [feita('voz-1-1', '2026-12-01')] })).flat()).not.toContain('voz-1-1');
   });

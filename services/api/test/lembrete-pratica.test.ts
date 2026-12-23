@@ -10,7 +10,7 @@ import { avisarPorPush, EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
-  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: 19, passar: null, itens: [], ...mais });
+  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: 19, passar: null, paradoHa: null, itens: [], ...mais });
 
 describe('lembrete de treino (texto)', () => {
   it('diz quanto falta, o que vem e a sequência', () => {

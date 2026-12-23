@@ -82,7 +82,13 @@ export interface DadosDoDia {
   musicas: MusicaDoDia[];
   /** Aulas que a liderança indicou e a pessoa ainda não passou desde o pedido, a mais antiga primeiro. */
   indicadas?: { aulaId: string; motivo: string }[];
+  /** Dias entre a última prática e hoje, sem contar a de hoje; nulo para quem nunca praticou antes. */
+  parado?: number | null;
 }
+
+/** Depois de tanto tempo parado, o primeiro dia é para relembrar. */
+const PAUSA_LONGA = 14;
+export const voltouDePausa = (parado: number | null | undefined): parado is number => (parado ?? 0) >= PAUSA_LONGA;
 
 /** Música firme não precisa de treino todo dia; na véspera, sim. */
 const DESCANSO_DA_FIRME = 3;
@@ -143,11 +149,12 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
   const noDia = new Set([...feitasHoje, ...indicadas.map((i) => i.aulaId)]);
 
   const cobrados = new Set([...d.recentes, ...(d.foco ? [d.foco] : [])]);
+  const volta = voltouDePausa(d.parado);
   const paraRever = d.progresso
     .filter((p) => p.concluida && p.revisarEm && !noDia.has(p.aulaId) && cobrados.has(aulas.get(p.aulaId)?.instrumento as InstrumentoEnsino))
     .sort((a, b) => a.revisarEm!.localeCompare(b.revisarEm!));
   const vencidas = paraRever.filter((p) => p.revisarEm! <= d.hoje)
-    .map((p) => itemAula('revisao', p.aulaId, `Você passou com ${p.melhorNota}. Rever agora fixa.`));
+    .map((p) => itemAula('revisao', p.aulaId, volta ? `Para voltar ao ritmo. Você passou com ${p.melhorNota}.` : `Você passou com ${p.melhorNota}. Rever agora fixa.`));
 
   const modulos = d.trilhas.find((t) => t.instrumento === d.foco)?.modulos ?? [];
   const emOrdem = modulos.flatMap((m) => m.aulas.map((a) => a.id));
@@ -175,7 +182,7 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
   const outras = musicas.filter((m) => m.diasAteOCulto > DIAS_CULTO_PERTO).map(itemMusica);
 
   // Reveza as filas para nenhuma tomar o dia inteiro. O reforço anda junto com a aula que ele destrava.
-  const filas: ItemDoDia[][] = [indicadas.map((i) => itemAula(pendente(i.aulaId) ? 'aula' : 'revisao', i.aulaId, i.motivo)), urgentes, vencidas, novas, outras];
+  const filas: ItemDoDia[][] = [indicadas.map((i) => itemAula(pendente(i.aulaId) ? 'aula' : 'revisao', i.aulaId, i.motivo)), urgentes, vencidas, ...(volta ? [] : [novas]), outras];
   const candidatos: ItemDoDia[] = [];
   while (filas.some((f) => f.length)) {
     for (const fila of filas) {
@@ -184,6 +191,8 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
       if (item?.tipo === 'reforco' && fila.length) candidatos.push(fila.shift()!);
     }
   }
+  // Na volta de uma pausa, matéria nova só para completar a meta.
+  if (volta) candidatos.push(...novas);
   if (!candidatos.length && !faltam.length && paraRever[0]) {
     candidatos.push(itemAula('revisao', paraRever[0].aulaId, 'Trilha completa. Agora é manter em dia.'));
   }

@@ -669,6 +669,8 @@ export const TreinoDoDia = z.object({
   lembreteHora: z.number().int().nullable(),
   /** Só no dia do culto e na véspera, com pelo menos duas músicas para tocar inteiras. */
   passar: PassarRepertorio.nullable(),
+  /** No dia da volta de uma pausa de duas semanas ou mais: há quantos dias foi a última prática. */
+  paradoHa: z.number().int().nullable(),
   itens: z.array(ItemDoDia),
 });
 export type TreinoDoDia = z.infer<typeof TreinoDoDia>;

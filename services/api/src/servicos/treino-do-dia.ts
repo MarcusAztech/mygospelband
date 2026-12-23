@@ -1,6 +1,6 @@
 import { InstrumentoEnsino, motivoDaIndicacao, NOTA_PARA_CONCLUIR, type AulaIndicada, type Conquista, type LembretePratica, type MetaPratica, type PassarRepertorio, type TreinoDoDia } from '@mgb/contratos';
 import { and, asc, desc, eq, gte, inArray, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
-import { conquistas, diaLocal, montarDia, ordemDasMusicas, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
+import { conquistas, diaLocal, montarDia, ordemDasMusicas, sequencia, somarDias, voltouDePausa, type MusicaDoDia } from '../conteudo/dia.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { cultos, escalas, membros, metasPratica, praticas, progressoAulas, treinosMusica } from '../db/esquema/index.js';
@@ -124,15 +124,17 @@ export async function treinoDoDia(banco: Banco, usuarioId: string): Promise<Trei
     const foco = praticados[0]?.instrumento ?? niveis[0]?.instrumento ?? musicas[0]?.instrumento ?? indicadas[0]?.instrumento ?? null;
     const minutosDoDia = new Map(porDia.map((d) => [d.dia, d.minutos]));
     const minutosFeitos = minutosDoDia.get(hoje) ?? 0;
+    const antes = porDia.map((d) => d.dia).filter((dia) => dia < hoje).sort().at(-1);
+    const parado = antes ? diasEntre(antes, hoje) : null;
     return {
       dia: hoje, metaMinutos: meta, minutosFeitos,
       sequencia: sequencia(porDia.map((d) => d.dia), hoje),
       semana: Array.from({ length: 7 }, (_, i) => somarDias(hoje, i - 6)).map((dia) => ({ dia, minutos: minutosDoDia.get(dia) ?? 0 })),
       precisaNivelar: foco === null,
       lembreteHora: metaSalva?.lembreteHora ?? null,
-      passar,
+      passar, paradoHa: voltouDePausa(parado) ? parado : null,
       itens: montarDia({
-        hoje, meta, minutosFeitos, trilhas: TRILHAS, foco,
+        parado, hoje, meta, minutosFeitos, trilhas: TRILHAS, foco,
         recentes: praticados.filter((p) => p.dia >= somarDias(hoje, -DIAS_RECENTE)).map((p) => p.instrumento),
         niveis: Object.fromEntries(niveis.map((n) => [n.instrumento, n.nivel])), progresso, musicas,
         indicadas: indicadas.map((i) => ({ aulaId: i.aulaId, motivo: motivoDaIndicacao(i) })),

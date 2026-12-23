@@ -42,6 +42,21 @@ describe.skipIf(!temBanco)('treino do dia', () => {
     expect(d.semana.at(-1)).toEqual({ dia: hoje, minutos: 0 });
   });
 
+  it('diz há quantos dias a pessoa parou só no dia em que ela volta', async () => {
+    const volta = await entrar('volta');
+    await nivelar(volta);
+    expect((await doDia(volta)).paradoHa).toBeNull();
+    await resultado(volta, 'baixo-1-1', 85);
+    expect((await doDia(volta)).paradoHa).toBeNull();
+    const recuar = (n: number) => dono.query('update praticas set dia = $2 where usuario_id = (select id from usuarios where email = $1)', [email('volta'), somarDias(hoje, -n)]);
+    await recuar(13);
+    expect((await doDia(volta)).paradoHa).toBeNull();
+    await recuar(20);
+    expect((await doDia(volta)).paradoHa).toBe(20);
+    await resultado(volta, 'baixo-1-1', 90);
+    expect((await doDia(volta)).paradoHa).toBe(20);
+  });
+
   it('depois de fazer a aula, ela aparece feita, soma minutos e conta o dia', async () => {
     const ana = await entrar('ana');
     await nivelar(ana);
