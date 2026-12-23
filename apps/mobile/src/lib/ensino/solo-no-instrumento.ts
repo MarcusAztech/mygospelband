@@ -10,7 +10,7 @@ import type { OndeVer } from './onde-ver';
 
 /** `nota` na altura que soou (MIDI). `em` e `dura` em segundos, a partir do começo da gravação. */
 export interface NotaDoSolo { nota: number; em: number; dura: number; /** De 0 a 1, o quanto a escuta garante a nota. */ certeza?: number }
-export interface FraseDoSolo { quadro: Quadro; /** Em que ponto da gravação ela está, em segundos. */ de: number; ate: number; /** Notas que a escuta não garantiu, na altura da gravação. */ duvidas: number[] }
+export interface FraseDoSolo { quadro: Quadro; /** Como soam na gravação, na ordem. */ notas: NotaDoSolo[]; /** Em que ponto da gravação ela está, em segundos. */ de: number; ate: number; /** Notas que a escuta não garantiu, na altura da gravação. */ duvidas: number[] }
 export interface SoloNoInstrumento { frases: FraseDoSolo[]; /** Quantas oitavas o solo inteiro andou para caber. */ oitavas: number }
 
 /** Silêncio que separa uma frase da outra. */
@@ -59,7 +59,7 @@ export function soloNoInstrumento(notas: NotaDoSolo[], onde: Exclude<OndeVer, 'n
   const frases = frasesDoSolo(notas);
   if (!frases.length) return null;
   const noTempo = (quadro: Quadro, frase: NotaDoSolo[]): FraseDoSolo => ({
-    quadro: comORitmo(quadro, frase.map((n) => ({ em: n.em * 1000, ate: fimDe(n) * 1000 })), Infinity), de: frase[0]!.em, ate: Math.max(...frase.map(fimDe)),
+    quadro: comORitmo(quadro, frase.map((n) => ({ em: n.em * 1000, ate: fimDe(n) * 1000 })), Infinity), notas: frase, de: frase[0]!.em, ate: Math.max(...frase.map(fimDe)),
     duvidas: [...new Set(frase.filter((n) => (n.certeza ?? 1) < DUVIDA).map((n) => n.nota))],
   });
   if (onde === 'teclado') return { oitavas: 0, frases: frases.map((f) => noTempo(umaTeclaPorVez('A frase', f.map((n) => n.nota)), f)) };

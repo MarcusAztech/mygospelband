@@ -7,6 +7,7 @@ import { type AcordeDaGravacao, acordesDaFrase, comOsAcordes } from './acordes-d
 import { ROTULO_DE_ONDE, useOndeVer } from './acorde-andando';
 import { nomeNota } from './avaliacao';
 import { fraseParaCantar } from './cantar-solo';
+import { type CorrecaoDeNotas, CorrigirNotas } from './corrigir-notas';
 import type { AoQuadro } from './entrada-microfone';
 import { TRECHO_DA_FRASE } from './exercicio-frase';
 import { ExercicioCanto } from './exercicios';
@@ -29,8 +30,8 @@ export interface NaGravacao {
 }
 
 /** O solo de uma gravação, frase por frase, no instrumento da pessoa. */
-export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento', nome = nomeNota, acordes, gravacao }: {
-  notas: NotaDoSolo[]; titulo?: string; nome?: (nota: number) => string; gravacao?: NaGravacao;
+export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento', nome = nomeNota, acordes, gravacao, correcao }: {
+  notas: NotaDoSolo[]; titulo?: string; nome?: (nota: number) => string; gravacao?: NaGravacao; correcao?: CorrecaoDeNotas;
   /** Os acordes da mesma gravação, para dizer e tocar sobre o que a frase é tocada. */
   acordes?: AcordeDaGravacao[];
 }) {
@@ -40,13 +41,15 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
   const [qual, setQual] = useState(0);
   const [comAcordes, setComAcordes] = useState(true);
   const [quem, setQuem] = useState<'app' | 'toco' | 'canto'>('app');
+  const [corrigindo, setCorrigindo] = useState(false);
   // Outro solo no lugar pode ter menos frases.
   const vez = Math.min(qual, (solo?.frases.length ?? 1) - 1);
   const frase = solo?.frases[vez];
   const paraCantar = useMemo(() => frase && fraseParaCantar(frase), [frase]);
   const som = useRef<AoQuadro | null>(null);
   const escuta = useEscuta(TRECHO_DA_FRASE, (...q) => som.current?.(...q));
-  if (!notas.length) return null;
+  const desfazer = correcao?.desfazer && <Acao titulo="Voltar ao que o app ouviu" rotulo={`Voltar às notas que o app ouviu: ${titulo}`} aoTocar={correcao.desfazer} />;
+  if (!notas.length) return desfazer ? <Cartao titulo={titulo}><Texto>Você tirou todas as notas.</Texto><Fila>{desfazer}</Fila></Cartao> : null;
   const pedaco = frase && pedacoDaFrase(frase);
   const repetindo = !!pedaco && gravacao?.volta?.de === pedaco.de && gravacao.volta.ate === pedaco.ate;
   const porBaixo = frase && acordes ? acordesDaFrase(acordes, frase).map((a) => a.nome) : [];
@@ -73,15 +76,17 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
               <Texto suave>Ouça a frase e cante devagar, uma nota de cada vez. O que a voz acha, a mão acha depois.</Texto>
               <ExercicioCanto key={paraCantar.id} ex={paraCantar} aoTerminar={nada} aoAparelho={nada} />
             </>
-          ) : quem === 'toco' ? <PraticarFrase key={`${onde} ${vez} ${frase.de}`} quadro={frase.quadro} onde={onde} nome={nome} escuta={escuta} som={som} aoTerminar={vez < solo.frases.length - 1 ? () => setQual(vez + 1) : undefined} />
+          ) : quem === 'toco' ? <PraticarFrase key={`${onde} ${vez} ${frase.de} ${frase.notas.map((n) => n.nota).join(' ')}`} quadro={frase.quadro} onde={onde} nome={nome} escuta={escuta} som={som} aoTerminar={vez < solo.frases.length - 1 ? () => setQual(vez + 1) : undefined} />
             : (
               <>
                 {porBaixo.length > 0 && <Pilulas valor={comAcordes ? 'com' : 'so'} aoEscolher={(v) => setComAcordes(v === 'com')} opcoes={[{ valor: 'com', rotulo: 'Com os acordes' }, { valor: 'so', rotulo: 'Sem os acordes' }]} />}
-                <TrechoNoInstrumento key={`${onde} ${vez} ${frase.de} ${comAcordes}`} quadro={comAcordes && porBaixo.length ? comOsAcordes(frase, acordes!) : frase.quadro} nome={nome} titulo="Ouvir a frase" />
+                <TrechoNoInstrumento key={`${onde} ${vez} ${frase.de} ${comAcordes} ${frase.notas.map((n) => n.nota).join(' ')}`} quadro={comAcordes && porBaixo.length ? comOsAcordes(frase, acordes!) : frase.quadro} nome={nome} titulo="Ouvir a frase" />
               </>
             )}
           <ImprimirSolo solo={solo} onde={onde} titulo={titulo} nome={nome} />
           {frase.duvidas.length > 0 && <Texto suave>{`O app não teve certeza de: ${[...new Set(frase.duvidas.map(nome))].join(', ')}. Confira de ouvido.`}</Texto>}
+          {correcao && (corrigindo ? <CorrigirNotas notas={frase.notas} duvidas={frase.duvidas} nome={nome} correcao={correcao} aoFechar={() => setCorrigindo(false)} />
+            : <Fila><Acao titulo="Corrigir uma nota" rotulo={`Corrigir uma nota da frase ${vez + 1}: ${titulo}`} aoTocar={() => setCorrigindo(true)} />{desfazer}</Fila>)}
         </>
       )}
     </Cartao>
