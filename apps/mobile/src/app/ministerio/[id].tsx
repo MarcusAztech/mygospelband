@@ -2,7 +2,7 @@ import { descreverAniversario, detalheDoEncontro, encontrosSemCulto, fraseDoMarc
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
 import { Botao } from '@/lib/campos';
@@ -27,6 +27,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 import { parabensNaConversa } from '@/lib/aniversario-dados';
 import { RecadosDoMinisterio } from '@/lib/ministerio/recados-do-ministerio';
 import { EnquetesDoMinisterio } from '@/lib/ministerio/enquetes-do-ministerio';
+import { iconeDoLink } from '@/lib/ministerio/links';
 
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
 const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
@@ -60,6 +61,20 @@ export default function TelaMinisterio() {
 
           {m.boasVindas && mostrarBoasVindas(m.membros.find((p) => p.usuarioId === meuId)?.desde, new Date()) && (
             <Cartao titulo={`Boas-vindas ao ${m.nome}! 🎉`}><Texto>{m.boasVindas}</Texto></Cartao>
+          )}
+          {(m.links?.length ?? 0) > 0 && (
+            <Cartao titulo="Links do ministério">
+              {m.links!.map((l) => (
+                <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={`Abrir ${l.titulo}`} onPress={() => void Linking.openURL(l.url)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, minHeight: 44 }}>
+                  <Text style={{ fontSize: 20 }}>{iconeDoLink(l.url)}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={estilos.link}>{l.titulo}</Text>
+                    <Texto suave>{new URL(l.url).hostname.replace(/^www\./, '')}</Texto>
+                  </View>
+                </Pressable>
+              ))}
+            </Cartao>
           )}
           <Cartao titulo={m.nome} acao={lider ? (
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId, id } })}>

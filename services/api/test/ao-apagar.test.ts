@@ -118,12 +118,18 @@ describe.skipIf(!temBanco)('o que some ao apagar um ministério', () => {
       nome: 'Banda da manhã', local: 'Templo', encontros: [{ dia: 0, hora: '09:00', nome: 'Culto da manhã' }], vagas: [{ instrumento: 'baixo', quantidade: 1 }],
     })).json();
     await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${base.id}/membros`, { membros: [{ membroId: membro, instrumentos: ['baixo'] }] });
+    const links = [{ titulo: 'Pasta das cifras', url: 'https://drive.google.com/pasta' }];
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${base.id}`, { nome: 'Banda da manhã', links })).json().links).toEqual(links);
+    const fixar = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/conversa`, { texto: 'Ensaio sábado' })).json().id;
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${base.id}/conversa/fixada`, { mensagemId: fixar })).statusCode).toBe(200);
 
     expect((await pedir(musico, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'Banda da noite' })).statusCode).toBe(403);
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'banda da manhã' })).statusCode).toBe(409);
     const sem = await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'Banda da noite' });
     expect(sem.statusCode).toBe(201);
-    expect(sem.json()).toMatchObject({ nome: 'Banda da noite', local: 'Templo', encontros: [{ dia: 0, hora: '09:00', nome: 'Culto da manhã' }], vagas: [{ instrumento: 'baixo', quantidade: 1 }], membros: [] });
+    expect(sem.json()).toMatchObject({ nome: 'Banda da noite', local: 'Templo', encontros: [{ dia: 0, hora: '09:00', nome: 'Culto da manhã' }], vagas: [{ instrumento: 'baixo', quantidade: 1 }], links, membros: [] });
+    // A mensagem fixada é da conversa do original e não aparece no novo.
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${sem.json().id}/conversa`)).json().fixada).toBeNull();
     const com = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'Banda jovem', comPessoas: true })).json();
     expect(com.membros.map((m: { membroId: string; instrumentos: string[] }) => [m.membroId, m.instrumentos])).toEqual([[membro, ['baixo']]]);
     const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
