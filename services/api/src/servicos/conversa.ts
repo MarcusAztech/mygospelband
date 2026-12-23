@@ -99,18 +99,23 @@ export async function quemLeAConversa(tx: Transacao, ministerioId: string) {
   return rows;
 }
 
-/** As mensagens dos últimos 30 dias que chamam a pessoa por "@nome" (ou "@todos" vindo da liderança), as mais novas primeiro. */
+/** As mensagens dos últimos 30 dias que chamam a pessoa por "@nome" (ou "@todos" vindo da liderança) ou respondem a uma mensagem dela, as mais novas primeiro. */
 export async function minhasMencoes(tx: Transacao, eu: { usuarioId: string; lideranca: boolean; nome: string }, limite = 30): Promise<MencaoConversa[]> {
-  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; autor_lider: boolean }>(sql`
+  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; autor_lider: boolean; r_minha: boolean }>(sql`
     SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor, c.ministerio_id, mi.nome AS ministerio,
-      EXISTS (SELECT 1 FROM membros ma WHERE ma.igreja_id = c.igreja_id AND ma.usuario_id = c.autor_id AND ma.papel IN ('lider', 'admin')) AS autor_lider
+      EXISTS (SELECT 1 FROM membros ma WHERE ma.igreja_id = c.igreja_id AND ma.usuario_id = c.autor_id AND ma.papel IN ('lider', 'admin')) AS autor_lider,
+      EXISTS (SELECT 1 FROM conversa_mensagens om WHERE om.id = c.resposta_a_id AND om.autor_id = ${eu.usuarioId}) AS r_minha
     FROM conversa_mensagens c JOIN ministerios mi ON mi.id = c.ministerio_id LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
-    WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL AND c.texto LIKE '%@%'
+    WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL
+      AND (c.texto LIKE '%@%' OR EXISTS (SELECT 1 FROM conversa_mensagens om WHERE om.id = c.resposta_a_id AND om.autor_id = ${eu.usuarioId}))
       AND c.autor_id IS DISTINCT FROM ${eu.usuarioId} AND c.criado_em > now() - interval '30 days' AND ${SEM_SILENCIADOS}
     ORDER BY c.id DESC LIMIT 300`);
   const alvo = [{ id: eu.usuarioId, nome: eu.nome }];
-  return rows.filter((l) => mencionados(l.texto, alvo, { podeTodos: l.autor_lider }).length > 0).slice(0, limite)
-    .map((l) => ({ ministerioId: l.ministerio_id, ministerio: l.ministerio, mensagem: montar(l, eu) }));
+  return rows.flatMap((l) => {
+    const tipo = mencionados(l.texto, alvo, { podeTodos: l.autor_lider }).length > 0 ? 'mencao' as const
+      : l.resposta_a_id && l.r_minha ? 'resposta' as const : null;
+    return tipo ? [{ ministerioId: l.ministerio_id, ministerio: l.ministerio, mensagem: montar(l, eu), tipo }] : [];
+  }).slice(0, limite);
 }
 
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {

@@ -150,7 +150,11 @@ export function partesComArroba(texto: string): { texto: string; arroba: boolean
 }
 
 /** Mensagens recentes (30 dias) que mencionam a pessoa, nas conversas que ela pode abrir. */
-export const MencaoConversa = z.object({ ministerioId: z.uuid(), ministerio: z.string(), mensagem: MensagemConversa });
+export const MencaoConversa = z.object({
+  ministerioId: z.uuid(), ministerio: z.string(), mensagem: MensagemConversa,
+  /** 'mencao': chamou por @nome; 'resposta': respondeu a uma mensagem sua. */
+  tipo: z.enum(['mencao', 'resposta']).default('mencao'),
+});
 export type MencaoConversa = z.infer<typeof MencaoConversa>;
 export const ListaMencoes = z.object({ itens: z.array(MencaoConversa) });
 export type ListaMencoes = z.infer<typeof ListaMencoes>;
