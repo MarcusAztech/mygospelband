@@ -14,6 +14,8 @@ export const conversaMensagens = pgTable('conversa_mensagens', {
   autorId: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
   texto: text().notNull(),
   apagadaEm: timestamp({ withTimezone: true }),
+  /** Quando quem escreveu mudou o texto pela última vez (migração 0083: só quem escreveu muda o texto). */
+  editadaEm: timestamp({ withTimezone: true }),
   /** Mensagem a que esta responde (a FK para a própria tabela está na migração 0081, ON DELETE SET NULL). */
   respostaAId: uuid(),
   ...carimbos,

@@ -1,4 +1,5 @@
 import {
+  EditarMensagem,
   AvisoDaConversa, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
@@ -8,7 +9,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { conversaDenuncias, conversaMensagens, conversaReacoes, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -237,6 +238,35 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     });
     if (!ok) return res.code(404).send(semMensagem);
     return res.code(204).send(null);
+  });
+
+  app.patch('/igrejas/:igrejaId/conversa/:mensagemId', {
+    schema: {
+      summary: 'Corrigir uma mensagem minha na conversa',
+      description: 'Só quem escreveu, até 1 hora depois de mandar, e se a mensagem não foi apagada. A mensagem passa a mostrar "editada". '
+        + 'Não avisa ninguém de novo (nem quem for chamado por @nome no texto novo). Denúncias já feitas guardam o texto da hora da denúncia.',
+      tags: ['ministério'], operationId: 'editarMensagem', security: seguranca,
+      params: ParamMensagem, body: EditarMensagem, response: { 200: MensagemConversa, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const eu = { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel) };
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ autorId: conversaMensagens.autorId, criadoEm: conversaMensagens.criadoEm, apagadaEm: conversaMensagens.apagadaEm, texto: conversaMensagens.texto })
+        .from(conversaMensagens).where(eq(conversaMensagens.id, req.params.mensagemId)).for('update');
+      if (!m || m.apagadaEm) return 'nao_encontrada' as const;
+      if (m.autorId !== ctx.usuarioId) return 'proibido' as const;
+      if (Date.now() - m.criadoEm.getTime() > PRAZO_EDICAO_MS) return 'prazo' as const;
+      if (m.texto !== req.body.texto) {
+        await tx.update(conversaMensagens).set({ texto: req.body.texto, editadaEm: new Date() }).where(eq(conversaMensagens.id, req.params.mensagemId));
+      }
+      return (await umaMensagem(tx, req.params.mensagemId, eu))!;
+    });
+    if (r === 'nao_encontrada') return res.code(404).send(semMensagem);
+    if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem escreveu pode corrigir a mensagem.' });
+    if (r === 'prazo') return res.code(422).send({ erro: 'prazo', mensagem: 'Passou 1 hora desde que a mensagem foi mandada. Dá para apagar e mandar de novo.' });
+    return r;
   });
 
   app.post('/igrejas/:igrejaId/conversa/:mensagemId/reacao', {

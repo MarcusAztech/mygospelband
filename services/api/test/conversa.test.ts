@@ -3,7 +3,9 @@ import { juntarMensagens, juntarReacoes, mencionados, mencoesNaoLidas, quemReagi
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
-import { criarBanco } from '../src/db/cliente.js';
+import { eq, sql } from 'drizzle-orm';
+import { comContexto, criarBanco } from '../src/db/cliente.js';
+import { conversaMensagens } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
@@ -54,14 +56,16 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
   const enviador = new EnviadorMemoria();
   const push = new EnviadorPushMemoria();
   const rodada = randomUUID().slice(0, 8);
-  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
+  const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
   let lider: string; let ana: string; let bia: string; let caio: string; let fora: string;
   let igreja: string; let min: string; let outroMin: string;
+  let banco: ReturnType<typeof criarBanco>['banco'];
 
   beforeAll(async () => {
     await migrar(URL_DONO!);
     const b = criarBanco(URL_APP!);
+    banco = b.banco;
     app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, push: { enviador: push } });
     fechar = async () => { await app.close(); await b.pool.end(); };
     const conta = (n: string) => logar(app, enviador, `cv-${n}-${rodada}@exemplo.com`);
@@ -372,5 +376,36 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect(daBia).toContain('@escala cheguem 18h para passar o som');
     expect(daBia).not.toContain('@escala alguém tem a cifra?');
     await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
+  });
+
+  it('quem escreveu corrige a mensagem por até 1 hora; ninguém mais muda o texto, nem pelo banco', async () => {
+    const m = (await pedir(ana, 'POST', `/igrejas/${igreja}/ministerios/${min}/conversa`, { texto: 'Ensaio às 18h' })).json();
+    expect(m.podeEditar).toBe(true);
+    expect(m.editadaEm).toBeUndefined();
+    await new Promise((ok) => setTimeout(ok, 50));
+    const antes = push.enviados.length;
+    const r = await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: ' Ensaio às 19h ' });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ id: m.id, texto: 'Ensaio às 19h', minha: true });
+    expect(r.json().editadaEm).toBeTruthy();
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.length).toBe(antes);
+    const daBia = (await pedir(bia, 'GET', `/igrejas/${igreja}/ministerios/${min}/conversa`)).json().itens.find((i: { id: string }) => i.id === m.id);
+    expect(daBia.texto).toBe('Ensaio às 19h');
+    expect(daBia.editadaEm).toBeTruthy();
+    expect(daBia.podeEditar).toBeUndefined();
+
+    expect((await pedir(bia, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Não sou eu' })).statusCode).toBe(404);
+    expect((await pedir(lider, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Nem a liderança' })).statusCode).toBe(403);
+    expect((await pedir(caio, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Outro ministério' })).statusCode).toBe(404);
+
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id;
+    await expect(comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) =>
+      tx.update(conversaMensagens).set({ texto: 'Pelo banco' }).where(eq(conversaMensagens.id, m.id)))).rejects.toThrow();
+
+    await comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => tx.execute(sql`UPDATE conversa_mensagens SET criado_em = now() - interval '2 hours' WHERE id = ${m.id}`));
+    expect((await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Tarde demais' })).statusCode).toBe(422);
+    await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
+    expect((await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Apagada' })).statusCode).toBe(404);
   });
 });

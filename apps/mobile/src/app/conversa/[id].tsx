@@ -41,6 +41,7 @@ export default function TelaConversa() {
   const [texto, setTexto] = useState('');
   const [aberta, setAberta] = useState<string | null>(null);
   const [respondendo, setRespondendo] = useState<MensagemConversa | null>(null);
+  const [editando, setEditando] = useState<MensagemConversa | null>(null);
   const rolagem = useRef<ScrollViewInstance>(null);
   const silenciados = q.data?.silenciados ?? [];
   const itens = useMemo(() => {
@@ -65,6 +66,17 @@ export default function TelaConversa() {
       setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 50);
     },
   });
+  const editar = useMutation({
+    mutationFn: () => api.editarMensagem(token!, igrejaId!, editando!.id, texto.trim()),
+    onSuccess: (m) => {
+      setTexto(''); setEditando(null);
+      const trocar = (lista: MensagemConversa[]) => lista.map((x) => (x.id === m.id ? { ...x, ...m } : x));
+      setAntigas(trocar);
+      cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: trocar(v.itens) } : v);
+    },
+  });
+  const comecarEdicao = (m: MensagemConversa) => { setEditando(m); setRespondendo(null); setTexto(m.texto ?? ''); setAberta(null); };
+  const cancelarEdicao = () => { setEditando(null); setTexto(''); };
   const apagar = useMutation({
     mutationFn: (id: string) => api.apagarMensagem(token!, igrejaId!, id),
     onSuccess: (_r, id) => {
@@ -212,7 +224,7 @@ export default function TelaConversa() {
                   <Text style={[estilos.texto, m.minha && estilos.textoMeu, m.apagada && estilos.apagada]}>
                     {m.apagada ? 'Mensagem apagada' : partesComArroba(m.texto ?? '').map((p, i) => <Text key={i} style={p.arroba ? estilos.arroba : undefined}>{p.texto}</Text>)}
                   </Text>
-                  <Text style={[estilos.hora, m.minha && estilos.horaMinha]}>{hora(m.criadoEm)}</Text>
+                  <Text style={[estilos.hora, m.minha && estilos.horaMinha]}>{`${hora(m.criadoEm)}${m.editadaEm && !m.apagada ? ' · editada' : ''}`}</Text>
                 </Pressable>
               </View>
               {!m.apagada && !!m.reacoes?.length && (
@@ -238,7 +250,7 @@ export default function TelaConversa() {
                     );
                   })}
                   <Pressable accessibilityRole="button" accessibilityLabel="Responder a esta mensagem"
-                    onPress={() => { setRespondendo(m); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande]}>
+                    onPress={() => { setRespondendo(m); setEditando(null); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande]}>
                     <Text style={estilos.reacaoTexto}>↩ Responder</Text>
                   </Pressable>
                 </View>
@@ -252,6 +264,7 @@ export default function TelaConversa() {
               )}
               {aberta === m.id && m.minha && (
                 <View style={[estilos.confirmar, m.minha && { justifyContent: 'flex-end' }]}>
+                  {m.podeEditar && !m.apagada && <Botao secundario titulo="✏️ Corrigir" onPress={() => comecarEdicao(m)} />}
                   <Texto>Apagar esta mensagem?</Texto>
                   <Botao variante="ambar" titulo="Apagar" onPress={() => apagar.mutate(m.id)} carregando={apagar.isPending} />
                   {lider && fixada?.id !== m.id && <Botao secundario titulo="📌 Fixar no topo" onPress={() => fixar.mutate(m.id)} carregando={fixar.isPending} />}
@@ -262,6 +275,15 @@ export default function TelaConversa() {
           );
         })}
       </ScrollView>
+      {editando && (
+        <View style={estilos.respondendo}>
+          <View style={{ flex: 1 }}>
+            <Texto forte>Corrigindo a sua mensagem</Texto>
+            <Text numberOfLines={1} style={estilos.citacaoTexto}>{editando.texto ?? ''}</Text>
+          </View>
+          <Botao secundario titulo="Cancelar" onPress={cancelarEdicao} />
+        </View>
+      )}
       {respondendo && (
         <View style={estilos.respondendo}>
           <View style={{ flex: 1 }}>
@@ -274,9 +296,12 @@ export default function TelaConversa() {
       <View style={estilos.escrever}>
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
           placeholder={lider ? "Escreva… (@nome chama alguém; @escala chama quem está no próximo encontro)" : "Escreva para o ministério… (@nome chama alguém)"} style={estilos.campo} />
-        <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />
+        {editando
+          ? <Botao titulo="Salvar" onPress={() => editar.mutate()} carregando={editar.isPending} desabilitado={!texto.trim()} />
+          : <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />}
       </View>
       {mandar.isError && <View style={estilos.erro}><Texto>{mandar.error.message}</Texto></View>}
+      {editar.isError && <View style={estilos.erro}><Texto>{editar.error.message}</Texto></View>}
     </View>
   );
 }
