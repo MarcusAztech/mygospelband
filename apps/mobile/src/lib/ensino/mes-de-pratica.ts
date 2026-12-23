@@ -46,7 +46,7 @@ export function nomeDoDia(dia: string): string {
   return new Date(ano, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
 }
 
-const NO_INSTRUMENTO: Record<InstrumentoEnsino, string> = { teclado: 'no teclado', voz: 'no canto', violao: 'no violão', guitarra: 'na guitarra', baixo: 'no baixo', bateria: 'na bateria' };
+export const NO_INSTRUMENTO: Record<InstrumentoEnsino, string> = { teclado: 'no teclado', voz: 'no canto', violao: 'no violão', guitarra: 'na guitarra', baixo: 'no baixo', bateria: 'na bateria' };
 const semNoNa = (texto: string) => texto.replace(/^n[oa] /, '');
 
 /** Uma linha da lista do dia. */
