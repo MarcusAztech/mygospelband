@@ -37,3 +37,9 @@ export type Orei = z.infer<typeof Orei>;
 
 /** Pedidos com mais de tantos dias saem da lista (quem pediu pode pedir de novo). */
 export const DIAS_PEDIDO_ORACAO = 30;
+
+/** Para o Hoje: pedidos recentes (3 dias) dos meus ministérios que ainda esperam e em que não marquei "Orei". */
+export const OracoesParaMim = z.object({
+  itens: z.array(PedidoOracao.extend({ ministerio: z.string() })),
+});
+export type OracoesParaMim = z.infer<typeof OracoesParaMim>;

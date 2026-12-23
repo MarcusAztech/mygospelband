@@ -1,4 +1,4 @@
-import { DIAS_PEDIDO_ORACAO, type ListaPedidosOracao, type PedidoOracao } from '@mgb/contratos';
+import { DIAS_PEDIDO_ORACAO, type ListaPedidosOracao, type OracoesParaMim, type PedidoOracao } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Banco, Transacao } from '../db/cliente.js';
 
@@ -45,4 +45,22 @@ export async function listarPedidosOracao(tx: Transacao, ministerioId: string): 
 export async function apagarOracoesAntigas(banco: Banco): Promise<number> {
   const { rows } = await banco.execute<{ n: number }>(sql`SELECT mgb_apagar_oracoes_antigas(${DIAS_PEDIDO_ORACAO}) AS n`);
   return rows[0]!.n;
+}
+
+/**
+ * Para o Hoje: pedidos dos últimos 3 dias, ainda esperando, dos ministérios de que a pessoa faz parte (ou lidera),
+ * que não são dela e em que ela ainda não marcou "Orei". A RLS continua decidindo o que ela vê. Até 5.
+ */
+export async function oracoesParaMim(tx: Transacao): Promise<OracoesParaMim> {
+  const { rows } = await tx.execute<Linha & { ministerio: string }>(sql`
+    SELECT p.id, p.ministerio_id, p.texto, p.autor_id, u.nome, p.so_lideranca, p.respondido_em, p.criado_em,
+      (SELECT count(*)::int FROM oracoes_feitas o WHERE o.pedido_id = p.id) AS oraram, false AS eu, false AS meu, mi.nome AS ministerio
+    FROM pedidos_oracao p JOIN ministerios mi ON mi.id = p.ministerio_id LEFT JOIN usuarios u ON u.id = p.autor_id
+    WHERE p.igreja_id = mgb_igreja_atual() AND p.respondido_em IS NULL AND p.autor_id <> mgb_usuario_atual()
+      AND p.criado_em > now() - interval '3 days'
+      AND NOT EXISTS (SELECT 1 FROM oracoes_feitas o WHERE o.pedido_id = p.id AND o.usuario_id = mgb_usuario_atual())
+      AND (mi.lider_id = mgb_usuario_atual() OR EXISTS (SELECT 1 FROM ministerio_membros mm JOIN membros m ON m.id = mm.membro_id
+        WHERE mm.ministerio_id = mi.id AND m.usuario_id = mgb_usuario_atual()))
+    ORDER BY p.criado_em DESC, p.id DESC LIMIT 5`);
+  return { itens: rows.map((l) => ({ ...doBanco(l), ministerio: l.ministerio })) };
 }
