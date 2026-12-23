@@ -27,3 +27,12 @@ export const NIVEIS_TOM: Record<NivelOuvido, { nome: string; explica: string }> 
   2: { nome: 'Normal', explica: 'Até um tom e meio, com Fá e Si bemol.' },
   3: { nome: 'Difícil', explica: 'Tons menores, sétimas e baixo trocado, até dois tons e meio.' },
 };
+
+export interface AcordeParaVer { rotulo: string; acorde: string }
+
+/** Depois da resposta, os dois acordes da pergunta para ver no instrumento. `abre` é o que a mão faz. */
+export function acordesParaVer({ tipo, de, para, acorde, certa }: PerguntaTom): { abre: 0 | 1; acordes: [AcordeParaVer, AcordeParaVer] } {
+  if (tipo === 'mudar' && acorde) return { abre: 1, acordes: [{ rotulo: `Em ${de}: ${acorde}`, acorde }, { rotulo: `Em ${para}: ${certa}`, acorde: certa }] };
+  const [forma, soa] = tipo === 'soar' && acorde ? [acorde, certa] : [de, para];
+  return { abre: 0, acordes: [{ rotulo: `A forma: ${forma}`, acorde: forma }, { rotulo: `O que soa: ${soa}`, acorde: soa }] };
+}

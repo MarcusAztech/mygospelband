@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { espaco } from '../tema';
+import { AcordeAndando } from './acorde-andando';
 import { comecarFolha, conferirDecorado, type Decorado, nomeDoTrecho } from './decorar';
 import { EscolherAcorde, LugaresDaCifra } from './quadro-de-acordes';
 import { tocarAcordes } from './som';
@@ -18,6 +19,8 @@ export function CartaoDecorar({ t, etapa, total, olharAntes, aoConferir, aoAvanc
   const [{ escritos, lugar }, setFolha] = useState(() => comecarFolha(t));
   const [conferido, setConferido] = useState<ReturnType<typeof conferirDecorado> | null>(null);
   const [soando, setSoando] = useState<number | null>(null);
+  /** O último que soou, para ver no instrumento. */
+  const [visto, setVisto] = useState(t.certos[0]!);
   const parar = useRef<(() => void) | null>(null);
   const relogios = useRef<ReturnType<typeof setTimeout>[]>([]);
   const silencio = () => { parar.current?.(); parar.current = null; relogios.current.forEach(clearTimeout); relogios.current = []; setSoando(null); };
@@ -31,7 +34,7 @@ export function CartaoDecorar({ t, etapa, total, olharAntes, aoConferir, aoAvanc
     const fim = sons.at(-1);
     if (!parar.current || !fim) return;
     relogios.current = [
-      ...sons.map((s) => setTimeout(() => setSoando(de + Math.round(s.em / PASSO)), s.em * 1000)),
+      ...sons.map((s) => setTimeout(() => { const i = Math.round(s.em / PASSO); setSoando(de + i); setVisto(quais[i]!); }, s.em * 1000)),
       setTimeout(() => setSoando(null), (fim.em + fim.dura) * 1000),
     ];
   };
@@ -58,6 +61,8 @@ export function CartaoDecorar({ t, etapa, total, olharAntes, aoConferir, aoAvanc
         <>
           <Botao variante="ambar" titulo="Ouvir a sequência" onPress={() => tocar(t.certos)} />
           <Botao titulo="Esconder e escrever" onPress={esconder} />
+          <Texto forte>{t.opcoes[visto]!.nome}</Texto>
+          <AcordeAndando acorde={t.opcoes[visto]!.nome} tocando={soando !== null} />
         </>
       )}
       {!olhando && !conferido && (
@@ -72,6 +77,8 @@ export function CartaoDecorar({ t, etapa, total, olharAntes, aoConferir, aoAvanc
           <Texto forte>{acertouTudo ? 'Isso! Estava tudo na cabeça.' : `São ${t.certos.map((c) => t.opcoes[c]!.nome).join('  ')}`}</Texto>
           <Botao secundario titulo="Ouvir a sequência certa" onPress={() => tocar(t.certos)} />
           <Botao titulo={etapa + 1 < total ? 'Próxima parte' : 'Ver resultado'} onPress={() => { silencio(); aoAvancar(); }} />
+          <Texto forte>{t.opcoes[visto]!.nome}</Texto>
+          <AcordeAndando acorde={t.opcoes[visto]!.nome} tocando={soando !== null} />
         </View>
       )}
     </Cartao>
