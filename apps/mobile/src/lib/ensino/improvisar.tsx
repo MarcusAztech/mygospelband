@@ -3,9 +3,9 @@ import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
-import { AcordesNaVez, useAcompanhamento } from './acompanhamento';
+import { AcordesNaVez, EscolherCompasso, fraseDaContagem, useAcompanhamento } from './acompanhamento';
 import { ControleBpm } from './controle-bpm';
-import { caminhosDoTom, notasParaDescansar } from './improviso';
+import { caminhosDoTom, type CompassoDaBanda, notasParaDescansar } from './improviso';
 import { audio } from './som';
 
 /** Embaixo do desenho da escala: uma banda simples repete quatro acordes do tom e a pessoa inventa por cima. */
@@ -13,10 +13,11 @@ export function Improvisar({ tom, classes }: { tom: string; classes: number[] })
   const caminhos = useMemo(() => caminhosDoTom(tom), [tom]);
   const [qual, setQual] = useState(0);
   const [bpm, setBpm] = useState(75);
+  const [tipo, setTipo] = useState<CompassoDaBanda>('4/4');
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
   const acordes = caminhos[qual]!;
-  const compasso = useAcompanhamento(acordes, bpm, tocando);
+  const compasso = useAcompanhamento(acordes, bpm, tocando, tipo);
   const daVez = compasso === null ? null : acordes[Math.max(compasso, 0)]!;
   const alternar = () => {
     const pode = tocando || !!audio();
@@ -28,10 +29,11 @@ export function Improvisar({ tom, classes }: { tom: string; classes: number[] })
       <Texto>A banda repete quatro acordes e você inventa por cima com as notas do desenho. Aqui não tem nota nem erro.</Texto>
       <Pilulas valor={String(qual)} aoEscolher={(v) => setQual(Number(v))} opcoes={caminhos.map((c, i) => ({ valor: String(i), rotulo: c.join(' · ') }))} />
       <ControleBpm bpm={bpm} aoMudar={setBpm} />
+      <EscolherCompasso valor={tipo} aoEscolher={setTipo} />
       {daVez && (
         <>
           <AcordesNaVez acordes={acordes} daVez={compasso} />
-          <Texto forte>{compasso === -1 ? 'Conte quatro e entre.' : `Agora é ${daVez}. Descanse em ${notasParaDescansar(daVez, classes)}.`}</Texto>
+          <Texto forte>{compasso === -1 ? fraseDaContagem(tipo) : `Agora é ${daVez}. Descanse em ${notasParaDescansar(daVez, classes)}.`}</Texto>
         </>
       )}
       <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar a banda'} onPress={alternar} />
