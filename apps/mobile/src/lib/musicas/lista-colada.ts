@@ -1,6 +1,8 @@
-import type { CriarMusicaIgreja, DadosDoLink } from '@mgb/contratos';
+import type { CriarMusicaIgreja, DadosDoLink, Musica } from '@mgb/contratos';
 import { lerBpm, simples } from './dados';
+import { numeroComHinario, numeroNoHinario } from './hinario';
 import { chaveDoLink } from './links-iguais';
+import { chaveDoNome, PARECIDA, semelhanca } from './nomes-parecidos';
 
 /** Lê a lista de músicas colada de uma planilha, do bloco de notas ou do WhatsApp. Sem React, para poder testar. */
 
@@ -8,6 +10,8 @@ export interface LinhaLida {
   titulo: string; interprete: string; tom: string | null; bpm: number | null; link: string | null;
   /** O que veio na linha e o app não soube onde pôr. */
   sobra: string[];
+  /** Hino escrito com o número do Cantor Cristão, e a música do catálogo que tem esse número. */
+  hino?: { numero: number; musicaId: string | null };
 }
 
 const MARCADOR = /^\s*(?:\d{1,3}\s*[.)ºª°-]\s*|[-–—•*▪►✓✅]+\s+)/u;
@@ -149,11 +153,27 @@ export function situacoes(linhas: LinhaLida[], titulosDaIgreja: string[], linksD
   });
 }
 
+/** "CC 15 - Nome": o que vem depois do número é o nome do hino, e não o artista. */
+export function comHinos(linhas: LinhaLida[], musicas: Musica[]): LinhaLida[] {
+  return linhas.map((l) => {
+    const noTitulo = numeroComHinario(l.titulo);
+    const numero = noTitulo ?? numeroComHinario(l.interprete);
+    if (!numero) return l;
+    const nome = noTitulo ? l.interprete : l.titulo;
+    const k = chaveDoNome(nome);
+    // O mesmo hino aparece com o título ou com o primeiro verso. Nome bem diferente fica como a pessoa escreveu.
+    const doCatalogo = musicas.find((m) => numeroNoHinario(m) === numero
+      && (!k || semelhanca(k, chaveDoNome(m.titulo)) >= PARECIDA || k.startsWith(chaveDoNome(m.titulo))));
+    return { ...l, titulo: doCatalogo?.titulo ?? (nome || l.titulo), interprete: '', hino: { numero, musicaId: doCatalogo?.id ?? null } };
+  });
+}
+
 /** Com artista, a origem é a gravação dele; sem artista, vale a que a pessoa informou para a lista. */
 export function musicaDaLinha(l: LinhaLida, origem: string): CriarMusicaIgreja {
   return {
     titulo: l.titulo, bpm: l.bpm,
-    origemDeclarada: l.interprete ? `Gravação de outro artista: ${l.interprete}` : origem.trim(),
+    // Com o número na origem, a busca acha o hino por ele.
+    origemDeclarada: l.hino ? `Cantor Cristão nº ${l.hino.numero}` : l.interprete ? `Gravação de outro artista: ${l.interprete}` : origem.trim(),
     versao: l.interprete || l.tom || l.bpm || l.link
       ? { nome: l.interprete.slice(0, 80) || 'Original', interprete: l.interprete || null, tom: l.tom, bpm: l.bpm, links: l.link ? [l.link] : [] }
       : undefined,

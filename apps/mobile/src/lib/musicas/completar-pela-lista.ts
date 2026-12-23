@@ -40,8 +40,10 @@ export function completarPelaLista(linhas: LinhaLida[], musicas: Musica[]): (Com
   for (const m of daIgreja) porNome.set(simples(m.titulo), [...(porNome.get(simples(m.titulo)) ?? []), m]);
   const vistas = new Set<string>();
   return linhas.map((l) => {
+    // Pelo número do hino o app sabe qual é, mesmo que a igreja ainda não tenha indicado a versão dela.
+    const hino = l.hino?.musicaId ? musicas.find((x) => x.id === l.hino!.musicaId) : undefined;
     const iguais = porNome.get(simples(l.titulo)) ?? [];
-    const m = iguais.length === 1 ? iguais[0]! : iguais.length === 0 && l.link && chaveDoLink(l.link) ? achar(l.link)?.musica : undefined;
+    const m = hino ?? (iguais.length === 1 ? iguais[0]! : iguais.length === 0 && l.link && chaveDoLink(l.link) ? achar(l.link)?.musica : undefined);
     if (!m || vistas.has(m.id)) return null;
     const c = completada(l, m);
     if (c) vistas.add(m.id);
