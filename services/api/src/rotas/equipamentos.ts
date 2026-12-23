@@ -7,6 +7,7 @@ import { membros, ministerioEquipamentos, ministerios } from '../db/esquema/inde
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { lerEquipamento, listarEquipamentos } from '../servicos/equipamentos.js';
 import type { Push } from '../servicos/push.js';
+import { csvDosEquipamentos } from '../servicos/planilha.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamMinisterio = z.object({ igrejaId: z.uuid(), ministerioId: z.uuid() });
@@ -38,6 +39,29 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
     if (!ctx) return;
     const r = await comContexto(app.banco, ctx, (tx) => listarEquipamentos(tx, req.params.ministerioId));
     return r ?? res.code(404).send(semMinisterio);
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/equipamentos/planilha', {
+    schema: {
+      summary: 'Equipamentos do ministério em planilha (CSV)',
+      description: 'Para abrir no Excel: nome, quantidade, estado, nota, quem mexeu por último e quando. Para quem é do ministério ou da liderança.',
+      tags: ['ministério'], operationId: 'planilhaEquipamentos', security: seguranca,
+      params: ParamMinisterio, response: { 200: z.string().describe('CSV separado por ponto e vírgula'), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const l = await listarEquipamentos(tx, req.params.ministerioId);
+      if (!l) return null;
+      const [mi] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      return { csv: csvDosEquipamentos(l.itens), nome: mi?.nome ?? 'ministerio' };
+    });
+    if (!r) return res.code(404).send(semMinisterio);
+    const arquivo = `equipamentos-${r.nome.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'ministerio'}.csv`;
+    return res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff')
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${arquivo}"`).send(r.csv);
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/equipamentos', {
