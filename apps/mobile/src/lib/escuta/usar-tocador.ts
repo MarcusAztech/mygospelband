@@ -13,6 +13,8 @@ export function useTocador(som: Blob | null, razao = 1) {
   const [tocando, setTocando] = useState(false);
   const [erro, setErro] = useState(false);
   const [volta, setVolta] = useState<Trecho | null>(null);
+  /** Quantas vezes a parte que está repetindo já voltou ao começo. */
+  const [voltas, setVoltas] = useState(0);
   const [velocidade, setVelocidade] = useState(1);
   const repetindo = useRef<Trecho | null>(null);
 
@@ -31,6 +33,7 @@ export function useTocador(som: Blob | null, razao = 1) {
     const acabou = () => {
       if (!repetindo.current) return;
       a.currentTime = repetindo.current.de / razao;
+      setVoltas((v) => v + 1);
       a.play().catch(() => setTocando(false));
     };
     const falhou = () => setErro(true);
@@ -45,7 +48,7 @@ export function useTocador(som: Blob | null, razao = 1) {
       marcar();
       if (parar.current !== null && agoraNaMusica() >= parar.current) { parar.current = null; a.pause(); return; }
       const de = ondeVoltar(agoraNaMusica(), repetindo.current);
-      if (de !== null) a.currentTime = de / razao;
+      if (de !== null) { a.currentTime = de / razao; setVoltas((v) => v + 1); }
     }, 80);
     return () => {
       clearInterval(relogio);
@@ -67,7 +70,7 @@ export function useTocador(som: Blob | null, razao = 1) {
     a.playbackRate = velocidade / razao;
   }, [velocidade, som, razao]);
 
-  const repetir = useCallback((trecho: Trecho | null) => { repetindo.current = trecho; setVolta(trecho); }, []);
+  const repetir = useCallback((trecho: Trecho | null) => { repetindo.current = trecho; setVolta(trecho); setVoltas(0); }, []);
   /** Com `ate`, para sozinho ali. Sair da parte que está repetindo desliga a repetição. */
   const ir = useCallback((de: number, ate: number | null = null, tocar = true) => {
     const a = audio.current;
@@ -84,6 +87,6 @@ export function useTocador(som: Blob | null, razao = 1) {
     parar.current = null;
     if (a.paused) a.play().catch(() => setErro(true)); else a.pause();
   }, []);
-  return { agora, tocando, erro, ir, alternar, volta, repetir, velocidade, setVelocidade };
+  return { agora, tocando, erro, ir, alternar, volta, voltas, repetir, velocidade, setVelocidade };
 }
 export type Tocador = ReturnType<typeof useTocador>;

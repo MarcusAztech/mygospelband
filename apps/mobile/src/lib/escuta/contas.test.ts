@@ -1,6 +1,6 @@
 import type { Analise, Parte } from '@mgb/escuta';
 import { describe, expect, it } from 'vitest';
-import { capoDaEscuta, comCapo, manterNomes, acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, ondeVoltar, temposDoCompasso, trechoEm } from './contas';
+import { capoDaEscuta, degrauDaVolta, comCapo, manterNomes, acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, ondeVoltar, temposDoCompasso, trechoEm } from './contas';
 
 const parte = (nome: string, compasso: number, compassos: number, grupo = 0, tocam: Parte['tocam'] = null): Parte => ({ nome, grupo, em: compasso * 2, ate: (compasso + compassos) * 2, compasso, compassos, tocam });
 const cheia = { voz: 1, bateria: 0.9, baixo: 0.9, outros: 0.8 };
@@ -78,6 +78,13 @@ describe('repetir uma parte da gravação', () => {
 });
 
 describe('a escuta do jeito de quem toca', () => {
+  it('no estudo, a parte começa pela metade e sobe a cada duas voltas, até a velocidade da gravação', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 30].map((v) => degrauDaVolta(v).velocidade)).toEqual([0.5, 0.5, 0.7, 0.7, 0.85, 0.85, 1, 1, 1]);
+    expect(degrauDaVolta(0)).toEqual({ velocidade: 0.5, faltam: 2, proxima: 0.7 });
+    expect(degrauDaVolta(5)).toEqual({ velocidade: 0.85, faltam: 1, proxima: 1 });
+    expect(degrauDaVolta(6)).toEqual({ velocidade: 1, faltam: 0, proxima: null });
+  });
+
   it('ao separar depois, mantém o nome que a pessoa deu às partes', () => {
     const antes = [parte('Introdução', 0, 4, 0), parte('Parte B', 4, 8, 1), parte('Estrofe', 12, 8, 2)];
     // A escuta nova pode cortar a música num compasso diferente.
