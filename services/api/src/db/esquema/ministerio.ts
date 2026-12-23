@@ -125,3 +125,16 @@ export const lixeiraCultos = pgTable('lixeira_cultos', {
   apagadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
   dados: jsonb().$type<Record<string, unknown>>().notNull(),
 }, (t) => [index('lixeira_cultos_igreja_id_idx').on(t.igrejaId)]);
+
+/**
+ * Ministérios apagados nos últimos 30 dias: o ministério, quem participa, lugares fixos, bandas, conversa e pedidos,
+ * e os ids de encontros/equipes/membros que ficaram sem ministério (para religar ao restaurar).
+ */
+export const lixeiraMinisterios = pgTable('lixeira_ministerios', {
+  /** O mesmo id do ministério apagado. */
+  id: uuid().primaryKey(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  apagadoPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  apagadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  dados: jsonb().$type<Record<string, unknown>>().notNull(),
+}, (t) => [index('lixeira_ministerios_igreja_id_idx').on(t.igrejaId)]);

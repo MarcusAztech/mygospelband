@@ -12,7 +12,7 @@ import { escalasFixasDoMinisterio, fixosForaDoMinisterio, meusLugaresFixos } fro
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
-import { listarLixeira } from '../servicos/lixeira.js';
+import { listarLixeira, listarLixeiraMinisterios } from '../servicos/lixeira.js';
 import { aoApagarMinisterio } from '../servicos/ao-apagar.js';
 import { aoRemoverMembro } from '../servicos/ao-remover.js';
 import { listarConvidados } from '../servicos/convidados.js';
@@ -492,14 +492,14 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('lixeira_ver', {
     title: 'Ver os encontros apagados (lixeira)',
-    description: 'Para a liderança: encontros apagados nos últimos 30 dias, que ainda dá para restaurar no app (com escala, tarefas, roteiro e repertório). Só leitura.',
+    description: 'Para a liderança: encontros e ministérios apagados nos últimos 30 dias, que ainda dá para restaurar no app (encontro com escala, tarefas, roteiro e repertório; ministério com pessoas, lugares fixos e conversa). Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
     const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
     if (!papel) return semIgreja;
     if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê a lixeira.' }] };
-    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarLixeira(tx)) });
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, async (tx) => ({ itens: await listarLixeira(tx), ministerios: await listarLixeiraMinisterios(tx) })));
   });
 
   servidor.registerTool('historico_ver', {
