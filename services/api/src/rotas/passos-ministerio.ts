@@ -1,4 +1,4 @@
-import { CriarPasso, Erro, ListaPassosMinisterio, MAX_PASSOS_MINISTERIO, MudarPasso, PassoMinisterio, PassosDasPessoas, PassosPendentes } from '@mgb/contratos';
+import { CopiarPassos, CriarPasso, Erro, ListaPassosMinisterio, MAX_PASSOS_MINISTERIO, MudarPasso, PassoMinisterio, PassosDasPessoas, PassosPendentes } from '@mgb/contratos';
 import { and, count, eq, inArray, max } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -92,6 +92,37 @@ export const rotasPassosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = asy
     if (r === 'proibido') return res.code(403).send(soLideranca);
     if (r === 'cheio') return res.code(409).send({ erro: 'muitos_passos', mensagem: `Cada ministério tem até ${MAX_PASSOS_MINISTERIO} primeiros passos.` });
     return res.code(201).send(r);
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/passos/copiar', {
+    schema: {
+      summary: 'Copiar os primeiros passos de outro ministério (liderança)',
+      description: `Traz para o fim da lista os passos do outro ministério que ainda não existem aqui com o mesmo título, até ${MAX_PASSOS_MINISTERIO}. Precisa liderar os dois.`,
+      tags: ['ministério'], operationId: 'copiarPassosMinisterio', security: seguranca,
+      params: ParamMinisterio, body: CopiarPassos, response: { 200: ListaPassosMinisterio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const aqui = await listarPassos(tx, req.params.ministerioId);
+      if (!aqui) return 'nao' as const;
+      const de = await listarPassos(tx, req.body.deMinisterioId);
+      if (!de || req.body.deMinisterioId === req.params.ministerioId) return 'nao' as const;
+      if (!aqui.lideranca || !de.lideranca) return 'proibido' as const;
+      const titulos = new Set(aqui.itens.map((p) => p.titulo.toLocaleLowerCase('pt-BR')));
+      const novos = de.itens.filter((p) => !titulos.has(p.titulo.toLocaleLowerCase('pt-BR'))).slice(0, Math.max(0, MAX_PASSOS_MINISTERIO - aqui.itens.length));
+      const inicio = aqui.itens.length ? Math.max(...aqui.itens.map((p) => p.ordem)) + 1 : 0;
+      if (novos.length) {
+        await tx.insert(ministerioPassos).values(novos.map((p, i) => ({
+          igrejaId: ctx.igrejaId, ministerioId: req.params.ministerioId, titulo: p.titulo, ordem: inicio + i,
+        })));
+      }
+      return (await listarPassos(tx, req.params.ministerioId))!;
+    });
+    if (r === 'nao') return res.code(404).send(semMinisterio);
+    if (r === 'proibido') return res.code(403).send(soLideranca);
+    return r;
   });
 
   app.patch('/igrejas/:igrejaId/ministerios/:ministerioId/passos/:passoId', {

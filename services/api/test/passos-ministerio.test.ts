@@ -86,6 +86,16 @@ describe.skipIf(!temBanco)('primeiros passos no ministério', () => {
     await pedir(lider, 'DELETE', `${url}/${p1.id}/feito`);
     expect((await pedir(ana, 'GET', url)).json().itens.map((p: { feito: boolean }) => p.feito)).toEqual([true, false]);
 
+    // Copiar para outro ministério: só quem lidera os dois; não repete o que já existe.
+    const min2 = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Coral' })).json().id;
+    const url2 = `/igrejas/${igreja}/ministerios/${min2}/passos`;
+    await pedir(lider, 'POST', url2, { titulo: 'ir a um ensaio' });
+    expect((await pedir(ana, 'POST', `${url2}/copiar`, { deMinisterioId: min })).statusCode).toBe(404);
+    const copiado = (await pedir(lider, 'POST', `${url2}/copiar`, { deMinisterioId: min })).json();
+    expect(copiado.itens.map((p: { titulo: string; ordem: number }) => [p.titulo, p.ordem])).toEqual([['ir a um ensaio', 0], ['Conhecer o repertório', 1]]);
+    expect((await pedir(lider, 'POST', `${url2}/copiar`, { deMinisterioId: min })).json().itens).toHaveLength(2);
+    expect((await pedir(lider, 'POST', `${url2}/copiar`, { deMinisterioId: min2 })).statusCode).toBe(404);
+
     // Mudar ordem e apagar (some o que foi marcado).
     expect((await pedir(lider, 'PATCH', `${url}/${p2.id}`, { ordem: 0, titulo: 'Ir a um ensaio de quinta' })).json()).toMatchObject({ ordem: 0, titulo: 'Ir a um ensaio de quinta' });
     expect((await pedir(ana, 'PATCH', `${url}/${p2.id}`, { ordem: 5 })).statusCode).toBe(403);

@@ -493,6 +493,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/passos/pessoas`, PassosDasPessoas, { token }),
   criarPasso: (token: string, igrejaId: string, ministerioId: string, titulo: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/passos`, PassoMinisterio, { metodo: 'POST', corpo: { titulo }, token }),
+  copiarPassos: (token: string, igrejaId: string, ministerioId: string, deMinisterioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/passos/copiar`, ListaPassosMinisterio, { metodo: 'POST', corpo: { deMinisterioId }, token }),
   mudarPasso: (token: string, igrejaId: string, ministerioId: string, passoId: string, corpo: MudarPasso) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/passos/${passoId}`, PassoMinisterio, { metodo: 'PATCH', corpo, token }),
   apagarPasso: (token: string, igrejaId: string, ministerioId: string, passoId: string) =>

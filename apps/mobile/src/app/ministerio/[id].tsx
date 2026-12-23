@@ -112,7 +112,8 @@ export default function TelaMinisterio() {
 
           {aba === 'pessoas' && <>
           {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
-            <PassosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
+            <PassosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token}
+              outros={(ministerios.data?.itens ?? []).filter((o) => o.id !== m.id && (lider || o.liderId === meuId)).map((o) => ({ id: o.id, nome: o.nome }))} />
           )}
           <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} ministerioNome={m.nome} token={token!}
             podeConversar={!!(lider || (meuId && m.membros.some((p) => p.usuarioId === meuId)))} />
