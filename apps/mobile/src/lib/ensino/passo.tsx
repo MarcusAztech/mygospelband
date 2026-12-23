@@ -5,6 +5,7 @@ import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Acao } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
+import { RecheioDaBarra } from '@/lib/movimento/medida';
 import { cores, espaco, fontes } from '../tema';
 import {
   aparelhoInicial, avaliar, esperaOuvir, FRASE_CONFIANCA, MOTIVOS, naoMeOuviu, notaQueVale, podeContestar, somDoExercicio, type Avaliado,
@@ -28,7 +29,7 @@ export function BarraProgresso({ etapa, total }: { etapa: number; total: number 
   const feito = Math.max(0, Math.min(etapa + 1, total + 1)) / (total + 1);
   return (
     <View style={estilos.barra} accessibilityLabel={`Progresso: ${Math.round(feito * 100)}%`}>
-      <View style={[estilos.cheio, { width: `${feito * 100}%` }]} />
+      <RecheioDaBarra percentual={feito * 100} style={estilos.cheio} />
     </View>
   );
 }

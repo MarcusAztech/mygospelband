@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from './tema';
 import { pressionado } from '@/lib/acessivel';
 
@@ -15,7 +15,7 @@ export function Pilulas<T extends string>({ opcoes, valor, aoEscolher }: {
         const ativa = o.valor === valor;
         return (
           <Pressable key={o.valor} onPress={() => aoEscolher(o.valor)} accessibilityRole="button"
-            {...pressionado(ativa)} style={[estilos.pilula, ativa && estilos.ativa]}>
+            {...pressionado(ativa)} style={({ pressed }) => [estilos.pilula, estilos.macia, ativa && estilos.ativa, pressed && estilos.apertada]}>
             {o.icone?.(ativa)}
             <Text style={[estilos.texto, ativa && { color: cores.sobrePrimaria }]}>{o.rotulo}</Text>
           </Pressable>
@@ -32,6 +32,8 @@ const estilos = StyleSheet.create({
     borderRadius: raio.pilula, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center',
     flexDirection: 'row', alignItems: 'center', gap: 6,
   },
+  macia: (Platform.OS === 'web' ? { transitionProperty: 'background-color, border-color, transform', transitionDuration: '140ms' } : {}) as object,
+  apertada: { transform: [{ scale: 0.95 }] },
   ativa: { backgroundColor: cores.primaria, borderColor: cores.primaria },
   texto: { color: cores.texto, fontFamily: fontes.textoForte, fontSize: 14 },
 });

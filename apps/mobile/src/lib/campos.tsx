@@ -44,7 +44,7 @@ export function Botao({ titulo, onPress, carregando, desabilitado, secundario, v
       style={[estilos.base, { backgroundColor: p.degrau, paddingBottom: altura }, inativo && { opacity: 0.5 }]}>
       {({ pressed }) => (
         <View style={[
-          estilos.face,
+          estilos.face, estilos.macio,
           { backgroundColor: p.fundo, borderColor: p.borda, borderWidth: v === 'secundario' ? 2 : 0 },
           pressed && { transform: [{ translateY: altura - 1 }] },
         ]}>
@@ -68,13 +68,14 @@ const estilos = StyleSheet.create({
     fontFamily: fontes.textoMedio,
     color: cores.texto,
     backgroundColor: cores.cartao,
-    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', transitionProperty: 'border-color, box-shadow', transitionDuration: '160ms' } : {}),
   } as object,
   campoFoco: {
     borderColor: cores.primaria,
     ...(Platform.OS === 'web' ? { boxShadow: `0 0 0 4px ${cores.primariaClara}` } : {}),
   } as object,
   base: { borderRadius: raio.pilula, minHeight: 52 },
+  macio: (Platform.OS === 'web' ? { transitionProperty: 'transform', transitionDuration: '90ms' } : {}) as object,
   face: { borderRadius: raio.pilula, minHeight: 48, paddingHorizontal: espaco.g, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
   texto: { fontFamily: fontes.textoForte, fontSize: 16, letterSpacing: 0.2, textAlign: 'center' },
 });

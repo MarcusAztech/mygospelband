@@ -2,7 +2,7 @@ import { NOTA_PARA_CONCLUIR } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
@@ -22,6 +22,8 @@ import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
 import { FirmarAula, SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { etapaSeguinte, exerciciosFracos, tituloDeRefazer } from '@/lib/ensino/refazer';
+import { Festa } from '@/lib/movimento/festa';
+import { NumeroVivo } from '@/lib/movimento/medida';
 import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
 import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
@@ -136,7 +138,8 @@ export default function TelaAula() {
           {etapa === total && (
             <>
               <Cartao destaque titulo="Resultado">
-                <Text style={estilos.notaFinal}>{media}</Text>
+                <NumeroVivo valor={media} style={estilos.notaFinal} />
+                <Festa quando={media >= NOTA_PARA_CONCLUIR} />
                 <Texto claro>{media >= NOTA_PARA_CONCLUIR ? 'Aula concluída.' : `${media >= NOTA_PARA_CONCLUIR - 15 ? 'Faltou pouco: com' : 'Com'} ${NOTA_PARA_CONCLUIR} a aula fica concluída.`}</Texto>
                 {comparaComMelhor(antes, media) && <Texto claro>{comparaComMelhor(antes, media)}</Texto>}
               </Cartao>

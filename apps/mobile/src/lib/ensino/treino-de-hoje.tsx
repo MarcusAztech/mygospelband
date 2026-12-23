@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Texto } from '@/lib/componentes';
+import { RecheioDaBarra } from '@/lib/movimento/medida';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -53,7 +54,7 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
   const visiveis = curto ? t.itens.filter((i) => !i.feito).slice(0, 2) : t.itens;
   return (
     <Cartao destaque titulo="Treino de hoje" acao={<Text style={estilos.minutos}>{`${t.minutosFeitos} de ${t.metaMinutos} min`}</Text>}>
-      <View style={estilos.barra} accessibilityLabel={`${percentual}% da meta de hoje`}><View style={[estilos.cheio, { width: `${percentual}%` }]} /></View>
+      <View style={estilos.barra} accessibilityLabel={`${percentual}% da meta de hoje`}><RecheioDaBarra percentual={percentual} style={estilos.cheio} /></View>
       <Texto claro>{fraseSequencia(t)}</Texto>
       <View>{visiveis.map((i) => <LinhaDoDia key={`${i.tipo}-${i.tipo === 'musica' ? i.musicaId : i.aulaId}`} item={i} abrir={() => router.push(rotaDoItem(i))} />)}</View>
       {t.passar && <LinhaDoRepertorio passar={t.passar} />}
