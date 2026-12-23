@@ -117,3 +117,29 @@ export function fraseDaPausa(p: { de: string; ate: string }, agora: Date): strin
   const volta = Math.ceil((fim.getTime() - agora.getTime()) / 86_400_000);
   return `De pausa até ${diaMesBr(fim)}${volta <= 7 ? ` (volta em ${volta} dia${volta > 1 ? 's' : ''})` : ''}`;
 }
+
+/**
+ * Para o resumo da semana: quem volta da pausa e quem entra numa nos próximos `dias` (padrão 7), sem repetir a pessoa
+ * que está em mais de um ministério. Ex.: "Ana volta da pausa em 26/12", "Bia entra em pausa em 28/12 (até 10/01)".
+ */
+export function pausasDaSemana(pausas: PausasMinisterio[], agora: Date, dias = 7): string[] {
+  const limite = agora.getTime() + dias * 86_400_000;
+  const visto = new Set<string>();
+  const frases: { quando: number; frase: string }[] = [];
+  const primeiro = (n: string) => n.split(' ')[0] ?? n;
+  for (const p of pausas) {
+    for (const a of p.agora) {
+      const fim = new Date(a.ate).getTime();
+      if (fim > limite || visto.has(`v${a.membroId}`)) continue;
+      visto.add(`v${a.membroId}`);
+      frases.push({ quando: fim, frase: `${primeiro(a.nome)} volta da pausa em ${diaMesBr(a.ate)}` });
+    }
+    for (const v of p.vem) {
+      const ini = new Date(v.de).getTime();
+      if (ini > limite || visto.has(`e${v.membroId}`)) continue;
+      visto.add(`e${v.membroId}`);
+      frases.push({ quando: ini, frase: `${primeiro(v.nome)} entra em pausa em ${diaMesBr(v.de)} (até ${diaMesBr(v.ate)})` });
+    }
+  }
+  return frases.sort((a, b) => a.quando - b.quando).map((f) => f.frase);
+}

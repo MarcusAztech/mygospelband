@@ -1,3 +1,4 @@
+import { pausasDaSemana } from '@mgb/contratos';
 import { randomUUID } from 'node:crypto';
 import type { Culto, ItemEscala } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -48,6 +49,21 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).toContain('Encontros fixos das próximas 2 semanas que ainda não têm escala');
     expect(m.texto).toContain('• Jovens: faltam criar 2 encontros');
   });
+  it('conta quem volta e quem entra em pausa nesta semana, sem repetir a pessoa', () => {
+    const agora = new Date('2026-12-28T11:00:00Z');
+    const p = (membroId: string, nome: string, de: string, ate: string) => ({ membroId, nome, avatar: null, de, ate });
+    const ana = p('00000000-0000-4000-8000-000000000001', 'Ana Lima', '2026-12-10T03:00:00Z', '2026-12-31T03:00:00Z');
+    const frases = pausasDaSemana([
+      { agora: [ana, p('00000000-0000-4000-8000-000000000003', 'Caio', '2026-12-01T03:00:00Z', '2027-02-01T03:00:00Z')],
+        vem: [p('00000000-0000-4000-8000-000000000002', 'Bia Rocha', '2026-12-30T03:00:00Z', '2027-01-10T03:00:00Z')] },
+      { agora: [ana], vem: [p('00000000-0000-4000-8000-000000000004', 'Davi', '2027-01-20T03:00:00Z', '2027-02-01T03:00:00Z')] },
+    ], agora);
+    expect(frases).toEqual(['Bia entra em pausa em 30/12 (até 10/01)', 'Ana volta da pausa em 31/12']);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: 'u', email: 'a@b.c', nome: 'Ana' }, [], agora, 'https://x', 's',
+      new Map(), new Map(), 0, [], { pausas: frases });
+    expect(m.texto).toContain('Pausas nesta semana:\n• Bia entra em pausa');
+  });
+
   it('lembra o que sai da lixeira de vez nesta semana', () => {
     const agora = new Date('2026-12-28T11:00:00Z');
     const dias = (n: number) => new Date(agora.getTime() - n * 86_400_000).toISOString();
