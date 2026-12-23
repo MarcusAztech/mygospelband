@@ -22,9 +22,10 @@ export function LevadasDaGravacao({ musica, toques }: { musica: Omit<BateriaOuvi
     <View style={{ gap: espaco.p }}>
       <Texto forte>A levada da gravação</Texto>
       <Texto suave>O que mais se repete em cada parte. Bumbo e caixa saem melhor que o chimbal, que a caixa cobre.</Texto>
-      {levadas.map(({ nomes, fora }, i) => (
+      {levadas.map(({ nomes, fora, tambores }, i) => (
         <View key={nomes.join()} style={{ gap: espaco.pp }}>
           <Texto>{[juntar(nomes), fora.length > 0 && ondeSai(fora)].filter(Boolean).join('. ')}</Texto>
+          {tambores && <Texto suave>Aqui o baterista também toca nos tambores, que este desenho não mostra. Ouça a gravação.</Texto>}
           <Fila><Acao titulo="Ver e tocar junto" rotulo={`Ver e tocar junto a levada: ${juntar(nomes)}`} aoTocar={() => setAberta(i)} /></Fila>
         </View>
       ))}

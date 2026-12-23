@@ -2,8 +2,9 @@ import { HERTZ } from './cqt.js';
 import { hann, quadros } from './fft.js';
 
 export type PecaDaBateria = 'bumbo' | 'caixa' | 'chimbal' | 'prato';
-/** `forca` de 0 a 1, comparada com a pancada mais forte da mesma peça. */
-export interface Toque { em: number; peca: PecaDaBateria; forca: number }
+export type Tambor = 'agudo' | 'medio' | 'surdo';
+/** `forca` de 0 a 1, comparada com a pancada mais forte da mesma peça. `tom` diz que foi um dos tambores, e qual; aí `peca` é sempre a caixa, para quem só conhece as quatro. */
+export interface Toque { em: number; peca: PecaDaBateria; forca: number; tom?: Tambor }
 
 const N = 1024;
 const SALTO = 128;
@@ -105,7 +106,66 @@ function quantoDeCada(x: Float64Array, pecas: (Float64Array | null)[], peso: Flo
   return h;
 }
 
-/** `som` da bateria sozinha, em mono, 22.050 Hz. Tambor (tom) sai como bumbo ou caixa, e condução sai como chimbal. */
+const JANELA = 2048;
+const ALTURAS = Array.from({ length: 58 }, (_, i) => 45 + 5 * i);
+const longe = (a: number, b: number, oitavas = 0.1) => Math.abs(Math.log2(a / b)) > oitavas;
+interface Tom { hz: number; forca: number; /** Quanto do grave está nessa altura só. */ puro: number; forcaEm: (hz: number) => number }
+
+/** A altura que soa logo depois da pancada: bumbo e caixa têm sempre a mesma, e cada tambor tem a sua. */
+function leitorDeTom(som: Float32Array): (q: number) => Tom {
+  const ondas = ALTURAS.map((hz) => {
+    const cos = new Float32Array(JANELA);
+    const sen = new Float32Array(JANELA);
+    for (let n = 0; n < JANELA; n += 1) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * n) / JANELA);
+      cos[n] = w * Math.cos((2 * Math.PI * hz * n) / HERTZ);
+      sen[n] = w * Math.sin((2 * Math.PI * hz * n) / HERTZ);
+    }
+    return { cos, sen };
+  });
+  return (q) => {
+    const de = (q + 4) * SALTO;
+    const ate = Math.min(JANELA, som.length - de);
+    const v = ondas.map(({ cos, sen }) => {
+      let [a, b] = [0, 0];
+      for (let n = 0; n < ate; n += 1) { a += som[de + n]! * cos[n]!; b += som[de + n]! * sen[n]!; }
+      return a * a + b * b;
+    });
+    const i = v.indexOf(Math.max(...v));
+    return { hz: ALTURAS[i]!, forca: Math.sqrt(v[i]!), puro: v[i]! / (v.reduce((s, x) => s + x, 0) || 1), forcaEm: (hz) => Math.sqrt(v[Math.max(0, Math.min(v.length - 1, Math.round((hz - 45) / 5)))]!) };
+  };
+}
+
+/**
+ * Que tambor bateu em cada ataque, se algum. É o que soa numa altura que não é a do bumbo nem a da caixa desta gravação.
+ * Se a altura do bumbo ou da caixa não se repete, há outro som misturado, e é melhor não dizer nada.
+ */
+function acharTambores(tons: Tom[], subiu: (i: number, hz: number) => number, bumbo: boolean[], caixa: boolean[]): ({ tambor: Tambor; comBumbo: boolean } | undefined)[] {
+  const nada = tons.map(() => undefined);
+  const base = (sao: Tom[]) => (sao.length < POUCOS ? null : { hz: noLugar(sao.map((t) => t.hz), 0.5), forca: noLugar(sao.map((t) => t.forca), 0.5), sao });
+  const doBumbo = base(tons.filter((_, i) => bumbo[i] && !caixa[i]));
+  const daCaixa = base(tons.filter((_, i) => caixa[i] && !bumbo[i]));
+  const bases = [doBumbo, daCaixa].filter((b) => b !== null);
+  if (!doBumbo || bases.some((b) => b.sao.filter((t) => !longe(t.hz, b.hz, 0.14)).length < 0.5 * b.sao.length)) return nada;
+  const piso = 0.4 * Math.min(...bases.map((b) => b.forca));
+  // O tambor repetido bate antes de o anterior calar, e quase não sobe: aí vale se bumbo e caixa não soam na altura deles.
+  const sao = tons.map((t, i) => t.hz >= 70 && t.hz < 325 && t.puro > 0.18 && t.forca > piso && bases.every((b) => longe(t.hz, b.hz))
+    && (subiu(i, t.hz) > 1.05 || ((bumbo[i]! || caixa[i]!) && bases.every((b) => t.forcaEm(b.hz) < 0.6 * b.forca || !longe(t.hz, b.hz, 0.25)))));
+  // Alturas vizinhas são o mesmo tambor.
+  const grupos: number[][] = [];
+  for (const hz of tons.filter((_, i) => sao[i]).map((t) => t.hz).sort((a, b) => a - b)) {
+    const ultimo = grupos.at(-1);
+    if (ultimo && !longe(hz, ultimo.at(-1)!)) ultimo.push(hz); else grupos.push([hz]);
+  }
+  const nome = (hz: number): Tambor => {
+    const g = grupos.findIndex((x) => hz <= x.at(-1)!);
+    if (grupos.length === 1) return hz < 100 ? 'surdo' : 'agudo';
+    return g === 0 ? 'surdo' : g === grupos.length - 1 ? 'agudo' : 'medio';
+  };
+  return tons.map((t, i) => (sao[i] ? { tambor: nome(t.hz), comBumbo: t.hz > 1.5 * doBumbo.hz && t.forcaEm(doBumbo.hz) > 0.6 * doBumbo.forca } : undefined));
+}
+
+/** `som` da bateria sozinha, em mono, 22.050 Hz. Condução sai como chimbal. */
 export function acharBateria(som: Float32Array): Toque[] {
   let maior = 0;
   for (const x of som) maior = Math.max(maior, Math.abs(x));
@@ -124,14 +184,21 @@ export function acharBateria(som: Float32Array): Toque[] {
   const bumbo = quantos.map((h) => h[0]! >= LIMITE[0]! + 0.25 * h[1]!);
   const chimbal = comOChimbalEscondido(ataques.map(horaDe), tem(2), bumbo, caixa, !!pecas[0] && !!pecas[2] && media(pecas[0], BRILHO) > 0.6 * media(pecas[2], BRILHO));
   const pratos = pratosDeAtaque(e, ataques, chimbal);
+  const faixaDe = (hz: number) => Math.max(0, BORDAS.findIndex((b) => (b * HERTZ) / N > hz) - 1);
+  const antes = (q: number, f: number) => Math.min(forte(q - 4, f), forte(q - 6, f));
+  const tomEm = leitorDeTom(som);
+  const tambores = acharTambores(ataques.map(tomEm), (i, hz) => 1 + subiu[i]![faixaDe(hz)]! / (1e-9 + antes(ataques[i]!, faixaDe(hz))), bumbo, caixa);
   const forca = (h: number[], p: number) => Math.min(1, Math.max(LIMITE[p]!, h[p]!) / 1.5);
   return ataques.flatMap((q, i): Toque[] => {
     const h = quantos[i]!;
     const em = horaDe(q);
+    const t = tambores[i];
+    const metal = pratos[i] ? [{ em, peca: 'prato' as const, forca: 1 }] : chimbal[i] ? [{ em, peca: 'chimbal' as const, forca: forca(h, 2) }] : [];
+    if (t) return [...(t.comBumbo ? [{ em, peca: 'bumbo' as const, forca: forca(h, 0) }] : []), { em, peca: 'caixa', forca: forca(h, 1), tom: t.tambor }, ...metal];
     return [
       ...(bumbo[i] ? [{ em, peca: 'bumbo' as const, forca: forca(h, 0) }] : []),
       ...(caixa[i] ? [{ em, peca: 'caixa' as const, forca: forca(h, 1) }] : []),
-      ...(pratos[i] ? [{ em, peca: 'prato' as const, forca: 1 }] : chimbal[i] ? [{ em, peca: 'chimbal' as const, forca: forca(h, 2) }] : []),
+      ...metal,
     ];
   });
 }

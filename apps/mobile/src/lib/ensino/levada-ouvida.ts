@@ -10,18 +10,19 @@ export interface BateriaOuvida {
   tempos: number;
   compassos: readonly { em: number; ate: number }[];
   partes: readonly { nome: string; compasso: number; compassos: number; /** Quanto a bateria aparece na parte, de 0 a 1. */ tocam?: { bateria: number } | null }[];
-  toques: readonly { em: number; peca: PecaBateria; forca: number }[];
+  toques: readonly { em: number; peca: PecaBateria; forca: number; /** Foi num tambor, e não na peça escrita. */ tom?: string }[];
 }
-export interface LevadaOuvida { batida: Batida; /** Os compassos da música, contados do 1, em que a bateria sai dela. */ fora: number[] }
+export interface LevadaOuvida { batida: Batida; /** Os compassos da música, contados do 1, em que a bateria sai dela. */ fora: number[]; /** Os tambores tocam em boa parte dos compassos, e o desenho não os mostra. */ tambores: boolean }
 
 type Golpe = { tempo: number; peca: PecaBateria };
 const PECAS: PecaBateria[] = ['prato', 'bumbo', 'caixa', 'chimbal'];
 const chave = (passo: number, peca: PecaBateria) => `${passo} ${peca}`;
 
 /** Em que tempo do compasso caiu cada toque, sem prender em nada. O que vem um pouco antes do 1 já é do compasso. */
-function toquesNoCompasso({ toques, tempos }: BateriaOuvida, { em, ate }: { em: number; ate: number }): Golpe[] {
+function doCompasso({ toques, tempos }: BateriaOuvida, { em, ate }: { em: number; ate: number }): { golpes: Golpe[]; tambores: number } {
   const tempo = (ate - em) / tempos;
-  return toques.filter((t) => t.em >= em - tempo / 8 && t.em < ate - tempo / 8).map((t) => ({ tempo: (t.em - em) / tempo, peca: t.peca }));
+  const daqui = toques.filter((t) => t.em >= em - tempo / 8 && t.em < ate - tempo / 8);
+  return { golpes: daqui.filter((t) => !t.tom).map((t) => ({ tempo: (t.em - em) / tempo, peca: t.peca })), tambores: daqui.filter((t) => t.tom).length };
 }
 /** Só os que caem entre os tempos dizem se cada um se divide em quatro ou em três. */
 const longeDaGrade = (golpes: Golpe[], porTempo: number) => golpes.filter((g) => Math.abs(g.tempo - Math.round(g.tempo)) > 0.15).reduce((s, g) => s + Math.abs(g.tempo - Math.round(g.tempo * porTempo) / porTempo), 0);
@@ -45,7 +46,8 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
   const comum = compassos.reduce((s, c) => s + c.ate - c.em, 0) / (compassos.length || 1);
   const inteiros = compassos.map((c, i) => ({ c, i })).slice(parte.compasso, parte.compasso + parte.compassos).filter(({ c }) => c.ate - c.em > 0.8 * comum);
   if ((parte.tocam && parte.tocam.bateria < 0.25) || (tempos !== 4 && tempos !== 3) || inteiros.length < 2) return null;
-  const crus = inteiros.map(({ c }) => toquesNoCompasso(musica, c));
+  const lidos = inteiros.map(({ c }) => doCompasso(musica, c));
+  const crus = lidos.map((l) => l.golpes);
   const emTres = longeDaGrade(crus.flat(), 3) < 0.7 * longeDaGrade(crus.flat(), 4);
   if (emTres && tempos === 3) return null;
   const porTempo = emTres ? 3 : 4;
@@ -54,7 +56,7 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
   const certos = Array.from({ length: tempos * porTempo }, (_, passo) => PECAS.filter((peca) => fica(passo, peca)).map((peca): Golpe => ({ tempo: passo / porTempo, peca }))).flat();
   const fora = inteiros.filter((_, k) => {
     const faltam = certos.filter((g) => !cada[k]!.has(chave(Math.round(g.tempo * porTempo), g.peca))).length;
-    return faltam + cada[k]!.size - (certos.length - faltam) > Math.max(2, certos.length * 0.35);
+    return faltam + cada[k]!.size - (certos.length - faltam) + lidos[k]!.tambores > Math.max(2, certos.length * 0.35);
   }).map(({ i }) => i + 1);
   const golpes = comOChimbalCoberto(certos, tempos, porTempo);
   if (golpes.length < 2 || inteiros.length - fora.length < Math.max(2, inteiros.length / 2)) return null;
@@ -67,10 +69,11 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
   return {
     batida: {
       id: `ouvida-${qual}`, nome: `A levada: ${parte.nome}`, instrumentos: ['bateria'], compasso, bpmDe: Math.min(40, bpm), bpmAte: bpm,
-      quando: 'É o que se repete na gravação, do jeito que o app ouviu. Confira de ouvido: ele não ouve os tambores e pode perder toques fracos.',
+      quando: 'É o que se repete na gravação, do jeito que o app ouviu. Confira de ouvido: ele pode perder toques fracos, e os tambores não aparecem no desenho.',
       tempos: repete ? metade : tempos, golpes: repete ? golpes.filter((g) => g.tempo < metade) : golpes,
     },
     fora,
+    tambores: lidos.filter((l) => l.tambores > 0).length >= lidos.length / 2,
   };
 }
 
@@ -89,6 +92,7 @@ export function levadasOuvidas(musica: BateriaOuvida): (LevadaOuvida & { nomes: 
     }
     if (!ja.nomes.includes(nome)) ja.nomes.push(nome);
     ja.fora.push(...l.fora);
+    ja.tambores ||= l.tambores;
   });
   return [...juntas.values()];
 }

@@ -37,6 +37,17 @@ describe('a levada de uma parte da gravação', () => {
     expect(levadaOuvida(ouvida(['XhYhXhYh', '........', '........']), 0)).toBeNull();
     expect(levadaOuvida(ouvida(['XhYhXhYh', 'XhYhXhYh'], 5), 0)).toBeNull();
   });
+  it('tambor não vira caixa: conta como saída, e a parte que vai nele avisa', () => {
+    const base = ouvida(['XhYhXhYh', 'XhYhXhYh', 'XhYhXhYh', 'XhYhXh..']);
+    const tambor = (em: number) => ({ em, peca: 'caixa' as const, forca: 1, tom: 'surdo' as const });
+    const vira = levadaOuvida({ ...base, toques: [...base.toques, ...[3, 3.25, 3.5, 3.75].map((t) => tambor(1 + (3 * 4 + t) * T))] }, 0)!;
+    expect(vira.fora).toEqual([4]);
+    expect(vira.tambores).toBe(false);
+    const nele = levadaOuvida({ ...base, toques: [...base.toques, ...[0, 1, 2, 3].map((c) => tambor(1 + (c * 4 + 2.5) * T))] }, 0)!;
+    expect(escrita(nele)).not.toContain('2.5c 2.5c');
+    expect(nele.batida.golpes.filter((g) => g.tempo === 2.5).map((g) => g.peca)).toEqual(['chimbal']);
+    expect(nele.tambores).toBe(true);
+  });
   it('compasso incompleto na ponta não conta', () => {
     const o = ouvida(['XhYhXhYh', 'XhYhXhYh', 'XhYhXhYh']);
     const meio = { ...o, compassos: [{ em: 1 - 2 * T, ate: 1 }, ...o.compassos], partes: [{ nome: 'Verso', compasso: 0, compassos: 4 }] };
