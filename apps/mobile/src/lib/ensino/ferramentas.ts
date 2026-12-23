@@ -1,6 +1,6 @@
 /* Contas do afinador e do metrônomo avulsos, sem React, para poder testar. */
 
-import { AFINACAO_VIOLAO } from '../musicas/acorde';
+import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
 
 export const TOLERANCIA_CENTS = 5;
 export const BPM_MINIMO = 40;
@@ -8,7 +8,6 @@ export const BPM_MAXIMO = 220;
 
 export interface Afinacao { valor: string; rotulo: string; notas: number[] }
 
-const BAIXO = [28, 33, 38, 43];
 const descer = (notas: number[], semitons: number) => notas.map((n) => n - semitons);
 
 /** As afinações do afinador, por instrumento, da corda mais grossa para a mais fina. A primeira é a comum. */
@@ -20,9 +19,9 @@ export const AFINACOES: Record<'violao' | 'baixo', Afinacao[]> = {
     { valor: 're', rotulo: '6ª corda em Ré', notas: [AFINACAO_VIOLAO[0]! - 2, ...AFINACAO_VIOLAO.slice(1)] },
   ],
   baixo: [
-    { valor: 'comum', rotulo: '4 cordas', notas: BAIXO },
-    { valor: 'cinco', rotulo: '5 cordas', notas: [23, ...BAIXO] },
-    { valor: 'meio', rotulo: '4 cordas, meio tom abaixo', notas: descer(BAIXO, 1) },
+    { valor: 'comum', rotulo: '4 cordas', notas: AFINACAO_BAIXO },
+    { valor: 'cinco', rotulo: '5 cordas', notas: [23, ...AFINACAO_BAIXO] },
+    { valor: 'meio', rotulo: '4 cordas, meio tom abaixo', notas: descer(AFINACAO_BAIXO, 1) },
   ],
 };
 

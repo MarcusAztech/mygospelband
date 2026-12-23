@@ -88,6 +88,7 @@ export function lerAcorde(acorde: string): AcordeLido | null {
 }
 
 export const AFINACAO_VIOLAO = [40, 45, 50, 55, 59, 64];
+export const AFINACAO_BAIXO = [28, 33, 38, 43];
 /** Da corda mais grossa para a mais fina; nulo é corda que não se toca. */
 export type Forma = (number | null)[];
 
@@ -206,4 +207,14 @@ export function notasNoTeclado(a: AcordeLido): number[] {
   const mao = a.intervalos.map((i) => 60 + a.raiz + i);
   if (a.baixo === a.raiz) return mao;
   return [mao[0]! - ((a.raiz - a.baixo + 12) % 12), ...mao.filter((n) => n % 12 !== a.baixo)];
+}
+
+/** Um dedo por casa, com as soltas: a mão não sai do lugar, e nenhuma nota aparece em duas cordas. */
+const CASAS_DO_BAIXO = 4;
+
+/** Onde estão as notas do acorde no contrabaixo, da corda mais grossa para a mais fina. */
+export function notasNoBaixo(a: AcordeLido): { corda: number; casa: number }[] {
+  const classes = new Set([...a.intervalos.map((i) => (a.raiz + i) % 12), a.baixo]);
+  return AFINACAO_BAIXO.flatMap((solta, i) => Array.from({ length: CASAS_DO_BAIXO + 1 }, (_, casa) => casa)
+    .filter((casa) => classes.has((solta + casa) % 12)).map((casa) => ({ corda: AFINACAO_BAIXO.length - i, casa })));
 }
