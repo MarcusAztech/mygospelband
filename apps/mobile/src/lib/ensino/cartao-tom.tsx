@@ -6,6 +6,7 @@ import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
+import { AcordeAndando } from './acorde-andando';
 import { acertou, conferirTom, nomeDoTom, notaDoNome, somDaConferencia, type TomDito } from './achar-tom';
 import { useMidi } from './midi';
 import { tocarNota, tocarSons } from './som';
@@ -76,6 +77,8 @@ export function CartaoTom({ p, perguntaModo, etapa, total, dito, aoResponder, ao
           <Texto forte>{conferirTom(p, dito)}</Texto>
           <Botao secundario titulo={`Ouvir chegando em ${p.tomFalado}`} onPress={() => tocar(somDaConferencia(p.melodia, p))} />
           {!certo && <Botao secundario titulo={`Ouvir chegando em ${nomeDoTom(dito)}, a sua resposta`} onPress={() => tocar(somDaConferencia(p.melodia, dito))} />}
+          <Texto suave>{`O acorde de casa é ${p.tom}.`}</Texto>
+          <AcordeAndando acorde={p.tom} tocando={false} />
           <Botao titulo={etapa + 1 < total ? 'Próxima melodia' : 'Ver resultado'} onPress={aoAvancar} />
         </View>
       )}

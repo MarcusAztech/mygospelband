@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Texto } from '../componentes';
 import { lerAcorde } from '../musicas/acorde';
 import { NoBaixo, NoTeclado, NoViolao } from '../musicas/ver-acorde';
@@ -14,13 +14,19 @@ function guardada(): OndeVer {
   try { return lerOndeVer(globalThis.localStorage?.getItem(CHAVE)); } catch { return 'nome'; }
 }
 
-/** Onde a pessoa quer ver o que toca. A escolha fica no aparelho e vale nas outras telas. */
+let escolhida: OndeVer | undefined;
+const avisar = new Set<() => void>();
+const lerEscolhida = () => (escolhida ??= guardada());
+const acompanhar = (mudou: () => void) => { avisar.add(mudou); return () => { avisar.delete(mudou); }; };
+function escolherOndeVer(o: OndeVer) {
+  escolhida = o;
+  try { globalThis.localStorage?.setItem(CHAVE, o); } catch { /* sem espaço ou bloqueado: vale só agora */ }
+  avisar.forEach((mudou) => mudou());
+}
+
+/** Onde a pessoa quer ver o que toca. A escolha fica no aparelho e vale em toda a tela e nas outras. */
 export function useOndeVer(): [OndeVer, (o: OndeVer) => void] {
-  const [onde, setOnde] = useState(guardada);
-  return [onde, (o) => {
-    setOnde(o);
-    try { globalThis.localStorage?.setItem(CHAVE, o); } catch { /* sem espaço ou bloqueado: vale só agora */ }
-  }];
+  return [useSyncExternalStore(acompanhar, lerEscolhida, lerEscolhida), escolherOndeVer];
 }
 
 export function EscolherOndeVer({ titulo, sem = ROTULO.nome, valor, aoEscolher }: { titulo: string; sem?: string; valor: OndeVer; aoEscolher: (o: OndeVer) => void }) {

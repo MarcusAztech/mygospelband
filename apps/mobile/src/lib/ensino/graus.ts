@@ -26,6 +26,9 @@ export const falar = (g: GrauDoTom) =>
 export const emSequencia = (acordes: { notas: number[] }[]): Som[] =>
   acordes.map(({ notas }, i) => ({ notas, em: i, dura: i === acordes.length - 1 ? 1.8 : 1 }));
 
+/** Quando cada acorde passa a ser o da vez, em segundos a partir do som. */
+export const acendem = <A extends { acorde: string; notas: number[] }>(acordes: A[]) => emSequencia(acordes).map(({ em }, i) => ({ acorde: acordes[i]!.acorde, em }));
+
 export interface PerguntaGrau { pergunta: string; opcoes: string[]; certa: number }
 
 function embaralhar<T>(lista: T[]): T[] {
