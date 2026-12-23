@@ -1,4 +1,4 @@
-import { fraseDaPausa, frasesAoApagar, frasesAoRemover, mesDe, montarRelatorioEncontros, type PausaPessoa, pendenciasDaEscala } from '@mgb/contratos';
+import { fraseDaPausa, frasesAoApagar, pausasDaSemana, frasesAoRemover, mesDe, montarRelatorioEncontros, type PausaPessoa, pendenciasDaEscala } from '@mgb/contratos';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/index.js';
 import { indisponiveisEm } from '../servicos/indisponivel.js';
@@ -772,7 +772,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('semana_resumo_ver', {
     title: 'Ver o resumo da semana da escala',
-    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) e o que sai da lixeira de vez nesta semana. Só liderança. Só leitura.',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa nesta semana e o que sai da lixeira de vez. Só liderança. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -782,12 +782,14 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
     }
     const agora = new Date();
-    const { cultos, ministerios, cuidado, lixeira } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+    const { cultos, ministerios, cuidado, lixeira, pausas } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
       const ministerios = await listarMinisterios(tx);
       const cuidado = [];
       for (const m of ministerios) for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, ...p });
       const lixeira = lixeiraVencendo(await listarLixeira(tx, agora), await listarLixeiraMinisterios(tx, agora), agora);
-      return { cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)), ministerios, cuidado, lixeira };
+      const todasPausas = [];
+      for (const m of ministerios) { const p = await pausasDoMinisterio(tx, m.id, agora); if (p) todasPausas.push(p); }
+      return { cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)), ministerios, cuidado, lixeira, pausas: pausasDaSemana(todasPausas, agora) };
     });
     const pendencias = pendenciasDaEscala(cultos, agora, 7, new Map(ministerios.map((m) => [m.id, m.vagas ?? []])));
     return resposta({
@@ -795,6 +797,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       pendencias,
       cuidado,
       lixeira,
+      pausas,
     });
   });
 
