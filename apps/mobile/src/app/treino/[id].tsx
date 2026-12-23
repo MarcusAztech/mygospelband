@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { escreverPartes, partesDaMusica } from '@/lib/ensino/bateria-na-musica';
+import { partesNoEndereco } from '@/lib/ensino/acordes-da-musica';
 import { AcordesDaMusica } from '@/lib/ensino/cartao-acordes-da-musica';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { batidasDaMusica, trocasDaBatida } from '@/lib/ensino/batidas';
@@ -140,7 +141,7 @@ export default function TelaTreino() {
           {passarInteira}
           {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
           {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
-          {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId } })} />}
+          {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId, partes: musica && partesNoEndereco(musica) } })} />}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
           {daBateria.length > 1 && <Botao secundario titulo="Ver a bateria de cada parte" onPress={() => router.push({ pathname: '/bateria-na-musica', params: { partes: escreverPartes(daBateria), bpm: String(musica!.bpm), compasso: compassoDaBatida(musica!.compasso)! } })} />}
           {musica && <AcordesDaMusica musica={musica} instrumento={t.instrumento} />}

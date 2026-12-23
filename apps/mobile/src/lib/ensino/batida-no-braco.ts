@@ -25,6 +25,13 @@ export function notaDoBaixo(b: EscritoEmGolpes, tempo: number): { nome: string; 
   return { nome, lugar: { corda: casas.length - i, casa: casas[i]! } };
 }
 
+/** O acorde seguinte que é outro, dando a volta no fim. Nulo quando não troca. */
+export function acordeDepois(acordes: AcordeNaBatida[] | undefined, tempo: number): string | null {
+  if (!acordes?.length) return null;
+  const aqui = Math.max(0, acordes.findLastIndex((a) => a.tempo <= tempo + 0.01));
+  return [...acordes.slice(aqui + 1), ...acordes.slice(0, aqui)].find((a) => a.nome !== acordes[aqui]!.nome)?.nome ?? null;
+}
+
 /** O que o app toca, em palavras. */
 export function dizerAcordes({ acordes }: EscritoEmGolpes): string {
   if (!acordes) return 'O app toca o acorde de Sol (G). A batida é a mesma em qualquer acorde.';

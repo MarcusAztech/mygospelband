@@ -5,6 +5,7 @@ import { escreverCompassos, porCompassos } from './compassos-escritos';
 import { duracaoProvavel } from './banda';
 import { TEMPOS } from './improviso';
 import { MAXIMO_DE_ACORDES } from './sequencia';
+import { juntar } from '../prontidao-dados';
 import { nomeDaParte } from './trecho';
 
 /** Os acordes de cada parte de uma música do culto, prontos para as ferramentas que recebem uma sequência. */
@@ -29,6 +30,22 @@ export function acordesPorParte(musica: MusicaInteira): AcordesDaParte[] {
     else if (!ja.partes.includes(parte)) ja.partes.push(parte);
   }
   return [...juntas.values()];
+}
+
+export interface ParteEscrita { nome: string; /** Como a pessoa escreveria no campo. */ acordes: string }
+
+/** As partes para levar no endereço de outra tela. Nada quando a cifra não ajuda. */
+export function partesNoEndereco(musica: MusicaInteira): string | undefined {
+  const partes = acordesPorParte(musica).map(({ partes: nomes, acordes }): ParteEscrita => ({ nome: juntar(nomes), acordes: escreverCompassos(acordes) }));
+  return partes.length ? JSON.stringify(partes) : undefined;
+}
+
+/** O endereço pode vir cortado ou mexido: o que não serve fica de fora. */
+export function lerPartes(texto: string | undefined): ParteEscrita[] {
+  try {
+    const lido: unknown = JSON.parse(texto || '[]');
+    return Array.isArray(lido) ? lido.filter((p): p is ParteEscrita => typeof p?.nome === 'string' && typeof p?.acordes === 'string') : [];
+  } catch { return []; }
 }
 
 interface Ferramenta { titulo: string; explica: string; pathname: '/linha-de-baixo' | '/acompanhar-no-teclado' | '/vozes-de-apoio' | '/guitarra-nos-acordes' | '/violao-nos-acordes' }

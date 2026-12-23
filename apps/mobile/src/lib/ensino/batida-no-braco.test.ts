@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { quadrosDaAula } from './aula-no-instrumento';
 import { notasDasCasas, sonsDoExemplo } from './batidas';
 import { formaNoViolao, lerAcorde } from '../musicas/acorde';
-import { compassosDe, golpeDoPasso, notaDoBaixo, toquesDaBatida } from './batida-no-braco';
+import { compassosDe, golpeDoPasso, notaDoBaixo, toquesDaBatida, acordeDepois } from './batida-no-braco';
 
 const SOL = [43, 47, 50, 55, 59, 67];
 const batida: Batida = { id: 'x', nome: 'X', quando: '', instrumentos: ['violao'], compasso: '4/4', bpmDe: 50, bpmAte: 100, tempos: 4,
@@ -82,4 +82,12 @@ it('no contrabaixo, a nota da aula no lugar dela', () => {
 it('na guitarra soa o acorde da aula; sem ele, uma nota por golpe, e nunca o acorde aberto', () => {
   expect(notasDe(sonsDoExemplo({ ...soDescendo, acordes: [{ tempo: 0, ...E5 }] }, 'guitarra'))).toEqual([40, 47, 52]);
   expect(notasDe(sonsDoExemplo(soDescendo, 'guitarra'))).toEqual([43]);
+});
+
+it('avisa o próximo acorde, e o último prepara a volta; com um só, não há o que avisar', () => {
+  const casas = [null, null, null, null, null, 0];
+  const de = (...nomes: string[]) => nomes.map((nome, i) => ({ tempo: i * 4, nome, casas }));
+  expect([0, 3.5, 4, 12].map((t) => acordeDepois(de('Em', 'C', 'C', 'D'), t))).toEqual(['C', 'C', 'D', 'Em']);
+  expect(acordeDepois(de('Am', 'Am'), 0)).toBeNull();
+  expect(acordeDepois(undefined, 0)).toBeNull();
 });

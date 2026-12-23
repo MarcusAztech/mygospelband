@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { lerPartes } from '@/lib/ensino/acordes-da-musica';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { andamentoDaBatida, exercicioDaBatida, partesDaBatida, porAndamento, serveNaMusica, sonsDaBatida, ultimoCompasso } from '@/lib/ensino/batidas';
 import { chaveDoCombinado } from '@/lib/ensino/combinado';
@@ -34,7 +35,8 @@ export default function TelaBatidas() {
   const router = useRouter();
   const { token } = useSessao();
   // Quem vem do treino de uma música traz o instrumento, o compasso e o andamento dela.
-  const vindo = useLocalSearchParams<{ instrumento?: string; compasso?: string; bpm?: string; musica?: string; musicaId?: string; igrejaId?: string }>();
+  const vindo = useLocalSearchParams<{ instrumento?: string; compasso?: string; bpm?: string; musica?: string; musicaId?: string; igrejaId?: string; partes?: string }>();
+  const daMusica = useMemo(() => lerPartes(vindo.partes), [vindo.partes]);
   const [instrumento, setInstrumento] = useState(InstrumentoBatida.safeParse(vindo.instrumento).data);
   const [compasso, setCompasso] = useState(CompassoBatida.safeParse(vindo.compasso).data);
   // Sem escolha, vale o andamento que o servidor sugere para o compasso.
@@ -104,7 +106,7 @@ export default function TelaBatidas() {
         </>
       )}
       {b && treino && <Treinar key={treino.id} batida={treino} bpm={andamentoDaBatida(treino, bpm)} aoVoltar={() => setTreinando(null)} />}
-      {b && comigo && <TocarJunto key={comigo.id} batida={comigo} instrumento={b.instrumento} bpm={andamentoDaBatida(comigo, bpm)} aoVoltar={() => setJunto(null)} />}
+      {b && comigo && <TocarJunto key={comigo.id} batida={comigo} instrumento={b.instrumento} daMusica={b.compasso === vindo.compasso ? daMusica : undefined} bpm={andamentoDaBatida(comigo, bpm)} aoVoltar={() => setJunto(null)} />}
       {b && !treino && !comigo && (
         <>
           <TicoDiz humor="sorrindo">Uma música aceita mais de uma batida. Escolha pelo compasso, pelo andamento e pelo que o resto da banda está fazendo.</TicoDiz>

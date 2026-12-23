@@ -1,6 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { acordesPorParte, ferramentaDoInstrumento } from './acordes-da-musica';
+import { acordesPorParte, ferramentaDoInstrumento, lerPartes, partesNoEndereco } from './acordes-da-musica';
 
 const musica = (partes: object[], outros: object = {}) => ({
   id: 'musica-inteira', tipo: 'musica', instrucao: '', bpm: 72, compasso: '4/4', tempos: 64, golpes: [{ tempo: 0 }], partes, ...outros,
@@ -41,4 +41,15 @@ it('cada instrumento abre a ferramenta dele, com os acordes, o andamento e o com
   expect(rota('guitarra')).toMatchObject({ pathname: '/guitarra-nos-acordes' });
   expect(rota('violao')).toMatchObject({ pathname: '/violao-nos-acordes' });
   expect(ferramentaDoInstrumento('bateria')).toBeNull();
+});
+
+describe('as partes no endereço da tela de batidas', () => {
+  const duas = musica([{ nome: 'Verso', tempo: 0, compassos: 4, acordes: ['C', 'G', 'Am', 'F'] }, { nome: 'Ponte', tempo: 16, compassos: 2, acordes: ['C', 'G', 'Am', 'F'] }]);
+  it('voltam com o nome e os acordes do jeito que a pessoa escreveria', () => {
+    expect(lerPartes(partesNoEndereco(duas))).toEqual([{ nome: 'Verso', acordes: 'C G Am F' }, { nome: 'Ponte', acordes: 'C G | Am F' }]);
+  });
+  it('sem acordes não vai nada, e endereço estragado não derruba a tela', () => {
+    expect(partesNoEndereco(musica([{ nome: 'Verso', tempo: 0, compassos: 4 }]))).toBeUndefined();
+    expect([undefined, '', '{', '3', '[1]', '[{"nome":1,"acordes":"C"}]'].map(lerPartes)).toEqual([[], [], [], [], [], []]);
+  });
 });
