@@ -90,7 +90,8 @@ describe.skipIf(!temBanco)('banda sincronizada', () => {
     expect(visto.sinal).toMatchObject({ tipo: 'parte', parte: 'Refrão', por: { nome: expect.any(String) } });
     expect(visto.sinal.haMs).toBeLessThan(1000);
     expect((await pedir(musico, 'PUT', u, { tipo: 'segura' })).json().versao).not.toBe(mandado.versao);
-    for (const ruim of [{ tipo: 'parte' }, { tipo: 'segura', parte: 'Refrão' }, { tipo: 'qualquer coisa' }]) expect((await pedir(membro, 'PUT', u, ruim)).statusCode).toBe(400);
+    expect((await pedir(musico, 'PUT', u, { tipo: 'tom', tom: 'F#m' })).json().sinal).toMatchObject({ tipo: 'tom', tom: 'F#m' });
+    for (const ruim of [{ tipo: 'parte' }, { tipo: 'segura', parte: 'Refrão' }, { tipo: 'tom' }, { tipo: 'tom', tom: 'H' }, { tipo: 'segura', tom: 'A' }, { tipo: 'qualquer coisa' }]) expect((await pedir(membro, 'PUT', u, ruim)).statusCode).toBe(400);
     for (const fora of [u, deFora.replace(/banda$/, 'sinal')]) {
       expect((await pedir(outro, 'GET', fora)).statusCode).toBe(404);
       expect((await pedir(outro, 'PUT', fora, { tipo: 'segura' })).statusCode).toBe(404);
