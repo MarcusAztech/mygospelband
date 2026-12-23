@@ -11,13 +11,16 @@ export interface Modelos {
   notas: (som: Float32Array, dimensoes: number[]) => Promise<{ soando: Float32Array; comecando: Float32Array }>;
 }
 
-export interface Pedido { bpm: number | null; compasso: number | null }
+/** `desloca`: quantos tempos depois do que o app achou vem o primeiro do compasso. */
+export interface Pedido { bpm: number | null; compasso: number | null; desloca?: number }
 
 export interface Analise {
   tom: string | null;
   bpm: number;
   /** Tempos em cada compasso. */
   tempos: number;
+  /** Quantos tempos a pessoa empurrou o primeiro do compasso. Falta quando ela não mexeu. */
+  desloca?: number;
   duracao: number;
   acordes: TrechoDeAcorde[];
   compassos: Compasso[];
@@ -130,11 +133,13 @@ export function montar(o: Ouvida, pedido: Pedido): Analise {
   const tempos = acharTempos(o.todo, bpm);
   const vazio = { tom: o.tom, bpm, tempos: pedido.compasso ?? 4, duracao: o.som.length / HERTZ, acordes: o.acordes, compassos: [], partes: [], solos: o.notas && [], baixo: o.notas && o.notas.baixo, voz: o.notas && o.notas.voz };
   if (tempos.length < 8 || !o.tom) return vazio;
-  const { compasso, primeiro } = acharCompasso(tempos, o.acordes.filter((a) => a.nome).map((a) => a.em), o.grave, pedido.compasso);
+  const { compasso, primeiro: achado } = acharCompasso(tempos, o.acordes.filter((a) => a.nome).map((a) => a.em), o.grave, pedido.compasso);
+  const desloca = (((pedido.desloca ?? 0) % compasso) + compasso) % compasso;
+  const primeiro = (achado + desloca) % compasso;
   const compassos = semCauda(emCompassos(o.acordes, tempos, compasso, primeiro), o.som);
   const forca = o.separados && forcaPorCompasso(o.separados, HERTZ, compassos);
   const partes = acharPartes(o.r, compassos, forca);
-  const base = { ...vazio, tempos: compasso, compassos, partes };
+  const base = { ...vazio, tempos: compasso, compassos, partes, ...(desloca && { desloca }) };
   if (!forca || !o.notas) return base;
   const solos = acharSolos(o.notas.outros, compassos, forca.voz);
   // Parte sem voz que é quase toda solo ganha o nome.

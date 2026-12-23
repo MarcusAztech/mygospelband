@@ -28,10 +28,15 @@ describe('somar as faixas separadas', () => {
 
 describe('o clique por cima da gravação', () => {
   it('acha cada tempo dentro dos compassos, mesmo quando a banda acelera', () => {
-    expect(temposDaMusica([{ em: 1, ate: 3 }, { em: 3, ate: 4 }], 4)).toEqual([
+    expect(temposDaMusica([{ em: 1, ate: 3 }, { em: 3, ate: 4 }, { em: 4, ate: 5 }], 4).slice(0, 8)).toEqual([
       { em: 1, forte: true }, { em: 1.5, forte: false }, { em: 2, forte: false }, { em: 2.5, forte: false },
       { em: 3, forte: true }, { em: 3.25, forte: false }, { em: 3.5, forte: false }, { em: 3.75, forte: false },
     ]);
+  });
+  it('o pedaço de compasso antes do primeiro 1 e o do fim só têm os tempos que cabem neles', () => {
+    const t = temposDaMusica([{ em: 0, ate: 1 }, { em: 1, ate: 3 }, { em: 3, ate: 5 }, { em: 5, ate: 5.5 }], 4);
+    expect(t.slice(0, 3)).toEqual([{ em: 0, forte: false }, { em: 0.5, forte: false }, { em: 1, forte: true }]);
+    expect(t.slice(-2)).toEqual([{ em: 4.5, forte: false }, { em: 5, forte: true }]);
   });
   it('soa só nos tempos, mais forte no primeiro, sem mexer em quem chamou', () => {
     const base = wav(Array(1000).fill(0));

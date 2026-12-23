@@ -38,7 +38,7 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, gravacao, faixa
   /** O do cadastro da versão, quando há. */
   tomDaIgreja: string | null;
   /** Nulo quando a escuta veio guardada de outro dia: sem ouvir de novo não dá para refazer. */
-  aoRefazer: ((p: { bpm: number; compasso: number }) => void) | null;
+  aoRefazer: ((p: { bpm: number; compasso: number; desloca?: number }) => void) | null;
   aoRenomear: (qual: number, nome: string) => void;
 }) {
   const [som, setSom] = useState<Som>('tudo');
@@ -103,6 +103,15 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, gravacao, faixa
               {a.bpm / 2 >= 35 && <Acao titulo={`Contar ${Math.round(a.bpm / 2)} BPM`} aoTocar={() => aoRefazer({ bpm: a.bpm / 2, compasso: a.tempos })} />}
               <Acao titulo={a.tempos === 3 ? 'É em 4/4' : 'É em 3/4'} aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos === 3 ? 4 : 3 })} />
             </Fila>
+            {a.compassos.length > 0 && (
+              <>
+                <Texto suave>O 1 cai no lugar errado? Toque com o clique, em que o 1 é o mais agudo, e empurre.</Texto>
+                <Fila>
+                  <Acao titulo="O 1 é um tempo antes" aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos, desloca: (a.desloca ?? 0) - 1 })} />
+                  <Acao titulo="O 1 é um tempo depois" aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos, desloca: (a.desloca ?? 0) + 1 })} />
+                </Fila>
+              </>
+            )}
           </>
         )}
         <View style={estilos.visor} aria-hidden>

@@ -109,7 +109,7 @@ export default function OuvirMusica() {
     const o = ouvinte.current = criarOuvinte((etapa, feito) => setAndando((a) => ({ etapa, feito, desde: a?.etapa === etapa ? a.desde : Date.now() })));
     setAndando({ etapa: 'baixar', feito: 0, desde: Date.now() });
     try {
-      const r = await o.ouvir(gravacao, separar, antes ? { bpm: antes.analise.bpm, compasso: antes.analise.tempos } : { bpm: versao?.bpm ?? null, compasso: temposDoCompasso(versao?.compasso ?? null) });
+      const r = await o.ouvir(gravacao, separar, antes ? { bpm: antes.analise.bpm, compasso: antes.analise.tempos, desloca: antes.analise.desloca } : { bpm: versao?.bpm ?? null, compasso: temposDoCompasso(versao?.compasso ?? null) });
       setPodeRefazer(true);
       // Separar demora: quem volta outro dia encontra os instrumentos. Sem espaço, valem só agora.
       const nome = gravacao.name.replace(/\.[^.]+$/, '');
@@ -125,8 +125,8 @@ export default function OuvirMusica() {
     }
     setAndando(null);
   };
-  const refazer = (pedido: { bpm: number; compasso: number }) => {
-    ouvinte.current?.montar(pedido).then((r) => escuta && guardar({ ...escuta, analise: r.analise }), (e: Error) => setErro(e.message));
+  const refazer = (pedido: { bpm: number; compasso: number; desloca?: number }) => {
+    ouvinte.current?.montar(pedido).then((r) => escuta && guardar({ ...escuta, analise: { ...r.analise, partes: manterNomes(escuta.analise.partes, r.analise.partes) } }), (e: Error) => setErro(e.message));
   };
   const escolher = () => { setErro(null); void escolherArquivo('audio/*', async (f) => f).then((f) => f && setArquivo(f)); };
   const analise = useMemo(() => escuta && comAcertos(escuta.analise, escuta.acertos), [escuta]);
