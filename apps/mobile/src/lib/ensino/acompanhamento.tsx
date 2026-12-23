@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
-import { type CompassoDaBanda, compassoDaBandaEm, compassoNoInstante, contagemDe, type ParteDaBanda, type PlanoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
+import { type CompassoDaBanda, compassoDaBandaEm, compassoNoInstante, contagemDe, type JeitoDaBanda, jeitosDe, type ParteDaBanda, type PlanoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
 import type { SomDaBatida } from './batidas';
 import { audio, clique, tocarNota, tocarPeca } from './som';
 
@@ -52,8 +52,8 @@ export function useVoltas({ bpm, sobe, porVolta, tempos, ate }: PlanoDaBanda, cl
 }
 
 /** A banda repete os acordes. Devolve o compasso que soa (-1 na contagem) e o andamento dele, ou nulo parado. */
-export function useAcompanhamento(acordes: string[], bpm: number, tocando: boolean, compassoDaBanda: CompassoDaBanda, fora: ParteDaBanda | null, sobe: number): { compasso: number; bpm: number } | null {
-  const sons = useCallback((n: number, agora: number) => sonsDoCompasso(acordes[n % acordes.length]!, agora, compassoDaBanda, fora), [acordes, compassoDaBanda, fora]);
+export function useAcompanhamento(acordes: string[], bpm: number, tocando: boolean, compassoDaBanda: CompassoDaBanda, fora: ParteDaBanda | null, sobe: number, jeito: JeitoDaBanda = 'comum'): { compasso: number; bpm: number } | null {
+  const sons = useCallback((n: number, agora: number) => sonsDoCompasso(acordes[n % acordes.length]!, agora, compassoDaBanda, fora, jeito), [acordes, compassoDaBanda, fora, jeito]);
   const vez = useVoltas({ bpm, sobe, porVolta: acordes.length, tempos: TEMPOS[compassoDaBanda] }, contagemDe(compassoDaBanda), tocando, sons);
   if (!vez || !acordes.length) return null;
   return { compasso: vez.compasso < 0 ? -1 : vez.compasso % acordes.length, bpm: vez.bpm };
@@ -74,6 +74,19 @@ export function EscolherSubida({ sobe, aoEscolher, titulo = 'Velocidade a cada v
     <>
       <Texto suave>{titulo}</Texto>
       <Pilulas valor={String(sobe)} aoEscolher={(v) => aoEscolher(Number(v))} opcoes={SUBIDAS} />
+    </>
+  );
+}
+
+const JEITO: Record<JeitoDaBanda, string> = { calma: 'Calma', comum: 'Comum', larga: 'Larga', animada: 'Animada' };
+
+/** O quanto a banda enche. Se o compasso não tem o jeito escolhido, ela toca o comum. */
+export function EscolherJeito({ valor, compasso, aoEscolher }: { valor: JeitoDaBanda; compasso: CompassoDaBanda; aoEscolher: (j: JeitoDaBanda) => void }) {
+  const tem = jeitosDe(compasso);
+  return (
+    <>
+      <Texto suave>Jeito da banda</Texto>
+      <Pilulas valor={tem.includes(valor) ? valor : 'comum'} aoEscolher={aoEscolher} opcoes={tem.map((j) => ({ valor: j, rotulo: JEITO[j] }))} />
     </>
   );
 }

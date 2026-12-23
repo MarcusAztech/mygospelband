@@ -29,3 +29,9 @@ it('o link abre a banda com tudo, inclusive acorde com sustenido e barra', () =>
   expect(linkDaSequencia('https://app.exemplo', s('G D/F# Em', { bpm: 82, compasso: '6/8', cada: '2' })))
     .toBe('https://app.exemplo/acordes?modo=tocar&acordes=G%20D%2FF%23%20Em&bpm=82&compasso=6%2F8&cada=2');
 });
+
+it('o jeito da banda vai junto, e a guardada antes de ele existir continua valendo', () => {
+  expect(lerGuardadas(JSON.stringify([s('G C', { jeito: 'calma' }), s('D A')]))).toEqual([s('G C', { jeito: 'calma' }), s('D A')]);
+  expect(lerGuardadas(JSON.stringify([s('G C', { jeito: 'xote' as never })]))).toEqual([]);
+  expect(linkDaSequencia('https://app.exemplo', s('G C', { jeito: 'calma' }))).toBe('https://app.exemplo/acordes?modo=tocar&acordes=G%20C&bpm=70&compasso=4%2F4&cada=1&jeito=calma');
+});

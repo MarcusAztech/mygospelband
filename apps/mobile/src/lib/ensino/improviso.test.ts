@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lerAcorde } from '../musicas/acorde';
-import { caminhosDoTom, notasParaDescansar, contagemDe, sonsDoCompasso, TEMPOS, compassoDaBandaEm, compassoNoInstante, MAIS_RAPIDO } from './improviso';
+import { caminhosDoTom, notasParaDescansar, contagemDe, sonsDoCompasso, TEMPOS, compassoDaBandaEm, compassoNoInstante, type CompassoDaBanda, type JeitoDaBanda, jeitosDe, MAIS_RAPIDO } from './improviso';
 
 it('leva os caminhos para o tom, com os nomes que ele usa', () => {
   expect(caminhosDoTom('C')[0]).toEqual(['C', 'G', 'Am', 'F']);
@@ -102,5 +102,28 @@ describe('limite do andamento', () => {
   it('quem pede um limite menor não passa dele', () => {
     const plano = { bpm: 66, sobe: 5, porVolta: 1, tempos: 4, ate: 72 };
     expect([0, 1, 2, 9].map((n) => compassoDaBandaEm(plano, n).bpm)).toEqual([66, 71, 72, 72]);
+  });
+});
+
+describe('o jeito da banda', () => {
+  const quando = (jeito: JeitoDaBanda, compasso: CompassoDaBanda, peca: string) =>
+    sonsDoCompasso('G', 60, compasso, null, jeito).flatMap((s) => ('peca' in s && s.peca === peca ? [Number(s.em.toFixed(2))] : []));
+  const baixo = (jeito: JeitoDaBanda, compasso: CompassoDaBanda) => sonsDoCompasso('G', 60, compasso, null, jeito).flatMap((s) => ('nota' in s && s.nota < 41 ? [Number(s.em.toFixed(2))] : []));
+  it('a calma não tem caixa e marca só os tempos; a larga põe a caixa no 3; a animada tem bumbo em todo tempo', () => {
+    expect([quando('calma', '4/4', 'caixa'), quando('calma', '4/4', 'chimbal')]).toEqual([[], [0, 1, 2, 3]]);
+    expect([quando('larga', '4/4', 'bumbo'), quando('larga', '4/4', 'caixa')]).toEqual([[0], [2]]);
+    expect(quando('animada', '4/4', 'bumbo')).toEqual([0, 1, 2, 3]);
+  });
+  it('sem dizer o jeito, ou com um que o compasso não tem, toca o comum', () => {
+    expect(sonsDoCompasso('G', 60, '6/8')).toEqual(sonsDoCompasso('G', 60, '6/8', null, 'comum'));
+    expect(jeitosDe('6/8')).not.toContain('larga');
+    expect(sonsDoCompasso('G', 60, '6/8', null, 'larga')).toEqual(sonsDoCompasso('G', 60, '6/8'));
+  });
+  it('em todos, o baixo começa com o bumbo, nada passa do compasso e uma nota do baixo não cobre a outra', () => {
+    for (const compasso of ['4/4', '3/4', '6/8'] as const) for (const jeito of jeitosDe(compasso)) {
+      expect([compasso, jeito, quando(jeito, compasso, 'bumbo').every((t) => baixo(jeito, compasso).includes(t))]).toEqual([compasso, jeito, true]);
+      const graves = sonsDoCompasso('G', 60, compasso, null, jeito).flatMap((s) => ('nota' in s && s.nota < 41 ? [s] : []));
+      graves.forEach((s, i) => expect(s.em + s.dura).toBeLessThanOrEqual(graves[i + 1]?.em ?? TEMPOS[compasso]));
+    }
   });
 });

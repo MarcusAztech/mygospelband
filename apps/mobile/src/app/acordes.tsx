@@ -6,6 +6,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { Braco, type Posicao } from '@/lib/ensino/braco';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
+import { JEITOS } from '@/lib/ensino/improviso';
 import { MinhaSequencia } from '@/lib/ensino/minha-sequencia';
 import { tocarAcordes, tocarNota } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
@@ -22,7 +23,7 @@ type Modo = 'ver' | 'descobrir' | 'tocar';
 
 /** Consulta de acordes, do nome para a mão e da mão para o nome, e a sequência da pessoa tocada pela banda. Não pede login nem internet. */
 export default function TelaAcordes() {
-  const { modo: pedido, acordes, bpm, compasso, cada, fora } = useLocalSearchParams<{ modo?: string; acordes?: string; bpm?: string; compasso?: string; cada?: string; fora?: string }>();
+  const { modo: pedido, acordes, bpm, compasso, cada, fora, jeito } = useLocalSearchParams<{ modo?: string; acordes?: string; bpm?: string; compasso?: string; cada?: string; fora?: string; jeito?: string }>();
   const [modo, setModo] = useState<Modo>(pedido === 'descobrir' || pedido === 'tocar' ? pedido : 'ver');
   const [nome, setNome] = useState('C');
   return (
@@ -32,7 +33,7 @@ export default function TelaAcordes() {
       {modo === 'ver' && <Consulta nome={nome} aoMudar={setNome} />}
       {modo === 'descobrir' && <Descobrir aoVer={(n) => { setNome(n); setModo('ver'); }} />}
       {modo === 'tocar' && <MinhaSequencia inicial={acordes} noBpm={Number(bpm) > 0 ? limitarBpm(Number(bpm)) : undefined} noCompasso={compasso === '3/4' || compasso === '6/8' ? compasso : undefined} noCada={cada === '2' ? cada : undefined}
-        semParte={fora === 'bateria' || fora === 'baixo' || fora === 'acordes' ? fora : null} />}
+        semParte={fora === 'bateria' || fora === 'baixo' || fora === 'acordes' ? fora : null} noJeito={JEITOS.find((j) => j === jeito)} />}
     </Tela>
   );
 }
