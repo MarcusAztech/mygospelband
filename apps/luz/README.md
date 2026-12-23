@@ -15,11 +15,26 @@ node apps/luz/dist/mgb-luz.mjs controlador 192.168.0.70   # controlador do MyGos
 node apps/luz/dist/mgb-luz.mjs iniciar             # mostra o endereço e a senha da página
 ```
 
+As luzes também se cadastram pela página, sem o terminal. Sem `entrar`, o `iniciar` abre do mesmo jeito, só com a luz geral: dá para cadastrar e testar tudo antes.
+
 O arquivo `dist/mgb-luz.mjs` funciona sozinho: dá para copiar só ele para o computador da igreja.
+
+## Cadastrar as luzes pela página
+
+Na página de quem opera, toque em "Cadastrar as luzes":
+
+1. Escolha o aparelho: um genérico, um de marca pela busca ou os canais pelo manual.
+2. Escolha o modo que está no visor do aparelho e diga quantas iguais existem. A página acha canais livres e mostra o endereço, e as chavinhas, de cada uma.
+3. Diga o IP do conversor Art-Net, ou toque em "Procurar conversores na rede".
+4. Salve e teste as cores. Se saírem trocadas, troque o modo ou monte pelo manual.
+
+O mapa no fim da página mostra que canais de cada universo estão em uso. Mudar o canal de uma luz leva junto o lugar dela na foto e a mira do moving. Enquanto o programa estiver aberto, cadastre só pela página: o que o terminal mudar ele não vê, e pode apagar.
+
+Os modelos de marca vêm da [Open Fixture Library](https://open-fixture-library.org) (licença MIT, ver o [ADR 0009](../../docs/adr/0009-modelos-de-luz-da-open-fixture-library.md)). Para atualizar a lista, veja o começo de `ferramentas/converter-ofl.mjs`.
 
 ## Refletor DMX
 
-Precisa de um conversor de rede para DMX que aceite Art-Net. No refletor, escolha o modo de canais e o canal inicial (endereço DMX) e veja no manual o que cada canal faz. No cadastro vai uma letra para cada canal, na ordem: `d` dimmer, `r` vermelho, `g` verde, `b` azul, `w` branco e `-` para qualquer outro (estrobo, programa, cor pronta). Os canais com `-` ficam sempre em zero, para o estrobo do aparelho nunca disparar. Ao cadastrar, o refletor acende vermelho, verde e azul para conferir.
+Precisa de um conversor de rede para DMX que aceite Art-Net. No refletor, escolha o modo de canais e o canal inicial (endereço DMX) e veja no manual o que cada canal faz. No cadastro vai uma letra para cada canal, na ordem: `d` dimmer, `r` vermelho, `g` verde, `b` azul, `w` branco, `a` âmbar, `u` ultravioleta, `c`, `m` e `y` para os filtros ciano, magenta e amarelo, e `-` para qualquer outro (estrobo, programa, cor pronta). Um canal que só serve em parte leva a faixa: `d(8-134)`. Os canais com `-` ficam sempre em zero, para o estrobo do aparelho nunca disparar. Ao cadastrar, o refletor acende vermelho, verde e azul para conferir.
 
 O Art-Net não confirma a chegada: "recebendo" na página quer dizer só que o computador está enviando. Só um programa deve mandar luz para o mesmo universo: feche o QLC+ ou a mesa antes de usar este.
 
@@ -37,11 +52,11 @@ A foto fica em `palco.jpg`, na pasta de configuração deste computador, e não 
 
 ## Controlador do MyGospelBand
 
-Ainda não existe a placa, só o simulado. Ela conta que luzes tem em `GET /mgb/luz` e recebe a luz por Art-Net, então ninguém digita canal. O formato está no [ADR 0006](../../docs/adr/0006-controlador-de-luz-por-art-net.md) e em `src/controlador.ts`.
+Ainda não existe a placa, só o simulado. O que ela precisa fazer está em [docs/hardware-luz.md](../../docs/hardware-luz.md). Ela conta que luzes tem em `GET /mgb/luz` e recebe a luz por Art-Net, então ninguém digita canal. O formato está no [ADR 0006](../../docs/adr/0006-controlador-de-luz-por-art-net.md) e em `src/controlador.ts`.
 
 ## Moving head
 
-No cadastro, `p` é o giro, `t` a inclinação, `P` e `T` o ajuste fino de cada um. Um número entre colchetes deixa o canal sempre nesse valor, para o que o aparelho precisa para acender, como o obturador aberto: `refletor 192.168.0.60 20 pPtT[255]drgb--`. Veja o valor no manual e nunca use um que ligue o estrobo. Sem vermelho, verde e azul, o moving acende só em branco: o disco de cores muda de modelo para modelo e ainda não é usado.
+No cadastro, `p` é o giro, `t` a inclinação, `P` e `T` o ajuste fino de cada um. Um número entre colchetes deixa o canal sempre nesse valor, para o que o aparelho precisa para acender, como o obturador aberto: `refletor 192.168.0.60 20 pPtT[255]drgb--`. Veja o valor no manual e nunca use um que ligue o estrobo. O disco de cores (`C`) só funciona escolhendo o modelo na página, porque a lista de cores vem com ele: o programa usa a mais parecida com a da cena. Pelo terminal, moving sem vermelho, verde e azul acende só em branco.
 
 Na página da foto, toque em "Mirar" e guarde dois pontos, um no palco e um no alto. Nas partes com movimento, ele anda devagar entre os dois, e em nenhum outro lugar. Nas outras, fica no palco. Sem pontos guardados, fica parado no meio do curso.
 
