@@ -9,7 +9,7 @@ import { acessoARede } from './rede.js';
 
 const FUNCAO = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' } as const;
 
-export type RecusaDaRede = 'sem_acesso' | 'indisponivel' | 'nao_encontrado' | 'passou' | 'ja_convidou' | 'muitos' | 'nao_e_sua_vez' | 'mudou' | 'fechado' | 'espere';
+export type RecusaDaRede = 'sem_acesso' | 'indisponivel' | 'nao_encontrado' | 'passou' | 'ja_convidou' | 'muitos' | 'nao_e_sua_vez' | 'mudou' | 'fechado' | 'espere' | 'cedo' | 'prazo' | 'ja_avaliou';
 type Feito = { id: string; avisar: string };
 
 /** O contexto de RLS da igreja vale só daqui até o fim da transação; nulo volta para "sem igreja". */
@@ -110,6 +110,16 @@ export async function mandarMensagem(tx: Transacao, usuarioId: string, convite: 
   if (convite.situacao === 'aberto' && convite.sentido === 'enviado' && !antes!.dela && antes!.minhas >= MAX_MENSAGENS_SEM_RESPOSTA) return 'espere';
   await tx.insert(redeMensagens).values({ conviteId: convite.id, autorId: usuarioId, texto });
   return { avisar: !antes!.recente };
+}
+
+type Resultado = RecusaDaRede | 'ok';
+export async function avaliar(tx: Transacao, conviteId: string, nota: number, texto: string): Promise<Resultado> {
+  const { rows: [r] } = await tx.execute<{ r: Resultado }>(sql`select mgb_rede_avaliar(${conviteId}, ${nota}::int, ${texto}) as r`);
+  return r!.r;
+}
+export async function responderAvaliacao(tx: Transacao, conviteId: string, texto: string): Promise<Resultado> {
+  const { rows: [r] } = await tx.execute<{ r: Resultado }>(sql`select mgb_rede_responder_avaliacao(${conviteId}, ${texto}) as r`);
+  return r!.r;
 }
 
 /** Bloquear também encerra os convites que ainda iam acontecer entre os dois. */

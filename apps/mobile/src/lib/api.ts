@@ -42,7 +42,7 @@ import { Cheguei, DefinirPresenca } from '@mgb/contratos';
 import { MeuPlano, PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlanoIgreja } from '@mgb/contratos';
 import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
 import {
-  type BuscarMusicos, Cidade, ConviteAberto, ConviteRede, type CriarConviteRede, type DenunciarNaRede, ListaBloqueados, ListaCidades, ListaConvitesRede, ListaDenunciasRede,
+  AvaliacoesDaPessoa, type AvaliarNaRede, type BuscarMusicos, Cidade, ConviteAberto, ConviteRede, type CriarConviteRede, type DenunciarNaRede, ListaBloqueados, ListaCidades, ListaConvitesRede, ListaDenunciasRede,
   ListaMusicosPerto, MensagemRede, MinhaRede, type Posicao, type ResponderConviteRede, type SalvarPerfilRede,
 } from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
@@ -712,6 +712,9 @@ export const api = {
   conviteDaRede: (token: string, id: string) => pedir(`/v1/rede/convites/${id}`, ConviteAberto, { token }),
   responderNaRede: (token: string, id: string, corpo: ResponderConviteRede) => pedir(`/v1/rede/convites/${id}/resposta`, ConviteRede, { metodo: 'POST', corpo, token }),
   escreverNoConvite: (token: string, id: string, texto: string) => pedir(`/v1/rede/convites/${id}/mensagens`, z.object({ mensagens: z.array(MensagemRede) }), { metodo: 'POST', corpo: { texto }, token }),
+  avaliarNaRede: (token: string, id: string, corpo: AvaliarNaRede) => pedir(`/v1/rede/convites/${id}/avaliacao`, ConviteRede, { metodo: 'POST', corpo, token }),
+  responderAvaliacaoNaRede: (token: string, id: string, texto: string) => pedir(`/v1/rede/convites/${id}/avaliacao/resposta`, ConviteRede, { metodo: 'POST', corpo: { texto }, token }),
+  avaliacoesNaRede: (token: string, usuarioId: string) => pedir(`/v1/rede/pessoas/${usuarioId}/avaliacoes`, AvaliacoesDaPessoa, { token }),
   bloqueadosNaRede: (token: string) => pedir('/v1/rede/bloqueios', ListaBloqueados, { token }),
   bloquearNaRede: (token: string, usuarioId: string, bloqueado: boolean) => pedir('/v1/rede/bloqueios', z.null(), { metodo: 'PUT', corpo: { usuarioId, bloqueado }, token }),
   denunciarNaRede: (token: string, corpo: DenunciarNaRede) => pedir('/v1/rede/denuncias', z.null(), { metodo: 'POST', corpo, token }),

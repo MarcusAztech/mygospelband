@@ -715,6 +715,13 @@
       "when": 1798042748453,
       "tag": "0101_rede_de_musicos",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798043242871,
+      "tag": "0102_rede_avaliacoes",
+      "breakpoints": true
     }
   ]
 }

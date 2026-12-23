@@ -112,13 +112,14 @@ O conteúdo das aulas fica no repositório ([ADR 0002](adr/0002-conteudo-das-aul
 
 ## Rede de músicos
 
-Liga pessoas de igrejas diferentes ([ADR 0009](adr/0009-rede-de-musicos.md)). O que um estranho vê sai só das funções `mgb_rede_*`, nunca da tabela.
+Liga pessoas de igrejas diferentes ([ADR 0010](adr/0010-rede-de-musicos.md)). O que um estranho vê sai só das funções `mgb_rede_*`, nunca da tabela.
 
 | Tabela | O que guarda | Quem enxerga |
 |---|---|---|
 | `rede_perfis` | O que a pessoa toca, cidade, lugar arredondado (uns 2 km), raio, cachê mínimo, WhatsApp | Própria pessoa; a busca devolve só o que é público |
 | `rede_convites` | Convite para tocar: data, local, valor, situação e de quem é a vez; `escala_id` liga à escala da igreja | As duas pessoas |
 | `rede_mensagens` | A conversa de cada convite | As duas pessoas |
+| `rede_avaliacoes` | Nota, texto e resposta de cada lado depois de tocar | Fechada; as funções mostram quando os dois avaliaram ou depois de 14 dias. Média para todos a partir de 3 pessoas; texto para as partes e para quem lidera uma igreja |
 | `rede_bloqueios` | Quem bloqueou quem | Quem bloqueou |
 | `rede_denuncias` | Denúncia com cópia do perfil e da conversa | Fechada; os revisores decidem |
 | `rede_suspensos` | Contas tiradas da rede por um revisor | Fechada |

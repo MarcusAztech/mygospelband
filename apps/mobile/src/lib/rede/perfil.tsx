@@ -8,6 +8,7 @@ import { Acao, Aviso, EscolherVarios, Fila, Rotulo } from '../musicas/campos-mus
 import { Declaracao } from '../musicas/comunidade';
 import { FUNCAO_DO_INSTRUMENTO, INSTRUMENTOS } from '../ministerio/cores';
 import { Pilulas } from '../pilulas';
+import { MinhasAvaliacoes } from './avaliacao';
 import { EscolherCidade } from './cidade';
 
 export const OPCOES_INSTRUMENTO = INSTRUMENTOS.map((i) => ({ valor: i, rotulo: FUNCAO_DO_INSTRUMENTO[i] }));
@@ -100,6 +101,7 @@ export function MeuPerfilNaRede({ token, minha }: { token: string; minha: MinhaR
         <Botao titulo="Salvar" onPress={mandar} carregando={salvar.isPending} />
         {salvar.isSuccess && !erro && <Texto forte>{salvar.data.perfil?.visivel ? '✓ Salvo. Você já aparece na busca.' : '✓ Salvo. Você não aparece na busca.'}</Texto>}
       </Cartao>
+      <MinhasAvaliacoes token={token} />
       <Bloqueados token={token} />
     </>
   );
