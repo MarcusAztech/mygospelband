@@ -135,6 +135,35 @@ describe.skipIf(!temBanco)('treino do dia', () => {
     expect((await doDia(lider)).minutosFeitos).toBe(0);
   });
 
+  it('a música que ainda escapa passa na frente da firme', async () => {
+    const lider = await entrar('lider-ordem');
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Ordem ${rodada}` })).json().id;
+    const eu = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens[0].id;
+    const criar = async (titulo: string) => {
+      const { id } = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo, origemDeclarada: 'teste' })).json();
+      const v = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${id}/versoes`, { nome: 'Do culto', tom: 'G', bpm: 80, compasso: '4/4' })).json().versoes[0].id;
+      return { musicaId: id as string, versaoId: v as string };
+    };
+    const [firme, fraca] = [await criar('Firme'), await criar('Fraca')];
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 5 * 86_400_000).toISOString() })).json().id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/cultos/${culto}/repertorio`, { itens: [firme, fraca] });
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: eu, funcao: 'Baixo' });
+    await pedir(lider, 'PUT', '/meta-pratica', { minutos: 30 });
+    const treinar = async ({ musicaId }: { musicaId: string }, nota: number, dias: number) => {
+      await pedir(lider, 'POST', `/igrejas/${igreja}/musicas/${musicaId}/treinos`, { instrumento: 'baixo', inteira: true, nota, bpm: 80 });
+      await dono.query(`update treinos_musica set criado_em = now() - make_interval(days => $2) where musica_id = $1 and criado_em > now() - interval '1 hour'`, [musicaId, dias]);
+    };
+    // A nota que vale é a última, não a melhor nem a primeira.
+    await treinar(firme, 40, 9);
+    await treinar(firme, 95, 6);
+    await treinar(fraca, 100, 8);
+    await treinar(fraca, 60, 1);
+    // Aqueles minutos também são de outro dia: os de hoje encheriam a meta.
+    await dono.query('update praticas set dia = $2 where usuario_id = (select id from usuarios where email = $1)', [email('lider-ordem'), somarDias(hoje, -1)]);
+    const musicas = (await doDia(lider)).itens.filter((i) => i.tipo === 'musica' && !i.feito).map((i) => [i.titulo, i.motivo]);
+    expect(musicas).toEqual([['Fraca', 'Você está na escala em 5 dias. Da última vez, nota 60.'], ['Firme', 'Você está na escala em 5 dias. Esta já está firme: é só manter.']]);
+  });
+
   it('na véspera, convida quem está na escala a passar o repertório inteiro', async () => {
     const lider = await entrar('lider-vespera');
     const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Véspera ${rodada}` })).json().id;

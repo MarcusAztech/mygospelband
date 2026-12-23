@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conquistas, diaLocal, montarDia, proximaRevisao, sequencia, somarDias, type DadosDoDia } from '../src/conteudo/dia.js';
+import { conquistas, diaLocal, montarDia, ordemDasMusicas, proximaRevisao, sequencia, somarDias, type DadosDoDia } from '../src/conteudo/dia.js';
 
 const HOJE = '2026-12-22';
 
@@ -94,7 +94,28 @@ describe('plano do dia', () => {
   });
   describe('aula que a música do culto pede', () => {
     const pede = (...ids: string[]) => ({ ...musica, aulas: ids.map((aulaId) => ({ aulaId, motivo: 'Esta música tem Bm.' })) });
-    it('passa na frente da próxima da trilha, uma de cada vez, dizendo a música e o dia', () => {
+    it('a ordem das músicas: nunca treinada, a que ainda escapa e só então a firme', () => {
+    const m = (id: string, ultima: { nota: number; dias: number } | null) => ({ id, ultima });
+    const ordem = (dias: number, ...ms: ReturnType<typeof m>[]) => ordemDasMusicas(ms, dias).map((x) => x.id);
+    expect(ordem(5, m('firme', { nota: 95, dias: 9 }), m('fraca', { nota: 60, dias: 1 }), m('nova', null))).toEqual(['nova', 'fraca', 'firme']);
+    // Entre as que escapam, a mais esquecida, para todas terem vez; no empate, a mais fraca.
+    expect(ordem(5, m('ontem', { nota: 50, dias: 1 }), m('b', { nota: 80, dias: 3 }), m('c', { nota: 65, dias: 3 }))).toEqual(['c', 'b', 'ontem']);
+  });
+  it('música firme descansa três dias, menos na véspera e no dia do culto', () => {
+    const firme = { ultima: { nota: 90, dias: 2 } };
+    expect(ordemDasMusicas([firme], 5)).toEqual([]);
+    expect(ordemDasMusicas([{ ultima: { nota: 90, dias: 3 } }], 5)).toHaveLength(1);
+    expect(ordemDasMusicas([firme], 1)).toEqual([firme]);
+    // A de hoje fica: é ela que aparece como feita.
+    expect(ordemDasMusicas([{ ultima: { nota: 100, dias: 0 } }], 5)).toHaveLength(1);
+  });
+  it('o motivo diz como a música está', () => {
+    const motivo = (ultima: { nota: number; dias: number } | null) => montarDia({ ...base, musicas: [{ ...musica, diasAteOCulto: 2, ultima }] })[0]!.motivo;
+    expect(motivo(null)).toBe('Você está na escala em 2 dias e ainda não treinou esta.');
+    expect(motivo({ nota: 62, dias: 1 })).toBe('Você está na escala em 2 dias. Da última vez, nota 62.');
+    expect(motivo({ nota: 95, dias: 4 })).toBe('Você está na escala em 2 dias. Esta já está firme: é só manter.');
+  });
+  it('passa na frente da próxima da trilha, uma de cada vez, dizendo a música e o dia', () => {
       const d = montarDia({ ...base, meta: 30, musicas: [pede('baixo-1-2', 'baixo-2-1')] });
       expect(resumo(d).slice(0, 3)).toEqual([['aula', 'baixo-1-2', false], ['musica', 'm', false], ['aula', 'baixo-1-1', false]]);
       expect(d[0]!.motivo).toBe(`Para "${musica.titulo}", no culto em ${musica.diasAteOCulto} dias. Esta música tem Bm.`);

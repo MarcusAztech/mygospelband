@@ -1,4 +1,4 @@
-import { NOTA_PARA_CONCLUIR, type Conquista, type InstrumentoEnsino, type ItemDoDia } from '@mgb/contratos';
+import { NOTA_FIRME, NOTA_PARA_CONCLUIR, type Conquista, type InstrumentoEnsino, type ItemDoDia } from '@mgb/contratos';
 
 /** Regras do treino do dia, sem banco: sequência, revisão espaçada, plano e conquistas. Dias são "AAAA-MM-DD". */
 
@@ -49,9 +49,12 @@ type ResumoTrilha = {
   modulos: { id: string; aulas: { id: string; titulo: string; minutos: number }[] }[];
 };
 type ProgressoDia = { aulaId: string; concluida: boolean; tentativas: number; melhorNota: number; revisarEm: string | null };
+type UltimoTreino = { nota: number; dias: number };
 export type MusicaDoDia = {
   igrejaId: string; cultoId: string; musicaId: string; titulo: string; instrumento: InstrumentoEnsino;
   diasAteOCulto: number; treinadaHoje: boolean; nota?: number | null;
+  /** O último treino dela antes de hoje, ou nulo se nunca treinou. */
+  ultima?: UltimoTreino | null;
   /** Aulas do que esta música pede e a pessoa ainda não concluiu. */
   aulas?: { aulaId: string; motivo: string }[];
 };
@@ -81,6 +84,20 @@ export interface DadosDoDia {
   indicadas?: { aulaId: string; motivo: string }[];
 }
 
+/** Música firme não precisa de treino todo dia; na véspera, sim. */
+const DESCANSO_DA_FIRME = 3;
+const VESPERA = 1;
+
+/** Nunca treinada, depois a que ainda escapa, depois a firme; em cada grupo, a mais esquecida primeiro. Firme treinada há pouco fica de fora. */
+export function ordemDasMusicas<T extends { ultima: UltimoTreino | null }>(musicas: T[], diasAteOCulto: number): T[] {
+  const grupo = ({ ultima }: T) => (!ultima ? 0 : ultima.nota < NOTA_FIRME ? 1 : 2);
+  return musicas.filter((m) => grupo(m) < 2 || diasAteOCulto <= VESPERA || m.ultima!.dias === 0 || m.ultima!.dias >= DESCANSO_DA_FIRME)
+    .sort((a, b) => grupo(a) - grupo(b) || (b.ultima?.dias ?? 0) - (a.ultima?.dias ?? 0) || (a.ultima?.nota ?? 0) - (b.ultima?.nota ?? 0));
+}
+
+const comoEsta = (ultima: UltimoTreino | null | undefined) => (ultima === undefined ? '.' : ultima === null ? ' e ainda não treinou esta.'
+  : ultima.nota < NOTA_FIRME ? `. Da última vez, nota ${ultima.nota}.` : '. Esta já está firme: é só manter.');
+
 const quandoEOCulto = (dias: number) => (dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`);
 
 /**
@@ -108,7 +125,7 @@ export function montarDia(d: DadosDoDia): ItemDoDia[] {
   };
   const itemMusica = (m: MusicaDoDia): ItemDoDia => ({
     tipo: 'musica', igrejaId: m.igrejaId, cultoId: m.cultoId, musicaId: m.musicaId, titulo: m.titulo, instrumento: m.instrumento,
-    minutos: MINUTOS_MUSICA, motivo: `Você está na escala ${quandoEOCulto(m.diasAteOCulto)}.`, feito: m.treinadaHoje, nota: m.nota ?? null,
+    minutos: MINUTOS_MUSICA, motivo: `Você está na escala ${quandoEOCulto(m.diasAteOCulto)}${m.treinadaHoje ? '.' : comoEsta(m.ultima)}`, feito: m.treinadaHoje, nota: m.nota ?? null,
   });
 
   // Aula que saiu do conteúdo não aparece mais.

@@ -610,6 +610,8 @@ export const EnviarResultado = z.object({
 });
 export type EnviarResultado = z.infer<typeof EnviarResultado>;
 export const NOTA_PARA_CONCLUIR = 70;
+/** Daqui para cima, a música está na mão: o app para de insistir nela. */
+export const NOTA_FIRME = 90;
 
 /** Meta de prática por dia, em minutos. */
 export const MetaPratica = z.object({ minutos: z.number().int().min(10).max(30) });
