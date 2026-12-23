@@ -7,7 +7,7 @@ import { medidaDoExercicio } from './compasso';
 import { marcasDaLevada } from './maos-da-levada';
 import { desenhoDasTeclas } from './desenho-das-teclas';
 import { dedosDaMao } from './dedo-da-nota';
-import { fraseDosDedos } from './dedos-do-acorde';
+import { dedosNasTeclas, fraseDosDedos } from './dedos-do-acorde';
 
 /* A aula, ou a trilha, numa página de impressão, em HTML puro. Sem React, para poder testar. */
 
@@ -33,7 +33,7 @@ const p = (texto: string, classe = '') => `<p${classe && ` class="${classe}"`}>$
 const emFila = (notas: number[]) => notas.map(nomeNaAula).join(' · ');
 const doAcorde = (a: { nome: string; notas: number[] }) => {
   const dedos = fraseDosDedos(a.notas);
-  return `<div class="acorde">${p(`${a.nome}: ${emFila(a.notas)}`, 'notas')}${desenhoDasTeclas(a.notas)}${dedos ? p(dedos, 'suave') : ''}</div>`;
+  return `<div class="acorde">${p(`${a.nome}: ${emFila(a.notas)}`, 'notas')}${desenhoDasTeclas(a.notas, dedosNasTeclas(a.notas))}${dedos ? p(dedos, 'suave') : ''}</div>`;
 };
 const semRepetir = <T extends { nome: string }>(acordes: T[]) => acordes.filter((a, i) => acordes.findIndex((b) => b.nome === a.nome) === i);
 

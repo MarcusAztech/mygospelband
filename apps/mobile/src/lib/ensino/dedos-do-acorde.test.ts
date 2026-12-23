@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { fraseDosDedos } from './dedos-do-acorde';
+import { dedosNasTeclas, fraseDosDedos } from './dedos-do-acorde';
 
 const DIREITA = 'na mão direita';
 
@@ -27,4 +27,11 @@ it('fora disso, melhor não dizer', () => {
   // Dsus4 com o Lá embaixo: o dedo do meio depende do acorde que vem depois.
   expect(fraseDosDedos([57, 62, 67])).toBeNull();
   for (const notas of [[60], [60, 64], [60, 76, 90], [48, 60], [60, 61, 62, 63, 64]]) expect(fraseDosDedos(notas)).toBeNull();
+});
+
+it('diz o dedo de cada tecla, na ordem em que vierem', () => {
+  expect(dedosNasTeclas([67, 60, 64])).toEqual({ 60: 1, 64: 3, 67: 5 });
+  // O mindinho aparece nas duas mãos.
+  expect(dedosNasTeclas([48, 60, 64, 67])).toEqual({ 48: 5, 60: 1, 64: 3, 67: 5 });
+  expect(dedosNasTeclas([60, 64])).toBeNull();
 });

@@ -22,6 +22,11 @@ describe('desenhoDasTeclas', () => {
     expect(desenhoDasTeclas([48, 50])).toMatch(/text-anchor="end"[^>]*>Dó central/);
     expect(desenhoDasTeclas([60, 64])).toMatch(/text-anchor="start"[^>]*>Dó central/);
   });
+  it('com os dedos, o número vai dentro da bolinha', () => {
+    const svg = desenhoDasTeclas([62, 66, 69], { 62: 1, 66: 3, 69: 5 });
+    expect([...svg.matchAll(/class="dedo"[^>]*>(\d)</g)].map((m) => m[1])).toEqual(['1', '3', '5']);
+    expect(desenhoDasTeclas([62])).not.toContain('class="dedo"');
+  });
   it('nota repetida na sequência é marcada uma vez só', () => {
     expect(conta(desenhoDasTeclas([60, 62, 60]), 'class="nota"')).toBe(2);
   });

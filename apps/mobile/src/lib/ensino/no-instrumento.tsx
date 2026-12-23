@@ -7,9 +7,10 @@ import { Aviso } from '../musicas/campos-musica';
 import { NoViolao } from '../musicas/ver-acorde';
 import { Pilulas } from '../pilulas';
 import { atrasoDoSom } from './atraso-do-som';
-import { type Momento, momentosDe, quadrosDaAula, type Quadro } from './aula-no-instrumento';
+import { type Momento, momentosDe, paraTocar, quadrosDaAula, soaJunto, type Quadro } from './aula-no-instrumento';
 import { nomeNaAula, notaDaCorda } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
+import { dedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
 import { Instrumento3D } from './em-3d/instrumento-3d';
 import { poseDasNotas } from './em-3d/pose';
 import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
@@ -38,31 +39,37 @@ export function NoInstrumento({ exercicios }: { exercicios: Exercicio[] }) {
   const quadro = quadros[qual];
   if (!quadro) return null;
 
-  const ouvir = () => {
-    calar.current = tocarBatida(quadro.sons, parar);
+  const ouvir = (devagar: boolean) => {
+    const { sons, momentos } = paraTocar(quadro, devagar);
+    calar.current = tocarBatida(sons, parar);
     setSemSom(!calar.current);
     if (!calar.current) return;
     setTocando(true);
     const comeco = ANTES_DA_BATIDA * 1000 + atrasoDoSom();
-    luzes.current = momentosDe(quadro).map((m) => setTimeout(() => setAgora(m), comeco + m.em * 1000));
+    luzes.current = momentos.map((m) => setTimeout(() => setAgora(m), comeco + m.em * 1000));
     setSoou((n) => n + 1);
   };
   return (
     <Cartao titulo="No instrumento">
       {quadros.length > 1 && <Pilulas opcoes={quadros.map((q, i) => ({ valor: String(i), rotulo: q.rotulo }))} valor={String(qual)} aoEscolher={(i) => { parar(); setSoou(0); setQual(Number(i)); }} />}
       <Desenhado key={qual} quadro={quadro} agora={agora} soou={soou} />
-      <Botao secundario titulo={tocando ? 'Parar' : 'Ouvir como soa'} onPress={tocando ? parar : ouvir} />
+      <Botao secundario titulo={tocando ? 'Parar' : 'Ouvir como soa'} onPress={tocando ? parar : () => ouvir(false)} />
+      {/* O acorde soa todo junto: devagar não mostraria nada a mais. */}
+      {!tocando && momentosDe(quadro).length > 1 && <Botao secundario titulo="Ouvir devagar" onPress={() => ouvir(true)} />}
       {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
     </Cartao>
   );
 }
 
-function Desenhado({ quadro: { desenho: d }, agora, soou }: { quadro: Quadro; agora: Momento | null; soou: number }) {
+function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | null; soou: number }) {
+  const d = quadro.desenho;
   if (d.tipo === 'teclas') {
+    const dedos = soaJunto(quadro) ? dedosNasTeclas(d.notas) : null;
     return (
       <>
-        <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" />
+        <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" dedos={dedos} />
         <Texto suave>{`${[...new Set(d.notas.map(nomeNaAula))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
+        {dedos && <Texto suave>{NUMERO_NA_TECLA}</Texto>}
       </>
     );
   }

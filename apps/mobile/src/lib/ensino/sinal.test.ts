@@ -28,6 +28,8 @@ describe('estado da nota no teclado e no braço', () => {
     expect(rotuloNoDesenho('Sol', 'pedida', 67, undefined, 'a mão está aqui')).toBe('Sol, a mão está aqui');
     expect(rotuloNoDesenho('Sol', 'certa', 67, undefined, 'a mão está aqui')).toBe('Sol, certa');
     expect(rotuloNoDesenho('Lá', null, 69, undefined, 'a mão está aqui')).toBe('Lá');
+    expect(rotuloNoDesenho('Sol', 'pedida', 67, undefined, undefined, 5)).toBe('Sol, tocar agora, dedo 5');
+    expect(rotuloNoDesenho('Sol', 'certa', 67, undefined, undefined, 5)).toBe('Sol, certa');
   });
 });
 

@@ -12,6 +12,7 @@ import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { compassoSeguinte } from './compassos-do-exercicio';
+import { dedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
 import type { ToqueNoTempo } from './desenho-do-tempo';
 import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
 import { marcasDaLevada } from './maos-da-levada';
@@ -201,9 +202,10 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       })()}
       {teclado && (() => {
         const atual = acordeEm(ex.acordes, andando ? passo / m.passosPorTempo : 0);
-        return <Tecladinho notas={ex.acordes.flatMap((a) => a.notas)} alvo={atual.notas} acertadas={[]} errada={null}
+        return <Tecladinho notas={ex.acordes.flatMap((a) => a.notas)} alvo={atual.notas} acertadas={[]} errada={null} dedos={dedosNasTeclas(atual.notas)}
           aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={(nota) => registrar({ t: performance.now(), nota, solta: true })} />;
       })()}
+      {teclado && ex.acordes.some((a) => dedosNasTeclas(a.notas)) && <Text style={estilos.passo}>{NUMERO_NA_TECLA}</Text>}
 
       {bateria ? (
         <>

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota } from './avaliacao';
+import type { DedosNasTeclas } from './dedos-do-acorde';
 import { peloTeclado } from './pelo-teclado';
 import { estadoDaNota, rotuloNoDesenho, SINAL_NOTA } from './sinal';
 import { ehPreta, type Fileira, fileirasDe } from './teclas';
@@ -24,7 +25,7 @@ function nomeDaOitava(de: number) {
 }
 
 /** `notas`: todas as do exercício, para as teclas não mudarem de lugar no meio. */
-export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota, tonica, acesa }: {
+export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota, tonica, acesa, dedos }: {
   notas: number[]; alvo: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void; aoSoltar: (nota: number) => void;
   nome?: (nota: number) => string;
@@ -32,6 +33,8 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
   tonica?: number;
   /** O que as teclas de `alvo` são para o leitor de tela, quando não são para tocar agora. */
   acesa?: string;
+  /** O número do dedo, no lugar do sinal, nas teclas de `alvo`. */
+  dedos?: DedosNasTeclas | null;
 }) {
   const presas = useRef(new Set<number>());
   const tocar = (n: number) => { presas.current.add(n); aoTocar(n); };
@@ -52,10 +55,10 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
     const { fundo, texto } = pintura(estado, preta);
     return (
       // Eventos de ponteiro direto na tecla: o Pressable perde toques muito rápidos, comuns em teclado.
-      <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloNoDesenho(`${nome(n)}${n === 60 ? ' central' : ''}`, estado, n, tonica, acesa)}
+      <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloNoDesenho(`${nome(n)}${n === 60 ? ' central' : ''}`, estado, n, tonica, acesa, dedos?.[n])}
         onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
         style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: fundo }]}>
-        {estado && <Text style={[estilos.sinal, { color: texto }]}>{n % 12 === tonica ? '■' : SINAL_NOTA[estado]}</Text>}
+        {estado && <Text style={[estilos.sinal, { color: texto }]}>{n % 12 === tonica ? '■' : (estado === 'pedida' && dedos?.[n]) || SINAL_NOTA[estado]}</Text>}
         {!preta && (n % 12 === 0 || estado) && (
           <Text style={[estilos.rotulo, { color: texto }]}>{nome(n)}</Text>
         )}
