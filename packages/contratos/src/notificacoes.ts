@@ -12,7 +12,7 @@ export const NOMES_CATEGORIA_PUSH: Record<CategoriaPush, { nome: string; exemplo
   lideranca: { nome: 'Liderança', exemplo: 'quem não pode ir, quem saiu, pedidos para entrar e denúncias' },
   conversa: { nome: 'Conversas e recados', exemplo: 'mensagens na conversa do ministério e recados da liderança' },
   estudo: { nome: 'Estudo', exemplo: 'lembrete de praticar e aulas indicadas' },
-  rede: { nome: 'Rede de músicos', exemplo: 'convite para tocar, resposta, valor proposto e mensagem do convite' },
+  rede: { nome: 'Rede de músicos', exemplo: 'convite para tocar, vaga por perto, resposta, valor proposto e mensagem do convite' },
 };
 
 const PREFIXOS: [string, CategoriaPush][] = [

@@ -13,12 +13,13 @@ import { Pilulas } from '@/lib/pilulas';
 import { BuscarNaRede } from '@/lib/rede/buscar';
 import { ConvitesDaRede } from '@/lib/rede/convites';
 import { MeuPerfilNaRede } from '@/lib/rede/perfil';
+import { VagasDaRede } from '@/lib/rede/vagas';
 import { useSessao } from '@/lib/sessao';
 import { cores } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
-const ABAS = [{ valor: 'buscar', rotulo: 'Buscar' }, { valor: 'convites', rotulo: 'Convites' }, { valor: 'perfil', rotulo: 'Meu perfil' }] as const;
+const ABAS = [{ valor: 'buscar', rotulo: 'Músicos' }, { valor: 'vagas', rotulo: 'Vagas' }, { valor: 'convites', rotulo: 'Convites' }, { valor: 'perfil', rotulo: 'Meu perfil' }] as const;
 type Aba = (typeof ABAS)[number]['valor'];
 
 /** Rede de músicos: achar quem toca por perto, convidar com cachê ou voluntário e aparecer para outras igrejas. Só para maiores de 18. */
@@ -56,9 +57,13 @@ export default function TelaRede() {
       {acesso === 'liberado' && !(doEncontro && cultos.isPending) && (
         <>
           <Pilulas opcoes={[...ABAS]} valor={aba} aoEscolher={setAba} />
-          {aba === 'buscar' && doEncontro && !culto && <Aviso>Não achei esse encontro. O convite vai pedir a data e o local.</Aviso>}
+          {(aba === 'buscar' || aba === 'vagas') && doEncontro && !culto && <Aviso>Não achei esse encontro. O app vai pedir a data e o local.</Aviso>}
           {aba === 'buscar' && (
             <BuscarNaRede token={token!} perfil={minha.data!.perfil} encontro={culto ? { culto, igrejaId: params.igrejaId! } : null}
+              instrumentoPedido={INSTRUMENTOS.find((i) => i === params.instrumento) ?? null} />
+          )}
+          {aba === 'vagas' && (
+            <VagasDaRede token={token!} perfil={minha.data!.perfil} encontro={culto ? { culto, igrejaId: params.igrejaId! } : null}
               instrumentoPedido={INSTRUMENTOS.find((i) => i === params.instrumento) ?? null} />
           )}
           {aba === 'convites' && <ConvitesDaRede token={token!} />}

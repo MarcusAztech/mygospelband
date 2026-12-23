@@ -1,43 +1,94 @@
-import { type ConviteRede, type CriarConviteRede, fraseDoValor, MAX_CONVITES_ABERTOS, MAX_MENSAGENS_SEM_RESPOSTA, type ResponderConviteRede } from '@mgb/contratos';
-import { and, eq, gt, or, sql } from 'drizzle-orm';
+import { type AbrirVaga, type ConviteRede, type CriarConviteRede, fraseDoValor, MAX_CONVITES_ABERTOS, MAX_VAGAS_ABERTAS, MAX_MENSAGENS_SEM_RESPOSTA, type ResponderConviteRede } from '@mgb/contratos';
+import { and, count, eq, gt, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
+import { cidadePorId } from '../conteudo/cidades.js';
 import type { Transacao } from '../db/cliente.js';
-import { cultos, escalas, igrejas, redeBloqueios, redeConvites, redeMensagens } from '../db/esquema/index.js';
+import { cultos, escalas, igrejas, redeBloqueios, redeConvites, redeMensagens, redeVagas } from '../db/esquema/index.js';
 import { dataPorExtenso } from './avisos.js';
 import type { Push } from './push.js';
 import { acessoARede } from './rede.js';
 
 const FUNCAO = { teclado: 'Teclado', voz: 'Voz', violao: 'Violão', guitarra: 'Guitarra', baixo: 'Baixo', bateria: 'Bateria', outro: 'Outro' } as const;
 
-export type RecusaDaRede = 'sem_acesso' | 'indisponivel' | 'nao_encontrado' | 'passou' | 'ja_convidou' | 'muitos' | 'nao_e_sua_vez' | 'mudou' | 'fechado' | 'espere' | 'cedo' | 'prazo' | 'ja_avaliou';
-type Feito = { id: string; avisar: string };
+export type RecusaDaRede = 'sem_acesso' | 'indisponivel' | 'nao_encontrado' | 'passou' | 'ja_convidou' | 'muitos' | 'nao_e_sua_vez' | 'mudou' | 'fechado' | 'espere' | 'cedo' | 'prazo' | 'ja_avaliou' | 'sem_perfil' | 'vaga_fechada' | 'ja_se_ofereceu' | 'muitas_vagas' | 'cidade_invalida';
+/** `dispensados`: quem também tinha se oferecido para a vaga que acabou de ser preenchida. */
+type Feito = { id: string; avisar: string; dispensados?: AvisoDaRede[] };
 
 /** O contexto de RLS da igreja vale só daqui até o fim da transação; nulo volta para "sem igreja". */
 const entrarNaIgreja = (tx: Transacao, igrejaId: string | null) => tx.execute(sql`select set_config('app.igreja_id', ${igrejaId ?? ''}, true)`);
 
-/** Com `culto`, a transação já está no contexto da igreja e a rota conferiu a liderança. */
-export async function convidar(tx: Transacao, usuarioId: string, b: CriarConviteRede): Promise<Feito | RecusaDaRede> {
-  if (await acessoARede(tx) !== 'liberado') return 'sem_acesso';
-  let quando = new Date(b.quando ?? 0);
-  let local = b.local ?? '';
-  let igrejaNome: string | null = null;
+/** Do encontro, se houver; senão, do que a pessoa escreveu. */
+async function quandoEOnde(tx: Transacao, b: Pick<CriarConviteRede, 'culto' | 'quando' | 'local'>): Promise<{ quando: Date; local: string; igrejaNome: string | null } | RecusaDaRede> {
+  const r = { quando: new Date(b.quando ?? 0), local: b.local ?? '', igrejaNome: null as string | null };
   if (b.culto) {
     const [c] = await tx.select({ data: cultos.data, local: cultos.local, igreja: igrejas.nome }).from(cultos)
       .innerJoin(igrejas, eq(igrejas.id, cultos.igrejaId)).where(eq(cultos.id, b.culto.cultoId));
     if (!c) return 'nao_encontrado';
-    quando = c.data;
-    local = local || c.local || c.igreja;
-    igrejaNome = c.igreja;
+    Object.assign(r, { quando: c.data, local: r.local || c.local || c.igreja, igrejaNome: c.igreja });
   }
-  if (quando <= new Date()) return 'passou';
+  return r.quando <= new Date() ? 'passou' : r;
+}
+
+/** Abre a vaga e diz quem avisar por perto. Com `culto`, vale o mesmo que em `convidar`. */
+export async function abrirVaga(tx: Transacao, usuarioId: string, b: AbrirVaga): Promise<{ id: string; avisar: string[] } | RecusaDaRede> {
+  if (await acessoARede(tx) !== 'liberado') return 'sem_acesso';
+  const cidade = cidadePorId(b.cidadeId);
+  if (!cidade) return 'cidade_invalida';
+  const onde = await quandoEOnde(tx, b);
+  if (typeof onde === 'string') return onde;
+  if (await cheioDeVagas(tx, usuarioId)) return 'muitas_vagas';
+  const [v] = await tx.insert(redeVagas).values({
+    autorId: usuarioId, igrejaId: b.culto?.igrejaId ?? null, cultoId: b.culto?.cultoId ?? null, ...onde, instrumento: b.instrumento,
+    cidadeId: cidade.id, lat: cidade.lat, lon: cidade.lon, detalhes: b.detalhes ?? '', valorCentavos: b.valorCentavos,
+    pedeVeiculo: b.pedeVeiculo ?? false, pedeInstrumento: b.pedeInstrumento ?? false,
+  }).returning({ id: redeVagas.id });
+  const { rows: [r] } = await tx.execute<{ quem: string[] }>(sql`select mgb_rede_vaga_para_quem(${v!.id})::text[] as quem`);
+  return { id: v!.id, avisar: r!.quem };
+}
+
+async function cheioDeVagas(tx: Transacao, usuarioId: string): Promise<boolean> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`rede:${usuarioId}`}))`);
+  const [n] = await tx.select({ n: count() }).from(redeVagas).where(and(eq(redeVagas.autorId, usuarioId), eq(redeVagas.situacao, 'aberta'), gt(redeVagas.quando, new Date())));
+  return n!.n >= MAX_VAGAS_ABERTAS;
+}
+
+/** Fechar dispensa quem esperava resposta; abrir de novo só vale antes da data. */
+export async function mudarVaga(tx: Transacao, usuarioId: string, id: string, aberta: boolean): Promise<AvisoDaRede[] | RecusaDaRede> {
+  const [v] = await tx.select().from(redeVagas).where(and(eq(redeVagas.id, id), eq(redeVagas.autorId, usuarioId)));
+  if (!v) return 'nao_encontrado';
+  if (!aberta) return fecharVaga(tx, id, null);
+  if (await acessoARede(tx) !== 'liberado') return 'sem_acesso';
+  if (v.quando <= new Date()) return 'passou';
+  if (v.situacao === 'aberta') return [];
+  if (await cheioDeVagas(tx, usuarioId)) return 'muitas_vagas';
+  await tx.update(redeVagas).set({ situacao: 'aberta' }).where(eq(redeVagas.id, id));
+  return [];
+}
+
+const fecharVaga = async (tx: Transacao, vagaId: string, conviteId: string | null) => paraAvisos(
+  (await tx.execute<{ convite_id: string; para_id: string }>(sql`select * from mgb_rede_vaga_fechar(${vagaId}::uuid, ${conviteId}::uuid)`)).rows);
+
+export async function oferecer(tx: Transacao, vagaId: string, valorCentavos: number | null, texto: string): Promise<Feito | RecusaDaRede> {
+  const { rows: [r] } = await tx.execute<{ resultado: RecusaDaRede | 'ok'; convite_id: string; avisar: string }>(
+    sql`select * from mgb_rede_oferecer(${vagaId}::uuid, ${valorCentavos}::int, ${texto})`);
+  return r!.resultado === 'ok' ? { id: r!.convite_id, avisar: r!.avisar } : r!.resultado;
+}
+
+/** Com `culto`, a transação já está no contexto da igreja e a rota conferiu a liderança. */
+export async function convidar(tx: Transacao, usuarioId: string, b: CriarConviteRede): Promise<Feito | RecusaDaRede> {
+  if (await acessoARede(tx) !== 'liberado') return 'sem_acesso';
+  const onde = await quandoEOnde(tx, b);
+  if (typeof onde === 'string') return onde;
+  const { quando, local, igrejaNome } = onde;
   // Um por vez, para dois toques não virarem dois convites nem passarem do limite.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`rede:${usuarioId}`}))`);
   const { rows: [ok] } = await tx.execute<{ ok: boolean }>(sql`select mgb_rede_convidavel(${b.paraId}) as ok`);
   if (!ok?.ok) return 'indisponivel';
-  const meus = await tx.select({ paraId: redeConvites.paraId, quando: redeConvites.quando, situacao: redeConvites.situacao }).from(redeConvites)
+  const meus = await tx.select({ paraId: redeConvites.paraId, quando: redeConvites.quando, situacao: redeConvites.situacao, vagaId: redeConvites.vagaId }).from(redeConvites)
     .where(and(eq(redeConvites.deId, usuarioId), or(eq(redeConvites.situacao, 'aberto'), eq(redeConvites.situacao, 'aceito')), gt(redeConvites.quando, new Date())));
   if (meus.some((c) => c.paraId === b.paraId && c.quando.getTime() === quando.getTime())) return 'ja_convidou';
-  if (meus.filter((c) => c.situacao === 'aberto').length >= MAX_CONVITES_ABERTOS) return 'muitos';
+  // Quem se ofereceu para uma vaga minha não conta: não fui eu que chamei.
+  if (meus.filter((c) => c.situacao === 'aberto' && !c.vagaId).length >= MAX_CONVITES_ABERTOS) return 'muitos';
   const [novo] = await tx.insert(redeConvites).values({
     deId: usuarioId, paraId: b.paraId, vezDe: b.paraId, igrejaId: b.culto?.igrejaId ?? null, igrejaNome, cultoId: b.culto?.cultoId ?? null,
     instrumento: b.instrumento, quando, local, detalhes: b.detalhes ?? '', valorCentavos: b.valorCentavos,
@@ -56,8 +107,11 @@ async function sairDaEscala(tx: Transacao, c: typeof redeConvites.$inferSelect) 
 }
 
 export async function responder(tx: Transacao, usuarioId: string, id: string, b: ResponderConviteRede): Promise<Feito | RecusaDaRede> {
+  // A vaga primeiro e o convite depois, sempre nessa ordem: dois aceites ao mesmo tempo esperam um pelo outro.
+  const vaga = b.acao === 'aceitar' ? (await tx.execute<{ s: string | null }>(sql`select mgb_rede_vaga_travar(${id}) as s`)).rows[0]?.s : null;
   const c = await travar(tx, id);
   if (!c) return 'nao_encontrado';
+  if (vaga === 'fechada' && c.situacao === 'aberto') return 'vaga_fechada';
   if (c.quando <= new Date()) return 'passou';
   const feito = { id, avisar: c.deId === usuarioId ? c.paraId : c.deId };
   const fechar = (situacao: string, motivo?: string) => tx.update(redeConvites)
@@ -94,7 +148,7 @@ export async function responder(tx: Transacao, usuarioId: string, id: string, b:
     await entrarNaIgreja(tx, null);
     await tx.update(redeConvites).set({ escalaId: e!.id }).where(eq(redeConvites.id, id));
   }
-  return feito;
+  return c.vagaId ? { ...feito, dispensados: await fecharVaga(tx, c.vagaId, id) } : feito;
 }
 
 /** Devolve se vale avisar no celular: uma vez a cada 2 minutos de conversa. */
@@ -106,8 +160,8 @@ export async function mandarMensagem(tx: Transacao, usuarioId: string, convite: 
     count(*) filter (where autor_id = ${usuarioId})::int as minhas, coalesce(bool_or(autor_id <> ${usuarioId}), false) as dela,
     coalesce(bool_or(autor_id = ${usuarioId} and criado_em > now() - interval '2 minutes'), false) as recente
     from rede_mensagens where convite_id = ${convite.id}`);
-  // Quem recebeu e ainda não respondeu não pode ser bombardeado.
-  if (convite.situacao === 'aberto' && convite.sentido === 'enviado' && !antes!.dela && antes!.minhas >= MAX_MENSAGENS_SEM_RESPOSTA) return 'espere';
+  // Quem ainda não respondeu não pode ser bombardeado por quem começou: quem convidou ou, numa vaga, quem se ofereceu.
+  if (convite.situacao === 'aberto' && convite.sentido === (convite.vagaId ? 'recebido' : 'enviado') && !antes!.dela && antes!.minhas >= MAX_MENSAGENS_SEM_RESPOSTA) return 'espere';
   await tx.insert(redeMensagens).values({ conviteId: convite.id, autorId: usuarioId, texto });
   return { avisar: !antes!.recente };
 }
@@ -157,4 +211,4 @@ export function avisarDaRede(app: Pick<FastifyInstance, 'log'>, push: Push | und
   }
 }
 
-export const resumoDoConvite = (c: ConviteRede) => `${FUNCAO[c.instrumento]} · ${dataPorExtenso(c.quando)} · ${fraseDoValor(c.valorCentavos)}`;
+export const resumoDoConvite = (c: Pick<ConviteRede, 'instrumento' | 'quando' | 'valorCentavos'>) => `${FUNCAO[c.instrumento]} · ${dataPorExtenso(c.quando)} · ${fraseDoValor(c.valorCentavos)}`;

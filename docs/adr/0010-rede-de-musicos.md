@@ -28,10 +28,13 @@ O Marcus pediu uma rede de músicos com busca por perto e cachê: a igreja acha 
   pessoa e sem edição. Uma só lê a da outra quando as duas avaliaram ou o prazo acabou, para ninguém devolver nota. A
   média aparece a partir de 3 pessoas diferentes e, de cada uma, vale a última nota. De quem convida por uma igreja, a
   nota é da igreja. Os textos ficam entre as partes e quem lidera alguma igreja. Suspender alguém tira as avaliações dele.
+- **Vaga aberta** (migração 0103). Quem precisa de músico publica instrumento, data, cidade e valor; o app avisa até 40
+  pessoas por perto que tocam aquilo, topam ir e aceitam o valor. Quem se oferece ganha um convite comum, com a vez de
+  quem abriu, então conversa, contraproposta, escala, bloqueio e avaliação são os mesmos. Aceitar um fecha a vaga e
+  dispensa os outros. O endereço só aparece para quem se oferece. Até 5 vagas abertas por pessoa.
 
 ## Consequências
 
 - Idade e perfil são declarados: o app não confere documento nem antecedentes, e os termos dizem isso.
 - No aplicativo nativo a busca é só pela cidade, para não pedir permissão de localização por enquanto.
 - Excluir a conta apaga as avaliações que a pessoa escreveu e as que recebeu, então a média dos outros pode mudar.
-- Falta o pedido aberto ("preciso de um baterista domingo").

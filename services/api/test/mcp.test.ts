@@ -161,6 +161,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'rede_avaliacoes_ver',
       'rede_convites_ver',
       'rede_musicos_buscar',
+      'rede_vagas_ver',
       'repertorios_listar',
       'retrospectiva_ver',
       'revisao_rapida_ver',

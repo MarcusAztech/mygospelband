@@ -10,18 +10,18 @@ import { FUNCAO_DO_INSTRUMENTO } from '../ministerio/cores';
 import { Aviso } from '../musicas/campos-musica';
 import { cores, espaco, fontes } from '../tema';
 import { TicoDiz } from '../tico';
-import { proximosNaRede, situacaoDoConvite } from './dados';
+import { proximosNaRede, quemChamou, situacaoDoConvite } from './dados';
 
 const useConvites = (token: string) => useQuery({ queryKey: ['rede', 'convites', token], queryFn: () => api.convitesDaRede(token) });
 
-function LinhaConvite({ c }: { c: ConviteRede }) {
+export function LinhaConvite({ c }: { c: ConviteRede }) {
   const router = useRouter();
   const s = situacaoDoConvite(c);
   return (
     <Pressable accessibilityRole="link" style={estilos.linha} onPress={() => router.push(`/rede/convite/${c.id}`)}>
       <Avatar nome={c.outro.nome} pixel={c.outro.avatar} tamanho={40} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Texto forte>{c.sentido === 'recebido' ? `${c.outro.nome} chamou você` : `Você chamou ${c.outro.nome}`}</Texto>
+        <Texto forte>{quemChamou(c)}</Texto>
         <Texto suave>{`${FUNCAO_DO_INSTRUMENTO[c.instrumento]} · ${dataBonita(c.quando)} · ${fraseDoValor(c.valorCentavos)}`}</Texto>
         <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>
       </View>

@@ -722,6 +722,13 @@
       "when": 1798043242871,
       "tag": "0102_rede_avaliacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1798043917665,
+      "tag": "0103_rede_vagas",
+      "breakpoints": true
     }
   ]
 }
