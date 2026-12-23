@@ -1,4 +1,4 @@
-import { descreverAniversario, detalheDoEncontro, encontrosSemCulto, quandoFazAniversario, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
+import { descreverAniversario, detalheDoEncontro, encontrosSemCulto, fraseDoMarco, quandoFazAniversario, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -300,21 +300,32 @@ const estilos = StyleSheet.create({
   textoMini: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
 });
 
-/** Quem do ministério faz aniversário nos próximos 30 dias (some quando não há ninguém). */
+/** Quem do ministério faz aniversário ou completa ano(s) de ministério nos próximos 30 dias (some quando não há ninguém). */
 function AniversariosDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId: string; ministerioId: string; token: string }) {
   const q = useQuery({
     queryKey: ['aniversariantes', igrejaId, ministerioId], queryFn: () => api.aniversariantes(token, igrejaId, 30, ministerioId), enabled: !!token,
   });
+  const marcos = useQuery({ queryKey: ['marcos-ministerio', igrejaId, 30], queryFn: () => api.marcosMinisterio(token, igrejaId, 30), enabled: !!token });
   const itens = q.data?.itens ?? [];
-  if (itens.length === 0) return null;
+  const daqui = (marcos.data?.itens ?? []).filter((m) => m.ministerioId === ministerioId);
+  if (itens.length === 0 && daqui.length === 0) return null;
   return (
-    <Cartao titulo="🎂 Aniversários que vêm aí">
+    <Cartao titulo="🎂 Datas que vêm aí na equipe">
       {itens.map((a) => (
         <View key={a.usuarioId} style={estilos.linha}>
           <Avatar nome={a.nome} pixel={a.avatar} tamanho={32} />
           <View style={{ flex: 1 }}>
             <Texto forte>{a.nome}</Texto>
-            <Texto suave>{`${quandoFazAniversario(a.emDias)} · ${descreverAniversario(a.aniversario)}`}</Texto>
+            <Texto suave>{`Aniversário: ${quandoFazAniversario(a.emDias).toLowerCase()} · ${descreverAniversario(a.aniversario)}`}</Texto>
+          </View>
+        </View>
+      ))}
+      {daqui.map((m) => (
+        <View key={`marco-${m.usuarioId}`} style={estilos.linha}>
+          <Avatar nome={m.nome} pixel={m.avatar} tamanho={32} />
+          <View style={{ flex: 1 }}>
+            <Texto forte>{m.nome}</Texto>
+            <Texto suave>{`🎉 ${fraseDoMarco(m)}`}</Texto>
           </View>
         </View>
       ))}
