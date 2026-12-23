@@ -783,7 +783,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
     }
     const agora = new Date();
-    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
       const ministerios = await listarMinisterios(tx);
       const cuidado = [];
       for (const m of ministerios) for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, ...p });
@@ -793,6 +793,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return {
         cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)), ministerios, cuidado, lixeira, pausas: pausasDaSemana(todasPausas, agora),
         aniversarios: aniversariosDaSemana(await listarAniversariantes(tx, igrejaId, agora, 6)),
+        denuncias: (await listarDenuncias(tx)).length,
       };
     });
     const pendencias = pendenciasDaEscala(cultos, agora, 7, new Map(ministerios.map((m) => [m.id, m.vagas ?? []])));
@@ -803,6 +804,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       lixeira,
       pausas,
       aniversarios,
+      denunciasEsperando: denuncias,
     });
   });
 

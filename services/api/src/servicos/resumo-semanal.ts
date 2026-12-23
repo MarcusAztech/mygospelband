@@ -1,4 +1,5 @@
 import { listarLixeira, listarLixeiraMinisterios, lixeiraVencendo } from './lixeira.js';
+import { listarDenuncias } from './conversa.js';
 import { encontrosSemCulto, fraseDaChegada, fraseDoMarco, nomeDoEncontro, nomeDoMes, aniversariosDaSemana, pausasDaSemana, pendenciasDaEscala, type Culto, type Vaga } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { contarSugestoesEsperando } from './sugestoes-musica.js';
@@ -71,7 +72,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[]; lixeira?: string[]; pausas?: string[]; aniversarios?: string[] } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[]; lixeira?: string[]; pausas?: string[]; aniversarios?: string[]; denuncias?: number } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -92,6 +93,9 @@ export function mensagemDoResumo(
   }
   if (extras.pedidosEntrar) {
     linhas.push('', `${extras.pedidosEntrar === 1 ? '1 pessoa pediu' : `${extras.pedidosEntrar} pessoas pediram`} para entrar num ministério (no app, na aba Ministério → Querem entrar).`);
+  }
+  if (extras.denuncias) {
+    linhas.push('', `${extras.denuncias === 1 ? '1 mensagem denunciada na conversa espera' : `${extras.denuncias} mensagens denunciadas na conversa esperam`} a sua decisão (no app, no Hoje → Mensagens denunciadas).`);
   }
   if (extras.cuidado?.length) {
     linhas.push('', 'Cuidar da equipe:');
@@ -168,7 +172,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar, lixeira, pausas, aniversarios } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar, lixeira, pausas, aniversarios, denuncias } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
@@ -211,11 +215,12 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
           notas: (await notasDoPeriodo(tx, new Date(agora.getTime() - 7 * DIA), agora)).filter((n) => n.responderam > 0),
           cuidado: cuidado.slice(0, 10),
           pedidosEntrar: (await listarPedidos(tx, d.usuario_id)).length,
+          denuncias: (await listarDenuncias(tx)).length,
         };
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios, denuncias }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);

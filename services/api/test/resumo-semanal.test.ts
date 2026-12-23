@@ -155,6 +155,12 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).toContain('Para celebrar nesta semana:\n• Ana completa 2 anos de Banda da noite amanhã.');
   });
 
+  it('lembra as mensagens denunciadas que esperam decisão', () => {
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], new Date('2027-01-11T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [], { denuncias: 2 });
+    expect(m.texto).toContain('2 mensagens denunciadas na conversa esperam a sua decisão');
+  });
+
   it('uma vez por mês, lista as funções sem reserva', () => {
     const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
       [], new Date('2027-01-04T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [],
