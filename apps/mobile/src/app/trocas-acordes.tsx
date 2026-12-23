@@ -18,6 +18,7 @@ import { brilho, cromaDe, OuvinteAtaques, reconhecerAcorde, volume } from '@/lib
 import { audio, clique, tocarNota } from '@/lib/ensino/som';
 import { SeguirDepoisDaPratica } from '@/lib/ensino/pratica-livre';
 import { criarContador, fraseDoPar, fraseDoResultado } from '@/lib/ensino/trocas';
+import { lerPares } from '@/lib/ensino/trocas-ouvidas';
 import { AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { O_QUE_E_O_NUMERO } from '@/lib/musicas/desenho-acorde';
@@ -34,9 +35,12 @@ import { BotaoVoltar } from '@/lib/voltar';
 export default function TelaTrocas() {
   const router = useRouter();
   const { token } = useSessao();
-  const { musicaId, cultoId } = useLocalSearchParams<{ musicaId?: string; cultoId?: string }>();
+  const { musicaId, cultoId, pares: escritos } = useLocalSearchParams<{ musicaId?: string; cultoId?: string; /** Os da gravação que a pessoa pôs para ouvir. */ pares?: string }>();
   const [par, setPar] = useState<ParDeAcordes | null>(null);
-  const pares = useQuery({ queryKey: ['trocas', token, musicaId, cultoId], queryFn: () => api.trocasDeAcordes(token!, { musicaId, cultoId }), enabled: !!token });
+  const daGravacao = useMemo(() => lerPares(escritos), [escritos]);
+  const pares = useQuery({ queryKey: ['trocas', token, musicaId, cultoId], queryFn: () => api.trocasDeAcordes(token!, { musicaId, cultoId }), enabled: !!token && !daGravacao.length });
+  const itens = daGravacao.length ? daGravacao : pares.data?.itens;
+  const doPar = (q: ParDeAcordes) => (daGravacao.length ? 'Da gravação que você ouviu' : fraseDoPar(q));
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Troca de acordes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
@@ -46,22 +50,22 @@ export default function TelaTrocas() {
           <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
-      {!!token && pares.isPending && <ActivityIndicator />}
+      {!!token && !itens && pares.isPending && <ActivityIndicator />}
       {pares.isError && !pares.data && (
         <>
           <Aviso>{`Não consegui carregar os acordes. ${pares.error.message}`}</Aviso>
           <Botao titulo="Tentar de novo" onPress={() => pares.refetch()} />
         </>
       )}
-      {pares.data && !par && (
+      {!!token && itens && !par && (
         <>
           <TicoDiz humor="sorrindo">{`Um minuto, dois acordes. Conte as trocas limpas. A meta é ${META_DE_TROCAS}.`}</TicoDiz>
           <Cartao titulo="Escolha o par">
-            {pares.data.itens.map((p) => (
-              <Pressable key={`${p.de.nome}-${p.para.nome}`} accessibilityRole="button" accessibilityLabel={`${p.de.nome} e ${p.para.nome}. ${fraseDoPar(p)}`}
+            {itens.map((p) => (
+              <Pressable key={`${p.de.nome}-${p.para.nome}`} accessibilityRole="button" accessibilityLabel={`${p.de.nome} e ${p.para.nome}. ${doPar(p)}`}
                 onPress={() => setPar(p)} style={({ pressed }) => [estilos.par, pressed && { opacity: 0.7 }]}>
                 <Text style={estilos.nomes}>{`${p.de.nome} ⇄ ${p.para.nome}`}</Text>
-                <View style={{ flex: 1 }}><Texto suave>{fraseDoPar(p)}</Texto></View>
+                <View style={{ flex: 1 }}><Texto suave>{doPar(p)}</Texto></View>
                 <Text style={estilos.seta}>›</Text>
               </Pressable>
             ))}
