@@ -110,7 +110,7 @@ export type LinhaLetra =
   /** Cada palavra não se quebra no meio; pode ter mais de um acorde. */
   | { tipo: 'verso'; palavras: Trecho[][] };
 
-function ehLinhaDeAcordes(linha: string): boolean {
+export function ehLinhaDeAcordes(linha: string): boolean {
   const partes = linha.trim().split(/\s+/);
   return partes.some(ehAcorde) && partes.every((p) => ehAcorde(p) || SINAL.test(p));
 }
@@ -204,6 +204,22 @@ export function transporAcorde(acorde: string, semitons: number, tomDeChegada: s
   const fecha = abre && acorde.endsWith(')') ? ')' : '';
   const resto = fecha && !baixo && tipo!.endsWith(')') && !tipo!.includes('(') ? tipo!.slice(0, -1) : tipo;
   return `${abre}${mover(raiz!)}${resto}${baixo ? `/${mover(baixo)}` : ''}${fecha}`;
+}
+
+/** Move os acordes de um trecho da cifra, nos dois jeitos de escrever. O acorde continua em cima da mesma sílaba. */
+export function transporTexto(texto: string, semitons: number): string {
+  // Sem mudança, o texto fica igual ao que a pessoa escreveu, inclusive Bb no lugar de A#.
+  if (!semitons) return texto;
+  return texto.split('\n').map((linha) => {
+    if (!ehLinhaDeAcordes(linha)) return linha.replace(/\[([^\]]+)\]/g, (tudo, dentro: string) => (ehAcorde(dentro.trim()) ? `[${transporAcorde(dentro.trim(), semitons, null)}]` : tudo));
+    let nova = '';
+    for (const m of linha.matchAll(/\S+/g)) {
+      const falta = m.index - nova.length;
+      // O acorde de antes cresceu e chegou neste: um espaço basta.
+      nova += ' '.repeat(Math.max(nova ? 1 : 0, falta)) + transporAcorde(m[0], semitons, null);
+    }
+    return nova;
+  }).join('\n');
 }
 
 /** Acordes de cada parte da cifra, na ordem e com as repetições, no tom em que ela foi escrita. Antes da primeira "[Parte]", o nome é nulo. */
