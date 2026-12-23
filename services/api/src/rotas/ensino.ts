@@ -1,4 +1,4 @@
-import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -15,6 +15,7 @@ import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
 import { evolucaoDosTreinos, registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { diaLocal } from '../conteudo/dia.js';
+import { diaDePratica } from '../servicos/dia-de-pratica.js';
 import { mesDePratica } from '../servicos/mes-de-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { rodadaDeFrases } from '../servicos/frases.js';
@@ -161,6 +162,15 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     const hoje = diaLocal(new Date());
     return mesDePratica(logado.banco, req.usuarioId!, req.query.mes ?? hoje.slice(0, 7), hoje);
   });
+
+  logado.get('/praticas/dia', {
+    schema: {
+      summary: 'O que pratiquei num dia',
+      description: 'Aulas, músicas e treinos rápidos do dia, na ordem em que fiz, com a nota e os minutos. Só eu vejo.',
+      tags: ['ensino'], operationId: 'verDiaDePratica', security: seguranca,
+      querystring: z.object({ dia: z.iso.date() }), response: { 200: DiaDePratica, 400: Erro, 401: Erro },
+    },
+  }, async (req) => diaDePratica(logado.banco, req.usuarioId!, req.query.dia));
 
   logado.put('/meta-pratica', {
     schema: {

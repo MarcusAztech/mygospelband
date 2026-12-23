@@ -28,7 +28,7 @@ export const RAPIDOS = {
   aquecer: { icone: '🔥', nome: 'Aquecer a voz', explica: 'Dois minutos antes de cantar, na sua extensão.', rota: '/aquecer' },
 } as const satisfies Record<PraticaLivre, { icone: string; nome: string; explica: string; rota: string }>;
 
-const NIVEL: Record<NivelOuvido, string> = { 1: 'fácil', 2: 'normal', 3: 'difícil' };
+export const NIVEL: Record<NivelOuvido, string> = { 1: 'fácil', 2: 'normal', 3: 'difícil' };
 
 function quando(dia: string, hoje: string): string {
   const dias = Math.round((Date.parse(hoje) - Date.parse(dia)) / 86_400_000);

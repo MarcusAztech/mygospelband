@@ -23,7 +23,7 @@ describe('cópia para usar sem internet', () => {
   });
 
   it('guarda o que a pessoa já praticou: o mês, as conquistas e a evolução', () => {
-    for (const c of ['/v1/praticas/mes?mes=2026-12', '/v1/conquistas', '/v1/praticas-livres/evolucao']) expect(guardavel(c)).toBe(true);
+    for (const c of ['/v1/praticas/mes?mes=2026-12', '/v1/praticas/dia?dia=2026-12-22', '/v1/conquistas', '/v1/praticas-livres/evolucao']) expect(guardavel(c)).toBe(true);
     for (const c of ['/v1/praticas', '/v1/praticas/mes?mes=2026-12&outro=1']) expect(guardavel(c)).toBe(false);
   });
 
