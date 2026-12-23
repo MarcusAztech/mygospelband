@@ -1,6 +1,6 @@
-import type { ParteMapa } from '@mgb/contratos';
+import type { ParteMapa, Repertorio } from '@mgb/contratos';
 import { expect, it } from 'vitest';
-import { arranjoOuNulo, mudarItem, porNoFim } from './arranjo';
+import { arranjoOuNulo, arranjosUsados, mudarItem, porNoFim } from './arranjo';
 
 const VERSAO: ParteMapa[] = [{ parte: 'Verso', vezes: 1, compassos: 8, noVideo: 12 }, { parte: 'Refrão', vezes: 2, compassos: 8, tocam: ['voz'], noVideo: 40 }];
 
@@ -22,4 +22,13 @@ it('trocar a versão tira o arranjo; mudar o tom não', () => {
   expect(mudarItem(item, { tom: 'A' })).toEqual({ ...item, tom: 'A' });
   expect(mudarItem(item, { versaoId: 'b', tom: 'A' })).toEqual({ versaoId: 'b', arranjo: null, tom: 'A' });
   expect(mudarItem(item, { versaoId: 'a', tom: 'D' }).arranjo).toBe(VERSAO);
+});
+
+it('mostra os arranjos já usados com a versão, o mais novo primeiro e sem repetir', () => {
+  const a = (vezes: number): ParteMapa[] => [{ parte: 'Refrão', vezes }];
+  const rep = (nome: string, data: string | null, arranjo: ParteMapa[] | undefined, versao = 'v') =>
+    ({ id: nome, nome, cultoId: data && nome, cultoData: data, itens: [{ musicaId: 'm', titulo: 'M', tom: null, ordem: 1, versao: { id: versao }, ...(arranjo ? { arranjo } : {}) }] }) as unknown as Repertorio;
+  const lista = [rep('Ceia', null, a(5)), rep('c1', '2026-12-01', a(2)), rep('c2', '2026-12-20', a(3)), rep('c3', '2026-12-10', a(2)), rep('c4', '2026-12-22', undefined), rep('c5', '2026-12-21', a(9), 'outra')];
+  expect(arranjosUsados(lista, 'v', VERSAO).map((u) => [u.arranjo[0]!.vezes, u.data ?? u.nome])).toEqual([[3, '2026-12-20'], [2, '2026-12-10'], [5, 'Ceia']]);
+  expect(arranjosUsados(lista, 'v', a(3), 1).map((u) => u.data)).toEqual(['2026-12-10']);
 });

@@ -91,6 +91,7 @@ export default function Ensaio() {
       {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}
       {culto?.repertorio.map((item, n) => (
         <Musica key={item.ordem} item={item} muda={muda(item)} emenda={textoDaEmenda(item, culto.repertorio[n + 1])}
+          aoAbrir={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })}
           aoTreinarPassagem={passagemDoCulto(culto.repertorio, item.ordem) ? () => router.push({ pathname: '/passagem/[id]', params: { id: culto.id, igrejaId, ordem: String(item.ordem) } }) : undefined}
           letra={letras.data?.itens.find((l) => l.versaoId === item.versao?.id && l.conteudo)} banda={banda} meus={meus}
           partituras={<AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />} tocando={tocando === item.ordem}
@@ -125,8 +126,8 @@ function bandaDaEscala(escala: ItemEscala[]): MembroDoMinisterio[] {
   return [...pessoas.values()];
 }
 
-function Musica({ item, muda, emenda, aoTreinarPassagem, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
-  item: ItemRepertorio; muda: string[]; emenda: string | null; aoTreinarPassagem?: () => void; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
+function Musica({ item, muda, emenda, aoTreinarPassagem, aoAbrir, letra, partituras, banda, meus, tocando, aoAlternar, preparo }: {
+  item: ItemRepertorio; muda: string[]; emenda: string | null; aoTreinarPassagem?: () => void; aoAbrir: () => void; letra: Letra | undefined; partituras: ReactNode; banda: MembroDoMinisterio[]; meus: QuemToca[]; tocando: boolean; aoAlternar: () => void; preparo: ReactNode;
 }) {
   const v = item.versao;
   const [luz, setLuz] = useState(false);
@@ -149,7 +150,12 @@ function Musica({ item, muda, emenda, aoTreinarPassagem, letra, partituras, band
       {v && <MapaEmFila mapa={v.mapa} meus={meus} video={videoDaVersao(v.links)} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
-      {avisoDaOrdem(letra?.foraDoArranjo) && <Texto suave>{avisoDaOrdem(letra?.foraDoArranjo)}</Texto>}
+      {avisoDaOrdem(letra?.foraDoArranjo) && (
+        <>
+          <Texto suave>{avisoDaOrdem(letra?.foraDoArranjo)}</Texto>
+          <Acao titulo="Abrir a música" rotulo={`Abrir ${item.titulo} para completar o mapa`} aoTocar={aoAbrir} />
+        </>
+      )}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}
       {letra && folha && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCapo} />}
       {letra && folha && <FolhaLetra letra={letra} tom={comCapo ? tomComCapo(tom, capo) : tom} />}

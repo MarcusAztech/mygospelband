@@ -1,18 +1,22 @@
 import { mapaEscrito, type ParteMapa } from '@mgb/contratos';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { api } from '../api';
 import { Campo } from '../campos';
 import { Texto } from '../componentes';
+import { dataBonita } from '../datas';
 import { cores, espaco, fontes } from '../tema';
-import { arranjoOuNulo, MAXIMO_DE_PARTES, porNoFim } from './arranjo';
+import { arranjoOuNulo, arranjosUsados, MAXIMO_DE_PARTES, porNoFim } from './arranjo';
 import { Acao, Fila, mover, PARTES, Redondo } from './campos-musica';
 import { aproveitar, lerMapaEscrito } from './mapa-da-cifra';
 
 /** Muda a ordem e as repetições das partes só neste repertório. Nulo = segue o mapa da versão. */
-export function Arranjo({ valor, daVersao, titulo, aoMudar }: { valor: ParteMapa[] | null; daVersao: ParteMapa[]; titulo: string; aoMudar: (a: ParteMapa[] | null) => void }) {
+export function Arranjo({ valor, daVersao, versaoId, titulo, igrejaId, token, aoMudar }: { valor: ParteMapa[] | null; daVersao: ParteMapa[]; versaoId: string; titulo: string; igrejaId: string; token: string; aoMudar: (a: ParteMapa[] | null) => void }) {
   const [aberto, setAberto] = useState(false);
   const [escrito, setEscrito] = useState<string | null>(null);
   const atual = valor ?? daVersao;
+  const outros = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId), enabled: aberto });
   const lido = lerMapaEscrito(escrito ?? '');
   const mudar = (novo: ParteMapa[]) => aoMudar(arranjoOuNulo(novo, daVersao));
   if (!aberto) {
@@ -25,9 +29,24 @@ export function Arranjo({ valor, daVersao, titulo, aoMudar }: { valor: ParteMapa
   }
   // As partes da música vêm primeiro; as outras continuam à mão.
   const opcoes = [...new Set([...daVersao.map((p) => p.parte), ...PARTES])];
+  const usados = arranjosUsados(outros.data?.itens ?? [], versaoId, atual);
   return (
     <View style={estilos.quadro}>
       <Texto suave>{`${atual.length === 0 ? 'Toque nas partes na ordem em que a banda vai tocar.' : 'Mude a ordem e as repetições.'} Vale só neste repertório. A versão da igreja não muda.`}</Texto>
+      {usados.length > 0 && (
+        <>
+          <Texto forte>Usado em outros repertórios</Texto>
+          {usados.map((u, n) => (
+            <View key={n} style={estilos.linha}>
+              <View style={{ flex: 1 }}>
+                <Texto>{mapaEscrito(u.arranjo)}</Texto>
+                <Texto suave>{u.data ? dataBonita(u.data) : `No repertório ${u.nome}`}</Texto>
+              </View>
+              <Acao titulo="Usar" rotulo={`Usar o arranjo ${mapaEscrito(u.arranjo)}`} aoTocar={() => { mudar(u.arranjo); setEscrito(null); }} />
+            </View>
+          ))}
+        </>
+      )}
       {atual.map((p, n) => (
         <View key={n} style={estilos.linha}>
           <Text style={estilos.parte}>{`${n + 1}. ${p.parte}`}</Text>
