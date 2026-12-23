@@ -29,6 +29,7 @@ const guitarra = (acordes: string, forma: FormaDaGuitarra, jeito: JeitoDaGuitarr
 const violao = (acordes: string, jeito: JeitoDoViolao, motivo: string, mais: { compasso?: CompassoBatida; capo?: 'sim' } = {}): FerramentaDaAula => ({
   titulo: 'Ver o violão em outros acordes', motivo, rota: { pathname: '/violao-nos-acordes', params: { acordes, jeito, ...mais } },
 });
+const musicaInteira = (partes: string, motivo: string): FerramentaDaAula => ({ titulo: 'Tocar a música inteira', motivo, rota: { pathname: '/bateria-na-musica', params: { partes } } });
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
   titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
@@ -80,6 +81,8 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'baixo-2-2': linha('C G Am F', 'oitava', 'A mesma forma em outros acordes, com a banda junto.'), 'baixo-4-3': linha('G C D G', 'passagem', 'Veja a nota que leva a cada acorde e troque os acordes pelos da sua música.'),
   'baixo-7-1': semVoce('baixo', 'Am F C G'), 'baixo-7-3': semVoce('baixo', 'Am F E'),
   'bateria-3-2': viradas('4/4', 'media', 'Do mesmo tamanho desta, para ouvir e tocar junto sem parar.'),
+  'bateria-3-3': musicaInteira('Verso~4|Refrão~4', 'Monte as partes da sua música e toque do começo ao fim.'),
+  'bateria-5-1': musicaInteira('Verso~8|Pré-refrão~4|Refrão~8', 'Veja a bateria encher e esvaziar de uma parte para a outra.'),
   'bateria-4-6': viradas('6/8', 'media', 'Do mesmo tamanho desta, para ouvir e tocar junto sem parar.'),
   'bateria-7-4': viradas('6/8', 'inteira', 'Para variar a chegada no refrão.'),
   'bateria-5-4': maos('duplo', 'Ganhe controle nas duas mãos para a virada sair limpa.'),

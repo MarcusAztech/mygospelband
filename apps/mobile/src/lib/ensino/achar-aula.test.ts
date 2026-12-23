@@ -57,6 +57,7 @@ describe('achar uma aula na Escola', () => {
     expect(rotas('power chord')).toEqual(['/guitarra-nos-acordes?forma=power']);
     expect(rotas('triade')).toEqual(['/guitarra-nos-acordes']);
     expect(rotas('capotraste')).toEqual(['/violao-nos-acordes']);
+    expect(rotas('estrutura')).toEqual(['/bateria-na-musica']);
     expect(rotas('virada')).toEqual(['/viradas']);
     expect(rotas('aranha')).toEqual(['/dedos']);
     expect(rotas('dicionário')).toEqual(['/dicionario']);

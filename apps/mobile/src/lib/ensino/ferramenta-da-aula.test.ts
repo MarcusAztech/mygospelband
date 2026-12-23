@@ -1,5 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
+import { lerPartes } from './bateria-na-musica';
 import { DE_CORDA, DE_TECLA } from './exercicios-de-dedo';
 import { ferramentaDaAula } from './ferramenta-da-aula';
 import { VIRADAS } from './viradas';
@@ -85,6 +86,12 @@ describe('as outras ferramentas', () => {
     expect(ferramentaDaAula({ id: 'violao-4-5', exercicios: [] })?.rota).toMatchObject({ params: { jeito: 'dedilhado' } });
   });
 
+  it('as aulas que vão da estrofe ao refrão levam à bateria na música', () => {
+    for (const id of ['bateria-3-3', 'bateria-5-1']) expect(ferramentaDaAula({ id, exercicios: [] })?.rota).toMatchObject({ pathname: '/bateria-na-musica' });
+    const partes = (ferramentaDaAula({ id: 'bateria-3-3', exercicios: [] })!.rota as unknown as { params: { partes: string } }).params.partes;
+    expect(lerPartes(partes).map((p) => p.nome)).toEqual(['Verso', 'Refrão']);
+  });
+
   it('a aula de virada leva às viradas do compasso dela', () => {
     expect(ferramentaDaAula({ id: 'bateria-3-2', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '4/4', tamanho: 'media' } });
     expect(ferramentaDaAula({ id: 'bateria-7-4', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '6/8', tamanho: 'inteira' } });
@@ -118,6 +125,7 @@ describe('as outras ferramentas', () => {
     for (let m = 1; m <= 7; m++) for (let a = 1; a <= 6; a++) {
       const rota = ferramentaDaAula({ id: `bateria-${m}-${a}`, exercicios: [] })?.rota as { pathname: string; params: Record<string, string> } | undefined;
       if (rota?.pathname === '/viradas') expect(VIRADAS.some((v) => v.compasso === rota.params.compasso && v.tamanho === rota.params.tamanho)).toBe(true);
+      else if (rota?.pathname === '/bateria-na-musica') expect(lerPartes(rota.params.partes).length).toBeGreaterThan(1);
       else if (rota) expect(ids).toContain(rota.params.exercicio);
     }
   });
