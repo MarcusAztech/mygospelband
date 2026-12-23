@@ -1,6 +1,6 @@
 import type { GrauDoTom } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { emSequencia, explicarGrau, falar, montarPerguntas } from './graus';
+import { acendem, emSequencia, explicarGrau, falar, montarPerguntas } from './graus';
 
 const grau = (numero: number, romano: string, acorde: string, papel: GrauDoTom['papel'] = 'repouso'): GrauDoTom => ({ numero, romano, acorde, papel, notas: [60, 64, 67] });
 const G = [grau(1, 'I', 'G'), grau(2, 'ii', 'Am', 'preparacao'), grau(3, 'iii', 'Bm'), grau(4, 'IV', 'C', 'preparacao'),
@@ -38,4 +38,10 @@ describe('graus no app', () => {
       expect(perguntas.filter((p) => p.pergunta.includes('qual acorde'))).toHaveLength(3);
     }
   });
+});
+
+it('quando cada acorde do caminho acende, junto com o som dele', () => {
+  const caminho = [{ acorde: 'G', notas: [55] }, { acorde: 'D', notas: [50] }];
+  expect(acendem(caminho)).toEqual([{ acorde: 'G', em: 0 }, { acorde: 'D', em: 1 }]);
+  expect(acendem(caminho).map((a) => a.em)).toEqual(emSequencia(caminho).map((s) => s.em));
 });

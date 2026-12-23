@@ -6,7 +6,9 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { emSequencia, explicarGrau, falar, montarPerguntas, PAPEIS } from '@/lib/ensino/graus';
+import { AcordeAndando } from '@/lib/ensino/acorde-andando';
+import { atrasoDoSom } from '@/lib/ensino/atraso-do-som';
+import { acendem, emSequencia, explicarGrau, falar, montarPerguntas, PAPEIS } from '@/lib/ensino/graus';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarAcordes } from '@/lib/ensino/som';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
@@ -17,7 +19,8 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 import { pressionado } from '@/lib/acessivel';
 
-type Tocar = (acordes: { notas: number[] }[]) => void;
+type Tocar = (acordes: { acorde: string; notas: number[] }[]) => void;
+type Onde = 'tom' | 'musicas';
 
 /** Acordes em graus: explorar um tom, ouvir caminhos, ver as músicas da igreja e praticar. */
 export default function TelaGraus() {
@@ -27,12 +30,20 @@ export default function TelaGraus() {
   const [tom, setTom] = useState('');
   const [semSom, setSemSom] = useState(false);
   const parar = useRef<(() => void) | null>(null);
-  useEffect(() => () => parar.current?.(), []);
-  const tocar = useCallback<Tocar>((acordes) => {
+  const luzes = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // O último acorde que soou, e em que cartão: o desenho dele fica ali.
+  const [soou, setSoou] = useState<Partial<Record<Onde, string>>>({});
+  useEffect(() => () => { parar.current?.(); luzes.current.forEach(clearTimeout); }, []);
+  const tocar = useCallback((onde: Onde): Tocar => (acordes) => {
     parar.current?.();
+    luzes.current.forEach(clearTimeout);
     parar.current = tocarAcordes(emSequencia(acordes));
     setSemSom(!parar.current);
+    // Sem som, o caminho inteiro não anda: fica o primeiro.
+    const passos = parar.current ? acendem(acordes) : acendem(acordes.slice(0, 1));
+    luzes.current = passos.map(({ acorde, em }) => setTimeout(() => setSoou((antes) => ({ ...antes, [onde]: acorde })), em * 1000 + (em ? atrasoDoSom() : 0)));
   }, []);
+  const trocarTom = (novo: string) => { luzes.current.forEach(clearTimeout); parar.current?.(); setSoou({}); setTom(novo); };
   const teoria = useQuery({
     queryKey: ['graus', token, tom, musicaId, cultoId], queryFn: () => api.graus(token!, tom || undefined, { musicaId, cultoId }), enabled: !!token, placeholderData: keepPreviousData,
   });
@@ -57,8 +68,8 @@ export default function TelaGraus() {
         <>
           <TicoDiz humor="sorrindo">O grau diz a distância até a casa. Quem pensa em graus troca de tom sem decorar tudo de novo.</TicoDiz>
           {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para ouvir os acordes.</Aviso>}
-          <CartaoTom key={teoria.data.tom} teoria={teoria.data} tocar={tocar} aoMudar={setTom} />
-          <CartaoMusicas musicas={teoria.data.musicas} tom={teoria.data.tom} tocar={tocar} />
+          <CartaoTom key={teoria.data.tom} teoria={teoria.data} tocar={tocar('tom')} soou={soou.tom} aoMudar={trocarTom} />
+          <CartaoMusicas musicas={teoria.data.musicas} tom={teoria.data.tom} tocar={tocar('musicas')} soou={soou.musicas} />
           <Pratica key={`pratica-${teoria.data.tom}`} tom={teoria.data.tom} graus={teoria.data.graus} />
         </>
       )}
@@ -68,7 +79,7 @@ export default function TelaGraus() {
 
 const COR_DO_PAPEL = { repouso: cores.certo, preparacao: cores.primaria, tensao: cores.alerta };
 
-function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, aoMudar }: { teoria: TeoriaEmGraus; tocar: Tocar; aoMudar: (tom: string) => void }) {
+function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, soou, aoMudar }: { teoria: TeoriaEmGraus; tocar: Tocar; soou?: string; aoMudar: (tom: string) => void }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(1);
   const atual = graus[aberto - 1]!;
@@ -90,6 +101,8 @@ function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, aoMudar }: { teori
         ))}
       </View>
       <View accessibilityLiveRegion="polite"><Texto forte>{explicarGrau(atual, tom)}</Texto></View>
+      {soou !== undefined && soou !== atual.acorde && <Texto forte>{`Agora: ${soou}`}</Texto>}
+      <AcordeAndando acorde={soou ?? atual.acorde} tocando={false} />
       <Texto>Caminhos que aparecem em muitas músicas:</Texto>
       {caminhos.map((c) => {
         const passos = c.map((n) => graus[n - 1]!);
@@ -111,7 +124,7 @@ function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, aoMudar }: { teori
   );
 }
 
-function CartaoMusicas({ musicas, tom, tocar }: { musicas: MusicaEmGraus[]; tom: string; tocar: Tocar }) {
+function CartaoMusicas({ musicas, tom, tocar, soou }: { musicas: MusicaEmGraus[]; tom: string; tocar: Tocar; soou?: string }) {
   const [qual, setQual] = useState(0);
   const musica = musicas[qual];
   if (!musica) {
@@ -154,6 +167,12 @@ function CartaoMusicas({ musicas, tom, tocar }: { musicas: MusicaEmGraus[]; tom:
           </View>
         </View>
       ))}
+      {soou !== undefined && (
+        <>
+          <Texto forte>{`Agora: ${soou}`}</Texto>
+          <AcordeAndando acorde={soou} tocando={false} />
+        </>
+      )}
       {temDeFora && <Texto suave>Borda tracejada: acorde de fora dos sete do tom. É comum e dá cor à música.</Texto>}
     </Cartao>
   );
