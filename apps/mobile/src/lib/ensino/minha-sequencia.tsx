@@ -8,6 +8,7 @@ import { Pilulas } from '../pilulas';
 import { SeletorTom } from '../seletor-tom';
 import { AcordesNaVez, EscolherCompasso, EscolherParte, EscolherSubida, fraseDaContagem, useAcompanhamento } from './acompanhamento';
 import { ControleBpm } from './controle-bpm';
+import { GuardarSequencia } from './guardar-sequencia';
 import type { CompassoDaBanda, ParteDaBanda } from './improviso';
 import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
 import { audio } from './som';
@@ -16,13 +17,13 @@ import { audio } from './som';
 const CHAVE = 'mgb.minha-sequencia';
 const COMPASSOS = ['1', '2'] as const;
 
-/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial`, `noBpm` e `noCompasso` vêm de quem abriu a partir de outra tela. */
-export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4' }: { inicial?: string; noBpm?: number; noCompasso?: CompassoDaBanda }) {
+/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial`, `noBpm`, `noCompasso` e `noCada` vêm de quem abriu a partir de outra tela. */
+export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', noCada = '1' }: { inicial?: string; noBpm?: number; noCompasso?: CompassoDaBanda; noCada?: (typeof COMPASSOS)[number] }) {
   const [texto, setTexto] = useState(inicial);
   const [tomDasProntas, setTomDasProntas] = useState('G');
   const [verProntas, setVerProntas] = useState(false);
   const [bpm, setBpm] = useState(noBpm);
-  const [cada, setCada] = useState<(typeof COMPASSOS)[number]>('1');
+  const [cada, setCada] = useState(noCada);
   const [tipo, setTipo] = useState<CompassoDaBanda>(noCompasso);
   const [fora, setFora] = useState<ParteDaBanda | null>(null);
   const [sobe, setSobe] = useState(0);
@@ -83,6 +84,8 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4' }:
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
         {sobe > 0 && vez && <Texto forte>{`Agora em ${vez.bpm} BPM.`}</Texto>}
         {acordes.length > 0 && <AcordesNaVez acordes={acordes} daVez={daVez} />}
+        <GuardarSequencia atual={acordes.length ? { acordes: acordes.join(' '), bpm, compasso: tipo, cada } : null}
+          aoAbrir={(s) => { escrever(s.acordes); setBpm(s.bpm); setTipo(s.compasso); setCada(s.cada); }} />
       </Cartao>
       {agora && (
         <Cartao titulo={agora}>
