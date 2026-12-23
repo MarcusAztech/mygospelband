@@ -29,6 +29,7 @@ import { DenunciasNoHoje } from '@/lib/ministerio/denuncia';
 import { EnquetesNoHoje, MinhasEnquetesFechadas } from '@/lib/ministerio/enquetes-hoje';
 import { MencoesNoHoje } from '@/lib/ministerio/mencoes-hoje';
 import { SugestoesNoHoje } from '@/lib/ministerio/sugestoes-hoje';
+import { ComprasNoHoje } from '@/lib/ministerio/compras-hoje';
 import { BotaoCheguei } from '@/lib/ministerio/cheguei';
 import { OracaoNoHoje } from '@/lib/ministerio/oracao-hoje';
 import { PassosNoHoje } from '@/lib/ministerio/passos-hoje';
@@ -160,6 +161,7 @@ export default function Hoje() {
       {token && igrejaId && <MencoesNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <EnquetesNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <SugestoesNoHoje igrejaId={igrejaId} token={token} />}
+      {token && igrejaId && <ComprasNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <OracaoNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <PassosNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <MinhasEnquetesFechadas igrejaId={igrejaId} token={token} />}

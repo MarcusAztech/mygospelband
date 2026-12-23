@@ -1,4 +1,4 @@
-import { CompraMinisterio, Erro, ListaComprasMinisterio, MAX_COMPRAS_ABERTAS, MudarCompra, PedirCompra, reais } from '@mgb/contratos';
+import { CompraMinisterio, ComprasEsperando, Erro, ListaComprasMinisterio, MAX_COMPRAS_ABERTAS, MudarCompra, PedirCompra, reais } from '@mgb/contratos';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -6,7 +6,8 @@ import { diaLocal } from '../conteudo/dia.js';
 import { comContexto } from '../db/cliente.js';
 import { ministerioCompras } from '../db/esquema/index.js';
 import { exigirIgreja } from '../servicos/acesso.js';
-import { liderancaDoMinisterio, lerCompra, listarCompras } from '../servicos/compras-ministerio.js';
+import { comprasEsperandoPorMinisterio, liderancaDoMinisterio, lerCompra, listarCompras } from '../servicos/compras-ministerio.js';
+import { csvDasCompras } from '../servicos/planilha.js';
 import { acessoAoMinisterio } from '../servicos/metas-ministerio.js';
 import type { Push } from '../servicos/push.js';
 
@@ -39,6 +40,40 @@ export const rotasComprasMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = as
     if (!ctx) return;
     const r = await comContexto(app.banco, ctx, (tx) => listarCompras(tx, req.params.ministerioId));
     return r ?? res.code(404).send(semMinisterio);
+  });
+
+  app.get('/igrejas/:igrejaId/compras-esperando', {
+    schema: {
+      summary: 'Pedidos de compra esperando nos ministérios que eu lidero',
+      description: 'Para o Hoje: cada ministério (de que a pessoa é liderança, da igreja ou do ministério) com pedidos de compra esperando decisão, e os primeiros itens. Para as outras pessoas, vem vazio.',
+      tags: ['ministério'], operationId: 'comprasEsperando', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: ComprasEsperando, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => comprasEsperandoPorMinisterio(tx));
+  });
+
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/compras/planilha', {
+    schema: {
+      summary: 'Lista de compras do ministério em planilha (CSV)',
+      description: 'Para abrir no Excel ou mandar à tesouraria: item, quantidade, valor estimado, estado, para quê, quem pediu, quem decidiu e o dia da compra. Os mesmos itens da lista. Para quem é do ministério ou da liderança.',
+      tags: ['ministério'], operationId: 'planilhaCompras', security: seguranca,
+      params: ParamMinisterio, response: { 200: z.string().describe('CSV separado por ponto e vírgula'), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const l = await listarCompras(tx, req.params.ministerioId);
+      return l ? { csv: csvDasCompras(l.itens), nome: (await acessoAoMinisterio(tx, req.params.ministerioId)).nome ?? 'ministerio' } : null;
+    });
+    if (!r) return res.code(404).send(semMinisterio);
+    const arquivo = `compras-${r.nome.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'ministerio'}.csv`;
+    return res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff')
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${arquivo}"`).send(r.csv);
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/compras', {

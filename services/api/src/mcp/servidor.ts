@@ -70,7 +70,7 @@ import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { acessoAoMinisterio, listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
 import { relatorioDoMes } from '../servicos/relatorio-mes.js';
-import { comprasEsperando, listarCompras } from '../servicos/compras-ministerio.js';
+import { comprasEsperando, comprasEsperandoPorMinisterio, listarCompras } from '../servicos/compras-ministerio.js';
 import { listarPassos, meusPassosPendentes, passosDaSemana, passosDasPessoas } from '../servicos/passos-ministerio.js';
 import { atencaoDosMinisterios, equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
 import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, listarVagas } from '../servicos/rede.js';
@@ -1392,6 +1392,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => passosDasPessoas(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não o lidera.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('compras_esperando_ver', {
+    title: 'Ver onde há pedidos de compra esperando',
+    description: 'Os ministérios de que a pessoa é liderança (da igreja ou do ministério) com pedidos de compra esperando decisão, quantos e os primeiros itens. Para as outras pessoas, vem vazio. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => comprasEsperandoPorMinisterio(tx)));
   });
 
   servidor.registerTool('compras_ministerio_ver', {

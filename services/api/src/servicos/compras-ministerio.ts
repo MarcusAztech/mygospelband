@@ -1,4 +1,4 @@
-import type { CompraMinisterio, ListaComprasMinisterio } from '@mgb/contratos';
+import type { ComprasEsperando, CompraMinisterio, ListaComprasMinisterio } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { diaLocal } from '../conteudo/dia.js';
 import type { Transacao } from '../db/cliente.js';
@@ -65,4 +65,15 @@ export async function comprasEsperando(tx: Transacao): Promise<string[]> {
     WHERE c.igreja_id = mgb_igreja_atual() AND c.estado = 'pedido' AND mgb_lidera_ministerio(c.ministerio_id)
     GROUP BY mi.nome ORDER BY count(*) DESC, mi.nome LIMIT 10`);
   return rows.map((r) => `${r.ministerio}: ${r.n === 1 ? '1 pedido de compra' : `${r.n} pedidos de compra`} esperando (${r.itens.length > 120 ? `${r.itens.slice(0, 117)}…` : r.itens}).`);
+}
+
+/** Para o Hoje: ministérios que a pessoa lidera com pedidos de compra esperando, com os primeiros itens. */
+export async function comprasEsperandoPorMinisterio(tx: Transacao): Promise<ComprasEsperando> {
+  const { rows } = await tx.execute<{ ministerio_id: string; ministerio: string; n: number; primeiros: string[] }>(sql`
+    SELECT mi.id AS ministerio_id, mi.nome AS ministerio, count(*)::int AS n,
+      (array_agg(c.item ORDER BY c.criado_em, c.id))[1:3] AS primeiros
+    FROM ministerio_compras c JOIN ministerios mi ON mi.id = c.ministerio_id
+    WHERE c.igreja_id = mgb_igreja_atual() AND c.estado = 'pedido' AND mgb_lidera_ministerio(mi.id)
+    GROUP BY mi.id, mi.nome ORDER BY count(*) DESC, mi.nome`);
+  return { itens: rows.map((r) => ({ ministerioId: r.ministerio_id, ministerio: r.ministerio, esperando: r.n, primeiros: r.primeiros })) };
 }
