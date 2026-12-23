@@ -477,7 +477,7 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/denuncias/${mensagemId}/resolver`, z.null(), { metodo: 'POST', corpo: { apagar }, token }),
   silenciar: (token: string, igrejaId: string, usuarioId: string, silenciado: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/silenciados/${usuarioId}`, z.null(), { metodo: silenciado ? 'PUT' : 'DELETE', token }),
-  recados: (token: string, igrejaId: string, filtro: { busca?: string; antes?: string } = {}) => {
+  recados: (token: string, igrejaId: string, filtro: { busca?: string; antes?: string; ministerioId?: string } = {}) => {
     const q = new URLSearchParams(Object.entries(filtro).filter((e): e is [string, string] => !!e[1])).toString();
     return pedir(`/v1/igrejas/${igrejaId}/recados${q ? `?${q}` : ''}`, ListaRecados, { token });
   },

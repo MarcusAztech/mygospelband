@@ -903,6 +903,8 @@ export const ListaRecados = z.object({ itens: z.array(Recado) });
 export const FiltroRecados = z.object({
   busca: z.string().trim().min(2).max(60).optional(),
   antes: z.iso.datetime({ offset: true }).optional(),
+  /** Só os recados deste ministério. */
+  ministerioId: z.uuid().optional(),
 });
 export type FiltroRecados = z.infer<typeof FiltroRecados>;
 export type ListaRecados = z.infer<typeof ListaRecados>;

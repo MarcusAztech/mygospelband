@@ -19,12 +19,13 @@ export const alcancaOMembro = (ministerioId: unknown, membro: { id: unknown; pap
  * Mural: fixados primeiro e depois os mais novos. Com `busca` (pedaço do texto) ou `antes` (data, para ver os mais antigos),
  * a lista vai só pela data, do mais novo para o mais velho.
  */
-export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?: string; lideranca?: boolean; busca?: string; antes?: string } = {}): Promise<Recado[]> {
-  const { euId, lideranca = false, busca, antes } = opcoes;
+export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?: string; lideranca?: boolean; busca?: string; antes?: string; ministerioId?: string } = {}): Promise<Recado[]> {
+  const { euId, lideranca = false, busca, antes, ministerioId } = opcoes;
   const quando = sql`coalesce(${recados.publicarEm}, ${recados.criadoEm})`;
   const filtros = [
     busca ? sql`${recados.texto} ilike ${'%' + busca.replace(/[\\%_]/g, (c) => '\\' + c) + '%'}` : undefined,
     antes ? sql`${quando} < ${new Date(antes).toISOString()}::timestamptz` : undefined,
+    ministerioId ? eq(recados.ministerioId, ministerioId) : undefined,
   ].filter((f) => f !== undefined);
   const soPorData = filtros.length > 0;
   const linhas = await tx.select({

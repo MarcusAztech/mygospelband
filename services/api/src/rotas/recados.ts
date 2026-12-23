@@ -23,7 +23,7 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
     schema: {
       summary: 'Mural de recados da igreja',
       description: 'Fixados primeiro, depois do mais novo para o mais velho (até 30). Diz se a conta já leu cada um; para a liderança, quantas pessoas já leram. '
-        + 'Com `busca` (pedaço do texto) ou `antes` (o `criadoEm` do último recado visto, para ver os mais antigos), vai só pela data.',
+        + 'Com `busca` (pedaço do texto), `antes` (o `criadoEm` do último recado visto, para ver os mais antigos) ou `ministerioId` (só os recados daquele ministério), vai só pela data.',
       tags: ['ministério'], operationId: 'listarRecados', security: seguranca,
       params: ParamIgreja, querystring: FiltroRecados,
       response: { 200: ListaRecados, 401: Erro, 404: Erro },
