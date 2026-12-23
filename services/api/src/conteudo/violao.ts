@@ -1,5 +1,5 @@
 import type { Aula } from '@mgb/contratos';
-import { AFINACAO_VIOLAO as afinacao, formas, golpesDeMao, noBraco } from './cordas.js';
+import { AFINACAO_VIOLAO as afinacao, formas, golpesDeMao, noBraco, noTempo } from './cordas.js';
 
 type Forma = { nome: string; casas: (number | null)[] };
 const escolher = <N extends string>(tabela: Record<N, Forma['casas']>) => (...nomes: N[]): Forma[] => nomes.map((nome) => ({ nome, casas: tabela[nome] }));
@@ -23,6 +23,8 @@ const presas = escolher({
 });
 /** Formas de G, D, Em e C com o capotraste na casa 2; o nome é o do acorde que soa. */
 const comCapo = formas('G', 'D', 'Em', 'C').map((f, i) => ({ ...f, nome: ['A', 'E', 'F#m', 'D'][i]! }));
+
+const [G, D, Em, C, Am] = formas('G', 'D', 'Em', 'C', 'Am') as [Forma, Forma, Forma, Forma, Forma];
 
 export const aulasViolao: Aula[] = [
   {
@@ -144,7 +146,7 @@ export const aulasViolao: Aula[] = [
     dica: 'Fale o ritmo antes de tocar: "tum, tum-tá, tá-tum-tá". Se a boca faz, a mão faz.',
     exercicios: [
       { id: 'a', tipo: 'batida', instrucao: 'Devagar, com um acorde só.', bpm: 66, ...golpesDeMao('B.BC.CBC', 2) },
-      { id: 'b', tipo: 'batida', instrucao: 'No andamento de uma música: troque de acorde a cada compasso (Em, C, G, D).', bpm: 80, ...golpesDeMao('B.BC.CBC', 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'No andamento de uma música: troque de acorde a cada compasso (Em, C, G, D).', bpm: 80, ...golpesDeMao('B.BC.CBC', 4), acordes: noTempo([0, Em], [4, C], [8, G], [12, D]) },
     ],
   },
   {
@@ -311,8 +313,8 @@ export const aulasViolao: Aula[] = [
     ],
     dica: 'Conte: quatro i e "A". O "A" já é o acorde seguinte.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Uma por tempo. Nos dois primeiros compassos, mais uma no "a" do 4, e o 1 seguinte fica soando.', bpm: 60, ...golpesDeMao('B...B...B...B..C....B...B...B..C....B...B...B...', 1, 4) },
-      { id: 'b', tipo: 'batida', instrucao: 'Com a batida cheia em volta.', bpm: 66, ...golpesDeMao('B.......B.BCB..C....B.BCB.BCB...', 1, 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Uma por tempo. Nos dois primeiros compassos, mais uma no "a" do 4, e o 1 seguinte fica soando.', bpm: 60, ...golpesDeMao('B...B...B...B..C....B...B...B..C....B...B...B...', 1, 4), acordes: noTempo([0, G], [3.75, C], [7.75, D]) },
+      { id: 'b', tipo: 'batida', instrucao: 'Com a batida cheia em volta.', bpm: 66, ...golpesDeMao('B.......B.BCB..C....B.BCB.BCB...', 1, 4), acordes: noTempo([0, G], [3.75, C]) },
     ],
   },
   {
@@ -324,7 +326,7 @@ export const aulasViolao: Aula[] = [
     dica: 'Termine no Am e escute. Se deu vontade de parar ali, o tom é menor.',
     exercicios: [
       { id: 'a', tipo: 'cifras', instrucao: 'Am, F, C, G e volte para o Am.', afinacao, acordes: formas('Am', 'F', 'C', 'G', 'Am') },
-      { id: 'b', tipo: 'batida', instrucao: 'Segure o Am e bata no 1 e no 3, deixando soar.', bpm: 66, ...golpesDeMao('B...B...', 4) },
+      { id: 'b', tipo: 'batida', instrucao: 'Segure o Am e bata no 1 e no 3, deixando soar.', bpm: 66, ...golpesDeMao('B...B...', 4), acordes: noTempo([0, Am]) },
     ],
   },
   {

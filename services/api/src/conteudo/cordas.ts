@@ -54,3 +54,6 @@ export function golpesDeMao(compasso: string, vezes: number, porTempo = 2): Pick
     letra === '.' ? [] : [{ tempo: v * tempos + i / porTempo, sentido: letra === 'B' ? 'baixo' as const : 'cima' as const }]))).flat();
   return { tempos: tempos * vezes, golpes };
 }
+
+/** O acorde de cada momento da batida: `noTempo([0, acorde], [4, outro])`. */
+export const noTempo = (...trocas: [tempo: number, acorde: { nome: string; casas: (number | null)[] }][]) => trocas.map(([tempo, acorde]) => ({ tempo, ...acorde }));

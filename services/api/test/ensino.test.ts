@@ -316,3 +316,23 @@ describe.skipIf(!temBanco)('ensino pela API', () => {
     expect(p.niveis).toEqual(expect.arrayContaining([{ instrumento: 'bateria', nivel: 3 }, { instrumento: 'baixo', nivel: 1 }]));
   });
 });
+
+describe('o que se bate em cada batida das aulas', () => {
+  const batidas = Object.values(TRILHAS).flatMap((t) => t.modulos.flatMap((m) => m.aulas)).flatMap((a) => buscarAula(a.id)!.exercicios
+    .flatMap((ex) => (ex.tipo === 'batida' && ex.acordes ? [{ onde: `${a.id} ${ex.id}`, ex, acordes: ex.acordes }] : [])));
+  it('começa com a batida, vai em ordem e cada troca cai num golpe', () => {
+    expect(batidas.length).toBeGreaterThan(0);
+    for (const { onde, ex, acordes } of batidas) {
+      expect(acordes[0]!.tempo, onde).toBe(0);
+      expect(acordes.every((a, i) => !i || a.tempo > acordes[i - 1]!.tempo), onde).toBe(true);
+      for (const a of acordes) expect(ex.golpes.some((g) => Math.abs(g.tempo - a.tempo) < 0.01), `${onde} ${a.nome}`).toBe(true);
+    }
+  });
+  it('quem lê "em E5", "o Am" ou "na corda Mi" vê e ouve isso', () => {
+    const nomes = (onde: string) => batidas.find((b) => b.onde === onde)?.acordes.map((a) => a.nome);
+    expect(nomes('guitarra-3-1 a')).toEqual(['E5']);
+    expect(nomes('violao-7-1 b')).toEqual(['Am']);
+    expect(nomes('violao-3-3 b')).toEqual(['Em', 'C', 'G', 'D']);
+    expect(nomes('baixo-1-2 b')).toEqual(['Mi']);
+  });
+});

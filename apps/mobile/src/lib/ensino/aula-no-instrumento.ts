@@ -1,6 +1,7 @@
 import type { Exercicio } from '@mgb/contratos';
 import { notaDaCorda, notasDaForma } from './avaliacao';
-import { type SomDaBatida, sonsDoExemplo } from './batidas';
+import { juntar } from '../prontidao-dados';
+import { acordeNoGolpe, type SomDaBatida, sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { escritaDoCompasso, type ExercicioDeGolpes, golpesDoCompasso, quantosCompassos } from './compassos-do-exercicio';
 import { dedosDasNotas, fraseDaMao } from './dedos-das-notas';
@@ -10,7 +11,7 @@ import { dedosNasTeclas, type DedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do
 /* O que a aula ensina, desenhado no instrumento antes de praticar. Sai dos próprios exercícios: nunca discorda deles. */
 
 /** De quem é a batida da aula. */
-export type QuemBate = 'violao' | 'baixo';
+export type QuemBate = 'violao' | 'guitarra' | 'baixo';
 interface Posicao { corda: number; casa: number }
 
 export type Desenho =
@@ -56,10 +57,13 @@ function compassosDiferentes(ex: ExercicioDeGolpes, instrumento?: QuemBate): Qua
   const vistos = new Set<string>();
   return Array.from({ length: quantosCompassos(ex) }, (_, compasso) => {
     const golpes = golpesDoCompasso(ex, compasso);
-    const escrito = escritaDoCompasso(ex, compasso);
+    const inicio = (compasso * m.passosPorCompasso) / m.passosPorTempo;
+    const acordes = ex.tipo === 'batida' ? ex.acordes?.map((a) => ({ ...a, tempo: a.tempo - inicio })) : undefined;
+    const nomes = acordes && [...new Set(golpes.map((g) => acordeNoGolpe(acordes, g.tempo, acordes[0]!.casas.length > 4 ? 'cordas' : 'baixo').nome))];
+    const escrito = `${escritaDoCompasso(ex, compasso)}${nomes ?? ''}`;
     if (!golpes.length || vistos.has(escrito)) return [];
     vistos.add(escrito);
-    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos: m.passosPorCompasso / m.passosPorTempo, golpes } as ExercicioDeGolpes, instrumento) }];
+    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : nomes && acordes!.length > 1 ? `A batida em ${juntar(nomes)}` : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos: m.passosPorCompasso / m.passosPorTempo, golpes, ...(acordes && { acordes }) } as ExercicioDeGolpes, instrumento) }];
   }).flat();
 }
 
@@ -100,7 +104,7 @@ function pecas({ rotulo, desenho: d }: Quadro): string[] {
   if (d.tipo === 'teclas') return d.notas.map((n) => `${rotulo} ${n}`);
   if (d.tipo === 'braco') return d.posicoes.map((p) => `${rotulo} ${p.corda}/${p.casa}`);
   if (d.tipo === 'forma') return [`${rotulo} ${d.casas}`];
-  return [escritaDoCompasso(d.ex, d.compasso)];
+  return [`${rotulo} ${escritaDoCompasso(d.ex, d.compasso)}`];
 }
 
 export function quadrosDaAula(exercicios: Exercicio[], instrumento?: QuemBate): Quadro[] {
@@ -112,7 +116,7 @@ export function quadrosDaAula(exercicios: Exercicio[], instrumento?: QuemBate): 
   return unicos.slice(0, MAXIMO).map((u, i) => {
     const { q, ex } = u;
     const { rotulo, desenho } = q;
-    if (ex.tipo === 'acorde' || 'acordes' in ex) {
+    if (ex.tipo === 'acorde' || (ex.tipo !== 'batida' && 'acordes' in ex)) {
       const antes = unicos.slice(0, i).filter((o) => o.q.rotulo === rotulo).length;
       return { ...q, rotulo: `${rotulo}${antes ? `, outra forma${antes > 1 ? ` ${antes}` : ''}` : ''}` };
     }

@@ -1,5 +1,8 @@
 import type { Aula } from '@mgb/contratos';
-import { AFINACAO_BAIXO as afinacao, golpesDeMao, noBraco } from './cordas.js';
+import { AFINACAO_BAIXO as afinacao, golpesDeMao, noBraco, noTempo } from './cordas.js';
+
+const MI = { nome: 'Mi', casas: [0, null, null, null] };
+const DO = { nome: 'Dó', casas: [null, 3, null, null] };
 
 export const aulasBaixo: Aula[] = [
   {
@@ -22,7 +25,7 @@ export const aulasBaixo: Aula[] = [
     dica: 'Indicador, médio, indicador, médio. Se repetir o dedo, o som manca.',
     exercicios: [
       { id: 'a', tipo: 'cordas', instrucao: 'Cordas soltas, da mais grossa para a mais fina: Mi, Lá, Ré, Sol.', afinacao, notas: noBraco([4, 0], [3, 0], [2, 0], [1, 0]) },
-      { id: 'b', tipo: 'batida', instrucao: 'Na corda Mi, uma nota por tempo.', bpm: 70, ...golpesDeMao('B.B.B.B.', 2) },
+      { id: 'b', tipo: 'batida', instrucao: 'Na corda Mi, uma nota por tempo.', bpm: 70, ...golpesDeMao('B.B.B.B.', 2), acordes: noTempo([0, MI]) },
     ],
   },
   {
@@ -69,7 +72,7 @@ export const aulasBaixo: Aula[] = [
     ],
     dica: 'No ensaio, fique perto do baterista e olhe para o pé dele.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Na nota Dó: tempo 1, tempo 3 e o "e" do 3.', bpm: 70, ...golpesDeMao('B...BB..', 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Na nota Dó: tempo 1, tempo 3 e o "e" do 3.', bpm: 70, ...golpesDeMao('B...BB..', 4), acordes: noTempo([0, DO]) },
     ],
   },
   {
@@ -236,8 +239,8 @@ export const aulasBaixo: Aula[] = [
     ],
     dica: 'Grave rápido embola. Encoste o dedo na corda para cortar a nota antes da próxima.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Na corda Mi: uma no 1, quatro no 2, uma no 3, quatro no 4.', bpm: 60, ...golpesDeMao('B...BBBBB...BBBB', 2, 4) },
-      { id: 'b', tipo: 'batida', instrucao: 'O número, o "e" e o "a", no 1 e no 3. No 2 e no 4, uma só.', bpm: 62, ...golpesDeMao('B.BBB...B.BBB...', 2, 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Na corda Mi: uma no 1, quatro no 2, uma no 3, quatro no 4.', bpm: 60, ...golpesDeMao('B...BBBBB...BBBB', 2, 4), acordes: noTempo([0, MI]) },
+      { id: 'b', tipo: 'batida', instrucao: 'O número, o "e" e o "a", no 1 e no 3. No 2 e no 4, uma só.', bpm: 62, ...golpesDeMao('B.BBB...B.BBB...', 2, 4), acordes: noTempo([0, MI]) },
     ],
   },
   {

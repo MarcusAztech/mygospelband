@@ -9,8 +9,8 @@ export function useInstrumentoDaTela(afinacao: number[]): Instrumento3D {
   return instrumento === 'guitarra' || id?.startsWith('guitarra-') ? 'guitarra' : 'violao';
 }
 
-/** De quem é a batida da aula aberta. A guitarra fica de fora: as aulas dela batem em uma corda ou em power chords, e não no acorde aberto que o app toca. */
+/** De quem é a batida da aula aberta. */
 export function useQuemBate(): QuemBate | undefined {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  return id?.startsWith('violao-') ? 'violao' : id?.startsWith('baixo-') ? 'baixo' : undefined;
+  return id?.startsWith('violao-') ? 'violao' : id?.startsWith('guitarra-') ? 'guitarra' : id?.startsWith('baixo-') ? 'baixo' : undefined;
 }

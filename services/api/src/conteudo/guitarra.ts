@@ -1,5 +1,5 @@
 import type { Aula } from '@mgb/contratos';
-import { AFINACAO_VIOLAO as afinacao, formas, golpesDeMao, noBraco } from './cordas.js';
+import { AFINACAO_VIOLAO as afinacao, formas, golpesDeMao, noBraco, noTempo } from './cordas.js';
 
 /** Tríades nas três cordas finas. */
 const PEQUENOS = {
@@ -19,6 +19,9 @@ const EM_LA = {
   D: PEQUENOS.D,
 };
 const emLa = (...nomes: (keyof typeof EM_LA)[]) => nomes.map((nome) => ({ nome, casas: EM_LA[nome] }));
+
+const SEXTA_SOLTA = { nome: '6ª corda solta', casas: [0, null, null, null, null, null] };
+const [E5] = formas('E5') as [ReturnType<typeof formas>[number]];
 
 export const aulasGuitarra: Aula[] = [
   {
@@ -40,7 +43,7 @@ export const aulasGuitarra: Aula[] = [
     ],
     dica: 'Palheta apertada demais trava a mão. Segure como se fosse um passarinho.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Na 6ª corda solta: baixo, cima, baixo, cima.', bpm: 70, ...golpesDeMao('BCBCBCBC', 2) },
+      { id: 'a', tipo: 'batida', instrucao: 'Na 6ª corda solta: baixo, cima, baixo, cima.', bpm: 70, ...golpesDeMao('BCBCBCBC', 2), acordes: noTempo([0, SEXTA_SOLTA]) },
       { id: 'b', tipo: 'cordas', instrucao: 'Um dedo por casa na 6ª corda: casas 1, 2, 3 e 4.', afinacao, notas: noBraco([6, 1], [6, 2], [6, 3], [6, 4]) },
     ],
   },
@@ -99,8 +102,8 @@ export const aulasGuitarra: Aula[] = [
     ],
     dica: 'Comece abafado na estrofe e abra no refrão. A congregação sente a diferença.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Em E5, só para baixo.', bpm: 70, ...golpesDeMao('BBBBBBBB', 2) },
-      { id: 'b', tipo: 'batida', instrucao: 'Agora com pausa: toque só onde a grade marca.', bpm: 84, ...golpesDeMao('B.BB.BB.', 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Em E5, só para baixo.', bpm: 70, ...golpesDeMao('BBBBBBBB', 2), acordes: noTempo([0, E5]) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora com pausa: toque só onde a grade marca.', bpm: 84, ...golpesDeMao('B.BB.BB.', 4), acordes: noTempo([0, E5]) },
     ],
   },
   {
@@ -219,8 +222,8 @@ export const aulasGuitarra: Aula[] = [
     ],
     dica: 'A mão encosta de leve. Se a nota sumiu, encostou demais.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Colcheias abafadas, todas para baixo.', bpm: 76, ...golpesDeMao('BBBBBBBB', 2) },
-      { id: 'b', tipo: 'batida', instrucao: 'Dois compassos abafados e dois abertos, no 1 e no 3.', bpm: 76, ...golpesDeMao('BBBBBBBBBBBBBBBBB...B...B...B...', 1) },
+      { id: 'a', tipo: 'batida', instrucao: 'Colcheias abafadas, todas para baixo.', bpm: 76, ...golpesDeMao('BBBBBBBB', 2), acordes: noTempo([0, E5]) },
+      { id: 'b', tipo: 'batida', instrucao: 'Dois compassos abafados e dois abertos, no 1 e no 3.', bpm: 76, ...golpesDeMao('BBBBBBBBBBBBBBBBB...B...B...B...', 1), acordes: noTempo([0, E5]) },
     ],
   },
   {
@@ -243,8 +246,8 @@ export const aulasGuitarra: Aula[] = [
     ],
     dica: 'Se virou tercina, você perdeu o tamanho do primeiro. Ele dura o dobro dos outros dois.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Galope no 1 e no 3. No 2 e no 4, uma só.', bpm: 62, ...golpesDeMao('B.BCB...B.BCB...', 2, 4) },
-      { id: 'b', tipo: 'batida', instrucao: 'Galope em todos os tempos.', bpm: 68, ...golpesDeMao('B.BCB.BCB.BCB.BC', 2, 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Galope no 1 e no 3. No 2 e no 4, uma só.', bpm: 62, ...golpesDeMao('B.BCB...B.BCB...', 2, 4), acordes: noTempo([0, E5]) },
+      { id: 'b', tipo: 'batida', instrucao: 'Galope em todos os tempos.', bpm: 68, ...golpesDeMao('B.BCB.BCB.BCB.BC', 2, 4), acordes: noTempo([0, E5]) },
     ],
   },
   {

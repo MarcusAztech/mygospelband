@@ -1,5 +1,6 @@
 import { BATIDA_COMUM, type Batida, type BatidasCombinadas, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
 import { medidaDoExercicio } from './compasso';
+import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
 
 /** As batidas da biblioteca viradas em exercício e em som. Sem React, para poder testar. */
 
@@ -80,23 +81,39 @@ export function partesDoExercicio(ex: Exercicio): ParteParaTreinar<Levada>[] {
   return juntandoAsPecas(ex.golpes).map(({ rotulo, dica, golpes }) => ({ rotulo, ex: { ...ex, instrucao: dica, golpes } }));
 }
 
-/** Sol maior aberto, da corda grossa para a fina; no baixo, um Sol que o alto-falante do celular ainda toca. */
-export const ACORDE = [43, 47, 50, 55, 59, 67];
+/** Um acorde, ou uma corda só, que a batida toca a partir de `tempo`. As casas vão da corda mais grossa para a mais fina. */
+export interface AcordeNaBatida { tempo: number; nome: string; casas: (number | null)[] }
+/** O que soa quando a aula não diz o acorde. */
+const SEM_ACORDE: Record<'cordas' | 'baixo', AcordeNaBatida> = {
+  cordas: { tempo: 0, nome: 'G', casas: [3, 2, 0, 0, 0, 3] },
+  baixo: { tempo: 0, nome: 'Sol', casas: [3, null, null, null] },
+};
+const AFINACAO = { cordas: AFINACAO_VIOLAO, baixo: AFINACAO_BAIXO };
+/** O alto-falante do celular não toca as notas mais graves do contrabaixo. */
+const SOBE_O_BAIXO = 12;
+
+/** O acorde que vale neste tempo. Terços de tempo não são exatos em ponto flutuante. */
+export const acordeNoGolpe = (acordes: AcordeNaBatida[] | undefined, tempo: number, onde: 'cordas' | 'baixo' = 'cordas'): AcordeNaBatida =>
+  acordes?.findLast((a) => a.tempo <= tempo + 0.01 && a.casas.length === AFINACAO[onde].length) ?? SEM_ACORDE[onde];
+/** Da corda mais grossa para a mais fina. */
+export const notasDasCasas = ({ casas }: Pick<AcordeNaBatida, 'casas'>, onde: 'cordas' | 'baixo' = 'cordas') => casas.flatMap((casa, i) => (casa === null ? [] : [AFINACAO[onde][i]! + casa]));
+
 const FINAS = 3;
-const SOL_DO_BAIXO = 43;
 /** As cordas na ordem em que a mão passa: subindo, só as finas. */
-export const cordasDoGolpe = (sentido?: 'baixo' | 'cima') => (sentido === 'cima' ? ACORDE.slice(-FINAS).reverse() : ACORDE);
+export const cordasDoGolpe = (notas: number[], sentido?: 'baixo' | 'cima') => (sentido === 'cima' ? notas.slice(-FINAS).reverse() : notas);
+/** Uma corda sozinha precisa soar mais forte do que cada uma das seis juntas. */
+const volumeDaCorda = (quantas: number, sentido?: 'baixo' | 'cima') => Math.min(0.3, 0.66 / quantas) * (sentido === 'cima' ? 0.82 : 1);
 /** Tempo que a palheta leva de uma corda à outra. */
 const ENTRE_CORDAS = 0.012;
 
 export type SomDaBatida = { em: number; volume: number } & ({ peca: PecaBateria } | { nota: number; dura: number });
 
 type Golpes = { tempo: number; peca?: PecaBateria; sentido?: 'baixo' | 'cima' }[];
-type Escrito = { bpm: number; tempos: number };
+type Escrito = { bpm: number; tempos: number; acordes?: AcordeNaBatida[] };
 const segundos = (bpm: number) => (tempo: number) => (tempo * 60) / bpm;
 
 /** Sem uma marca em cada tempo, quem ouve não sabe onde a batida cai. */
-const marcaDosTempos = ({ bpm, tempos }: Escrito) =>
+const marcaDosTempos = ({ bpm, tempos }: Pick<Escrito, 'bpm' | 'tempos'>) =>
   Array.from({ length: tempos }, (_, t): SomDaBatida => ({ em: segundos(bpm)(t), volume: 0.5, peca: 'chimbal' }));
 
 function sonsDosGolpes(golpes: Golpes, instrumento: InstrumentoBatida, escrito: Escrito): SomDaBatida[] {
@@ -104,8 +121,9 @@ function sonsDosGolpes(golpes: Golpes, instrumento: InstrumentoBatida, escrito: 
   if (instrumento === 'bateria') return golpes.flatMap((g) => (g.peca ? [{ em: seg(g.tempo), volume: 1, peca: g.peca }] : []));
   const mao = golpes.flatMap((g, i): SomDaBatida[] => {
     const dura = seg((golpes[i + 1]?.tempo ?? escrito.tempos) - g.tempo);
-    if (instrumento === 'baixo') return [{ em: seg(g.tempo), dura, volume: 0.4, nota: SOL_DO_BAIXO }];
-    return cordasDoGolpe(g.sentido).map((nota, k) => ({ em: seg(g.tempo) + k * ENTRE_CORDAS, dura: dura - k * ENTRE_CORDAS, volume: g.sentido === 'cima' ? 0.09 : 0.11, nota }));
+    if (instrumento === 'baixo') return [{ em: seg(g.tempo), dura, volume: 0.4, nota: notasDasCasas(acordeNoGolpe(escrito.acordes, g.tempo, 'baixo'), 'baixo')[0]! + SOBE_O_BAIXO }];
+    const notas = notasDasCasas(acordeNoGolpe(escrito.acordes, g.tempo));
+    return cordasDoGolpe(notas, g.sentido).map((nota, k) => ({ em: seg(g.tempo) + k * ENTRE_CORDAS, dura: dura - k * ENTRE_CORDAS, volume: volumeDaCorda(notas.length, g.sentido), nota }));
   });
   return [...marcaDosTempos(escrito), ...mao];
 }
@@ -136,10 +154,11 @@ export function sonsDoCompassoDaBatida(b: Batida, instrumento: InstrumentoBatida
 }
 
 /** Como um exercício de tempo deve soar, inteiro. */
-export function sonsDoExemplo(ex: Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>, instrumento?: 'violao' | 'baixo'): SomDaBatida[] {
+export function sonsDoExemplo(ex: Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>, quem?: 'violao' | 'guitarra' | 'baixo'): SomDaBatida[] {
+  const instrumento = quem === 'guitarra' ? undefined : quem;
   if (ex.tipo === 'levada') return sonsDosGolpes(ex.golpes, 'bateria', ex);
   // O exercício não diz o instrumento, e nem toda tela sabe. Mão que sobe só existe na batida de acorde; sem ela, uma nota por golpe serve ao baixo e às cordas.
-  if (ex.tipo === 'batida') return sonsDosGolpes(ex.golpes, instrumento ?? (ex.golpes.some((g) => g.sentido === 'cima') ? 'violao' : 'baixo'), ex);
+  if (ex.tipo === 'batida') return sonsDosGolpes(ex.golpes, instrumento ?? (ex.golpes.some((g) => g.sentido === 'cima') || ex.acordes?.[0]?.casas.length === AFINACAO.cordas.length ? 'violao' : 'baixo'), ex);
   const seg = segundos(ex.bpm);
   return [...marcaDosTempos(ex), ...ex.acordes.flatMap((a, i) => {
     const dura = seg((ex.acordes[i + 1]?.tempo ?? ex.tempos) - a.tempo);
