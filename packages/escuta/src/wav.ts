@@ -18,6 +18,11 @@ export function gravarWav(som: Float32Array, hertz: number): ArrayBuffer {
   return v.buffer as ArrayBuffer;
 }
 
+/** O som de um WAV feito por `gravarWav`. */
+export function lerWav(wav: ArrayBuffer): Float32Array {
+  return Float32Array.from(new Int16Array(wav, 44), (x) => x / 32767);
+}
+
 /** Os canais somados num só. */
 export function emMono(canais: Float32Array[]): Float32Array {
   if (canais.length === 1) return canais[0]!;

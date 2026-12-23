@@ -6,7 +6,9 @@ export type ParaOTrabalhador =
   /** `canais` em 44.100 Hz: um ou dois. */
   | { tipo: 'ouvir'; canais: Float32Array[]; separar: boolean; pedido: Pedido }
   /** Refaz andamento, compassos e partes do que já foi ouvido. */
-  | { tipo: 'montar'; pedido: Pedido };
+  | { tipo: 'montar'; pedido: Pedido }
+  /** O mesmo com uma escuta guardada de outro dia. `faixas` são os WAV que saíram da separação. */
+  | { tipo: 'reabrir'; canais: Float32Array[]; faixas: Record<Instrumento, ArrayBuffer> | null; antes: Analise; pedido: Pedido };
 
 export type Etapa = 'baixar' | 'separar' | 'ouvir';
 export type DoTrabalhador =

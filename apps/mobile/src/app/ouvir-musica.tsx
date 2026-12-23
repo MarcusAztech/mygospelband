@@ -65,7 +65,12 @@ export default function OuvirMusica() {
   const [avulsas, setAvulsas] = useState<EscutaGuardada[]>([]);
   const ouvinte = useRef<Ouvinte | null>(null);
   const [subir, setSubir] = useState(0);
-  const [podeRefazer, setPodeRefazer] = useState(false);
+  /** A gravação que o trabalhador tem na memória, pronta para refazer a conta. */
+  const naMemoria = useRef<string | null>(null);
+  const [refazendo, setRefazendo] = useState(false);
+  /** A de agora, para quem estava esperando a conta: a pessoa pode ter corrigido algo no meio. */
+  const atual = useRef(escuta);
+  useEffect(() => { atual.current = escuta; }, [escuta]);
   useEffect(() => () => ouvinte.current?.fechar(), []);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -83,7 +88,8 @@ export default function OuvirMusica() {
   const abrir = async (g: EscutaGuardada) => {
     const pronta = await comFaixas(g);
     ouvinte.current?.fechar();
-    setPodeRefazer(false);
+    naMemoria.current = null;
+    setRefazendo(false);
     setSubir(0);
     setErro(null);
     setArquivo(null);
@@ -103,18 +109,19 @@ export default function OuvirMusica() {
   const ouvir = async (gravacao: File, separar: boolean, antes: Escuta | null = null) => {
     setErro(null);
     setEscuta(null);
-    setPodeRefazer(false);
+    naMemoria.current = null;
+    setRefazendo(false);
     if (!antes) setSubir(0);
     ouvinte.current?.fechar();
     const o = ouvinte.current = criarOuvinte((etapa, feito) => setAndando((a) => ({ etapa, feito, desde: a?.etapa === etapa ? a.desde : Date.now() })));
     setAndando({ etapa: 'baixar', feito: 0, desde: Date.now() });
     try {
       const r = await o.ouvir(gravacao, separar, antes ? { bpm: antes.analise.bpm, compasso: antes.analise.tempos, desloca: antes.analise.desloca } : { bpm: versao?.bpm ?? null, compasso: temposDoCompasso(versao?.compasso ?? null) });
-      setPodeRefazer(true);
       // Separar demora: quem volta outro dia encontra os instrumentos. Sem espaço, valem só agora.
       const nome = gravacao.name.replace(/\.[^.]+$/, '');
       const onde = antes?.dono ?? (p.versao ? dono : chaveDaAvulsa(avulsas, dono, nome, Date.now()));
       await esquecerFaixasDaEscuta(onde).catch(() => undefined);
+      naMemoria.current = onde;
       if (r.faixas) void guardarFaixasDaEscuta(onde, r.faixas).catch(() => undefined);
       guardar({ dono: onde, nome, gravacao: new Blob([gravacao], { type: gravacao.type }), analise: { ...r.analise, partes: manterNomes(antes?.analise.partes ?? [], r.analise.partes) }, acertos: antes?.acertos ?? [], faixas: r.faixas });
       setArquivo(null);
@@ -125,8 +132,28 @@ export default function OuvirMusica() {
     }
     setAndando(null);
   };
-  const refazer = (pedido: { bpm: number; compasso: number; desloca?: number }) => {
-    ouvinte.current?.montar(pedido).then((r) => escuta && guardar({ ...escuta, analise: { ...r.analise, partes: manterNomes(escuta.analise.partes, r.analise.partes) } }), (e: Error) => setErro(e.message));
+  const refazer = async (pedido: { bpm: number; compasso: number; desloca?: number }) => {
+    if (!escuta || refazendo) return;
+    setErro(null);
+    setRefazendo(true);
+    let o = ouvinte.current;
+    try {
+      let r;
+      if (o?.podeMontar() && naMemoria.current === escuta.dono) r = await o.montar(pedido);
+      else {
+        o?.fechar();
+        o = ouvinte.current = criarOuvinte(() => undefined);
+        r = await o.reabrir(escuta.gravacao, escuta.faixas, escuta.analise, pedido);
+        if (ouvinte.current === o) naMemoria.current = escuta.dono;
+      }
+      const agora = atual.current;
+      if (ouvinte.current !== o || agora?.dono !== escuta.dono) return;
+      guardar({ ...agora, analise: { ...r.analise, partes: manterNomes(agora.analise.partes, r.analise.partes) } });
+    } catch (e) {
+      if (ouvinte.current !== o) return;
+      setErro((e as Error).message);
+    }
+    setRefazendo(false);
   };
   const escolher = () => { setErro(null); void escolherArquivo('audio/*', async (f) => f).then((f) => f && setArquivo(f)); };
   const analise = useMemo(() => escuta && comAcertos(escuta.analise, escuta.acertos), [escuta]);
@@ -193,7 +220,7 @@ export default function OuvirMusica() {
       {escuta && analise && !andando && (
         <>
           <Texto suave>É um rascunho feito pelo app, e ele erra. Confira de ouvido antes de passar para a banda.</Texto>
-          <Resultado key={escuta.dono} analise={analise} acertos={escuta.acertos} aoAcertar={(acertos) => guardar({ ...escuta, acertos })} gravacao={escuta.gravacao} faixas={escuta.faixas} subir={subir} aoSubir={setSubir} tomDaIgreja={versao?.tom ?? null} aoRefazer={podeRefazer ? refazer : null}
+          <Resultado key={escuta.dono} analise={analise} acertos={escuta.acertos} aoAcertar={(acertos) => guardar({ ...escuta, acertos })} gravacao={escuta.gravacao} faixas={escuta.faixas} subir={subir} aoSubir={setSubir} tomDaIgreja={versao?.tom ?? null} refazendo={refazendo} aoRefazer={(q) => void refazer(q)}
             aoRenomear={(qual, nome) => guardar({ ...escuta, analise: { ...escuta.analise, partes: renomear(escuta.analise.partes, qual, nome) } })} />
           <TocarOQueOuvi musica={noTomDaPessoa!} />
           <Aproveitar analise={analise} faixas={escuta.faixas} alvo={alvo} nome={escuta.nome} />
