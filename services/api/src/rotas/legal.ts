@@ -5,7 +5,7 @@ import { escapar, pagina } from '../servicos/pagina.js';
 
 const ESTILO = 'main{max-width:680px}h2{font-size:18px;margin:24px 0 8px}ul{padding-left:20px;margin:8px 0}li{line-height:1.5;margin-bottom:6px}';
 /** Mude a data junto com o texto. */
-const ATUALIZADO = '22 de dezembro de 2026';
+const ATUALIZADO = '23 de dezembro de 2026';
 
 /** Privacidade e termos, abertos sem login: as lojas pedem os dois endereços. Mudou o que o app guarda ou envia, mude aqui também. */
 export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = async (app, { responsavel }) => {
@@ -35,7 +35,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <p>Para o app funcionar: entrar na conta, montar escalas, mandar avisos, mostrar seu progresso e proteger o serviço. Não vendemos dados, não mostramos anúncios e não rastreamos você em outros apps ou sites.</p>
 <h2>Quem mais vê</h2>
 <ul>
-<li><b>Sua igreja:</b> as pessoas da mesma igreja veem seu nome, o que você toca e suas escalas. A liderança vê também sua presença, sua disponibilidade e se você já fez as aulas que ela indicou, sem a nota. A conversa de um ministério é vista por quem participa dele e pela liderança. Se alguém denuncia uma mensagem, a liderança recebe uma cópia do texto, sem o nome de quem denunciou.</li>
+<li><b>Sua igreja:</b> as pessoas da mesma igreja veem seu nome, o que você toca e suas escalas. A liderança vê também sua presença, sua disponibilidade e se você já fez as aulas que ela indicou, sem a nota, e o que você conta sobre como foi o encontro. Ela também pode guardar anotações sobre quem participa: só a liderança lê, e você pode pedir para saber o que há sobre você. A conversa de um ministério é vista por quem participa dele e pela liderança. Se alguém denuncia uma mensagem, a liderança recebe uma cópia do texto, sem o nome de quem denunciou.</li>
 <li><b>Hostinger:</b> hospeda o servidor e envia os e-mails.</li>
 <li><b>Stripe:</b> recebe os pagamentos das igrejas que assinam. Vão o nome da igreja e o e-mail de quem contratou.</li>
 <li><b>Cloudflare:</b> protege e entrega o tráfego do site e do app.</li>
