@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { Braco } from '@/lib/ensino/braco';
 import { exercicioDaEscala, nomeDoLugar, nomeNaEscala, sonsDaEscala } from '@/lib/ensino/escalas';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
+import { Improvisar } from '@/lib/ensino/improvisar';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarNota, tocarSons } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
@@ -96,19 +97,22 @@ function Desenho({ escala }: { escala: EscalaDoTom }) {
 
   if (praticando) return <Praticar escala={escala} lugar={lugar} nome={nome} aoVoltar={() => setPraticando(false)} />;
   return (
-    <Cartao titulo={`${tipo === 'completa' ? 'Escala' : 'Pentatônica'} de ${tom}`}>
-      <Texto forte>{notas.map((n) => n.nome).join(' · ')}</Texto>
-      <Texto suave>{`São as mesmas notas de ${relativo}. Quem sabe uma, sabe as duas.`}</Texto>
-      {lugares.length > 1 && <Pilulas opcoes={lugares.map((l, i) => ({ valor: String(i), rotulo: nomeDoLugar(l) }))} valor={String(qual)} aoEscolher={(v) => { parar.current?.(); setQual(Number(v)); }} />}
-      {afinacao
-        ? <Braco afinacao={afinacao} casas={lugar.casas} alvo={lugar.posicoes} acertadas={[]} errada={null} aoTocar={tocar} nome={nome} tonica={tonica} />
-        : <Tecladinho notas={lugar.notas} alvo={lugar.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} tonica={tonica} />}
-      <Texto suave>{`${afinacao ? 'A corda mais fina fica em cima. ' : ''}O quadrado é ${notas[0]!.nome}, a nota que dá nome à escala. Toque no desenho para ouvir.`}</Texto>
-      {afinacao && <VirarBraco />}
-      {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-      <Botao titulo="Praticar" onPress={() => { parar.current?.(); setPraticando(true); }} />
-      <Botao secundario titulo="Ouvir subindo e descendo" onPress={ouvir} />
-    </Cartao>
+    <>
+      <Cartao titulo={`${tipo === 'completa' ? 'Escala' : 'Pentatônica'} de ${tom}`}>
+        <Texto forte>{notas.map((n) => n.nome).join(' · ')}</Texto>
+        <Texto suave>{`São as mesmas notas de ${relativo}. Quem sabe uma, sabe as duas.`}</Texto>
+        {lugares.length > 1 && <Pilulas opcoes={lugares.map((l, i) => ({ valor: String(i), rotulo: nomeDoLugar(l) }))} valor={String(qual)} aoEscolher={(v) => { parar.current?.(); setQual(Number(v)); }} />}
+        {afinacao
+          ? <Braco afinacao={afinacao} casas={lugar.casas} alvo={lugar.posicoes} acertadas={[]} errada={null} aoTocar={tocar} nome={nome} tonica={tonica} />
+          : <Tecladinho notas={lugar.notas} alvo={lugar.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} tonica={tonica} />}
+        <Texto suave>{`${afinacao ? 'A corda mais fina fica em cima. ' : ''}O quadrado é ${notas[0]!.nome}, a nota que dá nome à escala. Toque no desenho para ouvir.`}</Texto>
+        {afinacao && <VirarBraco />}
+        {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+        <Botao titulo="Praticar" onPress={() => { parar.current?.(); setPraticando(true); }} />
+        <Botao secundario titulo="Ouvir subindo e descendo" onPress={ouvir} />
+      </Cartao>
+      <Improvisar tom={tom} classes={notas.map((n) => n.classe)} />
+    </>
   );
 }
 
