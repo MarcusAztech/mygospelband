@@ -80,3 +80,25 @@ export const FixarMensagem = z.object({ mensagemId: z.uuid().nullable() });
 export type FixarMensagem = z.infer<typeof FixarMensagem>;
 export const MensagemFixada = z.object({ fixada: MensagemConversa.nullable() });
 export type MensagemFixada = z.infer<typeof MensagemFixada>;
+
+/** Busca nas mensagens da conversa: as mais novas primeiro, até 30, sem apagadas e sem quem a pessoa silenciou. */
+export const BuscaConversa = z.object({ termo: z.string(), itens: z.array(MensagemConversa) });
+export type BuscaConversa = z.infer<typeof BuscaConversa>;
+
+/** Partes do texto para destacar o termo buscado (sem diferenciar maiúscula nem acento). */
+export function partesDaBusca(texto: string, termo: string): { texto: string; achou: boolean }[] {
+  const t = semAcento(termo.trim().toLowerCase());
+  if (!t) return [{ texto, achou: false }];
+  const base = semAcento(texto.toLowerCase());
+  const partes: { texto: string; achou: boolean }[] = [];
+  let i = 0;
+  for (let j = base.indexOf(t); j >= 0; j = base.indexOf(t, i)) {
+    if (j > i) partes.push({ texto: texto.slice(i, j), achou: false });
+    partes.push({ texto: texto.slice(j, j + t.length), achou: true });
+    i = j + t.length;
+  }
+  if (i < texto.length) partes.push({ texto: texto.slice(i), achou: false });
+  return partes;
+}
+// Tira acento letra por letra, sem mudar o tamanho do texto (os índices batem com o original).
+const semAcento = (s: string) => Array.from(s, (c) => { const b = c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return b.length === 1 ? b : c; }).join('');
