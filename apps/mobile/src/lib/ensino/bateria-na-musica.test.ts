@@ -85,6 +85,10 @@ describe('os acordes de cada parte', () => {
     expect(mudarTomDasPartes(mudarTomDasPartes(partes, 5), -5)).toEqual(partes);
     expect(mudarTomDasPartes([{ ...verso, acordes: ['F_C', 'Dm'] }], -2)[0]!.acordes).toEqual(['Eb_Bb', 'Cm']);
   });
+  it('subir a partir de uma parte deixa as de antes como estavam', () => {
+    const partes = [verso, refrao, refrao];
+    expect(mudarTomDasPartes(partes, 2, 2).map((p) => p.acordes.join(' '))).toEqual(['G D Em C', 'G D Em C', 'A E F#m D']);
+  });
 });
 
 describe('guardar e receber da música', () => {
