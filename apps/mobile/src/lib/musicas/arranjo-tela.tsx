@@ -1,5 +1,5 @@
-import { mapaEscrito, type ParteMapa } from '@mgb/contratos';
-import { useQuery } from '@tanstack/react-query';
+import { mapaEscrito, type ParteMapa, type VersaoMusica } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
@@ -7,15 +7,27 @@ import { Campo } from '../campos';
 import { Texto } from '../componentes';
 import { dataBonita } from '../datas';
 import { cores, espaco, fontes } from '../tema';
-import { arranjoOuNulo, arranjosUsados, MAXIMO_DE_PARTES, porNoFim } from './arranjo';
-import { Acao, Fila, mover, PARTES, Redondo } from './campos-musica';
+import { arranjoOuNulo, arranjosUsados, MAXIMO_DE_PARTES, porNoFim, versaoComOArranjo } from './arranjo';
+import { Acao, Aviso, Fila, mover, PARTES, Redondo } from './campos-musica';
 import { aproveitar, lerMapaEscrito } from './mapa-da-cifra';
 
 /** Muda a ordem e as repetições das partes só neste repertório. Nulo = segue o mapa da versão. */
-export function Arranjo({ valor, daVersao, versaoId, titulo, igrejaId, token, aoMudar }: { valor: ParteMapa[] | null; daVersao: ParteMapa[]; versaoId: string; titulo: string; igrejaId: string; token: string; aoMudar: (a: ParteMapa[] | null) => void }) {
+export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMudar }: { valor: ParteMapa[] | null; versao: VersaoMusica; musicaId: string; titulo: string; igrejaId: string; token: string; aoMudar: (a: ParteMapa[] | null) => void }) {
   const [aberto, setAberto] = useState(false);
   const [escrito, setEscrito] = useState<string | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
+  const cliente = useQueryClient();
+  const daVersao = versao.mapa;
   const atual = valor ?? daVersao;
+  const guardar = useMutation({
+    mutationFn: () => api.salvarVersao(token, igrejaId, musicaId, versaoComOArranjo(versao, atual), versao.id),
+    onSuccess: async () => {
+      await Promise.all(['musicas-igreja', 'musica', 'cultos', 'repertorios', 'letras-culto'].map((chave) => cliente.invalidateQueries({ queryKey: [chave, igrejaId] })));
+      setConfirmando(false);
+      // Agora a ordem é a da própria versão: este repertório volta a seguir a dela.
+      aoMudar(null);
+    },
+  });
   const outros = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId), enabled: aberto });
   const lido = lerMapaEscrito(escrito ?? '');
   const mudar = (novo: ParteMapa[]) => aoMudar(arranjoOuNulo(novo, daVersao));
@@ -29,7 +41,7 @@ export function Arranjo({ valor, daVersao, versaoId, titulo, igrejaId, token, ao
   }
   // As partes da música vêm primeiro; as outras continuam à mão.
   const opcoes = [...new Set([...daVersao.map((p) => p.parte), ...PARTES])];
-  const usados = arranjosUsados(outros.data?.itens ?? [], versaoId, atual);
+  const usados = arranjosUsados(outros.data?.itens ?? [], versao.id, atual);
   return (
     <View style={estilos.quadro}>
       <Texto suave>{`${atual.length === 0 ? 'Toque nas partes na ordem em que a banda vai tocar.' : 'Mude a ordem e as repetições.'} Vale só neste repertório. A versão da igreja não muda.`}</Texto>
@@ -69,8 +81,19 @@ export function Arranjo({ valor, daVersao, versaoId, titulo, igrejaId, token, ao
         {escrito === null ? <Acao titulo="Escrever de uma vez" aoTocar={() => setEscrito('')} />
           : lido.length > 0 && <Acao titulo="Usar este arranjo" aoTocar={() => { mudar(aproveitar(lido, daVersao)); setEscrito(null); }} />}
         {valor && <Acao titulo="Voltar ao da versão" aoTocar={() => { aoMudar(null); setEscrito(null); }} />}
+        {valor && versao.daIgreja && !confirmando && <Acao titulo="Guardar na versão" rotulo={`Guardar esta ordem na versão ${versao.nome} de ${titulo}`} aoTocar={() => setConfirmando(true)} />}
         <Acao titulo="Fechar" rotulo={`Fechar o arranjo de ${titulo}`} aoTocar={() => { setAberto(false); setEscrito(null); }} />
       </Fila>
+      {valor && confirmando && (
+        <>
+          <Texto>{`A versão ${versao.nome} passa a ter esta ordem, e todo repertório que usa a versão, sem arranjo próprio, também.`}</Texto>
+          <Fila>
+            <Acao titulo={guardar.isPending ? 'Guardando…' : 'Guardar'} rotulo="Guardar esta ordem na versão" aoTocar={() => { if (!guardar.isPending) guardar.mutate(); }} />
+            <Acao titulo="Cancelar" rotulo="Não guardar na versão" aoTocar={() => { setConfirmando(false); guardar.reset(); }} />
+          </Fila>
+          {guardar.isError && <Aviso>{guardar.error.message}</Aviso>}
+        </>
+      )}
     </View>
   );
 }

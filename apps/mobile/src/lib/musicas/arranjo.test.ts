@@ -1,6 +1,6 @@
-import type { ParteMapa, Repertorio } from '@mgb/contratos';
+import type { ParteMapa, Repertorio, VersaoMusica } from '@mgb/contratos';
 import { expect, it } from 'vitest';
-import { arranjoOuNulo, arranjosUsados, mudarItem, porNoFim } from './arranjo';
+import { arranjoOuNulo, arranjosUsados, mudarItem, porNoFim, versaoComOArranjo } from './arranjo';
 
 const VERSAO: ParteMapa[] = [{ parte: 'Verso', vezes: 1, compassos: 8, noVideo: 12 }, { parte: 'Refrão', vezes: 2, compassos: 8, tocam: ['voz'], noVideo: 40 }];
 
@@ -31,4 +31,10 @@ it('mostra os arranjos já usados com a versão, o mais novo primeiro e sem repe
   const lista = [rep('Ceia', null, a(5)), rep('c1', '2026-12-01', a(2)), rep('c2', '2026-12-20', a(3)), rep('c3', '2026-12-10', a(2)), rep('c4', '2026-12-22', undefined), rep('c5', '2026-12-21', a(9), 'outra')];
   expect(arranjosUsados(lista, 'v', VERSAO).map((u) => [u.arranjo[0]!.vezes, u.data ?? u.nome])).toEqual([[3, '2026-12-20'], [2, '2026-12-10'], [5, 'Ceia']]);
   expect(arranjosUsados(lista, 'v', a(3), 1).map((u) => u.data)).toEqual(['2026-12-10']);
+});
+
+it('guarda a ordem na versão sem mudar o resto do cadastro', () => {
+  const v = { id: 'v', nome: 'Ao vivo', interprete: 'Banda', tom: 'G', bpm: 72, compasso: '4/4', duracaoSegundos: 300, links: [{ servico: 'youtube', url: 'https://youtu.be/abc' }], mapa: VERSAO, observacoes: 'Leve', principal: true, daIgreja: true } as VersaoMusica;
+  const nova: ParteMapa[] = [{ parte: 'Refrão', vezes: 3 }, VERSAO[0]!];
+  expect(versaoComOArranjo(v, nova)).toMatchObject({ nome: 'Ao vivo', interprete: 'Banda', tom: 'G', bpm: 72, compasso: '4/4', duracaoSegundos: 300, links: ['https://youtu.be/abc'], observacoes: 'Leve', principal: true, mapa: nova });
 });

@@ -186,7 +186,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
                     aoMudar={(novo) => trocar(n, novo)} />
                   <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
                   <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
-                  {versao && <Arranjo key={versao.id} valor={i.arranjo} daVersao={versao.mapa} versaoId={versao.id} titulo={i.titulo} igrejaId={igrejaId} token={token} aoMudar={(arranjo) => trocar(n, { arranjo })} />}
+                  {versao && <Arranjo key={versao.id} valor={i.arranjo} versao={versao} musicaId={i.musicaId} titulo={i.titulo} igrejaId={igrejaId} token={token} aoMudar={(arranjo) => trocar(n, { arranjo })} />}
                   {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
                 </Fila>
                 {musica && trocando === i.musicaId && (
