@@ -5,6 +5,7 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { nomeNota } from '@/lib/ensino/avaliacao';
 import { Braco, type Posicao } from '@/lib/ensino/braco';
+import { MinhaSequencia } from '@/lib/ensino/minha-sequencia';
 import { tocarAcordes, tocarNota } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
 import { VirarBraco } from '@/lib/ensino/virar-braco';
@@ -16,15 +17,17 @@ import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
-/** Consulta de acordes, nos dois sentidos: do nome para a mão e da mão para o nome. Não pede login nem internet. */
+/** Consulta de acordes, do nome para a mão e da mão para o nome, e a sequência da pessoa tocada pela banda. Não pede login nem internet. */
 export default function TelaAcordes() {
-  const [modo, setModo] = useState<'ver' | 'descobrir'>('ver');
+  const [modo, setModo] = useState<'ver' | 'descobrir' | 'tocar'>('ver');
   const [nome, setNome] = useState('C');
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Acordes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <Pilulas valor={modo} aoEscolher={setModo} opcoes={[{ valor: 'ver', rotulo: 'Como se faz' }, { valor: 'descobrir', rotulo: 'Que acorde é este?' }]} />
-      {modo === 'ver' ? <Consulta nome={nome} aoMudar={setNome} /> : <Descobrir aoVer={(n) => { setNome(n); setModo('ver'); }} />}
+      <Pilulas valor={modo} aoEscolher={setModo} opcoes={[{ valor: 'ver', rotulo: 'Como se faz' }, { valor: 'descobrir', rotulo: 'Que acorde é este?' }, { valor: 'tocar', rotulo: 'Tocar em sequência' }]} />
+      {modo === 'ver' && <Consulta nome={nome} aoMudar={setNome} />}
+      {modo === 'descobrir' && <Descobrir aoVer={(n) => { setNome(n); setModo('ver'); }} />}
+      {modo === 'tocar' && <MinhaSequencia />}
     </Tela>
   );
 }
@@ -38,7 +41,7 @@ function Consulta({ nome, aoMudar }: { nome: string; aoMudar: (n: string) => voi
       <Cartao titulo="Escolha o acorde">
         <Pilulas valor={raiz} aoEscolher={(r) => aoMudar(montarNome(r, tipo ?? 'maior'))} opcoes={RAIZES.map((r) => ({ valor: r, rotulo: r.replace('b', '♭') }))} />
         <Pilulas<TipoDeAcorde> valor={tipo} aoEscolher={(t) => aoMudar(montarNome(raiz ?? 'C', t))} opcoes={TIPOS_DE_ACORDE.map(({ valor, rotulo }) => ({ valor, rotulo }))} />
-        <Campo value={nome} onChangeText={aoMudar} placeholder="Ex.: D/F#, G7(9), Bm7(b5)" accessibilityLabel="Escrever o acorde como na cifra" autoCorrect={false} autoCapitalize="characters" />
+        <Campo value={nome} onChangeText={aoMudar} placeholder="Ex.: D/F#, G7(9), Bm7(b5)" accessibilityLabel="Escrever o acorde como na cifra" autoCorrect={false} autoCapitalize="sentences" />
         <Texto suave>Ou escreva como está na cifra, com barra e tudo.</Texto>
       </Cartao>
       {!!limpo && (

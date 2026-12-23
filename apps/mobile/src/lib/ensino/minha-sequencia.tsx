@@ -1,0 +1,68 @@
+import { useEffect, useMemo, useState } from 'react';
+import { armazenamento } from '../armazenamento';
+import { Botao, Campo } from '../campos';
+import { Cartao, Texto } from '../componentes';
+import { Aviso } from '../musicas/campos-musica';
+import { ComoSeFaz } from '../musicas/ver-acorde';
+import { Pilulas } from '../pilulas';
+import { AcordesNaVez, useAcompanhamento } from './acompanhamento';
+import { ControleBpm } from './controle-bpm';
+import { lerSequencia, MAXIMO_DE_ACORDES } from './sequencia';
+import { audio } from './som';
+
+/** A última sequência fica neste aparelho. */
+const CHAVE = 'mgb.minha-sequencia';
+const COMPASSOS = ['1', '2'] as const;
+
+/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. */
+export function MinhaSequencia() {
+  const [texto, setTexto] = useState('');
+  const [bpm, setBpm] = useState(65);
+  const [cada, setCada] = useState<(typeof COMPASSOS)[number]>('1');
+  const [tocando, setTocando] = useState(false);
+  const [semSom, setSemSom] = useState(false);
+  useEffect(() => {
+    let aqui = true;
+    void armazenamento.ler(CHAVE).catch(() => null).then((guardado) => { if (aqui && guardado) setTexto((t) => t || guardado); });
+    return () => { aqui = false; };
+  }, []);
+
+  const { acordes, naoEntendi } = useMemo(() => lerSequencia(texto), [texto]);
+  const repeticoes = Number(cada);
+  const compassos = useMemo(() => acordes.flatMap((a) => Array<string>(repeticoes).fill(a)), [acordes, repeticoes]);
+  const compasso = useAcompanhamento(compassos, bpm, tocando && acordes.length > 0);
+  const daVez = compasso === null ? null : compasso < 0 ? -1 : Math.floor(compasso / repeticoes);
+  const agora = daVez === null ? null : acordes[Math.max(daVez, 0)];
+  const depois = daVez === null || daVez < 0 ? null : acordes[(daVez + 1) % acordes.length];
+
+  const escrever = (t: string) => { setTocando(false); setTexto(t); };
+  const alternar = () => {
+    const pode = tocando || !!audio();
+    setSemSom(!pode);
+    if (!pode) return;
+    if (!tocando) void armazenamento.gravar(CHAVE, texto).catch(() => undefined);
+    setTocando(!tocando);
+  };
+  return (
+    <>
+      <Cartao titulo="Os seus acordes">
+        <Texto>Escreva a sequência que você quer treinar. A banda repete até você parar.</Texto>
+        <Campo value={texto} onChangeText={escrever} placeholder="Ex.: G D/F# Em C" accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
+        {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. Vou tocar sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
+        {acordes.length === MAXIMO_DE_ACORDES && <Texto suave>{`Vão até ${MAXIMO_DE_ACORDES} acordes por vez.`}</Texto>}
+        <ControleBpm bpm={bpm} aoMudar={setBpm} />
+        <Texto suave>Compassos de quatro tempos em cada acorde</Texto>
+        <Pilulas valor={cada} aoEscolher={setCada} opcoes={COMPASSOS.map((v) => ({ valor: v, rotulo: v }))} />
+        <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar a banda'} onPress={alternar} desabilitado={!acordes.length} />
+        {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+        {acordes.length > 0 && <AcordesNaVez acordes={acordes} daVez={daVez} />}
+      </Cartao>
+      {agora && (
+        <Cartao titulo={agora}>
+          <Texto forte>{depois ? `Depois vem ${depois}.` : 'Conte quatro e entre.'}</Texto>
+          <ComoSeFaz acorde={agora} mudo />
+        </Cartao>
+      )}
+    </>
+  );
+}
