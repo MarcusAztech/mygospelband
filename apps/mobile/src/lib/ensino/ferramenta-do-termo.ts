@@ -4,7 +4,7 @@ import { FERRAMENTAS_DA_ESCOLA } from './ferramentas-da-escola';
 const DA_PALAVRA = new Map([
   ['afinacao', 'afinador'], ['metronomo', 'metronomo'], ['bpm', 'metronomo'], ['pulso', 'metronomo'],
   ['acorde', 'acordes'], ['cifra', 'acordes'], ['inversao', 'acordes'], ['progressao', 'banda'], ['harmonia', 'banda'],
-  ['rudimento', 'maos'], ['virada', 'viradas'], ['segunda-voz', 'vozes-de-apoio'], ['vibrato', 'ver-voz'], ['apoio', 'respirar'], ['fundo-musical', 'fundo'],
+  ['power-chord', 'power-chords'], ['rudimento', 'maos'], ['virada', 'viradas'], ['segunda-voz', 'vozes-de-apoio'], ['vibrato', 'ver-voz'], ['apoio', 'respirar'], ['fundo-musical', 'fundo'],
 ]);
 
 export function ferramentaDoTermo(termoId: string) {

@@ -27,7 +27,7 @@ export function AcordesDaMusica({ acordes, aoAbrir }: { acordes: string[]; aoAbr
   );
 }
 
-function Desenho({ forma }: { forma: Forma }) {
+export function Desenho({ forma }: { forma: Forma }) {
   const p = pecasDoAcorde(forma, useCanhoto());
   return (
     <Svg width={p.largura} height={p.altura} viewBox={`0 0 ${p.largura} ${p.altura}`}>
