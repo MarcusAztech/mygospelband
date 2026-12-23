@@ -666,6 +666,13 @@
       "when": 1798032555298,
       "tag": "0094_ministerio_sugestoes",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798034462436,
+      "tag": "0095_pedidos_oracao",
+      "breakpoints": true
     }
   ]
 }

@@ -67,6 +67,7 @@ import { listarHistorico } from '../servicos/historico.js';
 import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarSugestoes, sugestoesNaoLidas } from '../servicos/sugestoes-ministerio.js';
+import { listarPedidosOracao } from '../servicos/oracao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
@@ -1200,6 +1201,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => notasDoMembro(tx, membroId, usuarioId));
     return resposta({ itens: itens.map((n) => ({ texto: n.texto, quem: n.autor, quando: n.criadoEm })) });
+  });
+
+  servidor.registerTool('oracao_ministerio_ver', {
+    title: 'Ver os pedidos de oração do ministério',
+    description: 'Pedidos de oração dos últimos 30 dias de um ministério de que a pessoa faz parte, os que esperam primeiro, com quantos oraram. Os marcados "só a liderança" só aparecem para quem pediu e para a liderança. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPedidosOracao(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
+    return resposta(r);
   });
 
   servidor.registerTool('sugestoes_ministerio_ver', {
