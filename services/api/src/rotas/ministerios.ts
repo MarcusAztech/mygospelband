@@ -1,7 +1,7 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite, MeuMinimo, MeuMes, mesDe,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
+  AoApagarMinisterio, Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -20,6 +20,7 @@ import { listarAniversariantes } from '../servicos/aniversarios.js';
 import { listarMarcos } from '../servicos/marcos.js';
 import { listarChoques } from '../servicos/choques.js';
 import { listarConvidados } from '../servicos/convidados.js';
+import { aoApagarMinisterio } from '../servicos/ao-apagar.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -221,10 +222,27 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     return m;
   });
 
+  app.get('/igrejas/:igrejaId/ministerios/:ministerioId/ao-apagar', {
+    schema: {
+      summary: 'O que some e o que fica se o ministério for apagado (liderança)',
+      description: 'Para mostrar antes de confirmar: somem quem participa, a conversa, os lugares fixos e os pedidos para entrar; '
+        + 'encontros marcados e equipes fixas ficam, sem ministério.',
+      tags: ['ministério'], operationId: 'verAoApagarMinisterio', security: seguranca,
+      params: ParamMinisterio,
+      response: { 200: AoApagarMinisterio, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => aoApagarMinisterio(tx, req.params.ministerioId));
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return r;
+  });
+
   app.delete('/igrejas/:igrejaId/ministerios/:ministerioId', {
     schema: {
       summary: 'Apaga o ministério (liderança)',
-      description: 'Os cultos dele continuam, sem ministério.',
+      description: 'Os cultos dele continuam, sem ministério. Veja antes o que some em GET .../ao-apagar.',
       tags: ['ministério'], operationId: 'apagarMinisterio', security: seguranca,
       params: ParamMinisterio,
       response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },

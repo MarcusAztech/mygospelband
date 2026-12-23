@@ -1,4 +1,4 @@
-import { mesDe, montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
+import { frasesAoApagar, mesDe, montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/index.js';
 import { indisponiveisEm } from '../servicos/indisponivel.js';
@@ -13,6 +13,7 @@ import { fichaDoMembro } from '../servicos/ficha.js';
 import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
 import { listarLixeira } from '../servicos/lixeira.js';
+import { aoApagarMinisterio } from '../servicos/ao-apagar.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
@@ -427,6 +428,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const de = new Date(Date.now() - 86_400_000);
     const ate = new Date(Date.now() + dias * 86_400_000);
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate)) });
+  });
+
+  servidor.registerTool('ministerio_ao_apagar_ver', {
+    title: 'Ver o que some se um ministério for apagado',
+    description: 'Para a liderança: quantas pessoas, mensagens da conversa, lugares fixos e pedidos somem, e quantos encontros marcados e equipes ficam sem ministério. Só leitura: não apaga nada.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja ministerios_listar ou a ferramenta "eu")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => aoApagarMinisterio(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
+    return resposta({ ...r, frases: frasesAoApagar(r) });
   });
 
   servidor.registerTool('lixeira_ver', {

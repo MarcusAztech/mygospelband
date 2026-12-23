@@ -197,3 +197,32 @@ export const DefinirInstrumentosIgreja = z.object({
   })).max(60),
 });
 export type DefinirInstrumentosIgreja = z.infer<typeof DefinirInstrumentosIgreja>;
+
+/** O que some e o que fica ao apagar um ministério (para a liderança decidir sabendo). */
+export const AoApagarMinisterio = z.object({
+  nome: z.string(),
+  /** Somem: quem participa (as pessoas continuam na igreja), mensagens da conversa, lugares fixos e pedidos para entrar. */
+  pessoas: z.number().int(),
+  mensagens: z.number().int(),
+  lugaresFixos: z.number().int(),
+  pedidos: z.number().int(),
+  /** Ficam, só que sem ministério. */
+  encontrosFuturos: z.number().int(),
+  equipes: z.number().int(),
+});
+export type AoApagarMinisterio = z.infer<typeof AoApagarMinisterio>;
+
+const conta = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** Frases curtas do que some e do que fica. Linhas com zero ficam de fora. */
+export function frasesAoApagar(a: AoApagarMinisterio): { somem: string[]; ficam: string[] } {
+  const somem: string[] = [];
+  if (a.pessoas) somem.push(`${conta(a.pessoas, 'pessoa sai', 'pessoas saem')} do ministério (continuam na igreja)`);
+  if (a.mensagens) somem.push(`${conta(a.mensagens, 'mensagem', 'mensagens')} da conversa`);
+  if (a.lugaresFixos) somem.push(conta(a.lugaresFixos, 'lugar fixo na escala', 'lugares fixos na escala'));
+  if (a.pedidos) somem.push(conta(a.pedidos, 'pedido para entrar', 'pedidos para entrar'));
+  const ficam: string[] = [];
+  if (a.encontrosFuturos) ficam.push(`${conta(a.encontrosFuturos, 'encontro marcado continua', 'encontros marcados continuam')}, com a escala, sem ministério`);
+  if (a.equipes) ficam.push(`${conta(a.equipes, 'equipe fixa continua', 'equipes fixas continuam')}, sem ministério`);
+  return { somem, ficam };
+}

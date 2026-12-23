@@ -1,4 +1,4 @@
-import { FUNCAO_DA_VAGA, INSTRUMENTOS_DE_VAGA, type Encontro, type NivelMinisterio, type SalvarMinisterio, type Vaga } from '@mgb/contratos';
+import { FUNCAO_DA_VAGA, INSTRUMENTOS_DE_VAGA, frasesAoApagar, type Encontro, type NivelMinisterio, type SalvarMinisterio, type Vaga } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -82,6 +82,11 @@ export default function EditarMinisterio() {
     },
   });
   const [confirmarApagar, setConfirmarApagar] = useState(false);
+  const aoApagar = useQuery({
+    queryKey: ['ao-apagar', igrejaId, id], queryFn: () => api.aoApagarMinisterio(token!, igrejaId, id!),
+    enabled: confirmarApagar && !!token && !!id,
+  });
+  const frases = aoApagar.data ? frasesAoApagar(aoApagar.data) : null;
 
   const mudarEncontro = (n: number, parte: Partial<EncontroForm>) => setEncontros((v) => v.map((e, i) => (i === n ? { ...e, ...parte } : e)));
   const alternarPessoa = (membroId: string, instrumentos: InstrumentoApi[]) => setQuem((q) => {
@@ -242,7 +247,12 @@ export default function EditarMinisterio() {
         desabilitado={nome.trim().length < 2 || !encontrosValidos} />
       {id && (confirmarApagar ? (
         <Cartao titulo="Apagar mesmo?">
-          <Texto>As escalas já marcadas continuam, só que sem ministério.</Texto>
+          {aoApagar.isLoading && <ActivityIndicator />}
+          {frases?.somem.length ? <Texto>{`Some junto:\n${frases.somem.map((f) => `• ${f}`).join('\n')}`}</Texto> : null}
+          {frases?.ficam.length ? <Texto suave>{`Fica:\n${frases.ficam.map((f) => `• ${f}`).join('\n')}`}</Texto> : null}
+          {(!frases || (!frases.somem.length && !frases.ficam.length)) && !aoApagar.isLoading && (
+            <Texto>As escalas já marcadas continuam, só que sem ministério.</Texto>
+          )}
           {apagar.isError && <Texto>{apagar.error.message}</Texto>}
           <Botao variante="secundario" titulo="Sim, apagar" onPress={() => apagar.mutate()} carregando={apagar.isPending} />
           <Botao secundario titulo="Não" onPress={() => setConfirmarApagar(false)} />
