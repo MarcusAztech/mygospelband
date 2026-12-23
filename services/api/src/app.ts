@@ -53,6 +53,7 @@ import { rotasSugestoesMinisterio } from './rotas/sugestoes-ministerio.js';
 import { rotasMetasMinisterio } from './rotas/metas-ministerio.js';
 import { rotasEquipamentos } from './rotas/equipamentos.js';
 import { rotasComprasMinisterio } from './rotas/compras-ministerio.js';
+import { rotasObrigados } from './rotas/obrigados.js';
 import { rotasPassosMinisterio } from './rotas/passos-ministerio.js';
 import { rotasRelatorioMes } from './rotas/relatorio-mes.js';
 import { rotasOracao } from './rotas/oracao.js';
@@ -218,6 +219,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasMetasMinisterio, { prefix: '/v1', push });
   await app.register(rotasEquipamentos, { prefix: '/v1', push });
   await app.register(rotasComprasMinisterio, { prefix: '/v1', push });
+  await app.register(rotasObrigados, { prefix: '/v1', push });
   await app.register(rotasPassosMinisterio, { prefix: '/v1', push });
   await app.register(rotasRelatorioMes, { prefix: '/v1' });
   await app.register(rotasOracao, { prefix: '/v1' });

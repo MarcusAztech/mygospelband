@@ -30,6 +30,7 @@ import { EnquetesNoHoje, MinhasEnquetesFechadas } from '@/lib/ministerio/enquete
 import { MencoesNoHoje } from '@/lib/ministerio/mencoes-hoje';
 import { SugestoesNoHoje } from '@/lib/ministerio/sugestoes-hoje';
 import { ComprasNoHoje } from '@/lib/ministerio/compras-hoje';
+import { ObrigadosNoHoje } from '@/lib/ministerio/obrigados';
 import { BotaoCheguei } from '@/lib/ministerio/cheguei';
 import { OracaoNoHoje } from '@/lib/ministerio/oracao-hoje';
 import { PassosNoHoje } from '@/lib/ministerio/passos-hoje';
@@ -160,6 +161,7 @@ export default function Hoje() {
       {token && <RedeNoHoje token={token} />}
       {token && igrejaId && <MencoesNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <EnquetesNoHoje igrejaId={igrejaId} token={token} />}
+      {token && igrejaId && <ObrigadosNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <SugestoesNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <ComprasNoHoje igrejaId={igrejaId} token={token} />}
       {token && igrejaId && <OracaoNoHoje igrejaId={igrejaId} token={token} />}
