@@ -11,6 +11,7 @@ import { DE_CORDA, DE_TECLA, type Maos, notasNasCordas, notasNasTeclas, PASSOS_P
 import type { Mao } from '@/lib/ensino/rudimentos';
 import { audio, tocarNota } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
+import { BotaoDeAquecer, useAquecimento } from '@/lib/ensino/usar-aquecimento';
 import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -50,12 +51,18 @@ export default function TelaDedos() {
   const sons = useCallback((_: number, agora: number) => sonsDosDedos(passos, agora, ouvir === 'exemplo'), [passos, ouvir]);
   const porVolta = noTeclado ? VOLTAS_NO_TECLADO : 1;
   const vez = useVoltas({ bpm, sobe, porVolta, tempos: passos.length / PASSOS_POR_TEMPO }, CLIQUES, tocando, sons, passos.length);
+  const ids = (noTeclado ? DE_TECLA : DE_CORDA).map((e) => e.id);
+  const [aquecimento, setAquecimento] = useAquecimento({ ids, id: exercicio.id, vez, tempos: passos.length / PASSOS_POR_TEMPO, bpm, trocar: setId, parar: () => setTocando(false) });
   const agora = vez && vez.compasso >= 0 ? vez.passo : null;
 
-  const alternar = () => {
+  const tocar = (aquecer: boolean) => {
     const pode = tocando || !!audio();
     setSemSom(!pode);
-    if (pode) setTocando(!tocando);
+    if (!pode) return;
+    // Aquecendo, a velocidade fica parada: subir é outro treino.
+    if (aquecer) { setSobe(0); setId(ids[0]!); }
+    setAquecimento(aquecer ? 'aquecendo' : 'nao');
+    setTocando(!tocando);
   };
   return (
     <Tela>
@@ -85,7 +92,8 @@ export default function TelaDedos() {
         <ControleBpm bpm={bpm} aoMudar={setBpm} />
         <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={noTeclado ? `Velocidade a cada ${porVolta} voltas` : 'Velocidade a cada volta do exercício'} />
         <Pilulas valor={ouvir} aoEscolher={setOuvir} opcoes={[{ valor: 'exemplo', rotulo: 'Ouvir o exemplo' }, { valor: 'pulso', rotulo: 'Só o pulso' }]} />
-        <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={alternar} />
+        <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={() => tocar(false)} />
+        <BotaoDeAquecer estado={aquecimento} tocando={tocando} ids={ids} id={exercicio.id} aoComecar={() => tocar(true)} />
         {vez && <Texto forte>{vez.compasso < 0 ? 'Conte quatro e entre: duas notas por tempo.' : `Agora em ${vez.bpm} BPM.`}</Texto>}
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
         <Texto suave>Mão solta. Se cansar ou endurecer, diminua a velocidade; se doer, pare.</Texto>
