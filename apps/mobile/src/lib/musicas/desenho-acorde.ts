@@ -1,10 +1,14 @@
+import { dedosDaForma } from '../ensino/em-3d/pose';
 import type { Forma } from './acorde';
 
-const CORDA = 11;
+const CORDA = 12;
 const CASA = 14;
 const CASAS = 4;
 const ESQUERDA = 14;
 const TOPO = 14;
+/** A bolinha do dedo, com lugar para o número dentro. */
+export const RAIO_DO_DEDO = 5.5;
+export const LETRA_DO_DEDO = 8;
 
 /** As peças do desenho, iguais na tela e no papel. Corda grossa à esquerda (à direita para `canhoto`), casas para baixo. */
 export function pecasDoAcorde(forma: Forma, canhoto = false) {
@@ -13,15 +17,22 @@ export function pecasDoAcorde(forma: Forma, canhoto = false) {
   const primeira = maior <= CASAS ? 1 : Math.min(...presas);
   const x = (corda: number) => ESQUERDA + (canhoto ? 5 - corda : corda) * CORDA;
   const y = (linha: number) => TOPO + linha * CASA;
+  const naCorda = (corda: number, casa: number) => ({ x: x(forma.length - corda), y: y(casa - primeira) + CASA / 2 });
+  // Sem dedos que bastem, ficam os lugares, sem número.
+  const dedos = dedosDaForma(forma) ?? forma.flatMap((casa, i) => (casa ? [{ corda: forma.length - i, casa, dedo: null, ate: undefined }] : []));
+  const deitado = dedos.find((d) => d.ate);
   return {
-    largura: ESQUERDA + 5 * CORDA + 8,
+    largura: ESQUERDA + 5 * CORDA + 6,
     altura: y(CASAS) + 4,
     linhas: [...forma.map((_, i) => `M${x(i)} ${y(0)}V${y(CASAS)}`), ...Array.from({ length: CASAS + 1 }, (_, l) => `M${x(0)} ${y(l)}H${x(5)}`)],
     /** A pestana do braço, quando o desenho começa na primeira casa. */
     pestana: primeira === 1 ? `M${x(0)} ${y(0)}H${x(5)}` : null,
     abafadas: forma.flatMap((c, i) => (c === null ? [`M${x(i) - 3} ${TOPO - 10}l6 6m0 -6l-6 6`] : [])),
     soltas: forma.flatMap((c, i) => (c === 0 ? [{ x: x(i), y: TOPO - 7 }] : [])),
-    dedos: forma.flatMap((c, i) => (c ? [{ x: x(i), y: y(c - primeira) + CASA / 2 }] : [])),
+    /** Um dedo só em várias cordas. */
+    barra: deitado ? `M${naCorda(deitado.corda, deitado.casa).x} ${naCorda(deitado.corda, deitado.casa).y}H${naCorda(deitado.ate!, deitado.casa).x}` : null,
+    /** 1 é o indicador e 4 é o mindinho. */
+    dedos: [...dedos].sort((a, b) => b.corda - a.corda).map(({ corda, casa, dedo }) => ({ ...naCorda(corda, casa), dedo })),
     casa: primeira > 1 ? { numero: primeira, x: ESQUERDA - 7, y: y(0) + CASA / 2 + 3 } : null,
   };
 }
@@ -33,7 +44,17 @@ export function desenhoDoAcorde(forma: Forma): string {
     ...[...p.linhas, ...p.abafadas].map((d) => `<path d="${d}"/>`),
     p.pestana ? `<path d="${p.pestana}" stroke-width="3"/>` : '',
     ...p.soltas.map((c) => `<circle cx="${c.x}" cy="${c.y}" r="3" fill="none"/>`),
-    ...p.dedos.map((c) => `<circle cx="${c.x}" cy="${c.y}" r="4" fill="#111"/>`),
+    p.barra ? `<path d="${p.barra}" stroke-width="${2 * RAIO_DO_DEDO}" stroke-linecap="round"/>` : '',
+    ...p.dedos.map((c) => `<circle cx="${c.x}" cy="${c.y}" r="${RAIO_DO_DEDO}" fill="#111" stroke="none"/>${c.dedo ? `<text x="${c.x}" y="${c.y + LETRA_DO_DEDO * 0.36}" font-size="${LETRA_DO_DEDO}" text-anchor="middle" stroke="none" fill="#fff">${c.dedo}</text>` : ''}`),
     p.casa ? `<text x="${p.casa.x}" y="${p.casa.y}" font-size="9" text-anchor="end" stroke="none" fill="#111">${p.casa.numero}</text>` : '',
   ].join('')}</svg>`;
+}
+
+export const O_QUE_E_O_NUMERO = 'O número é o dedo: 1 é o indicador e 4 é o mindinho.';
+
+/** Que dedo vai em cada corda, da mais grossa para a mais fina. Nulo quando não há dedo a dizer. */
+export function dizerDedos(forma: Forma): string | null {
+  const dedos = dedosDaForma(forma);
+  if (!dedos?.length) return null;
+  return `Dedos: ${[...dedos].sort((a, b) => b.corda - a.corda).map((d) => (d.ate ? `${d.dedo} deitado da corda ${d.corda} à ${d.ate}` : `${d.dedo} na corda ${d.corda}`)).join(', ')}.`;
 }

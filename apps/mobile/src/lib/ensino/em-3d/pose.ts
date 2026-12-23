@@ -17,10 +17,17 @@ export interface Pose {
 
 const apertadas = (forma: Forma) => forma.flatMap((casa, i) => (casa ? [{ corda: forma.length - i, casa }] : []));
 
+/** Formas em que o costume é outro: o dedo de cada corda apertada, da mais grossa para a mais fina. As aulas de violão ensinam assim. */
+const COSTUME: Record<string, number[]> = {
+  '0,2,2,0,0,0': [2, 3], '0,2,0,0,0,0': [2], ',,0,2,3,3': [1, 3, 4], ',3,2,0,0,0': [3, 2], ',2,0,0,0,3': [1, 4],
+};
+
 /** Os dedos de um acorde, ou nulo quando nem com pestana quatro dedos bastam. */
 export function dedosDaForma(forma: Forma): DedoNoBraco[] | null {
   const notas = apertadas(forma).sort((a, b) => a.casa - b.casa || b.corda - a.corda);
   if (notas.length === 0) return [];
+  const costume = COSTUME[forma.join()];
+  if (costume) return apertadas(forma).map((n, i) => ({ ...n, dedo: costume[i]! }));
   const casa = notas[0]!.casa;
   const naPrimeira = notas.filter((n) => n.casa === casa);
   const grossa = naPrimeira[0]!.corda, fina = naPrimeira.at(-1)!.corda;

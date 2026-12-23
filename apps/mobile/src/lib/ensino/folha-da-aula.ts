@@ -1,5 +1,5 @@
 import { type Aula, type Exercicio, PecaBateria } from '@mgb/contratos';
-import { desenhoDoAcorde } from '../musicas/desenho-acorde';
+import { desenhoDoAcorde, O_QUE_E_O_NUMERO } from '../musicas/desenho-acorde';
 import { ESTILO, seguro } from '../musicas/folha-impressa';
 import { nomeNaAula } from './avaliacao';
 import { NOME_PECA } from './bateria';
@@ -49,7 +49,7 @@ function tablatura({ afinacao, notas }: De<'cordas'>): string {
 function formas({ afinacao, acordes }: De<'cifras'>): string {
   const cada = semRepetir(acordes);
   const ordem = acordes.length > 1 ? p(`Na ordem: ${acordes.map((a) => a.nome).join(' · ')}`, 'notas') : '';
-  if (afinacao.length === CORDAS_DO_VIOLAO) return `${ordem}<div class="desenhos">${cada.map((a) => `<figure>${seguro(a.nome)}${desenhoDoAcorde(a.casas)}</figure>`).join('')}</div>`;
+  if (afinacao.length === CORDAS_DO_VIOLAO) return `${ordem}<div class="desenhos">${cada.map((a) => `<figure>${seguro(a.nome)}${desenhoDoAcorde(a.casas)}</figure>`).join('')}</div>${p(O_QUE_E_O_NUMERO, 'suave')}`;
   return ordem + cada.map((a) => p(`${a.nome}: ${a.casas.flatMap((c, i) => (c === null ? [] : [`${nomeNaAula(afinacao[i]!)} ${c}`])).join(' · ')}`, 'notas')).join('');
 }
 

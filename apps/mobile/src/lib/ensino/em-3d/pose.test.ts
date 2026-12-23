@@ -13,6 +13,8 @@ describe('dedos do acorde', () => {
     ['Am', [X, 0, 2, 2, 1, 0], '4:2 3:3 2:1'], ['G', [3, 2, 0, 0, 0, 3], '6:2 5:1 1:3'], ['G com quatro dedos', [3, 2, 0, 0, 3, 3], '6:2 5:1 2:3 1:4'],
     ['F', [1, 3, 3, 2, 1, 1], '6-1:1 5:3 4:4 3:2'], ['F sem pestana inteira', [X, X, 3, 2, 1, 1], '4:3 3:2 2-1:1'],
     ['Fm', [1, 3, 3, 1, 1, 1], '6-1:1 5:3 4:4'], ['Bm', [X, 2, 4, 4, 3, 2], '5-1:1 4:3 3:4 2:2'], ['C7', [X, 3, 2, 3, 1, 0], '5:3 4:2 3:4 2:1'],
+    ['Em', [0, 2, 2, 0, 0, 0], '5:2 4:3'], ['Em7', [0, 2, 0, 0, 0, 0], '5:2'], ['Dsus4', [X, X, 0, 2, 3, 3], '3:1 2:3 1:4'],
+    ['C7M', [X, 3, 2, 0, 0, 0], '5:3 4:2'], ['G/B', [X, 2, 0, 0, 0, 3], '5:1 1:4'],
   ])('%s como se ensina', (_, forma, esperado) => { expect(dedilhado(forma)).toBe(esperado); });
 
   it('nenhuma pestana cala uma corda solta e nenhum dedo aperta dois lugares', () => {
