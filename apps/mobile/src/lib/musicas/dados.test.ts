@@ -1,6 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { aprendendo, bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, linkParaOuvir, mesmoNome, oQueFalta, pulsosDoCompasso, recadosDaSugestao, sugeridas, tempoDoRepertorio, textoDaVez, textoSugestao, textoTempo, textoUso } from './dados';
+import { aprendendo, bpmDosToques, BUSCAS, daIgrejaPrimeiro, duracaoDoMapa, duracaoTexto, fazTempo, filtrarMusicas, haQuanto, incompletas, lerBpm, lerDuracao, linkParaOuvir, mesmoNome, oQueFalta, pulsosDoCompasso, recadosDaSugestao, semCifra, sugeridas, tempoDoRepertorio, textoDaVez, textoSugestao, textoTempo, textoUso } from './dados';
 import { comVersaoNova, levarAoRepertorio, pegarRecemCadastrada } from './recem-cadastrada';
 
 const musica = (titulo: string, extra: Partial<Musica> = {}): Musica => ({
@@ -24,6 +24,19 @@ describe('dados da música', () => {
   const agora = new Date(2026, 11, 21, 9);
   const dia = (n: number, hora = 19) => new Date(2026, 11, 21 + n, hora).toISOString();
   const uso = (extra: object) => ({ ultimaVez: null, ultimoTom: null, proximaVez: null, vezesRecentes: 0, ...extra });
+
+  it('sem cifra: só as da igreja em uso, com a do próximo encontro na frente e a versão principal', () => {
+    const v = (id: string, extra = {}) => ({ id, nome: id, interprete: null, tom: null, bpm: null, compasso: null, duracaoSegundos: null,
+      links: [], mapa: [], observacoes: null, principal: false, daIgreja: true, ...extra });
+    const lista = [
+      musica('Depois', { versoes: [v('d')] }),
+      musica('Domingo', { versoes: [v('x'), v('y', { principal: true })], uso: uso({ proximaVez: dia(6) }) }),
+      musica('Já tem em outra versão', { versoes: [v('a', { principal: true }), v('b')] }),
+      musica('Do catálogo', { camada: 'nosso', versoes: [v('c', { daIgreja: false })] }),
+      musica('Parada', { situacao: 'guardada', versoes: [v('z')] }),
+    ];
+    expect(semCifra(lista, new Set(['b'])).map((x) => [x.musica.titulo, x.versao.id])).toEqual([['Domingo', 'y'], ['Depois', 'd']]);
+  });
 
   it('conta a última vez por dia do calendário, não por 24 horas', () => {
     expect([0, -1, -5, -21, -90, -400].map((n) => haQuanto(dia(n), agora)))

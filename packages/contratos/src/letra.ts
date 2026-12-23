@@ -36,6 +36,9 @@ export const Letra = z.object({
 export type Letra = z.infer<typeof Letra>;
 export const ListaLetras = z.object({ itens: z.array(Letra) });
 export type ListaLetras = z.infer<typeof ListaLetras>;
+/** Versões que já têm letra, cifra ou partitura, mesmo a que foi retirada: essa não volta. Sem o texto. */
+export const VersoesComLetra = z.object({ versoes: z.array(z.uuid()) });
+export type VersoesComLetra = z.infer<typeof VersoesComLetra>;
 /** Todas as letras da igreja, em páginas. `depois` vai no próximo pedido; nulo = acabou. */
 export const PaginaLetras = ListaLetras.extend({ depois: z.uuid().nullable() });
 export type PaginaLetras = z.infer<typeof PaginaLetras>;

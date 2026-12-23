@@ -192,6 +192,15 @@ export const semAndamento = (m: Musica): boolean => !(versaoPrincipal(m)?.bpm ??
 /** Sem link em nenhuma versão, a banda não tem o que ouvir em Ensaiar. */
 export const semLink = (m: Musica): boolean => m.versoes.every((v) => v.links.length === 0);
 
+/** Músicas da igreja sem cifra em nenhuma versão, com a versão em que vale escrever. As do próximo culto vêm antes. */
+export function semCifra(lista: Musica[], comLetra: ReadonlySet<string>): { musica: Musica; versao: VersaoMusica }[] {
+  return porUrgencia(lista.filter(emUso)).flatMap((musica) => {
+    const daIgreja = musica.versoes.filter((v) => v.daIgreja);
+    const versao = daIgreja.find((v) => v.principal) ?? daIgreja[0];
+    return versao && !musica.versoes.some((v) => comLetra.has(v.id)) ? [{ musica, versao }] : [];
+  });
+}
+
 function porUrgencia(lista: Musica[]): Musica[] {
   const marcada = (m: Musica) => m.uso?.proximaVez ?? '9999';
   return [...lista].sort((a, b) => marcada(a).localeCompare(marcada(b)) || (b.uso?.vezesRecentes ?? 0) - (a.uso?.vezesRecentes ?? 0));

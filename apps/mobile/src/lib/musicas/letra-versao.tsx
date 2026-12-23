@@ -100,6 +100,7 @@ export function LetraDaVersao(props: Props) {
   const guardar = (l: Letra | null) => {
     cliente.setQueryData(chave, l);
     void cliente.invalidateQueries({ queryKey: ['letras-culto', igrejaId] });
+    void cliente.invalidateQueries({ queryKey: ['versoes-com-letra', igrejaId] });
     void cliente.invalidateQueries({ queryKey: ['letra-anteriores', igrejaId, versao.id] });
     setEditando(false);
     setCerteza(false);

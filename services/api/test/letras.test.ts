@@ -73,6 +73,14 @@ describe.skipIf(!temBanco)('letra com cifra da igreja', () => {
     for (const m of novas) await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${m.id}`);
   });
 
+  it('qualquer membro vê quais versões já têm cifra, sem o texto; outra igreja não', async () => {
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Sem cifra ${rodada}`, origemDeclarada: 'Composição', versao: { nome: 'Original' } })).json();
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/letras/versoes`)).json()).toEqual({ versoes: [versao] });
+    expect((await pedir(outro, 'GET', `/igrejas/${igreja}/letras/versoes`)).statusCode).toBe(404);
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/letras/versoes`)).json()).toEqual({ versoes: [] });
+    await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${m.id}`);
+  });
+
   it('qualquer membro acha a música por um pedaço da letra; outra igreja não', async () => {
     const achar = (token: string, ig: string, trecho: string) => pedir(token, 'GET', `/igrejas/${ig}/letras/busca?trecho=${encodeURIComponent(trecho)}`);
     expect((await achar(musico, igreja, 'SEGREDO da létra')).json()).toEqual({ itens: [{ musicaId: musica, versaoId: versao, trecho: 'segredo-da-letra' }] });
