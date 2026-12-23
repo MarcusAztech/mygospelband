@@ -31,6 +31,11 @@ export function trechoEm<T extends { em: number }>(lista: readonly T[], agora: n
   return i;
 }
 
+/** Um pedaço da gravação, em segundos. */
+export interface Trecho { de: number; ate: number }
+/** Para onde ir quando a parte que está repetindo acaba. Nulo enquanto ela toca. */
+export const ondeVoltar = (agora: number, volta: Trecho | null): number | null => (volta && agora >= volta.ate ? volta.de : null);
+
 /** O acorde de agora e o que vem depois, ou vazio onde não há acorde. */
 export function acordesDeAgora(a: Pick<Analise, 'acordes'>, agora: number): { agora: string; depois: string } {
   const i = trechoEm(a.acordes, agora);

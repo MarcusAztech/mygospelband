@@ -1,6 +1,6 @@
 import type { Parte } from '@mgb/escuta';
 import { describe, expect, it } from 'vitest';
-import { acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, temposDoCompasso, trechoEm } from './contas';
+import { acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, ondeVoltar, temposDoCompasso, trechoEm } from './contas';
 
 const parte = (nome: string, compasso: number, compassos: number, grupo = 0, tocam: Parte['tocam'] = null): Parte => ({ nome, grupo, em: compasso * 2, ate: (compasso + compassos) * 2, compasso, compassos, tocam });
 const cheia = { voz: 1, bateria: 0.9, baixo: 0.9, outros: 0.8 };
@@ -59,5 +59,20 @@ describe('contas da escuta', () => {
     const com = (...nomes: string[]) => nomeNaMusica({ acordes: nomes.map((nome) => ({ nome })) as never });
     expect(com('E', 'B', 'C#m')(68)).toBe('Sol#');
     expect(com('Bb', 'F/A')(70)).toBe('Si♭');
+  });
+});
+
+describe('repetir uma parte da gravação', () => {
+  const volta = { de: 10, ate: 20 };
+  it('volta ao começo quando a parte acaba, e no meio dela deixa tocar', () => {
+    expect(ondeVoltar(20.05, volta)).toBe(10);
+    expect(ondeVoltar(15, volta)).toBeNull();
+    expect(ondeVoltar(10, volta)).toBeNull();
+  });
+  it('um pouco antes do começo não pula: o navegador arredonda o lugar pedido', () => {
+    expect(ondeVoltar(9.95, volta)).toBeNull();
+  });
+  it('sem parte escolhida, segue a música', () => {
+    expect(ondeVoltar(99, null)).toBeNull();
   });
 });

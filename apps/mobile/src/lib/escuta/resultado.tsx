@@ -3,6 +3,7 @@ import { memo, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
+import { AcordeAndando } from '../ensino/acorde-andando';
 import { minutos } from '../ensino/solo-no-instrumento';
 import { SoloNoInstrumento } from '../ensino/ver-solo';
 import { Acao, Aviso, Fila, Rotulo } from '../musicas/campos-musica';
@@ -13,6 +14,7 @@ import type { Faixas } from './ouvinte';
 import { useTocador } from './usar-tocador';
 
 type Som = 'tudo' | Instrumento;
+const VELOCIDADES = [1, 0.85, 0.7, 0.5];
 
 /** O que o app entendeu da gravação: tom, acordes na hora, partes e solos. Tudo aqui é palpite para a pessoa conferir. */
 export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear }: {
@@ -26,6 +28,8 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
   const tocador = useTocador(som === 'tudo' || !faixas ? gravacao : faixas[som]);
   const { agora, depois } = acordesDeAgora(a, tocador.agora);
   const qual = trechoEm(a.partes, tocador.agora);
+  // Antes do primeiro compasso, a parte da vez já é a primeira.
+  const daVez = a.partes[Math.max(0, qual)];
   const compasso = trechoEm(a.compassos, tocador.agora);
   const nomeDaNota = useMemo(() => nomeNaMusica(a), [a]);
   const comNome = useMemo(() => a.acordes.flatMap(({ nome, em }) => (nome ? [{ nome, em }] : [])), [a.acordes]);
@@ -50,6 +54,7 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
           <Text style={estilos.acorde}>{agora || '–'}</Text>
           <Text style={estilos.depois}>{depois ? `Depois: ${depois}` : ' '}</Text>
         </View>
+        {!!(agora || depois) && <AcordeAndando acorde={agora || depois} tocando={tocador.tocando} />}
         {faixas && (
           <>
             <Rotulo>O que tocar</Rotulo>
@@ -57,6 +62,14 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
           </>
         )}
         <Botao titulo={tocador.tocando ? 'Parar' : 'Tocar e acompanhar'} onPress={tocador.alternar} />
+        <Rotulo>Velocidade</Rotulo>
+        <Pilulas valor={String(tocador.velocidade)} aoEscolher={(v) => tocador.setVelocidade(Number(v))} opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 1 ? 'Normal' : `${v * 100}%` }))} />
+        {tocador.volta ? (
+          <>
+            <Texto>{`Repetindo de ${minutos(tocador.volta.de)} a ${minutos(tocador.volta.ate)}.`}</Texto>
+            <Fila><Acao titulo="Parar de repetir" aoTocar={() => tocador.repetir(null)} /></Fila>
+          </>
+        ) : daVez && <Fila><Acao titulo={`Repetir ${daVez.nome}`} rotulo={`Repetir ${daVez.nome}, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}`} aoTocar={() => tocador.repetir({ de: daVez.em, ate: daVez.ate })} /></Fila>}
         <Texto suave>{`${minutos(tocador.agora)} de ${minutos(a.duracao)}. Toque num compasso abaixo para ir até ele.`}</Texto>
         {tocador.erro && <Aviso>Não consegui tocar esta gravação.</Aviso>}
       </Cartao>

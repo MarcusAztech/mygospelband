@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ondeVoltar, type Trecho } from './contas';
 
 /** Toca a gravação ou uma das faixas dela, sem perder o lugar ao trocar. */
 export function useTocador(som: Blob | null) {
@@ -7,6 +8,9 @@ export function useTocador(som: Blob | null) {
   const [agora, setAgora] = useState(0);
   const [tocando, setTocando] = useState(false);
   const [erro, setErro] = useState(false);
+  const [volta, setVolta] = useState<Trecho | null>(null);
+  const [velocidade, setVelocidade] = useState(1);
+  const repetindo = useRef<Trecho | null>(null);
 
   useEffect(() => {
     if (!som) return;
@@ -17,20 +21,29 @@ export function useTocador(som: Blob | null) {
     a.currentTime = currentTime;
     if (!paused) a.play().catch(() => setTocando(false));
     const mudou = () => setTocando(!a.paused);
+    const acabou = () => {
+      if (!repetindo.current) return;
+      a.currentTime = repetindo.current.de;
+      a.play().catch(() => setTocando(false));
+    };
     const falhou = () => setErro(true);
     setErro(false);
     for (const e of ['play', 'pause', 'ended']) a.addEventListener(e, mudou);
+    a.addEventListener('ended', acabou);
     a.addEventListener('error', falhou);
     const marcar = () => setAgora(a.currentTime);
     a.addEventListener('seeked', marcar);
     const relogio = setInterval(() => {
       if (a.paused) return;
       marcar();
-      if (parar.current !== null && a.currentTime >= parar.current) { parar.current = null; a.pause(); }
+      if (parar.current !== null && a.currentTime >= parar.current) { parar.current = null; a.pause(); return; }
+      const de = ondeVoltar(a.currentTime, repetindo.current);
+      if (de !== null) a.currentTime = de;
     }, 80);
     return () => {
       clearInterval(relogio);
       for (const e of ['play', 'pause', 'ended']) a.removeEventListener(e, mudou);
+      a.removeEventListener('ended', acabou);
       a.removeEventListener('error', falhou);
       a.removeEventListener('seeked', marcar);
       URL.revokeObjectURL(url);
@@ -38,20 +51,32 @@ export function useTocador(som: Blob | null) {
   }, [som]);
   useEffect(() => () => { audio.current?.pause(); audio.current = null; }, []);
 
-  /** Com `ate`, para sozinho ali. */
+  useEffect(() => {
+    const a = audio.current;
+    if (!a) return;
+    // Trocar de faixa volta para a velocidade padrão, então ela muda junto. O tom fica o mesmo.
+    a.preservesPitch = true;
+    a.defaultPlaybackRate = velocidade;
+    a.playbackRate = velocidade;
+  }, [velocidade]);
+
+  const repetir = useCallback((trecho: Trecho | null) => { repetindo.current = trecho; setVolta(trecho); }, []);
+  /** Com `ate`, para sozinho ali. Sair da parte que está repetindo desliga a repetição. */
   const ir = useCallback((de: number, ate: number | null = null, tocar = true) => {
     const a = audio.current;
     if (!a) return;
+    const v = repetindo.current;
+    if (v && (ate !== null || de < v.de || de >= v.ate)) repetir(null);
     a.currentTime = de;
     parar.current = ate;
     if (tocar) a.play().catch(() => setErro(true));
-  }, []);
+  }, [repetir]);
   const alternar = useCallback(() => {
     const a = audio.current;
     if (!a) return;
     parar.current = null;
     if (a.paused) a.play().catch(() => setErro(true)); else a.pause();
   }, []);
-  return { agora, tocando, erro, ir, alternar };
+  return { agora, tocando, erro, ir, alternar, volta, repetir, velocidade, setVelocidade };
 }
 export type Tocador = ReturnType<typeof useTocador>;
