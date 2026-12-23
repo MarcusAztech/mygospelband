@@ -470,6 +470,17 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const reaberta = (await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}/enquete`, { encerrada: false })).json();
     expect(reaberta).toMatchObject({ encerrada: false, encerraEm: null });
     expect((await voto(lider, [1])).statusCode).toBe(200);
+    const enq = (t: string, corpo: object) => pedir(t, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}/enquete`, corpo);
+    expect((await enq(ana, { encerrada: true, prazoHoras: 2 })).statusCode).toBe(400);
+    expect((await enq(bia, { encerrada: false, prazoHoras: 2 })).statusCode).toBe(403);
+    const comPrazo = (await enq(ana, { encerrada: false, prazoHoras: 2 })).json();
+    expect(new Date(comPrazo.encerraEm).getTime() - Date.now()).toBeGreaterThan(1.9 * 3_600_000);
+    expect(comPrazo.encerrada).toBe(false);
+    expect((await enq(lider, { encerrada: false, prazoHoras: null })).json()).toMatchObject({ encerrada: false, encerraEm: null });
+    await enq(ana, { encerrada: true });
+    const reabertaComPrazo = (await enq(ana, { encerrada: false, prazoHoras: 48 })).json();
+    expect(reabertaComPrazo.encerrada).toBe(false);
+    expect(new Date(reabertaComPrazo.encerraEm).getTime() - Date.now()).toBeGreaterThan(47.9 * 3_600_000);
   });
 
   it('enquete: quem é da conversa vota, troca e tira o voto; uma resposta só quando não é múltipla', async () => {

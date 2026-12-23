@@ -353,8 +353,8 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
 
   app.patch('/igrejas/:igrejaId/conversa/:mensagemId/enquete', {
     schema: {
-      summary: 'Encerrar ou reabrir uma enquete da conversa',
-      description: 'Quem fez a enquete ou a liderança. Encerrada, ninguém mais vota (nem tira o voto), e os votos continuam à mostra. Reabrir tira o prazo, se havia. Não avisa no celular.',
+      summary: 'Encerrar, reabrir ou mudar o prazo de uma enquete da conversa',
+      description: 'Quem fez a enquete ou a liderança. Encerrada, ninguém mais vota (nem tira o voto), e os votos continuam à mostra. Reabrir tira o prazo, se havia, a não ser que venha `prazoHoras`. Com `encerrada: false` e `prazoHoras`, a enquete (aberta ou reaberta) fecha sozinha daqui a tantas horas; `prazoHoras: null` tira o prazo. Não avisa no celular.',
       tags: ['ministério'], operationId: 'encerrarEnquete', security: seguranca,
       params: ParamMensagem, body: EncerrarEnquete, response: { 200: EnqueteDaMensagem, 401: Erro, 403: Erro, 404: Erro },
     },
@@ -367,8 +367,12 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       const [msg] = await tx.select({ apagadaEm: conversaMensagens.apagadaEm }).from(conversaMensagens).where(eq(conversaMensagens.id, mensagemId));
       if (!atual || !msg || msg.apagadaEm) return 'nao_encontrada' as const;
       if (!atual.podeEncerrar) return 'proibido' as const;
-      if (atual.encerrada !== req.body.encerrada) {
-        await tx.update(conversaEnquetes).set(req.body.encerrada ? { encerradaEm: sql`now()` } : { encerradaEm: null, encerraEm: null }).where(eq(conversaEnquetes.mensagemId, mensagemId));
+      const { encerrada, prazoHoras } = req.body;
+      const prazo = prazoHoras === undefined ? {} : { encerraEm: prazoHoras === null ? null : new Date(Date.now() + prazoHoras * 3_600_000) };
+      if (encerrada && !atual.encerrada) {
+        await tx.update(conversaEnquetes).set({ encerradaEm: sql`now()` }).where(eq(conversaEnquetes.mensagemId, mensagemId));
+      } else if (!encerrada && (atual.encerrada || prazoHoras !== undefined)) {
+        await tx.update(conversaEnquetes).set(atual.encerrada ? { encerradaEm: null, encerraEm: null, ...prazo } : prazo).where(eq(conversaEnquetes.mensagemId, mensagemId));
       }
       return (await enquetesDe(tx, [mensagemId], ctx.usuarioId)).get(mensagemId)!;
     });
