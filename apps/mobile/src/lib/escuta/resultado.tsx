@@ -76,7 +76,7 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
 
       {a.partes.length === 0 && <Cartao><Texto>Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.</Texto></Cartao>}
       {a.partes.map((p, i) => (
-        <CartaoParte key={p.compasso} a={a} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
+        <CartaoParte key={p.compasso} a={a} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
       ))}
 
       {a.solos === null ? null : a.solos.length === 0
@@ -88,14 +88,22 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
   );
 }
 
+const LINHA = {
+  voz: { curta: 'a melodia', titulo: 'A melodia cantada', aviso: 'Na voz o app erra mais: vibrato e coro confundem, e sílabas coladas na mesma nota saem como uma só.' },
+  baixo: { curta: 'o baixo', titulo: 'A linha do baixo', aviso: 'No baixo o app erra mais: conta como nota nova a que ainda estava soando.' },
+};
+
 /** Só redesenha a parte que está tocando: música comprida tem mais de cem compassos. */
-const CartaoParte = memo(function CartaoParte({ a, p, i, daMusica, compasso, tocarDe, tocarTrecho, aoRenomear }: {
-  a: Analise; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; tocarDe: (em: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
+const CartaoParte = memo(function CartaoParte({ a, acordes, p, i, daMusica, compasso, tocarDe, tocarTrecho, aoRenomear }: {
+  a: Analise; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; tocarDe: (em: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
 }) {
   const [mudando, setMudando] = useState(false);
   const [outro, setOutro] = useState('');
-  const [vendoBaixo, setVendoBaixo] = useState(false);
-  const doBaixo = useMemo(() => (daMusica.includes('baixo') ? a.baixo?.filter((n) => n.em >= p.em - 0.05 && n.em < p.ate - 0.05) ?? [] : []), [a.baixo, daMusica, p.em, p.ate]);
+  const [vendo, setVendo] = useState<'voz' | 'baixo' | null>(null);
+  const linhas = useMemo(() => {
+    const naParte = (quem: 'voz' | 'baixo') => (daMusica.includes(quem) ? a[quem]?.filter((n) => n.em >= p.em - 0.05 && n.em < p.ate - 0.05) ?? [] : []);
+    return { voz: naParte('voz'), baixo: naParte('baixo') };
+  }, [a, daMusica, p.em, p.ate]);
   const quem = quemTocaNaParte(p, daMusica);
   const dar = (nome: string) => { if (nome.trim()) aoRenomear(i, nome.trim()); setMudando(false); setOutro(''); };
   return (
@@ -130,13 +138,15 @@ const CartaoParte = memo(function CartaoParte({ a, p, i, daMusica, compasso, toc
       ) : (
         <Fila>
           <Acao titulo="Mudar o nome" rotulo={`Mudar o nome de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setMudando(true)} />
-          {doBaixo.length > 2 && <Acao titulo={vendoBaixo ? 'Fechar o baixo' : 'Ver o baixo'} rotulo={`${vendoBaixo ? 'Fechar' : 'Ver'} a linha do baixo de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setVendoBaixo((v) => !v)} />}
+          {(['voz', 'baixo'] as const).map((quem) => linhas[quem].length > 2 && (
+            <Acao key={quem} titulo={`${vendo === quem ? 'Fechar' : 'Ver'} ${LINHA[quem].curta}`} rotulo={`${vendo === quem ? 'Fechar' : 'Ver'} ${LINHA[quem].curta} de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setVendo((v) => (v === quem ? null : quem))} />
+          ))}
         </Fila>
       )}
-      {vendoBaixo && (
+      {vendo && (
         <>
-          <Texto suave>No baixo o app erra mais: conta como nota nova a que ainda estava soando.</Texto>
-          <SoloNoInstrumento notas={doBaixo} nome={nomeNaMusica(a)} titulo="A linha do baixo" aoOuvirOriginal={tocarTrecho} />
+          <Texto suave>{LINHA[vendo].aviso}</Texto>
+          <SoloNoInstrumento key={vendo} notas={linhas[vendo]} nome={nomeNaMusica(a)} titulo={LINHA[vendo].titulo} acordes={vendo === 'voz' ? acordes : undefined} aoOuvirOriginal={tocarTrecho} />
         </>
       )}
     </Cartao>

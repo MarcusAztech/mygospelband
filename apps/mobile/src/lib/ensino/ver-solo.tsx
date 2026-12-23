@@ -60,7 +60,7 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
           ) : quem === 'toco' ? <PraticarFrase key={`${onde} ${vez} ${frase.de}`} quadro={frase.quadro} onde={onde} nome={nome} escuta={escuta} som={som} aoTerminar={vez < solo.frases.length - 1 ? () => setQual(vez + 1) : undefined} />
             : (
               <>
-                {porBaixo.length > 0 && <Pilulas valor={comAcordes ? 'com' : 'so'} aoEscolher={(v) => setComAcordes(v === 'com')} opcoes={[{ valor: 'com', rotulo: 'Com os acordes' }, { valor: 'so', rotulo: 'Só o solo' }]} />}
+                {porBaixo.length > 0 && <Pilulas valor={comAcordes ? 'com' : 'so'} aoEscolher={(v) => setComAcordes(v === 'com')} opcoes={[{ valor: 'com', rotulo: 'Com os acordes' }, { valor: 'so', rotulo: 'Sem os acordes' }]} />}
                 <TrechoNoInstrumento key={`${onde} ${vez} ${frase.de} ${comAcordes}`} quadro={comAcordes && porBaixo.length ? comOsAcordes(frase, acordes!) : frase.quadro} nome={nome} titulo="Ouvir a frase" />
               </>
             )}

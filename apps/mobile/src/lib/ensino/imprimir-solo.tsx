@@ -11,7 +11,7 @@ export function ImprimirSolo({ solo, onde, titulo, nome }: { solo: Parameters<ty
   if (Platform.OS !== 'web') return null;
   return (
     <>
-      <Botao secundario titulo={onde === 'teclado' ? 'Imprimir o solo inteiro' : 'Imprimir a tablatura inteira'} onPress={() => setBloqueada(!abrirFolha(folhaDoSolo(solo, onde, titulo, nome)))} />
+      <Botao secundario titulo={onde === 'teclado' ? 'Imprimir todas as frases' : 'Imprimir a tablatura inteira'} onPress={() => setBloqueada(!abrirFolha(folhaDoSolo(solo, onde, titulo, nome)))} />
       {bloqueada && <Aviso>{ABA_BLOQUEADA}</Aviso>}
     </>
   );
