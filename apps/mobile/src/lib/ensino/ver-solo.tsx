@@ -14,13 +14,23 @@ import { useEscuta } from './microfone';
 import { TrechoNoInstrumento } from './no-instrumento';
 import { ImprimirSolo } from './imprimir-solo';
 import { PraticarFrase } from './praticar-frase';
-import { fraseDaOitava, minutos, type NotaDoSolo, soloNoInstrumento } from './solo-no-instrumento';
+import { fraseDaOitava, minutos, type NotaDoSolo, pedacoDaFrase, soloNoInstrumento } from './solo-no-instrumento';
 
 const nada = () => undefined;
 
-/** O solo de uma gravação, frase por frase, no instrumento da pessoa. `aoOuvirOriginal` toca aquele pedaço da gravação, em segundos. */
-export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento', nome = nomeNota, acordes, aoOuvirOriginal }: {
-  notas: NotaDoSolo[]; titulo?: string; nome?: (nota: number) => string; aoOuvirOriginal?: (de: number, ate: number) => void;
+/** O tocador da gravação de onde o solo veio. Tudo em segundos da música. */
+export interface NaGravacao {
+  ouvir: (de: number, ate: number) => void;
+  /** Repete o pedaço, começando devagar e subindo sozinho. */
+  estudar: (de: number, ate: number) => void;
+  parar: () => void;
+  /** O que está repetindo agora. */
+  volta: { de: number; ate: number } | null; velocidade: number;
+}
+
+/** O solo de uma gravação, frase por frase, no instrumento da pessoa. */
+export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento', nome = nomeNota, acordes, gravacao }: {
+  notas: NotaDoSolo[]; titulo?: string; nome?: (nota: number) => string; gravacao?: NaGravacao;
   /** Os acordes da mesma gravação, para dizer e tocar sobre o que a frase é tocada. */
   acordes?: AcordeDaGravacao[];
 }) {
@@ -37,6 +47,8 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
   const som = useRef<AoQuadro | null>(null);
   const escuta = useEscuta(TRECHO_DA_FRASE, (...q) => som.current?.(...q));
   if (!notas.length) return null;
+  const pedaco = frase && pedacoDaFrase(frase);
+  const repetindo = !!pedaco && gravacao?.volta?.de === pedaco.de && gravacao.volta.ate === pedaco.ate;
   const porBaixo = frase && acordes ? acordesDaFrase(acordes, frase).map((a) => a.nome) : [];
   return (
     <Cartao titulo={titulo}>
@@ -47,8 +59,12 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
           <Fila>
             {vez > 0 && <Acao titulo="Frase anterior" aoTocar={() => setQual(vez - 1)} />}
             {vez < solo.frases.length - 1 && <Acao titulo="Próxima frase" aoTocar={() => setQual(vez + 1)} />}
-            {aoOuvirOriginal && <Acao titulo="Ouvir na gravação" aoTocar={() => aoOuvirOriginal(frase.de, frase.ate)} />}
+            {gravacao && <Acao titulo="Ouvir na gravação" aoTocar={() => gravacao.ouvir(frase.de, frase.ate)} />}
+            {gravacao && pedaco && (repetindo
+              ? <Acao titulo="Parar de repetir" rotulo="Parar de repetir esta frase" aoTocar={gravacao.parar} />
+              : <Acao titulo="Repetir devagar na gravação" rotulo="Repetir esta frase na gravação. Começa a 50% e sobe a cada duas voltas" aoTocar={() => gravacao.estudar(pedaco.de, pedaco.ate)} />)}
           </Fila>
+          {repetindo && <Texto suave>{`Repetindo esta frase na gravação, a ${Math.round(gravacao!.velocidade * 100)}% da velocidade. Toque junto.`}</Texto>}
           {solo.oitavas !== 0 && <Texto suave>{fraseDaOitava(solo.oitavas)}</Texto>}
           {porBaixo.length > 0 && <Texto>{`Sobre ${porBaixo.length > 1 ? 'os acordes' : 'o acorde'} ${juntar(porBaixo)}`}</Texto>}
           <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca' }, { valor: 'toco', rotulo: 'Agora eu toco' }, { valor: 'canto', rotulo: 'Agora eu canto' }]} />

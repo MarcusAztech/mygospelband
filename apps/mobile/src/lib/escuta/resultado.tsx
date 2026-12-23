@@ -5,7 +5,7 @@ import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { AcordeAndando, useOndeVer } from '../ensino/acorde-andando';
 import { minutos } from '../ensino/solo-no-instrumento';
-import { SoloNoInstrumento } from '../ensino/ver-solo';
+import { type NaGravacao, SoloNoInstrumento } from '../ensino/ver-solo';
 import { Acao, Aviso, Fila, Redondo, Rotulo } from '../musicas/campos-musica';
 import { moverTom } from '../musicas/ajustar-lista';
 import { Pilulas } from '../pilulas';
@@ -64,7 +64,9 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
   const degrau = subindo && volta ? degrauDaVolta(voltas) : null;
   const noDegrau = degrau?.velocidade;
   useEffect(() => { if (noDegrau) setVelocidade(noDegrau); }, [noDegrau, setVelocidade]);
-    /** Escolhendo o pedaço a repetir: nada, esperando o primeiro compasso ou com ele escolhido. */
+  // Quem sai do estudo, por onde for, volta a ouvir na velocidade da gravação.
+  useEffect(() => { if (subindo && !volta) { setSubindo(false); setVelocidade(1); } }, [subindo, volta, setVelocidade]);
+  /** Escolhendo o pedaço a repetir: nada, esperando o primeiro compasso ou com ele escolhido. */
   const [pedaco, setPedaco] = useState<null | 'primeiro' | number>(null);
   const { compassos } = a;
   const tocarDe = useCallback((n: number) => {
@@ -76,7 +78,10 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
     ir(t.de);
     repetir(t);
   }, [pedaco, compassos, ir, repetir]);
-  const estudar = (de: number, ate: number) => { setPedaco(null); ir(de); repetir({ de, ate }); setSubindo(true); };
+  const estudar = useCallback((de: number, ate: number) => { setPedaco(null); ir(de); repetir({ de, ate }); setSubindo(true); }, [ir, repetir]);
+  const pararDeRepetir = useCallback(() => repetir(null), [repetir]);
+  const { velocidade, parar } = tocador;
+  const naGravacao = useMemo<NaGravacao>(() => ({ ouvir: ir, estudar, volta, velocidade, parar: () => { pararDeRepetir(); parar(); } }), [ir, estudar, volta, velocidade, pararDeRepetir, parar]);
   return (
     <>
       <Cartao titulo="O que o app ouviu">
@@ -146,7 +151,7 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
             {degrau && <Texto suave>{degrau.proxima ? `A ${porCento(degrau.velocidade)}. ${degrau.faltam === 1 ? 'Na próxima volta' : `Em ${degrau.faltam} voltas`} sobe para ${porCento(degrau.proxima)}.` : 'Já está na velocidade da gravação.'}</Texto>}
             <Fila>
               {!degrau && <Acao titulo="Estudar devagar" rotulo="Estudar este pedaço devagar. Começa a 50% e sobe a cada duas voltas" aoTocar={() => estudar(volta!.de, volta!.ate)} />}
-              <Acao titulo="Parar de repetir" aoTocar={() => { repetir(null); setSubindo(false); }} />
+              <Acao titulo="Parar de repetir" aoTocar={pararDeRepetir} />
             </Fila>
           </>
         ) : daVez && (
@@ -165,13 +170,13 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
 
       {a.partes.length === 0 && <Cartao><Texto>Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.</Texto></Cartao>}
       {a.partes.map((p, i) => (
-        <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} marcado={typeof pedaco === 'number' ? pedaco : null} volta={volta} escolhendo={pedaco !== null} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
+        <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} marcado={typeof pedaco === 'number' ? pedaco : null} volta={volta} escolhendo={pedaco !== null} tocarDe={tocarDe} naGravacao={naGravacao} aoRenomear={aoRenomear} />
       ))}
 
       {a.solos === null ? null : a.solos.length === 0
         ? <Cartao titulo="Solos"><Texto>Não achei solo nesta gravação.</Texto></Cartao>
         : a.solos.map((s) => (
-          <SoloNoInstrumento key={s.em} notas={s.notas} acordes={comNome} nome={nomeDaNota} titulo={`Solo de ${minutos(s.em)} a ${minutos(s.ate)}`} aoOuvirOriginal={ir} />
+          <SoloNoInstrumento key={s.em} notas={s.notas} acordes={comNome} nome={nomeDaNota} titulo={`Solo de ${minutos(s.em)} a ${minutos(s.ate)}`} gravacao={naGravacao} />
         ))}
     </>
   );
@@ -183,8 +188,8 @@ const LINHA = {
 };
 
 /** Só redesenha a parte que está tocando: música comprida tem mais de cem compassos. */
-const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daMusica, compasso, marcado, volta, escolhendo, tocarDe, tocarTrecho, aoRenomear }: {
-  a: Analise; compassos: Analise['compassos']; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; marcado: number | null; volta: Trecho | null; escolhendo: boolean; tocarDe: (compasso: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
+const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daMusica, compasso, marcado, volta, escolhendo, tocarDe, naGravacao, aoRenomear }: {
+  a: Analise; compassos: Analise['compassos']; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; marcado: number | null; volta: Trecho | null; escolhendo: boolean; tocarDe: (compasso: number) => void; naGravacao: NaGravacao; aoRenomear: (qual: number, nome: string) => void;
 }) {
   const [mudando, setMudando] = useState(false);
   const [outro, setOutro] = useState('');
@@ -236,7 +241,7 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
       {vendo && (
         <>
           <Texto suave>{LINHA[vendo].aviso}</Texto>
-          <SoloNoInstrumento key={vendo} notas={linhas[vendo]} nome={nomeNaMusica(a)} titulo={LINHA[vendo].titulo} acordes={vendo === 'voz' ? acordes : undefined} aoOuvirOriginal={tocarTrecho} />
+          <SoloNoInstrumento key={vendo} notas={linhas[vendo]} nome={nomeNaMusica(a)} titulo={LINHA[vendo].titulo} acordes={vendo === 'voz' ? acordes : undefined} gravacao={naGravacao} />
         </>
       )}
     </Cartao>
