@@ -7,6 +7,9 @@ import { cores, fontes } from '../tema';
 import { ajusteDe, alturaDe } from './altura';
 import { avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
+import { Instrumento3D } from './em-3d/instrumento-3d';
+import { poseDasNotas, poseDoAcorde } from './em-3d/pose';
+import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
 import { Medidor } from './medidor';
 import { mapaDaSequencia } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
@@ -105,6 +108,7 @@ const CLAREZA_MINIMA = 0.05;
 
 export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota }: Props<'cordas' | 'cifras'> & { aoErrar?: (erros: boolean[]) => void; nome?: (nota: number) => string }) {
   const ajuste = ajusteDe(ex.afinacao);
+  const instrumento = useInstrumentoDaTela(ex.afinacao);
   const [toques, setToques] = useState<Toque[]>([]);
   const [ouvi, setOuvi] = useState<string | null>(null);
   const estado = useMemo(() => avaliarSequencia(ex, toques, nome), [ex, toques, nome]);
@@ -192,8 +196,11 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
         {legenda && <Text style={estilos.passo}>{legenda}</Text>}
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
-      <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
-        acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome} />
+      <Instrumento3D instrumento={instrumento} afinacao={ex.afinacao} aoTocar={naTela} soou={toques.length || null}
+        pose={acorde && !estado.terminou ? poseDoAcorde(acorde.casas) : poseDasNotas(alvo, todas)}>
+        <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
+          acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome} />
+      </Instrumento3D>
       <VirarBraco />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>

@@ -314,7 +314,7 @@ export class Cena {
     for (let d = 0; d < 4; d++) {
       const k = d === 3 ? 0.88 : 1;
       const numero = this.placa(String(d + 1), COR_DEDO, 0.42);
-      this.mao.add(numero);
+      this.cena.add(numero); // fora da mão: escondida ela, o número continua dizendo onde apertar
       this.ossos.push({
         ossos: [this.osso(0.31 * k, 0.27 * k, pele, this.mao), this.osso(0.27 * k, 0.24 * k, pele, this.mao), this.osso(0.24 * k, PONTA * k, pele, this.mao)],
         juntas: [0.31, 0.27, 0.24, PONTA].map((r) => esfera(r * k, this.mao)), numero,

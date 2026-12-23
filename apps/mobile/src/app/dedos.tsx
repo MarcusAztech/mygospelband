@@ -12,6 +12,8 @@ import type { Mao } from '@/lib/ensino/rudimentos';
 import { audio, tocarNota } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
 import { BotaoDeAquecer, useAquecimento } from '@/lib/ensino/usar-aquecimento';
+import { Instrumento3D } from '@/lib/ensino/em-3d/instrumento-3d';
+import { poseDasNotas } from '@/lib/ensino/em-3d/pose';
 import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -74,7 +76,7 @@ export default function TelaDedos() {
       </Cartao>
       <Cartao titulo={exercicio.nome}>
         <Texto>{exercicio.explica}</Texto>
-        {noTeclado ? <NasTeclas passos={nasTeclas} agora={agora} /> : <NasCordas passos={nasCordas} afinacao={afinacao} agora={agora} />}
+        {noTeclado ? <NasTeclas passos={nasTeclas} agora={agora} /> : <NasCordas instrumento={instrumento} passos={nasCordas} afinacao={afinacao} agora={agora} />}
         {noTeclado ? (
           <>
             <Texto suave>O 1 é o polegar e o 5 é o mindinho (mínimo), nas duas mãos.</Texto>
@@ -103,14 +105,17 @@ export default function TelaDedos() {
 }
 
 /** Parado, mostra onde os dedos ficam; tocando, só a nota da vez. */
-function NasCordas({ passos, afinacao, agora }: { passos: ReturnType<typeof notasNasCordas>; afinacao: number[]; agora: number | null }) {
+function NasCordas({ instrumento, passos, afinacao, agora }: { instrumento: 'violao' | 'guitarra' | 'baixo'; passos: ReturnType<typeof notasNasCordas>; afinacao: number[]; agora: number | null }) {
   const todas = passos.flatMap((p) => p.notas);
   // Em quatro casas seguidas nenhuma nota se repete, então a nota basta para saber o dedo.
   const dedo = new Map(todas.map((n) => [n.nota, String(n.dedo)]));
   return (
     <>
-      <Braco afinacao={afinacao} casas={casasPara(todas)} alvo={agora === null ? todas : passos[agora]!.notas} acertadas={[]} errada={null}
-        aoTocar={(nota) => tocarNota(nota)} escrito={(nota) => dedo.get(nota) ?? nomeNota(nota)} acesa={(nota) => `dedo ${dedo.get(nota)}`} />
+      <Instrumento3D instrumento={instrumento} afinacao={afinacao} soou={agora} aoTocar={(nota) => tocarNota(nota)}
+        pose={poseDasNotas(passos[agora ?? 0]!.notas, todas)}>
+        <Braco afinacao={afinacao} casas={casasPara(todas)} alvo={agora === null ? todas : passos[agora]!.notas} acertadas={[]} errada={null}
+          aoTocar={(nota) => tocarNota(nota)} escrito={(nota) => dedo.get(nota) ?? nomeNota(nota)} acesa={(nota) => `dedo ${dedo.get(nota)}`} />
+      </Instrumento3D>
       <VirarBraco />
     </>
   );
