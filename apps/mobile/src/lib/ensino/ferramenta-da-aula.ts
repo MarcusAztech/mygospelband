@@ -9,6 +9,10 @@ export interface FerramentaDaAula { titulo: string; motivo: string; rota: Href }
 const AFINADOR: FerramentaDaAula = { titulo: 'Abrir o afinador', motivo: 'Use sempre antes de tocar: ele fica na Escola, em Ferramentas.', rota: '/ferramentas' };
 const respirar = (motivo: string): FerramentaDaAula => ({ titulo: 'Respirar para cantar', motivo, rota: '/respirar' });
 const maos = (exercicio: string, motivo: string): FerramentaDaAula => ({ titulo: 'Exercício de mão', motivo, rota: { pathname: '/maos', params: { exercicio } } });
+type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
+const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
+  titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
+});
 
 const SEM: Record<ParteDaBanda, string> = { bateria: 'sem a bateria', baixo: 'sem o baixo', acordes: 'sem os acordes' };
 const semVoce = (fora: ParteDaBanda, acordes: string, tempo: object = {}): FerramentaDaAula => ({
@@ -21,6 +25,18 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'voz-1-1': respirar('A nota firme vem do ar que sai por igual.'),
   'voz-4-3': respirar('Frase comprida pede ar até o fim.'),
   'voz-5-4': respirar('Segurar o fim da frase é questão de fôlego.'),
+  'teclado-1-2': dedos('teclado', 'cinco', 'As mesmas cinco notas, com o andamento que você escolher.'),
+  'teclado-1-3': dedos('teclado', 'saltando', 'Dedos que se mexem sozinhos deixam a escala mais limpa.'),
+  'teclado-1-4': dedos('teclado', 'cinco', 'A mão esquerda costuma ser a mais lenta: treine só ela.', 'E'),
+  'teclado-2-1': dedos('teclado', 'abrindo', 'Abrir a mão com calma ajuda a chegar no acorde.'),
+  'violao-1-3': dedos('violao', 'um-por-casa', 'Um dedo em cada casa: o costume que facilita todo o resto.'),
+  'guitarra-1-2': dedos('guitarra', 'um-por-casa', 'Palheta para baixo e para cima, agora com a outra mão junto.'),
+  'guitarra-1-3': dedos('guitarra', 'pulando', 'Solte cada dedo para andar pelas casas sem olhar.'),
+  'guitarra-3-2': dedos('guitarra', 'fracos', 'A pentatônica pede força no anelar e no mindinho.'),
+  'guitarra-4-3': dedos('guitarra', 'aranha', 'Trocar de corda sem parar é o que faz a escala andar.'),
+  'baixo-1-2': dedos('baixo', 'um-por-casa', 'Os dois dedos da mão que toca, agora com a outra junto.'),
+  'baixo-3-2': dedos('baixo', 'fracos', 'Nota de passagem pede anelar e mindinho prontos.'),
+  'baixo-3-3': dedos('baixo', 'pulando', 'Solte cada dedo para a escala sair sem esforço.'),
   // As aulas de baixo só têm notas: os acordes que elas ensinam a ler vão aqui.
   'baixo-2-1': semVoce('baixo', 'Em C G D'), 'baixo-4-1': semVoce('baixo', 'G D/F# Em C G/B Am'), 'baixo-5-1': semVoce('baixo', 'A E F#m D'),
   'baixo-7-1': semVoce('baixo', 'Am F C G'), 'baixo-7-3': semVoce('baixo', 'Am F E'),

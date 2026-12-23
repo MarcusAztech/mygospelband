@@ -50,6 +50,7 @@ describe('achar uma aula na Escola', () => {
     expect(rotas('acorde')).toContain('/acordes');
     expect(rotas('respirar')).toEqual(['/respirar']);
     expect(rotas('paradiddle')).toEqual(['/maos']);
+    expect(rotas('aranha')).toEqual(['/dedos']);
     expect(rotas('dicionário')).toEqual(['/dicionario']);
     expect(acharNaEscola([], 'afinador', [])[0]).toMatchObject({ nome: 'Afinador', pedeLogin: false });
   });
