@@ -135,6 +135,20 @@ describe.skipIf(!temBanco)('treino do dia', () => {
     expect((await doDia(lider)).minutosFeitos).toBe(0);
   });
 
+  it('refazer só parte da aula conta só os minutos daquela parte', async () => {
+    const eva = await entrar('eva-parte');
+    await nivelar(eva);
+    const total = (await app.inject({ url: '/v1/aulas/baixo-1-2' })).json() as { minutos: number; exercicios: unknown[] };
+    expect(total.exercicios.length).toBeGreaterThan(1);
+    const antes = (await doDia(eva)).minutosFeitos;
+    await resultado(eva, 'baixo-1-2', 60);
+    const inteira = (await doDia(eva)).minutosFeitos;
+    expect(inteira - antes).toBe(total.minutos);
+    expect((await pedir(eva, 'POST', '/aulas/baixo-1-2/resultado', { nota: 90, refeitos: 1 })).json()).toMatchObject({ melhorNota: 90, concluida: true, tentativas: 2 });
+    expect((await doDia(eva)).minutosFeitos - inteira).toBe(Math.ceil(total.minutos / total.exercicios.length));
+    expect((await pedir(eva, 'POST', '/aulas/baixo-1-2/resultado', { nota: 90, refeitos: 0 })).statusCode).toBe(400);
+  });
+
   it('a música que ainda escapa passa na frente da firme', async () => {
     const lider = await entrar('lider-ordem');
     const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Ordem ${rodada}` })).json().id;

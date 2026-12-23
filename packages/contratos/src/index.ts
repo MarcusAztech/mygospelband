@@ -607,6 +607,8 @@ export const EnviarResultado = z.object({
   nota: z.number().int().min(0).max(100),
   aparelho: z.string().trim().max(80).optional(),
   avaliacoes: Avaliacoes,
+  /** Quantos exercícios a pessoa refez, quando não foi a aula toda. A nota continua sendo a da aula; os minutos são só os deles. */
+  refeitos: z.number().int().min(1).max(30).optional(),
 });
 export type EnviarResultado = z.infer<typeof EnviarResultado>;
 export const NOTA_PARA_CONCLUIR = 70;

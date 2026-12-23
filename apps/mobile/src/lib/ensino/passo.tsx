@@ -37,11 +37,13 @@ export function BarraProgresso({ etapa, total }: { etapa: number; total: number 
 const ESPERA_SEM_OUVIR_MS = 20_000;
 
 /** Quem usa passa `key` diferente por exercício, para começar cada um do zero. */
-export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar, titulo, seguinte, nome, comAjuda }: {
+export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoAparelho, aoPassar, aoAvancar, titulo, seguinte, ultimo = etapa + 1 >= total, nome, comAjuda }: {
   ex: Exercicio; etapa: number; total: number; avaliado: Avaliado | null;
   aoAvaliar: (a: Avaliado) => void; aoAparelho?: (aparelho: string) => void; aoPassar?: (p: Passada) => void; aoAvancar: () => void;
   /** No lugar de "Exercício 1" e de "Próximo exercício". */
   titulo?: string; seguinte?: string;
+  /** Depois deste vem o resultado. Sem dizer, é o de número `total`. */
+  ultimo?: boolean;
   /** Como escrever as notas. Precisa ser sempre a mesma função. */
   nome?: (nota: number) => string;
   /** Oferece repetir só o que saiu errado e, com nota baixa, montar a levada por partes e treinar mais devagar. */
@@ -84,7 +86,7 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
           {ajudas.erro.length > 0 && <Botao secundario titulo="Treinar só o que errei" onPress={() => setAntes('erro')} />}
           {ajudas.partes.length > 0 && <Botao secundario titulo="Treinar por partes" onPress={() => setAntes('partes')} />}
           {ajudas.devagar.length > 0 && <Botao secundario titulo="Treinar mais devagar" onPress={() => setAntes('devagar')} />}
-          <Botao titulo={etapa + 1 < total ? seguinte ?? 'Próximo exercício' : 'Ver resultado'} onPress={aoAvancar} />
+          <Botao titulo={ultimo ? 'Ver resultado' : seguinte ?? 'Próximo exercício'} onPress={aoAvancar} />
         </>
       )}
     </Cartao>
