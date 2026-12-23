@@ -62,6 +62,11 @@ describe('as outras ferramentas', () => {
     expect(ferramentaDaAula({ id: 'bateria-6-4', exercicios: [] })?.rota).toMatchObject({ pathname: '/maos' });
   });
 
+  it('a aula de oitava e a de chegar por meio tom levam à linha de baixo', () => {
+    expect(ferramentaDaAula({ id: 'baixo-2-2', exercicios: [] })?.rota).toMatchObject({ pathname: '/linha-de-baixo', params: { estilo: 'oitava' } });
+    expect(ferramentaDaAula({ id: 'baixo-4-3', exercicios: [] })?.rota).toMatchObject({ params: { estilo: 'passagem' } });
+  });
+
   it('a aula de virada leva às viradas do compasso dela', () => {
     expect(ferramentaDaAula({ id: 'bateria-3-2', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '4/4', tamanho: 'media' } });
     expect(ferramentaDaAula({ id: 'bateria-7-4', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '6/8', tamanho: 'inteira' } });
