@@ -8,7 +8,7 @@ import { lerOndeVer, noInstrumentoDaPessoa, ONDE_VER, type OndeVer } from './ond
 import { tocarNota } from './som';
 
 const CHAVE = 'mgb.banda.ver';
-const ROTULO: Record<OndeVer, string> = { nome: 'Só o nome', violao: 'Violão', baixo: 'Contrabaixo', teclado: 'Teclado' };
+export const ROTULO_DE_ONDE: Record<OndeVer, string> = { nome: 'Só o nome', violao: 'Violão', baixo: 'Contrabaixo', teclado: 'Teclado' };
 const tocar = (nota: number) => { tocarNota(nota, 1); };
 function guardada(): OndeVer {
   try { return lerOndeVer(globalThis.localStorage?.getItem(CHAVE)); } catch { return 'nome'; }
@@ -29,11 +29,11 @@ export function useOndeVer(): [OndeVer, (o: OndeVer) => void] {
   return [useSyncExternalStore(acompanhar, lerEscolhida, lerEscolhida), escolherOndeVer];
 }
 
-export function EscolherOndeVer({ titulo, sem = ROTULO.nome, valor, aoEscolher }: { titulo: string; sem?: string; valor: OndeVer; aoEscolher: (o: OndeVer) => void }) {
+export function EscolherOndeVer({ titulo, sem = ROTULO_DE_ONDE.nome, valor, aoEscolher }: { titulo: string; sem?: string; valor: OndeVer; aoEscolher: (o: OndeVer) => void }) {
   return (
     <>
       <Texto forte>{titulo}</Texto>
-      <Pilulas valor={valor} aoEscolher={aoEscolher} opcoes={ONDE_VER.map((o) => ({ valor: o, rotulo: o === 'nome' ? sem : ROTULO[o] }))} />
+      <Pilulas valor={valor} aoEscolher={aoEscolher} opcoes={ONDE_VER.map((o) => ({ valor: o, rotulo: o === 'nome' ? sem : ROTULO_DE_ONDE[o] }))} />
     </>
   );
 }
