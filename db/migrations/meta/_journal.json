@@ -743,6 +743,13 @@
       "when": 1798048139831,
       "tag": "0105_equipamento_devolver",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1798049828759,
+      "tag": "0106_arranjo_do_repertorio",
+      "breakpoints": true
     }
   ]
 }

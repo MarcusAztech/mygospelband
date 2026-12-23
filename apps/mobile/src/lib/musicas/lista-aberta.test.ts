@@ -3,7 +3,7 @@ import type { ItemRascunho } from '../repertorio';
 import { esquecerRascunhos } from './guardar-na-aba';
 import { fecharAberta, guardarAberta, retomarAberta } from './lista-aberta';
 
-const itens: ItemRascunho[] = [{ musicaId: 'm', titulo: 'Uma', tom: 'G', versaoId: null, cantaId: null, recado: '' }];
+const itens: ItemRascunho[] = [{ musicaId: 'm', titulo: 'Uma', tom: 'G', versaoId: null, cantaId: null, recado: '', arranjo: null }];
 
 it('retoma só no mesmo culto e enquanto o salvo não mudou', () => {
   guardarAberta('c1', '[]', itens);

@@ -81,7 +81,7 @@ Colunas comuns: `id` (UUID v7, cresce com o tempo), `criado_em` e `alterado_em` 
 | `versao_letras` | Letra e cifra privadas da igreja, com a origem declarada | Igreja |
 | `versao_letras_anteriores` | As 10 últimas versões de cada letra, para voltar atrás. Somem com a letra e na retirada | Igreja (só leitura; o gatilho escreve) |
 | `versao_partituras` | PDF ou foto da partitura | Igreja |
-| `repertorios`, `repertorio_itens` | Repertórios prontos e de cada encontro | Igreja |
+| `repertorios`, `repertorio_itens` | Repertórios prontos e de cada encontro, com o arranjo (ordem das partes) quando for diferente do da versão | Igreja |
 | `preparos` | Se cada um já sabe a música | Igreja |
 | `sugestoes_musica` | Músicas pedidas pela equipe | Igreja; cada um escreve a sua |
 | `anotacoes_musica` | Anotação pessoal na música | Própria pessoa |

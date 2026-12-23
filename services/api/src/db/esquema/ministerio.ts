@@ -1,3 +1,4 @@
+import type { ParteMapa } from '@mgb/contratos';
 import { boolean, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, membros, ministerios } from './igreja.js';
@@ -84,6 +85,8 @@ export const repertorioItens = pgTable('repertorio_itens', {
   cantaId: uuid().references(() => membros.id, { onDelete: 'set null' }),
   /** Combinado só para este repertório. */
   recado: text(),
+  /** Ordem das partes só para este repertório. Nulo = o mapa da versão. */
+  arranjo: jsonb().$type<ParteMapa[]>(),
   ...carimbos,
 });
 

@@ -87,7 +87,7 @@ function musica(item: ItemRepertorio, numero: number | null, letra: Letra | unde
 ${v ? `<p class="suave">${seguro(resumoVersao(v))}</p>` : ''}
 ${item.canta ? `<p><b>Canta:</b> ${seguro(item.canta.nome)}</p>` : ''}
 ${item.recado ? `<p><b>Combinado:</b> ${seguro(item.recado)}</p>` : ''}
-${mapa ? `<p><b>Mapa:</b> ${seguro(mapa)}</p>` : ''}
+${mapa ? `<p><b>${item.arranjo ? 'Arranjo deste encontro' : 'Mapa'}:</b> ${seguro(mapa)}</p>` : ''}
 ${v?.observacoes ? `<p>${seguro(v.observacoes)}</p>` : ''}
 ${outroTom ? `<p class="suave">${letra.tom ? `Cifra em ${seguro(letra.tom)}, como foi escrita.` : 'Cifra como foi escrita, sem tom informado.'}</p>` : ''}
 ${letra && cifra && comDesenhos ? desenhos(letra, tom) : ''}

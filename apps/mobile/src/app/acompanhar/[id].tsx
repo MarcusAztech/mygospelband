@@ -195,6 +195,7 @@ export default function Acompanhar() {
         </View>
         <LerAnotacao musicaId={item?.musicaId} igrejaId={igrejaId} token={token} />
         {item?.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
+        {item?.arranjo && <Texto forte>Arranjo só deste encontro:</Texto>}
         {item?.versao && <MapaEmFila mapa={item.versao.mapa} meus={meus} />}
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
         {visao !== 'partitura' && <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />}

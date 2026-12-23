@@ -27,6 +27,14 @@ describe('o que mudou no repertório', () => {
     expect(oQueMudou(retratar([item(1, 'Primeira', null, { versao: versao(9, 'X', 'E') })]), [item(1, 'Primeira', 'E', { versao: versao(9, 'X', 'E') })])).toEqual([]);
   });
 
+  it('conta o arranjo do encontro, e aceita o que foi guardado antes de ele existir', () => {
+    const agora = [item(1, 'Primeira', 'G', { arranjo: [{ parte: 'Verso', vezes: 1 }, { parte: 'Refrão', vezes: 3 }] })];
+    expect(retratar(antes)[0]).toHaveLength(6);
+    expect(oQueMudou(retratar(antes.slice(0, 1)), agora)).toEqual(['Primeira: o arranjo agora é Verso · Refrão 3x']);
+    expect(oQueMudou(retratar(agora), agora)).toEqual([]);
+    expect(oQueMudou(retratar(agora), antes.slice(0, 1))).toEqual(['Primeira: voltou o arranjo de sempre']);
+  });
+
   it('conta quem entrou e quem saiu sem dizer que a ordem mudou', () => {
     const agora = [item(4, 'Quarta', 'C', { ordem: 0 }), antes[0]!, antes[2]!];
     expect(oQueMudou(retratar(antes), agora)).toEqual(['Entrou: Quarta, em C', 'Saiu: Segunda']);

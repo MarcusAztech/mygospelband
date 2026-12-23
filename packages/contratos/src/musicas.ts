@@ -60,6 +60,19 @@ export const ParteMapa = z.object({
 });
 export type ParteMapa = z.infer<typeof ParteMapa>;
 
+/** "Verso · Refrão 3x · Ponte". */
+export const mapaEscrito = (mapa: Pick<ParteMapa, 'parte' | 'vezes'>[]) => mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`).join(' · ');
+
+/**
+ * A versão com o arranjo de um encontro no lugar do mapa dela. A duração cadastrada é a da gravação:
+ * se der para contar pelos compassos do arranjo, ela sai; se não, continua como aproximação.
+ */
+export function comArranjo<V extends { mapa: ParteMapa[]; bpm: number | null; duracaoSegundos: number | null }>(versao: V, arranjo: ParteMapa[] | null | undefined): V {
+  if (!arranjo?.length) return versao;
+  const daParaContar = !!versao.bpm && arranjo.every((p) => p.compassos);
+  return { ...versao, mapa: arranjo, duracaoSegundos: daParaContar ? null : versao.duracaoSegundos };
+}
+
 const NOME_QUEM: Record<QuemToca, string> = { voz: 'voz', violao: 'violão', guitarra: 'guitarra', teclado: 'teclado', baixo: 'baixo', bateria: 'bateria' };
 const juntar = (lista: readonly QuemToca[]) => lista.map((q) => NOME_QUEM[q]).join(', ').replace(/, ([^,]*)$/, ' e $1');
 
@@ -279,6 +292,8 @@ export const ItemRepertorio = z.object({
   canta: z.object({ id: z.uuid(), nome: z.string() }).nullable().optional(),
   /** Combinado só para este repertório: "começa só com voz", "emenda na próxima". O que vale sempre fica na versão. */
   recado: z.string().nullable().optional(),
+  /** Ordem das partes só neste repertório. Só vem quando é diferente da versão; `versao.mapa` já vem com ela. */
+  arranjo: z.array(ParteMapa).optional(),
   /** Número do hino no Cantor Cristão. Só vem quando a música tem. */
   hino: z.number().int().optional(),
 });
@@ -306,7 +321,7 @@ export function linhasDoRepertorio(repertorio: ItemRepertorio[]): string[] {
     const v = m.versao;
     const tom = m.tom ?? v?.tom;
     const linha = `${i + 1}. ${m.titulo}${tom ? ` (${tom})` : ''}${m.hino ? ` · ${nomeNoHinario(m.hino)}` : ''}${m.canta ? ` · ${m.canta.nome.split(' ')[0]} canta` : ''}`;
-    const recado = m.recado ? [`    📝 ${m.recado}`] : [];
+    const recado = [...(m.arranjo ? [`    🎼 ${mapaEscrito(m.arranjo)}`] : []), ...(m.recado ? [`    📝 ${m.recado}`] : [])];
     if (!v) return [linha, ...recado];
     const ouvir = PARA_OUVIR.map((s) => v.links.find((l) => l.servico === s)).find((l) => !!l);
     return [linha, `    ${v.interprete && v.interprete !== v.nome ? `${v.nome} · ${v.interprete}` : v.nome}`, ...recado, ...(ouvir ? [`    ▶ ${ouvir.url}`] : [])];
@@ -323,6 +338,8 @@ const itens = z.array(z.object({
   cantaId: z.uuid().nullable().optional(),
   /** Uma linha só: vai também na mensagem do grupo e no e-mail. */
   recado: z.string().trim().max(MAXIMO_RECADO_MUSICA).transform((t) => t.replace(/\s+/g, ' ')).nullable().optional(),
+  /** Ordem das partes só neste repertório, no lugar do mapa da versão. Precisa de versão. Nulo = a da versão. */
+  arranjo: z.array(ParteMapa).max(40).nullable().optional(),
 })).max(30);
 
 export const DefinirRepertorio = z.object({ itens });

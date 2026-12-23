@@ -1,9 +1,9 @@
-import type { ItemRepertorio } from '@mgb/contratos';
+import { mapaEscrito, type ItemRepertorio } from '@mgb/contratos';
 
 /* O que mudou no repertório desde que o músico viu pela última vez, sem React Native, para testar. */
 
-/** Retrato curto de uma música: id, título, tom, versão, quem canta e recado. Cabe pouco no cofre do celular. */
-export type Retrato = [id: string, titulo: string, tom: string, versao: string, canta: string, recado: string];
+/** Retrato curto de uma música: id, título, tom, versão, quem canta, recado e, se houver, o arranjo. Cabe pouco no cofre do celular. */
+export type Retrato = [id: string, titulo: string, tom: string, versao: string, canta: string, recado: string, arranjo?: string];
 /** Cultos vistos, do mais novo para o mais antigo. */
 export type Vistos = [cultoId: string, musicas: Retrato[]][];
 
@@ -22,10 +22,12 @@ function marca(texto: string): string {
 export function retratar(itens: ItemRepertorio[]): Retrato[] {
   return [...itens].sort((a, b) => a.ordem - b.ordem).map((i) => [
     curto(i.musicaId), Array.from(i.titulo).slice(0, 40).join(''), i.tom ?? i.versao?.tom ?? '', curto(i.versao?.id), curto(i.canta?.id), marca(i.recado ?? ''),
+    // Só ocupa lugar quando existe: quem já tinha visto o culto não vê aviso à toa.
+    ...(i.arranjo ? [marca(mapaEscrito(i.arranjo))] as [string] : [] as []),
   ]);
 }
 
-const ehRetrato = (r: unknown): r is Retrato => Array.isArray(r) && r.length === 6 && r.every((c) => typeof c === 'string');
+const ehRetrato = (r: unknown): r is Retrato => Array.isArray(r) && (r.length === 6 || r.length === 7) && r.every((c) => typeof c === 'string');
 
 export function lerVistos(texto: string | null): Vistos {
   try {
@@ -63,13 +65,14 @@ export function oQueMudou(antes: Retrato[], itens: ItemRepertorio[]): string[] {
   const chavesAgora = chaves(retratos.map((r) => r[0]));
   const frases: string[] = [];
   agora.forEach((item, i) => {
-    const [, , tom, versao, canta, recado] = retratos[i]!;
+    const [, , tom, versao, canta, recado, arranjo = ''] = retratos[i]!;
     const a = antes[chavesAntes.indexOf(chavesAgora[i]!)];
     if (!a) return void frases.push(`Entrou: ${item.titulo}${tom ? `, em ${tom}` : ''}`);
     if (a[2] !== tom) frases.push(`${item.titulo}: ${!tom ? 'ficou sem tom' : a[2] ? `o tom era ${a[2]} e agora é ${tom}` : `o tom agora é ${tom}`}`);
     if (a[3] !== versao) frases.push(`${item.titulo}: ${item.versao ? `a versão agora é ${item.versao.nome}` : 'ficou sem versão indicada'}`);
     if (a[4] !== canta) frases.push(`${item.titulo}: ${item.canta ? `agora quem canta é ${item.canta.nome}` : 'ficou sem ninguém para cantar'}`);
     if (a[5] !== recado) frases.push(`${item.titulo}: ${item.recado ? `recado novo, "${item.recado}"` : 'o recado saiu'}`);
+    if ((a[6] ?? '') !== arranjo) frases.push(`${item.titulo}: ${item.arranjo ? `o arranjo agora é ${mapaEscrito(item.arranjo)}` : 'voltou o arranjo de sempre'}`);
   });
   antes.forEach((r, i) => { if (!chavesAgora.includes(chavesAntes[i]!)) frases.push(`Saiu: ${r[1]}`); });
   // Entrar ou sair desloca as outras sem mudar a ordem entre elas.

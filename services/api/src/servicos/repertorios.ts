@@ -1,4 +1,4 @@
-import { minhasMinistracoes, numeroNoHinario, podeMontarRepertorio, type DefinirRepertorio, type ItemRepertorio, type PapelMembro, type Repertorio } from '@mgb/contratos';
+import { comArranjo, minhasMinistracoes, numeroNoHinario, podeMontarRepertorio, type DefinirRepertorio, type ItemRepertorio, type PapelMembro, type Repertorio } from '@mgb/contratos';
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { PAPEIS_GESTAO } from './acesso.js';
@@ -8,7 +8,7 @@ import { cultos, membros, musicas, musicaVersoes, repertorioItens, repertorios, 
 async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio & { repertorioId: string; cultoId: string | null })[]> {
   const linhas = await tx.select({
     repertorioId: repertorioItens.repertorioId, cultoId: repertorios.cultoId,
-    musicaId: repertorioItens.musicaId, titulo: musicas.titulo, tom: repertorioItens.tom, ordem: repertorioItens.ordem, recado: repertorioItens.recado, origem: musicas.origemDeclarada,
+    musicaId: repertorioItens.musicaId, titulo: musicas.titulo, tom: repertorioItens.tom, ordem: repertorioItens.ordem, recado: repertorioItens.recado, arranjo: repertorioItens.arranjo, origem: musicas.origemDeclarada,
     versao: {
       id: musicaVersoes.id, nome: musicaVersoes.nome, interprete: musicaVersoes.interprete, tom: musicaVersoes.tom,
       bpm: musicaVersoes.bpm, compasso: musicaVersoes.compasso, duracaoSegundos: musicaVersoes.duracaoSegundos,
@@ -24,9 +24,11 @@ async function buscarItens(tx: Transacao, filtro: SQL): Promise<(ItemRepertorio 
     .leftJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .where(filtro)
     .orderBy(asc(repertorioItens.ordem));
-  return linhas.map(({ canta, origem, ...l }) => {
+  return linhas.map(({ canta, origem, arranjo, versao, ...l }) => {
     const hino = numeroNoHinario(origem);
-    return { ...l, canta: canta?.id && canta.nome ? { id: canta.id, nome: canta.nome } : null, ...(hino ? { hino } : {}) };
+    // Sem a versão (foi apagada), o arranjo não tem de onde tirar o andamento: fica guardado, mas não aparece.
+    const proprio = versao && arranjo?.length ? { arranjo } : {};
+    return { ...l, ...proprio, versao: versao && comArranjo(versao, arranjo), canta: canta?.id && canta.nome ? { id: canta.id, nome: canta.nome } : null, ...(hino ? { hino } : {}) };
   });
 }
 
@@ -98,7 +100,8 @@ export async function gravarItens(tx: Transacao, igrejaId: string, repertorioId:
   await tx.delete(repertorioItens).where(eq(repertorioItens.repertorioId, repertorioId));
   if (itens.length === 0) return;
   await tx.insert(repertorioItens).values(itens.map((i, n) => ({
-    igrejaId, repertorioId, musicaId: i.musicaId, versaoId: i.versaoId ?? null, tom: i.tom || null, cantaId: i.cantaId ?? null, recado: i.recado || null, ordem: n + 1,
+    igrejaId, repertorioId, musicaId: i.musicaId, versaoId: i.versaoId ?? null, tom: i.tom || null, cantaId: i.cantaId ?? null, recado: i.recado || null,
+    arranjo: i.versaoId && i.arranjo?.length ? i.arranjo : null, ordem: n + 1,
   })));
 }
 
