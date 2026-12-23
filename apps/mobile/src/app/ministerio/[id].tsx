@@ -34,6 +34,7 @@ import { MetasDoMinisterio } from '@/lib/ministerio/metas';
 import { PassosDoMinisterio } from '@/lib/ministerio/passos';
 import { RelatorioDoMes } from '@/lib/ministerio/relatorio-mes';
 import { EquipamentosDoMinisterio } from '@/lib/ministerio/equipamentos';
+import { ComprasDoMinisterio } from '@/lib/ministerio/compras';
 import { abaInicial, abasDoMinisterio, pendenciasDasAbas, type AbaMinisterio } from '@/lib/ministerio/abas';
 import { enquetesAbertas } from '@/lib/ministerio/enquetes-abertas';
 import { pressionado } from '@/lib/acessivel';
@@ -66,11 +67,13 @@ export default function TelaMinisterio() {
   const qOra = useQuery({ queryKey: ['oracao', id], queryFn: () => api.pedidosOracao(token!, igrejaId, id), enabled: dele });
   const qEnq = useQuery({ queryKey: ['conversa-enquetes', id], queryFn: () => api.enquetesDaConversa(token!, igrejaId, id), enabled: dele });
   const qEq = useQuery({ queryKey: ['equipamentos', id], queryFn: () => api.equipamentos(token!, igrejaId, id), enabled: dele });
+  const qCompras = useQuery({ queryKey: ['compras', id], queryFn: () => api.compras(token!, igrejaId, id), enabled: dele });
   const pendencias = pendenciasDasAbas({
     sugestoesNaoLidas: qSug.data?.todas ? qSug.data.naoLidas : 0,
     pedidosSemOracao: qOra.data?.itens.filter((p) => !p.respondidoEm && !p.meu && !p.eu).length,
     enquetesSemVoto: enquetesAbertas(qEnq.data?.itens ?? [], 99).filter((e) => !e.votei).length,
     equipamentosComProblema: qEq.data ? qEq.data.comProblema + qEq.data.atrasados + qEq.data.revisaoVencida : undefined,
+    comprasEsperando: qCompras.data?.lideranca ? qCompras.data.esperando : 0,
   });
 
   return (
@@ -197,6 +200,9 @@ export default function TelaMinisterio() {
           )}
           {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
             <EquipamentosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
+          )}
+          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
+            <ComprasDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
           )}
           </>}
           {aba === 'cuidar' && lider && <>

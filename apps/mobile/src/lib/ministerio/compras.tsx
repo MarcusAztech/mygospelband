@@ -1,0 +1,119 @@
+import { centavosDoTexto, reais, type CompraMinisterio, type EstadoCompra, type MudarCompra } from '@mgb/contratos';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '../api';
+import { Botao, Campo } from '../campos';
+import { Cartao, Etiqueta, Texto } from '../componentes';
+import { cores, espaco, fontes, raio } from '../tema';
+
+const ROTULO: Record<EstadoCompra, string> = { pedido: 'Esperando', aprovado: 'Aprovado', comprado: 'Comprado', recusado: 'Agora não' };
+const TOM: Record<EstadoCompra, 'marca' | 'ambar' | 'neutro' | 'alerta'> = { pedido: 'ambar', aprovado: 'marca', comprado: 'neutro', recusado: 'neutro' };
+
+/** Lista de compras do ministério: quem é do ministério pede; a liderança aprova, recusa e marca como comprado. */
+export function ComprasDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId: string; ministerioId: string; token: string }) {
+  const cliente = useQueryClient();
+  const chave = ['compras', ministerioId];
+  const q = useQuery({ queryKey: chave, queryFn: () => api.compras(token, igrejaId, ministerioId) });
+  const [aberto, setAberto] = useState(false);
+  const [verFeitos, setVerFeitos] = useState(false);
+  const [item, setItem] = useState('');
+  const [qtd, setQtd] = useState('1');
+  const [valor, setValor] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const recarregar = () => void cliente.invalidateQueries({ queryKey: chave });
+  const centavos = centavosDoTexto(valor);
+  const valorRuim = valor.trim() !== '' && centavos === null;
+  const pedirCompra = useMutation({
+    mutationFn: () => api.pedirCompra(token, igrejaId, ministerioId, {
+      item: item.trim(), quantidade: Math.max(1, Math.min(999, Number(qtd) || 1)), valorCentavos: centavos, motivo: motivo.trim() || null,
+    }),
+    onSuccess: () => { setItem(''); setQtd('1'); setValor(''); setMotivo(''); setAberto(false); recarregar(); },
+  });
+  if (!q.data) return null;
+  const { lideranca, esperando, aprovadoCentavos, compradoNoMesCentavos, itens } = q.data;
+  const abertos = itens.filter((c) => c.estado === 'pedido' || c.estado === 'aprovado');
+  const feitos = itens.filter((c) => c.estado === 'comprado' || c.estado === 'recusado');
+  const totais = [aprovadoCentavos > 0 && `Aprovado: ${reais(aprovadoCentavos)}`, compradoNoMesCentavos > 0 && `Comprado no mês: ${reais(compradoNoMesCentavos)}`].filter(Boolean).join(' · ');
+
+  return (
+    <Cartao titulo="🛒 Lista de compras" acao={esperando > 0 ? <Etiqueta tom="ambar">{`${esperando} esperando`}</Etiqueta> : undefined}>
+      {itens.length === 0 && <Texto suave>{lideranca
+        ? 'Anote o que o ministério precisa comprar. Quem é do ministério também pede aqui, e você aprova.'
+        : 'Faltou corda, pilha ou cabo? Peça aqui e a liderança fica sabendo.'}</Texto>}
+      {totais !== '' && <Text style={estilos.suave}>{totais}</Text>}
+      {abertos.map((c) => <Item key={c.id} c={c} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
+      {feitos.length > 0 && (
+        <Pressable accessibilityRole="button" aria-expanded={verFeitos} onPress={() => setVerFeitos(!verFeitos)} style={estilos.acao}>
+          <Text style={estilos.link}>{verFeitos ? 'Esconder os já resolvidos' : `Ver os já resolvidos (${feitos.length})`}</Text>
+        </Pressable>
+      )}
+      {verFeitos && feitos.map((c) => <Item key={c.id} c={c} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
+      {!aberto && <Botao secundario titulo={lideranca ? 'Anotar uma compra' : 'Pedir uma compra'} onPress={() => setAberto(true)} />}
+      {aberto && (
+        <View style={{ gap: espaco.p }}>
+          <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
+            <View style={{ flex: 1 }}><Campo value={item} onChangeText={(t) => setItem(t.slice(0, 80))} accessibilityLabel="O que comprar" placeholder="Ex.: Encordoamento 010" /></View>
+            <View style={{ width: 76 }}><Campo value={qtd} onChangeText={(t) => setQtd(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" accessibilityLabel="Quantidade" /></View>
+          </View>
+          <Campo value={valor} onChangeText={(t) => setValor(t.slice(0, 14))} keyboardType="decimal-pad" accessibilityLabel="Valor estimado em reais (opcional)" placeholder="Quanto custa, mais ou menos? (opcional)" />
+          {valorRuim && <Texto>Escreva só o valor, por exemplo 45,90.</Texto>}
+          <Campo value={motivo} onChangeText={(t) => setMotivo(t.slice(0, 200))} accessibilityLabel="Para que serve ou onde comprar (opcional)" placeholder="Para quê, ou onde comprar? (opcional)" />
+          {pedirCompra.isError && <Texto>{pedirCompra.error.message}</Texto>}
+          <View style={{ flexDirection: 'row', gap: espaco.p }}>
+            <View style={{ flex: 1 }}><Botao titulo={lideranca ? 'Anotar' : 'Pedir'} onPress={() => pedirCompra.mutate()} carregando={pedirCompra.isPending} desabilitado={item.trim().length < 2 || valorRuim} /></View>
+            <View style={{ flex: 1 }}><Botao secundario titulo="Fechar" onPress={() => setAberto(false)} /></View>
+          </View>
+        </View>
+      )}
+    </Cartao>
+  );
+}
+
+function Item({ c, lideranca, igrejaId, ministerioId, token, aoMudar }: {
+  c: CompraMinisterio; lideranca: boolean; igrejaId: string; ministerioId: string; token: string; aoMudar: () => void;
+}) {
+  const mudar = useMutation({ mutationFn: (corpo: MudarCompra) => api.mudarCompra(token, igrejaId, ministerioId, c.id, corpo), onSuccess: aoMudar });
+  const apagar = useMutation({ mutationFn: () => api.apagarCompra(token, igrejaId, ministerioId, c.id), onSuccess: aoMudar });
+  const ocupado = mudar.isPending || apagar.isPending;
+  const quem = [c.pedidoPor && `Pedido por ${c.pedidoPor}`, c.decididoPor && c.estado !== 'pedido' && `${ROTULO[c.estado]} por ${c.decididoPor}`,
+    c.compradoEm && `em ${c.compradoEm.slice(8, 10)}/${c.compradoEm.slice(5, 7)}`].filter(Boolean).join(' · ');
+  const acoes: { rotulo: string; estado: EstadoCompra }[] = !lideranca ? [] : c.estado === 'pedido'
+    ? [{ rotulo: 'Aprovar', estado: 'aprovado' }, { rotulo: 'Já comprei', estado: 'comprado' }, { rotulo: 'Agora não', estado: 'recusado' }]
+    : c.estado === 'aprovado' ? [{ rotulo: 'Comprado', estado: 'comprado' }, { rotulo: 'Agora não', estado: 'recusado' }]
+      : [{ rotulo: 'Voltar para a lista', estado: 'pedido' }];
+  return (
+    <View style={[estilos.item, (c.estado === 'comprado' || c.estado === 'recusado') && { opacity: 0.75 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, flexWrap: 'wrap' }}>
+        <Text style={estilos.nome}>{c.quantidade > 1 ? `${c.quantidade}× ${c.item}` : c.item}</Text>
+        <Etiqueta tom={TOM[c.estado]}>{ROTULO[c.estado]}</Etiqueta>
+        {c.valorCentavos !== null && <Text style={estilos.valor}>{reais(c.valorCentavos)}</Text>}
+      </View>
+      {c.motivo && <Text style={estilos.suave}>{c.motivo}</Text>}
+      {quem !== '' && <Text style={estilos.suave}>{quem}</Text>}
+      <View style={{ flexDirection: 'row', gap: espaco.m, flexWrap: 'wrap', alignItems: 'center' }}>
+        {acoes.map((a) => (
+          <Pressable key={a.estado} accessibilityRole="button" accessibilityLabel={`${a.rotulo}: ${c.item}`} disabled={ocupado} onPress={() => mudar.mutate({ estado: a.estado })} style={estilos.acao}>
+            <Text style={a.estado === 'recusado' ? estilos.alerta : estilos.link}>{a.rotulo}</Text>
+          </Pressable>
+        ))}
+        {(lideranca || (c.meu && c.estado === 'pedido')) && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${c.item}`} disabled={ocupado} onPress={() => apagar.mutate()} style={estilos.acao}>
+            <Text style={estilos.alerta}>Apagar</Text>
+          </Pressable>
+        )}
+      </View>
+      {(mudar.isError || apagar.isError) && <Texto>{(mudar.error ?? apagar.error)!.message}</Texto>}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  item: { gap: espaco.pp, padding: espaco.p, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
+  nome: { fontFamily: fontes.titulo, color: cores.texto, fontSize: 16, flexShrink: 1 },
+  valor: { fontFamily: fontes.textoForte, color: cores.texto, fontSize: 14 },
+  suave: { fontFamily: fontes.texto, color: cores.textoSuave, fontSize: 14 },
+  acao: { minHeight: 44, justifyContent: 'center' },
+  link: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 },
+  alerta: { fontFamily: fontes.textoForte, color: cores.alerta, fontSize: 15 },
+});
