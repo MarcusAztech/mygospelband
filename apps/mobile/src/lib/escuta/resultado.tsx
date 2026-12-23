@@ -32,7 +32,7 @@ function dizerTom(subir: number, tom: string | null): string {
 }
 
 /** O que o app entendeu da gravação: tom, acordes na hora, partes e solos. Tudo aqui é palpite para a pessoa conferir. */
-export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMudarNotas, gravacao, faixas, subir, aoSubir, tomDaIgreja, refazendo, aoRefazer, aoRenomear }: {
+export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMudarNotas, gravacao, faixas, subir, aoSubir, tomDaIgreja, refazendo, aoRefazer, aoRenomear, aoDividir, aoJuntar }: {
   /** Já com as correções da pessoa. */
   analise: Analise; acertos: Acerto[]; aoAcertar: (acertos: Acerto[]) => void; mudadas: NotaMudada[]; aoMudarNotas: (notas: NotaMudada[]) => void; gravacao: Blob; faixas: Faixas | null;
   /** Semitons acima ou abaixo da gravação. */
@@ -41,6 +41,10 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
   tomDaIgreja: string | null;
   refazendo: boolean; aoRefazer: (p: { bpm: number; compasso: number; desloca?: number }) => void;
   aoRenomear: (qual: number, nome: string) => void;
+  /** Outra parte começa neste compasso. */
+  aoDividir: (qual: number, compasso: number) => void;
+  /** Com a de antes. */
+  aoJuntar: (qual: number) => void;
 }) {
   const [som, setSom] = useState<Som>('tudo');
   const daMusica = useMemo(() => instrumentosDaMusica(ouvida.partes), [ouvida.partes]);
@@ -189,7 +193,7 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
 
       {a.partes.length === 0 && <Cartao><Texto>Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.</Texto></Cartao>}
       {a.partes.map((p, i) => (
-        <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} marcado={typeof pedaco === 'number' ? pedaco : null} volta={volta} escolhendo={pedaco !== null} tocarDe={tocarDe} naGravacao={naGravacao} acertos={acertos} aoCorrigir={corrigir} mudadas={mudadas} aoMudarNotas={aoMudarNotas} aoRenomear={aoRenomear} />
+        <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} marcado={typeof pedaco === 'number' ? pedaco : null} volta={volta} escolhendo={pedaco !== null} tocarDe={tocarDe} naGravacao={naGravacao} acertos={acertos} aoCorrigir={corrigir} mudadas={mudadas} aoMudarNotas={aoMudarNotas} antes={a.partes[i - 1]?.nome ?? null} aoRenomear={aoRenomear} aoDividir={aoDividir} aoJuntar={aoJuntar} />
       ))}
 
       {a.solos === null ? null : a.solos.length === 0
@@ -216,12 +220,13 @@ const LINHA = {
 };
 
 /** Só redesenha a parte que está tocando: música comprida tem mais de cem compassos. */
-const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daMusica, compasso, marcado, volta, escolhendo, tocarDe, naGravacao, acertos, aoCorrigir, mudadas, aoMudarNotas, aoRenomear }: {
-  a: Analise; compassos: Analise['compassos']; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; marcado: number | null; volta: Trecho | null; escolhendo: boolean; tocarDe: (compasso: number) => void; naGravacao: NaGravacao; acertos: Acerto[]; /** Sem nomes, volta ao que o app ouviu. */ aoCorrigir: (quais: number[], nomes: string[] | null) => void; mudadas: NotaMudada[]; aoMudarNotas: (notas: NotaMudada[]) => void; aoRenomear: (qual: number, nome: string) => void;
+const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daMusica, compasso, marcado, volta, escolhendo, tocarDe, naGravacao, acertos, aoCorrigir, mudadas, aoMudarNotas, antes, aoRenomear, aoDividir, aoJuntar }: {
+  a: Analise; compassos: Analise['compassos']; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; marcado: number | null; volta: Trecho | null; escolhendo: boolean; tocarDe: (compasso: number) => void; naGravacao: NaGravacao; acertos: Acerto[]; /** Sem nomes, volta ao que o app ouviu. */ aoCorrigir: (quais: number[], nomes: string[] | null) => void; mudadas: NotaMudada[]; aoMudarNotas: (notas: NotaMudada[]) => void; /** O nome da parte anterior. */ antes: string | null; aoRenomear: (qual: number, nome: string) => void; aoDividir: (qual: number, compasso: number) => void; aoJuntar: (qual: number) => void;
 }) {
   /** Corrigindo um acorde: nada, esperando o compasso ou com ele escolhido. */
   const [corrigindo, setCorrigindo] = useState<null | 'escolher' | number>(null);
   const [mudando, setMudando] = useState(false);
+  const [dividindo, setDividindo] = useState(false);
   const [outro, setOutro] = useState('');
   const [vendo, setVendo] = useState<'voz' | 'baixo' | null>(null);
   const linhas = useMemo(() => {
@@ -241,7 +246,7 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
               const ativo = n === compasso;
               const dentro = n === marcado || n === corrigindo || (!!volta && c.em >= volta.de - 0.01 && c.ate <= volta.ate + 0.01);
               return (
-                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Compasso ${n + 1}, ${c.texto === '%' ? 'sem acorde' : c.texto}. ${temAcerto(acertos, c) ? 'Corrigido por você. ' : ''}${corrigindo !== null ? 'Corrigir este' : escolhendo ? 'Escolher este' : 'Tocar daqui'}${dentro ? ', no pedaço que repete' : ''}`} onPress={() => (corrigindo === null ? tocarDe(n) : setCorrigindo(n))}
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Compasso ${n + 1}, ${c.texto === '%' ? 'sem acorde' : c.texto}. ${temAcerto(acertos, c) ? 'Corrigido por você. ' : ''}${corrigindo !== null ? 'Corrigir este' : dividindo ? 'Começar outra parte aqui' : escolhendo ? 'Escolher este' : 'Tocar daqui'}${dentro ? ', no pedaço que repete' : ''}`} onPress={() => { if (corrigindo !== null) setCorrigindo(n); else if (!dividindo) tocarDe(n); else if (n > p.compasso) { aoDividir(i, n); setDividindo(false); } }}
                   style={[estilos.compasso, dentro && { borderColor: cores.primaria }, ativo && { backgroundColor: cores.primaria }]}>
                   <Text style={[estilos.cifra, ativo && { color: cores.sobrePrimaria }]}>{c.texto}{temAcerto(acertos, c) ? '*' : ''}</Text>
                 </Pressable>
@@ -255,19 +260,26 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
       {corrigindo !== null ? (
         <CorrigirAcorde key={corrigindo} compassos={compassos} qual={corrigindo === 'escolher' ? null : corrigindo} corrigido={typeof corrigindo === 'number' && temAcerto(acertos, compassos[corrigindo]!)}
           aoOuvir={(n) => naGravacao.ouvir(compassos[n]!.em, compassos[n]!.ate)} aoCorrigir={(quais, nomes) => { aoCorrigir(quais, nomes); setCorrigindo(null); }} aoFechar={() => setCorrigindo(null)} />
+      ) : dividindo ? (
+        <>
+          <View accessibilityLiveRegion="polite"><Texto forte>Toque no compasso em que começa a outra parte.</Texto></View>
+          <Fila><Acao titulo="Deixar como está" aoTocar={() => setDividindo(false)} /></Fila>
+        </>
       ) : mudando ? (
         <>
           <Pilulas valor={p.nome} aoEscolher={dar} opcoes={NOMES_DE_PARTE.map((n) => ({ valor: n as string, rotulo: n }))} />
           <Campo accessibilityLabel="Outro nome para a parte" placeholder="Outro nome" value={outro} onChangeText={setOutro} maxLength={30} onSubmitEditing={() => dar(outro)} />
           <Fila>
             {outro.trim() !== '' && <Acao titulo="Usar este nome" aoTocar={() => dar(outro)} />}
+            {p.compassos > 1 && <Acao titulo="Dividir em duas" rotulo={`Dividir ${p.nome} em duas`} aoTocar={() => { setMudando(false); setDividindo(true); }} />}
+            {antes !== null && <Acao titulo="Juntar com a de antes" rotulo={`Juntar com a de antes, ${antes}`} aoTocar={() => { setMudando(false); aoJuntar(i); }} />}
             <Acao titulo="Deixar como está" aoTocar={() => setMudando(false)} />
           </Fila>
         </>
       ) : (
         <Fila>
           <Acao titulo="Corrigir um acorde" rotulo={`Corrigir um acorde de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setCorrigindo('escolher')} />
-          <Acao titulo="Mudar o nome" rotulo={`Mudar o nome de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setMudando(true)} />
+          <Acao titulo="Mudar esta parte" rotulo={`Mudar o nome ou o tamanho de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setMudando(true)} />
           {(['voz', 'baixo'] as const).map((quem) => linhas[quem].length > 2 && (
             <Acao key={quem} titulo={`${vendo === quem ? 'Fechar' : 'Ver'} ${LINHA[quem].curta}`} rotulo={`${vendo === quem ? 'Fechar' : 'Ver'} ${LINHA[quem].curta} de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setVendo((v) => (v === quem ? null : quem))} />
           ))}
