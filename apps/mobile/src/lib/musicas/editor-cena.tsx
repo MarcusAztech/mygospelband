@@ -1,10 +1,10 @@
-import { CORES_LUZ, type CenaLuz, type CorLuz, type MovimentoLuz, type ParteMapa } from '@mgb/contratos';
+import { CORES_LUZ, type CenaLuz, type CorLuz, type DesenhoLuz, type MovimentoLuz, type ParteMapa } from '@mgb/contratos';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
-import { cenaDaParte, NOME_COR_LUZ, NOME_MOVIMENTO, resumoCena } from './luz';
+import { cenaDaParte, NOME_COR_LUZ, NOME_DESENHO, NOME_MOVIMENTO, resumoCena } from './luz';
 
 const INTENSIDADES = ['10', '30', '50', '70', '90', '100'];
 const TROCAS = [['0', 'Na hora'], ['1', '1 s'], ['2', '2 s'], ['4', '4 s'], ['6', '6 s'], ['10', '10 s']] as const;
@@ -43,6 +43,13 @@ export function EditorCena({ parte, bpm, aoMudar }: { parte: ParteMapa; bpm: num
               );
             })}
           </View>
+          {cena.cores.length > 1 && (
+            <>
+              <Texto suave>{`Onde fica cada cor: primeiro ${NOME_COR_LUZ[cena.cores[0]!].toLowerCase()}, depois ${NOME_COR_LUZ[cena.cores[1]!].toLowerCase()}`}</Texto>
+              <Pilulas opcoes={(Object.keys(NOME_DESENHO) as DesenhoLuz[]).map((d) => ({ valor: d, rotulo: NOME_DESENHO[d] }))} valor={cena.desenho ?? 'alternado'}
+                aoEscolher={(desenho) => por({ desenho })} />
+            </>
+          )}
           <Texto suave>Intensidade</Texto>
           <Pilulas opcoes={INTENSIDADES.map((i) => ({ valor: i, rotulo: `${i}%` }))} valor={String(cena.intensidade)} aoEscolher={(i) => por({ intensidade: Number(i) })} />
           <Texto suave>Movimento</Texto>

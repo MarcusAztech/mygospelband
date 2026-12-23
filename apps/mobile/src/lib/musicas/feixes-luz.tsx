@@ -1,4 +1,4 @@
-import { CORES_LUZ, type CenaLuz } from '@mgb/contratos';
+import { coresNoPalco, CORES_LUZ, type CenaLuz } from '@mgb/contratos';
 import { useEffect, useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -6,25 +6,25 @@ import { msDoPulso } from './luz';
 
 const NATIVO = Platform.OS !== 'web';
 const FEIXES = [[50, 'M50 24 L10 230 L130 230 Z'], [130, 'M130 24 L90 230 L200 230 Z'], [230, 'M230 24 L170 230 L280 230 Z'], [310, 'M310 24 L250 230 L350 230 Z']] as const;
+const PONTOS = FEIXES.map(([x]) => ({ x: x / 360, y: 0 }));
 
 /** Refletores de uma cena, no mesmo desenho do palco (360 x 260). */
 function Camada({ cena }: { cena: CenaLuz }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const c1 = CORES_LUZ[cena.cores[0]!];
-  const c2 = CORES_LUZ[cena.cores[1] ?? cena.cores[0]!];
+  const cores = coresNoPalco(cena, PONTOS);
   const forca = cena.intensidade / 100;
   return (
     <Svg width="100%" height="100%" viewBox="0 0 360 260" preserveAspectRatio="none">
       <Defs>
-        {[c1, c2].map((c, i) => (
+        {cores.map((c, i) => (
           <LinearGradient key={i} id={`${id}${i}`} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={c} stopOpacity={0.95 * forca} /><Stop offset="1" stopColor={c} stopOpacity={0.12 * forca} />
           </LinearGradient>
         ))}
       </Defs>
-      <Rect x={0} y={0} width={360} height={260} fill={c1} opacity={0.14 * forca} />
-      {FEIXES.map(([x, d], i) => <Path key={x} d={d} fill={`url(#${id}${i % 2})`} />)}
-      {FEIXES.map(([x], i) => <Rect key={x} x={x - 7} y={14} width={14} height={10} fill={i % 2 ? c2 : c1} opacity={0.25 + 0.75 * forca} />)}
+      <Rect x={0} y={0} width={360} height={260} fill={CORES_LUZ[cena.cores[0]!]} opacity={0.14 * forca} />
+      {FEIXES.map(([x, d], i) => <Path key={x} d={d} fill={`url(#${id}${i})`} />)}
+      {FEIXES.map(([x], i) => <Rect key={x} x={x - 7} y={14} width={14} height={10} fill={cores[i]} opacity={0.25 + 0.75 * forca} />)}
     </Svg>
   );
 }

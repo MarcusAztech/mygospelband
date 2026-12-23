@@ -1,11 +1,11 @@
 import { createSocket } from 'node:dgram';
 import type { AddressInfo } from 'node:net';
-import type { CenaLuz } from '@mgb/contratos';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { erroNoRefletor, escrever, pacote, Universo, universos, type Refletor } from '../src/artnet.js';
+import { erroNoRefletor, escrever, pacote, seBatem, Universo, universos, type Refletor } from '../src/artnet.js';
+import type { Quadro } from '../src/motor.js';
 
 const refletor = (x: Partial<Refletor> = {}): Refletor => ({ ip: '127.0.0.1', universo: 0, canal: 1, canais: 'drgb', ...x });
-const cena = (x: Partial<CenaLuz> = {}): CenaLuz => ({ cores: ['vermelho'], intensidade: 100, movimento: 'parado', transicaoSegundos: 0, ...x });
+const quadro = (cores: string[], aneis = cores.map(() => 0)): Quadro => ({ cores, aneis, intensidade: 100 });
 const fechar: (() => void)[] = [];
 afterEach(() => { fechar.splice(0).forEach((f) => f()); });
 
@@ -38,7 +38,8 @@ describe('Art-Net', () => {
   it('recusa cadastro que não cabe ou não tem as três cores', () => {
     expect(erroNoRefletor(refletor())).toBeNull();
     expect(erroNoRefletor(refletor({ canal: 509 }))).toBeNull();
-    for (const x of [{ canal: 510 }, { canal: 0 }, { canal: NaN }, { canais: 'drg' }, { canais: 'rgbz' }, { universo: -1 }]) {
+    expect(erroNoRefletor(refletor({ canal: 465, trechos: 12 }))).toBeNull();
+    for (const x of [{ canal: 466, trechos: 12 }, { canal: 510 }, { canal: 0 }, { canal: NaN }, { canais: 'drg' }, { canais: 'rgbz' }, { universo: -1 }]) {
       expect(erroNoRefletor(refletor(x))).not.toBeNull();
     }
   });
@@ -47,7 +48,7 @@ describe('Art-Net', () => {
     const c = await conversor();
     const u = new Universo('127.0.0.1', 0, [refletor(), refletor({ canal: 5 })], c.porta);
     fechar.push(() => u.fechar());
-    u.aplicar(cena({ cores: ['vermelho', 'azul'] }), 400);
+    u.aplicar(quadro(['#FF0000', '#0000FF']), 400);
     await vi.waitFor(() => expect(c.pacotes.at(-1)?.[18]).toBe(255), 2000);
     const dimmer = c.pacotes.map((p) => p[18]!);
     expect(dimmer).toEqual([...dimmer].sort((a, b) => a - b));
@@ -58,6 +59,23 @@ describe('Art-Net', () => {
     await vi.waitFor(() => expect(c.pacotes.length).toBeGreaterThan(n), 2000);
     expect(c.pacotes.at(-1)!.subarray(18)).toEqual(fim.subarray(18));
     expect(c.pacotes.map((p) => p[12])).toEqual(c.pacotes.map((_, i) => i + 1));
+  });
+
+  it('fita com vários trechos ocupa canais seguidos, e só o anel pedido muda de brilho', async () => {
+    const c = await conversor();
+    const u = new Universo('127.0.0.1', 0, [refletor({ canais: 'rgb', trechos: 2 }), refletor({ canal: 7 })], c.porta);
+    fechar.push(() => u.fechar());
+    expect(u.pontos).toHaveLength(3);
+    u.aplicar(quadro(['#FF0000', '#00FF00', '#0000FF'], [0, 1, 1]), 0);
+    u.brilhar(0, 0, 1);
+    await vi.waitFor(() => expect(c.pacotes.length).toBeGreaterThanOrEqual(2));
+    expect([...c.pacotes[1]!.subarray(18, 28)]).toEqual([255, 0, 0, 0, 0, 0, 0, 0, 0, 255]);
+  });
+
+  it('percebe quando dois cadastros usam o mesmo canal', () => {
+    expect(seBatem(refletor({ trechos: 3 }), refletor({ canal: 12 }))).toBe(true);
+    expect(seBatem(refletor({ trechos: 3 }), refletor({ canal: 13 }))).toBe(false);
+    expect(seBatem(refletor(), refletor({ universo: 1 }))).toBe(false);
   });
 
   it('junta no mesmo pacote os refletores do mesmo universo', () => {

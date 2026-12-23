@@ -2,6 +2,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { z } from 'zod';
 import { PAGINA } from './pagina.js';
+import { PAGINA_PALCO } from './pagina-palco.js';
+import { ComandoPalco, type Palco } from './palco.js';
 
 const Comando = z.discriminatedUnion('acao', [
   z.object({ acao: z.enum(['proxima', 'anterior', 'geral']) }),
@@ -11,13 +13,27 @@ const Comando = z.discriminatedUnion('acao', [
 ]);
 export type Comando = z.infer<typeof Comando>;
 
+/** A página já reduz a foto antes de mandar; isto é só o limite. */
+const FOTO_MAXIMA = 4_000_000;
+
+async function lerCorpo(req: IncomingMessage, maximo: number): Promise<Buffer | null> {
+  const partes: Buffer[] = [];
+  let tamanho = 0;
+  for await (const p of req as AsyncIterable<Buffer>) {
+    tamanho += p.length;
+    if (tamanho > maximo) return null;
+    partes.push(p);
+  }
+  return Buffer.concat(partes);
+}
+
 const resumo = (t: string) => createHash('sha256').update(t).digest();
 
 /**
  * Página de quem opera, servida na rede da igreja. Todo pedido leva a senha no cabeçalho
  * (outro site aberto no celular não consegue mandar esse cabeçalho).
  */
-export function criarServidor({ senha, estado, comandar }: { senha: string; estado: () => object; comandar: (c: Comando) => void }): Server {
+export function criarServidor({ senha, estado, comandar, palco }: { senha: string; estado: () => object; comandar: (c: Comando) => void; palco?: Palco }): Server {
   const certa = resumo(senha);
   // Dez erros por minuto para cada aparelho: seis números não caem na tentativa.
   const erros = new Map<string, number>();
@@ -38,27 +54,52 @@ export function criarServidor({ senha, estado, comandar }: { senha: string; esta
     return false;
   };
 
+  /** Foto e marcação das luzes. */
+  const noPalco = async (caminho: string, req: IncomingMessage, res: ServerResponse, p: Palco) => {
+    if (caminho === '/palco/estado' && req.method === 'GET') return json(res, 200, p.estado());
+    if (caminho === '/palco/foto' && req.method === 'GET') {
+      const foto = await p.lerFoto();
+      if (!foto) return json(res, 404, { mensagem: 'Ainda não há foto.' });
+      return res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(foto);
+    }
+    let erro: string | null = null;
+    if (caminho === '/palco/foto' && req.method === 'DELETE') await p.apagarFoto();
+    else if (caminho === '/palco/foto' && req.method === 'PUT') {
+      const foto = await lerCorpo(req, FOTO_MAXIMA);
+      if (!foto) return json(res, 413, { mensagem: 'A foto é grande demais.' });
+      erro = await p.trocarFoto(foto);
+    } else if (caminho === '/palco/comando' && req.method === 'POST') {
+      const corpo = await lerCorpo(req, 2000);
+      if (!corpo) return json(res, 413, { mensagem: 'Pedido grande demais.' });
+      let c;
+      try { c = ComandoPalco.parse(JSON.parse(corpo.toString())); } catch { return json(res, 400, { mensagem: 'Comando inválido.' }); }
+      erro = await p.comandar(c);
+    } else return json(res, 404, { mensagem: 'Não encontrado.' });
+    return erro ? json(res, 400, { mensagem: erro }) : json(res, 200, p.estado());
+  };
+
   return createServer((req, res) => {
     void (async () => {
-      const caminho = (req.url ?? '/').split('?')[0];
-      if (req.method === 'GET' && caminho === '/') {
+      const caminho = (req.url ?? '/').split('?')[0]!;
+      if (req.method === 'GET' && (caminho === '/' || caminho === '/palco')) {
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY',
-          'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'",
-        }).end(PAGINA);
+          'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src blob:",
+        }).end(caminho === '/' ? PAGINA : PAGINA_PALCO);
+        return;
+      }
+      if (palco && caminho.startsWith('/palco/')) {
+        if (entrou(req, res)) await noPalco(caminho, req, res, palco);
         return;
       }
       if (caminho !== '/estado' && caminho !== '/comando') return json(res, 404, { mensagem: 'Não encontrado.' });
       if (!entrou(req, res)) return;
       if (req.method === 'GET' && caminho === '/estado') return json(res, 200, estado());
       if (req.method === 'POST' && caminho === '/comando') {
-        let corpo = '';
-        for await (const parte of req) {
-          corpo += parte;
-          if (corpo.length > 2000) return json(res, 413, { mensagem: 'Pedido grande demais.' });
-        }
+        const corpo = await lerCorpo(req, 2000);
+        if (!corpo) return json(res, 413, { mensagem: 'Pedido grande demais.' });
         let c;
-        try { c = Comando.parse(JSON.parse(corpo)); } catch { return json(res, 400, { mensagem: 'Comando inválido.' }); }
+        try { c = Comando.parse(JSON.parse(corpo.toString())); } catch { return json(res, 400, { mensagem: 'Comando inválido.' }); }
         comandar(c);
         return json(res, 200, estado());
       }

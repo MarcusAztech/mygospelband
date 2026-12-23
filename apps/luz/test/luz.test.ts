@@ -5,10 +5,10 @@ import { join } from 'node:path';
 import type { CenaLuz, Culto } from '@mgb/contratos';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gravarBaixado, gravarConfig, lerBaixado, lerConfig } from '../src/guarda.js';
-import { Motor, type Aparelho } from '../src/motor.js';
+import { Motor, type Aparelho, type Quadro } from '../src/motor.js';
 import { cultoDaVez } from '../src/nuvem.js';
 import { criarServidor, type Comando } from '../src/servidor.js';
-import { brilho, estadoDaCena, Fita } from '../src/wled.js';
+import { brilho, estadoDoQuadro, Fita } from '../src/wled.js';
 import { fitaSimulada } from './fita-simulada.js';
 
 const cena = (x: Partial<CenaLuz> = {}): CenaLuz => ({ cores: ['azul'], intensidade: 80, movimento: 'parado', transicaoSegundos: 1, ...x });
@@ -18,13 +18,14 @@ const musica = (n: number, partes: object[], bpm: number | null = 120) =>
 const culto = (n: number, repertorio: object[], data = '2026-12-27T21:00:00.000Z') =>
   ({ id: id(n), data, local: null, ministerioId: null, escala: [], repertorio }) as unknown as Culto;
 const parte = (nome: string, c?: CenaLuz) => ({ parte: nome, vezes: 1, ...(c && { cena: c }) });
-const espiao = () => ({ aplicar: vi.fn<Aparelho['aplicar']>(), brilhar: vi.fn<Aparelho['brilhar']>() });
+const quadro = (x: Partial<Quadro> = {}): Quadro => ({ cores: Array(8).fill('#2F6BFF'), aneis: Array(8).fill(0), intensidade: 80, ...x });
+const espiao = (pontos: Aparelho['pontos'] = [null]) => ({ pontos, aplicar: vi.fn<Aparelho['aplicar']>(), brilhar: vi.fn<Aparelho['brilhar']>() });
 
 afterEach(() => { vi.useRealTimers(); });
 
 describe('cena para WLED', () => {
-  it('cobre a fita toda com trechos seguidos e alterna as duas cores', () => {
-    const e = estadoDaCena(cena({ cores: ['azul', 'branco'] }), 61, 1500);
+  it('cobre a fita toda com trechos seguidos, cada um com a sua cor', () => {
+    const e = estadoDoQuadro(quadro({ cores: ['#0000FF', '#FFFFFF', '#0000FF', '#FFFFFF', '#0000FF', '#FFFFFF', '#0000FF', '#FFFFFF'] }), 61, 1500);
     const vivos = (e.seg as { start: number; stop: number; col: number[][] }[]).filter((s) => s.stop > 0);
     expect(vivos).toHaveLength(8);
     expect(vivos[0]!.start).toBe(0);
@@ -35,7 +36,7 @@ describe('cena para WLED', () => {
     expect(e).toMatchObject({ on: true, bri: 204, tt: 15 });
   });
   it('fita com menos LEDs do que trechos não cria trecho vazio', () => {
-    expect((estadoDaCena(cena(), 3, 0).seg as { stop: number }[]).filter((s) => s.stop > 0)).toHaveLength(3);
+    expect((estadoDoQuadro(quadro(), 3, 0).seg as { stop: number }[]).filter((s) => s.stop > 0)).toHaveLength(3);
   });
   it('apaga com on:false, sem brilho 0', () => { expect(brilho(0, 300)).toEqual({ on: false, tt: 3 }); });
 });
@@ -45,7 +46,7 @@ describe('fita', () => {
     const wled = await fitaSimulada();
     wled.demora = 40;
     const fita = new Fita(wled.endereco);
-    for (const i of [10, 20, 30, 40, 100]) fita.aplicar(cena({ intensidade: i }), 0);
+    for (const i of [10, 20, 30, 40, 100]) fita.aplicar(quadro({ intensidade: i }), 0);
     await vi.waitFor(() => expect(wled.recebidos.at(-1)?.estado.bri).toBe(255));
     expect(wled.maximo).toBe(1);
     expect(wled.recebidos.length).toBeLessThan(4);
@@ -55,7 +56,7 @@ describe('fita', () => {
     const wled = await fitaSimulada();
     const fita = new Fita(wled.endereco);
     wled.fora = true;
-    fita.aplicar(cena(), 0);
+    fita.aplicar(quadro(), 0);
     await vi.waitFor(() => expect(wled.aoMesmoTempo).toBe(0));
     fita.vigiar();
     await new Promise((r) => setTimeout(r, 50));
@@ -117,6 +118,47 @@ describe('motor', () => {
       expect(quedas).toBeLessThanOrEqual(21);
       m.parar();
     }
+  });
+});
+
+describe('luz pela posição', () => {
+  const linha = (...xs: number[]) => xs.map((x) => ({ x, y: 0.1 }));
+  it('divide as cores pelo palco inteiro, e não por aparelho', () => {
+    const [a, b] = [espiao(linha(0.9, 0.1)), espiao(linha(0.5))];
+    const m = new Motor([a, b]);
+    m.usar(culto(1, [musica(1, [parte('Verso', cena({ cores: ['azul', 'ambar'], desenho: 'centro' }))])]));
+    m.proxima();
+    expect(a.aplicar.mock.lastCall![0].cores).toEqual(['#2F6BFF', '#2F6BFF']);
+    expect(b.aplicar.mock.lastCall![0].cores).toEqual(['#FFB020']);
+    m.parar();
+  });
+  it('respira do centro para as pontas, e cada ponto continua lento', () => {
+    vi.useFakeTimers();
+    const a = espiao(linha(0, 0.5, 1));
+    const m = new Motor([a]);
+    m.usar(culto(1, [musica(1, [parte('Ponte', cena({ movimento: 'respirar', transicaoSegundos: 0 }))], 240)]));
+    m.proxima();
+    vi.advanceTimersByTime(10_000);
+    const de = (anel: number) => a.brilhar.mock.calls.filter(([p, , n]) => n === anel && p < 80).length;
+    expect(a.brilhar.mock.calls[0]![2]).toBe(0);
+    expect(de(0)).toBeGreaterThan(2);
+    expect(de(2)).toBeGreaterThan(2);
+    // Vai e volta em 2 segundos: bem abaixo de 2 piscadas por segundo.
+    expect(de(0)).toBeLessThanOrEqual(6);
+    m.parar();
+    const n = a.brilhar.mock.calls.length;
+    vi.advanceTimersByTime(10_000);
+    expect(a.brilhar.mock.calls.length).toBe(n);
+  });
+  it('acende um ponto só para marcar, e volta sozinho se a pessoa sumir', () => {
+    vi.useFakeTimers();
+    const [a, b] = [espiao(), espiao([null, null])];
+    const m = new Motor([a, b]);
+    m.identificar(b, 1);
+    expect([a, b].map((x) => x.aplicar.mock.lastCall![0].cores)).toEqual([['#000000'], ['#000000', '#FFFFFF']]);
+    vi.advanceTimersByTime(120_000);
+    expect(a.aplicar.mock.lastCall![0].cores).toEqual(['#FFD9A0']);
+    m.parar();
   });
 });
 

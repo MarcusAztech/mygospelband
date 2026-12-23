@@ -21,6 +21,7 @@ footer div{max-width:560px;margin:auto;display:grid;grid-template-columns:1fr 2f
 #proxima{background:#5A48E0;font-size:20px;min-height:72px}
 #automatico[aria-pressed=true]{border-color:#FFD45C;background:#4B3FA8}
 #geral{grid-column:1/-1;background:#FFD9A0;color:#1B1838}
+a{color:#FFD45C;font-weight:700;display:inline-block;padding:10px 0}
 #aviso{color:#FFB3B3;font-weight:700}
 select{font:inherit;width:100%;min-height:46px;padding:8px;border-radius:14px;border:2px solid #4A4270;background:#141129;color:#fff;margin:4px 0 12px}
 input{font:inherit;font-size:24px;letter-spacing:.2em;width:100%;padding:12px;border-radius:14px;border:2px solid #4A4270;background:#141129;color:#fff;margin:12px 0}
@@ -29,7 +30,7 @@ input{font:inherit;font-size:24px;letter-spacing:.2em;width:100%;padding:12px;bo
 <h1>Luz do culto</h1><p id="aviso" role="alert"></p>
 <form id="entrada" hidden><label for="senha">Senha que aparece no computador da luz</label>
 <input id="senha" inputmode="numeric" autocomplete="off" maxlength="6"><button>Entrar</button></form>
-<section id="painel" hidden><label for="culto">Culto</label><select id="culto"></select><p id="agora" aria-live="polite"></p><div id="cor"></div><button id="automatico" aria-pressed="false">Automático</button><p id="tempo"></p><p id="fitas"></p><p id="nota"></p><div id="musicas"></div></section>
+<section id="painel" hidden><label for="culto">Culto</label><select id="culto"></select><p id="agora" aria-live="polite"></p><div id="cor"></div><button id="automatico" aria-pressed="false">Automático</button><p id="tempo"></p><p id="fitas"></p><p id="nota"></p><p><a href="/palco">Montar as luzes pela foto do palco</a></p><div id="musicas"></div></section>
 </main><footer id="controles" hidden><div><button id="anterior">Anterior</button><button id="proxima">Próxima parte</button><button id="geral">Luz geral</button></div></footer>
 <script>
 const CORES=${JSON.stringify(CORES_LUZ)};

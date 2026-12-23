@@ -11,6 +11,7 @@ pnpm install && pnpm --filter @mgb/contratos build && pnpm --filter @mgb/luz bui
 node apps/luz/dist/mgb-luz.mjs entrar              # e-mail e código, como no app
 node apps/luz/dist/mgb-luz.mjs fita 192.168.0.50   # IP da fita
 node apps/luz/dist/mgb-luz.mjs refletor 192.168.0.60 1 drgbw--   # refletor DMX
+node apps/luz/dist/mgb-luz.mjs controlador 192.168.0.70   # controlador do MyGospelBand
 node apps/luz/dist/mgb-luz.mjs iniciar             # mostra o endereço e a senha da página
 ```
 
@@ -21,6 +22,22 @@ O arquivo `dist/mgb-luz.mjs` funciona sozinho: dá para copiar só ele para o co
 Precisa de um conversor de rede para DMX que aceite Art-Net. No refletor, escolha o modo de canais e o canal inicial (endereço DMX) e veja no manual o que cada canal faz. No cadastro vai uma letra para cada canal, na ordem: `d` dimmer, `r` vermelho, `g` verde, `b` azul, `w` branco e `-` para qualquer outro (estrobo, programa, cor pronta). Os canais com `-` ficam sempre em zero, para o estrobo do aparelho nunca disparar. Ao cadastrar, o refletor acende vermelho, verde e azul para conferir.
 
 O Art-Net não confirma a chegada: "recebendo" na página quer dizer só que o computador está enviando. Só um programa deve mandar luz para o mesmo universo: feche o QLC+ ou a mesa antes de usar este.
+
+## Luzes pela foto do palco
+
+Na página de quem opera, toque em "Montar as luzes pela foto do palco". Tire a foto de frente. O programa acende uma luz por vez, em branco e sem piscar, e você toca nela na foto (numa fita, nas duas pontas). Marque fora do culto: as outras luzes se apagam enquanto isso.
+
+Com os lugares marcados, as duas cores da cena se dividem pelo palco inteiro conforme o desenho dela (alternadas, lados e centro, de um lado ao outro, em cima e embaixo), e o "respirar" vai do centro para as pontas. Luz sem lugar marcado continua funcionando, alternando as cores na ordem do cadastro. A mesma página mostra a prévia de cada parte em cima da foto.
+
+A foto fica em `palco.jpg`, na pasta de configuração deste computador, e não vai para o servidor. O celular a reduz antes de mandar, e com isso ela perde a localização gravada pela câmera. Foto nova apaga as marcas.
+
+## Testar sem nenhuma luz
+
+`simular` abre um palco de mentira neste computador. Em outra janela, rode `controlador 127.0.0.1:4720` e depois `iniciar`: o que acenderia na igreja acende na página do simulado.
+
+## Controlador do MyGospelBand
+
+Ainda não existe a placa, só o simulado. Ela conta que luzes tem em `GET /mgb/luz` e recebe a luz por Art-Net, então ninguém digita canal. O formato está no [ADR 0006](../../docs/adr/0006-controlador-de-luz-por-art-net.md) e em `src/controlador.ts`.
 
 ## Como funciona
 
@@ -36,7 +53,7 @@ O Art-Net não confirma a chegada: "recebendo" na página quer dizer só que o c
 
 | Variável | Padrão | Para quê |
 |---|---|---|
-| `MGB_LUZ_PASTA` | `~/.mygospelband-luz` | configuração, acesso à conta e cópia dos cultos |
+| `MGB_LUZ_PASTA` | `~/.mygospelband-luz` | configuração, acesso à conta, cópia dos cultos, foto e lugar das luzes |
 | `MGB_LUZ_PORTA` | `4700` | página de quem opera |
 
 Outro tipo de luz entra implementando `Aparelho`, em `src/motor.ts`.
