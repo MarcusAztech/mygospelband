@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
-import { nomeNota, notasDaForma } from '../ensino/avaliacao';
+import { nomeNota, notaDaCorda, notasDaForma } from '../ensino/avaliacao';
 import { Braco, casasPara, type Posicao } from '../ensino/braco';
+import { Instrumento3D } from '../ensino/em-3d/instrumento-3d';
+import { poseDoAcorde } from '../ensino/em-3d/pose';
 import { tocarNota } from '../ensino/som';
 import { Tecladinho } from '../ensino/tecladinho';
 import { VirarBraco } from '../ensino/virar-braco';
@@ -22,6 +24,7 @@ export function ComoSeFaz({ acorde, mudo }: { acorde: string; mudo?: boolean }) 
   const lido = lerAcorde(acorde);
   // Acorde ou instrumento novo começa pela forma de sempre.
   const [escolhida, setEscolhida] = useState({ de: '', qual: 0 });
+  const [soou, setSoou] = useState(0);
   const aqui = `${instrumento} ${acorde}`;
   const qual = escolhida.de === aqui ? escolhida.qual : 0;
   const noViolao = lido ? formasNoViolao(lido) : [];
@@ -37,8 +40,8 @@ export function ComoSeFaz({ acorde, mudo }: { acorde: string; mudo?: boolean }) 
     <>
       <Pilulas opcoes={[{ valor: 'violao', rotulo: 'Violão' }, { valor: 'baixo', rotulo: 'Contrabaixo' }, { valor: 'teclado', rotulo: 'Teclado' }]} valor={instrumento} aoEscolher={(v) => { ultimo = v; setInstrumento(v); }} />
       {instrumento === 'teclado' ? <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} />
-        : instrumento === 'baixo' ? <NoBaixo posicoes={notasNoBaixo(lido)} baixo={lido.baixo} aoTocar={tocar} nome={nome} />
-        : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
+        : instrumento === 'baixo' ? <NoBaixo posicoes={notasNoBaixo(lido)} baixo={lido.baixo} aoTocar={tocar} nome={nome} mudo={mudo} />
+        : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} mudo={mudo} soou={soou} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
       {instrumento === 'teclado' && quantas > 1 && (
         <Texto suave>{qual === 0 ? `Na posição de sempre, ${nome(teclas[0]!)} fica embaixo.` : `${qual}ª inversão: as mesmas notas, com ${nome(teclas[0]!)} embaixo. A mão esquerda ou o baixo segura ${nome(lido.baixo)}.`}</Texto>
       )}
@@ -49,7 +52,7 @@ export function ComoSeFaz({ acorde, mudo }: { acorde: string; mudo?: boolean }) 
         </Fila>
       )}
       <Texto suave>{`Notas: ${[...new Set(notas.map(nome))].join(', ')}. No contrabaixo: ${nome(lido.baixo)}.`}</Texto>
-      {!mudo && <Fila><Acao titulo="Ouvir o acorde" aoTocar={() => notas.forEach((n) => tocarNota(n, 1.6, undefined, 0.6 / notas.length))} /></Fila>}
+      {!mudo && <Fila><Acao titulo="Ouvir o acorde" aoTocar={() => { setSoou(soou + 1); notas.forEach((n) => tocarNota(n, 1.6, undefined, 0.6 / notas.length)); }} /></Fila>}
     </>
   );
 }
@@ -73,24 +76,33 @@ export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: b
 }
 
 /** O baixista não monta o acorde: escolhe entre as notas dele, começando pela que segura a banda. */
-function NoBaixo({ posicoes, baixo, aoTocar, nome }: { posicoes: Posicao[]; baixo: number; aoTocar: (nota: number) => void; nome: (nota: number) => string }) {
-  return (
-    <>
+function NoBaixo({ posicoes, baixo, aoTocar, nome, mudo }: { posicoes: Posicao[]; baixo: number; aoTocar: (nota: number) => void; nome: (nota: number) => string; mudo?: boolean }) {
+  const desenho = (
       <Braco afinacao={AFINACAO_BAIXO} casas={casasPara(posicoes)} alvo={posicoes} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} tonica={baixo}
         acesa={(nota) => (nota % 12 === baixo ? 'a nota do baixo' : 'nota do acorde')} />
+  );
+  const marcas = posicoes.map((p) => ({ ...p, texto: nome(notaDaCorda(AFINACAO_BAIXO, p.corda, p.casa)) }));
+  const casas = posicoes.map((p) => p.casa).filter((c) => c > 0);
+  return (
+    <>
+      {mudo ? desenho : <Instrumento3D instrumento="baixo" afinacao={AFINACAO_BAIXO} aoTocar={aoTocar} pose={{ dedos: null, posicao: casas.length ? Math.min(...casas) : 1, marcas, abafadas: [] }}>{desenho}</Instrumento3D>}
       <Texto suave>{`Toque uma nota por vez. O quadrado é ${nome(baixo)}: comece por ela. As outras servem para caminhar. A corda mais fina fica em cima.`}</Texto>
       <VirarBraco />
     </>
   );
 }
 
-function NoViolao({ forma, aoTocar, nome }: { forma: Forma; aoTocar: (nota: number) => void; nome: (nota: number) => string }) {
+function NoViolao({ forma, aoTocar, nome, mudo, soou }: { forma: Forma; aoTocar: (nota: number) => void; nome: (nota: number) => string; mudo?: boolean; soou: number }) {
   const alvo = forma.flatMap((casa, i) => (casa === null ? [] : [{ corda: 6 - i, casa }]));
   const casas = casasPara(alvo);
-  return (
-    <>
+  const desenho = (
       <Braco afinacao={AFINACAO_VIOLAO} casas={casas[0] === 0 ? casas : [0, ...casas]} alvo={alvo} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome}
         abafadas={forma.flatMap((casa, i) => (casa === null ? [6 - i] : []))} />
+  );
+  return (
+    <>
+      {/* No meio do culto fica só o desenho, que abre na hora. */}
+      {mudo ? desenho : <Instrumento3D instrumento="violao" afinacao={AFINACAO_VIOLAO} aoTocar={aoTocar} pose={poseDoAcorde(forma)} soou={soou || null}>{desenho}</Instrumento3D>}
       <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
       <VirarBraco />
     </>
