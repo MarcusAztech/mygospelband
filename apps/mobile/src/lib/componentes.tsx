@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Entrar, OrdemDeEntrada } from './movimento/entrar';
+import { Laco } from './movimento/laco';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TicoDiz, type Humor } from './tico';
 import { cores, espaco, fontes, raio, sombraCartao } from './tema';
@@ -9,13 +11,15 @@ export function Tela({ children, titulo, subtitulo }: { children: ReactNode; tit
   const margens = useSafeAreaInsets();
   return (
     <ScrollView style={estilos.tela} contentContainerStyle={[estilos.conteudo, { paddingTop: margens.top + espaco.m }]}>
-      {titulo && (
-        <View style={{ gap: 2, marginBottom: espaco.p }}>
-          <Text style={estilos.tituloTela} accessibilityRole="header">{titulo}</Text>
-          {subtitulo && <Text style={estilos.suave}>{subtitulo}</Text>}
-        </View>
-      )}
-      {children}
+      <OrdemDeEntrada>
+        {titulo && (
+          <View style={{ gap: 2, marginBottom: espaco.p }}>
+            <Text style={estilos.tituloTela} accessibilityRole="header">{titulo}</Text>
+            {subtitulo && <Text style={estilos.suave}>{subtitulo}</Text>}
+          </View>
+        )}
+        {children}
+      </OrdemDeEntrada>
     </ScrollView>
   );
 }
@@ -28,9 +32,9 @@ export function Cartao({ titulo, children, destaque, acao }: {
   acao?: ReactNode;
 }) {
   return (
-    <View style={[estilos.cartao, destaque && estilos.destaque]}>
-      {destaque && <View style={estilos.bolha} pointerEvents="none" />}
-      {destaque && <View style={estilos.bolhaAmbar} pointerEvents="none" />}
+    <Entrar style={[estilos.cartao, destaque && estilos.destaque]}>
+      {destaque && <Laco tipo="flutuar" style={estilos.bolha}>{null}</Laco>}
+      {destaque && <Laco tipo="flutuar" style={estilos.bolhaAmbar}>{null}</Laco>}
       {(titulo || acao) && (
         <View style={estilos.cabecalho}>
           {titulo && <Text style={[estilos.titulo, destaque && { color: cores.sobrePrimaria }]} accessibilityRole="header">{titulo}</Text>}
@@ -38,7 +42,7 @@ export function Cartao({ titulo, children, destaque, acao }: {
         </View>
       )}
       {children}
-    </View>
+    </Entrar>
   );
 }
 

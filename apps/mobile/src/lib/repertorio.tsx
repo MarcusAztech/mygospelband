@@ -30,6 +30,7 @@ import { filtrarRepertorios, POUCOS_REPERTORIOS } from './musicas/filtrar-repert
 import { pegarRecemCadastrada } from './musicas/recem-cadastrada';
 import { QuemCanta } from './musicas/quem-canta';
 import { PainelSugerir } from './musicas/sugerir-lista-tela';
+import { useVoo } from './movimento/voo';
 import { Pilulas } from './pilulas';
 import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
@@ -513,6 +514,10 @@ function MandarAoConvidado({ culto, igrejaId, token }: { culto: Culto; igrejaId:
 }
 
 const estilos = StyleSheet.create({
+  lida: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, minHeight: 44 },
+  tomLido: { minWidth: 40, height: 32, paddingHorizontal: 6, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
+  textoTomLido: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 14 },
+  setaLida: { fontFamily: fontes.titulo, fontSize: 20, color: cores.textoSuave },
   atalhos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p },
   item: { gap: 6, paddingBottom: espaco.p, borderBottomWidth: 1, borderBottomColor: cores.linha },
@@ -525,17 +530,29 @@ const estilos = StyleSheet.create({
 });
 
 /** Repertório só para ler: quem não é da liderança nem ministra neste encontro. */
-export function RepertorioLido({ culto }: { culto: Culto }) {
+export function RepertorioLido({ culto, igrejaId }: { culto: Culto; igrejaId: string }) {
   return (
     <Cartao titulo="Repertório">
       {culto.repertorio.length === 0
         ? <Texto suave>Ainda não tem músicas. Quem monta é a liderança ou quem ministra.</Texto>
-        : culto.repertorio.map((m, i) => (
-          <View key={`${m.ordem}-${m.musicaId}`}>
-            <Texto>{`${i + 1}. ${m.titulo}${m.tom ? ` (${m.tom})` : ''}`}</Texto>
-            {m.recado && <Texto suave>{m.recado}</Texto>}
-          </View>
-        ))}
+        : culto.repertorio.map((m) => <LinhaLida key={`${m.ordem}-${m.musicaId}`} item={m} igrejaId={igrejaId} />)}
     </Cartao>
+  );
+}
+
+/** Tocar abre a música: o tom sai daqui e pousa na página dela. */
+function LinhaLida({ item: m, igrejaId }: { item: ItemRepertorio; igrejaId: string }) {
+  const router = useRouter();
+  const voo = useVoo(`musica:${m.musicaId}`);
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`} style={({ pressed }) => [estilos.lida, pressed && { opacity: 0.7 }]}
+      onPress={() => voo.ir(() => router.push({ pathname: '/musica/[id]', params: { id: m.musicaId, igrejaId } }))}>
+      <View ref={voo.ref} style={estilos.tomLido}><Text style={estilos.textoTomLido}>{m.tom ?? m.versao?.tom ?? '–'}</Text></View>
+      <View style={{ flex: 1 }}>
+        <Texto>{m.titulo}</Texto>
+        {m.recado && <Texto suave>{m.recado}</Texto>}
+      </View>
+      <Text style={estilos.setaLida}>›</Text>
+    </Pressable>
   );
 }

@@ -1,7 +1,7 @@
 import { TEMAS, type Musica } from '@mgb/contratos';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type RefObject } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { versoesRapidas } from '@/lib/musicas/meio-tempo';
@@ -23,6 +23,7 @@ import { musicasDaPlanilha, planilhaDasMusicas } from '@/lib/musicas/planilha';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { faltaMapa } from '@/lib/musicas/sem-mapa';
+import { ComVoo, type Caixa } from '@/lib/movimento/voo';
 import { TicoDiz } from '@/lib/tico';
 
 const nomeCamada = { nosso: 'Nosso', comunidade: 'Da comunidade', igreja: 'Da igreja' } as const;
@@ -187,10 +188,10 @@ export default function Musicas() {
         const uso = textoUso(m.uso);
         const falta = grupo === 'faltando' ? oQueFalta(m) : null;
         const pedido = textoSugestao(m.sugestao);
-        const cartao = (
+        const cartao = (refDoTom?: RefObject<Caixa | null>) => (
           <Cartao>
             <View style={estilos.linha}>
-              <View style={estilos.tom}><Text style={estilos.textoTom}>{tomSugerido(m, v) || '–'}</Text></View>
+              <View ref={refDoTom} style={estilos.tom}><Text style={estilos.textoTom}>{tomSugerido(m, v) || '–'}</Text></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={estilos.titulo} numberOfLines={1}>{m.titulo}</Text>
                 <Texto suave>{(v ? resumoVersao(v) : [textoHinario(m), m.autores.join(', '), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ')) || 'Sem versão indicada'}</Texto>
@@ -207,10 +208,12 @@ export default function Musicas() {
         return igrejaId ? (
           <Fragment key={m.id}>
             {separado && n === nossas.length && <Texto forte>{`Catálogo público (${publicas})`}</Texto>}
-            <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`}
-              onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })}>{cartao}</Pressable>
+            <ComVoo chave={`musica:${m.id}`}>{(voo) => (
+              <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`} style={({ pressed }) => pressed && { transform: [{ scale: 0.98 }] }}
+                onPress={() => voo.ir(() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } }))}>{cartao(voo.ref)}</Pressable>
+            )}</ComVoo>
           </Fragment>
-        ) : <View key={m.id}>{cartao}</View>;
+        ) : <View key={m.id}>{cartao()}</View>;
       })}
       {fechado && nossas.length <= mostrar && <Acao titulo={`Ver o catálogo público (${publicas})`} aoTocar={() => setCatalogo(true)} />}
       {visiveis.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}

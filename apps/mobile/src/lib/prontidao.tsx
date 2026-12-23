@@ -7,13 +7,16 @@ import { Avatar } from './avatar';
 import { Botao } from './campos';
 import { Cartao, Texto } from './componentes';
 import { fraseDoPreparo, preparoDaPassada, type MusicaPassada } from './ensino/passar-repertorio';
+import { Festa } from './movimento/festa';
+import { NumeroVivo, RecheioDaBarra } from './movimento/medida';
+import { useVoo } from './movimento/voo';
 import { ESTADOS, faltaTreinar, fraseDaEquipe, juntar } from './prontidao-dados';
 import { cores, espaco, fontes, raio } from './tema';
 
 /** Fica embaixo de ['cultos', igrejaId]: mudar a escala ou o repertório também atualiza a prontidão. */
 const chave = (igrejaId: string, cultoId: string) => ['cultos', igrejaId, 'prontidao', cultoId];
 
-function useProntidao(token: string, igrejaId: string, cultoId: string) {
+export function useProntidao(token: string, igrejaId: string, cultoId: string) {
   return useQuery({ queryKey: chave(igrejaId, cultoId), queryFn: () => api.prontidao(token, igrejaId, cultoId) });
 }
 
@@ -21,7 +24,7 @@ function Barra({ percentual, rotulo }: { percentual: number; rotulo: string }) {
   return (
     <View style={estilos.trilho} accessibilityRole="progressbar" accessibilityLabel={rotulo}
       accessibilityValue={{ min: 0, max: 100, now: percentual }}>
-      <View style={[estilos.barra, { width: `${percentual}%` }, percentual === 100 && { backgroundColor: cores.primaria }]} />
+      <RecheioDaBarra percentual={percentual} style={[estilos.barra, percentual === 100 && { backgroundColor: cores.primaria }]} />
     </View>
   );
 }
@@ -31,7 +34,7 @@ export function ProntidaoEquipe({ cultoId, igrejaId, token }: { cultoId: string;
   const { data, isError } = useProntidao(token, igrejaId, cultoId);
   if (!data) return isError ? <Cartao titulo="Prontidão da equipe"><Texto suave>Não consegui carregar a prontidão.</Texto></Cartao> : null;
   return (
-    <Cartao titulo="Prontidão da equipe" acao={data.percentual === null ? undefined : <Text style={estilos.numero}>{`${data.percentual}%`}</Text>}>
+    <Cartao titulo="Prontidão da equipe" acao={data.percentual === null ? undefined : <NumeroVivo valor={data.percentual} sufixo="%" style={estilos.numero} />}>
       {data.percentual !== null && <Barra percentual={data.percentual} rotulo="Prontidão da equipe" />}
       <Texto>{fraseDaEquipe(data)}</Texto>
       {data.percentual !== null && data.pessoas.map((p) => {
@@ -83,11 +86,12 @@ function LinhaMusica({ musica, preparo, igrejaId, token }: {
   musica: { musicaId: string; titulo: string; tom: string | null }; preparo: Preparo | null; igrejaId: string; token: string;
 }) {
   const router = useRouter();
+  const voo = useVoo(`musica:${musica.musicaId}`);
   return (
     <View style={estilos.musica}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${musica.titulo}`} style={estilos.linha}
-        onPress={() => router.push({ pathname: '/musica/[id]', params: { id: musica.musicaId, igrejaId } })}>
-        <View style={estilos.tom}><Text style={estilos.textoTom}>{musica.tom ?? '–'}</Text></View>
+        onPress={() => voo.ir(() => router.push({ pathname: '/musica/[id]', params: { id: musica.musicaId, igrejaId } }))}>
+        <View ref={voo.ref} style={estilos.tom}><Text style={estilos.textoTom}>{musica.tom ?? '–'}</Text></View>
         <View style={{ flex: 1 }}><Texto>{musica.titulo}</Texto></View>
         <Text style={estilos.seta}>›</Text>
       </Pressable>
@@ -137,6 +141,7 @@ function MarcarPreparo({ preparo, titulo, igrejaId, token }: { preparo: Preparo;
   const estado = marcar.isPending ? marcar.variables : preparo.estado;
   return (
     <View style={{ gap: espaco.pp }}>
+      <Festa quando={marcar.isSuccess && marcar.variables === 'pronta'} />
       <View style={estilos.opcoes} accessibilityRole="radiogroup" accessibilityLabel={`Como você está em ${titulo}`}>
         {ESTADOS.map((o) => {
           const ativa = o.valor === estado;

@@ -22,6 +22,7 @@ import { ImprimirFicha } from '@/lib/ministerio/ficha-culto';
 import { RepetirCulto } from '@/lib/ministerio/repetir-culto';
 import { nomeDoEvento } from '@/lib/evento';
 import { useIgreja } from '@/lib/igreja-atual';
+import { CaminhoDoCulto } from '@/lib/movimento/caminho';
 import { useSessao } from '@/lib/sessao';
 
 /** Tela do líder: monta a escala e o repertório de um culto. Quem ministra monta só o repertório; os outros só leem. */
@@ -66,6 +67,7 @@ export default function MontarCulto() {
             {culto.local && <Texto suave>{culto.local}</Texto>}
             {fraseDaChegada(culto.data, culto.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(culto.data, culto.chegadaMin)}`}</Texto>}
             {culto.observacao && <Texto>{`📝 ${culto.observacao}`}</Texto>}
+            <CaminhoDoCulto culto={culto} todos={cultos.data!.itens} igrejaId={igrejaId} token={token!} usuarioId={usuarioId} equipe={lider} aqui="escala" />
             <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
               mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
             {(lider || ministraNoCulto(culto, usuarioId)) && <MandarNaConversa culto={culto} titulo={titulo} igrejaId={igrejaId} token={token!} />}
@@ -82,7 +84,7 @@ export default function MontarCulto() {
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
           {lider || ministraNoCulto(culto, usuarioId)
             ? <Repertorio culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
-            : <RepertorioLido culto={culto} />}
+            : <RepertorioLido culto={culto} igrejaId={igrejaId} />}
           {lider && culto.repertorio.length > 0 && culto.escala.length > 0 && new Date(culto.data) > new Date() && (
             <Cartao titulo="Aulas para este repertório">
               <Texto>Veja que aulas as músicas pedem de quem está na escala e indique com um toque.</Texto>

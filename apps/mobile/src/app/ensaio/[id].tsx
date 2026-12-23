@@ -34,6 +34,7 @@ import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { PreviaLuz } from '@/lib/musicas/previa-luz';
 import { videoDaVersao } from '@/lib/musicas/trechos-do-video';
 import { useCapo } from '@/lib/musicas/usar-capo';
+import { CaminhoDoCulto } from '@/lib/movimento/caminho';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
@@ -75,6 +76,7 @@ export default function Ensaio() {
         <Cartao titulo={dataBonita(culto.data)}>
           <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
           {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
+          <CaminhoDoCulto culto={culto} todos={cultos.data!.itens} igrejaId={igrejaId} token={token!} usuarioId={eu.data?.usuario.id} aqui="musicas" />
           {culto.repertorio.length > 0 && <Botao titulo="Acompanhar no culto" onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           <Fila>
             {culto.repertorio.length > 0 && <Acao titulo="Passar o repertório" aoTocar={() => router.push({ pathname: '/passar/[id]', params: { id: culto.id, igrejaId } })} />}
