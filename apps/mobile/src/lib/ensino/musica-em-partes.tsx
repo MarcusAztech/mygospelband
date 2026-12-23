@@ -15,9 +15,9 @@ import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { Grade } from '@/lib/ensino/exercicios-golpes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
-import { type CompassoDaBanda, acordesDoCompasso, contagemDe, type ParteDaBanda, TEMPOS } from '@/lib/ensino/improviso';
+import { type CompassoDaBanda, contagemDe, type ParteDaBanda, TEMPOS } from '@/lib/ensino/improviso';
 import { ferramentaDoInstrumento } from '@/lib/ensino/acordes-da-musica';
-import { escreverCompassos, lerCompassos, nomeDoCompasso, temDividido } from '@/lib/ensino/compassos-escritos';
+import { COMO_DIVIDIR, escreverCompassos, lerCompassos, nomeDoCompasso } from '@/lib/ensino/compassos-escritos';
 import { MAXIMO_DE_ACORDES } from '@/lib/ensino/sequencia';
 import { GuardarMusica } from '@/lib/ensino/guardar-musica';
 import { audio } from '@/lib/ensino/som';
@@ -47,7 +47,7 @@ function AcordesDaParte({ parte, aoMudar }: { parte: ParteDaBateria; aoMudar: (a
   const { naoEntendi } = lerCompassos(texto, MAIS_COMPASSOS);
   return (
     <>
-      <Texto suave>Acordes, um por compasso. Use % para repetir. Se dois dividem o compasso, separe os compassos com barra: G D | Em | C.</Texto>
+      <Texto suave>{`Acordes, um por compasso. Use % para repetir. ${COMO_DIVIDIR}`}</Texto>
       <Campo value={texto} placeholder="Ex.: G D Em C" accessibilityLabel={`Acordes de ${parte.nome}`} autoCorrect={false} autoCapitalize="none"
         onChangeText={(t) => { setTexto(t); const { compassos } = lerCompassos(t, MAIS_COMPASSOS); if (compassos.length) aoMudar(compassos); }} />
       {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. A banda toca sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
@@ -163,8 +163,8 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
           </>
         ) : (
           <>
-            <Texto suave>{temDividido(parte.acordes) ? 'Ver o que tocar nesta parte (lá, cada acorde dura um compasso):' : 'Ver o que tocar nesta parte:'}</Texto>
-            <Fila>{INSTRUMENTOS.map(([id, nome]) => <Acao key={id} titulo={nome} rotulo={`Ver ${parte.nome} em ${nome}`} aoTocar={() => router.push(ferramentaDoInstrumento(id)!.rota(parte.acordes.flatMap(acordesDoCompasso).slice(0, MAXIMO_DE_ACORDES), { bpm, compasso }))} />)}</Fila>
+            <Texto suave>Ver o que tocar nesta parte:</Texto>
+            <Fila>{INSTRUMENTOS.map(([id, nome]) => <Acao key={id} titulo={nome} rotulo={`Ver ${parte.nome} em ${nome}`} aoTocar={() => router.push(ferramentaDoInstrumento(id)!.rota(parte.acordes.slice(0, MAXIMO_DE_ACORDES), { bpm, compasso }))} />)}</Fila>
           </>
         )}
         <Texto suave>Compassos nesta parte</Texto>

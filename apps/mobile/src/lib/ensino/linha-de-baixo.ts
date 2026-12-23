@@ -61,8 +61,13 @@ function passagemPara(de: number, para: number, escala: Set<number>): number | n
   return vizinhas.find((n) => escala.has(n % 12)) ?? vizinhas[0]!;
 }
 
-/** Um compasso por acorde; o último prepara a volta ao primeiro. */
-export function linhaDeBaixo(acordes: string[], estilo: EstiloDaLinha, compasso: CompassoDaBanda): NotaDaLinha[][] {
+/** Quando o acorde dura menos que o compasso: a entrada e, se cabe, a nota do estilo no último pulso dele. */
+function ritmoCurto(estilo: EstiloDaLinha, dura: number): [number, Papel][] {
+  return dura < 2 || estilo === 'fundamental' ? [[0, 'fundamental']] : [[0, 'fundamental'], [dura - 1, estilo]];
+}
+
+/** Uma lista por acorde, com o tempo contado da entrada dele; o último prepara a volta ao primeiro. `duras` em pulsos; sem ela, cada um dura um compasso. */
+export function linhaDeBaixo(acordes: string[], estilo: EstiloDaLinha, compasso: CompassoDaBanda, duras?: number[]): NotaDaLinha[][] {
   const lidos = acordes.map((a) => lerAcorde(a)!);
   if (!lidos.length) return [];
   const escala = escalaDosAcordes(lidos);
@@ -82,7 +87,8 @@ export function linhaDeBaixo(acordes: string[], estilo: EstiloDaLinha, compasso:
       if (papel === 'quinta') return segunda;
       return ponte !== null ? nasGrossas(ponte) : mesmaNota ? aqui : segunda;
     };
-    return RITMOS[compasso][estilo].map(([tempo, papel]) => {
+    const dura = duras?.[i] ?? TEMPOS[compasso];
+    return (dura < TEMPOS[compasso] ? ritmoCurto(estilo, dura) : RITMOS[compasso][estilo]).map(([tempo, papel]) => {
       const l = lugar(papel);
       return { ...l, tempo, nome: nomear(l.nota), passagem: papel === 'passagem' && ponte !== null };
     });

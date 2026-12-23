@@ -5,6 +5,7 @@ import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
 import { type CompassoDaBanda, compassoDaBandaEm, compassoNoInstante, contagemDe, type JeitoDaBanda, jeitosDe, type ParteDaBanda, type PlanoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
 import type { SomDaBatida } from './batidas';
+import { sonsDosTrechos, type Trecho, trechoNoTempo } from './trechos';
 import { audio, clique, tocarNota, tocarPeca } from './som';
 
 /** Folga para marcar o próximo compasso: com a tela ocupada, o som não pode atrasar. */
@@ -51,12 +52,25 @@ export function useVoltas({ bpm, sobe, porVolta, tempos, ate }: PlanoDaBanda, cl
   return vez;
 }
 
-/** A banda repete os acordes. Devolve o compasso que soa (-1 na contagem) e o andamento dele, ou nulo parado. */
-export function useAcompanhamento(acordes: string[], bpm: number, tocando: boolean, compassoDaBanda: CompassoDaBanda, fora: ParteDaBanda | null, sobe: number, jeito: JeitoDaBanda = 'comum'): { compasso: number; bpm: number } | null {
+/** Para a tela trocar de acorde no meio do compasso. */
+const PARTES_DO_TEMPO = 2;
+
+/** A banda repete os acordes, um texto por compasso. Devolve o compasso que soa (-1 na contagem), o pulso e o andamento dele, ou nulo parado. */
+export function useAcompanhamento(acordes: string[], bpm: number, tocando: boolean, compassoDaBanda: CompassoDaBanda, fora: ParteDaBanda | null, sobe: number, jeito: JeitoDaBanda = 'comum'): { compasso: number; tempo: number; bpm: number } | null {
   const sons = useCallback((n: number, agora: number) => sonsDoCompasso(acordes[n % acordes.length]!, agora, compassoDaBanda, fora, jeito), [acordes, compassoDaBanda, fora, jeito]);
-  const vez = useVoltas({ bpm, sobe, porVolta: acordes.length, tempos: TEMPOS[compassoDaBanda] }, contagemDe(compassoDaBanda), tocando, sons);
+  const vez = useVoltas({ bpm, sobe, porVolta: acordes.length, tempos: TEMPOS[compassoDaBanda] }, contagemDe(compassoDaBanda), tocando, sons, TEMPOS[compassoDaBanda] * PARTES_DO_TEMPO);
   if (!vez || !acordes.length) return null;
-  return { compasso: vez.compasso < 0 ? -1 : vez.compasso % acordes.length, bpm: vez.bpm };
+  return { compasso: vez.compasso < 0 ? -1 : vez.compasso % acordes.length, tempo: vez.passo / PARTES_DO_TEMPO, bpm: vez.bpm };
+}
+
+/** A banda nos acordes da pessoa. `doAcorde` monta um compasso só daquele acorde. `daVez` é o acorde que soa, contado na sequência, ou nulo. */
+export function useBandaNosAcordes({ trechos, compasso, bpm, sobe = 0, tocando, passos, doAcorde }: {
+  trechos: Trecho[]; compasso: CompassoDaBanda; bpm: number; sobe?: number; tocando: boolean; passos: number; doAcorde: (acorde: number, bpm: number) => SomDaBatida[];
+}): { vez: Vez | null; daVez: number | null } {
+  const sons = useCallback((n: number, agora: number) => sonsDosTrechos(trechos, n, agora, (i) => doAcorde(i, agora)), [trechos, doAcorde]);
+  const tempos = TEMPOS[compasso];
+  const vez = useVoltas({ bpm, sobe, porVolta: (trechos.at(-1)?.compasso ?? 0) + 1, tempos }, contagemDe(compasso), tocando && trechos.length > 0, sons, passos);
+  return { vez, daVez: vez && vez.compasso >= 0 && trechos.length ? trechoNoTempo(trechos, vez.compasso, (vez.passo * tempos) / passos) : null };
 }
 
 /** O que fazer enquanto a banda conta. */

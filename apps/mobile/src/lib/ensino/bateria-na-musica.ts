@@ -3,6 +3,7 @@ import { lerAcorde } from '../musicas/acorde';
 import type { MusicaInteira } from './acordes-da-musica';
 import { duracaoProvavel } from './banda';
 import type { SomDaBatida } from './batidas';
+import { porCompassos } from './compassos-escritos';
 import { limitarBpm } from './ferramentas';
 import { acordesDoCompasso, type CompassoDaBanda, juntarNoCompasso, type ParteDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
 import { mudarTomDaSequencia } from './sequencia';
@@ -158,9 +159,6 @@ export function partesDaMusica(musica: MusicaInteira): ParteDaBateria[] {
     const lidos = (acordes ?? []).filter(lerAcorde);
     if (!lidos.length) return parte;
     const cada = duracaoProvavel(acordes!.length, compassos, musica.compasso) * vezes;
-    return { ...parte, acordes: Array.from({ length: parte.compassos }, (_, c) => {
-      const noCompasso = Array.from({ length: Math.max(1, Math.round(1 / cada)) }, (_, k) => lidos[Math.floor(c / cada + k) % lidos.length]!);
-      return juntarNoCompasso(noCompasso.filter((a, k) => a !== noCompasso[k - 1]));
-    }) };
+    return { ...parte, acordes: porCompassos(lidos, cada, parte.compassos) };
   });
 }

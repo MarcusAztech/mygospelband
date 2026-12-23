@@ -4,12 +4,13 @@ import { Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Acao, Aviso, Fila } from '../musicas/campos-musica';
 import { EscolherCompasso } from './acompanhamento';
-import type { CompassoDaBanda } from './improviso';
-import { CHAVE_DA_SEQUENCIA, lerSequencia, mudarTomDaSequencia } from './sequencia';
+import { COMO_DIVIDIR, lerCompassos } from './compassos-escritos';
+import { acordesDoCompasso, type CompassoDaBanda } from './improviso';
+import { CHAVE_DA_SEQUENCIA, mudarTomDaSequencia } from './sequencia';
 
 const COMUM = 'G D Em C';
 
-/** Os acordes que vieram pelo endereço, os últimos escritos em Acordes ou, sem nenhum, uma sequência comum. */
+/** `compassos` tem um texto por compasso; `acordes`, um por acorde. Os acordes que vieram pelo endereço, os últimos escritos em Acordes ou, sem nenhum, uma sequência comum. */
 export function useSequencia(inicial = '') {
   const [texto, setTexto] = useState(inicial);
   useEffect(() => {
@@ -17,7 +18,7 @@ export function useSequencia(inicial = '') {
     void armazenamento.ler(CHAVE_DA_SEQUENCIA).catch(() => null).then((guardado) => { if (aqui) setTexto((t) => t || guardado || COMUM); });
     return () => { aqui = false; };
   }, []);
-  return { texto, setTexto, ...useMemo(() => lerSequencia(texto), [texto]) };
+  return { texto, setTexto, ...useMemo(() => { const { compassos, naoEntendi } = lerCompassos(texto); return { compassos, naoEntendi, acordes: compassos.flatMap(acordesDoCompasso) }; }, [texto]) };
 }
 
 /** O cartão em que a pessoa escreve os acordes e escolhe o compasso. */
@@ -28,6 +29,7 @@ export function EscreverSequencia({ explica, texto, acordes, naoEntendi, compass
     <Cartao titulo="Os acordes da música">
       <Texto>{explica}</Texto>
       <Campo value={texto} onChangeText={aoEscrever} placeholder={`Ex.: ${COMUM}`} accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
+      <Texto suave>{COMO_DIVIDIR}</Texto>
       {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. Vou montar sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
       {acordes.length > 0 && (
         <Fila>

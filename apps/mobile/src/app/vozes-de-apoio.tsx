@@ -3,12 +3,14 @@ import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { fraseDaContagem, useVoltas } from '@/lib/ensino/acompanhamento';
+import { fraseDaContagem, useBandaNosAcordes } from '@/lib/ensino/acompanhamento';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
+import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
-import { type CompassoDaBanda, contagemDe, TEMPOS } from '@/lib/ensino/improviso';
+import type { CompassoDaBanda } from '@/lib/ensino/improviso';
+import { trechosDe } from '@/lib/ensino/trechos';
 import { audio, tocarNota } from '@/lib/ensino/som';
 import { fraseDoPasso, type QuemCanta, type Registro, sonsComAsVozes, VOZES_DE_APOIO, type VozDeApoio, vozesDosAcordes } from '@/lib/ensino/vozes-de-apoio';
 import { lerAcorde } from '@/lib/musicas/acorde';
@@ -24,7 +26,7 @@ const NA_TELA = [...VOZES_DE_APOIO].reverse();
 /** Três vozes de apoio para os acordes da pessoa: escolher a sua, ouvir e cantar com a banda. Não ouve nem grava. */
 export default function TelaVozesDeApoio() {
   const vindo = useLocalSearchParams<{ acordes?: string; bpm?: string; compasso?: string }>();
-  const { texto, setTexto, acordes, naoEntendi } = useSequencia(vindo.acordes);
+  const { texto, setTexto, acordes, compassos, naoEntendi } = useSequencia(vindo.acordes);
   const [compasso, setCompasso] = useState<CompassoDaBanda>(vindo.compasso === '3/4' || vindo.compasso === '6/8' ? vindo.compasso : '4/4');
   const [bpm, setBpm] = useState(limitarBpm(Number(vindo.bpm) || 65));
   const [registro, setRegistro] = useState<Registro>('agudas');
@@ -35,10 +37,9 @@ export default function TelaVozesDeApoio() {
 
   const minha = VOZES_DE_APOIO.indexOf(voz);
   const vozes = useMemo(() => vozesDosAcordes(acordes, registro), [acordes, registro]);
-  const sons = useCallback((n: number, agora: number) => { const c = n % acordes.length; return sonsComAsVozes(acordes[c]!, vozes[c]!, minha, agora, compasso, quem); }, [acordes, vozes, minha, compasso, quem]);
-  const tempos = TEMPOS[compasso];
-  const vez = useVoltas({ bpm, sobe: 0, porVolta: Math.max(1, acordes.length), tempos }, contagemDe(compasso), tocando && acordes.length > 0, sons, tempos);
-  const daVez = vez && vez.compasso >= 0 && acordes.length ? vez.compasso % acordes.length : null;
+  const trechos = useMemo(() => trechosDe(compassos, compasso), [compassos, compasso]);
+  const doAcorde = useCallback((i: number, agora: number) => sonsComAsVozes(acordes[i]!, vozes[i]!, minha, agora, compasso, quem), [acordes, vozes, minha, compasso, quem]);
+  const { vez, daVez } = useBandaNosAcordes({ trechos, compasso, bpm, tocando, passos: medida(compasso).passosPorCompasso, doAcorde });
 
   const comSom = (fazer: () => void) => { const pode = !!audio(); setSemSom(!pode); if (pode) fazer(); };
   return (
