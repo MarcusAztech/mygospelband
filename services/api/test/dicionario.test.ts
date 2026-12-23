@@ -54,6 +54,27 @@ describe('dicionário do músico', () => {
   });
 });
 
+describe('palavras do ensaio e das técnicas', () => {
+  it('explica o que se ouve no ensaio e nas ferramentas do app', () => {
+    const ids = DICIONARIO.map((t) => t.id);
+    for (const id of ['partitura', 'clave', 'harmonia', 'acorde-diminuto', 'acorde-com-nona', 'tercina', 'anacruse', 'meio-tempo', 'ligado', 'bend', 'slide', 'nota-fantasma', 'rudimento',
+      'pedal-de-sustentacao', 'vibrato', 'apoio', 'timbre', 'tag', 'vamp', 'repertorio', 'passagem-de-som', 'retorno']) expect(ids, id).toContain(id);
+  });
+  it('os exemplos de som são o que a palavra diz', () => {
+    const passos = (id: string) => termo(id).som!.passos;
+    const [a, b, c] = passos('acorde-diminuto')[0]!;
+    expect([b! - a!, c! - b!]).toEqual([3, 3]);
+    // Com nona: o mesmo acorde, mais a nota catorze meios tons acima da fundamental.
+    const [comum, comNona] = passos('acorde-com-nona');
+    expect(comNona).toEqual([...comum!, comum![0]! + 14]);
+  });
+  it('a técnica leva às aulas em que a palavra quer dizer isso', () => {
+    // "O apoio no 1 e no 4" é do compasso, não da respiração.
+    expect(aulas('apoio').every((a) => a.startsWith('voz'))).toBe(true);
+    expect(aulas('apoio').length).toBeGreaterThan(0);
+  });
+});
+
 describe.skipIf(!temBanco)('dicionário na API', () => {
   const { banco, pool } = criarBanco(URL_APP ?? 'postgres://x');
   let app: Awaited<ReturnType<typeof criarApp>>;

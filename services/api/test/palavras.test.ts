@@ -61,6 +61,14 @@ describe('palavras de músico', () => {
   });
 });
 
+describe('palavra de um instrumento só', () => {
+  const ids = (instrumento: 'voz' | 'guitarra') => perguntas(2, { aulasFeitas: [], instrumentos: [instrumento] }).map((p) => p.termoId);
+  it('mesmo sem aula que a use, só é perguntada a quem toca', () => {
+    expect(ids('voz')).not.toContain('bend');
+    expect(ids('guitarra')).toContain('bend');
+  });
+});
+
 describe.skipIf(!temBanco)('palavras de músico na API', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
   let fechar: () => Promise<void>;

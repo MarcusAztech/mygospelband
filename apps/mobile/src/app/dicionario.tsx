@@ -8,6 +8,7 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { aulasDoTermo, buscarTermos, TEMAS } from '@/lib/ensino/dicionario';
 import { ExplicacaoDoTermo, useDicionario } from '@/lib/ensino/explicacao-do-termo';
+import { ferramentaDoTermo } from '@/lib/ensino/ferramenta-do-termo';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { instrumentoDeclarado } from '@/lib/ensino/treino';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
@@ -81,9 +82,16 @@ function Detalhe({ termo, itens, meu }: { termo: TermoDoDicionario; itens: Termo
   const router = useRouter();
   const parecidos = termo.veja.flatMap((id) => itens.find((t) => t.id === id) ?? []);
   const aulas = aulasDoTermo(termo, meu ? [meu] : []);
+  const ferramenta = ferramentaDoTermo(termo.id);
   return (
     <>
       <ExplicacaoDoTermo termo={termo} />
+      {ferramenta && (
+        <>
+          <Texto suave>Para experimentar</Texto>
+          <Fila><Acao titulo={ferramenta.nome} aoTocar={() => router.push(ferramenta.rota)} /></Fila>
+        </>
+      )}
       {parecidos.length > 0 && (
         <>
           <Texto suave>Veja também</Texto>
