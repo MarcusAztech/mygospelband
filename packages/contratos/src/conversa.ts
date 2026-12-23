@@ -61,6 +61,18 @@ export function votoAoTocar(e: EnqueteDaMensagem, i: number): number[] {
   return meus.includes(i) ? [] : [i];
 }
 
+/** Texto do resultado para mandar na conversa (como resposta à enquete): quem ganhou, ou o empate, e o placar das outras. */
+export function resultadoDaEnquete(e: EnqueteDaMensagem): string {
+  const votos = (n: number) => `${n} ${n === 1 ? 'voto' : 'votos'}`;
+  const maior = Math.max(0, ...e.opcoes.map((o) => o.total));
+  if (maior === 0) return '📊 A enquete fechou sem votos.';
+  const topo = e.opcoes.filter((o) => o.total === maior);
+  const resto = e.opcoes.filter((o) => o.total !== maior).sort((a, b) => b.total - a.total);
+  const cabeca = topo.length === 1 ? `📊 Resultado: ${topo[0]!.texto} (${votos(maior)}).`
+    : `📊 Resultado: empate entre ${topo.slice(0, -1).map((o) => o.texto).join(', ')} e ${topo.at(-1)!.texto} (${votos(maior)} cada).`;
+  return resto.length ? `${cabeca}\n${resto.map((o) => `${o.texto}: ${o.total}`).join(' · ')}` : cabeca;
+}
+
 export const MensagemConversa = z.object({
   id: z.uuid(),
   texto: z.string().nullable(),

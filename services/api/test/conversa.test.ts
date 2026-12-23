@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { juntarMensagens, juntarReacoes, juntarVotos, votoAoTocar, mencionados, mencoesNaoLidas, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
+import { juntarMensagens, juntarReacoes, juntarVotos, resultadoDaEnquete, votoAoTocar, mencionados, mencoesNaoLidas, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -20,6 +20,10 @@ describe('regras da conversa', () => {
     ] });
     expect(votoAoTocar(e, 1)).toEqual([1]);
     expect(votoAoTocar(e, 0)).toEqual([]);
+    expect(resultadoDaEnquete(e)).toBe('📊 Resultado: Sábado (2 votos).\nDomingo: 1');
+    const empate = juntarVotos(['A', 'B', 'C'], false, [{ opcao: 0, usuarioId: 'a', nome: 'A' }, { opcao: 1, usuarioId: 'b', nome: 'B' }], 'eu');
+    expect(resultadoDaEnquete(empate)).toBe('📊 Resultado: empate entre A e B (1 voto cada).\nC: 0');
+    expect(resultadoDaEnquete(juntarVotos(['A', 'B'], false, [], 'eu'))).toBe('📊 A enquete fechou sem votos.');
     const m = { ...e, multipla: true };
     expect(votoAoTocar(m, 1)).toEqual([0, 1]);
     expect(votoAoTocar(m, 0)).toEqual([]);

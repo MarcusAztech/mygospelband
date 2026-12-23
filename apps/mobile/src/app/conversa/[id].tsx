@@ -239,7 +239,8 @@ export default function TelaConversa() {
                 </Pressable>
               </View>
               {!m.apagada && m.enquete && (
-                <EnqueteNaConversa mensagem={m} token={token!} igrejaId={igrejaId!} aoVotar={(e) => trocarEnquete(m.id, e)} />
+                <EnqueteNaConversa mensagem={m} token={token!} igrejaId={igrejaId!} aoVotar={(e) => trocarEnquete(m.id, e)}
+                  aoContarResultado={(t) => { setEditando(null); setEnquete(null); setRespondendo(m); setTexto(t); }} />
               )}
               {!m.apagada && !!m.reacoes?.length && (
                 <View style={[estilos.reacoes, m.minha ? estilos.linhaMinha : { paddingLeft: 38 }]}>

@@ -1,4 +1,4 @@
-import { type EnqueteDaMensagem, type MensagemConversa, votoAoTocar } from '@mgb/contratos';
+import { type EnqueteDaMensagem, type MensagemConversa, resultadoDaEnquete, votoAoTocar } from '@mgb/contratos';
 import { useMutation } from '@tanstack/react-query';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { pressionado } from '@/lib/acessivel';
@@ -8,8 +8,10 @@ import { Texto } from '@/lib/componentes';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 
 /** Enquete embaixo da mensagem: cada opção com a barra de votos e quem votou. */
-export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar }: {
+export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContarResultado }: {
   mensagem: MensagemConversa; token: string; igrejaId: string; aoVotar: (e: EnqueteDaMensagem) => void;
+  /** Põe o resultado na caixa de escrever, respondendo à enquete. */
+  aoContarResultado?: (texto: string) => void;
 }) {
   const e = mensagem.enquete!;
   const votar = useMutation({
@@ -43,6 +45,11 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar }: {
           <Pressable accessibilityRole="button" disabled={encerrar.isPending} onPress={() => encerrar.mutate(!fechada)} style={estilos.encerrar}>
             <Text style={estilos.encerrarTexto}>{fechada ? '↺ Reabrir a votação' : '🔒 Encerrar a votação'}</Text>
           </Pressable>
+          {fechada && aoContarResultado && (
+            <Pressable accessibilityRole="button" onPress={() => aoContarResultado(resultadoDaEnquete(e))} style={estilos.encerrar}>
+              <Text style={estilos.encerrarTexto}>📣 Contar o resultado na conversa</Text>
+            </Pressable>
+          )}
           {!fechada && !lembrar.isSuccess && (
             <Pressable accessibilityRole="button" disabled={lembrar.isPending} onPress={() => lembrar.mutate()} style={estilos.encerrar}>
               <Text style={estilos.encerrarTexto}>🔔 Lembrar quem não votou</Text>
