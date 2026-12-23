@@ -6,7 +6,7 @@ import { cores, espaco, fontes } from '../tema';
 import { RAPIDOS } from './treinos-rapidos';
 
 /** Os treinos rápidos do instrumento, já com a música que a pessoa está treinando. Some quando nenhum serve. */
-export function RapidosDaMusica({ rapidos, instrumento, musicaId, cultoId, explica }: { rapidos: Treino['rapidos']; instrumento: Treino['instrumento']; musicaId: string; cultoId: string; explica: string }) {
+export function RapidosDaMusica({ treino: { rapidos, instrumento, titulo }, musicaId, cultoId, igrejaId, explica }: { treino: Pick<Treino, 'rapidos' | 'instrumento' | 'titulo'>; musicaId: string; cultoId: string; igrejaId: string; explica: string }) {
   const router = useRouter();
   if (!rapidos.length) return null;
   return (
@@ -16,7 +16,7 @@ export function RapidosDaMusica({ rapidos, instrumento, musicaId, cultoId, expli
         const { icone, nome, explica: oQue, rota } = RAPIDOS[r];
         return (
           <Pressable key={r} accessibilityRole="link" accessibilityLabel={`${nome}, com esta música. ${oQue}`} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}
-            onPress={() => router.push({ pathname: rota, params: { musicaId, cultoId, instrumento } })}>
+            onPress={() => router.push({ pathname: rota, params: { musicaId, cultoId, igrejaId, instrumento, titulo } })}>
             <Text style={estilos.icone}>{icone}</Text>
             <View style={{ flex: 1 }}>
               <Texto forte>{nome}</Texto>

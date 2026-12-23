@@ -1,10 +1,13 @@
 import type { NivelOuvido, PraticaLivre } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../api';
 import { Botao } from '../campos';
+import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { useSessao } from '../sessao';
 import { CHAVES_DA_PRATICA } from './dia';
+import { voltaParaMusica, type MusicaDeOrigem } from './musica-pedida';
 import { SeguirTreino } from './treino-de-hoje';
 
 /** Guarda a nota de uma prática fora das aulas, para contar no treino do dia. */
@@ -17,9 +20,22 @@ export function useGuardarPratica(tipo: PraticaLivre, nivel?: NivelOuvido) {
   });
 }
 
-/** Depois de guardar, o que falta para a meta; se não guardou, como tentar de novo. */
+/** Com a prática guardada: a volta para a música de onde a pessoa veio ou, sem ela, o que falta para a meta. */
+export function SeguirDepoisDaPratica({ tipo }: { tipo: PraticaLivre }) {
+  const router = useRouter();
+  const volta = voltaParaMusica(useLocalSearchParams<MusicaDeOrigem>());
+  if (!volta) return <SeguirTreino depoisDe={tipo} />;
+  return (
+    <Cartao titulo="Agora na música">
+      <Texto suave>{`Leve o que você treinou para ${volta.titulo}.`}</Texto>
+      <Botao variante="ambar" titulo="Voltar para a música" onPress={() => router.dismissTo(volta.rota)} />
+    </Cartao>
+  );
+}
+
+/** Depois de guardar, o que vem a seguir; se não guardou, como tentar de novo. */
 export function DepoisDaPratica({ tipo, guardar }: { tipo: PraticaLivre; guardar: ReturnType<typeof useGuardarPratica> }) {
-  if (guardar.isSuccess) return <SeguirTreino depoisDe={tipo} />;
+  if (guardar.isSuccess) return <SeguirDepoisDaPratica tipo={tipo} />;
   if (!guardar.isError) return null;
   return (
     <>
