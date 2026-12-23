@@ -77,6 +77,17 @@ describe.skipIf(!temBanco)('aniversariantes da igreja', () => {
     expect((await pedir(ana, 'GET', `/igrejas/${igreja}/aniversariantes`)).json().itens).toHaveLength(1);
   });
 
+  it('filtra por ministério', async () => {
+    await pedir(bia, 'PUT', '/eu/aniversario', { aniversario: daquiA(5) });
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const idBia = (await pedir(bia, 'GET', '/eu')).json().usuario.id;
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Coral' })).json().id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [{ membroId: membros.find((m) => m.usuarioId === idBia)!.id, instrumentos: ['voz'] }] });
+    const r = (await pedir(ana, 'GET', `/igrejas/${igreja}/aniversariantes?dias=30&ministerio=${min}`)).json();
+    expect(r.itens.map((i: { usuarioId: string }) => i.usuarioId)).toEqual([idBia]);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/aniversariantes?dias=30`)).json().itens).toHaveLength(2);
+  });
+
   it('quem não é da igreja não vê', async () => {
     expect((await pedir(estranho, 'GET', `/igrejas/${igreja}/aniversariantes`)).statusCode).toBe(404);
   });
