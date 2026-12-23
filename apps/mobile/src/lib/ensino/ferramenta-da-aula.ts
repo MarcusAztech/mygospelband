@@ -30,6 +30,10 @@ const violao = (acordes: string, jeito: JeitoDoViolao, motivo: string, mais: { c
   titulo: 'Ver o violão em outros acordes', motivo, rota: { pathname: '/violao-nos-acordes', params: { acordes, jeito, ...mais } },
 });
 const musicaInteira = (partes: string, motivo: string): FerramentaDaAula => ({ titulo: 'Tocar a música inteira', motivo, rota: { pathname: '/bateria-na-musica', params: { partes } } });
+const emPartes = (partes: string, motivo: string, fora?: ParteDaBanda): FerramentaDaAula => ({ titulo: 'Tocar a música inteira', motivo, rota: { pathname: '/musica-em-partes', params: { partes, ...(fora && { fora }) } } });
+const VERSO_E_REFRAO = 'Verso~4~calma~auto~Em C G D|Refrão~4~cheia~auto~G D Em C';
+const SOBE_NO_FIM = 'Refrão~8~comum~auto~G D Em C G D Em E7|Refrão~8~cheia~auto~A E F#m D';
+const SUBIR = 'A banda toca o refrão em Sol, sobe pelo E7 e repete em Lá.';
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
   titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
@@ -47,6 +51,7 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'voz-1-2': verVoz('A linha mostra se cada nota chegou no lugar.'),
   'voz-3-1': verVoz('A linha mostra se a sua nota fica parada.'),
   'voz-6-1': verVoz('Meio tom ou um tom: na linha dá para ver a diferença.'),
+  'voz-5-3': emPartes(SOBE_NO_FIM, SUBIR),
   'voz-5-1': apoio('C G Am F', 'Troque os acordes pelos da sua música e veja a nota de cada voz.'),
   'voz-6-4': apoio('C F G C', 'As três vozes em outros acordes, com a banda junto.'),
   'voz-7-4': apoio('G D Em C', 'Tire a sua voz e cante com as outras duas.'),
@@ -64,6 +69,11 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'violao-3-4': violao('G D Em C', 'batida', 'O balanço do 6/8 nos acordes da sua música.', { compasso: '6/8' }),
   'violao-4-4': violao('Ab Eb Fm Db', 'batida', 'Escreva acordes difíceis e veja se um capotraste resolve.', { capo: 'sim' }),
   'violao-4-5': violao('Em C G D', 'dedilhado', 'O dedilhado em outros acordes, sem parar e com a banda.'),
+  'violao-5-3': emPartes(SOBE_NO_FIM, SUBIR, 'acordes'),
+  'violao-5-4': emPartes(VERSO_E_REFRAO, 'A banda faz a estrofe calma e o refrão cheio. Os acordes são seus.', 'acordes'),
+  'teclado-5-3': emPartes(SOBE_NO_FIM, SUBIR, 'acordes'),
+  'teclado-5-4': emPartes(VERSO_E_REFRAO, 'A banda faz a estrofe calma e o refrão cheio. Os acordes são seus.', 'acordes'),
+  'guitarra-5-4': emPartes(VERSO_E_REFRAO, 'A banda faz a estrofe calma e o refrão cheio. Os acordes são seus.', 'acordes'),
   'violao-4-6': violao('G C D G', 'batida', 'O 3/4 nos acordes da sua música.', { compasso: '3/4' }),
   'guitarra-1-2': dedos('guitarra', 'um-por-casa', 'Palheta para baixo e para cima, agora com a outra mão junto.'),
   'guitarra-1-3': dedos('guitarra', 'pulando', 'Solte cada dedo para andar pelas casas sem olhar.'),
@@ -77,7 +87,8 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'baixo-3-2': dedos('baixo', 'fracos', 'Nota de passagem pede anelar e mindinho prontos.'),
   'baixo-3-3': dedos('baixo', 'pulando', 'Solte cada dedo para a escala sair sem esforço.'),
   // As aulas de baixo só têm notas: os acordes que elas ensinam a ler vão aqui.
-  'baixo-2-1': semVoce('baixo', 'Em C G D'), 'baixo-4-1': semVoce('baixo', 'G D/F# Em C G/B Am'), 'baixo-5-1': semVoce('baixo', 'A E F#m D'),
+  'baixo-2-1': semVoce('baixo', 'Em C G D'), 'baixo-4-1': semVoce('baixo', 'G D/F# Em C G/B Am'), 'baixo-5-1': emPartes(SOBE_NO_FIM, SUBIR, 'baixo'),
+  'baixo-5-4': emPartes(VERSO_E_REFRAO, 'A banda faz a estrofe calma e o refrão cheio. O baixo é seu.', 'baixo'),
   'baixo-2-2': linha('C G Am F', 'oitava', 'A mesma forma em outros acordes, com a banda junto.'), 'baixo-4-3': linha('G C D G', 'passagem', 'Veja a nota que leva a cada acorde e troque os acordes pelos da sua música.'),
   'baixo-7-1': semVoce('baixo', 'Am F C G'), 'baixo-7-3': semVoce('baixo', 'Am F E'),
   'bateria-3-2': viradas('4/4', 'media', 'Do mesmo tamanho desta, para ouvir e tocar junto sem parar.'),

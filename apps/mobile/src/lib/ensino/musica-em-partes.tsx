@@ -57,12 +57,12 @@ function AcordesDaParte({ parte, aoMudar }: { parte: ParteDaBateria; aoMudar: (a
 
 /** Uma música do começo ao fim, parte por parte, com a banda. `bateria` mostra a levada e as viradas. Não pede login nem internet. */
 export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
-  const vindo = useLocalSearchParams<{ partes?: string; bpm?: string; compasso?: string }>();
+  const vindo = useLocalSearchParams<{ partes?: string; bpm?: string; compasso?: string; fora?: string }>();
   const [partes, setPartes] = useState<ParteDaBateria[]>(() => { const veio = lerPartes(vindo.partes); return veio.length ? veio : PARTES_COMUNS; });
   const [compasso, setCompasso] = useState<CompassoDaBanda>(compassoValido(vindo.compasso));
   const [bpm, setBpm] = useState(limitarBpm(Number(vindo.bpm) || BPM_COMUM));
   const [olhando, setOlhando] = useState(0);
-  const [fora, setFora] = useState<ParteDaBanda | null>(null);
+  const [fora, setFora] = useState<ParteDaBanda | null>(vindo.fora === 'baixo' || vindo.fora === 'acordes' || vindo.fora === 'bateria' ? vindo.fora : null);
   // Muda quando o texto dos acordes precisa ser escrito de novo por fora do campo.
   const [escrita, setEscrita] = useState(0);
   const [tocando, setTocando] = useState(false);
@@ -82,7 +82,7 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
     setCompasso(nova.compasso);
     if (!vindo.partes) void armazenamento.gravar(CHAVE, escreverMusica(nova)).catch(() => undefined);
   };
-  const mudarTom = (semitons: number) => { mudar({ partes: mudarTomDasPartes(partes, semitons) }); setEscrita((n) => n + 1); };
+  const mudarTom = (semitons: number, desde = 0) => { if (desde) setOlhando(desde); mudar({ partes: mudarTomDasPartes(partes, semitons, desde) }); setEscrita((n) => n + 1); };
   const mandar = async () => {
     const mensagem = `Vamos treinar esta música, parte por parte, em ${bpm} BPM. Abra e tire da banda o que você toca: ${linkDaMusica(API_URL || (typeof window !== 'undefined' ? window.location.origin : ''), { partes, bpm, compasso })}`;
     if (Platform.OS === 'web') await Linking.openURL(linkWhatsappGrupo(mensagem)).catch(() => undefined);
@@ -147,6 +147,12 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         <Texto>{bateria ? JEITOS[parte.jeito].explica : JEITOS_DA_BANDA[parte.jeito]}</Texto>
         <AcordesDaParte key={`${atual} ${partes.length} ${escrita}`} parte={parte} aoMudar={(acordes) => { setOlhando(atual); mudar({ partes: porAcordes(partes, atual, acordes) }); }} />
         {partes.filter((p) => p.nome === parte.nome).length > 1 && <Texto suave>{`Vale para as outras partes ${parte.nome} que têm os mesmos acordes.`}</Texto>}
+        {atual > 0 && (
+          <Fila>
+            <Acao titulo="Subir meio tom daqui até o fim" aoTocar={() => mudarTom(1, atual)} />
+            <Acao titulo="Subir um tom daqui até o fim" aoTocar={() => mudarTom(2, atual)} />
+          </Fila>
+        )}
         {bateria ? (
           <>
             {grade(levadaDaParte(parte.jeito, compasso), soa && !soa.naVirada ? vez!.passo : null)}

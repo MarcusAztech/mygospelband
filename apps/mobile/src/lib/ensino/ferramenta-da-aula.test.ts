@@ -120,6 +120,12 @@ describe('as outras ferramentas', () => {
     }
   });
 
+  it('estrofe e refrão, e subir o tom no fim, viram a música em partes sem o instrumento da pessoa', () => {
+    const rota = (id: string) => ferramentaDaAula({ id, exercicios: [] })?.rota as { pathname: string; params: Record<string, string> } | undefined;
+    for (const id of ['violao-5-4', 'guitarra-5-4', 'teclado-5-4', 'baixo-5-4']) expect(lerPartes(rota(id)?.params.partes).map((p) => p.jeito)).toEqual(['calma', 'cheia']);
+    for (const id of ['violao-5-3', 'teclado-5-3', 'baixo-5-1', 'voz-5-3']) expect(lerPartes(rota(id)?.params.partes).at(-1)!.acordes).toEqual(['A', 'E', 'F#m', 'D']);
+    expect([rota('baixo-5-4')!.params.fora, rota('violao-5-4')!.params.fora, rota('voz-5-3')!.params.fora]).toEqual(['baixo', 'acordes', undefined]);
+  });
   it('todo exercício de mão e toda virada indicados existem', () => {
     const ids = RUDIMENTOS.map((r) => r.id as string);
     for (let m = 1; m <= 7; m++) for (let a = 1; a <= 6; a++) {

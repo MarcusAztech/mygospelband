@@ -46,10 +46,11 @@ export function porAcordes(partes: ParteDaBateria[], qual: number, acordes: stri
   return partes.map((p) => (igual(p) ? { ...p, acordes } : p));
 }
 
-/** Tudo de uma vez, para as partes não misturarem # com b. */
-export function mudarTomDasPartes(partes: ParteDaBateria[], semitons: number): ParteDaBateria[] {
-  const linhas = mudarTomDaSequencia(partes.map((p) => p.acordes.map((c) => acordesDoCompasso(c).join(' _ ')).join(' ')).join('|'), semitons).split('|');
-  return partes.map((p, i) => ({ ...p, acordes: juntarNoCompasso(linhas[i]!.split(' _ ')).split(' ') }));
+/** Tudo de uma vez, para as partes não misturarem # com b. `desde` muda só daquela parte até o fim. */
+export function mudarTomDasPartes(partes: ParteDaBateria[], semitons: number, desde = 0): ParteDaBateria[] {
+  const escrita = partes.slice(desde).map((p) => p.acordes.map((c) => acordesDoCompasso(c).join(' _ ')).join(' ')).join('|');
+  const linhas = mudarTomDaSequencia(escrita, semitons).split('|');
+  return partes.map((p, i) => (i < desde ? p : { ...p, acordes: juntarNoCompasso(linhas[i - desde]!.split(' _ ')).split(' ') }));
 }
 
 export const NOMES_DAS_PARTES = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Final'];

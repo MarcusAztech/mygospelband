@@ -89,12 +89,13 @@ function desenho(ex: Exercicio): string {
 }
 
 /** O `<title>` vira o nome do arquivo quando a pessoa salva em PDF. */
-const pagina = (titulo: string, corpo: string) => `<!doctype html>
+const RODAPE = 'No app, os exercícios são ouvidos e corrigidos na hora.';
+export const pagina = (titulo: string, corpo: string, estilo = ESTILO_DA_AULA, rodape = RODAPE) => `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${seguro(titulo)}</title><style>${ESTILO}${ESTILO_DA_AULA}</style></head>
+<title>${seguro(titulo)}</title><style>${ESTILO}${estilo}</style></head>
 <body><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
 ${corpo}
-<p class="suave">MyGospelBand. No app, os exercícios são ouvidos e corrigidos na hora.</p>
+<p class="suave">MyGospelBand. ${rodape}</p>
 </body></html>`;
 
 const DIAS = `<section><h2>Marque cada dia que você treinou</h2><div class="dias">${'<span>Dia</span>'.repeat(DIAS_PARA_MARCAR)}</div></section>`;

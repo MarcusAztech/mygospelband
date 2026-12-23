@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { armazenamento } from '../armazenamento';
 import { Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Acao, Aviso, Fila } from '../musicas/campos-musica';
+import { ABA_BLOQUEADA, abrirFolha } from '../musicas/imprimir';
 import type { MusicaMontada } from './bateria-na-musica';
+import { folhaDaMusica } from './folha-da-musica';
 import { escreverMusicas, guardarMusica, lerMusicas, MAXIMO_DE_MUSICAS, type MusicaGuardada } from './musicas-guardadas';
 
 const CHAVE = 'mgb.musicas-montadas';
@@ -36,7 +38,10 @@ export function GuardarMusica({ atual, aoAbrir }: { atual: MusicaMontada; aoAbri
     <Cartao titulo="Minhas músicas">
       <Texto suave>Ficam só neste aparelho. Guardar com o mesmo nome troca a antiga.</Texto>
       <Campo value={nome} onChangeText={setNome} placeholder="Nome da música" accessibilityLabel="Nome da música" maxLength={60} />
-      <Fila><Acao titulo="Guardar esta música" aoTocar={guardar} /></Fila>
+      <Fila>
+        <Acao titulo="Guardar esta música" aoTocar={guardar} />
+        {Platform.OS === 'web' && <Acao titulo="Imprimir a folha" rotulo="Imprimir a folha com os acordes de cada compasso" aoTocar={() => setAviso(abrirFolha(folhaDaMusica(nome, atual)) ? null : { texto: ABA_BLOQUEADA, erro: true })} />}
+      </Fila>
       {aviso && (aviso.erro ? <Aviso>{aviso.texto}</Aviso> : <View accessibilityLiveRegion="polite"><Texto suave>{aviso.texto}</Texto></View>)}
       {lista.length > 0 && (
         <>
