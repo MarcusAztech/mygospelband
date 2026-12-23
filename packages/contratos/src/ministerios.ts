@@ -226,3 +226,31 @@ export function frasesAoApagar(a: AoApagarMinisterio): { somem: string[]; ficam:
   if (a.equipes) ficam.push(`${conta(a.equipes, 'equipe fixa continua', 'equipes fixas continuam')}, sem ministério`);
   return { somem, ficam };
 }
+
+/** O que acontece se a pessoa sair (ou for tirada) da igreja: as escalas futuras dela somem junto. */
+export const AoRemoverMembro = z.object({
+  nome: z.string(),
+  escalasFuturas: z.array(z.object({
+    cultoId: z.uuid(),
+    data: z.iso.datetime(),
+    tipo: z.enum(['culto', 'ensaio', 'evento']),
+    titulo: z.string().nullable(),
+    funcao: z.string(),
+  })),
+  ministerios: z.array(z.string()),
+  lugaresFixos: z.number().int(),
+  /** Tarefas de encontros futuros em que a pessoa é responsável: ficam sem responsável. */
+  tarefas: z.number().int(),
+});
+export type AoRemoverMembro = z.infer<typeof AoRemoverMembro>;
+
+/** Frases do que some ao tirar alguém da igreja. Linhas com zero ficam de fora. */
+export function frasesAoRemover(a: AoRemoverMembro): string[] {
+  const f: string[] = [];
+  const n = a.escalasFuturas.length;
+  if (n) f.push(`Sai de ${conta(n, 'encontro marcado', 'encontros marcados')}: a vaga fica aberta`);
+  if (a.ministerios.length) f.push(`Sai ${a.ministerios.length === 1 ? 'do ministério' : 'dos ministérios'} ${a.ministerios.join(', ')}`);
+  if (a.lugaresFixos) f.push(`${conta(a.lugaresFixos, 'lugar fixo deixa', 'lugares fixos deixam')} de valer`);
+  if (a.tarefas) f.push(`${conta(a.tarefas, 'tarefa fica', 'tarefas ficam')} sem responsável`);
+  return f;
+}

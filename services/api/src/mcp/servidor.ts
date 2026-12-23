@@ -1,4 +1,4 @@
-import { frasesAoApagar, mesDe, montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
+import { frasesAoApagar, frasesAoRemover, mesDe, montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/index.js';
 import { indisponiveisEm } from '../servicos/indisponivel.js';
@@ -14,6 +14,7 @@ import { ministracoesDe } from '../servicos/repertorios.js';
 import { listarAparelhos } from '../servicos/push-aparelhos.js';
 import { listarLixeira } from '../servicos/lixeira.js';
 import { aoApagarMinisterio } from '../servicos/ao-apagar.js';
+import { aoRemoverMembro } from '../servicos/ao-remover.js';
 import { listarConvidados } from '../servicos/convidados.js';
 import { cantarEmVozes } from '../servicos/vozes.js';
 import { verAquecimento } from '../servicos/aquecimento.js';
@@ -428,6 +429,28 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const de = new Date(Date.now() - 86_400_000);
     const ate = new Date(Date.now() + dias * 86_400_000);
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCultos(tx, de, ate)) });
+  });
+
+  servidor.registerTool('membro_ao_remover_ver', {
+    title: 'Ver o que some se uma pessoa sair da igreja',
+    description: 'Encontros marcados em que a pessoa está (a vaga fica aberta), ministérios, lugares fixos e tarefas que ficam sem responsável. Liderança vê de qualquer pessoa; cada um vê o seu. Só leitura: não tira ninguém.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      membroId: z.uuid().describe('Id do membro (veja membros_listar)'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, membroId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+      const [m] = await tx.select({ usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, membroId));
+      if (!m) return 'nao_achou' as const;
+      if (m.usuarioId !== usuarioId && !PAPEIS_GESTAO.includes(papel)) return 'proibido' as const;
+      return (await aoRemoverMembro(tx, membroId)) ?? ('nao_achou' as const);
+    });
+    if (r === 'nao_achou') return { isError: true, content: [{ type: 'text' as const, text: 'Membro não encontrado.' }] };
+    if (r === 'proibido') return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso de outra pessoa.' }] };
+    return resposta({ ...r, frases: frasesAoRemover(r) });
   });
 
   servidor.registerTool('ministerio_ao_apagar_ver', {

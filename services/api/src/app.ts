@@ -173,7 +173,6 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasMusicas, { prefix: '/v1', buscarLink: opcoes.buscarLink, buscarMusicas: opcoes.buscarMusicas });
   await app.register(rotasComunidade, { prefix: '/v1' });
 
-  await app.register(rotasIgrejas, { prefix: '/v1' });
   await app.register(rotasEnsino, { prefix: '/v1' });
   await app.register(rotasProntidao, { prefix: '/v1' });
   await app.register(rotasVoz, { prefix: '/v1' });
@@ -183,6 +182,7 @@ export async function criarApp(opcoes: OpcoesApp) {
     assunto: urlPublica.startsWith('https://') ? urlPublica : `mailto:${opcoes.push?.contato ?? 'avisos@localhost'}`,
     log: (msg, erro) => app.log.warn({ err: erro }, msg),
   });
+  await app.register(rotasIgrejas, { prefix: '/v1', push });
   await app.register(rotasMinisterios, { prefix: '/v1', push });
   await app.register(rotasCobranca, { prefix: '/v1', urlPublica });
   await app.register(rotaAvisoStripe, { prefix: '/v1' });

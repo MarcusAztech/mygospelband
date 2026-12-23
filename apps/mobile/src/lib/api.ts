@@ -1,4 +1,4 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, AoApagarMinisterio } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, AoApagarMinisterio, AoRemoverMembro } from '@mgb/contratos';
 import { AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -176,6 +176,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/eu/instrumentos`, MeusInstrumentos, { metodo: 'PUT', corpo: { instrumentos }, token }),
   alterarPapel: (token: string, igrejaId: string, membroId: string, papel: PapelMembro) =>
     pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}`, Membro, { metodo: 'PATCH', corpo: { papel }, token }),
+  aoRemoverMembro: (token: string, igrejaId: string, membroId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/ao-remover`, AoRemoverMembro, { token }),
   removerMembro: (token: string, igrejaId: string, membroId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}`, z.null(), { metodo: 'DELETE', token }),
   // ---------- Ensino ----------

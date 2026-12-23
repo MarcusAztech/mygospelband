@@ -1,4 +1,4 @@
-import type { Membro, PapelMembro } from '@mgb/contratos';
+import { frasesAoRemover, type Membro, type PapelMembro } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -85,6 +85,10 @@ function EditarMembro({ membro, igrejaId, token, meuPapel, aoTerminar }: {
     mutationFn: () => api.removerMembro(token, igrejaId, membro.id),
     onSuccess: async () => { await atualizar(); aoTerminar(); },
   });
+  const aoRemover = useQuery({
+    queryKey: ['ao-remover', igrejaId, membro.id], queryFn: () => api.aoRemoverMembro(token, igrejaId, membro.id), enabled: confirmar,
+  });
+  const frases = aoRemover.data ? frasesAoRemover(aoRemover.data) : [];
   const opcoes = papeisQuePodeDar(meuPapel).map((p) => ({ valor: p, rotulo: NOME_PAPEL[p] }));
   const primeiro = membro.nome.split(' ')[0];
   return (
@@ -97,6 +101,7 @@ function EditarMembro({ membro, igrejaId, token, meuPapel, aoTerminar }: {
       ) : (
         <>
           <Texto>{`${primeiro} sai da igreja e das escalas daqui. Para voltar, precisa de um convite novo.`}</Texto>
+          {frases.length > 0 && <Texto suave>{frases.map((f) => `• ${f}`).join('\n')}</Texto>}
           {remover.isError && <Texto>{remover.error.message}</Texto>}
           <Botao variante="ambar" titulo="Sim, tirar da igreja" onPress={() => remover.mutate()} carregando={remover.isPending} />
           <Botao secundario titulo="Não" onPress={() => setConfirmar(false)} />
