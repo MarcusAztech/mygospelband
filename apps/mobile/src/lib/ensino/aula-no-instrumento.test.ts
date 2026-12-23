@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercicio } from '@mgb/contratos';
-import { quadrosDaAula } from './aula-no-instrumento';
+import { momentosDe, quadrosDaAula } from './aula-no-instrumento';
 
 const VIOLAO = [40, 45, 50, 55, 59, 64];
 const notas = (...n: number[]): Exercicio => ({ id: `n${n}`, tipo: 'notas', instrucao: '', notas: n });
@@ -56,5 +56,26 @@ describe('quadrosDaAula', () => {
   it('no canto de memória não entrega as notas', () => {
     expect(rotulos([cantar()])).toEqual(['As notas']);
     expect(rotulos([cantar('nenhuma')])).toEqual([]);
+  });
+});
+
+describe('momentosDe', () => {
+  const primeiro = (ex: Exercicio) => momentosDe(quadrosDaAula([ex])[0]!);
+  it('acende uma tecla por vez, junto com o som, também quando a nota volta', () => {
+    const m = primeiro(notas(60, 62, 60));
+    expect(m.map((x) => x.notas)).toEqual([[60], [62], [60]]);
+    expect(m[1]!.em).toBeGreaterThan(0);
+  });
+  it('no braço, acende a corda e a casa pedidas, e não a mesma nota em outra corda', () => {
+    const [mi, si] = [{ corda: 1, casa: 0 }, { corda: 2, casa: 5 }];
+    expect(primeiro({ id: 'c', tipo: 'cordas', instrucao: '', afinacao: VIOLAO, notas: [mi, si, mi] }).map((x) => x.posicoes)).toEqual([[mi], [si], [mi]]);
+  });
+  it('acorde soa junto: não há o que acender por partes', () => {
+    expect(primeiro({ id: 'x', tipo: 'acorde', instrucao: '', nome: 'C', notas: [60, 64, 67] })).toEqual([]);
+  });
+  it('na grade, anda um passo de cada vez, no andamento do exercício', () => {
+    const m = primeiro(levada(4, [0, 'bumbo'], [2.5, 'caixa']));
+    expect(m).toHaveLength(8);
+    expect(m[5]).toEqual({ em: 2.5, passo: 5 });
   });
 });
