@@ -61,6 +61,10 @@ describe('as outras ferramentas', () => {
     expect(ferramentaDaAula({ id: 'bateria-6-4', exercicios: [] })?.rota).toMatchObject({ pathname: '/maos' });
   });
 
+  it('a aula de segurar a nota leva à voz desenhada', () => {
+    expect(ferramentaDaAula({ id: 'voz-3-1', exercicios: [] })?.rota).toBe('/ver-voz');
+  });
+
   it('aula de dedo leva ao exercício no instrumento e na mão dela', () => {
     expect(ferramentaDaAula({ id: 'teclado-1-4', exercicios: [] })?.rota).toEqual({ pathname: '/dedos', params: { instrumento: 'teclado', exercicio: 'cinco', mao: 'E' } });
     expect(ferramentaDaAula({ id: 'baixo-1-2', exercicios: [] })?.rota).toMatchObject({ params: { instrumento: 'baixo' } });

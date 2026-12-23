@@ -8,6 +8,7 @@ export interface FerramentaDaAula { titulo: string; motivo: string; rota: Href }
 
 const AFINADOR: FerramentaDaAula = { titulo: 'Abrir o afinador', motivo: 'Use sempre antes de tocar: ele fica na Escola, em Ferramentas.', rota: '/ferramentas' };
 const respirar = (motivo: string): FerramentaDaAula => ({ titulo: 'Respirar para cantar', motivo, rota: '/respirar' });
+const verVoz = (motivo: string): FerramentaDaAula => ({ titulo: 'Ver a minha voz', motivo, rota: '/ver-voz' });
 const maos = (exercicio: string, motivo: string): FerramentaDaAula => ({ titulo: 'Exercício de mão', motivo, rota: { pathname: '/maos', params: { exercicio } } });
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
@@ -23,6 +24,9 @@ const semVoce = (fora: ParteDaBanda, acordes: string, tempo: object = {}): Ferra
 const POR_AULA: Record<string, FerramentaDaAula> = {
   'violao-1-1': AFINADOR, 'guitarra-1-1': AFINADOR, 'baixo-1-1': AFINADOR,
   'voz-1-1': respirar('A nota firme vem do ar que sai por igual.'),
+  'voz-1-2': verVoz('A linha mostra se cada nota chegou no lugar.'),
+  'voz-3-1': verVoz('A linha mostra se a sua nota fica parada.'),
+  'voz-6-1': verVoz('Meio tom ou um tom: na linha dá para ver a diferença.'),
   'voz-4-3': respirar('Frase comprida pede ar até o fim.'),
   'voz-5-4': respirar('Segurar o fim da frase é questão de fôlego.'),
   'teclado-1-2': dedos('teclado', 'cinco', 'As mesmas cinco notas, com o andamento que você escolher.'),

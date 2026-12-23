@@ -56,6 +56,7 @@ export default function Escola() {
         <Botao secundario titulo="Exercícios de dedo, nas cordas e no teclado" onPress={() => router.push('/dedos')} />
         <Botao secundario titulo="Exercícios de mão, na bateria" onPress={() => router.push('/maos')} />
         <Botao secundario titulo="Respirar para cantar" onPress={() => router.push('/respirar')} />
+        <Botao secundario titulo="Ver a minha voz" onPress={() => router.push('/ver-voz')} />
       </Cartao>
       <Cartao titulo="Dicionário do músico">
         <Texto>Pestana, inversão, contratempo: o que cada palavra quer dizer, com exemplo para ouvir.</Texto>
