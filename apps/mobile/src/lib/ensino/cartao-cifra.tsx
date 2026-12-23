@@ -5,6 +5,7 @@ import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { espaco } from '../tema';
+import { AcordeAndando } from './acorde-andando';
 import { EscolherAcorde, LugaresDaCifra } from './quadro-de-acordes';
 import { tocarAcordes } from './som';
 import { conferirCifra, escrever, PASSO, preencher, sonsDaCifra, type Escritos } from './tirar-cifra';
@@ -18,6 +19,8 @@ export function CartaoCifra({ t, etapa, total, aoConferir, aoAvancar }: {
   const [semSom, setSemSom] = useState(false);
   const [soando, setSoando] = useState<number | null>(null);
   const [conferido, setConferido] = useState<ReturnType<typeof conferirCifra> | null>(null);
+  /** O último que soou, para ver no instrumento. */
+  const [visto, setVisto] = useState(t.certos[0]!);
   const parar = useRef<(() => void) | null>(null);
   const relogios = useRef<ReturnType<typeof setTimeout>[]>([]);
   const silencio = () => { parar.current?.(); parar.current = null; relogios.current.forEach(clearTimeout); relogios.current = []; setSoando(null); };
@@ -31,7 +34,7 @@ export function CartaoCifra({ t, etapa, total, aoConferir, aoAvancar }: {
     if (!parar.current) { setSemSom(true); return false; }
     const fim = sons.at(-1)!;
     relogios.current = [
-      ...sons.map((s) => setTimeout(() => setSoando(de + Math.round(s.em / PASSO)), s.em * 1000)),
+      ...sons.map((s) => setTimeout(() => { const i = Math.round(s.em / PASSO); setSoando(de + i); setVisto(quais[i]!); }, s.em * 1000)),
       setTimeout(() => setSoando(null), (fim.em + fim.dura) * 1000),
     ];
     return true;
@@ -70,6 +73,8 @@ export function CartaoCifra({ t, etapa, total, aoConferir, aoAvancar }: {
           <Botao secundario titulo="Ouvir a cifra certa" onPress={() => tocar(t.certos)} />
           {!acertouTudo && <Botao secundario titulo="Ouvir como você escreveu" onPress={() => tocar(escritos)} />}
           <Botao titulo={etapa + 1 < total ? 'Próximo trecho' : 'Ver resultado'} onPress={() => { silencio(); aoAvancar(); }} />
+          <Texto forte>{t.opcoes[visto]!.nome}</Texto>
+          <AcordeAndando acorde={t.opcoes[visto]!.nome} tocando={soando !== null} />
         </View>
       )}
     </Cartao>

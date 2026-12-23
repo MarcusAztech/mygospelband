@@ -6,7 +6,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { enunciado, explicar, NIVEIS_TOM } from '@/lib/ensino/mudar-tom';
+import { AcordeAndando } from '@/lib/ensino/acorde-andando';
+import { acordesParaVer, enunciado, explicar, NIVEIS_TOM } from '@/lib/ensino/mudar-tom';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -100,6 +101,8 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
 
 function Pergunta({ p, titulo, ultima, aoTerminar }: { p: PerguntaTom; titulo: string; ultima: boolean; aoTerminar: (certo: boolean) => void }) {
   const [resposta, setResposta] = useState<string | null>(null);
+  const { abre, acordes } = acordesParaVer(p);
+  const [qual, setQual] = useState<number>(abre);
   return (
     <Cartao titulo={titulo}>
       <Texto forte>{enunciado(p)}</Texto>
@@ -110,6 +113,8 @@ function Pergunta({ p, titulo, ultima, aoTerminar }: { p: PerguntaTom; titulo: s
             <Texto forte>{resposta === p.certa ? `✓ Isso, ${p.certa}.` : `✕ Você disse ${resposta}. É ${p.certa}.`}</Texto>
             <Texto>{explicar(p)}</Texto>
             <Botao titulo={ultima ? 'Ver resultado' : 'Próxima'} onPress={() => aoTerminar(resposta === p.certa)} />
+            <Pilulas valor={String(qual)} aoEscolher={(v) => setQual(Number(v))} opcoes={acordes.map((a, i) => ({ valor: String(i), rotulo: a.rotulo }))} />
+            <AcordeAndando acorde={acordes[qual]!.acorde} tocando={false} />
           </View>
         )}
     </Cartao>
