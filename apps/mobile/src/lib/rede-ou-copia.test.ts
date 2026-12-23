@@ -14,12 +14,17 @@ describe('cópia para usar sem internet', () => {
 
   it('guarda também o que se estuda: trilhas, aulas, progresso e o treino da música do culto', () => {
     for (const c of ['/v1/trilhas', '/v1/aulas/baixo-1-1', '/v1/progresso', `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=baixo`, `/v1/igrejas/${id}/cultos/${id}/musicas/${id}/treino?instrumento=violao&batida=balada%20lenta`]) expect(guardavel(c)).toBe(true);
-    for (const c of ['/v1/aulas/baixo-1-1/resultado', '/v1/praticas-livres/evolucao', `/v1/igrejas/${id}/musicas/${id}/treinos`]) expect(guardavel(c)).toBe(false);
+    for (const c of ['/v1/aulas/baixo-1-1/resultado', `/v1/igrejas/${id}/musicas/${id}/treinos`]) expect(guardavel(c)).toBe(false);
   });
 
   it('guarda os treinos rápidos e o dicionário', () => {
     for (const c of ['/v1/praticas-livres', '/v1/dicionario', '/v1/eu/voz', '/v1/ouvido/rodada', '/v1/decorar/rodada?nivel=2', '/v1/pulso', `/v1/dedilhado?musicaId=${id}&cultoId=${id}`, '/v1/escalas?tipo=completa', '/v1/aquecimento?voz=grave', '/v1/trocas-de-acordes']) expect(guardavel(c)).toBe(true);
     for (const c of ['/v1/ouvido', '/v1/professor', '/v1/pulsos']) expect(guardavel(c)).toBe(false);
+  });
+
+  it('guarda o que a pessoa já praticou: o mês, as conquistas e a evolução', () => {
+    for (const c of ['/v1/praticas/mes?mes=2026-12', '/v1/conquistas', '/v1/praticas-livres/evolucao']) expect(guardavel(c)).toBe(true);
+    for (const c of ['/v1/praticas', '/v1/praticas/mes?mes=2026-12&outro=1']) expect(guardavel(c)).toBe(false);
   });
 
   it('o plano do dia só vale no próprio dia, no horário de Brasília', () => {

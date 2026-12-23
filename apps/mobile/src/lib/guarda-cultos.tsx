@@ -4,6 +4,7 @@ import { Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from './api';
 import { aulasParaAdiantar, treinosParaAdiantar } from './ensino/adiantar-estudo';
+import { hojeEmBrasilia, mesAoLado } from './ensino/mes-de-pratica';
 import { rapidosParaAdiantar } from './ensino/pedir-rapido';
 import { batidaGuardada } from './ensino/batida-da-musica';
 import { cifrasParaAdiantar } from './musicas/adiantar-cifras';
@@ -54,7 +55,7 @@ export function GuardaCultos() {
       return guardadas;
     },
   });
-  // O estudo: o plano do dia, as próximas aulas das trilhas da pessoa, o treino das músicas dos cultos em que ela está escalada e os treinos rápidos.
+  // O estudo: o plano do dia, as próximas aulas das trilhas da pessoa, o treino das músicas dos cultos em que ela está escalada, os treinos rápidos e o que ela já praticou.
   useQuery({
     queryKey: ['guardar-estudo', token], enabled: !!token && Platform.OS === 'web', staleTime: 6 * HORA, refetchInterval: 6 * HORA, retry: false,
     queryFn: async () => {
@@ -71,6 +72,8 @@ export function GuardaCultos() {
             api.treino(token!, igreja.id, c.id, musicaId, instrumento, batidaGuardada(musicaId, instrumento))));
         }
       }
+      const mes = hojeEmBrasilia(agora).slice(0, 7);
+      pedidos.push(() => api.mesDePratica(token!, mes), () => api.mesDePratica(token!, mesAoLado(mes, -1)), () => api.conquistas(token!), () => api.evolucaoDosTreinos(token!));
       // Por último: aulas e músicas do culto importam mais, e são muitos.
       pedidos.push(() => api.dicionario(), () => api.minhaVoz(token!), ...rapidosParaAdiantar(rapidos.itens).map((pedir) => () => pedir(token!)));
       // De três em três; o que falhar fica para a próxima, sem segurar o resto.
