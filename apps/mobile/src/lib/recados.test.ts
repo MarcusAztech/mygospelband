@@ -1,6 +1,6 @@
 import type { Recado } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { quandoFoi, recadosDoHoje, recadosNaoLidos } from './recados';
+import { amanha, quandoFoi, recadosDoHoje, recadosNaoLidos } from './recados';
 
 const agora = new Date(2026, 11, 22, 20, 0);
 const r = (id: string, criadoEm: Date, fixado = false): Recado =>
@@ -32,5 +32,12 @@ describe('recados', () => {
     expect(quandoFoi(new Date(2026, 11, 21, 23, 0).toISOString(), agora)).toBe('ontem');
     expect(quandoFoi(new Date(2026, 11, 18, 10, 0).toISOString(), agora)).toBe('há 4 dias');
     expect(quandoFoi(new Date(2026, 11, 2, 10, 0).toISOString(), agora)).toBe('02/12');
+  });
+
+  it('agendado fica fora do Hoje e da contagem; amanhã para sugerir', () => {
+    const ag: Recado = { ...r('agendado', agora), lido: false, agendadoPara: new Date(2026, 11, 25, 8, 0).toISOString() };
+    expect(recadosDoHoje([ag], agora)).toEqual([]);
+    expect(recadosNaoLidos([ag])).toBe(0);
+    expect(amanha(new Date(2026, 11, 31, 10, 0))).toBe('01/01/2027');
   });
 });

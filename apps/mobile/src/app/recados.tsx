@@ -9,7 +9,8 @@ import { Avatar } from '@/lib/avatar';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
-import { quandoFoi } from '@/lib/recados';
+import { paraIso } from '@/lib/datas';
+import { amanha, quandoAgendado, quandoFoi } from '@/lib/recados';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -87,9 +88,13 @@ export default function TelaRecados() {
     mutationFn: (v: { id: string; emoji: EmojiReacao }) => api.reagirRecado(token!, igrejaId!, v.id, v.emoji),
     onSuccess: (r) => cliente.setQueryData<ListaRecados>(chave, (d) => d && { itens: d.itens.map((x) => (x.id === r.recadoId ? { ...x, reacoes: r.reacoes } : x)) }),
   });
+  const [depois, setDepois] = useState(false);
+  const [dia, setDia] = useState(amanha());
+  const [hora, setHora] = useState('08:00');
+  const quando = depois ? paraIso(dia, hora) : null;
   const criar = useMutation({
-    mutationFn: () => api.criarRecado(token!, igrejaId!, texto.trim(), fixar, email),
-    onSuccess: () => { setTexto(''); setFixar(false); setEmail(false); void recarregar(); },
+    mutationFn: () => api.criarRecado(token!, igrejaId!, texto.trim(), fixar, email, quando ?? undefined),
+    onSuccess: () => { setTexto(''); setFixar(false); setEmail(false); setDepois(false); void recarregar(); },
   });
   const fixarRecado = useMutation({
     mutationFn: (r: Recado) => api.fixarRecado(token!, igrejaId!, r.id, !r.fixado),
@@ -120,8 +125,17 @@ export default function TelaRecados() {
             placeholder="Ensaio geral sábado às 15h. Tragam as cifras impressas." style={estilos.campo} />
           <Marcar rotulo="Fixar no topo do mural" ligado={fixar} aoTrocar={() => setFixar(!fixar)} />
           <Marcar rotulo="Mandar também por e-mail para a igreja" ligado={email} aoTrocar={() => setEmail(!email)} />
+          <Marcar rotulo="Publicar mais tarde" ligado={depois} aoTrocar={() => setDepois(!depois)} />
+          {depois && (
+            <View style={estilos.acoes}>
+              <Campo value={dia} onChangeText={setDia} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" accessibilityLabel="Dia da publicação" style={estilos.data} />
+              <Campo value={hora} onChangeText={setHora} placeholder="08:00" keyboardType="numbers-and-punctuation" accessibilityLabel="Hora da publicação" style={estilos.hora} />
+            </View>
+          )}
+          {depois && !quando && <Texto>Confira o dia e a hora.</Texto>}
+          {depois && !!quando && <Texto>A igreja vê o recado, e recebe o aviso, nessa hora. Até lá, só a liderança vê.</Texto>}
           {criar.isError && <Texto>{criar.error.message}</Texto>}
-          <Botao titulo="Publicar recado" onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={texto.trim().length < 2} />
+          <Botao titulo={depois ? 'Agendar recado' : 'Publicar recado'} onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={texto.trim().length < 2 || (depois && !quando)} />
         </Cartao>
       )}
       {lista.isError && <Texto>{lista.error.message}</Texto>}
@@ -129,15 +143,15 @@ export default function TelaRecados() {
         <TicoDiz>{lider ? 'Mural vazio. Um recado aqui evita trinta mensagens repetidas no grupo.' : `Nenhum recado da liderança${igreja ? ` da ${igreja.nome}` : ''} por enquanto.`}</TicoDiz>
       )}
       {lista.data?.itens.map((r) => (
-        <Cartao key={r.id} acao={r.fixado ? <Etiqueta tom="marca">📌 fixado</Etiqueta> : undefined}>
+        <Cartao key={r.id} acao={r.agendadoPara ? <Etiqueta tom="ambar">{`⏰ ${quandoAgendado(r.agendadoPara)}`}</Etiqueta> : r.fixado ? <Etiqueta tom="marca">📌 fixado</Etiqueta> : undefined}>
           <View style={estilos.autor}>
             <Avatar nome={r.autor?.nome ?? '?'} pixel={r.autor?.avatar ?? null} tamanho={32} />
             <Text style={estilos.nome}>{r.autor?.nome ?? 'Liderança'}</Text>
-            <Text style={estilos.quando}>{quandoFoi(r.criadoEm, agora)}</Text>
+            {!r.agendadoPara && <Text style={estilos.quando}>{quandoFoi(r.criadoEm, agora)}</Text>}
           </View>
           <Text style={estilos.texto}>{r.texto}</Text>
           <ReacoesNoRecado recado={r} aoReagir={(emoji) => reagir.mutate({ id: r.id, emoji })} />
-          {lider && <QuemLeu recado={r} token={token!} igrejaId={igrejaId!} />}
+          {lider && !r.agendadoPara && <QuemLeu recado={r} token={token!} igrejaId={igrejaId!} />}
           {lider && (apagando === r.id ? (
             <View style={estilos.acoes}>
               <Texto>Apagar este recado?</Texto>
@@ -157,6 +171,8 @@ export default function TelaRecados() {
 }
 
 const estilos = StyleSheet.create({
+  data: { minWidth: 140, flex: 1 },
+  hora: { width: 100 },
   reacoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   reacao: { minHeight: 36, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 999, backgroundColor: cores.fundo, borderWidth: 1, borderColor: cores.campoBorda },
   reacaoVazia: { opacity: 0.7 },

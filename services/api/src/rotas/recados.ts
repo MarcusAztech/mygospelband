@@ -1,15 +1,14 @@
 import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, MarcarRecadosLidos, Reagir, ReacoesDoRecado, Recado } from '@mgb/contratos';
-import { and, eq, gte, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { EnviadorEmail } from '../auth/email.js';
 import { comContexto } from '../db/cliente.js';
-import { auditoria, igrejas, membros, recados, usuarios } from '../db/esquema/index.js';
+import { auditoria, recados, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { mensagensDoRecado } from '../servicos/avisos.js';
 import type { Push } from '../servicos/push.js';
-import { leiturasDoRecado, listarRecados, marcarRecadosLidos, reagirAoRecado } from '../servicos/recados.js';
+import { leiturasDoRecado, listarRecados, mandarAvisosDoRecado, marcarRecadosLidos, prepararAvisosDoRecado, reagirAoRecado } from '../servicos/recados.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -69,45 +68,37 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
   app.post('/igrejas/:igrejaId/recados', {
     schema: {
       summary: 'Deixar um recado no mural (liderança)',
-      description: 'Com avisarPorEmail, manda também um e-mail para cada membro que deixou os avisos ligados (menos quem escreveu).',
+      description: 'Com avisarPorEmail, manda também um e-mail para cada membro que deixou os avisos ligados (menos quem escreveu). '
+        + 'Com publicarEm (até 60 dias), o recado fica agendado: só a liderança vê até a hora, e o aviso no celular (e o e-mail) sai nessa hora.',
       tags: ['ministério'], operationId: 'criarRecado', security: seguranca,
       params: ParamIgreja, body: CriarRecado,
-      response: { 201: Recado, 401: Erro, 403: Erro, 404: Erro },
+      response: { 201: Recado, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    const { recado, mensagens, celular } = await comContexto(app.banco, ctx, async (tx) => {
+    const publicarEm = req.body.publicarEm ? new Date(req.body.publicarEm) : null;
+    const agendado = !!publicarEm && publicarEm.getTime() > Date.now() + 60_000;
+    if (publicarEm && publicarEm.getTime() > Date.now() + 60 * 86_400_000) {
+      return res.code(422).send({ erro: 'longe_demais', mensagem: 'Dá para agendar um recado para até 60 dias.' });
+    }
+    const { recado, avisos } = await comContexto(app.banco, ctx, async (tx) => {
       const [r] = await tx.insert(recados).values({
         igrejaId: ctx.igrejaId, autorId: ctx.usuarioId, texto: req.body.texto, fixado: req.body.fixado,
+        ...(agendado ? { publicarEm, avisoPendente: true, avisoEmail: req.body.avisarPorEmail } : {}),
       }).returning();
-      await auditar(tx, ctx, 'criar', 'recados', r!.id, { texto: r!.texto, fixado: r!.fixado });
+      await auditar(tx, ctx, 'criar', 'recados', r!.id, { texto: r!.texto, fixado: r!.fixado, ...(agendado ? { agendadoPara: publicarEm!.toISOString() } : {}) });
       const [eu] = await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId));
-      const recado = { id: r!.id, texto: r!.texto, fixado: r!.fixado, criadoEm: r!.criadoEm.toISOString(), autor: eu ?? null };
-      const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
-      const todos = await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, avisos: usuarios.avisosEmail })
-        .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-        .where(and(eq(membros.igrejaId, ctx.igrejaId), ne(usuarios.id, ctx.usuarioId)));
-      const celular = { ids: todos.map((p) => p.usuario_id), igreja: igreja!.nome };
-      if (!req.body.avisarPorEmail) return { recado, mensagens: [], celular };
-      const pessoas = todos.filter((p) => p.avisos).map(({ avisos: _, ...p }) => p);
-      return {
-        recado, celular,
-        mensagens: mensagensDoRecado({
-          igreja: igreja!.nome, autor: eu?.nome ?? 'A liderança', texto: r!.texto, pessoas,
-          urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
-        }),
+      const recado: Recado = {
+        id: r!.id, texto: r!.texto, fixado: r!.fixado, criadoEm: (agendado ? publicarEm! : r!.criadoEm).toISOString(), autor: eu ?? null,
+        ...(agendado ? { agendadoPara: publicarEm!.toISOString() } : {}),
       };
+      const avisos = agendado ? null : await prepararAvisosDoRecado(tx, {
+        igrejaId: ctx.igrejaId, recadoId: r!.id, email: req.body.avisarPorEmail, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
+      });
+      return { recado, avisos };
     });
-    for (const m of mensagens) void opcoes.enviador.enviar(m).catch((erro: unknown) => app.log.warn({ err: erro }, 'recado não saiu por e-mail'));
-    if (opcoes.push && celular.ids.length) {
-      const texto = recado.texto.replace(/\s+/g, ' ');
-      void opcoes.push.avisar(celular.ids, {
-        titulo: `${recado.fixado ? '📌 ' : ''}Recado de ${(recado.autor?.nome ?? 'a liderança').split(' ')[0]}`,
-        corpo: texto.length > 140 ? `${texto.slice(0, 139)}…` : texto,
-        url: `/recados?igrejaId=${ctx.igrejaId}`, etiqueta: `recado-${recado.id}`,
-      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do recado não saiu'));
-    }
+    if (avisos) mandarAvisosDoRecado(avisos, { enviador: opcoes.enviador, push: opcoes.push, log: (msg, erro) => app.log.warn({ err: erro }, msg) });
     return res.code(201).send(recado);
   });
 
@@ -133,7 +124,7 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
         + 'Devolve quantas pessoas estavam faltando. Um lembrete por recado a cada 12 horas.',
       tags: ['ministério'], operationId: 'lembrarRecado', security: seguranca,
       params: ParamRecado,
-      response: { 200: z.object({ avisados: z.number().int() }), 401: Erro, 403: Erro, 404: Erro, 429: Erro },
+      response: { 200: z.object({ avisados: z.number().int() }), 401: Erro, 403: Erro, 404: Erro, 409: Erro, 429: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
@@ -141,6 +132,7 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
     const r = await comContexto(app.banco, ctx, async (tx) => {
       const [recado] = await tx.select().from(recados).where(eq(recados.id, req.params.recadoId)).for('update');
       if (!recado) return 'nao_encontrado' as const;
+      if (recado.publicarEm && recado.publicarEm.getTime() > Date.now()) return 'agendado' as const;
       const [recente] = await tx.select({ id: auditoria.id }).from(auditoria).where(and(
         eq(auditoria.acao, 'lembrar'), eq(auditoria.entidadeId, recado.id), gte(auditoria.criadoEm, new Date(Date.now() - 12 * 3_600_000)),
       )).limit(1);
@@ -155,6 +147,7 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
       return { ids, recado };
     });
     if (r === 'nao_encontrado') return res.code(404).send(naoEncontrado);
+    if (r === 'agendado') return res.code(409).send({ erro: 'agendado', mensagem: 'Esse recado ainda não foi publicado.' });
     if (r === 'cedo') return res.code(429).send({ erro: 'lembrado_agora', mensagem: 'Você já lembrou deste recado há pouco. Dá para lembrar de novo daqui a 12 horas.' });
     if (opcoes.push && r.ids.length) {
       const texto = r.recado.texto.replace(/\s+/g, ' ');

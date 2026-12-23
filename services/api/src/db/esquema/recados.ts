@@ -11,6 +11,11 @@ export const recados = pgTable('recados', {
   texto: text().notNull(),
   /** Fixado fica no topo do mural e na tela Hoje. */
   fixado: boolean().notNull().default(false),
+  /** Recado agendado: só a liderança vê antes desta hora (RLS na migração 0087). Nulo = publicado ao criar. */
+  publicarEm: timestamp({ withTimezone: true }),
+  /** Falta mandar o push (e o e-mail, se `avisoEmail`) quando chegar a hora. */
+  avisoPendente: boolean().notNull().default(false),
+  avisoEmail: boolean().notNull().default(false),
   ...carimbos,
 }, (t) => [index('recados_igreja_id_idx').on(t.igrejaId)]);
 
