@@ -60,6 +60,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'avisos_de_aulas_listar',
       'batidas_combinadas_ver',
       'batidas_ver',
+      'caderno_ver',
       'choques_listar',
       'cifra_rodada_ver',
       'compasso_rodada_ver',

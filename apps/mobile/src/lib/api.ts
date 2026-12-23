@@ -1,5 +1,5 @@
 import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro } from '@mgb/contratos';
-import { RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
+import { AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
@@ -192,6 +192,8 @@ export const api = {
   registrarTreino: (token: string, igrejaId: string, musicaId: string, treino: RegistrarTreino) =>
     pedir(`/v1/igrejas/${igrejaId}/musicas/${musicaId}/treinos`, TreinoFeito, { metodo: 'POST', corpo: treino, token }),
   aula: (aulaId: string) => pedir(`/v1/aulas/${aulaId}`, AulaAberta),
+  caderno: (token: string) => pedir('/v1/caderno', Caderno, { token }),
+  anotarNaAula: (token: string, aulaId: string, texto: string) => pedir(`/v1/aulas/${aulaId}/anotacao`, AnotacaoAula, { metodo: 'PUT', corpo: { texto }, token }),
   revisaoRapida: (token: string) => pedir('/v1/revisao-rapida', RevisaoRapida, { token }),
   diaDePratica: (token: string, dia: string) => pedir(`/v1/praticas/dia?dia=${dia}`, DiaDePratica, { token }),
   mesDePratica: (token: string, mes: string) => pedir(`/v1/praticas/mes?mes=${mes}`, MesDePratica, { token }),
