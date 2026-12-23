@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { eq, sql } from 'drizzle-orm';
 import { comContexto, criarBanco } from '../src/db/cliente.js';
-import { conversaMensagens, conversaVotos } from '../src/db/esquema/index.js';
+import { conversaEnquetes, conversaMensagens, conversaVotos } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
@@ -15,7 +15,7 @@ describe('regras da conversa', () => {
     const e = juntarVotos(['Sábado', 'Domingo'], false, [
       { opcao: 0, usuarioId: 'a', nome: 'Ana' }, { opcao: 0, usuarioId: 'eu', nome: 'Eu' }, { opcao: 1, usuarioId: 'b', nome: 'Bia' },
     ], 'eu');
-    expect(e).toEqual({ multipla: false, votantes: 3, opcoes: [
+    expect(e).toEqual({ multipla: false, encerrada: false, podeEncerrar: false, votantes: 3, opcoes: [
       { texto: 'Sábado', total: 2, eu: true, nomes: ['Ana'] }, { texto: 'Domingo', total: 1, eu: false, nomes: ['Bia'] },
     ] });
     expect(votoAoTocar(e, 1)).toEqual([1]);
@@ -427,7 +427,7 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
     expect((await pedir(ana, 'POST', url, { texto: 'Ensaio extra?', enquete: { opcoes: ['Sábado'] } })).statusCode).toBe(400);
     const m = (await pedir(ana, 'POST', url, { texto: 'Ensaio extra: qual dia?', enquete: { opcoes: [' Sábado ', 'Domingo', 'Não posso'] } })).json();
-    expect(m.enquete).toEqual({ multipla: false, votantes: 0, opcoes: [
+    expect(m.enquete).toEqual({ multipla: false, encerrada: false, podeEncerrar: true, votantes: 0, opcoes: [
       { texto: 'Sábado', total: 0, eu: false, nomes: [] }, { texto: 'Domingo', total: 0, eu: false, nomes: [] }, { texto: 'Não posso', total: 0, eu: false, nomes: [] },
     ] });
     const voto = (t: string, opcoes: number[]) => pedir(t, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes });
@@ -453,7 +453,31 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     await expect(comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
       tx.insert(conversaVotos).values({ igrejaId: igreja, mensagemId: m.id, usuarioId: biaId, opcao: 4 }))).rejects.toThrow();
 
+    // Encerrar: quem fez a enquete ou a liderança; encerrada, ninguém vota nem tira o voto.
+    const encerrar = (t: string, encerrada: boolean, id = m.id) => pedir(t, 'PATCH', `/igrejas/${igreja}/conversa/${id}/enquete`, { encerrada });
+    expect(daAna.enquete.podeEncerrar).toBe(true);
+    expect((await pedir(bia, 'GET', url)).json().itens.find((i: { id: string }) => i.id === m.id).enquete.podeEncerrar).toBe(false);
+    expect((await encerrar(bia, true)).statusCode).toBe(403);
+    expect((await encerrar(caio, true)).statusCode).toBe(404);
+    const fechada = (await encerrar(ana, true)).json();
+    expect(fechada).toMatchObject({ encerrada: true, votantes: 1 });
+    expect((await voto(bia, [0])).statusCode).toBe(409);
+    expect((await voto(lider, [])).statusCode).toBe(409);
+    await expect(comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
+      tx.insert(conversaVotos).values({ igrejaId: igreja, mensagemId: m.id, usuarioId: biaId, opcao: 0 }))).rejects.toThrow();
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id;
+    const tirados = await comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) =>
+      tx.delete(conversaVotos).where(eq(conversaVotos.mensagemId, m.id)).returning());
+    expect(tirados).toHaveLength(0);
+    const naoMudou = await comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
+      tx.update(conversaEnquetes).set({ encerradaEm: null }).where(eq(conversaEnquetes.mensagemId, m.id)).returning());
+    expect(naoMudou).toHaveLength(0);
+    expect((await encerrar(lider, false)).json().encerrada).toBe(false);
+    expect((await voto(bia, [0])).statusCode).toBe(200);
+    expect((await encerrar(lider, true, multi.id)).json().encerrada).toBe(true);
+
     await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
     expect((await voto(bia, [0])).statusCode).toBe(404);
+    expect((await encerrar(ana, true)).statusCode).toBe(404);
   });
 });

@@ -1,5 +1,5 @@
 import {
-  EditarMensagem, EnqueteDaMensagem, Votar,
+  EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, Votar,
   AvisoDaConversa, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
@@ -277,17 +277,18 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       summary: 'Votar numa enquete da conversa',
       description: 'Troca o meu voto pelas opções dadas (posições, 0 = a primeira). Lista vazia tira o voto. Enquete de uma resposta só aceita uma opção. Quem lê a conversa vê quem votou em quê.',
       tags: ['ministério'], operationId: 'votarEnquete', security: seguranca,
-      params: ParamMensagem, body: Votar, response: { 200: EnqueteDaMensagem, 401: Erro, 404: Erro, 422: Erro },
+      params: ParamMensagem, body: Votar, response: { 200: EnqueteDaMensagem, 401: Erro, 404: Erro, 409: Erro, 422: Erro },
     },
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     const opcoes = [...new Set(req.body.opcoes)];
     const r = await comContexto(app.banco, ctx, async (tx) => {
-      const [e] = await tx.select({ opcoes: conversaEnquetes.opcoes, multipla: conversaEnquetes.multipla, apagadaEm: conversaMensagens.apagadaEm })
+      const [e] = await tx.select({ opcoes: conversaEnquetes.opcoes, multipla: conversaEnquetes.multipla, encerradaEm: conversaEnquetes.encerradaEm, apagadaEm: conversaMensagens.apagadaEm })
         .from(conversaEnquetes).innerJoin(conversaMensagens, eq(conversaMensagens.id, conversaEnquetes.mensagemId))
         .where(eq(conversaEnquetes.mensagemId, req.params.mensagemId));
       if (!e || e.apagadaEm) return 'nao_encontrada' as const;
+      if (e.encerradaEm) return 'encerrada' as const;
       if (opcoes.some((o) => o >= e.opcoes.length) || (!e.multipla && opcoes.length > 1)) return 'invalido' as const;
       await tx.delete(conversaVotos).where(and(eq(conversaVotos.mensagemId, req.params.mensagemId), eq(conversaVotos.usuarioId, ctx.usuarioId)));
       if (opcoes.length) {
@@ -296,7 +297,34 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       return (await enquetesDe(tx, [req.params.mensagemId], ctx.usuarioId)).get(req.params.mensagemId)!;
     });
     if (r === 'nao_encontrada') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Enquete não encontrada.' });
+    if (r === 'encerrada') return res.code(409).send({ erro: 'encerrada', mensagem: 'Essa enquete já foi encerrada.' });
     if (r === 'invalido') return res.code(422).send({ erro: 'opcao_invalida', mensagem: 'Essa enquete aceita uma resposta só, ou a opção não existe.' });
+    return r;
+  });
+
+  app.patch('/igrejas/:igrejaId/conversa/:mensagemId/enquete', {
+    schema: {
+      summary: 'Encerrar ou reabrir uma enquete da conversa',
+      description: 'Quem fez a enquete ou a liderança. Encerrada, ninguém mais vota (nem tira o voto), e os votos continuam à mostra. Não avisa no celular.',
+      tags: ['ministério'], operationId: 'encerrarEnquete', security: seguranca,
+      params: ParamMensagem, body: EncerrarEnquete, response: { 200: EnqueteDaMensagem, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const { mensagemId } = req.params;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const atual = (await enquetesDe(tx, [mensagemId], ctx.usuarioId)).get(mensagemId);
+      const [msg] = await tx.select({ apagadaEm: conversaMensagens.apagadaEm }).from(conversaMensagens).where(eq(conversaMensagens.id, mensagemId));
+      if (!atual || !msg || msg.apagadaEm) return 'nao_encontrada' as const;
+      if (!atual.podeEncerrar) return 'proibido' as const;
+      if (atual.encerrada !== req.body.encerrada) {
+        await tx.update(conversaEnquetes).set({ encerradaEm: req.body.encerrada ? sql`now()` : null }).where(eq(conversaEnquetes.mensagemId, mensagemId));
+      }
+      return (await enquetesDe(tx, [mensagemId], ctx.usuarioId)).get(mensagemId)!;
+    });
+    if (r === 'nao_encontrada') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Enquete não encontrada.' });
+    if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem fez a enquete ou a liderança pode encerrar.' });
     return r;
   });
 
