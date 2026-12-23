@@ -17,6 +17,9 @@ import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/pas
 import { etapaSeguinte, exerciciosFracos, tituloDeRefazer } from '@/lib/ensino/refazer';
 import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
+import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
+import { NotasEsperando } from '@/lib/ensino/guardar-nota';
+import { Aviso } from '@/lib/musicas/campos-musica';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -34,8 +37,9 @@ export default function TelaAula() {
   const aparelho = useRef<string | undefined>(undefined);
 
   const enviar = useMutation({
-    mutationFn: (nota: number) => api.enviarResultado(token!, id, { nota, aparelho: aparelho.current, avaliacoes: avaliacoesParaEnviar(refazendo ? refazendo.map((i) => notas[i]) : notas), ...(refazendo ? { refeitos: refazendo.length } : {}) }),
-    onSuccess: () => Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f))),
+    networkMode: 'always', // sem internet também roda: a nota fica no aparelho
+    mutationFn: (nota: number) => filaDeNotas.enviarOuGuardar(token!, 'aula', [id], { nota, aparelho: aparelho.current, avaliacoes: avaliacoesParaEnviar(refazendo ? refazendo.map((i) => notas[i]) : notas), ...(refazendo ? { refeitos: refazendo.length } : {}) }),
+    onSuccess: (chegou) => chegou && Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f))),
   });
 
   const total = aula.data?.exercicios.length ?? 0;
@@ -102,10 +106,10 @@ export default function TelaAula() {
                   : media >= NOTA_PARA_CONCLUIR ? 'Passou. Não foi perfeito, mas passou. Amanhã a gente lapida.'
                     : 'Não passou ainda. Normal: ninguém aprende na primeira. Repete comigo.'}
               </TicoDiz>
-              {enviar.isSuccess && <SeguirTreino depoisDe={id} jaNaTela={media >= NOTA_PARA_CONCLUIR && mesmaTrilha ? proxima : undefined} />}
+              {enviar.isSuccess && <NotasEsperando><SeguirTreino depoisDe={id} jaNaTela={media >= NOTA_PARA_CONCLUIR && mesmaTrilha ? proxima : undefined} /></NotasEsperando>}
               {enviar.isSuccess && media >= NOTA_PARA_CONCLUIR && <FirmarAula treino={aula.data.treino} />}
               {!token && <Texto suave>Entre com seu e-mail para guardar a nota e seguir a trilha de onde parou.</Texto>}
-              {enviar.isError && <Texto suave>{`Não consegui guardar a nota agora: ${enviar.error.message}`}</Texto>}
+              {enviar.isError && <><Aviso>{`Não consegui guardar a nota. ${enviar.error.message}`}</Aviso><Botao secundario titulo="Guardar de novo" onPress={() => enviar.mutate(media)} /></>}
               {fracos.length > 0 && <Botao secundario={media >= NOTA_PARA_CONCLUIR} titulo={tituloDeRefazer(fracos)} onPress={() => refazer(fracos)} />}
               {media >= NOTA_PARA_CONCLUIR && proxima && mesmaTrilha
                 ? <Botao titulo="Próxima aula" onPress={() => router.replace(`/aula/${proxima}`)} />

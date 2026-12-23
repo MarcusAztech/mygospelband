@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import '@/lib/convite-instalar';
+import { EnviaNotas } from '@/lib/ensino/guardar-nota';
 import { FaixaSemInternet, GuardaCultos } from '@/lib/guarda-cultos';
 import { MolduraPainel } from '@/lib/painel/moldura';
 import { ProvedorSessao } from '@/lib/sessao';
@@ -29,6 +30,7 @@ export default function RaizLayout() {
         <ProvedorTema>
           <BarraDeStatus />
           <GuardaCultos />
+          <EnviaNotas />
           <FaixaSemInternet />
           <MolduraPainel>
             <Stack screenOptions={{

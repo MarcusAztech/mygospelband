@@ -6,6 +6,7 @@ import { sugerirRapido } from '../conteudo/sugestao-de-rapido.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { nivelamentos, praticas } from '../db/esquema/index.js';
 import { buscarEu } from './consultas.js';
+import { praticaDoEnvio, quandoFoi } from './envio.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
 const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, dedilhado: 2, inversoes: 2, ligar: 2, decorar: 3, numeros: 2, aquecer: 2 };
@@ -35,11 +36,15 @@ export const PRATICAS_LIVRES = [...Object.values(COM_NIVEL).flatMap((n) => Objec
  * O tipo vai em praticas.aula_id: conta minutos e dias sem ser aula de nenhuma trilha.
  * O instrumento fica "outro", porque estas práticas são de todos e não podem mudar o instrumento do treino de hoje.
  */
-export async function registrarPraticaLivre(banco: Banco, usuarioId: string, { tipo, nota, nivel = 2 }: RegistrarPraticaLivre): Promise<OuvidoFeito> {
+export async function registrarPraticaLivre(banco: Banco, usuarioId: string, { tipo, nota, nivel = 2, envioId, feitoEm }: RegistrarPraticaLivre): Promise<OuvidoFeito> {
   const minutos = MINUTOS[tipo];
-  await comContexto(banco, { usuarioId }, (tx) => tx.insert(praticas).values({
-    usuarioId, dia: diaLocal(new Date()), instrumento: 'outro', aulaId: temNivel(tipo) ? COM_NIVEL[tipo][nivel] : tipo, nota, minutos,
-  }));
+  const quando = quandoFoi(feitoEm);
+  await comContexto(banco, { usuarioId }, async (tx) => {
+    if (await praticaDoEnvio(tx, usuarioId, envioId)) return;
+    await tx.insert(praticas).values({
+      usuarioId, envioId, criadoEm: quando, dia: diaLocal(quando), instrumento: 'outro', aulaId: temNivel(tipo) ? COM_NIVEL[tipo][nivel] : tipo, nota, minutos,
+    });
+  });
   return { nota, minutos };
 }
 

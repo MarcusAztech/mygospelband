@@ -519,6 +519,13 @@
       "when": 1797985317611,
       "tag": "0073_lixeira_cultos",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797986232132,
+      "tag": "0074_envio_da_pratica",
+      "breakpoints": true
     }
   ]
 }

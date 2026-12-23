@@ -8,6 +8,7 @@ import { montarMusica, montarTreino, partesNoTom } from '../conteudo/treino.js';
 import type { Transacao } from '../db/cliente.js';
 import { musicas, perfisMusicais, praticas, progressoAulas, treinosMusica } from '../db/esquema/index.js';
 import { batidasDaIgreja } from './batidas-combinadas.js';
+import { praticaDoEnvio, quandoFoi } from './envio.js';
 import { buscarLetra } from './letras.js';
 import { itensPorCulto } from './repertorios.js';
 
@@ -62,12 +63,20 @@ function paraContrato(l: typeof treinosMusica.$inferSelect): TreinoFeito {
 
 /** Guarda um treino terminado pela própria pessoa. Nulo se a igreja não enxerga a música. */
 export async function registrarTreino(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, musicaId: string,
-  { partes = [], avaliacoes = [], ...feito }: RegistrarTreino): Promise<TreinoFeito | null> {
+  { partes = [], avaliacoes = [], envioId, feitoEm, ...feito }: RegistrarTreino): Promise<TreinoFeito | null> {
   const [musica] = await tx.select({ id: musicas.id }).from(musicas).where(eq(musicas.id, musicaId));
   if (!musica) return null;
-  const [linha] = await tx.insert(treinosMusica).values({ ...ctx, musicaId, ...feito, partes }).returning();
+  const ja = await praticaDoEnvio(tx, ctx.usuarioId, envioId);
+  if (ja) {
+    // Os dois registros nascem juntos, com a mesma hora.
+    const [guardado] = await tx.select().from(treinosMusica).where(and(eq(treinosMusica.igrejaId, ctx.igrejaId), eq(treinosMusica.usuarioId, ctx.usuarioId),
+      eq(treinosMusica.musicaId, musicaId), eq(treinosMusica.criadoEm, ja.criadoEm)));
+    return guardado ? paraContrato(guardado) : null;
+  }
+  const quando = quandoFoi(feitoEm);
+  const [linha] = await tx.insert(treinosMusica).values({ ...ctx, musicaId, ...feito, partes, criadoEm: quando }).returning();
   await tx.insert(praticas).values({
-    usuarioId: ctx.usuarioId, dia: diaLocal(linha!.criadoEm), instrumento: feito.instrumento, inteira: feito.inteira, nota: feito.nota, minutos: MINUTOS_MUSICA, avaliacoes,
+    usuarioId: ctx.usuarioId, envioId, criadoEm: quando, dia: diaLocal(quando), instrumento: feito.instrumento, inteira: feito.inteira, nota: feito.nota, minutos: MINUTOS_MUSICA, avaliacoes,
   });
   return paraContrato(linha!);
 }

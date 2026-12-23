@@ -1,4 +1,4 @@
-import { META_DE_TROCAS, type ParDeAcordes, SEGUNDOS_DA_TROCA } from '@mgb/contratos';
+import { META_DE_TROCAS, type ParDeAcordes, SEGUNDOS_DA_TROCA, type TrocasFeitas } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -16,6 +16,8 @@ import { criarContador, fraseDoPar, fraseDoResultado } from '@/lib/ensino/trocas
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
+import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
+import { NotasEsperando } from '@/lib/ensino/guardar-nota';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -84,8 +86,9 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
   const analisarEm = useRef<number | null>(null);
 
   const guardar = useMutation({
-    mutationFn: (trocas: number) => api.registrarTrocas(token!, { de: par.de.nome, para: par.para.nome, trocas }),
-    onSuccess: () => Promise.all([...CHAVES_DA_PRATICA, ['trocas']].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    networkMode: 'always', // sem internet também roda: a nota fica no aparelho
+    mutationFn: async (trocas: number) => (await filaDeNotas.enviarOuGuardar(token!, 'trocas', [], { de: par.de.nome, para: par.para.nome, trocas })) as TrocasFeitas | null,
+    onSuccess: (chegou) => chegou && Promise.all([...CHAVES_DA_PRATICA, ['trocas']].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
   const { mutate } = guardar;
 
@@ -164,6 +167,7 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
           {guardar.isError && <Texto claro>{`Não consegui guardar. ${guardar.error.message}`}</Texto>}
         </Cartao>
       )}
+      {fase === 'fim' && guardar.isSuccess && <NotasEsperando />}
       {fase === 'fim' && guardar.isError && <Botao titulo="Guardar de novo" onPress={() => mutate(trocas())} />}
       <Cartao titulo={titulo}>
         <FormaDoAcorde acorde={par.de} />

@@ -30,7 +30,7 @@ export default function Perfil() {
 
   // Sessão vencida ou encerrada em outro aparelho: limpa e volta para o estado de visitante.
   useEffect(() => {
-    if (eu.error instanceof ErroApi && eu.error.status === 401) void sair();
+    if (eu.error instanceof ErroApi && eu.error.status === 401) void sair(true);
   }, [eu.error, sair]);
 
   if (carregando || (token && eu.isPending)) return <Tela><ActivityIndicator color={cores.primaria} /></Tela>;

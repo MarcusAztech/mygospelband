@@ -3,6 +3,7 @@
  * A API valida entrada e saída com estes esquemas e gera o OpenAPI a partir deles,
  * então o app e a documentação nunca divergem do servidor.
  */
+import { camposDoEnvio } from './envio.js';
 import { PecaBateria } from './batidas.js';
 import { PraticaLivre } from './ouvido.js';
 import { FichaMembro } from './ficha.js';
@@ -609,6 +610,7 @@ export const EnviarResultado = z.object({
   avaliacoes: Avaliacoes,
   /** Quantos exercícios a pessoa refez, quando não foi a aula toda. A nota continua sendo a da aula; os minutos são só os deles. */
   refeitos: z.number().int().min(1).max(30).optional(),
+  ...camposDoEnvio,
 });
 export type EnviarResultado = z.infer<typeof EnviarResultado>;
 export const NOTA_PARA_CONCLUIR = 70;
@@ -767,7 +769,7 @@ const camposTreinoFeito = {
 const NotaDaParte = z.object({ nome: z.string().trim().min(1).max(60), nota: z.number().int().min(0).max(100).nullable() });
 
 /** Guarda um treino terminado. Só a própria pessoa vê. */
-export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]), avaliacoes: Avaliacoes });
+export const RegistrarTreino = z.object({ ...camposTreinoFeito, partes: z.array(NotaDaParte).max(640).default([]), avaliacoes: Avaliacoes, ...camposDoEnvio });
 export type RegistrarTreino = z.input<typeof RegistrarTreino>;
 
 export const TreinoFeito = z.object({ id: z.uuid(), ...camposTreinoFeito, partes: z.array(NotaDaParte), feitoEm: z.string() });
@@ -779,6 +781,7 @@ export type ListaTreinosFeitos = z.infer<typeof ListaTreinosFeitos>;
 export const IdentidadeIgreja = z.object({ cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable() });
 export type IdentidadeIgreja = z.infer<typeof IdentidadeIgreja>;
 
+export * from './envio.js';
 export * from './ministerios.js';
 
 /** Liga ou desliga os avisos da escala por e-mail (escalado e lembrete da véspera). */

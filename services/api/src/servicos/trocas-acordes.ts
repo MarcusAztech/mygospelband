@@ -4,6 +4,7 @@ import { chaveDoPar, type MusicaComAcordes, paresDeAcordes } from '../conteudo/t
 import { acordesNoTom } from '../conteudo/treino.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { trocasAcordes } from '../db/esquema/index.js';
+import { praticaDoEnvio } from './envio.js';
 import { musicasDosCultos } from './musicas-dos-cultos.js';
 import { registrarPraticaLivre } from './pratica-livre.js';
 
@@ -25,11 +26,12 @@ export async function verTrocas(banco: Banco, usuarioId: string, comecar?: Music
   };
 }
 
-export async function registrarTrocas(banco: Banco, usuarioId: string, { de, para, trocas }: RegistrarTrocas): Promise<TrocasFeitas> {
+export async function registrarTrocas(banco: Banco, usuarioId: string, { de, para, trocas, envioId, feitoEm }: RegistrarTrocas): Promise<TrocasFeitas> {
   const [a, b] = chaveDoPar(de, para);
   const { antes, agora } = await comContexto(banco, { usuarioId }, async (tx) => {
     const [linhaAntes] = await tx.select({ recorde: trocasAcordes.recorde }).from(trocasAcordes)
       .where(sql`${trocasAcordes.usuarioId} = ${usuarioId} and ${trocasAcordes.de} = ${a} and ${trocasAcordes.para} = ${b}`).for('update');
+    if (linhaAntes && await praticaDoEnvio(tx, usuarioId, envioId)) return { antes: undefined, agora: linhaAntes.recorde };
     const [linha] = await tx.insert(trocasAcordes).values({ usuarioId, de: a, para: b, recorde: trocas, ultima: trocas, vezes: 1 })
       .onConflictDoUpdate({
         target: [trocasAcordes.usuarioId, trocasAcordes.de, trocasAcordes.para],
@@ -38,6 +40,6 @@ export async function registrarTrocas(banco: Banco, usuarioId: string, { de, par
     return { antes: linhaAntes?.recorde, agora: linha!.recorde };
   });
   const nota = Math.min(100, Math.round((trocas / META_DE_TROCAS) * 100));
-  const { minutos } = await registrarPraticaLivre(banco, usuarioId, { tipo: 'trocas', nota });
+  const { minutos } = await registrarPraticaLivre(banco, usuarioId, { tipo: 'trocas', nota, envioId, feitoEm });
   return { nota, minutos, recorde: agora, bateuRecorde: antes !== undefined && trocas > antes };
 }
