@@ -350,4 +350,24 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: orig.id })).statusCode).toBe(404);
     await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
   });
+
+  it('@escala da liderança chama quem está escalado no próximo encontro do ministério', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 2 * 86_400_000).toISOString(), ministerioId: min })).json().id;
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const idBia = (await pedir(bia, 'GET', '/eu')).json().usuario.id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: membros.find((m) => m.usuarioId === idBia)!.id, funcao: 'Voz' });
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false });
+    // Da Ana (não é liderança), @escala não chama ninguém.
+    let antes = push.enviados.length;
+    await pedir(ana, 'POST', url, { texto: '@escala alguém tem a cifra?' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.slice(antes).some((e) => e.endpoint.endsWith(`cv-${rodada}`))).toBe(false);
+    antes = push.enviados.length;
+    await pedir(lider, 'POST', url, { texto: '@escala cheguem 18h para passar o som' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    const aviso = push.enviados.slice(antes).find((e) => e.endpoint.endsWith(`cv-${rodada}`));
+    expect(aviso?.carga.titulo).toMatch(/chamou você no Banda da noite/);
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
+  });
 });

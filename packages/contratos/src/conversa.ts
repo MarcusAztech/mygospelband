@@ -135,6 +135,10 @@ export function mencionados<P extends { id: string; nome: string }>(texto: strin
   if (o.podeTodos && arrobas.has('todos')) return pessoas;
   return pessoas.filter((p) => arrobas.has(normal(p.nome.trim().split(/\s+/)[0] ?? '')));
 }
+/** "@escala" chama quem está escalado no próximo encontro do ministério (só vale vindo da liderança). */
+export function chamaAEscala(texto: string): boolean {
+  return arrobasDoTexto(texto).includes('escala');
+}
 /** O texto em pedaços, marcando os "@nome" para o app destacar. */
 export function partesComArroba(texto: string): { texto: string; arroba: boolean }[] {
   const partes: { texto: string; arroba: boolean }[] = [];

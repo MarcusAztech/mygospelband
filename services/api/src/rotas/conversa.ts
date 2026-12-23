@@ -1,5 +1,5 @@
 import {
-  AvisoDaConversa, arrobasDoTexto, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
+  AvisoDaConversa, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -8,7 +8,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { conversaDenuncias, conversaMensagens, conversaReacoes, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -145,7 +145,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {
     schema: {
       summary: 'Mandar mensagem na conversa do ministério',
-      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança) é avisado sempre, mesmo com o aviso desta conversa desligado. Com `respostaA`, a mensagem responde a outra desta conversa, e quem escreveu a original é avisado do mesmo jeito.',
+      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança; ou "@escala", da liderança, que chama quem está escalado no próximo encontro do ministério) é avisado sempre, mesmo com o aviso desta conversa desligado. Com `respostaA`, a mensagem responde a outra desta conversa, e quem escreveu a original é avisado do mesmo jeito.',
       tags: ['ministério'], operationId: 'mandarMensagem', security: seguranca,
       params: ParamMinisterio, body: EnviarMensagem, response: { 201: MensagemConversa, 401: Erro, 404: Erro },
     },
@@ -179,6 +179,10 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       // "@nome" avisa a pessoa mesmo com o aviso da conversa desligado e dentro dos 2 minutos (quem silenciou o autor, não).
       const chamados = arrobasDoTexto(req.body.texto).length
         ? mencionados(req.body.texto, await quemLeAConversa(tx, req.params.ministerioId), { podeTodos: eu.lideranca }).map((p) => p.id) : [];
+      // "@escala" (da liderança): quem está escalado no próximo encontro deste ministério.
+      if (eu.lideranca && chamaAEscala(req.body.texto)) {
+        for (const id of await escaladosDoProximo(tx, req.params.ministerioId)) if (!chamados.includes(id)) chamados.push(id);
+      }
       const caladosMencao = chamados.length || respondido ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
       const mencionadosIds = chamados.filter((id) => id !== ctx.usuarioId && !caladosMencao.includes(id));
       const respondidos = respondido && respondido !== ctx.usuarioId && !caladosMencao.includes(respondido) && !mencionadosIds.includes(respondido) ? [respondido] : [];
