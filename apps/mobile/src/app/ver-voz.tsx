@@ -5,6 +5,7 @@ import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { nomeNota } from '@/lib/ensino/avaliacao';
+import { GuardarMelodia } from '@/lib/ensino/guardar-melodia';
 import { NOTA_MAXIMA, NOTA_MINIMA, nomeComOitava } from '@/lib/ensino/extensao';
 import { alturaNoQuadro, criarLinha, type Faixa, faixaDaLinha, fraseDaNota, type NotaSegurada, notaSegurada, type Ponto, tracosDaLinha } from '@/lib/ensino/linha-da-voz';
 import { anotar, MELODIA_VAZIA, tirarUltima } from '@/lib/ensino/melodia-cantada';
@@ -99,8 +100,9 @@ export default function TelaVerVoz() {
       <View accessibilityLiveRegion="polite">
         {ultima && <TicoDiz humor={ultima.nota.jeito === 'firme' ? 'animado' : 'sorrindo'}>{fraseDaNota(ultima.nota, ultima.alvo)}</TicoDiz>}
       </View>
-      {temMelodia && <MelodiaNoInstrumento notas={melodia.notas} aoTirarUltima={() => setMelodia(tirarUltima)} />}
+      {temMelodia && <MelodiaNoInstrumento melodia={melodia} aoTirarUltima={() => setMelodia(tirarUltima)} />}
       {temMelodia && <TomDaCantada notas={melodia.notas} />}
+      {!ouvindo && <GuardarMelodia atual={temMelodia ? melodia : null} aoAbrir={setMelodia} />}
       <Texto suave>Ondinhas iguais em volta da nota são vibrato, e isso é bom. O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
     </Tela>
   );

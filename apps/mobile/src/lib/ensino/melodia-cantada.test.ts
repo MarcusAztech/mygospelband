@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
+import { paraTocar } from './aula-no-instrumento';
 import { notaDaCorda } from './avaliacao';
 import type { Ponto } from './linha-da-voz';
-import { anotar, CABEM, MELODIA_VAZIA, quadroDaMelodia, tirarUltima } from './melodia-cantada';
+import { anotar, CABEM, comORitmo, MELODIA_VAZIA, PAUSA_MAXIMA, quadroDaMelodia, tirarUltima } from './melodia-cantada';
 
 /** Uma leitura a cada 50 ms, como o microfone manda: a linha até ali, a cada passo. */
 function cantar(...trechos: [midi: number | null, leituras: number][]) {
@@ -29,7 +30,7 @@ it('para de anotar quando enche', () => {
 });
 
 it('tirar a última deixa cantar a mesma nota de novo', () => {
-  expect(tirarUltima({ notas: [60, 62], solta: false })).toEqual({ notas: [60], solta: true });
+  expect(tirarUltima({ notas: [60, 62], ritmo: [{ em: 0, ate: 400 }, { em: 500, ate: 900 }], solta: false })).toEqual({ notas: [60], ritmo: [{ em: 0, ate: 400 }], solta: true });
 });
 
 it('a melodia tem lugar no instrumento, mesmo quando a mão precisa andar', () => {
@@ -42,4 +43,28 @@ it('a melodia tem lugar no instrumento, mesmo quando a mão precisa andar', () =
 
 it('no contrabaixo, o que passa das casas mostradas em qualquer oitava não vira desenho errado', () => {
   expect(quadroDaMelodia([48, 60, 67, 71], 'baixo')).toBeNull();
+});
+
+it('anota quando cada nota começou e até quando durou', () => {
+  const { notas, ritmo } = cantar([60, 20], [null, 10], [62, 10], [64, 40]);
+  expect(notas).toEqual([60, 62, 64]);
+  // A leitura só confirma a nota depois de um instante: o começo não pode atrasar junto.
+  const certo = [[0, 950], [1500, 1950], [2000, 3950]];
+  ritmo.forEach(({ em, ate }, i) => { expect(Math.abs(em - certo[i]![0]!)).toBeLessThanOrEqual(50); expect(Math.abs(ate - certo[i]![1]!)).toBeLessThanOrEqual(50); });
+});
+
+it('toca no ritmo em que se cantou, sem esperar a pausa de quem parou para lembrar', () => {
+  const quadro = quadroDaMelodia([60, 62, 64], 'teclado')!;
+  const { sons } = comORitmo(quadro, [{ em: 5000, ate: 5400 }, { em: 5500, ate: 6900 }, { em: 20000, ate: 20800 }]);
+  expect(sons.map((s) => 'nota' in s && s.nota)).toEqual([60, 62, 64]);
+  expect(sons[0]!.em).toBe(0);
+  expect(sons[1]!.em).toBeCloseTo(0.5);
+  expect(sons[2]!.em).toBeCloseTo(0.5 + PAUSA_MAXIMA / 1000);
+  expect(sons.map((s) => 'dura' in s && Math.round(s.dura * 10) / 10)).toEqual([0.4, 1.4, 0.8]);
+});
+
+it('repetindo, a volta espera a última nota acabar', () => {
+  const quadro = comORitmo(quadroDaMelodia([60, 62], 'teclado')!, [{ em: 0, ate: 400 }, { em: 500, ate: 2500 }]);
+  const { sons } = paraTocar(quadro, false, 2);
+  expect(sons[2]!.em).toBeGreaterThanOrEqual(2.5);
 });
