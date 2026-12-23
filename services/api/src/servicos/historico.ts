@@ -77,6 +77,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     }
     case 'apagar:escalas_fixas': return 'tirou um lugar fixo da escala';
     case 'definir_membros:ministerios': return 'mudou quem participa de um ministério';
+    case 'duplicar:ministerios': return `criou o ministério ${String(d.ministerio ?? '')} a partir de ${String(d.de ?? 'outro')}`;
     case 'apagar:ministerios': return `apagou o ministério ${typeof d.ministerio === 'string' ? d.ministerio : ''}`.trim();
     case 'restaurar:ministerios': return `trouxe de volta da lixeira o ministério ${typeof d.ministerio === 'string' ? d.ministerio : ''}`.trim();
     case 'sair:ministerios': return `saiu do ministério ${typeof d.ministerio === 'string' ? d.ministerio : ''}`.trim();

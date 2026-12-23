@@ -92,4 +92,27 @@ describe.skipIf(!temBanco)('o que some ao apagar um ministério', () => {
     expect(carga?.corpo).toMatch(/^Ficou vaga de Baixo em /);
     expect(carga?.url).toBe(`/culto/${culto}?igrejaId=${igreja}`);
   });
+
+  it('cria um ministério parecido com outro, com ou sem as pessoas', async () => {
+    const lider = await logar(app, enviador, `dup-lider-${rodada}@exemplo.com`);
+    const musico = await logar(app, enviador, `dup-musico-${rodada}@exemplo.com`);
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Duplicar ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    await pedir(musico, 'POST', '/convites/aceitar', { codigo });
+    const membro = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((m: { papel: string }) => m.papel === 'musico').id;
+    const base = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, {
+      nome: 'Banda da manhã', local: 'Templo', encontros: [{ dia: 0, hora: '09:00', nome: 'Culto da manhã' }], vagas: [{ instrumento: 'baixo', quantidade: 1 }],
+    })).json();
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${base.id}/membros`, { membros: [{ membroId: membro, instrumentos: ['baixo'] }] });
+
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'Banda da noite' })).statusCode).toBe(403);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'banda da manhã' })).statusCode).toBe(409);
+    const sem = await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'Banda da noite' });
+    expect(sem.statusCode).toBe(201);
+    expect(sem.json()).toMatchObject({ nome: 'Banda da noite', local: 'Templo', encontros: [{ dia: 0, hora: '09:00', nome: 'Culto da manhã' }], vagas: [{ instrumento: 'baixo', quantidade: 1 }], membros: [] });
+    const com = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${base.id}/duplicar`, { nome: 'Banda jovem', comPessoas: true })).json();
+    expect(com.membros.map((m: { membroId: string; instrumentos: string[] }) => [m.membroId, m.instrumentos])).toEqual([[membro, ['baixo']]]);
+    const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(historico).toContain('criou o ministério Banda jovem a partir de Banda da manhã');
+  });
 });
