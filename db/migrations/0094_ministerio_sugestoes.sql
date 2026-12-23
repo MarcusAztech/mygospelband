@@ -45,3 +45,5 @@ CREATE POLICY lideranca_apaga ON ministerio_sugestoes FOR DELETE
 GRANT SELECT, INSERT, DELETE ON ministerio_sugestoes TO mgb_app;
 --> statement-breakpoint
 GRANT UPDATE (lida_em, alterado_em) ON ministerio_sugestoes TO mgb_app;
+--> statement-breakpoint
+CREATE TRIGGER tocar_alterado_em BEFORE UPDATE ON ministerio_sugestoes FOR EACH ROW EXECUTE FUNCTION mgb_tocar_alterado_em();
