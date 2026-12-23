@@ -1,4 +1,4 @@
-import type { Musica } from '@mgb/contratos';
+import { comArranjo, letraDoRepertorio, type ItemRepertorio, type Musica } from '@mgb/contratos';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { moverTom } from '@/lib/musicas/ajustar-lista';
 import { LerAnotacao, MinhaAnotacao } from '@/lib/musicas/anotacao';
+import { avisoDaOrdem } from '@/lib/musicas/arranjo';
 import { buscarLetra } from '@/lib/musicas/buscar-letra';
 import { Acao, Aviso, Links, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
@@ -33,6 +34,8 @@ import { semitons, tomComCapo } from '@/lib/tom';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const NENHUMA: Musica[] = [];
+const mapaDaVersao = (musicas: Musica[], l: { musicaId: string; versaoId: string }) =>
+  musicas.find((m) => m.id === l.musicaId)?.versoes.find((v) => v.id === l.versaoId)?.mapa ?? [];
 
 /** Cifra em tela cheia de qualquer música da igreja: para quando pedem uma que não está na lista. */
 export default function Tocar() {
@@ -67,10 +70,13 @@ export default function Tocar() {
           <Cabecalho titulo={lista.nome} para="/repertorios" />
           {/* A música pode ter saído da lista da igreja: o nome e o lugar no repertório continuam. */}
           <Folha key={item.ordem} musica={musicas.data.itens.find((m) => m.id === item.musicaId) ?? { id: item.musicaId, titulo: item.titulo, versoes: [] }}
-            versaoPedida={item.versao?.id} tomPedido={item.tom} token={token} igrejaId={igrejaId}
+            versaoPedida={item.versao?.id} tomPedido={item.tom} arranjo={item.arranjo} token={token} igrejaId={igrejaId}
             rodape={() => (
               <Imprimir titulo="Imprimir o repertório" lista={{ nome: lista.nome, detalhe: '', arquivo: `Repertório - ${lista.nome}`, itens }}
-                letras={async () => (await Promise.all(itens.map((i) => (i.versao ? buscarLetra(token, igrejaId, i.musicaId, i.versao.id) : null)))).filter((l) => l !== null)} />
+                letras={async () => {
+                  const guardadas = (await Promise.all(itens.map((i) => (i.versao ? buscarLetra(token, igrejaId, i.musicaId, i.versao.id) : null)))).filter((l) => l !== null);
+                  return guardadas.map((l) => letraDoRepertorio(l, mapaDaVersao(musicas.data.itens, l), itens.filter((i) => i.versao?.id === l.versaoId)));
+                }} />
             )}
             aviso={[`${n + 1} de ${itens.length}`, item.canta && `${item.canta.nome.split(' ')[0]} canta`, item.recado].filter(Boolean).join(' · ')}
             andar={{
@@ -146,10 +152,12 @@ function Escolher({ musicas, token, igrejaId, aoEscolher }: { musicas: Musica[];
   );
 }
 
-function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, andar, aviso, rodape }: {
+function Folha({ musica, versaoPedida, tomPedido, arranjo, token, igrejaId, aoTrocar, andar, aviso, rodape }: {
   musica: Pick<Musica, 'id' | 'titulo' | 'versoes'>; versaoPedida?: string;
   /** Tom combinado no repertório, para a versão pedida. */
   tomPedido?: string | null;
+  /** A ordem das partes só deste repertório. */
+  arranjo?: ItemRepertorio['arranjo'];
   token: string; igrejaId: string;
   /** Volta para a busca. */
   aoTrocar?: () => void;
@@ -160,11 +168,15 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
 }) {
   const versoes = musica.versoes.filter((v) => v.daIgreja);
   const [versaoId, setVersaoId] = useState(() => (versoes.find((v) => v.id === versaoPedida) ?? versoes.find((v) => v.principal) ?? versoes[0])?.id ?? null);
-  const versao = versoes.find((v) => v.id === versaoId);
+  // Escolheu outra versão, ou a combinada foi apagada: a ordem combinada não serve.
+  const combinado = versaoId === versaoPedida ? arranjo : undefined;
+  const daIgreja = versoes.find((v) => v.id === versaoId);
+  const versao = daIgreja && comArranjo(daIgreja, combinado);
   const letra = useQuery({ queryKey: ['letra', igrejaId, versaoId], queryFn: () => buscarLetra(token, igrejaId, musica.id, versaoId!), enabled: !!versaoId });
   // Mesma consulta da página da música: mudar lá aparece aqui.
   const partituras = useQuery({ queryKey: ['partituras', igrejaId, versaoId], queryFn: () => api.partituras(token, igrejaId, musica.id, versaoId!), enabled: !!versaoId });
-  const cifra = letra.data?.conteudo && !letra.data.retirada ? letra.data : null;
+  const cifra = useMemo(() => (letra.data?.conteudo && !letra.data.retirada ? letraDoRepertorio(letra.data, daIgreja?.mapa ?? [], [{ arranjo: combinado, tom: tomPedido ?? null }]) : null),
+    [letra.data, daIgreja, combinado, tomPedido]);
   const [ajuste, setAjuste] = useState(0);
   const [verLista, setVerLista] = useState(false);
   const [pulsando, setPulsando] = useState(false);
@@ -231,6 +243,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
       <ScrollView key={versaoId} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
         {versoes.length > 1 && <Pilulas opcoes={versoes.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={versaoId} aoEscolher={(v) => { setVersaoId(v); setAjuste(0); setPulsando(false); }} />}
         <LerAnotacao musicaId={musica.id} igrejaId={igrejaId} token={token} />
+        {!!combinado && <Texto forte>Arranjo só deste repertório:</Texto>}
         {versao && <MapaEmFila mapa={versao.mapa} meus={[]} />}
         {versao?.observacoes && <Texto>{versao.observacoes}</Texto>}
         {versao?.bpm && <Metronomo mudo bpm={versao.bpm} compasso={versao.compasso} tocando={pulsando} aoAlternar={() => setPulsando((p) => !p)} />}
@@ -240,6 +253,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
         {letra.isError && <Aviso>Não consegui carregar a cifra.</Aviso>}
         {(!versaoId || (letra.isSuccess && !cifra)) && <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; fimDaFolha.current = y + height; }}>
+          {avisoDaOrdem(cifra?.foraDoArranjo) && <Aviso>{avisoDaOrdem(cifra?.foraDoArranjo)!}</Aviso>}
           {cifra && <FolhaLetra letra={cifra} tom={capo ? tomComCapo(tom, capo) : tom} escala={tamanho} mudo />}
         </View>
         <Espontaneo tom={tom} tomDaMao={capo ? tomComCapo(tom, capo) : tom} letra={cifra} />

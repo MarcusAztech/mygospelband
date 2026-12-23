@@ -1,4 +1,4 @@
-import { acharNaLetra, letraNoArranjo, type AchadaNaLetra, type DecidirRetirada, type Letra, type LetraAnterior, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra, temAcordes, type VersoesComLetra } from '@mgb/contratos';
+import { acharNaLetra, letraDoRepertorio, type AchadaNaLetra, type DecidirRetirada, type Letra, type LetraAnterior, type PaginaLetras, type LetraEncontrada, type PedidoRetirada, type PedirRetirada, type SalvarLetra, temAcordes, type VersoesComLetra } from '@mgb/contratos';
 import { and, asc, desc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Transacao } from '../db/cliente.js';
@@ -34,24 +34,14 @@ export async function letrasAnteriores(tx: Transacao, musicaId: string, versaoId
 export async function letrasDoCulto(tx: Transacao, cultoId: string): Promise<Letra[] | null> {
   const [culto] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, cultoId));
   if (!culto) return null;
-  const linhas = await tx.select({ letra: colunas, arranjo: repertorioItens.arranjo, tomDoCulto: repertorioItens.tom, mapa: musicaVersoes.mapa }).from(repertorioItens)
+  const linhas = await tx.select({ letra: colunas, arranjo: repertorioItens.arranjo, tom: repertorioItens.tom, mapa: musicaVersoes.mapa }).from(repertorioItens)
     .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
     .innerJoin(versaoLetras, eq(versaoLetras.versaoId, repertorioItens.versaoId))
     .innerJoin(musicaVersoes, eq(musicaVersoes.id, versaoLetras.versaoId))
     .where(eq(repertorios.cultoId, cultoId)).orderBy(asc(repertorioItens.ordem));
   // A mesma versão pode aparecer duas vezes no culto; a letra vai uma vez só.
   const porVersao = Map.groupBy(linhas, (l) => l.letra.versaoId);
-  return [...porVersao.values()].map((iguais) => {
-    const { letra, arranjo, tomDoCulto, mapa } = iguais[0]!;
-    const pronta = paraLetra(letra);
-    // Com dois arranjos da mesma versão não dá para seguir os dois: fica como foi escrita.
-    const umSo = iguais.every((l) => JSON.stringify(l.arranjo) === JSON.stringify(arranjo));
-    if (!pronta.conteudo || !arranjo?.length || !umSo) return pronta;
-    // Em dois tons no mesmo culto, a letra fica no tom em que foi escrita e cada tela leva para o seu.
-    const culto = iguais.every((l) => l.tomDoCulto === tomDoCulto) ? tomDoCulto : null;
-    const { conteudo, fora, tom } = letraNoArranjo(pronta.conteudo, mapa, arranjo, { letra: pronta.tom, culto });
-    return { ...pronta, conteudo, tom, ...(fora.length ? { foraDoArranjo: fora } : {}) };
-  });
+  return [...porVersao.values()].map((iguais) => letraDoRepertorio(paraLetra(iguais[0]!.letra), iguais[0]!.mapa, iguais));
 }
 
 /** Quais versões da igreja já têm letra, cifra ou partitura. A retirada também conta: não há o que escrever nela. */
