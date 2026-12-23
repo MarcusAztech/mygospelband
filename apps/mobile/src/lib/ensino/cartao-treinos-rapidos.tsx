@@ -55,13 +55,14 @@ function Assunto({ nome, icone, resumo, itens, treinos }: ReturnType<typeof porA
   );
 }
 
-function Linha({ item, treinos: { hoje, sugestao } }: { item: TreinosRapidos['itens'][number]; treinos: TreinosRapidos }) {
+function Linha({ item, treinos: { hoje, sugestao, motivoDaSugestao } }: { item: TreinosRapidos['itens'][number]; treinos: TreinosRapidos }) {
   const router = useRouter();
   const { icone, nome, explica, rota } = RAPIDOS[item.tipo];
   const sugerido = item.tipo === sugestao;
+  const motivo = sugerido ? motivoDaSugestao : null;
   const situacao = situacaoDoTreino(item, hoje);
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${nome}${sugerido ? ', sugestão de agora' : ''}. ${explica} ${situacao}`}
+    <Pressable accessibilityRole="link" accessibilityLabel={`${nome}${sugerido ? ', sugestão de agora' : ''}. ${explica} ${motivo ?? ''} ${situacao}`}
       onPress={() => router.push(rota)} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}>
       <Text style={estilos.icone}>{icone}</Text>
       <View style={estilos.meio}>
@@ -70,6 +71,7 @@ function Linha({ item, treinos: { hoje, sugestao } }: { item: TreinosRapidos['it
           {sugerido && <Etiqueta tom="ambar">Agora</Etiqueta>}
         </View>
         <Texto suave>{explica}</Texto>
+        {motivo && <Texto>{motivo}</Texto>}
         <Text style={estilos.situacao}>{situacao}</Text>
       </View>
       <Text style={estilos.seta}>›</Text>

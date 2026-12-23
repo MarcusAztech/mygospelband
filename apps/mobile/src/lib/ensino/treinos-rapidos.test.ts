@@ -58,7 +58,7 @@ describe('evolução de um treino rápido', () => {
 describe('treino rápido quando o plano do dia acaba', () => {
   const feita = { tipo: 'aula', aulaId: 'baixo-1-1', titulo: 'x', instrumento: 'baixo', minutos: 5, motivo: '', feito: true, nota: 80 } as const;
   const plano = { metaMinutos: 10, minutosFeitos: 5, precisaNivelar: false, itens: [feita] };
-  const rapidos: TreinosRapidos = { hoje: '2026-12-22', itens: [item({ tipo: 'ritmo', minutos: 4 }), item({})], sugestao: 'tom' };
+  const rapidos: TreinosRapidos = { hoje: '2026-12-22', itens: [item({ tipo: 'ritmo', minutos: 4 }), item({})], sugestao: 'tom', motivoDaSugestao: 'Retome este.' };
   it('oferece a sugestão só quando falta meta e não falta nada do plano', () => {
     expect(rapidoParaSeguir(plano, rapidos)).toMatchObject({ tipo: 'tom', minutos: 2, nome: 'Mudar de tom', rota: '/mudar-tom' });
     expect(rapidoParaSeguir({ ...plano, minutosFeitos: 10 }, rapidos)).toBeNull();
@@ -74,7 +74,7 @@ describe('treino rápido quando o plano do dia acaba', () => {
 
 describe('treino que firma a aula', () => {
   const treino = { tipo: 'trocas' as const, motivo: 'Trocar sem parar.' };
-  const rapidos: TreinosRapidos = { hoje: '2026-12-22', sugestao: 'tom', itens: [item({ tipo: 'tom' }), item({ tipo: 'trocas', minutos: 1, nivel: null, ultima: { nota: 60, dia: '2026-12-21' } })] };
+  const rapidos: TreinosRapidos = { hoje: '2026-12-22', sugestao: 'tom', motivoDaSugestao: 'Retome este.', itens: [item({ tipo: 'tom' }), item({ tipo: 'trocas', minutos: 1, nivel: null, ultima: { nota: 60, dia: '2026-12-21' } })] };
 
   it('traz o nome, os minutos, a tela e o motivo', () => {
     expect(rapidoParaFirmar(treino, rapidos)).toMatchObject({ nome: 'Troca de acordes', minutos: 1, rota: '/trocas-acordes', motivo: 'Trocar sem parar.' });

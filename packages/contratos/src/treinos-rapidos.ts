@@ -15,8 +15,10 @@ export const TreinosRapidos = z.object({
     ultima: z.object({ nota: z.number().int(), dia: z.iso.date() }).nullable(),
     vezes: z.number().int(),
   })),
-  /** Entre as que servem para mim, a que nunca foi feita ou está parada há mais tempo; nula quando todas já foram feitas hoje. */
+  /** Entre as que servem para mim: a primeira do dia retoma a que ficou abaixo de 70; depois, a que nunca foi feita ou está parada há mais tempo. Nula quando todas já foram feitas hoje. */
   sugestao: PraticaLivre.nullable(),
+  /** Por que essa, numa frase para a pessoa. Nula quando ela só nunca foi feita. */
+  motivoDaSugestao: z.string().nullable(),
 });
 export type TreinosRapidos = z.infer<typeof TreinosRapidos>;
 
