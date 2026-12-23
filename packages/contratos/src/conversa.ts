@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
 /** Mensagem da conversa do ministério. Apagada vem sem texto. */
+/** As reações que dá para deixar numa mensagem: poucas, para caber na tela e não virar bagunça. */
+export const EMOJIS_REACAO = ['🙏', '❤️', '👍', '🔥', '🙌', '😂'] as const;
+export const EmojiReacao = z.enum(EMOJIS_REACAO);
+export type EmojiReacao = z.infer<typeof EmojiReacao>;
+
+/** Uma reação numa mensagem: quantos deixaram (contando comigo), se eu deixei e o nome dos outros que deixaram. */
+export const ReacaoMensagem = z.object({ emoji: EmojiReacao, total: z.number().int(), eu: z.boolean(), nomes: z.array(z.string()) });
+export type ReacaoMensagem = z.infer<typeof ReacaoMensagem>;
+
 export const MensagemConversa = z.object({
   id: z.uuid(),
   texto: z.string().nullable(),
@@ -9,6 +18,8 @@ export const MensagemConversa = z.object({
   minha: z.boolean(),
   podeApagar: z.boolean(),
   criadoEm: z.string(),
+  /** Reações, na ordem de EMOJIS_REACAO. Mensagem apagada não tem. */
+  reacoes: z.array(ReacaoMensagem).optional(),
 });
 export type MensagemConversa = z.infer<typeof MensagemConversa>;
 
@@ -137,3 +148,25 @@ export const MencaoConversa = z.object({ ministerioId: z.uuid(), ministerio: z.s
 export type MencaoConversa = z.infer<typeof MencaoConversa>;
 export const ListaMencoes = z.object({ itens: z.array(MencaoConversa) });
 export type ListaMencoes = z.infer<typeof ListaMencoes>;
+
+/** Deixar ou tirar uma reação (tocar de novo tira). */
+export const Reagir = z.object({ emoji: EmojiReacao });
+export type Reagir = z.infer<typeof Reagir>;
+export const ReacoesDaMensagem = z.object({ mensagemId: z.uuid(), reacoes: z.array(ReacaoMensagem) });
+export type ReacoesDaMensagem = z.infer<typeof ReacoesDaMensagem>;
+
+/** Junta as linhas (uma por pessoa e emoji) em reações, na ordem fixa dos emojis. */
+export function juntarReacoes(linhas: { emoji: string; usuarioId: string; nome: string }[], euId: string): ReacaoMensagem[] {
+  return EMOJIS_REACAO.flatMap((emoji) => {
+    const dele = linhas.filter((l) => l.emoji === emoji);
+    if (dele.length === 0) return [];
+    return [{ emoji, total: dele.length, eu: dele.some((l) => l.usuarioId === euId), nomes: dele.filter((l) => l.usuarioId !== euId).map((l) => l.nome) }];
+  });
+}
+
+/** "Ana e Bia" / "Você, Ana e mais 2": quem deixou a reação, para o leitor de tela e a dica. */
+export function quemReagiu(r: ReacaoMensagem): string {
+  const nomes = [...(r.eu ? ['Você'] : []), ...r.nomes];
+  if (nomes.length <= 3) return nomes.length <= 1 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`;
+  return `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
+}

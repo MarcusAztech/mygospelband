@@ -1,14 +1,14 @@
 import {
-  AvisoDaConversa, arrobasDoTexto, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
+  AvisoDaConversa, arrobasDoTexto, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { conversaDenuncias, conversaMensagens, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+import { conversaDenuncias, conversaMensagens, conversaReacoes, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, umaMensagem } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -217,6 +217,32 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     });
     if (!ok) return res.code(404).send(semMensagem);
     return res.code(204).send(null);
+  });
+
+  app.post('/igrejas/:igrejaId/conversa/:mensagemId/reacao', {
+    schema: {
+      summary: 'Deixar ou tirar uma reação numa mensagem',
+      description: 'Um dos emojis da lista (🙏 ❤️ 👍 🔥 🙌 😂). Se a pessoa já deixou esse emoji, tocar de novo tira. Não avisa no celular. Devolve as reações da mensagem.',
+      tags: ['ministério'], operationId: 'reagirMensagem', security: seguranca,
+      params: ParamMensagem, body: Reagir, response: { 200: ReacoesDaMensagem, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const { mensagemId } = req.params;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [msg] = await tx.select({ id: conversaMensagens.id }).from(conversaMensagens)
+        .where(and(eq(conversaMensagens.id, mensagemId), isNull(conversaMensagens.apagadaEm)));
+      if (!msg) return null;
+      const tirou = await tx.delete(conversaReacoes).where(and(eq(conversaReacoes.mensagemId, mensagemId),
+        eq(conversaReacoes.usuarioId, ctx.usuarioId), eq(conversaReacoes.emoji, req.body.emoji))).returning({ e: conversaReacoes.emoji });
+      if (tirou.length === 0) {
+        await tx.insert(conversaReacoes).values({ igrejaId: ctx.igrejaId, mensagemId, usuarioId: ctx.usuarioId, emoji: req.body.emoji }).onConflictDoNothing();
+      }
+      return (await reacoesDe(tx, [mensagemId], ctx.usuarioId)).get(mensagemId) ?? [];
+    });
+    if (!r) return res.code(404).send(semMensagem);
+    return { mensagemId, reacoes: r };
   });
 
   app.post('/igrejas/:igrejaId/conversa/:mensagemId/denuncia', {

@@ -1,4 +1,4 @@
-import { type Denuncia, type MencaoConversa, type MensagemConversa, mencionados, type ResumoConversa } from '@mgb/contratos';
+import { type Denuncia, juntarReacoes, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -39,7 +39,26 @@ export async function lerConversa(tx: Transacao, ministerioId: string, eu: { usu
   if (!o.depois) pagina.reverse();
   const { rows: silenciados } = await tx.execute<{ id: string; nome: string }>(sql`SELECT u.id, u.nome FROM conversa_silenciados s
     JOIN usuarios u ON u.id = s.silenciado_id WHERE s.igreja_id = mgb_igreja_atual() AND s.usuario_id = mgb_usuario_atual() ORDER BY u.nome`);
-  return { silenciados, itens: pagina.map((l) => montar(l, eu)), antes: !o.depois && temMais ? pagina[0]!.id : null, fixada: await mensagemFixada(tx, ministerioId, eu) };
+  const itens = pagina.map((l) => montar(l, eu));
+  const reacoes = await reacoesDe(tx, itens.filter((m) => !m.apagada).map((m) => m.id), eu.usuarioId);
+  for (const m of itens) if (!m.apagada) m.reacoes = reacoes.get(m.id) ?? [];
+  return { silenciados, itens, antes: !o.depois && temMais ? pagina[0]!.id : null, fixada: await mensagemFixada(tx, ministerioId, eu) };
+}
+
+/** Reações das mensagens (quem eu silenciei não entra), por mensagem. */
+export async function reacoesDe(tx: Transacao, ids: string[], euId: string): Promise<Map<string, ReacaoMensagem[]>> {
+  const mapa = new Map<string, ReacaoMensagem[]>();
+  if (ids.length === 0) return mapa;
+  const { rows } = await tx.execute<{ mensagem_id: string; emoji: string; usuario_id: string; nome: string }>(sql`
+    SELECT r.mensagem_id, r.emoji, r.usuario_id, u.nome FROM conversa_reacoes r JOIN usuarios u ON u.id = r.usuario_id
+    WHERE r.mensagem_id IN (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})
+      AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s WHERE s.igreja_id = r.igreja_id AND s.usuario_id = mgb_usuario_atual() AND s.silenciado_id = r.usuario_id)
+    ORDER BY r.criado_em`);
+  for (const id of ids) {
+    const dela = rows.filter((l) => l.mensagem_id === id).map((l) => ({ emoji: l.emoji, usuarioId: l.usuario_id, nome: l.nome }));
+    if (dela.length) mapa.set(id, juntarReacoes(dela, euId));
+  }
+  return mapa;
 }
 
 /** A mensagem fixada no topo, se ainda existe e não foi apagada (e o autor não foi silenciado por quem lê). */
