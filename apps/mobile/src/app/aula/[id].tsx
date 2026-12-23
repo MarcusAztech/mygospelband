@@ -14,6 +14,7 @@ import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
 import { FirmarAula, SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
+import { etapaSeguinte, exerciciosFracos, tituloDeRefazer } from '@/lib/ensino/refazer';
 import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -29,10 +30,11 @@ export default function TelaAula() {
   const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas });
   const [etapa, setEtapa] = useState(-1); // -1 teoria; 0..n-1 exercício; n resultado
   const [notas, setNotas] = useState<(Avaliado | null)[]>([]);
+  const [refazendo, setRefazendo] = useState<number[] | null>(null); // só estes exercícios, com as outras notas mantidas
   const aparelho = useRef<string | undefined>(undefined);
 
   const enviar = useMutation({
-    mutationFn: (nota: number) => api.enviarResultado(token!, id, { nota, aparelho: aparelho.current, avaliacoes: avaliacoesParaEnviar(notas) }),
+    mutationFn: (nota: number) => api.enviarResultado(token!, id, { nota, aparelho: aparelho.current, avaliacoes: avaliacoesParaEnviar(refazendo ? refazendo.map((i) => notas[i]) : notas), ...(refazendo ? { refeitos: refazendo.length } : {}) }),
     onSuccess: () => Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f))),
   });
 
@@ -49,9 +51,16 @@ export default function TelaAula() {
 
   const media = mediaDasNotas(notas, total);
   const avancar = () => {
-    if (etapa + 1 < total) { setEtapa(etapa + 1); return; }
-    setEtapa(total);
-    if (token) enviar.mutate(media);
+    const seguinte = etapaSeguinte(etapa, total, refazendo);
+    setEtapa(seguinte);
+    if (seguinte === total && token) enviar.mutate(media);
+  };
+  const fracos = exerciciosFracos(notas, total);
+  const refazer = (quais: number[] | null) => {
+    enviar.reset();
+    setRefazendo(quais);
+    setNotas(quais ? notas.map((n, i) => (quais.includes(i) ? null : n)) : []);
+    setEtapa(quais?.[0] ?? 0);
   };
 
   return (
@@ -78,7 +87,7 @@ export default function TelaAula() {
           )}
 
           {etapa >= 0 && etapa < total && (
-            <CartaoExercicio comAjuda key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
+            <CartaoExercicio comAjuda key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} ultimo={etapaSeguinte(etapa, total, refazendo) === total} avaliado={notas[etapa] ?? null}
               nome={nomeNaAula} aoAvaliar={avaliou} aoAparelho={aoAparelho} aoAvancar={avancar} />
           )}
 
@@ -97,9 +106,10 @@ export default function TelaAula() {
               {enviar.isSuccess && media >= NOTA_PARA_CONCLUIR && <FirmarAula treino={aula.data.treino} />}
               {!token && <Texto suave>Entre com seu e-mail para guardar a nota e seguir a trilha de onde parou.</Texto>}
               {enviar.isError && <Texto suave>{`Não consegui guardar a nota agora: ${enviar.error.message}`}</Texto>}
+              {fracos.length > 0 && <Botao secundario={media >= NOTA_PARA_CONCLUIR} titulo={tituloDeRefazer(fracos)} onPress={() => refazer(fracos)} />}
               {media >= NOTA_PARA_CONCLUIR && proxima && mesmaTrilha
                 ? <Botao titulo="Próxima aula" onPress={() => router.replace(`/aula/${proxima}`)} />
-                : <Botao titulo="Fazer a aula de novo" onPress={() => { setNotas([]); setEtapa(0); }} />}
+                : <Botao secundario={fracos.length > 0} titulo="Fazer a aula de novo" onPress={() => refazer(null)} />}
               <ConviteProfessor aulaId={id} />
               <AvisarErro aulaId={id} />
               <Botao secundario titulo="Voltar para a Escola" onPress={() => router.replace('/escola')} />

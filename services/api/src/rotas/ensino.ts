@@ -96,7 +96,7 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     },
   }, async (req, res) => {
     if (!buscarAula(req.params.aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
-    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body.nota, req.body.avaliacoes);
+    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body);
   });
 
   logado.post('/aulas/:aulaId/aviso', {
