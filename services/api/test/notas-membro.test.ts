@@ -56,4 +56,36 @@ describe.skipIf(!temBanco)('notas da liderança sobre uma pessoa', () => {
     expect((await pedir(lider, 'GET', url)).json().itens).toEqual([]);
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/notas-membro/${n.json().id}`)).statusCode).toBe(404);
   });
+
+  it('planilha das pessoas: só liderança, sem e-mail, filtro por ministério', async () => {
+    const conta = (n: string) => logar(app, enviador, `pl-${n}-${rodada}@exemplo.com`);
+    const [lider, ana, bia] = [await conta('lider'), await conta('ana'), await conta('bia')];
+    await pedir(lider, 'PUT', '/eu/nome', { nome: 'Líder Planilha' });
+    await pedir(ana, 'PUT', '/eu/nome', { nome: '=Ana' });
+    await pedir(ana, 'PUT', '/eu/aniversario', { aniversario: '03-15' });
+    const igreja = (await pedir(lider, 'POST', '/igrejas', { nome: `Planilha ${rodada}` })).json().id;
+    const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
+    for (const t of [ana, bia]) await pedir(t, 'POST', '/convites/aceitar', { codigo });
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const idAna = (await pedir(ana, 'GET', '/eu')).json().usuario.id;
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Coral Jovem' })).json().id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [{ membroId: membros.find((m) => m.usuarioId === idAna)!.id, instrumentos: ['voz', 'violao'] }] });
+
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/membros/planilha`)).statusCode).toBe(403);
+    const r = await pedir(lider, 'GET', `/igrejas/${igreja}/membros/planilha`);
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-type']).toMatch(/text\/csv/);
+    const linhas = r.body.replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(linhas[0]).toBe('Nome;Papel;Ministérios;Instrumentos;Aniversário;Até quantas vezes por mês;Quer tocar pelo menos');
+    expect(linhas).toHaveLength(4);
+    const daAna = linhas.find((l) => l.startsWith("'=Ana"))!;
+    expect(daAna).toContain('Coral Jovem');
+    expect(daAna).toContain('Voz, Violão');
+    expect(daAna).toContain('15/03');
+    expect(r.body).not.toMatch(/@exemplo\.com/);
+    const doCoral = await pedir(lider, 'GET', `/igrejas/${igreja}/membros/planilha?ministerio=${min}`);
+    expect(doCoral.headers['content-disposition']).toContain('pessoas-coral-jovem.csv');
+    expect(doCoral.body.trim().split('\r\n')).toHaveLength(2);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/membros/planilha?ministerio=${randomUUID()}`)).statusCode).toBe(404);
+  });
 });

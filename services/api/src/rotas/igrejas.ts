@@ -6,7 +6,7 @@ import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { auditoria, convites, igrejas, membros, notasMembro, usuarios } from '../db/esquema/index.js';
+import { auditoria, convites, igrejas, membros, ministerioMembros, ministerios, notasMembro, usuarios } from '../db/esquema/index.js';
 import { notasDoMembro } from '../servicos/notas-membro.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
@@ -15,6 +15,7 @@ import { fichaDoMembro } from '../servicos/ficha.js';
 import { aoRemoverMembro } from '../servicos/ao-remover.js';
 import { dataPorExtenso } from '../servicos/avisos.js';
 import type { Push } from '../servicos/push.js';
+import { csvDasPessoas } from '../servicos/planilha.js';
 import { gerarCodigoConvite, paraSubdominio, sufixoAleatorio } from '../servicos/texto.js';
 
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -135,6 +136,47 @@ export const rotasIgrejas: FastifyPluginAsyncZod<{ push?: Push }> = async (app, 
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     return { itens: await comContexto(app.banco, ctx, (tx) => listarMembros(tx, ctx.igrejaId)) };
+  });
+
+  app.get('/igrejas/:igrejaId/membros/planilha', {
+    schema: {
+      summary: 'Pessoas da igreja em planilha CSV (liderança)',
+      description: 'Uma linha por pessoa: nome, papel, ministérios, instrumentos, aniversário (sem o de menores de idade) e limites por mês. Sem e-mail nem telefone. Com `ministerio`, só quem participa daquele ministério. CSV com ";" que o Excel em português abre com dois cliques.',
+      tags: ['igrejas'], operationId: 'pessoasPlanilha', security: seguranca,
+      params: ParamIgreja, querystring: z.object({ ministerio: z.uuid().optional() }),
+      response: { 200: z.string(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      let lista = await listarMembros(tx, ctx.igrejaId);
+      let nome = 'pessoas';
+      if (req.query.ministerio) {
+        const [mi] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.query.ministerio));
+        if (!mi) return null;
+        const dele = new Set((await tx.select({ id: ministerioMembros.membroId }).from(ministerioMembros)
+          .where(eq(ministerioMembros.ministerioId, req.query.ministerio))).map((l) => l.id));
+        lista = lista.filter((m) => dele.has(m.id));
+        nome = `pessoas-${paraSubdominio(mi.nome) || 'ministerio'}`;
+      }
+      const anivs = new Map((await tx.select({ id: usuarios.id, aniversario: usuarios.aniversario, menor: usuarios.eMenor }).from(usuarios)
+        .where(inArray(usuarios.id, lista.length ? lista.map((m) => m.usuarioId) : ['00000000-0000-0000-0000-000000000000'])))
+        .map((u) => [u.id, u.menor ? null : u.aniversario]));
+      // Instrumentos: os da pessoa somados aos que ela toca nos ministérios.
+      const noMinisterio = new Map<string, string[]>();
+      for (const l of await tx.select({ id: ministerioMembros.membroId, instrumentos: ministerioMembros.instrumentos }).from(ministerioMembros)) {
+        noMinisterio.set(l.id, [...(noMinisterio.get(l.id) ?? []), ...l.instrumentos]);
+      }
+      return { nome, csv: csvDasPessoas(lista.map((m) => ({
+        ...m, instrumentos: [...new Set([...m.instrumentos, ...(noMinisterio.get(m.id) ?? [])])] as typeof m.instrumentos,
+        aniversario: anivs.get(m.usuarioId) ?? null,
+      }))) };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff')
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${r.nome}.csv"`).send(r.csv);
   });
 
   /** Quantas pessoas da liderança sobram se este membro deixar de ser liderança (dentro da transação). */
