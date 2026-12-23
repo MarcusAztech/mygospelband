@@ -84,6 +84,8 @@ export const AtencaoDosMinisterios = z.object({
     sugestoesNaoLidas: z.number().int(),
     /** Equipamentos com defeito ou em conserto. */
     equipamentosComProblema: z.number().int(),
+    /** Pedidos de compra esperando decisão (só para quem lidera o ministério). */
+    comprasEsperando: z.number().int(),
   })),
 });
 export type AtencaoDosMinisterios = z.infer<typeof AtencaoDosMinisterios>;

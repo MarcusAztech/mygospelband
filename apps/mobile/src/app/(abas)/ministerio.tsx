@@ -161,6 +161,7 @@ export default function Ministerio() {
                   const avisos = [
                     a?.sugestoesNaoLidas ? `💡 ${a.sugestoesNaoLidas} ${a.sugestoesNaoLidas === 1 ? 'sugestão nova' : 'sugestões novas'}` : null,
                     a?.equipamentosComProblema ? `🔧 ${a.equipamentosComProblema} ${a.equipamentosComProblema === 1 ? 'equipamento com problema' : 'equipamentos com problema'}` : null,
+                    a?.comprasEsperando ? `🛒 ${a.comprasEsperando} ${a.comprasEsperando === 1 ? 'pedido de compra' : 'pedidos de compra'}` : null,
                   ].filter(Boolean);
                   return avisos.length > 0 && <Text style={estilos.atencao}>{avisos.join(' · ')}</Text>;
                 })()}

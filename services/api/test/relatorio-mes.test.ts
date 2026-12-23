@@ -46,6 +46,9 @@ describe.skipIf(!temBanco)('relatório do mês do ministério', () => {
     await pedir(ana, 'POST', `${base}/equipamentos/${eq.id}/defeito`, { nota: 'Chiando' });
     const passo = (await pedir(lider, 'POST', `${base}/passos`, { titulo: 'Conhecer o repertório' })).json();
     await pedir(ana, 'PUT', `${base}/passos/${passo.id}/feito`);
+    const cordas = (await pedir(ana, 'POST', `${base}/compras`, { item: 'Cordas', valorCentavos: 4590 })).json();
+    await pedir(lider, 'PATCH', `${base}/compras/${cordas.id}`, { estado: 'comprado' });
+    await pedir(ana, 'POST', `${base}/compras`, { item: 'Pilhas' });
 
     // Só a liderança; quem é de fora nem vê; mês do futuro não.
     expect((await pedir(ana, 'GET', `${base}/relatorio-mes`)).statusCode).toBe(403);
@@ -55,8 +58,11 @@ describe.skipIf(!temBanco)('relatório do mês do ministério', () => {
     const r = (await pedir(lider, 'GET', `${base}/relatorio-mes`)).json();
     expect(r).toMatchObject({
       ministerio: 'Louvor', entraram: [expect.any(String)], metasCumpridas: ['Aprender 2 músicas novas'], metasEmAndamento: 1,
-      equipamentosComProblema: 1, equipamentosAtrasados: 0, passosCompletos: 1, passosPessoas: 1,
+      equipamentosComProblema: 1, equipamentosAtrasados: 0, equipamentosRevisao: 0, passosCompletos: 1, passosPessoas: 1,
+      comprasNoMes: 1, comprasNoMesCentavos: 4590, comprasEsperando: 1,
     });
+    expect(r.frases).toContain('Compras: 1 item comprado (R$ 45,90).');
+    expect(r.frases).toContain('1 pedido de compra esperando a liderança.');
     expect(r.frases).toContain('Metas cumpridas: "Aprender 2 músicas novas" 🎉');
     expect(r.frases).toContain('Primeiros passos: 1 de 1 pessoa fez todos.');
     expect(r.frases).toContain('Equipamentos: 1 com problema.');

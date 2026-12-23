@@ -31,7 +31,7 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
   app.get('/igrejas/:igrejaId/ministerios-atencao', {
     schema: {
       summary: 'O que pede atenção em cada ministério',
-      description: 'Para a lista de ministérios: sugestões não lidas na caixinha (só nos que a pessoa lidera) e equipamentos com defeito ou em conserto (nos que ela vê). Só vêm os ministérios com algo.',
+      description: 'Para a lista de ministérios: sugestões não lidas na caixinha e pedidos de compra esperando (só nos que a pessoa lidera) e equipamentos com defeito ou em conserto (nos que ela vê). Só vêm os ministérios com algo.',
       tags: ['ministério'], operationId: 'atencaoDosMinisterios', security: seguranca,
       params: z.object({ igrejaId: z.uuid() }), response: { 200: AtencaoDosMinisterios, 401: Erro, 404: Erro },
     },

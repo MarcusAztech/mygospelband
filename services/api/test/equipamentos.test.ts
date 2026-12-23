@@ -89,13 +89,14 @@ describe.skipIf(!temBanco)('equipamentos do ministério', () => {
     // Atenção por ministério: com o cabo com defeito de novo, a Ana vê o equipamento; o Caio (de fora) não vê nada.
     await pedir(ana, 'POST', `${url}/${cabo.id}/defeito`, { nota: 'Chiando de novo' });
     expect((await pedir(ana, 'GET', `/igrejas/${igreja}/ministerios-atencao`)).json().itens)
-      .toEqual([{ ministerioId: min, sugestoesNaoLidas: 0, equipamentosComProblema: 1 }]);
+      .toEqual([{ ministerioId: min, sugestoesNaoLidas: 0, equipamentosComProblema: 1, comprasEsperando: 0 }]);
     expect((await pedir(caio, 'GET', `/igrejas/${igreja}/ministerios-atencao`)).json().itens).toEqual([]);
-    // A liderança vê também a sugestão não lida; a Ana não.
+    // A liderança vê também a sugestão não lida e o pedido de compra; a Ana não.
     await pedir(ana, 'POST', `/igrejas/${igreja}/ministerios/${min}/sugestoes`, { texto: 'Trocar o cabo de vez', anonima: true });
+    await pedir(ana, 'POST', `/igrejas/${igreja}/ministerios/${min}/compras`, { item: 'Cabo P10 novo' });
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios-atencao`)).json().itens)
-      .toEqual([{ ministerioId: min, sugestoesNaoLidas: 1, equipamentosComProblema: 1 }]);
-    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/ministerios-atencao`)).json().itens[0].sugestoesNaoLidas).toBe(0);
+      .toEqual([{ ministerioId: min, sugestoesNaoLidas: 1, equipamentosComProblema: 1, comprasEsperando: 1 }]);
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/ministerios-atencao`)).json().itens[0]).toMatchObject({ sugestoesNaoLidas: 0, comprasEsperando: 0 });
     expect((await pedir(ana, 'DELETE', `${url}/${cabo.id}`)).statusCode).toBe(404);
     expect((await pedir(lider, 'DELETE', `${url}/${cabo.id}`)).statusCode).toBe(204);
   });

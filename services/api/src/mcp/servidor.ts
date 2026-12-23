@@ -1305,7 +1305,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('ministerios_atencao_ver', {
     title: 'Ver o que pede atenção em cada ministério',
-    description: 'Por ministério: sugestões não lidas na caixinha (só nos que a pessoa lidera) e equipamentos com defeito ou em conserto (nos que ela vê). Só vêm os ministérios com algo. Só leitura.',
+    description: 'Por ministério: sugestões não lidas na caixinha e pedidos de compra esperando (só nos que a pessoa lidera) e equipamentos com defeito ou em conserto (nos que ela vê). Só vêm os ministérios com algo. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {

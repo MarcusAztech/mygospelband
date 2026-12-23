@@ -21,7 +21,7 @@ function limites(mes: string): [string, string] {
 
 /**
  * Relatório do mês para a liderança. Null se o ministério não existe (ou a pessoa não o vê);
- * 'fora' se o mês é do futuro ou de mais de 12 meses atrás. Equipamentos e primeiros passos mostram como estão agora.
+ * 'fora' se o mês é do futuro ou de mais de 12 meses atrás. Equipamentos, pedidos de compra esperando e primeiros passos mostram como estão agora.
  */
 export async function relatorioDoMes(tx: Transacao, ministerioId: string, mes: string, agora = new Date()): Promise<RelatorioMesMinisterio | null | 'fora'> {
   const n = mesesAte(mes, agora);
@@ -30,7 +30,8 @@ export async function relatorioDoMes(tx: Transacao, ministerioId: string, mes: s
   if (!ind) return null;
   const escala = ind.meses.find((m) => m.mes === mes)!;
   const [ini, fim] = limites(mes);
-  const { rows: [base] } = await tx.execute<{ nome: string; chegadas: number; entraram: string[]; cumpridas: string[]; andamento: number }>(sql`
+  const { rows: [base] } = await tx.execute<{ nome: string; chegadas: number; entraram: string[]; cumpridas: string[]; andamento: number;
+    compras: number; compras_centavos: number; esperando: number }>(sql`
     SELECT mi.nome,
       (SELECT count(*)::int FROM escalas e JOIN cultos c ON c.id = e.culto_id
         WHERE c.ministerio_id = mi.id AND c.data >= ${ini}::timestamptz AND c.data < ${fim}::timestamptz AND e.chegou_em IS NOT NULL) AS chegadas,
@@ -39,7 +40,12 @@ export async function relatorioDoMes(tx: Transacao, ministerioId: string, mes: s
         WHERE mm.ministerio_id = mi.id AND mm.criado_em >= ${ini}::timestamptz AND mm.criado_em < ${fim}::timestamptz), '{}') AS entraram,
       coalesce((SELECT array_agg(mt.titulo ORDER BY mt.concluida_em) FROM ministerio_metas mt
         WHERE mt.ministerio_id = mi.id AND mt.concluida_em >= ${ini}::timestamptz AND mt.concluida_em < ${fim}::timestamptz), '{}') AS cumpridas,
-      (SELECT count(*)::int FROM ministerio_metas mt WHERE mt.ministerio_id = mi.id AND mt.concluida_em IS NULL) AS andamento
+      (SELECT count(*)::int FROM ministerio_metas mt WHERE mt.ministerio_id = mi.id AND mt.concluida_em IS NULL) AS andamento,
+      (SELECT count(*)::int FROM ministerio_compras cp WHERE cp.ministerio_id = mi.id AND cp.estado = 'comprado'
+        AND to_char(cp.comprado_em, 'YYYY-MM') = ${mes}) AS compras,
+      (SELECT coalesce(sum(cp.valor_centavos), 0)::int FROM ministerio_compras cp WHERE cp.ministerio_id = mi.id AND cp.estado = 'comprado'
+        AND to_char(cp.comprado_em, 'YYYY-MM') = ${mes}) AS compras_centavos,
+      (SELECT count(*)::int FROM ministerio_compras cp WHERE cp.ministerio_id = mi.id AND cp.estado = 'pedido') AS esperando
     FROM ministerios mi WHERE mi.id = ${ministerioId}`);
   if (!base) return null;
   const eq = await listarEquipamentos(tx, ministerioId);
@@ -48,7 +54,8 @@ export async function relatorioDoMes(tx: Transacao, ministerioId: string, mes: s
   const r = {
     ministerioId, ministerio: base.nome, mes, escala, chegadas: base.chegadas, entraram: base.entraram,
     metasCumpridas: base.cumpridas, metasEmAndamento: base.andamento,
-    equipamentosComProblema: eq?.comProblema ?? 0, equipamentosAtrasados: eq?.atrasados ?? 0,
+    equipamentosComProblema: eq?.comProblema ?? 0, equipamentosAtrasados: eq?.atrasados ?? 0, equipamentosRevisao: eq?.revisaoVencida ?? 0,
+    comprasNoMes: base.compras, comprasNoMesCentavos: base.compras_centavos, comprasEsperando: base.esperando,
     passosCompletos: temPassos ? passos.itens.filter((p) => p.feitos >= passos.total).length : null,
     passosPessoas: temPassos ? passos.itens.length : null,
   };
