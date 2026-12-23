@@ -6,7 +6,7 @@ const nomes = (lista: { cartao: string }[]) => lista.map((f) => f.cartao);
 describe('ferramentasDoCartao', () => {
   it('quem toca bateria vê primeiro as gerais e as dela; o resto fica para abrir', () => {
     const { minhas, outras } = ferramentasDoCartao(['bateria']);
-    expect(nomes(minhas)).toEqual(['Afinador, metrônomo e fundo', 'Tocar os seus acordes com a banda', 'Exercícios de mão', 'Viradas da bateria']);
+    expect(nomes(minhas)).toEqual(['Afinador, metrônomo e fundo', 'Tocar os seus acordes com a banda', 'Exercícios de mão', 'Viradas da bateria', 'A bateria da música inteira']);
     expect(nomes(outras)).toContain('Ver a minha voz');
     expect(nomes(outras)).not.toContain('Viradas da bateria');
   });

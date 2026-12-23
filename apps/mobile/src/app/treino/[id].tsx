@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, NOTA_FIRME, NOTA_PARA_CONCLUIR, type RegistrarTreino } from '@mgb/contratos';
+import { compassoDaBatida, InstrumentoEnsino, NOTA_FIRME, NOTA_PARA_CONCLUIR, type RegistrarTreino } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { escreverPartes, partesDaMusica } from '@/lib/ensino/bateria-na-musica';
 import { AcordesDaMusica } from '@/lib/ensino/cartao-acordes-da-musica';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { batidasDaMusica, trocasDaBatida } from '@/lib/ensino/batidas';
@@ -85,6 +86,7 @@ export default function TelaTreino() {
   const proxima = repeticao && (passada.current?.completa === false ? repeticao.velocidade : proximaVelocidade(repeticao.velocidade, media));
   const parteFraca = (t && evolucao(feitos.data?.itens ?? [], t.instrumento, true)?.parteFraca) ?? null;
   const batidas = t && batidasDaMusica(t);
+  const daBateria = musica && t?.instrumento === 'bateria' ? partesDaMusica(musica) : [];
   const passarInteira = t?.musicaInteira && <Botao secundario titulo="Passar a música inteira" onPress={() => comecar(true)} />;
   /** Só vai para o histórico o que foi até o fim: meia música não se compara com a música toda. */
   const parouNoMeio = inteira && passada.current?.completa === false;
@@ -140,6 +142,7 @@ export default function TelaTreino() {
           {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
           {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId } })} />}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
+          {daBateria.length > 1 && <Botao secundario titulo="Ver a bateria de cada parte" onPress={() => router.push({ pathname: '/bateria-na-musica', params: { partes: escreverPartes(daBateria), bpm: String(musica!.bpm), compasso: compassoDaBatida(musica!.compasso)! } })} />}
           {musica && <AcordesDaMusica musica={musica} instrumento={t.instrumento} />}
           <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica="Um ou dois minutos cada, com o que ela pede." />
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}

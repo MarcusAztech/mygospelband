@@ -14,7 +14,7 @@ export interface Virada {
 
 const LETRAS: Record<string, PecaBateria> = { B: 'bumbo', C: 'caixa', H: 'chimbal', P: 'prato' };
 /** Um item por passo, com as peças que soam juntas; "." não toca. */
-const ler = (desenho: string, porTempo: number, de = 0) =>
+export const lerDesenho = (desenho: string, porTempo: number, de = 0) =>
   desenho.split(' ').flatMap((passo, i) => (passo === '.' ? [] : [...passo].map((l) => ({ tempo: de + i / porTempo, peca: LETRAS[l]! }))));
 
 const POR_TEMPO: Record<CompassoBatida, number> = { '4/4': 2, '3/4': 2, '6/8': 3 };
@@ -22,7 +22,7 @@ const LEVADA: Record<CompassoBatida, string> = { '4/4': 'HB H HC H HB H HC H', '
 const COMPASSOS = 4;
 
 const virada = (compasso: CompassoBatida, tamanho: TamanhoDaVirada, id: string, nome: string, quando: string, [bpmDe, bpmAte]: [number, number], de: number, desenho: string, porTempo = POR_TEMPO[compasso]): Virada =>
-  ({ id, nome, quando, compasso, tamanho, bpmDe, bpmAte, de, golpes: ler(desenho, porTempo, de) });
+  ({ id, nome, quando, compasso, tamanho, bpmDe, bpmAte, de, golpes: lerDesenho(desenho, porTempo, de) });
 
 /** Semicolcheia só até 80 por minuto, como nas aulas. Virada nova entra no fim do seu tamanho, da mais simples para a mais cheia. */
 export const VIRADAS: Virada[] = [
@@ -57,7 +57,7 @@ const FOLGA = 0.01;
 /** Três compassos de levada, o primeiro com o prato da volta, e a virada no quarto: o desenho que a biblioteca de batidas também usa. */
 export function batidaDaVirada({ id, nome, quando, compasso, bpmDe, bpmAte, de, golpes }: Virada): Batida {
   const tempos = TEMPOS_DO_COMPASSO[compasso];
-  const levada = ler(LEVADA[compasso], POR_TEMPO[compasso]);
+  const levada = lerDesenho(LEVADA[compasso], POR_TEMPO[compasso]);
   const volta = levada.map((g) => (g.tempo === 0 && g.peca === 'chimbal' ? { ...g, peca: 'prato' as const } : g));
   const fim = [...levada.filter((g) => g.tempo < de - FOLGA), ...golpes];
   return {
