@@ -35,4 +35,12 @@ describe('desenhoDoCanto', () => {
     expect(new Set(tracos[0]!.map((p) => p.y)).size).toBe(1);
     for (const p of tracos.flat()) { expect(p.y).toBeGreaterThanOrEqual(0); expect(p.y).toBeLessThanOrEqual(100); }
   });
+
+  it('longe demais da nota, a volta da oitava não vira um risco de cima a baixo', () => {
+    // 5,8 semitons acima e 6,2 acima: a segunda é lida como 5,8 abaixo.
+    const vaivem = leituras(1, 3, 580).map((l, i) => (Math.floor(i / 20) % 2 ? { ...l, cents: -580 } : l));
+    const { tracos } = desenhoDoCanto([60, 64], janelas, [vaivem, []], 50, quadro);
+    expect(tracos.length).toBeGreaterThan(1);
+    for (const t of tracos) expect(new Set(t.map((p) => p.y)).size).toBe(1);
+  });
 });

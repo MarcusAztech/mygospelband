@@ -1,5 +1,7 @@
 import type { PassoDoAquecimento } from '@mgb/contratos';
-import { centsDaNota } from './avaliacao';
+import { centsDaNota, nomeNaAula, nomeNota } from './avaliacao';
+import type { Roteiro } from './canto';
+import type { LeituraDoCanto } from './desenho-do-canto';
 
 /** Regras do aquecimento da voz no app, sem som nem tela. Os tempos são em segundos desde o começo. */
 
@@ -21,20 +23,38 @@ export function roteiroDoPasso({ desenho, segundosPorNota: dura, bases }: Pick<P
   };
 }
 
+interface Leitura { t: number; hz: number }
+
 /** Aquecendo, a afinação é um guia: vale chegar perto da nota. */
-const PERTO_CENTS = 60;
+export const PERTO_CENTS = 60;
 /** Quem repete de ouvido entra um pouco antes ou depois. */
 const FOLGA_DE_TEMPO = 0.35;
 /** Leituras perto da nota para ela valer, cerca de 60 ms. */
 const LEITURAS = 3;
 
 /** Quantas notas a pessoa alcançou, em qualquer oitava. */
-export function notasCertas(vezes: VezDeCantar[], leituras: { t: number; hz: number }[]): number {
+export function notasCertas(vezes: VezDeCantar[], leituras: Leitura[]): number {
   return vezes.reduce((soma, { de, dura, notas }) => soma + notas.filter((nota, i) => {
     const inicio = de + (i - FOLGA_DE_TEMPO) * dura, ate = de + (i + 1 + FOLGA_DE_TEMPO) * dura;
     return leituras.filter((l) => l.t >= inicio && l.t < ate && Math.abs(centsDaNota(l.hz, nota)) <= PERTO_CENTS).length >= LEITURAS;
   }).length, 0);
 }
+
+export interface VoltaCantada { notas: number[]; /** Se alguma nota ficou fora do lugar. */ escapou: boolean; voz: { janelas: Roteiro['janelas']; leituras: LeituraDoCanto[][] } }
+
+/** Um exercício tem notas demais para um desenho só: fica a vez com mais notas fora ou, com todas no lugar, a mais aguda. Nulo no silêncio. */
+export function voltaParaMostrar(vezes: VezDeCantar[], leituras: Leitura[]): VoltaCantada | null {
+  const voltas = vezes.map((vez) => {
+    const janelas = vez.notas.map((_, indice) => ({ indice, de: vez.de + indice * vez.dura, ate: vez.de + (indice + 1) * vez.dura }));
+    const daNota = janelas.map(({ indice, de, ate }) => leituras.filter((l) => l.t >= de && l.t < ate).map((l) => ({ t: l.t, cents: centsDaNota(l.hz, vez.notas[indice]!) })));
+    return { notas: vez.notas, fora: vez.notas.length - notasCertas([vez], leituras), voz: { janelas, leituras: daNota } };
+  }).filter((v) => v.voz.leituras.some((l) => l.length));
+  const [escolhida] = voltas.sort((a, b) => b.fora - a.fora || b.notas[0]! - a.notas[0]!);
+  return escolhida ? { notas: escolhida.notas, escapou: escolhida.fora > 0, voz: escolhida.voz } : null;
+}
+
+/** Se a primeira nota se escreve com bemol, as outras também; senão, vão com sustenido. */
+export const nomesDaVolta = (notas: number[]) => notas.map(nomeNota(notas[0]!).endsWith('♭') ? nomeNota : nomeNaAula);
 
 export interface PassoFeito { certas: number; total: number; ouviu: boolean }
 

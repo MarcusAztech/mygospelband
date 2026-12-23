@@ -6,13 +6,14 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
-import { comentarPasso, notaDoAquecimento, notasCertas, type PassoFeito, roteiroDoPasso } from '@/lib/ensino/aquecer';
+import { comentarPasso, nomesDaVolta, notaDoAquecimento, notasCertas, type PassoFeito, PERTO_CENTS, roteiroDoPasso, type VoltaCantada, voltaParaMostrar } from '@/lib/ensino/aquecer';
 import { nomeComOitava } from '@/lib/ensino/extensao';
 import { useMicrofone } from '@/lib/ensino/microfone';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarSons } from '@/lib/ensino/som';
 import { escolherVozAguda, vozAguda } from '@/lib/ensino/voz';
+import { VozNaAula } from '@/lib/ensino/voz-na-aula';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -114,6 +115,7 @@ function Passo({ passo, mic, titulo, ultimo, aoSeguir }: {
 }) {
   const [agora, setAgora] = useState<Agora | null>(null);
   const [feito, setFeito] = useState<PassoFeito | null>(null);
+  const [volta, setVolta] = useState<VoltaCantada | null>(null);
   const [comMic, setComMic] = useState(true);
   const [semSom, setSemSom] = useState(false);
   const cancelar = useRef<(() => void)[]>([]);
@@ -144,7 +146,9 @@ function Passo({ passo, mic, titulo, ultimo, aoSeguir }: {
         // Só vale o que soou na vez da pessoa: antes disso, o microfone ouve o próprio app.
         const dela = leituras.filter((l) => roteiro.vezes.some((v) => l.t >= v.de && l.t < v.de + v.notas.length * v.dura));
         const total = roteiro.vezes.reduce((s, v) => s + v.notas.length, 0);
-        setFeito({ certas: notasCertas(roteiro.vezes, leituras), total, ouviu: comMicrofone && dela.length >= total });
+        const ouviu = comMicrofone && dela.length >= total;
+        setFeito({ certas: notasCertas(roteiro.vezes, leituras), total, ouviu });
+        setVolta(ouviu ? voltaParaMostrar(roteiro.vezes, leituras) : null);
       }),
     ];
   };
@@ -172,6 +176,12 @@ function Passo({ passo, mic, titulo, ultimo, aoSeguir }: {
       {!!mic.erro && <Aviso>{mic.erro}</Aviso>}
       {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para aquecer.</Aviso>}
       {feito && <View accessibilityLiveRegion="polite"><TicoDiz humor="sorrindo">{comMic ? comentarPasso(feito) : 'Feito. Se a voz ainda estiver pesada, repita.'}</TicoDiz></View>}
+      {feito && volta && (
+        <>
+          <Texto forte>{volta.escapou ? `Onde mais escapou, a partir do ${nomeComOitava(volta.notas[0]!)}` : `A mais aguda, a partir do ${nomeComOitava(volta.notas[0]!)}`}</Texto>
+          <VozNaAula notas={volta.notas} nomes={nomesDaVolta(volta.notas)} voz={volta.voz} tolerancia={PERTO_CENTS} />
+        </>
+      )}
       {feito && <Botao titulo={seguinte} onPress={() => aoSeguir(feito)} />}
       <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Repetir este' : 'Começar'} onPress={() => comecar(feito ? comMic : true)} />
       {!feito && <Botao secundario titulo="Fazer sem o microfone" onPress={() => comecar(false)} />}
