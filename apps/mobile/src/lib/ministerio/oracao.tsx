@@ -72,7 +72,7 @@ export function OracaoDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId
           </Pressable>
           <Texto suave>
             {soLideranca ? 'Quem vai ver: você e a liderança.' : 'Quem vai ver: as pessoas deste ministério e a liderança.'}
-            {' Não conte a saúde de outra pessoa sem ela saber. Você pode apagar quando quiser, e o pedido sai da lista depois de 30 dias.'}
+            {' Não conte a saúde de outra pessoa sem ela saber. Você pode apagar quando quiser, e o pedido é apagado sozinho depois de 30 dias.'}
           </Texto>
           {pedirM.isError && <Texto>{pedirM.error.message}</Texto>}
           <View style={{ flexDirection: 'row', gap: espaco.p }}>

@@ -19,7 +19,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <ul>
 <li><b>Sua conta:</b> nome, e-mail, o que você toca e, se você quiser, dia e mês do aniversário, avatar e extensão da voz.</li>
 <li><b>Sua vida no ministério:</b> igrejas, escalas, respostas, presença, dias em que não pode tocar, recados (quando você abriu cada um, o que a liderança vê para saber se o recado chegou, e as reações que você deixa neles, que quem lê o mural vê), conversas (com as reações que você deixa nas mensagens e os votos nas enquetes, que quem lê a conversa vê, e as mensagens que você guarda para achar depois, que só você vê), sugestões que você manda à liderança do ministério (com seu nome, ou anônimas, quando o nome não fica guardado em lugar nenhum) e tarefas.</li>
-<li><b>Pedidos de oração:</b> só se você escrever um. Podem falar de saúde e de fé, então guardamos só para mostrar a quem é do ministério (ou só à liderança, se você escolher), junto com quem marcou que orou. Não vão em aviso do celular nem em e-mail, saem da lista depois de 30 dias, e você pode apagar quando quiser. Somem com a sua conta.</li>
+<li><b>Pedidos de oração:</b> só se você escrever um. Podem falar de saúde e de fé, então guardamos só para mostrar a quem é do ministério (ou só à liderança, se você escolher), junto com quem marcou que orou. Não vão em aviso do celular nem em e-mail, são apagados sozinhos depois de 30 dias, e você ou a liderança podem apagar antes. Somem com a sua conta.</li>
 <li><b>Seu estudo:</b> aulas, notas, treinos, metas e anotações.</li>
 <li><b>O que a igreja coloca:</b> músicas, letras, cifras, partituras, imagens do telão e o nome e contato de músicos convidados de fora.</li>
 <li><b>Assinatura da igreja:</b> plano, valor, situação e data da próxima cobrança. Os dados do cartão são digitados na página do Stripe e não passam por nós.</li>
@@ -47,7 +47,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <h2>Crianças e adolescentes</h2>
 <p>Quem tem menos de 16 anos só usa o professor de IA com a autorização de um responsável, que pode retirar a autorização quando quiser.</p>
 <h2>Por quanto tempo</h2>
-<p>Enquanto a conta existir. Ao excluir a conta, apagamos na hora o cadastro, o progresso, as escalas e as sessões. O que você fez pela igreja, como cadastrar uma música ou escrever um recado ou uma mensagem, continua com ela, sem o seu nome no registro. Cópias de segurança antigas podem guardar esses dados por mais algum tempo.</p>
+<p>Enquanto a conta existir, menos os pedidos de oração, que ficam 30 dias. Ao excluir a conta, apagamos na hora o cadastro, o progresso, as escalas e as sessões. O que você fez pela igreja, como cadastrar uma música ou escrever um recado ou uma mensagem, continua com ela, sem o seu nome no registro. Cópias de segurança antigas podem guardar esses dados por mais algum tempo.</p>
 <h2>Seus direitos</h2>
 <p>Pela Lei Geral de Proteção de Dados, você pode ver, corrigir, levar e apagar seus dados, e retirar um consentimento. Para corrigir, use o Perfil. Para apagar tudo, use <a href="/excluir-conta">excluir minha conta</a>. Para o resto, ${contato}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
 <p><a href="/termos">Termos de uso</a></p>`;

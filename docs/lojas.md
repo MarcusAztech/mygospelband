@@ -86,7 +86,7 @@ Depois de conferir o som num celular, acrescente as aulas, o afinador e o metrô
 
 ## Respostas dos formulários
 
-**Dados coletados (Apple e Google).** Ligados à pessoa, só para o app funcionar, sem rastreamento e sem anúncio: nome, e-mail, conteúdo criado (músicas, letras, recados, mensagens, perguntas ao professor de IA), uso do app (aulas e treinos), identificador da conta. Nascimento só para o professor de IA. Contato de convidados e do responsável. Não coletamos localização, agenda de contatos, áudio nem foto. Transmissão criptografada: sim. A pessoa pode pedir a exclusão: sim.
+**Dados coletados (Apple e Google).** Ligados à pessoa, só para o app funcionar, sem rastreamento e sem anúncio: nome, e-mail, conteúdo criado (músicas, letras, recados, mensagens, perguntas ao professor de IA, pedidos de oração), uso do app (aulas e treinos), identificador da conta. Nascimento só para o professor de IA. Contato de convidados e do responsável. **Dado sensível:** o pedido de oração, opcional, pode falar de saúde e de fé. Na Apple, marque *Sensitive Info*; no Google, *Crenças políticas ou religiosas* e *Informações de saúde*, as duas como opcionais. É um app de igreja, então participar já indica religião: confirmar com o advogado. Não coletamos localização, agenda de contatos, áudio nem foto. Transmissão criptografada: sim. A pessoa pode pedir a exclusão: sim.
 
 **Compartilhamento:** a pergunta ao professor de IA vai para a Anthropic, se ele estiver ligado.
 

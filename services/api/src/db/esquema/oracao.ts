@@ -5,7 +5,7 @@ import { usuarios } from './identidade.js';
 
 /**
  * Pedidos de oração do ministério. Quem é do ministério vê; "só a liderança" fica entre quem pediu e a liderança.
- * Some junto com a conta de quem pediu. RLS na migração 0095.
+ * Some junto com a conta de quem pediu e é apagado depois de 30 dias (apagarOracoesAntigas). RLS na migração 0095.
  */
 export const pedidosOracao = pgTable('pedidos_oracao', {
   id: id(),
@@ -21,6 +21,7 @@ export const pedidosOracao = pgTable('pedidos_oracao', {
   index('pedidos_oracao_igreja_id_idx').on(t.igrejaId),
   index('pedidos_oracao_ministerio_id_idx').on(t.ministerioId),
   index('pedidos_oracao_autor_id_idx').on(t.autorId),
+  index('pedidos_oracao_criado_em_idx').on(t.criadoEm),
 ]);
 
 /** "Orei": quem orou por cada pedido. */
