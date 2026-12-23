@@ -7,10 +7,12 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CartaoPergunta } from '@/lib/ensino/cartao-pergunta';
+import { useDicionario } from '@/lib/ensino/explicacao-do-termo';
 import { NIVEIS_PALAVRAS, palavrasQueEscaparam } from '@/lib/ensino/palavras';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { notaDaRodada } from '@/lib/ensino/treino-ouvido';
+import { VerExemplo } from '@/lib/ensino/ver-exemplo';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -63,8 +65,10 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
     setEtapa(etapa + 1);
   };
 
+  const dicionario = useDicionario();
   const p = perguntas[etapa];
   if (p) {
+    const exemplo = dicionario.data?.itens.find((t) => t.id === p.termoId)?.som;
     return (
       <>
         <BarraProgresso etapa={etapa} total={perguntas.length} />
@@ -76,7 +80,7 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
           </View>
         )}
         <CartaoPergunta key={etapa} p={{ ...p, pergunta: p.texto, contexto: 'Que palavra é esta?' }}
-          etapa={etapa} total={perguntas.length} resposta={respostas[etapa] ?? null} aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
+          etapa={etapa} total={perguntas.length} depois={exemplo && <VerExemplo exemplo={exemplo} />} resposta={respostas[etapa] ?? null} aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
       </>
     );
   }
@@ -88,7 +92,7 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
       </Cartao>
       {escaparam.length > 0 && (
         <Cartao titulo="Para ver de novo">
-          <Texto suave>Toque na palavra para abrir no dicionário. Algumas têm um exemplo para ouvir.</Texto>
+          <Texto suave>Toque na palavra para abrir no dicionário. Algumas têm um exemplo para ver e ouvir.</Texto>
           <Fila>{escaparam.map((e) => <Acao key={e.id} titulo={e.nome} aoTocar={() => router.push(`/dicionario?termo=${e.id}`)} />)}</Fila>
         </Cartao>
       )}
