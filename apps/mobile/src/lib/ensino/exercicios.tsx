@@ -16,6 +16,7 @@ import { fraseDosDedos } from './dedos-do-acorde';
 import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { FIRMAR, roteiroCanto, type Roteiro } from './canto';
+import type { LeituraDoCanto } from './desenho-do-canto';
 import { useMicrofone } from './microfone';
 import { mapaDaSequencia, mapaDeCanto, mapaDeRitmo } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
@@ -23,6 +24,7 @@ import { useMidi } from './midi';
 import { luzesDosAcordes } from './modulo';
 import { audio, clique, tocarNota } from './som';
 import { escolherVozAguda, vozAguda } from './voz';
+import { type VozCantada, VozNaAula } from './voz-na-aula';
 import { Tecladinho } from './tecladinho';
 
 type AoTerminar = (nota: number) => void;
@@ -177,7 +179,8 @@ export function ExercicioCanto({ ex, outras, pelosNumeros, alturaReal = false, a
   const [indice, setIndice] = useState(0);
   const [aguda, setAguda] = useState(vozAguda);
   const [resultado, setResultado] = useState<ReturnType<typeof avaliarCanto> | null>(null);
-  const amostras = useRef<number[][]>([]);
+  const [voz, setVoz] = useState<VozCantada | null>(null);
+  const amostras = useRef<LeituraDoCanto[][]>([]);
   const rodada = useRef<{ inicio: number; roteiro: Roteiro } | null>(null);
   const cancelar = useRef<(() => void)[]>([]);
 
@@ -186,7 +189,7 @@ export function ExercicioCanto({ ex, outras, pelosNumeros, alturaReal = false, a
       if (f === null || !rodada.current) return;
       const t = (performance.now() - rodada.current.inicio) / 1000;
       const janela = rodada.current.roteiro.janelas.find((j) => t >= j.de && t < j.ate);
-      if (janela) amostras.current[janela.indice]!.push(centsDaNota(f, ex.notas[janela.indice]!));
+      if (janela) amostras.current[janela.indice]!.push({ t, cents: centsDaNota(f, ex.notas[janela.indice]!) });
     });
     return () => mic.ouvir(null);
   }, [mic.ouvir, ex]);
@@ -215,8 +218,9 @@ export function ExercicioCanto({ ex, outras, pelosNumeros, alturaReal = false, a
       }),
       em(roteiro.fim, () => {
         rodada.current = null;
-        const r = avaliarCanto(amostras.current, ex.toleranciaCents, ex.melodia?.map((m, i) => (m - ex.notas[i]!) * 100));
+        const r = avaliarCanto(amostras.current.map((a) => a.map((l) => l.cents)), ex.toleranciaCents, ex.melodia?.map((m, i) => (m - ex.notas[i]!) * 100));
         setResultado(r);
+        setVoz({ janelas: roteiro.janelas, leituras: amostras.current });
         setFase('fim');
         aoErrar?.(mapaDeCanto(ex.notas, r)[0]!.pontos.map((p) => p.estado !== 'certo'));
         aoTerminar(r.nota);
@@ -249,6 +253,7 @@ export function ExercicioCanto({ ex, outras, pelosNumeros, alturaReal = false, a
       {(ex.melodia || outras) && parado && <Texto>{`Use fone de ouvido: sem ele, o microfone escuta ${outras ? 'as outras vozes' : 'a melodia'} junto com você.`}</Texto>}
       {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
       {resultado && <TicoDiz humor={resultado.nota >= 70 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && voz && <VozNaAula notas={ex.notas} nomes={pelosNumeros ? pelosNumeros.numeros.map(String) : ex.notas.map(nomeNota)} voz={voz} tolerancia={ex.toleranciaCents} />}
       {resultado && <MapaDeErros grupos={mapaDeCanto(ex.notas, resultado, pelosNumeros?.numeros)} />}
       {parado && (
         <>
