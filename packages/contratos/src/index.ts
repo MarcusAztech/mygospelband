@@ -806,6 +806,7 @@ export * from './sugestoes-ministerio.js';
 export * from './oracao.js';
 export * from './metas-ministerio.js';
 export * from './passos-ministerio.js';
+export * from './relatorio-mes.js';
 export * from './equipamentos.js';
 
 /** Liga ou desliga os avisos da escala por e-mail (escalado e lembrete da véspera). */
