@@ -33,11 +33,17 @@ A foto fica em `palco.jpg`, na pasta de configuração deste computador, e não 
 
 ## Testar sem nenhuma luz
 
-`simular` abre um palco de mentira neste computador. Em outra janela, rode `controlador 127.0.0.1:4720` e depois `iniciar`: o que acenderia na igreja acende na página do simulado.
+`simular` abre um palco de mentira neste computador. Em outra janela, rode `controlador 127.0.0.1:4720` e depois `iniciar`: o que acenderia na igreja acende na página do simulado. São 8 refletores e 2 movings; `simular fita` acrescenta uma fita no chão.
 
 ## Controlador do MyGospelBand
 
 Ainda não existe a placa, só o simulado. Ela conta que luzes tem em `GET /mgb/luz` e recebe a luz por Art-Net, então ninguém digita canal. O formato está no [ADR 0006](../../docs/adr/0006-controlador-de-luz-por-art-net.md) e em `src/controlador.ts`.
+
+## Moving head
+
+No cadastro, `p` é o giro, `t` a inclinação, `P` e `T` o ajuste fino de cada um. Um número entre colchetes deixa o canal sempre nesse valor, para o que o aparelho precisa para acender, como o obturador aberto: `refletor 192.168.0.60 20 pPtT[255]drgb--`. Veja o valor no manual e nunca use um que ligue o estrobo. Sem vermelho, verde e azul, o moving acende só em branco: o disco de cores muda de modelo para modelo e ainda não é usado.
+
+Na página da foto, toque em "Mirar" e guarde dois pontos, um no palco e um no alto. Nas partes com movimento, ele anda devagar entre os dois, e em nenhum outro lugar. Nas outras, fica no palco. Sem pontos guardados, fica parado no meio do curso.
 
 ## Holyrics
 

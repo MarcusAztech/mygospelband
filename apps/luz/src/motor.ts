@@ -1,7 +1,16 @@
 import { ANEIS, aneisNoPalco, blocosDaParte, cenaDaParte, coresNoPalco, LUZ_GERAL, msDaParte, msDoPulso, ondeEsta, type Andamento, type CenaLuz, type Culto, type ItemRepertorio, type ParteMapa, type PontoPalco } from '@mgb/contratos';
 
 /** O que cada ponto de um aparelho mostra: cor (#RRGGBB) e anel, o passo em que ele entra quando a luz respira. */
-export interface Quadro { cores: string[]; aneis: number[]; intensidade: number }
+export interface Quadro {
+  cores: string[]; aneis: number[]; intensidade: number;
+  /** Com ele, o moving anda entre os dois pontos guardados; é o tempo de ida, em ms. Sem ele, fica parado no palco. */
+  varrer?: number | undefined;
+}
+
+/** Para onde o moving aponta: fração do giro (pan) e da inclinação (tilt). */
+export interface Mira { pan: number; tilt: number }
+/** `palco` ilumina quem está ministrando; `alto` é o ponto do efeito, por cima das pessoas. */
+export interface Miras { palco?: Mira | undefined; alto?: Mira | undefined }
 
 /** O que o motor precisa de um aparelho: fita WLED, refletor DMX e o controlador nosso entram pela mesma porta. */
 export interface Aparelho {
@@ -10,6 +19,9 @@ export interface Aparelho {
   aplicar(quadro: Quadro, ms: number): void;
   /** Muda só o brilho, do aparelho todo ou apenas dos pontos de um anel. */
   brilhar(porcento: number, ms: number, anel?: number): void;
+  /** Só em aparelho com moving: os pontos guardados de cada um e o jeito de apontar na hora. */
+  miras?: Miras[];
+  mirar?(ponto: number, mira: Mira): void;
 }
 
 /** Sem mapa cadastrado, a música inteira usa a luz de um verso. */
@@ -20,6 +32,8 @@ const mapaDe = (m: ItemRepertorio) => (m.versao?.mapa.length ? m.versao.mapa : S
 const ACERTO_MS = 1500;
 /** Se a pessoa largar o celular no meio da marcação, o palco volta sozinho para a luz do culto. */
 const IDENTIFICAR_MS = 120_000;
+/** O moving nunca cruza o palco em menos tempo que isto. */
+const VARRER_MS = 4000;
 /** Atraso que só acontece se o computador dormiu ou travou. */
 const TRAVOU_MS = 1000;
 
@@ -221,14 +235,16 @@ export class Motor {
     const pontos = this.aparelhos.flatMap((a) => a.pontos);
     const cores = coresNoPalco(cena, pontos);
     const aneis = aneisNoPalco(pontos);
+    const pulso = msDoPulso(this.culto?.repertorio[this.musica]?.versao?.bpm ?? null);
+    const andando = cena.movimento !== 'parado' && cena.intensidade > 0;
+    const varrer = andando ? Math.max(VARRER_MS, pulso * 8) : undefined;
     let de = 0;
     for (const a of this.aparelhos) {
       const ate = de + a.pontos.length;
-      a.aplicar({ cores: cores.slice(de, ate), aneis: aneis.slice(de, ate), intensidade: cena.intensidade }, troca);
+      a.aplicar({ cores: cores.slice(de, ate), aneis: aneis.slice(de, ate), intensidade: cena.intensidade, varrer }, troca);
       de = ate;
     }
-    if (cena.movimento === 'parado' || cena.intensidade === 0) return;
-    const pulso = msDoPulso(this.culto?.repertorio[this.musica]?.versao?.bpm ?? null);
+    if (!andando) return;
     const comeco = this.noTempo(Date.now() + Math.max(troca, 100), pulso);
     // Respirar vai do centro para as pontas; pulsar é o palco todo junto, no tempo.
     if (cena.movimento === 'respirar') for (const anel of new Set(aneis)) this.mover(cena, pulso, comeco + (anel * pulso * 2) / ANEIS, true, anel);
