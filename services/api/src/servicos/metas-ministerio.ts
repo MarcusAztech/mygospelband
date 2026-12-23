@@ -47,3 +47,28 @@ export async function quemAvisarDaMeta(tx: Transacao, ministerioId: string): Pro
     UNION SELECT lider_id FROM ministerios WHERE id = ${ministerioId} AND lider_id IS NOT NULL AND lider_id <> mgb_usuario_atual()`);
   return rows.map((r) => r.id);
 }
+
+/** Dia (AAAA-MM-DD) em Brasília. */
+const diaEmBrasilia = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d);
+const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+
+/**
+ * Para o resumo da semana: metas em andamento com prazo vencido ou nos próximos 7 dias, e as cumpridas nos últimos 7 dias.
+ * Só o que quem pediu pode ver (a RLS decide). Até 10.
+ */
+export async function metasDaSemana(tx: Transacao, agora: Date): Promise<string[]> {
+  const hoje = diaEmBrasilia(agora);
+  const { rows } = await tx.execute<{ ministerio: string; titulo: string; total: number; feitos: number; prazo: string | null; cumprida: boolean }>(sql`
+    SELECT mi.nome AS ministerio, m.titulo, m.total, m.feitos, m.prazo::text AS prazo, m.concluida_em IS NOT NULL AS cumprida
+    FROM ministerio_metas m JOIN ministerios mi ON mi.id = m.ministerio_id
+    WHERE m.igreja_id = mgb_igreja_atual() AND (
+      (m.concluida_em IS NULL AND m.prazo IS NOT NULL AND m.prazo <= ${hoje}::date + 7)
+      OR (m.concluida_em IS NOT NULL AND m.concluida_em > ${agora.toISOString()}::timestamptz - interval '7 days' AND m.concluida_em <= ${agora.toISOString()}::timestamptz))
+    ORDER BY (m.concluida_em IS NULL) DESC, m.prazo NULLS LAST, mi.nome, m.titulo LIMIT 10`);
+  return rows.map((r) => {
+    if (r.cumprida) return `${r.ministerio} cumpriu "${r.titulo}" 🎉`;
+    const passos = r.total > 1 ? ` (${r.feitos} de ${r.total})` : '';
+    const prazo = r.prazo! < hoje ? `passou do prazo (${diaCurto(r.prazo!)})` : r.prazo === hoje ? 'o prazo é hoje' : `prazo em ${diaCurto(r.prazo!)}`;
+    return `${r.ministerio}: "${r.titulo}"${passos}, ${prazo}.`;
+  });
+}
