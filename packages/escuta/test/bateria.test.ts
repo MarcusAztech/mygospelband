@@ -3,7 +3,7 @@ import { acharBateria, type PecaDaBateria } from '../src/bateria.js';
 import { HZ } from './ajuda.js';
 
 /** Número é tambor, na altura dele em hertz. Bateria de mentira: um grave que cai, um corpo com chiado e um chiado só agudo. */
-function tocar(toques: [PecaDaBateria | number, number][], segundos: number): Float32Array {
+function tocar(toques: [PecaDaBateria | number, number][], segundos: number, chimbalCai = 45): Float32Array {
   const som = new Float32Array(Math.ceil(segundos * HZ));
   toques.forEach(([peca, em], k) => {
     const de = Math.round(em * HZ);
@@ -18,7 +18,7 @@ function tocar(toques: [PecaDaBateria | number, number][], segundos: number): Fl
       if (typeof peca === 'number') som[de + i]! += (0.35 * Math.sin(2 * Math.PI * peca * t) + 0.03 * ruido) * Math.exp(-t * 9);
       else if (peca === 'bumbo') som[de + i]! += 0.6 * Math.sin(2 * Math.PI * (55 * t + 2 * (1 - Math.exp(-t * 40)))) * Math.exp(-t * 14);
       else if (peca === 'caixa') som[de + i]! += (0.25 * Math.sin(2 * Math.PI * 200 * t) + 0.2 * ruido) * Math.exp(-t * 18);
-      else som[de + i]! += 0.03 * agudo * Math.exp(-t * (peca === 'prato' ? 2.5 : 45));
+      else som[de + i]! += 0.03 * agudo * Math.exp(-t * (peca === 'prato' ? 2.5 : chimbalCai));
     }
   });
   return som;
@@ -71,6 +71,14 @@ describe('ouvir a bateria', () => {
 
   it('sem tambor, nenhum toque diz que é', () => {
     expect(acharBateria(tocar(certos, 21)).some((t) => t.tom)).toBe(false);
+  });
+
+  it('diz quanto o chimbal fica soando: fechado cala, aberto continua', () => {
+    const soam = (cai: number) => acharBateria(tocar(certos, 21, cai)).filter((t) => t.peca === 'chimbal' && t.soa !== undefined).map((t) => t.soa!);
+    expect(soam(45).length).toBeGreaterThan(10);
+    expect(Math.max(...soam(45))).toBeLessThan(0.2);
+    expect(soam(5).length).toBeGreaterThan(10);
+    expect(soam(5).sort((a, b) => a - b)[Math.floor(soam(5).length / 2)]).toBeGreaterThan(0.5);
   });
 
   it('silêncio e som curto não têm bateria', () => {
