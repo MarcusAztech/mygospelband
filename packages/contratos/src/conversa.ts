@@ -10,6 +10,10 @@ export type EmojiReacao = z.infer<typeof EmojiReacao>;
 export const ReacaoMensagem = z.object({ emoji: EmojiReacao, total: z.number().int(), eu: z.boolean(), nomes: z.array(z.string()) });
 export type ReacaoMensagem = z.infer<typeof ReacaoMensagem>;
 
+/** Trecho da mensagem a que esta responde. Texto nulo: a original foi apagada ou o autor dela está silenciado por quem lê. */
+export const RespostaA = z.object({ id: z.uuid(), autor: z.string().nullable(), texto: z.string().nullable() });
+export type RespostaA = z.infer<typeof RespostaA>;
+
 export const MensagemConversa = z.object({
   id: z.uuid(),
   texto: z.string().nullable(),
@@ -20,6 +24,8 @@ export const MensagemConversa = z.object({
   criadoEm: z.string(),
   /** Reações, na ordem de EMOJIS_REACAO. Mensagem apagada não tem. */
   reacoes: z.array(ReacaoMensagem).optional(),
+  /** A mensagem a que esta responde, se for resposta. */
+  respostaA: RespostaA.nullable().optional(),
 });
 export type MensagemConversa = z.infer<typeof MensagemConversa>;
 
@@ -39,7 +45,7 @@ export type PaginaConversa = z.infer<typeof PaginaConversa>;
 export const AvisoDaConversa = z.object({ ligado: z.boolean() });
 export type AvisoDaConversa = z.infer<typeof AvisoDaConversa>;
 
-export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000) });
+export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000), respostaA: z.uuid().optional() });
 export type EnviarMensagem = z.infer<typeof EnviarMensagem>;
 
 /** Conversas que a conta pode abrir, com a última mensagem de cada uma. */

@@ -14,6 +14,8 @@ export const conversaMensagens = pgTable('conversa_mensagens', {
   autorId: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
   texto: text().notNull(),
   apagadaEm: timestamp({ withTimezone: true }),
+  /** Mensagem a que esta responde (a FK para a própria tabela está na migração 0081, ON DELETE SET NULL). */
+  respostaAId: uuid(),
   ...carimbos,
 }, (t) => [index('conversa_mensagens_ministerio_idx').on(t.ministerioId, t.criadoEm), index('conversa_mensagens_igreja_id_idx').on(t.igrejaId)]);
 

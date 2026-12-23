@@ -441,8 +441,8 @@ export const api = {
     const q = o.depois ? `?depois=${o.depois}` : o.antes ? `?antes=${o.antes}` : '';
     return pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa${q}`, PaginaConversa, { token });
   },
-  mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto }, token }),
+  mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string, respostaA?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: respostaA ? { texto, respostaA } : { texto }, token }),
   minhasMencoes: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
   buscarNaConversa: (token: string, igrejaId: string, ministerioId: string, q: string) =>
