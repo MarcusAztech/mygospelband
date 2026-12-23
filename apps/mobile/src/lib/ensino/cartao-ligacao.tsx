@@ -12,6 +12,7 @@ import { COMECO_DA_LIGACAO, explicarLigacao, notaDaLigacao, outrasLigacoes, toca
 import { useMidi } from './midi';
 import { brilho, OuvinteNotas, volume } from './ouvido';
 import { tocarNota, tocarSons } from './som';
+import { VirarBraco } from './virar-braco';
 
 const CASAS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -80,6 +81,7 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
         {terminou && escolhida && <Texto suave>{outrasLigacoes(troca, escolhida)}</Texto>}
       </View>
       <Braco afinacao={afinacao} casas={CASAS} alvo={terminou ? [] : alvo} acertadas={[]} errada={null} aoTocar={naTela} nome={nome} />
+      <VirarBraco />
       {!terminou && <Texto suave>{captador ? `Ouvindo as cordas por: ${captador}` : ouvindo ? 'Estou ouvindo. Uma nota por vez, em qualquer lugar do braço.' : 'Sem instrumento? Toque no desenho.'}</Texto>}
       {!terminou && <Botao secundario titulo={`Ouvir ${de.nome} e ${para.nome}`} onPress={() => ouvirNotas([de.nota, para.nota])} />}
       {passo === 1 && estado.erros > 0 && !viu && <Botao secundario titulo="Mostrar as notas" onPress={() => setViu(true)} />}

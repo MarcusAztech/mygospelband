@@ -15,6 +15,7 @@ import { useMidi } from './midi';
 import { useEscuta } from './microfone';
 import { brilho, cromaDe, OuvinteAtaques, OuvinteNotas, reconhecerAcorde, volume } from './ouvido';
 import { tocarNota } from './som';
+import { VirarBraco } from './virar-braco';
 import { pressionado } from '@/lib/acessivel';
 
 /* Exercícios de violão, guitarra e baixo: o microfone ouve o instrumento; o braço na tela é a alternativa. */
@@ -193,6 +194,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
       </View>
       <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
         acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome} />
+      <VirarBraco />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>
       {!estado.terminou && midi.captador && <Text style={estilos.aviso}>{`Ouvindo as cordas por: ${midi.captador}`}</Text>}

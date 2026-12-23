@@ -5,6 +5,7 @@ import { nomeNota, notasDaForma } from '../ensino/avaliacao';
 import { Braco, casasPara } from '../ensino/braco';
 import { tocarNota } from '../ensino/som';
 import { Tecladinho } from '../ensino/tecladinho';
+import { VirarBraco } from '../ensino/virar-braco';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
 import { AFINACAO_VIOLAO, formaNoViolao, lerAcorde, notasNoTeclado, type Forma } from './acorde';
@@ -56,6 +57,7 @@ function NoViolao({ forma, aoTocar, nome }: { forma: Forma; aoTocar: (nota: numb
       <Braco afinacao={AFINACAO_VIOLAO} casas={casas[0] === 0 ? casas : [0, ...casas]} alvo={alvo} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome}
         abafadas={forma.flatMap((casa, i) => (casa === null ? [6 - i] : []))} />
       <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
+      <VirarBraco />
     </>
   );
 }
