@@ -17,7 +17,7 @@ export const JEITOS_DA_PARTE: JeitoDaParte[] = ['calma', 'comum', 'cheia'];
 /** `auto` escolhe pelo caminho da música. */
 export type ViradaDaParte = 'auto' | 'sem' | TamanhoDaVirada;
 export const VIRADAS_DA_PARTE: ViradaDaParte[] = ['auto', 'sem', 'curta', 'media', 'inteira'];
-export interface ParteDaBateria { nome: string; compassos: number; jeito: JeitoDaParte; virada: ViradaDaParte; /** Um texto por compasso, repetindo; "G_D" divide o compasso. */ acordes: string[] }
+export interface ParteDaBateria { nome: string; compassos: number; jeito: JeitoDaParte; virada: ViradaDaParte; /** Um texto por compasso, repetindo; "G_D" divide o compasso. */ acordes: string[]; /** A da gravação, no lugar da pronta. Ver `escreverLevada`. */ levada?: string }
 
 const ACORDES_COMUNS = ['G', 'D', 'Em', 'C'];
 export const MAIS_COMPASSOS = 32;
@@ -63,7 +63,19 @@ const LEVADAS: Record<CompassoDaBanda, Record<JeitoDaParte, string>> = {
 };
 const POR_TEMPO: Record<CompassoDaBanda, number> = { '4/4': 2, '3/4': 2, '6/8': 3 };
 export type GolpeDaBateria = Virada['golpes'][number];
-export const levadaDaParte = (jeito: JeitoDaParte, compasso: CompassoDaBanda): GolpeDaBateria[] => lerDesenho(LEVADAS[compasso][jeito], POR_TEMPO[compasso]);
+const levadaPronta = (jeito: JeitoDaParte, compasso: CompassoDaBanda): GolpeDaBateria[] => lerDesenho(LEVADAS[compasso][jeito], POR_TEMPO[compasso]);
+
+/** Cada peça vale um número; a soma do que bate junto é o algarismo do passo. */
+const VALE = { bumbo: 1, caixa: 2, chimbal: 4, prato: 8 } as const;
+const PECAS = Object.keys(VALE) as (keyof typeof VALE)[];
+const POR_TEMPO_NA_LEVADA = 4;
+/** Um algarismo por semicolcheia, para caber no endereço: "5040604050406040". */
+export const escreverLevada = (golpes: readonly { tempo: number; peca?: GolpeDaBateria['peca'] }[], tempos: number): string => Array.from({ length: tempos * POR_TEMPO_NA_LEVADA }, (_, passo) =>
+  PECAS.reduce((s, peca) => s + (golpes.some((g) => g.peca === peca && Math.round(g.tempo * POR_TEMPO_NA_LEVADA) === passo) ? VALE[peca] : 0), 0).toString(16)).join('');
+const lerLevada = (texto: string): GolpeDaBateria[] => [...texto].flatMap((c, passo) => PECAS.filter((peca) => parseInt(c, 16) & VALE[peca]).map((peca) => ({ tempo: passo / POR_TEMPO_NA_LEVADA, peca })));
+/** A levada da parte neste compasso: a da gravação, se couber nele, ou a pronta. */
+export const usaAGravacao = (p: Pick<ParteDaBateria, 'levada'>, compasso: CompassoDaBanda) => compasso !== '6/8' && p.levada?.length === TEMPOS[compasso] * POR_TEMPO_NA_LEVADA;
+export const golpesDaParte = (p: Pick<ParteDaBateria, 'levada' | 'jeito'>, compasso: CompassoDaBanda): GolpeDaBateria[] => (usaAGravacao(p, compasso) ? lerLevada(p.levada!) : levadaPronta(p.jeito, compasso));
 
 const FORCA: Record<JeitoDaParte, number> = { calma: 0, comum: 1, cheia: 2 };
 /** Curta quando a música não cresce. A maior fica guardada para a última vez que ela sobe até a parte mais cheia. */
@@ -84,7 +96,7 @@ export function viradaEscolhida(partes: ParteDaBateria[], i: number, compasso: C
 
 const FOLGA = 0.01;
 /** O compasso da virada: a levada anda até ela começar. */
-export const compassoDaVirada = (jeito: JeitoDaParte, v: Virada): GolpeDaBateria[] => [...levadaDaParte(jeito, v.compasso).filter((g) => g.tempo < v.de - FOLGA), ...v.golpes];
+export const compassoDaVirada = (p: Pick<ParteDaBateria, 'levada' | 'jeito'>, v: Virada): GolpeDaBateria[] => [...golpesDaParte(p, v.compasso).filter((g) => g.tempo < v.de - FOLGA), ...v.golpes];
 
 export const totalDeCompassos = (partes: ParteDaBateria[]) => partes.reduce((s, p) => s + p.compassos, 0);
 
@@ -95,9 +107,9 @@ export function compassoDoRoteiro(partes: ParteDaBateria[], n: number, compasso:
   let resta = n % totalDeCompassos(partes);
   let i = 0;
   while (resta >= partes[i]!.compassos) resta -= partes[i++]!.compassos;
-  const { compassos, jeito } = partes[i]!;
+  const { compassos } = partes[i]!;
   const virada = resta === compassos - 1 ? viradaEscolhida(partes, i, compasso, bpm) : null;
-  const golpes = virada ? compassoDaVirada(jeito, virada) : levadaDaParte(jeito, compasso);
+  const golpes = virada ? compassoDaVirada(partes[i]!, virada) : golpesDaParte(partes[i]!, compasso);
   // O prato no 1 diz para a igreja que a parte mudou.
   return { parte: i, noCompasso: resta, faltam: compassos - resta, naVirada: !!virada, golpes: resta === 0 ? golpes.map((g) => (g.tempo === 0 && g.peca === 'chimbal' ? { ...g, peca: 'prato' } : g)) : golpes };
 }
@@ -129,15 +141,15 @@ export function sonsDoRoteiro(partes: ParteDaBateria[], n: number, compasso: Com
 }
 
 /** Para o endereço da tela e para guardar no aparelho. */
-export const escreverPartes = (partes: ParteDaBateria[]) => partes.map((p) => [p.nome.replace(/[~|]/g, ' '), p.compassos, p.jeito, p.virada, p.acordes.join(' ')].join('~')).join('|');
+export const escreverPartes = (partes: ParteDaBateria[]) => partes.map((p) => [p.nome.replace(/[~|]/g, ' '), p.compassos, p.jeito, p.virada, p.acordes.join(' '), ...(p.levada ? [p.levada] : [])].join('~')).join('|');
 
 export function lerPartes(texto: string | undefined): ParteDaBateria[] {
   return (texto ?? '').split('|').flatMap((linha) => {
-    const [nome = '', compassos, jeito, virada, acordes = ''] = linha.split('~');
+    const [nome = '', compassos, jeito, virada, acordes = '', levada = ''] = linha.split('~');
     if (!nome.trim()) return [];
     const comum = novaParte(nome.trim(), Math.min(MAIS_COMPASSOS, Math.max(1, Math.round(Number(compassos)) || 8)));
     const lidos = acordes.split(' ').filter((c) => c && acordesDoCompasso(c).every(lerAcorde));
-    return [{ ...comum, jeito: JEITOS_DA_PARTE.find((j) => j === jeito) ?? comum.jeito, virada: VIRADAS_DA_PARTE.find((v) => v === virada) ?? 'auto', acordes: lidos.length ? lidos : comum.acordes }];
+    return [{ ...comum, jeito: JEITOS_DA_PARTE.find((j) => j === jeito) ?? comum.jeito, virada: VIRADAS_DA_PARTE.find((v) => v === virada) ?? 'auto', acordes: lidos.length ? lidos : comum.acordes, ...(/^([0-9a-f]{12}|[0-9a-f]{16})$/.test(levada) && /[^0]/.test(levada) && { levada }) }];
   }).slice(0, MAIS_PARTES);
 }
 
