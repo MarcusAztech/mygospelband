@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AFINACAO_VIOLAO, formaNoViolao, lerAcorde, notasNoTeclado, AFINACAO_BAIXO, notasNoBaixo } from './acorde';
+import { AFINACAO_VIOLAO, formaNoViolao, formasNoViolao, lerAcorde, notasNoTeclado, AFINACAO_BAIXO, notasNoBaixo } from './acorde';
 
 const intervalos = (a: string) => lerAcorde(a)?.intervalos.join(',');
 const forma = (a: string) => formaNoViolao(lerAcorde(a)!)?.map((c) => c ?? 'x').join('');
@@ -68,6 +68,37 @@ describe('contrabaixo', () => {
       const lido = lerAcorde(raiz + tipo)!;
       const classes = notasNoBaixo(lido).map((p) => (AFINACAO_BAIXO[4 - p.corda]! + p.casa) % 12);
       expect([raiz + tipo, new Set(classes)]).toEqual([raiz + tipo, new Set([...lido.intervalos.map((i) => (lido.raiz + i) % 12), lido.baixo])]);
+    }
+  });
+});
+
+describe('outras formas no violão', () => {
+  const formas = (a: string) => formasNoViolao(lerAcorde(a)!).map((f) => f.map((c) => c ?? 'x').join(' '));
+
+  it('começa pela de sempre e sobe o braço', () => {
+    expect(formas('C')).toEqual(['x 3 2 0 1 0', 'x 3 5 5 5 3', '8 10 10 9 8 8', 'x x 10 12 13 12']);
+    expect(formas('F')).toEqual(['x x 3 2 1 1', '1 3 3 2 1 1', 'x x 3 5 6 5', 'x 8 10 10 10 8']);
+    expect(formas('Em')).toEqual(['0 2 2 0 0 0', 'x x 2 4 5 3', 'x 7 9 9 8 7']);
+  });
+
+  it('com o baixo trocado, só a forma de sempre', () => {
+    expect(formas('D/F#')).toEqual(['2 0 0 2 3 2']);
+  });
+
+  it('em todos os tons, nenhuma se repete, todas têm só notas do acorde, começam na raiz e cabem na mão', () => {
+    for (const raiz of ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) for (const tipo of ['', 'm', '7', 'm7', '7M', '4', '7(4)', 'sus2', '9', '5', 'm7(b5)', 'º', '6', 'm6', '7(9)', 'm7(9)', '7M(9)', '7(b9)', '7(#9)', '7(13)', 'm7(11)', '+']) {
+      const a = lerAcorde(raiz + tipo)!;
+      const todas = formasNoViolao(a);
+      expect(todas[0]).toEqual(formaNoViolao(a));
+      expect(new Set(todas.map(String)).size, raiz + tipo).toBe(todas.length);
+      for (const f of todas) {
+        const soam = f.flatMap((c, i) => (c === null ? [] : [(AFINACAO_VIOLAO[i]! + c - a.raiz) % 12]));
+        const presas = f.filter((c): c is number => !!c);
+        expect([raiz + tipo, soam[0], soam.filter((i) => !a.intervalos.includes((i + 12) % 12))]).toEqual([raiz + tipo, 0, []]);
+        expect(a.intervalos.filter((i) => !a.dispensaveis.includes(i) && !soam.includes(i)), raiz + tipo).toEqual([]);
+        expect(Math.max(...presas) - Math.min(...presas), raiz + tipo).toBeLessThanOrEqual(3);
+        expect(Math.max(...presas), raiz + tipo).toBeLessThanOrEqual(14);
+      }
     }
   });
 });
