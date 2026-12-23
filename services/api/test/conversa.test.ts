@@ -483,6 +483,13 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     await new Promise((ok) => setTimeout(ok, 50));
     expect(push.enviados.slice(antesPush).some((x) => x.carga.titulo === '📊 Falta o seu voto no Banda da noite')).toBe(true);
     expect((await lembrar(ana)).statusCode).toBe(429);
+    const faltam = (t: string) => pedir(t, 'GET', `/igrejas/${igreja}/conversa/${m.id}/enquete/faltam`);
+    expect((await faltam(bia)).statusCode).toBe(403);
+    expect((await faltam(caio)).statusCode).toBe(404);
+    const quem = (await faltam(ana)).json();
+    expect(quem.faltam).toHaveLength(1);
+    expect(quem.lembradoEm).not.toBeNull();
+    expect((await faltam(lider)).statusCode).toBe(200);
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.some((i: { frase: string }) => /de votar numa enquete do Banda da noite/.test(i.frase))).toBe(true);
 
     // Encerrar: quem fez a enquete ou a liderança; encerrada, ninguém vota nem tira o voto.

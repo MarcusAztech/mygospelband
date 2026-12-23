@@ -1,6 +1,6 @@
 import {
   EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, ListaEnquetesSemMeuVoto, Votar,
-  AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, EnquetesDaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
+  AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, EnquetesDaConversa, FaltamVotar, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -9,7 +9,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto, faltamVotar } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -360,6 +360,22 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     });
     if (r === 'nao_encontrada') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Enquete não encontrada.' });
     if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem fez a enquete ou a liderança pode encerrar.' });
+    return r;
+  });
+
+  app.get('/igrejas/:igrejaId/conversa/:mensagemId/enquete/faltam', {
+    schema: {
+      summary: 'Quem ainda não votou numa enquete da conversa',
+      description: 'Só quem fez a enquete ou a liderança. Quem é do ministério e ainda não votou (menos quem pergunta), por nome, e a hora do último lembrete.',
+      tags: ['ministério'], operationId: 'faltamVotar', security: seguranca,
+      params: ParamMensagem, response: { 200: FaltamVotar, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await faltamVotar(app.banco, ctx, req.params.mensagemId);
+    if (r === 'nao_encontrada') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Enquete não encontrada.' });
+    if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem fez a enquete ou a liderança vê quem falta votar.' });
     return r;
   });
 

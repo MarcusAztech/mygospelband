@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, EnquetesDaConversa, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, EnquetesDaConversa, FaltamVotar, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -445,6 +445,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto, ...(respostaA ? { respostaA } : {}), ...(enquete ? { enquete } : {}) }, token }),
   votarEnquete: (token: string, igrejaId: string, mensagemId: string, opcoes: number[]) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/voto`, EnqueteDaMensagem, { metodo: 'POST', corpo: { opcoes }, token }),
+  faltamVotar: (token: string, igrejaId: string, mensagemId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete/faltam`, FaltamVotar, { token }),
   lembrarEnquete: (token: string, igrejaId: string, mensagemId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete/lembrar`, z.object({ avisados: z.number() }), { metodo: 'POST', token }),
   encerrarEnquete: (token: string, igrejaId: string, mensagemId: string, encerrada: boolean) =>

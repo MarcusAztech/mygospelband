@@ -1,6 +1,7 @@
 import { chamaAEscala, type Denuncia, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
-import { sql } from 'drizzle-orm';
-import type { Transacao } from '../db/cliente.js';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { type Banco, comContexto, type Transacao } from '../db/cliente.js';
+import { auditoria, conversaMensagens } from '../db/esquema/index.js';
 
 const POR_PAGINA = 50;
 /** Quem eu silenciei não aparece para mim (a RLS só mostra os meus silenciados). */
@@ -136,6 +137,16 @@ export async function enquetesDaConversa(tx: Transacao, ministerioId: string, eu
   return comEnquetes(tx, rows.map((l) => montar(l, eu)), eu.usuarioId);
 }
 
+/** Quem é do ministério e ainda não votou na enquete (menos quem pergunta), por nome. */
+export async function quemFaltaVotar(tx: Transacao, ministerioId: string, mensagemId: string, euId: string) {
+  const { rows } = await tx.execute<{ id: string; nome: string; avatar: string | null }>(sql`
+    SELECT DISTINCT u.id, u.nome, u.avatar FROM ministerio_membros mm JOIN membros m ON m.id = mm.membro_id JOIN usuarios u ON u.id = m.usuario_id
+    WHERE mm.ministerio_id = ${ministerioId} AND m.usuario_id <> ${euId}
+      AND NOT EXISTS (SELECT 1 FROM conversa_votos v WHERE v.mensagem_id = ${mensagemId} AND v.usuario_id = m.usuario_id)
+    ORDER BY u.nome`);
+  return rows;
+}
+
 /** Quem pode ler a conversa (do ministério ou da liderança), para achar os "@nome" de uma mensagem. */
 export async function quemLeAConversa(tx: Transacao, ministerioId: string) {
   const { rows } = await tx.execute<{ id: string; nome: string }>(sql`SELECT DISTINCT u.id, u.nome FROM membros m JOIN usuarios u ON u.id = m.usuario_id
@@ -229,4 +240,20 @@ export async function escaladosDoProximo(tx: Transacao, ministerioId: string, ag
     SELECT DISTINCT m.usuario_id AS id FROM escalas e JOIN proximo p ON p.id = e.culto_id JOIN membros m ON m.id = e.membro_id
     WHERE NOT e.rascunho AND e.confirmacao <> 'recusado'`);
   return rows.map((r) => r.id);
+}
+
+/** Quem falta votar, com a checagem de quem pode ver (quem fez a enquete ou a liderança). Usado pela rota e pelo MCP. */
+export async function faltamVotar(banco: Banco, ctx: { usuarioId: string; igrejaId: string }, mensagemId: string) {
+  return comContexto(banco, ctx, async (tx) => {
+    const [msg] = await tx.select({ ministerioId: conversaMensagens.ministerioId, apagadaEm: conversaMensagens.apagadaEm })
+      .from(conversaMensagens).where(eq(conversaMensagens.id, mensagemId));
+    const e = (await enquetesDe(tx, [mensagemId], ctx.usuarioId)).get(mensagemId);
+    if (!msg || msg.apagadaEm || !e) return 'nao_encontrada' as const;
+    if (!e.podeEncerrar) return 'proibido' as const;
+    const faltam = await quemFaltaVotar(tx, msg.ministerioId, mensagemId, ctx.usuarioId);
+    const [ultimo] = await tx.select({ em: auditoria.criadoEm }).from(auditoria)
+      .where(and(eq(auditoria.acao, 'lembrar'), eq(auditoria.entidade, 'conversa_enquetes'), eq(auditoria.entidadeId, mensagemId)))
+      .orderBy(desc(auditoria.criadoEm)).limit(1);
+    return { faltam: faltam.map((f) => ({ nome: f.nome, avatar: f.avatar })), lembradoEm: ultimo ? ultimo.em.toISOString() : null };
+  });
 }

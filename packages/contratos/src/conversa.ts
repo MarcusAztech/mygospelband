@@ -36,6 +36,13 @@ export type EnqueteDaMensagem = z.infer<typeof EnqueteDaMensagem>;
 export const Votar = z.object({ opcoes: z.array(z.number().int().min(0).max(5)).max(6) });
 export type Votar = z.infer<typeof Votar>;
 
+/** Para quem fez a enquete ou a liderança: quem do ministério ainda não votou, e quando foi o último lembrete. */
+export const FaltamVotar = z.object({
+  faltam: z.array(z.object({ nome: z.string(), avatar: z.string().nullable() })),
+  lembradoEm: z.string().nullable(),
+});
+export type FaltamVotar = z.infer<typeof FaltamVotar>;
+
 /** Encerrar (true) ou reabrir (false) a enquete. */
 export const EncerrarEnquete = z.object({ encerrada: z.boolean() });
 export type EncerrarEnquete = z.infer<typeof EncerrarEnquete>;
