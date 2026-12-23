@@ -1,16 +1,20 @@
 import type { Exercicio, PecaBateria } from '@mgb/contratos';
-import { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
 import { TicoDiz } from '../tico';
+import { AcordeAndando } from './acorde-andando';
 import { AvisoDoAtraso } from './ajuste-do-som';
 import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './andamento';
 import { avaliarMusica, type Batido } from './avaliacao';
+import { acordeAgora, acordesNoTempo } from './banda';
 import { pecaDaTecla, pecaDoMidi } from './bateria';
 import { BateriaDesenhada } from './bateria-desenhada';
 import { medida, temDesenho } from './compasso';
 import { porCompasso, toquesDosGolpes } from './desenho-do-tempo';
+import { lerDuracoes } from './duracoes-guardadas';
 import { Grade } from './exercicios-golpes';
 import { mapaDaMusica } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
@@ -102,6 +106,9 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
 
   const { tocando } = andamento;
   const compasso = Math.floor((Math.max(0, andamento.tempo ?? 0) * m.passosPorTempo) / m.passosPorCompasso);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const acordes = useMemo(() => (bateria ? [] : acordesNoTempo(ex, id ? lerDuracoes(id) : {})), [bateria, ex, id]);
+  const acorde = acordeAgora(acordes, andamento.tempo ?? 0);
   const levada = { ...ex, tipo: 'levada' as const, golpes: ex.golpes.flatMap(({ tempo, peca }) => (peca ? [{ tempo, peca }] : [])) };
 
   return (
@@ -109,6 +116,20 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
       <MapaAndando ex={ex} tempo={andamento.tempo} />
       {desenho && (
         <Grade ex={bateria ? levada : { ...ex, tipo: 'batida' }} compasso={compasso} passo={null} />
+      )}
+
+      {/* Antes do acorde: o desenho muda de altura, e o lugar de tocar não pode andar. */}
+      {naTela && (
+        <View role="button" aria-label="Tocar" style={[estilos.peca, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela.current(); }}>
+          <Text style={estilos.nomePeca}>{desenho ? 'Toque aqui a batida' : 'Toque aqui no tempo 1'}</Text>
+        </View>
+      )}
+      {acorde && (
+        <View style={{ gap: espaco.p }}>
+          {tocando && <Text style={estilos.acorde}>{acorde.depois ? `${acorde.agora} agora, depois ${acorde.depois}` : `${acorde.agora} até o fim`}</Text>}
+          <AcordeAndando acorde={acorde.agora} tocando={tocando} valendo={tocando} />
+          {!tocando && <Text style={estilos.legenda}>O app supõe onde cada acorde troca. Se errar, acerte em “Tocar com a banda de apoio”.</Text>}
+        </View>
       )}
 
       {!tocando && !bateria && !midi.aparelho && (
@@ -123,11 +144,6 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
       {!tocando && midi.aparelho && <Text style={estilos.legenda}>{`Ligado: ${midi.aparelho}`}</Text>}
       {!tocando && bateria && !midi.aparelho && <Text style={estilos.legenda}>Ligue a bateria eletrônica no USB, toque nas peças da tela ou use as teclas.</Text>}
       {bateria && <BateriaDesenhada ex={levada} compasso={compasso} passo={null} aoTocar={tocarNaTela.current} comTeclas />}
-      {naTela && (
-        <View role="button" aria-label="Tocar" style={[estilos.peca, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela.current(); }}>
-          <Text style={estilos.nomePeca}>{desenho ? 'Toque aqui a batida' : 'Toque aqui no tempo 1'}</Text>
-        </View>
-      )}
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
 
       {resultado && (
@@ -145,6 +161,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
 }
 
 const estilos = StyleSheet.create({
+  acorde: { fontFamily: fontes.titulo, fontSize: 20, color: cores.texto, textAlign: 'center' },
   legenda: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.textoSuave, textAlign: 'center' },
   peca: { minHeight: 80, borderRadius: 16, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', padding: espaco.p },
   nomePeca: { fontFamily: fontes.titulo, fontSize: 16, color: cores.primariaTexto, textAlign: 'center' },
