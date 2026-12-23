@@ -5,19 +5,22 @@ import { Cartao, Texto } from '../componentes';
 import { Acao, Aviso, Fila } from '../musicas/campos-musica';
 import { ComoSeFaz } from '../musicas/ver-acorde';
 import { Pilulas } from '../pilulas';
+import { SeletorTom } from '../seletor-tom';
 import { AcordesNaVez, EscolherCompasso, EscolherParte, EscolherSubida, fraseDaContagem, useAcompanhamento } from './acompanhamento';
 import { ControleBpm } from './controle-bpm';
 import type { CompassoDaBanda, ParteDaBanda } from './improviso';
-import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia } from './sequencia';
+import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
 import { audio } from './som';
 
 /** A última sequência fica neste aparelho. */
 const CHAVE = 'mgb.minha-sequencia';
 const COMPASSOS = ['1', '2'] as const;
 
-/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. */
-export function MinhaSequencia() {
-  const [texto, setTexto] = useState('');
+/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial` são os acordes de quem veio de outra tela. */
+export function MinhaSequencia({ inicial = '' }: { inicial?: string }) {
+  const [texto, setTexto] = useState(inicial);
+  const [tomDasProntas, setTomDasProntas] = useState('G');
+  const [verProntas, setVerProntas] = useState(false);
   const [bpm, setBpm] = useState(65);
   const [cada, setCada] = useState<(typeof COMPASSOS)[number]>('1');
   const [tipo, setTipo] = useState<CompassoDaBanda>('4/4');
@@ -53,6 +56,15 @@ export function MinhaSequencia() {
       <Cartao titulo="Os seus acordes">
         <Texto>Escreva a sequência que você quer treinar. A banda repete até você parar.</Texto>
         <Campo value={texto} onChangeText={escrever} placeholder="Ex.: G D/F# Em C" accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
+        <Fila><Acao titulo={verProntas ? 'Fechar as prontas' : 'Escolher uma pronta'} aoTocar={() => setVerProntas(!verProntas)} /></Fila>
+        {verProntas && (
+          <>
+            <SeletorTom valor={tomDasProntas} aoMudar={setTomDasProntas} />
+            <Fila>
+              {sequenciasProntas(tomDasProntas).map((q) => q.join(' ')).map((q) => <Acao key={q} titulo={q} rotulo={`Usar ${q}`} aoTocar={() => { escrever(q); setVerProntas(false); }} />)}
+            </Fila>
+          </>
+        )}
         {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. Vou tocar sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
         {acordes.length === MAXIMO_DE_ACORDES && <Texto suave>{`Vão até ${MAXIMO_DE_ACORDES} acordes por vez.`}</Texto>}
         {acordes.length > 0 && (

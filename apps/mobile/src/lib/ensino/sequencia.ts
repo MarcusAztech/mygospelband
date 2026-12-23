@@ -1,6 +1,8 @@
 import { transporAcorde } from '@mgb/contratos';
 import { lerAcorde } from '../musicas/acorde';
 import { moverTom } from '../musicas/ajustar-lista';
+import { lerTom } from '../tom';
+import { caminhosDoTom, levarAoTom } from './improviso';
 
 /** Dois sistemas de cifra: mais que isso já é a música inteira, que tem o treino dela. */
 export const MAXIMO_DE_ACORDES = 16;
@@ -32,4 +34,15 @@ export function mudarTomDaSequencia(texto: string, semitons: number): string {
     const acorde = comMaiuscula(pedaco);
     return i % 2 === 0 && lerAcorde(acorde) ? transporAcorde(acorde, semitons, chegada) : pedaco;
   }).join('');
+}
+
+/** Além dos caminhos do improviso: a que volta pelo quarto grau, a que prepara com o segundo e a que desce. */
+const MAIS = {
+  emDo: [['C', 'Am', 'F', 'G'], ['Dm', 'G', 'C'], ['F', 'G', 'Am', 'C'], ['C', 'Em', 'F', 'G']],
+  emLaMenor: [['Am', 'Dm', 'F', 'G'], ['F', 'G', 'Am'], ['Am', 'C', 'G', 'F']],
+};
+
+/** Sequências comuns, já escritas no tom, para quem não sabe por onde começar. */
+export function sequenciasProntas(tom: string): string[][] {
+  return lerTom(tom) ? [...caminhosDoTom(tom), ...levarAoTom(tom, MAIS)] : [];
 }

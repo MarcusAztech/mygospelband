@@ -9,7 +9,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { emSequencia, explicarGrau, falar, montarPerguntas, PAPEIS } from '@/lib/ensino/graus';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarAcordes } from '@/lib/ensino/som';
-import { Aviso } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { SeletorTom } from '@/lib/seletor-tom';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -69,6 +69,7 @@ export default function TelaGraus() {
 const COR_DO_PAPEL = { repouso: cores.certo, preparacao: cores.primaria, tensao: cores.alerta };
 
 function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, aoMudar }: { teoria: TeoriaEmGraus; tocar: Tocar; aoMudar: (tom: string) => void }) {
+  const router = useRouter();
   const [aberto, setAberto] = useState(1);
   const atual = graus[aberto - 1]!;
   return (
@@ -93,11 +94,17 @@ function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, aoMudar }: { teori
       {caminhos.map((c) => {
         const passos = c.map((n) => graus[n - 1]!);
         return (
-          <Pressable key={c.join()} accessibilityRole="button" accessibilityLabel={`Ouvir ${passos.map((g) => g.acorde).join(', ')}`}
-            onPress={() => tocar(passos)} style={({ pressed }) => [estilos.caminho, pressed && { opacity: 0.7 }]}>
-            <Text style={estilos.romano}>{passos.map((g) => g.romano).join(' · ')}</Text>
-            <Text style={estilos.acorde}>{passos.map((g) => g.acorde).join('  ')}</Text>
-          </Pressable>
+          <View key={c.join()} style={{ gap: 4 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Ouvir ${passos.map((g) => g.acorde).join(', ')}`}
+              onPress={() => tocar(passos)} style={({ pressed }) => [estilos.caminho, pressed && { opacity: 0.7 }]}>
+              <Text style={estilos.romano}>{passos.map((g) => g.romano).join(' · ')}</Text>
+              <Text style={estilos.acorde}>{passos.map((g) => g.acorde).join('  ')}</Text>
+            </Pressable>
+            <Fila>
+              <Acao titulo="Tocar com a banda" rotulo={`Tocar ${passos.map((g) => g.acorde).join(', ')} com a banda`}
+                aoTocar={() => router.push({ pathname: '/acordes', params: { modo: 'tocar', acordes: passos.map((g) => g.acorde).join(' ') } })} />
+            </Fila>
+          </View>
         );
       })}
     </Cartao>
