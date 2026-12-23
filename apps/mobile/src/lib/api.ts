@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, SalvarMensagem, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, ListaSugestoesMinisterio, SalvarMensagem, SugestaoMandada, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -455,6 +455,14 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/eu/enquetes-fechadas`, ListaMinhasEnquetesFechadas, { token }),
   enquetesSemMeuVoto: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/enquetes`, ListaEnquetesSemMeuVoto, { token }),
+  sugestoesMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/sugestoes`, ListaSugestoesMinisterio, { token }),
+  mandarSugestao: (token: string, igrejaId: string, ministerioId: string, texto: string, anonima: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/sugestoes`, SugestaoMandada, { metodo: 'POST', corpo: { texto, anonima }, token }),
+  marcarSugestao: (token: string, igrejaId: string, ministerioId: string, sugestaoId: string, lida: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/sugestoes/${sugestaoId}`, z.null(), { metodo: 'PATCH', corpo: { lida }, token }),
+  apagarSugestao: (token: string, igrejaId: string, ministerioId: string, sugestaoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/sugestoes/${sugestaoId}`, z.null(), { metodo: 'DELETE', token }),
   minhasSalvas: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/salvas`, ListaMensagensSalvas, { token }),
   salvarMensagem: (token: string, igrejaId: string, mensagemId: string, salva: boolean) =>

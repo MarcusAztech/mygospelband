@@ -66,6 +66,7 @@ import { PAPEIS_GESTAO, papelNaIgreja } from '../servicos/acesso.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
+import { listarSugestoes } from '../servicos/sugestoes-ministerio.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
@@ -1197,6 +1198,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
     const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => notasDoMembro(tx, membroId, usuarioId));
     return resposta({ itens: itens.map((n) => ({ texto: n.texto, quem: n.autor, quando: n.criadoEm })) });
+  });
+
+  servidor.registerTool('sugestoes_ministerio_ver', {
+    title: 'Ver a caixinha de sugestões do ministério',
+    description: 'A liderança da igreja e quem lidera o ministério veem todas as sugestões (as anônimas sem nome), não lidas primeiro; as outras pessoas veem só as que mandaram com nome. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarSugestoes(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
+    return resposta(r);
   });
 
   servidor.registerTool('ministerio_pausas_ver', {
