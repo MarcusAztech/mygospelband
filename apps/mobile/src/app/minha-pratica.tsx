@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { CartaoMes } from '@/lib/ensino/cartao-mes';
 import { fraseSequencia } from '@/lib/ensino/dia';
 import { EvolucaoDosRapidos } from '@/lib/ensino/evolucao-dos-rapidos';
 import { Semana, useTreinoDoDia } from '@/lib/ensino/treino-de-hoje';
@@ -76,6 +77,7 @@ export default function MinhaPratica() {
           </Cartao>
         </>
       )}
+      <CartaoMes />
       <EvolucaoDosRapidos />
       {conquistas.data && (
         <Cartao titulo="Conquistas" acao={<Text style={estilos.conta}>{`${ganhas.length} de ${lista.length}`}</Text>}>

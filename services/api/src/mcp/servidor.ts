@@ -44,12 +44,14 @@ import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
+import { diaLocal } from '../conteudo/dia.js';
+import { mesDePratica } from '../servicos/mes-de-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
 import { conquistasDaPessoa, treinoDoDia } from '../servicos/treino-do-dia.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { CompassoBatida, InstrumentoBatida, InstrumentoEnsino, InstrumentoEscala, MINIMO_TRECHO_LETRA, TipoEscala, TomEscolhido } from '@mgb/contratos';
+import { CompassoBatida, InstrumentoBatida, InstrumentoEnsino, InstrumentoEscala, Mes, MINIMO_TRECHO_LETRA, TipoEscala, TomEscolhido } from '@mgb/contratos';
 import { provasDe } from '../conteudo/prova.js';
 import { z } from 'zod';
 import { VERSAO } from '../config.js';
@@ -166,6 +168,16 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Mostra as aulas feitas pela conta (melhor nota, tentativas, se concluiu) e o nível por instrumento. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await buscarProgresso(banco, usuarioId)));
+
+  servidor.registerTool('pratica_do_mes_ver', {
+    title: 'Ver o meu mês de prática',
+    description: 'Mostra os minutos de cada dia com prática no mês, quanto foi de aula, de música e de treino rápido, e o mês anterior para comparar. Sem mes, o de agora. Só leitura.',
+    inputSchema: { mes: Mes.optional().describe('AAAA-MM, ex.: 2026-12') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ mes }) => {
+    const hoje = diaLocal(new Date());
+    return resposta(await mesDePratica(banco, usuarioId, mes ?? hoje.slice(0, 7), hoje));
+  });
 
   servidor.registerTool('treino_do_dia_ver', {
     title: 'Ver o meu treino de hoje',
