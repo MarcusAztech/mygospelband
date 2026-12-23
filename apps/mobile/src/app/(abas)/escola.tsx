@@ -14,6 +14,7 @@ import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
+import { NotasEsperando } from '@/lib/ensino/guardar-nota';
 import { TicoDiz } from '@/lib/tico';
 
 /** Escola: as trilhas de cada instrumento, com o progresso de cada aula. */
@@ -30,6 +31,7 @@ export default function Escola() {
       {!token && (
         <TicoDiz humor="sorrindo">Pode fazer as aulas sem entrar. Mas se entrar, eu lembro de onde você parou (e das notas, boas e ruins).</TicoDiz>
       )}
+      {token && <NotasEsperando />}
       {token && niveis.length > 0 && <TreinoDeHoje />}
       {token && progresso.isSuccess && niveis.length === 0 && (
         <Cartao destaque titulo="Comece pelo nivelamento">

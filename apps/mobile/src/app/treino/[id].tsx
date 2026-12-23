@@ -26,6 +26,8 @@ import { Pilulas } from '@/lib/pilulas';
 import { PreparoNoEnsaio } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
+import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
+import { NotasEsperando } from '@/lib/ensino/guardar-nota';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -60,8 +62,9 @@ export default function TelaTreino() {
   const chaveFeitos = ['treinos-feitos', igrejaId, id];
   const feitos = useQuery({ queryKey: chaveFeitos, queryFn: () => api.treinosFeitos(token!, igrejaId, id), enabled: !!token });
   const guardar = useMutation({
-    mutationFn: (feito: RegistrarTreino) => api.registrarTreino(token!, igrejaId, id, feito),
-    onSuccess: () => Promise.all([chaveFeitos, ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    networkMode: 'always', // sem internet também roda: a nota fica no aparelho
+    mutationFn: (feito: RegistrarTreino) => filaDeNotas.enviarOuGuardar(token!, 'treino', [igrejaId, id], feito),
+    onSuccess: (chegou) => chegou && Promise.all([chaveFeitos, ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
 
   const t = treino.data;
@@ -166,7 +169,8 @@ export default function TelaTreino() {
           </TicoDiz>
           {parouNoMeio && <Texto suave>Você parou no meio, então esta passada não entrou no seu histórico.</Texto>}
           {guardar.isError && <Aviso>{`Não consegui guardar este treino. ${guardar.error.message}`}</Aviso>}
-          {guardar.isSuccess && <SeguirTreino depoisDe={id} />}
+          {guardar.isError && <Botao secundario titulo="Guardar de novo" onPress={() => guardar.mutate(guardar.variables)} />}
+          {guardar.isSuccess && <NotasEsperando><SeguirTreino depoisDe={id} /></NotasEsperando>}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={inteira} />
           {eu.data && escala?.some((e) => e.usuarioId === eu.data.usuario.id && e.confirmacao !== 'recusado') && (
             <Cartao titulo="Como você está nesta música?">

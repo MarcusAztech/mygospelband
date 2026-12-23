@@ -28,6 +28,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <h2>O que fica só no seu aparelho</h2>
 <ul>
 <li>O som do microfone. Ele é analisado no aparelho e não é gravado nem enviado.</li>
+<li>A nota de uma aula ou treino feito sem internet, até a internet voltar e ela ser enviada. Sair da conta apaga.</li>
 <li>A foto usada para criar o avatar e a logo usada para escolher a cor. Só o desenho e a cor são enviados.</li>
 </ul>
 <h2>Para que usamos</h2>

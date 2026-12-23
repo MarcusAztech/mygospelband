@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { camposDoEnvio } from './envio.js';
 
 /** Um minuto trocando entre dois acordes, para violão e guitarra. */
 export const SEGUNDOS_DA_TROCA = 60;
@@ -22,7 +23,7 @@ export type ParDeAcordes = z.infer<typeof ParDeAcordes>;
 export const ListaParesDeAcordes = z.object({ itens: z.array(ParDeAcordes).min(1) });
 export type ListaParesDeAcordes = z.infer<typeof ListaParesDeAcordes>;
 
-export const RegistrarTrocas = z.object({ de: NomeSimples, para: NomeSimples, trocas: z.number().int().min(0).max(240) })
+export const RegistrarTrocas = z.object({ de: NomeSimples, para: NomeSimples, trocas: z.number().int().min(0).max(240), ...camposDoEnvio })
   .refine((t) => t.de !== t.para, { message: 'Escolha dois acordes diferentes.', path: ['para'] });
 export type RegistrarTrocas = z.infer<typeof RegistrarTrocas>;
 

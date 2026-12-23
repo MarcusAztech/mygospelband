@@ -1,12 +1,13 @@
 import type { NivelOuvido, PraticaLivre } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { api } from '../api';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { useSessao } from '../sessao';
 import { CHAVES_DA_PRATICA } from './dia';
+import { filaDeNotas } from './fila-de-notas';
+import { NotasEsperando } from './guardar-nota';
 import { voltaParaMusica, type MusicaDeOrigem } from './musica-pedida';
 import { SeguirTreino } from './treino-de-hoje';
 
@@ -15,8 +16,9 @@ export function useGuardarPratica(tipo: PraticaLivre, nivel?: NivelOuvido) {
   const { token } = useSessao();
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: (nota: number) => api.registrarPraticaLivre(token!, { tipo, nota, ...(nivel ? { nivel } : {}) }),
-    onSuccess: () => Promise.all(CHAVES_DA_PRATICA.map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    networkMode: 'always', // sem internet também roda: a nota fica no aparelho
+    mutationFn: (nota: number) => filaDeNotas.enviarOuGuardar(token!, 'livre', [], { tipo, nota, ...(nivel ? { nivel } : {}) }),
+    onSuccess: (chegou) => chegou && Promise.all(CHAVES_DA_PRATICA.map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
 }
 
@@ -24,12 +26,12 @@ export function useGuardarPratica(tipo: PraticaLivre, nivel?: NivelOuvido) {
 export function SeguirDepoisDaPratica({ tipo }: { tipo: PraticaLivre }) {
   const router = useRouter();
   const volta = voltaParaMusica(useLocalSearchParams<MusicaDeOrigem>());
-  if (!volta) return <SeguirTreino depoisDe={tipo} />;
+  if (!volta) return <NotasEsperando><SeguirTreino depoisDe={tipo} /></NotasEsperando>;
   return (
-    <Cartao titulo="Agora na música">
+    <><NotasEsperando /><Cartao titulo="Agora na música">
       <Texto suave>{`Leve o que você treinou para ${volta.titulo}.`}</Texto>
       <Botao variante="ambar" titulo="Voltar para a música" onPress={() => router.dismissTo(volta.rota)} />
-    </Cartao>
+    </Cartao></>
   );
 }
 

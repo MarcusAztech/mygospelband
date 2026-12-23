@@ -49,10 +49,12 @@ export const praticas = pgTable('praticas', {
   inteira: boolean().notNull().default(false),
   nota: integer().notNull(),
   minutos: integer().notNull(),
+  /** O código que o aparelho deu a este resultado, para o envio repetido não contar duas vezes. */
+  envioId: uuid(),
   /** Como o app avaliou cada exercício e o que a pessoa contestou. */
   avaliacoes: jsonb().$type<AvaliacaoExercicio[]>().notNull().default([]),
   ...carimbos,
-}, (t) => [index('praticas_usuario_dia').on(t.usuarioId, t.dia)]);
+}, (t) => [index('praticas_usuario_dia').on(t.usuarioId, t.dia), uniqueIndex('praticas_envio').on(t.usuarioId, t.envioId)]);
 
 /** Um minuto trocando entre dois acordes. Uma linha por par, com `de` antes de `para` na ordem do alfabeto. */
 export const trocasAcordes = pgTable('trocas_acordes', {

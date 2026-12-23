@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './api';
 import { armazenamento } from './armazenamento';
+import { filaDeNotas } from './ensino/fila-de-notas';
 import { esquecerRascunhos } from './musicas/guardar-na-aba';
 import { esquecerCapos } from './musicas/usar-capo';
 import { esquecerVistos } from './musicas/usar-vistos';
@@ -12,7 +13,8 @@ interface ValorSessao {
   carregando: boolean;
   token: string | null;
   guardar: (token: string) => Promise<void>;
-  sair: () => Promise<void>;
+  /** `venceu`: a sessão acabou sozinha. As notas por enviar ficam, porque a mesma pessoa deve entrar de novo. */
+  sair: (venceu?: boolean) => Promise<void>;
 }
 
 const Contexto = createContext<ValorSessao | null>(null);
@@ -31,10 +33,11 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     setToken(novo);
   }, []);
 
-  const sair = useCallback(async () => {
+  const sair = useCallback(async (venceu = false) => {
     if (token) await api.sair(token).catch(() => undefined);
     await armazenamento.apagar(CHAVE);
     await apagarCopias();
+    if (!venceu) await filaDeNotas.esquecer();
     esquecerCapos();
     esquecerRascunhos();
     esquecerVistos();

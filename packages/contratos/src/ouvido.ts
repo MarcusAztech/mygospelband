@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { camposDoEnvio } from './envio.js';
 
 /** Treino de ouvido: o app toca acordes e a pessoa diz o que ouviu. As notas são números MIDI, para o app sintetizar; nunca há áudio gravado. */
 const AcordeTocado = z.array(z.number().int().min(21).max(108)).min(3).max(6);
@@ -31,7 +32,7 @@ export const RodadaOuvido = z.object({
 });
 export type RodadaOuvido = z.infer<typeof RodadaOuvido>;
 
-export const RegistrarOuvido = z.object({ nota: z.number().int().min(0).max(100) });
+export const RegistrarOuvido = z.object({ nota: z.number().int().min(0).max(100), ...camposDoEnvio });
 export type RegistrarOuvido = z.infer<typeof RegistrarOuvido>;
 
 export const OuvidoFeito = z.object({ nota: z.number().int(), minutos: z.number().int() });

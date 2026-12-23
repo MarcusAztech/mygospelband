@@ -20,6 +20,8 @@ import { Pilulas } from '@/lib/pilulas';
 import { PreparoDaPassada } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
+import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
+import { NotasEsperando } from '@/lib/ensino/guardar-nota';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -59,10 +61,11 @@ export default function TelaPassar() {
   const passada = useRef<Passada | null>(null);
   const aoPassar = useCallback((p: Passada) => { passada.current = p; }, []);
   const guardar = useMutation({
-    mutationFn: ({ musicaId, feito }: { musicaId: string; titulo: string; feito: RegistrarTreino }) => api.registrarTreino(token!, igrejaId, musicaId, feito),
+    networkMode: 'always', // sem internet também roda: a nota fica no aparelho
+    mutationFn: ({ musicaId, feito }: { musicaId: string; titulo: string; feito: RegistrarTreino }) => filaDeNotas.enviarOuGuardar(token!, 'treino', [igrejaId, musicaId], feito),
     // Aqui, e não no mutate: a música seguinte pode terminar antes de esta resposta chegar.
     onError: (_, { titulo }) => setNaoGuardadas((v) => [...v, titulo]),
-    onSuccess: (_, { musicaId }) => Promise.all([['treinos-feitos', igrejaId, musicaId], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    onSuccess: (chegou, { musicaId }) => chegou && Promise.all([['treinos-feitos', igrejaId, musicaId], ...CHAVES_DA_PRATICA].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
 
   const comecar = () => { setFeitas([]); setNaoGuardadas([]); setAvaliado(null); passada.current = null; setRodada((n) => n + 1); setEtapa(0); };
@@ -138,6 +141,7 @@ export default function TelaPassar() {
               </View>
             ))}
           </Cartao>
+          <NotasEsperando />
           {naoGuardadas.length > 0 && <Aviso>{`Não consegui guardar no histórico: ${naoGuardadas.join(', ')}.`}</Aviso>}
           {/* Passar noutro instrumento não diz como a pessoa está no que vai tocar. */}
           {eu.data && naEscala && naEscala === instrumento && (
