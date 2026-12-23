@@ -18,14 +18,18 @@ export type RespostaA = z.infer<typeof RespostaA>;
 export const EnquetePedida = z.object({
   opcoes: z.array(z.string().trim().min(1).max(80)).min(2).max(6),
   multipla: z.boolean().default(false),
+  /** Fecha sozinha depois de tantas horas (até 30 dias). Sem prazo, fica aberta até alguém encerrar. */
+  prazoHoras: z.number().int().min(1).max(720).optional(),
 });
 export type EnquetePedida = z.infer<typeof EnquetePedida>;
 
 /** Enquete com os votos. `nomes`: quem votou na opção, sem você. `votantes`: quantas pessoas votaram.
- * `encerrada`: ninguém mais vota. `podeEncerrar`: você fez a enquete ou está na liderança. */
+ * `encerrada`: ninguém mais vota. `podeEncerrar`: você fez a enquete ou está na liderança.
+ * `encerraEm`: enquanto aberta, a hora em que fecha sozinha (ou null, sem prazo). */
 export const EnqueteDaMensagem = z.object({
   multipla: z.boolean(),
   encerrada: z.boolean(),
+  encerraEm: z.string().nullable(),
   podeEncerrar: z.boolean(),
   votantes: z.number().int(),
   opcoes: z.array(z.object({ texto: z.string(), total: z.number().int(), eu: z.boolean(), nomes: z.array(z.string()) })),
@@ -49,10 +53,11 @@ export type EncerrarEnquete = z.infer<typeof EncerrarEnquete>;
 
 /** Junta os votos de uma enquete. Quem não aparece em `linhas` (ex.: silenciado por quem lê) não conta. */
 export function juntarVotos(opcoes: string[], multipla: boolean, linhas: { opcao: number; usuarioId: string; nome: string }[], euId: string,
-  estado: { encerrada: boolean; podeEncerrar: boolean } = { encerrada: false, podeEncerrar: false }): EnqueteDaMensagem {
+  estado: { encerrada: boolean; podeEncerrar: boolean; encerraEm?: string | null } = { encerrada: false, podeEncerrar: false }): EnqueteDaMensagem {
   return {
     multipla,
-    ...estado,
+    encerrada: estado.encerrada, podeEncerrar: estado.podeEncerrar,
+    encerraEm: estado.encerrada ? null : estado.encerraEm ?? null,
     votantes: new Set(linhas.map((l) => l.usuarioId)).size,
     opcoes: opcoes.map((texto, i) => {
       const dela = linhas.filter((l) => l.opcao === i);

@@ -954,7 +954,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!itens) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
     return resposta({ itens: itens.filter((m) => m.enquete).map((m) => ({
       mensagemId: m.id, pergunta: m.texto, quem: m.autor?.nome ?? null, quando: m.criadoEm,
-      encerrada: m.enquete!.encerrada, votantes: m.enquete!.votantes, multipla: m.enquete!.multipla,
+      encerrada: m.enquete!.encerrada, encerraEm: m.enquete!.encerraEm, votantes: m.enquete!.votantes, multipla: m.enquete!.multipla,
       opcoes: m.enquete!.opcoes.map((o) => ({ texto: o.texto, votos: o.total, euVotei: o.eu })),
     })) });
   });

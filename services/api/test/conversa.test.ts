@@ -15,7 +15,7 @@ describe('regras da conversa', () => {
     const e = juntarVotos(['Sábado', 'Domingo'], false, [
       { opcao: 0, usuarioId: 'a', nome: 'Ana' }, { opcao: 0, usuarioId: 'eu', nome: 'Eu' }, { opcao: 1, usuarioId: 'b', nome: 'Bia' },
     ], 'eu');
-    expect(e).toEqual({ multipla: false, encerrada: false, podeEncerrar: false, votantes: 3, opcoes: [
+    expect(e).toEqual({ multipla: false, encerrada: false, encerraEm: null, podeEncerrar: false, votantes: 3, opcoes: [
       { texto: 'Sábado', total: 2, eu: true, nomes: ['Ana'] }, { texto: 'Domingo', total: 1, eu: false, nomes: ['Bia'] },
     ] });
     expect(votoAoTocar(e, 1)).toEqual([1]);
@@ -439,11 +439,39 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Apagada' })).statusCode).toBe(404);
   });
 
+  it('enquete com prazo: fecha sozinha na hora marcada; reabrir tira o prazo', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    expect((await pedir(ana, 'POST', url, { texto: 'Prazo demais', enquete: { opcoes: ['A', 'B'], prazoHoras: 721 } })).statusCode).toBe(400);
+    const m = (await pedir(ana, 'POST', url, { texto: 'Quem vem no ensaio?', enquete: { opcoes: ['Vou', 'Não vou'], prazoHoras: 24 } })).json();
+    const prazo = new Date(m.enquete.encerraEm).getTime() - Date.now();
+    expect(prazo).toBeGreaterThan(23.9 * 3_600_000);
+    expect(prazo).toBeLessThanOrEqual(24 * 3_600_000);
+    const voto = (t: string, opcoes: number[]) => pedir(t, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes });
+    expect((await voto(bia, [0])).statusCode).toBe(200);
+    const dono = new pg.Client({ connectionString: URL_DONO });
+    await dono.connect();
+    await dono.query(`update conversa_enquetes set encerra_em = now() - interval '1 minute' where mensagem_id = $1`, [m.id]);
+    await dono.end();
+    expect((await voto(lider, [1])).statusCode).toBe(409);
+    expect((await voto(bia, [])).statusCode).toBe(409);
+    const biaId = (await pedir(bia, 'GET', '/eu')).json().usuario.id;
+    const tirados = await comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
+      tx.delete(conversaVotos).where(eq(conversaVotos.mensagemId, m.id)).returning());
+    expect(tirados).toHaveLength(0);
+    const fechada = ((await pedir(ana, 'GET', `${url}/enquetes`)).json().itens as { id: string; enquete: { encerrada: boolean; encerraEm: string | null } }[]).find((i) => i.id === m.id)!;
+    expect(fechada.enquete).toMatchObject({ encerrada: true, encerraEm: null });
+    const esperando = ((await pedir(lider, 'GET', `/igrejas/${igreja}/eu/enquetes`)).json().itens as { mensagemId: string }[]).map((i) => i.mensagemId);
+    expect(esperando).not.toContain(m.id);
+    const reaberta = (await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}/enquete`, { encerrada: false })).json();
+    expect(reaberta).toMatchObject({ encerrada: false, encerraEm: null });
+    expect((await voto(lider, [1])).statusCode).toBe(200);
+  });
+
   it('enquete: quem é da conversa vota, troca e tira o voto; uma resposta só quando não é múltipla', async () => {
     const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
     expect((await pedir(ana, 'POST', url, { texto: 'Ensaio extra?', enquete: { opcoes: ['Sábado'] } })).statusCode).toBe(400);
     const m = (await pedir(ana, 'POST', url, { texto: 'Ensaio extra: qual dia?', enquete: { opcoes: [' Sábado ', 'Domingo', 'Não posso'] } })).json();
-    expect(m.enquete).toEqual({ multipla: false, encerrada: false, podeEncerrar: true, votantes: 0, opcoes: [
+    expect(m.enquete).toEqual({ multipla: false, encerrada: false, encerraEm: null, podeEncerrar: true, votantes: 0, opcoes: [
       { texto: 'Sábado', total: 0, eu: false, nomes: [] }, { texto: 'Domingo', total: 0, eu: false, nomes: [] }, { texto: 'Não posso', total: 0, eu: false, nomes: [] },
     ] });
     const voto = (t: string, opcoes: number[]) => pedir(t, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes });
