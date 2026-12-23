@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { AcordesDaMusica } from '@/lib/ensino/cartao-acordes-da-musica';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { batidasDaMusica, trocasDaBatida } from '@/lib/ensino/batidas';
 import { avaliacoesParaEnviar, notaQueVale, type Avaliado } from '@/lib/ensino/confianca';
@@ -139,6 +140,7 @@ export default function TelaTreino() {
           {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
           {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId } })} />}
           {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
+          {musica && <AcordesDaMusica musica={musica} instrumento={t.instrumento} />}
           <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica="Um ou dois minutos cada, com o que ela pede." />
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />

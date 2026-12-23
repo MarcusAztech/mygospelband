@@ -232,7 +232,7 @@ export function montarMusica(instrumento: InstrumentoEnsino, { tom, bpm, compass
 
   const { tempos: porCompasso } = COMPASSOS[aceito.data];
   let feitos = 0;
-  const comAcordes = cifra && instrumento !== 'bateria' && instrumento !== 'voz';
+  const comAcordes = cifra && instrumento !== 'bateria';
   const partes = mapa.flatMap((p, i) => {
     const vez = mapa.slice(0, i).filter((q) => q.parte === p.parte).length;
     const acordes = comAcordes ? acordesDaParte(cifra, p.parte, vez) : undefined;
