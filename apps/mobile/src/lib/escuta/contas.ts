@@ -32,6 +32,14 @@ export function trechoEm<T extends { em: number }>(lista: readonly T[], agora: n
   return i;
 }
 
+/** Cada gravação guardada ocupa alguns megabytes no navegador. */
+export const MAIS_ESCUTAS = 12;
+interface Guardada { dono: string; nome: string; quando: string }
+/** Onde guardar uma gravação que não é de nenhuma música do cadastro. A de mesmo nome troca a antiga. */
+export const chaveDaAvulsa = (lista: readonly Guardada[], base: string, nome: string, agora: number): string => lista.find((e) => e.nome === nome)?.dono ?? `${base}:${agora}`;
+/** As que saem para caber no limite, da mais antiga que fica por pouco à mais antiga de todas. */
+export const queSobram = <T extends Guardada>(lista: readonly T[]): T[] => [...lista].sort((a, b) => b.quando.localeCompare(a.quando)).slice(MAIS_ESCUTAS);
+
 /** Um pedaço da gravação, em segundos. */
 export interface Trecho { de: number; ate: number }
 /** Para onde ir quando a parte que está repetindo acaba. Nulo enquanto ela toca. */

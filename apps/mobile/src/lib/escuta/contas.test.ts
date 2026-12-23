@@ -1,6 +1,6 @@
 import type { Analise, Parte } from '@mgb/escuta';
 import { describe, expect, it } from 'vitest';
-import { capoDaEscuta, degrauDaVolta, comCapo, manterNomes, acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, ondeVoltar, temposDoCompasso, trechoEm } from './contas';
+import { capoDaEscuta, chaveDaAvulsa, MAIS_ESCUTAS, queSobram, degrauDaVolta, comCapo, manterNomes, acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, ondeVoltar, temposDoCompasso, trechoEm } from './contas';
 
 const parte = (nome: string, compasso: number, compassos: number, grupo = 0, tocam: Parte['tocam'] = null): Parte => ({ nome, grupo, em: compasso * 2, ate: (compasso + compassos) * 2, compasso, compassos, tocam });
 const cheia = { voz: 1, bateria: 0.9, baixo: 0.9, outros: 0.8 };
@@ -74,6 +74,21 @@ describe('repetir uma parte da gravação', () => {
   });
   it('sem parte escolhida, segue a música', () => {
     expect(ondeVoltar(99, null)).toBeNull();
+  });
+});
+
+describe('as gravações que a pessoa já pôs para ouvir', () => {
+  const e = (dono: string, nome: string, dia: number) => ({ dono, nome, quando: new Date(Date.UTC(2026, 0, dia)).toISOString() });
+  it('a mesma gravação troca a antiga, e outra ganha lugar próprio', () => {
+    const lista = [e('ana|avulsa', 'Aurora', 1), e('ana|avulsa:5', 'Rio', 2)];
+    expect(chaveDaAvulsa(lista, 'ana|avulsa', 'Rio', 9)).toBe('ana|avulsa:5');
+    expect(chaveDaAvulsa(lista, 'ana|avulsa', 'Aurora', 9)).toBe('ana|avulsa');
+    expect(chaveDaAvulsa(lista, 'ana|avulsa', 'Monte', 9)).toBe('ana|avulsa:9');
+  });
+  it('passando do limite, saem as mais antigas', () => {
+    const lista = Array.from({ length: MAIS_ESCUTAS + 2 }, (_, i) => e(`k${i}`, `m${i}`, i + 1));
+    expect(queSobram(lista).map((x) => x.dono)).toEqual(['k1', 'k0']);
+    expect(queSobram(lista.slice(0, MAIS_ESCUTAS))).toEqual([]);
   });
 });
 
