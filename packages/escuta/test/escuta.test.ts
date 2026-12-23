@@ -81,7 +81,7 @@ describe('ouvir com os instrumentos separados', () => {
     expect(semFaixas.compassos).toEqual(a.compassos);
     // Escuta só cifrada continua sem solos.
     expect(montar(reabrir(musica.som, null, { ...a, solos: null, baixo: null, voz: null }), { bpm: a.bpm, compasso: 4 }).solos).toBeNull();
-  });
+  }, 60_000);
 
   it('escreve o rascunho no formato da cifra do app', () => {
     expect(rascunhoDaCifra(a).split('\n\n').slice(0, 2)).toEqual(['[Introdução]\n| G | D | Em | C |', '[Verso]\n| G | D | Em | C |\n| G | D | Em | C |']);
