@@ -35,7 +35,7 @@ const PARA_OUVIR = 16;
 const POR_NOTA = 0.55;
 const DURACAO_DO_ACORDE = 1.8;
 
-const umaPorVez = (notas: number[]): SomDaBatida[] => notas.slice(0, PARA_OUVIR).map((nota, i) => ({ nota, em: i * POR_NOTA, dura: POR_NOTA * 1.2, volume: 0.3 }));
+export const umaPorVez = (notas: number[]): SomDaBatida[] => notas.slice(0, PARA_OUVIR).map((nota, i) => ({ nota, em: i * POR_NOTA, dura: POR_NOTA * 1.2, volume: 0.3 }));
 const juntas = (notas: number[]): SomDaBatida[] => notas.map((nota) => ({ nota, em: 0, dura: DURACAO_DO_ACORDE, volume: 0.6 / notas.length }));
 
 const teclas = (rotulo: string, notas: number[], sons: SomDaBatida[]): Quadro => ({ rotulo, desenho: { tipo: 'teclas', notas: [...new Set(notas)].sort((a, b) => a - b) }, sons });

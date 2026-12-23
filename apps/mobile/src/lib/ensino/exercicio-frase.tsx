@@ -1,5 +1,5 @@
 import type { FraseDeOuvido } from '@mgb/contratos';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
@@ -9,8 +9,10 @@ import { TicoDiz } from '../tico';
 import { ajusteDe, alturaDe } from './altura';
 import { nomeNota } from './avaliacao';
 import type { AoQuadro } from './entrada-microfone';
+import { quadroDaFrase } from './frase-no-instrumento';
 import { COMECO } from './ler-notas';
 import { useMidi } from './midi';
+import { TrechoNoInstrumento } from './no-instrumento';
 import { brilho, OuvinteNotas, volume } from './ouvido';
 import { dicaDaVez, duracaoDaFrase, type EntradaDaFrase, notaDaFrase, responderFrase, sonsDaFrase } from './repetir';
 import { tocarNota, tocarSons } from './som';
@@ -70,6 +72,7 @@ export function RepetirFrase({ frase, entrada, ouvindo, quadro, titulo, ultima, 
   }, [ajuste, ouvindo, ouviu, terminou, notas, entrada, quadro]);
 
   const nota = notaDaFrase(resposta);
+  const quadroNoInstrumento = useMemo(() => quadroDaFrase(notas, entrada), [notas, entrada]);
   const onde = entrada !== 'teclado' ? 'Toque na região do braço que preferir.' : aparelho ? `Toque no ${aparelho} ou na tela.` : 'Toque na tela.';
   const daVez = notas[resposta.em];
   const nomes = new Map(notas.map((n) => [n.midi % 12, n.nome]));
@@ -80,7 +83,7 @@ export function RepetirFrase({ frase, entrada, ouvindo, quadro, titulo, ultima, 
     <Cartao titulo={titulo}>
       <Texto forte>Ouça a frase e toque de volta, sem pressa.</Texto>
       <Texto suave>{`Tom de ${tomFalado}. ${onde}`}</Texto>
-      <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir a frase'} onPress={ouvir} />
+      {!(terminou && quadroNoInstrumento) && <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir a frase'} onPress={ouvir} />}
       {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.</Aviso>}
       <View style={estilos.notas} role="img" accessibilityLabel={`${resposta.em} de ${notas.length} notas achadas`}>
         {notas.map((n, i) => {
@@ -94,7 +97,7 @@ export function RepetirFrase({ frase, entrada, ouvindo, quadro, titulo, ultima, 
         })}
       </View>
       {ouviu && !terminou && <View accessibilityLiveRegion="polite"><Texto suave>{dicaDaVez(resposta, notas, entrada)}</Texto></View>}
-      {entrada === 'teclado' && (
+      {entrada === 'teclado' && !terminou && (
         <Tecladinho notas={notas.map((n) => n.midi)} alvo={mostrar} acertadas={[]} errada={resposta.errada} nome={nome} aoTocar={(n) => tocarTecla(n, true)}
           aoSoltar={(n) => { pararTecla.current.get(n)?.(); pararTecla.current.delete(n); }} />
       )}
@@ -104,6 +107,13 @@ export function RepetirFrase({ frase, entrada, ouvindo, quadro, titulo, ultima, 
           <TicoDiz humor={nota >= 75 ? 'animado' : 'desconfiado'}>
             {`Nota ${nota}. ${nota === 100 ? 'Tudo de primeira.' : 'O ○ marca as que você achou depois de errar.'}`}
           </TicoDiz>
+          {quadroNoInstrumento && (
+            <>
+              <Texto forte>A frase no instrumento</Texto>
+              {entrada !== 'teclado' && <Texto suave>Um lugar para tocar. O seu também vale.</Texto>}
+              <TrechoNoInstrumento quadro={quadroNoInstrumento} nome={nome} titulo="Ouvir a frase" />
+            </>
+          )}
           <Botao titulo={ultima ? 'Ver resultado' : 'Próxima frase'} onPress={() => aoTerminar(nota)} />
         </View>
       )}
