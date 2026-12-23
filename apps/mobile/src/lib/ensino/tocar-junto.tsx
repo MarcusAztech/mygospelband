@@ -4,6 +4,7 @@ import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
+import type { ParteEscrita } from './acordes-da-musica';
 import { batidaNosAcordes } from './batida-nos-acordes';
 import { COMO_DIVIDIR } from './compassos-escritos';
 import { useSequencia } from './escrever-sequencia';
@@ -25,7 +26,7 @@ const MODOS: { valor: ModoDeTocar; rotulo: string }[] = [
 ];
 
 /** Repete a batida até a pessoa parar, sem nota, para ela tocar por cima no próprio instrumento. */
-export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolher outra batida', aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; outra?: string; aoVoltar: () => void }) {
+export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolher outra batida', daMusica = [], aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; outra?: string; /** As partes da música de onde a pessoa veio. */ daMusica?: ParteEscrita[]; aoVoltar: () => void }) {
   const partes = useMemo(() => partesDaBatida(batida), [batida]);
   const [parte, setParte] = useState(Math.max(0, partes.length - 1));
   const [modo, setModo] = useState<ModoDeTocar>('exemplo');
@@ -33,8 +34,8 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
   const [sobe, setSobe] = useState(0);
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
-  const [meus, setMeus] = useState(false);
-  const { texto, setTexto, compassos, naoEntendi } = useSequencia();
+  const [meus, setMeus] = useState(daMusica.length > 0);
+  const { texto, setTexto, compassos, naoEntendi } = useSequencia(daMusica[0]?.acordes);
   const escrita = partes[parte]?.batida ?? batida;
   const nosMeus = useMemo(() => (meus && instrumento !== 'bateria' ? batidaNosAcordes(escrita, compassos, instrumento) : null), [meus, instrumento, escrita, compassos]);
   const b = nosMeus?.batida ?? escrita;
@@ -62,6 +63,12 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
       )}
       {nosMeus && (
         <>
+          {daMusica.length > 0 && (
+            <>
+              <Pilulas valor={texto} aoEscolher={(t) => { setTocando(false); setTexto(t); }} opcoes={daMusica.map((p) => ({ valor: p.acordes, rotulo: p.nome }))} />
+              <Texto suave>O app não sabe em que compasso cada acorde cai. Confira de ouvido e ajuste aqui.</Texto>
+            </>
+          )}
           <Campo value={texto} onChangeText={(t) => { setTocando(false); setTexto(t); }} placeholder="Ex.: G D Em C" accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
           <Texto suave>{`Cada acorde vale um compasso. ${COMO_DIVIDIR}`}</Texto>
           {deFora.length > 0 && <Aviso>{`Ficou de fora: ${deFora.join(', ')}.`}</Aviso>}
