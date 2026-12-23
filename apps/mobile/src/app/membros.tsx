@@ -2,8 +2,8 @@ import { frasesAoRemover, type Membro, type PapelMembro } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { api } from '@/lib/api';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { api, baixarTexto } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
@@ -37,6 +37,7 @@ export default function TelaMembros() {
           <TicoDiz humor="sorrindo">
             {`${lista.length} ${lista.length === 1 ? 'pessoa' : 'pessoas'} na ${igreja?.nome ?? 'igreja'}. Toque em alguém para ver a ficha ou mudar o papel.`}
           </TicoDiz>
+          {Platform.OS === 'web' && <BaixarPlanilha igrejaId={igrejaId!} token={token!} />}
           {semMinisterio.length > 0 && (
             <Cartao titulo={`Ainda sem ministério (${semMinisterio.length})`}>
               <Texto suave>Essas pessoas não aparecem na escala de nenhum ministério. Chame para um deles na página do ministério → Editar.</Texto>
@@ -73,6 +74,29 @@ export default function TelaMembros() {
         </>
       )}
     </Tela>
+  );
+}
+
+/** Só no navegador: baixa a lista de pessoas numa planilha que abre no Excel (sem e-mail nem telefone). */
+function BaixarPlanilha({ igrejaId, token }: { igrejaId: string; token: string }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [baixando, setBaixando] = useState(false);
+  const baixar = async () => {
+    setErro(null); setBaixando(true);
+    try {
+      const csv = await baixarTexto(token, `/v1/igrejas/${igrejaId}/membros/planilha`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'pessoas.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { setErro((e as Error).message); } finally { setBaixando(false); }
+  };
+  return (
+    <View style={{ gap: espaco.p }}>
+      <Botao secundario titulo="📥 Baixar a lista em planilha (Excel)" onPress={() => void baixar()} carregando={baixando} />
+      {erro && <Texto>{erro}</Texto>}
+    </View>
   );
 }
 

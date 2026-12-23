@@ -20,3 +20,4 @@ export * from './aulas-indicadas.js';
 export * from './retornos.js';
 export * from './pedidos-ministerio.js';
 export * from './batidas-combinadas.js';
+export * from './notas-membro.js';

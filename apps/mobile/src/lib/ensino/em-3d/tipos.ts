@@ -1,0 +1,14 @@
+import type { ReactNode } from 'react';
+import type { Instrumento3D } from './medidas';
+import type { Pose } from './pose';
+
+export interface PropsDoInstrumento {
+  instrumento: Instrumento3D;
+  pose: Pose;
+  /** Muda a cada vez que a posição soa, para as cordas vibrarem. */
+  soou?: number | string | null;
+  aoTocar: (nota: number, onde: { corda: number; casa: number }) => void;
+  afinacao: number[];
+  /** O desenho do braço, que continua sendo o padrão. */
+  children: ReactNode;
+}

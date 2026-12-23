@@ -32,7 +32,7 @@ export function casasPara(posicoes: Posicao[]): number[] {
   return de === 1 || posicoes.some((p) => p.casa === 0) ? [0, ...casas] : casas;
 }
 
-export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota, tonica }: {
+export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota, tonica, acesa, escrito = nome }: {
   afinacao: number[]; casas: number[]; alvo: Posicao[]; abafadas?: number[]; acertadas: number[]; errada: number | null;
   /** A posição serve a quem precisa saber a corda: a mesma nota existe em mais de um lugar. */
   aoTocar: (nota: number, onde: Posicao) => void;
@@ -40,6 +40,10 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
   nome?: (nota: number) => string;
   /** No desenho de uma escala, a nota (de 0 a 11) que dá nome a ela: vai num quadrado. */
   tonica?: number;
+  /** Para o leitor de tela: o que é cada nota acesa, quando não é um pedido nem uma escala. */
+  acesa?: (nota: number) => string;
+  /** O que vai escrito na bolinha, quando não é o nome da nota: o dedo que aperta. */
+  escrito?: (nota: number) => string;
 }) {
   const cordas = afinacao.map((_, i) => i + 1);
   const canhoto = useCanhoto();
@@ -56,12 +60,12 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const estado = estadoDaNota(nota, { alvo: pedida ? [nota] : [], acertadas: pedida ? acertadas : [], errada });
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica)}
+              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica, acesa?.(nota))}
                 onPointerDown={() => aoTocar(nota, { corda, casa })} style={[estilos.casa, canhoto && estilos.casaCanhota, casa === 0 && (canhoto ? estilos.soltaCanhota : estilos.solta), SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {estado && (
                   <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }, nota % 12 === tonica && estilos.tonica]}>
-                    <Text style={[estilos.textoDedo, { color: DEDO[estado].texto }]}>{estado === 'pedida' ? nome(nota) : `${nome(nota)} ${SINAL_NOTA[estado]}`}</Text>
+                    <Text style={[estilos.textoDedo, { color: DEDO[estado].texto }]}>{estado === 'pedida' ? escrito(nota) : `${nome(nota)} ${SINAL_NOTA[estado]}`}</Text>
                   </View>
                 )}
                 {muda && <Text style={estilos.muda}>✕</Text>}

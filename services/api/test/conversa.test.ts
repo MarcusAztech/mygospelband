@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { juntarMensagens, mencionados, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
+import { juntarMensagens, juntarReacoes, mencionados, mencoesNaoLidas, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -28,6 +28,18 @@ describe('regras da conversa', () => {
     expect(mencionados('@todos ensaio!', p)).toEqual([]);
     expect(mencionados('@todos ensaio!', p, { podeTodos: true })).toHaveLength(4);
     expect(partesComArroba('oi @Bia, e@x')).toEqual([{ texto: 'oi ', arroba: false }, { texto: '@Bia', arroba: true }, { texto: ', e@x', arroba: false }]);
+  });
+  it('junta reações na ordem fixa e diz quem reagiu', () => {
+    const r = juntarReacoes([{ emoji: '🔥', usuarioId: 'a', nome: 'Ana' }, { emoji: '🙏', usuarioId: 'b', nome: 'Bia' }, { emoji: '🙏', usuarioId: 'eu', nome: 'Eu' }], 'eu');
+    expect(r).toEqual([{ emoji: '🙏', total: 2, eu: true, nomes: ['Bia'] }, { emoji: '🔥', total: 1, eu: false, nomes: ['Ana'] }]);
+    expect(quemReagiu(r[0]!)).toBe('Você e Bia');
+    expect(quemReagiu({ emoji: '👍', total: 4, eu: false, nomes: ['A', 'B', 'C', 'D'] })).toBe('A, B e mais 2');
+  });
+  it('mostra só menções não lidas e recentes', () => {
+    const agora = new Date('2026-12-23T12:00:00Z');
+    const m = (id: string, criadoEm: string) => ({ ministerioId: id, mensagem: { criadoEm } });
+    const itens = [m('a', '2026-12-23T10:00:00Z'), m('a', '2026-12-22T10:00:00Z'), m('b', '2026-12-10T10:00:00Z'), m('c', '2026-12-21T10:00:00Z')];
+    expect(mencoesNaoLidas(itens, { a: '2026-12-22T12:00:00Z', c: null }, agora)).toEqual([itens[0], itens[3]]);
   });
   it('junta sem repetir e em ordem', () => {
     const a = { id: 'a', criadoEm: '1' }; const b = { id: 'b', criadoEm: '2' }; const c = { id: 'c', criadoEm: '3' };
@@ -276,6 +288,89 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect(daAna).not.toContain(t1);
     // Quem não lê a conversa não aparece.
     expect((await pedir(caio, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens).toEqual([]);
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
+  });
+
+  it('reage numa mensagem: tocar de novo tira, quem é de fora não reage, apagada não aceita', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const m = (await pedir(ana, 'POST', url, { texto: 'Ensaio confirmado!' })).json();
+    const antes = push.enviados.length;
+    const r1 = await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' });
+    expect(r1.statusCode).toBe(200);
+    expect(r1.json().reacoes).toEqual([{ emoji: '🙏', total: 1, eu: true, nomes: [] }]);
+    await pedir(lider, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' });
+    await pedir(lider, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🔥' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.length).toBe(antes);
+    const daAna = (await pedir(ana, 'GET', url)).json().itens.find((x: { id: string }) => x.id === m.id);
+    expect(daAna.reacoes.map((x: { emoji: string; total: number; eu: boolean }) => [x.emoji, x.total, x.eu])).toEqual([['🙏', 2, false], ['🔥', 1, false]]);
+    // Tocar de novo tira.
+    const r2 = (await pedir(lider, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🔥' })).json();
+    expect(r2.reacoes.map((x: { emoji: string }) => x.emoji)).toEqual(['🙏']);
+    // Emoji fora da lista, quem não lê a conversa, mensagem que não existe.
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '💩' })).statusCode).toBe(400);
+    expect((await pedir(caio, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    expect((await pedir(fora, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${randomUUID()}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    // Apagada: some as reações e não aceita mais.
+    await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '❤️' })).statusCode).toBe(404);
+    const apagada = (await pedir(bia, 'GET', url)).json().itens.find((x: { id: string }) => x.id === m.id);
+    expect(apagada.reacoes).toBeUndefined();
+  });
+
+  it('responde a uma mensagem: mostra o trecho, avisa quem escreveu e esconde o trecho se a original some', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false });
+    const orig = (await pedir(bia, 'POST', url, { texto: 'Quem leva o teclado sábado?\nPreciso saber hoje' })).json();
+    const antes = push.enviados.length;
+    const r = await pedir(ana, 'POST', url, { texto: 'Eu levo!', respostaA: orig.id });
+    expect(r.statusCode).toBe(201);
+    expect(r.json().respostaA).toEqual({ id: orig.id, autor: expect.any(String), texto: 'Quem leva o teclado sábado? Preciso saber hoje' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    const aviso = push.enviados.slice(antes).find((e) => e.endpoint.endsWith(`cv-${rodada}`));
+    expect(aviso?.carga.titulo).toMatch(/respondeu você no Banda da noite/);
+    const daBia = (await pedir(bia, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens;
+    expect(daBia[0]).toMatchObject({ tipo: 'resposta', mensagem: { id: r.json().id } });
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens.some((x: { mensagem: { id: string } }) => x.mensagem.id === r.json().id)).toBe(false);
+    // Original de outro ministério ou inexistente: 404.
+    const deOutro = (await pedir(caio, 'POST', `/igrejas/${igreja}/ministerios/${outroMin}/conversa`, { texto: 'Infantil' })).json();
+    expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: deOutro.id })).statusCode).toBe(404);
+    expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: randomUUID() })).statusCode).toBe(404);
+    // Silenciar a autora da original esconde o trecho para quem silenciou.
+    const idBia = orig.autor.id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/silenciados/${idBia}`);
+    const doLider = (await pedir(lider, 'GET', url)).json().itens.find((m: { id: string }) => m.id === r.json().id);
+    expect(doLider.respostaA).toEqual({ id: orig.id, autor: null, texto: null });
+    await pedir(lider, 'DELETE', `/igrejas/${igreja}/silenciados/${idBia}`);
+    // Original apagada: o trecho some para todo mundo, e não dá para responder a ela.
+    await pedir(bia, 'DELETE', `/igrejas/${igreja}/conversa/${orig.id}`);
+    const lida = (await pedir(ana, 'GET', url)).json().itens.find((m: { id: string }) => m.id === r.json().id);
+    expect(lida.respostaA).toEqual({ id: orig.id, autor: null, texto: null });
+    expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: orig.id })).statusCode).toBe(404);
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
+  });
+
+  it('@escala da liderança chama quem está escalado no próximo encontro do ministério', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 2 * 86_400_000).toISOString(), ministerioId: min })).json().id;
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const idBia = (await pedir(bia, 'GET', '/eu')).json().usuario.id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto}/escala`, { membroId: membros.find((m) => m.usuarioId === idBia)!.id, funcao: 'Voz' });
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false });
+    // Da Ana (não é liderança), @escala não chama ninguém.
+    let antes = push.enviados.length;
+    await pedir(ana, 'POST', url, { texto: '@escala alguém tem a cifra?' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.slice(antes).some((e) => e.endpoint.endsWith(`cv-${rodada}`))).toBe(false);
+    antes = push.enviados.length;
+    await pedir(lider, 'POST', url, { texto: '@escala cheguem 18h para passar o som' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    const aviso = push.enviados.slice(antes).find((e) => e.endpoint.endsWith(`cv-${rodada}`));
+    expect(aviso?.carga.titulo).toMatch(/chamou você no Banda da noite/);
+    const daBia = (await pedir(bia, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens.map((x: { mensagem: { texto: string } }) => x.mensagem.texto);
+    expect(daBia).toContain('@escala cheguem 18h para passar o som');
+    expect(daBia).not.toContain('@escala alguém tem a cifra?');
     await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
   });
 });

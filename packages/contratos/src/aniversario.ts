@@ -59,3 +59,13 @@ export type Aniversariante = z.infer<typeof Aniversariante>;
 
 export const ListaAniversariantes = z.object({ dias: z.number().int(), itens: z.array(Aniversariante) });
 export type ListaAniversariantes = z.infer<typeof ListaAniversariantes>;
+
+/** Para o resumo da semana: "Ana faz aniversário hoje", "Bia, amanhã", "Caio, em 3 dias (12 de março)". */
+export function aniversariosDaSemana(lista: { nome: string; aniversario: string; emDias: number }[], dias = 7): string[] {
+  return lista.filter((a) => a.emDias <= dias).map((a) => {
+    const nome = a.nome.split(' ')[0] ?? a.nome;
+    if (a.emDias === 0) return `${nome} faz aniversário hoje`;
+    if (a.emDias === 1) return `${nome} faz aniversário amanhã`;
+    return `${nome} faz aniversário em ${a.emDias} dias (${descreverAniversario(a.aniversario)})`;
+  });
+}

@@ -1,18 +1,21 @@
 import {
   AceitarConvite, AlterarPapel, Convite, CriarConvite, CriarIgreja, Erro, IdentidadeIgreja, IgrejaCriada, ListaMembros, Membro,
-  AoRemoverMembro, FichaCompleta,
+  AoRemoverMembro, CriarNotaMembro, FichaCompleta, ListaNotasMembro, NotaMembro,
 } from '@mgb/contratos';
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { auditoria, convites, igrejas, membros, usuarios } from '../db/esquema/index.js';
+import { auditoria, convites, igrejas, membros, ministerioMembros, ministerios, notasMembro, usuarios } from '../db/esquema/index.js';
+import { notasDoMembro } from '../servicos/notas-membro.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { auditar } from '../servicos/auditoria.js';
 import { listarMembros } from '../servicos/consultas.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { aoRemoverMembro } from '../servicos/ao-remover.js';
 import { dataPorExtenso } from '../servicos/avisos.js';
 import type { Push } from '../servicos/push.js';
+import { csvDasPessoas } from '../servicos/planilha.js';
 import { gerarCodigoConvite, paraSubdominio, sufixoAleatorio } from '../servicos/texto.js';
 
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -135,6 +138,47 @@ export const rotasIgrejas: FastifyPluginAsyncZod<{ push?: Push }> = async (app, 
     return { itens: await comContexto(app.banco, ctx, (tx) => listarMembros(tx, ctx.igrejaId)) };
   });
 
+  app.get('/igrejas/:igrejaId/membros/planilha', {
+    schema: {
+      summary: 'Pessoas da igreja em planilha CSV (liderança)',
+      description: 'Uma linha por pessoa: nome, papel, ministérios, instrumentos, aniversário (sem o de menores de idade) e limites por mês. Sem e-mail nem telefone. Com `ministerio`, só quem participa daquele ministério. CSV com ";" que o Excel em português abre com dois cliques.',
+      tags: ['igrejas'], operationId: 'pessoasPlanilha', security: seguranca,
+      params: ParamIgreja, querystring: z.object({ ministerio: z.uuid().optional() }),
+      response: { 200: z.string(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      let lista = await listarMembros(tx, ctx.igrejaId);
+      let nome = 'pessoas';
+      if (req.query.ministerio) {
+        const [mi] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.query.ministerio));
+        if (!mi) return null;
+        const dele = new Set((await tx.select({ id: ministerioMembros.membroId }).from(ministerioMembros)
+          .where(eq(ministerioMembros.ministerioId, req.query.ministerio))).map((l) => l.id));
+        lista = lista.filter((m) => dele.has(m.id));
+        nome = `pessoas-${paraSubdominio(mi.nome) || 'ministerio'}`;
+      }
+      const anivs = new Map((await tx.select({ id: usuarios.id, aniversario: usuarios.aniversario, menor: usuarios.eMenor }).from(usuarios)
+        .where(inArray(usuarios.id, lista.length ? lista.map((m) => m.usuarioId) : ['00000000-0000-0000-0000-000000000000'])))
+        .map((u) => [u.id, u.menor ? null : u.aniversario]));
+      // Instrumentos: os da pessoa somados aos que ela toca nos ministérios.
+      const noMinisterio = new Map<string, string[]>();
+      for (const l of await tx.select({ id: ministerioMembros.membroId, instrumentos: ministerioMembros.instrumentos }).from(ministerioMembros)) {
+        noMinisterio.set(l.id, [...(noMinisterio.get(l.id) ?? []), ...l.instrumentos]);
+      }
+      return { nome, csv: csvDasPessoas(lista.map((m) => ({
+        ...m, instrumentos: [...new Set([...m.instrumentos, ...(noMinisterio.get(m.id) ?? [])])] as typeof m.instrumentos,
+        aniversario: anivs.get(m.usuarioId) ?? null,
+      }))) };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    return res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff')
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${r.nome}.csv"`).send(r.csv);
+  });
+
   /** Quantas pessoas da liderança sobram se este membro deixar de ser liderança (dentro da transação). */
   const lideresSemEle = async (tx: Transacao, membroId: string) => {
     const r = await tx.select({ n: count() }).from(membros)
@@ -192,6 +236,63 @@ export const rotasIgrejas: FastifyPluginAsyncZod<{ push?: Push }> = async (app, 
     const ficha = await comContexto(app.banco, ctx, (tx) => fichaDoMembro(tx, ctx.igrejaId, req.params.membroId, req.query.dias));
     if (!ficha) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa pessoa não é desta igreja.' });
     return ficha;
+  });
+
+  app.get('/igrejas/:igrejaId/membros/:membroId/notas', {
+    schema: {
+      summary: 'Notas da liderança sobre uma pessoa (liderança)',
+      description: 'Da mais nova para a mais velha. A própria pessoa não vê as notas sobre ela, mesmo sendo da liderança.',
+      tags: ['igrejas'], operationId: 'notasDoMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }), response: { 200: ListaNotasMembro, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ id: membros.id, usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, req.params.membroId));
+      if (!m || m.usuarioId === ctx.usuarioId) return null;
+      return { itens: await notasDoMembro(tx, m.id, ctx.usuarioId) };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Pessoa não encontrada.' });
+    return r;
+  });
+
+  app.post('/igrejas/:igrejaId/membros/:membroId/notas', {
+    schema: {
+      summary: 'Escreve uma nota sobre uma pessoa (liderança)',
+      description: 'Até 1.000 letras. Só a liderança lê; a pessoa não vê. Não dá para escrever sobre si mesmo.',
+      tags: ['igrejas'], operationId: 'criarNotaMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }), body: CriarNotaMembro, response: { 201: NotaMembro, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ id: membros.id, usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, req.params.membroId));
+      if (!m || m.usuarioId === ctx.usuarioId) return null;
+      const [n] = await tx.insert(notasMembro).values({ igrejaId: ctx.igrejaId, membroId: m.id, autorId: ctx.usuarioId, texto: req.body.texto })
+        .returning({ id: notasMembro.id });
+      // O histórico guarda só que houve uma nota, não o texto.
+      await auditar(tx, ctx, 'anotar', 'membros', m.id, { membroId: m.id });
+      return (await notasDoMembro(tx, m.id, ctx.usuarioId)).find((x) => x.id === n!.id)!;
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Pessoa não encontrada.' });
+    return res.code(201).send(r);
+  });
+
+  app.delete('/igrejas/:igrejaId/notas-membro/:notaId', {
+    schema: {
+      summary: 'Apaga uma nota (liderança)',
+      tags: ['igrejas'], operationId: 'apagarNotaMembro', security: seguranca,
+      params: ParamIgreja.extend({ notaId: z.uuid() }), response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const apagou = await comContexto(app.banco, ctx, async (tx) =>
+      (await tx.delete(notasMembro).where(eq(notasMembro.id, req.params.notaId)).returning({ id: notasMembro.id })).length > 0);
+    if (!apagou) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Nota não encontrada.' });
+    return res.code(204).send(null);
   });
 
   app.get('/igrejas/:igrejaId/membros/:membroId/ao-remover', {

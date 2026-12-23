@@ -1,6 +1,19 @@
 import { z } from 'zod';
 
 /** Mensagem da conversa do ministério. Apagada vem sem texto. */
+/** As reações que dá para deixar numa mensagem: poucas, para caber na tela e não virar bagunça. */
+export const EMOJIS_REACAO = ['🙏', '❤️', '👍', '🔥', '🙌', '😂'] as const;
+export const EmojiReacao = z.enum(EMOJIS_REACAO);
+export type EmojiReacao = z.infer<typeof EmojiReacao>;
+
+/** Uma reação numa mensagem: quantos deixaram (contando comigo), se eu deixei e o nome dos outros que deixaram. */
+export const ReacaoMensagem = z.object({ emoji: EmojiReacao, total: z.number().int(), eu: z.boolean(), nomes: z.array(z.string()) });
+export type ReacaoMensagem = z.infer<typeof ReacaoMensagem>;
+
+/** Trecho da mensagem a que esta responde. Texto nulo: a original foi apagada ou o autor dela está silenciado por quem lê. */
+export const RespostaA = z.object({ id: z.uuid(), autor: z.string().nullable(), texto: z.string().nullable() });
+export type RespostaA = z.infer<typeof RespostaA>;
+
 export const MensagemConversa = z.object({
   id: z.uuid(),
   texto: z.string().nullable(),
@@ -9,6 +22,10 @@ export const MensagemConversa = z.object({
   minha: z.boolean(),
   podeApagar: z.boolean(),
   criadoEm: z.string(),
+  /** Reações, na ordem de EMOJIS_REACAO. Mensagem apagada não tem. */
+  reacoes: z.array(ReacaoMensagem).optional(),
+  /** A mensagem a que esta responde, se for resposta. */
+  respostaA: RespostaA.nullable().optional(),
 });
 export type MensagemConversa = z.infer<typeof MensagemConversa>;
 
@@ -28,7 +45,7 @@ export type PaginaConversa = z.infer<typeof PaginaConversa>;
 export const AvisoDaConversa = z.object({ ligado: z.boolean() });
 export type AvisoDaConversa = z.infer<typeof AvisoDaConversa>;
 
-export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000) });
+export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000), respostaA: z.uuid().optional() });
 export type EnviarMensagem = z.infer<typeof EnviarMensagem>;
 
 /** Conversas que a conta pode abrir, com a última mensagem de cada uma. */
@@ -118,6 +135,10 @@ export function mencionados<P extends { id: string; nome: string }>(texto: strin
   if (o.podeTodos && arrobas.has('todos')) return pessoas;
   return pessoas.filter((p) => arrobas.has(normal(p.nome.trim().split(/\s+/)[0] ?? '')));
 }
+/** "@escala" chama quem está escalado no próximo encontro do ministério (só vale vindo da liderança). */
+export function chamaAEscala(texto: string): boolean {
+  return arrobasDoTexto(texto).includes('escala');
+}
 /** O texto em pedaços, marcando os "@nome" para o app destacar. */
 export function partesComArroba(texto: string): { texto: string; arroba: boolean }[] {
   const partes: { texto: string; arroba: boolean }[] = [];
@@ -133,7 +154,43 @@ export function partesComArroba(texto: string): { texto: string; arroba: boolean
 }
 
 /** Mensagens recentes (30 dias) que mencionam a pessoa, nas conversas que ela pode abrir. */
-export const MencaoConversa = z.object({ ministerioId: z.uuid(), ministerio: z.string(), mensagem: MensagemConversa });
+export const MencaoConversa = z.object({
+  ministerioId: z.uuid(), ministerio: z.string(), mensagem: MensagemConversa,
+  /** 'mencao': chamou por @nome; 'resposta': respondeu a uma mensagem sua. */
+  tipo: z.enum(['mencao', 'resposta']).default('mencao'),
+});
 export type MencaoConversa = z.infer<typeof MencaoConversa>;
 export const ListaMencoes = z.object({ itens: z.array(MencaoConversa) });
 export type ListaMencoes = z.infer<typeof ListaMencoes>;
+
+/** Deixar ou tirar uma reação (tocar de novo tira). */
+export const Reagir = z.object({ emoji: EmojiReacao });
+export type Reagir = z.infer<typeof Reagir>;
+export const ReacoesDaMensagem = z.object({ mensagemId: z.uuid(), reacoes: z.array(ReacaoMensagem) });
+export type ReacoesDaMensagem = z.infer<typeof ReacoesDaMensagem>;
+
+/** Junta as linhas (uma por pessoa e emoji) em reações, na ordem fixa dos emojis. */
+export function juntarReacoes(linhas: { emoji: string; usuarioId: string; nome: string }[], euId: string): ReacaoMensagem[] {
+  return EMOJIS_REACAO.flatMap((emoji) => {
+    const dele = linhas.filter((l) => l.emoji === emoji);
+    if (dele.length === 0) return [];
+    return [{ emoji, total: dele.length, eu: dele.some((l) => l.usuarioId === euId), nomes: dele.filter((l) => l.usuarioId !== euId).map((l) => l.nome) }];
+  });
+}
+
+/** "Ana e Bia" / "Você, Ana e mais 2": quem deixou a reação, para o leitor de tela e a dica. */
+export function quemReagiu(r: ReacaoMensagem): string {
+  const nomes = [...(r.eu ? ['Você'] : []), ...r.nomes];
+  if (nomes.length <= 3) return nomes.length <= 1 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`;
+  return `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
+}
+
+/** Menções e respostas ainda não vistas: mais novas que o "lida até" da conversa e dos últimos `dias` dias. */
+export function mencoesNaoLidas<T extends { ministerioId: string; mensagem: { criadoEm: string } }>(itens: T[], lidas: Record<string, string | null | undefined>, agora: Date, dias = 7): T[] {
+  const limite = agora.getTime() - dias * 86_400_000;
+  return itens.filter((x) => {
+    const t = new Date(x.mensagem.criadoEm).getTime();
+    const lida = lidas[x.ministerioId];
+    return t >= limite && (!lida || t > new Date(lida).getTime());
+  });
+}

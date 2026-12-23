@@ -26,9 +26,9 @@ export function doCulto(culto: Pick<Culto, 'data' | 'local' | 'tipo' | 'titulo' 
 }
 
 /** Tudo o que vem do cadastro passa por aqui: título ou letra com "<" não pode virar código na página. */
-const seguro = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const seguro = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const ESTILO = `
+export const ESTILO = `
 *{box-sizing:border-box}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff;margin:0 auto;padding:16px;max-width:800px;font-size:12pt;line-height:1.35}
 body.grande{font-size:15pt}

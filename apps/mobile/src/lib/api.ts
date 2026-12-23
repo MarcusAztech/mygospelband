@@ -1,11 +1,10 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, type EmojiReacao } from '@mgb/contratos';
 import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
 } from '@mgb/contratos';
 import { BatidasCombinadas, type CombinarBatida, VerBatidas, type CompassoBatida, type InstrumentoBatida, RodadaEco, RodadaFrases, RodadaIntervalos, Dicionario, EvolucaoDosTreinos, Aquecimento, type VozDoAquecimento, EscalaDoTom, ListaParesDeAcordes, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaPalavras, RodadaDecorar, type MusicaDoTreinoRapido, TrocasFeitas, type RegistrarTrocas, type InstrumentoEscala, type TipoEscala, FilaRevisao, ListaPublicacoes, Publicacao, OuvidoFeito, ProvaNivelamento, QualidadeNotas, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, CantarEmVozes, type NivelOuvido, type RegistrarPraticaLivre, DefinirMelodia, MinhaVoz, TonsPorVoz, type ExtensaoVoz, type ExtremosMelodia, type EnviarParaComunidade, type EnviarResultado } from '@mgb/contratos';
 import { DadosDoLink, ListaMusicasEncontradas, ListaRepertorios, MomentosMarcados, Repertorio, type CriarMusicaIgreja, type CriarMusicasEmLote, MusicasCriadas, type DefinirRepertorio, type MarcarMomentos, type SalvarMusica, type SalvarRepertorio, type SalvarVersao, type SituacaoMusica } from '@mgb/contratos';
-import { ListaSolos, Solo } from '@mgb/contratos';
 import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { EscalaFixa, ListaEscalasFixas, LugaresFixosFora, MeusLugaresFixos, type CriarEscalaFixa } from '@mgb/contratos';
 import { Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra } from '@mgb/contratos';
@@ -14,7 +13,7 @@ import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
-import { ListaRecados, Recado } from '@mgb/contratos';
+import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
 import { BuscaConversa, DenunciaFeita, ListaConversas, ListaDenuncias, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
@@ -165,8 +164,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/ficha?dias=${dias}`, FichaCompleta, { token }),
   meuHistoricoEscala: (token: string, igrejaId: string, dias: number) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/historico-escala?dias=${dias}`, MeuHistoricoEscala, { token }),
-  aniversariantes: (token: string, igrejaId: string, dias = 7) =>
-    pedir(`/v1/igrejas/${igrejaId}/aniversariantes?dias=${dias}`, ListaAniversariantes, { token }),
+  aniversariantes: (token: string, igrejaId: string, dias = 7, ministerioId?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/aniversariantes?dias=${dias}${ministerioId ? `&ministerio=${ministerioId}` : ''}`, ListaAniversariantes, { token }),
   marcosMinisterio: (token: string, igrejaId: string, dias = 7) =>
     pedir(`/v1/igrejas/${igrejaId}/marcos-ministerio?dias=${dias}`, ListaMarcosMinisterio, { token }),
   mudarNome: (token: string, nome: string) => pedir('/v1/eu/nome', MudarNome, { metodo: 'PUT', corpo: { nome }, token }),
@@ -222,8 +221,6 @@ export const api = {
   cantarEmVozes: (token: string, comecar: MusicaDoTreinoRapido = {}) => pedir(`/v1/vozes${consulta(comecar)}`, CantarEmVozes, { token }),
   rodadaOuvido: (token: string, nivel?: NivelOuvido) => pedir(`/v1/ouvido/rodada${nivel ? `?nivel=${nivel}` : ''}`, RodadaOuvido, { token }),
   dicionario: () => pedir('/v1/dicionario', Dicionario),
-  solos: () => pedir('/v1/solos', ListaSolos),
-  solo: (id: string) => pedir(`/v1/solos/${id}`, Solo),
   evolucaoDosTreinos: (token: string) => pedir('/v1/praticas-livres/evolucao', EvolucaoDosTreinos, { token }),
   treinosRapidos: (token: string) => pedir('/v1/praticas-livres', TreinosRapidos, { token }),
   escala: (token: string, pedido: { tom?: string; tipo?: TipoEscala; instrumento?: InstrumentoEscala } & MusicaDoTreinoRapido) => {
@@ -274,6 +271,12 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/duplicar`, Ministerio, { metodo: 'POST', corpo, token }),
   apagarMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, z.null(), { metodo: 'DELETE', token }),
+  notasDoMembro: (token: string, igrejaId: string, membroId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/notas`, ListaNotasMembro, { token }),
+  criarNotaMembro: (token: string, igrejaId: string, membroId: string, texto: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/membros/${membroId}/notas`, NotaMembro, { metodo: 'POST', corpo: { texto }, token }),
+  apagarNotaMembro: (token: string, igrejaId: string, notaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/notas-membro/${notaId}`, z.null(), { metodo: 'DELETE', token }),
   pausasDoMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/pausas`, PausasMinisterio, { token }),
   moverDeMinisterio: (token: string, igrejaId: string, de: string, membroId: string, para: string) =>
@@ -438,14 +441,16 @@ export const api = {
     const q = o.depois ? `?depois=${o.depois}` : o.antes ? `?antes=${o.antes}` : '';
     return pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa${q}`, PaginaConversa, { token });
   },
-  mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto }, token }),
+  mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string, respostaA?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: respostaA ? { texto, respostaA } : { texto }, token }),
   minhasMencoes: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
   buscarNaConversa: (token: string, igrejaId: string, ministerioId: string, q: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/busca?q=${encodeURIComponent(q)}`, BuscaConversa, { token }),
   fixarMensagem: (token: string, igrejaId: string, ministerioId: string, mensagemId: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/fixada`, MensagemFixada, { metodo: 'PUT', corpo: { mensagemId }, token }),
+  reagir: (token: string, igrejaId: string, mensagemId: string, emoji: EmojiReacao) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/reacao`, ReacoesDaMensagem, { metodo: 'POST', corpo: { emoji }, token }),
   apagarMensagem: (token: string, igrejaId: string, mensagemId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}`, z.null(), { metodo: 'DELETE', token }),
   denunciarMensagem: (token: string, igrejaId: string, mensagemId: string, motivo?: string) =>
@@ -458,6 +463,10 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/silenciados/${usuarioId}`, z.null(), { metodo: silenciado ? 'PUT' : 'DELETE', token }),
   recados: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
+  marcarRecadosLidos: (token: string, igrejaId: string, ids: string[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/lidos`, z.object({ marcados: z.number() }), { metodo: 'POST', corpo: { ids }, token }),
+  leiturasDoRecado: (token: string, igrejaId: string, recadoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}/leituras`, LeiturasDoRecado, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, Recado, { metodo: 'POST', corpo: { texto, fixado, avisarPorEmail }, token }),
   fixarRecado: (token: string, igrejaId: string, recadoId: string, fixado: boolean) =>

@@ -88,6 +88,7 @@ export function lerAcorde(acorde: string): AcordeLido | null {
 }
 
 export const AFINACAO_VIOLAO = [40, 45, 50, 55, 59, 64];
+export const AFINACAO_BAIXO = [28, 33, 38, 43];
 /** Da corda mais grossa para a mais fina; nulo é corda que não se toca. */
 export type Forma = (number | null)[];
 
@@ -131,19 +132,28 @@ const MOVEIS: Record<string, Forma[]> = {
   '0,4,7,9,10': [[0, X, 0, 1, 2, X], [X, 0, 2, 0, 2, 2]],
   '0,3,5,7,10': [[0, X, 0, 0, -2, X], [X, 0, 0, 0, 1, 0]],
 };
+/** Só para quem pede outra forma: a do Ré, levada para cima nas quatro cordas finas. */
+const NAS_FINAS: Record<string, Forma> = { '0,4,7': [X, X, 0, 2, 3, 2], '0,3,7': [X, X, 0, 2, 3, 1] };
+/** Mais para cima que isso, o corpo do violão atrapalha a mão. */
+const CASA_MAIS_ALTA = 10;
 const NOMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-function conhecida(a: AcordeLido): Forma | null {
-  const chave = a.intervalos.join(',');
-  const aberta = ABERTAS[`${NOMES[a.raiz]} ${chave}`];
-  if (aberta) return aberta;
-  const opcoes = (MOVEIS[chave] ?? []).flatMap((forma) => {
+/** As formas que andam, já na casa onde dão este acorde, da mais perto da pestana para a mais longe. */
+function noLugar(a: AcordeLido, formas: Forma[]): Forma[] {
+  const opcoes = formas.flatMap((forma) => {
     const naCorda = AFINACAO_VIOLAO[forma.findIndex((c) => c !== null)]! % 12;
     const casa = (a.raiz - naCorda + 12) % 12;
     // Sem casa para trás da pestana do braço.
     return forma.some((c) => c !== null && c + casa < 0) ? [] : [{ casa, forma: forma.map((c) => (c === null ? null : c + casa)) }];
   });
-  return opcoes.sort((x, y) => x.casa - y.casa)[0]?.forma ?? null;
+  return opcoes.sort((x, y) => x.casa - y.casa).map((o) => o.forma);
+}
+
+function conhecida(a: AcordeLido): Forma | null {
+  const chave = a.intervalos.join(',');
+  const aberta = ABERTAS[`${NOMES[a.raiz]} ${chave}`];
+  if (aberta) return aberta;
+  return noLugar(a, MOVEIS[chave] ?? [])[0] ?? null;
 }
 
 /** Quanto a posição dá trabalho; nulo quando a mão não alcança. */
@@ -201,9 +211,45 @@ export function formaNoViolao(a: AcordeLido): Forma | null {
   return (melhor as { forma: Forma } | null)?.forma ?? null;
 }
 
+/** A forma de sempre e as outras que andam pelo braço, subindo. Com o baixo trocado, só a de sempre. */
+export function formasNoViolao(a: AcordeLido): Forma[] {
+  const primeira = formaNoViolao(a);
+  if (!primeira) return [];
+  if (a.baixo !== a.raiz) return [primeira];
+  const chave = a.intervalos.join(',');
+  const outras = noLugar(a, [...(MOVEIS[chave] ?? []), ...(NAS_FINAS[chave] ? [NAS_FINAS[chave]] : [])])
+    .filter((f) => String(f) !== String(primeira) && f.find((c) => c !== null)! <= CASA_MAIS_ALTA);
+  return [primeira, ...outras];
+}
+
 /** Notas para o teclado: o baixo embaixo e o acorde a partir do Dó central. */
 export function notasNoTeclado(a: AcordeLido): number[] {
   const mao = a.intervalos.map((i) => 60 + a.raiz + i);
   if (a.baixo === a.raiz) return mao;
   return [mao[0]! - ((a.raiz - a.baixo + 12) % 12), ...mao.filter((n) => n % 12 !== a.baixo)];
+}
+
+/** Quantas notas cabem numa mão sem aperto. */
+const NOTAS_NA_MAO = 4;
+/** Inversão que começa acima do Sol central desce uma oitava, para ficar no meio do teclado. */
+const MAIS_AGUDA = 67;
+
+/** O acorde e as inversões dele, na ordem. Com o baixo trocado ou com notas demais para a mão, só o acorde. */
+export function formasNoTeclado(a: AcordeLido): number[][] {
+  const mao = notasNoTeclado(a);
+  if (a.baixo !== a.raiz || mao.length > NOTAS_NA_MAO) return [mao];
+  return mao.map((_, vez) => {
+    const invertido = [...mao.slice(vez), ...mao.slice(0, vez).map((n) => n + 12)];
+    return vez > 0 && invertido[0]! > MAIS_AGUDA ? invertido.map((n) => n - 12) : invertido;
+  });
+}
+
+/** Um dedo por casa, com as soltas: a mão não sai do lugar, e nenhuma nota aparece em duas cordas. */
+const CASAS_DO_BAIXO = 4;
+
+/** Onde estão as notas do acorde no contrabaixo, da corda mais grossa para a mais fina. */
+export function notasNoBaixo(a: AcordeLido): { corda: number; casa: number }[] {
+  const classes = new Set([...a.intervalos.map((i) => (a.raiz + i) % 12), a.baixo]);
+  return AFINACAO_BAIXO.flatMap((solta, i) => Array.from({ length: CASAS_DO_BAIXO + 1 }, (_, casa) => casa)
+    .filter((casa) => classes.has((solta + casa) % 12)).map((casa) => ({ corda: AFINACAO_BAIXO.length - i, casa })));
 }

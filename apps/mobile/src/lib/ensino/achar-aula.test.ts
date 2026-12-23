@@ -10,7 +10,7 @@ const trilhas = [
   trilha('violao', 'Violão na igreja', [['Primeiros sons', ['Afinar as seis cordas']], ['Pestana', ['Meia pestana', 'O Fá inteiro']]]),
   trilha('baixo', 'Baixo na igreja', [['Primeiros sons', ['Afinar o baixo', 'Dois dedos, som igual']]]),
 ];
-const nomes = (busca: string, meus: InstrumentoEnsino[] = []) => acharNaEscola(trilhas, busca, meus).map((a) => a.nome);
+const nomes = (busca: string, meus: InstrumentoEnsino[] = []) => acharNaEscola(trilhas, busca, meus).filter((a) => a.aulaId).map((a) => a.nome);
 
 describe('achar uma aula na Escola', () => {
   it('acha pelo nome, sem ligar para acento nem maiúscula', () => {
@@ -39,7 +39,23 @@ describe('achar uma aula na Escola', () => {
   });
 
   it('acha também os treinos rápidos, com a tela de cada um', () => {
-    expect(acharNaEscola(trilhas, 'segurar o tempo', [])).toEqual([{ chave: 'pulso', nome: 'Segurar o tempo', onde: 'Treino rápido', rota: '/pulso', aulaId: null }]);
-    expect(acharNaEscola(trilhas, 'meia pestana', [])).toEqual([{ chave: 'violao-2-1', nome: 'Meia pestana', onde: 'Violão · Pestana · 5 min', rota: '/aula/violao-2-1', aulaId: 'violao-2-1' }]);
+    expect(acharNaEscola(trilhas, 'segurar o tempo', [])).toEqual([{ chave: 'pulso', nome: 'Segurar o tempo', onde: 'Treino rápido', rota: '/pulso', aulaId: null, pedeLogin: true }]);
+    expect(acharNaEscola(trilhas, 'meia pestana', [])).toEqual([{ chave: 'violao-2-1', nome: 'Meia pestana', onde: 'Violão · Pestana · 5 min', rota: '/aula/violao-2-1', aulaId: 'violao-2-1', pedeLogin: false }]);
+  });
+
+  it('acha as ferramentas pelo que elas fazem, e elas não pedem login', () => {
+    const rotas = (busca: string) => acharNaEscola([], busca, []).filter((a) => a.onde === 'Ferramenta').map((a) => a.rota);
+    expect(rotas('afinador')).toEqual(['/ferramentas']);
+    expect(rotas('metronomo')).toContain('/ferramentas');
+    expect(rotas('acorde')).toContain('/acordes');
+    expect(rotas('respirar')).toEqual(['/respirar']);
+    expect(rotas('paradiddle')).toEqual(['/maos']);
+    expect(rotas('aranha')).toEqual(['/dedos']);
+    expect(rotas('dicionário')).toEqual(['/dicionario']);
+    expect(acharNaEscola([], 'afinador', [])[0]).toMatchObject({ nome: 'Afinador', pedeLogin: false });
+  });
+
+  it('a ferramenta fica no alto, mesmo quando só a explicação tem a palavra', () => {
+    expect(acharNaEscola(trilhas, 'afinar', []).slice(0, 2).map((a) => a.nome)).toContain('Afinador');
   });
 });

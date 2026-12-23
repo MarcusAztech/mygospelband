@@ -1,4 +1,4 @@
-import { type Denuncia, type MencaoConversa, type MensagemConversa, mencionados, type ResumoConversa } from '@mgb/contratos';
+import { chamaAEscala, type Denuncia, juntarReacoes, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -6,12 +6,19 @@ const POR_PAGINA = 50;
 /** Quem eu silenciei não aparece para mim (a RLS só mostra os meus silenciados). */
 const SEM_SILENCIADOS = sql`NOT EXISTS (SELECT 1 FROM conversa_silenciados s WHERE s.igreja_id = c.igreja_id AND s.usuario_id = mgb_usuario_atual() AND s.silenciado_id = c.autor_id)`;
 
-type Linha = { id: string; texto: string; apagada_em: unknown; autor_id: string | null; nome: string | null; avatar: string | null; criado_em: Date | string };
+type Linha = { id: string; texto: string; apagada_em: unknown; autor_id: string | null; nome: string | null; avatar: string | null; criado_em: Date | string;
+  resposta_a_id?: string | null; r_texto?: string | null; r_autor?: string | null };
 
 /** A conta pode abrir a conversa deste ministério? (é do ministério ou da liderança). */
 export async function podeConversar(tx: Transacao, ministerioId: string): Promise<boolean> {
   const { rows } = await tx.execute<{ ok: boolean }>(sql`SELECT EXISTS (SELECT 1 FROM ministerios WHERE id = ${ministerioId}) AND mgb_na_conversa(${ministerioId}) AS ok`);
   return rows[0]?.ok === true;
+}
+
+/** Até 140 letras numa linha, para o trecho da mensagem respondida. */
+export function trechoDaResposta(t: string): string {
+  const uma = t.replace(/\s+/g, ' ').trim();
+  return uma.length > 140 ? `${uma.slice(0, 139)}…` : uma;
 }
 
 function montar(l: Linha, eu: { usuarioId: string; lideranca: boolean }): MensagemConversa {
@@ -21,6 +28,7 @@ function montar(l: Linha, eu: { usuarioId: string; lideranca: boolean }): Mensag
     id: l.id, texto: apagada ? null : l.texto, apagada,
     autor: l.autor_id && l.nome !== null ? { id: l.autor_id, nome: l.nome, avatar: l.avatar } : null,
     minha, podeApagar: !apagada && (minha || eu.lideranca), criadoEm: new Date(l.criado_em).toISOString(),
+    ...(l.resposta_a_id ? { respostaA: { id: l.resposta_a_id, autor: l.r_texto == null ? null : l.r_autor ?? null, texto: l.r_texto == null ? null : trechoDaResposta(l.r_texto) } } : {}),
   };
 }
 
@@ -31,21 +39,40 @@ function montar(l: Linha, eu: { usuarioId: string; lideranca: boolean }): Mensag
 export async function lerConversa(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }, o: { antes?: string; depois?: string } = {}) {
   const filtro = o.depois ? sql`AND c.id > ${o.depois}::uuid` : o.antes ? sql`AND c.id < ${o.antes}::uuid` : sql``;
   const ordem = o.depois ? sql`c.id ASC` : sql`c.id DESC`;
-  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
-    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor
+    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
     WHERE c.ministerio_id = ${ministerioId} AND ${SEM_SILENCIADOS} ${filtro} ORDER BY ${ordem} LIMIT ${POR_PAGINA + 1}`);
   const temMais = rows.length > POR_PAGINA;
   const pagina = rows.slice(0, POR_PAGINA);
   if (!o.depois) pagina.reverse();
   const { rows: silenciados } = await tx.execute<{ id: string; nome: string }>(sql`SELECT u.id, u.nome FROM conversa_silenciados s
     JOIN usuarios u ON u.id = s.silenciado_id WHERE s.igreja_id = mgb_igreja_atual() AND s.usuario_id = mgb_usuario_atual() ORDER BY u.nome`);
-  return { silenciados, itens: pagina.map((l) => montar(l, eu)), antes: !o.depois && temMais ? pagina[0]!.id : null, fixada: await mensagemFixada(tx, ministerioId, eu) };
+  const itens = pagina.map((l) => montar(l, eu));
+  const reacoes = await reacoesDe(tx, itens.filter((m) => !m.apagada).map((m) => m.id), eu.usuarioId);
+  for (const m of itens) if (!m.apagada) m.reacoes = reacoes.get(m.id) ?? [];
+  return { silenciados, itens, antes: !o.depois && temMais ? pagina[0]!.id : null, fixada: await mensagemFixada(tx, ministerioId, eu) };
+}
+
+/** Reações das mensagens (quem eu silenciei não entra), por mensagem. */
+export async function reacoesDe(tx: Transacao, ids: string[], euId: string): Promise<Map<string, ReacaoMensagem[]>> {
+  const mapa = new Map<string, ReacaoMensagem[]>();
+  if (ids.length === 0) return mapa;
+  const { rows } = await tx.execute<{ mensagem_id: string; emoji: string; usuario_id: string; nome: string }>(sql`
+    SELECT r.mensagem_id, r.emoji, r.usuario_id, u.nome FROM conversa_reacoes r JOIN usuarios u ON u.id = r.usuario_id
+    WHERE r.mensagem_id IN (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})
+      AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s WHERE s.igreja_id = r.igreja_id AND s.usuario_id = mgb_usuario_atual() AND s.silenciado_id = r.usuario_id)
+    ORDER BY r.criado_em`);
+  for (const id of ids) {
+    const dela = rows.filter((l) => l.mensagem_id === id).map((l) => ({ emoji: l.emoji, usuarioId: l.usuario_id, nome: l.nome }));
+    if (dela.length) mapa.set(id, juntarReacoes(dela, euId));
+  }
+  return mapa;
 }
 
 /** A mensagem fixada no topo, se ainda existe e não foi apagada (e o autor não foi silenciado por quem lê). */
 export async function mensagemFixada(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }) {
-  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
-    FROM ministerios mi JOIN conversa_mensagens c ON c.id = mi.mensagem_fixada_id LEFT JOIN usuarios u ON u.id = c.autor_id
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor
+    FROM ministerios mi JOIN conversa_mensagens c ON c.id = mi.mensagem_fixada_id LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
     WHERE mi.id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}`);
   return rows[0] ? montar(rows[0], eu) : null;
 }
@@ -56,8 +83,8 @@ const SEM_ACENTOS = 'aaaaaeeeeiiiiooooouuuuc';
 /** Busca o termo nas mensagens do ministério (sem diferenciar maiúscula nem acento), das mais novas para as mais velhas. */
 export async function buscarNaConversa(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }, termo: string, limite = 30) {
   const t = termo.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`);
-  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
-    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor
+    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
     WHERE c.ministerio_id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}
       AND translate(lower(c.texto), ${ACENTOS}, ${SEM_ACENTOS}) LIKE '%' || translate(${t}, ${ACENTOS}, ${SEM_ACENTOS}) || '%'
     ORDER BY c.id DESC LIMIT ${limite}`);
@@ -72,23 +99,32 @@ export async function quemLeAConversa(tx: Transacao, ministerioId: string) {
   return rows;
 }
 
-/** As mensagens dos últimos 30 dias que chamam a pessoa por "@nome" (ou "@todos" vindo da liderança), as mais novas primeiro. */
+/** As mensagens dos últimos 30 dias que chamam a pessoa por "@nome" (ou "@todos" vindo da liderança) ou respondem a uma mensagem dela, as mais novas primeiro. */
 export async function minhasMencoes(tx: Transacao, eu: { usuarioId: string; lideranca: boolean; nome: string }, limite = 30): Promise<MencaoConversa[]> {
-  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; autor_lider: boolean }>(sql`
-    SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.ministerio_id, mi.nome AS ministerio,
-      EXISTS (SELECT 1 FROM membros ma WHERE ma.igreja_id = c.igreja_id AND ma.usuario_id = c.autor_id AND ma.papel IN ('lider', 'admin')) AS autor_lider
-    FROM conversa_mensagens c JOIN ministerios mi ON mi.id = c.ministerio_id LEFT JOIN usuarios u ON u.id = c.autor_id
-    WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL AND c.texto LIKE '%@%'
+  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; autor_lider: boolean; r_minha: boolean; na_escala: boolean }>(sql`
+    SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor, c.ministerio_id, mi.nome AS ministerio,
+      EXISTS (SELECT 1 FROM membros ma WHERE ma.igreja_id = c.igreja_id AND ma.usuario_id = c.autor_id AND ma.papel IN ('lider', 'admin')) AS autor_lider,
+      EXISTS (SELECT 1 FROM conversa_mensagens om WHERE om.id = c.resposta_a_id AND om.autor_id = ${eu.usuarioId}) AS r_minha,
+      EXISTS (SELECT 1 FROM escalas e JOIN membros me ON me.id = e.membro_id
+        WHERE me.usuario_id = ${eu.usuarioId} AND NOT e.rascunho AND e.confirmacao <> 'recusado'
+          AND e.culto_id = (SELECT cu.id FROM cultos cu WHERE cu.ministerio_id = c.ministerio_id AND cu.data >= c.criado_em - interval '3 hours'
+            AND cu.data < c.criado_em + interval '14 days' ORDER BY cu.data LIMIT 1)) AS na_escala
+    FROM conversa_mensagens c JOIN ministerios mi ON mi.id = c.ministerio_id LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
+    WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL
+      AND (c.texto LIKE '%@%' OR EXISTS (SELECT 1 FROM conversa_mensagens om WHERE om.id = c.resposta_a_id AND om.autor_id = ${eu.usuarioId}))
       AND c.autor_id IS DISTINCT FROM ${eu.usuarioId} AND c.criado_em > now() - interval '30 days' AND ${SEM_SILENCIADOS}
     ORDER BY c.id DESC LIMIT 300`);
   const alvo = [{ id: eu.usuarioId, nome: eu.nome }];
-  return rows.filter((l) => mencionados(l.texto, alvo, { podeTodos: l.autor_lider }).length > 0).slice(0, limite)
-    .map((l) => ({ ministerioId: l.ministerio_id, ministerio: l.ministerio, mensagem: montar(l, eu) }));
+  return rows.flatMap((l) => {
+    const tipo = mencionados(l.texto, alvo, { podeTodos: l.autor_lider }).length > 0 || (l.autor_lider && l.na_escala && chamaAEscala(l.texto)) ? 'mencao' as const
+      : l.resposta_a_id && l.r_minha ? 'resposta' as const : null;
+    return tipo ? [{ ministerioId: l.ministerio_id, ministerio: l.ministerio, mensagem: montar(l, eu), tipo }] : [];
+  }).slice(0, limite);
 }
 
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {
-  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em
-    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id WHERE c.id = ${id}`);
+  const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor
+    FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true WHERE c.id = ${id}`);
   return rows[0] ? montar(rows[0], eu) : null;
 }
 
@@ -120,4 +156,14 @@ export async function listarDenuncias(tx: Transacao): Promise<Denuncia[]> {
     mensagemId: r.mensagem_id, ministerio: r.ministerio, autor: r.autor, texto: r.texto, apagada: r.apagada,
     motivos: r.motivos ?? [], quantas: r.quantas, criadoEm: new Date(r.criado_em).toISOString(),
   }));
+}
+
+/** Quem está escalado (escala publicada, sem recusa) no próximo encontro do ministério nos próximos 14 dias, para o "@escala". */
+export async function escaladosDoProximo(tx: Transacao, ministerioId: string, agora = new Date()): Promise<string[]> {
+  const { rows } = await tx.execute<{ id: string }>(sql`
+    WITH proximo AS (SELECT id FROM cultos WHERE ministerio_id = ${ministerioId} AND data >= ${agora.toISOString()}::timestamptz - interval '3 hours'
+      AND data < ${agora.toISOString()}::timestamptz + interval '14 days' ORDER BY data LIMIT 1)
+    SELECT DISTINCT m.usuario_id AS id FROM escalas e JOIN proximo p ON p.id = e.culto_id JOIN membros m ON m.id = e.membro_id
+    WHERE NOT e.rascunho AND e.confirmacao <> 'recusado'`);
+  return rows.map((r) => r.id);
 }

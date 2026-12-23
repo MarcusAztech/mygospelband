@@ -554,6 +554,34 @@
       "when": 1797992819692,
       "tag": "0078_anotacoes_aula",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797996484227,
+      "tag": "0079_notas_membro",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797998388891,
+      "tag": "0080_conversa_reacoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798000650656,
+      "tag": "0081_conversa_resposta",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798005464681,
+      "tag": "0082_recados_lidos",
+      "breakpoints": true
     }
   ]
 }

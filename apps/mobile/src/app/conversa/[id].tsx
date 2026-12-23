@@ -1,15 +1,17 @@
-import { juntarMensagens, type MensagemConversa, partesComArroba, partesDaBusca } from '@mgb/contratos';
+import { EMOJIS_REACAO, type EmojiReacao, juntarMensagens, type MensagemConversa, type PaginaConversa, partesComArroba, partesDaBusca, quemReagiu } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { pressionado } from '@/lib/acessivel';
 import { Avatar } from '@/lib/avatar';
 import { Botao, Campo } from '@/lib/campos';
 import { Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { AcoesDaMensagem } from '@/lib/ministerio/denuncia';
 import { marcarLida } from '@/lib/ministerio/conversa-lida';
+import { ProximoNaConversa } from '@/lib/ministerio/proximo-conversa';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -38,6 +40,7 @@ export default function TelaConversa() {
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [texto, setTexto] = useState('');
   const [aberta, setAberta] = useState<string | null>(null);
+  const [respondendo, setRespondendo] = useState<MensagemConversa | null>(null);
   const rolagem = useRef<ScrollViewInstance>(null);
   const silenciados = q.data?.silenciados ?? [];
   const itens = useMemo(() => {
@@ -54,9 +57,9 @@ export default function TelaConversa() {
     onSuccess: (r) => { setAntigas((a) => juntarMensagens(a, r.itens)); setCursor(r.antes); },
   });
   const mandar = useMutation({
-    mutationFn: () => api.mandarMensagem(token!, igrejaId!, ministerioId, texto.trim()),
+    mutationFn: () => api.mandarMensagem(token!, igrejaId!, ministerioId, texto.trim(), respondendo?.id),
     onSuccess: (m) => {
-      setTexto('');
+      setTexto(''); setRespondendo(null);
       cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: juntarMensagens(v.itens, [m]) } : v);
       void cliente.invalidateQueries({ queryKey: ['conversas', igrejaId] });
       setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 50);
@@ -82,6 +85,14 @@ export default function TelaConversa() {
     },
   });
 
+  const reagir = useMutation({
+    mutationFn: (v: { id: string; emoji: EmojiReacao }) => api.reagir(token!, igrejaId!, v.id, v.emoji),
+    onSuccess: (r) => {
+      const trocar = (m: MensagemConversa) => m.id === r.mensagemId ? { ...m, reacoes: r.reacoes } : m;
+      setAntigas((a) => a.map(trocar));
+      cliente.setQueryData<PaginaConversa>(chave, (p) => p && { ...p, itens: p.itens.map(trocar) });
+    },
+  });
   const fixar = useMutation({
     mutationFn: (mensagemId: string | null) => api.fixarMensagem(token!, igrejaId!, ministerioId, mensagemId),
     onSuccess: (r) => { setAberta(null); cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, fixada: r.fixada } : v); },
@@ -147,6 +158,7 @@ export default function TelaConversa() {
           )}
         </View>
       )}
+      {!buscando && token && igrejaId && <ProximoNaConversa igrejaId={igrejaId} ministerioId={ministerioId} token={token} />}
       {fixada && (
         <View style={estilos.fixada} accessibilityLabel={`Mensagem fixada por ${fixada.autor?.nome ?? 'alguém'}: ${fixada.texto}`}>
           <Text style={estilos.fixadaTexto} numberOfLines={3}>
@@ -185,16 +197,53 @@ export default function TelaConversa() {
                 <Pressable
                   accessibilityRole={temAcoes ? 'button' : undefined} aria-expanded={temAcoes ? aberta === m.id : undefined}
                   accessibilityLabel={`${m.minha ? 'Você' : m.autor?.nome ?? 'Alguém'}, ${hora(m.criadoEm)}: ${m.apagada ? 'mensagem apagada' : m.texto}`}
-                  accessibilityHint={!temAcoes ? undefined : m.minha ? (lider ? 'Toque para apagar ou fixar' : 'Toque para apagar') : lider ? 'Toque para apagar, fixar ou silenciar' : 'Toque para denunciar ou silenciar'}
+                  accessibilityHint={!temAcoes ? undefined : m.minha ? (lider ? 'Toque para reagir, apagar ou fixar' : 'Toque para reagir ou apagar') : lider ? 'Toque para reagir, apagar, fixar ou silenciar' : 'Toque para reagir, denunciar ou silenciar'}
                   disabled={!temAcoes} onPress={() => setAberta(aberta === m.id ? null : m.id)}
                   style={[estilos.balao, m.minha ? estilos.balaoMeu : estilos.balaoOutro]}>
                   {!m.minha && !mesmoAutor && <Text style={estilos.autor}>{m.autor?.nome ?? 'Conta removida'}</Text>}
+                  {m.respostaA && !m.apagada && (
+                    <View style={[estilos.citacao, m.minha && estilos.citacaoMinha]}>
+                      <Text style={[estilos.citacaoAutor, m.minha && estilos.textoMeu]}>{m.respostaA.autor ?? 'Mensagem'}</Text>
+                      <Text numberOfLines={2} style={[estilos.citacaoTexto, m.minha && estilos.textoMeu, !m.respostaA.texto && estilos.apagada]}>
+                        {m.respostaA.texto ?? 'Mensagem indisponível'}
+                      </Text>
+                    </View>
+                  )}
                   <Text style={[estilos.texto, m.minha && estilos.textoMeu, m.apagada && estilos.apagada]}>
                     {m.apagada ? 'Mensagem apagada' : partesComArroba(m.texto ?? '').map((p, i) => <Text key={i} style={p.arroba ? estilos.arroba : undefined}>{p.texto}</Text>)}
                   </Text>
                   <Text style={[estilos.hora, m.minha && estilos.horaMinha]}>{hora(m.criadoEm)}</Text>
                 </Pressable>
               </View>
+              {!m.apagada && !!m.reacoes?.length && (
+                <View style={[estilos.reacoes, m.minha ? estilos.linhaMinha : { paddingLeft: 38 }]}>
+                  {m.reacoes.map((r) => (
+                    <Pressable key={r.emoji} accessibilityRole="button" {...pressionado(r.eu)}
+                      accessibilityLabel={`${r.emoji} ${r.total}: ${quemReagiu(r)}`} accessibilityHint={r.eu ? 'Toque para tirar a sua' : 'Toque para reagir também'}
+                      onPress={() => reagir.mutate({ id: m.id, emoji: r.emoji })} style={[estilos.reacao, r.eu && estilos.reacaoMinha]}>
+                      <Text style={estilos.reacaoTexto}>{`${r.emoji} ${r.total}`}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              {aberta === m.id && !m.apagada && (
+                <View style={[estilos.reacoes, m.minha && estilos.linhaMinha]} accessibilityLabel="Reagir ou responder">
+                  {EMOJIS_REACAO.map((e) => {
+                    const minha = m.reacoes?.some((r) => r.emoji === e && r.eu) ?? false;
+                    return (
+                      <Pressable key={e} accessibilityRole="button" accessibilityLabel={`Reagir com ${e}`} {...pressionado(minha)}
+                        onPress={() => { reagir.mutate({ id: m.id, emoji: e }); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande, minha && estilos.reacaoMinha]}>
+                        <Text style={estilos.reacaoEmoji}>{e}</Text>
+                      </Pressable>
+                    );
+                  })}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Responder a esta mensagem"
+                    onPress={() => { setRespondendo(m); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande]}>
+                    <Text style={estilos.reacaoTexto}>↩ Responder</Text>
+                  </Pressable>
+                </View>
+              )}
+              {reagir.isError && reagir.variables?.id === m.id && <Texto>{reagir.error.message}</Texto>}
               {aberta === m.id && !m.minha && !m.apagada && (
                 <AcoesDaMensagem mensagem={m} igrejaId={igrejaId!} token={token!} fechar={() => setAberta(null)}
                   apagar={() => apagar.mutate(m.id)} apagando={apagar.isPending}
@@ -213,9 +262,18 @@ export default function TelaConversa() {
           );
         })}
       </ScrollView>
+      {respondendo && (
+        <View style={estilos.respondendo}>
+          <View style={{ flex: 1 }}>
+            <Texto forte>{`Respondendo a ${respondendo.minha ? 'você' : respondendo.autor?.nome ?? 'mensagem'}`}</Texto>
+            <Text numberOfLines={1} style={estilos.citacaoTexto}>{respondendo.texto ?? ''}</Text>
+          </View>
+          <Botao secundario titulo="Cancelar" onPress={() => setRespondendo(null)} />
+        </View>
+      )}
       <View style={estilos.escrever}>
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
-          placeholder="Escreva para o ministério… (@nome chama alguém)" style={estilos.campo} />
+          placeholder={lider ? "Escreva… (@nome chama alguém; @escala chama quem está no próximo encontro)" : "Escreva para o ministério… (@nome chama alguém)"} style={estilos.campo} />
         <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />
       </View>
       {mandar.isError && <View style={estilos.erro}><Texto>{mandar.error.message}</Texto></View>}
@@ -244,6 +302,17 @@ const estilos = StyleSheet.create({
   apagada: { fontStyle: 'italic', opacity: 0.7 },
   hora: { fontFamily: fontes.textoMedio, fontSize: 11, color: cores.textoSuave, alignSelf: 'flex-end' },
   horaMinha: { color: cores.sobrePrimaria, opacity: 0.8 },
+  citacao: { borderLeftWidth: 3, borderLeftColor: cores.primaria, paddingLeft: 8, paddingVertical: 2, marginBottom: 2, opacity: 0.9 },
+  citacaoMinha: { borderLeftColor: cores.sobrePrimaria },
+  citacaoAutor: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.primariaTexto },
+  citacaoTexto: { fontFamily: fontes.texto, fontSize: 13, lineHeight: 18, color: cores.textoSuave },
+  respondendo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingHorizontal: espaco.m, paddingTop: espaco.p, backgroundColor: cores.cartao, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  reacoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  reacao: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: cores.cartao, borderWidth: 1, borderColor: cores.campoBorda },
+  reacaoMinha: { borderColor: cores.primaria, backgroundColor: cores.ambarClaro },
+  reacaoGrande: { paddingHorizontal: 10, paddingVertical: 6, minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  reacaoTexto: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
+  reacaoEmoji: { fontSize: 20 },
   confirmar: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p, alignItems: 'center', marginTop: 4 },
   escrever: { flexDirection: 'row', gap: espaco.p, alignItems: 'flex-end', padding: espaco.m, borderTopWidth: 1, borderTopColor: cores.campoBorda, backgroundColor: cores.cartao, maxWidth: 720, width: '100%', alignSelf: 'center' },
   campo: { flex: 1, minHeight: 44, maxHeight: 140, textAlignVertical: 'top' },

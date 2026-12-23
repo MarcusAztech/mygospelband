@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Texto } from '../componentes';
+import { Pilulas } from '../pilulas';
+import { cores, espaco, fontes } from '../tema';
+import { type CompassoDaBanda, compassoDaBandaEm, compassoNoInstante, contagemDe, type ParteDaBanda, type PlanoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
+import type { SomDaBatida } from './batidas';
+import { audio, clique, tocarNota, tocarPeca } from './som';
+
+/** Folga para marcar o próximo compasso: com a tela ocupada, o som não pode atrasar. */
+const FOLGA = 0.4;
+
+/** Onde o som está: o compasso contado do começo (-1 na contagem), em qual dos `passos` dele e o andamento. */
+export interface Vez { compasso: number; passo: number; bpm: number }
+
+/** Repete até parar, depois da contagem. `sons` monta cada compasso e não pode mudar a cada desenho da tela. Nulo parado. */
+export function useVoltas({ bpm, sobe, porVolta, tempos }: PlanoDaBanda, cliques: number, tocando: boolean, sons: (compasso: number, bpm: number) => SomDaBatida[], passos = 1): Vez | null {
+  const [vez, setVez] = useState<Vez | null>(null);
+  useEffect(() => {
+    const ctx = tocando ? audio() : null;
+    if (!ctx) return;
+    const plano = { bpm, sobe, porVolta, tempos };
+    const contagem = ctx.currentTime + 0.1;
+    const inicio = contagem + (cliques * 60) / bpm;
+    for (let t = 0; t < cliques; t++) clique(contagem + (t * 60) / bpm, t % tempos === 0);
+    // A tela só se desenha de novo quando muda o que ela mostra.
+    const mostrar = (nova: Vez) => setVez((v) => (v && v.compasso === nova.compasso && v.passo === nova.passo ? v : nova));
+    let marcados = 0;
+    let soando: { ate: number; parar: () => void }[] = [];
+    const marcar = () => {
+      const agora = compassoNoInstante(plano, ctx.currentTime - inicio);
+      // Aba parada em segundo plano: pula os compassos que já passaram em vez de tocar todos juntos.
+      marcados = Math.max(marcados, agora + 1);
+      for (let c = compassoDaBandaEm(plano, marcados); inicio + c.em < ctx.currentTime + FOLGA; c = compassoDaBandaEm(plano, ++marcados)) {
+        const comeca = inicio + c.em;
+        for (const s of sons(marcados, c.bpm)) {
+          const parar = 'peca' in s ? tocarPeca(s.peca, comeca + s.em, s.volume) : tocarNota(s.nota, s.dura, comeca + s.em, s.volume);
+          soando.push({ ate: comeca + (tempos * 60) / c.bpm + 1, parar });
+        }
+      }
+      soando = soando.filter((s) => s.ate > ctx.currentTime);
+      if (agora < 0) return mostrar({ compasso: -1, passo: 0, bpm });
+      const c = compassoDaBandaEm(plano, agora);
+      const passou = (ctx.currentTime - inicio - c.em) / ((tempos * 60) / c.bpm);
+      mostrar({ compasso: agora, passo: Math.min(passos - 1, Math.max(0, Math.floor(passou * passos))), bpm: c.bpm });
+    };
+    marcar();
+    const relogio = setInterval(marcar, 50);
+    return () => { clearInterval(relogio); soando.forEach((s) => s.parar()); setVez(null); };
+  }, [bpm, sobe, porVolta, tempos, cliques, tocando, sons, passos]);
+  return vez;
+}
+
+/** A banda repete os acordes. Devolve o compasso que soa (-1 na contagem) e o andamento dele, ou nulo parado. */
+export function useAcompanhamento(acordes: string[], bpm: number, tocando: boolean, compassoDaBanda: CompassoDaBanda, fora: ParteDaBanda | null, sobe: number): { compasso: number; bpm: number } | null {
+  const sons = useCallback((n: number, agora: number) => sonsDoCompasso(acordes[n % acordes.length]!, agora, compassoDaBanda, fora), [acordes, compassoDaBanda, fora]);
+  const vez = useVoltas({ bpm, sobe, porVolta: acordes.length, tempos: TEMPOS[compassoDaBanda] }, contagemDe(compassoDaBanda), tocando, sons);
+  if (!vez || !acordes.length) return null;
+  return { compasso: vez.compasso < 0 ? -1 : vez.compasso % acordes.length, bpm: vez.bpm };
+}
+
+/** O que fazer enquanto a banda conta. */
+export const fraseDaContagem = (compasso: CompassoDaBanda) => `Conte ${contagemDe(compasso) === 3 ? 'três' : 'quatro'} e entre.`;
+
+export function EscolherCompasso({ valor, aoEscolher }: { valor: CompassoDaBanda; aoEscolher: (c: CompassoDaBanda) => void }) {
+  return <Pilulas valor={valor} aoEscolher={aoEscolher} opcoes={(Object.keys(TEMPOS) as CompassoDaBanda[]).map((c) => ({ valor: c, rotulo: c }))} />;
+}
+
+const SUBIDAS = [{ valor: '0', rotulo: 'Não muda' }, { valor: '2', rotulo: '+2 BPM' }, { valor: '5', rotulo: '+5 BPM' }];
+
+/** Começa devagar e a banda acelera sozinha, uma volta depois da outra. */
+export function EscolherSubida({ sobe, aoEscolher, titulo = 'Velocidade a cada volta da sequência' }: { sobe: number; aoEscolher: (bpm: number) => void; titulo?: string }) {
+  return (
+    <>
+      <Texto suave>{titulo}</Texto>
+      <Pilulas valor={String(sobe)} aoEscolher={(v) => aoEscolher(Number(v))} opcoes={SUBIDAS} />
+    </>
+  );
+}
+
+const SEM: { valor: ParteDaBanda | 'inteira'; rotulo: string }[] = [
+  { valor: 'inteira', rotulo: 'Banda inteira' }, { valor: 'bateria', rotulo: 'Sem bateria' }, { valor: 'baixo', rotulo: 'Sem baixo' }, { valor: 'acordes', rotulo: 'Sem acordes' },
+];
+
+/** Tira da banda a parte que a pessoa vai tocar. */
+export function EscolherParte({ fora, aoEscolher }: { fora: ParteDaBanda | null; aoEscolher: (p: ParteDaBanda | null) => void }) {
+  return (
+    <>
+      <Texto suave>Tire da banda o que você vai tocar</Texto>
+      <Pilulas valor={fora ?? 'inteira'} aoEscolher={(v) => aoEscolher(v === 'inteira' ? null : v)} opcoes={SEM} />
+    </>
+  );
+}
+
+/** A sequência em fila, com o acorde que soa aceso. `daVez` conta a partir de zero. */
+export function AcordesNaVez({ acordes, daVez }: { acordes: string[]; daVez: number | null }) {
+  return (
+    <View style={estilos.fila}>
+      {acordes.map((a, i) => (
+        <View key={i} style={[estilos.acorde, i === daVez && estilos.aceso]}>
+          <Text style={[estilos.nome, i === daVez && { color: cores.sobrePrimaria }]}>{a}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  acorde: { flexGrow: 1, flexBasis: 60, minHeight: 48, borderRadius: 14, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.primariaClara },
+  aceso: { backgroundColor: cores.primaria },
+  nome: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.primariaTexto },
+});

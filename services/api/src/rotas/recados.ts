@@ -1,4 +1,4 @@
-import { AlterarRecado, CriarRecado, Erro, ListaRecados, Recado } from '@mgb/contratos';
+import { AlterarRecado, CriarRecado, Erro, LeiturasDoRecado, ListaRecados, MarcarRecadosLidos, Recado } from '@mgb/contratos';
 import { and, eq, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { mensagensDoRecado } from '../servicos/avisos.js';
 import type { Push } from '../servicos/push.js';
-import { listarRecados } from '../servicos/recados.js';
+import { leiturasDoRecado, listarRecados, marcarRecadosLidos } from '../servicos/recados.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -23,7 +23,7 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
   app.get('/igrejas/:igrejaId/recados', {
     schema: {
       summary: 'Mural de recados da igreja',
-      description: 'Fixados primeiro, depois do mais novo para o mais velho (até 30).',
+      description: 'Fixados primeiro, depois do mais novo para o mais velho (até 30). Diz se a conta já leu cada um; para a liderança, quantas pessoas já leram.',
       tags: ['ministério'], operationId: 'listarRecados', security: seguranca,
       params: ParamIgreja,
       response: { 200: ListaRecados, 401: Erro, 404: Erro },
@@ -31,7 +31,39 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
-    return { itens: await comContexto(app.banco, ctx, (tx) => listarRecados(tx)) };
+    const lideranca = PAPEIS_GESTAO.includes(ctx.papel);
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarRecados(tx, 30, { euId: ctx.usuarioId, lideranca })) };
+  });
+
+  app.post('/igrejas/:igrejaId/recados/lidos', {
+    schema: {
+      summary: 'Marcar recados do mural como lidos',
+      description: 'O app chama ao abrir o mural. Marcar de novo não muda a hora da primeira leitura.',
+      tags: ['ministério'], operationId: 'marcarRecadosLidos', security: seguranca,
+      params: ParamIgreja, body: MarcarRecadosLidos,
+      response: { 200: z.object({ marcados: z.number().int() }), 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const marcados = await comContexto(app.banco, ctx, (tx) => marcarRecadosLidos(tx, ctx.igrejaId, ctx.usuarioId, req.body.ids));
+    return { marcados };
+  });
+
+  app.get('/igrejas/:igrejaId/recados/:recadoId/leituras', {
+    schema: {
+      summary: 'Quem já leu um recado (liderança)',
+      description: 'Pessoas da igreja que já abriram o recado, da primeira à última, e quem ainda não abriu. Quem escreveu fica de fora.',
+      tags: ['ministério'], operationId: 'leiturasDoRecado', security: seguranca,
+      params: ParamRecado,
+      response: { 200: LeiturasDoRecado, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, (tx) => leiturasDoRecado(tx, ctx.igrejaId, req.params.recadoId));
+    if (!r) return res.code(404).send(naoEncontrado);
+    return r;
   });
 
   app.post('/igrejas/:igrejaId/recados', {

@@ -1,4 +1,4 @@
-import { fraseDaPausa, frasesAoApagar, frasesAoRemover, mesDe, montarRelatorioEncontros, type PausaPessoa, pendenciasDaEscala } from '@mgb/contratos';
+import { aniversariosDaSemana, fraseDaPausa, frasesAoApagar, pausasDaSemana, frasesAoRemover, mesDe, montarRelatorioEncontros, type PausaPessoa, pendenciasDaEscala } from '@mgb/contratos';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/index.js';
 import { indisponiveisEm } from '../servicos/indisponivel.js';
@@ -26,7 +26,6 @@ import { rodadaDeInversoes } from '../servicos/inversoes.js';
 import { rodadaDeLigar } from '../servicos/ligar-acordes.js';
 import { verTrocas } from '../servicos/trocas-acordes.js';
 import { DICIONARIO } from '../conteudo/dicionario.js';
-import { buscarSolo, RESUMOS_DOS_SOLOS } from '../conteudo/solos.js';
 import { batidasDaIgreja } from '../servicos/batidas-combinadas.js';
 import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
@@ -69,8 +68,9 @@ import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
-import { listarRecados } from '../servicos/recados.js';
+import { leiturasDoRecado, listarRecados } from '../servicos/recados.js';
 import { cuidadoDoMinisterio, pausasDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { notasDoMembro } from '../servicos/notas-membro.js';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
 import { listarMarcos } from '../servicos/marcos.js';
@@ -161,22 +161,6 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Explica em português simples as palavras de música que as aulas e a banda usam, e diz em quais aulas cada uma aparece. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: DICIONARIO }));
-
-  servidor.registerTool('solos_listar', {
-    title: 'Listar os solos',
-    description: 'Lista os solos de guitarra que o app mostra e toca numa guitarra em 3D, com nível, tom e crédito. Só leitura.',
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async () => resposta({ itens: RESUMOS_DOS_SOLOS }));
-
-  servidor.registerTool('solo_ver', {
-    title: 'Ver um solo',
-    description: 'Mostra um solo nota por nota: corda, casa, dedo, técnica e os acordes da base. O solo se toca no app. Só leitura.',
-    inputSchema: { soloId: z.string().max(40).describe('O id que vem em solos_listar, como noite-de-paz') },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async ({ soloId }) => {
-    const solo = buscarSolo(soloId);
-    return solo ? resposta(solo) : { isError: true, content: [{ type: 'text' as const, text: 'Solo não encontrado.' }] };
-  });
 
   servidor.registerTool('prova_nivelamento_ver', {
     title: 'Ver a prova tocada do nivelamento',
@@ -674,11 +658,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       dias: z.number().int().min(0).max(366).default(30).describe('Quantos dias à frente olhar; 0 = só hoje'),
+      ministerioId: z.uuid().optional().describe('Só quem participa deste ministério (opcional)'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async ({ igrejaId, dias }) => {
+  }, async ({ igrejaId, dias, ministerioId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias));
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarAniversariantes(tx, igrejaId, new Date(), dias, ministerioId));
     return resposta({ dias, itens: itens.map(({ avatar: _a, ...a }) => a) });
   });
 
@@ -788,7 +773,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('semana_resumo_ver', {
     title: 'Ver o resumo da semana da escala',
-    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) e o que sai da lixeira de vez nesta semana. Só liderança. Só leitura.',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa e quem faz aniversário nesta semana, e o que sai da lixeira de vez. Só liderança. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -798,12 +783,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
     }
     const agora = new Date();
-    const { cultos, ministerios, cuidado, lixeira } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
       const ministerios = await listarMinisterios(tx);
       const cuidado = [];
       for (const m of ministerios) for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, ...p });
       const lixeira = lixeiraVencendo(await listarLixeira(tx, agora), await listarLixeiraMinisterios(tx, agora), agora);
-      return { cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)), ministerios, cuidado, lixeira };
+      const todasPausas = [];
+      for (const m of ministerios) { const p = await pausasDoMinisterio(tx, m.id, agora); if (p) todasPausas.push(p); }
+      return {
+        cultos: await listarCultos(tx, agora, new Date(agora.getTime() + 7 * 86_400_000)), ministerios, cuidado, lixeira, pausas: pausasDaSemana(todasPausas, agora),
+        aniversarios: aniversariosDaSemana(await listarAniversariantes(tx, igrejaId, agora, 6)),
+        denuncias: (await listarDenuncias(tx)).length,
+      };
     });
     const pendencias = pendenciasDaEscala(cultos, agora, 7, new Map(ministerios.map((m) => [m.id, m.vagas ?? []])));
     return resposta({
@@ -811,6 +802,9 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       pendencias,
       cuidado,
       lixeira,
+      pausas,
+      aniversarios,
+      denunciasEsperando: denuncias,
     });
   });
 
@@ -938,8 +932,8 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   });
 
   servidor.registerTool('mencoes_minhas_ver', {
-    title: 'Mensagens que me chamaram por @nome',
-    description: 'Dos últimos 30 dias, nas conversas dos ministérios que a conta pode abrir, as mensagens que chamaram a pessoa por "@nome" (ou "@todos" vindo da liderança), as mais novas primeiro. Só leitura.',
+    title: 'Mensagens que me chamaram por @nome ou me responderam',
+    description: 'Dos últimos 30 dias, nas conversas dos ministérios que a conta pode abrir, as mensagens que chamaram a pessoa por "@nome" (ou "@todos" vindo da liderança) ou responderam a uma mensagem dela (campo tipo), as mais novas primeiro. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -1108,6 +1102,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     return resposta(r);
   });
 
+  servidor.registerTool('membro_notas_ver', {
+    title: 'Ler as notas da liderança sobre uma pessoa',
+    description: 'Para a liderança: as notas que a liderança escreveu sobre uma pessoa da igreja (preferências, o que está aprendendo, combinados), da mais nova para a mais velha. A própria pessoa não vê as notas sobre ela. Só leitura: para escrever, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      membroId: z.uuid().describe('Id do membro (veja "membros_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, membroId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => notasDoMembro(tx, membroId, usuarioId));
+    return resposta({ itens: itens.map((n) => ({ texto: n.texto, quem: n.autor, quando: n.criadoEm })) });
+  });
+
   servidor.registerTool('ministerio_pausas_ver', {
     title: 'Ver quem do ministério está de pausa',
     description: 'Para a liderança: quem do ministério marcou que não pode por 7 dias ou mais e está nessa pausa agora (com a data de volta), e quem começa uma pausa nos próximos 30 dias, com uma frase pronta. Só leitura.',
@@ -1255,9 +1265,30 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
-    if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx));
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const lideranca = PAPEIS_GESTAO.includes(papel);
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarRecados(tx, 30, { euId: usuarioId, lideranca }));
     return resposta({ itens: itens.map((r) => ({ ...r, autor: r.autor?.nome ?? null })) });
+  });
+
+  servidor.registerTool('recado_leituras_ver', {
+    title: 'Ver quem já leu um recado do mural',
+    description: 'Para a liderança: quem da igreja já abriu o recado (com a hora) e quem ainda não abriu. Quem escreveu fica de fora. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      recadoId: z.uuid().describe('Id do recado (veja "recados_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, recadoId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) {
+      return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê quem leu os recados.' }] };
+    }
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => leiturasDoRecado(tx, igrejaId, recadoId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Recado não encontrado.' }] };
+    return resposta({ leram: r.leram.map(({ avatar: _a, ...p }) => p), faltam: r.faltam.map((p) => p.nome) });
   });
 
   servidor.registerTool('guia_do_culto_ver', {

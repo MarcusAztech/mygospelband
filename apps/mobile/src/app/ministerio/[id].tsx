@@ -1,4 +1,4 @@
-import { detalheDoEncontro, encontrosSemCulto, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
+import { descreverAniversario, detalheDoEncontro, encontrosSemCulto, fraseDoMarco, quandoFazAniversario, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -72,6 +72,8 @@ export default function TelaMinisterio() {
             <Info rotulo="Formação" valor={m.tipoBanda} />
             <Info rotulo="Nível dos músicos" valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
           </Cartao>
+
+          <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token!} />
 
           <Cartao titulo={`Quem toca (${m.membros.length})`}>
             {m.membros.length === 0 && <Texto suave>Ninguém ainda.</Texto>}
@@ -297,3 +299,36 @@ const estilos = StyleSheet.create({
   botaoMini: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
   textoMini: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
 });
+
+/** Quem do ministério faz aniversário ou completa ano(s) de ministério nos próximos 30 dias (some quando não há ninguém). */
+function AniversariosDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId: string; ministerioId: string; token: string }) {
+  const q = useQuery({
+    queryKey: ['aniversariantes', igrejaId, ministerioId], queryFn: () => api.aniversariantes(token, igrejaId, 30, ministerioId), enabled: !!token,
+  });
+  const marcos = useQuery({ queryKey: ['marcos-ministerio', igrejaId, 30], queryFn: () => api.marcosMinisterio(token, igrejaId, 30), enabled: !!token });
+  const itens = q.data?.itens ?? [];
+  const daqui = (marcos.data?.itens ?? []).filter((m) => m.ministerioId === ministerioId);
+  if (itens.length === 0 && daqui.length === 0) return null;
+  return (
+    <Cartao titulo="🎂 Datas que vêm aí na equipe">
+      {itens.map((a) => (
+        <View key={a.usuarioId} style={estilos.linha}>
+          <Avatar nome={a.nome} pixel={a.avatar} tamanho={32} />
+          <View style={{ flex: 1 }}>
+            <Texto forte>{a.nome}</Texto>
+            <Texto suave>{`Aniversário: ${quandoFazAniversario(a.emDias).toLowerCase()} · ${descreverAniversario(a.aniversario)}`}</Texto>
+          </View>
+        </View>
+      ))}
+      {daqui.map((m) => (
+        <View key={`marco-${m.usuarioId}`} style={estilos.linha}>
+          <Avatar nome={m.nome} pixel={m.avatar} tamanho={32} />
+          <View style={{ flex: 1 }}>
+            <Texto forte>{m.nome}</Texto>
+            <Texto suave>{`🎉 ${fraseDoMarco(m)}`}</Texto>
+          </View>
+        </View>
+      ))}
+    </Cartao>
+  );
+}

@@ -1,0 +1,86 @@
+import type { Exercicio } from '@mgb/contratos';
+import { describe, expect, it } from 'vitest';
+import { DE_CORDA, DE_TECLA } from './exercicios-de-dedo';
+import { ferramentaDaAula } from './ferramenta-da-aula';
+import { RUDIMENTOS } from './rudimentos';
+
+const progressao = (nomes: string) => ({ id: 'e', tipo: 'progressao', instrucao: '', acordes: nomes.split(' ').map((nome) => ({ nome, notas: [60] })) }) as Exercicio;
+const acompanhar = (nomes: string, mais: object = {}) => ({ id: 'e', tipo: 'acompanhar', instrucao: '', bpm: 70, tempos: 16, acordes: nomes.split(' ').map((nome, i) => ({ nome, notas: [60], tempo: i * 4 })), ...mais }) as Exercicio;
+const banda = (...exercicios: Exercicio[]) => ferramentaDaAula({ id: 'teclado-9-9', exercicios })?.rota;
+
+describe('a banda com os acordes da aula', () => {
+  it('leva os acordes, o andamento e o compasso do último exercício', () => {
+    expect(banda(progressao('C G Am F'), acompanhar('G D Em C', { bpm: 50, compasso: '6/8' }))).toEqual({ pathname: '/acordes', params: { modo: 'tocar', acordes: 'G D Em C', bpm: '50', compasso: '6/8' } });
+    expect(banda(progressao('C G Am F'))).toEqual({ pathname: '/acordes', params: { modo: 'tocar', acordes: 'C G Am F' } });
+  });
+
+  it('acorde repetido conta uma vez, e a volta não repete o primeiro', () => {
+    expect(banda(acompanhar('G G D D Em Em C C'))).toMatchObject({ params: { acordes: 'G D Em C' } });
+    expect(banda(progressao('Am F C G Am'))).toMatchObject({ params: { acordes: 'Am F C G' } });
+  });
+
+  it('com menos de três acordes diferentes procura num exercício anterior, ou não oferece', () => {
+    expect(banda(progressao('Am Dm G C'), acompanhar('Am Dm Am Dm'))).toMatchObject({ params: { acordes: 'Am Dm G C' } });
+    expect(banda(progressao('C C/E C/G'))).toBeUndefined();
+    expect(banda(progressao('G ? Em C'))).toBeUndefined();
+    expect(ferramentaDaAula({ id: 'teclado-1-1', exercicios: [] })).toBeNull();
+  });
+});
+
+describe('a banda sem o instrumento da aula', () => {
+  const noTempo = (tipo: 'levada' | 'batida', bpm: number, compasso?: string) => ({ id: 'e', tipo, instrucao: '', bpm, tempos: 8, golpes: [], ...(compasso && { compasso }) }) as unknown as Exercicio;
+  const params = (id: string, ...exercicios: Exercicio[]) => (ferramentaDaAula({ id, exercicios })?.rota as { params?: object } | undefined)?.params;
+
+  it('na bateria, toca sem a bateria, no andamento e no compasso do último exercício', () => {
+    expect(params('bateria-3-4', noTempo('levada', 44, '6/8'), noTempo('levada', 50, '6/8'))).toEqual({ modo: 'tocar', acordes: 'G D Em C', bpm: '50', compasso: '6/8', fora: 'bateria' });
+    expect(params('bateria-2-2', noTempo('levada', 76))).toEqual({ modo: 'tocar', acordes: 'G D Em C', bpm: '76', fora: 'bateria' });
+  });
+
+  it('no baixo tira o baixo, e no violão os acordes', () => {
+    expect(params('baixo-3-1', noTempo('batida', 88))).toMatchObject({ bpm: '88', fora: 'baixo' });
+    expect(params('violao-3-1', noTempo('batida', 70))).toMatchObject({ fora: 'acordes' });
+  });
+
+  it('aula de baixo só com notas leva os acordes dela', () => {
+    expect(params('baixo-4-1')).toMatchObject({ acordes: 'G D/F# Em C G/B Am', fora: 'baixo' });
+  });
+
+  it('no primeiro módulo ainda é cedo para a banda', () => {
+    expect(ferramentaDaAula({ id: 'bateria-1-3', exercicios: [noTempo('levada', 70)] })).toBeNull();
+  });
+
+  it('compasso que a banda não toca não é oferecido', () => {
+    expect(ferramentaDaAula({ id: 'bateria-2-2', exercicios: [noTempo('levada', 70, '12/8')] })).toBeNull();
+  });
+});
+
+describe('as outras ferramentas', () => {
+  it('a aula de afinar leva ao afinador, a de fôlego à respiração e a de virada às mãos', () => {
+    expect(ferramentaDaAula({ id: 'baixo-1-1', exercicios: [] })?.rota).toBe('/ferramentas');
+    expect(ferramentaDaAula({ id: 'voz-5-4', exercicios: [] })?.rota).toBe('/respirar');
+    expect(ferramentaDaAula({ id: 'bateria-6-4', exercicios: [] })?.rota).toMatchObject({ pathname: '/maos' });
+  });
+
+  it('aula de dedo leva ao exercício no instrumento e na mão dela', () => {
+    expect(ferramentaDaAula({ id: 'teclado-1-4', exercicios: [] })?.rota).toEqual({ pathname: '/dedos', params: { instrumento: 'teclado', exercicio: 'cinco', mao: 'E' } });
+    expect(ferramentaDaAula({ id: 'baixo-1-2', exercicios: [] })?.rota).toMatchObject({ params: { instrumento: 'baixo' } });
+  });
+
+  it('todo exercício de dedo indicado existe no instrumento', () => {
+    for (const instrumento of ['teclado', 'violao', 'guitarra', 'baixo']) {
+      const ids = (instrumento === 'teclado' ? DE_TECLA : DE_CORDA).map((e) => e.id);
+      for (let m = 1; m <= 7; m++) for (let a = 1; a <= 6; a++) {
+        const rota = ferramentaDaAula({ id: `${instrumento}-${m}-${a}`, exercicios: [] })?.rota as { pathname?: string; params: { instrumento: string; exercicio: string } } | undefined;
+        if (rota?.pathname === '/dedos') expect([rota.params.instrumento, ids.includes(rota.params.exercicio)]).toEqual([instrumento, true]);
+      }
+    }
+  });
+
+  it('todo exercício de mão indicado existe', () => {
+    const ids = RUDIMENTOS.map((r) => r.id as string);
+    for (let m = 1; m <= 7; m++) for (let a = 1; a <= 6; a++) {
+      const rota = ferramentaDaAula({ id: `bateria-${m}-${a}`, exercicios: [] })?.rota as { params: { exercicio: string } } | undefined;
+      if (rota) expect(ids).toContain(rota.params.exercicio);
+    }
+  });
+});

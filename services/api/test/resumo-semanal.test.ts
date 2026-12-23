@@ -1,3 +1,4 @@
+import { aniversariosDaSemana, pausasDaSemana } from '@mgb/contratos';
 import { randomUUID } from 'node:crypto';
 import type { Culto, ItemEscala } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -48,6 +49,32 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).toContain('Encontros fixos das próximas 2 semanas que ainda não têm escala');
     expect(m.texto).toContain('• Jovens: faltam criar 2 encontros');
   });
+  it('conta quem volta e quem entra em pausa nesta semana, sem repetir a pessoa', () => {
+    const agora = new Date('2026-12-28T11:00:00Z');
+    const p = (membroId: string, nome: string, de: string, ate: string) => ({ membroId, nome, avatar: null, de, ate });
+    const ana = p('00000000-0000-4000-8000-000000000001', 'Ana Lima', '2026-12-10T03:00:00Z', '2026-12-31T03:00:00Z');
+    const frases = pausasDaSemana([
+      { agora: [ana, p('00000000-0000-4000-8000-000000000003', 'Caio', '2026-12-01T03:00:00Z', '2027-02-01T03:00:00Z')],
+        vem: [p('00000000-0000-4000-8000-000000000002', 'Bia Rocha', '2026-12-30T03:00:00Z', '2027-01-10T03:00:00Z')] },
+      { agora: [ana], vem: [p('00000000-0000-4000-8000-000000000004', 'Davi', '2027-01-20T03:00:00Z', '2027-02-01T03:00:00Z')] },
+    ], agora);
+    expect(frases).toEqual(['Bia entra em pausa em 30/12 (até 10/01)', 'Ana volta da pausa em 31/12']);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: 'u', email: 'a@b.c', nome: 'Ana' }, [], agora, 'https://x', 's',
+      new Map(), new Map(), 0, [], { pausas: frases });
+    expect(m.texto).toContain('Pausas nesta semana:\n• Bia entra em pausa');
+  });
+
+  it('lembra os aniversários da semana', () => {
+    const frases = aniversariosDaSemana([
+      { nome: 'Ana Lima', aniversario: '12-28', emDias: 0 }, { nome: 'Bia', aniversario: '12-29', emDias: 1 },
+      { nome: 'Caio Souza', aniversario: '01-02', emDias: 5 }, { nome: 'Davi', aniversario: '01-20', emDias: 23 },
+    ]);
+    expect(frases).toEqual(['Ana faz aniversário hoje', 'Bia faz aniversário amanhã', 'Caio faz aniversário em 5 dias (2 de janeiro)']);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: 'u', email: 'a@b.c', nome: 'Ana' }, [], new Date('2026-12-28T11:00:00Z'), 'https://x', 's',
+      new Map(), new Map(), 0, [], { aniversarios: frases });
+    expect(m.texto).toContain('Aniversários nesta semana:\n• Ana faz aniversário hoje');
+  });
+
   it('lembra o que sai da lixeira de vez nesta semana', () => {
     const agora = new Date('2026-12-28T11:00:00Z');
     const dias = (n: number) => new Date(agora.getTime() - n * 86_400_000).toISOString();
@@ -126,6 +153,12 @@ describe('resumo semanal (texto)', () => {
       [], new Date('2027-01-11T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [],
       { celebrar: ['Ana completa 2 anos de Banda da noite amanhã.'] });
     expect(m.texto).toContain('Para celebrar nesta semana:\n• Ana completa 2 anos de Banda da noite amanhã.');
+  });
+
+  it('lembra as mensagens denunciadas que esperam decisão', () => {
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], new Date('2027-01-11T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [], { denuncias: 2 });
+    expect(m.texto).toContain('2 mensagens denunciadas na conversa esperam a sua decisão');
   });
 
   it('uma vez por mês, lista as funções sem reserva', () => {

@@ -1,0 +1,98 @@
+import { useEffect, useMemo, useState } from 'react';
+import { armazenamento } from '../armazenamento';
+import { Botao, Campo } from '../campos';
+import { Cartao, Texto } from '../componentes';
+import { Acao, Aviso, Fila } from '../musicas/campos-musica';
+import { ComoSeFaz } from '../musicas/ver-acorde';
+import { Pilulas } from '../pilulas';
+import { SeletorTom } from '../seletor-tom';
+import { AcordesNaVez, EscolherCompasso, EscolherParte, EscolherSubida, fraseDaContagem, useAcompanhamento } from './acompanhamento';
+import { ControleBpm } from './controle-bpm';
+import { GuardarSequencia } from './guardar-sequencia';
+import type { CompassoDaBanda, ParteDaBanda } from './improviso';
+import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
+import { audio } from './som';
+
+/** A última sequência fica neste aparelho. */
+const CHAVE = 'mgb.minha-sequencia';
+const COMPASSOS = ['1', '2'] as const;
+
+/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial`, `noBpm`, `noCompasso`, `noCada` e `semParte` vêm de quem abriu a partir de outra tela. */
+export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', noCada = '1', semParte = null }: { inicial?: string; noBpm?: number; noCompasso?: CompassoDaBanda; noCada?: (typeof COMPASSOS)[number]; semParte?: ParteDaBanda | null }) {
+  const [texto, setTexto] = useState(inicial);
+  const [tomDasProntas, setTomDasProntas] = useState('G');
+  const [verProntas, setVerProntas] = useState(false);
+  const [bpm, setBpm] = useState(noBpm);
+  const [cada, setCada] = useState(noCada);
+  const [tipo, setTipo] = useState<CompassoDaBanda>(noCompasso);
+  const [fora, setFora] = useState<ParteDaBanda | null>(semParte);
+  const [sobe, setSobe] = useState(0);
+  const [tocando, setTocando] = useState(false);
+  const [semSom, setSemSom] = useState(false);
+  useEffect(() => {
+    let aqui = true;
+    void armazenamento.ler(CHAVE).catch(() => null).then((guardado) => { if (aqui && guardado) setTexto((t) => t || guardado); });
+    return () => { aqui = false; };
+  }, []);
+
+  const { acordes, naoEntendi } = useMemo(() => lerSequencia(texto), [texto]);
+  const repeticoes = Number(cada);
+  const compassos = useMemo(() => acordes.flatMap((a) => Array<string>(repeticoes).fill(a)), [acordes, repeticoes]);
+  const vez = useAcompanhamento(compassos, bpm, tocando && acordes.length > 0, tipo, fora, sobe);
+  const compasso = vez?.compasso ?? null;
+  const daVez = compasso === null ? null : compasso < 0 ? -1 : Math.floor(compasso / repeticoes);
+  const agora = daVez === null ? null : acordes[Math.max(daVez, 0)];
+  const depois = daVez === null || daVez < 0 ? null : acordes[(daVez + 1) % acordes.length];
+
+  const escrever = (t: string) => { setTocando(false); setTexto(t); };
+  const alternar = () => {
+    const pode = tocando || !!audio();
+    setSemSom(!pode);
+    if (!pode) return;
+    if (!tocando) void armazenamento.gravar(CHAVE, texto).catch(() => undefined);
+    setTocando(!tocando);
+  };
+  return (
+    <>
+      <Cartao titulo="Os seus acordes">
+        <Texto>Escreva a sequência que você quer treinar. A banda repete até você parar.</Texto>
+        <Campo value={texto} onChangeText={escrever} placeholder="Ex.: G D/F# Em C" accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
+        <Fila><Acao titulo={verProntas ? 'Fechar as prontas' : 'Escolher uma pronta'} aoTocar={() => setVerProntas(!verProntas)} /></Fila>
+        {verProntas && (
+          <>
+            <SeletorTom valor={tomDasProntas} aoMudar={setTomDasProntas} />
+            <Fila>
+              {sequenciasProntas(tomDasProntas).map((q) => q.join(' ')).map((q) => <Acao key={q} titulo={q} rotulo={`Usar ${q}`} aoTocar={() => { escrever(q); setVerProntas(false); }} />)}
+            </Fila>
+          </>
+        )}
+        {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. Vou tocar sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
+        {acordes.length === MAXIMO_DE_ACORDES && <Texto suave>{`Vão até ${MAXIMO_DE_ACORDES} acordes por vez.`}</Texto>}
+        {acordes.length > 0 && (
+          <Fila>
+            <Acao titulo="Descer meio tom" aoTocar={() => escrever(mudarTomDaSequencia(texto, -1))} />
+            <Acao titulo="Subir meio tom" aoTocar={() => escrever(mudarTomDaSequencia(texto, 1))} />
+          </Fila>
+        )}
+        <ControleBpm bpm={bpm} aoMudar={setBpm} />
+        <EscolherCompasso valor={tipo} aoEscolher={setTipo} />
+        <EscolherParte fora={fora} aoEscolher={setFora} />
+        <Texto suave>Compassos em cada acorde</Texto>
+        <Pilulas valor={cada} aoEscolher={setCada} opcoes={COMPASSOS.map((v) => ({ valor: v, rotulo: v }))} />
+        <EscolherSubida sobe={sobe} aoEscolher={setSobe} />
+        <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar a banda'} onPress={alternar} desabilitado={!acordes.length} />
+        {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+        {sobe > 0 && vez && <Texto forte>{`Agora em ${vez.bpm} BPM.`}</Texto>}
+        {acordes.length > 0 && <AcordesNaVez acordes={acordes} daVez={daVez} />}
+        <GuardarSequencia atual={acordes.length ? { acordes: acordes.join(' '), bpm, compasso: tipo, cada } : null}
+          aoAbrir={(s) => { escrever(s.acordes); setBpm(s.bpm); setTipo(s.compasso); setCada(s.cada); }} />
+      </Cartao>
+      {agora && (
+        <Cartao titulo={agora}>
+          <Texto forte>{depois ? `Depois vem ${depois}.` : fraseDaContagem(tipo)}</Texto>
+          <ComoSeFaz acorde={agora} mudo />
+        </Cartao>
+      )}
+    </>
+  );
+}
