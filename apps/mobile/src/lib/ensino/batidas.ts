@@ -136,10 +136,10 @@ export function sonsDoCompassoDaBatida(b: Batida, instrumento: InstrumentoBatida
 }
 
 /** Como um exercício de tempo deve soar, inteiro. */
-export function sonsDoExemplo(ex: Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>): SomDaBatida[] {
+export function sonsDoExemplo(ex: Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>, instrumento?: 'violao' | 'baixo'): SomDaBatida[] {
   if (ex.tipo === 'levada') return sonsDosGolpes(ex.golpes, 'bateria', ex);
-  // O exercício não diz o instrumento. Mão que sobe só existe na batida de acorde; sem ela, uma nota por golpe serve ao baixo e às cordas.
-  if (ex.tipo === 'batida') return sonsDosGolpes(ex.golpes, ex.golpes.some((g) => g.sentido === 'cima') ? 'violao' : 'baixo', ex);
+  // O exercício não diz o instrumento, e nem toda tela sabe. Mão que sobe só existe na batida de acorde; sem ela, uma nota por golpe serve ao baixo e às cordas.
+  if (ex.tipo === 'batida') return sonsDosGolpes(ex.golpes, instrumento ?? (ex.golpes.some((g) => g.sentido === 'cima') ? 'violao' : 'baixo'), ex);
   const seg = segundos(ex.bpm);
   return [...marcaDosTempos(ex), ...ex.acordes.flatMap((a, i) => {
     const dura = seg((ex.acordes[i + 1]?.tempo ?? ex.tempos) - a.tempo);

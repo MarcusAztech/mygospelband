@@ -11,12 +11,14 @@ import { BateriaDesenhada } from './bateria-desenhada';
 import { Braco, casasPara, type Posicao } from './braco';
 import { Bateria3D } from './em-3d/bateria-3d';
 import { Instrumento3D } from './em-3d/instrumento-3d';
+import { maoNotaPorNota } from './em-3d/nota-por-nota';
 import { casaDoIndicador, dedoEm, poseDasNotas } from './em-3d/pose';
 import type { OutraMao } from './em-3d/tipos';
 import { poseNoTeclado } from './em-3d/pose-no-teclado';
-import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
+import { useInstrumentoDaTela, useQuemBate } from './em-3d/qual-instrumento';
 import { Teclado3D } from './em-3d/teclado-3d';
 import { Grade } from './exercicios-golpes';
+import { MaoDaBatidaNoBraco } from './mao-da-batida';
 import { BotoesDeOuvir, useOuvirQuadro } from './ouvir-quadro';
 import { tocarNota } from './som';
 import { Tecladinho } from './tecladinho';
@@ -27,7 +29,8 @@ const tocar = (nota: number) => { tocarNota(nota, 1); };
 
 /** Antes de praticar: o que a explicação diz, no desenho do instrumento, para ver, tocar e ouvir. */
 export function NoInstrumento({ exercicios }: { exercicios: Exercicio[] }) {
-  const quadros = useMemo(() => quadrosDaAula(exercicios), [exercicios]);
+  const quemBate = useQuemBate();
+  const quadros = useMemo(() => quadrosDaAula(exercicios, quemBate), [exercicios, quemBate]);
   const [qual, setQual] = useState(0);
   const quadro = quadros[qual];
   const som = useOuvirQuadro(quadro);
@@ -42,6 +45,7 @@ export function NoInstrumento({ exercicios }: { exercicios: Exercicio[] }) {
 }
 
 function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | null; soou: number }) {
+  const quemBate = useQuemBate();
   const d = quadro.desenho;
   if (d.tipo === 'teclas') {
     return (
@@ -59,12 +63,13 @@ function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | n
     return (
       <>
         {d.ex.tipo === 'levada' && <Bateria3D ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null}><BateriaDesenhada ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} /></Bateria3D>}
+        {d.ex.tipo === 'batida' && quemBate && <MaoDaBatidaNoBraco batida={d.ex} instrumento={quemBate} soa={agora?.passo === undefined ? null : { compasso: d.compasso, passo: agora.passo }} />}
         <Grade ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} />
         {d.ex.tipo === 'levada' && <Texto suave>Toque numa peça para ouvir.</Texto>}
       </>
     );
   }
-  return <NotasNoBraco {...d} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} />;
+  return <NotasNoBraco {...d} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} caminho={quadro.onde} vez={agora?.vez} />;
 }
 
 function AcordeNoBraco({ forma, soou }: { forma: (number | null)[]; soou: number }) {
@@ -91,12 +96,14 @@ interface PropsDoBraco {
   casas?: number[];
   /** Numa escala, a nota (de 0 a 11) que dá nome a ela. */
   tonica?: number;
-  /** A mão que toca, para quem mostra também o ritmo. */
+  /** As notas na ordem em que soam, e qual delas soa agora: daí sai a mão que toca. */
+  caminho?: Posicao[]; vez?: number;
+  /** No lugar do caminho, a mão que toca já pronta, para quem mostra também o ritmo. */
   outraMao?: OutraMao | null;
 }
 
 /** Vários lugares do braço, em desenho ou em 3D. Ao ouvir, a mão aperta um de cada vez. */
-export function LugaresNoBraco({ instrumento, afinacao, posicoes, dedos, agora, soou, nome, casas = casasPara(posicoes), tonica, outraMao }: PropsDoBraco) {
+export function LugaresNoBraco({ instrumento, afinacao, posicoes, dedos, agora, soou, nome, casas = casasPara(posicoes), tonica, caminho, vez, outraMao = caminho && maoNotaPorNota(instrumento, caminho, vez ?? null) }: PropsDoBraco) {
   const acesas = agora ?? posicoes;
   const qualDedo = dedoEm(dedos ?? null);
   const marcas = acesas.map((p) => ({ ...p, dedo: qualDedo(p), texto: nome(notaDaCorda(afinacao, p.corda, p.casa)) }));

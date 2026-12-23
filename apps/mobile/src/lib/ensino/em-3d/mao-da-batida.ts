@@ -12,6 +12,8 @@ const X = 19.6;
 const NA_CORDA = 0.12;
 /** Altura da mão quando volta sem tocar, e quanto ela passa da última corda. */
 const VOLTA = 0.55, PASSA = 0.5;
+/** Numa corda só, a palheta para antes da vizinha. */
+const PASSA_NUMA_CORDA = 0.2;
 const GOLPE_MS = 130;
 
 export class MaoDaBatida implements OutraMaoNaCena<Batida> {
@@ -51,7 +53,8 @@ export class MaoDaBatida implements OutraMaoNaCena<Batida> {
 
   /** De que lado das cordas o golpe começa e de que lado termina. */
   private caminho({ sentido, cordas: [grossa, fina] }: Golpe) {
-    const cedo = this.m.zDaCorda(grossa, X) + PASSA, tarde = this.m.zDaCorda(fina, X) - PASSA;
+    const passa = grossa === fina ? PASSA_NUMA_CORDA : PASSA;
+    const cedo = this.m.zDaCorda(grossa, X) + passa, tarde = this.m.zDaCorda(fina, X) - passa;
     return sentido === 'baixo' ? { de: cedo, ate: tarde } : { de: tarde, ate: cedo };
   }
 

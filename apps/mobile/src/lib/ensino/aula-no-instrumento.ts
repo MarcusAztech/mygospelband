@@ -9,6 +9,8 @@ import { dedosNasTeclas, type DedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do
 
 /* O que a aula ensina, desenhado no instrumento antes de praticar. Sai dos próprios exercícios: nunca discorda deles. */
 
+/** De quem é a batida da aula. */
+export type QuemBate = 'violao' | 'baixo';
 interface Posicao { corda: number; casa: number }
 
 export type Desenho =
@@ -47,7 +49,7 @@ export const noBraco = (rotulo: string, afinacao: number[], tocadas: Posicao[], 
 });
 
 /** Um quadro para cada compasso diferente: o primeiro e os que mudam. */
-function compassosDiferentes(ex: ExercicioDeGolpes): Quadro[] {
+function compassosDiferentes(ex: ExercicioDeGolpes, instrumento?: QuemBate): Quadro[] {
   const m = medidaDoExercicio(ex);
   const vistos = new Set<string>();
   return Array.from({ length: quantosCompassos(ex) }, (_, compasso) => {
@@ -55,11 +57,11 @@ function compassosDiferentes(ex: ExercicioDeGolpes): Quadro[] {
     const escrito = escritaDoCompasso(ex, compasso);
     if (!golpes.length || vistos.has(escrito)) return [];
     vistos.add(escrito);
-    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos: m.passosPorCompasso / m.passosPorTempo, golpes } as ExercicioDeGolpes) }];
+    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos: m.passosPorCompasso / m.passosPorTempo, golpes } as ExercicioDeGolpes, instrumento) }];
   }).flat();
 }
 
-function doExercicio(ex: Exercicio): Quadro[] {
+function doExercicio(ex: Exercicio, instrumento?: QuemBate): Quadro[] {
   switch (ex.tipo) {
     case 'notas': {
       const naMao = dedosDasNotas(ex.notas);
@@ -85,7 +87,7 @@ function doExercicio(ex: Exercicio): Quadro[] {
       return casas.length === CORDAS_DO_VIOLAO ? { rotulo: nome, desenho: { tipo: 'forma', casas }, sons }
         : noBraco(nome, ex.afinacao, casas.flatMap((casa, i) => (casa === null ? [] : [{ corda: casas.length - i, casa }])), sons);
     });
-    case 'batida': case 'levada': return compassosDiferentes(ex);
+    case 'batida': case 'levada': return compassosDiferentes(ex, instrumento);
     // Só no treino de uma música, que não é aula.
     case 'musica': case 'musica-canto': return [];
   }
@@ -99,8 +101,8 @@ function pecas({ rotulo, desenho: d }: Quadro): string[] {
   return [escritaDoCompasso(d.ex, d.compasso)];
 }
 
-export function quadrosDaAula(exercicios: Exercicio[]): Quadro[] {
-  const todos = exercicios.flatMap((ex) => doExercicio(ex).map((q) => ({ q, ex, tem: new Set(pecas(q)) })));
+export function quadrosDaAula(exercicios: Exercicio[], instrumento?: QuemBate): Quadro[] {
+  const todos = exercicios.flatMap((ex) => doExercicio(ex, instrumento).map((q) => ({ q, ex, tem: new Set(pecas(q)) })));
   const cabeEm = (a: Set<string>, b: Set<string>) => [...a].every((x) => b.has(x));
   const unicos = todos.filter(({ tem }, i) => !todos.some((o, j) => j !== i && cabeEm(tem, o.tem) && (o.tem.size > tem.size || j < i)));
   // Dois quadros com o mesmo nome: o número diz de qual exercício é, e o compasso, qual deles.
