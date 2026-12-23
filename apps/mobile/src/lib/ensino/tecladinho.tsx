@@ -25,7 +25,7 @@ function nomeDaOitava(de: number) {
 }
 
 /** `notas`: todas as do exercício, para as teclas não mudarem de lugar no meio. */
-export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota, tonica, acesa, dedos }: {
+export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, nome = nomeNota, tonica, acesa, dedos, destaque = [] }: {
   notas: number[]; alvo: number[]; acertadas: number[]; errada: number | null;
   aoTocar: (nota: number) => void; aoSoltar: (nota: number) => void;
   nome?: (nota: number) => string;
@@ -35,6 +35,8 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
   acesa?: string;
   /** O número do dedo, no lugar do sinal, nas teclas de `alvo`. */
   dedos?: DedosNasTeclas | null;
+  /** Com o acorde inteiro à vista, as teclas de `alvo` que soam agora: mudam de cor. */
+  destaque?: number[];
 }) {
   const presas = useRef(new Set<number>());
   const tocar = (n: number) => { presas.current.add(n); aoTocar(n); };
@@ -43,16 +45,17 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
   const fileiras = fileirasDe(notas, largura || Infinity);
 
   /** Fundo e texto de cada tecla. */
-  const pintura = (estado: ReturnType<typeof estadoDaNota>, preta: boolean) => {
+  const pintura = (estado: ReturnType<typeof estadoDaNota>, preta: boolean, destacada: boolean) => {
     if (estado === 'errada') return { fundo: cores.alerta, texto: cores.sobreAlerta };
     if (estado === 'certa') return { fundo: cores.certo, texto: cores.sobreCerto };
+    if (estado === 'pedida' && destacada) return { fundo: cores.ambar, texto: cores.sobreAmbar };
     if (estado === 'pedida') return preta ? { fundo: cores.primaria, texto: cores.sobrePrimaria } : { fundo: cores.primariaClara, texto: cores.primariaTexto };
     return preta ? { fundo: TECLA.preta, texto: TECLA.branca } : { fundo: TECLA.branca, texto: TECLA.rotulo };
   };
 
   const tecla = (n: number, preta: boolean, estilo: object) => {
     const estado = estadoDaNota(n, { alvo, acertadas, errada });
-    const { fundo, texto } = pintura(estado, preta);
+    const { fundo, texto } = pintura(estado, preta, destaque.includes(n));
     return (
       // Eventos de ponteiro direto na tecla: o Pressable perde toques muito rápidos, comuns em teclado.
       <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloNoDesenho(`${nome(n)}${n === 60 ? ' central' : ''}`, estado, n, tonica, acesa, dedos?.[n])}
