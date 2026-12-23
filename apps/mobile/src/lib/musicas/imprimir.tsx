@@ -9,6 +9,18 @@ import { espaco } from '../tema';
 import { Acao, Aviso, Fila } from './campos-musica';
 import { folhaImpressa, type ListaImpressa } from './folha-impressa';
 
+export const ABA_BLOQUEADA = 'O navegador bloqueou a aba nova. Libere as janelas deste site e tente de novo.';
+
+/** Abre a página numa aba nova, com o botão de imprimir ligado. Falso quando o navegador bloqueia a aba. */
+export function abrirFolha(html: string): boolean {
+  const aba = window.open('', '_blank');
+  if (!aba) return false;
+  aba.document.write(html);
+  aba.document.close();
+  aba.document.getElementById('imprimir')?.addEventListener('click', () => aba.print());
+  return true;
+}
+
 /** Abre a folha numa aba nova; lá a pessoa confere e manda para a impressora ou salva em PDF. Só no navegador. */
 export function Imprimir({ titulo, lista, letras }: {
   titulo: string; lista: ListaImpressa;
@@ -29,12 +41,7 @@ export function Imprimir({ titulo, lista, letras }: {
 
   const abrir = () => {
     if (!prontas) return;
-    const aba = window.open('', '_blank');
-    setBloqueada(!aba);
-    if (!aba) return;
-    aba.document.write(folhaImpressa(lista, prontas, { cifra: conteudo !== 'letra', graus: conteudo === 'graus', umaPorFolha: folha === 'uma', letraGrande: tamanho === 'grande', desenhos: desenhos === 'com' }));
-    aba.document.close();
-    aba.document.getElementById('imprimir')?.addEventListener('click', () => aba.print());
+    setBloqueada(!abrirFolha(folhaImpressa(lista, prontas, { cifra: conteudo !== 'letra', graus: conteudo === 'graus', umaPorFolha: folha === 'uma', letraGrande: tamanho === 'grande', desenhos: desenhos === 'com' })));
   };
   return (
     <View style={{ width: '100%', gap: espaco.p }}>
@@ -45,7 +52,7 @@ export function Imprimir({ titulo, lista, letras }: {
       <Pilulas opcoes={[{ valor: 'normal', rotulo: 'Tamanho normal' }, { valor: 'grande', rotulo: 'Letra grande' }]} valor={tamanho} aoEscolher={setTamanho} />
       <Botao titulo="Abrir para imprimir" onPress={abrir} carregando={!prontas && !buscadas.isError} desabilitado={!prontas} />
       {!!buscar && buscadas.isError && <Aviso>Não consegui carregar as letras.</Aviso>}
-      {bloqueada && <Aviso>O navegador bloqueou a aba nova. Libere as janelas deste site e tente de novo.</Aviso>}
+      {bloqueada && <Aviso>{ABA_BLOQUEADA}</Aviso>}
       <Texto suave>Use só com a banda e a igreja, dentro da autorização de cada música.</Texto>
     </View>
   );

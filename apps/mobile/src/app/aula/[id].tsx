@@ -9,6 +9,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
+import { ImprimirAula } from '@/lib/ensino/imprimir-aula';
 import { AnotacaoDaAula } from '@/lib/ensino/caderno';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
@@ -113,6 +114,7 @@ export default function TelaAula() {
               <Botao secundario={!!parada} titulo={parada ? 'Começar do início' : 'Bora praticar'} onPress={() => setEtapa(0)} />
               <AnotacaoDaAula aulaId={id} titulo={aula.data.titulo} />
               <PalavrasDaAula aulaId={id} />
+              <ImprimirAula aula={aula.data} />
               <ConviteProfessor aulaId={id} />
               <AvisarErro aulaId={id} />
             </>
