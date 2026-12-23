@@ -17,9 +17,15 @@ export type CorLuz = z.infer<typeof CorLuz>;
 export const MovimentoLuz = z.enum(['parado', 'respirar', 'pulsar']);
 export type MovimentoLuz = z.infer<typeof MovimentoLuz>;
 
+/** Como duas cores se dividem pelo palco. Com uma cor só, não muda nada. */
+export const DesenhoLuz = z.enum(['alternado', 'centro', 'degrade', 'altura']);
+export type DesenhoLuz = z.infer<typeof DesenhoLuz>;
+
 export const CenaLuz = z.object({
-  /** Uma cor, ou duas alternadas entre os refletores. */
+  /** Uma cor, ou duas divididas entre os refletores conforme o desenho. */
   cores: z.array(CorLuz).min(1).max(2),
+  /** Sem ele, as cores se alternam. */
+  desenho: DesenhoLuz.optional(),
   /** De 0 (apagado) a 100 (tudo aceso). */
   intensidade: z.number().int().min(0).max(100),
   movimento: MovimentoLuz.default('parado'),
@@ -43,14 +49,14 @@ export function cenaSugerida(parte: string, bpm: number | null): CenaLuz {
   const p = simples(parte);
   const rapida = (bpm ?? 0) >= RAPIDA;
   // "Pré-refrão" vem antes de "Refrão" porque um contém o outro.
-  if (p.includes('pre-refrao') || p.includes('pre refrao')) return { cores: rapida ? ['rosa', 'roxo'] : ['roxo'], intensidade: 70, movimento: 'respirar', transicaoSegundos: 2 };
+  if (p.includes('pre-refrao') || p.includes('pre refrao')) return { cores: rapida ? ['rosa', 'roxo'] : ['roxo'], desenho: 'degrade', intensidade: 70, movimento: 'respirar', transicaoSegundos: 2 };
   if (p.includes('refrao')) return { cores: rapida ? ['laranja', 'rosa'] : ['ambar', 'branco'], intensidade: 90, movimento: rapida ? 'pulsar' : 'respirar', transicaoSegundos: rapida ? 0 : 1 };
   if (p.includes('intro')) return { cores: rapida ? ['ciano', 'azul'] : ['azul'], intensidade: rapida ? 50 : 30, movimento: 'parado', transicaoSegundos: 4 };
-  if (p.includes('ponte')) return { cores: rapida ? ['ciano', 'verde'] : ['roxo', 'azul'], intensidade: 70, movimento: 'respirar', transicaoSegundos: 2 };
-  if (p.includes('instrumental')) return { cores: ['ciano', 'roxo'], intensidade: 70, movimento: rapida ? 'pulsar' : 'respirar', transicaoSegundos: 1 };
+  if (p.includes('ponte')) return { cores: rapida ? ['ciano', 'verde'] : ['roxo', 'azul'], desenho: 'degrade', intensidade: 70, movimento: 'respirar', transicaoSegundos: 2 };
+  if (p.includes('instrumental')) return { cores: ['ciano', 'roxo'], desenho: 'altura', intensidade: 70, movimento: rapida ? 'pulsar' : 'respirar', transicaoSegundos: 1 };
   if (p.includes('ministracao')) return { cores: ['azul'], intensidade: 30, movimento: 'respirar', transicaoSegundos: 6 };
   if (p.includes('final')) return { cores: ['branco_quente'], intensidade: 30, movimento: 'parado', transicaoSegundos: 6 };
-  return { cores: rapida ? ['azul', 'ciano'] : ['azul', 'ambar'], intensidade: 50, movimento: 'parado', transicaoSegundos: 2 };
+  return { cores: rapida ? ['azul', 'ciano'] : ['azul', 'ambar'], desenho: 'centro', intensidade: 50, movimento: 'parado', transicaoSegundos: 2 };
 }
 
 /** A cena escolhida pela igreja ou, sem ela, a sugerida. */
@@ -61,4 +67,60 @@ export function msDoPulso(bpm: number | null): number {
   let ms = 60_000 / (bpm ?? 72);
   while (ms < 500) ms *= 2;
   return ms;
+}
+
+// ---------- Luz pela posição no palco ----------
+
+/** Onde a luz aparece na foto: de 0 a 1, da esquerda para a direita e de cima para baixo. */
+export const PontoPalco = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+export type PontoPalco = z.infer<typeof PontoPalco>;
+
+const canais = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+const misturar = (a: string, b: string, t: number) => {
+  const de = canais(a);
+  return `#${canais(b).map((v, i) => Math.round(de[i]! + (v - de[i]!) * t).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+};
+
+/** Estica um eixo para ir de 0 a 1 entre a primeira e a última luz: a foto quase nunca pega só o palco. */
+function esticar(valores: number[]): number[] {
+  const menor = Math.min(...valores);
+  const tamanho = Math.max(...valores) - menor;
+  // Diferença pequena é tremida do dedo, não posição.
+  return valores.map((v) => (tamanho < 0.05 ? 0.5 : (v - menor) / tamanho));
+}
+
+/** Cor (#RRGGBB) de cada ponto de luz. Ponto sem lugar marcado (null) alterna as cores, na ordem em que foi cadastrado. */
+export function coresNoPalco(cena: Pick<CenaLuz, 'cores' | 'desenho'>, pontos: (PontoPalco | null)[]): string[] {
+  const a = CORES_LUZ[cena.cores[0]!];
+  const b = CORES_LUZ[cena.cores[1] ?? cena.cores[0]!];
+  const cores: string[] = pontos.map((_, i) => (i % 2 ? b : a));
+  const marcados = pontos.flatMap((p, i) => (p ? [{ i, p }] : []));
+  if (marcados.length === 0 || a === b) return cores;
+
+  const xs = esticar(marcados.map(({ p }) => p.x));
+  const ys = esticar(marcados.map(({ p }) => p.y));
+  const daEsquerda = marcados.map((_, k) => k).sort((j, k) => xs[j]! - xs[k]! || ys[j]! - ys[k]!);
+  const alternadas: string[] = [];
+  daEsquerda.forEach((k, ordem) => { alternadas[k] = ordem % 2 ? b : a; });
+
+  let escolhidas = alternadas;
+  if (cena.desenho === 'centro') escolhidas = xs.map((x) => (Math.abs(x - 0.5) <= 0.2 ? b : a));
+  if (cena.desenho === 'altura') escolhidas = ys.map((y) => (y > 0.5 ? b : a));
+  if (cena.desenho === 'degrade') escolhidas = xs.map((x) => misturar(a, b, x));
+  // Luzes todas na mesma altura, ou nenhuma no centro: o desenho não cabe neste palco e uma das cores sumiria.
+  if (new Set(escolhidas).size < 2) escolhidas = alternadas;
+  marcados.forEach(({ i }, k) => { cores[i] = escolhidas[k]!; });
+  return cores;
+}
+
+/** Quantos passos a luz dá do centro até as pontas quando respira. */
+export const ANEIS = 3;
+
+/** Em qual passo cada ponto entra: 0 no centro. Ponto sem lugar marcado entra junto com o centro. */
+export function aneisNoPalco(pontos: (PontoPalco | null)[]): number[] {
+  const marcados = pontos.filter((p) => p !== null);
+  if (marcados.length === 0) return pontos.map(() => 0);
+  const xs = esticar(marcados.map((p) => p.x));
+  let k = 0;
+  return pontos.map((p) => (p ? Math.min(ANEIS - 1, Math.floor(Math.abs(xs[k++]! - 0.5) * 2 * ANEIS)) : 0));
 }

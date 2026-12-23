@@ -1,6 +1,6 @@
 import { createSocket, type Socket } from 'node:dgram';
-import { CORES_LUZ, type CenaLuz } from '@mgb/contratos';
-import type { Aparelho } from './motor.js';
+import type { PontoPalco } from '@mgb/contratos';
+import type { Aparelho, Quadro } from './motor.js';
 
 /**
  * Refletores DMX por Art-Net, o padrão aberto que os conversores de rede para DMX entendem.
@@ -18,14 +18,27 @@ export const LETRAS = {
   '-': 'outro canal (estrobo, programa, cor pronta), sempre em zero',
 } as const;
 
-export interface Refletor { ip: string; universo: number; canal: number; canais: string }
+export interface Refletor {
+  ip: string; universo: number; canal: number; canais: string;
+  /** Quantas vezes os canais se repetem: uma fita do controlador nosso tem vários trechos seguidos. */
+  trechos?: number | undefined;
+  nome?: string | undefined;
+  /** Endereço do controlador nosso que descreveu esta luz. */
+  controlador?: string | undefined;
+}
+
+const trechosDe = (r: Refletor) => r.trechos ?? 1;
+const fimDe = (r: Refletor) => r.canal + r.canais.length * trechosDe(r);
+/** Dois cadastros que mexeriam no mesmo canal do mesmo conversor. */
+export const seBatem = (a: Refletor, b: Refletor) => a.ip === b.ip && a.universo === b.universo && a.canal < fimDe(b) && b.canal < fimDe(a);
 
 /** Diz o que está errado no cadastro ou null se está certo. */
-export function erroNoRefletor({ universo, canal, canais }: Refletor): string | null {
+export function erroNoRefletor(r: Refletor): string | null {
+  const { universo, canal, canais } = r;
   if (!Number.isInteger(universo) || universo < 0 || universo > 32_767) return 'O universo vai de 0 a 32767.';
   if (!/^[drgbw-]{1,32}$/.test(canais)) return 'Descreva os canais só com as letras d, r, g, b, w e o sinal - para os outros.';
   if (!['r', 'g', 'b'].every((c) => canais.includes(c))) return 'O refletor precisa ter vermelho, verde e azul (r, g e b).';
-  if (!Number.isInteger(canal) || canal < 1 || canal + canais.length - 1 > 512) return 'O canal inicial vai de 1 a 512, e o refletor precisa caber até o 512.';
+  if (!Number.isInteger(canal) || canal < 1 || fimDe(r) - 1 > 512) return 'O canal inicial vai de 1 a 512, e o refletor precisa caber até o 512.';
   return null;
 }
 
@@ -45,13 +58,13 @@ export function pacote(universo: number, sequencia: number, dmx: Uint8Array): Bu
   return p;
 }
 
-/** Escreve um refletor no quadro. Sem canal de dimmer, o brilho entra na própria cor. */
-export function escrever(dmx: Uint8Array, r: Refletor, cor: Cor, porcento: number) {
+/** Escreve um trecho do refletor no quadro. Sem canal de dimmer, o brilho entra na própria cor. */
+export function escrever(dmx: Uint8Array, r: Refletor, cor: Cor, porcento: number, trecho = 0) {
   const fator = Math.min(100, Math.max(0, porcento)) / 100;
   const temDimmer = r.canais.includes('d');
   const valor = { r: cor[0], g: cor[1], b: cor[2], w: Math.min(...cor) };
   [...r.canais].forEach((letra, i) => {
-    dmx[r.canal - 1 + i] = letra === '-' ? 0
+    dmx[r.canal - 1 + trecho * r.canais.length + i] = letra === '-' ? 0
       : Math.round(letra === 'd' ? 255 * fator : valor[letra as keyof typeof valor] * (temDimmer ? 1 : fator));
   });
 }
@@ -75,8 +88,10 @@ class Rampa {
 /** Um universo DMX num conversor: até 512 canais no mesmo pacote. */
 export class Universo implements Aparelho {
   private readonly dmx = new Uint8Array(512);
+  pontos: (PontoPalco | null)[];
   private readonly cores: Rampa[];
-  private readonly brilho = new Rampa([0]);
+  private readonly brilhos: Rampa[];
+  private aneis: number[] = [];
   private readonly socket: Socket = createSocket('udp4');
   private relogio: NodeJS.Timeout | null = null;
   private sequencia = 0;
@@ -84,18 +99,22 @@ export class Universo implements Aparelho {
   enviando = false;
 
   constructor(readonly ip: string, readonly universo: number, readonly refletores: Refletor[], private readonly porta = PORTA_ARTNET) {
-    this.cores = refletores.map(() => new Rampa([0, 0, 0]));
+    this.pontos = refletores.flatMap((r) => Array.from({ length: trechosDe(r) }, () => null));
+    this.cores = this.pontos.map(() => new Rampa([0, 0, 0]));
+    this.brilhos = this.pontos.map(() => new Rampa([0]));
     this.socket.on('error', () => { this.enviando = false; });
   }
 
-  aplicar(cena: CenaLuz, ms: number) {
+  aplicar(quadro: Quadro, ms: number) {
     const agora = Date.now();
-    this.cores.forEach((c, i) => c.ir(rgb(CORES_LUZ[cena.cores[i % cena.cores.length]!]), ms, agora));
-    this.brilhar(cena.intensidade, ms);
+    this.cores.forEach((c, i) => c.ir(rgb(quadro.cores[i]!), ms, agora));
+    this.aneis = quadro.aneis;
+    this.brilhar(quadro.intensidade, ms);
   }
 
-  brilhar(porcento: number, ms: number) {
-    this.brilho.ir([porcento], ms, Date.now());
+  brilhar(porcento: number, ms: number, anel?: number) {
+    const agora = Date.now();
+    this.brilhos.forEach((b, i) => { if (anel === undefined || this.aneis[i] === anel) b.ir([porcento], ms, agora); });
     this.quadro();
   }
 
@@ -108,12 +127,14 @@ export class Universo implements Aparelho {
   private quadro() {
     if (this.relogio) clearTimeout(this.relogio);
     const agora = Date.now();
-    const brilho = this.brilho.em(agora)[0]!;
-    this.refletores.forEach((r, i) => escrever(this.dmx, r, this.cores[i]!.em(agora) as Cor, brilho));
+    let i = 0;
+    for (const r of this.refletores) {
+      for (let t = 0; t < trechosDe(r); t += 1, i += 1) escrever(this.dmx, r, this.cores[i]!.em(agora) as Cor, this.brilhos[i]!.em(agora)[0]!, t);
+    }
     // A sequência vai de 1 a 255; zero desligaria a conferência de ordem no conversor.
     this.sequencia = (this.sequencia % 255) + 1;
     this.socket.send(pacote(this.universo, this.sequencia, this.dmx), this.porta, this.ip, (e) => { this.enviando = !e; });
-    const andando = this.brilho.andando(agora) || this.cores.some((c) => c.andando(agora));
+    const andando = [...this.brilhos, ...this.cores].some((x) => x.andando(agora));
     this.relogio = setTimeout(() => this.quadro(), andando ? PASSO_MS : REPETIR_MS);
   }
 }

@@ -1,9 +1,15 @@
-import { cenaDaParte, LUZ_GERAL, msDaParte, msDoPulso, type CenaLuz, type Culto, type ItemRepertorio, type ParteMapa } from '@mgb/contratos';
+import { ANEIS, aneisNoPalco, cenaDaParte, coresNoPalco, LUZ_GERAL, msDaParte, msDoPulso, type CenaLuz, type Culto, type ItemRepertorio, type ParteMapa, type PontoPalco } from '@mgb/contratos';
 
-/** O que o motor precisa de um aparelho. A fita WLED é o primeiro; refletor DMX entra pela mesma porta. */
+/** O que cada ponto de um aparelho mostra: cor (#RRGGBB) e anel, o passo em que ele entra quando a luz respira. */
+export interface Quadro { cores: string[]; aneis: number[]; intensidade: number }
+
+/** O que o motor precisa de um aparelho: fita WLED, refletor DMX e o controlador nosso entram pela mesma porta. */
 export interface Aparelho {
-  aplicar(cena: CenaLuz, ms: number): void;
-  brilhar(porcento: number, ms: number): void;
+  /** Um item por ponto de luz, com o lugar dele na foto do palco ou null se ninguém marcou. */
+  pontos: (PontoPalco | null)[];
+  aplicar(quadro: Quadro, ms: number): void;
+  /** Muda só o brilho, do aparelho todo ou apenas dos pontos de um anel. */
+  brilhar(porcento: number, ms: number, anel?: number): void;
 }
 
 /** Sem mapa cadastrado, a música inteira usa a luz de um verso. */
@@ -12,6 +18,8 @@ const mapaDe = (m: ItemRepertorio) => (m.versao?.mapa.length ? m.versao.mapa : S
 
 /** Toque logo depois da troca automática: a pessoa está acertando o tempo, não pulando uma parte. */
 const ACERTO_MS = 1500;
+/** Se a pessoa largar o celular no meio da marcação, o palco volta sozinho para a luz do culto. */
+const IDENTIFICAR_MS = 120_000;
 /** Atraso que só acontece se o computador dormiu ou travou. */
 const TRAVOU_MS = 1000;
 
@@ -20,7 +28,8 @@ export class Motor {
   private musica = 0;
   private parte = 0;
   private geral = true;
-  private relogio: NodeJS.Timeout | null = null;
+  private relogios = new Map<number, NodeJS.Timeout>();
+  private identificando: NodeJS.Timeout | null = null;
   private automatico = false;
   /** Contagem da parte: hora de passar para a próxima e quando foi a última passagem sozinha. */
   private contagem: { relogio: NodeJS.Timeout; fim: number } | null = null;
@@ -87,14 +96,27 @@ export class Motor {
     if (!ligar) this.pararContagem();
   }
 
-  parar() { this.pararMovimento(); this.pararContagem(); }
+  parar() { this.pararMovimento(); this.pararIdentificacao(); this.pararContagem(); }
+
+  /** Acende um ponto só, em branco e sem piscar, para a pessoa achar a luz na foto. Trocar de parte volta ao normal. */
+  identificar(aparelho: Aparelho, ponto: number) {
+    this.pararMovimento();
+    this.pararIdentificacao();
+    for (const a of this.aparelhos) {
+      a.aplicar({ cores: a.pontos.map((_, i) => (a === aparelho && i === ponto ? '#FFFFFF' : '#000000')), aneis: a.pontos.map(() => 0), intensidade: 100 }, 200);
+    }
+    this.identificando = setTimeout(() => this.acender(), IDENTIFICAR_MS);
+  }
+
+  /** Refaz a luz da vez: a posição de alguma luz mudou ou a marcação acabou. */
+  refazer() { this.acender(); }
 
   estado() {
     const m = this.culto?.repertorio[this.musica];
     return {
       culto: this.culto && { id: this.culto.id, data: this.culto.data },
       musicas: (this.culto?.repertorio ?? []).map((x) => ({
-        titulo: x.titulo, tom: x.tom, partes: mapaDe(x).map((p) => ({ nome: p.parte, vezes: p.vezes, cena: cenaDaParte(p, x.versao?.bpm ?? null) })),
+        titulo: x.titulo, tom: x.tom, bpm: x.versao?.bpm ?? null, partes: mapaDe(x).map((p) => ({ nome: p.parte, vezes: p.vezes, cena: cenaDaParte(p, x.versao?.bpm ?? null) })),
       })),
       musica: this.musica, parte: this.parte, geral: this.geral || !m, cena: this.cena(),
       automatico: this.automatico, espera: this.espera(), faltaMs: this.contagem && Math.max(0, this.contagem.fim - Date.now()),
@@ -141,28 +163,42 @@ export class Motor {
     }, fim - Date.now()) };
   }
 
-  private pararMovimento() { if (this.relogio) clearTimeout(this.relogio); this.relogio = null; }
+  private pararMovimento() { this.relogios.forEach((r) => clearTimeout(r)); this.relogios.clear(); }
+
+  private pararIdentificacao() { if (this.identificando) clearTimeout(this.identificando); this.identificando = null; }
 
   private acender() {
     this.pararMovimento();
+    this.pararIdentificacao();
     const cena = this.cena();
     const troca = cena.transicaoSegundos * 1000;
-    for (const a of this.aparelhos) a.aplicar(cena, troca);
-    if (cena.movimento !== 'parado' && cena.intensidade > 0) {
-      const bpm = this.culto?.repertorio[this.musica]?.versao?.bpm ?? null;
-      this.mover(cena, msDoPulso(bpm), Date.now() + Math.max(troca, 100), true);
+    // As cores e os anéis saem do palco inteiro, e não de cada aparelho: a fita e o refletor do mesmo lado combinam.
+    const pontos = this.aparelhos.flatMap((a) => a.pontos);
+    const cores = coresNoPalco(cena, pontos);
+    const aneis = aneisNoPalco(pontos);
+    let de = 0;
+    for (const a of this.aparelhos) {
+      const ate = de + a.pontos.length;
+      a.aplicar({ cores: cores.slice(de, ate), aneis: aneis.slice(de, ate), intensidade: cena.intensidade }, troca);
+      de = ate;
     }
+    if (cena.movimento === 'parado' || cena.intensidade === 0) return;
+    const pulso = msDoPulso(this.culto?.repertorio[this.musica]?.versao?.bpm ?? null);
+    const comeco = Date.now() + Math.max(troca, 100);
+    // Respirar vai do centro para as pontas; pulsar é o palco todo junto, no tempo.
+    if (cena.movimento === 'respirar') for (const anel of new Set(aneis)) this.mover(cena, pulso, comeco + (anel * pulso * 2) / ANEIS, true, anel);
+    else this.mover(cena, pulso, comeco, true);
   }
 
   /** Desce e sobe o brilho, sempre pela hora marcada para não atrasar aos poucos. */
-  private mover(cena: CenaLuz, pulso: number, quando: number, descer: boolean) {
+  private mover(cena: CenaLuz, pulso: number, quando: number, descer: boolean, anel?: number) {
     const pulsar = cena.movimento === 'pulsar';
     const dura = pulsar ? pulso * (descer ? 0.8 : 0.2) : pulso * 2;
-    this.relogio = setTimeout(() => {
+    this.relogios.set(anel ?? 0, setTimeout(() => {
       const alvo = descer ? cena.intensidade * (pulsar ? 0.45 : 0.55) : cena.intensidade;
-      for (const a of this.aparelhos) a.brilhar(alvo, dura);
+      for (const a of this.aparelhos) a.brilhar(alvo, dura, anel);
       // Computador que dormiu ou travou: recomeça de agora em vez de soltar os pulsos atrasados.
-      this.mover(cena, pulso, Math.max(quando + dura, Date.now() + dura / 2), !descer);
-    }, Math.max(0, quando - Date.now()));
+      this.mover(cena, pulso, Math.max(quando + dura, Date.now() + dura / 2), !descer, anel);
+    }, Math.max(0, quando - Date.now())));
   }
 }
