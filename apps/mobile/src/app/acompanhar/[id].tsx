@@ -13,13 +13,14 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { LerAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
-import { moverTom } from '@/lib/musicas/ajustar-lista';
+import { moverTom, tomNaParte } from '@/lib/musicas/ajustar-lista';
 import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
 import { meusInstrumentos } from '@/lib/musicas/meus-instrumentos';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
 import { Espontaneo } from '@/lib/musicas/espontaneo-tela';
 import { BarraDoFundo, LigarFundo } from '@/lib/musicas/fundo-continuo';
+import { useFundoSegueATroca } from '@/lib/musicas/usar-fundo';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { AbrirPartituras } from '@/lib/musicas/partituras';
 import { useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
@@ -93,6 +94,10 @@ export default function Acompanhar() {
   const combinado = item?.tom ?? item?.versao?.tom ?? null;
   const ajuste = (ordem !== undefined && ajustes[ordem]) || 0;
   const tom = combinado && ajuste ? moverTom(combinado, ajuste) : combinado;
+  // No arranjo do culto o tom pode subir no meio da música: o quadro do tom e o fundo contínuo vão junto com a banda.
+  const tomDaBanda = tom && parteDaBanda !== null ? tomNaParte(tom, noTempo!.partes, parteDaBanda) : null;
+  const tomAgora = tomDaBanda ?? tom;
+  useFundoSegueATroca(`${ordem}|${tom}`, tomDaBanda);
   const ajustar = (n: number) => { if (ordem !== undefined) setAjustes((a) => ({ ...a, [ordem]: n % 12 })); };
   // Sem pausa até a próxima: quem toca precisa saber antes de chegar ao fim.
   const emenda = item ? textoDaEmenda(item, proxima) : null;
@@ -148,7 +153,7 @@ export default function Acompanhar() {
             <Text style={estilos.titulo} numberOfLines={1} accessibilityRole="header">{item?.titulo}</Text>
             <Texto suave={!emenda} forte={!!emenda}>{`${item?.canta ? `${item.canta.nome.split(' ')[0]} canta · ` : ''}${emenda ?? (proxima ? `A seguir: ${proxima.titulo}${proxima.tom ? ` · ${proxima.tom}` : ''}` : 'Última música')}`}</Texto>
           </View>
-          <View style={estilos.tom} accessibilityLabel={`Tom ${tom ?? 'não informado'}`}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>
+          <View style={estilos.tom} accessibilityLabel={`Tom ${tomAgora ?? 'não informado'}`}><Text style={estilos.textoTom}>{tomAgora ?? '–'}</Text></View>
         </View>
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
@@ -184,7 +189,7 @@ export default function Acompanhar() {
         )}
         {/* Ligado, o pulso fica à vista enquanto a folha rola. */}
         {pulsando === ordem && metronomo}
-        <BarraDoFundo tom={tom} />
+        <BarraDoFundo tom={tomAgora} />
       </View>
       {/* Música nova começa do topo: a chave refaz a rolagem. */}
       <ScrollView key={ordem} ref={rolagem} {...rolar.propsDaFolha} style={{ flex: 1 }} contentContainerStyle={estilos.conteudo}>
@@ -200,7 +205,7 @@ export default function Acompanhar() {
         {item?.versao?.observacoes && <Texto>{item.versao.observacoes}</Texto>}
         {visao !== 'partitura' && <AbrirPartituras partituras={partituras.data?.itens.filter((p) => p.versaoId === item?.versao?.id) ?? []} igrejaId={igrejaId} token={token!} />}
         {pulsando !== ordem && metronomo}
-        <LigarFundo tom={tom} />
+        <LigarFundo tom={tomAgora} />
         {podeCapo && (visao === 'cifra' || visao === 'acordes') && (
           <View style={{ gap: espaco.p }}>
             <View style={estilos.linha}>

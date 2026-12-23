@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { audio, frequenciaDe } from '@/lib/ensino/som';
 import { mesmoFundo, notasDoFundo, VOLUMES } from './notas-do-fundo';
 
@@ -9,6 +9,8 @@ import { mesmoFundo, notasDoFundo, VOLUMES } from './notas-do-fundo';
 
 const ENTRADA = 3;
 const SAIDA = 4;
+/** Quando o tom sobe no meio da música, a banda já está no novo: os dois juntos por muito tempo soam errado. */
+const TROCA_NA_MUSICA = 0.8;
 const DESAFINO = 5;
 
 interface Estado { tom: string | null; volume: number }
@@ -31,16 +33,16 @@ function levar(ganho: AudioParam, valor: number, agora: number, segundos: number
   ganho.linearRampToValueAtTime(valor, agora + segundos);
 }
 
-function apagar(ctx: AudioContext) {
+function apagar(ctx: AudioContext, saida = SAIDA) {
   if (!camada) return;
   const { ganho, osciladores } = camada;
-  levar(ganho.gain, 0, ctx.currentTime, SAIDA);
-  osciladores.forEach((o) => o.stop(ctx.currentTime + SAIDA + 0.1));
+  levar(ganho.gain, 0, ctx.currentTime, saida);
+  osciladores.forEach((o) => o.stop(ctx.currentTime + saida + 0.1));
   camada = null;
 }
 
 /** Liga no tom, ou passa do tom em que está para este, um sumindo enquanto o outro entra. */
-export function tocarFundo(tom: string): void {
+export function tocarFundo(tom: string, naMusica = false): void {
   const notas = notasDoFundo(tom);
   const ctx = notas && audio();
   if (!ctx) return;
@@ -50,10 +52,10 @@ export function tocarFundo(tom: string): void {
     geral.gain.value = VOLUMES[estado.volume]!;
     geral.connect(ctx.destination);
   }
-  apagar(ctx);
+  apagar(ctx, naMusica ? TROCA_NA_MUSICA : SAIDA);
   const ganho = ctx.createGain();
   ganho.gain.setValueAtTime(0, ctx.currentTime);
-  ganho.gain.linearRampToValueAtTime(1, ctx.currentTime + ENTRADA);
+  ganho.gain.linearRampToValueAtTime(1, ctx.currentTime + (naMusica ? TROCA_NA_MUSICA : ENTRADA));
   const filtro = ctx.createBiquadFilter();
   filtro.type = 'lowpass';
   filtro.frequency.value = 1100;
@@ -103,4 +105,18 @@ export function useTelaComFundo(): void {
       setTimeout(() => { if (telas === 0) pararFundo(); }, 500);
     };
   }, []);
+}
+
+/**
+ * O tom subiu no meio da música, com a banda sincronizada: o fundo vai junto. Só vale para quem já estava com ele
+ * no tom desta música; entre uma música e outra, continua sendo a pessoa quem decide. `tomAgora` nulo = a banda parou.
+ */
+export function useFundoSegueATroca(musica: string, tomAgora: string | null): void {
+  const antes = useRef<{ musica: string; tom: string } | null>(null);
+  useEffect(() => {
+    if (!tomAgora) return;
+    const a = antes.current;
+    if (a?.musica === musica && a.tom !== tomAgora && mesmoFundo(estado.tom, a.tom)) tocarFundo(tomAgora, true);
+    antes.current = { musica, tom: tomAgora };
+  }, [musica, tomAgora]);
 }

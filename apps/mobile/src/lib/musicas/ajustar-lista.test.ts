@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aproximarTons, distancia, moverTom } from './ajustar-lista';
+import { aproximarTons, distancia, moverTom, tomNaParte } from './ajustar-lista';
 
 const lista = (...tons: string[]) => tons.map((tom, id) => ({ id, tom }));
 
@@ -26,4 +26,10 @@ describe('ajustar a lista inteira', () => {
     expect(aproximarTons(lista('G', 'G', 'G', 'G'))).toBeNull();
     expect(aproximarTons([])).toBeNull();
   });
+});
+
+it('o tom da banda soma o que já mudou até a parte, e volta se a parte repetida é de antes', () => {
+  const partes = [{}, { mudaTom: 2 }, {}, { mudaTom: 1 }];
+  expect([0, 1, 2, 3].map((n) => tomNaParte('Bm', partes, n))).toEqual(['Bm', 'C#m', 'C#m', 'Dm']);
+  expect(tomNaParte('A', partes, 0)).toBe('A');
 });

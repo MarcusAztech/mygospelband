@@ -11,6 +11,10 @@ export function moverTom(tom: string, semitons: number): string {
   return `${NOTAS[(((casa(t.nota) + semitons) % 12) + 12) % 12]}${t.menor ? 'm' : ''}`;
 }
 
+/** O tom em que a banda está nesta parte: o da música, mais o que ele já mudou até aqui no arranjo do culto. */
+export const tomNaParte = (tom: string, partes: { mudaTom?: number }[], parte: number): string =>
+  moverTom(tom, partes.slice(0, parte + 1).reduce((soma, p) => soma + (p.mudaTom ?? 0), 0));
+
 /** Sem um dos tons não dá para saber: vale o meio do caminho. */
 const SEM_TOM = 3;
 
