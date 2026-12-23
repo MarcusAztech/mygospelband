@@ -1,4 +1,4 @@
-import { CriarPasso, Erro, ListaPassosMinisterio, MAX_PASSOS_MINISTERIO, MudarPasso, PassoMinisterio, PassosDasPessoas } from '@mgb/contratos';
+import { CriarPasso, Erro, ListaPassosMinisterio, MAX_PASSOS_MINISTERIO, MudarPasso, PassoMinisterio, PassosDasPessoas, PassosPendentes } from '@mgb/contratos';
 import { and, count, eq, inArray, max } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -6,7 +6,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { membros, ministerioPassos, ministerioPassosFeitos, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { acessoAoMinisterio } from '../servicos/metas-ministerio.js';
-import { listarPassos, passosDasPessoas } from '../servicos/passos-ministerio.js';
+import { listarPassos, meusPassosPendentes, passosDasPessoas } from '../servicos/passos-ministerio.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -23,6 +23,19 @@ async function lerPasso(tx: Transacao, ministerioId: string, passoId: string): P
 /** Primeiros passos no ministério: a liderança define; cada pessoa marca os seus. Quem termina todos, a liderança fica sabendo. */
 export const rotasPassosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
+
+  app.get('/igrejas/:igrejaId/eu/passos', {
+    schema: {
+      summary: 'Meus primeiros passos que faltam',
+      description: 'Para o Hoje: em cada ministério de que a pessoa faz parte e tem passo por fazer, o próximo, com quantos já fez de quantos.',
+      tags: ['ministério'], operationId: 'meusPassosPendentes', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: PassosPendentes, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => meusPassosPendentes(tx));
+  });
 
   app.get('/igrejas/:igrejaId/ministerios/:ministerioId/passos', {
     schema: {

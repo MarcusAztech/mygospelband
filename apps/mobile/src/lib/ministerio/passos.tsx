@@ -29,6 +29,7 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
   const recarregar = () => {
     void cliente.invalidateQueries({ queryKey: chave });
     void cliente.invalidateQueries({ queryKey: ['passos-pessoas', ministerioId] });
+    void cliente.invalidateQueries({ queryKey: ['meus-passos', igrejaId] });
   };
   const marcar = useMutation({ mutationFn: (p: PassoMinisterio) => api.marcarPasso(token, igrejaId, ministerioId, p.id, !p.feito), onSuccess: recarregar });
   const criar = useMutation({
