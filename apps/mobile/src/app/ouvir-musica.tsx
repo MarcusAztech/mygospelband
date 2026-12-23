@@ -10,6 +10,7 @@ import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { TocarOQueOuvi } from '@/lib/ensino/tocar-o-que-ouvi';
+import { type Acerto, comAcertos } from '@/lib/escuta/acertos';
 import { Aproveitar } from '@/lib/escuta/aproveitar';
 import { chaveDaAvulsa, MAIS_ESCUTAS, manterNomes, minutosQueFaltam, queSobram, renomear, temposDoCompasso } from '@/lib/escuta/contas';
 import { type EscutaGuardada, esquecerEscuta, esquecerFaixasDaEscuta, guardarEscuta, guardarFaixasDaEscuta, lerEscuta, lerFaixasDaEscuta, listarEscutas } from '@/lib/escuta/guarda-escuta';
@@ -41,9 +42,9 @@ function useIsolada(endereco: string) {
   }, [endereco]);
 }
 
-interface Escuta { /** Onde fica guardada. */ dono: string; nome: string; gravacao: Blob; analise: Analise; faixas: Faixas | null; /** Quando foi ouvida, se veio guardada. */ de?: string }
+interface Escuta { /** Onde fica guardada. */ dono: string; nome: string; gravacao: Blob; /** O que o app ouviu, sem as correções. */ analise: Analise; acertos: Acerto[]; faixas: Faixas | null; /** Quando foi ouvida, se veio guardada. */ de?: string }
 const comFaixas = async (g: EscutaGuardada): Promise<Escuta> =>
-  ({ dono: g.dono, nome: g.nome, gravacao: g.gravacao, analise: g.analise, faixas: await lerFaixasDaEscuta(g.dono).catch(() => null), de: g.quando });
+  ({ dono: g.dono, nome: g.nome, gravacao: g.gravacao, analise: g.analise, acertos: g.acertos ?? [], faixas: await lerFaixasDaEscuta(g.dono).catch(() => null), de: g.quando });
 const FAZENDO: Record<Etapa, string> = { baixar: 'Preparando o app para ouvir…', separar: 'Separando os instrumentos…', ouvir: 'Achando os acordes e as partes…' };
 
 /** A pessoa põe uma gravação e o app devolve tom, acordes, partes, solos e, no computador, os instrumentos separados. */
@@ -92,7 +93,7 @@ export default function OuvirMusica() {
   const guardar = (e: Escuta) => {
     setEscuta(e);
     void (async () => {
-      await guardarEscuta({ dono: e.dono, nome: e.nome, gravacao: e.gravacao, analise: e.analise, quando: e.de ?? new Date().toISOString() });
+      await guardarEscuta({ dono: e.dono, nome: e.nome, gravacao: e.gravacao, analise: e.analise, acertos: e.acertos, quando: e.de ?? new Date().toISOString() });
       if (p.versao) return;
       for (const velha of queSobram(await listarEscutas(dono))) await esquecerEscuta(velha.dono);
       setAvulsas(await listarEscutas(dono));
@@ -115,7 +116,7 @@ export default function OuvirMusica() {
       const onde = antes?.dono ?? (p.versao ? dono : chaveDaAvulsa(avulsas, dono, nome, Date.now()));
       await esquecerFaixasDaEscuta(onde).catch(() => undefined);
       if (r.faixas) void guardarFaixasDaEscuta(onde, r.faixas).catch(() => undefined);
-      guardar({ dono: onde, nome, gravacao: new Blob([gravacao], { type: gravacao.type }), analise: { ...r.analise, partes: manterNomes(antes?.analise.partes ?? [], r.analise.partes) }, faixas: r.faixas });
+      guardar({ dono: onde, nome, gravacao: new Blob([gravacao], { type: gravacao.type }), analise: { ...r.analise, partes: manterNomes(antes?.analise.partes ?? [], r.analise.partes) }, acertos: antes?.acertos ?? [], faixas: r.faixas });
       setArquivo(null);
     } catch (e) {
       o.fechar();
@@ -128,7 +129,8 @@ export default function OuvirMusica() {
     ouvinte.current?.montar(pedido).then((r) => escuta && guardar({ ...escuta, analise: r.analise }), (e: Error) => setErro(e.message));
   };
   const escolher = () => { setErro(null); void escolherArquivo('audio/*', async (f) => f).then((f) => f && setArquivo(f)); };
-  const noTomDaPessoa = useMemo(() => escuta && noTom(escuta.analise, subir), [escuta, subir]);
+  const analise = useMemo(() => escuta && comAcertos(escuta.analise, escuta.acertos), [escuta]);
+  const noTomDaPessoa = useMemo(() => analise && noTom(analise, subir), [analise, subir]);
   const faltam = andando && minutosQueFaltam(andando.feito, Date.now() - andando.desde);
   const separa = Platform.OS === 'web' && daParaSeparar();
 
@@ -188,13 +190,13 @@ export default function OuvirMusica() {
           <Texto suave>{`Ficam só neste aparelho, até ${MAIS_ESCUTAS}. Passando disso, sai a mais antiga.`}</Texto>
         </Cartao>
       )}
-      {escuta && !andando && (
+      {escuta && analise && !andando && (
         <>
           <Texto suave>É um rascunho feito pelo app, e ele erra. Confira de ouvido antes de passar para a banda.</Texto>
-          <Resultado key={escuta.dono} analise={escuta.analise} gravacao={escuta.gravacao} faixas={escuta.faixas} subir={subir} aoSubir={setSubir} tomDaIgreja={versao?.tom ?? null} aoRefazer={podeRefazer ? refazer : null}
+          <Resultado key={escuta.dono} analise={analise} acertos={escuta.acertos} aoAcertar={(acertos) => guardar({ ...escuta, acertos })} gravacao={escuta.gravacao} faixas={escuta.faixas} subir={subir} aoSubir={setSubir} tomDaIgreja={versao?.tom ?? null} aoRefazer={podeRefazer ? refazer : null}
             aoRenomear={(qual, nome) => guardar({ ...escuta, analise: { ...escuta.analise, partes: renomear(escuta.analise.partes, qual, nome) } })} />
           <TocarOQueOuvi musica={noTomDaPessoa!} />
-          <Aproveitar analise={escuta.analise} faixas={escuta.faixas} alvo={alvo} nome={escuta.nome} />
+          <Aproveitar analise={analise} faixas={escuta.faixas} alvo={alvo} nome={escuta.nome} />
         </>
       )}
     </Tela>
