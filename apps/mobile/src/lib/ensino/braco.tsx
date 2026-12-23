@@ -69,7 +69,7 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
                 {estado && (
                   <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }, nota % 12 === tonica && estilos.tonica]}>
                     <Text style={[estilos.textoDedo, { color: DEDO[estado].texto }]}>{estado === 'pedida' ? escrito(nota) : `${nome(nota)} ${SINAL_NOTA[estado]}`}</Text>
-                    {dedo && <Text style={estilos.numeroDoDedo}>{dedo}</Text>}
+                    {dedo && <Text style={[estilos.numeroDoDedo, nota % 12 === tonica && estilos.dedoNaTonica]}>{dedo}</Text>}
                   </View>
                 )}
                 {muda && <Text style={estilos.muda}>✕</Text>}
@@ -104,7 +104,9 @@ const estilos = StyleSheet.create({
   dedo: { minWidth: 30, height: 28, paddingHorizontal: 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   tonica: { borderRadius: 5, borderWidth: 3, borderColor: cores.texto },
   textoDedo: { fontFamily: fontes.textoForte, fontSize: 12 },
-  numeroDoDedo: { position: 'absolute', top: -6, left: -7, width: 17, height: 17, lineHeight: 15, borderRadius: 9, borderWidth: 1, borderColor: cores.primaria, backgroundColor: cores.cartao, color: cores.primariaTexto, fontFamily: fontes.textoForte, fontSize: 11, textAlign: 'center' },
+  numeroDoDedo: { position: 'absolute', top: -7, left: -9, width: 17, height: 17, lineHeight: 15, borderRadius: 9, borderWidth: 1, borderColor: cores.primaria, backgroundColor: cores.cartao, color: cores.primariaTexto, fontFamily: fontes.textoForte, fontSize: 11, textAlign: 'center' },
+  /** A borda do quadrado empurra o canto para dentro. */
+  dedoNaTonica: { top: -10, left: -13 },
   muda: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.alerta, backgroundColor: cores.neutroSuave, paddingHorizontal: 4 },
   numero: { flex: 1, textAlign: 'center', fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave, paddingTop: 4 },
 });
