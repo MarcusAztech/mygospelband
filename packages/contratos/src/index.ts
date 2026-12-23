@@ -1065,3 +1065,4 @@ export * from './marcos.js';
 export * from './notificacoes.js';
 export * from './lixeira.js';
 export * from './caderno.js';
+export * from './pontos-da-pratica.js';
