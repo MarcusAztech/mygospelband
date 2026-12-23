@@ -48,7 +48,7 @@ function Palco(props: Omit<PropsDoTeclado, 'children'> & { aoFalhar: () => void 
     <>
       <View ref={caixa} style={PALCO} role="img" aria-label={`Teclado em 3D${comMao ? ' com a mão no lugar' : ''}. ${dizerMaos(pose, nome)}`} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={comMao ? VISTAS : VISTAS.slice(0, 3)} />
-      <Texto suave>{`Arraste de lado para girar e toque numa tecla para ouvir.${comMao ? ' O número é o dedo: 1 é o polegar e 5 é o mindinho.' : ''}`}</Texto>
+      <Texto suave>Arraste de lado para girar e toque numa tecla para ouvir.</Texto>
     </>
   );
 }

@@ -69,6 +69,11 @@ describe('xDosDedos', () => {
   });
 });
 
+it('no exercício, diz também o que já foi acertado e a tecla errada', () => {
+  const nome = (n: number) => ({ 60: 'Dó', 62: 'Ré', 64: 'Mi' })[n] ?? '?';
+  expect(dizerMaos({ apertadas: [60, 64], maos: [], certas: [60], errada: 62 }, nome)).toBe('Teclas apertadas: Dó, Mi. Já tocadas: Dó. Tecla errada: Ré.');
+});
+
 it('diz em voz alta o que cada mão faz', () => {
   const nome = (n: number) => ({ 0: 'Sol', 7: 'Ré' })[(n - 43) % 12] ?? 'Si';
   expect(dizerMaos(poseNoTeclado([43, 62, 71], { 43: 5, 62: 1, 71: 5 }), nome)).toBe('Mão esquerda: dedo 5 em Sol. Mão direita: dedo 1 em Ré, dedo 5 em Si.');

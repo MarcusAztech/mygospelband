@@ -11,6 +11,7 @@ const ALTURA_DA_PRETA = 0.5;
 const CURSO = 0.42;
 const PONTA = 0.27;
 const TOQUE_MS = 350;
+const COR_CERTA = '#4FC98A', COR_ERRADA = '#FF8A80';
 /** Onde a ponta do dedo cai: o polegar mais na beira, e nas pretas a mão entra. */
 const Z = { branca: 4.9, polegar: 5.6, preta: 3.1, polegarNaPreta: 3.4 };
 /** Quanto o dedo espera acima da tecla: quem ainda vai tocar fica mais perto. */
@@ -132,9 +133,15 @@ export class CenaDoTeclado extends Palco3D {
       if (Math.abs(alvo - t.desce) > 0.01) andando = true;
       t.desce += (alvo - t.desce) * rapido;
       t.eixo.rotation.x = Math.atan2(CURSO * t.desce, TECLA.branca);
-      t.material.color.set(daVez ? COR_DEDO : ehPreta(n) ? 0x15141c : 0xf7f4ec);
+      t.material.color.set(this.corDaTecla(n, daVez));
     });
     return andando;
+  }
+
+  private corDaTecla(n: number, daVez: boolean): THREE.ColorRepresentation {
+    if (this.pose.errada === n) return COR_ERRADA;
+    if (this.pose.certas?.includes(n)) return COR_CERTA;
+    return daVez ? COR_DEDO : ehPreta(n) ? 0x15141c : 0xf7f4ec;
   }
 
   /** A altura do tampo da tecla neste ponto, já com o quanto ela desceu. */
