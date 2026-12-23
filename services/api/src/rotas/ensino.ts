@@ -1,4 +1,4 @@
-import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica } from '@mgb/contratos';
+import { Aquecimento, AulaAberta, CompassoBatida, InstrumentoBatida, VerBatidas, AvisarErroNaAula, AvisosDeAulas, CantarEmVozes, CriarNivelamento, EnviarResultado, Dicionario, TreinoDeDedilhado, RodadaInversoes, RodadaLigar, RodadaNumeros, RodadaDecorar, Erro, EscalaDoTom, EvolucaoDosTreinos, InstrumentoEscala, ListaParesDeAcordes, RegistrarTrocas, TrocasFeitas, ListaConquistas, InstrumentoEnsino, ListaTrilhas, LembretePratica, MetaPratica, MeuAvisoDaAula, MusicaDoTreinoRapido, NivelOuvido, Nivelamento, nivelDaProva, OuvidoFeito, Progresso, ProgressoAula, ProvaNivelamento, QualidadeNotas, RegistrarOuvido, RegistrarPraticaLivre, ResolverAvisoDaAula, RodadaOuvido, RodadaPuxar, RodadaCompasso, RodadaCifra, RodadaLeitura, RodadaEco, RodadaFrases, RodadaIntervalos, RodadaTom, RodadaTonica, TreinoDePulso, TreinosRapidos, RodadaRitmo, TeoriaEmGraus, TipoEscala, TomEscolhido, TreinoDoDia, VozDoAquecimento, Mes, MesDePratica, DiaDePratica, RevisaoRapida } from '@mgb/contratos';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { provasDe } from '../conteudo/prova.js';
@@ -15,6 +15,7 @@ import { verBatidas } from '../servicos/batidas.js';
 import { verEscala } from '../servicos/escalas.js';
 import { evolucaoDosTreinos, registrarPraticaLivre, treinosRapidos } from '../servicos/pratica-livre.js';
 import { diaLocal } from '../conteudo/dia.js';
+import { revisaoRapida } from '../servicos/revisao-rapida.js';
 import { diaDePratica } from '../servicos/dia-de-pratica.js';
 import { mesDePratica } from '../servicos/mes-de-pratica.js';
 import { qualidadeDasNotas } from '../servicos/qualidade-notas.js';
@@ -93,13 +94,14 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
   logado.post('/aulas/:aulaId/resultado', {
     schema: {
       summary: 'Registra a nota de uma aula feita no app',
-      description: 'Guarda a melhor nota. Com 70 ou mais, a aula fica concluída.',
+      description: 'Guarda a melhor nota. Com 70 ou mais, a aula fica concluída. Com `soRevisao`, a nota é de um exercício da revisão rápida: marca a próxima revisão sem mexer na melhor nota, e só vale para aula já concluída.',
       tags: ['ensino'], operationId: 'registrarResultado', security: seguranca,
-      params: ParamAula, body: EnviarResultado, response: { 200: ProgressoAula, 401: Erro, 404: Erro },
+      params: ParamAula, body: EnviarResultado, response: { 200: ProgressoAula, 401: Erro, 404: Erro, 409: Erro },
     },
   }, async (req, res) => {
     if (!buscarAula(req.params.aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
-    return registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body);
+    const progresso = await registrarResultado(logado.banco, req.usuarioId!, req.params.aulaId, req.body);
+    return progresso ?? res.code(409).send({ erro: 'aula_nao_concluida', mensagem: 'Conclua a aula antes de rever só um exercício dela.' });
   });
 
   logado.post('/aulas/:aulaId/aviso', {
@@ -162,6 +164,14 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
     const hoje = diaLocal(new Date());
     return mesDePratica(logado.banco, req.usuarioId!, req.query.mes ?? hoje.slice(0, 7), hoje);
   });
+
+  logado.get('/revisao-rapida', {
+    schema: {
+      summary: 'Revisão rápida: um exercício de cada aula vencida',
+      description: 'De três a cinco aulas concluídas que passaram do dia de rever, de um instrumento só, a mais antiga primeiro. Vazia com menos de três. Só eu vejo.',
+      tags: ['ensino'], operationId: 'verRevisaoRapida', security: seguranca, response: { 200: RevisaoRapida, 401: Erro },
+    },
+  }, async (req) => revisaoRapida(logado.banco, req.usuarioId!));
 
   logado.get('/praticas/dia', {
     schema: {

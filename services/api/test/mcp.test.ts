@@ -142,6 +142,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'recados_listar',
       'repertorios_listar',
       'retrospectiva_ver',
+      'revisao_rapida_ver',
       'ritmo_rodada_ver',
       'roteiro_do_culto_ver',
       'semana_resumo_ver',

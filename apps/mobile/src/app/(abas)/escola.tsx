@@ -10,6 +10,7 @@ import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { aulasQueFaltam } from '@/lib/ensino/adiantar-estudo';
 import { AulasIndicadasParaMim } from '@/lib/ensino/aulas-indicadas';
 import { BuscaNaEscola } from '@/lib/ensino/busca-na-escola';
+import { CartaoRevisao } from '@/lib/ensino/cartao-revisao';
 import { CartaoTreinosRapidos } from '@/lib/ensino/cartao-treinos-rapidos';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
@@ -42,6 +43,7 @@ export default function Escola() {
         </Cartao>
       )}
       <AulasIndicadasParaMim />
+      <CartaoRevisao />
       {trilhas.data && <BuscaNaEscola trilhas={trilhas.data.itens} porAula={porAula} meus={niveis.map((n) => n.instrumento)} comRapidos={!!token} />}
       <CartaoTreinosRapidos />
       <Cartao titulo="Afinador e metrônomo">
