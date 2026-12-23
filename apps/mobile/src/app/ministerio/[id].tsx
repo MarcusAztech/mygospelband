@@ -32,7 +32,8 @@ import { SugestoesDoMinisterio } from '@/lib/ministerio/sugestoes';
 import { OracaoDoMinisterio } from '@/lib/ministerio/oracao';
 import { MetasDoMinisterio } from '@/lib/ministerio/metas';
 import { EquipamentosDoMinisterio } from '@/lib/ministerio/equipamentos';
-import { abaInicial, abasDoMinisterio, type AbaMinisterio } from '@/lib/ministerio/abas';
+import { abaInicial, abasDoMinisterio, pendenciasDasAbas, type AbaMinisterio } from '@/lib/ministerio/abas';
+import { enquetesAbertas } from '@/lib/ministerio/enquetes-abertas';
 import { pressionado } from '@/lib/acessivel';
 
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
@@ -57,6 +58,18 @@ export default function TelaMinisterio() {
   const meuId = eu.data?.usuario.id;
   const [abaEscolhida, setAba] = useState<AbaMinisterio | null>(null);
   const aba = abaEscolhida ?? abaInicial(pedir === '1' ? 'pessoas' : abaPedida, lider);
+  // Mesmas chaves dos cartões de cada aba: o React Query reaproveita, sem pedir duas vezes.
+  const dele = !!token && !!m && (lider || m.liderId === meuId || !!(meuId && m.membros.some((p) => p.usuarioId === meuId)));
+  const qSug = useQuery({ queryKey: ['sugestoes', id], queryFn: () => api.sugestoesMinisterio(token!, igrejaId, id), enabled: dele });
+  const qOra = useQuery({ queryKey: ['oracao', id], queryFn: () => api.pedidosOracao(token!, igrejaId, id), enabled: dele });
+  const qEnq = useQuery({ queryKey: ['conversa-enquetes', id], queryFn: () => api.enquetesDaConversa(token!, igrejaId, id), enabled: dele });
+  const qEq = useQuery({ queryKey: ['equipamentos', id], queryFn: () => api.equipamentos(token!, igrejaId, id), enabled: dele });
+  const pendencias = pendenciasDasAbas({
+    sugestoesNaoLidas: qSug.data?.todas ? qSug.data.naoLidas : 0,
+    pedidosSemOracao: qOra.data?.itens.filter((p) => !p.respondidoEm && !p.meu && !p.eu).length,
+    enquetesSemVoto: enquetesAbertas(qEnq.data?.itens ?? [], 99).filter((e) => !e.votei).length,
+    equipamentosComProblema: qEq.data?.comProblema,
+  });
 
   return (
     <Tela>
@@ -88,8 +101,10 @@ export default function TelaMinisterio() {
           <View style={estilos.abas} accessibilityRole="tablist">
             {abasDoMinisterio(lider).map((a) => (
               <Pressable key={a.aba} accessibilityRole="tab" aria-selected={aba === a.aba} {...pressionado(aba === a.aba)} onPress={() => setAba(a.aba)}
+                accessibilityLabel={pendencias[a.aba] ? `${a.rotulo}, ${pendencias[a.aba]} pedindo atenção` : undefined}
                 style={[estilos.aba, aba === a.aba && estilos.abaAtiva]}>
                 <Text style={[estilos.abaTexto, aba === a.aba && estilos.abaTextoAtivo]}>{a.rotulo}</Text>
+                {!!pendencias[a.aba] && <View style={estilos.bolinha}><Text style={estilos.bolinhaTexto}>{pendencias[a.aba]}</Text></View>}
               </Pressable>
             ))}
           </View>
@@ -343,7 +358,9 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
 
 const estilos = StyleSheet.create({
   abas: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
-  aba: { minHeight: 44, paddingHorizontal: espaco.m, borderRadius: raio.pilula, justifyContent: 'center', backgroundColor: cores.cartao },
+  aba: { minHeight: 44, paddingHorizontal: espaco.m, borderRadius: raio.pilula, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: cores.cartao },
+  bolinha: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.alerta },
+  bolinhaTexto: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.sobreAlerta },
   abaAtiva: { backgroundColor: cores.primaria },
   abaTexto: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.primariaTexto },
   abaTextoAtivo: { color: cores.sobrePrimaria },
