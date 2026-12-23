@@ -1,0 +1,97 @@
+import type { Exercicio } from '@mgb/contratos';
+import { notaDaCorda, notasDaForma } from './avaliacao';
+import { type SomDaBatida, sonsDoExemplo } from './batidas';
+import { medidaDoExercicio } from './compasso';
+
+/* O que a aula ensina, desenhado no instrumento antes de praticar. Sai dos próprios exercícios: nunca discorda deles. */
+
+type NoTempo = Extract<Exercicio, { tipo: 'batida' | 'levada' }>;
+
+export type Desenho =
+  | { tipo: 'teclas'; notas: number[] }
+  | { tipo: 'forma'; casas: (number | null)[] }
+  | { tipo: 'braco'; afinacao: number[]; posicoes: { corda: number; casa: number }[] }
+  | { tipo: 'grade'; ex: NoTempo; compasso: number };
+export interface Quadro { rotulo: string; desenho: Desenho; sons: SomDaBatida[] }
+
+const CORDAS_DO_VIOLAO = 6;
+/** Mais do que isto vira uma parede de botões. */
+const MAXIMO = 8;
+const PARA_OUVIR = 16;
+const POR_NOTA = 0.55;
+const DURACAO_DO_ACORDE = 1.8;
+
+const umaPorVez = (notas: number[]): SomDaBatida[] => notas.slice(0, PARA_OUVIR).map((nota, i) => ({ nota, em: i * POR_NOTA, dura: POR_NOTA * 1.2, volume: 0.3 }));
+const juntas = (notas: number[]): SomDaBatida[] => notas.map((nota) => ({ nota, em: 0, dura: DURACAO_DO_ACORDE, volume: 0.6 / notas.length }));
+
+const teclas = (rotulo: string, notas: number[], sons: SomDaBatida[]): Quadro => ({ rotulo, desenho: { tipo: 'teclas', notas: [...new Set(notas)].sort((a, b) => a - b) }, sons });
+const noBraco = (rotulo: string, afinacao: number[], tocadas: { corda: number; casa: number }[], sons: SomDaBatida[]): Quadro => ({
+  rotulo, sons,
+  desenho: { tipo: 'braco', afinacao, posicoes: tocadas.filter((p, i) => tocadas.findIndex((x) => x.corda === p.corda && x.casa === p.casa) === i).map(({ corda, casa }) => ({ corda, casa })) },
+});
+
+/** Um quadro para cada compasso diferente: o primeiro e os que mudam. */
+function compassosDiferentes(ex: NoTempo): Quadro[] {
+  const m = medidaDoExercicio(ex);
+  const tempos = m.passosPorCompasso / m.passosPorTempo;
+  const vistos = new Set<string>();
+  return Array.from({ length: Math.ceil(ex.tempos / tempos) }, (_, compasso) => {
+    const golpes = (ex.golpes as { tempo: number }[]).map((g) => ({ ...g, tempo: g.tempo - compasso * tempos }))
+      // Terços de tempo não são exatos em ponto flutuante.
+      .filter((g) => g.tempo > -0.01 && g.tempo < tempos - 0.01);
+    const escrito = JSON.stringify(golpes.map((g) => ({ ...g, tempo: Math.round(g.tempo * m.passosPorTempo) })));
+    if (!golpes.length || vistos.has(escrito)) return [];
+    vistos.add(escrito);
+    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos, golpes } as NoTempo) }];
+  }).flat();
+}
+
+function doExercicio(ex: Exercicio): Quadro[] {
+  switch (ex.tipo) {
+    case 'notas': return [teclas('As notas', ex.notas, umaPorVez(ex.notas))];
+    // De memória, mostrar as notas antes entregaria o exercício.
+    case 'cantar': return ex.referencia === 'nenhuma' ? [] : [teclas('As notas', ex.notas, umaPorVez(ex.notas))];
+    case 'ritmo': return [teclas('A nota', [ex.nota], umaPorVez([ex.nota]))];
+    case 'acorde': return [teclas(ex.nome, ex.notas, juntas(ex.notas))];
+    case 'progressao': case 'acompanhar': return ex.acordes.map((a) => teclas(a.nome, a.notas, juntas(a.notas)));
+    case 'afinar': return [noBraco('As cordas soltas', ex.afinacao, ex.afinacao.map((_, i) => ({ corda: ex.afinacao.length - i, casa: 0 })), umaPorVez(ex.afinacao))];
+    case 'cordas': return [noBraco('No braço', ex.afinacao, ex.notas, umaPorVez(ex.notas.map((n) => notaDaCorda(ex.afinacao, n.corda, n.casa))))];
+    case 'cifras': return ex.acordes.map(({ nome, casas }) => {
+      const sons = juntas(notasDaForma(ex.afinacao, casas));
+      return casas.length === CORDAS_DO_VIOLAO ? { rotulo: nome, desenho: { tipo: 'forma', casas }, sons }
+        : noBraco(nome, ex.afinacao, casas.flatMap((casa, i) => (casa === null ? [] : [{ corda: casas.length - i, casa }])), sons);
+    });
+    case 'batida': case 'levada': return compassosDiferentes(ex);
+    // Só no treino de uma música, que não é aula.
+    case 'musica': case 'musica-canto': return [];
+  }
+}
+
+/** O que acende no desenho, para saber se um quadro cabe dentro de outro. */
+function pecas({ rotulo, desenho: d }: Quadro): string[] {
+  if (d.tipo === 'teclas') return d.notas.map((n) => `${rotulo} ${n}`);
+  if (d.tipo === 'braco') return d.posicoes.map((p) => `${rotulo} ${p.corda}/${p.casa}`);
+  if (d.tipo === 'forma') return [`${rotulo} ${d.casas}`];
+  const m = medidaDoExercicio(d.ex);
+  const [de, ate] = [d.compasso * m.passosPorCompasso, (d.compasso + 1) * m.passosPorCompasso];
+  return [JSON.stringify((d.ex.golpes as { tempo: number }[]).map((g) => ({ ...g, tempo: Math.round(g.tempo * m.passosPorTempo) }))
+    .filter((g) => g.tempo >= de && g.tempo < ate).map((g) => ({ ...g, tempo: g.tempo - de })))];
+}
+
+export function quadrosDaAula(exercicios: Exercicio[]): Quadro[] {
+  const todos = exercicios.flatMap((ex) => doExercicio(ex).map((q) => ({ q, ex, tem: new Set(pecas(q)) })));
+  const cabeEm = (a: Set<string>, b: Set<string>) => [...a].every((x) => b.has(x));
+  const unicos = todos.filter(({ tem }, i) => !todos.some((o, j) => j !== i && cabeEm(tem, o.tem) && (o.tem.size > tem.size || j < i)));
+  // Dois quadros com o mesmo nome: o número diz de qual exercício é, e o compasso, qual deles.
+  const numero = ({ q, ex }: (typeof todos)[number]) => [...new Set(unicos.filter((o) => o.q.rotulo === q.rotulo).map((o) => o.ex))].indexOf(ex) + 1;
+  return unicos.slice(0, MAXIMO).map((u, i) => {
+    const { q: { rotulo, desenho, sons }, ex } = u;
+    if (ex.tipo === 'acorde' || 'acordes' in ex) {
+      const antes = unicos.slice(0, i).filter((o) => o.q.rotulo === rotulo).length;
+      return { rotulo: `${rotulo}${antes ? `, outra forma${antes > 1 ? ` ${antes}` : ''}` : ''}`, desenho, sons };
+    }
+    const n = numero(u);
+    const compasso = desenho.tipo === 'grade' ? desenho.compasso : 0;
+    return { rotulo: `${rotulo}${n > 1 ? ` ${n}` : ''}${compasso ? `, compasso ${compasso + 1}` : ''}`, desenho, sons };
+  });
+}

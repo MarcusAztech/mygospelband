@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import type { Exercicio } from '@mgb/contratos';
+import { quadrosDaAula } from './aula-no-instrumento';
+
+const VIOLAO = [40, 45, 50, 55, 59, 64];
+const notas = (...n: number[]): Exercicio => ({ id: `n${n}`, tipo: 'notas', instrucao: '', notas: n });
+const cantar = (referencia?: 'nenhuma'): Exercicio => ({ id: 'c', tipo: 'cantar', instrucao: '', notas: [60, 62], toleranciaCents: 40, segundosPorNota: 1, referencia });
+const levada = (tempos: number, ...golpes: [number, 'bumbo' | 'caixa'][]): Exercicio => ({ id: 'l', tipo: 'levada', instrucao: '', bpm: 60, tempos, golpes: golpes.map(([tempo, peca]) => ({ tempo, peca })) });
+const rotulos = (ex: Exercicio[]) => quadrosDaAula(ex).map((q) => q.rotulo);
+
+describe('quadrosDaAula', () => {
+  it('mostra as teclas do exercício e toca uma de cada vez', () => {
+    const [q] = quadrosDaAula([notas(60, 62, 60)]);
+    expect(q!.desenho).toEqual({ tipo: 'teclas', notas: [60, 62] });
+    expect(q!.sons.map((s) => ('nota' in s ? s.nota : null))).toEqual([60, 62, 60]);
+    expect(q!.sons[1]!.em).toBeGreaterThan(q!.sons[0]!.em);
+  });
+  it('não repete o que outro quadro já mostra inteiro', () => {
+    expect(rotulos([notas(60), notas(60, 62, 64), notas(64, 60)])).toEqual(['As notas']);
+  });
+  it('numera quando há dois quadros diferentes do mesmo tipo', () => {
+    expect(rotulos([notas(60, 62), notas(67, 69)])).toEqual(['As notas', 'As notas 2']);
+  });
+  it('cada acorde da progressão aparece uma vez, com o nome, e as notas soam juntas', () => {
+    const c = { nome: 'C', notas: [60, 64, 67] }, g = { nome: 'G', notas: [55, 59, 62] };
+    const quadros = quadrosDaAula([{ id: 'p', tipo: 'progressao', instrucao: '', acordes: [c, g, c] }]);
+    expect(quadros.map((q) => q.rotulo)).toEqual(['C', 'G']);
+    expect(new Set(quadros[0]!.sons.map((s) => s.em)).size).toBe(1);
+  });
+  it('acorde do violão vira forma no braço, com as cordas que não se tocam', () => {
+    const casas = [null, 3, 2, 0, 1, 0];
+    const [q] = quadrosDaAula([{ id: 'v', tipo: 'cifras', instrucao: '', afinacao: VIOLAO, acordes: [{ nome: 'C', casas }] }]);
+    expect(q!.desenho).toEqual({ tipo: 'forma', casas });
+    expect(q!.sons).toHaveLength(5);
+  });
+  it('afinar mostra as cordas soltas, da mais grossa para a mais fina', () => {
+    const [q] = quadrosDaAula([{ id: 'a', tipo: 'afinar', instrucao: '', afinacao: VIOLAO, toleranciaCents: 10 }]);
+    expect(q!.rotulo).toBe('As cordas soltas');
+    expect(q!.desenho).toMatchObject({ tipo: 'braco', posicoes: [6, 5, 4, 3, 2, 1].map((corda) => ({ corda, casa: 0 })) });
+    expect(q!.sons.map((s) => ('nota' in s ? s.nota : null))).toEqual(VIOLAO);
+  });
+  it('levada com um compasso diferente no fim mostra os dois, e cada um toca só o seu', () => {
+    const quadros = quadrosDaAula([levada(12, [0, 'bumbo'], [4, 'bumbo'], [8, 'caixa'], [9, 'caixa'])]);
+    expect(quadros.map((q) => q.rotulo)).toEqual(['A levada', 'A levada, compasso 3']);
+    expect(quadros[1]!.desenho).toMatchObject({ tipo: 'grade', compasso: 2 });
+    expect(quadros[1]!.sons.map((s) => s.em)).toEqual([0, 1]);
+  });
+  it('o compasso que muda leva o número do exercício dele', () => {
+    const outra = levada(8, [1, 'bumbo'], [5, 'caixa']);
+    expect(rotulos([levada(4, [0, 'bumbo']), outra])).toEqual(['A levada', 'A levada 2', 'A levada 2, compasso 2']);
+  });
+  it('o mesmo acorde em outro lugar do teclado não vira número, que parece nome de acorde', () => {
+    const acorde = (...n: number[]): Exercicio => ({ id: 'x', tipo: 'acorde', instrucao: '', nome: 'C', notas: n });
+    expect(rotulos([acorde(60, 64, 67), acorde(64, 67, 72)])).toEqual(['C', 'C, outra forma']);
+  });
+  it('no canto de memória não entrega as notas', () => {
+    expect(rotulos([cantar()])).toEqual(['As notas']);
+    expect(rotulos([cantar('nenhuma')])).toEqual([]);
+  });
+});
