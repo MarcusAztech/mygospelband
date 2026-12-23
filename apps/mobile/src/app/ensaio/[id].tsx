@@ -78,6 +78,7 @@ export default function Ensaio() {
             {tudo && <Acao titulo={`Ouvir em sequência no YouTube (${tudo.quantas}${tudo.quantas < culto.repertorio.length ? ` de ${culto.repertorio.length}` : ''})`} aoTocar={() => void Linking.openURL(tudo.url)} />}
             {culto.repertorio.length > 0 && <Acao titulo="Faixa guia" aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
+            {culto.repertorio.length > 0 && <Acao titulo="Tela do palco" rotulo="Abrir a tela do palco, para um monitor virado para a banda" aoTocar={() => router.push({ pathname: '/telao/palco', params: { culto: culto.id, igrejaId } })} />}
             {culto.repertorio.length > 0 && letras.data && <Imprimir titulo="Imprimir o repertório" lista={doCulto(culto)} letras={letras.data.itens} />}
             {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
           </Fila>
