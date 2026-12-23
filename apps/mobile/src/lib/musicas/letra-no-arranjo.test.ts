@@ -1,4 +1,4 @@
-import { letraNoArranjo, mapaEscrito, partesDoAndamento, transporTexto, type ParteMapa } from '@mgb/contratos';
+import { letraNoArranjo, mapaEscrito, partesDoAndamento, semitonsEntre, subirTom, transporTexto, type ParteMapa } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { telasDaLetra } from './telao';
 
@@ -19,14 +19,14 @@ describe('letra na ordem do arranjo', () => {
   });
 
   it('não some com letra que o mapa da versão não conhece', () => {
-    expect(letraNoArranjo(LETRA, mapa('Verso', 'Refrão'), mapa('Refrão', 'Verso'))).toEqual({ conteudo: LETRA, fora: ['Verso 2', 'Ponte'] });
+    expect(letraNoArranjo(LETRA, mapa('Verso', 'Refrão'), mapa('Refrão', 'Verso'))).toEqual({ conteudo: LETRA, fora: ['Verso 2', 'Ponte'], tom: null });
     expect(letraNoArranjo('uma linha\n\n[Refrão]\noutra', mapa('Refrão'), mapa('Refrão*2')).fora).toEqual(['o começo, sem nome de parte']);
     expect(letraNoArranjo('[Refrão]\nigual\n\n[Refrão]\nigual\n\n[Verso]\nx', mapa('Refrão*2', 'Verso'), mapa('Verso', 'Refrão')).fora).toEqual([]);
   });
 
   it('sem mapa na versão, valem os nomes da letra; sem nenhum nome em comum, nada muda', () => {
     expect(letraNoArranjo(LETRA, [], mapa('Ponte')).conteudo).toBe('[Ponte]\nEm\nsobe a ponte');
-    expect(letraNoArranjo('[Refrão]\noi', [], mapa('Verso'))).toEqual({ conteudo: '[Refrão]\noi', fora: [] });
+    expect(letraNoArranjo('[Refrão]\noi', [], mapa('Verso'))).toEqual({ conteudo: '[Refrão]\noi', fora: [], tom: null });
   });
 
   it('sobe o tom da parte marcada em diante, nos dois jeitos de escrever a cifra', () => {
@@ -37,7 +37,7 @@ describe('letra na ordem do arranjo', () => {
   });
 
   it('avisa quando não dá para saber onde o tom muda', () => {
-    expect(letraNoArranjo('[Refrão]\noi', [], [{ parte: 'Verso', vezes: 1, mudaTom: 2 }])).toEqual({ conteudo: '[Refrão]\noi', fora: ['Refrão'] });
+    expect(letraNoArranjo('[Refrão]\noi', [], [{ parte: 'Verso', vezes: 1, mudaTom: 2 }])).toEqual({ conteudo: '[Refrão]\noi', fora: ['Refrão'], tom: null });
   });
 
   it('o acorde que cresce não gruda no seguinte', () => {
@@ -45,5 +45,22 @@ describe('letra na ordem do arranjo', () => {
     expect(transporTexto('C G F\nla la la', 1)).toBe('C# G# F#\nla la la');
     expect(mapaEscrito([{ parte: 'Refrão', vezes: 3, mudaTom: 3 }, { parte: 'Final', vezes: 1, mudaTom: -4 }])).toBe('Refrão 3x (sobe 1 tom e meio) · Final (desce 2 tons)');
     expect(partesDoAndamento([{ parte: 'Refrão', vezes: 2, mudaTom: 1, observacao: 'Forte' }]).map((p) => [p.observacao, p.mudaTom])).toEqual([['sobe meio tom · Forte', 1], ['Forte', undefined]]);
+  });
+
+  it('cada parte fica escrita do jeito do tom dela, e a letra já vem no tom do culto', () => {
+    const letra = '[Verso]\nG  C\noi\n\n[Refrão]\nC  D\nai';
+    const sobe: ParteMapa[] = [{ parte: 'Verso', vezes: 1 }, { parte: 'Refrão', vezes: 1, mudaTom: 3 }];
+    // De G para D; no refrão sobe para F, que se escreve com bemol.
+    expect(letraNoArranjo(letra, [], sobe, { letra: 'G', culto: 'D' })).toEqual({ conteudo: '[Verso]\nD  G\noi\n\n[Refrão]\nBb C\nai', fora: [], tom: 'D' });
+    // Sem mudança de tom no meio, cada tela leva a letra para o tom do culto, como sempre.
+    expect(letraNoArranjo(letra, [], [{ parte: 'Refrão', vezes: 1 }], { letra: 'G', culto: 'D' })).toMatchObject({ conteudo: '[Refrão]\nC  D\nai', tom: 'G' });
+    // Maior e menor não se comparam: fica no tom da letra.
+    expect(letraNoArranjo(letra, [], sobe, { letra: 'G', culto: 'Dm' })).toMatchObject({ tom: 'G' });
+  });
+
+  it('dá ao tom o nome que se usa', () => {
+    expect([1, 2, 3, 4].map((n) => subirTom('G', n))).toEqual(['Ab', 'A', 'Bb', 'B']);
+    expect([subirTom('F', 1), subirTom('Am', 1), subirTom('Bb', 2), subirTom('Bb', 0), subirTom(null, 2)]).toEqual(['F#', 'Bbm', 'C', 'Bb', null]);
+    expect([semitonsEntre('Bb', 'C'), semitonsEntre('A#', 'Bb'), semitonsEntre('G', 'Gm'), semitonsEntre('G', null)]).toEqual([2, 0, null, null]);
   });
 });

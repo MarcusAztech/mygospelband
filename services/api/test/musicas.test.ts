@@ -365,6 +365,9 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     // O tom sobe naquela parte e dali em diante.
     await marcar({ arranjo: [arranjo[1], { ...arranjo[0], mudaTom: 2 }] });
     expect(await doCulto()).toMatchObject([{ conteudo: '[Verso]\nG\num verso\n\n[Refrão 3x]\nD\num refrão' }]);
+    // Com o tom do culto, a letra já vem nele, e cada parte escrita do jeito do seu.
+    await marcar({ tom: 'D', arranjo: [arranjo[1], { ...arranjo[0], mudaTom: 3 }] });
+    expect(await doCulto()).toMatchObject([{ tom: 'D', conteudo: '[Verso]\nD\num verso\n\n[Refrão 3x]\nBb\num refrão' }]);
     await marcar({ arranjo });
     await pedir(lider, 'PUT', url, { itens: [{ musicaId: m.id, versaoId, arranjo }, { musicaId: m.id, versaoId }] });
     expect(await doCulto()).toMatchObject([{ conteudo }]);
