@@ -26,6 +26,7 @@ import { audio, clique, tocarNota } from './som';
 import { escolherVozAguda, vozAguda } from './voz';
 import { type VozCantada, VozNaAula } from './voz-na-aula';
 import { Tecladinho } from './tecladinho';
+import { ToquesNoTempo } from './toques-no-tempo';
 
 type AoTerminar = (nota: number) => void;
 /** Quais notas ou acordes saíram com erro, na ordem. Vem antes da nota. */
@@ -152,6 +153,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now() })} aoSoltar={() => {}} />
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <ToquesNoTempo toques={resultado.desvios.map((desvio, tempo) => ({ tempo, desvio }))} />}
       {resultado && <MapaDeErros grupos={mapaDeRitmo(resultado.desvios)} />}
       {(fase === 'parado' || fase === 'fim') && <AvisoDoAtraso nota={resultado?.nota} />}
       {(fase === 'parado' || fase === 'fim') && (
