@@ -44,3 +44,15 @@ export type PassosDasPessoas = z.infer<typeof PassosDasPessoas>;
 
 /** Cada ministério tem no máximo tantos primeiros passos. */
 export const MAX_PASSOS_MINISTERIO = 12;
+
+/** Para o Hoje: em cada ministério da pessoa com passo por fazer, o próximo. */
+export const PassosPendentes = z.object({
+  itens: z.array(z.object({
+    ministerioId: z.uuid(),
+    ministerio: z.string(),
+    feitos: z.number().int(),
+    total: z.number().int(),
+    proximo: z.object({ id: z.uuid(), titulo: z.string() }),
+  })),
+});
+export type PassosPendentes = z.infer<typeof PassosPendentes>;

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { comContexto, criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
+import { passosDaSemana } from '../src/servicos/passos-ministerio.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
@@ -64,9 +65,20 @@ describe.skipIf(!temBanco)('primeiros passos no ministério', () => {
     expect((await pedir(lider, 'GET', url)).json().itens[0].quantosFizeram).toBe(1);
     expect((await pedir(lider, 'GET', `${url}/pessoas`)).json()).toEqual({ total: 2, itens: [{ usuarioId: anaId, nome: expect.any(String), feitos: 1 }] });
     expect((await pedir(ana, 'GET', `${url}/pessoas`)).statusCode).toBe(404);
+    // No Hoje da Ana: o próximo que falta. No resumo da liderança: a Ana ainda não fez todos.
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/passos`)).json().itens)
+      .toEqual([{ ministerioId: min, ministerio: 'Louvor', feitos: 1, total: 2, proximo: { id: p2.id, titulo: 'Ir a um ensaio' } }]);
+    expect((await pedir(caio, 'GET', `/igrejas/${igreja}/eu/passos`)).json().itens).toEqual([]);
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id as string;
+    const resumo = await comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => passosDaSemana(tx));
+    expect(resumo).toHaveLength(1);
+    expect(resumo[0]).toMatch(/^Louvor: 1 de 1 ainda não fez todos os primeiros passos \(.+\)\.$/);
+    expect(await comContexto(banco, { usuarioId: anaId, igrejaId: igreja }, (tx) => passosDaSemana(tx))).toEqual([]);
     // O último que faltava: a liderança é avisada, uma vez.
     await pedir(ana, 'PUT', `${url}/${p2.id}/feito`);
     await new Promise((r) => setTimeout(r, 50));
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/passos`)).json().itens).toEqual([]);
+    expect(await comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => passosDaSemana(tx))).toEqual([]);
     expect(push.enviados.filter((e) => e.endpoint.includes(`ps-lider-${rodada}`))).toHaveLength(1);
 
     // Desmarcar; a liderança não vê o que é da Ana como dela, e não desmarca pela Ana.
