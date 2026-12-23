@@ -46,4 +46,22 @@ describe.skipIf(!temBanco)('chamada do encontro', () => {
     const h = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens as { frase: string }[];
     expect(h.some((i) => i.frase.includes('faltou (Voz)'))).toBe(true);
   });
+
+  it('a própria pessoa marca "Cheguei" perto da hora; a liderança vê; ninguém marca pelos outros', async () => {
+    // Longe do encontro: fora da hora.
+    expect((await pedir(ana, 'PUT', `/igrejas/${igreja}/escalas/${escalaDepois}/cheguei`, { chegou: true })).statusCode).toBe(422);
+    // A liderança não marca pela Ana.
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/escalas/${escalaAgora}/cheguei`, { chegou: true })).statusCode).toBe(404);
+    const r = await pedir(ana, 'PUT', `/igrejas/${igreja}/escalas/${escalaAgora}/cheguei`, { chegou: true });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().chegouEm).not.toBeNull();
+    const c = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens.find((x: { id: string }) => x.id === agora);
+    expect(c.escala[0].chegouEm).toBe(r.json().chegouEm);
+    // Não mexe na presença: a chamada continua com a liderança.
+    expect(c.escala[0].presente).toBeNull();
+    expect((await pedir(ana, 'PUT', `/igrejas/${igreja}/escalas/${escalaAgora}/cheguei`, { chegou: false })).json().chegouEm).toBeNull();
+    // Quem recusou não marca.
+    await pedir(ana, 'POST', `/igrejas/${igreja}/escalas/${escalaAgora}/confirmacao`, { confirmacao: 'recusado' });
+    expect((await pedir(ana, 'PUT', `/igrejas/${igreja}/escalas/${escalaAgora}/cheguei`, { chegou: true })).statusCode).toBe(404);
+  });
 });

@@ -42,6 +42,8 @@ export const escalas = pgTable('escalas', {
   trocaRecado: text(),
   /** Chamada feita pela liderança depois do culto/ensaio: veio (true), faltou (false), não marcada (nulo). */
   presente: boolean(),
+  /** A própria pessoa marcou "Cheguei" no dia do encontro (janela em JANELA_CHEGUEI). A liderança vê na chamada. */
+  chegouEm: timestamp({ withTimezone: true }),
   /** Ainda não publicada: só a liderança vê (RLS) e ninguém recebe aviso. */
   rascunho: boolean().notNull().default(false),
   /** Aprendiz (estágio): toca junto para aprender, não ocupa vaga do ministério. */

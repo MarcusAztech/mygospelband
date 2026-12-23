@@ -1,0 +1,1 @@
+ALTER TABLE "escalas" ADD COLUMN "chegou_em" timestamp with time zone;

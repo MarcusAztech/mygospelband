@@ -1,4 +1,5 @@
 import { faltamNasVagas, fraseDasVagas, type Culto, type Membro, type SugestaoEscala } from '@mgb/contratos';
+import { horaCurta } from './cheguei';
 import { ChamarParaVagas } from './vagas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -257,6 +258,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             {e.troca && <Text style={estilos.aviso}>{`🔁 Pediu troca${e.troca.recado ? `: “${e.troca.recado}”` : ''}. Esperando alguém assumir`}</Text>}
             {!e.convidado && !e.rascunho && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
               e.confirmacao === 'confirmado' && { color: cores.certo }]}>{STATUS[e.confirmacao]}</Text>}
+            {e.chegouEm && <Text style={[estilos.status, { color: cores.certo }]}>{`👋 Chegou às ${horaCurta(e.chegouEm)}`}</Text>}
             {chamadaAberta && !e.rascunho && e.confirmacao !== 'recusado' && (
               <View style={estilos.chamada} accessibilityLabel={`Chamada de ${e.nome}`}>
                 {([[true, 'Veio'], [false, 'Faltou']] as const).map(([valor, rotulo]) => {
