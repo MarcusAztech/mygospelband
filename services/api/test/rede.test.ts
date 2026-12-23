@@ -329,6 +329,114 @@ describe.skipIf(!temBanco)('rede de músicos', () => {
     expect(await nota((await convidar(zeca, musicos[3]!)).json().id)).toBeNull();
   });
 
+  it('vaga aberta: avisa quem serve, esconde o endereço, e quem é aceito fica com ela', async () => {
+    const [abre, bia, cadu, dani, edu] = [await conta('Abel Prado'), await conta('Bia Nogueira'), await conta('Cadu Reis'), await conta('Dani Paes'), await conta('Edu Lobo')];
+    await pedir(bia, 'PUT', '/rede/eu', perfil({ sobre: 'Louvor e samba', whatsapp: '11955554444' }));
+    await pedir(cadu, 'PUT', '/rede/eu', perfil());
+    await pedir(dani, 'PUT', '/rede/eu', perfil({ aceita: 'cache', cacheMinimoCentavos: 500_00 }));
+    push.enviados.length = 0;
+    const vaga = { instrumento: 'bateria', cidadeId, quando: daqui(6), local: 'Rua Secreta, 77', detalhes: 'Culto de jovens', valorCentavos: 150_00 };
+    const criada = await pedir(abre, 'POST', '/rede/vagas', vaga);
+    expect(criada.statusCode).toBe(201);
+    const id = criada.json().vaga.id as string;
+    expect(criada.json()).toMatchObject({ vaga: { minha: true, local: 'Rua Secreta, 77', situacao: 'aberta', ofertas: 0 } });
+    expect((await recebeu(bia))[0]).toMatchObject({ url: `/rede/vaga/${id}` });
+    // Cachê abaixo do mínimo e quem não tem perfil não são avisados.
+    expect([await recebeu(dani), await recebeu(edu), await recebeu(abre)]).toEqual([[], [], []]);
+    const buscarVagas = async (q: Conta, mais: object = {}) => ((await pedir(q, 'POST', '/rede/vagas/buscar', { onde: { cidadeId }, ...mais })).json().itens as { id: string }[]).find((v) => v.id === id);
+    const vista = await buscarVagas(bia);
+    expect(vista).toMatchObject({ minha: false, local: null, ofertas: 0, ateKm: 2, autor: { nome: 'Abel P.' }, conviteId: null });
+    expect(JSON.stringify((await pedir(bia, 'GET', `/rede/vagas/${id}`)).json())).not.toContain('Secreta');
+    expect(await buscarVagas(bia, { instrumento: 'voz' })).toBeUndefined();
+    expect(await buscarVagas(bia, { aceita: 'voluntario' })).toBeUndefined();
+    expect(await buscarVagas(abre)).toBeUndefined();
+
+    const oferecer = (q: Conta, valorCentavos: number | null, texto = '') => pedir(q, 'POST', `/rede/vagas/${id}/ofertas`, { valorCentavos, texto });
+    expect((await oferecer(edu, 150_00)).json().erro).toBe('sem_perfil');
+    expect((await oferecer(abre, 150_00)).statusCode).toBe(404);
+    push.enviados.length = 0;
+    const daBia = (await oferecer(bia, 150_00, 'Moro pertinho')).json();
+    expect(daBia).toMatchObject({ sentido: 'recebido', situacao: 'aberto', minhaVez: false, vagaId: id, local: 'Rua Secreta, 77', outro: { nome: 'Abel P.' } });
+    expect((await recebeu(abre)).map((c) => c.titulo)).toEqual(['Um músico se ofereceu para a sua vaga']);
+    expect((await oferecer(bia, 150_00)).json().erro).toBe('ja_se_ofereceu');
+    // Quem se ofereceu não manda mensagem sem parar.
+    const falar = (q: Conta, texto: string) => pedir(q, 'POST', `/rede/convites/${daBia.id}/mensagens`, { texto });
+    expect([(await falar(bia, 'a')).statusCode, (await falar(bia, 'b')).statusCode, (await falar(bia, 'c')).json().erro]).toEqual([201, 201, 'espere']);
+    const doCadu = (await oferecer(cadu, 200_00)).json();
+    const daVaga = (await pedir(abre, 'GET', `/rede/vagas/${id}`)).json();
+    expect(daVaga.vaga.ofertas).toBe(2);
+    expect(daVaga.ofertas.every((c: { minhaVez: boolean }) => c.minhaVez)).toBe(true);
+    const aberto = (await pedir(abre, 'GET', `/rede/convites/${daBia.id}`)).json();
+    expect(aberto.perfil).toMatchObject({ sobre: 'Louvor e samba', instrumentos: ['bateria'] });
+    expect(JSON.stringify(aberto)).not.toContain('5555');
+    expect((await pedir(bia, 'GET', `/rede/vagas/${id}`)).json()).toMatchObject({ vaga: { ofertas: 0, conviteId: daBia.id }, ofertas: [] });
+
+    // Quem abriu propõe outro valor ao Cadu; ele e a Bia são aceitos ao mesmo tempo: só um fica.
+    const responder = (q: Conta, convite: string, corpo: object) => pedir(q, 'POST', `/rede/convites/${convite}/resposta`, corpo);
+    await responder(abre, doCadu.id, { acao: 'propor', valorCentavos: 170_00 });
+    push.enviados.length = 0;
+    const dois = await Promise.all([
+      responder(cadu, doCadu.id, { acao: 'aceitar', valorCentavos: 170_00 }), responder(abre, daBia.id, { acao: 'aceitar', valorCentavos: 150_00 }),
+    ]);
+    expect(dois.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    const [ganhou, perdeu] = dois[0]!.statusCode === 200 ? [cadu, bia] : [bia, cadu];
+    const conv = (q: Conta) => (q === bia ? daBia.id : doCadu.id);
+    expect((await pedir(ganhou, 'GET', `/rede/convites/${conv(ganhou)}`)).json().convite.situacao).toBe('aceito');
+    expect((await pedir(perdeu, 'GET', `/rede/convites/${conv(perdeu)}`)).json().convite).toMatchObject({ situacao: 'recusado', motivo: 'A vaga foi preenchida.' });
+    expect((await recebeu(perdeu)).map((c) => c.titulo)).toContain('A vaga foi preenchida');
+    expect(await buscarVagas(dani)).toBeUndefined();
+    expect((await pedir(dani, 'GET', `/rede/vagas/${id}`)).statusCode).toBe(404);
+    // A pessoa desistiu: dá para abrir de novo, e só quem abriu mexe.
+    await responder(ganhou, conv(ganhou), { acao: 'cancelar' });
+    expect((await pedir(bia, 'PUT', `/rede/vagas/${id}`, { aberta: true })).statusCode).toBe(404);
+    expect((await pedir(abre, 'PUT', `/rede/vagas/${id}`, { aberta: true })).json().vaga.situacao).toBe('aberta');
+    const daDani = (await oferecer(dani, 500_00)).json();
+    expect((await pedir(abre, 'PUT', `/rede/vagas/${id}`, { aberta: false })).json().vaga.situacao).toBe('fechada');
+    expect((await pedir(dani, 'GET', `/rede/convites/${daDani.id}`)).json().convite).toMatchObject({ situacao: 'recusado', motivo: 'A vaga foi fechada.' });
+    // Ninguém fecha a vaga dos outros pondo a vaga no próprio convite.
+    const { rows } = await comContexto(banco, { usuarioId: bia.id }, (tx) => tx.execute(sql`select * from mgb_rede_vaga_fechar(${id}::uuid, null)`));
+    expect(rows).toEqual([]);
+  });
+
+  it('vaga: bloqueio esconde, denúncia leva o texto, e há limite de vagas abertas', async () => {
+    const [fabi, guto] = [await conta('Fabi Leal'), await conta('Guto Sena')];
+    await pedir(guto, 'PUT', '/rede/eu', perfil());
+    const abrir = (dias: number) => pedir(fabi, 'POST', '/rede/vagas', { instrumento: 'bateria', cidadeId, quando: daqui(dias), local: 'Salão', detalhes: 'Manda foto antes', valorCentavos: null });
+    const id = (await abrir(5)).json().vaga.id;
+    expect((await pedir(guto, 'POST', '/rede/denuncias', { usuarioId: fabi.id, vagaId: id, motivo: 'assedio' })).statusCode).toBe(204);
+    const { rows: [d] } = await dono.query('select conversa from rede_denuncias where sobre_id = $1', [fabi.id]);
+    expect(d.conversa).toEqual([{ doDenunciado: true, texto: 'Vaga aberta: Manda foto antes' }]);
+    for (const n of [6, 7, 8, 9]) expect((await abrir(n)).statusCode).toBe(201);
+    expect((await abrir(10)).json().erro).toBe('muitas_vagas');
+    expect((await pedir(guto, 'PUT', '/rede/bloqueios', { usuarioId: fabi.id, bloqueado: true })).statusCode).toBe(204);
+    expect((await pedir(guto, 'GET', `/rede/vagas/${id}`)).statusCode).toBe(404);
+    expect((await pedir(guto, 'POST', `/rede/vagas/${id}/ofertas`, { valorCentavos: null })).statusCode).toBe(404);
+    const { rows } = await comContexto(banco, { usuarioId: guto.id }, (tx) => tx.execute(sql`select * from rede_vagas`));
+    expect(rows).toEqual([]);
+  });
+
+  it('vaga de um encontro: só a liderança abre, o aceite entra na escala e cancelar o encontro fecha', async () => {
+    const [helo, igor] = [await conta('Helena Dantas'), await conta('Igor Matos')];
+    await pedir(igor, 'PUT', '/rede/eu', perfil());
+    const igrejaId = (await pedir(helo, 'POST', '/igrejas', { nome: `Vaga ${rodada}` })).json().id;
+    const culto = async (dias: number) => (await pedir(helo, 'POST', `/igrejas/${igrejaId}/cultos`, { data: daqui(dias), local: 'Templo' })).json().id as string;
+    const [um, dois] = [await culto(3), await culto(9)];
+    const abrir = (q: Conta, cultoId: string) => pedir(q, 'POST', '/rede/vagas', { instrumento: 'bateria', cidadeId, culto: { igrejaId, cultoId }, valorCentavos: null });
+    expect((await abrir(igor, um)).statusCode).toBe(404);
+    const { vaga } = (await abrir(helo, um)).json();
+    expect(vaga).toMatchObject({ igreja: `Vaga ${rodada}`, local: 'Templo' });
+    const c = (await pedir(igor, 'POST', `/rede/vagas/${vaga.id}/ofertas`, { valorCentavos: null })).json();
+    expect((await pedir(helo, 'POST', `/rede/convites/${c.id}/resposta`, { acao: 'aceitar', valorCentavos: null })).statusCode).toBe(200);
+    const escala = ((await pedir(helo, 'GET', `/igrejas/${igrejaId}/cultos`)).json().itens as { id: string; escala: { nome: string }[] }[]).find((x) => x.id === um)!.escala;
+    expect(escala.map((e) => e.nome)).toEqual(['Igor Matos']);
+    const v2 = (await abrir(helo, dois)).json().vaga;
+    const nova = daqui(10);
+    await pedir(helo, 'PATCH', `/igrejas/${igrejaId}/cultos/${dois}`, { data: nova });
+    expect((await pedir(igor, 'GET', `/rede/vagas/${v2.id}`)).json().vaga.quando).toBe(nova);
+    await pedir(helo, 'DELETE', `/igrejas/${igrejaId}/cultos/${dois}`);
+    expect((await pedir(helo, 'GET', `/rede/vagas/${v2.id}`)).json().vaga.situacao).toBe('fechada');
+  });
+
   it('denúncia vai para o revisor com a conversa; suspender tira da rede e dá para voltar atrás', async () => {
     const [rita, saulo, tina] = [await conta('Rita Gomes'), await conta('Saulo Braga'), await conta('Tina Revisora')];
     await pedir(saulo, 'PUT', '/rede/eu', perfil());

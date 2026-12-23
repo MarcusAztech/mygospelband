@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comoToca, estrelas, fraseDaReputacao, fraseDaVez, noMapa, proximosNaRede, recursos, situacaoDoConvite } from './dados';
+import { comoToca, estrelas, fraseDaReputacao, fraseDaVez, fraseDosAvisados, noMapa, proximosNaRede, quemChamou, recursos, situacaoDaVaga, situacaoDoConvite } from './dados';
 
 const sem = (t: string | null) => t?.replace(/\u00a0/g, ' ');
 
@@ -21,6 +21,17 @@ describe('rede de músicos', () => {
     const c = (situacao: string, minhaVez: boolean, quando: string) => ({ situacao, minhaVez, quando }) as never;
     const itens = [c('aberto', true, '2027-01-02'), c('aberto', false, '2027-01-02'), c('aceito', false, '2027-01-02'), c('aceito', false, '2026-01-02')];
     expect(proximosNaRede(itens, new Date('2026-12-23'))).toHaveLength(2);
+  });
+  it('na vaga, diz quem se ofereceu', () => {
+    const c = { situacao: 'aberto', minhaVez: true, sentido: 'enviado', vagaId: 'v', outro: { nome: 'Ana S.' } } as const;
+    expect(quemChamou(c)).toBe('Ana S. se ofereceu');
+    expect(quemChamou({ ...c, sentido: 'recebido' })).toBe('Você se ofereceu para Ana S.');
+    expect(quemChamou({ ...c, vagaId: null })).toBe('Você chamou Ana S.');
+    expect(fraseDaVez({ ...c, valorCentavos: null }, 'Ana S.')).toBe('Ana S. quer tocar como voluntário.');
+    expect(sem(fraseDaVez({ ...c, valorCentavos: 200_00 }, 'Ana S.'))).toMatch(/^Ana S\. quer tocar por R\$ 200/);
+    const v = { situacao: 'aberta', minha: true, ofertas: 2, conviteId: null } as const;
+    expect([situacaoDaVaga(v)?.rotulo, situacaoDaVaga({ ...v, minha: false })]).toEqual(['2 pessoas se ofereceram', null]);
+    expect(fraseDosAvisados(1)).toContain('1 músico por perto');
   });
   it('depois de tocar, lembra de avaliar', () => {
     const c = (pode: boolean) => ({ situacao: 'aceito', minhaVez: false, quando: '2026-12-20', avaliacao: { pode, ate: '2027-01-03', minha: null, dela: null } }) as never;

@@ -1,6 +1,6 @@
 import {
-  AvaliacoesDaPessoa, AvaliarNaRede, BuscarMusicos, Cidade, ConviteAberto, ConviteRede, CriarConviteRede, DecidirDenunciaRede, DenunciarNaRede, Erro, InformarNascimento, ListaBloqueados, ListaCidades,
-  ListaConvitesRede, ListaDenunciasRede, ListaMusicosPerto, MandarMensagemRede, MensagemRede, MinhaRede, MudarBloqueio, Posicao, ResponderAvaliacaoRede, ResponderConviteRede, SalvarPerfilRede,
+  AbrirVaga, AvaliacoesDaPessoa, AvaliarNaRede, BuscarMusicos, BuscarVagas, Cidade, ConviteAberto, ConviteRede, CriarConviteRede, DecidirDenunciaRede, DenunciarNaRede, Erro, InformarNascimento, ListaBloqueados, ListaCidades,
+  ListaConvitesRede, ListaDenunciasRede, ListaMusicosPerto, ListaVagasRede, MandarMensagemRede, MensagemRede, MinhaRede, MudarBloqueio, MudarVaga, nomeDaCidade, OferecerNaVaga, Posicao, ResponderAvaliacaoRede, ResponderConviteRede, SalvarPerfilRede, VagaRedeAberta, VagaCriada,
 } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -11,15 +11,15 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { informarNascimento, nascimentoPossivel } from '../servicos/consentimento.js';
 import type { Push } from '../servicos/push.js';
-import { avaliar, avisarDaRede, convidar, mandarMensagem, mudarBloqueio, type RecusaDaRede, responder, responderAvaliacao, resumoDoConvite } from '../servicos/rede-convites.js';
-import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, mensagensDoConvite, minhaRede, salvarPerfil, taxaDeQuemChama } from '../servicos/rede.js';
+import { abrirVaga, avaliar, avisarDaRede, convidar, mandarMensagem, mudarBloqueio, mudarVaga, oferecer, type RecusaDaRede, responder, responderAvaliacao, resumoDoConvite } from '../servicos/rede-convites.js';
+import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, listarVagas, mensagensDoConvite, minhaRede, perfilDoConvite, salvarPerfil, taxaDeQuemChama } from '../servicos/rede.js';
 import { linkDoRepertorio } from './convidado.js';
 
 const seguranca = [{ bearer: [] }];
 const Param = z.object({ conviteId: z.uuid() });
 const limite = (max: number, timeWindow = '1 minute') => ({ rateLimit: { max, timeWindow, keyGenerator: (req: FastifyRequest) => req.usuarioId ?? req.ip } });
 
-const RECUSAS: Record<RecusaDaRede, [403 | 404 | 409, string]> = {
+const RECUSAS: Record<RecusaDaRede, [400 | 403 | 404 | 409, string]> = {
   sem_acesso: [403, 'A rede de músicos é só para maiores de 18 anos, com a data de nascimento informada.'],
   indisponivel: [409, 'Essa pessoa não está recebendo convites agora.'],
   nao_encontrado: [404, 'Convite ou encontro não encontrado.'],
@@ -32,6 +32,11 @@ const RECUSAS: Record<RecusaDaRede, [403 | 404 | 409, string]> = {
   espere: [409, 'Espere a pessoa responder antes de mandar mais mensagens.'],
   cedo: [409, 'Dá para avaliar só depois de tocarem juntos.'],
   prazo: [409, 'O prazo de 14 dias para avaliar acabou.'],
+  sem_perfil: [409, 'Preencha o seu perfil na rede antes de se oferecer: é por ele que a pessoa conhece você.'],
+  vaga_fechada: [409, 'Esta vaga já fechou.'],
+  ja_se_ofereceu: [409, 'Você já tem um convite dessa pessoa para essa data. Veja em Convites.'],
+  muitas_vagas: [409, 'Você tem muitas vagas abertas. Feche uma antes de abrir outra.'],
+  cidade_invalida: [400, 'Escolha a cidade na lista.'],
   ja_avaliou: [409, 'Você já avaliou este convite.'],
 };
 const naoAchei = { erro: 'nao_encontrado', mensagem: 'Não encontrado.' };
@@ -163,7 +168,9 @@ export const rotasRede: FastifyPluginAsyncZod<{ push?: Push; urlPublica: string;
   }, async (req, res) => {
     const convite = await completo(req, req.params.conviteId);
     if (!convite) return res.code(404).send(naoAchei);
-    return { convite, mensagens: await como(req, (tx) => mensagensDoConvite(tx, req.usuarioId!, convite.id)) };
+    return { convite, ...await como(req, async (tx) => ({
+      mensagens: await mensagensDoConvite(tx, req.usuarioId!, convite.id), perfil: convite.sentido === 'enviado' ? await perfilDoConvite(tx, convite.id) : null,
+    })) };
   });
 
   app.post('/rede/convites/:conviteId/resposta', {
@@ -180,6 +187,7 @@ export const rotasRede: FastifyPluginAsyncZod<{ push?: Push; urlPublica: string;
     const c = (await completo(req, r.id))!;
     const titulo = { aceitar: '✅ Convite aceito', recusar: 'Convite recusado', propor: 'Propuseram outro valor', cancelar: '⚠️ Convite cancelado' }[req.body.acao];
     avisarDaRede(app, push, [{ conviteId: r.id, usuarioId: r.avisar }], titulo, resumoDoConvite(c));
+    avisarDaRede(app, push, r.dispensados ?? [], 'A vaga foi preenchida', resumoDoConvite({ ...c, valorCentavos: null }).split(' · ').slice(0, 2).join(' · '));
     return c;
   });
 
@@ -200,6 +208,81 @@ export const rotasRede: FastifyPluginAsyncZod<{ push?: Push; urlPublica: string;
     if (typeof r === 'string') return recusar(res, r);
     if (r.avisar) avisarDaRede(app, push, [{ conviteId: r.c.id, usuarioId: r.c.outro.usuarioId }], 'Mensagem sobre o convite', resumoDoConvite(r.c));
     return res.code(201).send({ mensagens: r.mensagens });
+  });
+
+  const ParamVaga = z.object({ vagaId: z.uuid() });
+  const umaVaga = (req: FastifyRequest, id: string) => como(req, async (tx) => {
+    const vaga = (await listarVagas(tx, req.usuarioId!, { id }))!.itens[0];
+    return vaga ? { vaga, ofertas: vaga.minha ? await listarConvites(tx, req.usuarioId!, undefined, id) : [] } : null;
+  });
+
+  app.get('/rede/vagas', {
+    schema: { summary: 'Vagas que eu abri', description: 'As próximas primeiro. Até 20.', tags: ['rede'], operationId: 'listarMinhasVagas', security: seguranca, response: { 200: ListaVagasRede, 401: Erro } },
+  }, async (req) => (await como(req, (tx) => listarVagas(tx, req.usuarioId!, { minhas: true })))!);
+
+  app.post('/rede/vagas/buscar', {
+    config: limite(40),
+    schema: {
+      summary: 'Vagas abertas por perto', description: 'Quem precisa de músico, da data mais próxima à mais longe, 20 por vez. Mostra a cidade, não o endereço.',
+      tags: ['rede'], operationId: 'buscarVagas', security: seguranca, body: BuscarVagas, response: { 200: ListaVagasRede, 400: Erro, 401: Erro, 403: Erro },
+    },
+  }, async (req, res) => {
+    const r = await como(req, async (tx) => (await acessoARede(tx) === 'liberado' ? listarVagas(tx, req.usuarioId!, req.body) : 'sem_acesso' as const));
+    return typeof r === 'string' ? recusar(res, r) : r ?? recusar(res, 'cidade_invalida');
+  });
+
+  app.post('/rede/vagas', {
+    config: limite(10, '1 hour'),
+    schema: {
+      summary: 'Abrir uma vaga: "preciso de um baterista domingo"',
+      description: 'Avisa até 40 músicos por perto que tocam o instrumento, topam ir até lá e aceitam o valor. Com `culto` (só a liderança), a data e o local vêm do encontro.',
+      tags: ['rede'], operationId: 'abrirVaga', security: seguranca, body: AbrirVaga, response: { 201: VagaCriada, 400: Erro, 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const { culto } = req.body;
+    if (culto && !await exigirIgreja(app.banco, req, res, culto.igrejaId, PAPEIS_GESTAO)) return;
+    const r = await comContexto(app.banco, { usuarioId: req.usuarioId!, ...(culto ? { igrejaId: culto.igrejaId } : {}) }, (tx) => abrirVaga(tx, req.usuarioId!, req.body));
+    if (typeof r === 'string') return recusar(res, r);
+    const { vaga } = (await umaVaga(req, r.id))!;
+    void push?.avisar(r.avisar, { titulo: `Vaga em ${nomeDaCidade(vaga.cidade)}`, corpo: resumoDoConvite(vaga), url: `/rede/vaga/${r.id}`, etiqueta: `rede-${r.id}` })
+      .catch((erro: unknown) => app.log.warn({ err: erro }, 'push da vaga não saiu'));
+    return res.code(201).send({ vaga, avisados: r.avisar.length });
+  });
+
+  app.get('/rede/vagas/:vagaId', {
+    schema: {
+      summary: 'Uma vaga', description: 'Quem abriu vê também quem se ofereceu. Fechada, só aparece para quem abriu ou se ofereceu.',
+      tags: ['rede'], operationId: 'verVaga', security: seguranca, params: ParamVaga, response: { 200: VagaRedeAberta, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => await umaVaga(req, req.params.vagaId) ?? res.code(404).send(naoAchei));
+
+  app.put('/rede/vagas/:vagaId', {
+    config: limite(20),
+    schema: {
+      summary: 'Fechar ou reabrir a minha vaga', description: 'Fechar dispensa quem esperava resposta. Reabrir não avisa ninguém de novo.',
+      tags: ['rede'], operationId: 'mudarVaga', security: seguranca, params: ParamVaga, body: MudarVaga, response: { 200: VagaRedeAberta, 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const r = await como(req, (tx) => mudarVaga(tx, req.usuarioId!, req.params.vagaId, req.body.aberta));
+    if (typeof r === 'string') return recusar(res, r);
+    avisarDaRede(app, push, r, 'A vaga foi fechada', 'Toque para ver qual.');
+    return (await umaVaga(req, req.params.vagaId))!;
+  });
+
+  app.post('/rede/vagas/:vagaId/ofertas', {
+    config: limite(20, '1 hour'),
+    schema: {
+      summary: 'Quero tocar: me oferecer para a vaga',
+      description: 'Vira um convite com a vez de quem abriu, com o valor que eu peço (nulo = voluntário). A partir daí é igual a qualquer convite. Precisa do perfil na rede.',
+      tags: ['rede'], operationId: 'oferecerNaVaga', security: seguranca, params: ParamVaga, body: OferecerNaVaga,
+      response: { 201: ConviteRede, 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const r = await como(req, (tx) => oferecer(tx, req.params.vagaId, req.body.valorCentavos, req.body.texto));
+    if (typeof r === 'string') return recusar(res, r);
+    const c = (await completo(req, r.id))!;
+    avisarDaRede(app, push, [{ conviteId: r.id, usuarioId: r.avisar }], 'Um músico se ofereceu para a sua vaga', resumoDoConvite(c));
+    return res.code(201).send(c);
   });
 
   app.post('/rede/convites/:conviteId/avaliacao', {
@@ -281,7 +364,8 @@ export const rotasRede: FastifyPluginAsyncZod<{ push?: Push; urlPublica: string;
   }, async (req, res) => {
     const b = req.body;
     const { rows: [r] } = await como(req, (tx) => tx.execute<{ revisores: string[] | null }>(
-      sql`select mgb_rede_denunciar(${b.usuarioId}, ${b.conviteId ?? null}::uuid, ${b.motivo}, ${b.texto})::text[] as revisores`));
+      b.vagaId ? sql`select mgb_rede_denunciar_vaga(${b.vagaId}, ${b.motivo}, ${b.texto})::text[] as revisores`
+        : sql`select mgb_rede_denunciar(${b.usuarioId}, ${b.conviteId ?? null}::uuid, ${b.motivo}, ${b.texto})::text[] as revisores`));
     if (!r?.revisores) return res.code(404).send(naoAchei);
     void push?.avisar(r.revisores, { titulo: 'Denúncia na rede de músicos', corpo: 'Toque para ver e decidir.', url: '/revisao', etiqueta: 'denuncias-rede' })
       .catch((erro: unknown) => app.log.warn({ err: erro }, 'push da denúncia da rede não saiu'));

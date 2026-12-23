@@ -30,6 +30,33 @@ export const redePerfis = pgTable('rede_perfis', {
   ...carimbos,
 }, (t) => [index('rede_perfis_lugar_idx').on(t.lat, t.lon)]);
 
+/** Vaga aberta: "preciso de um baterista domingo". Quem se oferece ganha um convite ligado a ela. Os outros não veem o endereço. */
+export const redeVagas = pgTable('rede_vagas', {
+  id: id(),
+  autorId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  igrejaId: uuid().references(() => igrejas.id, { onDelete: 'set null' }),
+  igrejaNome: text(),
+  cultoId: uuid().references(() => cultos.id, { onDelete: 'set null' }),
+  instrumento: instrumento().notNull(),
+  quando: timestamp({ withTimezone: true }).notNull(),
+  /** Código do IBGE e o centro da cidade, para a distância. */
+  cidadeId: integer().notNull(),
+  lat: real().notNull(),
+  lon: real().notNull(),
+  local: text().notNull(),
+  detalhes: text().notNull().default(''),
+  /** Nulo = voluntário. */
+  valorCentavos: integer(),
+  pedeVeiculo: boolean().notNull().default(false),
+  pedeInstrumento: boolean().notNull().default(false),
+  /** aberta | fechada */
+  situacao: text().notNull().default('aberta'),
+  ...carimbos,
+}, (t) => [
+  index('rede_vagas_autor_id_idx').on(t.autorId), index('rede_vagas_igreja_id_idx').on(t.igrejaId), index('rede_vagas_culto_id_idx').on(t.cultoId),
+  index('rede_vagas_quando_idx').on(t.quando),
+]);
+
 /** Convite para tocar. As duas pessoas leem; o valor vai e volta até alguém aceitar. O dinheiro não passa pelo app. */
 export const redeConvites = pgTable('rede_convites', {
   id: id(),
@@ -39,6 +66,8 @@ export const redeConvites = pgTable('rede_convites', {
   /** O nome fica guardado porque quem recebe não enxerga a igreja. */
   igrejaNome: text(),
   cultoId: uuid().references(() => cultos.id, { onDelete: 'set null' }),
+  /** A pessoa se ofereceu para esta vaga. */
+  vagaId: uuid().references(() => redeVagas.id, { onDelete: 'set null' }),
   /** Linha de convidado criada na escala quando a pessoa aceitou. */
   escalaId: uuid().references(() => escalas.id, { onDelete: 'set null' }),
   instrumento: instrumento().notNull(),
@@ -58,6 +87,7 @@ export const redeConvites = pgTable('rede_convites', {
 }, (t) => [
   index('rede_convites_de_id_idx').on(t.deId), index('rede_convites_para_id_idx').on(t.paraId),
   index('rede_convites_igreja_id_idx').on(t.igrejaId), index('rede_convites_culto_id_idx').on(t.cultoId), index('rede_convites_escala_id_idx').on(t.escalaId),
+  index('rede_convites_vaga_id_idx').on(t.vagaId),
 ]);
 
 /** Conversa do convite, só entre as duas pessoas. */

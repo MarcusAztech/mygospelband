@@ -70,7 +70,7 @@ import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
 import { equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
-import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites } from '../servicos/rede.js';
+import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, listarVagas } from '../servicos/rede.js';
 import { buscarCidades } from '../conteudo/cidades.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
@@ -1096,6 +1096,24 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta({ itens: await comContexto(banco, { usuarioId }, (tx) => listarConvites(tx, usuarioId)) }));
+
+  servidor.registerTool('rede_vagas_ver', {
+    title: 'Ver vagas para músico por perto, ou as minhas',
+    description: 'Vagas abertas na rede ("preciso de um baterista domingo") numa cidade e em volta, com data, instrumento e cachê ou voluntário, sem o endereço. Sem a cidade, mostra as que a conta abriu, com quantas pessoas se ofereceram. Só leitura: para abrir ou se oferecer, use o app.',
+    inputSchema: {
+      cidade: z.string().trim().min(2).max(80).optional().describe('Cidade, com a sigla do estado se precisar: "Campinas SP"'),
+      raioKm: z.number().int().min(5).max(200).default(50),
+      instrumento: Instrumento.optional(),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ cidade, ...filtros }) => {
+    const achada = cidade ? buscarCidades(cidade)[0] : null;
+    if (cidade && !achada) return { isError: true, content: [{ type: 'text' as const, text: 'Não encontrei essa cidade.' }] };
+    const r = await comContexto(banco, { usuarioId }, async (tx) => (!achada ? listarVagas(tx, usuarioId, { minhas: true })
+      : await acessoARede(tx) === 'liberado' ? listarVagas(tx, usuarioId, { onde: { cidadeId: achada.id }, ...filtros }) : null));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'A rede é para maiores de 18. Confira a sua situação no app, em Rede de músicos.' }] };
+    return resposta({ cidade: achada ? nomeDaCidade(achada) : null, ...r });
+  });
 
   servidor.registerTool('denuncias_listar', {
     title: 'Ver as mensagens denunciadas (liderança)',

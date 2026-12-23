@@ -42,8 +42,8 @@ import { Cheguei, DefinirPresenca } from '@mgb/contratos';
 import { MeuPlano, PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlanoIgreja } from '@mgb/contratos';
 import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
 import {
-  AvaliacoesDaPessoa, type AvaliarNaRede, type BuscarMusicos, Cidade, ConviteAberto, ConviteRede, type CriarConviteRede, type DenunciarNaRede, ListaBloqueados, ListaCidades, ListaConvitesRede, ListaDenunciasRede,
-  ListaMusicosPerto, MensagemRede, MinhaRede, type Posicao, type ResponderConviteRede, type SalvarPerfilRede,
+  type AbrirVaga, AvaliacoesDaPessoa, type AvaliarNaRede, type BuscarMusicos, type BuscarVagas, Cidade, ConviteAberto, ConviteRede, type CriarConviteRede, type DenunciarNaRede, ListaBloqueados, ListaCidades, ListaConvitesRede, ListaDenunciasRede,
+  ListaMusicosPerto, ListaVagasRede, MensagemRede, type OferecerNaVaga, VagaCriada, VagaRedeAberta, MinhaRede, type Posicao, type ResponderConviteRede, type SalvarPerfilRede,
 } from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
 
@@ -712,6 +712,12 @@ export const api = {
   conviteDaRede: (token: string, id: string) => pedir(`/v1/rede/convites/${id}`, ConviteAberto, { token }),
   responderNaRede: (token: string, id: string, corpo: ResponderConviteRede) => pedir(`/v1/rede/convites/${id}/resposta`, ConviteRede, { metodo: 'POST', corpo, token }),
   escreverNoConvite: (token: string, id: string, texto: string) => pedir(`/v1/rede/convites/${id}/mensagens`, z.object({ mensagens: z.array(MensagemRede) }), { metodo: 'POST', corpo: { texto }, token }),
+  minhasVagas: (token: string) => pedir('/v1/rede/vagas', ListaVagasRede, { token }),
+  buscarVagas: (token: string, corpo: BuscarVagas) => pedir('/v1/rede/vagas/buscar', ListaVagasRede, { metodo: 'POST', corpo, token }),
+  abrirVaga: (token: string, corpo: AbrirVaga) => pedir('/v1/rede/vagas', VagaCriada, { metodo: 'POST', corpo, token }),
+  vagaDaRede: (token: string, id: string) => pedir(`/v1/rede/vagas/${id}`, VagaRedeAberta, { token }),
+  mudarVaga: (token: string, id: string, aberta: boolean) => pedir(`/v1/rede/vagas/${id}`, VagaRedeAberta, { metodo: 'PUT', corpo: { aberta }, token }),
+  oferecerNaVaga: (token: string, id: string, corpo: OferecerNaVaga) => pedir(`/v1/rede/vagas/${id}/ofertas`, ConviteRede, { metodo: 'POST', corpo, token }),
   avaliarNaRede: (token: string, id: string, corpo: AvaliarNaRede) => pedir(`/v1/rede/convites/${id}/avaliacao`, ConviteRede, { metodo: 'POST', corpo, token }),
   responderAvaliacaoNaRede: (token: string, id: string, texto: string) => pedir(`/v1/rede/convites/${id}/avaliacao/resposta`, ConviteRede, { metodo: 'POST', corpo: { texto }, token }),
   avaliacoesNaRede: (token: string, usuarioId: string) => pedir(`/v1/rede/pessoas/${usuarioId}/avaliacoes`, AvaliacoesDaPessoa, { token }),

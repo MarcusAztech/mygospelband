@@ -89,7 +89,7 @@ export function BuscarNaRede({ token, perfil, encontro, instrumentoPedido }: {
       {q.isLoading && <ActivityIndicator color={cores.primaria} />}
       {q.isError && <Aviso>{q.error.message}</Aviso>}
       {q.isSuccess && itens.length === 0 && (
-        <TicoDiz>Ninguém por aqui com esses filtros ainda. Aumenta a distância ou chama um músico amigo para entrar na rede.</TicoDiz>
+        <TicoDiz>Ninguém por aqui com esses filtros ainda. Aumenta a distância ou abre uma vaga, na aba Vagas, para quem chegar.</TicoDiz>
       )}
       {itens.length > 0 && (
         <Cartao titulo={`${itens.length}${q.hasNextPage ? ' ou mais' : ''} ${itens.length === 1 ? 'músico' : 'músicos'} por perto`}>
@@ -118,7 +118,7 @@ export function BuscarNaRede({ token, perfil, encontro, instrumentoPedido }: {
             <>
               <Botao titulo="Convidar para tocar" onPress={() => setConvidando(m.usuarioId)} />
               {(m.conviteId || m.video) && <Fila>
-                {m.conviteId && <Acao titulo="Ver o convite que mandei" aoTocar={() => router.push(`/rede/convite/${m.conviteId!}`)} />}
+                {m.conviteId && <Acao titulo="Ver o convite" aoTocar={() => router.push(`/rede/convite/${m.conviteId!}`)} />}
                 {m.video && <Acao titulo="▶ Ver tocando" rotulo={`Ver ${m.nome} tocando`} aoTocar={() => void Linking.openURL(m.video!)} />}
               </Fila>}
               <BloquearOuDenunciar token={token} usuarioId={m.usuarioId} nome={m.nome} />

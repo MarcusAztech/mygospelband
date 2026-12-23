@@ -14,6 +14,8 @@ export const RAIOS_KM = [5, 10, 25, 50, 100, 200] as const;
 export const MAX_CACHE_CENTAVOS = 20_000_00;
 /** Convites sem resposta que uma pessoa pode ter ao mesmo tempo, para ninguém sair chamando todo mundo. */
 export const MAX_CONVITES_ABERTOS = 15;
+/** Vagas abertas ao mesmo tempo por pessoa. */
+export const MAX_VAGAS_ABERTAS = 5;
 /** Mensagens seguidas antes de a outra pessoa responder. */
 export const MAX_MENSAGENS_SEM_RESPOSTA = 3;
 /** A conversa do convite fecha tantos dias depois da data de tocar. */
@@ -175,6 +177,8 @@ export const ConviteRede = z.object({
     reputacao: ReputacaoRede.nullable(),
   }),
   igreja: z.string().nullable(),
+  /** A pessoa se ofereceu para esta vaga; quem recebeu o convite é quem se ofereceu. */
+  vagaId: z.uuid().nullable(),
   /** Encontro da igreja que originou o convite. Só para quem convidou. */
   culto: z.object({ id: z.uuid(), igrejaId: z.uuid() }).nullable(),
   instrumento: InstrumentoRede,
@@ -231,8 +235,67 @@ export const MensagemRede = z.object({ id: z.uuid(), minha: z.boolean(), texto: 
 export type MensagemRede = z.infer<typeof MensagemRede>;
 export const MandarMensagemRede = z.object({ texto: z.string().trim().min(1).max(1000) });
 export type MandarMensagemRede = z.infer<typeof MandarMensagemRede>;
-export const ConviteAberto = z.object({ convite: ConviteRede, mensagens: z.array(MensagemRede) });
+/** Quem se ofereceu ou foi convidado, para quem chama decidir. */
+export const PerfilDoConvite = MusicoPerto.pick({ sobre: true, instrumentos: true, cidade: true, veiculo: true, instrumentoProprio: true, video: true });
+export type PerfilDoConvite = z.infer<typeof PerfilDoConvite>;
+export const ConviteAberto = z.object({ convite: ConviteRede, mensagens: z.array(MensagemRede), perfil: PerfilDoConvite.nullable() });
 export type ConviteAberto = z.infer<typeof ConviteAberto>;
+
+/** Vaga aberta. O endereço só aparece para quem abriu; quem se oferece vê no convite. */
+export const VagaRede = z.object({
+  id: z.uuid(),
+  minha: z.boolean(),
+  autor: z.object({ usuarioId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), reputacao: ReputacaoRede.nullable() }),
+  igreja: z.string().nullable(),
+  instrumento: InstrumentoRede,
+  quando: z.string(),
+  cidade: Cidade,
+  /** Só na busca. */
+  ateKm: z.number().int().nullable(),
+  local: z.string().nullable(),
+  detalhes: z.string(),
+  valorCentavos: z.number().int().nullable(),
+  pedeVeiculo: z.boolean(),
+  pedeInstrumento: z.boolean(),
+  situacao: z.enum(['aberta', 'fechada', 'vencida']),
+  /** Quantas pessoas se ofereceram e não desistiram. Só para quem abriu. */
+  ofertas: z.number().int(),
+  /** O convite que nasceu quando eu me ofereci. */
+  conviteId: z.uuid().nullable(),
+});
+export type VagaRede = z.infer<typeof VagaRede>;
+export const ListaVagasRede = z.object({ itens: z.array(VagaRede), temMais: z.boolean() });
+export type ListaVagasRede = z.infer<typeof ListaVagasRede>;
+export const VagaRedeAberta = z.object({ vaga: VagaRede, ofertas: z.array(ConviteRede) });
+export type VagaRedeAberta = z.infer<typeof VagaRedeAberta>;
+
+export const BuscarVagas = z.object({
+  onde: z.union([z.object({ cidadeId: z.number().int() }), z.object({ posicao: Posicao })]),
+  raioKm: z.number().int().min(1).max(200).default(50),
+  instrumento: InstrumentoRede.optional(),
+  aceita: z.enum(['voluntario', 'cache']).optional(),
+  pular: z.number().int().min(0).max(500).default(0),
+});
+export type BuscarVagas = z.input<typeof BuscarVagas>;
+
+export const AbrirVaga = z.object({
+  culto: z.object({ igrejaId: z.uuid(), cultoId: z.uuid() }).optional(),
+  instrumento: InstrumentoRede,
+  cidadeId: z.number().int(),
+  quando: z.iso.datetime({ offset: true }).optional(),
+  local: z.string().trim().max(160).default(''),
+  detalhes: z.string().trim().max(500).default(''),
+  valorCentavos: Centavos.nullable(),
+  pedeVeiculo: z.boolean().default(false),
+  pedeInstrumento: z.boolean().default(false),
+}).refine((c) => c.culto || (c.quando && c.local.length >= 3), { message: 'Diga quando e onde.', path: ['quando'] });
+export type AbrirVaga = z.input<typeof AbrirVaga>;
+/** `avisados`: quantas pessoas por perto a vaga alcança na hora. */
+export const VagaCriada = z.object({ vaga: VagaRede, avisados: z.number().int() });
+export type VagaCriada = z.infer<typeof VagaCriada>;
+export const OferecerNaVaga = z.object({ valorCentavos: Centavos.nullable(), texto: z.string().trim().max(1000).default('') });
+export type OferecerNaVaga = z.input<typeof OferecerNaVaga>;
+export const MudarVaga = z.object({ aberta: z.boolean() });
 
 export const MudarBloqueio = z.object({ usuarioId: z.uuid(), bloqueado: z.boolean() });
 export type MudarBloqueio = z.infer<typeof MudarBloqueio>;
@@ -248,6 +311,8 @@ export const DenunciarNaRede = z.object({
   usuarioId: z.uuid(),
   /** Com o convite, as últimas mensagens dele vão junto para quem mantém o app. */
   conviteId: z.uuid().optional(),
+  /** Denúncia de uma vaga aberta: o texto dela vai junto. */
+  vagaId: z.uuid().optional(),
   motivo: MotivoDenuncia,
   texto: z.string().trim().max(500).default(''),
 });

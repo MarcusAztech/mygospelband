@@ -1,4 +1,4 @@
-import { type AceitaTocar, type ConviteRede, fraseDoValor, type MusicoPerto, reais, type ReputacaoRede } from '@mgb/contratos';
+import { type AceitaTocar, type ConviteRede, fraseDoValor, type MusicoPerto, reais, type ReputacaoRede, type VagaRede } from '@mgb/contratos';
 
 /** Frases e contas da rede de músicos. Sem React, para testar. */
 
@@ -21,10 +21,29 @@ export function situacaoDoConvite(c: Pick<ConviteRede, 'situacao' | 'minhaVez'> 
   } as const)[c.situacao];
 }
 
+/** Numa vaga, quem começou foi quem se ofereceu. */
+export function quemChamou(c: Pick<ConviteRede, 'sentido' | 'vagaId'> & { outro: { nome: string } }): string {
+  if (c.vagaId) return c.sentido === 'enviado' ? `${c.outro.nome} se ofereceu` : `Você se ofereceu para ${c.outro.nome}`;
+  return c.sentido === 'recebido' ? `${c.outro.nome} chamou você` : `Você chamou ${c.outro.nome}`;
+}
+
+export function situacaoDaVaga(v: Pick<VagaRede, 'situacao' | 'minha' | 'ofertas' | 'conviteId'>): Situacao | null {
+  if (v.situacao !== 'aberta') return { rotulo: v.situacao === 'fechada' ? 'Fechada' : 'A data passou', tom: 'neutro' };
+  if (v.conviteId) return { rotulo: 'Você se ofereceu', tom: 'marca' };
+  if (!v.minha) return null;
+  return v.ofertas === 0 ? { rotulo: 'Esperando alguém se oferecer', tom: 'neutro' } : { rotulo: v.ofertas === 1 ? '1 pessoa se ofereceu' : `${v.ofertas} pessoas se ofereceram`, tom: 'ambar' };
+}
+
+export const fraseDosAvisados = (n: number) => (n === 0
+  ? 'Vaga aberta! Ainda não tem ninguém por perto com esse perfil, mas ela fica na busca para quem chegar.'
+  : `Vaga aberta! ${n === 1 ? 'Tem 1 músico' : `Tem ${n} músicos`} por perto com esse perfil. Quem liga os avisos fica sabendo agora.`);
+
 /** O que falta para o convite andar, do ponto de vista de quem lê. */
-export function fraseDaVez(c: Pick<ConviteRede, 'situacao' | 'minhaVez' | 'sentido' | 'valorCentavos'>, nome: string): string | null {
+export function fraseDaVez(c: Pick<ConviteRede, 'situacao' | 'minhaVez' | 'sentido' | 'valorCentavos'> & { vagaId?: string | null }, nome: string): string | null {
   if (c.situacao !== 'aberto') return null;
   if (!c.minhaVez) return `Esperando ${nome} responder.`;
+  if (c.sentido === 'enviado' && c.valorCentavos === null) return `${nome} quer tocar como voluntário.`;
+  if (c.sentido === 'enviado' && c.vagaId) return `${nome} quer tocar por ${reais(c.valorCentavos!)}.`;
   return c.sentido === 'recebido'
     ? c.valorCentavos === null ? `${nome} convida você para tocar como voluntário.` : `${nome} oferece ${reais(c.valorCentavos)}.`
     : `${nome} pede ${fraseDoValor(c.valorCentavos).toLowerCase().replace('r$', 'R$')}.`;

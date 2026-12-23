@@ -1,4 +1,4 @@
-import { type ConviteAberto, type ConviteRede, fraseDoValor, lerReais, MAX_CACHE_CENTAVOS, reais, type ResponderConviteRede } from '@mgb/contratos';
+import { type ConviteAberto, type ConviteRede, fraseDoValor, lerReais, MAX_CACHE_CENTAVOS, nomeDaCidade, type PerfilDoConvite, reais, type ResponderConviteRede } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -12,7 +12,7 @@ import { FUNCAO_DO_INSTRUMENTO } from '@/lib/ministerio/cores';
 import { linkWhatsapp } from '@/lib/ministerio/escala';
 import { Acao, Aviso, Fila, Rotulo } from '@/lib/musicas/campos-musica';
 import { ComoFoi } from '@/lib/rede/avaliacao';
-import { fraseDaReputacao, fraseDaVez, situacaoDoConvite } from '@/lib/rede/dados';
+import { fraseDaReputacao, fraseDaVez, recursos, situacaoDoConvite } from '@/lib/rede/dados';
 import { BloquearOuDenunciar } from '@/lib/rede/seguranca';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -36,12 +36,25 @@ export default function TelaConvite() {
       {q.data && (
         <>
           <Combinado c={q.data.convite} token={token!} />
+          {q.data.perfil && <QuemE p={q.data.perfil} />}
           <ComoFoi c={q.data.convite} token={token!} />
           <Conversa aberto={q.data} token={token!} />
           <BloquearOuDenunciar token={token!} usuarioId={q.data.convite.outro.usuarioId} nome={q.data.convite.outro.nome} conviteId={id} />
         </>
       )}
     </Tela>
+  );
+}
+
+/** Para quem chamou decidir: o que a pessoa conta de si no perfil. */
+function QuemE({ p }: { p: PerfilDoConvite }) {
+  return (
+    <Cartao titulo="Quem é">
+      <Texto>{`${p.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(', ')} · ${nomeDaCidade(p.cidade)}`}</Texto>
+      {recursos(p) && <Texto suave>{recursos(p)!}</Texto>}
+      {!!p.sobre && <Texto>{p.sobre}</Texto>}
+      {p.video && <Fila><Acao titulo="▶ Ver tocando" aoTocar={() => void Linking.openURL(p.video!)} /></Fila>}
+    </Cartao>
   );
 }
 
@@ -67,7 +80,7 @@ function Combinado({ c, token }: { c: ConviteRede; token: string }) {
         <Avatar nome={c.outro.nome} pixel={c.outro.avatar} tamanho={52} />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto forte>{c.outro.nome}</Texto>
-          {c.igreja && <Texto suave>{c.sentido === 'enviado' ? `Convite da ${c.igreja}` : c.igreja}</Texto>}
+          {c.igreja && <Texto suave>{c.sentido === 'enviado' ? `${c.vagaId ? 'Vaga' : 'Convite'} da ${c.igreja}` : c.igreja}</Texto>}
           {c.outro.reputacao && <Texto forte>{fraseDaReputacao(c.outro.reputacao)}</Texto>}
           <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>
         </View>
@@ -92,7 +105,7 @@ function Combinado({ c, token }: { c: ConviteRede; token: string }) {
             onPress={() => responder.mutate({ acao: 'aceitar', valorCentavos: c.valorCentavos })} carregando={responder.isPending} />
           <Fila>
             <Acao titulo="Propor outro valor" aoTocar={() => setPropondo(true)} />
-            <Acao titulo="Não posso" aoTocar={() => setSaindo('recusar')} />
+            <Acao titulo={c.sentido === 'enviado' ? 'Recusar' : 'Não posso'} aoTocar={() => setSaindo('recusar')} />
           </Fila>
         </>
       )}
@@ -107,9 +120,9 @@ function Combinado({ c, token }: { c: ConviteRede; token: string }) {
       )}
       {saindo && (
         <>
-          <Rotulo>{saindo === 'recusar' ? 'Quer dizer por quê? (opcional)' : 'Por que vai cancelar? (opcional)'}</Rotulo>
+          <Rotulo>{saindo === 'recusar' ? 'Quer dizer o motivo? (opcional)' : 'Por que vai cancelar? (opcional)'}</Rotulo>
           <Campo value={motivo} onChangeText={setMotivo} maxLength={200} accessibilityLabel="Motivo" placeholder="Já tenho compromisso nesse dia" />
-          <Botao variante="ambar" titulo={saindo === 'recusar' ? 'Recusar convite' : 'Cancelar convite'}
+          <Botao variante="ambar" titulo={saindo === 'recusar' ? (c.minhaVez ? 'Recusar' : 'Desistir do convite') : 'Cancelar convite'}
             onPress={() => responder.mutate({ acao: saindo, motivo: motivo.trim() || undefined })} carregando={responder.isPending} />
           <Fila><Acao titulo="Voltar" aoTocar={() => setSaindo(null)} /></Fila>
         </>
@@ -120,6 +133,7 @@ function Combinado({ c, token }: { c: ConviteRede; token: string }) {
           {c.repertorioUrl && <Acao titulo="Ver as músicas" aoTocar={() => void Linking.openURL(c.repertorioUrl!)} />}
         </Fila>
       )}
+      {c.situacao === 'aberto' && c.sentido === 'recebido' && !c.minhaVez && !saindo && <Fila><Acao titulo="Desistir" rotulo="Desistir do convite" aoTocar={() => setSaindo('recusar')} /></Fila>}
       {podeCancelar && !saindo && <Fila><Acao alerta titulo="Cancelar" rotulo="Cancelar o convite" aoTocar={() => setSaindo('cancelar')} /></Fila>}
     </Cartao>
   );

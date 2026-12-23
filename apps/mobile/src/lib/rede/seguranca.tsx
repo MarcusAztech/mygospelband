@@ -12,7 +12,7 @@ import { espaco } from '../tema';
 const MOTIVOS = Object.entries(NOMES_MOTIVO_DENUNCIA).map(([valor, rotulo]) => ({ valor: valor as MotivoDenuncia, rotulo }));
 
 /** Bloquear ou denunciar uma pessoa da rede, na busca e no convite. */
-export function BloquearOuDenunciar({ token, usuarioId, nome, conviteId }: { token: string; usuarioId: string; nome: string; conviteId?: string }) {
+export function BloquearOuDenunciar({ token, usuarioId, nome, conviteId, vagaId }: { token: string; usuarioId: string; nome: string; conviteId?: string; vagaId?: string }) {
   const cliente = useQueryClient();
   const [aberto, setAberto] = useState<'bloquear' | 'denunciar' | null>(null);
   const [motivo, setMotivo] = useState<MotivoDenuncia | null>(null);
@@ -21,7 +21,7 @@ export function BloquearOuDenunciar({ token, usuarioId, nome, conviteId }: { tok
     mutationFn: () => api.bloquearNaRede(token, usuarioId, true),
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['rede'] }),
   });
-  const denunciar = useMutation({ mutationFn: () => api.denunciarNaRede(token, { usuarioId, conviteId, motivo: motivo!, texto: texto.trim() }) });
+  const denunciar = useMutation({ mutationFn: () => api.denunciarNaRede(token, { usuarioId, conviteId, vagaId, motivo: motivo!, texto: texto.trim() }) });
 
   if (bloquear.isSuccess) return <Texto suave>{`${nome} não encontra mais você na rede. Dá para voltar atrás em Meu perfil.`}</Texto>;
   if (aberto === 'bloquear') {
@@ -49,6 +49,7 @@ export function BloquearOuDenunciar({ token, usuarioId, nome, conviteId }: { tok
         <Pilulas opcoes={MOTIVOS} valor={motivo} aoEscolher={setMotivo} />
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={500} accessibilityLabel="Conte mais sobre a denúncia" placeholder="Conte mais (opcional)" />
         {conviteId && <Texto suave>As últimas mensagens deste convite vão junto.</Texto>}
+        {vagaId && <Texto suave>O texto da vaga vai junto.</Texto>}
         {denunciar.isError && <Aviso>{denunciar.error.message}</Aviso>}
         <Botao variante="ambar" titulo="Enviar denúncia" onPress={() => denunciar.mutate()} carregando={denunciar.isPending} desabilitado={!motivo} />
         <Fila><Acao titulo="Cancelar" aoTocar={() => setAberto(null)} /></Fila>
