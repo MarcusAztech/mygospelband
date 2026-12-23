@@ -21,3 +21,10 @@ describe('números nas abas', () => {
     expect(pendenciasDasAbas({})).toEqual({});
   });
 });
+
+describe('pendenciasDasAbas com compras', () => {
+  it('soma pedidos de compra esperando na aba Recursos', () => {
+    expect(pendenciasDasAbas({ equipamentosComProblema: 1, comprasEsperando: 2 })).toEqual({ recursos: 3 });
+    expect(pendenciasDasAbas({ comprasEsperando: 0 })).toEqual({});
+  });
+});

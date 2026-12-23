@@ -70,6 +70,7 @@ import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { acessoAoMinisterio, listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
 import { relatorioDoMes } from '../servicos/relatorio-mes.js';
+import { comprasEsperando, listarCompras } from '../servicos/compras-ministerio.js';
 import { listarPassos, meusPassosPendentes, passosDaSemana, passosDasPessoas } from '../servicos/passos-ministerio.js';
 import { atencaoDosMinisterios, equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
 import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, listarVagas } from '../servicos/rede.js';
@@ -782,7 +783,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('semana_resumo_ver', {
     title: 'Ver o resumo da semana da escala',
-    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa e quem faz aniversário nesta semana, e o que sai da lixeira de vez, mais os recados do mural que pouca gente abriu, os agendados da semana e as enquetes da conversa com pouca gente votando, e as sugestões não lidas da caixinha de cada ministério, e as metas dos ministérios com prazo nesta semana (ou vencido) e as cumpridas nos últimos 7 dias, e os equipamentos com defeito ou em conserto, e quem ainda não fez os primeiros passos nos ministérios que a pessoa lidera. Só liderança. Só leitura.',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa e quem faz aniversário nesta semana, e o que sai da lixeira de vez, mais os recados do mural que pouca gente abriu, os agendados da semana e as enquetes da conversa com pouca gente votando, e as sugestões não lidas da caixinha de cada ministério, e as metas dos ministérios com prazo nesta semana (ou vencido) e as cumpridas nos últimos 7 dias, e os equipamentos com defeito ou em conserto, e quem ainda não fez os primeiros passos, e os pedidos de compra esperando decisão, nos ministérios que a pessoa lidera. Só liderança. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -792,7 +793,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
     }
     const agora = new Date();
-    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados, agendados, enquetes, sugestoes, metas, equipamentos, passos } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados, agendados, enquetes, sugestoes, metas, equipamentos, passos, compras } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
       const ministerios = await listarMinisterios(tx);
       const cuidado = [];
       for (const m of ministerios) for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, ...p });
@@ -808,6 +809,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
         metas: await metasDaSemana(tx, agora),
         equipamentos: await equipamentosComProblema(tx, agora),
         passos: await passosDaSemana(tx),
+        compras: await comprasEsperando(tx),
         ...(await listarRecados(tx, 30, { euId: usuarioId, lideranca: true }).then((rs) => ({ recados: recadosPoucoLidos(rs, agora), agendados: recadosAgendados(rs, agora) }))),
       };
     });
@@ -827,6 +829,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       metasDaSemana: metas,
       equipamentosComProblema: equipamentos,
       primeirosPassos: passos,
+      comprasEsperando: compras,
     });
   });
 
@@ -1388,6 +1391,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!papel) return semIgreja;
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => passosDasPessoas(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não o lidera.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('compras_ministerio_ver', {
+    title: 'Ver a lista de compras do ministério',
+    description: 'Lista de compras de um ministério de que a pessoa faz parte (ou lidera): pedidos esperando e aprovados primeiro, depois comprados e recusados dos últimos 90 dias, com quem pediu, valor estimado, a soma aprovada e a comprada no mês. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarCompras(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
     return resposta(r);
   });
 

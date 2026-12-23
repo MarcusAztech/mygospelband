@@ -168,7 +168,7 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
           )}
           {lideranca && (
             <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => setModo('revisao')} style={estilos.acao}>
-              <Text style={estilos.link}>{e.revisarCadaMeses ? 'Revisão' : 'Revisar de tempos em tempos'}</Text>
+              <Text style={estilos.link}>Revisão</Text>
             </Pressable>
           )}
           {lideranca && (

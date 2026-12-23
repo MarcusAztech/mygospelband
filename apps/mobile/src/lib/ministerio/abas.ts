@@ -20,8 +20,9 @@ export function abaInicial(pedida: string | undefined, lideranca: boolean): AbaM
 
 /** O que pede atenção em cada aba, para mostrar um número no botão. */
 export function pendenciasDasAbas(d: {
-  sugestoesNaoLidas?: number; pedidosSemOracao?: number; enquetesSemVoto?: number; equipamentosComProblema?: number;
+  sugestoesNaoLidas?: number; pedidosSemOracao?: number; enquetesSemVoto?: number; equipamentosComProblema?: number; comprasEsperando?: number;
 }): Partial<Record<AbaMinisterio, number>> {
   const juntos = (d.sugestoesNaoLidas ?? 0) + (d.pedidosSemOracao ?? 0) + (d.enquetesSemVoto ?? 0);
-  return { ...(juntos ? { juntos } : {}), ...(d.equipamentosComProblema ? { recursos: d.equipamentosComProblema } : {}) };
+  const recursos = (d.equipamentosComProblema ?? 0) + (d.comprasEsperando ?? 0);
+  return { ...(juntos ? { juntos } : {}), ...(recursos ? { recursos } : {}) };
 }
