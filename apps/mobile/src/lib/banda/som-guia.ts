@@ -1,7 +1,7 @@
 import { avisoDaVoz, msDoPulsoDe, pulsosEntre, type Andamento } from '@mgb/contratos';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { audio, clique } from '../ensino/som';
-import type { Relogio } from './relogio';
+import type { Relogio } from '@mgb/contratos';
 import { emPerformance } from './usar-banda';
 import { calar, falar, liberarVoz } from './voz-aparelho';
 

@@ -1,7 +1,6 @@
-import { ondeEsta, type Andamento, type EstadoBanda, type Lugar } from '@mgb/contratos';
+import { medir, ondeEsta, Relogio, type Andamento, type EstadoBanda, type Lugar } from '@mgb/contratos';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ErroApi } from '../api';
-import { medir, Relogio } from './relogio';
 
 /** Relógio que nunca volta: o do aparelho pode ser acertado no meio da música. */
 const BASE = Date.now() - performance.now();

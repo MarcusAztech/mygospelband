@@ -3,6 +3,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { rotuloDaParte } from '@/lib/banda/painel';
+import { useTelaoDaBanda } from '@/lib/banda/usar-telao-da-banda';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
@@ -12,6 +14,7 @@ import { blocosDoCulto, telaDoAviso, fundosDoTelao, telasDoCulto, vestir, type C
 import { useComandoRemoto } from '@/lib/musicas/telao-remoto';
 import { gravarVisual, lerVisual } from '@/lib/musicas/visual-telao';
 import { useIgreja } from '@/lib/igreja-atual';
+import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 import { pressionado } from '@/lib/acessivel';
@@ -45,9 +48,12 @@ export default function Telao() {
 
   const imagem = useImagemTelao(token, igrejaId, noAr);
 
-  const irPara = (i: number) => { setPosicao(Math.max(0, Math.min(telas.length - 1, i))); setAvulso(null); setApagado(false); };
+  // Um aviso no ar ou a tela apagada ficam como estão: a letra anda por baixo.
+  const banda = useTelaoDaBanda({ token, igrejaId, cultoId: id }, telas, setPosicao);
+  const irPara = (i: number) => { banda.pegar(); andar(i); };
+  const andar = (i: number) => { setPosicao(Math.max(0, Math.min(telas.length - 1, i))); setAvulso(null); setApagado(false); };
   // Com um aviso no ar, passar volta para o ponto do culto em que estava.
-  const passar = (passo: number) => irPara(avulso ? n : n + passo);
+  const passar = (passo: number) => (avulso ? andar(n) : irPara(n + passo));
   const comando = (c: Comando) => {
     if (c === 'proxima') passar(1);
     else if (c === 'anterior') passar(-1);
@@ -89,6 +95,12 @@ export default function Telao() {
               <Acao titulo={remoto ? 'Parar de transmitir' : 'Transmitir para a banda e o projetor'} aoTocar={() => setRemoto((r) => !r)} />
               <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
             </Fila>
+            <Pilulas valor={banda.segue ? 'segue' : null} aoEscolher={() => banda.ligar(!banda.segue)} opcoes={[{ valor: 'segue', rotulo: `${banda.segue ? '✓ ' : ''}A letra segue a faixa guia` }]} />
+            {banda.segue && (banda.tocando
+              ? banda.seguindo
+                ? <Texto suave>{`Seguindo a banda em ${banda.tocando.titulo}${banda.lugar && banda.lugar.fase !== 'fim' ? `, ${rotuloDaParte(banda.tocando.partes[banda.lugar.parte]!)}` : ''}. Se você passar uma tela, a mão vale até a próxima música.`}</Texto>
+                : <Fila><Acao titulo="Voltar a seguir a banda" aoTocar={banda.voltar} /></Fila>
+              : <Texto suave>Quando alguém começar a música em "Para a banda toda", a letra passa sozinha. Funciona com as partes escritas na letra e os compassos no mapa.</Texto>)}
             {remoto && (semProjetor ? <Aviso>Sem internet. Quem acompanha segue na última tela e eu continuo tentando.</Aviso>
               : <Texto suave>A banda abre o ensaio deste culto e toca em "Acompanhar no culto". No computador do projetor, entre no app, abra este mesmo telão e toque em "Abrir a janela do projetor". Ele segue o que você passar aqui.</Texto>)}
             {Platform.OS === 'web' && <Texto suave>Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.</Texto>}
