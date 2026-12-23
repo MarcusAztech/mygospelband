@@ -206,17 +206,35 @@ export function transporAcorde(acorde: string, semitons: number, tomDeChegada: s
   return `${abre}${mover(raiz!)}${resto}${baixo ? `/${mover(baixo)}` : ''}${fecha}`;
 }
 
+const TOM = /^([A-G][#b]?)(m?)$/;
+
+/** Semitons para ir de um tom ao outro. Nulo quando falta um, ou se um é maior e o outro menor. */
+export function semitonsEntre(de: string | null, para: string | null): number | null {
+  const [a, b] = [TOM.exec(de ?? ''), TOM.exec(para ?? '')];
+  if (!a || !b || a[2] !== b[2]) return null;
+  const altura = (nota: string) => SUSTENIDOS.indexOf(nota.endsWith('b') ? SUSTENIDOS[BEMOIS.indexOf(nota)]! : nota);
+  const [x, y] = [altura(a[1]!), altura(b[1]!)];
+  return x < 0 || y < 0 ? null : (y - x + 12) % 12;
+}
+
+/** O tom de chegada, com o nome que se usa: Bb e não A#, F# e não Gb. */
+export function subirTom(tom: string | null, semitons: number): string | null {
+  if (!tom || !TOM.test(tom)) return null;
+  const comBemol = transporAcorde(tom, semitons, 'F');
+  return TONS_COM_BEMOL.has(comBemol) && comBemol !== 'Db' && comBemol !== 'Gb' ? comBemol : transporAcorde(tom, semitons, null);
+}
+
 /** Move os acordes de um trecho da cifra, nos dois jeitos de escrever. O acorde continua em cima da mesma sílaba. */
-export function transporTexto(texto: string, semitons: number): string {
+export function transporTexto(texto: string, semitons: number, tomDeChegada: string | null = null): string {
   // Sem mudança, o texto fica igual ao que a pessoa escreveu, inclusive Bb no lugar de A#.
   if (!semitons) return texto;
   return texto.split('\n').map((linha) => {
-    if (!ehLinhaDeAcordes(linha)) return linha.replace(/\[([^\]]+)\]/g, (tudo, dentro: string) => (ehAcorde(dentro.trim()) ? `[${transporAcorde(dentro.trim(), semitons, null)}]` : tudo));
+    if (!ehLinhaDeAcordes(linha)) return linha.replace(/\[([^\]]+)\]/g, (tudo, dentro: string) => (ehAcorde(dentro.trim()) ? `[${transporAcorde(dentro.trim(), semitons, tomDeChegada)}]` : tudo));
     let nova = '';
     for (const m of linha.matchAll(/\S+/g)) {
       const falta = m.index - nova.length;
       // O acorde de antes cresceu e chegou neste: um espaço basta.
-      nova += ' '.repeat(Math.max(nova ? 1 : 0, falta)) + transporAcorde(m[0], semitons, null);
+      nova += ' '.repeat(Math.max(nova ? 1 : 0, falta)) + transporAcorde(m[0], semitons, tomDeChegada);
     }
     return nova;
   }).join('\n');

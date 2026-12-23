@@ -34,7 +34,7 @@ export async function letrasAnteriores(tx: Transacao, musicaId: string, versaoId
 export async function letrasDoCulto(tx: Transacao, cultoId: string): Promise<Letra[] | null> {
   const [culto] = await tx.select({ id: cultos.id }).from(cultos).where(eq(cultos.id, cultoId));
   if (!culto) return null;
-  const linhas = await tx.select({ letra: colunas, arranjo: repertorioItens.arranjo, mapa: musicaVersoes.mapa }).from(repertorioItens)
+  const linhas = await tx.select({ letra: colunas, arranjo: repertorioItens.arranjo, tomDoCulto: repertorioItens.tom, mapa: musicaVersoes.mapa }).from(repertorioItens)
     .innerJoin(repertorios, eq(repertorios.id, repertorioItens.repertorioId))
     .innerJoin(versaoLetras, eq(versaoLetras.versaoId, repertorioItens.versaoId))
     .innerJoin(musicaVersoes, eq(musicaVersoes.id, versaoLetras.versaoId))
@@ -42,13 +42,15 @@ export async function letrasDoCulto(tx: Transacao, cultoId: string): Promise<Let
   // A mesma versão pode aparecer duas vezes no culto; a letra vai uma vez só.
   const porVersao = Map.groupBy(linhas, (l) => l.letra.versaoId);
   return [...porVersao.values()].map((iguais) => {
-    const { letra, arranjo, mapa } = iguais[0]!;
+    const { letra, arranjo, tomDoCulto, mapa } = iguais[0]!;
     const pronta = paraLetra(letra);
     // Com dois arranjos da mesma versão não dá para seguir os dois: fica como foi escrita.
     const umSo = iguais.every((l) => JSON.stringify(l.arranjo) === JSON.stringify(arranjo));
     if (!pronta.conteudo || !arranjo?.length || !umSo) return pronta;
-    const { conteudo, fora } = letraNoArranjo(pronta.conteudo, mapa, arranjo);
-    return { ...pronta, conteudo, ...(fora.length ? { foraDoArranjo: fora } : {}) };
+    // Em dois tons no mesmo culto, a letra fica no tom em que foi escrita e cada tela leva para o seu.
+    const culto = iguais.every((l) => l.tomDoCulto === tomDoCulto) ? tomDoCulto : null;
+    const { conteudo, fora, tom } = letraNoArranjo(pronta.conteudo, mapa, arranjo, { letra: pronta.tom, culto });
+    return { ...pronta, conteudo, tom, ...(fora.length ? { foraDoArranjo: fora } : {}) };
   });
 }
 
