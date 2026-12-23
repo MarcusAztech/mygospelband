@@ -69,6 +69,14 @@ describe.skipIf(!temBanco)('equipamentos do ministério', () => {
     expect((await pedir(lider, 'PATCH', `${url}/${mic.json().id}`, { estado: 'emprestado', nota: 'Com o Jovens até domingo' })).json().estado).toBe('emprestado');
     expect((await pedir(lider, 'PATCH', `${url}/${cabo.id}`, { estado: 'ok' })).json()).toMatchObject({ estado: 'ok', nota: null });
     expect((await pedir(lider, 'GET', url)).json().comProblema).toBe(0);
+    // Planilha: quem é do ministério baixa; quem é de fora não.
+    const csv = await pedir(ana, 'GET', `${url}/planilha`);
+    expect(csv.statusCode).toBe(200);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    expect(csv.headers['content-disposition']).toContain('equipamentos-louvor.csv');
+    expect(csv.body).toContain('Equipamento;Quantidade;Estado;Nota;Quem mexeu por último;Quando');
+    expect(csv.body).toContain('Microfone sem fio;4;Emprestado;Com o Jovens até domingo;');
+    expect((await pedir(caio, 'GET', `${url}/planilha`)).statusCode).toBe(404);
     expect((await pedir(ana, 'DELETE', `${url}/${cabo.id}`)).statusCode).toBe(404);
     expect((await pedir(lider, 'DELETE', `${url}/${cabo.id}`)).statusCode).toBe(204);
   });

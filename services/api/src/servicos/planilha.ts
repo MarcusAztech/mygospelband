@@ -1,3 +1,4 @@
+import type { Equipamento } from '@mgb/contratos';
 import { nomeDoMes, type Culto, type ItemHistorico, type Membro, type RelatorioEscala } from '@mgb/contratos';
 
 const FUSO = 'America/Sao_Paulo';
@@ -100,6 +101,18 @@ export function csvDasPessoas(pessoas: (Membro & { aniversario?: string | null }
   const corpo = pessoas.map((p) => [
     p.nome, PAPEL[p.papel] ?? p.papel, (p.ministerios ?? []).join(', '), p.instrumentos.map((i) => INSTRUMENTO[i] ?? i).join(', '),
     p.aniversario ? p.aniversario.split('-').reverse().join('/') : '', p.maxPorMes == null ? '' : String(p.maxPorMes), p.minPorMes == null ? '' : String(p.minPorMes),
+  ].map(celula).join(';'));
+  return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
+}
+
+const ESTADO_EQUIPAMENTO: Record<string, string> = { ok: 'Ok', defeito: 'Com defeito', conserto: 'Em conserto', emprestado: 'Emprestado' };
+
+/** Equipamentos do ministério em planilha (Excel abre direto): nome, quantidade, estado, nota, quem mexeu por último e quando. */
+export function csvDosEquipamentos(itens: Equipamento[]): string {
+  const cabecalho = ['Equipamento', 'Quantidade', 'Estado', 'Nota', 'Quem mexeu por último', 'Quando'];
+  const quando = (iso: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso));
+  const corpo = itens.map((e) => [
+    e.nome, String(e.quantidade), ESTADO_EQUIPAMENTO[e.estado] ?? e.estado, e.nota ?? '', e.alteradoPor ?? '', quando(e.alteradoEm),
   ].map(celula).join(';'));
   return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
 }

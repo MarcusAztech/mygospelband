@@ -1,8 +1,8 @@
 import type { Equipamento, EstadoEquipamento, MudarEquipamento } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { api } from '../api';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api, baixarTexto } from '../api';
 import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
@@ -38,6 +38,11 @@ export function EquipamentosDoMinisterio({ igrejaId, ministerioId, token }: { ig
           <Text style={estilos.link}>{mostrarTodos ? 'Mostrar menos' : `Ver todos (${itens.length})`}</Text>
         </Pressable>
       )}
+      {Platform.OS === 'web' && itens.length > 0 && (
+        <Pressable accessibilityRole="button" onPress={() => void baixarPlanilha(token, igrejaId, ministerioId)} style={estilos.acao}>
+          <Text style={estilos.link}>📥 Baixar a lista em planilha (Excel)</Text>
+        </Pressable>
+      )}
       {lideranca && !aberto && <Botao secundario titulo="Cadastrar equipamento" onPress={() => setAberto(true)} />}
       {lideranca && aberto && (
         <View style={{ gap: espaco.p }}>
@@ -54,6 +59,16 @@ export function EquipamentosDoMinisterio({ igrejaId, ministerioId, token }: { ig
       )}
     </Cartao>
   );
+}
+
+/** Só no navegador: baixa os equipamentos numa planilha que abre no Excel. */
+async function baixarPlanilha(token: string, igrejaId: string, ministerioId: string) {
+  const csv = await baixarTexto(token, `/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/planilha`);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'equipamentos.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
