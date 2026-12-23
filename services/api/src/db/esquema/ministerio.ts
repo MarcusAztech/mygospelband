@@ -1,4 +1,4 @@
-import { boolean, integer, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, membros, ministerios } from './igreja.js';
 import { usuarios } from './identidade.js';
@@ -112,3 +112,16 @@ export const resumosSemanais = pgTable('resumos_semanais', {
   semana: text().notNull(),
   ...carimbos,
 }, (t) => [unique('resumos_semanais_unico').on(t.igrejaId, t.usuarioId, t.semana)]);
+
+/**
+ * Encontros apagados nos últimos 30 dias, com o que precisa para voltar: o encontro, a escala, as tarefas e o roteiro.
+ * O repertório não entra: ele continua existindo (fica sem encontro) e é religado ao restaurar.
+ */
+export const lixeiraCultos = pgTable('lixeira_cultos', {
+  /** O mesmo id do encontro apagado: restaurar devolve tudo com os mesmos ids. */
+  id: uuid().primaryKey(),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  apagadoPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
+  apagadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  dados: jsonb().$type<Record<string, unknown>>().notNull(),
+}, (t) => [index('lixeira_cultos_igreja_id_idx').on(t.igrejaId)]);

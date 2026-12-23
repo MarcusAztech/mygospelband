@@ -55,6 +55,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'assumir_troca:escalas': return `assumiu ${texto(d.funcao) ?? 'a vaga'} no lugar de ${texto(d.de) ?? 'alguém'}`;
     case 'criar:cultos': return `criou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}${dataCurta(d.data)}`;
     case 'alterar:cultos': return d.data ? `mudou a data de ${nomeDoEncontro(d.tipo)}${dataCurta(d.data)}` : `alterou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}`;
+    case 'restaurar:cultos': return `trouxe de volta da lixeira ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'apagar:cultos': return `cancelou ${nomeDoEncontro(d.tipo)}${aspas(d.titulo)}${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'criar:igrejas': return `criou a igreja${aspas(d.nome)}`;
     case 'alterar:igrejas': return d.cor !== undefined ? 'mudou a cor da igreja' : 'alterou a igreja';
