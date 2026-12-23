@@ -57,11 +57,23 @@ export const ParteMapa = z.object({
   tocam: z.array(z.enum(QUEM_TOCA)).min(1).max(QUEM_TOCA.length).optional(),
   /** Segundo em que a parte começa no primeiro vídeo do YouTube da versão. */
   noVideo: z.number().int().min(0).max(7200).optional(),
+  /** Só no arranjo de um encontro: quantos semitons o tom sobe (ou desce) no começo desta parte, e dali em diante. */
+  mudaTom: z.number().int().min(-6).max(6).optional(),
 });
 export type ParteMapa = z.infer<typeof ParteMapa>;
 
-/** "Verso · Refrão 3x · Ponte". */
-export const mapaEscrito = (mapa: Pick<ParteMapa, 'parte' | 'vezes'>[]) => mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`).join(' · ');
+/** "sobe meio tom", "desce 1 tom e meio". Vazio quando o tom não muda. */
+export function textoMudaTom(semitons: number | undefined): string {
+  if (!semitons) return '';
+  const n = Math.abs(semitons);
+  const inteiros = Math.floor(n / 2);
+  const quanto = n === 1 ? 'meio tom' : `${inteiros} ${inteiros === 1 ? 'tom' : 'tons'}${n % 2 ? ' e meio' : ''}`;
+  return `${semitons > 0 ? 'sobe' : 'desce'} ${quanto}`;
+}
+
+/** "Verso · Refrão 3x (sobe 1 tom) · Ponte". */
+export const mapaEscrito = (mapa: Pick<ParteMapa, 'parte' | 'vezes' | 'mudaTom'>[]) =>
+  mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}${p.mudaTom ? ` (${textoMudaTom(p.mudaTom)})` : ''}`).join(' · ');
 
 /**
  * A versão com o arranjo de um encontro no lugar do mapa dela. A duração cadastrada é a da gravação:
@@ -84,7 +96,7 @@ export function quemToca(tocam: readonly QuemToca[] | undefined): string | null 
 }
 
 /** Tudo o que a banda precisa saber da parte numa linha: quem toca e a dinâmica. */
-export const notaDaParte = (p: Pick<ParteMapa, 'tocam' | 'observacao'>): string => [quemToca(p.tocam), p.observacao].filter(Boolean).join(' · ');
+export const notaDaParte = (p: Pick<ParteMapa, 'tocam' | 'observacao' | 'mudaTom'>): string => [textoMudaTom(p.mudaTom), quemToca(p.tocam), p.observacao].filter(Boolean).join(' · ');
 
 /** Pulsos de cada compasso no metrônomo. Nos compostos (6/8, 12/8) o BPM conta a semínima pontuada. */
 export function pulsosDoCompasso(compasso: string | null): number {

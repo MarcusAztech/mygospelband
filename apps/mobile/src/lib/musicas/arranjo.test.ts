@@ -1,6 +1,6 @@
 import type { ParteMapa, Repertorio, VersaoMusica } from '@mgb/contratos';
 import { expect, it } from 'vitest';
-import { arranjoOuNulo, arranjosUsados, mudarItem, porNoFim, versaoComOArranjo } from './arranjo';
+import { arranjoOuNulo, arranjosUsados, mudarItem, mudarTomNaParte, porNoFim, versaoComOArranjo } from './arranjo';
 
 const VERSAO: ParteMapa[] = [{ parte: 'Verso', vezes: 1, compassos: 8, noVideo: 12 }, { parte: 'Refrão', vezes: 2, compassos: 8, tocam: ['voz'], noVideo: 40 }];
 
@@ -37,4 +37,13 @@ it('guarda a ordem na versão sem mudar o resto do cadastro', () => {
   const v = { id: 'v', nome: 'Ao vivo', interprete: 'Banda', tom: 'G', bpm: 72, compasso: '4/4', duracaoSegundos: 300, links: [{ servico: 'youtube', url: 'https://youtu.be/abc' }], mapa: VERSAO, observacoes: 'Leve', principal: true, daIgreja: true } as VersaoMusica;
   const nova: ParteMapa[] = [{ parte: 'Refrão', vezes: 3 }, VERSAO[0]!];
   expect(versaoComOArranjo(v, nova)).toMatchObject({ nome: 'Ao vivo', interprete: 'Banda', tom: 'G', bpm: 72, compasso: '4/4', duracaoSegundos: 300, links: ['https://youtu.be/abc'], observacoes: 'Leve', principal: true, mapa: nova });
+});
+
+it('a mudança de tom é do culto: conta como arranjo e não vai para a versão', () => {
+  const sobe = mudarTomNaParte(VERSAO, 1, 2);
+  expect(sobe[1]).toMatchObject({ parte: 'Refrão', mudaTom: 2 });
+  expect(arranjoOuNulo(sobe, VERSAO)).toBe(sobe);
+  expect(arranjoOuNulo(mudarTomNaParte(sobe, 1, 0), VERSAO)).toBeNull();
+  const v = { nome: 'Ao vivo', bpm: null, links: [], mapa: VERSAO, principal: true } as unknown as VersaoMusica;
+  expect(versaoComOArranjo(v, sobe).mapa!.some((p) => 'mudaTom' in p)).toBe(false);
 });

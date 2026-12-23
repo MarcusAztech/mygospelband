@@ -1,4 +1,4 @@
-import { letraNoArranjo, type ParteMapa } from '@mgb/contratos';
+import { letraNoArranjo, mapaEscrito, partesDoAndamento, transporTexto, type ParteMapa } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { telasDaLetra } from './telao';
 
@@ -27,5 +27,22 @@ describe('letra na ordem do arranjo', () => {
   it('sem mapa na versão, valem os nomes da letra; sem nenhum nome em comum, nada muda', () => {
     expect(letraNoArranjo(LETRA, [], mapa('Ponte')).conteudo).toBe('[Ponte]\nEm\nsobe a ponte');
     expect(letraNoArranjo('[Refrão]\noi', [], mapa('Verso'))).toEqual({ conteudo: '[Refrão]\noi', fora: [] });
+  });
+
+  it('sobe o tom da parte marcada em diante, nos dois jeitos de escrever a cifra', () => {
+    const letra = '[Verso]\nG      D/F#   Em\num verso de exemplo\n\n[Refrão]\n[C]Outra [G7]linha [voz]';
+    const arranjo: ParteMapa[] = [{ parte: 'Verso', vezes: 1 }, { parte: 'Refrão', vezes: 1, mudaTom: 2 }, { parte: 'Verso', vezes: 1 }, { parte: 'Refrão', vezes: 2, mudaTom: 1 }];
+    const { conteudo } = letraNoArranjo(letra, mapa('Verso', 'Refrão'), arranjo);
+    expect(conteudo).toBe('[Verso]\nG      D/F#   Em\num verso de exemplo\n\n[Refrão]\n[D]Outra [A7]linha [voz]\n\n[Verso]\nA      E/G#   F#m\num verso de exemplo\n\n[Refrão 2x]\n[D#]Outra [A#7]linha [voz]');
+  });
+
+  it('avisa quando não dá para saber onde o tom muda', () => {
+    expect(letraNoArranjo('[Refrão]\noi', [], [{ parte: 'Verso', vezes: 1, mudaTom: 2 }])).toEqual({ conteudo: '[Refrão]\noi', fora: ['Refrão'] });
+  });
+
+  it('o acorde que cresce não gruda no seguinte', () => {
+    expect(transporTexto('C G F\nla la la', 1)).toBe('C# G# F#\nla la la');
+    expect(mapaEscrito([{ parte: 'Refrão', vezes: 3, mudaTom: 3 }, { parte: 'Final', vezes: 1, mudaTom: -4 }])).toBe('Refrão 3x (sobe 1 tom e meio) · Final (desce 2 tons)');
+    expect(partesDoAndamento([{ parte: 'Refrão', vezes: 2, mudaTom: 1, observacao: 'Forte' }]).map((p) => [p.observacao, p.mudaTom])).toEqual([['sobe meio tom · Forte', 1], ['Forte', undefined]]);
   });
 });

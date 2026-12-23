@@ -1,4 +1,4 @@
-import { mapaEscrito, type ParteMapa, type VersaoMusica } from '@mgb/contratos';
+import { mapaEscrito, textoMudaTom, type ParteMapa, type VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -6,15 +6,20 @@ import { api } from '../api';
 import { Campo } from '../campos';
 import { Texto } from '../componentes';
 import { dataBonita } from '../datas';
+import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
-import { arranjoOuNulo, arranjosUsados, MAXIMO_DE_PARTES, porNoFim, versaoComOArranjo } from './arranjo';
+import { arranjoOuNulo, arranjosUsados, MAXIMO_DE_PARTES, mudarTomNaParte, porNoFim, semMudarTom, versaoComOArranjo } from './arranjo';
 import { Acao, Aviso, Fila, mover, PARTES, Redondo } from './campos-musica';
 import { aproveitar, lerMapaEscrito } from './mapa-da-cifra';
 
-/** Muda a ordem e as repetições das partes só neste repertório. Nulo = segue o mapa da versão. */
+/** Semitons. Subir até 2 tons é o que as bandas costumam fazer. */
+const TONS = [1, 2, 3, 4, -1, -2, 0];
+
+/** Muda a ordem, as repetições e o tom das partes só neste repertório. Nulo = segue o mapa da versão. */
 export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMudar }: { valor: ParteMapa[] | null; versao: VersaoMusica; musicaId: string; titulo: string; igrejaId: string; token: string; aoMudar: (a: ParteMapa[] | null) => void }) {
   const [aberto, setAberto] = useState(false);
   const [escrito, setEscrito] = useState<string | null>(null);
+  const [noTom, setNoTom] = useState<number | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const cliente = useQueryClient();
   const daVersao = versao.mapa;
@@ -24,12 +29,13 @@ export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMu
     onSuccess: async () => {
       await Promise.all(['musicas-igreja', 'musica', 'cultos', 'repertorios', 'letras-culto'].map((chave) => cliente.invalidateQueries({ queryKey: [chave, igrejaId] })));
       setConfirmando(false);
-      // Agora a ordem é a da própria versão: este repertório volta a seguir a dela.
-      aoMudar(null);
+      // Agora a ordem é a da própria versão. Só a mudança de tom continua sendo deste repertório.
+      aoMudar(arranjoOuNulo(atual, semMudarTom(atual)));
     },
   });
   const outros = useQuery({ queryKey: ['repertorios', igrejaId], queryFn: () => api.repertorios(token, igrejaId), enabled: aberto });
   const lido = lerMapaEscrito(escrito ?? '');
+  const temOrdemPropria = !!valor && !!arranjoOuNulo(semMudarTom(valor), daVersao);
   const mudar = (novo: ParteMapa[]) => aoMudar(arranjoOuNulo(novo, daVersao));
   if (!aberto) {
     return (
@@ -61,7 +67,10 @@ export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMu
       )}
       {atual.map((p, n) => (
         <View key={n} style={estilos.linha}>
-          <Text style={estilos.parte}>{`${n + 1}. ${p.parte}`}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={estilos.parte}>{`${n + 1}. ${p.parte}`}</Text>
+            {!!p.mudaTom && <Texto suave>{textoMudaTom(p.mudaTom)}</Texto>}
+          </View>
           <Redondo rotulo={`Menos vezes: ${p.parte}`} texto="−" aoTocar={() => mudar(atual.map((x, k) => (k === n ? { ...x, vezes: Math.max(1, x.vezes - 1) } : x)))} />
           <Text style={estilos.vezes}>{`${p.vezes}x`}</Text>
           <Redondo rotulo={`Mais vezes: ${p.parte}`} texto="+" aoTocar={() => mudar(atual.map((x, k) => (k === n ? { ...x, vezes: Math.min(16, x.vezes + 1) } : x)))} />
@@ -71,6 +80,14 @@ export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMu
         </View>
       ))}
       {atual.length < MAXIMO_DE_PARTES && <Fila>{opcoes.map((parte) => <Acao key={parte} titulo={`+ ${parte}`} aoTocar={() => mudar(porNoFim(atual, parte, daVersao))} />)}</Fila>}
+      {noTom !== null && atual.length > 0 && (
+        <>
+          <Texto suave>Em que parte o tom muda? Dali em diante a cifra deste culto já vem no tom novo.</Texto>
+          <Pilulas opcoes={atual.map((p, n) => ({ valor: String(n), rotulo: `${n + 1}. ${p.parte}` }))} valor={String(Math.min(noTom, atual.length - 1))} aoEscolher={(v) => setNoTom(Number(v))} />
+          <Pilulas opcoes={TONS.map((t) => ({ valor: String(t), rotulo: textoMudaTom(t) || 'não muda' }))} valor={String(atual[Math.min(noTom, atual.length - 1)]!.mudaTom ?? 0)}
+            aoEscolher={(t) => mudar(mudarTomNaParte(atual, Math.min(noTom, atual.length - 1), Number(t)))} />
+        </>
+      )}
       {escrito !== null && (
         <>
           <Campo value={escrito} onChangeText={setEscrito} multiline accessibilityLabel={`Arranjo escrito de ${titulo}`} placeholder="Intro, Verso, Refrão 2x, Ponte 4x, Refrão 3x" />
@@ -80,11 +97,12 @@ export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMu
       <Fila>
         {escrito === null ? <Acao titulo="Escrever de uma vez" aoTocar={() => setEscrito('')} />
           : lido.length > 0 && <Acao titulo="Usar este arranjo" aoTocar={() => { mudar(aproveitar(lido, daVersao)); setEscrito(null); }} />}
+        {atual.length > 0 && <Acao titulo={noTom === null ? 'Mudar o tom numa parte' : 'Fechar o tom'} aoTocar={() => setNoTom((t) => (t === null ? atual.length - 1 : null))} />}
         {valor && <Acao titulo="Voltar ao da versão" aoTocar={() => { aoMudar(null); setEscrito(null); }} />}
-        {valor && versao.daIgreja && !confirmando && <Acao titulo="Guardar na versão" rotulo={`Guardar esta ordem na versão ${versao.nome} de ${titulo}`} aoTocar={() => setConfirmando(true)} />}
+        {temOrdemPropria && versao.daIgreja && !confirmando && <Acao titulo="Guardar na versão" rotulo={`Guardar esta ordem na versão ${versao.nome} de ${titulo}`} aoTocar={() => setConfirmando(true)} />}
         <Acao titulo="Fechar" rotulo={`Fechar o arranjo de ${titulo}`} aoTocar={() => { setAberto(false); setEscrito(null); }} />
       </Fila>
-      {valor && confirmando && (
+      {temOrdemPropria && confirmando && (
         <>
           <Texto>{`A versão ${versao.nome} passa a ter esta ordem, e todo repertório que usa a versão, sem arranjo próprio, também.`}</Texto>
           <Fila>
@@ -102,6 +120,6 @@ const estilos = StyleSheet.create({
   inteira: { width: '100%' },
   quadro: { width: '100%', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  parte: { flex: 1, fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
+  parte: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
   vezes: { minWidth: 24, textAlign: 'center', fontFamily: fontes.textoForte, color: cores.texto },
 });

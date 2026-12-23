@@ -362,6 +362,10 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     await marcar({ arranjo });
     expect(await doCulto()).toMatchObject([{ versaoId, conteudo: '[Refrão 3x]\nC\num refrão\n\n[Verso]\nG\num verso' }]);
     expect((await pedir(lider, 'GET', letra)).json().conteudo).toBe(conteudo);
+    // O tom sobe naquela parte e dali em diante.
+    await marcar({ arranjo: [arranjo[1], { ...arranjo[0], mudaTom: 2 }] });
+    expect(await doCulto()).toMatchObject([{ conteudo: '[Verso]\nG\num verso\n\n[Refrão 3x]\nD\num refrão' }]);
+    await marcar({ arranjo });
     await pedir(lider, 'PUT', url, { itens: [{ musicaId: m.id, versaoId, arranjo }, { musicaId: m.id, versaoId }] });
     expect(await doCulto()).toMatchObject([{ conteudo }]);
     // Duplicar o encontro leva o arranjo.

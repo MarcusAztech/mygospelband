@@ -14,6 +14,8 @@ export const ParteAndamento = z.object({
   /** Nulo = o mapa não diz: a parte dura até alguém mandar seguir. */
   compassos: z.number().int().min(1).max(64).nullable(),
   observacao: z.string().max(200).optional(),
+  /** Semitons que o tom muda no começo desta passada, para a banda saber antes de chegar nela. */
+  mudaTom: z.number().int().min(-6).max(6).optional(),
   vez: z.number().int().min(1).max(16).optional(),
   de: z.number().int().min(2).max(16).optional(),
 });
@@ -60,6 +62,11 @@ export const Hora = z.object({ agora: z.number() });
 
 // ---------- Contas ----------
 
+function notaDaPassada(p: ParteMapa, passada: number): Pick<ParteAndamento, 'observacao' | 'mudaTom'> {
+  const observacao = notaDaParte(passada ? { ...p, mudaTom: undefined } : p).slice(0, 200);
+  return { ...(observacao ? { observacao } : {}), ...(p.mudaTom && !passada ? { mudaTom: p.mudaTom } : {}) };
+}
+
 /** Tempo para o comando chegar a todos: o que acontece antes disso já está decidido. */
 export const MARGEM_MS = 300;
 /** Folga antes da contagem, para os outros aparelhos pegarem o primeiro clique. */
@@ -70,7 +77,8 @@ export function partesDoAndamento(mapa: ParteMapa[]): ParteAndamento[] {
   if (mapa.length === 0) return [{ nome: 'Música', compassos: null }];
   return mapa.flatMap((p) => Array.from({ length: p.vezes }, (_, i) => ({
     nome: p.parte, compassos: p.compassos ?? null,
-    ...(notaDaParte(p) ? { observacao: notaDaParte(p) } : {}), ...(p.vezes > 1 ? { vez: i + 1, de: p.vezes } : {}),
+    // O tom muda na primeira passada, e não de novo a cada repetição.
+    ...notaDaPassada(p, i), ...(p.vezes > 1 ? { vez: i + 1, de: p.vezes } : {}),
   })));
 }
 
