@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { criarBanco, comContexto } from '../src/db/cliente.js';
-import { recados } from '../src/db/esquema/index.js';
+import { recados, recadosLidos } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
 import { mensagensDoRecado } from '../src/servicos/avisos.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
@@ -93,5 +93,41 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     const apagados = await comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) =>
       tx.delete(recados).returning({ id: recados.id }));
     expect(apagados).toEqual([]);
+  });
+
+  it('quem leu: cada um marca a própria leitura, a liderança vê quem leu e quem falta', async () => {
+    const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Lido? ${rodada}` })).json();
+    let meu = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id);
+    expect(meu.lido).toBe(false);
+    expect(meu.leituras).toBeUndefined();
+    let doLider = (await pedir(lider, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id);
+    expect(doLider.leituras).toEqual({ lidos: 0, total: 1 });
+    const antes = (await pedir(lider, 'GET', `/igrejas/${igreja}/recados/${r.id}/leituras`)).json();
+    expect(antes.leram).toEqual([]);
+    expect(antes.faltam).toHaveLength(1);
+
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/recados/lidos`, { ids: [r.id, randomUUID()] })).json()).toEqual({ marcados: 1 });
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/recados/lidos`, { ids: [r.id] })).json()).toEqual({ marcados: 0 });
+    meu = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id);
+    expect(meu.lido).toBe(true);
+    doLider = (await pedir(lider, 'GET', `/igrejas/${igreja}/recados`)).json().itens.find((i: { id: string }) => i.id === r.id);
+    expect(doLider.leituras).toEqual({ lidos: 1, total: 1 });
+    const depois = (await pedir(lider, 'GET', `/igrejas/${igreja}/recados/${r.id}/leituras`)).json();
+    expect(depois.leram).toHaveLength(1);
+    expect(depois.faltam).toEqual([]);
+
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/recados/${r.id}/leituras`)).statusCode).toBe(403);
+    expect((await pedir(outro, 'POST', `/igrejas/${igreja}/recados/lidos`, { ids: [r.id] })).statusCode).toBe(404);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/recados/${randomUUID()}/leituras`)).statusCode).toBe(404);
+  });
+
+  it('o banco não deixa marcar a leitura de outra pessoa nem ver a dos outros sem ser liderança', async () => {
+    const [r] = (await pedir(lider, 'GET', `/igrejas/${igreja}/recados`)).json().itens;
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id;
+    await expect(comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) =>
+      tx.insert(recadosLidos).values({ igrejaId: igreja, recadoId: r.id, usuarioId: liderId }))).rejects.toThrow();
+    await pedir(lider, 'POST', `/igrejas/${igreja}/recados/lidos`, { ids: [r.id] });
+    const vistas = await comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) => tx.select().from(recadosLidos));
+    expect(vistas.every((v) => v.usuarioId === musicoId)).toBe(true);
   });
 });

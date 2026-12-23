@@ -13,7 +13,7 @@ import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
-import { ListaRecados, Recado } from '@mgb/contratos';
+import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
 import { BuscaConversa, DenunciaFeita, ListaConversas, ListaDenuncias, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
@@ -463,6 +463,10 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/silenciados/${usuarioId}`, z.null(), { metodo: silenciado ? 'PUT' : 'DELETE', token }),
   recados: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, ListaRecados, { token }),
+  marcarRecadosLidos: (token: string, igrejaId: string, ids: string[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/lidos`, z.object({ marcados: z.number() }), { metodo: 'POST', corpo: { ids }, token }),
+  leiturasDoRecado: (token: string, igrejaId: string, recadoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}/leituras`, LeiturasDoRecado, { token }),
   criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/recados`, Recado, { metodo: 'POST', corpo: { texto, fixado, avisarPorEmail }, token }),
   fixarRecado: (token: string, igrejaId: string, recadoId: string, fixado: boolean) =>
