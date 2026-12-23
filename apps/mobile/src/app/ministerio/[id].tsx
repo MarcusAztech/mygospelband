@@ -32,6 +32,7 @@ import { SugestoesDoMinisterio } from '@/lib/ministerio/sugestoes';
 import { OracaoDoMinisterio } from '@/lib/ministerio/oracao';
 import { MetasDoMinisterio } from '@/lib/ministerio/metas';
 import { PassosDoMinisterio } from '@/lib/ministerio/passos';
+import { RelatorioDoMes } from '@/lib/ministerio/relatorio-mes';
 import { EquipamentosDoMinisterio } from '@/lib/ministerio/equipamentos';
 import { abaInicial, abasDoMinisterio, pendenciasDasAbas, type AbaMinisterio } from '@/lib/ministerio/abas';
 import { enquetesAbertas } from '@/lib/ministerio/enquetes-abertas';
@@ -201,6 +202,7 @@ export default function TelaMinisterio() {
           {aba === 'cuidar' && lider && <>
           {lider && igrejaId && token && <CuidarDaEquipe ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <PausasDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
+          {lider && igrejaId && token && <RelatorioDoMes ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <IndicadoresDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           {lider && igrejaId && token && <CoberturaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           </>}

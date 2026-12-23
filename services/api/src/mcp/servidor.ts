@@ -68,7 +68,8 @@ import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
-import { listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
+import { acessoAoMinisterio, listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
+import { relatorioDoMes } from '../servicos/relatorio-mes.js';
 import { listarPassos, meusPassosPendentes, passosDaSemana, passosDasPessoas } from '../servicos/passos-ministerio.js';
 import { atencaoDosMinisterios, equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
 import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, listarVagas } from '../servicos/rede.js';
@@ -1339,6 +1340,27 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!papel) return semIgreja;
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPassos(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('ministerio_relatorio_mes_ver', {
+    title: 'Ver o relatório do mês de um ministério (liderança)',
+    description: 'Para quem lidera o ministério: escala do mês (encontros, pessoas, confirmadas, recusas, presença, vagas completas, nota do "como foi"), "Cheguei" marcados, quem entrou, metas cumpridas e em andamento, e como estão agora os equipamentos e os primeiros passos, com frases prontas. Últimos 12 meses. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+      mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().describe('AAAA-MM; sem ele, o mês atual'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId, mes }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+      if (!(await acessoAoMinisterio(tx, ministerioId)).lideranca) return null;
+      return relatorioDoMes(tx, ministerioId, mes ?? mesDe(new Date()));
+    });
+    if (r === 'fora') return { isError: true, content: [{ type: 'text' as const, text: 'Escolha um mês dos últimos 12, até o atual.' }] };
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não o lidera.' }] };
     return resposta(r);
   });
 

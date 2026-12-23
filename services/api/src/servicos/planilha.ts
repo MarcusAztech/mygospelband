@@ -1,4 +1,4 @@
-import type { Equipamento } from '@mgb/contratos';
+import type { Equipamento, RelatorioMesMinisterio } from '@mgb/contratos';
 import { nomeDoMes, type Culto, type ItemHistorico, type Membro, type RelatorioEscala } from '@mgb/contratos';
 
 const FUSO = 'America/Sao_Paulo';
@@ -115,4 +115,24 @@ export function csvDosEquipamentos(itens: Equipamento[]): string {
     e.nome, String(e.quantidade), ESTADO_EQUIPAMENTO[e.estado] ?? e.estado, e.nota ?? '', e.devolverAte ? `${e.devolverAte.slice(8, 10)}/${e.devolverAte.slice(5, 7)}/${e.devolverAte.slice(0, 4)}` : '', e.alteradoPor ?? '', quando(e.alteradoEm),
   ].map(celula).join(';'));
   return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
+}
+
+/** Relatório do mês do ministério numa planilha de duas colunas (o que, quanto), mais as frases. */
+export function csvDoRelatorioMes(r: RelatorioMesMinisterio): string {
+  const e = r.escala;
+  const pct = (v: number | null) => (v === null ? '' : `${v}%`);
+  const linhas: [string, string][] = [
+    ['Ministério', r.ministerio], ['Mês', r.mes],
+    ['Encontros', String(e.encontros)], ['Pessoas diferentes servindo', String(e.pessoas)],
+    ['Escalas confirmadas', pct(e.confirmadas)], ['Recusas', String(e.recusas)], ['Presença na chamada', pct(e.presenca)],
+    ['"Cheguei" marcados', String(r.chegadas)], ['Encontros com todas as vagas', pct(e.vagasCompletas)],
+    ['Nota média do "como foi" (1 a 3)', e.nota === null ? '' : String(e.nota).replace('.', ',')],
+    ['Entraram no ministério', r.entraram.join(', ')], ['Metas cumpridas', r.metasCumpridas.join(', ')],
+    ['Metas em andamento', String(r.metasEmAndamento)], ['Equipamentos com problema (agora)', String(r.equipamentosComProblema)],
+    ['Emprestados atrasados (agora)', String(r.equipamentosAtrasados)],
+    ['Primeiros passos completos (agora)', r.passosPessoas === null ? '' : `${r.passosCompletos} de ${r.passosPessoas}`],
+  ];
+  const corpo = [['O que', 'Quanto'], ...linhas, ['', ''], ...r.frases.map((f) => ['Resumo', f] as [string, string])]
+    .map((l) => l.map(celula).join(';'));
+  return `\uFEFF${corpo.join('\r\n')}\r\n`;
 }
