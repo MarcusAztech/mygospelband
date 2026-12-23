@@ -1,4 +1,4 @@
-import { FUNCAO_DA_VAGA, INSTRUMENTOS_DE_VAGA, frasesAoApagar, type Encontro, type NivelMinisterio, type SalvarMinisterio, type Vaga } from '@mgb/contratos';
+import { FUNCAO_DA_VAGA, INSTRUMENTOS_DE_VAGA, frasesAoApagar, type Encontro, type NivelMinisterio, type LinkMinisterio, type SalvarMinisterio, type Vaga } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -15,6 +15,7 @@ import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
 import { cores, DESTAQUES, espaco, fontes, raio } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
+import { iconeDoLink, prepararLink } from '@/lib/ministerio/links';
 import { pressionado } from '@/lib/acessivel';
 
 type EncontroForm = { dia: number; hora: string; nome: string; tipo?: 'culto' | 'ensaio'; chegadaMin?: number | null };
@@ -43,6 +44,10 @@ export default function EditarMinisterio() {
   const [quem, setQuem] = useState<Map<string, InstrumentoApi[]>>(new Map());
   const [tarefas, setTarefas] = useState<string[]>([]);
   const [novaTarefa, setNovaTarefa] = useState('');
+  const [links, setLinks] = useState<LinkMinisterio[]>([]);
+  const [novoTitulo, setNovoTitulo] = useState('');
+  const [novoUrl, setNovoUrl] = useState('');
+  const novoLink = prepararLink(novoTitulo, novoUrl);
   const [carregado, setCarregado] = useState(!id);
 
   // Ao editar, começa com o que está salvo.
@@ -53,6 +58,7 @@ export default function EditarMinisterio() {
     setVagas(Object.fromEntries((atual.vagas ?? []).map((v) => [v.instrumento, v.quantidade])));
     setQuem(new Map(atual.membros.map((p) => [p.membroId, p.instrumentos])));
     setTarefas(atual.tarefas ?? []);
+    setLinks(atual.links ?? []);
     setCarregado(true);
   }, [atual, carregado]);
 
@@ -65,6 +71,7 @@ export default function EditarMinisterio() {
         tipoBanda: tipoBanda.trim() || null, nivel, cor,
         vagas: ((l) => (l.length ? l : null))(INSTRUMENTOS_DE_VAGA.flatMap((i) => (vagas[i] ? [{ instrumento: i, quantidade: vagas[i]! }] : []))),
         tarefas: ((l) => (l.length ? l : null))([...tarefas, ...(novaTarefa.trim().length >= 2 ? [novaTarefa.trim()] : [])].slice(0, 15)),
+        links: ((l) => (l.length ? l : null))([...links, ...(novoLink ? [novoLink] : [])].slice(0, 8)),
       };
       const m = id ? await api.alterarMinisterio(token!, igrejaId, id, corpo) : await api.criarMinisterio(token!, igrejaId, corpo);
       await api.definirMembrosMinisterio(token!, igrejaId, m.id, [...quem].map(([membroId, instrumentos]) => ({ membroId, instrumentos })));
@@ -214,6 +221,33 @@ export default function EditarMinisterio() {
               onPress={() => { setTarefas([...tarefas, novaTarefa.trim()]); setNovaTarefa(''); }}
               style={[estilos.passo, novaTarefa.trim().length < 2 && { opacity: 0.4 }]}><Text style={estilos.textoPasso}>+</Text></Pressable>
           </View>
+        )}
+      </Cartao>
+
+      <Cartao titulo="Links do ministério">
+        <Texto suave>Pasta das cifras, playlist dos ensaios, grupo do WhatsApp. Quem é do ministério vê na página dele.</Texto>
+        {links.map((l, k) => (
+          <View key={`${k}-${l.url}`} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
+            <Text style={[estilos.nomeVaga, { flex: 1 }]} numberOfLines={1}>{`${iconeDoLink(l.url)} ${l.titulo}`}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${l.titulo}`} onPress={() => setLinks(links.filter((_, i) => i !== k))}
+              style={estilos.passo}><Text style={estilos.textoPasso}>×</Text></Pressable>
+          </View>
+        ))}
+        {links.length < 8 && (
+          <>
+            <Campo placeholder="Nome, ex.: Pasta das cifras" value={novoTitulo} onChangeText={setNovoTitulo} maxLength={60} accessibilityLabel="Nome do link" />
+            <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <Campo placeholder="Endereço, ex.: drive.google.com/…" value={novoUrl} onChangeText={setNovoUrl} maxLength={500}
+                  autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Endereço do link"
+                  onSubmitEditing={() => { if (novoLink) { setLinks([...links, novoLink]); setNovoTitulo(''); setNovoUrl(''); } }} />
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Pôr link" disabled={!novoLink}
+                onPress={() => { if (novoLink) { setLinks([...links, novoLink]); setNovoTitulo(''); setNovoUrl(''); } }}
+                style={[estilos.passo, !novoLink && { opacity: 0.4 }]}><Text style={estilos.textoPasso}>+</Text></Pressable>
+            </View>
+            {novoUrl.trim().length > 0 && !novoLink && <Texto suave>{novoTitulo.trim().length < 2 ? 'Dê um nome ao link.' : 'Use um endereço que comece com https://'}</Texto>}
+          </>
         )}
       </Cartao>
 

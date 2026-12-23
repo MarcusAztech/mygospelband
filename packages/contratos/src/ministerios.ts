@@ -133,6 +133,13 @@ export function fraseDasVagas(faltam: { funcao: string; faltam: number }[]): str
   return faltam.map((f) => (f.faltam > 1 ? `${f.funcao} (${f.faltam})` : f.funcao)).join(', ');
 }
 
+/** Link útil do ministério: pasta das cifras, playlist, grupo do WhatsApp. Só https. */
+export const LinkMinisterio = z.object({
+  titulo: z.string().trim().min(2).max(60),
+  url: z.url({ protocol: /^https$/, hostname: z.regexes.domain }).max(500),
+});
+export type LinkMinisterio = z.infer<typeof LinkMinisterio>;
+
 export const Ministerio = z.object({
   id: z.uuid(),
   nome: z.string(),
@@ -149,6 +156,8 @@ export const Ministerio = z.object({
   tarefas: z.array(z.string()).nullable().optional(),
   /** Recado de boas-vindas da liderança para quem entra no ministério. */
   boasVindas: z.string().nullable().optional(),
+  /** Links úteis que a liderança deixa para o ministério. */
+  links: z.array(LinkMinisterio).nullable().optional(),
   membros: z.array(MembroDoMinisterio),
   /** Data do próximo culto ou ensaio marcado para este ministério. */
   proximoCulto: z.string().nullable(),
@@ -171,6 +180,7 @@ export const SalvarMinisterio = z.object({
     .nullable().optional(),
   tarefas: z.array(z.string().trim().min(2).max(200)).max(15).nullable().optional(),
   boasVindas: z.string().trim().max(500).nullable().optional(),
+  links: z.array(LinkMinisterio).max(8).nullable().optional(),
 });
 export type SalvarMinisterio = z.infer<typeof SalvarMinisterio>;
 

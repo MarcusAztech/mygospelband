@@ -29,7 +29,7 @@ const ParamMinisterio = ParamIgreja.extend({ ministerioId: z.uuid() });
 /** Campos do corpo que vão para a tabela (só os que vieram). */
 function camposMinisterio(b: SalvarMinisterio) {
   const c: Partial<typeof ministerios.$inferInsert> = { nome: b.nome };
-  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId', 'vagas', 'tarefas', 'boasVindas'] as const) {
+  for (const k of ['descricao', 'local', 'encontros', 'tipoBanda', 'nivel', 'cor', 'liderId', 'vagas', 'tarefas', 'boasVindas', 'links'] as const) {
     if (b[k] !== undefined) (c as Record<string, unknown>)[k] = b[k];
   }
   return c;
@@ -202,7 +202,7 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/duplicar', {
     schema: {
       summary: 'Cria um ministério parecido com outro (liderança)',
-      description: 'Copia local, encontros, formação, nível, cor, vagas e tarefas padrão. Com comPessoas, leva quem participa e os instrumentos. '
+      description: 'Copia local, encontros, formação, nível, cor, vagas, tarefas padrão, boas-vindas e links. Com comPessoas, leva quem participa e os instrumentos. '
         + 'Lugares fixos, conversa e encontros já marcados não vão.',
       tags: ['ministério'], operationId: 'duplicarMinisterio', security: seguranca,
       params: ParamMinisterio, body: DuplicarMinisterio,
@@ -217,7 +217,8 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
       const [mesmoNome] = await tx.select({ id: ministerios.id }).from(ministerios)
         .where(and(eq(ministerios.igrejaId, ctx.igrejaId), sql`lower(${ministerios.nome}) = lower(${req.body.nome})`));
       if (mesmoNome) return 'nome_repetido' as const;
-      const { id: _id, criadoEm: _c, alteradoEm: _a, nome: _n, ...campos } = base;
+      // A mensagem fixada é da conversa do original: não vai junto.
+      const { id: _id, criadoEm: _c, alteradoEm: _a, nome: _n, mensagemFixadaId: _f, ...campos } = base;
       const [linha] = await tx.insert(ministerios).values({ ...campos, nome: req.body.nome }).returning({ id: ministerios.id });
       let pessoas = 0;
       if (req.body.comPessoas) {
