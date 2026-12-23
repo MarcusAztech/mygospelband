@@ -22,7 +22,7 @@ const dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { weekday
 
 /** Conversa do ministério: só quem é do ministério (e a liderança) lê e escreve. Atualiza sozinha a cada 5 segundos. */
 export default function TelaConversa() {
-  const params = useLocalSearchParams<{ id: string; igrejaId?: string }>();
+  const params = useLocalSearchParams<{ id: string; igrejaId?: string; enquetes?: string }>();
   const { token, igrejaId } = useIgreja(params.igrejaId);
   const ministerioId = params.id;
   const cliente = useQueryClient();
@@ -134,7 +134,7 @@ export default function TelaConversa() {
   });
 
   // Enquetes: o 📊 no topo mostra as enquetes desta conversa (abertas primeiro) para votar sem rolar a conversa.
-  const [vendoEnquetes, setVendoEnquetes] = useState(false);
+  const [vendoEnquetes, setVendoEnquetes] = useState(params.enquetes === '1');
   const chaveEnquetes = ['conversa-enquetes', ministerioId];
   const enquetes = useQuery({
     queryKey: chaveEnquetes, queryFn: () => api.enquetesDaConversa(token!, igrejaId!, ministerioId),
