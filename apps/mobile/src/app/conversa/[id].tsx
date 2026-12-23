@@ -2,7 +2,7 @@ import { EMOJIS_REACAO, type EmojiReacao, type EnqueteDaMensagem, juntarMensagen
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { pressionado } from '@/lib/acessivel';
 import { Avatar } from '@/lib/avatar';
@@ -13,6 +13,7 @@ import { AcoesDaMensagem } from '@/lib/ministerio/denuncia';
 import { marcarLida } from '@/lib/ministerio/conversa-lida';
 import { EnqueteNaConversa, MontarEnquete } from '@/lib/ministerio/enquete';
 import { ProximoNaConversa } from '@/lib/ministerio/proximo-conversa';
+import { iconeDoLink } from '@/lib/ministerio/links';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -27,7 +28,9 @@ export default function TelaConversa() {
   const ministerioId = params.id;
   const cliente = useQueryClient();
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId });
-  const nome = ministerios.data?.itens.find((m) => m.id === ministerioId)?.nome ?? 'Conversa';
+  const esteMinisterio = ministerios.data?.itens.find((m) => m.id === ministerioId);
+  const nome = esteMinisterio?.nome ?? 'Conversa';
+  const links = esteMinisterio?.links ?? [];
   const chave = ['conversa', ministerioId];
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
   const papel = eu.data?.igrejas.find((i) => i.id === igrejaId)?.papel;
@@ -246,6 +249,17 @@ export default function TelaConversa() {
         </View>
       )}
       {!buscando && !vendoEnquetes && token && igrejaId && <ProximoNaConversa igrejaId={igrejaId} ministerioId={ministerioId} token={token} />}
+      {!buscando && !vendoEnquetes && links.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Links do ministério"
+          contentContainerStyle={{ gap: espaco.p, paddingHorizontal: espaco.m, paddingVertical: espaco.p }} style={{ flexGrow: 0 }}>
+          {links.map((l) => (
+            <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={`Abrir ${l.titulo}`} onPress={() => void Linking.openURL(l.url)}
+              style={[estilos.reacao, estilos.reacaoGrande]}>
+              <Text style={estilos.reacaoTexto} numberOfLines={1}>{`${iconeDoLink(l.url)} ${l.titulo}`}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       {fixada && (
         <View style={estilos.fixada} accessibilityLabel={`Mensagem fixada por ${fixada.autor?.nome ?? 'alguém'}: ${fixada.texto}`}>
           <Text style={estilos.fixadaTexto} numberOfLines={3}>
