@@ -13,6 +13,7 @@ import { legenda, retornoDoRitmo, sonsDoRitmo } from './ler-ritmo';
 import { CompassoEscrito, FiguraPequena } from './partitura-ritmo';
 import { audio, tocarSons } from './som';
 import { PeleDoRitmo, useTomada } from './tomada-de-ritmo';
+import { ToquesNoTempo } from './toques-no-tempo';
 
 type De<T extends ExercicioRitmo['tipo']> = Extract<ExercicioRitmo, { tipo: T }>;
 /** `aoTerminar` recebe nulo quando a pessoa pula. */
@@ -22,7 +23,7 @@ const proximo = (ultimo: boolean) => (ultimo ? 'Ver resultado' : 'Próximo');
 
 /** Ler o ritmo escrito e tocar no tempo, com o dedo ou a barra de espaço. */
 export function LerETocar({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'>) {
-  const { fase, numero, compassoAtual, cliques, feito, melhor, semSom, total, tocar, comecar, ouvir } = useTomada(ex);
+  const { fase, numero, compassoAtual, cliques, feito, desenho, melhor, semSom, total, tocar, comecar, ouvir } = useTomada(ex);
   return (
     <Cartao titulo={titulo}>
       <Texto forte>Leia e toque no tempo</Texto>
@@ -37,6 +38,7 @@ export function LerETocar({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'>) {
       {fase !== 'parado' && <PeleDoRitmo fase={fase} numero={numero} tocar={tocar} />}
       {semSom && <Aviso>Este aparelho não toca o clique aqui. Siga o número que aparece na contagem.</Aviso>}
       {fase === 'parado' && feito && <Retorno feito={feito} texto={retornoDoRitmo(feito, total)} />}
+      {fase === 'parado' && <ToquesNoTempo toques={desenho} />}
       {fase === 'parado' && <AvisoDoAtraso nota={feito?.nota} />}
       {fase === 'parado' && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : `Começar (${cliques} cliques antes)`} onPress={comecar} />}
       {fase === 'parado' && feito && (
@@ -73,7 +75,7 @@ const Retorno = ({ feito: { nota }, texto }: { feito: Golpes; texto: string }) =
 
 /** Ouvir um ritmo e responder logo em seguida, sem parar o pulso. O escrito só aparece depois: antes, viraria leitura. */
 export function OuvirERepetir({ ex, titulo, ultimo, aoTerminar }: { ex: RitmoParaRepetir; titulo: string; ultimo: boolean; aoTerminar: (nota: number | null) => void }) {
-  const { fase, numero, cliques, feito, melhor, semSom, total, tocar, comecar, ouvir } = useTomada({ ...ex, comChamada: true });
+  const { fase, numero, cliques, feito, desenho, melhor, semSom, total, tocar, comecar, ouvir } = useTomada({ ...ex, comChamada: true });
   const tamanho = ex.compassos.length === 1 ? 'um compasso' : 'dois compassos';
   return (
     <Cartao titulo={titulo}>
@@ -90,6 +92,7 @@ export function OuvirERepetir({ ex, titulo, ultimo, aoTerminar }: { ex: RitmoPar
         <>
           <RitmoEscrito {...ex} feito={feito} />
           <Retorno feito={feito} texto={retornoDoRitmo(feito, total, 'Repetiu')} />
+          <ToquesNoTempo toques={desenho} />
         </>
       )}
       {fase === 'parado' && !semSom && <AvisoDoAtraso nota={feito?.nota} />}

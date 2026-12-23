@@ -5,6 +5,7 @@ import { cores, fontes } from '../tema';
 import { atrasoDoSom } from './atraso-do-som';
 import { avaliarGolpes, type Golpes } from './avaliacao';
 import { medida } from './compasso';
+import { toquesDosGolpes } from './desenho-do-tempo';
 import { faseDoPasso, type FaseDoRitmo, golpesDoRitmo, sonsDoRitmo } from './ler-ritmo';
 import { audio, clique, tocarNota, tocarSons } from './som';
 
@@ -91,7 +92,7 @@ export function useTomada({ compasso, bpm, compassos, comChamada = false }: { co
   };
 
   return { fase, numero: m.numero(passo), compassoAtual: fase === 'tocando' ? Math.floor(passo / m.passosPorCompasso) : null, cliques: m.cliquesDaContagem,
-    feito, melhor, semSom, total: golpes.length, tocar, comecar, ouvir };
+    feito, desenho: feito ? toquesDosGolpes(golpes, feito.desvios) : [], melhor, semSom, total: golpes.length, tocar, comecar, ouvir };
 }
 
 const DICA: Record<FaseDoRitmo, string> = { contando: 'Prepare, só ouvindo', ouvindo: 'Escute o ritmo', tocando: 'Toque aqui ou na barra de espaço' };

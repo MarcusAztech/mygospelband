@@ -9,7 +9,7 @@ import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './anda
 import { avaliarMusica, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { medida, temDesenho } from './compasso';
-import { porCompasso } from './desenho-do-tempo';
+import { porCompasso, toquesDosGolpes } from './desenho-do-tempo';
 import { Grade } from './exercicios-golpes';
 import { mapaDaMusica } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
@@ -137,7 +137,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
         <>
           <NotasPorParte partes={resultado.porParte} vazia="não tocou" />
           <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>
-          <ToquesNoTempo compassos toques={porCompasso(resultado.desvios.map((desvio, i) => ({ tempo: ex.golpes[i]!.tempo, desvio })), m.passosPorCompasso / m.passosPorTempo)} />
+          <ToquesNoTempo compassos toques={porCompasso(toquesDosGolpes(ex.golpes, resultado.desvios), m.passosPorCompasso / m.passosPorTempo)} />
           <MapaDeErros grupos={mapaDaMusica(ex, resultado)} />
         </>
       )}

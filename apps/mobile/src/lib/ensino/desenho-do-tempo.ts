@@ -31,6 +31,10 @@ export function desenhoDoTempo(toques: ToqueNoTempo[], { largura, altura }: { la
   };
 }
 
+/** Junta o erro de cada golpe, em ms, com o lugar em que ele era para soar. */
+export const toquesDosGolpes = (golpes: { tempo: number }[], desvios: (number | null)[]): ToqueNoTempo[] =>
+  golpes.map(({ tempo }, i) => ({ tempo, desvio: desvios[i] ?? null }));
+
 /** Com menos toques do que isto, um só decide tudo. */
 const MINIMO = 6;
 /** Diferença entre o começo e o fim que já muda o andamento de quem toca junto. */
