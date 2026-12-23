@@ -38,5 +38,7 @@ export const FichaMembro = z.object({
   vaiJuntoCom: z.array(z.object({ membroId: z.uuid(), nome: z.string() })),
   /** Escala fixa da pessoa, já em frase: "Teclado · Louvor: todo 1º domingo do mês". */
   lugaresFixos: z.array(z.string()).default([]),
+  /** Ministérios de que a pessoa participa, já em frase: "Louvor (Voz, Violão) · há 1 ano e 2 meses". */
+  ministerios: z.array(z.string()).default([]),
 });
 export type FichaMembro = z.infer<typeof FichaMembro>;
