@@ -1,7 +1,8 @@
 import { chamaAEscala, type Denuncia, type MinhaEnqueteFechada, resultadoDaEnquete, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { type Banco, comContexto, type Transacao } from '../db/cliente.js';
-import { auditoria, conversaMensagens } from '../db/esquema/index.js';
+import { auditoria, conversaMensagens, ministerios } from '../db/esquema/index.js';
+import type { OpcoesAvisos } from './avisos.js';
 
 const POR_PAGINA = 50;
 /** Quem eu silenciei não aparece para mim (a RLS só mostra os meus silenciados). */
@@ -192,6 +193,37 @@ export async function enquetesSemMeuVoto(tx: Transacao, usuarioId: string): Prom
     ORDER BY e.encerra_em ASC NULLS LAST, c.id DESC LIMIT 10`);
   return rows.map((l) => ({ mensagemId: l.id, ministerioId: l.ministerio_id, ministerio: l.ministerio, pergunta: l.texto, autor: l.autor,
     criadoEm: new Date(l.criado_em).toISOString(), votantes: Number(l.votantes), encerraEm: l.encerra_em ? new Date(l.encerra_em).toISOString() : null }));
+}
+
+/**
+ * Na rodada de avisos: a enquete com prazo que fecha nas próximas 12 horas (aberta há pelo menos 6) lembra, uma vez,
+ * quem é do ministério e ainda não votou (menos quem fez a enquete e quem silenciou quem fez). Devolve quantas enquetes.
+ */
+export async function rodarLembretesDeEnquete(banco: Banco, o: Pick<OpcoesAvisos, 'push' | 'limite' | 'log'>): Promise<number> {
+  if (!o.push) return 0;
+  const { rows } = await banco.execute<{ mensagem_id: string; igreja_id: string; ministerio_id: string; autor_id: string | null; texto: string | null }>(
+    sql`select * from mgb_enquetes_a_lembrar(${o.limite ?? 20})`);
+  for (const r of rows) {
+    if (!r.autor_id) continue;
+    try {
+      const { ids, ministerio } = await comContexto(banco, { usuarioId: r.autor_id, igrejaId: r.igreja_id }, async (tx) => {
+        const [m] = await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, r.ministerio_id));
+        const { rows: faltam } = await tx.execute<{ id: string }>(sql`
+          SELECT DISTINCT m.usuario_id AS id FROM ministerio_membros mm JOIN membros m ON m.id = mm.membro_id
+          WHERE mm.ministerio_id = ${r.ministerio_id} AND m.usuario_id <> ${r.autor_id}
+            AND NOT EXISTS (SELECT 1 FROM conversa_votos v WHERE v.mensagem_id = ${r.mensagem_id} AND v.usuario_id = m.usuario_id)
+            AND m.usuario_id NOT IN (SELECT q FROM mgb_quem_me_silenciou() AS q)`);
+        return { ids: faltam.map((x) => x.id), ministerio: m?.nome ?? 'ministério' };
+      });
+      if (!ids.length) continue;
+      const texto = (r.texto ?? '').replace(/\s+/g, ' ');
+      await o.push.avisar(ids, {
+        titulo: `⏳ A enquete do ${ministerio} fecha logo`, corpo: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto,
+        url: `/conversa/${r.ministerio_id}?igrejaId=${r.igreja_id}&enquetes=1`, etiqueta: `enquete-${r.mensagem_id}`,
+      });
+    } catch (e) { o.log?.(`lembrete automático da enquete ${r.mensagem_id} não saiu`, e); }
+  }
+  return rows.length;
 }
 
 /**

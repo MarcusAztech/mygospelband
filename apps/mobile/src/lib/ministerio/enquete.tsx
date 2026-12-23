@@ -146,6 +146,7 @@ export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla, prazo 
           ))}
         </View>
       )}
+      {setPrazo && prazo > 0 && <Text style={estilos.dica}>Quem ainda não votou recebe um lembrete no celular umas horas antes de fechar.</Text>}
     </View>
   );
 }

@@ -7,8 +7,8 @@ import { eq, sql } from 'drizzle-orm';
 import { comContexto, criarBanco } from '../src/db/cliente.js';
 import { conversaEnquetes, conversaMensagens, conversaVotos } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
-import { EnviadorPushMemoria } from '../src/servicos/push.js';
-import { enquetesPoucoVotadas } from '../src/servicos/conversa.js';
+import { criarPush, EnviadorPushMemoria } from '../src/servicos/push.js';
+import { enquetesPoucoVotadas, rodarLembretesDeEnquete } from '../src/servicos/conversa.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('regras da conversa', () => {
@@ -586,5 +586,36 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect(await ver(3)).toContain(`"Trio ${rodada}: ensaio sábado?" no Trio: 1 de 3 votou.`);
     await pedir(caio, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes: [1] });
     expect((await ver(3)).some((f) => f.includes(`Trio ${rodada}`))).toBe(false);
+  });
+  it('enquete com prazo lembra sozinha quem não votou, uma vez, perto de fechar; mudar o prazo lembra de novo', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const m = (await pedir(ana, 'POST', url, { texto: `Lembrete auto ${rodada}`, enquete: { opcoes: ['Sim', 'Não'], prazoHoras: 48 } })).json();
+    const servico = criarPush(banco, { enviador: push, assunto: 'mailto:teste@exemplo.com' });
+    const rodar = async () => {
+      const antes = push.enviados.length;
+      await rodarLembretesDeEnquete(banco, { push: servico, limite: 500 });
+      await new Promise((ok) => setTimeout(ok, 50));
+      return push.enviados.slice(antes).filter((x) => x.carga.etiqueta === `enquete-${m.id}`);
+    };
+    expect(await rodar()).toHaveLength(0);
+    const dono = new pg.Client({ connectionString: URL_DONO });
+    await dono.connect();
+    const perto = async () => {
+      await dono.query(`update conversa_enquetes set encerra_em = now() + interval '5 hours' where mensagem_id = $1`, [m.id]);
+      await dono.query(`update conversa_mensagens set criado_em = now() - interval '7 hours' where id = $1`, [m.id]);
+    };
+    await perto();
+    const avisos = await rodar();
+    expect(avisos.map((x) => x.endpoint.split('/').pop())).toEqual([`cv-${rodada}`]);
+    expect(avisos[0]!.carga).toMatchObject({ titulo: '⏳ A enquete do Banda da noite fecha logo', corpo: `Lembrete auto ${rodada}`, url: expect.stringContaining('&enquetes=1') });
+    expect(await rodar()).toHaveLength(0);
+    expect((await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}/enquete`, { encerrada: false, prazoHoras: 24 })).statusCode).toBe(200);
+    await perto();
+    expect(await rodar()).toHaveLength(1);
+    await perto();
+    await dono.query(`update conversa_enquetes set lembrete_auto_em = null where mensagem_id = $1`, [m.id]);
+    await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes: [0] });
+    expect(await rodar()).toHaveLength(0);
+    await dono.end();
   });
 });
