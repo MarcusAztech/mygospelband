@@ -11,7 +11,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { paraIso } from '@/lib/datas';
 import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
-import { amanha, quandoAgendado, quandoFoi, recadoParaGrupo } from '@/lib/recados';
+import { amanha, ministeriosDosRecados, quandoAgendado, quandoFoi, recadoParaGrupo } from '@/lib/recados';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -84,15 +84,22 @@ export default function TelaRecados() {
     const t = setTimeout(() => { setBusca(procura.trim().length >= 2 ? procura.trim() : ''); setAntigos([]); setFim(false); }, 350);
     return () => clearTimeout(t);
   }, [procura]);
-  const chave = ['recados', igrejaId, busca];
-  const lista = useQuery({ queryKey: chave, queryFn: () => api.recados(token!, igrejaId!, { busca: busca || undefined }), enabled: !!token && !!igrejaId });
+  // Ver só os recados de um ministério (os ministérios vistos ficam nos chips mesmo depois de filtrar).
+  const [verMinisterio, setVerMinisterio] = useState<string | null>(null);
+  const [ministeriosVistos, setMinisteriosVistos] = useState<{ id: string; nome: string }[]>([]);
+  const chave = ['recados', igrejaId, busca, verMinisterio];
+  const lista = useQuery({ queryKey: chave, queryFn: () => api.recados(token!, igrejaId!, { busca: busca || undefined, ministerioId: verMinisterio ?? undefined }), enabled: !!token && !!igrejaId });
+  useEffect(() => {
+    if (lista.data) setMinisteriosVistos((ja) => { const n = ministeriosDosRecados(lista.data.itens, ja); return n.length === ja.length ? ja : n; });
+  }, [lista.data]);
+  const trocarVer = (id: string | null) => { setVerMinisterio(id); setAntigos([]); setFim(false); };
   const [antigos, setAntigos] = useState<Recado[]>([]);
   const [fim, setFim] = useState(false);
   const todos = [...(lista.data?.itens ?? []), ...antigos.filter((a) => !lista.data?.itens.some((x) => x.id === a.id))];
   const maisAntigos = useMutation({
     mutationFn: () => {
       const antes = todos.reduce((m, r) => (r.criadoEm < m ? r.criadoEm : m), todos[0]!.criadoEm);
-      return api.recados(token!, igrejaId!, { busca: busca || undefined, antes });
+      return api.recados(token!, igrejaId!, { busca: busca || undefined, antes, ministerioId: verMinisterio ?? undefined });
     },
     onSuccess: (r) => { setAntigos((a) => [...a, ...r.itens]); if (r.itens.length < 30) setFim(true); },
   });
@@ -187,6 +194,16 @@ export default function TelaRecados() {
       {(busca || (lista.data?.itens.length ?? 0) >= 5) && (
         <Campo value={procura} onChangeText={setProcura} placeholder="Procurar no mural" accessibilityLabel="Procurar no mural" autoCorrect={false} />
       )}
+      {ministeriosVistos.length > 0 && (
+        <View style={estilos.chips} accessibilityRole="radiogroup" accessibilityLabel="Ver recados de">
+          {[{ id: null as string | null, nome: 'Tudo' }, ...ministeriosVistos].map((m) => (
+            <Pressable key={m.id ?? 'tudo'} accessibilityRole="radio" aria-checked={verMinisterio === m.id} onPress={() => trocarVer(m.id)}
+              style={[estilos.chip, verMinisterio === m.id && estilos.chipLigado]}>
+              <Text style={[estilos.chipTexto, verMinisterio === m.id && estilos.chipTextoLigado]}>{m.id ? `Só ${m.nome}` : m.nome}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       {lista.isSuccess && lista.data.itens.length === 0 && busca !== '' && <Texto suave>{`Nenhum recado com "${busca}".`}</Texto>}
       {lista.isSuccess && lista.data.itens.length === 0 && busca === '' && (
         <TicoDiz>{lider ? 'Mural vazio. Um recado aqui evita trinta mensagens repetidas no grupo.' : `Nenhum recado da liderança${igreja ? ` da ${igreja.nome}` : ''} por enquanto.`}</TicoDiz>
@@ -240,6 +257,7 @@ export default function TelaRecados() {
 
 const estilos = StyleSheet.create({
   para: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: espaco.p },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: raio.pilula, borderWidth: 1, borderColor: cores.campoBorda },
   chipLigado: { backgroundColor: cores.primaria, borderColor: cores.primaria },
   chipTexto: { fontFamily: fontes.textoMedio, fontSize: 14, color: cores.texto },
