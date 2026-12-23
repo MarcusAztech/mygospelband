@@ -9,6 +9,7 @@ import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './anda
 import { avaliarMusica, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { medida, temDesenho } from './compasso';
+import { porCompasso } from './desenho-do-tempo';
 import { Grade } from './exercicios-golpes';
 import { mapaDaMusica } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
@@ -17,6 +18,7 @@ import { useMidi } from './midi';
 import { luzesDosGolpes } from './modulo';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { tocarPeca } from './som';
+import { ToquesNoTempo } from './toques-no-tempo';
 
 type Musica = Extract<Exercicio, { tipo: 'musica' }>;
 /** Como foi a última passada. `completa` é falso para quem parou no meio. */
@@ -135,6 +137,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
         <>
           <NotasPorParte partes={resultado.porParte} vazia="não tocou" />
           <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>
+          <ToquesNoTempo compassos toques={porCompasso(resultado.desvios.map((desvio, i) => ({ tempo: ex.golpes[i]!.tempo, desvio })), m.passosPorCompasso / m.passosPorTempo)} />
           <MapaDeErros grupos={mapaDaMusica(ex, resultado)} />
         </>
       )}

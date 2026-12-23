@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { desenhoDoTempo, fraseDoCaminho, type ToqueNoTempo } from './desenho-do-tempo';
+import { desenhoDoTempo, fraseDoCaminho, porCompasso, type ToqueNoTempo } from './desenho-do-tempo';
 
 const toques = (desvios: (number | null)[]): ToqueNoTempo[] => desvios.map((desvio, tempo) => ({ tempo, desvio }));
 
@@ -18,6 +18,13 @@ describe('desenhoDoTempo', () => {
     const { pontos } = desenhoDoTempo(toques([0, null, 400]), quadro);
     expect(pontos).toHaveLength(2);
     expect(pontos[1]!.y).toBe(100);
+  });
+});
+
+describe('porCompasso', () => {
+  it('junta os toques de cada compasso no do meio deles', () => {
+    const quatro = toques([10, 20, 90, 20, -50, -60, null, -70, null, null, null, null]);
+    expect(porCompasso(quatro, 4)).toEqual([{ tempo: 0, desvio: 20 }, { tempo: 1, desvio: -60 }, { tempo: 2, desvio: null }]);
   });
 });
 

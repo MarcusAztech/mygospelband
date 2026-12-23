@@ -6,6 +6,8 @@ export interface ToqueNoTempo { tempo: number; desvio: number | null }
 /** Daqui em diante o ponto fica na beira: tanto faz o quanto. */
 const BEIRA_MS = 150;
 
+const mediana = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+
 const feitos = (toques: ToqueNoTempo[]) =>
   toques.flatMap(({ tempo, desvio }) => (desvio === null ? [] : [{ tempo, desvio }])).sort((a, b) => a.tempo - b.tempo);
 
@@ -25,7 +27,15 @@ const MINIMO = 6;
 /** Diferença entre o começo e o fim que já muda o andamento de quem toca junto. */
 const MUDOU_MS = 30;
 
-const mediana = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+/** A música inteira tem toques demais para o quadro: fica um por compasso, o do meio deles. `tempo` vira o número do compasso, do zero. */
+export function porCompasso(toques: ToqueNoTempo[], temposDoCompasso: number): ToqueNoTempo[] {
+  const compassos = new Map<number, number[]>();
+  for (const { tempo, desvio } of toques) {
+    const c = Math.floor(tempo / temposDoCompasso + 0.01);
+    compassos.set(c, [...(compassos.get(c) ?? []), ...(desvio === null ? [] : [desvio])]);
+  }
+  return [...compassos].map(([tempo, d]) => ({ tempo, desvio: d.length ? mediana(d) : null }));
+}
 
 /** O que a média esconde: começou de um jeito e terminou de outro. */
 export function fraseDoCaminho(toques: ToqueNoTempo[]): string | null {
