@@ -20,6 +20,7 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar }: {
     mutationFn: (encerrada: boolean) => api.encerrarEnquete(token, igrejaId, mensagem.id, encerrada),
     onSuccess: aoVotar,
   });
+  const lembrar = useMutation({ mutationFn: () => api.lembrarEnquete(token, igrejaId, mensagem.id) });
   const fechada = e.encerrada;
   const maior = Math.max(1, ...e.opcoes.map((o) => o.total));
   return (
@@ -38,10 +39,22 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar }: {
         <Text style={estilos.dica}>{e.opcoes.filter((o) => o.total > 0).map((o) => `${o.texto}: ${[...(o.eu ? ['você'] : []), ...o.nomes.map((n) => n.split(' ')[0])].join(', ')}`).join(' · ')}</Text>
       )}
       {e.podeEncerrar && (
-        <Pressable accessibilityRole="button" disabled={encerrar.isPending} onPress={() => encerrar.mutate(!fechada)} style={estilos.encerrar}>
-          <Text style={estilos.encerrarTexto}>{fechada ? '↺ Reabrir a votação' : '🔒 Encerrar a votação'}</Text>
-        </Pressable>
+        <View style={estilos.acoes}>
+          <Pressable accessibilityRole="button" disabled={encerrar.isPending} onPress={() => encerrar.mutate(!fechada)} style={estilos.encerrar}>
+            <Text style={estilos.encerrarTexto}>{fechada ? '↺ Reabrir a votação' : '🔒 Encerrar a votação'}</Text>
+          </Pressable>
+          {!fechada && !lembrar.isSuccess && (
+            <Pressable accessibilityRole="button" disabled={lembrar.isPending} onPress={() => lembrar.mutate()} style={estilos.encerrar}>
+              <Text style={estilos.encerrarTexto}>🔔 Lembrar quem não votou</Text>
+            </Pressable>
+          )}
+        </View>
       )}
+      {lembrar.isSuccess && (
+        <Text style={estilos.dica}>{lembrar.data.avisados === 0 ? 'Todo mundo do ministério já votou.'
+          : `Lembramos ${lembrar.data.avisados === 1 ? '1 pessoa' : `${lembrar.data.avisados} pessoas`} no celular.`}</Text>
+      )}
+      {lembrar.isError && <Texto>{lembrar.error.message}</Texto>}
       {votar.isError && <Texto>{votar.error.message}</Texto>}
       {encerrar.isError && <Texto>{encerrar.error.message}</Texto>}
     </View>
@@ -76,6 +89,7 @@ const estilos = StyleSheet.create({
   opcao: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderRadius: raio.campo, borderWidth: 1, borderColor: cores.campoBorda, paddingHorizontal: 12, overflow: 'hidden' },
   opcaoMinha: { borderColor: cores.primaria, borderWidth: 2 },
   opcaoVencedora: { backgroundColor: cores.primariaClara },
+  acoes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: espaco.m },
   encerrar: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 4 },
   encerrarTexto: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   barra: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: cores.primariaClara },
