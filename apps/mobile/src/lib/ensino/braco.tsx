@@ -32,7 +32,7 @@ export function casasPara(posicoes: Posicao[]): number[] {
   return de === 1 || posicoes.some((p) => p.casa === 0) ? [0, ...casas] : casas;
 }
 
-export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota, tonica, acesa, escrito = nome }: {
+export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota, tonica, acesa, escrito = nome, dedoEm }: {
   afinacao: number[]; casas: number[]; alvo: Posicao[]; abafadas?: number[]; acertadas: number[]; errada: number | null;
   /** A posição serve a quem precisa saber a corda: a mesma nota existe em mais de um lugar. */
   aoTocar: (nota: number, onde: Posicao) => void;
@@ -44,6 +44,8 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
   acesa?: (nota: number) => string;
   /** O que vai escrito na bolinha, quando não é o nome da nota: o dedo que aperta. */
   escrito?: (nota: number) => string;
+  /** O número do dedo, no canto da bolinha pedida. */
+  dedoEm?: (onde: Posicao) => number | null;
 }) {
   const cordas = afinacao.map((_, i) => i + 1);
   const canhoto = useCanhoto();
@@ -58,14 +60,16 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const pedida = alvo.some((p) => p.corda === corda && p.casa === casa);
             // A mesma nota existe em mais de um lugar: só a posição pedida acende; a errada aparece em todas.
             const estado = estadoDaNota(nota, { alvo: pedida ? [nota] : [], acertadas: pedida ? acertadas : [], errada });
+            const dedo = (estado === 'pedida' && dedoEm?.({ corda, casa })) || undefined;
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica, acesa?.(nota))}
+              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica, acesa?.(nota), dedo)}
                 onPointerDown={() => aoTocar(nota, { corda, casa })} style={[estilos.casa, canhoto && estilos.casaCanhota, casa === 0 && (canhoto ? estilos.soltaCanhota : estilos.solta), SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {estado && (
                   <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }, nota % 12 === tonica && estilos.tonica]}>
                     <Text style={[estilos.textoDedo, { color: DEDO[estado].texto }]}>{estado === 'pedida' ? escrito(nota) : `${nome(nota)} ${SINAL_NOTA[estado]}`}</Text>
+                    {dedo && <Text style={estilos.numeroDoDedo}>{dedo}</Text>}
                   </View>
                 )}
                 {muda && <Text style={estilos.muda}>✕</Text>}
@@ -100,6 +104,7 @@ const estilos = StyleSheet.create({
   dedo: { minWidth: 30, height: 28, paddingHorizontal: 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   tonica: { borderRadius: 5, borderWidth: 3, borderColor: cores.texto },
   textoDedo: { fontFamily: fontes.textoForte, fontSize: 12 },
+  numeroDoDedo: { position: 'absolute', top: -6, left: -7, width: 17, height: 17, lineHeight: 15, borderRadius: 9, borderWidth: 1, borderColor: cores.primaria, backgroundColor: cores.cartao, color: cores.primariaTexto, fontFamily: fontes.textoForte, fontSize: 11, textAlign: 'center' },
   muda: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.alerta, backgroundColor: cores.neutroSuave, paddingHorizontal: 4 },
   numero: { flex: 1, textAlign: 'center', fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave, paddingTop: 4 },
 });

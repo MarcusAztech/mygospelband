@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formasNoViolao, lerAcorde } from '../../musicas/acorde';
 import { dedosDaMao } from '../dedo-da-nota';
-import { casaDoIndicador, dedosDaForma, dizerPose, poseDasNotas, poseDoAcorde } from './pose';
+import { casaDoIndicador, dedoEm, dedosDaForma, dizerPose, poseDasNotas, poseDoAcorde } from './pose';
 
 const X = null;
 /** "corda:dedo", da mais grossa para a mais fina. */
@@ -57,5 +57,20 @@ describe('pose', () => {
   it('trecho só de cordas soltas', () => { expect(casaDoIndicador([{ casa: 0 }], null)).toBe(1); });
   it('diz a posição em palavras', () => {
     expect(dizerPose(poseDoAcorde([X, X, 3, 2, 1, 1]))).toBe('Dedo 1 (indicador): casa 1, pestana da corda 2 à 1. Dedo 2 (médio): casa 2, corda 3. Dedo 3 (anelar): casa 3, corda 4. Não se tocam: cordas 6 e 5.');
+  });
+});
+
+describe('dedoEm', () => {
+  it('diz o dedo de cada corda apertada, e nada na solta', () => {
+    const c = dedoEm(dedosDaForma([null, 3, 2, 0, 1, 0]));
+    expect([c({ corda: 5, casa: 3 }), c({ corda: 4, casa: 2 }), c({ corda: 2, casa: 1 }), c({ corda: 1, casa: 0 })]).toEqual([3, 2, 1, null]);
+  });
+  it('na pestana, o mesmo dedo vale para todas as cordas que ele cobre', () => {
+    const f = dedoEm(dedosDaForma([1, 3, 3, 2, 1, 1]));
+    expect([6, 2, 1].map((corda) => f({ corda, casa: 1 }))).toEqual([1, 1, 1]);
+    expect(f({ corda: 3, casa: 2 })).toBe(2);
+  });
+  it('sem dedos para dizer, não diz', () => {
+    expect(dedoEm(null)({ corda: 1, casa: 1 })).toBeNull();
   });
 });

@@ -47,6 +47,10 @@ export function dedosDaForma(forma: Forma): DedoNoBraco[] | null {
   return dedos;
 }
 
+/** O dedo que aperta cada lugar do braço, para o desenho. A pestana vale para todas as cordas que cobre. */
+export const dedoEm = (dedos: DedoNoBraco[] | null) => ({ corda, casa }: { corda: number; casa: number }) =>
+  dedos?.find((d) => d.casa === casa && corda <= d.corda && corda >= (d.ate ?? d.corda))?.dedo ?? null;
+
 export function poseDoAcorde(forma: Forma): Pose {
   const dedos = dedosDaForma(forma);
   const notas = apertadas(forma);

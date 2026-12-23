@@ -5,7 +5,7 @@ import { nomeNota, notaDaCorda, notasDaForma } from '../ensino/avaliacao';
 import { Braco, casasPara, type Posicao } from '../ensino/braco';
 import { dedosNasTeclas, NUMERO_NA_TECLA } from '../ensino/dedos-do-acorde';
 import { Instrumento3D } from '../ensino/em-3d/instrumento-3d';
-import { poseDoAcorde } from '../ensino/em-3d/pose';
+import { dedoEm, dedosDaForma, poseDoAcorde } from '../ensino/em-3d/pose';
 import { tocarNota } from '../ensino/som';
 import { Tecladinho } from '../ensino/tecladinho';
 import { VirarBraco } from '../ensino/virar-braco';
@@ -100,7 +100,7 @@ export function NoViolao({ forma, aoTocar, nome, mudo, soou, instrumento = 'viol
   const alvo = forma.flatMap((casa, i) => (casa === null ? [] : [{ corda: 6 - i, casa }]));
   const casas = casasPara(alvo);
   const desenho = (
-      <Braco afinacao={AFINACAO_VIOLAO} casas={casas[0] === 0 ? casas : [0, ...casas]} alvo={alvo} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome}
+      <Braco afinacao={AFINACAO_VIOLAO} casas={casas[0] === 0 ? casas : [0, ...casas]} alvo={alvo} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} dedoEm={dedoEm(dedosDaForma(forma))}
         abafadas={forma.flatMap((casa, i) => (casa === null ? [6 - i] : []))} />
   );
   return (

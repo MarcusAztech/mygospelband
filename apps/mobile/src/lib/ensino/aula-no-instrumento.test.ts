@@ -86,6 +86,11 @@ describe('os dedos no teclado', () => {
     expect(maos({ id: 'x', tipo: 'acorde', instrucao: '', nome: 'C', notas: [60, 64, 67] })?.dedos).toEqual({ 60: 1, 64: 3, 67: 5 });
     expect(maos(notas(60, 62, 64, 65, 67))?.explica).toContain('Com a mão direita');
   });
+  it('no braço, com a mão parada, também; quando a mão anda, não', () => {
+    const cordas = (...casas: number[]): Exercicio => ({ id: 'c', tipo: 'cordas', instrucao: '', afinacao: VIOLAO, notas: casas.map((casa) => ({ corda: 6, casa })) });
+    expect(quadrosDaAula([cordas(0, 1, 3)])[0]!.dedosNoBraco).toEqual([{ corda: 6, casa: 1, dedo: 1 }, { corda: 6, casa: 3, dedo: 3 }]);
+    expect(quadrosDaAula([cordas(1, 9)])[0]!.dedosNoBraco).toBeUndefined();
+  });
   it('quem canta não recebe dedo nenhum', () => {
     expect(maos({ id: 'c', tipo: 'cantar', instrucao: '', notas: [60, 62, 64, 65, 67], toleranciaCents: 40, segundosPorNota: 1 })).toBeUndefined();
   });
