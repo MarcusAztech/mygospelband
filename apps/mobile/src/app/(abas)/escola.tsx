@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
+import { aulasQueFaltam } from '@/lib/ensino/adiantar-estudo';
 import { AulasIndicadasParaMim } from '@/lib/ensino/aulas-indicadas';
 import { CartaoTreinosRapidos } from '@/lib/ensino/cartao-treinos-rapidos';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
@@ -69,9 +70,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
 }) {
   const aulas = trilha.modulos.flatMap((m) => m.aulas);
   const feitas = aulas.filter((a) => porAula.get(a.id)?.concluida).length;
-  // Próxima = primeira não concluída a partir do módulo do nível.
-  const inicio = trilha.modulos.slice((nivel ?? 1) - 1).flatMap((m) => m.aulas);
-  const proxima = inicio.find((a) => !porAula.get(a.id)?.concluida) ?? aulas.find((a) => !porAula.get(a.id)?.concluida);
+  const proxima = aulasQueFaltam(trilha, new Set(aulas.filter((a) => porAula.get(a.id)?.concluida).map((a) => a.id)), nivel)[0];
 
   // Com seis trilhas, só abre a lista de quem já começou ou se nivelou.
   const [mostrar, setMostrar] = useState<boolean | null>(null);

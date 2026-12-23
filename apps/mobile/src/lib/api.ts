@@ -33,7 +33,7 @@ import { Membro, type PapelMembro } from '@mgb/contratos';
 import { DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, MeuHistoricoEscala, MeuJunto, MeuLimite, MeuMes, MeuMinimo, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
 import { z } from 'zod';
 import { consulta } from './ensino/musica-pedida';
-import { guardavel, redeOuCopia } from './rede-ou-copia';
+import { falhaDeRede, guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
 import { CobrancaEscala, EscalaPublicada } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
@@ -75,7 +75,7 @@ async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
     headers: cabecalhos,
     signal: opcoes.sinal,
     body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
-  });
+  }).catch((e: unknown) => { throw falhaDeRede(e); });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
     throw new ErroApi(resposta.status, erro?.mensagem ?? `A API respondeu ${resposta.status}`);
@@ -84,14 +84,14 @@ async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
 }
 
 async function pedir<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes = {}): Promise<z.infer<T>> {
-  if (opcoes.token && !opcoes.metodo && guardavel(caminho)) return pedirComCopia(caminho, esquema, opcoes);
+  if (!opcoes.metodo && guardavel(caminho)) return pedirComCopia(caminho, esquema, opcoes);
   const resposta = await chamar(caminho, opcoes);
   if (resposta.status === 204) return esquema.parse(null);
   // Valida a resposta com o mesmo contrato do servidor.
   return esquema.parse(await resposta.json());
 }
 
-/** O que a banda usa no culto: guarda uma cópia e recorre a ela quando a internet falha. */
+/** O que a banda usa no culto e o que se estuda: guarda uma cópia e recorre a ela quando a internet falha. */
 async function pedirComCopia<T extends z.ZodType>(caminho: string, esquema: T, opcoes: Opcoes): Promise<z.infer<T>> {
   const geracao = geracaoAtual();
   const rede = chamar(caminho, opcoes).then(async (r) => {

@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from './api';
+import { aulasParaAdiantar, treinosParaAdiantar } from './ensino/adiantar-estudo';
+import { batidaGuardada } from './ensino/batida-da-musica';
 import { cifrasParaAdiantar } from './musicas/adiantar-cifras';
 import { buscarLetra } from './musicas/buscar-letra';
 import { ligarAppSemInternet, limparCultos, limparVencidas, useCopiaNaTela } from './sem-internet';
@@ -49,6 +51,26 @@ export function GuardaCultos() {
       }
       await limparVencidas();
       return guardadas;
+    },
+  });
+  // O estudo: as próximas aulas das trilhas da pessoa e o treino das músicas dos cultos em que ela está escalada.
+  useQuery({
+    queryKey: ['guardar-estudo', token], enabled: !!token && Platform.OS === 'web', staleTime: 6 * HORA, refetchInterval: 6 * HORA, retry: false,
+    queryFn: async () => {
+      const [{ itens: trilhas }, progresso, eu] = await Promise.all([api.trilhas(), api.progresso(token!), api.eu(token!)]);
+      const pedidos: (() => Promise<unknown>)[] = aulasParaAdiantar(trilhas, progresso).map((id) => () => api.aula(id));
+      const agora = Date.now();
+      for (const igreja of eu.igrejas) {
+        for (const c of (await api.cultos(token!, igreja.id)).itens) {
+          const em = new Date(c.data).getTime();
+          if (em < agora - 12 * HORA || em > agora + 8 * 24 * HORA) continue;
+          pedidos.push(...treinosParaAdiantar(c, eu).map(({ musicaId, instrumento }) => () =>
+            api.treino(token!, igreja.id, c.id, musicaId, instrumento, batidaGuardada(musicaId, instrumento))));
+        }
+      }
+      // De três em três; o que falhar fica para a próxima, sem segurar o resto.
+      for (let i = 0; i < pedidos.length; i += 3) await Promise.allSettled(pedidos.slice(i, i + 3).map((pedir) => pedir()));
+      return pedidos.length;
     },
   });
   return null;
