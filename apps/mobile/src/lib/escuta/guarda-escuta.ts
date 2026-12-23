@@ -1,9 +1,10 @@
 import type { Analise } from '@mgb/escuta';
 import type { Acerto } from './acertos';
+import type { NotaMudada } from './notas-corrigidas';
 import type { Faixas } from './ouvinte';
 
 /** A última escuta de cada versão, e as das gravações avulsas, com o áudio, para voltar a elas outro dia. Só neste navegador, como as faixas (ADR 0005). */
-export interface EscutaGuardada { dono: string; nome: string; gravacao: Blob; analise: Analise; /** O que a pessoa corrigiu por cima da análise. */ acertos?: Acerto[]; quando: string }
+export interface EscutaGuardada { dono: string; nome: string; gravacao: Blob; analise: Analise; /** O que a pessoa corrigiu por cima da análise. */ acertos?: Acerto[]; notas?: NotaMudada[]; quando: string }
 /** Os instrumentos separados de uma música só, a última: cada uma ocupa perto de 100 MB. */
 interface FaixasGuardadas { dono: string; faixas: Faixas }
 const ULTIMA = 'ultima';
