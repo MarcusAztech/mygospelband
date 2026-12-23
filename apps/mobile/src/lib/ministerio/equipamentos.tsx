@@ -28,12 +28,14 @@ export function EquipamentosDoMinisterio({ igrejaId, ministerioId, token }: { ig
     onSuccess: () => { setNome(''); setQtd('1'); recarregar(); },
   });
   if (!q.data) return null;
-  const { lideranca, comProblema, itens } = q.data;
+  const { lideranca, comProblema, atrasados, itens } = q.data;
   if (!lideranca && itens.length === 0) return null;
   const visiveis = mostrarTodos ? itens : itens.slice(0, 6);
 
   return (
-    <Cartao titulo="🎛️ Equipamentos" acao={comProblema > 0 ? <Etiqueta tom="ambar">{`${comProblema} com problema`}</Etiqueta> : undefined}>
+    <Cartao titulo="🎛️ Equipamentos" acao={comProblema + atrasados > 0
+      ? <Etiqueta tom="ambar">{[comProblema && `${comProblema} com problema`, atrasados && `${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}`].filter(Boolean).join(' · ')}</Etiqueta>
+      : undefined}>
       {itens.length === 0 && <Texto suave>Cadastre microfones, cabos, pedestais e o que mais o ministério usa. Quem é do ministério avisa aqui quando algo quebrar.</Texto>}
       {visiveis.map((e) => <Item key={e.id} e={e} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
       {itens.length > 6 && (

@@ -26,7 +26,11 @@ export async function listarEquipamentos(tx: Transacao, ministerioId: string): P
   const { rows } = await tx.execute<Linha>(sql`${SELECAO} WHERE e.ministerio_id = ${ministerioId}
     ORDER BY array_position(ARRAY['defeito','conserto','emprestado','ok'], e.estado), lower(e.nome), e.id`);
   const itens = rows.map(doBanco);
-  return { lideranca: a.lideranca, comProblema: itens.filter((i) => i.estado === 'defeito' || i.estado === 'conserto').length, itens };
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  return {
+    lideranca: a.lideranca, comProblema: itens.filter((i) => i.estado === 'defeito' || i.estado === 'conserto').length,
+    atrasados: itens.filter((i) => i.estado === 'emprestado' && i.devolverAte !== null && i.devolverAte < hoje).length, itens,
+  };
 }
 
 /**
