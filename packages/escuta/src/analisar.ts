@@ -98,6 +98,8 @@ export interface Ouvida {
   todo: Float32Array;
   grave: Float32Array;
   notas: { outros: Nota[]; baixo: Nota[]; voz: Nota[] } | null;
+  /** Os de uma escuta reaberta: as notas de onde eles saíram não ficam guardadas. */
+  solos?: Solo[];
 }
 
 /** `som` e os `separados` em mono, 22.050 Hz. */
@@ -127,11 +129,17 @@ export async function ouvir(som: Float32Array, separados: Record<Instrumento, Fl
   return { som, separados, r, acordes, tom: tom?.nome ?? null, todo, grave, notas };
 }
 
+/** Uma escuta guardada, pronta para refazer a conta. Não precisa dos modelos: só refaz o que sai direto do som. */
+export function reabrir(som: Float32Array, separados: Record<Instrumento, Float32Array> | null, antes: Pick<Analise, 'acordes' | 'tom' | 'solos' | 'baixo' | 'voz'>): Ouvida {
+  const { acordes, tom, solos, baixo, voz } = antes;
+  return { som, separados, r: retrato(som), acordes, tom, ...ataques(som), notas: solos && { outros: [], baixo: baixo ?? [], voz: voz ?? [] }, ...(solos && { solos }) };
+}
+
 /** Andamento, compassos, partes e solos. É rápido: dá para refazer quando a pessoa corrige o BPM ou o compasso. */
 export function montar(o: Ouvida, pedido: Pedido): Analise {
   const bpm = acharBpm(o.todo, pedido.bpm);
   const tempos = acharTempos(o.todo, bpm);
-  const vazio = { tom: o.tom, bpm, tempos: pedido.compasso ?? 4, duracao: o.som.length / HERTZ, acordes: o.acordes, compassos: [], partes: [], solos: o.notas && [], baixo: o.notas && o.notas.baixo, voz: o.notas && o.notas.voz };
+  const vazio = { tom: o.tom, bpm, tempos: pedido.compasso ?? 4, duracao: o.som.length / HERTZ, acordes: o.acordes, compassos: [], partes: [], solos: o.solos ?? (o.notas && []), baixo: o.notas && o.notas.baixo, voz: o.notas && o.notas.voz };
   if (tempos.length < 8 || !o.tom) return vazio;
   const { compasso, primeiro: achado } = acharCompasso(tempos, o.acordes.filter((a) => a.nome).map((a) => a.em), o.grave, pedido.compasso);
   const desloca = (((pedido.desloca ?? 0) % compasso) + compasso) % compasso;
@@ -141,7 +149,7 @@ export function montar(o: Ouvida, pedido: Pedido): Analise {
   const partes = acharPartes(o.r, compassos, forca);
   const base = { ...vazio, tempos: compasso, compassos, partes, ...(desloca && { desloca }) };
   if (!forca || !o.notas) return base;
-  const solos = acharSolos(o.notas.outros, compassos, forca.voz);
+  const solos = o.solos ?? acharSolos(o.notas.outros, compassos, forca.voz);
   // Parte sem voz que é quase toda solo ganha o nome.
   for (const p of partes) {
     if (p.nome !== 'Instrumental') continue;

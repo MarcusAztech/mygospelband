@@ -30,15 +30,14 @@ function dizerTom(subir: number, tom: string | null): string {
 }
 
 /** O que o app entendeu da gravação: tom, acordes na hora, partes e solos. Tudo aqui é palpite para a pessoa conferir. */
-export function Resultado({ analise: ouvida, acertos, aoAcertar, gravacao, faixas, subir, aoSubir, tomDaIgreja, aoRefazer, aoRenomear }: {
+export function Resultado({ analise: ouvida, acertos, aoAcertar, gravacao, faixas, subir, aoSubir, tomDaIgreja, refazendo, aoRefazer, aoRenomear }: {
   /** Já com as correções da pessoa. */
   analise: Analise; acertos: Acerto[]; aoAcertar: (acertos: Acerto[]) => void; gravacao: Blob; faixas: Faixas | null;
   /** Semitons acima ou abaixo da gravação. */
   subir: number; aoSubir: (semitons: number) => void;
   /** O do cadastro da versão, quando há. */
   tomDaIgreja: string | null;
-  /** Nulo quando a escuta veio guardada de outro dia: sem ouvir de novo não dá para refazer. */
-  aoRefazer: ((p: { bpm: number; compasso: number; desloca?: number }) => void) | null;
+  refazendo: boolean; aoRefazer: (p: { bpm: number; compasso: number; desloca?: number }) => void;
   aoRenomear: (qual: number, nome: string) => void;
 }) {
   const [som, setSom] = useState<Som>('tudo');
@@ -95,7 +94,7 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, gravacao, faixa
     <>
       <Cartao titulo="O que o app ouviu">
         <Text style={estilos.resumo}>{[ouvida.tom && `Tom ${ouvida.tom}`, `${Math.round(a.bpm)} BPM`, `${a.tempos}/4`].filter(Boolean).join(' · ')}</Text>
-        {aoRefazer && (
+        {refazendo ? <View accessibilityLiveRegion="polite"><Texto forte>Refazendo os compassos…</Texto></View> : (
           <>
             <Texto suave>Bateu o pé e não é esse andamento? O app às vezes conta em dobro ou pela metade.</Texto>
             <Fila>
@@ -158,7 +157,7 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, gravacao, faixa
           <>
             <Rotulo>Clique</Rotulo>
             <Pilulas valor={clique ? 'com' : 'sem'} aoEscolher={(v) => setClique(v === 'com')} opcoes={[{ valor: 'sem', rotulo: 'Sem clique' }, { valor: 'com', rotulo: 'Com clique' }]} />
-            {clique && <Texto suave>{`O clique segue os tempos que o app ouviu. Se não bater com a música, ${aoRefazer ? 'acerte o andamento lá em cima' : 'ouça a gravação de novo para acertar o andamento'} ou desligue.`}</Texto>}
+            {clique && <Texto suave>O clique segue os tempos que o app ouviu. Se não bater com a música, acerte o andamento lá em cima ou desligue.</Texto>}
           </>
         )}
         <Rotulo>Velocidade</Rotulo>

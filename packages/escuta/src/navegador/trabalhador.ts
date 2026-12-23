@@ -1,10 +1,10 @@
 import * as ort from 'onnxruntime-web/wasm';
-import { montar, ouvir, type Modelos, type Ouvida } from '../analisar.js';
+import { montar, ouvir, reabrir, type Modelos, type Ouvida } from '../analisar.js';
 import { HERTZ_DA_GRAVACAO, PASTA_DA_ESCUTA, type DoTrabalhador, type ParaOTrabalhador } from '../conversa.js';
 import { pelaMetade } from '../cqt.js';
 import { INSTRUMENTOS, type Instrumento } from '../partes.js';
 import { separar } from '../separar.js';
-import { emMono, gravarWav } from '../wav.js';
+import { emMono, gravarWav, lerWav } from '../wav.js';
 
 /** Roda dentro do navegador da pessoa. O áudio não sai do aparelho: daqui só se baixam os modelos, do próprio servidor do app. */
 
@@ -31,12 +31,20 @@ async function abrirModelos(): Promise<Modelos> {
   };
 }
 
+const porInstrumento = <T>(f: (k: Instrumento) => T) => Object.fromEntries(INSTRUMENTOS.map((k) => [k, f(k)])) as Record<Instrumento, T>;
+
 let ouvida: Ouvida | null = null;
 let modelos: Promise<Modelos> | null = null;
 
 async function atender(p: ParaOTrabalhador): Promise<void> {
   if (p.tipo === 'montar') {
     if (!ouvida) throw new Error('A música precisa ser ouvida de novo.');
+    avisar({ tipo: 'pronto', analise: montar(ouvida, p.pedido), faixas: null });
+    return;
+  }
+  if (p.tipo === 'reabrir') {
+    const { faixas } = p;
+    ouvida = reabrir(pelaMetade(emMono(p.canais)), faixas && porInstrumento((k) => pelaMetade(lerWav(faixas[k]))), p.antes);
     avisar({ tipo: 'pronto', analise: montar(ouvida, p.pedido), faixas: null });
     return;
   }
@@ -48,9 +56,9 @@ async function atender(p: ParaOTrabalhador): Promise<void> {
     progress: ({ chunk, totalChunks }) => avisar({ tipo: 'andou', etapa: 'separar', feito: (chunk - 1) / totalChunks }),
   }) : null;
   avisar({ tipo: 'andou', etapa: 'ouvir', feito: 0 });
-  const separados = inteiras && (Object.fromEntries(INSTRUMENTOS.map((k) => [k, pelaMetade(inteiras[k])])) as Record<Instrumento, Float32Array>);
+  const separados = inteiras && porInstrumento((k) => pelaMetade(inteiras[k]));
   ouvida = await ouvir(pelaMetade(emMono(p.canais)), separados, prontos, (feito) => avisar({ tipo: 'andou', etapa: 'ouvir', feito }));
-  const faixas = inteiras && (Object.fromEntries(INSTRUMENTOS.map((k) => [k, gravarWav(inteiras[k], HERTZ_DA_GRAVACAO)])) as Record<Instrumento, ArrayBuffer>);
+  const faixas = inteiras && porInstrumento((k) => gravarWav(inteiras[k], HERTZ_DA_GRAVACAO));
   avisar({ tipo: 'pronto', analise: montar(ouvida, p.pedido), faixas }, faixas ? Object.values(faixas) : []);
 }
 

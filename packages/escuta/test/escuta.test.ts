@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { emMono, gravarWav, montar, ouvir, rascunhoDaCifra, type Analise, type Ouvida } from '../src/index.js';
+import { emMono, gravarWav, lerWav, montar, ouvir, reabrir, rascunhoDaCifra, type Analise, type Ouvida } from '../src/index.js';
 import { linhaDaVoz } from '../src/notas.js';
 import { banda, HZ, modelos } from './ajuda.js';
 
@@ -71,6 +71,18 @@ describe('ouvir com os instrumentos separados', () => {
     expect(montar(ouvida, { bpm: a.bpm, compasso: 4, desloca: -1 }).desloca).toBe(3);
   });
 
+  it('reabre o que já foi ouvido sem os modelos, e refaz a conta igual', () => {
+    const deNovo = reabrir(musica.som, musica.separados, a);
+    expect(montar(deNovo, { bpm: a.bpm, compasso: 4 })).toEqual(montar(ouvida, { bpm: a.bpm, compasso: 4 }));
+    // As faixas podem ter dado lugar às de outra música: os solos achados ficam.
+    const semFaixas = montar(reabrir(musica.som, null, a), { bpm: a.bpm, compasso: 4 });
+    expect(semFaixas.solos).toEqual(a.solos);
+    expect(semFaixas.voz).toEqual(a.voz);
+    expect(semFaixas.compassos).toEqual(a.compassos);
+    // Escuta só cifrada continua sem solos.
+    expect(montar(reabrir(musica.som, null, { ...a, solos: null, baixo: null, voz: null }), { bpm: a.bpm, compasso: 4 }).solos).toBeNull();
+  }, 60_000);
+
   it('escreve o rascunho no formato da cifra do app', () => {
     expect(rascunhoDaCifra(a).split('\n\n').slice(0, 2)).toEqual(['[Introdução]\n| G | D | Em | C |', '[Verso]\n| G | D | Em | C |\n| G | D | Em | C |']);
   });
@@ -94,6 +106,11 @@ it('repete a parte igual com "2x" e põe % no compasso sem acorde', () => {
   const c = (nome?: string) => ({ em: 0, ate: 1, acordes: nome ? [{ nome, tempo: 0 }] : [] });
   const p = (nome: string, compasso: number) => ({ nome, grupo: 0, em: 0, ate: 1, compasso, compassos: 2, tocam: null });
   expect(rascunhoDaCifra({ compassos: [c('G'), c(), c('G'), c()], partes: [p('Refrão', 0), p('Refrão', 2)] })).toBe('[Refrão 2x]\n| G | % |');
+});
+
+it('lê de volta o WAV que gravou', () => {
+  const lido = lerWav(gravarWav(Float32Array.of(0, 0.5, -1), 44_100));
+  expect([...lido].map((x) => Math.round(x * 100) / 100)).toEqual([0, 0.5, -1]);
 });
 
 it('grava WAV de 16 bits em um canal, sem estourar', () => {

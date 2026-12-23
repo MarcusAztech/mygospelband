@@ -56,8 +56,14 @@ export function criarOuvinte(aoAndar: (etapa: Etapa, feito: number) => void) {
       const canais = await abrir(arquivo);
       return pedir({ tipo: 'ouvir', canais, separar, pedido }, canais.map((c) => c.buffer));
     },
-    /** Refaz andamento, compassos e partes. Só depois de `ouvir`, com o mesmo trabalhador. */
+    /** Refaz andamento, compassos e partes. Só depois de `ouvir` ou `reabrir`, com o mesmo trabalhador. */
     montar: (pedido: Pedido) => pedir({ tipo: 'montar', pedido }),
+    /** Uma escuta guardada de outro dia: depois disto, `montar` também funciona. */
+    reabrir: async (gravacao: Blob, faixas: Faixas | null, antes: Analise, pedido: Pedido) => {
+      const canais = await abrir(gravacao);
+      const wavs = faixas && (Object.fromEntries(await Promise.all(Object.entries(faixas).map(async ([k, b]) => [k, await b.arrayBuffer()]))) as Record<Instrumento, ArrayBuffer>);
+      return pedir({ tipo: 'reabrir', canais, faixas: wavs, antes, pedido }, [...canais.map((c) => c.buffer), ...(wavs ? Object.values(wavs) : [])]);
+    },
     podeMontar: () => trabalhador !== null,
     parar: () => { fechar(); recusarAtual?.(new Error(PAROU)); },
     fechar,
