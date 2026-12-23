@@ -40,8 +40,8 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
 
   app.get('/igrejas/:igrejaId/eu/mencoes', {
     schema: {
-      summary: 'Mensagens que chamaram você por @nome',
-      description: 'Dos últimos 30 dias, nas conversas que você pode abrir, as mais novas primeiro (até 30). "@todos" conta quando veio da liderança.',
+      summary: 'Mensagens que chamaram você por @nome ou responderam a você',
+      description: 'Dos últimos 30 dias, nas conversas que você pode abrir, as mais novas primeiro (até 30). "@todos" conta quando veio da liderança. `tipo` diz se foi menção ou resposta a uma mensagem sua.',
       tags: ['ministério'], operationId: 'minhasMencoes', security: seguranca,
       params: z.object({ igrejaId: z.uuid() }), response: { 200: ListaMencoes, 401: Erro, 404: Erro },
     },

@@ -34,14 +34,14 @@ export default function TelaConversas() {
       {q.isSuccess && itens.length === 0 && <TicoDiz>Você ainda não está em nenhum ministério. Quando entrar, a conversa dele aparece aqui.</TicoDiz>}
       {(mencoes.data?.itens.length ?? 0) > 0 && (
         <View style={{ gap: espaco.p }}>
-          <Text style={estilos.secao}>Chamaram você</Text>
+          <Text style={estilos.secao}>Chamaram ou responderam você</Text>
           {mencoes.data!.itens.slice(0, 5).map((x) => (
             <Pressable key={x.mensagem.id} accessibilityRole="button"
-              accessibilityLabel={`${x.mensagem.autor?.nome ?? 'Alguém'} chamou você no ${x.ministerio}: ${x.mensagem.texto}`}
+              accessibilityLabel={`${x.mensagem.autor?.nome ?? 'Alguém'} ${x.tipo === 'resposta' ? 'respondeu você' : 'chamou você'} no ${x.ministerio}: ${x.mensagem.texto}`}
               onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId: igrejaId! } })}
               style={estilos.item}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={estilos.ultima}>{`${x.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém'} no ${x.ministerio}`}</Text>
+                <Text style={estilos.ultima}>{`${x.tipo === 'resposta' ? '↩ ' : ''}${x.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém'} no ${x.ministerio}`}</Text>
                 <Text style={estilos.ultimaNova} numberOfLines={2}>{x.mensagem.texto}</Text>
               </View>
               <Text style={estilos.quando}>{quandoFoi(x.mensagem.criadoEm, agora)}</Text>

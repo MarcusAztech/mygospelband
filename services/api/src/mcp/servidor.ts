@@ -930,8 +930,8 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
   });
 
   servidor.registerTool('mencoes_minhas_ver', {
-    title: 'Mensagens que me chamaram por @nome',
-    description: 'Dos últimos 30 dias, nas conversas dos ministérios que a conta pode abrir, as mensagens que chamaram a pessoa por "@nome" (ou "@todos" vindo da liderança), as mais novas primeiro. Só leitura.',
+    title: 'Mensagens que me chamaram por @nome ou me responderam',
+    description: 'Dos últimos 30 dias, nas conversas dos ministérios que a conta pode abrir, as mensagens que chamaram a pessoa por "@nome" (ou "@todos" vindo da liderança) ou responderam a uma mensagem dela (campo tipo), as mais novas primeiro. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {

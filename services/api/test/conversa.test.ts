@@ -324,6 +324,9 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     await new Promise((ok) => setTimeout(ok, 50));
     const aviso = push.enviados.slice(antes).find((e) => e.endpoint.endsWith(`cv-${rodada}`));
     expect(aviso?.carga.titulo).toMatch(/respondeu você no Banda da noite/);
+    const daBia = (await pedir(bia, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens;
+    expect(daBia[0]).toMatchObject({ tipo: 'resposta', mensagem: { id: r.json().id } });
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens.some((x: { mensagem: { id: string } }) => x.mensagem.id === r.json().id)).toBe(false);
     // Original de outro ministério ou inexistente: 404.
     const deOutro = (await pedir(caio, 'POST', `/igrejas/${igreja}/ministerios/${outroMin}/conversa`, { texto: 'Infantil' })).json();
     expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: deOutro.id })).statusCode).toBe(404);
