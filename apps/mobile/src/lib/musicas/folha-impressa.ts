@@ -7,7 +7,7 @@ import { sugerirCapo } from './capo';
 import { resumoVersao, tempoDoRepertorio, textoTempo } from './dados';
 import { acordeEmGrau } from './cifra-em-graus';
 import { acordesDaLetra } from './acordes-da-letra';
-import { desenhoDoAcorde } from './desenho-acorde';
+import { desenhoDoAcorde, O_QUE_E_O_NUMERO } from './desenho-acorde';
 
 /*
  * Página de impressão do repertório, em HTML puro: as telas do app rolam por dentro, e o navegador
@@ -42,7 +42,7 @@ ol{padding-left:1.4em;margin:.8em 0}li b{margin-left:.4em}
 .linha{display:flex;flex-wrap:wrap;break-inside:avoid}.vazia{height:.7em}
 .palavra{display:flex}.trecho{white-space:pre}.acorde{display:block;font-weight:700;font-size:.9em;line-height:1.3;padding-right:.4em}
 
-.desenhos{display:flex;flex-wrap:wrap;gap:.5em .9em;margin:.6em 0}.desenhos figure{margin:0;text-align:center;font-weight:700;break-inside:avoid}.desenhos svg{display:block;width:64px}
+.desenhos{display:flex;flex-wrap:wrap;gap:.5em .9em;margin:.6em 0}.desenhos figure{margin:0;text-align:center;font-weight:700;break-inside:avoid}.desenhos svg{display:block;width:80px}
 button{font:inherit;font-weight:700;padding:.6em 1.2em;margin-bottom:1em;border:0;border-radius:.6em;background:#4b3fd9;color:#fff}
 @page{margin:14mm}
 @media print{button{display:none}body{padding:0;max-width:none}}
@@ -72,7 +72,7 @@ function desenhos(letra: Letra, tom: string | null): string {
   });
   if (figuras.length === 0) return '';
   const capo = sugerirCapo(letra.conteudo ?? '', letra.tom, tom);
-  return `<div class="desenhos">${figuras.join('')}</div>${capo ? `<p class="suave">Mais fácil no violão: capotraste na casa ${capo.casa}, com os acordes de ${seguro(capo.tom)}.</p>` : ''}`;
+  return `<div class="desenhos">${figuras.join('')}</div><p class="suave">${O_QUE_E_O_NUMERO}</p>${capo ? `<p class="suave">Mais fácil no violão: capotraste na casa ${capo.casa}, com os acordes de ${seguro(capo.tom)}.</p>` : ''}`;
 }
 
 function musica(item: ItemRepertorio, numero: number | null, letra: Letra | undefined, opcoes: OpcoesImpressao): string {

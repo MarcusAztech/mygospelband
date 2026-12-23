@@ -12,6 +12,7 @@ import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO, formasNoTeclado, formasNoViolao, lerAcorde, notasNoBaixo, type Forma } from './acorde';
 import { Acao, Fila, Redondo } from './campos-musica';
+import { dizerDedos } from './desenho-acorde';
 
 type Instrumento = 'violao' | 'baixo' | 'teclado';
 const nada = () => undefined;
@@ -103,6 +104,7 @@ function NoViolao({ forma, aoTocar, nome, mudo, soou }: { forma: Forma; aoTocar:
     <>
       {/* No meio do culto fica só o desenho, que abre na hora. */}
       {mudo ? desenho : <Instrumento3D instrumento="violao" afinacao={AFINACAO_VIOLAO} aoTocar={aoTocar} pose={poseDoAcorde(forma)} soou={soou || null}>{desenho}</Instrumento3D>}
+      {dizerDedos(forma) && <Texto>{dizerDedos(forma)}</Texto>}
       <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
       <VirarBraco />
     </>

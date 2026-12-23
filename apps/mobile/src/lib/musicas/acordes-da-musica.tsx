@@ -4,7 +4,7 @@ import { Texto } from '../componentes';
 import { cores, espaco, fontes } from '../tema';
 import { useCanhoto } from '../ensino/canhoto';
 import { formaNoViolao, lerAcorde, type Forma } from './acorde';
-import { pecasDoAcorde } from './desenho-acorde';
+import { LETRA_DO_DEDO, O_QUE_E_O_NUMERO, pecasDoAcorde, RAIO_DO_DEDO } from './desenho-acorde';
 
 /** Os acordes que a música pede, desenhados para o violão. Tocar num deles abre o acorde grande, com o teclado. */
 export function AcordesDaMusica({ acordes, aoAbrir }: { acordes: string[]; aoAbrir: (acorde: string) => void }) {
@@ -22,7 +22,7 @@ export function AcordesDaMusica({ acordes, aoAbrir }: { acordes: string[]; aoAbr
           );
         })}
       </View>
-      <Texto suave>Desenhos para o violão. Toque num acorde para ver grande ou no teclado.</Texto>
+      <Texto suave>{`Desenhos para o violão. ${O_QUE_E_O_NUMERO} Toque num acorde para ver grande ou no teclado.`}</Texto>
     </View>
   );
 }
@@ -35,7 +35,9 @@ function Desenho({ forma }: { forma: Forma }) {
       {p.pestana && <Path d={p.pestana} stroke={cores.texto} strokeWidth={3} />}
       {p.abafadas.map((d) => <Path key={d} d={d} stroke={cores.texto} strokeWidth={1} />)}
       {p.soltas.map((c) => <Circle key={c.x} cx={c.x} cy={c.y} r={3} fill="none" stroke={cores.texto} strokeWidth={1} />)}
-      {p.dedos.map((c) => <Circle key={c.x} cx={c.x} cy={c.y} r={4} fill={cores.texto} />)}
+      {p.barra && <Path d={p.barra} stroke={cores.texto} strokeWidth={2 * RAIO_DO_DEDO} strokeLinecap="round" />}
+      {p.dedos.map((c) => <Circle key={c.x} cx={c.x} cy={c.y} r={RAIO_DO_DEDO} fill={cores.texto} />)}
+      {p.dedos.map((c) => c.dedo && <TextoSvg key={c.x} x={c.x} y={c.y + LETRA_DO_DEDO * 0.36} fontSize={LETRA_DO_DEDO} fontWeight="bold" textAnchor="middle" fill={cores.primariaFundo}>{c.dedo}</TextoSvg>)}
       {p.casa && <TextoSvg x={p.casa.x} y={p.casa.y} fontSize={9} textAnchor="end" fill={cores.texto}>{p.casa.numero}</TextoSvg>}
     </Svg>
   );
@@ -43,6 +45,6 @@ function Desenho({ forma }: { forma: Forma }) {
 
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
-  acorde: { minWidth: 88, alignItems: 'center', gap: 2, paddingVertical: espaco.p, paddingHorizontal: 6, borderRadius: 14, backgroundColor: cores.primariaFundo },
+  acorde: { minWidth: 88, alignItems: 'center', gap: 2, paddingVertical: espaco.p, paddingHorizontal: 5, borderRadius: 14, backgroundColor: cores.primariaFundo },
   nome: { fontFamily: fontes.titulo, fontSize: 16, color: cores.primariaTexto },
 });
