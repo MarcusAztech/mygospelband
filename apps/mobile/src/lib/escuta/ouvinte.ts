@@ -1,4 +1,4 @@
-import { HERTZ_DA_GRAVACAO, PASTA_DA_ESCUTA, type Analise, type DoTrabalhador, type Etapa, type Instrumento, type ParaOTrabalhador, type Pedido } from '@mgb/escuta';
+import { HERTZ_DA_GRAVACAO, PASTA_DA_ESCUTA, type Analise, type DoTrabalhador, type Etapa, type Instrumento, type NotaOuvida, type OuvirComo, type ParaOTrabalhador, type Pedido } from '@mgb/escuta';
 
 export type Faixas = Record<Instrumento, Blob>;
 export interface Resultado { analise: Analise; faixas: Faixas | null }
@@ -40,10 +40,11 @@ export function criarOuvinte(aoAndar: (etapa: Etapa, feito: number) => void) {
     trabalhador.onmessage = ({ data }: MessageEvent<DoTrabalhador>) => {
       if (data.tipo === 'andou') { aoAndar(data.etapa, data.feito); return; }
       if (data.tipo === 'erro') { recusar(new Error(data.mensagem)); return; }
+      if (data.tipo === 'notas') return;
       const f = data.faixas;
       resolver({ analise: data.analise, faixas: f && (Object.fromEntries(Object.entries(f).map(([k, v]) => [k, new Blob([v], { type: 'audio/wav' })])) as Faixas) });
     };
-    trabalhador.onerror = () => { fechar(); recusar(new Error('Não consegui ouvir a música neste navegador. Atualize a página e tente de novo.')); };
+    trabalhador.onerror = () => { fechar(); recusar(new Error(NAO_ABRIU)); };
     trabalhador.postMessage(p, leva);
   });
 
@@ -70,4 +71,32 @@ export function criarOuvinte(aoAndar: (etapa: Etapa, feito: number) => void) {
   };
 }
 export const PAROU = 'parou';
+const NAO_ABRIU = 'Não consegui ouvir a música neste navegador. Atualize a página e tente de novo.';
+
+/** Ouve um instrumento sozinho, nota por nota. Um trabalhador para cada vez: os modelos são grandes e não ficam na memória. */
+export function criarTranscritor(aoAndar: (feito: number) => void) {
+  let parar = () => undefined as void;
+  return {
+    ouvir: async (som: Blob, como: OuvirComo): Promise<NotaOuvida[]> => {
+      let parou = false;
+      parar = () => { parou = true; };
+      const canais = await abrir(som);
+      if (parou) throw new Error(PAROU);
+      const trabalhador = new Worker(`${PASTA_DA_ESCUTA}trabalhador.js`, { type: 'module' });
+      try {
+        return await new Promise<NotaOuvida[]>((resolver, recusar) => {
+          parar = () => recusar(new Error(PAROU));
+          trabalhador.onmessage = ({ data }: MessageEvent<DoTrabalhador>) => {
+            if (data.tipo === 'andou') aoAndar(data.feito);
+            else if (data.tipo === 'erro') recusar(new Error(data.mensagem));
+            else if (data.tipo === 'notas') resolver(data.notas);
+          };
+          trabalhador.onerror = () => recusar(new Error(NAO_ABRIU));
+          trabalhador.postMessage({ tipo: 'transcrever', canais, como } satisfies ParaOTrabalhador, canais.map((c) => c.buffer));
+        });
+      } finally { trabalhador.terminate(); }
+    },
+    parar: () => parar(),
+  };
+}
 export type Ouvinte = ReturnType<typeof criarOuvinte>;

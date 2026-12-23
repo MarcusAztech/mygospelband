@@ -37,7 +37,7 @@ export interface Analise {
 
 type Andou = (feito: number) => void;
 
-async function notasDe(som: Float32Array, modelos: Modelos, andou: Andou): Promise<{ soando: Float32Array; comecando: Float32Array }> {
+export async function notasDe(som: Float32Array, modelos: Pick<Modelos, 'notas'>, andou: Andou): Promise<{ soando: Float32Array; comecando: Float32Array }> {
   const soando: Float32Array[] = [];
   const comecando: Float32Array[] = [];
   for (let i = 0; ; i += 1) {

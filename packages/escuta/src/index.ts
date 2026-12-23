@@ -7,3 +7,8 @@ export type { Nota } from './notas.js';
 export { INSTRUMENTOS, type Compasso, type Instrumento, type Parte, type Solo } from './partes.js';
 export * from './conversa.js';
 export { emMono, gravarWav, lerWav } from './wav.js';
+export { AFINACOES, type LugarNoBraco } from './braco.js';
+export * from './partitura.js';
+export { numerosDaTablatura, partituraEmAbc } from './partitura-abc.js';
+export { OUVIR_COMO, type NotaOuvida, type OuvirComo } from './transcrever.js';
+export { partituraEmMusicXml } from './partitura-musicxml.js';

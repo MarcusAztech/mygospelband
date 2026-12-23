@@ -18,6 +18,7 @@ import { comNotas, type NotaMudada } from '@/lib/escuta/notas-corrigidas';
 import { dividirParte, juntarPartes, levarPartes } from '@/lib/escuta/partes';
 import { noTom } from '@/lib/escuta/outro-tom';
 import { criarOuvinte, daParaOuvir, daParaSeparar, PAROU, type Faixas, type Ouvinte } from '@/lib/escuta/ouvinte';
+import { PartituraGravada } from '@/lib/escuta/partitura-gravada';
 import { Resultado } from '@/lib/escuta/resultado';
 import { useIgreja } from '@/lib/igreja-atual';
 import { escolherArquivo } from '@/lib/musicas/arquivo-partitura';
@@ -229,6 +230,7 @@ export default function OuvirMusica() {
             aoRenomear={(qual, nome) => guardar({ ...escuta, analise: { ...escuta.analise, partes: renomear(escuta.analise.partes, qual, nome) } })}
             aoDividir={(qual, compasso) => guardar({ ...escuta, partesDaPessoa: true, analise: { ...escuta.analise, partes: dividirParte(escuta.analise.partes, escuta.analise.compassos, qual, compasso) } })}
             aoJuntar={(qual) => guardar({ ...escuta, partesDaPessoa: true, analise: { ...escuta.analise, partes: juntarPartes(escuta.analise.partes, qual) } })} />
+          <PartituraGravada key={`partitura ${escuta.dono}`} analise={analise} gravacao={escuta.gravacao} faixas={escuta.faixas} subir={subir} nome={musica.data?.titulo ?? escuta.nome} />
           <TocarOQueOuvi musica={noTomDaPessoa!} />
           <Aproveitar analise={analise} faixas={escuta.faixas} alvo={alvo} nome={escuta.nome} />
         </>
