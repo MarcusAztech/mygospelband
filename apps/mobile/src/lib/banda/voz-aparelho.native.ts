@@ -23,5 +23,16 @@ export function falar(texto: string) {
   Speech.speak(texto, { voice: voz.identifier, language: voz.language, rate: 1.15 });
 }
 
+/** Lê um texto por partes, em ritmo de explicação. Devolve como parar. */
+export function ler(partes: string[], aoTerminar: () => void): () => void {
+  if (!voz || !partes.length) { aoTerminar(); return () => {}; }
+  const { identifier, language } = voz;
+  let vale = true;
+  const acabou = () => { if (vale) aoTerminar(); };
+  void Speech.stop();
+  partes.forEach((parte, i) => Speech.speak(parte, { voice: identifier, language, rate: 0.95, onError: acabou, onStopped: acabou, ...(i === partes.length - 1 && { onDone: acabou }) }));
+  return () => { vale = false; void Speech.stop(); };
+}
+
 export const calar = () => { void Speech.stop(); };
 export const liberarVoz = () => {};
