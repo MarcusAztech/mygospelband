@@ -127,3 +127,18 @@ describe('o jeito da banda', () => {
     }
   });
 });
+
+describe('dois acordes no mesmo compasso', () => {
+  const notas = (acorde: string, compasso: CompassoDaBanda, jeito: JeitoDaBanda) => sonsDoCompasso(acorde, 60, compasso, 'bateria', jeito).flatMap((s) => ('nota' in s ? [s] : []));
+  it('o baixo e os acordes trocam no meio, mesmo quando a levada só marca o começo', () => {
+    const baixo = notas('G_C', '4/4', 'calma').filter((s) => s.volume > 0.1);
+    expect(baixo.map((s) => [s.nota % 12, s.em])).toEqual([[7, 0], [0, 2]]);
+    const acordes = notas('G_C', '4/4', 'calma').filter((s) => s.volume < 0.1);
+    expect(new Set(acordes.map((s) => s.em))).toEqual(new Set([0, 2]));
+    for (const s of [...baixo, ...acordes]) expect(s.em + s.dura).toBeLessThanOrEqual(s.em < 2 ? 2 : 4);
+  });
+  it('a bateria não muda por causa do acorde', () => {
+    const pecas = (a: string) => sonsDoCompasso(a, 60, '6/8').filter((s) => 'peca' in s);
+    expect(pecas('G_C')).toEqual(pecas('G'));
+  });
+});

@@ -83,6 +83,7 @@ describe('os acordes de cada parte', () => {
     const partes = [{ ...verso, acordes: ['F', 'C'] }, { ...refrao, acordes: ['Am', 'G/B'] }];
     expect(mudarTomDasPartes(partes, -2).map((p) => p.acordes)).toEqual([['Eb', 'Bb'], ['Gm', 'F/A']]);
     expect(mudarTomDasPartes(mudarTomDasPartes(partes, 5), -5)).toEqual(partes);
+    expect(mudarTomDasPartes([{ ...verso, acordes: ['F_C', 'Dm'] }], -2)[0]!.acordes).toEqual(['Eb_Bb', 'Cm']);
   });
 });
 
@@ -91,6 +92,9 @@ describe('guardar e receber da música', () => {
     expect(lerPartes(escreverPartes(PARTES_COMUNS))).toEqual(PARTES_COMUNS);
     expect(lerPartes('Verso~8~calma~auto~G D')).toEqual([{ nome: 'Verso', compassos: 8, jeito: 'calma', virada: 'auto', acordes: ['G', 'D'] }]);
     expect(lerPartes('Verso~999~nada~x~zz|~~~~|Refrão~4')).toEqual([{ ...novaParte('Verso', 32), jeito: 'calma' }, novaParte('Refrão', 4)]);
+    const dividida = [{ ...verso, acordes: ['G_D/F#', 'Em'] }];
+    expect(lerPartes(escreverPartes(dividida))).toEqual(dividida);
+    expect(lerPartes('Verso~2~calma~auto~G_zz D')[0]!.acordes).toEqual(['D']);
     expect([lerPartes(''), lerPartes(undefined)]).toEqual([[], []]);
   });
   it('guarda também o andamento e o compasso, e não quebra com o que não entende', () => {
@@ -112,6 +116,8 @@ describe('guardar e receber da música', () => {
     const base = { id: 'm', tipo: 'musica' as const, instrucao: '', bpm: 72, tempos: 32, golpes: [] };
     const partes = [{ nome: 'Verso (1 de 2)', tempo: 0, compassos: 4, acordes: ['G', 'D'] }, { nome: 'Refrão', tempo: 16, compassos: 4 }];
     expect(partesDaMusica({ ...base, compasso: '4/4', partes })).toEqual([{ ...novaParte('Verso', 4), acordes: ['G', 'G', 'D', 'D'] }, novaParte('Refrão', 4)]);
+    // Dois acordes por compasso: nenhum fica de fora.
+    expect(partesDaMusica({ ...base, compasso: '4/4', partes: [{ nome: 'Verso', tempo: 0, compassos: 2, acordes: ['G', 'D', 'Em', 'C'] }] })[0]!.acordes).toEqual(['G_D', 'Em_C']);
     // O 12/8 vira dois compassos de 6/8.
     expect(partesDaMusica({ ...base, compasso: '12/8', partes }).map((p) => p.compassos)).toEqual([8, 8]);
     expect(partesDaMusica({ ...base, compasso: '5/4', partes })).toEqual([]);

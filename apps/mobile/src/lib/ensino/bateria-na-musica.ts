@@ -4,7 +4,7 @@ import type { MusicaInteira } from './acordes-da-musica';
 import { duracaoProvavel } from './banda';
 import type { SomDaBatida } from './batidas';
 import { limitarBpm } from './ferramentas';
-import { type CompassoDaBanda, type ParteDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
+import { acordesDoCompasso, type CompassoDaBanda, juntarNoCompasso, type ParteDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
 import { mudarTomDaSequencia } from './sequencia';
 import { nomeDaParte } from './trecho';
 import { lerDesenho, type TamanhoDaVirada, type Virada, viradasDe } from './viradas';
@@ -16,7 +16,7 @@ export const JEITOS_DA_PARTE: JeitoDaParte[] = ['calma', 'comum', 'cheia'];
 /** `auto` escolhe pelo caminho da música. */
 export type ViradaDaParte = 'auto' | 'sem' | TamanhoDaVirada;
 export const VIRADAS_DA_PARTE: ViradaDaParte[] = ['auto', 'sem', 'curta', 'media', 'inteira'];
-export interface ParteDaBateria { nome: string; compassos: number; jeito: JeitoDaParte; virada: ViradaDaParte; /** Um por compasso, repetindo. */ acordes: string[] }
+export interface ParteDaBateria { nome: string; compassos: number; jeito: JeitoDaParte; virada: ViradaDaParte; /** Um texto por compasso, repetindo; "G_D" divide o compasso. */ acordes: string[] }
 
 const ACORDES_COMUNS = ['G', 'D', 'Em', 'C'];
 export const MAIS_COMPASSOS = 32;
@@ -47,8 +47,8 @@ export function porAcordes(partes: ParteDaBateria[], qual: number, acordes: stri
 
 /** Tudo de uma vez, para as partes não misturarem # com b. */
 export function mudarTomDasPartes(partes: ParteDaBateria[], semitons: number): ParteDaBateria[] {
-  const linhas = mudarTomDaSequencia(partes.map((p) => p.acordes.join(' ')).join('|'), semitons).split('|');
-  return partes.map((p, i) => ({ ...p, acordes: linhas[i]!.split(' ') }));
+  const linhas = mudarTomDaSequencia(partes.map((p) => p.acordes.map((c) => acordesDoCompasso(c).join(' _ ')).join(' ')).join('|'), semitons).split('|');
+  return partes.map((p, i) => ({ ...p, acordes: juntarNoCompasso(linhas[i]!.split(' _ ')).split(' ') }));
 }
 
 export const NOMES_DAS_PARTES = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Final'];
@@ -125,7 +125,7 @@ export function lerPartes(texto: string | undefined): ParteDaBateria[] {
     const [nome = '', compassos, jeito, virada, acordes = ''] = linha.split('~');
     if (!nome.trim()) return [];
     const comum = novaParte(nome.trim(), Math.min(MAIS_COMPASSOS, Math.max(1, Math.round(Number(compassos)) || 8)));
-    const lidos = acordes.split(' ').filter((a) => a && lerAcorde(a));
+    const lidos = acordes.split(' ').filter((c) => c && acordesDoCompasso(c).every(lerAcorde));
     return [{ ...comum, jeito: JEITOS_DA_PARTE.find((j) => j === jeito) ?? comum.jeito, virada: VIRADAS_DA_PARTE.find((v) => v === virada) ?? 'auto', acordes: lidos.length ? lidos : comum.acordes }];
   }).slice(0, MAIS_PARTES);
 }
@@ -158,6 +158,9 @@ export function partesDaMusica(musica: MusicaInteira): ParteDaBateria[] {
     const lidos = (acordes ?? []).filter(lerAcorde);
     if (!lidos.length) return parte;
     const cada = duracaoProvavel(acordes!.length, compassos, musica.compasso) * vezes;
-    return { ...parte, acordes: Array.from({ length: parte.compassos }, (_, c) => lidos[Math.floor(c / cada) % lidos.length]!) };
+    return { ...parte, acordes: Array.from({ length: parte.compassos }, (_, c) => {
+      const noCompasso = Array.from({ length: Math.max(1, Math.round(1 / cada)) }, (_, k) => lidos[Math.floor(c / cada + k) % lidos.length]!);
+      return juntarNoCompasso(noCompasso.filter((a, k) => a !== noCompasso[k - 1]));
+    }) };
   });
 }
