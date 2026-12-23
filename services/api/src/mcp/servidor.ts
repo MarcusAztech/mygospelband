@@ -45,6 +45,7 @@ import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
 import { situacaoDoProfessor, type Professor } from '../servicos/professor.js';
 import { diaLocal } from '../conteudo/dia.js';
+import { verCaderno } from '../servicos/caderno.js';
 import { revisaoRapida } from '../servicos/revisao-rapida.js';
 import { diaDePratica } from '../servicos/dia-de-pratica.js';
 import { mesDePratica } from '../servicos/mes-de-pratica.js';
@@ -170,6 +171,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Mostra as aulas feitas pela conta (melhor nota, tentativas, se concluiu) e o nível por instrumento. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await buscarProgresso(banco, usuarioId)));
+
+  servidor.registerTool('caderno_ver', {
+    title: 'Ver o meu caderno',
+    description: 'O que a própria pessoa anotou para si nas aulas, a mexida por último primeiro. Ninguém mais tem acesso. Só leitura.',
+    inputSchema: {}, annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await verCaderno(banco, usuarioId)));
 
   servidor.registerTool('revisao_rapida_ver', {
     title: 'Ver a minha revisão rápida',

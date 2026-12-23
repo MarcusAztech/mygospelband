@@ -9,6 +9,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
+import { AnotacaoDaAula } from '@/lib/ensino/caderno';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { comparaComMelhor, jaFezEstaAula } from '@/lib/ensino/melhor-nota';
@@ -110,6 +111,7 @@ export default function TelaAula() {
               <OuvirTexto key={id} partes={[...aula.data.teoria, aula.data.dica]} />
               {parada && <Botao titulo={`Continuar do exercício ${parada.etapa + 1}`} onPress={() => continuar(parada)} />}
               <Botao secundario={!!parada} titulo={parada ? 'Começar do início' : 'Bora praticar'} onPress={() => setEtapa(0)} />
+              <AnotacaoDaAula aulaId={id} titulo={aula.data.titulo} />
               <PalavrasDaAula aulaId={id} />
               <ConviteProfessor aulaId={id} />
               <AvisarErro aulaId={id} />
@@ -143,6 +145,7 @@ export default function TelaAula() {
                 : <Botao secundario={fracos.length > 0} titulo="Fazer a aula de novo" onPress={() => refazer(null)} />}
               <ConviteProfessor aulaId={id} />
               <AvisarErro aulaId={id} />
+              <AnotacaoDaAula aulaId={id} titulo={aula.data.titulo} />
               <Botao secundario titulo="Voltar para a Escola" onPress={() => router.replace('/escola')} />
               {!token && <Botao variante="ambar" titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />}
             </>
