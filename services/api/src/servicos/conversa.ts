@@ -194,6 +194,30 @@ export async function enquetesSemMeuVoto(tx: Transacao, usuarioId: string): Prom
     criadoEm: new Date(l.criado_em).toISOString(), votantes: Number(l.votantes), encerraEm: l.encerra_em ? new Date(l.encerra_em).toISOString() : null }));
 }
 
+/**
+ * Para o resumo da semana da liderança: enquetes ainda abertas, de 2 a 14 dias, em que menos da metade do ministério votou
+ * (só ministérios com 3 pessoas ou mais). Até 3, da menos votada para a mais votada: `"pergunta" no Louvor: 2 de 8 votaram.`
+ */
+export async function enquetesPoucoVotadas(tx: Transacao, agora: Date): Promise<string[]> {
+  const { rows } = await tx.execute<{ texto: string; ministerio: string; votantes: number; pessoas: number }>(sql`
+    SELECT c.texto, mi.nome AS ministerio,
+      (SELECT count(DISTINCT v.usuario_id)::int FROM conversa_votos v WHERE v.mensagem_id = c.id) AS votantes,
+      (SELECT count(DISTINCT m.usuario_id)::int FROM ministerio_membros mm JOIN membros m ON m.id = mm.membro_id WHERE mm.ministerio_id = c.ministerio_id AND m.usuario_id IS NOT NULL) AS pessoas
+    FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id JOIN ministerios mi ON mi.id = c.ministerio_id
+    WHERE c.igreja_id = mgb_igreja_atual() AND c.apagada_em IS NULL AND e.encerrada_em IS NULL AND coalesce(e.encerra_em > ${agora}, true)
+      AND c.criado_em BETWEEN ${new Date(agora.getTime() - 14 * 86_400_000)} AND ${new Date(agora.getTime() - 2 * 86_400_000)}`);
+  return rows
+    .map((r) => ({ ...r, votantes: Math.min(Number(r.votantes), Number(r.pessoas)), pessoas: Number(r.pessoas) }))
+    .filter((r) => r.pessoas >= 3 && r.votantes * 2 < r.pessoas)
+    .sort((a, b) => a.votantes / a.pessoas - b.votantes / b.pessoas)
+    .slice(0, 3)
+    .map((r) => {
+      const texto = r.texto.replace(/\s+/g, ' ');
+      const trecho = texto.length > 60 ? `${texto.slice(0, 59).trimEnd()}…` : texto;
+      return `"${trecho}" no ${r.ministerio}: ${r.votantes} de ${r.pessoas} ${r.votantes === 1 ? 'votou' : 'votaram'}.`;
+    });
+}
+
 /** Minhas enquetes que fecharam nos últimos 3 dias (à mão ou pelo prazo), as mais recentes primeiro, com o resultado. */
 export async function minhasEnquetesFechadas(tx: Transacao, usuarioId: string): Promise<MinhaEnqueteFechada[]> {
   const { rows } = await tx.execute<{ id: string; ministerio_id: string; ministerio: string; texto: string; fechou_em: Date | string }>(sql`
