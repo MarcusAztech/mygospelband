@@ -59,7 +59,7 @@ export function soloNoInstrumento(notas: NotaDoSolo[], onde: Exclude<OndeVer, 'n
   const frases = frasesDoSolo(notas);
   if (!frases.length) return null;
   const noTempo = (quadro: Quadro, frase: NotaDoSolo[]): FraseDoSolo => ({
-    quadro: comORitmo(quadro, frase.map((n) => ({ em: n.em * 1000, ate: fimDe(n) * 1000 }))), de: frase[0]!.em, ate: Math.max(...frase.map(fimDe)),
+    quadro: comORitmo(quadro, frase.map((n) => ({ em: n.em * 1000, ate: fimDe(n) * 1000 })), Infinity), de: frase[0]!.em, ate: Math.max(...frase.map(fimDe)),
     duvidas: [...new Set(frase.filter((n) => (n.certeza ?? 1) < DUVIDA).map((n) => n.nota))],
   });
   if (onde === 'teclado') return { oitavas: 0, frases: frases.map((f) => noTempo(umaTeclaPorVez('A frase', f.map((n) => n.nota)), f)) };
