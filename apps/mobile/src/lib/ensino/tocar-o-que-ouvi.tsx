@@ -1,0 +1,42 @@
+import type { InstrumentoEnsino } from '@mgb/contratos';
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Botao } from '../campos';
+import { Cartao, Texto } from '../componentes';
+import { Pilulas } from '../pilulas';
+import { useOndeVer } from './acorde-andando';
+import { ferramentaDoInstrumento } from './acordes-da-musica';
+import { PartesNaFerramenta } from './cartao-acordes-da-musica';
+import { limitarBpm } from './ferramentas';
+import { acordesOuvidos, enderecoDaOuvida, type MusicaOuvida } from './musica-ouvida';
+
+const INSTRUMENTOS: { valor: InstrumentoEnsino; rotulo: string }[] = [
+  { valor: 'violao', rotulo: 'Violão' }, { valor: 'guitarra', rotulo: 'Guitarra' }, { valor: 'baixo', rotulo: 'Contrabaixo' },
+  { valor: 'teclado', rotulo: 'Teclado' }, { valor: 'bateria', rotulo: 'Bateria' }, { valor: 'voz', rotulo: 'Voz' },
+];
+
+/** Da gravação para o instrumento: a música inteira com a banda do app, ou cada parte na ferramenta de quem toca. Some quando não há acordes para tocar. */
+export function TocarOQueOuvi({ musica }: { musica: MusicaOuvida }) {
+  const router = useRouter();
+  const [daPessoa] = useOndeVer();
+  const [escolhido, setEscolhido] = useState<InstrumentoEnsino | null>(null);
+  const endereco = useMemo(() => enderecoDaOuvida(musica), [musica]);
+  const partes = useMemo(() => acordesOuvidos(musica), [musica]);
+  if (!endereco) return null;
+  const instrumento = escolhido ?? (daPessoa === 'nome' ? 'violao' : daPessoa);
+  const ferramenta = ferramentaDoInstrumento(instrumento);
+  return (
+    <Cartao titulo="Tocar esta música">
+      <Texto suave>O app monta uma banda simples com os acordes e as partes que ouviu, para você estudar. Se um acorde soar errado, dá para trocar lá.</Texto>
+      <Pilulas valor={instrumento} aoEscolher={setEscolhido} opcoes={INSTRUMENTOS} />
+      <Botao titulo="A música inteira com a banda" onPress={() => router.push({ pathname: instrumento === 'bateria' ? '/bateria-na-musica' : '/musica-em-partes', params: endereco })} />
+      {ferramenta && (
+        <>
+          <Texto forte>{ferramenta.titulo}</Texto>
+          <Texto suave>{ferramenta.explica}</Texto>
+          <PartesNaFerramenta partes={partes} ferramenta={ferramenta} andamento={{ bpm: limitarBpm(Math.round(musica.bpm)), compasso: endereco.compasso }} />
+        </>
+      )}
+    </Cartao>
+  );
+}
