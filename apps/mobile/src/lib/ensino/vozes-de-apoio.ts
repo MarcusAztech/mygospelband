@@ -14,7 +14,7 @@ const DE = 59, ATE = 74;
 const MEIO = (DE + ATE) / 2;
 
 /** As três notas que valem a pena cantar. A que dá nome ao acorde sai primeiro: o baixo já toca, e perto da sétima ela briga. */
-function classesParaCantar({ raiz, intervalos, dispensaveis }: AcordeLido): number[] {
+export function tresNotas({ raiz, intervalos, dispensaveis }: AcordeLido): number[] {
   const fora = new Set<number>();
   for (const i of [0, ...dispensaveis]) if (intervalos.length - fora.size > 3) fora.add(i);
   const ficam = intervalos.filter((i) => !fora.has(i)).slice(-3);
@@ -37,7 +37,7 @@ export function vozesDosAcordes(acordes: string[], registro: Registro): number[]
   let antes: number[] | null = null;
   return acordes.map((a) => {
     const custo = (v: number[]) => (antes ? v.reduce((s, n, i) => s + Math.abs(n - antes![i]!), 0) : Math.abs(v[1]! - MEIO));
-    const vozes = lugares(classesParaCantar(lerAcorde(a)!)).reduce((melhor, v) => (custo(v) < custo(melhor) ? v : melhor));
+    const vozes = lugares(tresNotas(lerAcorde(a)!)).reduce((melhor, v) => (custo(v) < custo(melhor) ? v : melhor));
     antes = vozes;
     return vozes;
   }).map((v) => (registro === 'graves' ? v.map((n) => n - 12) : v));

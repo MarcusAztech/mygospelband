@@ -2,6 +2,7 @@ import type { AulaAberta, CompassoBatida } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { lerAcorde } from '../musicas/acorde';
 import type { JeitoDoTeclado } from './acompanhar-no-teclado';
+import type { FormaDaGuitarra, JeitoDaGuitarra } from './guitarra-nos-acordes';
 import { type ParteDaBanda, TEMPOS } from './improviso';
 import type { EstiloDaLinha } from './linha-de-baixo';
 import type { TamanhoDaVirada } from './viradas';
@@ -21,6 +22,9 @@ const duasMaos = (acordes: string, jeito: JeitoDoTeclado, motivo: string): Ferra
   titulo: 'Ver as duas mãos em outros acordes', motivo, rota: { pathname: '/acompanhar-no-teclado', params: { acordes, jeito } },
 });
 const apoio = (acordes: string, motivo: string): FerramentaDaAula => ({ titulo: 'Ver três vozes para uns acordes', motivo, rota: { pathname: '/vozes-de-apoio', params: { acordes } } });
+const guitarra = (acordes: string, forma: FormaDaGuitarra, jeito: JeitoDaGuitarra, motivo: string): FerramentaDaAula => ({
+  titulo: 'Ver a guitarra em outros acordes', motivo, rota: { pathname: '/guitarra-nos-acordes', params: { acordes, forma, jeito } },
+});
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
   titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
@@ -53,6 +57,10 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   'violao-1-3': dedos('violao', 'um-por-casa', 'Um dedo em cada casa: o costume que facilita todo o resto.'),
   'guitarra-1-2': dedos('guitarra', 'um-por-casa', 'Palheta para baixo e para cima, agora com a outra mão junto.'),
   'guitarra-1-3': dedos('guitarra', 'pulando', 'Solte cada dedo para andar pelas casas sem olhar.'),
+  'guitarra-2-2': guitarra('G C D Em', 'power', 'segurar', 'A mesma forma nos acordes da sua música, com a banda junto.'),
+  'guitarra-3-1': guitarra('Em C G D', 'power', 'colcheias', 'As colcheias em outros acordes, no andamento que você escolher.'),
+  'guitarra-4-1': guitarra('C G Am F', 'pequenos', 'segurar', 'Troque os acordes pelos da sua música e veja a forma mais perto.'),
+  'guitarra-4-2': guitarra('G D Em C', 'pequenos', 'quebrado', 'Uma nota por vez em outros acordes, com a banda junto.'),
   'guitarra-3-2': dedos('guitarra', 'fracos', 'A pentatônica pede força no anelar e no mindinho.'),
   'guitarra-4-3': dedos('guitarra', 'aranha', 'Trocar de corda sem parar é o que faz a escala andar.'),
   'baixo-1-2': dedos('baixo', 'um-por-casa', 'Os dois dedos da mão que toca, agora com a outra junto.'),

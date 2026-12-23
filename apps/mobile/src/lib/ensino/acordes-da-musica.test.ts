@@ -37,6 +37,7 @@ it('cada instrumento abre a ferramenta dele, com os acordes, o andamento e o com
   expect(rota('baixo')).toEqual({ pathname: '/linha-de-baixo', params: { acordes: 'C G', bpm: '72', compasso: '6/8' } });
   expect(rota('teclado')).toMatchObject({ pathname: '/acompanhar-no-teclado' });
   expect(rota('voz')).toMatchObject({ pathname: '/vozes-de-apoio' });
+  expect(rota('guitarra')).toMatchObject({ pathname: '/guitarra-nos-acordes' });
   expect(rota('violao')).toMatchObject({ pathname: '/acordes', params: { modo: 'tocar', fora: 'acordes' } });
   expect(ferramentaDoInstrumento('bateria')).toBeNull();
 });

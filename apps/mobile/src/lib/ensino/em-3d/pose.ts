@@ -33,7 +33,9 @@ export function dedosDaForma(forma: Forma): DedoNoBraco[] | null {
   const grossa = naPrimeira[0]!.corda, fina = naPrimeira.at(-1)!.corda;
   // O dedo deitado calaria uma corda solta no meio dele.
   const soltaNoMeio = forma.some((c, i) => c === 0 && forma.length - i <= grossa && forma.length - i >= fina);
-  const pestana = naPrimeira.length > 1 && !soltaNoMeio && (notas.length > 4 || (notas.length === 4 && fina === 1));
+  // Só nas três cordas finas, um dedo deitado resolve as que ficam lado a lado.
+  const nasFinas = forma.slice(0, -3).every((c) => c === null) && fina === 1 && grossa === naPrimeira.length;
+  const pestana = naPrimeira.length > 1 && !soltaNoMeio && (notas.length > 4 || (notas.length === 4 && fina === 1) || nasFinas);
   const resto = pestana ? notas.slice(naPrimeira.length) : notas;
   const dedos: DedoNoBraco[] = pestana ? [{ corda: grossa, casa, dedo: 1, ate: fina }] : [];
   if (resto.length + dedos.length > 4) return null;
