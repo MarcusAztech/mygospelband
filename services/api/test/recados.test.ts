@@ -130,4 +130,22 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     const vistas = await comContexto(banco, { usuarioId: musicoId, igrejaId: igreja }, (tx) => tx.select().from(recadosLidos));
     expect(vistas.every((v) => v.usuarioId === musicoId)).toBe(true);
   });
+
+  it('lembrar quem não abriu: aviso no celular só para quem falta, uma vez a cada 12 horas', async () => {
+    const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Lembrete ${rodada}` })).json();
+    await new Promise((ok) => setTimeout(ok, 50));
+    push.enviados = [];
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/recados/${r.id}/lembrar`)).statusCode).toBe(403);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados/${r.id}/lembrar`)).json()).toEqual({ avisados: 1 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.map((e) => [e.endpoint.split('/').pop(), e.carga.titulo])).toEqual([[`rec-musico-${rodada}`, '📌 Recado que você ainda não abriu']]);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados/${r.id}/lembrar`)).statusCode).toBe(429);
+    const hist = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(hist).toContain('lembrou 1 pessoa de abrir um recado do mural');
+
+    const outroRecado = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Já lido ${rodada}` })).json();
+    await pedir(musico, 'POST', `/igrejas/${igreja}/recados/lidos`, { ids: [outroRecado.id] });
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados/${outroRecado.id}/lembrar`)).json()).toEqual({ avisados: 0 });
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados/${randomUUID()}/lembrar`)).statusCode).toBe(404);
+  });
 });

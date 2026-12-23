@@ -70,6 +70,7 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'fixar:recados': return 'fixou um recado no mural';
     case 'soltar:recados': return 'soltou um recado do topo do mural';
     case 'apagar:recados': return 'apagou um recado do mural';
+    case 'lembrar:recados': return `lembrou ${d.avisados === 1 ? '1 pessoa' : `${d.avisados ?? 'as'} pessoas`} de abrir um recado do mural`;
     case 'criar:indisponibilidades': return texto(d.quem) ? `marcou dias em que ${texto(d.quem)} não pode tocar` : 'marcou dias em que não pode tocar';
     case 'criar:escalas_fixas': {
       const regra = typeof d.recorrencia === 'string' ? lerRegraFixa(d.recorrencia) : null;
