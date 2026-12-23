@@ -7,12 +7,18 @@ import { medidaDoExercicio } from './compasso';
 
 type NoTempo = Extract<Exercicio, { tipo: 'batida' | 'levada' }>;
 
+interface Posicao { corda: number; casa: number }
+
 export type Desenho =
   | { tipo: 'teclas'; notas: number[] }
   | { tipo: 'forma'; casas: (number | null)[] }
-  | { tipo: 'braco'; afinacao: number[]; posicoes: { corda: number; casa: number }[] }
+  | { tipo: 'braco'; afinacao: number[]; posicoes: Posicao[] }
   | { tipo: 'grade'; ex: NoTempo; compasso: number };
-export interface Quadro { rotulo: string; desenho: Desenho; sons: SomDaBatida[] }
+export interface Quadro {
+  rotulo: string; desenho: Desenho; sons: SomDaBatida[];
+  /** No braço, onde cada som é tocado: a mesma nota existe em mais de uma corda. */
+  onde?: Posicao[];
+}
 
 const CORDAS_DO_VIOLAO = 6;
 /** Mais do que isto vira uma parede de botões. */
@@ -25,8 +31,8 @@ const umaPorVez = (notas: number[]): SomDaBatida[] => notas.slice(0, PARA_OUVIR)
 const juntas = (notas: number[]): SomDaBatida[] => notas.map((nota) => ({ nota, em: 0, dura: DURACAO_DO_ACORDE, volume: 0.6 / notas.length }));
 
 const teclas = (rotulo: string, notas: number[], sons: SomDaBatida[]): Quadro => ({ rotulo, desenho: { tipo: 'teclas', notas: [...new Set(notas)].sort((a, b) => a - b) }, sons });
-const noBraco = (rotulo: string, afinacao: number[], tocadas: { corda: number; casa: number }[], sons: SomDaBatida[]): Quadro => ({
-  rotulo, sons,
+const noBraco = (rotulo: string, afinacao: number[], tocadas: Posicao[], sons: SomDaBatida[]): Quadro => ({
+  rotulo, sons, onde: tocadas.map(({ corda, casa }) => ({ corda, casa })),
   desenho: { tipo: 'braco', afinacao, posicoes: tocadas.filter((p, i) => tocadas.findIndex((x) => x.corda === p.corda && x.casa === p.casa) === i).map(({ corda, casa }) => ({ corda, casa })) },
 });
 
@@ -85,13 +91,27 @@ export function quadrosDaAula(exercicios: Exercicio[]): Quadro[] {
   // Dois quadros com o mesmo nome: o número diz de qual exercício é, e o compasso, qual deles.
   const numero = ({ q, ex }: (typeof todos)[number]) => [...new Set(unicos.filter((o) => o.q.rotulo === q.rotulo).map((o) => o.ex))].indexOf(ex) + 1;
   return unicos.slice(0, MAXIMO).map((u, i) => {
-    const { q: { rotulo, desenho, sons }, ex } = u;
+    const { q, ex } = u;
+    const { rotulo, desenho } = q;
     if (ex.tipo === 'acorde' || 'acordes' in ex) {
       const antes = unicos.slice(0, i).filter((o) => o.q.rotulo === rotulo).length;
-      return { rotulo: `${rotulo}${antes ? `, outra forma${antes > 1 ? ` ${antes}` : ''}` : ''}`, desenho, sons };
+      return { ...q, rotulo: `${rotulo}${antes ? `, outra forma${antes > 1 ? ` ${antes}` : ''}` : ''}` };
     }
     const n = numero(u);
     const compasso = desenho.tipo === 'grade' ? desenho.compasso : 0;
-    return { rotulo: `${rotulo}${n > 1 ? ` ${n}` : ''}${compasso ? `, compasso ${compasso + 1}` : ''}`, desenho, sons };
+    return { ...q, rotulo: `${rotulo}${n > 1 ? ` ${n}` : ''}${compasso ? `, compasso ${compasso + 1}` : ''}` };
   });
+}
+
+export interface Momento { /** Segundos a partir do começo do som. */ em: number; notas?: number[]; posicoes?: Posicao[]; passo?: number }
+
+/** O que acende enquanto soa. Vazio quando tudo soa junto e o desenho já mostra tudo. */
+export function momentosDe({ desenho: d, sons, onde }: Quadro): Momento[] {
+  if (d.tipo === 'grade') {
+    const m = medidaDoExercicio(d.ex);
+    return Array.from({ length: m.passosPorCompasso }, (_, passo) => ({ em: (passo * 60) / d.ex.bpm / m.passosPorTempo, passo }));
+  }
+  if (!sons.some((s) => s.em > 0)) return [];
+  if (d.tipo === 'braco') return sons.map(({ em }, i) => ({ em, posicoes: [onde![i]!] }));
+  return sons.flatMap((s) => ('nota' in s ? [{ em: s.em, notas: [s.nota] }] : []));
 }
