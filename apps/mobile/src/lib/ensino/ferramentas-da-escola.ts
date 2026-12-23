@@ -8,6 +8,7 @@ export const FERRAMENTAS_DA_ESCOLA: { id: string; nome: string; explica: string;
   { id: 'acordes', nome: 'Acordes', explica: 'Ver como se faz uma cifra no violão, no teclado e no baixo.', rota: '/acordes', pedeLogin: false },
   { id: 'nome-do-acorde', nome: 'Descobrir o nome do acorde', explica: 'Marcar as notas que está tocando e ver a cifra.', rota: '/acordes?modo=descobrir', pedeLogin: false },
   { id: 'banda', nome: 'Tocar os seus acordes com a banda', explica: 'Escrever uma sequência e tocar com bateria e baixo. Acompanhamento.', rota: '/acordes?modo=tocar', pedeLogin: false },
+  { id: 'dedos', nome: 'Exercícios de dedo', explica: 'Soltar os dedos no violão, na guitarra, no baixo e no teclado. Agilidade, aranha, digitação.', rota: '/dedos', pedeLogin: false },
   { id: 'maos', nome: 'Exercícios de mão, na bateria', explica: 'Toque simples, duplo, paradiddle e acentos. Baqueta, rudimentos.', rota: '/maos', pedeLogin: false },
   { id: 'respirar', nome: 'Respirar para cantar', explica: 'Fôlego e respiração para frases longas.', rota: '/respirar', pedeLogin: false },
   { id: 'dicionario', nome: 'Dicionário do músico', explica: 'O que cada palavra quer dizer.', rota: '/dicionario', pedeLogin: false },

@@ -1,5 +1,6 @@
 import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
+import { DE_CORDA, DE_TECLA } from './exercicios-de-dedo';
 import { ferramentaDaAula } from './ferramenta-da-aula';
 import { RUDIMENTOS } from './rudimentos';
 
@@ -58,6 +59,21 @@ describe('as outras ferramentas', () => {
     expect(ferramentaDaAula({ id: 'baixo-1-1', exercicios: [] })?.rota).toBe('/ferramentas');
     expect(ferramentaDaAula({ id: 'voz-5-4', exercicios: [] })?.rota).toBe('/respirar');
     expect(ferramentaDaAula({ id: 'bateria-6-4', exercicios: [] })?.rota).toMatchObject({ pathname: '/maos' });
+  });
+
+  it('aula de dedo leva ao exercício no instrumento e na mão dela', () => {
+    expect(ferramentaDaAula({ id: 'teclado-1-4', exercicios: [] })?.rota).toEqual({ pathname: '/dedos', params: { instrumento: 'teclado', exercicio: 'cinco', mao: 'E' } });
+    expect(ferramentaDaAula({ id: 'baixo-1-2', exercicios: [] })?.rota).toMatchObject({ params: { instrumento: 'baixo' } });
+  });
+
+  it('todo exercício de dedo indicado existe no instrumento', () => {
+    for (const instrumento of ['teclado', 'violao', 'guitarra', 'baixo']) {
+      const ids = (instrumento === 'teclado' ? DE_TECLA : DE_CORDA).map((e) => e.id);
+      for (let m = 1; m <= 7; m++) for (let a = 1; a <= 6; a++) {
+        const rota = ferramentaDaAula({ id: `${instrumento}-${m}-${a}`, exercicios: [] })?.rota as { pathname?: string; params: { instrumento: string; exercicio: string } } | undefined;
+        if (rota?.pathname === '/dedos') expect([rota.params.instrumento, ids.includes(rota.params.exercicio)]).toEqual([instrumento, true]);
+      }
+    }
   });
 
   it('todo exercício de mão indicado existe', () => {
