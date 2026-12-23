@@ -1,6 +1,6 @@
 import { acharAcordes, acharTom, ehMenor, entradaDoModelo, FAIXAS_DO_MODELO, nomeDoAcorde, SAIDAS, type TrechoDeAcorde } from './acordes.js';
 import { HERTZ, retrato, type Matriz } from './cqt.js';
-import { emendar, janela, JANELA, lerNotas, linhaDoBaixo, QUADROS, TECLAS, type Nota } from './notas.js';
+import { emendar, janela, JANELA, lerNotas, linhaDaVoz, linhaDoBaixo, QUADROS, TECLAS, type Nota } from './notas.js';
 import { acharPartes, acharSolos, forcaPorCompasso, type Compasso, type Instrumento, type Parte, type Solo } from './partes.js';
 import { acharBpm, acharCompasso, acharTempos, ataques } from './tempo.js';
 
@@ -25,6 +25,8 @@ export interface Analise {
   /** Nulo enquanto os instrumentos não foram separados: sem isso não dá para saber quem está tocando. */
   solos: Solo[] | null;
   baixo: Nota[] | null;
+  /** A melodia cantada, uma nota por vez. */
+  voz: Nota[] | null;
 }
 
 type Andou = (feito: number) => void;
@@ -92,7 +94,7 @@ export interface Ouvida {
   tom: string | null;
   todo: Float32Array;
   grave: Float32Array;
-  notas: { outros: Nota[]; baixo: Nota[] } | null;
+  notas: { outros: Nota[]; baixo: Nota[]; voz: Nota[] } | null;
 }
 
 /** `som` e os `separados` em mono, 22.050 Hz. */
@@ -109,9 +111,14 @@ export async function ouvir(som: Float32Array, separados: Record<Instrumento, Fl
   andou(0.6);
   let notas: Ouvida['notas'] = null;
   if (separados) {
-    const outros = await notasDe(separados.outros, modelos, (f) => andou(0.6 + 0.2 * f));
-    const graves = await notasDe(separados.baixo, modelos, (f) => andou(0.8 + 0.2 * f));
-    notas = { outros: lerNotas(outros.soando, outros.comecando, { de: 52, ate: 98 }), baixo: linhaDoBaixo(lerNotas(graves.soando, graves.comecando, { de: 26, ate: 62 })) };
+    const outros = await notasDe(separados.outros, modelos, (f) => andou(0.6 + 0.14 * f));
+    const graves = await notasDe(separados.baixo, modelos, (f) => andou(0.74 + 0.13 * f));
+    const cantado = await notasDe(separados.voz, modelos, (f) => andou(0.87 + 0.13 * f));
+    notas = {
+      outros: lerNotas(outros.soando, outros.comecando, { de: 52, ate: 98 }),
+      baixo: linhaDoBaixo(lerNotas(graves.soando, graves.comecando, { de: 26, ate: 62 })),
+      voz: linhaDaVoz(lerNotas(cantado.soando, cantado.comecando, { de: 43, ate: 84 }), separados.voz),
+    };
   }
   andou(1);
   return { som, separados, r, acordes, tom: tom?.nome ?? null, todo, grave, notas };
@@ -121,7 +128,7 @@ export async function ouvir(som: Float32Array, separados: Record<Instrumento, Fl
 export function montar(o: Ouvida, pedido: Pedido): Analise {
   const bpm = acharBpm(o.todo, pedido.bpm);
   const tempos = acharTempos(o.todo, bpm);
-  const vazio = { tom: o.tom, bpm, tempos: pedido.compasso ?? 4, duracao: o.som.length / HERTZ, acordes: o.acordes, compassos: [], partes: [], solos: o.notas && [], baixo: o.notas && o.notas.baixo };
+  const vazio = { tom: o.tom, bpm, tempos: pedido.compasso ?? 4, duracao: o.som.length / HERTZ, acordes: o.acordes, compassos: [], partes: [], solos: o.notas && [], baixo: o.notas && o.notas.baixo, voz: o.notas && o.notas.voz };
   if (tempos.length < 8 || !o.tom) return vazio;
   const { compasso, primeiro } = acharCompasso(tempos, o.acordes.filter((a) => a.nome).map((a) => a.em), o.grave, pedido.compasso);
   const compassos = semCauda(emCompassos(o.acordes, tempos, compasso, primeiro), o.som);

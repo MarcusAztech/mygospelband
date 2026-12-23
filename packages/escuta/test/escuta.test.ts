@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { emMono, gravarWav, montar, ouvir, rascunhoDaCifra, type Analise, type Ouvida } from '../src/index.js';
+import { linhaDaVoz } from '../src/notas.js';
 import { banda, HZ, modelos } from './ajuda.js';
 
 const VERSO = ['G', 'D', 'Em', 'C'];
@@ -42,6 +43,12 @@ describe('ouvir com os instrumentos separados', () => {
     expect(achadas.length / musica.solo.length).toBeGreaterThan(0.85);
   });
 
+  it('acha a melodia cantada', () => {
+    // Verso e refrão da `banda`: a voz canta as notas do acorde, uma por tempo.
+    expect(a.voz!.length).toBeGreaterThan(40);
+    expect(a.voz!.every((n) => a.partes.some((p) => p.tocam!.voz > 0.5 && n.em > p.em - 0.2 && n.em < p.ate + 0.2))).toBe(true);
+  });
+
   it('avisa quanto andou, sempre para a frente', () => {
     expect(passos.at(-1)).toBe(1);
     expect(passos).toEqual([...passos].sort((x, y) => x - y));
@@ -70,6 +77,7 @@ it('gravação sem música não quebra', async () => {
   const a = montar(await ouvir(quieto, { voz: quieto, bateria: quieto, baixo: quieto, outros: quieto }, await modelos()), { bpm: null, compasso: null });
   expect(a.partes).toEqual([]);
   expect(a.solos).toEqual([]);
+  expect(a.voz).toEqual([]);
 }, 60_000);
 
 it('repete a parte igual com "2x" e põe % no compasso sem acorde', () => {
@@ -84,4 +92,23 @@ it('grava WAV de 16 bits em um canal, sem estourar', () => {
   expect([v.getUint32(24, true), v.getUint32(40, true)]).toEqual([44_100, 6]);
   expect([44, 46, 48].map((i) => v.getInt16(i, true))).toEqual([0, 32767, -32767]);
   expect([...emMono([Float32Array.of(1, 0), Float32Array.of(0, 0.5)])]).toEqual([0.5, 0.25]);
+});
+
+describe('a linha da voz', () => {
+  const som = (partes: [segundos: number, forca: number][]) => Float32Array.from(partes.flatMap(([s, f]) => Array.from({ length: Math.round(s * HZ) }, (_, i) => f * Math.sin(i / 10))));
+  const nota = (n: number, em: number, dura: number, certeza = 0.8) => ({ nota: n, em, dura, certeza });
+
+  it('emenda os pedaços da nota longa, com a escorregada de semitom no meio', () => {
+    const linha = linhaDaVoz([nota(60, 0, 0.5), nota(60, 0.5, 0.3), nota(61, 0.8, 0.09), nota(60, 0.89, 1.1)], som([[2, 0.5]]));
+    expect(linha.map((n) => n.nota)).toEqual([60]);
+    expect(linha[0]!.dura).toBeCloseTo(1.99, 1);
+  });
+
+  it('separa duas sílabas na mesma nota quando a voz para entre elas', () => {
+    expect(linhaDaVoz([nota(60, 0, 0.5), nota(60, 0.58, 0.5)], som([[0.5, 0.5], [0.08, 0], [0.5, 0.5]]))).toHaveLength(2);
+  });
+
+  it('não escreve o eco depois que a voz calou', () => {
+    expect(linhaDaVoz([nota(60, 0, 1), nota(64, 1.2, 0.5)], som([[1, 0.5], [1, 0.02]])).map((n) => n.nota)).toEqual([60]);
+  });
 });
