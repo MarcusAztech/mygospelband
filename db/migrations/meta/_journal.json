@@ -750,6 +750,13 @@
       "when": 1798049828759,
       "tag": "0106_arranjo_do_repertorio",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1798050565973,
+      "tag": "0107_lembretes_ministerio",
+      "breakpoints": true
     }
   ]
 }

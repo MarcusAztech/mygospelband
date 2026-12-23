@@ -20,6 +20,8 @@ export const ministerioEquipamentos = pgTable('ministerio_equipamentos', {
   nota: text(),
   /** Emprestado: dia combinado para voltar (migração 0105). Some quando sai de "emprestado". */
   devolverAte: date({ mode: 'string' }),
+  /** Dia em que a liderança foi lembrada do atraso (migração 0107). Mudar a data de devolver limpa a marca. */
+  lembradoEm: date({ mode: 'string' }),
   alteradoPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
   ...carimbos,
 }, (t) => [

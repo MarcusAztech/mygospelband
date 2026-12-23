@@ -17,6 +17,8 @@ export const ministerioMetas = pgTable('ministerio_metas', {
   prazo: date({ mode: 'string' }),
   criadoPor: uuid().references(() => usuarios.id, { onDelete: 'set null' }),
   concluidaEm: timestamp({ withTimezone: true }),
+  /** Dia em que a liderança foi lembrada do prazo chegando (migração 0107). */
+  lembradaEm: date({ mode: 'string' }),
   ...carimbos,
 }, (t) => [
   index('ministerio_metas_igreja_id_idx').on(t.igrejaId),

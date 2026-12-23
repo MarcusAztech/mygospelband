@@ -119,10 +119,12 @@ export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (
       if (!antes || antes.ministerioId !== req.params.ministerioId) return 'nao' as const;
       if (!(await acesso(tx, req.params.ministerioId)).lideranca) return 'proibido' as const;
       const estado = req.body.estado ?? antes.estado;
+      const devolverAte = estado !== 'emprestado' ? null : req.body.devolverAte !== undefined ? req.body.devolverAte : antes.devolverAte;
       const nota = req.body.nota !== undefined ? req.body.nota || null : estado === 'ok' && req.body.estado ? null : antes.nota;
       await tx.update(ministerioEquipamentos).set({
         nome: req.body.nome ?? antes.nome, quantidade: req.body.quantidade ?? antes.quantidade, estado, nota, alteradoPor: ctx.usuarioId,
-        devolverAte: estado !== 'emprestado' ? null : req.body.devolverAte !== undefined ? req.body.devolverAte : antes.devolverAte,
+        devolverAte,
+        ...(devolverAte !== antes.devolverAte ? { lembradoEm: null } : {}),
       }).where(eq(ministerioEquipamentos.id, antes.id));
       return (await lerEquipamento(tx, antes.id))!;
     });
