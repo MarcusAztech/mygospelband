@@ -145,7 +145,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {
     schema: {
       summary: 'Mandar mensagem na conversa do ministério',
-      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança) é avisado sempre, mesmo com o aviso desta conversa desligado.',
+      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança) é avisado sempre, mesmo com o aviso desta conversa desligado. Com `respostaA`, a mensagem responde a outra desta conversa, e quem escreveu a original é avisado do mesmo jeito.',
       tags: ['ministério'], operationId: 'mandarMensagem', security: seguranca,
       params: ParamMinisterio, body: EnviarMensagem, response: { 201: MensagemConversa, 401: Erro, 404: Erro },
     },
@@ -155,10 +155,18 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const eu = { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel) };
     const r = await comContexto(app.banco, ctx, async (tx) => {
       if (!(await podeConversar(tx, req.params.ministerioId))) return null;
+      // Resposta: a original precisa ser desta conversa e estar de pé; quem escreveu a original é avisado (se não silenciou quem responde).
+      let respondido: string | null = null;
+      if (req.body.respostaA) {
+        const [orig] = await tx.select({ autorId: conversaMensagens.autorId }).from(conversaMensagens)
+          .where(and(eq(conversaMensagens.id, req.body.respostaA), eq(conversaMensagens.ministerioId, req.params.ministerioId), isNull(conversaMensagens.apagadaEm)));
+        if (!orig) return 'sem_original' as const;
+        respondido = orig.autorId;
+      }
       const anterior = (await tx.execute<{ criado_em: Date | string }>(sql`SELECT criado_em FROM conversa_mensagens
         WHERE ministerio_id = ${req.params.ministerioId} ORDER BY id DESC LIMIT 1`)).rows[0];
       const [m] = await tx.insert(conversaMensagens).values({
-        igrejaId: ctx.igrejaId, ministerioId: req.params.ministerioId, autorId: ctx.usuarioId, texto: req.body.texto,
+        igrejaId: ctx.igrejaId, ministerioId: req.params.ministerioId, autorId: ctx.usuarioId, texto: req.body.texto, respostaAId: req.body.respostaA ?? null,
       }).returning({ id: conversaMensagens.id });
       const avisar = !anterior || Date.now() - new Date(anterior.criado_em).getTime() > SILENCIO_MS;
       const para = avisar ? (await tx.select({ id: membros.usuarioId }).from(ministerioMembros)
@@ -171,14 +179,16 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       // "@nome" avisa a pessoa mesmo com o aviso da conversa desligado e dentro dos 2 minutos (quem silenciou o autor, não).
       const chamados = arrobasDoTexto(req.body.texto).length
         ? mencionados(req.body.texto, await quemLeAConversa(tx, req.params.ministerioId), { podeTodos: eu.lideranca }).map((p) => p.id) : [];
-      const caladosMencao = chamados.length ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
+      const caladosMencao = chamados.length || respondido ? (await tx.execute<{ id: string }>(sql`SELECT id FROM mgb_quem_me_silenciou() AS id`)).rows.map((q) => q.id) : [];
       const mencionadosIds = chamados.filter((id) => id !== ctx.usuarioId && !caladosMencao.includes(id));
+      const respondidos = respondido && respondido !== ctx.usuarioId && !caladosMencao.includes(respondido) && !mencionadosIds.includes(respondido) ? [respondido] : [];
       return {
-        mensagem: (await umaMensagem(tx, m!.id, eu))!, ministerio: min?.nome ?? 'Ministério', mencionados: mencionadosIds,
-        para: para.filter((id) => !calados.includes(id) && !mencionadosIds.includes(id)),
+        mensagem: (await umaMensagem(tx, m!.id, eu))!, ministerio: min?.nome ?? 'Ministério', mencionados: mencionadosIds, respondidos,
+        para: para.filter((id) => !calados.includes(id) && !mencionadosIds.includes(id) && !respondidos.includes(id)),
       };
     });
     if (!r) return res.code(404).send(naoEncontrada);
+    if (r === 'sem_original') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'A mensagem que você quer responder não está mais na conversa.' });
     const texto = req.body.texto.replace(/\s+/g, ' ');
     const curto = texto.length > 120 ? `${texto.slice(0, 117)}…` : texto;
     const autor = r.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém';
@@ -187,6 +197,12 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
         titulo: `${autor} chamou você no ${r.ministerio}`, corpo: curto,
         url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `conversa-mencao-${r.mensagem.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da menção não saiu'));
+    }
+    if (opcoes.push && r.respondidos.length) {
+      void opcoes.push.avisar(r.respondidos, {
+        titulo: `${autor} respondeu você no ${r.ministerio}`, corpo: curto,
+        url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `conversa-resposta-${r.mensagem.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da resposta não saiu'));
     }
     if (opcoes.push && r.para.length) {
       void opcoes.push.avisar(r.para, {

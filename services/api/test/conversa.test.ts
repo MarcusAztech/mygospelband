@@ -312,4 +312,33 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const apagada = (await pedir(bia, 'GET', url)).json().itens.find((x: { id: string }) => x.id === m.id);
     expect(apagada.reacoes).toBeUndefined();
   });
+
+  it('responde a uma mensagem: mostra o trecho, avisa quem escreveu e esconde o trecho se a original some', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: false });
+    const orig = (await pedir(bia, 'POST', url, { texto: 'Quem leva o teclado sábado?\nPreciso saber hoje' })).json();
+    const antes = push.enviados.length;
+    const r = await pedir(ana, 'POST', url, { texto: 'Eu levo!', respostaA: orig.id });
+    expect(r.statusCode).toBe(201);
+    expect(r.json().respostaA).toEqual({ id: orig.id, autor: expect.any(String), texto: 'Quem leva o teclado sábado? Preciso saber hoje' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    const aviso = push.enviados.slice(antes).find((e) => e.endpoint.endsWith(`cv-${rodada}`));
+    expect(aviso?.carga.titulo).toMatch(/respondeu você no Banda da noite/);
+    // Original de outro ministério ou inexistente: 404.
+    const deOutro = (await pedir(caio, 'POST', `/igrejas/${igreja}/ministerios/${outroMin}/conversa`, { texto: 'Infantil' })).json();
+    expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: deOutro.id })).statusCode).toBe(404);
+    expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: randomUUID() })).statusCode).toBe(404);
+    // Silenciar a autora da original esconde o trecho para quem silenciou.
+    const idBia = orig.autor.id;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/silenciados/${idBia}`);
+    const doLider = (await pedir(lider, 'GET', url)).json().itens.find((m: { id: string }) => m.id === r.json().id);
+    expect(doLider.respostaA).toEqual({ id: orig.id, autor: null, texto: null });
+    await pedir(lider, 'DELETE', `/igrejas/${igreja}/silenciados/${idBia}`);
+    // Original apagada: o trecho some para todo mundo, e não dá para responder a ela.
+    await pedir(bia, 'DELETE', `/igrejas/${igreja}/conversa/${orig.id}`);
+    const lida = (await pedir(ana, 'GET', url)).json().itens.find((m: { id: string }) => m.id === r.json().id);
+    expect(lida.respostaA).toEqual({ id: orig.id, autor: null, texto: null });
+    expect((await pedir(ana, 'POST', url, { texto: 'x', respostaA: orig.id })).statusCode).toBe(404);
+    await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
+  });
 });

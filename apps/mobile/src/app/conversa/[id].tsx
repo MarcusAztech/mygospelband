@@ -39,6 +39,7 @@ export default function TelaConversa() {
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [texto, setTexto] = useState('');
   const [aberta, setAberta] = useState<string | null>(null);
+  const [respondendo, setRespondendo] = useState<MensagemConversa | null>(null);
   const rolagem = useRef<ScrollViewInstance>(null);
   const silenciados = q.data?.silenciados ?? [];
   const itens = useMemo(() => {
@@ -55,9 +56,9 @@ export default function TelaConversa() {
     onSuccess: (r) => { setAntigas((a) => juntarMensagens(a, r.itens)); setCursor(r.antes); },
   });
   const mandar = useMutation({
-    mutationFn: () => api.mandarMensagem(token!, igrejaId!, ministerioId, texto.trim()),
+    mutationFn: () => api.mandarMensagem(token!, igrejaId!, ministerioId, texto.trim(), respondendo?.id),
     onSuccess: (m) => {
-      setTexto('');
+      setTexto(''); setRespondendo(null);
       cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: juntarMensagens(v.itens, [m]) } : v);
       void cliente.invalidateQueries({ queryKey: ['conversas', igrejaId] });
       setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 50);
@@ -198,6 +199,14 @@ export default function TelaConversa() {
                   disabled={!temAcoes} onPress={() => setAberta(aberta === m.id ? null : m.id)}
                   style={[estilos.balao, m.minha ? estilos.balaoMeu : estilos.balaoOutro]}>
                   {!m.minha && !mesmoAutor && <Text style={estilos.autor}>{m.autor?.nome ?? 'Conta removida'}</Text>}
+                  {m.respostaA && !m.apagada && (
+                    <View style={[estilos.citacao, m.minha && estilos.citacaoMinha]}>
+                      <Text style={[estilos.citacaoAutor, m.minha && estilos.textoMeu]}>{m.respostaA.autor ?? 'Mensagem'}</Text>
+                      <Text numberOfLines={2} style={[estilos.citacaoTexto, m.minha && estilos.textoMeu, !m.respostaA.texto && estilos.apagada]}>
+                        {m.respostaA.texto ?? 'Mensagem indisponível'}
+                      </Text>
+                    </View>
+                  )}
                   <Text style={[estilos.texto, m.minha && estilos.textoMeu, m.apagada && estilos.apagada]}>
                     {m.apagada ? 'Mensagem apagada' : partesComArroba(m.texto ?? '').map((p, i) => <Text key={i} style={p.arroba ? estilos.arroba : undefined}>{p.texto}</Text>)}
                   </Text>
@@ -216,7 +225,11 @@ export default function TelaConversa() {
                 </View>
               )}
               {aberta === m.id && !m.apagada && (
-                <View style={[estilos.reacoes, m.minha && estilos.linhaMinha]} accessibilityLabel="Reagir">
+                <View style={[estilos.reacoes, m.minha && estilos.linhaMinha]} accessibilityLabel="Reagir ou responder">
+                  <Pressable accessibilityRole="button" accessibilityLabel="Responder a esta mensagem"
+                    onPress={() => { setRespondendo(m); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande]}>
+                    <Text style={estilos.reacaoTexto}>↩ Responder</Text>
+                  </Pressable>
                   {EMOJIS_REACAO.map((e) => {
                     const minha = m.reacoes?.some((r) => r.emoji === e && r.eu) ?? false;
                     return (
@@ -247,6 +260,15 @@ export default function TelaConversa() {
           );
         })}
       </ScrollView>
+      {respondendo && (
+        <View style={estilos.respondendo}>
+          <View style={{ flex: 1 }}>
+            <Texto forte>{`Respondendo a ${respondendo.minha ? 'você' : respondendo.autor?.nome ?? 'mensagem'}`}</Texto>
+            <Text numberOfLines={1} style={estilos.citacaoTexto}>{respondendo.texto ?? ''}</Text>
+          </View>
+          <Botao secundario titulo="Cancelar" onPress={() => setRespondendo(null)} />
+        </View>
+      )}
       <View style={estilos.escrever}>
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
           placeholder="Escreva para o ministério… (@nome chama alguém)" style={estilos.campo} />
@@ -278,6 +300,11 @@ const estilos = StyleSheet.create({
   apagada: { fontStyle: 'italic', opacity: 0.7 },
   hora: { fontFamily: fontes.textoMedio, fontSize: 11, color: cores.textoSuave, alignSelf: 'flex-end' },
   horaMinha: { color: cores.sobrePrimaria, opacity: 0.8 },
+  citacao: { borderLeftWidth: 3, borderLeftColor: cores.primaria, paddingLeft: 8, paddingVertical: 2, marginBottom: 2, opacity: 0.9 },
+  citacaoMinha: { borderLeftColor: cores.sobrePrimaria },
+  citacaoAutor: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.primariaTexto },
+  citacaoTexto: { fontFamily: fontes.texto, fontSize: 13, lineHeight: 18, color: cores.textoSuave },
+  respondendo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingHorizontal: espaco.m, paddingTop: espaco.p, backgroundColor: cores.cartao, maxWidth: 720, width: '100%', alignSelf: 'center' },
   reacoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   reacao: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: cores.cartao, borderWidth: 1, borderColor: cores.campoBorda },
   reacaoMinha: { borderColor: cores.primaria, backgroundColor: cores.ambarClaro },
