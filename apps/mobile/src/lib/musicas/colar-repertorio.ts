@@ -1,5 +1,6 @@
 import type { Musica } from '@mgb/contratos';
 import { daIgrejaPrimeiro } from './dados';
+import { numeroComHinario, numeroNoHinario } from './hinario';
 import { porLink } from './links-iguais';
 import { comNomes, lerListaColada, linksSemNome } from './lista-colada';
 import { chaveDoNome, PARECIDA, QUASE_IGUAL, semelhanca } from './nomes-parecidos';
@@ -55,6 +56,17 @@ export function casarLista(texto: string, musicas: Musica[]): LinhaCasada[] {
     if (doLink) return { titulo: l.titulo, interprete: l.interprete, tom: l.tom, opcoes: [doLink.musica], certa: true, exata: true, versaoId: doLink.versaoId };
     let { titulo, interprete } = l;
     let achadas = achar(titulo);
+    // "CC 15", com ou sem o nome junto. Se o nome é de outra música, vale o nome.
+    const numero = numeroComHinario(titulo) ?? numeroComHinario(interprete);
+    if (numero) {
+      const nome = numeroComHinario(titulo) ? interprete : titulo;
+      const hino = ordenadas.find((o) => numeroNoHinario(o.musica) === numero)?.musica;
+      const peloNome = achar(nome);
+      if (hino && (!nome || peloNome.length === 0 || peloNome.some((o) => o.musica === hino))) {
+        return { titulo: nome || titulo, interprete: '', tom: l.tom, opcoes: [hino], certa: true, exata: !nome || chaveDoNome(nome) === chaveDoNome(hino.titulo), versaoId: null };
+      }
+      [titulo, interprete, achadas] = [nome || titulo, '', nome ? peloNome : []];
+    }
     // "Banda - Canção": o nome da música pode ter vindo depois.
     if (interprete && achadas[0]?.nota !== 1) {
       const aoContrario = achar(interprete);

@@ -12,6 +12,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { livroDaIgreja } from '@/lib/musicas/chordpro';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from '@/lib/musicas/andamento';
+import { textoHinario } from '@/lib/musicas/hinario';
 import { aprendendo, daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, incompletas, mesmoNome, NOME_SITUACAO, NOME_TEMA, nossa, oQueFalta, paraCompletar, resumoVersao, sugeridas, textoSugestao, textoUso, tomSugerido, versaoPrincipal } from '@/lib/musicas/dados';
 import { NOME_ORDEM, ordenarMusicas, proximaOrdem, type Ordem } from '@/lib/musicas/ordenar';
 import { usePelaLetra } from '@/lib/musicas/pela-letra';
@@ -178,7 +179,7 @@ export default function Musicas() {
               <View style={estilos.tom}><Text style={estilos.textoTom}>{tomSugerido(m, v) || '–'}</Text></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={estilos.titulo} numberOfLines={1}>{m.titulo}</Text>
-                <Texto suave>{(v ? resumoVersao(v) : [m.autores.join(', '), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ')) || 'Sem versão indicada'}</Texto>
+                <Texto suave>{(v ? resumoVersao(v) : [textoHinario(m), m.autores.join(', '), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ')) || 'Sem versão indicada'}</Texto>
                 {uso && <Texto suave>{uso}</Texto>}
                 {falta && <Texto suave>{falta}</Texto>}
                 {pedido && <Texto suave>{pedido}</Texto>}

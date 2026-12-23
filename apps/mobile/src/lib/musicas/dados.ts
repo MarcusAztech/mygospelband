@@ -1,4 +1,5 @@
 import { pulsosDoCompasso, type LinkMusica, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
+import { numeroNoHinario, numeroProcurado } from './hinario';
 
 export { pulsosDoCompasso };
 
@@ -24,11 +25,13 @@ export const BUSCAS: { servico: ServicoMusica; endereco: (termo: string) => stri
 /** Sem acento e sem maiúscula, para a busca achar "Está" digitando "esta". */
 export const simples = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-/** Busca por título, autor ou intérprete. Cada palavra precisa aparecer em algum lugar. */
+/** Busca por título, autor, intérprete ou número do hino. Cada palavra precisa aparecer em algum lugar. */
 export function filtrarMusicas(lista: Musica[], busca: string, tema: string | null = null): Musica[] {
   const palavras = simples(busca).split(/\s+/).filter(Boolean);
+  const hino = numeroProcurado(busca);
   return lista.filter((m) => {
     if (tema && !m.temas.includes(tema)) return false;
+    if (hino && numeroNoHinario(m) === hino) return true;
     const texto = simples([m.titulo, ...m.autores, ...m.versoes.map((v) => `${v.nome} ${v.interprete ?? ''}`)].join(' '));
     return palavras.every((p) => texto.includes(p));
   });

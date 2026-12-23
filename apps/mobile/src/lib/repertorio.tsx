@@ -17,6 +17,7 @@ import { Declaracao } from './musicas/comunidade';
 import { cultoDoEnsaio, mesmasMusicas } from './musicas/culto-do-ensaio';
 import { andamentoDaMusica, opcoesDeAndamento, type Andamento } from './musicas/andamento';
 import { alternarCombinado, COMBINADOS, temCombinado } from './musicas/combinados';
+import { textoHinario } from './musicas/hinario';
 import { daIgrejaPrimeiro, emUso, fazTempo, filtrarMusicas, resumoVersao, NOME_SITUACAO, NOME_TEMA, sugeridas, tempoDoRepertorio, textoSugestao, textoTempo, textoUso, tomSugerido, versaoPrincipal } from './musicas/dados';
 import { dividirVozes, vozesDaEscala } from './musicas/dividir-vozes';
 import { fecharAberta, guardarAberta, retomarAberta } from './musicas/lista-aberta';
@@ -207,7 +208,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
         <Pressable key={m.id} onPress={() => adicionar(m)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
           <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
           {m.situacao && <Texto suave>{NOME_SITUACAO[m.situacao]}</Texto>}
-          {versaoPrincipal(m) && <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto>}
+          {versaoPrincipal(m) ? <Texto suave>{resumoVersao(versaoPrincipal(m)!)}</Texto> : textoHinario(m) && <Texto suave>{textoHinario(m)}</Texto>}
           {textoUso(m.uso) && <Texto suave>{textoUso(m.uso)}</Texto>}
           {m.sugestao && <Texto suave>{textoSugestao(m.sugestao)}</Texto>}
         </Pressable>
