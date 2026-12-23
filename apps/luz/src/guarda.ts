@@ -15,6 +15,7 @@ const Config = z.object({
   fitas: z.array(z.string()).default([]),
   refletores: z.array(z.object({ ip: z.string(), universo: z.number().int(), canal: z.number().int(), canais: z.string(),
     trechos: z.number().int().optional(), nome: z.string().optional(), controlador: z.string().optional() })).default([]),
+  holyrics: z.object({ endereco: z.url(), token: z.string() }).nullable().default(null),
   senha: z.string().nullable().default(null),
 });
 export type Config = z.infer<typeof Config>;

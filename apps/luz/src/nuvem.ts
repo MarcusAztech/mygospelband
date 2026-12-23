@@ -1,7 +1,7 @@
-import { Eu, ListaCultos, Sessao, type Culto } from '@mgb/contratos';
+import { EstadoBanda, Eu, Hora, ListaCultos, ListaLetras, Sessao, type Culto } from '@mgb/contratos';
 import type { z } from 'zod';
 
-/** Conversa com a API do MyGospelBand. Só é usada para entrar e para baixar os cultos. */
+/** Conversa com a API do MyGospelBand: entrar, baixar os cultos e ouvir a faixa guia. */
 export class Nuvem {
   constructor(private readonly servidor: string, private readonly token: string | null = null) {}
 
@@ -13,11 +13,19 @@ export class Nuvem {
     return (await this.pedir(`/igrejas/${igrejaId}/cultos`, undefined, ListaCultos)).itens.map((c) => ({ ...c, escala: [] }));
   }
 
-  private async pedir<T = unknown>(caminho: string, corpo?: object, tipo?: z.ZodType<T>): Promise<T> {
+  /** Só na memória: a letra da igreja não fica guardada no computador. */
+  async letras(igrejaId: string, cultoId: string) { return (await this.pedir(`/igrejas/${igrejaId}/cultos/${cultoId}/letras`, undefined, ListaLetras)).itens; }
+  async hora(sinal: AbortSignal) { return (await this.pedir('/hora', undefined, Hora, sinal)).agora; }
+  /** Com `vista`, o servidor segura a resposta por até 25 segundos. */
+  banda(igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) {
+    return this.pedir(`/igrejas/${igrejaId}/cultos/${cultoId}/banda${vista ? `?vista=${vista}` : ''}`, undefined, EstadoBanda, sinal, 35_000);
+  }
+
+  private async pedir<T = unknown>(caminho: string, corpo?: object, tipo?: z.ZodType<T>, sinal?: AbortSignal, limite = 10_000): Promise<T> {
     let r: Response;
     try {
       r = await fetch(`${this.servidor}/v1${caminho}`, {
-        method: corpo ? 'POST' : 'GET', signal: AbortSignal.timeout(10_000),
+        method: corpo ? 'POST' : 'GET', signal: AbortSignal.any([AbortSignal.timeout(limite), ...(sinal ? [sinal] : [])]),
         headers: { ...(corpo && { 'content-type': 'application/json' }), ...(this.token && { authorization: `Bearer ${this.token}` }) },
         body: corpo && JSON.stringify(corpo),
       });
