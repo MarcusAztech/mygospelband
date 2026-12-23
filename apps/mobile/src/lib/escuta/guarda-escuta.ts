@@ -1,7 +1,7 @@
 import type { Analise } from '@mgb/escuta';
 import type { Faixas } from './ouvinte';
 
-/** A última escuta de cada versão, com a gravação, para voltar a ela outro dia. Só neste navegador, como as faixas (ADR 0005). */
+/** A última escuta de cada versão, e as das gravações avulsas, com o áudio, para voltar a elas outro dia. Só neste navegador, como as faixas (ADR 0005). */
 export interface EscutaGuardada { dono: string; nome: string; gravacao: Blob; analise: Analise; quando: string }
 /** Os instrumentos separados de uma música só, a última: cada uma ocupa perto de 100 MB. */
 interface FaixasGuardadas { dono: string; faixas: Faixas }
@@ -27,6 +27,9 @@ function comABase<T>(loja: Loja, modo: IDBTransactionMode, f: (l: IDBObjectStore
   });
 }
 export const lerEscuta = async (dono: string) => (await comABase('escutas', 'readonly', (l) => l.get(dono))) as EscutaGuardada | undefined;
+/** As avulsas da pessoa, da mais nova para a mais velha. `base` é a chave da primeira; as outras têm a hora no fim. */
+export const listarEscutas = async (base: string): Promise<EscutaGuardada[]> =>
+  ((await comABase('escutas', 'readonly', (l) => l.getAll(IDBKeyRange.bound(base, `${base}:\uffff`)))) as EscutaGuardada[]).sort((a, b) => b.quando.localeCompare(a.quando));
 export const guardarEscuta = async (e: EscutaGuardada): Promise<void> => { await comABase('escutas', 'readwrite', (l) => l.put(e)); };
 
 /** Nulo quando a última música separada foi outra. */
