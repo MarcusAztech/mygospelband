@@ -37,6 +37,17 @@ export interface Trecho { de: number; ate: number }
 /** Para onde ir quando a parte que está repetindo acaba. Nulo enquanto ela toca. */
 export const ondeVoltar = (agora: number, volta: Trecho | null): number | null => (volta && agora >= volta.ate ? volta.de : null);
 
+/** Da normal à mais lenta. O tom não muda. */
+export const VELOCIDADES = [1, 0.85, 0.7, 0.5];
+const VOLTAS_POR_DEGRAU = 2;
+/** O estudo de uma parte: começa na mais lenta e sobe um degrau a cada duas voltas. */
+export function degrauDaVolta(voltas: number): { velocidade: number; /** Voltas até subir. */ faltam: number; proxima: number | null } {
+  const subida = [...VELOCIDADES].reverse();
+  const degrau = Math.min(subida.length - 1, Math.floor(voltas / VOLTAS_POR_DEGRAU));
+  const proxima = subida[degrau + 1] ?? null;
+  return { velocidade: subida[degrau]!, faltam: proxima ? VOLTAS_POR_DEGRAU - (voltas % VOLTAS_POR_DEGRAU) : 0, proxima };
+}
+
 /** O acorde de agora e o que vem depois, ou vazio onde não há acorde. */
 export function acordesDeAgora(a: Pick<Analise, 'acordes'>, agora: number): { agora: string; depois: string } {
   const i = trechoEm(a.acordes, agora);
