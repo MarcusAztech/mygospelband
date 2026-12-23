@@ -18,7 +18,7 @@ export const rotasLegal: FastifyPluginAsync<{ responsavel: Responsavel }> = asyn
 <h2>O que guardamos</h2>
 <ul>
 <li><b>Sua conta:</b> nome, e-mail, o que você toca e, se você quiser, dia e mês do aniversário, avatar e extensão da voz.</li>
-<li><b>Sua vida no ministério:</b> igrejas, escalas, respostas, presença, dias em que não pode tocar, recados (quando você abriu cada um, o que a liderança vê para saber se o recado chegou, e as reações que você deixa neles, que quem lê o mural vê), conversas (com as reações que você deixa nas mensagens e os votos nas enquetes, que quem lê a conversa vê) e tarefas.</li>
+<li><b>Sua vida no ministério:</b> igrejas, escalas, respostas, presença, dias em que não pode tocar, recados (quando você abriu cada um, o que a liderança vê para saber se o recado chegou, e as reações que você deixa neles, que quem lê o mural vê), conversas (com as reações que você deixa nas mensagens e os votos nas enquetes, que quem lê a conversa vê, e as mensagens que você guarda para achar depois, que só você vê) e tarefas.</li>
 <li><b>Seu estudo:</b> aulas, notas, treinos, metas e anotações.</li>
 <li><b>O que a igreja coloca:</b> músicas, letras, cifras, partituras, imagens do telão e o nome e contato de músicos convidados de fora.</li>
 <li><b>Assinatura da igreja:</b> plano, valor, situação e data da próxima cobrança. Os dados do cartão são digitados na página do Stripe e não passam por nós.</li>

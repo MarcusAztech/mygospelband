@@ -102,7 +102,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { buscarNaConversa, enquetesDaConversa, enquetesPoucoVotadas, faltamVotar, minhasEnquetesFechadas, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, enquetesPoucoVotadas, minhasSalvas, faltamVotar, minhasEnquetesFechadas, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -976,6 +976,18 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (r === 'nao_encontrada') return { isError: true, content: [{ type: 'text' as const, text: 'Enquete não encontrada.' }] };
     if (r === 'proibido') return { isError: true, content: [{ type: 'text' as const, text: 'Só quem fez a enquete ou a liderança vê quem falta votar.' }] };
     return resposta({ faltam: r.faltam.map((f) => f.nome), lembradoEm: r.lembradoEm });
+  });
+
+  servidor.registerTool('mensagens_salvas_ver', {
+    title: 'Mensagens da conversa que guardei',
+    description: 'As mensagens das conversas dos ministérios que a pessoa guardou para achar depois (só ela vê), das guardadas mais novas para as mais velhas, até 100. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const itens = await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasSalvas(tx, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }));
+    return resposta({ itens: itens.map((i) => ({ ministerio: i.ministerio, ministerioId: i.ministerioId, quem: i.mensagem.autor?.nome ?? null, texto: i.mensagem.texto, quando: i.mensagem.criadoEm, guardadaEm: i.salvaEm })) });
   });
 
   servidor.registerTool('mencoes_minhas_ver', {

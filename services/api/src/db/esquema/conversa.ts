@@ -54,6 +54,14 @@ export const conversaReacoes = pgTable('conversa_reacoes', {
   criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.mensagemId, t.usuarioId, t.emoji] }), index('conversa_reacoes_igreja_id_idx').on(t.igrejaId), index('conversa_reacoes_usuario_id_idx').on(t.usuarioId)]);
 
+/** Mensagens que a pessoa guardou para achar depois (só ela vê; RLS na migração 0092). */
+export const conversaSalvas = pgTable('conversa_salvas', {
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  mensagemId: uuid().notNull().references(() => conversaMensagens.id, { onDelete: 'cascade' }),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.mensagemId, t.usuarioId] }), index('conversa_salvas_igreja_id_idx').on(t.igrejaId), index('conversa_salvas_usuario_id_idx').on(t.usuarioId)]);
+
 /** Enquete numa mensagem da conversa: o texto da mensagem é a pergunta; de 2 a 6 opções (RLS e CHECK na migração 0084). */
 export const conversaEnquetes = pgTable('conversa_enquetes', {
   mensagemId: uuid().primaryKey().references(() => conversaMensagens.id, { onDelete: 'cascade' }),
