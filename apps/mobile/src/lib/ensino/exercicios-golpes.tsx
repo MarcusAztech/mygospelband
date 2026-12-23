@@ -11,6 +11,7 @@ import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
+import { compassoSeguinte } from './compassos-do-exercicio';
 import type { ToqueNoTempo } from './desenho-do-tempo';
 import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
 import { marcasDaLevada } from './maos-da-levada';
@@ -175,6 +176,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const compasso = andando ? Math.floor(passo / m.passosPorCompasso) : 0;
   const compassos = Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso);
   const pecas = pecasDe(ex);
+  const seguinte = ex.tipo === 'acompanhar' ? null : compassoSeguinte(ex, compasso);
 
   return (
     <View style={{ gap: 12 }}>
@@ -183,6 +185,13 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
         <Text style={estilos.passo}>{fase === 'contando' ? 'prepare' : fase === 'exemplo' ? `só ouça · compasso ${compasso + 1} de ${compassos}` : fase === 'tocando' ? `compasso ${compasso + 1} de ${compassos}` : `batidas por minuto · ${ex.compasso ?? '4/4'} · ${compassos} compasso${compassos > 1 ? 's' : ''}`}</Text>
       </View>
       <Grade ex={ex} compasso={compasso} passo={andando ? passo % m.passosPorCompasso : null} />
+      {seguinte && (
+        // Guarda o lugar também no último compasso: as peças da tela não podem descer nem subir.
+        <View style={{ gap: 4, opacity: seguinte.compasso === null ? 0 : 1 }} aria-hidden={seguinte.compasso === null}>
+          <Text style={[estilos.passo, seguinte.muda && { color: cores.primariaTexto }]}>{seguinte.muda ? 'O próximo compasso muda:' : 'O próximo compasso é igual:'}</Text>
+          <Grade ex={ex} compasso={seguinte.compasso ?? compasso} passo={null} resumida />
+        </View>
+      )}
       {teclado && fase !== 'fim' && (() => {
         // O próximo acorde aparece antes, para a mão se preparar.
         const tempo = andando ? passo / m.passosPorTempo : 0;
@@ -255,7 +264,7 @@ const acordeEm = <T extends { tempo: number }>(acordes: T[], tempo: number): T =
 const pecasDe = (ex: NoTempo) => (ex.tipo === 'levada' ? PecaBateria.options.filter((p) => ex.golpes.some((g) => g.peca === p)) : []);
 
 /** Um compasso por vez: "1 e 2 e 3 e 4 e" no 4/4, de 1 a 6 no 6/8, e assim por diante. */
-export function Grade({ ex, compasso, passo }: { ex: NoTempo; compasso: number; passo: number | null }) {
+export function Grade({ ex, compasso, passo, resumida }: { ex: NoTempo; compasso: number; passo: number | null; /** Mais baixa e sem a legenda das mãos, para o compasso que ainda vem. */ resumida?: boolean }) {
   const m = medidaDoExercicio(ex);
   const passos = m.rotulos.map((_, i) => i);
   // Terços de tempo não são exatos em ponto flutuante: compara pelo passo mais perto.
@@ -274,12 +283,12 @@ export function Grade({ ex, compasso, passo }: { ex: NoTempo; compasso: number; 
     } }];
   const fina = passos.length > 12;
   return (
-    <View style={[estilos.grade, fina && { gap: 6 }]}>
+    <View style={[estilos.grade, fina && { gap: 6 }, resumida && { gap: 2 }]}>
       {linhas.map((l) => (
         <View key={l.nome} style={[estilos.linha, fina && estilos.linhaFina]}>
           <Text style={[estilos.nomeLinha, fina && estilos.nomeFino]}>{l.nome}</Text>
           {passos.map((i) => (
-            <View key={i} style={[estilos.celula, l.marca(i) !== null && estilos.cheia, i === passo && estilos.agora, fina && estilos.celulaFina, fina && i % m.passosPorTempo === 0 && i > 0 && estilos.outroTempo]}>
+            <View key={i} style={[estilos.celula, l.marca(i) !== null && estilos.cheia, i === passo && estilos.agora, fina && estilos.celulaFina, fina && i % m.passosPorTempo === 0 && i > 0 && estilos.outroTempo, resumida && estilos.celulaBaixa]}>
               <Text style={[estilos.marca, fina && estilos.marcaFina]}>{l.marca(i) ?? ''}</Text>
             </View>
           ))}
@@ -289,7 +298,7 @@ export function Grade({ ex, compasso, passo }: { ex: NoTempo; compasso: number; 
         <Text style={[estilos.nomeLinha, fina && estilos.nomeFino]} />
         {passos.map((i) => <Text key={i} style={[estilos.contagem, fina && estilos.contagemFina, fina && i % m.passosPorTempo === 0 && i > 0 && estilos.outroTempo]}>{m.rotulos[i]}</Text>)}
       </View>
-      {!!maos?.legenda && <Text style={estilos.aviso}>{maos.legenda}</Text>}
+      {!resumida && !!maos?.legenda && <Text style={estilos.aviso}>{maos.legenda}</Text>}
     </View>
   );
 }
@@ -304,6 +313,7 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   nomeLinha: { width: 58, fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
   celula: { flex: 1, height: 36, borderRadius: 8, backgroundColor: cores.neutroSuave, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  celulaBaixa: { height: 22 },
   // Dezesseis casas no celular: tudo mais estreito, com um respiro entre os tempos.
   linhaFina: { gap: 2 },
   nomeFino: { width: 44, fontSize: 10 },
