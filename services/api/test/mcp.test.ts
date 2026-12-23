@@ -142,6 +142,8 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'musicas_listar',
       'musicas_relatorio_ver',
       'numeros_rodada_ver',
+      'obrigados_ministerio_ver',
+      'obrigados_para_mim_ver',
       'oracao_ministerio_ver',
       'oracao_para_mim_ver',
       'ouvido_rodada_ver',

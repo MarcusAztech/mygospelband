@@ -35,6 +35,7 @@ import { PassosDoMinisterio } from '@/lib/ministerio/passos';
 import { RelatorioDoMes } from '@/lib/ministerio/relatorio-mes';
 import { EquipamentosDoMinisterio } from '@/lib/ministerio/equipamentos';
 import { ComprasDoMinisterio } from '@/lib/ministerio/compras';
+import { ObrigadosDoMinisterio } from '@/lib/ministerio/obrigados';
 import { abaInicial, abasDoMinisterio, pendenciasDasAbas, type AbaMinisterio } from '@/lib/ministerio/abas';
 import { enquetesAbertas } from '@/lib/ministerio/enquetes-abertas';
 import { pressionado } from '@/lib/acessivel';
@@ -167,6 +168,9 @@ export default function TelaMinisterio() {
 
           </>}
           {aba === 'juntos' && <>
+          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
+            <ObrigadosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} membros={m.membros} meuId={meuId} />
+          )}
           {igrejaId && token && (lider || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
             <RecadosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} lider={lider} />
           )}

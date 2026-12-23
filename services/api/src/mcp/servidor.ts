@@ -70,6 +70,7 @@ import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { acessoAoMinisterio, listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
 import { relatorioDoMes } from '../servicos/relatorio-mes.js';
+import { listarObrigados, obrigadosParaMim } from '../servicos/obrigados.js';
 import { comprasEsperando, comprasEsperandoPorMinisterio, listarCompras } from '../servicos/compras-ministerio.js';
 import { listarPassos, meusPassosPendentes, passosDaSemana, passosDasPessoas } from '../servicos/passos-ministerio.js';
 import { atencaoDosMinisterios, equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
@@ -1392,6 +1393,33 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => passosDasPessoas(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não o lidera.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('obrigados_ministerio_ver', {
+    title: 'Ver os obrigados do ministério',
+    description: 'Os "obrigado" que as pessoas de um ministério (de que a pessoa faz parte ou lidera) mandaram umas às outras nos últimos 60 dias: de quem, para quem, o recado e o encontro. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarObrigados(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('obrigados_para_mim_ver', {
+    title: 'Ver os obrigados que recebi',
+    description: 'Os "obrigado" que a pessoa recebeu nos últimos 30 dias, em todos os ministérios da igreja, e quantos ainda não viu. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => obrigadosParaMim(tx)));
   });
 
   servidor.registerTool('compras_esperando_ver', {

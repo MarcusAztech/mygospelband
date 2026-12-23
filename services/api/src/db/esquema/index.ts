@@ -28,3 +28,4 @@ export * from './passos-ministerio.js';
 export * from './equipamentos.js';
 export * from './rede.js';
 export * from './compras-ministerio.js';
+export * from './obrigados.js';

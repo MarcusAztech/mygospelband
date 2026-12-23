@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, AtencaoDosMinisterios, ListaPassosMinisterio, PassoMinisterio, PassosDasPessoas, PassosPendentes, RelatorioMesMinisterio, type MudarPasso, ListaEquipamentos, Equipamento, ListaComprasMinisterio, CompraMinisterio, ComprasEsperando, type PedirCompra, type MudarCompra, type CadastrarEquipamento, type MudarEquipamento, ListaMetasMinisterio, ListaPedidosOracao, ListaSugestoesMinisterio, MetaMinisterio, type CriarMeta, type MudarMeta, OracoesParaMim, Orei, PedidoOracao, SalvarMensagem, SugestaoMandada, SugestoesNovas, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, AtencaoDosMinisterios, ListaPassosMinisterio, PassoMinisterio, PassosDasPessoas, PassosPendentes, RelatorioMesMinisterio, type MudarPasso, ListaEquipamentos, Equipamento, ListaComprasMinisterio, CompraMinisterio, ComprasEsperando, ListaObrigados, Obrigado, ObrigadosParaMim, type Agradecer, type PedirCompra, type MudarCompra, type CadastrarEquipamento, type MudarEquipamento, ListaMetasMinisterio, ListaPedidosOracao, ListaSugestoesMinisterio, MetaMinisterio, type CriarMeta, type MudarMeta, OracoesParaMim, Orei, PedidoOracao, SalvarMensagem, SugestaoMandada, SugestoesNovas, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -521,6 +521,16 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/metas/${metaId}`, MetaMinisterio, { metodo: 'PATCH', corpo, token }),
   apagarMeta: (token: string, igrejaId: string, ministerioId: string, metaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/metas/${metaId}`, z.null(), { metodo: 'DELETE', token }),
+  obrigados: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/obrigados`, ListaObrigados, { token }),
+  agradecer: (token: string, igrejaId: string, ministerioId: string, corpo: Agradecer) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/obrigados`, Obrigado, { metodo: 'POST', corpo, token }),
+  apagarObrigado: (token: string, igrejaId: string, ministerioId: string, obrigadoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/obrigados/${obrigadoId}`, z.null(), { metodo: 'DELETE', token }),
+  obrigadosParaMim: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/obrigados`, ObrigadosParaMim, { token }),
+  obrigadosVistos: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/obrigados/vistos`, z.null(), { metodo: 'PUT', token }),
   comprasEsperando: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/compras-esperando`, ComprasEsperando, { token }),
   sugestoesNovas: (token: string, igrejaId: string) =>
