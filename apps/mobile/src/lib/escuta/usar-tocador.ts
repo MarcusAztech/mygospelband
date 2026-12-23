@@ -87,6 +87,7 @@ export function useTocador(som: Blob | null, razao = 1) {
     parar.current = null;
     if (a.paused) a.play().catch(() => setErro(true)); else a.pause();
   }, []);
-  return { agora, tocando, erro, ir, alternar, volta, voltas, repetir, velocidade, setVelocidade };
+  const pausar = useCallback(() => audio.current?.pause(), []);
+  return { agora, tocando, erro, ir, alternar, parar: pausar, volta, voltas, repetir, velocidade, setVelocidade };
 }
 export type Tocador = ReturnType<typeof useTocador>;

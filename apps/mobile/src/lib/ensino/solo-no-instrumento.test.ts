@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
 import { notaDaCorda } from './avaliacao';
-import { CABEM_NA_FRASE, frasesDoSolo, minutos, type NotaDoSolo, soloNoInstrumento } from './solo-no-instrumento';
+import { CABEM_NA_FRASE, frasesDoSolo, minutos, type NotaDoSolo, soloNoInstrumento, pedacoDaFrase } from './solo-no-instrumento';
 
 /** Notas seguidas, a partir de `em`, uma a cada `cada` segundos. */
 const seguidas = (notas: number[], em = 0, cada = 0.25): NotaDoSolo[] => notas.map((nota, i) => ({ nota, em: em + i * cada, dura: cada * 0.9 }));
@@ -72,4 +72,11 @@ describe('o solo no instrumento', () => {
 
 it('o ponto da gravação em minutos', () => {
   expect([0, 9.7, 72, 605].map(minutos)).toEqual(['0:00', '0:09', '1:12', '10:05']);
+});
+
+describe('pedacoDaFrase', () => {
+  it('dá um fôlego antes e depois, sem começar antes da gravação', () => {
+    expect(pedacoDaFrase({ de: 10, ate: 13 })).toEqual({ de: 9.5, ate: 13.3 });
+    expect(pedacoDaFrase({ de: 0.2, ate: 2 })).toEqual({ de: 0, ate: 2.3 });
+  });
 });

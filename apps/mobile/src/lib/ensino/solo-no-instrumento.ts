@@ -80,3 +80,6 @@ export const minutos = (segundos: number) => `${Math.floor(segundos / 60)}:${Str
 
 /** Vazio quando está na altura da gravação. */
 export const fraseDaOitava = (oitavas: number) => (oitavas ? `Para caber aqui, o solo está ${Math.abs(oitavas) === 1 ? 'uma oitava' : `${Math.abs(oitavas)} oitavas`} ${oitavas < 0 ? 'abaixo' : 'acima'} da gravação.` : '');
+
+/** O pedaço da gravação que repete para estudar a frase: um respiro para se preparar antes e a última nota inteira no fim. */
+export const pedacoDaFrase = ({ de, ate }: Pick<FraseDoSolo, 'de' | 'ate'>): { de: number; ate: number } => ({ de: Math.max(0, de - 0.5), ate: ate + 0.3 });
