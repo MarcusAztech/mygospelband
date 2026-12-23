@@ -9,6 +9,7 @@ import { AvisoDoAtraso } from './ajuste-do-som';
 import { atrasoDoSom } from './atraso-do-som';
 import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
+import { sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
@@ -19,6 +20,7 @@ import { luzesDosAcordes, luzesDosGolpes } from './modulo';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { audio, clique, tocarNota, tocarPeca } from './som';
 import { Tecladinho } from './tecladinho';
+import { ANTES_DA_BATIDA, tocarBatida } from './tocar-batida';
 
 /*
  * Tocar no tempo: a batida das cordas (microfone ou toque na tela), a levada da bateria
@@ -27,7 +29,7 @@ import { Tecladinho } from './tecladinho';
 
 const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
 
-type Fase = 'parado' | 'contando' | 'tocando' | 'fim';
+type Fase = 'parado' | 'exemplo' | 'contando' | 'tocando' | 'fim';
 type Entrada = 'instrumento' | 'tela';
 type NoTempo = Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>;
 
@@ -51,6 +53,8 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ataques = useRef(new OuvinteAtaques());
   const ultimaCorda = useRef(-Infinity);
+  const calar = useRef<(() => void) | null>(null);
+  const [semSom, setSemSom] = useState(false);
 
   const registrar = (b: Batido & { nota?: number; solta?: boolean }) => { if (valendo.current) batidos.current.push(b); };
 
@@ -80,7 +84,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   naTela.current = tocarNaTela;
 
   useEffect(() => { const a = bateria || teclado ? midi.aparelho : midi.captador; if (a) aoAparelho(`midi:${a}`); }, [midi.aparelho, midi.captador, bateria, teclado, aoAparelho]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => () => { timers.current.forEach(clearTimeout); calar.current?.(); }, []);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener || (!bateria && entrada !== 'tela')) return;
     const aoApertar = (e: KeyboardEvent) => {
@@ -92,6 +96,25 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     window.addEventListener('keydown', aoApertar);
     return () => window.removeEventListener('keydown', aoApertar);
   }, [bateria, entrada]);
+
+  const pararExemplo = () => {
+    calar.current?.();
+    calar.current = null;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setFase(resultado ? 'fim' : 'parado');
+  };
+  /** Toca o que está escrito, com a grade andando junto. Nada do que a pessoa tocar aqui vale nota. */
+  const ouvirComoE = () => {
+    calar.current = tocarBatida(sonsDoExemplo(ex), pararExemplo);
+    setSemSom(!calar.current);
+    if (!calar.current) return;
+    setPasso(0);
+    setFase('exemplo');
+    const porPasso = 60_000 / ex.bpm / m.passosPorTempo;
+    const comeco = ANTES_DA_BATIDA * 1000 + atrasoDoSom();
+    timers.current = Array.from({ length: Math.round(ex.tempos * m.passosPorTempo) }, (_, i) => setTimeout(() => setPasso(i), comeco + i * porPasso));
+  };
 
   const comecar = async () => {
     if (peloMicrofone && !(await escuta.ligar())) return;
@@ -145,26 +168,27 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   };
 
   const parado = fase === 'parado' || fase === 'fim';
-  const compasso = fase === 'tocando' ? Math.floor(passo / m.passosPorCompasso) : 0;
+  const andando = fase === 'tocando' || fase === 'exemplo';
+  const compasso = andando ? Math.floor(passo / m.passosPorCompasso) : 0;
   const compassos = Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso);
   const pecas = pecasDe(ex);
 
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
-        <Text style={estilos.grande}>{fase === 'contando' || fase === 'tocando' ? m.numero(passo) : ex.bpm}</Text>
-        <Text style={estilos.passo}>{fase === 'contando' ? 'prepare' : fase === 'tocando' ? `compasso ${compasso + 1} de ${compassos}` : `batidas por minuto · ${ex.compasso ?? '4/4'} · ${compassos} compasso${compassos > 1 ? 's' : ''}`}</Text>
+        <Text style={estilos.grande}>{fase === 'contando' || andando ? m.numero(passo) : ex.bpm}</Text>
+        <Text style={estilos.passo}>{fase === 'contando' ? 'prepare' : fase === 'exemplo' ? `só ouça · compasso ${compasso + 1} de ${compassos}` : fase === 'tocando' ? `compasso ${compasso + 1} de ${compassos}` : `batidas por minuto · ${ex.compasso ?? '4/4'} · ${compassos} compasso${compassos > 1 ? 's' : ''}`}</Text>
       </View>
-      <Grade ex={ex} compasso={compasso} passo={fase === 'tocando' ? passo % m.passosPorCompasso : null} />
+      <Grade ex={ex} compasso={compasso} passo={andando ? passo % m.passosPorCompasso : null} />
       {teclado && fase !== 'fim' && (() => {
         // O próximo acorde aparece antes, para a mão se preparar.
-        const tempo = fase === 'tocando' ? passo / m.passosPorTempo : 0;
+        const tempo = andando ? passo / m.passosPorTempo : 0;
         const atual = acordeEm(ex.acordes, tempo);
         const proximo = ex.acordes.find((a) => a.tempo > tempo + 0.01 && a.nome !== atual.nome);
         return <Text style={estilos.passo}>{proximo ? `${atual.nome} agora, depois ${proximo.nome}` : `${atual.nome} até o fim`}</Text>;
       })()}
       {teclado && (() => {
-        const atual = acordeEm(ex.acordes, fase === 'tocando' ? passo / m.passosPorTempo : 0);
+        const atual = acordeEm(ex.acordes, andando ? passo / m.passosPorTempo : 0);
         return <Tecladinho notas={ex.acordes.flatMap((a) => a.notas)} alvo={atual.notas} acertadas={[]} errada={null}
           aoTocar={(nota) => { registrar({ t: performance.now(), nota }); tocarNota(nota, 0.8); }} aoSoltar={(nota) => registrar({ t: performance.now(), nota, solta: true })} />;
       })()}
@@ -213,6 +237,9 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
         <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques antes)`} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
       )}
+      {parado && <Botao secundario titulo="Ouvir como é" onPress={ouvirComoE} />}
+      {fase === 'exemplo' && <Botao secundario titulo="Parar" onPress={pararExemplo} />}
+      {semSom && <Text style={estilos.erro}>Este aparelho não conseguiu tocar o som.</Text>}
     </View>
   );
 }
