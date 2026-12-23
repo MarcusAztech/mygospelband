@@ -1,4 +1,4 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, type EmojiReacao } from '@mgb/contratos';
 import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -449,6 +449,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/busca?q=${encodeURIComponent(q)}`, BuscaConversa, { token }),
   fixarMensagem: (token: string, igrejaId: string, ministerioId: string, mensagemId: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/fixada`, MensagemFixada, { metodo: 'PUT', corpo: { mensagemId }, token }),
+  reagir: (token: string, igrejaId: string, mensagemId: string, emoji: EmojiReacao) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/reacao`, ReacoesDaMensagem, { metodo: 'POST', corpo: { emoji }, token }),
   apagarMensagem: (token: string, igrejaId: string, mensagemId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}`, z.null(), { metodo: 'DELETE', token }),
   denunciarMensagem: (token: string, igrejaId: string, mensagemId: string, motivo?: string) =>

@@ -39,3 +39,12 @@ export const conversaSilenciados = pgTable('conversa_silenciados', {
   silenciadoId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
   criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.igrejaId, t.usuarioId, t.silenciadoId] }), index('conversa_silenciados_usuario_id_idx').on(t.usuarioId), index('conversa_silenciados_silenciado_id_idx').on(t.silenciadoId)]);
+
+/** Reação numa mensagem (um emoji por pessoa, de uma lista curta; o CHECK está na migração 0080). Quem lê a conversa vê quem reagiu. */
+export const conversaReacoes = pgTable('conversa_reacoes', {
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  mensagemId: uuid().notNull().references(() => conversaMensagens.id, { onDelete: 'cascade' }),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  emoji: text().notNull(),
+  criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.mensagemId, t.usuarioId, t.emoji] }), index('conversa_reacoes_igreja_id_idx').on(t.igrejaId), index('conversa_reacoes_usuario_id_idx').on(t.usuarioId)]);

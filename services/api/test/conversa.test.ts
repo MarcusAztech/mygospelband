@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { juntarMensagens, mencionados, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
+import { juntarMensagens, juntarReacoes, mencionados, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
@@ -28,6 +28,12 @@ describe('regras da conversa', () => {
     expect(mencionados('@todos ensaio!', p)).toEqual([]);
     expect(mencionados('@todos ensaio!', p, { podeTodos: true })).toHaveLength(4);
     expect(partesComArroba('oi @Bia, e@x')).toEqual([{ texto: 'oi ', arroba: false }, { texto: '@Bia', arroba: true }, { texto: ', e@x', arroba: false }]);
+  });
+  it('junta reações na ordem fixa e diz quem reagiu', () => {
+    const r = juntarReacoes([{ emoji: '🔥', usuarioId: 'a', nome: 'Ana' }, { emoji: '🙏', usuarioId: 'b', nome: 'Bia' }, { emoji: '🙏', usuarioId: 'eu', nome: 'Eu' }], 'eu');
+    expect(r).toEqual([{ emoji: '🙏', total: 2, eu: true, nomes: ['Bia'] }, { emoji: '🔥', total: 1, eu: false, nomes: ['Ana'] }]);
+    expect(quemReagiu(r[0]!)).toBe('Você e Bia');
+    expect(quemReagiu({ emoji: '👍', total: 4, eu: false, nomes: ['A', 'B', 'C', 'D'] })).toBe('A, B e mais 2');
   });
   it('junta sem repetir e em ordem', () => {
     const a = { id: 'a', criadoEm: '1' }; const b = { id: 'b', criadoEm: '2' }; const c = { id: 'c', criadoEm: '3' };
@@ -277,5 +283,33 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     // Quem não lê a conversa não aparece.
     expect((await pedir(caio, 'GET', `/igrejas/${igreja}/eu/mencoes`)).json().itens).toEqual([]);
     await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true });
+  });
+
+  it('reage numa mensagem: tocar de novo tira, quem é de fora não reage, apagada não aceita', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const m = (await pedir(ana, 'POST', url, { texto: 'Ensaio confirmado!' })).json();
+    const antes = push.enviados.length;
+    const r1 = await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' });
+    expect(r1.statusCode).toBe(200);
+    expect(r1.json().reacoes).toEqual([{ emoji: '🙏', total: 1, eu: true, nomes: [] }]);
+    await pedir(lider, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' });
+    await pedir(lider, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🔥' });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(push.enviados.length).toBe(antes);
+    const daAna = (await pedir(ana, 'GET', url)).json().itens.find((x: { id: string }) => x.id === m.id);
+    expect(daAna.reacoes.map((x: { emoji: string; total: number; eu: boolean }) => [x.emoji, x.total, x.eu])).toEqual([['🙏', 2, false], ['🔥', 1, false]]);
+    // Tocar de novo tira.
+    const r2 = (await pedir(lider, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🔥' })).json();
+    expect(r2.reacoes.map((x: { emoji: string }) => x.emoji)).toEqual(['🙏']);
+    // Emoji fora da lista, quem não lê a conversa, mensagem que não existe.
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '💩' })).statusCode).toBe(400);
+    expect((await pedir(caio, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    expect((await pedir(fora, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${randomUUID()}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    // Apagada: some as reações e não aceita mais.
+    await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/reacao`, { emoji: '❤️' })).statusCode).toBe(404);
+    const apagada = (await pedir(bia, 'GET', url)).json().itens.find((x: { id: string }) => x.id === m.id);
+    expect(apagada.reacoes).toBeUndefined();
   });
 });
