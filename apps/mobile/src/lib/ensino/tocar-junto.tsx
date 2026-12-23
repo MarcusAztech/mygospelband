@@ -5,6 +5,7 @@ import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
 import { EscolherSubida, fraseDaContagem, useVoltas } from './acompanhamento';
+import { BateriaDesenhada } from './bateria-desenhada';
 import { exercicioDaBatida, type ModoDeTocar, partesDaBatida, sonsDoCompassoDaBatida, suaVez, TEMPOS_DO_COMPASSO, ultimoCompasso } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { ControleBpm } from './controle-bpm';
@@ -33,6 +34,7 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
   const plano = { bpm, sobe, porVolta: POR_VOLTA, tempos: TEMPOS_DO_COMPASSO[b.compasso], ate: batida.bpmAte };
   const vez = useVoltas(plano, contagemDe(b.compasso), tocando, sons, medidaDoExercicio(ex).passosPorCompasso);
   const soa = vez && vez.compasso >= 0 ? vez : null;
+  const compasso = soa ? soa.compasso % (ultimoCompasso(b) + 1) : ultimoCompasso(b);
 
   const tocar = () => {
     const pode = tocando || !!audio();
@@ -44,7 +46,8 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
       <Texto>Toque no seu instrumento, junto com o app. Repete até você parar e não tem nota.</Texto>
       {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => setParte(Number(i))} />}
       <Texto suave>{b.quando}</Texto>
-      <Grade ex={ex} compasso={soa ? soa.compasso % (ultimoCompasso(b) + 1) : ultimoCompasso(b)} passo={soa?.passo ?? null} />
+      {ex.tipo === 'levada' && <BateriaDesenhada ex={ex} compasso={compasso} passo={soa?.passo ?? null} />}
+      <Grade ex={ex} compasso={compasso} passo={soa?.passo ?? null} />
       {vez && <Texto forte>{soa ? `${suaVez(b, modo, soa.compasso) ? 'Agora é você' : modo === 'revezar' ? 'Ouça' : 'Junto com o app'}, em ${soa.bpm} BPM.` : fraseDaContagem(b.compasso)}</Texto>}
       <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={tocar} />
       {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}

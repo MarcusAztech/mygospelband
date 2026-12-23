@@ -13,6 +13,7 @@ import {
 } from '@/lib/ensino/bateria-na-musica';
 import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
+import { BateriaDesenhada } from '@/lib/ensino/bateria-desenhada';
 import { Grade } from '@/lib/ensino/exercicios-golpes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { type CompassoDaBanda, contagemDe, type ParteDaBanda, TEMPOS } from '@/lib/ensino/improviso';
@@ -98,7 +99,8 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
   const depois = partes[atual + 1];
   const virada = viradaEscolhida(partes, atual, compasso, bpm);
   const editar = (o: Partial<ParteDaBateria>) => { setOlhando(atual); mudar({ partes: partes.map((p, i) => (i === atual ? { ...p, ...o } : p)) }); };
-  const grade = (golpes: GolpeDaBateria[], passo: number | null) => <Grade ex={{ id: 'parte', tipo: 'levada', instrucao: '', bpm, compasso, tempos: TEMPOS[compasso], golpes }} compasso={0} passo={passo} />;
+  const levada = (golpes: GolpeDaBateria[]) => ({ id: 'parte', tipo: 'levada' as const, instrucao: '', bpm, compasso, tempos: TEMPOS[compasso], golpes });
+  const grade = (golpes: GolpeDaBateria[], passo: number | null) => <Grade ex={levada(golpes)} compasso={0} passo={passo} />;
 
   const alternar = () => {
     const pode = tocando || !!audio();
@@ -155,6 +157,7 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         )}
         {bateria ? (
           <>
+            <BateriaDesenhada ex={levada(soa?.naVirada && virada ? compassoDaVirada(parte.jeito, virada) : levadaDaParte(parte.jeito, compasso))} compasso={0} passo={soa ? vez!.passo : null} />
             {grade(levadaDaParte(parte.jeito, compasso), soa && !soa.naVirada ? vez!.passo : null)}
             <Texto suave>{atual ? 'No primeiro compasso, prato no 1.' : 'A música começa com prato no 1.'}</Texto>
             {depois && (
