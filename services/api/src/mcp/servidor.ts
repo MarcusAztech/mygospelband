@@ -69,6 +69,7 @@ import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
+import { listarPassos, passosDasPessoas } from '../servicos/passos-ministerio.js';
 import { atencaoDosMinisterios, equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
 import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, listarVagas } from '../servicos/rede.js';
 import { buscarCidades } from '../conteudo/cidades.js';
@@ -1320,6 +1321,38 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!papel) return semIgreja;
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarEquipamentos(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('passos_ministerio_ver', {
+    title: 'Ver os primeiros passos no ministério',
+    description: 'Primeiros passos de um ministério de que a pessoa faz parte (ou lidera), na ordem, com o que ela já fez. A liderança vê também quantas pessoas fizeram cada passo. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPassos(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('passos_ministerio_pessoas_ver', {
+    title: 'Ver como cada pessoa está nos primeiros passos (liderança)',
+    description: 'Para quem lidera o ministério: cada pessoa dele e quantos dos primeiros passos já fez, quem fez menos primeiro. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => passosDasPessoas(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não o lidera.' }] };
     return resposta(r);
   });
 

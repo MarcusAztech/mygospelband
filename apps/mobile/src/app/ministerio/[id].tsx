@@ -31,6 +31,7 @@ import { iconeDoLink } from '@/lib/ministerio/links';
 import { SugestoesDoMinisterio } from '@/lib/ministerio/sugestoes';
 import { OracaoDoMinisterio } from '@/lib/ministerio/oracao';
 import { MetasDoMinisterio } from '@/lib/ministerio/metas';
+import { PassosDoMinisterio } from '@/lib/ministerio/passos';
 import { EquipamentosDoMinisterio } from '@/lib/ministerio/equipamentos';
 import { abaInicial, abasDoMinisterio, pendenciasDasAbas, type AbaMinisterio } from '@/lib/ministerio/abas';
 import { enquetesAbertas } from '@/lib/ministerio/enquetes-abertas';
@@ -110,6 +111,9 @@ export default function TelaMinisterio() {
           </View>
 
           {aba === 'pessoas' && <>
+          {igrejaId && token && (lider || m.liderId === meuId || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
+            <PassosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} />
+          )}
           <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} ministerioNome={m.nome} token={token!}
             podeConversar={!!(lider || (meuId && m.membros.some((p) => p.usuarioId === meuId)))} />
 
@@ -200,6 +204,9 @@ export default function TelaMinisterio() {
           {lider && igrejaId && token && <CoberturaDoMinisterio ministerioId={m.id} igrejaId={igrejaId} token={token} />}
           </>}
           {aba === 'escalas' && <>
+          {igrejaId && token && meuId && m.membros.some((p) => p.usuarioId === meuId) && (
+            <PassosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} soPendentes />
+          )}
           <Cartao titulo="Escalas">
             {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
             {cultos.data?.itens.length === 0 && <Texto suave>{lider ? 'Nenhuma escala marcada. Cria a próxima aqui embaixo.' : 'Nenhuma escala marcada nos próximos 60 dias.'}</Texto>}
