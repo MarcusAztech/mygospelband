@@ -1,3 +1,4 @@
+import { listarLixeira, listarLixeiraMinisterios, lixeiraVencendo } from './lixeira.js';
 import { encontrosSemCulto, fraseDaChegada, fraseDoMarco, nomeDoEncontro, nomeDoMes, pendenciasDaEscala, type Culto, type Vaga } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import { contarSugestoesEsperando } from './sugestoes-musica.js';
@@ -69,7 +70,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[] } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[]; lixeira?: string[] } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -102,6 +103,10 @@ export function mensagemDoResumo(
   if (extras.faltaCriar?.length) {
     linhas.push('', 'Encontros fixos das próximas 2 semanas que ainda não têm escala (no app, na página do ministério → Montar as próximas semanas):');
     for (const c of extras.faltaCriar) linhas.push(`• ${c.ministerio}: ${c.frase}`);
+  }
+  if (extras.lixeira?.length) {
+    linhas.push('', 'Na lixeira, saindo de vez nesta semana (no app, em Histórico → Lixeira, dá para trazer de volta):');
+    for (const c of extras.lixeira) linhas.push(`• ${c}`);
   }
   if (extras.mesQueVem?.length) {
     linhas.push('', 'Escala do mês que vem (no app, na página do ministério → Montar o mês):');
@@ -154,7 +159,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar, lixeira } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
@@ -182,6 +187,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
         const faltaCriar = faltaCriarNosMinisterios(ministerios, duasSemanas, agora);
         return {
           faltaCriar,
+          lixeira: lixeiraVencendo(await listarLixeira(tx, agora), await listarLixeiraMinisterios(tx, agora), agora),
           proximoMes,
           celebrar: (await listarMarcos(tx, agora, 6)).slice(0, 8).map(fraseDoMarco),
           mesPassado,
@@ -196,7 +202,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);

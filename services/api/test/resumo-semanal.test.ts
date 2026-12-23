@@ -5,6 +5,7 @@ import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { faltaCriarNosMinisterios, mensagemDoResumo, mesQueVem, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
+import { lixeiraVencendo } from '../src/servicos/lixeira.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 const pessoa = (nome: string, funcao: string, confirmacao: ItemEscala['confirmacao']): ItemEscala => ({
@@ -46,6 +47,24 @@ describe('resumo semanal (texto)', () => {
       new Map(), new Map(), 0, [], { faltaCriar: faltaCriarNosMinisterios(ministerios, cultos, agora) });
     expect(m.texto).toContain('Encontros fixos das próximas 2 semanas que ainda não têm escala');
     expect(m.texto).toContain('• Jovens: faltam criar 2 encontros');
+  });
+  it('lembra o que sai da lixeira de vez nesta semana', () => {
+    const agora = new Date('2026-12-28T11:00:00Z');
+    const dias = (n: number) => new Date(agora.getTime() - n * 86_400_000).toISOString();
+    const frases = lixeiraVencendo(
+      [
+        { tipo: 'ensaio', titulo: 'Ensaio de Natal', data: '2026-12-20T22:00:00.000Z', apagadoEm: dias(25) },
+        { tipo: 'culto', titulo: null, data: '2026-12-21T22:00:00.000Z', apagadoEm: dias(29.5) },
+        { tipo: 'culto', titulo: null, data: '2026-12-27T22:00:00.000Z', apagadoEm: dias(3) },
+      ],
+      [{ nome: 'Coral', apagadoEm: dias(27) }],
+      agora,
+    );
+    expect(frases).toEqual(['Culto de 21/12 some amanhã', 'Ministério Coral some em 3 dias', '“Ensaio de Natal” de 20/12 some em 5 dias']);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: 'u', email: 'a@b.c', nome: 'Ana' }, [], agora, 'https://x', 's',
+      new Map(), new Map(), 0, [], { lixeira: frases });
+    expect(m.texto).toContain('Na lixeira, saindo de vez nesta semana');
+    expect(m.texto).toContain('• Ministério Coral some em 3 dias');
   });
   it('só a partir das 8h de segunda, no horário de Brasília', () => {
     expect(semanaDoResumo(new Date('2026-12-28T10:59:00Z'))).toBeNull(); // segunda, 07:59

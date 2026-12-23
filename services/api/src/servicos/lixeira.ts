@@ -164,3 +164,27 @@ export async function restaurarMinisterioDaLixeira(tx: Transacao, id: string, ag
     mensagens: Number(rows[0]?.n ?? 0), encontros: religados,
   };
 }
+
+/** Frases do que sai da lixeira de vez nos próximos `dias` (para o resumo semanal). */
+export function lixeiraVencendo(
+  itens: Pick<ItemLixeira, 'tipo' | 'titulo' | 'data' | 'apagadoEm'>[],
+  ministerios: Pick<ItemLixeiraMinisterio, 'nome' | 'apagadoEm'>[],
+  agora: Date, dias = 7,
+): string[] {
+  const restam = (apagadoEm: string) => Math.ceil((new Date(apagadoEm).getTime() + DIAS_LIXEIRA * DIA - agora.getTime()) / DIA);
+  const quando = (n: number) => (n <= 1 ? 'some amanhã' : `some em ${n} dias`);
+  const NOME = { culto: 'Culto', ensaio: 'Ensaio', evento: 'Evento' } as const;
+  const linhas: { n: number; frase: string }[] = [];
+  for (const i of itens) {
+    const n = restam(i.apagadoEm);
+    if (n > dias || n <= 0) continue;
+    const dia = new Date(i.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+    linhas.push({ n, frase: `${i.titulo ? `“${i.titulo}”` : NOME[i.tipo]} de ${dia} ${quando(n)}` });
+  }
+  for (const m of ministerios) {
+    const n = restam(m.apagadoEm);
+    if (n > dias || n <= 0) continue;
+    linhas.push({ n, frase: `Ministério ${m.nome} ${quando(n)}` });
+  }
+  return linhas.sort((a, b) => a.n - b.n).map((l) => l.frase);
+}
