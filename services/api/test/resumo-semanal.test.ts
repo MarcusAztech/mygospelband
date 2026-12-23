@@ -1,4 +1,4 @@
-import { pausasDaSemana } from '@mgb/contratos';
+import { aniversariosDaSemana, pausasDaSemana } from '@mgb/contratos';
 import { randomUUID } from 'node:crypto';
 import type { Culto, ItemEscala } from '@mgb/contratos';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -62,6 +62,17 @@ describe('resumo semanal (texto)', () => {
     const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: 'u', email: 'a@b.c', nome: 'Ana' }, [], agora, 'https://x', 's',
       new Map(), new Map(), 0, [], { pausas: frases });
     expect(m.texto).toContain('Pausas nesta semana:\n• Bia entra em pausa');
+  });
+
+  it('lembra os aniversários da semana', () => {
+    const frases = aniversariosDaSemana([
+      { nome: 'Ana Lima', aniversario: '12-28', emDias: 0 }, { nome: 'Bia', aniversario: '12-29', emDias: 1 },
+      { nome: 'Caio Souza', aniversario: '01-02', emDias: 5 }, { nome: 'Davi', aniversario: '01-20', emDias: 23 },
+    ]);
+    expect(frases).toEqual(['Ana faz aniversário hoje', 'Bia faz aniversário amanhã', 'Caio faz aniversário em 5 dias (2 de janeiro)']);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: 'u', email: 'a@b.c', nome: 'Ana' }, [], new Date('2026-12-28T11:00:00Z'), 'https://x', 's',
+      new Map(), new Map(), 0, [], { aniversarios: frases });
+    expect(m.texto).toContain('Aniversários nesta semana:\n• Ana faz aniversário hoje');
   });
 
   it('lembra o que sai da lixeira de vez nesta semana', () => {
