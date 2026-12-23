@@ -114,4 +114,17 @@ describe('paraTocar', () => {
     const q = quadro(notas(60, 62));
     expect(paraTocar(q, false)).toEqual({ sons: q.sons, momentos: momentosDe(q) });
   });
+  it('repetindo, a volta entra no tempo: a levada no compasso, as notas no mesmo passo', () => {
+    // Um compasso de 4/4 a 60 por minuto dura quatro segundos, mesmo sem golpe no fim.
+    const batida = paraTocar(quadro(levada(4, [0, 'bumbo'], [2, 'caixa'])), false, 3);
+    expect(batida.sons.map((s) => s.em)).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(batida.momentos.filter((m) => m.passo === 0).map((m) => m.em)).toEqual([0, 4, 8]);
+    const q = quadro(notas(60, 62));
+    const passo = q.sons[1]!.em;
+    paraTocar(q, true, 2).sons.forEach((s, i) => expect(s.em).toBeCloseTo(passo * 2 * i));
+  });
+  it('o acorde que soa todo junto não repete', () => {
+    const q = quadro({ id: 'a', tipo: 'acorde', instrucao: '', nome: 'C', notas: [60, 64, 67] });
+    expect(paraTocar(q, false, 3).sons).toEqual(q.sons);
+  });
 });
