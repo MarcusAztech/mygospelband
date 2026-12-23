@@ -4,6 +4,7 @@ import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { AFINACAO_VIOLAO } from '../musicas/acorde';
 import { Aviso } from '../musicas/campos-musica';
+import { O_QUE_E_O_NUMERO } from '../musicas/desenho-acorde';
 import { NoViolao } from '../musicas/ver-acorde';
 import { Pilulas } from '../pilulas';
 import { atrasoDoSom } from './atraso-do-som';
@@ -11,7 +12,7 @@ import { type Momento, momentosDe, paraTocar, quadrosDaAula, type Quadro } from 
 import { nomeNaAula, notaDaCorda } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
 import { Instrumento3D } from './em-3d/instrumento-3d';
-import { poseDasNotas } from './em-3d/pose';
+import { casaDoIndicador, dedoEm, poseDasNotas } from './em-3d/pose';
 import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
 import { Grade } from './exercicios-golpes';
 import { tocarNota } from './som';
@@ -73,7 +74,7 @@ function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | n
   }
   if (d.tipo === 'forma') return <AcordeNoBraco forma={d.casas} soou={soou} />;
   if (d.tipo === 'grade') return <Grade ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} />;
-  return <NotasNoBraco {...d} agora={agora?.posicoes} soou={soou} />;
+  return <NotasNoBraco {...d} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} />;
 }
 
 function AcordeNoBraco({ forma, soou }: { forma: (number | null)[]; soou: number }) {
@@ -81,17 +82,18 @@ function AcordeNoBraco({ forma, soou }: { forma: (number | null)[]; soou: number
   return <NoViolao instrumento={instrumento === 'guitarra' ? 'guitarra' : 'violao'} forma={forma} aoTocar={tocar} nome={nomeNaAula} soou={soou} />;
 }
 
-function NotasNoBraco({ afinacao, posicoes, agora, soou }: { afinacao: number[]; posicoes: Posicao[]; agora?: Posicao[]; soou: number }) {
+function NotasNoBraco({ afinacao, posicoes, dedos, agora, soou }: { dedos: Quadro['dedosNoBraco']; afinacao: number[]; posicoes: Posicao[]; agora?: Posicao[]; soou: number }) {
   const instrumento = useInstrumentoDaTela(afinacao);
-  const apertadas = posicoes.map((p) => p.casa).filter((c) => c > 0);
   const acesas = agora ?? posicoes;
-  const marcas = acesas.map((p) => ({ ...p, texto: nomeNaAula(notaDaCorda(afinacao, p.corda, p.casa)) }));
+  const qualDedo = dedoEm(dedos ?? null);
+  const marcas = acesas.map((p) => ({ ...p, dedo: qualDedo(p), texto: nomeNaAula(notaDaCorda(afinacao, p.corda, p.casa)) }));
   return (
     <>
-      <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={tocar} soou={soou || null} pose={poseDasNotas(marcas, apertadas.length ? Math.min(...apertadas) : 1, false)}>
-        <Braco afinacao={afinacao} casas={casasPara(posicoes)} alvo={acesas} acertadas={[]} errada={null} aoTocar={tocar} nome={nomeNaAula} acesa={() => 'nota da aula'} />
+      <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={tocar} soou={soou || null} pose={poseDasNotas(marcas, casaDoIndicador(posicoes, dedos ? posicoes.map(qualDedo) : null), !!dedos && !!agora)}>
+        <Braco afinacao={afinacao} casas={casasPara(posicoes)} alvo={acesas} acertadas={[]} errada={null} aoTocar={tocar} nome={nomeNaAula} acesa={() => 'nota da aula'} dedoEm={qualDedo} />
       </Instrumento3D>
       <Texto suave>A corda mais fina fica em cima. Toque no desenho para ouvir.</Texto>
+      {dedos && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
       <VirarBraco />
     </>
   );

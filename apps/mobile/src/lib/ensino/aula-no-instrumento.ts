@@ -4,6 +4,7 @@ import { type SomDaBatida, sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { escritaDoCompasso, type ExercicioDeGolpes, golpesDoCompasso, quantosCompassos } from './compassos-do-exercicio';
 import { dedosDasNotas, fraseDaMao } from './dedos-das-notas';
+import { dedosDaMao } from './dedo-da-nota';
 import { dedosNasTeclas, type DedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
 
 /* O que a aula ensina, desenhado no instrumento antes de praticar. Sai dos próprios exercícios: nunca discorda deles. */
@@ -19,6 +20,8 @@ export interface Quadro {
   rotulo: string; desenho: Desenho; sons: SomDaBatida[];
   /** No braço, onde cada som é tocado: a mesma nota existe em mais de uma corda. */
   onde?: Posicao[];
+  /** Nas cordas, o dedo de cada lugar apertado. Só quando a mão fica parada. */
+  dedosNoBraco?: (Posicao & { dedo: number })[];
   /** No teclado, que dedo vai em cada tecla. */
   maos?: { dedos: DedosNasTeclas; explica: string };
 }
@@ -68,7 +71,15 @@ function doExercicio(ex: Exercicio): Quadro[] {
     case 'acorde': return [doAcorde(ex)];
     case 'progressao': case 'acompanhar': return ex.acordes.map(doAcorde);
     case 'afinar': return [noBraco('As cordas soltas', ex.afinacao, ex.afinacao.map((_, i) => ({ corda: ex.afinacao.length - i, casa: 0 })), umaPorVez(ex.afinacao))];
-    case 'cordas': return [noBraco('No braço', ex.afinacao, ex.notas, umaPorVez(ex.notas.map((n) => notaDaCorda(ex.afinacao, n.corda, n.casa))))];
+    case 'cordas': {
+      const quadro = noBraco('No braço', ex.afinacao, ex.notas, umaPorVez(ex.notas.map((n) => notaDaCorda(ex.afinacao, n.corda, n.casa))));
+      const dedos = dedosDaMao(ex.notas);
+      const lugares = quadro.desenho.tipo === 'braco' ? quadro.desenho.posicoes : [];
+      return [{ ...quadro, ...(dedos && { dedosNoBraco: lugares.flatMap((l) => {
+        const dedo = dedos[ex.notas.findIndex((n) => n.corda === l.corda && n.casa === l.casa)];
+        return dedo ? [{ ...l, dedo }] : [];
+      }) }) }];
+    }
     case 'cifras': return ex.acordes.map(({ nome, casas }) => {
       const sons = juntas(notasDaForma(ex.afinacao, casas));
       return casas.length === CORDAS_DO_VIOLAO ? { rotulo: nome, desenho: { tipo: 'forma', casas }, sons }

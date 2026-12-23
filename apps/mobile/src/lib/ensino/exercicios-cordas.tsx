@@ -3,13 +3,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
+import { O_QUE_E_O_NUMERO } from '../musicas/desenho-acorde';
 import { cores, fontes } from '../tema';
 import { ajusteDe, alturaDe } from './altura';
 import { avaliarSequencia, centsDaNota, nomeNota, notaDaCorda, type Toque } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
 import { dedosDaMao, fraseDoDedo } from './dedo-da-nota';
 import { Instrumento3D } from './em-3d/instrumento-3d';
-import { casaDoIndicador, poseDasNotas, poseDoAcorde } from './em-3d/pose';
+import { casaDoIndicador, dedoEm, dedosDaForma, poseDasNotas, poseDoAcorde } from './em-3d/pose';
 import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
 import { Medidor } from './medidor';
 import { mapaDaSequencia } from './mapa';
@@ -205,8 +206,10 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
       <Instrumento3D instrumento={instrumento} afinacao={ex.afinacao} aoTocar={naTela} soou={toques.length || null}
         pose={acorde && !estado.terminou ? poseDoAcorde(acorde.casas) : poseDasNotas(alvo.map((n) => ({ ...n, dedo: dedos?.[estado.passo], texto: nome(notaDaCorda(ex.afinacao, n.corda, n.casa)) })), casaDoIndicador(ex.tipo === 'cordas' ? ex.notas : [], dedos), !!dedos)}>
         <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
-          acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome} />
+          acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome}
+          dedoEm={acorde ? dedoEm(dedosDaForma(acorde.casas)) : () => dedos?.[estado.passo] ?? null} />
       </Instrumento3D>
+      {!estado.terminou && (dedos || !!acorde && !!dedosDaForma(acorde.casas)?.length) && <Text style={estilos.aviso}>{O_QUE_E_O_NUMERO}</Text>}
       <VirarBraco />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>
