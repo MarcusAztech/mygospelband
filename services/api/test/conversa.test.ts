@@ -526,7 +526,7 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const antesPush = push.enviados.length;
     expect((await lembrar(ana)).json()).toEqual({ avisados: 1 });
     await new Promise((ok) => setTimeout(ok, 50));
-    expect(push.enviados.slice(antesPush).some((x) => x.carga.titulo === '📊 Falta o seu voto no Banda da noite')).toBe(true);
+    expect(push.enviados.slice(antesPush).some((x) => x.carga.titulo === '📊 Falta o seu voto no Banda da noite' && x.carga.url?.endsWith('&enquetes=1'))).toBe(true);
     expect((await lembrar(ana)).statusCode).toBe(429);
     const faltam = (t: string) => pedir(t, 'GET', `/igrejas/${igreja}/conversa/${m.id}/enquete/faltam`);
     expect((await faltam(bia)).statusCode).toBe(403);

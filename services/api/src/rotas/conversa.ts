@@ -264,7 +264,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     if (opcoes.push && r.para.length) {
       void opcoes.push.avisar(r.para, {
         titulo: r.ministerio, corpo: `${autor}: ${curto}`,
-        url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `conversa-${req.params.ministerioId}`,
+        url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}${req.body.enquete ? '&enquetes=1' : ''}`, etiqueta: `conversa-${req.params.ministerioId}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da conversa não saiu'));
     }
     return res.code(201).send(r.mensagem);
@@ -436,7 +436,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       const texto = r.texto.replace(/\s+/g, ' ');
       void opcoes.push.avisar(r.ids, {
         titulo: `📊 Falta o seu voto no ${r.ministerio}`, corpo: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto,
-        url: `/conversa/${r.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `enquete-${mensagemId}`,
+        url: `/conversa/${r.ministerioId}?igrejaId=${req.params.igrejaId}&enquetes=1`, etiqueta: `enquete-${mensagemId}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'lembrete da enquete não saiu'));
     }
     return { avisados: r.ids.length };
