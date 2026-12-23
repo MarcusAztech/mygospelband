@@ -81,6 +81,7 @@ function Sequencia({ dados: { medida, faixa, passos }, voz, aoMudarVoz, aoRepeti
               </>
             )}
             <Texto suave>Se doer ou arranhar, pare. Aquecimento bom não machuca.</Texto>
+            <Botao secundario titulo="Respirar primeiro" onPress={() => router.push('/respirar')} />
           </Cartao>
         )}
         <Passo key={`${passo.id}-${passo.bases[0]}`} passo={passo} mic={mic} titulo={`${feitos.length + 1}. ${passo.nome}`}
