@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercicio } from '@mgb/contratos';
-import { momentosDe, paraTocar, quadrosDaAula, soaJunto } from './aula-no-instrumento';
+import { momentosDe, paraTocar, quadrosDaAula } from './aula-no-instrumento';
 
 const VIOLAO = [40, 45, 50, 55, 59, 64];
 const notas = (...n: number[]): Exercicio => ({ id: `n${n}`, tipo: 'notas', instrucao: '', notas: n });
@@ -80,10 +80,14 @@ describe('momentosDe', () => {
   });
 });
 
-describe('soaJunto', () => {
-  it('só o acorde soa todo de uma vez', () => {
-    expect(soaJunto(quadrosDaAula([{ id: 'x', tipo: 'acorde', instrucao: '', nome: 'C', notas: [60, 64, 67] }])[0]!)).toBe(true);
-    expect(soaJunto(quadrosDaAula([notas(60, 64, 67)])[0]!)).toBe(false);
+describe('os dedos no teclado', () => {
+  const maos = (ex: Exercicio) => quadrosDaAula([ex])[0]!.maos;
+  it('no acorde e nas notas de mão parada, diz o dedo de cada tecla', () => {
+    expect(maos({ id: 'x', tipo: 'acorde', instrucao: '', nome: 'C', notas: [60, 64, 67] })?.dedos).toEqual({ 60: 1, 64: 3, 67: 5 });
+    expect(maos(notas(60, 62, 64, 65, 67))?.explica).toContain('Com a mão direita');
+  });
+  it('quem canta não recebe dedo nenhum', () => {
+    expect(maos({ id: 'c', tipo: 'cantar', instrucao: '', notas: [60, 62, 64, 65, 67], toleranciaCents: 40, segundosPorNota: 1 })).toBeUndefined();
   });
 });
 

@@ -12,6 +12,7 @@ import { ExercicioAfinar, ExercicioBraco } from './exercicios-cordas';
 import { ExercicioGolpes } from './exercicios-golpes';
 import { ExercicioMusica, type Passada } from './exercicio-musica';
 import { ExercicioMusicaCanto } from './exercicio-musica-canto';
+import { dedosDasNotas, fraseDaMao } from './dedos-das-notas';
 import { dedosNasTeclas, fraseDosDedos } from './dedos-do-acorde';
 import { Medidor } from './medidor';
 import { avaliarCanto, avaliarRitmo, avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
@@ -82,6 +83,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
   const passoAtual = ex.tipo === 'progressao' && !estado.terminou ? ex.acordes[estado.passo]?.nome : ex.tipo === 'acorde' ? ex.nome : null;
   const acorde = estado.terminou ? null : ex.tipo === 'progressao' ? ex.acordes[estado.passo] : ex.tipo === 'acorde' ? ex : null;
   const dedos = acorde && fraseDosDedos(acorde.notas);
+  const naMao = ex.tipo === 'notas' ? dedosDasNotas(ex.notas) : null;
   const depois = comProximo && oQueVem(ex, estado.passo, nome);
 
   return (
@@ -91,10 +93,11 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
         {depois && <Text style={estilos.passo}>{depois}</Text>}
       </View>
-      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome} dedos={acorde && dedosNasTeclas(acorde.notas)}
+      <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome} dedos={acorde ? dedosNasTeclas(acorde.notas) : naMao?.dedos}
         aoTocar={(n) => registrar({ tipo: 'toque', nota: n, t: performance.now(), tela: true })}
         aoSoltar={(n) => registrar({ tipo: 'solta', nota: n, t: performance.now(), tela: true })} />
       {dedos && <Texto suave>{`${dedos}. O 1 é o polegar.`}</Texto>}
+      {naMao && !estado.terminou && <Texto suave>{fraseDaMao(naMao)}</Texto>}
       {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       <View accessibilityLiveRegion="polite">{!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}</View>

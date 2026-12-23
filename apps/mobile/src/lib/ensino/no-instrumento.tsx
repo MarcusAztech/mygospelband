@@ -7,10 +7,9 @@ import { Aviso } from '../musicas/campos-musica';
 import { NoViolao } from '../musicas/ver-acorde';
 import { Pilulas } from '../pilulas';
 import { atrasoDoSom } from './atraso-do-som';
-import { type Momento, momentosDe, paraTocar, quadrosDaAula, soaJunto, type Quadro } from './aula-no-instrumento';
+import { type Momento, momentosDe, paraTocar, quadrosDaAula, type Quadro } from './aula-no-instrumento';
 import { nomeNaAula, notaDaCorda } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
-import { dedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
 import { Instrumento3D } from './em-3d/instrumento-3d';
 import { poseDasNotas } from './em-3d/pose';
 import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
@@ -64,12 +63,11 @@ export function NoInstrumento({ exercicios }: { exercicios: Exercicio[] }) {
 function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | null; soou: number }) {
   const d = quadro.desenho;
   if (d.tipo === 'teclas') {
-    const dedos = soaJunto(quadro) ? dedosNasTeclas(d.notas) : null;
     return (
       <>
-        <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" dedos={dedos} />
+        <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" dedos={quadro.maos?.dedos} />
         <Texto suave>{`${[...new Set(d.notas.map(nomeNaAula))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
-        {dedos && <Texto suave>{NUMERO_NA_TECLA}</Texto>}
+        {quadro.maos && <Texto suave>{quadro.maos.explica}</Texto>}
       </>
     );
   }
