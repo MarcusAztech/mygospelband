@@ -251,7 +251,7 @@ export default function TelaConversa() {
       {!buscando && !vendoEnquetes && token && igrejaId && <ProximoNaConversa igrejaId={igrejaId} ministerioId={ministerioId} token={token} />}
       {!buscando && !vendoEnquetes && links.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Links do ministério"
-          contentContainerStyle={{ gap: espaco.p, paddingHorizontal: espaco.m, paddingVertical: espaco.p }} style={{ flexGrow: 0 }}>
+          contentContainerStyle={{ gap: espaco.p, paddingHorizontal: espaco.m, paddingVertical: espaco.p }} style={{ flexGrow: 0, flexShrink: 0, minHeight: 60, backgroundColor: cores.fundo }}>
           {links.map((l) => (
             <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={`Abrir ${l.titulo}`} onPress={() => void Linking.openURL(l.url)}
               style={[estilos.reacao, estilos.reacaoGrande]}>
