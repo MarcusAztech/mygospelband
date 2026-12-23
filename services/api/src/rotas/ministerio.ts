@@ -1,7 +1,7 @@
 import {
   MeuHistoricoEscala,
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
-  Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
+  Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, type ItemHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
 import { encontroDaData, ListaLixeira, RelatorioEscala, Restaurado, RestauradoMinisterio } from '@mgb/contratos';
 import { guardarNaLixeira, listarLixeira, restaurarDaLixeira, listarLixeiraMinisterios, restaurarMinisterioDaLixeira } from '../servicos/lixeira.js';
@@ -47,7 +47,7 @@ import { datasDosEncontros, deForaDoCulto, substitutosDoCulto, sugestaoDoCulto }
 import { listarCultos } from '../servicos/ministerio.js';
 import { entraEmRascunho, publicarEscala } from '../servicos/rascunho.js';
 import { indisponiveisEm, minhasIndisponibilidades } from '../servicos/indisponivel.js';
-import { csvDoMes, csvDoRelatorio, folhaDoMes, limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
+import { csvDoHistorico, csvDoMes, csvDoRelatorio, folhaDoMes, limitesDoMes, linhasDoMes } from '../servicos/planilha.js';
 
 const seguranca = [{ bearer: [] }];
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
@@ -952,6 +952,36 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     return comContexto(app.banco, ctx, (tx) => listarHistorico(tx, req.query));
+  });
+
+  app.get('/igrejas/:igrejaId/historico/planilha', {
+    schema: {
+      summary: 'Histórico da igreja em planilha CSV (liderança)',
+      description: 'Uma linha por mudança dos últimos `dias` (padrão 90, até 730; no máximo 5.000 linhas), da mais nova para a mais velha, em CSV com ";" que o Excel em português abre com dois cliques.',
+      tags: ['ministério'], operationId: 'historicoPlanilha', security: seguranca,
+      params: ParamIgreja, querystring: z.object({ dias: z.coerce.number().int().min(1).max(730).default(90) }),
+      response: { 200: z.string(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const desde = Date.now() - req.query.dias * 86_400_000;
+    const itens = await comContexto(app.banco, ctx, async (tx) => {
+      const todos: ItemHistorico[] = [];
+      let antes: string | undefined;
+      // Páginas de 100 até passar da data ou chegar no teto.
+      for (;;) {
+        const p = await listarHistorico(tx, { antes, limite: 100 });
+        const dentro = p.itens.filter((i) => new Date(i.quando).getTime() >= desde);
+        todos.push(...dentro);
+        if (!p.proximo || dentro.length < p.itens.length || todos.length >= 5000) break;
+        antes = p.proximo;
+      }
+      return todos.slice(0, 5000);
+    });
+    return res.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff')
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="historico-${req.query.dias}-dias.csv"`).send(csvDoHistorico(itens));
   });
 
   // ---------- Indisponibilidade (de cada um) ----------
