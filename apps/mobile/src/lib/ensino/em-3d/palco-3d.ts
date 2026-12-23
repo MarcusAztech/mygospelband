@@ -32,18 +32,21 @@ export function dobra(a: THREE.Vector3, b: THREE.Vector3, l1: number, l2: number
   return new V().copy(a).addScaledVector(reta, ao).addScaledVector(lado, alto);
 }
 
+/** Texto comprido não cabe no círculo: a etiqueta estica. */
+const LARGA = 4;
 /** Uma etiqueta redonda. No espelho do canhoto, a letra é escrita ao contrário para sair certa. */
 function etiqueta(texto: string, cor: string, espelho: boolean): THREE.Texture {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = texto.length > LARGA ? 320 : 128;
+  c.height = 128;
   const p = c.getContext('2d')!;
-  if (espelho) { p.translate(128, 0); p.scale(-1, 1); }
+  if (espelho) { p.translate(c.width, 0); p.scale(-1, 1); }
   p.fillStyle = '#17162B';
-  p.beginPath(); p.arc(64, 64, 60, 0, Math.PI * 2); p.fill();
+  p.beginPath(); p.roundRect(4, 4, c.width - 8, 120, 60); p.fill();
   p.fillStyle = cor;
-  p.font = `bold ${texto.length > 1 ? (texto.length > 3 ? 40 : 52) : 84}px Fredoka_700Bold, sans-serif`;
+  p.font = `bold ${texto.length > LARGA ? 62 : texto.length > 1 ? (texto.length > 3 ? 40 : 52) : 84}px Fredoka_700Bold, sans-serif`;
   p.textAlign = 'center'; p.textBaseline = 'middle';
-  p.fillText(texto, 64, 70);
+  p.fillText(texto, c.width / 2, 70);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -159,7 +162,7 @@ export abstract class Palco3D {
     const chave = `${cor}${texto}`;
     if (!this.texturas.has(chave)) this.texturas.set(chave, etiqueta(texto, cor, this.espelhado));
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texturas.get(chave)!, depthTest: false, transparent: true }));
-    s.scale.setScalar(tamanho);
+    s.scale.set(texto.length > LARGA ? tamanho * 2.5 : tamanho, tamanho, 1);
     s.renderOrder = 5;
     return s;
   }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Levada } from './baquetas';
 import type { Instrumento3D } from './medidas';
 import type { Pose } from './pose';
 import type { PoseNoTeclado } from './pose-no-teclado';
@@ -23,5 +24,14 @@ export interface PropsDoTeclado {
   nome: (nota: number) => string;
   aoTocar: (nota: number) => void;
   /** O desenho das teclas, que continua sendo o padrão. */
+  children: ReactNode;
+}
+
+export interface PropsDaBateria {
+  ex: Levada;
+  compasso: number;
+  /** Nulo com a levada parada. */
+  passo: number | null;
+  /** O desenho das peças, que continua sendo o padrão. */
   children: ReactNode;
 }
