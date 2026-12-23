@@ -8,7 +8,7 @@ import { type BateriaOuvida, levadasOuvidas } from './levada-ouvida';
 import { TocarJunto } from './tocar-junto';
 
 const MAIS_COMPASSOS = 6;
-const ondeSai = (fora: number[]) => (fora.length === 1 ? `Sai dela no compasso ${fora[0]}.` : `Sai dela nos compassos ${fora.length > MAIS_COMPASSOS ? `${fora.slice(0, MAIS_COMPASSOS).join(', ')} e outros ${fora.length - MAIS_COMPASSOS}` : juntar(fora.map(String))}.`);
+export const ondeSai = (fora: number[]) => (fora.length === 1 ? `Sai dela no compasso ${fora[0]}.` : `Sai dela nos compassos ${fora.length > MAIS_COMPASSOS ? `${fora.slice(0, MAIS_COMPASSOS).join(', ')} e outros ${fora.length - MAIS_COMPASSOS}` : juntar(fora.map(String))}.`);
 
 const DA_MAO = { aberto: 'O chimbal parece ficar aberto. O desenho mostra só onde ele bate.', conducao: 'A mão parece ir no prato de condução. O desenho mostra no chimbal, na mesma hora.' };
 

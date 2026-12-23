@@ -97,8 +97,31 @@ export function linhaDeCima(notas: Nota[], minimo = 0.06): Nota[] {
   return linha.filter((n) => n.dura >= minimo);
 }
 
-/** Uma nota por vez no grave: a mais forte. */
-export function linhaDoBaixo(notas: Nota[]): Nota[] {
+/** Se a corda foi tocada de novo em `em`: aí o estalo, que é agudo, cresce. */
+function tocouDeNovo(som: Float32Array, em: number): boolean {
+  const estalo = (de: number) => {
+    const ini = Math.max(1, Math.round(de * 22_050));
+    let s = 0;
+    for (let i = ini; i < Math.min(som.length, ini + 660); i += 1) s += (som[i]! - som[i - 1]!) ** 2;
+    return Math.sqrt(s);
+  };
+  const antes = Math.min(...Array.from({ length: 11 }, (_, i) => estalo(em - 0.09 + i / 100)));
+  return Math.max(...Array.from({ length: 9 }, (_, i) => estalo(em + i / 100))) > 1.25 * antes;
+}
+
+/** Uma nota por vez no grave: a mais forte. Com o `som`, a que só continua soando não vira outra. */
+export function linhaDoBaixo(notas: Nota[], som?: Float32Array): Nota[] {
+  const linha = umaPorVezNoGrave(notas);
+  if (!som) return linha;
+  return linha.reduce<Nota[]>((junto, n) => {
+    const ultima = junto.at(-1);
+    if (ultima && ultima.nota === n.nota && n.em - ultima.em - ultima.dura < 0.1 && !tocouDeNovo(som, n.em)) junto[junto.length - 1] = { ...ultima, dura: n.em + n.dura - ultima.em };
+    else junto.push(n);
+    return junto;
+  }, []);
+}
+
+function umaPorVezNoGrave(notas: Nota[]): Nota[] {
   const linha: Nota[] = [];
   for (const n of notas) {
     const ultima = linha.at(-1);

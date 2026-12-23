@@ -44,8 +44,8 @@ function comOChimbalCoberto(golpes: Golpe[], tempos: number, porTempo: number): 
   return golpes;
 }
 
-/** O que se repete na maioria dos compassos inteiros da parte. Nulo quando nada se repete ou a bateria quase não toca. */
-export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida | null {
+/** O que se repete na maioria dos compassos inteiros da parte. Nulo quando se repetem menos de `minimo` toques ou a bateria quase não toca. */
+export function levadaOuvida(musica: BateriaOuvida, qual: number, minimo = 2): LevadaOuvida | null {
   const { compassos, tempos } = musica;
   const parte = musica.partes[qual]!;
   const comum = compassos.reduce((s, c) => s + c.ate - c.em, 0) / (compassos.length || 1);
@@ -53,7 +53,9 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
   if ((parte.tocam && parte.tocam.bateria < 0.25) || (tempos !== 4 && tempos !== 3) || inteiros.length < 2) return null;
   const lidos = inteiros.map(({ c }) => doCompasso(musica, c));
   const crus = lidos.map((l) => l.golpes);
-  const emTres = longeDaGrade(crus.flat(), 3) < 0.7 * longeDaGrade(crus.flat(), 4);
+  // Um toque perdido não diz como o tempo se divide.
+  const entreOsTempos = crus.flat().filter((g) => Math.abs(g.tempo - Math.round(g.tempo)) > 0.15).length;
+  const emTres = entreOsTempos > 0.15 * crus.flat().length && longeDaGrade(crus.flat(), 3) < 0.7 * longeDaGrade(crus.flat(), 4);
   if (emTres && tempos === 3) return null;
   const porTempo = emTres ? 3 : 4;
   const cada = crus.map((gs) => new Set(gs.map((g) => chave(Math.max(0, Math.round(g.tempo * porTempo)), g.peca))));
@@ -64,7 +66,7 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
     return faltam + cada[k]!.size - (certos.length - faltam) + lidos[k]!.tambores > Math.max(2, certos.length * 0.35);
   }).map(({ i }) => i + 1);
   const golpes = comOChimbalCoberto(certos, tempos, porTempo);
-  if (golpes.length < 2 || inteiros.length - fora.length < Math.max(2, inteiros.length / 2)) return null;
+  if (golpes.length < minimo || inteiros.length - fora.length < Math.max(2, inteiros.length / 2)) return null;
 
   const compasso = emTres ? '6/8' : tempos === 4 ? '4/4' : '3/4';
   const metade = TEMPOS_DO_COMPASSO[compasso];
