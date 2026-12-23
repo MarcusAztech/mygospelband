@@ -9,15 +9,17 @@ import { EnviadorMemoria, logar, prepararCenario, SEGREDO_TESTE, temBanco, URL_A
 describe('treinos rápidos que servem a uma música', () => {
   const musica = { titulo: 'X', tom: 'G', compasso: '4/4', bpm: 84, letra: { conteudo: 'G D Em C', tom: 'G' } };
   it('cada instrumento tem os seus', () => {
-    expect(rapidosDaMusica('violao', musica)).toEqual(['trocas', 'dedilhado', 'decorar', 'escalas', 'graus']);
-    expect(rapidosDaMusica('guitarra', musica)).toEqual(['trocas', 'dedilhado', 'decorar', 'escalas', 'graus']);
-    expect(rapidosDaMusica('teclado', musica)).toEqual(['inversoes', 'decorar', 'escalas', 'graus']);
-    expect(rapidosDaMusica('baixo', musica)).toEqual(['ligar', 'decorar', 'escalas', 'graus']);
+    expect(rapidosDaMusica('violao', musica)).toEqual(['trocas', 'dedilhado', 'decorar', 'escalas', 'graus', 'pulso']);
+    expect(rapidosDaMusica('guitarra', musica)).toEqual(['trocas', 'dedilhado', 'decorar', 'escalas', 'graus', 'pulso']);
+    expect(rapidosDaMusica('teclado', musica)).toEqual(['inversoes', 'decorar', 'escalas', 'graus', 'pulso']);
+    expect(rapidosDaMusica('baixo', musica)).toEqual(['ligar', 'decorar', 'escalas', 'graus', 'pulso']);
     expect(rapidosDaMusica('voz', musica)).toEqual(['vozes', 'numeros']);
     expect(rapidosDaMusica('bateria', musica)).toEqual(['puxar', 'pulso']);
   });
-  it('sem cifra só sobra o que pede o tom; sem tom, nada', () => {
-    expect(rapidosDaMusica('violao', { ...musica, letra: null })).toEqual(['escalas']);
+  it('sem cifra só sobra o que pede o tom ou o andamento; sem tom, o canto fica sem nenhum', () => {
+    expect(rapidosDaMusica('violao', { ...musica, letra: null })).toEqual(['escalas', 'pulso']);
+    expect(rapidosDaMusica('violao', { ...musica, tom: null, letra: null })).toEqual(['pulso']);
+    expect(rapidosDaMusica('violao', { ...musica, bpm: null, letra: null })).toEqual(['escalas']);
     expect(rapidosDaMusica('voz', { ...musica, letra: null })).toEqual(['numeros']);
     expect(rapidosDaMusica('voz', { ...musica, tom: null, letra: null })).toEqual([]);
   });
@@ -28,9 +30,9 @@ describe('treinos rápidos que servem a uma música', () => {
     expect(rapidosDaMusica('bateria', { ...musica, compasso: '7/8' })).toEqual([]);
   });
   it('só oferece se os acordes desta música entram mesmo no treino', () => {
-    expect(rapidosDaMusica('violao', { ...musica, letra: { conteudo: 'G G7', tom: 'G' } })).toEqual(['escalas', 'graus']);
+    expect(rapidosDaMusica('violao', { ...musica, letra: { conteudo: 'G G7', tom: 'G' } })).toEqual(['escalas', 'graus', 'pulso']);
     // Sol e Fá# estão a meio tom: não há o que ligar.
-    expect(rapidosDaMusica('baixo', { ...musica, letra: { conteudo: 'G D/F#', tom: 'G' } })).toEqual(['escalas', 'graus']);
+    expect(rapidosDaMusica('baixo', { ...musica, letra: { conteudo: 'G D/F#', tom: 'G' } })).toEqual(['escalas', 'graus', 'pulso']);
   });
 });
 

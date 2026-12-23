@@ -8,7 +8,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { escolherBatida, useBatidaDaMusica } from '@/lib/ensino/batida-da-musica';
 import { batidasDaMusica, trocasDaBatida } from '@/lib/ensino/batidas';
-import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
+import { avaliacoesParaEnviar, notaQueVale, type Avaliado } from '@/lib/ensino/confianca';
 import { CHAVES_DA_PRATICA } from '@/lib/ensino/dia';
 import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
 import { evolucao } from '@/lib/ensino/evolucao';
@@ -17,6 +17,7 @@ import type { Passada } from '@/lib/ensino/exercicio-musica';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { BarraProgresso, CartaoExercicio, mediaDasNotas } from '@/lib/ensino/passo';
 import { RepetirParte, tituloProxima, type Repeticao } from '@/lib/ensino/repetir-parte';
+import { rapidoDoErro } from '@/lib/ensino/rapido-do-erro';
 import { RapidosDaMusica } from '@/lib/ensino/rapidos-da-musica';
 import { proximaVelocidade, trechoDaMusica } from '@/lib/ensino/trecho';
 import { instrumentoDeclarado, instrumentoNaEscala } from '@/lib/ensino/treino';
@@ -174,7 +175,8 @@ export default function TelaTreino() {
           )}
           <Botao titulo={inteira ? 'Passar de novo' : 'Treinar de novo'} onPress={() => comecar(inteira)} />
           {!inteira && passarInteira}
-          {media < NOTA_FIRME && <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica="Para firmar o que ainda escapa, sem sair desta música." />}
+          {media < NOTA_FIRME && <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica="Para firmar o que ainda escapa, sem sair desta música."
+            primeiro={inteira ? null : rapidoDoErro(t, notas.map(notaQueVale))} />}
           {inteira && musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />
