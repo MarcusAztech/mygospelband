@@ -1,13 +1,12 @@
 import { NOTA_PARA_CONCLUIR } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
-import { ondeParou, type Parada } from '@/lib/ensino/aula-no-meio';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
@@ -20,8 +19,9 @@ import { etapaSeguinte, exerciciosFracos, tituloDeRefazer } from '@/lib/ensino/r
 import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
 import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
-import { aulaNoMeio } from '@/lib/ensino/guardar-aula-no-meio';
+import { aulaNoMeio, useParada } from '@/lib/ensino/guardar-parada';
 import { NotasEsperando } from '@/lib/ensino/guardar-nota';
+import type { Parada } from '@/lib/ensino/onde-parou';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -39,7 +39,6 @@ export default function TelaAula() {
   const [etapa, setEtapa] = useState(-1); // -1 teoria; 0..n-1 exercício; n resultado
   const [notas, setNotas] = useState<(Avaliado | null)[]>([]);
   const [refazendo, setRefazendo] = useState<number[] | null>(null); // só estes exercícios, com as outras notas mantidas
-  const [parada, setParada] = useState<Parada | null>(null); // onde a pessoa saiu da última vez
   const [antes, setAntes] = useState<number>(); // a melhor nota antes desta tentativa
   const melhorAqui = useRef<number | undefined>(undefined); // sem internet, o progresso só muda depois
   const aparelho = useRef<string | undefined>(undefined);
@@ -52,12 +51,7 @@ export default function TelaAula() {
 
   const exercicios = aula.data?.exercicios;
   const total = exercicios?.length ?? 0;
-  useEffect(() => {
-    if (!exercicios) return;
-    let aqui = true;
-    void aulaNoMeio.ler().then((g) => { if (aqui) setParada(ondeParou(g, id, exercicios, Date.now())); });
-    return () => { aqui = false; };
-  }, [id, exercicios]);
+  const parada = useParada(aulaNoMeio, etapa === -1 ? id : null, exercicios);
   const avaliou = useCallback((a: Avaliado) => {
     setNotas((v) => { const c = [...v]; c[etapa] = a; return c; });
   }, [etapa]);
@@ -74,7 +68,7 @@ export default function TelaAula() {
     setEtapa(seguinte);
     // Ao refazer, a nota da aula inteira já foi guardada.
     if (seguinte === total) void aulaNoMeio.apagar();
-    else if (!refazendo) void aulaNoMeio.gravar({ aulaId: id, etapa: seguinte, notas: notas.slice(0, seguinte) as Avaliado[], aparelho: aparelho.current });
+    else if (!refazendo) void aulaNoMeio.gravar({ de: id, etapa: seguinte, notas: notas.slice(0, seguinte) as Avaliado[], aparelho: aparelho.current });
     if (seguinte !== total || !token) return;
     const conhecidas = [jaFez?.melhorNota, melhorAqui.current].filter((n) => n !== undefined);
     setAntes(conhecidas.length ? Math.max(...conhecidas) : undefined);

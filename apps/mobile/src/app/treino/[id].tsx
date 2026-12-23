@@ -28,6 +28,8 @@ import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
 import { filaDeNotas } from '@/lib/ensino/fila-de-notas';
 import { NotasEsperando } from '@/lib/ensino/guardar-nota';
+import { treinoNoMeio, useParada } from '@/lib/ensino/guardar-parada';
+import { nomeDoTreino, type Parada } from '@/lib/ensino/onde-parou';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -73,8 +75,11 @@ export default function TelaTreino() {
   const lista = (repeticao ? trecho && [trecho] : inteira ? t?.musicaInteira && [t.musicaInteira] : t?.exercicios) || [];
   const total = lista.length;
   const media = mediaDasNotas(notas, total);
+  const nome = t && nomeDoTreino(cultoId, id, t);
+  const parada = useParada(treinoNoMeio, (etapa === -1 && nome) || null, t?.exercicios);
   const comecar = (aMusicaInteira: boolean) => { setInteira(aMusicaInteira); setRepeticao(null); setNotas([]); setEtapa(0); passada.current = null; guardar.reset(); };
   const repetir = (r: Repeticao) => { comecar(false); setRepeticao(r); setRodada((n) => n + 1); };
+  const continuar = ({ etapa: onde, notas: feitas }: Parada) => { comecar(false); setNotas(feitas); setEtapa(onde); };
   // Quem parou no meio repete na mesma velocidade: meia volta não mostra se firmou.
   const proxima = repeticao && (passada.current?.completa === false ? repeticao.velocidade : proximaVelocidade(repeticao.velocidade, media));
   const parteFraca = (t && evolucao(feitos.data?.itens ?? [], t.instrumento, true)?.parteFraca) ?? null;
@@ -84,6 +89,8 @@ export default function TelaTreino() {
   const parouNoMeio = inteira && passada.current?.completa === false;
   const avancar = () => {
     setEtapa(etapa + 1);
+    // Só os exercícios: a música inteira e a parte repetida são de um fôlego só.
+    if (!inteira && !repeticao) void (etapa + 1 < total ? treinoNoMeio.gravar({ de: nome!, etapa: etapa + 1, notas: notas.slice(0, etapa + 1) as Avaliado[] }) : treinoNoMeio.apagar());
     if (etapa + 1 < total || parouNoMeio || repeticao) return;
     guardar.mutate({ instrumento: t!.instrumento, inteira, nota: media, bpm: t!.bpm, partes: inteira ? passada.current?.partes : [], avaliacoes: avaliacoesParaEnviar(notas) });
   };
@@ -123,8 +130,9 @@ export default function TelaTreino() {
               ))}
             </Cartao>
           )}
+          {parada && <Botao titulo={`Continuar do exercício ${parada.etapa + 1}`} onPress={() => continuar(parada)} />}
           {t.exercicios.length > 0
-            ? <Botao titulo="Começar o treino" onPress={() => comecar(false)} />
+            ? <Botao secundario={!!parada} titulo={parada ? 'Começar do início' : 'Começar o treino'} onPress={() => comecar(false)} />
             : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
           {passarInteira}
           {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
