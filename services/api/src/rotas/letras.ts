@@ -111,6 +111,7 @@ export const rotasLetras: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlPu
     privado.get('/igrejas/:igrejaId/cultos/:cultoId/letras', {
       schema: {
         summary: 'Letras das versões que estão no repertório do culto',
+        description: 'Quando a música tem um arranjo só do encontro, a letra vem na ordem dele. A letra guardada na versão não muda.',
         tags: ['músicas'], operationId: 'letrasDoCulto', security: seguranca,
         params: ParamIgreja.extend({ cultoId: z.uuid() }), response: { 200: ListaLetras, 401: Erro, 404: Erro },
       },

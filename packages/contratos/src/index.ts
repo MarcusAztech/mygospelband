@@ -65,6 +65,7 @@ export * from './planos.js';
 export * from './banda-ao-vivo.js';
 export * from './sinal-da-banda.js';
 export * from './partes.js';
+export * from './letra-no-arranjo.js';
 export * from './relogio.js';
 
 export const Saude = z.object({

@@ -354,6 +354,16 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     }
     expect(await marcar({ versaoId: null, arranjo })).not.toHaveProperty('arranjo');
     expect((await pedir(lider, 'PUT', url, { itens: [{ musicaId: m.id, versaoId, arranjo: [{ parte: '', vezes: 1 }] }] })).statusCode).toBe(400);
+    // A letra do culto vem nessa ordem; a guardada na versão, não.
+    const conteudo = '[Verso]\nG\num verso\n\n[Refrão]\nC\num refrão';
+    const letra = `/igrejas/${igreja}/musicas/${m.id}/versoes/${versaoId}/letra`;
+    await pedir(lider, 'PUT', letra, { conteudo, tom: 'G', origem: 'composicao_propria', detalheOrigem: 'Nossa banda', declaro: true });
+    const doCulto = async () => (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos/${culto.id}/letras`)).json().itens;
+    await marcar({ arranjo });
+    expect(await doCulto()).toMatchObject([{ versaoId, conteudo: '[Refrão 3x]\nC\num refrão\n\n[Verso]\nG\num verso' }]);
+    expect((await pedir(lider, 'GET', letra)).json().conteudo).toBe(conteudo);
+    await pedir(lider, 'PUT', url, { itens: [{ musicaId: m.id, versaoId, arranjo }, { musicaId: m.id, versaoId }] });
+    expect(await doCulto()).toMatchObject([{ conteudo }]);
     // Duplicar o encontro leva o arranjo.
     await marcar({ arranjo });
     const copia = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/duplicar`, { data: new Date(Date.now() + 16 * 864e5).toISOString() })).json();

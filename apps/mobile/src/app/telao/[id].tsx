@@ -8,6 +8,7 @@ import { SinalDaBanda } from '@/lib/banda/sinal';
 import { useTelaoDaBanda } from '@/lib/banda/usar-telao-da-banda';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { avisoDaOrdem } from '@/lib/musicas/arranjo';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { ImagensDoTelao, useImagemTelao } from '@/lib/musicas/imagem-telao';
 import { BRANCO, LetraNoTelao, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
@@ -71,6 +72,7 @@ export default function Telao() {
   useTelaAcesa();
 
   const semLetra = telas.filter((t) => t.abertura && !telas.some((o) => o.musica === t.musica && !o.abertura));
+  const avisoDa = (musica: number) => avisoDaOrdem(letras.data?.itens.find((l) => l.versaoId === culto?.repertorio.find((r) => r.ordem === musica)?.versao?.id)?.foraDoArranjo);
   const depois = telas[n + 1];
   return (
     <Tela>
@@ -129,6 +131,7 @@ export default function Telao() {
           {semLetra.length > 0 && <Texto suave>{`Sem letra guardada, só o título aparece: ${semLetra.map((t) => t.titulo).join(', ')}.`}</Texto>}
           {blocosDoCulto(telas).map((b) => (
             <Cartao key={b.telas[0]!.lugar} titulo={b.musica ? `${b.musica}. ${b.titulo}` : b.titulo}>
+              {avisoDa(b.musica) && <Texto suave>{avisoDa(b.musica)}</Texto>}
               {b.telas.map(({ tela: t, lugar: i }) => (
                 <Pressable key={i} accessibilityRole="button" {...pressionado(i === n && !avulso)} onPress={() => irPara(i)} style={[estilos.item, i === n && !avulso && estilos.itemAtivo]}>
                   <Text style={estilos.parte}>{t.abertura ? 'Título' : t.parte ?? (t.musica ? 'Letra' : 'Texto')}</Text>

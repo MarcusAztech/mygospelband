@@ -1,0 +1,56 @@
+import { chaveDaLetra, lerLetra } from './letra.js';
+import type { ParteMapa } from './musicas.js';
+import { blocosDaParte } from './partes.js';
+
+/*
+ * A letra na ordem do arranjo de um encontro. A guardada não muda: isto é feito na hora de entregar as letras do culto,
+ * e por isso o telão, a cifra, a luz, a impressão e o Holyrics seguem a mesma ordem.
+ */
+
+interface Bloco { nome: string | null; corpo: string; versos: string }
+
+/** Só as palavras cantadas, para saber se o bloco tem letra e se é repetição de outro. */
+const versosDe = (texto: string) => chaveDaLetra(lerLetra(texto).flatMap((l) => (l.tipo === 'verso' ? [l.palavras.flat().map((t) => t.texto).join('')] : [])).join(' '));
+
+function emBlocos(conteudo: string): Bloco[] {
+  const blocos: { nome: string | null; linhas: string[] }[] = [{ nome: null, linhas: [] }];
+  for (const linha of conteudo.replace(/\r\n?/g, '\n').split('\n')) {
+    const [lida] = lerLetra(linha);
+    if (lida?.tipo === 'secao') blocos.push({ nome: lida.nome, linhas: [] });
+    else blocos.at(-1)!.linhas.push(linha);
+  }
+  return blocos.map(({ nome, linhas }) => {
+    const corpo = linhas.join('\n').replace(/^\s*\n|\s+$/g, '');
+    return { nome, corpo, versos: versosDe(corpo) };
+  });
+}
+
+/**
+ * Reordena a letra pelo arranjo. Trecho cantado que o mapa da versão não conhece não pode sumir sem ninguém ver:
+ * nesse caso a letra volta como foi escrita e `fora` diz quais partes são.
+ */
+export function letraNoArranjo(conteudo: string, daVersao: ParteMapa[], arranjo: ParteMapa[]): { conteudo: string; fora: string[] } {
+  const [antes, ...blocos] = emBlocos(conteudo);
+  const nomes = blocos.map((b) => b.nome!);
+  const acharBlocos = (mapa: ParteMapa[]) => {
+    const partes = mapa.map((p) => ({ nome: p.parte, compassos: null }));
+    return partes.map((_, i) => blocosDaParte(nomes, partes, i));
+  };
+  // "[Refrão]" escrito de novo, sem nada embaixo, é o refrão que já apareceu.
+  const escolhidos = acharBlocos(arranjo).map((quais) => quais.findLast((i) => blocos[i]!.corpo) ?? null);
+
+  // Versão sem mapa: quem mandou embora uma parte viu só o arranjo, e os nomes da letra bastam.
+  const conhecidos = new Set([...(daVersao.length ? acharBlocos(daVersao).flat() : blocos.keys()), ...escolhidos.filter((i) => i !== null)]);
+  const cantados = new Set([...conhecidos].map((i) => blocos[i]!.versos));
+  const fora = [
+    ...(antes!.versos ? ['o começo, sem nome de parte'] : []),
+    ...blocos.flatMap((b, i) => (b.versos && !conhecidos.has(i) && !cantados.has(b.versos) ? [b.nome!] : [])),
+  ];
+  if (fora.length > 0 || escolhidos.every((i) => i === null)) return { conteudo, fora: [...new Set(fora)] };
+
+  const novo = arranjo.map((p, n) => {
+    const i = escolhidos[n]!;
+    return `[${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}]${i === null ? '' : `\n${blocos[i]!.corpo}`}`;
+  });
+  return { conteudo: [...(antes!.corpo ? [antes!.corpo] : []), ...novo].join('\n\n'), fora: [] };
+}

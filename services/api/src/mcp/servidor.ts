@@ -1773,7 +1773,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('letras_do_culto_ver', {
     title: 'Ver as letras do culto',
-    description: 'Letras com cifra que a própria igreja escreveu para as músicas do repertório de um culto. O tom é o da cifra, não o do culto. Uso só da igreja: não publique. Só leitura.',
+    description: 'Letras com cifra que a própria igreja escreveu para as músicas do repertório de um culto, já na ordem do arranjo do encontro, se houver. O tom é o da cifra, não o do culto. Uso só da igreja: não publique. Só leitura.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       cultoId: z.uuid().describe('Id do culto (veja "cultos_listar")'),
