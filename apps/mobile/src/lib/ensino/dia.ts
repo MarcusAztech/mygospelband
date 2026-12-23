@@ -10,6 +10,15 @@ export function resumoDoDia(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos'
   };
 }
 
+/** Aquecer antes de começar. Nas aulas do primeiro módulo ainda não: elas já são leves. */
+export function antesDoTreino(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos' | 'itens'>): { titulo: string; rota: Href } | null {
+  const { proximo } = resumoDoDia(t);
+  if (!proximo || t.minutosFeitos > 0 || (proximo.tipo !== 'musica' && proximo.aulaId.split('-')[1] === '1')) return null;
+  const { instrumento } = proximo;
+  if (instrumento === 'voz') return { titulo: 'Aquecer a voz antes', rota: '/aquecer' };
+  return { titulo: 'Aquecer as mãos antes', rota: instrumento === 'bateria' ? '/maos' : { pathname: '/dedos', params: { instrumento } } };
+}
+
 export function fraseSequencia({ sequencia: { atual }, minutosFeitos, paradoHa, itens }: Pick<TreinoDoDia, 'sequencia' | 'minutosFeitos' | 'paradoHa' | 'itens'>): string {
   if (atual === 0 && paradoHa) return `Que bom que você voltou. ${itens.some((i) => i.tipo === 'revisao') ? 'Hoje é dia de relembrar, sem pressa.' : 'Pratique hoje para começar uma sequência.'}`;
   if (atual === 0) return 'Pratique hoje para começar uma sequência.';
