@@ -9,7 +9,7 @@ import { Preparo, ProntidaoCulto, type EstadoPreparo } from '@mgb/contratos';
 import { EscalaFixa, ListaEscalasFixas, LugaresFixosFora, MeusLugaresFixos, type CriarEscalaFixa } from '@mgb/contratos';
 import { Letra, ListaAchadasNaLetra, ListaLetras, ListaLetrasAnteriores, PaginaLetras, ListaLetrasEncontradas, ListaPedidosRetirada, type DecidirRetirada, type PedirRetirada, type SalvarLetra, VersoesComLetra } from '@mgb/contratos';
 import { EstadoTelao, ImagemTelao, ListaImagensTelao, type ComandarTelao, type EnviarImagemTelao } from '@mgb/contratos';
-import { EstadoBanda, Hora, type ComandarBanda } from '@mgb/contratos';
+import { EstadoBanda, EstadoSinal, Hora, type ComandarBanda, type MandarSinal } from '@mgb/contratos';
 import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos';
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
@@ -661,6 +661,10 @@ export const api = {
   hora: (sinal?: AbortSignal) => pedir('/v1/hora', Hora, { sinal }),
   comandarBanda: (token: string, igrejaId: string, cultoId: string, corpo: ComandarBanda) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/banda`, EstadoBanda, { metodo: 'PUT', corpo, token }),
+  mandarSinal: (token: string, igrejaId: string, cultoId: string, corpo: MandarSinal) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/sinal`, EstadoSinal, { metodo: 'PUT', corpo, token }),
+  verSinal: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
+    pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/sinal${vista ? `?vista=${vista}` : ''}`, EstadoSinal, { token, sinal }),
   verBanda: (token: string, igrejaId: string, cultoId: string, vista: string | undefined, sinal: AbortSignal) =>
     pedir(`/v1/igrejas/${igrejaId}/cultos/${cultoId}/banda${vista ? `?vista=${vista}` : ''}`, EstadoBanda, { token, sinal }),
   buscarMusicas: (token: string, termo: string) => pedir(`/v1/musicas/busca?termo=${encodeURIComponent(termo)}`, ListaMusicasEncontradas, { token }),

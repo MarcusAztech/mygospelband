@@ -79,6 +79,26 @@ describe.skipIf(!temBanco)('banda sincronizada', () => {
     expect((await app.inject({ method: 'GET', url: `/v1${url}` })).statusCode).toBe(401);
   });
 
+  it('o recado rápido chega a quem espera, diz de quem é e se repete; só da igreja', async () => {
+    const u = url.replace(/banda$/, 'sinal');
+    expect((await pedir(musico, 'GET', u)).json()).toEqual({ versao: '0', sinal: null });
+    const esperando = pedir(musico, 'GET', `${u}?vista=0`).then((r) => r.json());
+    await new Promise((r) => setTimeout(r, 100));
+    const mandado = (await pedir(membro, 'PUT', u, { tipo: 'parte', parte: 'Refrão' })).json();
+    const visto = await esperando;
+    expect(visto.versao).toBe(mandado.versao);
+    expect(visto.sinal).toMatchObject({ tipo: 'parte', parte: 'Refrão', por: { nome: expect.any(String) } });
+    expect(visto.sinal.haMs).toBeLessThan(1000);
+    expect((await pedir(musico, 'PUT', u, { tipo: 'segura' })).json().versao).not.toBe(mandado.versao);
+    for (const ruim of [{ tipo: 'parte' }, { tipo: 'segura', parte: 'Refrão' }, { tipo: 'qualquer coisa' }]) expect((await pedir(membro, 'PUT', u, ruim)).statusCode).toBe(400);
+    for (const fora of [u, deFora.replace(/banda$/, 'sinal')]) {
+      expect((await pedir(outro, 'GET', fora)).statusCode).toBe(404);
+      expect((await pedir(outro, 'PUT', fora, { tipo: 'segura' })).statusCode).toBe(404);
+    }
+    // O recado não mexe no andamento da banda.
+    expect((await pedir(musico, 'GET', url)).json().andamento).toBeNull();
+  });
+
   it('o MCP mostra em que segundo entra cada parte e onde a banda está', async () => {
     await pedir(membro, 'PUT', url, { andamento: plano(Date.now() - 20_000) });
     const endereco = await app.listen({ port: 0, host: '127.0.0.1' });

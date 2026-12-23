@@ -1,4 +1,4 @@
-import { ComandarBanda, Erro, EstadoBanda, Hora } from '@mgb/contratos';
+import { ComandarBanda, Erro, EstadoBanda, EstadoSinal, Hora, MandarSinal } from '@mgb/contratos';
 import { eq } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -7,6 +7,7 @@ import { comContexto } from '../db/cliente.js';
 import { cultos, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja } from '../servicos/acesso.js';
 import type { Bandas } from '../servicos/banda-ao-vivo.js';
+import { paraEstado, Sinais } from '../servicos/sinal-da-banda.js';
 
 const seguranca = [{ bearer: [] }];
 const Param = z.object({ igrejaId: z.uuid(), cultoId: z.uuid() });
@@ -15,7 +16,8 @@ const ADIANTE_MS = 60_000;
 const ATRAS_MS = 3 * 60 * 60 * 1000;
 
 export const rotasBandaAoVivo: FastifyPluginAsyncZod<{ bandas: Bandas }> = async (app, { bandas }) => {
-  app.addHook('preClose', async () => bandas.fechar());
+  const sinais = new Sinais();
+  app.addHook('preClose', async () => { bandas.fechar(); sinais.fechar(); });
 
   app.get('/hora', {
     schema: {
@@ -34,6 +36,11 @@ export const rotasBandaAoVivo: FastifyPluginAsyncZod<{ bandas: Bandas }> = async
     return null;
   };
 
+  const quem = async (ctx: NonNullable<Awaited<ReturnType<typeof podeUsar>>>) => {
+    const [eu] = await comContexto(app.banco, ctx, (tx) => tx.select({ id: usuarios.id, nome: usuarios.nome }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId)));
+    return eu ?? null;
+  };
+
   app.put('/igrejas/:igrejaId/cultos/:cultoId/banda', {
     onRequest: app.exigirLogin,
     schema: {
@@ -49,8 +56,7 @@ export const rotasBandaAoVivo: FastifyPluginAsyncZod<{ bandas: Bandas }> = async
     if (inicio !== undefined && (inicio > Date.now() + ADIANTE_MS || inicio < Date.now() - ATRAS_MS)) {
       return res.code(400).send({ erro: 'relogio', mensagem: 'O relógio deste aparelho não bate com o do servidor. Abra a tela de novo.' });
     }
-    const [eu] = await comContexto(app.banco, ctx, (tx) => tx.select({ id: usuarios.id, nome: usuarios.nome }).from(usuarios).where(eq(usuarios.id, ctx.usuarioId)));
-    return bandas.comandar(req.params.cultoId, req.body, eu ?? null);
+    return bandas.comandar(req.params.cultoId, req.body, await quem(ctx));
   });
 
   app.get('/igrejas/:igrejaId/cultos/:cultoId/banda', {
@@ -68,5 +74,36 @@ export const rotasBandaAoVivo: FastifyPluginAsyncZod<{ bandas: Bandas }> = async
     res.raw.once('close', () => saiu.abort());
     const e = await bandas.esperar(req.params.cultoId, req.query.vista, saiu.signal);
     return e ?? res.code(429).send({ erro: 'muitos_aparelhos', mensagem: 'Já há aparelhos demais acompanhando este culto.' });
+  });
+
+  app.put('/igrejas/:igrejaId/cultos/:cultoId/sinal', {
+    onRequest: app.exigirLogin,
+    schema: {
+      summary: 'Manda um recado rápido para a tela da banda (qualquer membro)',
+      description: 'Um dos recados combinados, como "Segura aqui" ou "Vamos para: Refrão". Não é guardado: fica só na memória e some da tela sozinho.',
+      tags: ['banda'], operationId: 'mandarSinal', security: seguranca,
+      params: Param, body: MandarSinal, response: { 200: EstadoSinal, 400: Erro, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await podeUsar(req, res, req.params);
+    if (!ctx) return;
+    return sinais.mandar(req.params.cultoId, req.body, await quem(ctx));
+  });
+
+  app.get('/igrejas/:igrejaId/cultos/:cultoId/sinal', {
+    onRequest: app.exigirLogin,
+    schema: {
+      summary: 'O último recado rápido para a banda',
+      description: 'Com `vista`, segura a resposta por até 25 segundos, até alguém mandar outro.',
+      tags: ['banda'], operationId: 'verSinal', security: seguranca,
+      params: Param, querystring: z.object({ vista: z.string().max(40).optional() }),
+      response: { 200: EstadoSinal, 401: Erro, 404: Erro, 429: Erro },
+    },
+  }, async (req, res) => {
+    if (!(await podeUsar(req, res, req.params))) return;
+    const saiu = new AbortController();
+    res.raw.once('close', () => saiu.abort());
+    const e = await sinais.esperar(req.params.cultoId, req.query.vista, saiu.signal);
+    return e ? paraEstado(e) : res.code(429).send({ erro: 'muitos_aparelhos', mensagem: 'Já há aparelhos demais acompanhando este culto.' });
   });
 };

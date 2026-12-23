@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 
 import { api } from '@/lib/api';
 import { fileirasDaParte } from '@/lib/banda/lugar-na-cifra';
 import { PainelDaBanda } from '@/lib/banda/painel';
+import { SinalDaBanda } from '@/lib/banda/sinal';
 import { liberarSom, useSomGuia } from '@/lib/banda/som-guia';
 import { relogioDaBanda, useBanda, useLugar } from '@/lib/banda/usar-banda';
 import { Botao } from '@/lib/campos';
@@ -156,6 +157,7 @@ export default function Acompanhar() {
           <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => mudarTamanho(-1)} />
           <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => mudarTamanho(1)} />
         </View>
+        <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={id} mapa={item?.versao?.mapa ?? []} />
         {noTempo && lugar && (
           <View style={{ gap: espaco.p }}>
             {noTempo.musica !== ordem && <Texto suave>{`A banda está em ${noTempo.titulo}`}</Texto>}
