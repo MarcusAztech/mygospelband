@@ -931,6 +931,8 @@ export type ListaTrocas = z.infer<typeof ListaTrocas>;
 export const CobrancaEscala = z.object({
   avisados: z.number().int(),
   semEmail: z.array(z.string()),
+  /** Pessoas com conta que também receberam o aviso no celular (para quem ativou os avisos no app). */
+  noCelular: z.number().int().optional(),
 });
 export type CobrancaEscala = z.infer<typeof CobrancaEscala>;
 

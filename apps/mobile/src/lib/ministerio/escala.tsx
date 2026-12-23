@@ -289,8 +289,9 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
 
       {futuro && (semResposta > 0 || cobrar.data) && (
         cobrar.data ? (
-          <Texto>{(cobrar.data.avisados === 0 ? 'Ninguém para cobrar por e-mail.'
+          <Texto>{(cobrar.data.avisados === 0 ? (cobrar.data.noCelular ? '' : 'Ninguém para cobrar por e-mail.')
             : `✓ ${cobrar.data.avisados === 1 ? '1 pessoa recebeu' : `${cobrar.data.avisados} pessoas receberam`} um e-mail para responder.`)
+            + (cobrar.data.noCelular ? `${cobrar.data.avisados ? ' ' : '✓ '}Aviso no celular para ${cobrar.data.noCelular === 1 ? '1 pessoa' : `${cobrar.data.noCelular} pessoas`} (quem ligou as notificações).` : '')
             + (cobrar.data.semEmail.length ? ` Sem e-mail: ${cobrar.data.semEmail.join(', ')}. Vale chamar no WhatsApp.` : '')}</Texto>
         ) : (
           <View style={{ gap: espaco.p }}>

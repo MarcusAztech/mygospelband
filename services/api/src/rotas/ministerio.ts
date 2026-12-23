@@ -293,10 +293,10 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
 
   app.post('/igrejas/:igrejaId/cultos/:cultoId/cobrar', {
     schema: {
-      summary: 'Cobra por e-mail quem ainda não respondeu a escala (liderança)',
+      summary: 'Cobra por e-mail e no celular quem ainda não respondeu a escala (liderança)',
       description: 'Manda um e-mail com o link de responder para cada escalado com resposta pendente. '
         + 'Devolve quantos foram avisados e o nome de quem não recebe e-mail (convidado ou avisos desligados). '
-        + 'Uma cobrança por culto a cada 6 horas.',
+        + 'Quem tem conta e está pendente recebe também um aviso no celular (noCelular). Uma cobrança por culto a cada 6 horas.',
       tags: ['ministério'], operationId: 'cobrarEscala', security: seguranca,
       params: ParamCulto,
       response: { 200: CobrancaEscala, 401: Erro, 403: Erro, 404: Erro, 422: Erro, 429: Erro },
@@ -330,14 +330,26 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
         culto: { id: c.id, data: c.data, local: c.local, tipo_evento: c.tipo, titulo: c.titulo },
         pessoas: comEmail, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
       });
-      if (mensagens.length > 0) await auditar(tx, ctx, 'cobrar', 'cultos', c.id, { avisados: mensagens.length, data: c.data.toISOString() });
-      return { mensagens, semEmail };
+      // No celular vai para todo pendente com conta (menos quem cobra), mesmo sem e-mail ou com os e-mails desligados.
+      const celular = [...new Set(pendentes.flatMap((p) => (p.usuario_id && p.usuario_id !== ctx.usuarioId ? [p.usuario_id] : [])))];
+      if (mensagens.length > 0 || celular.length > 0) {
+        await auditar(tx, ctx, 'cobrar', 'cultos', c.id, { avisados: Math.max(mensagens.length, celular.length), data: c.data.toISOString() });
+      }
+      const titulo = nomeDoEncontro({ tipo: c.tipo, titulo: c.titulo, ministerio: null });
+      return { mensagens, semEmail, celular, aviso: { titulo, quemCobra: eu?.nome ?? 'A liderança', data: c.data } };
     });
     if (r === 'nao_encontrado') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     if (r === 'passou') return res.code(422).send({ erro: 'ja_passou', mensagem: 'Esse encontro já passou.' });
     if (r === 'cedo') return res.code(429).send({ erro: 'cobrado_agora', mensagem: 'Você já cobrou esta escala há pouco. Dá para cobrar de novo daqui a 6 horas.' });
     enviarTodas(r.mensagens);
-    return { avisados: r.mensagens.length, semEmail: r.semEmail };
+    if (opcoes.push && r.celular.length) {
+      void opcoes.push.avisar(r.celular, {
+        titulo: `Falta você responder: ${r.aviso.titulo}`,
+        corpo: `${r.aviso.quemCobra.split(' ')[0]} está fechando a escala de ${dataPorExtenso(r.aviso.data)}. Toque para confirmar ou dizer que não pode.`,
+        url: `/culto/${req.params.cultoId}?igrejaId=${ctx.igrejaId}`, etiqueta: `cobrar-${req.params.cultoId}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da cobrança não saiu'));
+    }
+    return { avisados: r.mensagens.length, semEmail: r.semEmail, noCelular: opcoes.push ? r.celular.length : 0 };
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/cultos/gerar', {
