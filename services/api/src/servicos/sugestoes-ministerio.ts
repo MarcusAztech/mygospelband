@@ -1,4 +1,4 @@
-import type { ListaSugestoesMinisterio } from '@mgb/contratos';
+import type { ListaSugestoesMinisterio, SugestoesNovas } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -38,4 +38,14 @@ export async function sugestoesNaoLidas(tx: Transacao): Promise<string[]> {
     WHERE s.igreja_id = mgb_igreja_atual() AND s.lida_em IS NULL
     GROUP BY mi.nome ORDER BY count(*) DESC, mi.nome LIMIT 10`);
   return rows.map((r) => `${r.ministerio}: ${r.n} ${r.n === 1 ? 'sugestão nova' : 'sugestões novas'} na caixinha.`);
+}
+
+/** Ministérios que quem pediu lidera (igreja ou ministério) com sugestões não lidas, mais cheios primeiro. */
+export async function sugestoesNovas(tx: Transacao): Promise<SugestoesNovas> {
+  const { rows } = await tx.execute<{ ministerio_id: string; ministerio: string; n: number }>(sql`
+    SELECT mi.id AS ministerio_id, mi.nome AS ministerio, count(*)::int AS n
+    FROM ministerio_sugestoes s JOIN ministerios mi ON mi.id = s.ministerio_id
+    WHERE s.igreja_id = mgb_igreja_atual() AND s.lida_em IS NULL AND mgb_lidera_ministerio(mi.id)
+    GROUP BY mi.id, mi.nome ORDER BY count(*) DESC, mi.nome`);
+  return { itens: rows.map((r) => ({ ministerioId: r.ministerio_id, ministerio: r.ministerio, naoLidas: r.n })) };
 }

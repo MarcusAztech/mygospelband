@@ -20,7 +20,7 @@ export function SugestoesDoMinisterio({ igrejaId, ministerioId, token }: { igrej
   const [texto, setTexto] = useState('');
   const [anonima, setAnonima] = useState(false);
   const [mandada, setMandada] = useState<null | boolean>(null);
-  const recarregar = () => void cliente.invalidateQueries({ queryKey: chave });
+  const recarregar = () => { void cliente.invalidateQueries({ queryKey: chave }); void cliente.invalidateQueries({ queryKey: ['sugestoes-novas'] }); };
   const mandar = useMutation({
     mutationFn: () => api.mandarSugestao(token, igrejaId, ministerioId, texto.trim(), anonima),
     onSuccess: (r) => { setMandada(r.anonima); setTexto(''); setAnonima(false); setAberto(false); recarregar(); },

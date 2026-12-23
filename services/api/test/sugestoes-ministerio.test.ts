@@ -75,7 +75,10 @@ describe.skipIf(!temBanco)('caixinha de sugestões do ministério', () => {
       const anonima = l.itens.find((s: { texto: string }) => s.texto.startsWith('O som'));
       expect(anonima.autor).toBeNull();
       expect(l.itens.find((s: { texto: string }) => s.texto.startsWith('Que tal')).autor.id).toBe(anaId);
+      expect((await pedir(t, 'GET', `/igrejas/${igreja}/sugestoes-novas`)).json().itens).toEqual([{ ministerioId: min, ministerio: 'Banda da tarde', naoLidas: 2 }]);
     }
+    // Quem não lidera não vê contagem (nem das próprias).
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/sugestoes-novas`)).json().itens).toEqual([]);
     // Nem pelo banco a anônima aponta para alguém.
     const noBanco = await comContexto(banco, { usuarioId: caioId, igrejaId: igreja }, (tx) =>
       tx.execute<{ autor_id: string | null }>(sql`select autor_id from ministerio_sugestoes where ministerio_id = ${min} and texto like 'O som%'`));

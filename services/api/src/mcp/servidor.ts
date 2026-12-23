@@ -66,7 +66,7 @@ import { PAPEIS_GESTAO, papelNaIgreja } from '../servicos/acesso.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
-import { listarSugestoes, sugestoesNaoLidas } from '../servicos/sugestoes-ministerio.js';
+import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
 import { listarPedidosOracao } from '../servicos/oracao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
@@ -1217,6 +1217,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPedidosOracao(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('sugestoes_novas_ver', {
+    title: 'Ver onde há sugestões não lidas',
+    description: 'Os ministérios de que a pessoa é liderança (da igreja ou do ministério) com sugestões não lidas na caixinha, e quantas. Para as outras pessoas, vem vazio. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => sugestoesNovas(tx)));
   });
 
   servidor.registerTool('sugestoes_ministerio_ver', {
