@@ -159,8 +159,8 @@ export function EditorItens({ itens, aoMudar, igrejaId, token }: {
                     aoEscolher={(id) => trocar(n, { versaoId: id, tom: tomSugerido(musica, musica.versoes.find((v) => v.id === id)!) || i.tom })} />
                 )}
                 <Fila>
-                  <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={versao?.daIgreja ? versao.id : null} titulo={i.titulo} valor={i.cantaId} tom={i.tom} tons={musica?.tons ?? []}
-                    aoMudar={(cantaId, tom) => trocar(n, { cantaId, ...(tom ? { tom } : {}) })} />
+                  <QuemCanta igrejaId={igrejaId} token={token} musicaId={i.musicaId} versaoId={i.versaoId} titulo={i.titulo} valor={i.cantaId} tom={i.tom} musica={musica}
+                    aoMudar={(novo) => trocar(n, novo)} />
                   <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
                   <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
                   {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
@@ -393,7 +393,7 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
 
       {divididas?.depois === itens ? (
         <>
-          <Texto suave>Músicas divididas entre quem canta. Quem já cantou uma ficou com ela, no tom da última vez.</Texto>
+          <Texto suave>Músicas divididas entre quem canta. Quem já cantou uma, ou tem versão com o seu nome, ficou com ela no seu tom.</Texto>
           <Fila><Acao titulo="Desfazer a divisão" aoTocar={() => { setItens(divididas.antes); setDivididas(null); }} /></Fila>
         </>
       ) : musicas.data && vozes.length > 0 && itens.some((i) => !i.cantaId) && (

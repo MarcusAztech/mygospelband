@@ -72,10 +72,10 @@ export function bpmDosToques(toques: number[]): number | null {
   return bpm >= 30 && bpm <= 300 ? bpm : null;
 }
 
-export const versaoPrincipal = (m: Musica): VersaoMusica | null => m.versoes.find((v) => v.principal) ?? null;
+export const versaoPrincipal = (m: Pick<Musica, 'versoes'>): VersaoMusica | null => m.versoes.find((v) => v.principal) ?? null;
 
 /** Tom que entra no repertório: o da versão, ou o original da música. */
-export const tomSugerido = (m: Musica, v: VersaoMusica | null) => v?.tom ?? m.tomOriginal ?? '';
+export const tomSugerido = (m: Pick<Musica, 'tomOriginal'>, v: VersaoMusica | null) => v?.tom ?? m.tomOriginal ?? '';
 
 /** "Ao vivo · Banda Tal · 72 BPM · 6/8 · 5:12" */
 export function resumoVersao(v: Pick<VersaoMusica, 'nome' | 'interprete' | 'bpm'> & Partial<Pick<VersaoMusica, 'compasso' | 'duracaoSegundos'>>): string {
