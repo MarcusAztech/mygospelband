@@ -1,0 +1,96 @@
+import { SINAIS_DE_SEMPRE, SINAL_VALE_MS, textoDoSinal, type EstadoSinal, type MandarSinal, type ParteMapa } from '@mgb/contratos';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { api } from '../api';
+import { Texto } from '../componentes';
+import { Acao, Aviso, Redondo } from '../musicas/campos-musica';
+import { cores, espaco, fontes } from '../tema';
+
+interface Alvo { token: string | null; igrejaId: string | undefined; cultoId: string | undefined }
+
+const esperar = (ms: number, sinal: AbortSignal) => new Promise<void>((r) => {
+  const t = setTimeout(r, ms);
+  sinal.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true });
+});
+
+/** O recado que está valendo agora. Some sozinho; o que chega atrasado, depois de a internet cair, nem aparece. */
+function useSinal({ token, igrejaId, cultoId }: Alvo) {
+  const [estado, setEstado] = useState<EstadoSinal | null>(null);
+  useEffect(() => {
+    if (!token || !igrejaId || !cultoId) return;
+    const fim = new AbortController();
+    const rodar = async () => {
+      let vista: string | undefined;
+      while (!fim.signal.aborted) {
+        try {
+          const e = await api.verSinal(token, igrejaId, cultoId, vista, fim.signal);
+          if (fim.signal.aborted) return;
+          if (e.versao !== vista) setEstado(e);
+          vista = e.versao;
+        } catch {
+          vista = undefined;
+          await esperar(3000, fim.signal);
+        }
+      }
+    };
+    void rodar();
+    return () => { fim.abort(); setEstado(null); };
+  }, [token, igrejaId, cultoId]);
+  const sinal = estado?.sinal ?? null;
+  const falta = sinal ? SINAL_VALE_MS - sinal.haMs : 0;
+  useEffect(() => {
+    if (falta <= 0) return;
+    const t = setTimeout(() => setEstado(null), falta);
+    return () => clearTimeout(t);
+  }, [estado, falta]);
+  return { sinal: falta > 0 ? sinal : null, fechar: () => setEstado(null) };
+}
+
+/** Recado rápido de quem lidera, grande na tela de todos. Com `mapa`, a pessoa também pode mandar. */
+export function SinalDaBanda({ mapa, ...alvo }: Alvo & { /** Partes da música de agora. */ mapa?: Pick<ParteMapa, 'parte'>[] }) {
+  const { sinal, fechar } = useSinal(alvo);
+  const [aberto, setAberto] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  const mandar = async (s: MandarSinal) => {
+    const { token, igrejaId, cultoId } = alvo;
+    if (!token || !igrejaId || !cultoId) return;
+    setAberto(false);
+    setFalhou(false);
+    // Quem mandou vê o recado chegar do mesmo jeito que os outros: é a prova de que saiu.
+    try { await api.mandarSinal(token, igrejaId, cultoId, s); } catch { setFalhou(true); }
+  };
+  const partes = [...new Set((mapa ?? []).map((p) => p.parte))];
+  return (
+    <View style={{ gap: espaco.p }}>
+      <View accessibilityLiveRegion="assertive">
+        {sinal && (
+          <View style={estilos.sinal}>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.texto}>{textoDoSinal(sinal)}</Text>
+              {sinal.por && <Text style={estilos.quem}>{sinal.por.nome.split(' ')[0]}</Text>}
+            </View>
+            <Redondo rotulo="Fechar o recado" texto="✕" aoTocar={fechar} />
+          </View>
+        )}
+      </View>
+      {falhou && <Aviso>O recado não saiu. Confira a internet.</Aviso>}
+      {mapa && <View style={{ alignItems: 'flex-start' }}><Acao titulo={aberto ? 'Fechar os recados' : 'Avisar a banda'} aoTocar={() => { setAberto((a) => !a); setFalhou(false); }} /></View>}
+      {mapa && aberto && (
+        <>
+          <View style={estilos.fila}>
+            {partes.map((parte) => <Acao key={parte} titulo={parte} rotulo={`Avisar: ${textoDoSinal({ tipo: 'parte', parte })}`} aoTocar={() => void mandar({ tipo: 'parte', parte })} />)}
+            {SINAIS_DE_SEMPRE.map((tipo) => <Acao key={tipo} titulo={textoDoSinal({ tipo })} rotulo={`Avisar: ${textoDoSinal({ tipo })}`} aoTocar={() => void mandar({ tipo })} />)}
+          </View>
+          <Texto suave>Aparece por alguns segundos para quem está em Acompanhar, na faixa guia ou no controle do telão.</Texto>
+        </>
+      )}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  sinal: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, padding: espaco.p, paddingLeft: espaco.m, borderRadius: 16, backgroundColor: cores.primaria },
+  texto: { fontFamily: fontes.titulo, fontSize: 26, color: cores.sobrePrimaria },
+  quem: { fontFamily: fontes.texto, fontSize: 14, color: cores.sobrePrimaria },
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+});

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
 import { rotuloDaParte } from '@/lib/banda/painel';
+import { SinalDaBanda } from '@/lib/banda/sinal';
 import { useTelaoDaBanda } from '@/lib/banda/usar-telao-da-banda';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
@@ -81,6 +82,7 @@ export default function Telao() {
       {telas.length > 0 && (
         <>
           <Cartao titulo="No ar">
+            <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={id} />
             <View accessibilityLabel="No ar agora" style={estilos.previa} onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
               {largura > 0 && <LetraNoTelao tela={noAr} imagem={imagem} largura={largura} altura={(largura * 9) / 16} />}
             </View>

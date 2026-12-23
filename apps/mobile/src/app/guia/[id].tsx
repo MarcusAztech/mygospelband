@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { CartaoFaixas } from '@/lib/banda/cartao-faixas';
 import { useFaixas, useTocarFaixas } from '@/lib/banda/usar-faixas';
 import { PainelDaBanda, rotuloDaParte } from '@/lib/banda/painel';
+import { SinalDaBanda } from '@/lib/banda/sinal';
 import { ADIANTA_MAXIMO, liberarSom, usePrefsGuia, useSomGuia } from '@/lib/banda/som-guia';
 import { useTemVoz } from '@/lib/banda/voz-aparelho';
 import { relogioDaBanda, relogioSolo, useBanda, useLugar } from '@/lib/banda/usar-banda';
@@ -99,6 +100,7 @@ export default function Guia() {
       {item && (
         <>
           <Cartao titulo={tocando ? andamento.titulo : 'Faixa guia'}>
+            {naBanda && <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={id} mapa={item.versao?.mapa ?? []} />}
             {!tocando && repertorio.length > 1 && <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(item.ordem)} aoEscolher={(v) => escolher(Number(v))} />}
             {!tocando && repertorio.length === 1 && <Texto forte>{item.titulo}</Texto>}
             {tocando
