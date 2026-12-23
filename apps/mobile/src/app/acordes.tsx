@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao, Campo } from '@/lib/campos';
@@ -17,9 +17,12 @@ import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
+type Modo = 'ver' | 'descobrir' | 'tocar';
+
 /** Consulta de acordes, do nome para a mão e da mão para o nome, e a sequência da pessoa tocada pela banda. Não pede login nem internet. */
 export default function TelaAcordes() {
-  const [modo, setModo] = useState<'ver' | 'descobrir' | 'tocar'>('ver');
+  const { modo: pedido } = useLocalSearchParams<{ modo?: string }>();
+  const [modo, setModo] = useState<Modo>(pedido === 'descobrir' || pedido === 'tocar' ? pedido : 'ver');
   const [nome, setNome] = useState('C');
   return (
     <Tela>

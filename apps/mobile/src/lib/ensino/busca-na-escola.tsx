@@ -9,19 +9,19 @@ import { acharNaEscola } from './achar-aula';
 
 const NA_TELA = 8;
 
-/** Achar uma aula ou um treino rápido pelo nome, em todas as trilhas. */
-export function BuscaNaEscola({ trilhas, porAula, meus, comRapidos }: { trilhas: Trilha[]; porAula: Map<string, ProgressoAula>; meus: InstrumentoEnsino[]; /** Os treinos rápidos pedem login. */ comRapidos: boolean }) {
+/** Achar uma aula, um treino rápido ou uma ferramenta pelo nome, em todas as trilhas. */
+export function BuscaNaEscola({ trilhas, porAula, meus, comLogin }: { trilhas: Trilha[]; porAula: Map<string, ProgressoAula>; meus: InstrumentoEnsino[]; /** Treinos rápidos e parte das ferramentas pedem login. */ comLogin: boolean }) {
   const router = useRouter();
   const [busca, setBusca] = useState('');
   const [todas, setTodas] = useState(false);
-  const achados = acharNaEscola(trilhas, busca, meus).filter((a) => a.aulaId || comRapidos);
+  const achados = acharNaEscola(trilhas, busca, meus).filter((a) => comLogin || !a.pedeLogin);
   const procurou = busca.trim().length > 1;
   return (
-    <Cartao titulo="Achar uma aula">
-      <Campo value={busca} onChangeText={(t) => { setBusca(t); setTodas(false); }} placeholder="Ex.: pestana, virada, pentatônica" accessibilityLabel="Achar uma aula ou um treino" autoCorrect={false} />
+    <Cartao titulo="O que você procura?">
+      <Campo value={busca} onChangeText={(t) => { setBusca(t); setTodas(false); }} placeholder="Ex.: pestana, virada, afinador" accessibilityLabel="Achar uma aula, um treino ou uma ferramenta" autoCorrect={false} />
       {procurou && (
         <View accessibilityLiveRegion="polite">
-          <Texto suave>{achados.length === 0 ? 'Não achei nas aulas. O dicionário pode explicar essa palavra.' : achados.length === 1 ? '1 resultado' : `${achados.length} resultados`}</Texto>
+          <Texto suave>{achados.length === 0 ? 'Não achei na Escola. O dicionário pode explicar essa palavra.' : achados.length === 1 ? '1 resultado' : `${achados.length} resultados`}</Texto>
         </View>
       )}
       {(todas ? achados : achados.slice(0, NA_TELA)).map((a) => {
