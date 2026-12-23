@@ -14,6 +14,7 @@ import { Acao, Aviso, Links, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { filtrarMusicas, nossa, resumoVersao, versaoPrincipal } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { BarraDoFundo, LigarFundo } from '@/lib/musicas/fundo-continuo';
 import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { Imprimir } from '@/lib/musicas/imprimir';
 import { MapaEmFila } from '@/lib/musicas/mapa-em-fila';
@@ -214,6 +215,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
             <Redondo rotulo="Rolar mais rápido" texto="+" aoTocar={() => rolar.mudarRitmo(1)} />
           </View>
         )}
+        <BarraDoFundo tom={tom} />
       </View>
       {andar && verLista && (
         <ScrollView style={estilos.lista} contentContainerStyle={{ padding: espaco.m, gap: espaco.p }}>
@@ -231,6 +233,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
         {versao && <MapaEmFila mapa={versao.mapa} meus={[]} />}
         {versao?.observacoes && <Texto>{versao.observacoes}</Texto>}
         {versao?.bpm && <Metronomo mudo bpm={versao.bpm} compasso={versao.compasso} tocando={pulsando} aoAlternar={() => setPulsando((p) => !p)} />}
+        <LigarFundo tom={tom} />
         <AbrirPartituras partituras={partituras.data?.itens ?? []} igrejaId={igrejaId} token={token} />
         {!!versaoId && letra.isPending && <ActivityIndicator color={cores.primaria} />}
         {letra.isError && <Aviso>Não consegui carregar a cifra.</Aviso>}

@@ -96,6 +96,9 @@ importers:
       expo-system-ui:
         specifier: ~58.0.7
         version: 58.0.7(expo@58.1.4)(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       jpeg-js:
         specifier: ^0.4.4
         version: 0.4.4

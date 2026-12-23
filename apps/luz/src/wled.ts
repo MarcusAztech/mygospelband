@@ -1,4 +1,5 @@
-import { CORES_LUZ, type CenaLuz } from '@mgb/contratos';
+import type { PontoPalco } from '@mgb/contratos';
+import type { Aparelho, Quadro } from './motor.js';
 
 /**
  * Fita LED com WLED, pela API JSON dele (https://kno.wled.ge/interfaces/json-api/).
@@ -18,27 +19,28 @@ export function brilho(porcento: number, ms: number): Estado {
 }
 
 /** Oito trechos, como os refletores da prévia do app. */
-const TRECHOS = 8;
+export const TRECHOS = 8;
 /** O ESP8266 aceita até 16 trechos; os que sobrarem de um uso anterior são apagados. */
 const MAXIMO_DE_TRECHOS = 16;
 
 /**
- * Estado completo da fita para uma cena. Duas cores se alternam entre os trechos.
+ * Estado completo da fita: uma cor para cada trecho.
  * Os trechos são sempre os mesmos: assim o WLED só troca a cor, e a passagem fica suave.
  */
-export function estadoDaCena(cena: CenaLuz, leds: number, ms: number): Estado {
+export function estadoDoQuadro({ cores, intensidade }: Quadro, leds: number, ms: number): Estado {
   const n = Math.min(TRECHOS, leds);
   const seg = Array.from({ length: MAXIMO_DE_TRECHOS }, (_, id) => id >= n ? { id, stop: 0 } : {
     id, start: Math.floor((id * leds) / n), stop: Math.floor(((id + 1) * leds) / n), grp: 1, spc: 0, of: 0,
-    on: true, bri: 255, fx: 0, pal: 0, col: [rgb(CORES_LUZ[cena.cores[id % cena.cores.length]!])],
+    on: true, bri: 255, fx: 0, pal: 0, col: [rgb(cores[Math.floor((id * cores.length) / n)]!)],
   });
-  return { ...brilho(cena.intensidade, ms), seg };
+  return { ...brilho(intensidade, ms), seg };
 }
 
-export class Fita {
+export class Fita implements Aparelho {
+  pontos: (PontoPalco | null)[] = Array.from({ length: TRECHOS }, () => null);
   leds: number | null = null;
   ligada = false;
-  private cena: CenaLuz | null = null;
+  private quadro: Quadro | null = null;
   private atual = 0;
   /** A fita perdeu alguma ordem: a próxima precisa levar a cena inteira. */
   private atrasada = true;
@@ -49,12 +51,15 @@ export class Fita {
 
   constructor(readonly endereco: string, private readonly esperaMs = 1500) {}
 
-  aplicar(cena: CenaLuz, ms: number) {
-    this.cena = cena;
-    this.por(true, cena.intensidade, ms);
+  aplicar(quadro: Quadro, ms: number) {
+    this.quadro = quadro;
+    this.por(true, quadro.intensidade, ms);
   }
 
-  brilhar(porcento: number, ms: number) { this.por(false, porcento, ms); }
+  /** O WLED tem um brilho só para a fita: ela respira inteira, no passo do trecho do meio. */
+  brilhar(porcento: number, ms: number, anel?: number) {
+    if (anel === undefined || this.quadro?.aneis[TRECHOS / 2] === anel) this.por(false, porcento, ms);
+  }
 
   /** Chamado de tempos em tempos: a fita que caiu ou reiniciou recebe de novo a cena da vez. */
   vigiar() {
@@ -71,7 +76,7 @@ export class Fita {
 
   private async enviar() {
     this.enviando = true;
-    while (this.cena && (this.proxima || this.conferirDepois)) {
+    while (this.quadro && (this.proxima || this.conferirDepois)) {
       const p = this.proxima;
       this.proxima = null;
       try {
@@ -84,7 +89,7 @@ export class Fita {
         }
         if (this.leds === null) await this.conferir();
         const inteira = p.inteira || this.atrasada;
-        const estado = inteira ? { ...estadoDaCena(this.cena, this.leds!, p.ms), ...brilho(p.porcento, p.ms) } : brilho(p.porcento, p.ms);
+        const estado = inteira ? { ...estadoDoQuadro(this.quadro, this.leds!, p.ms), ...brilho(p.porcento, p.ms) } : brilho(p.porcento, p.ms);
         await this.pedir('/json/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(estado) });
         this.atrasada = false;
         this.ligada = true;

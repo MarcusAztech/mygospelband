@@ -96,3 +96,24 @@ export function cuidadoDaEquipe(pessoas: DadosPessoa[], agora = new Date()): { m
   itens.sort((a, b) => ordem[a.alerta] - ordem[b.alerta] || a.nome.localeCompare(b.nome, 'pt-BR'));
   return { mediaVezes30, itens };
 }
+
+/** Quem está de pausa (não pode por 7+ dias) agora, e quem entra em pausa nos próximos 30 dias. */
+export const PausaPessoa = z.object({ membroId: z.uuid(), nome: z.string(), avatar: z.string().nullable(), de: z.string(), ate: z.string() });
+export type PausaPessoa = z.infer<typeof PausaPessoa>;
+export const PausasMinisterio = z.object({ agora: z.array(PausaPessoa), vem: z.array(PausaPessoa) });
+export type PausasMinisterio = z.infer<typeof PausasMinisterio>;
+
+const diaMesBr = (d: Date | string) => {
+  const b = new Date(new Date(d).getTime() - 3 * 3600_000);
+  return `${String(b.getUTCDate()).padStart(2, '0')}/${String(b.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+/** "De pausa até 15/01 (volta em 3 dias)" para quem já está; "De pausa de 20/01 a 10/02" para quem vai entrar. Horário de Brasília. */
+export function fraseDaPausa(p: { de: string; ate: string }, agora: Date): string {
+  const ini = new Date(p.de); const fim = new Date(p.ate);
+  if (ini.getTime() > agora.getTime()) {
+    const dias = Math.ceil((ini.getTime() - agora.getTime()) / 86_400_000);
+    return `De pausa de ${diaMesBr(ini)} a ${diaMesBr(fim)}${dias <= 7 ? ` (começa em ${dias} dia${dias > 1 ? 's' : ''})` : ''}`;
+  }
+  const volta = Math.ceil((fim.getTime() - agora.getTime()) / 86_400_000);
+  return `De pausa até ${diaMesBr(fim)}${volta <= 7 ? ` (volta em ${volta} dia${volta > 1 ? 's' : ''})` : ''}`;
+}

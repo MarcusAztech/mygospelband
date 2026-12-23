@@ -221,6 +221,13 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(await vezes(lider, igreja, b)).toEqual([]);
   });
 
+  it('o lote traz todas as versões de cada música, e a primeira é a principal', async () => {
+    const comVarias = await pedir(musico, 'POST', `/igrejas/${igreja}/musicas/lote`, { itens: [{ titulo: `Com versões ${rodada}`, origemDeclarada: 'Composição da igreja', versao: { nome: 'Original', tom: 'G' }, outrasVersoes: [{ nome: 'Ana', tom: 'B' }, { nome: 'Beto', tom: 'D' }] }] });
+    expect(comVarias.statusCode).toBe(201);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/musicas/${comVarias.json().ids[0]}`)).json().versoes.map((v: { nome: string; tom: string; principal: boolean }) => [v.nome, v.tom, v.principal]))
+      .toEqual([['Original', 'G', true], ['Ana', 'B', false], ['Beto', 'D', false]]);
+  });
+
   it('cadastra a lista inteira de uma vez, com uma linha no histórico; com um item errado, nada entra', async () => {
     const titulos = async (token: string, ig: string) =>
       (await pedir(token, 'GET', `/igrejas/${ig}/musicas?limite=1000`)).json().itens.map((m: { titulo: string }) => m.titulo) as string[];

@@ -277,3 +277,10 @@ export function corpoDeBoasVindas(boasVindas: string | null | undefined, padrao:
 export function mostrarBoasVindas(desde: string | null | undefined, agora: Date): boolean {
   return !!desde && agora.getTime() - new Date(desde).getTime() <= 14 * 86_400_000;
 }
+
+/** Passar alguém de um ministério para outro (os instrumentos vão junto e somam aos que a pessoa já tinha lá). */
+export const MoverDeMinisterio = z.object({ para: z.uuid() });
+export type MoverDeMinisterio = z.infer<typeof MoverDeMinisterio>;
+/** `escalasNaOrigem`: encontros futuros do ministério antigo em que a pessoa continua escalada (a liderança decide se tira). */
+export const MovidoDeMinisterio = z.object({ ministerio: Ministerio, escalasNaOrigem: z.number().int() });
+export type MovidoDeMinisterio = z.infer<typeof MovidoDeMinisterio>;

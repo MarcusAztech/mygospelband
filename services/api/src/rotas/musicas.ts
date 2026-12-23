@@ -123,7 +123,7 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
     privado.post('/igrejas/:igrejaId/musicas', {
       schema: {
         summary: 'Cadastra uma música no banco "Da igreja" (qualquer membro)',
-        description: 'A origem é obrigatória: diz de onde veio a música e quem liberou. Aceita a primeira versão junto.',
+        description: 'A origem é obrigatória: diz de onde veio a música e quem liberou. Aceita as versões junto; a primeira é a principal.',
         tags: ['músicas'], operationId: 'criarMusicaDaIgreja', security: seguranca,
         params: ParamIgreja, body: CriarMusicaIgreja,
         response: { 201: Musica, 401: Erro, 404: Erro },
@@ -131,10 +131,11 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
     }, async (req, res) => {
       const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
       if (!ctx) return;
-      const { versao, ...dados } = req.body;
+      const { versao, outrasVersoes = [], ...dados } = req.body;
       const m = await comContexto(app.banco, ctx, async (tx) => {
         const [linha] = await tx.insert(musicas).values({ ...dados, igrejaId: ctx.igrejaId, camada: 'igreja' }).returning({ id: musicas.id });
         if (versao) await salvarVersao(tx, ctx.igrejaId, linha!.id, { ...versao, principal: true });
+        for (const v of outrasVersoes) await salvarVersao(tx, ctx.igrejaId, linha!.id, { ...v, principal: false });
         await auditar(tx, ctx, 'criar', 'musicas', linha!.id, req.body);
         return (await buscarMusica(tx, linha!.id))!;
       });
@@ -155,9 +156,10 @@ export const rotasMusicas: FastifyPluginAsyncZod<{ buscarLink?: Buscar; buscarMu
       if (!ctx) return;
       const ids = await comContexto(app.banco, ctx, async (tx) => {
         const criadas: string[] = [];
-        for (const { versao, ...dados } of req.body.itens) {
+        for (const { versao, outrasVersoes = [], ...dados } of req.body.itens) {
           const [linha] = await tx.insert(musicas).values({ ...dados, igrejaId: ctx.igrejaId, camada: 'igreja' }).returning({ id: musicas.id });
           if (versao) await salvarVersao(tx, ctx.igrejaId, linha!.id, { ...versao, principal: true });
+          for (const v of outrasVersoes) await salvarVersao(tx, ctx.igrejaId, linha!.id, { ...v, principal: false });
           criadas.push(linha!.id);
         }
         // Uma linha só no histórico: 300 iguais esconderiam o resto.

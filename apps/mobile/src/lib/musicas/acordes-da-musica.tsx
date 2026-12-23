@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
 import { Texto } from '../componentes';
 import { cores, espaco, fontes } from '../tema';
+import { useCanhoto } from '../ensino/canhoto';
 import { formaNoViolao, lerAcorde, type Forma } from './acorde';
 import { pecasDoAcorde } from './desenho-acorde';
 
@@ -27,7 +28,7 @@ export function AcordesDaMusica({ acordes, aoAbrir }: { acordes: string[]; aoAbr
 }
 
 function Desenho({ forma }: { forma: Forma }) {
-  const p = pecasDoAcorde(forma);
+  const p = pecasDoAcorde(forma, useCanhoto());
   return (
     <Svg width={p.largura} height={p.altura} viewBox={`0 0 ${p.largura} ${p.altura}`}>
       {p.linhas.map((d) => <Path key={d} d={d} stroke={cores.textoSuave} strokeWidth={1} />)}

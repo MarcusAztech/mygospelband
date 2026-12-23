@@ -7,9 +7,10 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { nivelamentos, praticas } from '../db/esquema/index.js';
 import { buscarEu } from './consultas.js';
 import { praticaDoEnvio, quandoFoi } from './envio.js';
+import { pontosDaPratica } from './pontos-da-pratica.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
-const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, dedilhado: 2, inversoes: 2, ligar: 2, decorar: 3, numeros: 2, aquecer: 2 };
+const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, dedilhado: 2, inversoes: 2, ligar: 2, decorar: 3, numeros: 2, aquecer: 2, palavras: 2 };
 
 /** Como cada nível aparece em praticas.aula_id. No ouvido, o normal é o nome que já existia antes dos níveis. */
 const COM_NIVEL = {
@@ -27,6 +28,7 @@ const COM_NIVEL = {
   tom: { 1: 'tom-1', 2: 'tom-2', 3: 'tom-3' },
   decorar: { 1: 'decorar-1', 2: 'decorar-2', 3: 'decorar-3' },
   numeros: { 1: 'numeros-1', 2: 'numeros-2', 3: 'numeros-3' },
+  palavras: { 1: 'palavras-1', 2: 'palavras-2', 3: 'palavras-3' },
 } satisfies Partial<Record<PraticaLivre, Record<NivelOuvido, string>>>;
 const temNivel = (t: PraticaLivre): t is keyof typeof COM_NIVEL => t in COM_NIVEL;
 /** Tudo que está em praticas.aula_id sem ser aula. */
@@ -65,7 +67,7 @@ export async function ultimasDaPratica(banco: Banco, usuarioId: string, tipo: ke
 }
 
 /** Os treinos fora das aulas na ordem da Escola, e qual vale fazer agora. */
-const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'dedilhado', 'inversoes', 'ligar', 'decorar', 'graus', 'vozes', 'numeros', 'aquecer'];
+const ORDEM: PraticaLivre[] = ['ouvido', 'intervalos', 'tonica', 'cifra', 'frases', 'ritmo', 'eco', 'pulso', 'puxar', 'compasso', 'leitura', 'tom', 'escalas', 'batidas', 'trocas', 'dedilhado', 'inversoes', 'ligar', 'decorar', 'graus', 'vozes', 'numeros', 'aquecer', 'palavras'];
 
 const COM_HARMONIA: InstrumentoEnsino[] = ['teclado', 'voz', 'violao', 'guitarra', 'baixo'];
 /** Para quem serve cada uma. Sem linha aqui, serve para todos. */
@@ -79,7 +81,7 @@ const SERVE_PARA: Partial<Record<PraticaLivre, InstrumentoEnsino[]>> = {
 export const serveParaInstrumento = (tipo: PraticaLivre, i: InstrumentoEnsino) => SERVE_PARA[tipo]?.includes(i) ?? true;
 
 /** O que a pessoa disse tocar nas igrejas ou escolheu no nivelamento. */
-async function instrumentosDaPessoa(banco: Banco, usuarioId: string): Promise<InstrumentoEnsino[]> {
+export async function instrumentosDaPessoa(banco: Banco, usuarioId: string): Promise<InstrumentoEnsino[]> {
   const [{ igrejas }, nivelados] = await Promise.all([
     buscarEu(banco, usuarioId),
     comContexto(banco, { usuarioId }, (tx) => tx.selectDistinct({ instrumento: nivelamentos.instrumento }).from(nivelamentos).where(eq(nivelamentos.usuarioId, usuarioId))),
@@ -117,7 +119,7 @@ export async function evolucaoDosTreinos(banco: Banco, usuarioId: string): Promi
 
 export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
   const hoje = diaLocal(new Date());
-  const [meus, feitas] = await Promise.all([instrumentosDaPessoa(banco, usuarioId), ultimasDeCada(banco, usuarioId, 2)]);
+  const [meus, feitas, pontos] = await Promise.all([instrumentosDaPessoa(banco, usuarioId), ultimasDeCada(banco, usuarioId, 2), pontosDaPratica(banco, usuarioId, hoje)]);
   const itens = ORDEM.map((t): TreinosRapidos['itens'][number] => {
     const dele = feitas.filter((f) => f.tipo === t);
     const nomes = temNivel(t) ? COM_NIVEL[t] : null;
@@ -127,6 +129,6 @@ export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<T
       ultima: dele[0] ? { nota: dele[0].nota, dia: dele[0].dia } : null,
     };
   });
-  const agora = sugerirRapido(itens, hoje);
+  const agora = sugerirRapido(itens, hoje, pontos.itens);
   return { hoje, itens, sugestao: agora?.tipo ?? null, motivoDaSugestao: agora?.motivo ?? null };
 }

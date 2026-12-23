@@ -12,6 +12,7 @@ import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarNota, tocarSons } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
+import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { SeletorTom } from '@/lib/seletor-tom';
@@ -103,6 +104,7 @@ function Desenho({ escala }: { escala: EscalaDoTom }) {
         ? <Braco afinacao={afinacao} casas={lugar.casas} alvo={lugar.posicoes} acertadas={[]} errada={null} aoTocar={tocar} nome={nome} tonica={tonica} />
         : <Tecladinho notas={lugar.notas} alvo={lugar.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} tonica={tonica} />}
       <Texto suave>{`${afinacao ? 'A corda mais fina fica em cima. ' : ''}O quadrado é ${notas[0]!.nome}, a nota que dá nome à escala. Toque no desenho para ouvir.`}</Texto>
+      {afinacao && <VirarBraco />}
       {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
       <Botao titulo="Praticar" onPress={() => { parar.current?.(); setPraticando(true); }} />
       <Botao secundario titulo="Ouvir subindo e descendo" onPress={ouvir} />

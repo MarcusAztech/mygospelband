@@ -1,7 +1,7 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite, MeuMinimo, MeuMes, mesDe,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  AoApagarMinisterio, corpoDeBoasVindas, DuplicarMinisterio, Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
+  AoApagarMinisterio, corpoDeBoasVindas, MoverDeMinisterio, MovidoDeMinisterio, DuplicarMinisterio, Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -379,6 +379,52 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério ou pessoa não encontrado.' });
     return r;
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/membros/:membroId/mover', {
+    schema: {
+      summary: 'Passa uma pessoa deste ministério para outro (liderança)',
+      description: 'Os instrumentos vão junto (somam aos que ela já tinha no outro). Lugares fixos daqui deixam de valer; '
+        + 'as escalas futuras daqui ficam, e a resposta diz quantas são. A pessoa recebe aviso no celular.',
+      tags: ['ministério'], operationId: 'moverDeMinisterio', security: seguranca,
+      params: ParamMinisterio.extend({ membroId: z.uuid() }), body: MoverDeMinisterio,
+      response: { 200: MovidoDeMinisterio, 401: Erro, 403: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    if (req.body.para === req.params.ministerioId) return res.code(422).send({ erro: 'mesmo_ministerio', mensagem: 'Escolha outro ministério.' });
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const mins = await tx.select({ id: ministerios.id, nome: ministerios.nome }).from(ministerios)
+        .where(inArray(ministerios.id, [req.params.ministerioId, req.body.para]));
+      const de = mins.find((x) => x.id === req.params.ministerioId);
+      const para = mins.find((x) => x.id === req.body.para);
+      const [atual] = await tx.select({ id: ministerioMembros.id, instrumentos: ministerioMembros.instrumentos }).from(ministerioMembros)
+        .where(and(eq(ministerioMembros.ministerioId, req.params.ministerioId), eq(ministerioMembros.membroId, req.params.membroId)));
+      if (!de || !para || !atual) return null;
+      const [la] = await tx.select({ id: ministerioMembros.id, instrumentos: ministerioMembros.instrumentos }).from(ministerioMembros)
+        .where(and(eq(ministerioMembros.ministerioId, para.id), eq(ministerioMembros.membroId, req.params.membroId)));
+      if (la) {
+        await tx.update(ministerioMembros).set({ instrumentos: [...new Set([...la.instrumentos, ...atual.instrumentos])] }).where(eq(ministerioMembros.id, la.id));
+      } else {
+        await tx.insert(ministerioMembros).values({ igrejaId: ctx.igrejaId, ministerioId: para.id, membroId: req.params.membroId, instrumentos: atual.instrumentos });
+      }
+      await tx.delete(ministerioMembros).where(eq(ministerioMembros.id, atual.id));
+      const { rows } = await tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM escalas e JOIN cultos c ON c.id = e.culto_id
+        WHERE c.ministerio_id = ${de.id} AND e.membro_id = ${req.params.membroId} AND c.data >= now()`);
+      await auditar(tx, ctx, 'mover', 'ministerios', para.id, { membroId: req.params.membroId, de: de.nome, para: para.nome });
+      const [u] = await tx.select({ usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, req.params.membroId));
+      return { ministerio: (await listarMinisterios(tx, para.id))[0]!, escalasNaOrigem: rows[0]?.n ?? 0, avisar: u?.usuarioId && u.usuarioId !== ctx.usuarioId ? [u.usuarioId] : [], de: de.nome };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério ou pessoa não encontrado neste ministério.' });
+    if (r.avisar.length && opcoes.push) {
+      void opcoes.push.avisar(r.avisar, {
+        titulo: `Você agora faz parte do ${r.ministerio.nome}`,
+        corpo: corpoDeBoasVindas(r.ministerio.boasVindas, `A liderança passou você do ${r.de} para o ${r.ministerio.nome}. Toque para ver quem toca e os próximos encontros.`),
+        url: `/ministerio/${r.ministerio.id}?igrejaId=${req.params.igrejaId}`, etiqueta: `entrou-${r.ministerio.id}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de quem mudou de ministério não saiu'));
+    }
+    return { ministerio: r.ministerio, escalasNaOrigem: r.escalasNaOrigem };
   });
 
   // ---------- Instrumentos da igreja ----------

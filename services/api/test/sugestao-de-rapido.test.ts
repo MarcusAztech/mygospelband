@@ -27,4 +27,18 @@ describe('o treino rápido de agora', () => {
   it('com tudo feito hoje, não sugere nada', () => {
     expect(sugerirRapido([item('ritmo', 40, HOJE)], HOJE)).toBeNull();
   });
+  it('sem treino fraco, o primeiro do dia ataca o que mais escapa nas aulas, e descansa três dias entre uma vez e outra', () => {
+    const escapa = [{ area: 'tempo' as const, treino: 'pulso' as const }, { area: 'acordes' as const, treino: 'trocas' as const }];
+    const motivo = (o: string) => `${o} é o que mais escapa nas suas aulas e músicas.`;
+    expect(sugerirRapido([item('ouvido'), item('pulso', 95, '2026-12-20'), item('trocas')], HOJE, escapa)).toEqual({ tipo: 'pulso', motivo: motivo('Tocar no tempo') });
+    // Treinou o tempo anteontem: hoje é a vez da segunda área.
+    expect(sugerirRapido([item('ouvido'), item('pulso', 95, '2026-12-21'), item('trocas')], HOJE, escapa)).toEqual({ tipo: 'trocas', motivo: 'Acertar os acordes também escapa nas suas aulas e músicas.' });
+    expect(sugerirRapido([item('ouvido'), item('pulso', 95, '2026-12-21'), item('trocas', 90, '2026-12-22')], HOJE, escapa)?.tipo).toBe('ouvido');
+  });
+  it('treino fraco vem antes, e depois do primeiro do dia a regra volta a ser a novidade', () => {
+    const escapa = [{ area: 'tempo' as const, treino: 'pulso' as const }];
+    expect(sugerirRapido([item('ritmo', 40), item('pulso')], HOJE, escapa)?.tipo).toBe('ritmo');
+    expect(sugerirRapido([item('eco', 80, HOJE), item('ouvido'), item('pulso', 90, '2026-12-01')], HOJE, escapa)?.tipo).toBe('ouvido');
+    expect(sugerirRapido([item('ouvido'), item('pulso', undefined, undefined, false)], HOJE, escapa)?.tipo).toBe('ouvido');
+  });
 });

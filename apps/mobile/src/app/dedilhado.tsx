@@ -13,6 +13,7 @@ import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { FormaDoAcorde } from '@/lib/ensino/forma-do-acorde';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { tocarSons } from '@/lib/ensino/som';
+import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -88,6 +89,7 @@ function Escolher({ treino: { desenhos, sequencias } }: { treino: TreinoDeDedilh
       <Cartao titulo="Os acordes no braço">
         {sequencia.acordes.filter((a, i, todos) => todos.findIndex((b) => b.nome === a.nome) === i).map((a) => <FormaDoAcorde key={a.nome} acorde={a} />)}
         <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
+        <VirarBraco />
       </Cartao>
     </>
   );

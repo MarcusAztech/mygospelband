@@ -1,4 +1,4 @@
-import { frasesAoApagar, frasesAoRemover, mesDe, montarRelatorioEncontros, pendenciasDaEscala } from '@mgb/contratos';
+import { fraseDaPausa, frasesAoApagar, frasesAoRemover, mesDe, montarRelatorioEncontros, type PausaPessoa, pendenciasDaEscala } from '@mgb/contratos';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { cultos, igrejaInstrumentos, membros, usuarios } from '../db/esquema/index.js';
 import { indisponiveisEm } from '../servicos/indisponivel.js';
@@ -41,6 +41,7 @@ import { rodadaDeTom } from '../servicos/mudar-tom.js';
 import { rodadaDeCifra } from '../servicos/tirar-cifra.js';
 import { rodadaDeDecorar } from '../servicos/decorar.js';
 import { rodadaDeNumeros } from '../servicos/numeros.js';
+import { rodadaDePalavras } from '../servicos/palavras.js';
 import { rodadaDeTonica } from '../servicos/tonica.js';
 import { rodadaDeLeitura } from '../servicos/leitura.js';
 import { rodadaDeEco, rodadaDeRitmo } from '../servicos/ritmo.js';
@@ -69,7 +70,7 @@ import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
 import { listarRecados } from '../servicos/recados.js';
-import { cuidadoDoMinisterio } from '../servicos/cuidado-equipe.js';
+import { cuidadoDoMinisterio, pausasDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
 import { coberturaDoMinisterioNoBanco } from '../servicos/cobertura.js';
 import { listarMarcos } from '../servicos/marcos.js';
@@ -350,6 +351,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     description: 'Monta quatro frases curtas escritas em números (1 é a casa do tom), no nível da conta, na altura da voz dela e nos tons das músicas dos cultos. A rodada se faz no app, com o microfone. Só leitura.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => resposta(await rodadaDeNumeros(banco, usuarioId)));
+
+  servidor.registerTool('palavras_rodada_ver', {
+    title: 'Ver uma rodada de palavras de músico',
+    description: 'Monta seis explicações do dicionário, sem a palavra, para dizer qual é, no nível da conta e a partir das aulas que ela já fez. A rodada se faz no app. Só leitura.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta(await rodadaDePalavras(banco, usuarioId)));
 
   servidor.registerTool('tonica_rodada_ver', {
     title: 'Ver uma rodada de achar o tom',
@@ -1099,6 +1106,25 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => cuidadoDoMinisterio(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('ministerio_pausas_ver', {
+    title: 'Ver quem do ministério está de pausa',
+    description: 'Para a liderança: quem do ministério marcou que não pode por 7 dias ou mais e está nessa pausa agora (com a data de volta), e quem começa uma pausa nos próximos 30 dias, com uma frase pronta. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    if (!PAPEIS_GESTAO.includes(papel)) return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê isso.' }] };
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => pausasDoMinisterio(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado.' }] };
+    const agora = new Date();
+    const comFrase = (l: PausaPessoa[]) => l.map((p) => ({ ...p, frase: fraseDaPausa(p, agora) }));
+    return resposta({ agora: comFrase(r.agora), vem: comFrase(r.vem) });
   });
 
   servidor.registerTool('ministerio_indicadores_ver', {

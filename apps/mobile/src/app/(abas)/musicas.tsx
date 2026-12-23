@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
+import { versoesRapidas } from '@/lib/musicas/meio-tempo';
 import { baixar } from '@/lib/baixar';
 import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Botao, Campo } from '@/lib/campos';
@@ -77,6 +78,7 @@ export default function Musicas() {
   const visiveis = fechado ? nossas : lista;
   // Só os temas que existem no catálogo viram filtro.
   const completar = mais ? paraCompletar(todas).length : 0;
+  const rapidas = mais ? versoesRapidas(todas).length : 0;
   const andamentos = useMemo(() => opcoesDeAndamento(todas), [todas]);
   const temas = TEMAS.filter((t) => todas.some((m) => m.temas.includes(t)));
 
@@ -97,9 +99,11 @@ export default function Musicas() {
       )}
       {igrejaId && mais && (
         <Cartao>
+          {temArquivos && <Acao titulo="Trazer a planilha da igreja (Excel)" aoTocar={() => router.push({ pathname: '/musicas-planilha', params: { igrejaId } })} />}
           <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
           {completar > 0 && <Acao titulo={`Completar o que falta, uma por vez (${completar})`} aoTocar={() => router.push({ pathname: '/musicas-completar', params: { igrejaId } })} />}
           {todas.some((m) => m.camada === 'igreja') && <Acao titulo="Marcar o momento do culto de várias" aoTocar={() => router.push({ pathname: '/musicas-momentos', params: { igrejaId } })} />}
+          {rapidas > 0 && <Acao titulo={`Conferir o BPM das animadas (${rapidas})`} aoTocar={() => router.push({ pathname: '/musicas-andamento', params: { igrejaId } })} />}
           {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
           <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
           {lider && todas.some(nossa) && <Acao titulo="Guardar as que a igreja não toca mais" aoTocar={() => router.push({ pathname: '/musicas-arrumar', params: { igrejaId } })} />}
@@ -126,6 +130,7 @@ export default function Musicas() {
         <Cartao titulo="Comece pelo que a igreja já toca">
           <Texto suave>Tem uma lista na planilha, no bloco de notas ou no grupo? Cole aqui e cadastre todas de uma vez.</Texto>
           <Botao titulo="Colar a lista" onPress={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
+          {temArquivos && <Botao secundario titulo="Trazer a planilha" onPress={() => router.push({ pathname: '/musicas-planilha', params: { igrejaId } })} />}
         </Cartao>
       )}
       <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder={igrejaId ? 'Nome, autor ou pedaço da letra…' : 'Buscar música, autor ou artista…'} autoCorrect={false} />

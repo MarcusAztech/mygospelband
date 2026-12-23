@@ -89,20 +89,42 @@ const ENTRE_CORDAS = 0.012;
 
 export type SomDaBatida = { em: number; volume: number } & ({ peca: PecaBateria } | { nota: number; dura: number });
 
-/** Os sons em segundos a partir do começo. */
-export function sonsDaBatida(b: Batida, instrumento: InstrumentoBatida, bpm: number): SomDaBatida[] {
-  const { tempos, golpes } = repetir(b, COMPASSOS_PARA_OUVIR);
-  const seg = (tempo: number) => (tempo * 60) / bpm;
+type Golpes = { tempo: number; peca?: PecaBateria; sentido?: 'baixo' | 'cima' }[];
+type Escrito = { bpm: number; tempos: number };
+const segundos = (bpm: number) => (tempo: number) => (tempo * 60) / bpm;
+
+/** Sem uma marca em cada tempo, quem ouve não sabe onde a batida cai. */
+const marcaDosTempos = ({ bpm, tempos }: Escrito) =>
+  Array.from({ length: tempos }, (_, t): SomDaBatida => ({ em: segundos(bpm)(t), volume: 0.5, peca: 'chimbal' }));
+
+function sonsDosGolpes(golpes: Golpes, instrumento: InstrumentoBatida, escrito: Escrito): SomDaBatida[] {
+  const seg = segundos(escrito.bpm);
   if (instrumento === 'bateria') return golpes.flatMap((g) => (g.peca ? [{ em: seg(g.tempo), volume: 1, peca: g.peca }] : []));
-  // Sem uma marca em cada tempo, quem ouve não sabe onde a batida cai.
-  const marca = Array.from({ length: tempos }, (_, t): SomDaBatida => ({ em: seg(t), volume: 0.5, peca: 'chimbal' }));
   const mao = golpes.flatMap((g, i): SomDaBatida[] => {
-    const dura = seg((golpes[i + 1]?.tempo ?? tempos) - g.tempo);
+    const dura = seg((golpes[i + 1]?.tempo ?? escrito.tempos) - g.tempo);
     if (instrumento === 'baixo') return [{ em: seg(g.tempo), dura, volume: 0.4, nota: SOL_DO_BAIXO }];
     const cordas = g.sentido === 'cima' ? ACORDE.slice(-FINAS).reverse() : ACORDE;
     return cordas.map((nota, k) => ({ em: seg(g.tempo) + k * ENTRE_CORDAS, dura: dura - k * ENTRE_CORDAS, volume: g.sentido === 'cima' ? 0.09 : 0.11, nota }));
   });
-  return [...marca, ...mao];
+  return [...marcaDosTempos(escrito), ...mao];
+}
+
+/** Os sons em segundos a partir do começo. */
+export function sonsDaBatida(b: Batida, instrumento: InstrumentoBatida, bpm: number): SomDaBatida[] {
+  const { tempos, golpes } = repetir(b, COMPASSOS_PARA_OUVIR);
+  return sonsDosGolpes(golpes, instrumento, { bpm, tempos });
+}
+
+/** Como um exercício de tempo deve soar, inteiro. */
+export function sonsDoExemplo(ex: Extract<Exercicio, { tipo: 'batida' | 'levada' | 'acompanhar' }>): SomDaBatida[] {
+  if (ex.tipo === 'levada') return sonsDosGolpes(ex.golpes, 'bateria', ex);
+  // O exercício não diz o instrumento. Mão que sobe só existe na batida de acorde; sem ela, uma nota por golpe serve ao baixo e às cordas.
+  if (ex.tipo === 'batida') return sonsDosGolpes(ex.golpes, ex.golpes.some((g) => g.sentido === 'cima') ? 'violao' : 'baixo', ex);
+  const seg = segundos(ex.bpm);
+  return [...marcaDosTempos(ex), ...ex.acordes.flatMap((a, i) => {
+    const dura = seg((ex.acordes[i + 1]?.tempo ?? ex.tempos) - a.tempo);
+    return a.notas.map((nota): SomDaBatida => ({ em: seg(a.tempo), dura, volume: 0.6 / a.notas.length, nota }));
+  })];
 }
 
 /** O que levar do treino de uma música para a biblioteca. Nulo quando não há batida para ela. */

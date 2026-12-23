@@ -3,7 +3,7 @@ const ESPERA_MS = 6000;
 
 const UUID = '[0-9a-f-]{36}';
 // Os treinos rápidos: os de rodada sorteada e os que vêm prontos, com ou sem a música pedida.
-const RODADAS = 'ouvido|intervalos|tonica|cifra|frases|ritmo|eco|puxar|compasso|leitura|tom|inversoes|ligar-acordes|decorar|numeros';
+const RODADAS = 'ouvido|intervalos|tonica|cifra|frases|ritmo|eco|puxar|compasso|leitura|tom|inversoes|ligar-acordes|decorar|numeros|palavras';
 const PRONTOS = 'pulso|escalas|batidas|trocas-de-acordes|dedilhado|graus|vozes|aquecimento';
 const GUARDAVEIS = new RegExp(`^/v1/(eu|eu/voz|dicionario|solos|solos/[a-z-]+|conquistas|praticas-livres|praticas-livres/evolucao|praticas/pontos|praticas/mes\\?mes=[0-9-]{7}|praticas/dia\\?dia=[0-9-]{10}|((${RODADAS})/rodada|${PRONTOS})(\\?.+)?|trilhas|progresso|revisao-rapida|caderno|treino-do-dia|aulas/[a-z0-9-]+|igrejas/${UUID}/(cultos|ministerios|anotacoes|musicas\\?limite=1000|repertorios\\?limite=100|musicas/${UUID}/versoes/${UUID}/letra|cultos/${UUID}/(letras|partituras|roteiro|musicas/${UUID}/treino\\?.+)))$`);
 export const guardavel = (caminho: string) => GUARDAVEIS.test(caminho);

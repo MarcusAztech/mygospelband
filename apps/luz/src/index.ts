@@ -1,12 +1,19 @@
+import type { Culto } from '@mgb/contratos';
 import { randomInt } from 'node:crypto';
 import { isIPv4 } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { createInterface } from 'node:readline/promises';
-import { erroNoRefletor, LETRAS, Universo, universos, type Refletor } from './artnet.js';
+import { CORES_LUZ } from '@mgb/contratos';
+import { erroNoRefletor, LETRAS, seBatem, tamanhoDe, Universo, universos, type Refletor } from './artnet.js';
+import { lerControlador } from './controlador.js';
+import { Banda } from './banda.js';
 import { gravarBaixado, gravarConfig, lerBaixado, lerConfig, PASTA, type Baixado } from './guarda.js';
+import { Holyrics, PERMISSOES } from './holyrics.js';
 import { Motor } from './motor.js';
 import { cultoDaVez, cultosPorPerto, Nuvem } from './nuvem.js';
+import { luzesDe, Palco } from './palco.js';
 import { criarServidor } from './servidor.js';
+import { simular } from './simulado.js';
 import { Fita } from './wled.js';
 
 const PORTA = Number(process.env.MGB_LUZ_PORTA ?? 4700);
@@ -17,12 +24,20 @@ const AJUDA = `Luz do culto, MyGospelBand
   refletor <IP do conversor> <canal inicial> <canais> [universo]
                   cadastra um refletor DMX ligado num conversor Art-Net
                   (exemplo: refletor 192.168.0.60 1 drgbw--)
-  tirar <IP>      tira a fita ou os refletores desse endereço
+                  (moving: refletor 192.168.0.60 20 pPtT[255]drgb--)
+  controlador <IP>
+                  cadastra de uma vez as luzes do controlador do MyGospelBand
+  tirar <IP>      tira a fita, os refletores ou o controlador desse endereço
+  holyrics <endereço> <token>
+                  liga ao Holyrics, para a letra seguir a faixa guia
+                  (exemplo: holyrics 127.0.0.1:8091 abcdef)
+  holyrics tirar  desliga do Holyrics
   lista           mostra o que está cadastrado
   iniciar         liga a luz e abre a página de quem opera
+  simular         abre um palco de mentira, para testar sem nenhuma luz
 
 Canais do refletor, uma letra para cada um, na ordem do manual:
-${Object.entries(LETRAS).map(([l, nome]) => `  ${l}  ${nome}`).join('\n')}
+${Object.entries(LETRAS).map(([l, nome]) => `  ${l.padEnd(5)}  ${nome}`).join('\n')}
 
 Os dados ficam em ${PASTA}`;
 
@@ -64,21 +79,20 @@ async function cadastrarFita(texto: string) {
 async function cadastrarRefletor([ip, canal, canais, universo = '0']: string[]) {
   if (!ip || !canal || !canais) throw new Error('Faltou informação. Exemplo: refletor 192.168.0.60 1 drgbw--');
   if (!isIPv4(ip)) throw new Error(`${ip} não é um endereço IP.`);
-  const novo: Refletor = { ip, universo: Number(universo), canal: Number(canal), canais: canais.toLowerCase() };
+  const novo: Refletor = { ip, universo: Number(universo), canal: Number(canal), canais };
   const erro = erroNoRefletor(novo);
   if (erro) throw new Error(erro);
   const config = await lerConfig();
   // Refletores no mesmo canal inicial são o mesmo cadastro: a luz deles é igual.
   const outros = config.refletores.filter((r) => r.ip !== ip || r.universo !== novo.universo || r.canal !== novo.canal);
-  const invadido = outros.find((r) => r.ip === ip && r.universo === novo.universo
-    && r.canal < novo.canal + novo.canais.length && novo.canal < r.canal + r.canais.length);
-  if (invadido) throw new Error(`Esses canais batem com o refletor do canal ${invadido.canal}, que usa ${invadido.canais.length} canais.`);
+  const invadido = outros.find((r) => seBatem(r, novo));
+  if (invadido) throw new Error(`Esses canais batem com ${invadido.nome ?? 'o refletor'}, no canal ${invadido.canal}, que usa ${tamanhoDe(invadido)} canais.`);
   await gravarConfig({ ...config, refletores: [...outros, novo] });
 
   console.log('Refletor cadastrado. Olhe para ele: deve acender vermelho, verde e azul, nessa ordem.');
   const teste = new Universo(novo.ip, novo.universo, [novo]);
   for (const cor of ['vermelho', 'verde', 'azul'] as const) {
-    teste.aplicar({ cores: [cor], intensidade: 60, movimento: 'parado', transicaoSegundos: 0 }, 300);
+    teste.aplicar({ cores: [CORES_LUZ[cor]], aneis: [0], intensidade: 60 }, 300);
     await new Promise((r) => setTimeout(r, 1500));
   }
   teste.brilhar(0, 0);
@@ -88,26 +102,50 @@ async function cadastrarRefletor([ip, canal, canais, universo = '0']: string[]) 
     : 'Não consegui mandar a luz pela rede. Confira o IP e o cabo.');
 }
 
+async function cadastrarControlador(endereco: string) {
+  const { nome, refletores } = await lerControlador(endereco);
+  const config = await lerConfig();
+  // Cadastrar de novo atualiza: vale a lista que o controlador contou agora.
+  const outros = config.refletores.filter((r) => r.controlador !== refletores[0]!.controlador);
+  if (outros.some((o) => refletores.some((r) => seBatem(o, r)))) throw new Error(`Já existe refletor cadastrado à mão nesses canais. Use antes: tirar ${refletores[0]!.ip}`);
+  await gravarConfig({ ...config, refletores: [...outros, ...refletores] });
+  console.log(`${nome} cadastrado, com ${refletores.length} ${refletores.length === 1 ? 'luz' : 'luzes'}: ${refletores.map((r) => r.nome).join(', ')}.`);
+}
+
+async function cadastrarHolyrics([onde, token]: string[]) {
+  const config = await lerConfig();
+  if (onde === 'tirar') { await gravarConfig({ ...config, holyrics: null }); console.log('Holyrics desligado.'); return; }
+  if (!onde || !token) throw new Error(`Faltou informação. Exemplo: holyrics 127.0.0.1:8091 abcdef\nCrie o token no Holyrics em Arquivo, Configurações, API Server, gerenciar permissões, com: ${PERMISSOES.join(', ')}.`);
+  const cadastro = { endereco: enderecoDaFita(onde), token };
+  // Só perguntas: nada aparece na tela da igreja durante o cadastro.
+  const h = new Holyrics(cadastro);
+  await h.pedir('GetCurrentPresentation');
+  await h.pedir('GetSongPlaylist');
+  await gravarConfig({ ...config, holyrics: cadastro });
+  console.log(`Holyrics ligado. O token também precisa permitir ${PERMISSOES.filter((p) => !p.startsWith('Get')).join(', ')}.`);
+}
+
 async function tirar(texto: string) {
   const config = await lerConfig();
   const fitas = config.fitas.filter((f) => f !== enderecoDaFita(texto));
-  const refletores = config.refletores.filter((r) => r.ip !== texto);
+  const refletores = config.refletores.filter((r) => r.ip !== texto && r.controlador !== texto);
   if (fitas.length === config.fitas.length && refletores.length === config.refletores.length) throw new Error(`${texto} não está cadastrado.`);
   await gravarConfig({ ...config, fitas, refletores });
   console.log(`${texto} tirado.`);
 }
 
 async function listar() {
-  const { fitas, refletores } = await lerConfig();
-  if (fitas.length + refletores.length === 0) console.log('Nada cadastrado ainda.');
+  const { fitas, refletores, holyrics } = await lerConfig();
+  if (holyrics) console.log(`Holyrics em ${holyrics.endereco}`);
+  if (fitas.length + refletores.length === 0 && !holyrics) console.log('Nada cadastrado ainda.');
   for (const f of fitas) console.log(`Fita ${f}`);
-  for (const r of refletores) console.log(`Refletor ${r.ip}, universo ${r.universo}, canal ${r.canal}, canais ${r.canais}`);
+  for (const r of refletores) console.log(`${r.nome ?? 'Refletor'} ${r.ip}, universo ${r.universo}, canal ${r.canal}, canais ${r.canais}`);
 }
 
 async function iniciar() {
   const config = await lerConfig();
   if (!config.token || !config.igrejaId) throw new Error('Entre na sua conta primeiro: use o comando entrar.');
-  if (config.fitas.length + config.refletores.length === 0) throw new Error('Cadastre uma luz primeiro: use o comando fita ou o comando refletor.');
+  if (config.fitas.length + config.refletores.length === 0 && !config.holyrics) throw new Error('Cadastre uma luz ou o Holyrics primeiro: use o comando fita, refletor ou holyrics.');
   const { token, igrejaId } = config;
   const senha = config.senha ?? String(randomInt(1_000_000)).padStart(6, '0');
   if (!config.senha) await gravarConfig({ ...config, senha });
@@ -115,13 +153,25 @@ async function iniciar() {
   const fitas = config.fitas.map((f) => new Fita(f));
   const mesas = universos(config.refletores);
   const motor = new Motor([...fitas, ...mesas]);
+  const palco = new Palco(luzesDe(fitas, mesas), motor);
+  await palco.abrir();
+  const nuvem = new Nuvem(config.servidor, token);
+  const banda = new Banda(nuvem, igrejaId);
+  const holyrics = config.holyrics && new Holyrics(config.holyrics);
   let baixado: Baixado | null = await lerBaixado();
   let aviso = '';
   let emUso: string | null = null;
 
+  const abrir = (culto: Culto) => {
+    emUso = culto.id;
+    motor.usar(culto);
+    banda.acompanhar(culto.id);
+    // Sem as letras, o Holyrics ainda segue pela descrição dos slides.
+    if (holyrics) void nuvem.letras(igrejaId, culto.id).catch(() => null).then((letras) => { if (emUso === culto.id) { holyrics.usar(culto, letras); return holyrics.conferir(); } });
+  };
   const atualizar = async () => {
     try {
-      baixado = { em: new Date().toISOString(), cultos: await new Nuvem(config.servidor, token).cultos(igrejaId) };
+      baixado = { em: new Date().toISOString(), cultos: await nuvem.cultos(igrejaId) };
       await gravarBaixado(baixado);
       aviso = '';
     } catch (e) {
@@ -131,31 +181,39 @@ async function iniciar() {
     // Quem opera pode ter escolhido outro culto: só troca sozinho quando o atual já passou ou foi apagado.
     const perto = cultosPorPerto(baixado?.cultos ?? []);
     const culto = perto.find((c) => c.id === emUso) ?? cultoDaVez(perto);
-    if (culto) { emUso = culto.id; motor.usar(culto); }
+    if (culto) abrir(culto);
     else if (!aviso) aviso = 'Nenhum culto marcado. Só a luz geral funciona.';
   };
   motor.comecar();
   await atualizar();
   if (aviso) console.log(aviso);
   setInterval(() => void atualizar(), 5 * 60_000);
+  // A conta é leve; é a precisão da troca de luz e de slide.
+  setInterval(() => {
+    const agora = banda.agora();
+    motor.seguir(banda.andamento, agora);
+    holyrics?.seguir(banda.andamento, agora);
+  }, 25);
   setInterval(() => fitas.forEach((f) => f.vigiar()), 3000);
 
   const servidor = criarServidor({
-    senha,
+    senha, palco,
     estado: () => ({
       ...motor.estado(), aviso,
       cultos: cultosPorPerto(baixado?.cultos ?? []).map((c) => ({ id: c.id, data: c.data, local: c.local })),
       luzes: [
         ...fitas.map((f) => `Fita ${f.endereco.replace('http://', '')} ${f.ligada ? 'ligada' : 'sem resposta'}`),
-        ...mesas.map((m) => `${m.refletores.length} ${m.refletores.length === 1 ? 'refletor' : 'refletores'} em ${m.ip} ${m.enviando ? 'recebendo' : 'sem rede'}`),
+        ...mesas.map((m) => `${m.refletores.length} ${m.refletores.length === 1 ? 'luz' : 'luzes'} em ${m.ip} ${m.enviando ? 'recebendo' : 'sem rede'}`),
+        ...(holyrics ? [holyrics.aviso ? `Holyrics: ${holyrics.aviso}` : 'Holyrics ligado'] : []),
       ],
     }),
     comandar: (c) => {
       if (c.acao === 'ir') motor.ir(c.musica, c.parte);
+      else if (c.acao === 'banda') motor.seguirBanda(c.ligar);
       else if (c.acao === 'automatico') motor.andarSozinha(c.ligar);
       else if (c.acao === 'culto') {
         const culto = baixado?.cultos.find((x) => x.id === c.id);
-        if (culto) { emUso = culto.id; motor.usar(culto); }
+        if (culto) abrir(culto);
       } else if (c.acao === 'proxima') motor.proxima();
       else if (c.acao === 'anterior') motor.anterior();
       else motor.luzGeral();
@@ -179,6 +237,9 @@ try {
   if (comando === 'entrar') await entrar();
   else if (comando === 'fita' && valor) await cadastrarFita(valor);
   else if (comando === 'refletor') await cadastrarRefletor(valores);
+  else if (comando === 'controlador' && valor) await cadastrarControlador(valor);
+  else if (comando === 'simular') await simular(valor === 'fita');
+  else if (comando === 'holyrics') await cadastrarHolyrics(valores);
   else if (comando === 'tirar' && valor) await tirar(valor);
   else if (comando === 'lista') await listar();
   else if (comando === 'iniciar') await iniciar();
