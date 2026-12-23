@@ -195,6 +195,15 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     await new Promise((ok) => setTimeout(ok, 50));
     expect(push.enviados.length).toBe(antes);
     expect((await pedir(bia, 'GET', url)).json().itens.map((m: { texto: string }) => m.texto)).toEqual(['Alguém tem cabo P10 sobrando?']);
+    // A liderança mexer na lista do ministério não religa o aviso nem muda o "desde" de quem continua.
+    const desde = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios`)).json().itens.find((m: { id: string }) => m.id === quieto)
+      .membros.map((p: { desde: string }) => p.desde);
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${quieto}/membros`, {
+      membros: [{ membroId: await membro(ana), instrumentos: ['violao', 'voz'] }, { membroId: await membro(bia), instrumentos: ['voz'] }] })).statusCode).toBe(200);
+    expect((await pedir(bia, 'GET', url)).json().avisoNoCelular).toBe(false);
+    const depois = (await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios`)).json().itens.find((m: { id: string }) => m.id === quieto);
+    expect(depois.membros.map((p: { desde: string }) => p.desde)).toEqual(desde);
+    expect(depois.membros.find((p: { instrumentos: string[] }) => p.instrumentos.length === 2)).toBeTruthy();
     expect((await pedir(bia, 'PUT', `${url}/aviso`, { ligado: true })).json()).toEqual({ ligado: true });
   });
 });

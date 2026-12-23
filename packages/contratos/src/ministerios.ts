@@ -73,6 +73,18 @@ export function detalheDoEncontro(e: { nome: string; tipo?: 'culto' | 'ensaio'; 
   return [e.nome, tipo, e.chegadaMin ? `chegar ${e.chegadaMin} min antes` : null].filter(Boolean).join(' · ');
 }
 
+/** "No ministério há 3 meses", "há 1 ano e 2 meses"; menos de um mês: "chegou neste mês". */
+export function tempoNoMinisterio(desde: string | Date, agora = new Date()): string {
+  const d = new Date(desde);
+  const meses = (agora.getUTCFullYear() - d.getUTCFullYear()) * 12 + agora.getUTCMonth() - d.getUTCMonth() - (agora.getUTCDate() < d.getUTCDate() ? 1 : 0);
+  if (meses < 1) return 'chegou neste mês';
+  const anos = Math.floor(meses / 12);
+  const resto = meses % 12;
+  const a = anos ? `${anos} ${anos === 1 ? 'ano' : 'anos'}` : '';
+  const m = resto ? `${resto} ${resto === 1 ? 'mês' : 'meses'}` : '';
+  return `há ${[a, m].filter(Boolean).join(' e ')}`;
+}
+
 /** O encontro semanal que cai nesta data (dia e hora de Brasília), se houver. */
 export function encontroDaData<T extends { dia: number; hora: string }>(encontros: T[], data: Date | string): T | undefined {
   const local = new Date(new Date(data).getTime() - 3 * 3600_000); // Brasília lido como UTC
@@ -86,6 +98,8 @@ export const MembroDoMinisterio = z.object({
   nome: z.string(),
   avatar: z.string().nullable(),
   instrumentos: z.array(Instrumento),
+  /** Desde quando a pessoa está no ministério. */
+  desde: z.iso.datetime().optional(),
 });
 export type MembroDoMinisterio = z.infer<typeof MembroDoMinisterio>;
 

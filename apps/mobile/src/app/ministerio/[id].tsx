@@ -1,4 +1,4 @@
-import { detalheDoEncontro, encontrosSemCulto, type Culto } from '@mgb/contratos';
+import { detalheDoEncontro, encontrosSemCulto, tempoNoMinisterio, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -72,7 +72,10 @@ export default function TelaMinisterio() {
             {m.membros.map((p) => (
               <View key={p.membroId} style={estilos.linha}>
                 <Avatar nome={p.nome} pixel={p.avatar} tamanho={36} />
-                <View style={{ flex: 1 }}><Texto forte>{p.nome}</Texto></View>
+                <View style={{ flex: 1 }}>
+                  <Texto forte>{p.nome}</Texto>
+                  {p.desde && <Texto suave>{`No ministério ${tempoNoMinisterio(p.desde)}`.replace('No ministério chegou', 'Chegou')}</Texto>}
+                </View>
                 <View style={estilos.icones}>
                   {p.instrumentos.map((i) => (
                     <View key={i} accessibilityLabel={FUNCAO_DO_INSTRUMENTO[i]} style={estilos.icone}>

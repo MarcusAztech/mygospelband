@@ -102,3 +102,15 @@ describe('encontroDaData', () => {
     expect(encontroDaData(encontros, '2026-12-27T19:00:00Z')).toBeUndefined();
   });
 });
+
+describe('tempoNoMinisterio', () => {
+  it('conta meses e anos inteiros', async () => {
+    const { tempoNoMinisterio } = await import('@mgb/contratos');
+    const agora = new Date('2026-12-22T12:00:00Z');
+    expect(tempoNoMinisterio('2026-12-01T00:00:00Z', agora)).toBe('chegou neste mês');
+    expect(tempoNoMinisterio('2026-11-25T00:00:00Z', agora)).toBe('chegou neste mês');
+    expect(tempoNoMinisterio('2026-09-10T00:00:00Z', agora)).toBe('há 3 meses');
+    expect(tempoNoMinisterio('2025-12-22T00:00:00Z', agora)).toBe('há 1 ano');
+    expect(tempoNoMinisterio('2024-10-01T00:00:00Z', agora)).toBe('há 2 anos e 2 meses');
+  });
+});
