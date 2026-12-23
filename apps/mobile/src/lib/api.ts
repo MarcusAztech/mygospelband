@@ -1,4 +1,4 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, AoApagarMinisterio, AoRemoverMembro } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro } from '@mgb/contratos';
 import { MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -350,6 +350,8 @@ export const api = {
   lixeira: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/lixeira`, ListaLixeira, { token }),
   restaurarDaLixeira: (token: string, igrejaId: string, cultoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/lixeira/${cultoId}/restaurar`, Restaurado, { metodo: 'POST', token }),
+  restaurarMinisterioDaLixeira: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/lixeira/ministerios/${ministerioId}/restaurar`, RestauradoMinisterio, { metodo: 'POST', token }),
   historico: (token: string, igrejaId: string, antes?: string | null) =>
     pedir(`/v1/igrejas/${igrejaId}/historico?limite=40${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`, ListaHistorico, { token }),
   cultosDoPeriodo: (token: string, igrejaId: string, de: string, ate: string) =>

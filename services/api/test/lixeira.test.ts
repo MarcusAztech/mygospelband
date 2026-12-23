@@ -81,4 +81,30 @@ describe.skipIf(!temBanco)('lixeira de encontros', () => {
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/lixeira/${culto}/restaurar`)).json())
       .toEqual({ cultoId: culto, escalas: 1, semVolta: 1, repertorio: false, avisados: 1 });
   });
+
+  it('ministério apagado volta com pessoas, lugares fixos, conversa e encontros', async () => {
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Banda da tarde' })).json().id as string;
+    expect((await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [{ membroId: membro, instrumentos: ['baixo'] }] })).statusCode).toBe(200);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${min}/escalas-fixas`, { membroId: membro, instrumento: 'baixo', recorrencia: 'FREQ=WEEKLY;BYDAY=SU' })).statusCode).toBeLessThan(300);
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/ministerios/${min}/conversa`, { texto: 'Bora ensaiar sábado' })).statusCode).toBeLessThan(300);
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 6 * 86400_000).toISOString(), ministerioId: min })).json().id as string;
+
+    expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/ministerios/${min}`)).statusCode).toBe(204);
+    const lixo = (await pedir(lider, 'GET', `/igrejas/${igreja}/lixeira`)).json();
+    expect(lixo.ministerios).toEqual([expect.objectContaining({ id: min, nome: 'Banda da tarde', pessoas: 1, mensagens: 1 })]);
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/lixeira/ministerios/${min}/restaurar`)).statusCode).toBe(403);
+
+    const r = await pedir(lider, 'POST', `/igrejas/${igreja}/lixeira/ministerios/${min}/restaurar`);
+    expect(r.json()).toEqual({ ministerioId: min, pessoas: 1, semVolta: 0, mensagens: 1, encontros: 1 });
+    const conversa = (await pedir(musico, 'GET', `/igrejas/${igreja}/ministerios/${min}/conversa`)).json();
+    expect(conversa.itens.map((m: { texto: string }) => m.texto)).toEqual(['Bora ensaiar sábado']);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/ministerios/${min}/escalas-fixas`)).json().itens).toHaveLength(1);
+    const lista = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
+    expect(lista.find((c: { id: string }) => c.id === culto).ministerioId).toBe(min);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/lixeira`)).json().ministerios).toEqual([]);
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/lixeira/ministerios/${min}/restaurar`)).statusCode).toBe(404);
+    const historico = (await pedir(lider, 'GET', `/igrejas/${igreja}/historico`)).json().itens.map((i: { frase: string }) => i.frase);
+    expect(historico).toContain('trouxe de volta da lixeira o ministério Banda da tarde');
+    expect(historico).toContain('apagou o ministério Banda da tarde');
+  });
 });

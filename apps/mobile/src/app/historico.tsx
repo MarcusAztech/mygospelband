@@ -1,4 +1,4 @@
-import { DIAS_LIXEIRA, type ItemHistorico, type ItemLixeira, type Restaurado } from '@mgb/contratos';
+import { DIAS_LIXEIRA, type ItemHistorico, type ItemLixeira, type Restaurado, type RestauradoMinisterio } from '@mgb/contratos';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -35,6 +35,14 @@ function fraseRestaurado(r: Restaurado): string {
   return `Voltou! ${partes.join(', ')}.`;
 }
 
+function fraseMinisterioRestaurado(r: RestauradoMinisterio): string {
+  const partes = [r.pessoas === 1 ? '1 pessoa voltou' : `${r.pessoas} pessoas voltaram`];
+  if (r.semVolta) partes.push(r.semVolta === 1 ? '1 não está mais na igreja' : `${r.semVolta} não estão mais na igreja`);
+  if (r.mensagens) partes.push(r.mensagens === 1 ? '1 mensagem da conversa' : `${r.mensagens} mensagens da conversa`);
+  if (r.encontros) partes.push(r.encontros === 1 ? '1 encontro voltou para ele' : `${r.encontros} encontros voltaram para ele`);
+  return `Ministério de volta! ${partes.join(', ')}.`;
+}
+
 /** Encontros apagados nos últimos 30 dias, com o botão de trazer de volta. */
 function Lixeira({ token, igrejaId }: { token: string; igrejaId: string }) {
   const cliente = useQueryClient();
@@ -50,11 +58,22 @@ function Lixeira({ token, igrejaId }: { token: string; igrejaId: string }) {
     },
     onError: (e) => setAviso(e.message),
   });
+  const restaurarMinisterio = useMutation({
+    mutationFn: (id: string) => api.restaurarMinisterioDaLixeira(token, igrejaId, id),
+    onSuccess: (r) => {
+      setAviso(fraseMinisterioRestaurado(r));
+      void cliente.invalidateQueries({ queryKey: ['lixeira', igrejaId] });
+      void cliente.invalidateQueries({ queryKey: ['ministerios'] });
+      void cliente.invalidateQueries({ queryKey: ['historico', igrejaId] });
+    },
+    onError: (e) => setAviso(e.message),
+  });
   const itens = lixeira.data?.itens ?? [];
-  if (!itens.length && !aviso) return null;
+  const ministerios = lixeira.data?.ministerios ?? [];
+  if (!itens.length && !ministerios.length && !aviso) return null;
   return (
     <Cartao titulo={`Lixeira (${DIAS_LIXEIRA} dias)`}>
-      <Texto suave>Encontros apagados ficam aqui e voltam com escala, tarefas, roteiro e repertório.</Texto>
+      <Texto suave>Encontros e ministérios apagados ficam aqui. Encontro volta com escala, tarefas, roteiro e repertório; ministério volta com as pessoas, lugares fixos e a conversa.</Texto>
       {aviso && <Texto>{aviso}</Texto>}
       {itens.map((i) => (
         <View key={i.id} style={estilos.linha}>
@@ -68,6 +87,17 @@ function Lixeira({ token, igrejaId }: { token: string; igrejaId: string }) {
             </Text>
           </View>
           <Botao secundario titulo="Trazer de volta" onPress={() => restaurar.mutate(i.id)} carregando={restaurar.isPending && restaurar.variables === i.id} />
+        </View>
+      ))}
+      {ministerios.map((m) => (
+        <View key={m.id} style={estilos.linha}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={estilos.frase}><Text style={estilos.quem}>{`Ministério ${m.nome}`}</Text></Text>
+            <Text style={estilos.hora}>
+              {`${m.pessoas === 1 ? '1 pessoa' : `${m.pessoas} pessoas`} · ${m.mensagens === 1 ? '1 mensagem' : `${m.mensagens} mensagens`} · apagado ${dia(m.apagadoEm).toLowerCase()}${m.apagadoPor ? ` por ${m.apagadoPor}` : ''}`}
+            </Text>
+          </View>
+          <Botao secundario titulo="Trazer de volta" onPress={() => restaurarMinisterio.mutate(m.id)} carregando={restaurarMinisterio.isPending && restaurarMinisterio.variables === m.id} />
         </View>
       ))}
     </Cartao>
