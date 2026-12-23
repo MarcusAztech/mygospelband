@@ -1,6 +1,7 @@
 import type { CriarMusicaIgreja, Letra, Musica, SalvarLetra, SalvarVersao, VersaoMusica } from '@mgb/contratos';
 import { lerChordPro, lerFicha, separarMusicas, TAMANHO_MAXIMO_CIFRA, type CifraLida, type FichaDoArquivo } from './chordpro';
 import { simples, versaoPrincipal } from './dados';
+import { lerHolyrics } from './holyrics';
 import { tomDaCifra } from './tom-da-cifra';
 import { mapaDaCifra } from './mapa-da-cifra';
 
@@ -10,10 +11,14 @@ export type CifraDoArquivo = CifraLida & Omit<FichaDoArquivo, 'titulo'> & {
   titulo: string;
   /** O arquivo não dizia o tom: ele saiu dos acordes, e a tela avisa. */
   tomPelosAcordes: boolean;
+  /** Veio do programa de projeção: tem a letra, sem acordes. */
+  soLetra?: boolean;
 };
 
 /** Sem título dentro do arquivo, vale o nome dele. */
 export function cifrasDoArquivo(nome: string, texto: string): CifraDoArquivo[] {
+  const doHolyrics = lerHolyrics(texto);
+  if (doHolyrics) return doHolyrics;
   const partes = separarMusicas(texto);
   const doNome = nome.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim().slice(0, 150) || 'Sem nome';
   return partes.flatMap((parte, n) => {
@@ -43,13 +48,14 @@ export function destinos(cifras: CifraDoArquivo[], daIgreja: Musica[]): Destino[
     if (vistas.has(chave(c))) return { tipo: 'repetida' };
     vistas.add(chave(c));
     const iguais = daIgreja.filter((m) => simples(m.titulo) === simples(c.titulo));
-    const musica = iguais.find((m) => m.camada === 'igreja') ?? iguais[0];
+    // Cadastrada duas vezes: vale a que tem versão da igreja, e não a vazia.
+    const musica = iguais.find((m) => m.camada === 'igreja' && m.versoes.some((v) => v.daIgreja)) ?? iguais.find((m) => m.camada === 'igreja') ?? iguais[0];
     if (!musica) return { tipo: 'nova' };
     const minhas = musica.versoes.filter((v) => v.daIgreja);
     const principal = versaoPrincipal(musica);
-    const versao = c.interprete
-      ? minhas.find((v) => simples(v.interprete ?? '') === simples(c.interprete!))
-      : minhas.find((v) => v.id === principal?.id) ?? minhas[0];
+    const mesmoArtista = c.interprete ? minhas.find((v) => simples(v.interprete ?? '') === simples(c.interprete!)) : undefined;
+    // A letra é a mesma em qualquer gravação: só a cifra de outro artista pede uma versão nova.
+    const versao = mesmoArtista ?? (c.interprete && !c.soLetra ? undefined : minhas.find((v) => v.id === principal?.id) ?? minhas[0]);
     return versao ? { tipo: 'versao', musica, versao } : { tipo: 'outra versao', musica };
   });
 }
@@ -84,6 +90,6 @@ export async function guardarCifra(porta: PortaCifras, c: CifraDoArquivo, destin
     musica = await porta.criarVersao(destino.musica.id, versao);
     versaoId = musica.versoes.find((v) => !antes.has(v.id))!.id;
   }
-  await porta.salvarLetra(musica.id, versaoId, { conteudo: c.conteudo, tom: c.tom, origem: origem.origem, detalheOrigem: origem.detalhe, declaro: true });
+  await porta.salvarLetra(musica.id, versaoId, { conteudo: c.conteudo, tom: c.soLetra ? null : c.tom, origem: origem.origem, detalheOrigem: origem.detalhe, declaro: true });
   return { jaTinha: false, musica };
 }

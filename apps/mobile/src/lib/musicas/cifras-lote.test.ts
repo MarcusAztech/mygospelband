@@ -28,6 +28,17 @@ it('acha a versão certa e nunca põe a cifra na de outro artista', () => {
     .toEqual([['versao', 'v1'], ['versao', 'v2'], ['outra versao', 'm1'], ['outra versao', 'm2'], ['nova', null], ['repetida', null], ['grande', null]]);
 });
 
+it('com a música cadastrada duas vezes, escolhe a que tem versão', () => {
+  const lista = [musica('vazia', 'Um', []), musica('m1', 'Um', [versao('v1', null, true)])];
+  expect(destinos([cifra('Um')], lista)[0]).toMatchObject({ tipo: 'versao', musica: { id: 'm1' } });
+});
+
+it('a letra do Holyrics entra na versão que a igreja já tem, mesmo com outro artista escrito', () => {
+  const lista = [musica('m1', 'Um', [versao('v1', null, true), versao('v2', 'Banda B')])];
+  const daProjecao = (artista: string) => ({ ...cifra('Um', artista), soLetra: true });
+  expect([destinos([daProjecao('Banda C')], lista), destinos([daProjecao('Banda B')], lista)].map(([d]) => d!.tipo === 'versao' && d!.versao.id)).toEqual(['v1', 'v2']);
+});
+
 function porta(letra: Letra | null = null) {
   return {
     criarMusica: vi.fn(async () => musica('nova', 'Nova', [versao('vn', null, true)])),

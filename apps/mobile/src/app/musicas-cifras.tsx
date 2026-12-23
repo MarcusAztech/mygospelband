@@ -7,7 +7,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { escolherVarios, temArquivos } from '@/lib/musicas/arquivo-partitura';
-import { Aviso } from '@/lib/musicas/campos-musica';
+import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { lerArquivoDeCifra } from '@/lib/musicas/chordpro';
 import { cifrasDoArquivo, destinos, guardarCifra, type CifraDoArquivo, type Destino, type PortaCifras } from '@/lib/musicas/cifras-lote';
 import { Declaracao } from '@/lib/musicas/comunidade';
@@ -16,6 +16,9 @@ import { cores, espaco } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const MAXIMO = 100;
+const NOVAS_POR_VEZ = 30;
+/** Uma biblioteca inteira do Holyrics passa do limite de uma cifra. */
+const TAMANHO_MAXIMO = 20_000_000;
 const SEM_ORIGEM: Origem = { origem: null, detalhe: '', declaro: false };
 
 const EXPLICA: Record<Destino['tipo'], (d: Destino) => string> = {
@@ -32,7 +35,9 @@ export default function MusicasPorCifra() {
   const cliente = useQueryClient();
   const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
   const [cifras, setCifras] = useState<CifraDoArquivo[]>([]);
-  const [fora, setFora] = useState<ReadonlySet<CifraDoArquivo>>(new Set());
+  /** As que a pessoa marcou ou desmarcou, ao contrário do que veio escolhido. */
+  const [trocadas, setTrocadas] = useState<ReadonlySet<CifraDoArquivo>>(new Set());
+  const [novasNaTela, setNovasNaTela] = useState(0);
   const [ilegiveis, setIlegiveis] = useState<string[]>([]);
   const [origem, setOrigem] = useState<Origem>(SEM_ORIGEM);
   const [feitas, setFeitas] = useState(0);
@@ -42,7 +47,14 @@ export default function MusicasPorCifra() {
   });
   const onde = useMemo(() => destinos(cifras, existentes.data?.itens ?? []), [cifras, existentes.data]);
   const podeEntrar = (n: number) => onde[n]!.tipo !== 'repetida' && onde[n]!.tipo !== 'grande';
-  const vao = cifras.filter((c, n) => podeEntrar(n) && !fora.has(c));
+  // O Holyrics traz a biblioteca toda, com o que a igreja nem canta mais: a que não está no app só entra se a pessoa marcar.
+  const novaDoHolyrics = (n: number) => !!cifras[n]!.soLetra && onde[n]!.tipo === 'nova';
+  const marcada = (n: number) => podeEntrar(n) && novaDoHolyrics(n) === trocadas.has(cifras[n]!);
+  const marcadas = cifras.filter((_, n) => marcada(n));
+  const vao = marcadas.slice(0, MAXIMO);
+  const indices = cifras.map((_, n) => n);
+  const novas = indices.filter(novaDoHolyrics);
+  const naTela = [...indices.filter((n) => !novaDoHolyrics(n)), ...novas.slice(0, novasNaTela)];
 
   const escolher = async () => {
     const arquivos = await escolherVarios();
@@ -51,14 +63,15 @@ export default function MusicasPorCifra() {
     const lidas: CifraDoArquivo[] = [];
     for (const a of arquivos) {
       try {
-        const novas = cifrasDoArquivo(a.name, await lerArquivoDeCifra(a));
-        if (novas.length === 0) naoLidos.push(a.name);
-        lidas.push(...novas);
+        const doArquivo = cifrasDoArquivo(a.name, await lerArquivoDeCifra(a, TAMANHO_MAXIMO));
+        if (doArquivo.length === 0) naoLidos.push(a.name);
+        for (const c of doArquivo) lidas.push(c);
       } catch { naoLidos.push(a.name); }
     }
     setIlegiveis(naoLidos);
     setCifras(lidas);
-    setFora(new Set());
+    setTrocadas(new Set());
+    setNovasNaTela(0);
     setOrigem((o) => ({ ...o, declaro: false }));
     setResultado(null);
   };
@@ -101,53 +114,57 @@ export default function MusicasPorCifra() {
     },
   });
 
-  const falta = vao.length > MAXIMO ? `Entram até ${MAXIMO} cifras por vez. Desmarque algumas.`
-    : !origemPronta(origem) ? 'Para guardar, diga por que a igreja pode usar estas cifras e marque a declaração.' : null;
+  const falta = !origemPronta(origem) ? 'Para guardar, diga por que a igreja pode usar estas letras e cifras e marque a declaração.' : null;
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Trazer cifras', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Trazer letras e cifras', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {carregando && <ActivityIndicator color={cores.primaria} />}
       {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para trazer cifras.</Texto></Cartao>}
       {!temArquivos && <Cartao><Texto>Para trazer arquivos, abra o MyGospelBand no navegador.</Texto></Cartao>}
       {igrejaId && token && temArquivos && (
         <>
           <Cartao titulo="Escolha os arquivos">
-            <Texto suave>Arquivos ChordPro (.cho, .chopro, .crd) ou de texto. Só a sua igreja vê as cifras, e quem já tem cifra não muda.</Texto>
+            <Texto suave>Arquivos ChordPro (.cho, .chopro, .crd), de texto, ou o arquivo JSON que o Holyrics exporta, que traz só as letras. Só a sua igreja vê, e a música que já tem letra ou cifra não muda.</Texto>
             <Botao secundario={cifras.length > 0} titulo={cifras.length > 0 ? 'Escolher outros arquivos' : 'Escolher arquivos'} onPress={() => void escolher()} desabilitado={salvar.isPending} />
             {ilegiveis.length > 0 && <Aviso>{`Não consegui ler: ${ilegiveis.join(', ')}`}</Aviso>}
           </Cartao>
           {existentes.isError && <Aviso>Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.</Aviso>}
           {resultado && (
-            <Cartao titulo={resultado.guardadas === 1 ? '1 cifra guardada' : `${resultado.guardadas} cifras guardadas`}>
-              {resultado.jaTinham.length > 0 && <Texto>{`Já tinham cifra e ficaram como estavam: ${resultado.jaTinham.join(', ')}.`}</Texto>}
+            <Cartao titulo={resultado.guardadas === 1 ? '1 música guardada' : `${resultado.guardadas} músicas guardadas`}>
+              {resultado.jaTinham.length > 0 && <Texto>{`Já tinham letra ou cifra e ficaram como estavam: ${resultado.jaTinham.join(', ')}.`}</Texto>}
               {resultado.erro && <Aviso>{`Parei em ${resultado.erro} As que faltam continuam abaixo.`}</Aviso>}
             </Cartao>
           )}
           {cifras.length > 0 && existentes.data && (
             <Cartao titulo={`Confira: ${vao.length} de ${cifras.length} vão entrar`}>
-              {cifras.map((c, n) => {
+              {marcadas.length > MAXIMO && <Texto suave>{`Entram ${MAXIMO} por vez. As outras continuam aqui para a próxima.`}</Texto>}
+              {naTela.map((n) => {
+                const c = cifras[n]!;
                 const texto = [c.titulo, c.interprete, c.tomPelosAcordes ? `${c.tom} (pelos acordes)` : c.tom, c.capotraste && `capotraste na casa ${c.capotraste}`].filter(Boolean).join(' · ');
                 return (
                   <View key={n} style={{ gap: espaco.p / 2 }}>
                     {podeEntrar(n)
-                      ? <Declaracao valor={!fora.has(c)} aoMudar={(v) => setFora((f) => { const novo = new Set(f); if (v) novo.delete(c); else novo.add(c); return novo; })}>{texto}</Declaracao>
+                      ? <Declaracao valor={marcada(n)} aoMudar={() => setTrocadas((f) => { const novo = new Set(f); if (!novo.delete(c)) novo.add(c); return novo; })}>{texto}</Declaracao>
                       : <Texto>{texto}</Texto>}
                     <Texto suave>{EXPLICA[onde[n]!.tipo](onde[n]!)}</Texto>
                   </View>
                 );
               })}
+              {novas.length > novasNaTela && (
+                <Acao titulo={novasNaTela > 0 ? `Mostrar mais (faltam ${novas.length - novasNaTela})` : `Ver as que a igreja não tem no app (${novas.length})`} aoTocar={() => setNovasNaTela((q) => q + NOVAS_POR_VEZ)} />
+              )}
             </Cartao>
           )}
           {existentes.data && vao.length > 0 && (
             <>
               <Cartao>
                 <Texto suave>Vale para todas as marcadas. Se o motivo muda de uma para outra, traga em partes.</Texto>
-                <CamposOrigem valor={origem} aoMudar={setOrigem} oque="estas cifras" />
+                <CamposOrigem valor={origem} aoMudar={setOrigem} oque="estas letras e cifras" />
               </Cartao>
               {falta && <Texto suave>{falta}</Texto>}
               {salvar.isPending && <Texto suave>{`Guardando ${feitas} de ${vao.length}. Deixe esta tela aberta.`}</Texto>}
-              <Botao titulo={`Guardar ${vao.length} ${vao.length === 1 ? 'cifra' : 'cifras'}`} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!!falta} />
+              <Botao titulo={`Guardar ${vao.length} ${vao.length === 1 ? 'música' : 'músicas'}`} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!!falta} />
             </>
           )}
         </>

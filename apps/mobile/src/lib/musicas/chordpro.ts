@@ -57,7 +57,7 @@ export function lerChordPro(texto: string): CifraLida {
 }
 
 /** "Am", "A minor" e "Bbmin" viram o jeito curto do app. */
-function lerTom(valor: string): string | null {
+export function lerTom(valor: string): string | null {
   const m = /^([A-Ga-g])(#|b|♯|♭)?\s*(m|min|minor)?$/.exec(valor.trim());
   const curto = m ? `${m[1]!.toUpperCase()}${(m[2] ?? '').replace('♯', '#').replace('♭', 'b')}${m[3] ? 'm' : ''}` : '';
   return Tom.safeParse(curto).success ? curto : null;
@@ -133,8 +133,8 @@ export function lerFicha(texto: string): FichaDoArquivo {
 export const separarMusicas = (texto: string): string[] => texto.split(/^\s*\{\s*(?:new_song|ns)\b[^}\n]*\}\s*$/im).filter((t) => t.trim());
 
 /** O formato tem várias extensões (.cho, .chopro, .crd, .txt): em vez de filtrar pelo nome, confere se é texto. */
-export async function lerArquivoDeCifra(arquivo: File): Promise<string> {
-  const bytes = arquivo.size > 1_000_000 ? null : await arquivo.arrayBuffer();
+export async function lerArquivoDeCifra(arquivo: File, maximo = 1_000_000): Promise<string> {
+  const bytes = arquivo.size > maximo ? null : await arquivo.arrayBuffer();
   if (!bytes || new Uint8Array(bytes).includes(0)) throw new Error('Não consegui ler. Escolha um arquivo ChordPro (.cho, .chopro, .crd) ou de texto (.txt).');
   return decodificar(bytes);
 }
