@@ -7,12 +7,30 @@ import type { SomDaBatida } from './batidas';
 export type CompassoDaBanda = '4/4' | '3/4' | '6/8';
 /** Pulsos de cada compasso. No 6/8 o pulso é a semínima pontuada. */
 export const TEMPOS: Record<CompassoDaBanda, number> = { '4/4': 4, '3/4': 3, '6/8': 2 };
-/** Em que pulso cai cada peça, e em quantas partes o chimbal divide o pulso. */
-const LEVADAS: Record<CompassoDaBanda, { bumbo: number[]; caixa: number[]; baixo: number[]; divide: 2 | 3 }> = {
-  '4/4': { bumbo: [0, 2], caixa: [1, 3], baixo: [0, 2], divide: 2 },
-  '3/4': { bumbo: [0], caixa: [1, 2], baixo: [0], divide: 2 },
-  '6/8': { bumbo: [0], caixa: [1], baixo: [0, 1], divide: 3 },
+/** O quanto a banda enche: da calma, sem caixa, à animada. */
+export type JeitoDaBanda = 'comum' | 'calma' | 'larga' | 'animada';
+/** Em que pulso cai cada peça, e em quantas partes o chimbal divide o pulso. O baixo toca sempre junto com o bumbo. */
+interface Levada { bumbo: number[]; caixa: number[]; baixo: number[]; divide: 1 | 2 | 3 }
+const LEVADAS: Record<CompassoDaBanda, Partial<Record<JeitoDaBanda, Levada>> & { comum: Levada }> = {
+  '4/4': {
+    comum: { bumbo: [0, 2], caixa: [1, 3], baixo: [0, 2], divide: 2 },
+    calma: { bumbo: [0], caixa: [], baixo: [0], divide: 1 },
+    larga: { bumbo: [0], caixa: [2], baixo: [0], divide: 2 },
+    animada: { bumbo: [0, 1, 2, 3], caixa: [1, 3], baixo: [0, 1, 2, 3], divide: 2 },
+  },
+  '3/4': {
+    comum: { bumbo: [0], caixa: [1, 2], baixo: [0], divide: 2 },
+    calma: { bumbo: [0], caixa: [], baixo: [0], divide: 1 },
+    animada: { bumbo: [0, 1.5], caixa: [2], baixo: [0, 1.5], divide: 2 },
+  },
+  '6/8': {
+    comum: { bumbo: [0], caixa: [1], baixo: [0, 1], divide: 3 },
+    calma: { bumbo: [0], caixa: [], baixo: [0], divide: 1 },
+    animada: { bumbo: [0, 5 / 3], caixa: [1], baixo: [0, 1, 5 / 3], divide: 3 },
+  },
 };
+export const JEITOS: JeitoDaBanda[] = ['calma', 'comum', 'larga', 'animada'];
+export const jeitosDe = (compasso: CompassoDaBanda) => JEITOS.filter((j) => LEVADAS[compasso][j]);
 
 export type ParteDaBanda = 'bateria' | 'baixo' | 'acordes';
 
@@ -32,18 +50,18 @@ export function levarAoTom(tom: string, { emDo, emLaMenor }: { emDo: string[][];
 
 export const caminhosDoTom = (tom: string) => levarAoTom(tom, { emDo: EM_DO, emLaMenor: EM_LA_MENOR });
 
-/** Um compasso: bateria simples, baixo no começo de cada metade e o acorde por baixo, sem cobrir quem toca. `fora` é a parte que a pessoa faz no lugar da banda. */
-export function sonsDoCompasso(acorde: string, bpm: number, compasso: CompassoDaBanda = '4/4', fora: ParteDaBanda | null = null): SomDaBatida[] {
+/** Um compasso: bateria, baixo e o acorde por baixo, sem cobrir quem toca. Jeito que o compasso não tem vira o comum. `fora` é a parte que a pessoa faz no lugar da banda. */
+export function sonsDoCompasso(acorde: string, bpm: number, compasso: CompassoDaBanda = '4/4', fora: ParteDaBanda | null = null, jeito: JeitoDaBanda = 'comum'): SomDaBatida[] {
   const tempo = 60 / bpm;
   const tempos = TEMPOS[compasso];
-  const levada = LEVADAS[compasso];
+  const levada = LEVADAS[compasso][jeito] ?? LEVADAS[compasso].comum;
   const lido = lerAcorde(acorde)!;
   const baixo = 28 + ((lido.baixo - 28) % 12 + 12) % 12;
-  const duraBaixo = (tempos / levada.baixo.length) * 0.9;
+  const duraBaixo = (i: number) => ((levada.baixo[i + 1] ?? tempos) - levada.baixo[i]!) * 0.9;
   const pecas = (peca: 'bumbo' | 'caixa' | 'chimbal', onde: number[], volume: number) => onde.map((t) => ({ peca, em: t * tempo, volume }));
   const partes: Record<ParteDaBanda, SomDaBatida[]> = {
     acordes: notasNoTeclado(lido).map((nota) => ({ nota: nota > 67 ? nota - 12 : nota, em: 0, dura: tempos * tempo, volume: 0.05 })),
-    baixo: levada.baixo.map((t) => ({ nota: baixo, em: t * tempo, dura: duraBaixo * tempo, volume: 0.22 })),
+    baixo: levada.baixo.map((t, i) => ({ nota: baixo, em: t * tempo, dura: duraBaixo(i) * tempo, volume: 0.22 })),
     bateria: [
       ...pecas('bumbo', levada.bumbo, 0.6), ...pecas('caixa', levada.caixa, 0.5),
       ...pecas('chimbal', Array.from({ length: tempos * levada.divide }, (_, i) => i / levada.divide), 0.25),
