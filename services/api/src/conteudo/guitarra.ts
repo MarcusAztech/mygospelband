@@ -20,6 +20,8 @@ const EM_LA = {
 };
 const emLa = (...nomes: (keyof typeof EM_LA)[]) => nomes.map((nome) => ({ nome, casas: EM_LA[nome] }));
 
+/** Uma nota só, para o eco de colcheia pontuada. */
+const MI_NA_QUARTA = { nome: '4ª corda na casa 2', casas: [null, null, 2, null, null, null] };
 const SEXTA_SOLTA = { nome: '6ª corda solta', casas: [0, null, null, null, null, null] };
 const [E5] = formas('E5') as [ReturnType<typeof formas>[number]];
 
@@ -174,8 +176,8 @@ export const aulasGuitarra: Aula[] = [
     ],
     dica: 'Se o violão já toca todas as colcheias, você não precisa repetir. Marque só os apoios.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Só os apoios: 1 e 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3) },
-      { id: 'b', tipo: 'batida', instrucao: 'Agora 1, 3, 4 e 6.', compasso: '6/8', bpm: 50, ...golpesDeMao('B.CB.C', 4, 3) },
+      { id: 'a', tipo: 'batida', instrucao: 'Só os apoios: 1 e 4.', compasso: '6/8', bpm: 50, ...golpesDeMao('B..B..', 2, 3), acordes: noTempo([0, E5]) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora 1, 3, 4 e 6.', compasso: '6/8', bpm: 50, ...golpesDeMao('B.CB.C', 4, 3), acordes: noTempo([0, E5]) },
     ],
   },
   {
@@ -186,8 +188,8 @@ export const aulasGuitarra: Aula[] = [
     ],
     dica: 'Hino em 3/4 com guitarra cheia vira desfile. Comece pelo 1.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Uma palhetada no 1 de cada compasso.', compasso: '3/4', bpm: 80, ...golpesDeMao('B.....', 4) },
-      { id: 'b', tipo: 'batida', instrucao: 'Agora no 1 e no 3, com a volta para cima no fim.', compasso: '3/4', bpm: 80, ...golpesDeMao('B...BC', 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Uma palhetada no 1 de cada compasso.', compasso: '3/4', bpm: 80, ...golpesDeMao('B.....', 4), acordes: noTempo([0, E5]) },
+      { id: 'b', tipo: 'batida', instrucao: 'Agora no 1 e no 3, com a volta para cima no fim.', compasso: '3/4', bpm: 80, ...golpesDeMao('B...BC', 4), acordes: noTempo([0, E5]) },
     ],
   },
   {
@@ -258,8 +260,8 @@ export const aulasGuitarra: Aula[] = [
     ],
     dica: 'Conte até três bem rápido, repetindo. A nota sai sempre no um.',
     exercicios: [
-      { id: 'a', tipo: 'batida', instrucao: 'Em dois tempos: 1, "a" do 1, "e" do 2. Repita no 3 e no 4.', bpm: 62, ...golpesDeMao('B..C..B.B..C..B.', 2, 4) },
-      { id: 'b', tipo: 'batida', instrucao: 'Atravessando o compasso: 1, "a" do 1, "e" do 2, "i" do 3, 4 e "e" do 4.', bpm: 68, ...golpesDeMao('B..C..B..C..B.B.', 2, 4) },
+      { id: 'a', tipo: 'batida', instrucao: 'Em dois tempos: 1, "a" do 1, "e" do 2. Repita no 3 e no 4.', bpm: 62, ...golpesDeMao('B..C..B.B..C..B.', 2, 4), acordes: noTempo([0, MI_NA_QUARTA]) },
+      { id: 'b', tipo: 'batida', instrucao: 'Atravessando o compasso: 1, "a" do 1, "e" do 2, "i" do 3, 4 e "e" do 4.', bpm: 68, ...golpesDeMao('B..C..B..C..B.B.', 2, 4), acordes: noTempo([0, MI_NA_QUARTA]) },
     ],
   },
   {

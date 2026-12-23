@@ -2,6 +2,7 @@ import type { CompassoExercicio } from '@mgb/contratos';
 import type { Posicao } from './braco';
 import { type AcordeNaBatida, acordeNoGolpe, cordasDoGolpe, notasDasCasas } from './batidas';
 import { medidaDoExercicio } from './compasso';
+import { AFINACAO_BAIXO } from '../musicas/acorde';
 
 /** A batida no braço: que cordas soam em cada golpe. Sem React, para poder testar. */
 
@@ -27,7 +28,8 @@ export function notaDoBaixo(b: EscritoEmGolpes, tempo: number): { nome: string; 
 /** O que o app toca, em palavras. */
 export function dizerAcordes({ acordes }: EscritoEmGolpes): string {
   if (!acordes) return 'O app toca o acorde de Sol (G). A batida é a mesma em qualquer acorde.';
-  if (acordes.length > 1) return `O app troca de acorde: ${acordes.map((a) => a.nome).join(', ')}.`;
+  const nomes = [...new Set(acordes.map((a) => a.nome))];
+  if (nomes.length > 1) return `O app troca de ${acordes[0]!.casas.length === AFINACAO_BAIXO.length ? 'nota' : 'acorde'}: ${nomes.join(', ')}.`;
   const { nome, casas } = acordes[0]!;
   return casas.filter((c) => c !== null).length > 1 ? `O app toca o ${nome}.` : `O app toca a ${nome}.`;
 }

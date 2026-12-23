@@ -335,4 +335,8 @@ describe('o que se bate em cada batida das aulas', () => {
     expect(nomes('violao-3-3 b')).toEqual(['Em', 'C', 'G', 'D']);
     expect(nomes('baixo-1-2 b')).toEqual(['Mi']);
   });
+  it('na guitarra toda batida mostra o que tocar, menos a de cordas abafadas', () => {
+    const sem = Object.values(TRILHAS).flatMap((t) => t.modulos.flatMap((m) => m.aulas)).filter((a) => a.id.startsWith('guitarra-')).flatMap((a) => buscarAula(a.id)!.exercicios.filter((ex) => ex.tipo === 'batida' && !ex.acordes).map((ex) => `${a.id} ${ex.id}`));
+    expect(sem).toEqual(['guitarra-6-1 a', 'guitarra-6-1 b']);
+  });
 });
