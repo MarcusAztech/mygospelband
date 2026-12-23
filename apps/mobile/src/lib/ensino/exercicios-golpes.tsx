@@ -22,6 +22,7 @@ import { useEscuta } from './microfone';
 import { MESMA_BATIDA_MS } from './cordas-modulo';
 import { useMidi } from './midi';
 import { ToquesNoTempo } from './toques-no-tempo';
+import { useQuemBate } from './em-3d/qual-instrumento';
 import { luzesDosAcordes, luzesDosGolpes } from './modulo';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { audio, clique, tocarNota, tocarPeca } from './som';
@@ -48,6 +49,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const bateria = ex.tipo === 'levada';
   const teclado = ex.tipo === 'acompanhar';
   const m = medidaDoExercicio(ex);
+  const quemBate = useQuemBate();
   const [fase, setFase] = useState<Fase>('parado');
   /** Passo atual da grade; negativo durante a contagem. */
   const [passo, setPasso] = useState(0);
@@ -112,7 +114,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   };
   /** Toca o que está escrito, com a grade andando junto. Nada do que a pessoa tocar aqui vale nota. */
   const ouvirComoE = () => {
-    calar.current = tocarBatida(sonsDoExemplo(ex), pararExemplo);
+    calar.current = tocarBatida(sonsDoExemplo(ex, quemBate), pararExemplo);
     setSemSom(!calar.current);
     if (!calar.current) return;
     setPasso(0);

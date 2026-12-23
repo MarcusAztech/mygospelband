@@ -101,7 +101,7 @@ function Desenho({ escala }: { escala: EscalaDoTom }) {
         <Texto suave>{`São as mesmas notas de ${relativo}. Quem sabe uma, sabe as duas.`}</Texto>
         {lugares.length > 1 && <Pilulas opcoes={lugares.map((l, i) => ({ valor: String(i), rotulo: nomeDoLugar(l) }))} valor={String(qual)} aoEscolher={(v) => { som.recomecar(); setQual(Number(v)); }} />}
         {afinacao && instrumento !== 'teclado'
-          ? <LugaresNoBraco instrumento={instrumento} afinacao={afinacao} casas={lugar.casas} posicoes={lugar.posicoes} dedos={quadro.dedosNoBraco} agora={som.agora?.posicoes} soou={som.soou} nome={nome} tonica={tonica} />
+          ? <LugaresNoBraco instrumento={instrumento} afinacao={afinacao} casas={lugar.casas} posicoes={lugar.posicoes} dedos={quadro.dedosNoBraco} agora={som.agora?.posicoes} caminho={quadro.onde} vez={som.agora?.vez} soou={som.soou} nome={nome} tonica={tonica} />
           : (
             <Teclado3D notas={lugar.notas} pose={poseNoTeclado(lugar.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: som.agora?.notas })} nome={nome} aoTocar={(nota) => { tocarNota(nota, 0.8); }}>
               <Tecladinho notas={lugar.notas} alvo={som.agora?.notas ?? lugar.notas} acertadas={[]} errada={null} aoTocar={(nota) => { tocarNota(nota, 0.8); }} aoSoltar={nada} nome={nome} tonica={tonica} dedos={quadro.maos?.dedos} />

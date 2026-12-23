@@ -13,6 +13,7 @@ import { audio, tocarNota } from '@/lib/ensino/som';
 import { Tecladinho } from '@/lib/ensino/tecladinho';
 import { BotaoDeAquecer, useAquecimento } from '@/lib/ensino/usar-aquecimento';
 import { Instrumento3D } from '@/lib/ensino/em-3d/instrumento-3d';
+import { maoNotaPorNota } from '@/lib/ensino/em-3d/nota-por-nota';
 import { casaDoIndicador, poseDasNotas } from '@/lib/ensino/em-3d/pose';
 import { Teclado3D } from '@/lib/ensino/em-3d/teclado-3d';
 import { VirarBraco } from '@/lib/ensino/virar-braco';
@@ -112,7 +113,7 @@ function NasCordas({ instrumento, passos, afinacao, agora }: { instrumento: 'vio
   const dedo = new Map(todas.map((n) => [n.nota, String(n.dedo)]));
   return (
     <>
-      <Instrumento3D instrumento={instrumento} afinacao={afinacao} soou={agora} aoTocar={(nota) => tocarNota(nota)}
+      <Instrumento3D instrumento={instrumento} afinacao={afinacao} soou={agora} outraMao={maoNotaPorNota(instrumento, passos.map((p) => p.notas[0]!), agora)} aoTocar={(nota) => tocarNota(nota)}
         pose={poseDasNotas(passos[agora ?? 0]!.notas, casaDoIndicador(todas, todas.map((n) => n.dedo)))}>
         <Braco afinacao={afinacao} casas={casasPara(todas)} alvo={agora === null ? todas : passos[agora]!.notas} acertadas={[]} errada={null}
           aoTocar={(nota) => tocarNota(nota)} escrito={(nota) => dedo.get(nota) ?? nomeNota(nota)} acesa={(nota) => `dedo ${dedo.get(nota)}`} />
