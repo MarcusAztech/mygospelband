@@ -1,0 +1,73 @@
+import { type EnqueteDaMensagem, type MensagemConversa, votoAoTocar } from '@mgb/contratos';
+import { useMutation } from '@tanstack/react-query';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { pressionado } from '@/lib/acessivel';
+import { api } from '@/lib/api';
+import { Botao, Campo } from '@/lib/campos';
+import { Texto } from '@/lib/componentes';
+import { cores, espaco, fontes, raio } from '@/lib/tema';
+
+/** Enquete embaixo da mensagem: cada opção com a barra de votos e quem votou. */
+export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar }: {
+  mensagem: MensagemConversa; token: string; igrejaId: string; aoVotar: (e: EnqueteDaMensagem) => void;
+}) {
+  const e = mensagem.enquete!;
+  const votar = useMutation({
+    mutationFn: (opcoes: number[]) => api.votarEnquete(token, igrejaId, mensagem.id, opcoes),
+    onSuccess: aoVotar,
+  });
+  const maior = Math.max(1, ...e.opcoes.map((o) => o.total));
+  return (
+    <View style={[estilos.enquete, mensagem.minha && { alignSelf: 'flex-end' }]} accessibilityLabel={`Enquete: ${mensagem.texto ?? ''}`}>
+      <Text style={estilos.dica}>{`📊 ${e.multipla ? 'Pode marcar mais de uma' : 'Uma resposta'} · ${e.votantes} ${e.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`}</Text>
+      {e.opcoes.map((o, i) => (
+        <Pressable key={i} accessibilityRole={e.multipla ? 'checkbox' : 'radio'} {...pressionado(o.eu)} aria-checked={o.eu}
+          accessibilityLabel={`${o.texto}: ${o.total} ${o.total === 1 ? 'voto' : 'votos'}`} disabled={votar.isPending}
+          onPress={() => votar.mutate(votoAoTocar(e, i))} style={[estilos.opcao, o.eu && estilos.opcaoMinha]}>
+          <View style={[estilos.barra, { width: `${Math.round((o.total / maior) * 100)}%` }]} />
+          <Text style={estilos.texto}>{`${o.eu ? '✓ ' : ''}${o.texto}`}</Text>
+          <Text style={estilos.total}>{o.total}</Text>
+        </Pressable>
+      ))}
+      {e.opcoes.some((o) => o.nomes.length > 0 || o.eu) && (
+        <Text style={estilos.dica}>{e.opcoes.filter((o) => o.total > 0).map((o) => `${o.texto}: ${[...(o.eu ? ['você'] : []), ...o.nomes.map((n) => n.split(' ')[0])].join(', ')}`).join(' · ')}</Text>
+      )}
+      {votar.isError && <Texto>{votar.error.message}</Texto>}
+    </View>
+  );
+}
+
+/** Opções da enquete que a pessoa vai mandar (a pergunta é o texto da mensagem). */
+export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla }: {
+  opcoes: string[]; setOpcoes: (o: string[]) => void; multipla: boolean; setMultipla: (m: boolean) => void;
+}) {
+  return (
+    <View style={estilos.montar}>
+      <Texto forte>Enquete: escreva a pergunta na mensagem e as opções aqui</Texto>
+      {opcoes.map((o, i) => (
+        <Campo key={i} value={o} maxLength={80} accessibilityLabel={`Opção ${i + 1}`} placeholder={`Opção ${i + 1}`}
+          onChangeText={(t) => { const n = [...opcoes]; n[i] = t; setOpcoes(n); }} />
+      ))}
+      <View style={estilos.linha}>
+        {opcoes.length < 6 && <Botao secundario titulo="+ Opção" onPress={() => setOpcoes([...opcoes, ''])} />}
+        {opcoes.length > 2 && <Botao secundario titulo="− Opção" onPress={() => setOpcoes(opcoes.slice(0, -1))} />}
+        <Pressable accessibilityRole="checkbox" aria-checked={multipla} onPress={() => setMultipla(!multipla)} style={estilos.marcar}>
+          <Text style={estilos.texto}>{`${multipla ? '☑' : '☐'} Pode marcar mais de uma`}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  enquete: { gap: 6, marginLeft: 38, marginTop: 4, padding: 10, borderRadius: raio.cartao, backgroundColor: cores.cartao, maxWidth: 420, width: '85%' },
+  dica: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
+  opcao: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderRadius: raio.campo, borderWidth: 1, borderColor: cores.campoBorda, paddingHorizontal: 12, overflow: 'hidden' },
+  opcaoMinha: { borderColor: cores.primaria, borderWidth: 2 },
+  barra: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: cores.primariaClara },
+  texto: { flex: 1, fontFamily: fontes.textoMedio, fontSize: 15, color: cores.texto },
+  total: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.texto },
+  montar: { gap: espaco.p, paddingHorizontal: espaco.m, paddingTop: espaco.p, backgroundColor: cores.cartao, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  linha: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p, alignItems: 'center' },
+  marcar: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+});
