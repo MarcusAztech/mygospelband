@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs';
 import * as ort from 'onnxruntime-web';
 import type { Instrumento, Modelos } from '../src/index.js';
+import type { ModeloDePiano } from '../src/piano.js';
 
 /** Banda de mentira para os testes: sons simples, com a resposta certa conhecida. */
 export const HZ = 22_050;
 const hertz = (nota: number) => 440 * 2 ** ((nota - 69) / 12);
 
-function tocar(som: Float32Array, nota: number, em: number, dura: number, forca: number, harmonicos = 6): void {
-  const de = Math.round(em * HZ);
-  const n = Math.round(dura * HZ);
+export function tocar(som: Float32Array, nota: number, em: number, dura: number, forca: number, harmonicos = 6, hz = HZ): void {
+  const de = Math.round(em * hz);
+  const n = Math.round(dura * hz);
   for (let h = 1; h <= harmonicos; h += 1) {
-    const w = (2 * Math.PI * hertz(nota) * h) / HZ;
+    const w = (2 * Math.PI * hertz(nota) * h) / hz;
     if (w > Math.PI * 0.9) break;
     for (let i = 0; i < n && de + i < som.length; i += 1) {
-      som[de + i]! += (forca / h ** 2) * Math.sin(w * i) * Math.min(1, i / 120) * Math.min(1, (n - i) / 400) * Math.exp((-2 * i) / HZ);
+      som[de + i]! += (forca / h ** 2) * Math.sin(w * i) * Math.min(1, i / 120) * Math.min(1, (n - i) / 400) * Math.exp((-2 * i) / hz);
     }
   }
 }
@@ -63,8 +64,20 @@ let abertos: Promise<Modelos> | null = null;
 /** Os mesmos para todos os testes: abrir demora. */
 export const modelos = () => (abertos ??= abrirModelos());
 
+const abrir = (nome: string) => ort.InferenceSession.create(new Uint8Array(readFileSync(new URL(`../modelos/${nome}`, import.meta.url))), { executionProviders: ['wasm'] });
+
+export async function modeloDePiano(): Promise<ModeloDePiano> {
+  const [ouvido, notas] = await Promise.all([abrir('piano.onnx'), abrir('piano-notas.onnx')]);
+  return {
+    contexto: async (d, dims) => (await ouvido.run({ retrato: new ort.Tensor('float32', d, dims) })).contexto!.data as Float32Array,
+    notas: async (c, dc, p, dp) => {
+      const r = await notas.run({ contexto: new ort.Tensor('float32', c, dc), pontas: new ort.Tensor('float32', p, dp) });
+      return { pares: r.pares!.data as Float32Array, sozinhas: r.sozinhas!.data as Float32Array, ajuste: r.ajuste!.data as Float32Array };
+    },
+  };
+}
+
 async function abrirModelos(): Promise<Modelos> {
-  const abrir = (nome: string) => ort.InferenceSession.create(new Uint8Array(readFileSync(new URL(`../modelos/${nome}`, import.meta.url))), { executionProviders: ['wasm'] });
   const [acordes, notas] = await Promise.all([abrir('acordes.onnx'), abrir('notas.onnx')]);
   return {
     acordes: async (d, dims) => (await acordes.run({ retrato: new ort.Tensor('float32', d, dims) })).chances!.data as Float32Array,

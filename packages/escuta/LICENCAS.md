@@ -6,20 +6,27 @@ Vai junto com o app em `/escuta/LICENCAS.md`.
 | --- | --- | --- | --- |
 | `acordes.onnx` | [lv-chordia 1.1.0](https://github.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition), Music X Lab (Jiang e outros, ISMIR 2019) | MIT | acordes |
 | `notas.onnx` | [Basic Pitch 0.4.0](https://github.com/spotify/basic-pitch), Spotify | Apache 2.0 | notas dos solos e do baixo |
+| `piano.onnx` e `piano-notas.onnx` | [Transkun 2.0.1](https://github.com/Yujia-Yan/Transkun), Yujia Yan | MIT | notas do piano e do violão, para a partitura |
 | `scnet/scnet.int8.onnx` | [SCNet](https://github.com/starrytong/SCNet) (Tong e outros, ICASSP 2024), no formato de [audiojs/scnet](https://huggingface.co/audiojs/scnet) | MIT | separar os instrumentos |
 | `@audio/neural-separate` 0.7.1 | Dmitry Iv. e audiojs | MIT | corta a música em pedaços e junta de volta |
 | `onnxruntime-web` 1.31.1 | Microsoft | MIT | roda os modelos no navegador |
+| `abcjs` 6.7.3 (no app, fora desta pasta) | Paul Rosen e Gregory Dyke | MIT | desenha a partitura |
 
 O SCNet foi treinado com o MUSDB18-HQ, um conjunto de músicas liberado para pesquisa. O autor confirmou por escrito
 que os pesos são MIT e podem ser repassados, também convertidos ([starrytong/SCNet#35](https://github.com/starrytong/SCNet/issues/35)).
 Se a licença das músicas do treino alcança os pesos é discussão aberta: **confirmar com um advogado antes de cobrar por esta função.**
 
-Ficaram de fora por causa da licença: HTDemucs (pesos só para uso pessoal e pesquisa), madmom (pesos sem uso comercial) e
-Essentia (AGPL).
+O Transkun foi treinado com o MAESTRO, um conjunto de gravações de piano liberado para uso não comercial (CC BY-NC-SA 4.0). O
+código e os pesos são MIT. Vale o mesmo cuidado: **confirmar com um advogado antes de cobrar pela partitura.**
+
+Ficaram de fora por causa da licença: HTDemucs (pesos só para uso pessoal e pesquisa), madmom (pesos sem uso comercial),
+Essentia (AGPL), e na partitura PTify, ADTOF, MuScriptor e GAME (pesos sem uso comercial).
 
 `acordes.onnx` é o modelo original em outro formato, feito por [ferramentas/converter-acordes.py](ferramentas/converter-acordes.py):
 três das cinco redes, com a média das respostas, em meia precisão. A diferença para o original ficou abaixo de 0,001 na chance de cada acorde.
 `notas.onnx` é o arquivo original, sem mudança.
+`piano.onnx` e `piano-notas.onnx` são o modelo original em dois pedaços e em meia precisão, feitos por
+[ferramentas/converter-piano.py](ferramentas/converter-piano.py). O retrato do som e a escolha das notas foram reescritos em `src/piano.ts`.
 
 ## lv-chordia
 
@@ -45,6 +52,56 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+## Transkun
+
+```
+MIT License
+
+Copyright (c) 2021 Yujia Yan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## abcjs
+
+```
+Copyright (c) 2009-2026 Paul Rosen and Gregory Dyke
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ```
 
 ## Basic Pitch

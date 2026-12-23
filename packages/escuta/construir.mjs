@@ -21,5 +21,5 @@ await build({
   alias: { 'onnxruntime-web/wasm': semEmbutir, 'onnxruntime-web/webgpu': semEmbutir, 'onnxruntime-web/webgl': semEmbutir },
 });
 for (const f of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) copyFileSync(join(motor, f), join(saida, f));
-for (const f of ['acordes.onnx', 'notas.onnx']) copyFileSync(join(aqui, 'modelos', f), join(saida, f));
+for (const f of ['acordes.onnx', 'notas.onnx', 'piano.onnx', 'piano-notas.onnx']) copyFileSync(join(aqui, 'modelos', f), join(saida, f));
 copyFileSync(join(aqui, 'LICENCAS.md'), join(saida, 'LICENCAS.md'));

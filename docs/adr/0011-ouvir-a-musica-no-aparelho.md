@@ -30,5 +30,5 @@ do aparelho, contra o ADR 0005.
 - O andamento pode sair em dobro ou pela metade. A tela deixa trocar, e usa o BPM do cadastro quando existe. Em 6/8 a
   contagem de compassos pode não bater com a do cadastro, então o mapa não é preenchido.
 - Acorde com sétima maior costuma sair simples, e o baixo separado tem notas a mais.
-- Partitura fica para depois: as notas dos solos já saem prontas para ela.
+- A partitura veio depois, no [ADR 0012](0012-partitura-a-partir-do-som.md).
 - Se um dia a separação precisar rodar em servidor (para o celular, por exemplo), é outra decisão, com custo e direitos.
