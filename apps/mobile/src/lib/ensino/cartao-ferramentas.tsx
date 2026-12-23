@@ -6,6 +6,9 @@ import { Cartao, Texto } from '../componentes';
 import { Acao, Fila } from '../musicas/campos-musica';
 import { ferramentasDoCartao } from './ferramentas-da-escola';
 
+const rotuloDasOutras = (abertas: boolean, temInstrumento: boolean) =>
+  abertas ? (temInstrumento ? 'Mostrar só as minhas' : 'Mostrar menos') : (temInstrumento ? 'Ver as de outros instrumentos' : 'Ver as de cada instrumento');
+
 /** O que abre a qualquer hora, sem aula: primeiro o que serve para o instrumento da pessoa. */
 export function CartaoFerramentas({ meus }: { meus: InstrumentoEnsino[] }) {
   const router = useRouter();
@@ -15,7 +18,7 @@ export function CartaoFerramentas({ meus }: { meus: InstrumentoEnsino[] }) {
     <Cartao titulo="Ferramentas">
       <Texto>Para usar a qualquer hora, sem abrir aula.</Texto>
       {[...minhas, ...(todas ? outras : [])].map((f) => <Botao key={f.id} secundario titulo={f.cartao} onPress={() => router.push(f.rota)} />)}
-      {outras.length > 0 && <Fila><Acao titulo={todas ? 'Mostrar só as minhas' : 'Ver as de outros instrumentos'} aoTocar={() => setTodas(!todas)} /></Fila>}
+      {outras.length > 0 && <Fila><Acao titulo={rotuloDasOutras(todas, meus.length > 0)} aoTocar={() => setTodas(!todas)} /></Fila>}
     </Cartao>
   );
 }
