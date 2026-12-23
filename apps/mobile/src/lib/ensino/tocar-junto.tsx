@@ -19,7 +19,7 @@ const MODOS: { valor: ModoDeTocar; rotulo: string }[] = [
 ];
 
 /** Repete a batida até a pessoa parar, sem nota, para ela tocar por cima no próprio instrumento. */
-export function TocarJunto({ batida, instrumento, bpm: inicial, aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; aoVoltar: () => void }) {
+export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolher outra batida', aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; outra?: string; aoVoltar: () => void }) {
   const partes = useMemo(() => partesDaBatida(batida), [batida]);
   const [parte, setParte] = useState(Math.max(0, partes.length - 1));
   const [modo, setModo] = useState<ModoDeTocar>('exemplo');
@@ -52,7 +52,7 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, aoVoltar }: { ba
       <ControleBpm bpm={bpm} aoMudar={setBpm} />
       <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={`Velocidade a cada ${POR_VOLTA} compassos`} />
       {sobe > 0 && <Texto suave>{`Sobe até ${batida.bpmAte} BPM, onde esta batida ainda funciona.`}</Texto>}
-      <Botao secundario titulo="Escolher outra batida" onPress={aoVoltar} />
+      <Botao secundario titulo={outra} onPress={aoVoltar} />
     </Cartao>
   );
 }

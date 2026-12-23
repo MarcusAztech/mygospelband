@@ -1,7 +1,8 @@
-import type { AulaAberta } from '@mgb/contratos';
+import type { AulaAberta, CompassoBatida } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { lerAcorde } from '../musicas/acorde';
 import { type ParteDaBanda, TEMPOS } from './improviso';
+import type { TamanhoDaVirada } from './viradas';
 
 /** Para continuar depois da aula, sem nota: a ferramenta que combina com o que ela ensinou. */
 export interface FerramentaDaAula { titulo: string; motivo: string; rota: Href }
@@ -10,6 +11,9 @@ const AFINADOR: FerramentaDaAula = { titulo: 'Abrir o afinador', motivo: 'Use se
 const respirar = (motivo: string): FerramentaDaAula => ({ titulo: 'Respirar para cantar', motivo, rota: '/respirar' });
 const verVoz = (motivo: string): FerramentaDaAula => ({ titulo: 'Ver a minha voz', motivo, rota: '/ver-voz' });
 const maos = (exercicio: string, motivo: string): FerramentaDaAula => ({ titulo: 'Exercício de mão', motivo, rota: { pathname: '/maos', params: { exercicio } } });
+const viradas = (compasso: CompassoBatida, tamanho: TamanhoDaVirada, motivo: string): FerramentaDaAula => ({
+  titulo: 'Ver outras viradas', motivo, rota: { pathname: '/viradas', params: { compasso, tamanho } },
+});
 type ComDedos = 'teclado' | 'violao' | 'guitarra' | 'baixo';
 const dedos = (instrumento: ComDedos, exercicio: string, motivo: string, mao?: 'E'): FerramentaDaAula => ({
   titulo: 'Exercício de dedo', motivo, rota: { pathname: '/dedos', params: { instrumento, exercicio, ...(mao && { mao }) } },
@@ -44,7 +48,9 @@ const POR_AULA: Record<string, FerramentaDaAula> = {
   // As aulas de baixo só têm notas: os acordes que elas ensinam a ler vão aqui.
   'baixo-2-1': semVoce('baixo', 'Em C G D'), 'baixo-4-1': semVoce('baixo', 'G D/F# Em C G/B Am'), 'baixo-5-1': semVoce('baixo', 'A E F#m D'),
   'baixo-7-1': semVoce('baixo', 'Am F C G'), 'baixo-7-3': semVoce('baixo', 'Am F E'),
-  'bateria-3-2': maos('simples', 'Virada limpa começa com as duas mãos soando iguais.'),
+  'bateria-3-2': viradas('4/4', 'media', 'Do mesmo tamanho desta, para ouvir e tocar junto sem parar.'),
+  'bateria-4-6': viradas('6/8', 'media', 'Do mesmo tamanho desta, para ouvir e tocar junto sem parar.'),
+  'bateria-7-4': viradas('6/8', 'inteira', 'Para variar a chegada no refrão.'),
   'bateria-5-4': maos('duplo', 'Ganhe controle nas duas mãos para a virada sair limpa.'),
   'bateria-6-2': maos('simples', 'Mãos alternadas e iguais são a base deste chimbal.'),
   'bateria-6-4': maos('acento-que-anda', 'Ponha o toque forte onde quiser dentro da semicolcheia.'),

@@ -6,6 +6,7 @@ describe('da palavra para a ferramenta', () => {
     expect(ferramentaDoTermo('vibrato')).toMatchObject({ nome: 'Ver a minha voz', rota: '/ver-voz' });
     expect(ferramentaDoTermo('apoio')?.rota).toBe('/respirar');
     expect(ferramentaDoTermo('rudimento')?.rota).toBe('/maos');
+    expect(ferramentaDoTermo('virada')?.rota).toBe('/viradas');
     expect(ferramentaDoTermo('progressao')?.rota).toBe('/acordes?modo=tocar');
     expect(ferramentaDoTermo('bpm')?.nome).toBe('Metrônomo');
   });
