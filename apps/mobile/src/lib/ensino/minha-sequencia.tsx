@@ -10,7 +10,7 @@ import { AcordesNaVez, EscolherCompasso, EscolherParte, EscolherSubida, fraseDaC
 import { ControleBpm } from './controle-bpm';
 import { GuardarSequencia } from './guardar-sequencia';
 import type { CompassoDaBanda, ParteDaBanda } from './improviso';
-import { lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
+import { capoDaSequencia, lerSequencia, MAXIMO_DE_ACORDES, mudarTomDaSequencia, sequenciasProntas } from './sequencia';
 import { audio } from './som';
 
 /** A última sequência fica neste aparelho. */
@@ -28,6 +28,7 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
   const [fora, setFora] = useState<ParteDaBanda | null>(semParte);
   const [sobe, setSobe] = useState(0);
   const [tocando, setTocando] = useState(false);
+  const [comCapo, setComCapo] = useState(false);
   const [semSom, setSemSom] = useState(false);
   useEffect(() => {
     let aqui = true;
@@ -36,13 +37,16 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
   }, []);
 
   const { acordes, naoEntendi } = useMemo(() => lerSequencia(texto), [texto]);
+  const capo = useMemo(() => capoDaSequencia(acordes), [acordes]);
+  // O som não muda: o capotraste só troca o que a mão do violão faz.
+  const naMao = comCapo && capo ? capo.formas : acordes;
   const repeticoes = Number(cada);
   const compassos = useMemo(() => acordes.flatMap((a) => Array<string>(repeticoes).fill(a)), [acordes, repeticoes]);
   const vez = useAcompanhamento(compassos, bpm, tocando && acordes.length > 0, tipo, fora, sobe);
   const compasso = vez?.compasso ?? null;
   const daVez = compasso === null ? null : compasso < 0 ? -1 : Math.floor(compasso / repeticoes);
-  const agora = daVez === null ? null : acordes[Math.max(daVez, 0)];
-  const depois = daVez === null || daVez < 0 ? null : acordes[(daVez + 1) % acordes.length];
+  const agora = daVez === null ? null : naMao[Math.max(daVez, 0)];
+  const depois = daVez === null || daVez < 0 ? null : naMao[(daVez + 1) % naMao.length];
 
   const escrever = (t: string) => { setTocando(false); setTexto(t); };
   const alternar = () => {
@@ -74,6 +78,12 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
             <Acao titulo="Subir meio tom" aoTocar={() => escrever(mudarTomDaSequencia(texto, 1))} />
           </Fila>
         )}
+        {capo && (
+          <>
+            <Pilulas valor={comCapo ? 'com' : 'sem'} aoEscolher={(v) => setComCapo(v === 'com')} opcoes={[{ valor: 'sem', rotulo: 'Sem capotraste' }, { valor: 'com', rotulo: `Capotraste na casa ${capo.casa}` }]} />
+            <Texto suave>{comCapo ? `Formas do violão, com o capotraste na casa ${capo.casa}. Teclado e baixo tocam ${[...new Set(acordes)].join(', ')}.` : `Mais fácil no violão com capotraste na casa ${capo.casa}: ${capo.semPestana ? 'sem pestana' : 'com menos pestana'}.`}</Texto>
+          </>
+        )}
         <ControleBpm bpm={bpm} aoMudar={setBpm} />
         <EscolherCompasso valor={tipo} aoEscolher={setTipo} />
         <EscolherParte fora={fora} aoEscolher={setFora} />
@@ -83,7 +93,7 @@ export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', n
         <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar a banda'} onPress={alternar} desabilitado={!acordes.length} />
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
         {sobe > 0 && vez && <Texto forte>{`Agora em ${vez.bpm} BPM.`}</Texto>}
-        {acordes.length > 0 && <AcordesNaVez acordes={acordes} daVez={daVez} />}
+        {acordes.length > 0 && <AcordesNaVez acordes={naMao} daVez={daVez} />}
         <GuardarSequencia atual={acordes.length ? { acordes: acordes.join(' '), bpm, compasso: tipo, cada } : null}
           aoAbrir={(s) => { escrever(s.acordes); setBpm(s.bpm); setTipo(s.compasso); setCada(s.cada); }} />
       </Cartao>

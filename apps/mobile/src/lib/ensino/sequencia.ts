@@ -1,6 +1,7 @@
 import { transporAcorde } from '@mgb/contratos';
 import { lerAcorde } from '../musicas/acorde';
 import { moverTom } from '../musicas/ajustar-lista';
+import { sugerirCapo } from '../musicas/capo';
 import { lerTom } from '../tom';
 import { caminhosDoTom, levarAoTom } from './improviso';
 
@@ -23,17 +24,31 @@ export function lerSequencia(texto: string): { acordes: string[]; naoEntendi: st
   return { acordes: acordes.slice(0, MAXIMO_DE_ACORDES), naoEntendi };
 }
 
+function comoTom(acorde: string): string {
+  const [, raiz, menor] = /^([A-G][#b]?)(m(?!aj))?/.exec(acorde)!;
+  return raiz! + (menor ?? '');
+}
+
 /** Sobe ou desce tudo, sem mexer nos separadores nem no que não é acorde. O primeiro acorde diz se a escrita vai com # ou com b. */
 export function mudarTomDaSequencia(texto: string, semitons: number): string {
   const primeiro = lerSequencia(texto).acordes[0];
   if (!primeiro) return texto;
-  const [, raiz, menor] = /^([A-G][#b]?)(m(?!aj))?/.exec(primeiro)!;
-  const chegada = moverTom(raiz! + (menor ?? ''), semitons);
+  const chegada = moverTom(comoTom(primeiro), semitons);
   // Com os separadores num grupo, o split os devolve nas posições ímpares.
   return texto.split(new RegExp(`(${ENTRE_ACORDES.source})`)).map((pedaco, i) => {
     const acorde = comMaiuscula(pedaco);
     return i % 2 === 0 && lerAcorde(acorde) ? transporAcorde(acorde, semitons, chegada) : pedaco;
   }).join('');
+}
+
+export interface CapoDaSequencia { casa: number; /** Os acordes que a mão faz, na ordem da sequência. */ formas: string[]; semPestana: boolean }
+
+/** A casa que poupa pestanas no violão, com a mesma regra das músicas. Nula quando já está fácil ou quando nenhuma ajuda. */
+export function capoDaSequencia(acordes: string[]): CapoDaSequencia | null {
+  if (!acordes.length) return null;
+  const tom = moverTom(comoTom(acordes[0]!), 0);
+  const capo = sugerirCapo(acordes.map((a) => `[${a}]`).join(' '), tom, tom);
+  return capo && { casa: capo.casa, formas: acordes.map((a) => transporAcorde(a, -capo.casa, capo.tom)), semPestana: capo.semPestana };
 }
 
 /** Além dos caminhos do improviso: a que volta pelo quarto grau, a que prepara com o segundo e a que desce. */
