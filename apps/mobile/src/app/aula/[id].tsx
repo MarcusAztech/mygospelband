@@ -1,7 +1,7 @@
 import { NOTA_PARA_CONCLUIR } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
@@ -14,6 +14,7 @@ import { AnotacaoDaAula } from '@/lib/ensino/caderno';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { comparaComMelhor, jaFezEstaAula } from '@/lib/ensino/melhor-nota';
+import { ferramentaDaAula } from '@/lib/ensino/ferramenta-da-aula';
 import { OuvirTexto } from '@/lib/ensino/ouvir-texto';
 import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
 import { FirmarAula, SeguirTreino } from '@/lib/ensino/treino-de-hoje';
@@ -65,6 +66,7 @@ export default function TelaAula() {
   const proxima = ids[ids.indexOf(id) + 1];
   const mesmaTrilha = proxima?.split('-')[0] === id.split('-')[0];
 
+  const ferramenta = useMemo(() => aula.data && ferramentaDaAula(aula.data), [aula.data]);
   const media = mediaDasNotas(notas, total);
   const avancar = () => {
     const seguinte = etapaSeguinte(etapa, total, refazendo);
@@ -139,6 +141,12 @@ export default function TelaAula() {
               </TicoDiz>
               {enviar.isSuccess && <NotasEsperando><SeguirTreino depoisDe={id} jaNaTela={media >= NOTA_PARA_CONCLUIR && mesmaTrilha ? proxima : undefined} /></NotasEsperando>}
               {enviar.isSuccess && media >= NOTA_PARA_CONCLUIR && <FirmarAula treino={aula.data.treino} />}
+              {media >= NOTA_PARA_CONCLUIR && ferramenta && (
+                <Cartao titulo="Para tocar mais">
+                  <Texto suave>{ferramenta.motivo}</Texto>
+                  <Botao secundario titulo={ferramenta.titulo} onPress={() => router.push(ferramenta.rota)} />
+                </Cartao>
+              )}
               {!token && <Texto suave>Entre com seu e-mail para guardar a nota e seguir a trilha de onde parou.</Texto>}
               {enviar.isError && <><Aviso>{`Não consegui guardar a nota. ${enviar.error.message}`}</Aviso><Botao secundario titulo="Guardar de novo" onPress={() => enviar.mutate(media)} /></>}
               {fracos.length > 0 && <Botao secundario={media >= NOTA_PARA_CONCLUIR} titulo={tituloDeRefazer(fracos)} onPress={() => refazer(fracos)} />}

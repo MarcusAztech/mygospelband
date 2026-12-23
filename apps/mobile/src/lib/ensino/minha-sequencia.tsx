@@ -16,14 +16,14 @@ import { audio } from './som';
 const CHAVE = 'mgb.minha-sequencia';
 const COMPASSOS = ['1', '2'] as const;
 
-/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial` são os acordes de quem veio de outra tela. */
-export function MinhaSequencia({ inicial = '' }: { inicial?: string }) {
+/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial`, `noBpm` e `noCompasso` vêm de quem abriu a partir de outra tela. */
+export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4' }: { inicial?: string; noBpm?: number; noCompasso?: CompassoDaBanda }) {
   const [texto, setTexto] = useState(inicial);
   const [tomDasProntas, setTomDasProntas] = useState('G');
   const [verProntas, setVerProntas] = useState(false);
-  const [bpm, setBpm] = useState(65);
+  const [bpm, setBpm] = useState(noBpm);
   const [cada, setCada] = useState<(typeof COMPASSOS)[number]>('1');
-  const [tipo, setTipo] = useState<CompassoDaBanda>('4/4');
+  const [tipo, setTipo] = useState<CompassoDaBanda>(noCompasso);
   const [fora, setFora] = useState<ParteDaBanda | null>(null);
   const [sobe, setSobe] = useState(0);
   const [tocando, setTocando] = useState(false);
