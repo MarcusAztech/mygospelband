@@ -5,8 +5,9 @@ import { Cartao, Texto } from '../componentes';
 import { Aviso } from '../musicas/campos-musica';
 import { ComoSeFaz } from '../musicas/ver-acorde';
 import { Pilulas } from '../pilulas';
-import { AcordesNaVez, useAcompanhamento } from './acompanhamento';
+import { AcordesNaVez, EscolherCompasso, fraseDaContagem, useAcompanhamento } from './acompanhamento';
 import { ControleBpm } from './controle-bpm';
+import type { CompassoDaBanda } from './improviso';
 import { lerSequencia, MAXIMO_DE_ACORDES } from './sequencia';
 import { audio } from './som';
 
@@ -19,6 +20,7 @@ export function MinhaSequencia() {
   const [texto, setTexto] = useState('');
   const [bpm, setBpm] = useState(65);
   const [cada, setCada] = useState<(typeof COMPASSOS)[number]>('1');
+  const [tipo, setTipo] = useState<CompassoDaBanda>('4/4');
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
   useEffect(() => {
@@ -30,7 +32,7 @@ export function MinhaSequencia() {
   const { acordes, naoEntendi } = useMemo(() => lerSequencia(texto), [texto]);
   const repeticoes = Number(cada);
   const compassos = useMemo(() => acordes.flatMap((a) => Array<string>(repeticoes).fill(a)), [acordes, repeticoes]);
-  const compasso = useAcompanhamento(compassos, bpm, tocando && acordes.length > 0);
+  const compasso = useAcompanhamento(compassos, bpm, tocando && acordes.length > 0, tipo);
   const daVez = compasso === null ? null : compasso < 0 ? -1 : Math.floor(compasso / repeticoes);
   const agora = daVez === null ? null : acordes[Math.max(daVez, 0)];
   const depois = daVez === null || daVez < 0 ? null : acordes[(daVez + 1) % acordes.length];
@@ -51,7 +53,8 @@ export function MinhaSequencia() {
         {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. Vou tocar sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
         {acordes.length === MAXIMO_DE_ACORDES && <Texto suave>{`Vão até ${MAXIMO_DE_ACORDES} acordes por vez.`}</Texto>}
         <ControleBpm bpm={bpm} aoMudar={setBpm} />
-        <Texto suave>Compassos de quatro tempos em cada acorde</Texto>
+        <EscolherCompasso valor={tipo} aoEscolher={setTipo} />
+        <Texto suave>Compassos em cada acorde</Texto>
         <Pilulas valor={cada} aoEscolher={setCada} opcoes={COMPASSOS.map((v) => ({ valor: v, rotulo: v }))} />
         <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar a banda'} onPress={alternar} desabilitado={!acordes.length} />
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
@@ -59,7 +62,7 @@ export function MinhaSequencia() {
       </Cartao>
       {agora && (
         <Cartao titulo={agora}>
-          <Texto forte>{depois ? `Depois vem ${depois}.` : 'Conte quatro e entre.'}</Texto>
+          <Texto forte>{depois ? `Depois vem ${depois}.` : fraseDaContagem(tipo)}</Texto>
           <ComoSeFaz acorde={agora} mudo />
         </Cartao>
       )}

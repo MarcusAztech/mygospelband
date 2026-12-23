@@ -1,22 +1,25 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
-import { sonsDoCompasso, TEMPOS } from './improviso';
+import { type CompassoDaBanda, contagemDe, sonsDoCompasso, TEMPOS } from './improviso';
 import { audio, clique, tocarNota, tocarPeca } from './som';
 
 /** Folga para marcar o próximo compasso: com a tela ocupada, o som não pode atrasar. */
 const FOLGA = 0.4;
 
-/** Repete os acordes até parar, depois de um compasso de contagem. Devolve o compasso que soa (-1 na contagem) ou nulo parado. */
-export function useAcompanhamento(acordes: string[], bpm: number, tocando: boolean): number | null {
+/** Repete os acordes até parar, depois da contagem. Devolve o compasso que soa (-1 na contagem) ou nulo parado. */
+export function useAcompanhamento(acordes: string[], bpm: number, tocando: boolean, compassoDaBanda: CompassoDaBanda = '4/4'): number | null {
   const [compasso, setCompasso] = useState<number | null>(null);
   useEffect(() => {
     const ctx = tocando ? audio() : null;
     if (!ctx) return;
-    const dura = (TEMPOS * 60) / bpm;
+    const tempos = TEMPOS[compassoDaBanda];
+    const dura = (tempos * 60) / bpm;
+    const cliques = contagemDe(compassoDaBanda);
     const contagem = ctx.currentTime + 0.1;
-    const inicio = contagem + dura;
-    for (let t = 0; t < TEMPOS; t++) clique(contagem + (t * dura) / TEMPOS, t === 0);
+    const inicio = contagem + (cliques * 60) / bpm;
+    for (let t = 0; t < cliques; t++) clique(contagem + (t * 60) / bpm, t % tempos === 0);
     let n = 0;
     let soando: { ate: number; parar: () => void }[] = [];
     const marcar = () => {
@@ -24,7 +27,7 @@ export function useAcompanhamento(acordes: string[], bpm: number, tocando: boole
       n = Math.max(n, Math.ceil((ctx.currentTime - inicio) / dura));
       while (inicio + n * dura < ctx.currentTime + FOLGA) {
         const comeca = inicio + n * dura;
-        for (const s of sonsDoCompasso(acordes[n % acordes.length]!, bpm)) {
+        for (const s of sonsDoCompasso(acordes[n % acordes.length]!, bpm, compassoDaBanda)) {
           const parar = 'peca' in s ? tocarPeca(s.peca, comeca + s.em, s.volume) : tocarNota(s.nota, s.dura, comeca + s.em, s.volume);
           soando.push({ ate: comeca + dura + 1, parar });
         }
@@ -37,8 +40,15 @@ export function useAcompanhamento(acordes: string[], bpm: number, tocando: boole
     marcar();
     const relogio = setInterval(marcar, 50);
     return () => { clearInterval(relogio); soando.forEach((s) => s.parar()); setCompasso(null); };
-  }, [acordes, bpm, tocando]);
+  }, [acordes, bpm, tocando, compassoDaBanda]);
   return compasso;
+}
+
+/** O que fazer enquanto a banda conta. */
+export const fraseDaContagem = (compasso: CompassoDaBanda) => `Conte ${contagemDe(compasso) === 3 ? 'três' : 'quatro'} e entre.`;
+
+export function EscolherCompasso({ valor, aoEscolher }: { valor: CompassoDaBanda; aoEscolher: (c: CompassoDaBanda) => void }) {
+  return <Pilulas valor={valor} aoEscolher={aoEscolher} opcoes={(Object.keys(TEMPOS) as CompassoDaBanda[]).map((c) => ({ valor: c, rotulo: c }))} />;
 }
 
 /** A sequência em fila, com o acorde que soa aceso. `daVez` conta a partir de zero. */
