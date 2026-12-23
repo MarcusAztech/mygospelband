@@ -18,7 +18,7 @@ export function Improvisar({ tom, classes }: { tom: string; classes: number[] })
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);
   const acordes = caminhos[qual]!;
-  const compasso = useAcompanhamento(acordes, bpm, tocando, tipo, fora);
+  const compasso = useAcompanhamento(acordes, bpm, tocando, tipo, fora, 0)?.compasso ?? null;
   const daVez = compasso === null ? null : acordes[Math.max(compasso, 0)]!;
   const alternar = () => {
     const pode = tocando || !!audio();
