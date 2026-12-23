@@ -135,11 +135,20 @@ export function momentosDe({ desenho: d, sons, onde }: Quadro): Momento[] {
 
 const DEVAGAR = 2;
 
-/** O som e as luzes de um quadro, na velocidade do exercício ou na metade dela. */
-export function paraTocar(quadro: Quadro, devagar: boolean): { sons: SomDaBatida[]; momentos: Momento[] } {
+/** Quanto dura uma volta: a última nota ocupa o mesmo espaço que a anterior. Nulo quando tudo soa junto. */
+function duracaoDaVolta(momentos: Momento[]): number | null {
+  const [ultimo, antes] = [...new Set(momentos.map((m) => m.em))].sort((a, b) => b - a);
+  return antes === undefined ? null : ultimo! * 2 - antes;
+}
+
+/** O som e as luzes de um quadro, na velocidade do exercício ou na metade dela, uma vez ou várias sem parar. */
+export function paraTocar(quadro: Quadro, devagar: boolean, voltas = 1): { sons: SomDaBatida[]; momentos: Momento[] } {
   const vezes = devagar ? DEVAGAR : 1;
+  const luzes = momentosDe(quadro);
+  const volta = duracaoDaVolta(luzes);
+  const repetir = <T extends { em: number }>(itens: T[]) => Array.from({ length: volta === null ? 1 : voltas }, (_, v) => itens.map((x) => ({ ...x, em: (x.em + v * (volta ?? 0)) * vezes }))).flat();
   return {
-    sons: quadro.sons.map((s) => ({ ...s, em: s.em * vezes, ...('dura' in s ? { dura: s.dura * vezes } : {}) })),
-    momentos: momentosDe(quadro).map((m) => ({ ...m, em: m.em * vezes })),
+    sons: repetir(quadro.sons).map((s) => ('dura' in s ? { ...s, dura: s.dura * vezes } : s)),
+    momentos: repetir(luzes),
   };
 }

@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Botao } from '../campos';
 import { Aviso } from '../musicas/campos-musica';
+import { Pilulas } from '../pilulas';
 import { atrasoDoSom } from './atraso-do-som';
 import { type Momento, momentosDe, paraTocar, type Quadro } from './aula-no-instrumento';
 import { ANTES_DA_BATIDA, tocarBatida } from './tocar-batida';
+
+/** Para acompanhar com o instrumento na mão. */
+const VOLTAS = 8;
 
 /** Toca um quadro e diz, a cada instante, o que acende. */
 export function useOuvirQuadro(quadro: Quadro | undefined) {
   const [soou, setSoou] = useState(0);
   const [tocando, setTocando] = useState(false);
+  const [repetir, setRepetir] = useState(false);
   const [agora, setAgora] = useState<Momento | null>(null);
   const [semSom, setSemSom] = useState(false);
   const calar = useRef<(() => void) | null>(null);
@@ -18,7 +23,7 @@ export function useOuvirQuadro(quadro: Quadro | undefined) {
   useEffect(() => () => { calar.current?.(); luzes.current.forEach(clearTimeout); }, []);
   const ouvir = (devagar: boolean) => {
     if (!quadro) return;
-    const { sons, momentos } = paraTocar(quadro, devagar);
+    const { sons, momentos } = paraTocar(quadro, devagar, repetir ? VOLTAS : 1);
     calar.current = tocarBatida(sons, parar);
     setSemSom(!calar.current);
     if (!calar.current) return;
@@ -29,15 +34,17 @@ export function useOuvirQuadro(quadro: Quadro | undefined) {
   };
   /** Outro quadro no lugar: nada soou ainda. */
   const recomecar = () => { parar(); setSoou(0); };
-  return { agora, soou, tocando, semSom, ouvir, parar, recomecar };
+  return { agora, soou, tocando, semSom, repetir, setRepetir, ouvir, parar, recomecar };
 }
 
-export function BotoesDeOuvir({ quadro, titulo = 'Ouvir como soa', som: { tocando, semSom, ouvir, parar } }: { quadro: Quadro; titulo?: string; som: ReturnType<typeof useOuvirQuadro> }) {
+export function BotoesDeOuvir({ quadro, titulo = 'Ouvir como soa', som: { tocando, semSom, repetir, setRepetir, ouvir, parar } }: { quadro: Quadro; titulo?: string; som: ReturnType<typeof useOuvirQuadro> }) {
+  // O acorde soa todo junto: devagar ou repetido não mostraria nada a mais.
+  const anda = momentosDe(quadro).length > 1;
   return (
     <>
       <Botao secundario titulo={tocando ? 'Parar' : titulo} onPress={tocando ? parar : () => ouvir(false)} />
-      {/* O acorde soa todo junto: devagar não mostraria nada a mais. */}
-      {!tocando && momentosDe(quadro).length > 1 && <Botao secundario titulo="Ouvir devagar" onPress={() => ouvir(true)} />}
+      {!tocando && anda && <Botao secundario titulo="Ouvir devagar" onPress={() => ouvir(true)} />}
+      {!tocando && anda && <Pilulas valor={repetir ? 'varias' : 'uma'} aoEscolher={(v) => setRepetir(v === 'varias')} opcoes={[{ valor: 'uma', rotulo: 'Uma vez' }, { valor: 'varias', rotulo: `${VOLTAS} vezes seguidas` }]} />}
       {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
     </>
   );
