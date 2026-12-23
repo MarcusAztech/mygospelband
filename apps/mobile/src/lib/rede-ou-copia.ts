@@ -2,7 +2,10 @@
 const ESPERA_MS = 6000;
 
 const UUID = '[0-9a-f-]{36}';
-const GUARDAVEIS = new RegExp(`^/v1/(eu|trilhas|progresso|aulas/[a-z0-9-]+|igrejas/${UUID}/(cultos|ministerios|anotacoes|musicas\\?limite=1000|repertorios\\?limite=100|musicas/${UUID}/versoes/${UUID}/letra|cultos/${UUID}/(letras|partituras|roteiro|musicas/${UUID}/treino\\?.+)))$`);
+// Os treinos rápidos: os de rodada sorteada e os que vêm prontos, com ou sem a música pedida.
+const RODADAS = 'ouvido|intervalos|tonica|cifra|frases|ritmo|eco|puxar|compasso|leitura|tom|inversoes|ligar-acordes|decorar|numeros';
+const PRONTOS = 'pulso|escalas|batidas|trocas-de-acordes|dedilhado|graus|vozes|aquecimento';
+const GUARDAVEIS = new RegExp(`^/v1/(eu|eu/voz|dicionario|praticas-livres|((${RODADAS})/rodada|${PRONTOS})(\\?.+)?|trilhas|progresso|aulas/[a-z0-9-]+|igrejas/${UUID}/(cultos|ministerios|anotacoes|musicas\\?limite=1000|repertorios\\?limite=100|musicas/${UUID}/versoes/${UUID}/letra|cultos/${UUID}/(letras|partituras|roteiro|musicas/${UUID}/treino\\?.+)))$`);
 export const guardavel = (caminho: string) => GUARDAVEIS.test(caminho);
 
 /** O navegador diz "Failed to fetch"; quem usa o app precisa ler o que houve. */

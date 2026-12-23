@@ -4,6 +4,7 @@ import { Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from './api';
 import { aulasParaAdiantar, treinosParaAdiantar } from './ensino/adiantar-estudo';
+import { rapidosParaAdiantar } from './ensino/pedir-rapido';
 import { batidaGuardada } from './ensino/batida-da-musica';
 import { cifrasParaAdiantar } from './musicas/adiantar-cifras';
 import { buscarLetra } from './musicas/buscar-letra';
@@ -53,11 +54,11 @@ export function GuardaCultos() {
       return guardadas;
     },
   });
-  // O estudo: as próximas aulas das trilhas da pessoa e o treino das músicas dos cultos em que ela está escalada.
+  // O estudo: as próximas aulas das trilhas da pessoa, o treino das músicas dos cultos em que ela está escalada e os treinos rápidos.
   useQuery({
     queryKey: ['guardar-estudo', token], enabled: !!token && Platform.OS === 'web', staleTime: 6 * HORA, refetchInterval: 6 * HORA, retry: false,
     queryFn: async () => {
-      const [{ itens: trilhas }, progresso, eu] = await Promise.all([api.trilhas(), api.progresso(token!), api.eu(token!)]);
+      const [{ itens: trilhas }, progresso, eu, rapidos] = await Promise.all([api.trilhas(), api.progresso(token!), api.eu(token!), api.treinosRapidos(token!)]);
       const pedidos: (() => Promise<unknown>)[] = aulasParaAdiantar(trilhas, progresso).map((id) => () => api.aula(id));
       const agora = Date.now();
       for (const igreja of eu.igrejas) {
@@ -68,6 +69,8 @@ export function GuardaCultos() {
             api.treino(token!, igreja.id, c.id, musicaId, instrumento, batidaGuardada(musicaId, instrumento))));
         }
       }
+      // Por último: aulas e músicas do culto importam mais, e são muitos.
+      pedidos.push(() => api.dicionario(), () => api.minhaVoz(token!), ...rapidosParaAdiantar(rapidos.itens).map((pedir) => () => pedir(token!)));
       // De três em três; o que falhar fica para a próxima, sem segurar o resto.
       for (let i = 0; i < pedidos.length; i += 3) await Promise.allSettled(pedidos.slice(i, i + 3).map((pedir) => pedir()));
       return pedidos.length;
