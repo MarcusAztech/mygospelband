@@ -117,6 +117,16 @@ export default function TelaConversa() {
       cliente.setQueryData<PaginaConversa>(chave, (p) => p && { ...p, itens: p.itens.map(trocar) });
     },
   });
+  const salvar = useMutation({
+    mutationFn: (v: { id: string; salva: boolean }) => api.salvarMensagem(token!, igrejaId!, v.id, v.salva),
+    onSuccess: (r, v) => {
+      const trocar = (m: MensagemConversa) => m.id === v.id ? { ...m, salva: r.salva || undefined } : m;
+      setAntigas((a) => a.map(trocar));
+      cliente.setQueryData<PaginaConversa>(chave, (p) => p && { ...p, itens: p.itens.map(trocar) });
+      void cliente.invalidateQueries({ queryKey: ['salvas', igrejaId] });
+      setAberta(null);
+    },
+  });
   const fixar = useMutation({
     mutationFn: (mensagemId: string | null) => api.fixarMensagem(token!, igrejaId!, ministerioId, mensagemId),
     onSuccess: (r) => { setAberta(null); cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, fixada: r.fixada } : v); },
@@ -322,6 +332,10 @@ export default function TelaConversa() {
                   <Pressable accessibilityRole="button" accessibilityLabel="Responder a esta mensagem"
                     onPress={() => { setRespondendo(m); setEditando(null); setAberta(null); }} style={[estilos.reacao, estilos.reacaoGrande]}>
                     <Text style={estilos.reacaoTexto}>↩ Responder</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={m.salva ? 'Tirar dos guardados' : 'Guardar esta mensagem para achar depois'}
+                    {...pressionado(!!m.salva)} disabled={salvar.isPending} onPress={() => salvar.mutate({ id: m.id, salva: !m.salva })} style={[estilos.reacao, estilos.reacaoGrande, m.salva && estilos.reacaoMinha]}>
+                    <Text style={estilos.reacaoTexto}>{m.salva ? '🔖 Guardada' : '🔖 Guardar'}</Text>
                   </Pressable>
                 </View>
               )}

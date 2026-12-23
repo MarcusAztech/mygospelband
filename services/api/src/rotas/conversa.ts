@@ -1,15 +1,15 @@
 import {
-  EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, ListaEnquetesSemMeuVoto, Votar,
+  EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, ListaEnquetesSemMeuVoto, Votar, ListaMensagensSalvas, SalvarMensagem,
   AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { auditoria, conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+import { auditoria, conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaSalvas, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto, faltamVotar, minhasEnquetesFechadas } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, minhasSalvas, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto, faltamVotar, minhasEnquetesFechadas } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -440,6 +440,45 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'lembrete da enquete não saiu'));
     }
     return { avisados: r.ids.length };
+  });
+
+  app.get('/igrejas/:igrejaId/eu/salvas', {
+    schema: {
+      summary: 'Mensagens da conversa que você guardou',
+      description: 'Só você vê o que guardou. Das guardadas mais novas para as mais velhas (até 100), nas conversas que você ainda abre. Mensagem apagada some da lista.',
+      tags: ['ministério'], operationId: 'minhasMensagensSalvas', security: seguranca,
+      params: ParamIgreja, response: { 200: ListaMensagensSalvas, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => minhasSalvas(tx, { usuarioId: ctx.usuarioId, lideranca: PAPEIS_GESTAO.includes(ctx.papel) })) };
+  });
+
+  app.put('/igrejas/:igrejaId/conversa/:mensagemId/salva', {
+    schema: {
+      summary: 'Guardar ou tirar dos guardados uma mensagem da conversa',
+      description: 'Para achar depois (ensaio, combinados, endereço). Só você vê. Guardar de novo não duplica. Mensagem apagada ou de conversa que você não abre dá 404.',
+      tags: ['ministério'], operationId: 'salvarMensagem', security: seguranca,
+      params: ParamMensagem, body: SalvarMensagem, response: { 200: SalvarMensagem, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const { mensagemId } = req.params;
+    const ok = await comContexto(app.banco, ctx, async (tx) => {
+      if (!req.body.salva) {
+        await tx.delete(conversaSalvas).where(and(eq(conversaSalvas.mensagemId, mensagemId), eq(conversaSalvas.usuarioId, ctx.usuarioId)));
+        return true;
+      }
+      const [msg] = await tx.select({ id: conversaMensagens.id }).from(conversaMensagens)
+        .where(and(eq(conversaMensagens.id, mensagemId), isNull(conversaMensagens.apagadaEm)));
+      if (!msg) return false;
+      await tx.insert(conversaSalvas).values({ igrejaId: ctx.igrejaId, mensagemId, usuarioId: ctx.usuarioId }).onConflictDoNothing();
+      return true;
+    });
+    if (!ok) return res.code(404).send(semMensagem);
+    return { salva: req.body.salva };
   });
 
   app.post('/igrejas/:igrejaId/conversa/:mensagemId/reacao', {

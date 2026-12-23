@@ -106,6 +106,8 @@ export const MensagemConversa = z.object({
   podeEditar: z.boolean().optional(),
   /** Enquete, se a mensagem tiver uma (mensagem apagada não tem). */
   enquete: EnqueteDaMensagem.optional(),
+  /** A pessoa guardou esta mensagem para achar depois (só ela vê). */
+  salva: z.boolean().optional(),
 });
 export type MensagemConversa = z.infer<typeof MensagemConversa>;
 
@@ -257,6 +259,16 @@ export const MencaoConversa = z.object({
 export type MencaoConversa = z.infer<typeof MencaoConversa>;
 export const ListaMencoes = z.object({ itens: z.array(MencaoConversa) });
 export type ListaMencoes = z.infer<typeof ListaMencoes>;
+
+/** Guardar (true) ou tirar dos guardados (false) uma mensagem da conversa. */
+export const SalvarMensagem = z.object({ salva: z.boolean() });
+export type SalvarMensagem = z.infer<typeof SalvarMensagem>;
+
+/** Mensagem que a pessoa guardou, com o ministério, da guardada mais nova para a mais velha. */
+export const MensagemSalva = z.object({ ministerioId: z.uuid(), ministerio: z.string(), salvaEm: z.string(), mensagem: MensagemConversa });
+export type MensagemSalva = z.infer<typeof MensagemSalva>;
+export const ListaMensagensSalvas = z.object({ itens: z.array(MensagemSalva) });
+export type ListaMensagensSalvas = z.infer<typeof ListaMensagensSalvas>;
 
 /** Enquete aberta (dos últimos 14 dias) em que a pessoa ainda não votou. */
 export const EnqueteSemMeuVoto = z.object({

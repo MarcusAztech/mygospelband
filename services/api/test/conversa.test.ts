@@ -621,4 +621,33 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect(await rodar()).toHaveLength(0);
     await dono.end();
   });
+  it('guardar mensagem: só quem guardou vê, aparece na conversa e na lista, some se apagada', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    const m = (await pedir(ana, 'POST', url, { texto: `Endereço do ensaio ${rodada}: Rua A, 10` })).json();
+    const salvar = (t: string, salva: boolean, id = m.id) => pedir(t, 'PUT', `/igrejas/${igreja}/conversa/${id}/salva`, { salva });
+    expect((await salvar(caio, true)).statusCode).toBe(404);
+    expect((await salvar(bia, true, randomUUID())).statusCode).toBe(404);
+    expect((await salvar(bia, true)).json()).toEqual({ salva: true });
+    expect((await salvar(bia, true)).statusCode).toBe(200);
+    const daBia = (await pedir(bia, 'GET', url)).json().itens.find((i: { id: string }) => i.id === m.id);
+    expect(daBia.salva).toBe(true);
+    const daAna = (await pedir(ana, 'GET', url)).json().itens.find((i: { id: string }) => i.id === m.id);
+    expect(daAna.salva).toBeUndefined();
+    const lista = (await pedir(bia, 'GET', `/igrejas/${igreja}/eu/salvas`)).json().itens as { ministerio: string; mensagem: { id: string; texto: string; salva: boolean } }[];
+    expect(lista[0]).toMatchObject({ ministerio: 'Banda da noite', mensagem: { id: m.id, texto: `Endereço do ensaio ${rodada}: Rua A, 10`, salva: true } });
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/salvas`)).json().itens.some((i: { mensagem: { id: string } }) => i.mensagem.id === m.id)).toBe(false);
+    const biaId = (await pedir(bia, 'GET', '/eu')).json().usuario.id;
+    const anaId = (await pedir(ana, 'GET', '/eu')).json().usuario.id;
+    // Pelo banco, ninguém guarda em nome de outra pessoa nem lê o que a outra guardou.
+    await expect(comContexto(banco, { usuarioId: anaId, igrejaId: igreja }, (tx) =>
+      tx.execute(sql`insert into conversa_salvas (igreja_id, mensagem_id, usuario_id) values (${igreja}, ${m.id}, ${biaId})`))).rejects.toThrow();
+    const vistas = await comContexto(banco, { usuarioId: anaId, igrejaId: igreja }, (tx) => tx.execute(sql`select * from conversa_salvas where mensagem_id = ${m.id}`));
+    expect(vistas.rows).toHaveLength(0);
+    expect((await salvar(bia, false)).json()).toEqual({ salva: false });
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/salvas`)).json().itens.some((i: { mensagem: { id: string } }) => i.mensagem.id === m.id)).toBe(false);
+    await salvar(bia, true);
+    await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/salvas`)).json().itens.some((i: { mensagem: { id: string } }) => i.mensagem.id === m.id)).toBe(false);
+    expect((await salvar(bia, true)).statusCode).toBe(404);
+  });
 });

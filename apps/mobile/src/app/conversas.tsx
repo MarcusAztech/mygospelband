@@ -1,5 +1,5 @@
 import { temNovidade } from '@mgb/contratos';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -19,6 +19,12 @@ export default function TelaConversas() {
   const router = useRouter();
   const q = useQuery({ queryKey: ['conversas', igrejaId], queryFn: () => api.conversas(token!, igrejaId!), enabled: !!token && !!igrejaId, refetchInterval: 15000 });
   const mencoes = useQuery({ queryKey: ['mencoes', igrejaId], queryFn: () => api.minhasMencoes(token!, igrejaId!), enabled: !!token && !!igrejaId, refetchInterval: 30000 });
+  const salvas = useQuery({ queryKey: ['salvas', igrejaId], queryFn: () => api.minhasSalvas(token!, igrejaId!), enabled: !!token && !!igrejaId });
+  const cliente = useQueryClient();
+  const tirar = useMutation({
+    mutationFn: (id: string) => api.salvarMensagem(token!, igrejaId!, id, false),
+    onSuccess: () => { void cliente.invalidateQueries({ queryKey: ['salvas', igrejaId] }); void cliente.invalidateQueries({ queryKey: ['conversa'] }); },
+  });
   const [lidas, setLidas] = useState<Record<string, string | null>>({});
   const itens = q.data?.itens ?? [];
   useFocusEffect(useCallback(() => {
@@ -70,6 +76,24 @@ export default function TelaConversas() {
           </Pressable>
         );
       })}
+      {(salvas.data?.itens.length ?? 0) > 0 && (
+        <View style={{ gap: espaco.p }}>
+          <Text style={estilos.secao}>🔖 Mensagens que você guardou</Text>
+          {salvas.data!.itens.map((x) => (
+            <View key={x.mensagem.id} style={estilos.item}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Guardada do ${x.ministerio}: ${x.mensagem.texto}`} style={{ flex: 1, gap: 2 }}
+                onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId: igrejaId! } })}>
+                <Text style={estilos.ultima}>{`${x.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém'} no ${x.ministerio} · ${quandoFoi(x.mensagem.criadoEm, agora)}`}</Text>
+                <Text style={estilos.ultimaNova} numberOfLines={4}>{x.mensagem.texto}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Tirar dos guardados" disabled={tirar.isPending} onPress={() => tirar.mutate(x.mensagem.id)}
+                style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={estilos.quando}>Tirar</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      )}
     </Tela>
   );
 }

@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, SalvarMensagem, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -455,6 +455,10 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/eu/enquetes-fechadas`, ListaMinhasEnquetesFechadas, { token }),
   enquetesSemMeuVoto: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/enquetes`, ListaEnquetesSemMeuVoto, { token }),
+  minhasSalvas: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/salvas`, ListaMensagensSalvas, { token }),
+  salvarMensagem: (token: string, igrejaId: string, mensagemId: string, salva: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/salva`, SalvarMensagem, { metodo: 'PUT', corpo: { salva }, token }),
   minhasMencoes: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
   enquetesDaConversa: (token: string, igrejaId: string, ministerioId: string) =>

@@ -1,4 +1,4 @@
-import { chamaAEscala, type Denuncia, type MinhaEnqueteFechada, resultadoDaEnquete, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
+import { chamaAEscala, type Denuncia, type MinhaEnqueteFechada, resultadoDaEnquete, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemSalva, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { type Banco, comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, conversaEnquetes, conversaMensagens, ministerios } from '../db/esquema/index.js';
@@ -58,7 +58,31 @@ export async function lerConversa(tx: Transacao, ministerioId: string, eu: { usu
   const reacoes = await reacoesDe(tx, itens.filter((m) => !m.apagada).map((m) => m.id), eu.usuarioId);
   for (const m of itens) if (!m.apagada) m.reacoes = reacoes.get(m.id) ?? [];
   await comEnquetes(tx, itens, eu.usuarioId);
+  const salvas = await salvasDe(tx, itens.filter((m) => !m.apagada).map((m) => m.id));
+  for (const m of itens) if (salvas.has(m.id)) m.salva = true;
   return { silenciados, itens, antes: !o.depois && temMais ? pagina[0]!.id : null, fixada: await mensagemFixada(tx, ministerioId, eu) };
+}
+
+/** Quais destas mensagens a pessoa guardou (a RLS só mostra as dela). */
+export async function salvasDe(tx: Transacao, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { rows } = await tx.execute<{ mensagem_id: string }>(sql`SELECT s.mensagem_id FROM conversa_salvas s
+    WHERE s.mensagem_id IN (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})`);
+  return new Set(rows.map((r) => r.mensagem_id));
+}
+
+/** As mensagens que a pessoa guardou, das guardadas mais novas para as mais velhas (até `limite`). Some se foi apagada ou se ela não abre mais a conversa. */
+export async function minhasSalvas(tx: Transacao, eu: { usuarioId: string; lideranca: boolean }, limite = 100): Promise<MensagemSalva[]> {
+  const { rows } = await tx.execute<Linha & { ministerio_id: string; ministerio: string; salva_em: Date | string }>(sql`
+    SELECT c.id, c.texto, c.apagada_em, c.editada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor,
+      c.ministerio_id, mi.nome AS ministerio, s.criado_em AS salva_em
+    FROM conversa_salvas s JOIN conversa_mensagens c ON c.id = s.mensagem_id JOIN ministerios mi ON mi.id = c.ministerio_id LEFT JOIN usuarios u ON u.id = c.autor_id
+    LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
+    WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}
+    ORDER BY s.criado_em DESC LIMIT ${limite}`);
+  const itens = rows.map((l) => ({ ministerioId: l.ministerio_id, ministerio: l.ministerio, salvaEm: new Date(l.salva_em).toISOString(), mensagem: { ...montar(l, eu), salva: true } }));
+  await comEnquetes(tx, itens.map((i) => i.mensagem), eu.usuarioId);
+  return itens;
 }
 
 /** Reações das mensagens (quem eu silenciei não entra), por mensagem. */
