@@ -1,6 +1,6 @@
 import {
-  BuscarMusicos, Cidade, ConviteAberto, ConviteRede, CriarConviteRede, DecidirDenunciaRede, DenunciarNaRede, Erro, InformarNascimento, ListaBloqueados, ListaCidades,
-  ListaConvitesRede, ListaDenunciasRede, ListaMusicosPerto, MandarMensagemRede, MensagemRede, MinhaRede, MudarBloqueio, Posicao, ResponderConviteRede, SalvarPerfilRede,
+  AvaliacoesDaPessoa, AvaliarNaRede, BuscarMusicos, Cidade, ConviteAberto, ConviteRede, CriarConviteRede, DecidirDenunciaRede, DenunciarNaRede, Erro, InformarNascimento, ListaBloqueados, ListaCidades,
+  ListaConvitesRede, ListaDenunciasRede, ListaMusicosPerto, MandarMensagemRede, MensagemRede, MinhaRede, MudarBloqueio, Posicao, ResponderAvaliacaoRede, ResponderConviteRede, SalvarPerfilRede,
 } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -11,8 +11,8 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { informarNascimento, nascimentoPossivel } from '../servicos/consentimento.js';
 import type { Push } from '../servicos/push.js';
-import { avisarDaRede, convidar, mandarMensagem, mudarBloqueio, type RecusaDaRede, responder, resumoDoConvite } from '../servicos/rede-convites.js';
-import { acessoARede, buscarMusicos, listarConvites, mensagensDoConvite, minhaRede, salvarPerfil, taxaDeQuemChama } from '../servicos/rede.js';
+import { avaliar, avisarDaRede, convidar, mandarMensagem, mudarBloqueio, type RecusaDaRede, responder, responderAvaliacao, resumoDoConvite } from '../servicos/rede-convites.js';
+import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, mensagensDoConvite, minhaRede, salvarPerfil, taxaDeQuemChama } from '../servicos/rede.js';
 import { linkDoRepertorio } from './convidado.js';
 
 const seguranca = [{ bearer: [] }];
@@ -30,10 +30,13 @@ const RECUSAS: Record<RecusaDaRede, [403 | 404 | 409, string]> = {
   mudou: [409, 'O valor mudou enquanto você via. Confira de novo antes de aceitar.'],
   fechado: [409, 'Este convite já foi encerrado.'],
   espere: [409, 'Espere a pessoa responder antes de mandar mais mensagens.'],
+  cedo: [409, 'Dá para avaliar só depois de tocarem juntos.'],
+  prazo: [409, 'O prazo de 14 dias para avaliar acabou.'],
+  ja_avaliou: [409, 'Você já avaliou este convite.'],
 };
 const naoAchei = { erro: 'nao_encontrado', mensagem: 'Não encontrado.' };
 
-/** Rede de músicos: perfil para quem quer ser achado, busca por perto e convite com cachê ou voluntário (ADR 0009). */
+/** Rede de músicos: perfil para quem quer ser achado, busca por perto e convite com cachê ou voluntário (ADR 0010). */
 export const rotasRede: FastifyPluginAsyncZod<{ push?: Push; urlPublica: string; segredo: string }> = async (app, { push, urlPublica, segredo }) => {
   app.addHook('onRequest', app.exigirLogin);
   const como = <T>(req: FastifyRequest, fn: (tx: Transacao) => Promise<T>) => comContexto(app.banco, { usuarioId: req.usuarioId! }, fn);
@@ -198,6 +201,49 @@ export const rotasRede: FastifyPluginAsyncZod<{ push?: Push; urlPublica: string;
     if (r.avisar) avisarDaRede(app, push, [{ conviteId: r.c.id, usuarioId: r.c.outro.usuarioId }], 'Mensagem sobre o convite', resumoDoConvite(r.c));
     return res.code(201).send({ mensagens: r.mensagens });
   });
+
+  app.post('/rede/convites/:conviteId/avaliacao', {
+    config: limite(20),
+    schema: {
+      summary: 'Avaliar como foi tocar juntos',
+      description: 'As duas pessoas avaliam, uma vez cada, de 2 horas a 14 dias depois do horário. Uma só lê a da outra quando as duas avaliaram ou o prazo acabou. '
+        + 'A média aparece para todos a partir de 3 pessoas.',
+      tags: ['rede'], operationId: 'avaliarNaRede', security: seguranca, params: Param, body: AvaliarNaRede,
+      response: { 201: ConviteRede, 401: Erro, 403: Erro, 404: Erro, 409: Erro },
+    },
+  }, async (req, res) => {
+    const r = await como(req, (tx) => avaliar(tx, req.params.conviteId, req.body.nota, req.body.texto));
+    if (r !== 'ok') return recusar(res, r);
+    const c = (await completo(req, req.params.conviteId))!;
+    const { rows: [b] } = await como(req, (tx) => tx.execute<{ bloqueio: boolean }>(sql`select mgb_rede_bloqueio_com(${c.outro.usuarioId}) as bloqueio`));
+    // Quem ainda não avaliou fica sabendo que falta a sua, sem saber a nota.
+    if (!b!.bloqueio) {
+      avisarDaRede(app, push, [{ conviteId: c.id, usuarioId: c.outro.usuarioId }], c.avaliacao?.dela ? 'As avaliações já aparecem' : 'Avaliaram como foi. Falta a sua', resumoDoConvite(c));
+    }
+    return res.code(201).send(c);
+  });
+
+  app.post('/rede/convites/:conviteId/avaliacao/resposta', {
+    config: limite(20),
+    schema: {
+      summary: 'Responder à avaliação que recebi', description: 'Uma vez, depois que ela aparece. A resposta fica junto da avaliação.',
+      tags: ['rede'], operationId: 'responderAvaliacaoRede', security: seguranca, params: Param, body: ResponderAvaliacaoRede,
+      response: { 200: ConviteRede, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const r = await como(req, (tx) => responderAvaliacao(tx, req.params.conviteId, req.body.texto));
+    return r === 'ok' ? (await completo(req, req.params.conviteId))! : recusar(res, r);
+  });
+
+  app.get('/rede/pessoas/:usuarioId/avaliacoes', {
+    schema: {
+      summary: 'O que disseram de uma pessoa da rede',
+      description: 'A própria pessoa lê tudo o que recebeu. Quem lidera uma igreja lê o que disseram de um músico que está na busca. Até 30, as mais novas primeiro.',
+      tags: ['rede'], operationId: 'verAvaliacoesRede', security: seguranca, params: z.object({ usuarioId: z.uuid() }),
+      response: { 200: AvaliacoesDaPessoa, 401: Erro, 403: Erro },
+    },
+  }, async (req, res) => await como(req, (tx) => avaliacoesDaPessoa(tx, req.params.usuarioId))
+    ?? res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem lidera uma igreja lê as avaliações de um músico da busca.' }));
 
   app.get('/rede/bloqueios', {
     schema: { summary: 'Quem eu bloqueei na rede', tags: ['rede'], operationId: 'listarBloqueiosRede', security: seguranca, response: { 200: ListaBloqueados, 401: Erro } },

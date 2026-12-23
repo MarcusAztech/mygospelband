@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comoToca, fraseDaVez, noMapa, proximosNaRede, recursos, situacaoDoConvite } from './dados';
+import { comoToca, estrelas, fraseDaReputacao, fraseDaVez, noMapa, proximosNaRede, recursos, situacaoDoConvite } from './dados';
 
 const sem = (t: string | null) => t?.replace(/\u00a0/g, ' ');
 
@@ -21,6 +21,13 @@ describe('rede de músicos', () => {
     const c = (situacao: string, minhaVez: boolean, quando: string) => ({ situacao, minhaVez, quando }) as never;
     const itens = [c('aberto', true, '2027-01-02'), c('aberto', false, '2027-01-02'), c('aceito', false, '2027-01-02'), c('aceito', false, '2026-01-02')];
     expect(proximosNaRede(itens, new Date('2026-12-23'))).toHaveLength(2);
+  });
+  it('depois de tocar, lembra de avaliar', () => {
+    const c = (pode: boolean) => ({ situacao: 'aceito', minhaVez: false, quando: '2026-12-20', avaliacao: { pode, ate: '2027-01-03', minha: null, dela: null } }) as never;
+    expect(situacaoDoConvite(c(true)).rotulo).toBe('Falta avaliar');
+    expect(situacaoDoConvite(c(false)).rotulo).toBe('Aconteceu');
+    expect(proximosNaRede([c(true), c(false)], new Date('2026-12-23'))).toHaveLength(1);
+    expect([estrelas(4), fraseDaReputacao({ media: 5, pessoas: 3 })]).toEqual(['★★★★☆', '★ 5,0 · 3 pessoas avaliaram']);
   });
   it('no mapa, quem está mais longe fica mais longe do centro e ninguém sai dele', () => {
     const [a, b, c] = noMapa([{ ateKm: 2 }, { ateKm: 25 }, { ateKm: 50 }], 25).map((p) => Math.hypot(p.x, p.y));

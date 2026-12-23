@@ -11,7 +11,8 @@ import { dataBonita } from '@/lib/datas';
 import { FUNCAO_DO_INSTRUMENTO } from '@/lib/ministerio/cores';
 import { linkWhatsapp } from '@/lib/ministerio/escala';
 import { Acao, Aviso, Fila, Rotulo } from '@/lib/musicas/campos-musica';
-import { fraseDaVez, situacaoDoConvite } from '@/lib/rede/dados';
+import { ComoFoi } from '@/lib/rede/avaliacao';
+import { fraseDaReputacao, fraseDaVez, situacaoDoConvite } from '@/lib/rede/dados';
 import { BloquearOuDenunciar } from '@/lib/rede/seguranca';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -35,6 +36,7 @@ export default function TelaConvite() {
       {q.data && (
         <>
           <Combinado c={q.data.convite} token={token!} />
+          <ComoFoi c={q.data.convite} token={token!} />
           <Conversa aberto={q.data} token={token!} />
           <BloquearOuDenunciar token={token!} usuarioId={q.data.convite.outro.usuarioId} nome={q.data.convite.outro.nome} conviteId={id} />
         </>
@@ -66,6 +68,7 @@ function Combinado({ c, token }: { c: ConviteRede; token: string }) {
         <View style={{ flex: 1, gap: 2 }}>
           <Texto forte>{c.outro.nome}</Texto>
           {c.igreja && <Texto suave>{c.sentido === 'enviado' ? `Convite da ${c.igreja}` : c.igreja}</Texto>}
+          {c.outro.reputacao && <Texto forte>{fraseDaReputacao(c.outro.reputacao)}</Texto>}
           <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>
         </View>
       </View>

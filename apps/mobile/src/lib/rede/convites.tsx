@@ -36,7 +36,8 @@ export function ConvitesDaRede({ token }: { token: string }) {
   if (q.isError) return <Aviso>{q.error.message}</Aviso>;
   if (q.data.itens.length === 0) return <TicoDiz>Nenhum convite ainda. Deixa teu perfil na busca ou chama alguém para tocar.</TicoDiz>;
   const vivo = (c: ConviteRede) => (c.situacao === 'aberto' || c.situacao === 'aceito') && new Date(c.quando) > new Date();
-  const grupos = [['Para acontecer', q.data.itens.filter(vivo)], ['Encerrados', q.data.itens.filter((c) => !vivo(c))]] as const;
+  const falta = (c: ConviteRede) => !!c.avaliacao?.pode;
+  const grupos = [['Para avaliar', q.data.itens.filter(falta)], ['Para acontecer', q.data.itens.filter(vivo)], ['Encerrados', q.data.itens.filter((c) => !vivo(c) && !falta(c))]] as const;
   return (
     <>
       {grupos.map(([titulo, itens]) => itens.length > 0 && (

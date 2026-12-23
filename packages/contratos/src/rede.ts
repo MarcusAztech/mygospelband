@@ -18,6 +18,9 @@ export const MAX_CONVITES_ABERTOS = 15;
 export const MAX_MENSAGENS_SEM_RESPOSTA = 3;
 /** A conversa do convite fecha tantos dias depois da data de tocar. */
 export const DIAS_CONVERSA_ABERTA = 7;
+/** Dá para avaliar de 2 horas a 14 dias depois do horário de tocar. Os mesmos números estão nas funções da migração 0102. */
+export const HORAS_ATE_AVALIAR = 2;
+export const DIAS_PARA_AVALIAR = 14;
 
 /** `falta_idade`: precisa dizer quando nasceu. `suspenso`: quem mantém o app tirou da rede depois de uma denúncia. */
 export const AcessoRede = z.enum(['liberado', 'falta_idade', 'menor', 'suspenso']);
@@ -95,6 +98,38 @@ export const BuscarMusicos = z.object({
 });
 export type BuscarMusicos = z.input<typeof BuscarMusicos>;
 
+/** Média de 1 a 5, só a partir de 3 pessoas diferentes. */
+export const ReputacaoRede = z.object({ media: z.number(), pessoas: z.number().int() });
+export type ReputacaoRede = z.infer<typeof ReputacaoRede>;
+
+export const AvaliacaoRede = z.object({ nota: z.number().int(), texto: z.string(), resposta: z.string().nullable() });
+export type AvaliacaoRede = z.infer<typeof AvaliacaoRede>;
+export const AvaliarNaRede = z.object({ nota: z.number().int().min(1).max(5), texto: z.string().trim().max(400).default('') });
+export type AvaliarNaRede = z.input<typeof AvaliarNaRede>;
+export const ResponderAvaliacaoRede = z.object({ texto: z.string().trim().min(1).max(400) });
+
+/** Como foi, num convite aceito que já aconteceu. */
+export const AvaliacoesDoConvite = z.object({
+  pode: z.boolean(),
+  /** Último dia para avaliar. Depois dele, quem avaliou aparece mesmo que o outro não tenha avaliado. */
+  ate: z.string(),
+  minha: AvaliacaoRede.nullable(),
+  /** O que a outra pessoa disse de mim. Só quando os dois avaliaram ou o prazo acabou. */
+  dela: AvaliacaoRede.nullable(),
+});
+export type AvaliacoesDoConvite = z.infer<typeof AvaliacoesDoConvite>;
+
+export const AvaliacoesDaPessoa = z.object({
+  comoMusico: ReputacaoRede.nullable(),
+  itens: z.array(AvaliacaoRede.extend({
+    comoMusico: z.boolean(),
+    /** A igreja onde a pessoa tocou; nulo se o convite não foi por uma igreja. */
+    igreja: z.string().nullable(),
+    quando: z.string(),
+  })),
+});
+export type AvaliacoesDaPessoa = z.infer<typeof AvaliacoesDaPessoa>;
+
 /** O que qualquer pessoa da rede vê: sem sobrenome inteiro, contato, igreja, nível nem lugar. */
 export const MusicoPerto = z.object({
   usuarioId: z.uuid(),
@@ -110,6 +145,8 @@ export const MusicoPerto = z.object({
   veiculo: z.boolean(),
   instrumentoProprio: z.boolean(),
   video: z.string().nullable(),
+  /** Como músico. */
+  reputacao: ReputacaoRede.nullable(),
   /** Convite em aberto ou aceito que eu já mandei para esta pessoa, para tocar daqui para a frente. */
   conviteId: z.uuid().nullable(),
 });
@@ -134,6 +171,8 @@ export const ConviteRede = z.object({
     usuarioId: z.uuid(), nome: z.string(), avatar: z.string().nullable(),
     /** Só depois do aceite, e se a pessoa cadastrou. */
     whatsapp: z.string().nullable(),
+    /** De quem convida, a média é da igreja quando o convite é por ela. */
+    reputacao: ReputacaoRede.nullable(),
   }),
   igreja: z.string().nullable(),
   /** Encontro da igreja que originou o convite. Só para quem convidou. */
@@ -155,6 +194,8 @@ export const ConviteRede = z.object({
   repertorioUrl: z.string().nullable(),
   /** Taxa do app para quem contrata com cachê. O músico recebe o valor inteiro. */
   taxa: TaxaContratacao.nullable(),
+  /** Nulo enquanto não aconteceu. */
+  avaliacao: AvaliacoesDoConvite.nullable(),
   criadoEm: z.string(),
 });
 export type ConviteRede = z.infer<typeof ConviteRede>;

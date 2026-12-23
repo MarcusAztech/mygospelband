@@ -70,7 +70,7 @@ import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
 import { equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
-import { acessoARede, buscarMusicos, listarConvites } from '../servicos/rede.js';
+import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites } from '../servicos/rede.js';
 import { buscarCidades } from '../conteudo/cidades.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
@@ -1082,6 +1082,13 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'A rede é para maiores de 18. Confira a sua situação no app, em Rede de músicos.' }] };
     return resposta({ cidade: nomeDaCidade(achada), ...r });
   });
+
+  servidor.registerTool('rede_avaliacoes_ver', {
+    title: 'Ver o que disseram de mim na rede de músicos',
+    description: 'Avaliações que a conta recebeu depois de tocar ou de convidar alguém, com nota de 1 a 5, texto e resposta, e a média como músico (a partir de 3 pessoas). Só leitura: para avaliar ou responder, use o app.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => resposta((await comContexto(banco, { usuarioId }, (tx) => avaliacoesDaPessoa(tx, usuarioId)))!));
 
   servidor.registerTool('rede_convites_ver', {
     title: 'Ver os meus convites da rede de músicos',

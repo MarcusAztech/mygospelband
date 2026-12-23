@@ -1,5 +1,5 @@
 import { type BuscarMusicos, type Cidade, lerReais, type MusicoPerto, nomeDaCidade, type PerfilRede, type Posicao } from '@mgb/contratos';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
@@ -15,9 +15,10 @@ import { Declaracao } from '../musicas/comunidade';
 import { Pilulas } from '../pilulas';
 import { cores, espaco } from '../tema';
 import { TicoDiz } from '../tico';
+import { LerAvaliacoes } from './avaliacao';
 import { EscolherCidade } from './cidade';
 import { Convidar, type EncontroDaRede } from './convidar';
-import { comoToca, recursos } from './dados';
+import { comoToca, fraseDaReputacao, recursos } from './dados';
 import { MapaDaRede } from './mapa';
 import { OPCOES_INSTRUMENTO, OPCOES_RAIO } from './perfil';
 import { BloquearOuDenunciar } from './seguranca';
@@ -28,6 +29,8 @@ export function BuscarNaRede({ token, perfil, encontro, instrumentoPedido }: {
   token: string; perfil: PerfilRede | null; encontro: EncontroDaRede | null; instrumentoPedido: Instrumento | null;
 }) {
   const router = useRouter();
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token) });
+  const lidera = !!eu.data?.igrejas.some((i) => i.papel === 'lider' || i.papel === 'admin');
   const [cidade, setCidade] = useState<Cidade | null>(perfil?.cidade ?? null);
   const [posicao, setPosicao] = useState<Posicao | null>(null);
   const [raio, setRaio] = useState('25');
@@ -101,11 +104,13 @@ export function BuscarNaRede({ token, perfil, encontro, instrumentoPedido }: {
               <Texto forte>{m.nome}</Texto>
               <Texto>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(', ')}</Texto>
               <Texto suave>{`${nomeDaCidade(m.cidade)} · até ${m.ateKm} km`}</Texto>
+              {m.reputacao && <Texto forte>{fraseDaReputacao(m.reputacao)}</Texto>}
             </View>
           </View>
           <Texto>{comoToca(m)}</Texto>
           {recursos(m) && <Texto suave>{recursos(m)!}</Texto>}
           {!!m.sobre && <Texto>{m.sobre}</Texto>}
+          {m.reputacao && lidera && <LerAvaliacoes token={token} usuarioId={m.usuarioId} nome={m.nome} />}
           {convidando === m.usuarioId ? (
             <Convidar musico={m} encontro={encontro} instrumento={instrumento === 'todos' ? null : instrumento} token={token}
               aoMandar={(c) => router.push(`/rede/convite/${c.id}`)} aoDesistir={() => setConvidando(null)} />
