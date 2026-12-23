@@ -1,4 +1,4 @@
-import type { Equipamento, ListaEquipamentos } from '@mgb/contratos';
+import type { AtencaoDosMinisterios, Equipamento, ListaEquipamentos } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -35,4 +35,15 @@ export async function equipamentosComProblema(tx: Transacao): Promise<string[]> 
     WHERE e.igreja_id = mgb_igreja_atual() AND e.estado IN ('defeito', 'conserto')
     ORDER BY (e.estado = 'defeito') DESC, e.alterado_em, mi.nome LIMIT 10`);
   return rows.map((r) => `${r.ministerio}: ${r.nome} ${r.estado === 'defeito' ? 'com defeito' : 'em conserto'}${r.nota ? ` (${r.nota})` : ''}.`);
+}
+
+/** Por ministério (só os com algo): sugestões não lidas (de quem lidera) e equipamentos com problema (que a pessoa vê). */
+export async function atencaoDosMinisterios(tx: Transacao): Promise<AtencaoDosMinisterios> {
+  const { rows } = await tx.execute<{ ministerio_id: string; sugestoes: number; equipamentos: number }>(sql`
+    SELECT mi.id AS ministerio_id,
+      CASE WHEN mgb_lidera_ministerio(mi.id) THEN (SELECT count(*)::int FROM ministerio_sugestoes s WHERE s.ministerio_id = mi.id AND s.lida_em IS NULL) ELSE 0 END AS sugestoes,
+      (SELECT count(*)::int FROM ministerio_equipamentos e WHERE e.ministerio_id = mi.id AND e.estado IN ('defeito', 'conserto')) AS equipamentos
+    FROM ministerios mi WHERE mi.igreja_id = mgb_igreja_atual()`);
+  return { itens: rows.filter((r) => r.sugestoes || r.equipamentos)
+    .map((r) => ({ ministerioId: r.ministerio_id, sugestoesNaoLidas: r.sugestoes, equipamentosComProblema: r.equipamentos })) };
 }
