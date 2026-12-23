@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, ListaMetasMinisterio, ListaPedidosOracao, ListaSugestoesMinisterio, MetaMinisterio, type CriarMeta, type MudarMeta, OracoesParaMim, Orei, PedidoOracao, SalvarMensagem, SugestaoMandada, SugestoesNovas, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, ListaMensagensSalvas, ListaEquipamentos, Equipamento, type CadastrarEquipamento, type MudarEquipamento, ListaMetasMinisterio, ListaPedidosOracao, ListaSugestoesMinisterio, MetaMinisterio, type CriarMeta, type MudarMeta, OracoesParaMim, Orei, PedidoOracao, SalvarMensagem, SugestaoMandada, SugestoesNovas, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -469,6 +469,16 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/oracao/${pedidoId}`, z.null(), { metodo: 'DELETE', token }),
   orei: (token: string, igrejaId: string, ministerioId: string, pedidoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/oracao/${pedidoId}/orei`, Orei, { metodo: 'POST', token }),
+  equipamentos: (token: string, igrejaId: string, ministerioId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos`, ListaEquipamentos, { token }),
+  cadastrarEquipamento: (token: string, igrejaId: string, ministerioId: string, corpo: CadastrarEquipamento) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos`, Equipamento, { metodo: 'POST', corpo, token }),
+  mudarEquipamento: (token: string, igrejaId: string, ministerioId: string, equipamentoId: string, corpo: MudarEquipamento) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/${equipamentoId}`, Equipamento, { metodo: 'PATCH', corpo, token }),
+  avisarDefeito: (token: string, igrejaId: string, ministerioId: string, equipamentoId: string, nota: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/${equipamentoId}/defeito`, Equipamento, { metodo: 'POST', corpo: { nota }, token }),
+  apagarEquipamento: (token: string, igrejaId: string, ministerioId: string, equipamentoId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/equipamentos/${equipamentoId}`, z.null(), { metodo: 'DELETE', token }),
   metasMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/metas`, ListaMetasMinisterio, { token }),
   criarMeta: (token: string, igrejaId: string, ministerioId: string, corpo: CriarMeta) =>

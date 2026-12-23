@@ -85,6 +85,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'enquetes_ministerio_ver',
       'enquetes_sem_meu_voto_ver',
       'ensaio_plano_ver',
+      'equipamentos_ministerio_ver',
       'equipe_cuidado_ver',
       'equipes_listar',
       'escala_do_mes_ver',

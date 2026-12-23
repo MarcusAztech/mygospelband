@@ -69,6 +69,7 @@ import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
+import { listarEquipamentos } from '../servicos/equipamentos.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
@@ -1229,6 +1230,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
     if (!papel) return semIgreja;
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPedidosOracao(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('equipamentos_ministerio_ver', {
+    title: 'Ver os equipamentos do ministério',
+    description: 'Equipamentos de um ministério de que a pessoa faz parte (ou lidera), com quantidade, estado (ok, com defeito, em conserto, emprestado), nota e quem mexeu por último. Com problema primeiro. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarEquipamentos(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
     return resposta(r);
   });
