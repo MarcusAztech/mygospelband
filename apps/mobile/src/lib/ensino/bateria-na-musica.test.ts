@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compassoDoRoteiro, escreverPartes, jeitoDaParte, lerPartes, novaParte, PARTES_COMUNS, partesDaMusica, sonsDoRoteiro, totalDeCompassos, viradaEscolhida } from './bateria-na-musica';
+import { compassoDoRoteiro, escreverMusica, escreverPartes, jeitoDaParte, lerMusica, lerPartes, linkDaMusica, mudarTomDasPartes, novaParte, porAcordes, porParte, PARTES_COMUNS, partesDaMusica, sonsDoRoteiro, totalDeCompassos, viradaEscolhida } from './bateria-na-musica';
 import { VIRADAS } from './viradas';
 
 const verso = novaParte('Verso', 2), refrao = novaParte('Refrão', 4);
@@ -55,9 +55,34 @@ describe('o roteiro, compasso a compasso', () => {
 
 describe('som', () => {
   it('a pessoa na bateria ouve o baixo, os acordes e a marca do tempo, sem bumbo nem caixa', () => {
-    const quais = (app: boolean) => new Set(sonsDoRoteiro([verso, refrao], 2, '4/4', 70, app).map((s) => ('peca' in s ? s.peca : 'nota')));
-    expect(quais(true)).toEqual(new Set(['nota', 'prato', 'bumbo', 'caixa']));
-    expect(quais(false)).toEqual(new Set(['nota', 'chimbal']));
+    const quais = (fora: 'bateria' | null) => new Set(sonsDoRoteiro([verso, refrao], 2, '4/4', 70, fora).map((s) => ('peca' in s ? s.peca : 'nota')));
+    expect(quais(null)).toEqual(new Set(['nota', 'prato', 'bumbo', 'caixa']));
+    expect(quais('bateria')).toEqual(new Set(['nota', 'chimbal']));
+  });
+  it('quem toca baixo ou faz os acordes tira só a sua parte, e a bateria segue o roteiro', () => {
+    const sons = (fora: 'baixo' | 'acordes' | null) => sonsDoRoteiro([verso, refrao], 2, '4/4', 70, fora);
+    const notas = (fora: 'baixo' | 'acordes' | null) => sons(fora).flatMap((s) => ('nota' in s ? [s.nota] : []));
+    expect(Math.min(...notas('baixo'))).toBeGreaterThan(Math.min(...notas(null)));
+    expect(Math.max(...notas('acordes'))).toBeLessThan(Math.max(...notas(null)));
+    expect(sons('baixo').filter((s) => 'peca' in s)).toEqual(sons(null).filter((s) => 'peca' in s));
+  });
+});
+
+describe('os acordes de cada parte', () => {
+  const musica = [verso, refrao, { ...verso, acordes: ['Am', 'F'] }, verso, refrao];
+  it('mudar um verso muda os iguais a ele, e deixa quieto o verso diferente', () => {
+    expect(porAcordes(musica, 0, ['C', 'G']).map((p) => p.acordes.join(' '))).toEqual(['C G', 'G D Em C', 'Am F', 'C G', 'G D Em C']);
+  });
+  it('parte repetida entra como a última do mesmo nome; nome novo entra com a comum', () => {
+    const outro = { ...refrao, compassos: 16, acordes: ['A', 'E'], virada: 'sem' as const };
+    expect(porParte([verso, outro, verso], 2, 'Refrão')[3]).toEqual({ ...outro, virada: 'auto' });
+    expect(porParte([verso, outro], 0, 'Ponte').map((p) => p.nome)).toEqual(['Verso', 'Ponte', 'Refrão']);
+    expect(porParte([verso], 0, 'Final')[1]).toEqual(novaParte('Final', 4));
+  });
+  it('sobe a música toda junta, com a mesma escrita em todas as partes', () => {
+    const partes = [{ ...verso, acordes: ['F', 'C'] }, { ...refrao, acordes: ['Am', 'G/B'] }];
+    expect(mudarTomDasPartes(partes, -2).map((p) => p.acordes)).toEqual([['Eb', 'Bb'], ['Gm', 'F/A']]);
+    expect(mudarTomDasPartes(mudarTomDasPartes(partes, 5), -5)).toEqual(partes);
   });
 });
 
@@ -67,6 +92,21 @@ describe('guardar e receber da música', () => {
     expect(lerPartes('Verso~8~calma~auto~G D')).toEqual([{ nome: 'Verso', compassos: 8, jeito: 'calma', virada: 'auto', acordes: ['G', 'D'] }]);
     expect(lerPartes('Verso~999~nada~x~zz|~~~~|Refrão~4')).toEqual([{ ...novaParte('Verso', 32), jeito: 'calma' }, novaParte('Refrão', 4)]);
     expect([lerPartes(''), lerPartes(undefined)]).toEqual([[], []]);
+  });
+  it('guarda também o andamento e o compasso, e não quebra com o que não entende', () => {
+    const musica = { partes: [verso, refrao], bpm: 92, compasso: '6/8' as const };
+    expect(lerMusica(escreverMusica(musica))).toEqual(musica);
+    expect(lerMusica('{"partes":"Verso~2","bpm":"x","compasso":"9/8"}')).toEqual({ partes: [verso], bpm: 70, compasso: '4/4' });
+    // Antes, só as partes ficavam guardadas.
+    expect(lerMusica('Verso~2')).toEqual({ partes: [verso], bpm: 70, compasso: '4/4' });
+    for (const nada of [null, '', '{}', '[1', 'null']) expect(lerMusica(nada)).toBeNull();
+  });
+  it('o link para a banda abre a mesma música', () => {
+    const partes = [{ ...verso, acordes: ['F#m', 'E/G#'] }, refrao];
+    const link = new URL(linkDaMusica('https://exemplo.test', { partes, bpm: 80, compasso: '3/4' }));
+    expect(link.pathname).toBe('/musica-em-partes');
+    expect(lerPartes(link.searchParams.get('partes')!)).toEqual(partes);
+    expect([link.searchParams.get('bpm'), link.searchParams.get('compasso')]).toEqual(['80', '3/4']);
   });
   it('a música do culto traz as partes na ordem, com um acorde por compasso', () => {
     const base = { id: 'm', tipo: 'musica' as const, instrucao: '', bpm: 72, tempos: 32, golpes: [] };

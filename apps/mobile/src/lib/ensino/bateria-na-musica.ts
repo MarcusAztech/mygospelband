@@ -3,7 +3,9 @@ import { lerAcorde } from '../musicas/acorde';
 import type { MusicaInteira } from './acordes-da-musica';
 import { duracaoProvavel } from './banda';
 import type { SomDaBatida } from './batidas';
-import { type CompassoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
+import { limitarBpm } from './ferramentas';
+import { type CompassoDaBanda, type ParteDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
+import { mudarTomDaSequencia } from './sequencia';
 import { nomeDaParte } from './trecho';
 import { lerDesenho, type TamanhoDaVirada, type Virada, viradasDe } from './viradas';
 
@@ -28,6 +30,27 @@ export function jeitoDaParte(nome: string): JeitoDaParte {
 }
 
 export const novaParte = (nome: string, compassos = 8): ParteDaBateria => ({ nome, compassos, jeito: jeitoDaParte(nome), virada: 'auto', acordes: ACORDES_COMUNS });
+
+/** Parte que a música já tem volta igual à última do mesmo nome; a virada depende de quem vem depois. */
+export function porParte(partes: ParteDaBateria[], depoisDe: number, nome: string): ParteDaBateria[] {
+  const ja = partes.findLast((p) => p.nome === nome);
+  const nova = ja ? { ...ja, virada: 'auto' as const } : novaParte(nome, /^(verso|refrão|ponte)$/i.test(nome) ? 8 : 4);
+  return partes.toSpliced(depoisDe + 1, 0, nova);
+}
+
+/** Os acordes de um verso valem para os versos que estavam iguais a ele. */
+export function porAcordes(partes: ParteDaBateria[], qual: number, acordes: string[]): ParteDaBateria[] {
+  const antes = partes[qual]!;
+  const igual = (p: ParteDaBateria) => p.nome === antes.nome && p.acordes.join(' ') === antes.acordes.join(' ');
+  return partes.map((p) => (igual(p) ? { ...p, acordes } : p));
+}
+
+/** Tudo de uma vez, para as partes não misturarem # com b. */
+export function mudarTomDasPartes(partes: ParteDaBateria[], semitons: number): ParteDaBateria[] {
+  const linhas = mudarTomDaSequencia(partes.map((p) => p.acordes.join(' ')).join('|'), semitons).split('|');
+  return partes.map((p, i) => ({ ...p, acordes: linhas[i]!.split(' ') }));
+}
+
 export const NOMES_DAS_PARTES = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Final'];
 export const PARTES_COMUNS = [novaParte('Introdução', 4), novaParte('Verso'), novaParte('Refrão'), novaParte('Verso'), novaParte('Refrão'), novaParte('Final', 4)];
 
@@ -80,15 +103,17 @@ export function compassoDoRoteiro(partes: ParteDaBateria[], n: number, compasso:
 const VOLUME = { bumbo: 0.7, caixa: 0.6, chimbal: 0.3, prato: 0.4 } as const;
 const DA_BANDA = { calma: 'calma', comum: 'comum', cheia: 'comum' } as const;
 
-/** Baixo e acordes, com a bateria por cima ou, quando a pessoa toca, só com a marca de cada tempo. */
-export function sonsDoRoteiro(partes: ParteDaBateria[], n: number, compasso: CompassoDaBanda, bpm: number, tocaABateria: boolean): SomDaBatida[] {
+/** A banda sem a parte `fora`. Sem a bateria, fica a marca de cada tempo. */
+export function sonsDoRoteiro(partes: ParteDaBateria[], n: number, compasso: CompassoDaBanda, bpm: number, fora: ParteDaBanda | null): SomDaBatida[] {
   const tempo = 60 / bpm;
   const c = compassoDoRoteiro(partes, n, compasso, bpm);
   const { acordes, jeito } = partes[c.parte]!;
   const marcas = Array.from({ length: TEMPOS[compasso] }, (_, t): GolpeDaBateria => ({ tempo: t, peca: 'chimbal' }));
+  // A bateria daqui é a do roteiro: da banda vêm só o baixo e os acordes.
+  const daBanda = sonsDoCompasso(acordes[c.noCompasso % acordes.length]!, bpm, compasso, fora, DA_BANDA[jeito]).filter((s) => !('peca' in s));
   return [
-    ...sonsDoCompasso(acordes[c.noCompasso % acordes.length]!, bpm, compasso, 'bateria', DA_BANDA[jeito]),
-    ...(tocaABateria ? c.golpes : marcas).map(({ tempo: t, peca }): SomDaBatida => ({ peca, em: t * tempo, volume: VOLUME[peca as keyof typeof VOLUME] ?? VOLUME.caixa })),
+    ...daBanda,
+    ...(fora === 'bateria' ? marcas : c.golpes).map(({ tempo: t, peca }): SomDaBatida => ({ peca, em: t * tempo, volume: VOLUME[peca as keyof typeof VOLUME] ?? VOLUME.caixa })),
   ];
 }
 
@@ -104,6 +129,23 @@ export function lerPartes(texto: string | undefined): ParteDaBateria[] {
     return [{ ...comum, jeito: JEITOS_DA_PARTE.find((j) => j === jeito) ?? comum.jeito, virada: VIRADAS_DA_PARTE.find((v) => v === virada) ?? 'auto', acordes: lidos.length ? lidos : comum.acordes }];
   }).slice(0, MAIS_PARTES);
 }
+
+export interface MusicaMontada { partes: ParteDaBateria[]; bpm: number; compasso: CompassoDaBanda }
+export const BPM_COMUM = 70;
+export const compassoValido = (c: unknown): CompassoDaBanda => (c === '3/4' || c === '6/8' ? c : '4/4');
+
+export const escreverMusica = ({ partes, bpm, compasso }: MusicaMontada) => JSON.stringify({ partes: escreverPartes(partes), bpm, compasso });
+
+/** O que ficou guardado no aparelho, ou nulo. */
+export function lerMusica(texto: string | null): MusicaMontada | null {
+  let lido: { partes?: unknown; bpm?: unknown; compasso?: unknown } | null;
+  try { lido = JSON.parse(texto ?? 'null'); } catch { lido = { partes: texto }; }
+  const partes = lerPartes(typeof lido?.partes === 'string' ? lido.partes : '');
+  return partes.length && !texto!.startsWith('[') ? { partes, bpm: limitarBpm(Number(lido!.bpm) || BPM_COMUM), compasso: compassoValido(lido!.compasso) } : null;
+}
+
+/** Quem recebe abre a mesma música e tira da banda a sua parte. */
+export const linkDaMusica = (base: string, { partes, bpm, compasso }: MusicaMontada) => `${base}/musica-em-partes?partes=${encodeURIComponent(escreverPartes(partes))}&bpm=${bpm}&compasso=${encodeURIComponent(compasso)}`;
 
 /** As partes da música do culto, na ordem do mapa. Vazio em compasso que a banda não toca. */
 export function partesDaMusica(musica: MusicaInteira): ParteDaBateria[] {
