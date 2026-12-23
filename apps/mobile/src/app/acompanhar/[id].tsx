@@ -70,6 +70,8 @@ export default function Acompanhar() {
   const lugar = useLugar(banda.andamento, relogioDaBanda);
   const noTempo = lugar && lugar.fase !== 'fim' ? banda.andamento : null;
   const [ouvindo, setOuvindo] = useState(false);
+  /** A tela do momento espontâneo. */
+  const [livre, setLivre] = useState(false);
   useSomGuia(noTempo, relogioDaBanda, ouvindo);
   useTelaAcesa();
 
@@ -157,7 +159,14 @@ export default function Acompanhar() {
           <Redondo rotulo="Diminuir a letra" texto="A−" aoTocar={() => mudarTamanho(-1)} />
           <Redondo rotulo="Aumentar a letra" texto="A+" aoTocar={() => mudarTamanho(1)} />
         </View>
-        <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={id} mapa={item?.versao?.mapa ?? []} />
+        <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={id} mapa={item?.versao?.mapa ?? []} tom={tom} combinado={combinado}
+          responder={(s) => {
+            // O tom novo só vale para quem tocar aqui: cada um muda quando a sua mão puder.
+            const passos = s.tom ? semitons(combinado, s.tom) : null;
+            if (passos !== null && semitons(tom, s.tom!) !== 0) return <View style={{ alignItems: 'flex-start' }}><Acao titulo={`Passar minha cifra para ${s.tom}`} aoTocar={() => ajustar(passos)} /></View>;
+            if (s.tipo === 'espontaneo' && visao !== 'letra' && tom) return <View style={{ alignItems: 'flex-start' }}><Acao titulo="Ver os acordes" aoTocar={() => setLivre(true)} /></View>;
+            return null;
+          }} />
         {noTempo && lugar && (
           <View style={{ gap: espaco.p }}>
             {noTempo.musica !== ordem && <Texto suave>{`A banda está em ${noTempo.titulo}`}</Texto>}
@@ -209,7 +218,7 @@ export default function Acompanhar() {
             : <Texto>Esta música ainda não tem letra e cifra guardadas.</Texto>}
         </View>
         {letra && (visao === 'cifra' || visao === 'acordes') && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCasa} />}
-        {visao !== 'letra' && <Espontaneo tom={tom} tomDaMao={tomDaMao} letra={letra ?? null} />}
+        {visao !== 'letra' && <Espontaneo tom={tom} tomDaMao={tomDaMao} letra={letra ?? null} controle={[livre, setLivre]} />}
         {proxima && !seguindo && <Botao secundario titulo={`Próxima: ${proxima.titulo}`} onPress={() => setNaMao(proxima.ordem)} />}
         <View style={{ alignItems: 'flex-start' }}><Acao titulo="Pediram uma fora da lista?" rotulo="Abrir a cifra de uma música fora da lista" aoTocar={() => router.push({ pathname: '/tocar', params: { igrejaId, culto: id } })} /></View>
         {Platform.OS === 'web' && <Texto suave>Tem pedal Bluetooth de virar página? Ele desce e sobe a cifra e, no fim, passa para a próxima música.</Texto>}

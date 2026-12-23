@@ -1,10 +1,11 @@
 import { SINAIS_DE_SEMPRE, SINAL_VALE_MS, textoDoSinal, type EstadoSinal, type MandarSinal, type ParteMapa } from '@mgb/contratos';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
 import { Texto } from '../componentes';
 import { Acao, Aviso, Redondo } from '../musicas/campos-musica';
 import { cores, espaco, fontes } from '../tema';
+import { moverTom } from '../musicas/ajustar-lista';
 
 interface Alvo { token: string | null; igrejaId: string | undefined; cultoId: string | undefined }
 
@@ -47,7 +48,16 @@ function useSinal({ token, igrejaId, cultoId }: Alvo) {
 }
 
 /** Recado rápido de quem lidera, grande na tela de todos. Com `mapa`, a pessoa também pode mandar. */
-export function SinalDaBanda({ mapa, ...alvo }: Alvo & { /** Partes da música de agora. */ mapa?: Pick<ParteMapa, 'parte'>[] }) {
+export function SinalDaBanda({ mapa, tom, combinado, responder, ...alvo }: Alvo & {
+  /** Partes da música de agora. */
+  mapa?: Pick<ParteMapa, 'parte'>[];
+  /** Tom em que a pessoa está, para oferecer os que vêm depois dele. */
+  tom?: string | null;
+  /** Tom do repertório, para poder voltar a ele. */
+  combinado?: string | null;
+  /** O que dá para fazer com o recado nesta tela, logo abaixo dele. */
+  responder?: (s: NonNullable<EstadoSinal['sinal']>) => ReactNode;
+}) {
   const { sinal, fechar } = useSinal(alvo);
   const [aberto, setAberto] = useState(false);
   const [falhou, setFalhou] = useState(false);
@@ -60,6 +70,10 @@ export function SinalDaBanda({ mapa, ...alvo }: Alvo & { /** Partes da música d
     try { await api.mandarSinal(token, igrejaId, cultoId, s); } catch { setFalhou(true); }
   };
   const partes = [...new Set((mapa ?? []).map((p) => p.parte))];
+  const tons = tom ? [
+    { nome: 'Sobe meio tom', tom: moverTom(tom, 1) }, { nome: 'Sobe um tom', tom: moverTom(tom, 2) }, { nome: 'Desce um tom', tom: moverTom(tom, -2) },
+    ...(combinado && combinado !== tom ? [{ nome: 'Volta ao combinado', tom: combinado }] : []),
+  ] : [];
   return (
     <View style={{ gap: espaco.p }}>
       <View accessibilityLiveRegion="assertive">
@@ -73,6 +87,7 @@ export function SinalDaBanda({ mapa, ...alvo }: Alvo & { /** Partes da música d
           </View>
         )}
       </View>
+      {sinal && responder?.(sinal)}
       {falhou && <Aviso>O recado não saiu. Confira a internet.</Aviso>}
       {mapa && <View style={{ alignItems: 'flex-start' }}><Acao titulo={aberto ? 'Fechar os recados' : 'Avisar a banda'} aoTocar={() => { setAberto((a) => !a); setFalhou(false); }} /></View>}
       {mapa && aberto && (
@@ -80,6 +95,7 @@ export function SinalDaBanda({ mapa, ...alvo }: Alvo & { /** Partes da música d
           <View style={estilos.fila}>
             {partes.map((parte) => <Acao key={parte} titulo={parte} rotulo={`Avisar: ${textoDoSinal({ tipo: 'parte', parte })}`} aoTocar={() => void mandar({ tipo: 'parte', parte })} />)}
             {SINAIS_DE_SEMPRE.map((tipo) => <Acao key={tipo} titulo={textoDoSinal({ tipo })} rotulo={`Avisar: ${textoDoSinal({ tipo })}`} aoTocar={() => void mandar({ tipo })} />)}
+            {tons.map((t) => <Acao key={t.nome} titulo={`${t.nome}: ${t.tom}`} rotulo={`Avisar: ${t.nome}, para ${t.tom}`} aoTocar={() => void mandar({ tipo: 'tom', tom: t.tom })} />)}
           </View>
           <Texto suave>Aparece por alguns segundos para quem está em Acompanhar, na faixa guia ou no controle do telão.</Texto>
         </>

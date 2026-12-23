@@ -12,13 +12,16 @@ import { useFundo } from './usar-fundo';
 import { VerAcorde } from './ver-acorde';
 
 /** Quando alguém ministra ou ora e a banda segue tocando: uma volta de acordes grande na tela, no tom da música. */
-export function Espontaneo({ tom, tomDaMao = tom, letra = null }: {
+export function Espontaneo({ tom, tomDaMao = tom, letra = null, controle }: {
   tom: string | null;
   /** Tom dos acordes que a mão faz, com capotraste. */
   tomDaMao?: string | null;
   letra?: Pick<Letra, 'conteudo' | 'tom'> | null;
+  /** Quando outra parte da tela também abre. */
+  controle?: [boolean, (aberto: boolean) => void];
 }) {
-  const [aberto, setAberto] = useState(false);
+  const proprio = useState(false);
+  const [aberto, setAberto] = controle ?? proprio;
   const [qual, setQual] = useState(0);
   const [acorde, setAcorde] = useState<string | null>(null);
   const voltas = useMemo(() => voltasPara(tomDaMao, letra), [tomDaMao, letra]);
