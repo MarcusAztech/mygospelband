@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Instrumento3D } from './medidas';
 import type { Pose } from './pose';
+import type { PoseNoTeclado } from './pose-no-teclado';
 
 export interface PropsDoInstrumento {
   instrumento: Instrumento3D;
@@ -12,5 +13,15 @@ export interface PropsDoInstrumento {
   aoTocar: (nota: number, onde: { corda: number; casa: number }) => void;
   afinacao: number[];
   /** O desenho do braço, que continua sendo o padrão. */
+  children: ReactNode;
+}
+
+export interface PropsDoTeclado {
+  /** Todas as notas que a tela pode mostrar, para o teclado não mudar de tamanho no meio. */
+  notas: number[];
+  pose: PoseNoTeclado;
+  nome: (nota: number) => string;
+  aoTocar: (nota: number) => void;
+  /** O desenho das teclas, que continua sendo o padrão. */
   children: ReactNode;
 }

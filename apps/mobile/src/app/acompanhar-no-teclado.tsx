@@ -8,6 +8,8 @@ import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { dedosNasTeclas, fraseDosDedos } from '@/lib/ensino/dedos-do-acorde';
+import { poseNoTeclado } from '@/lib/ensino/em-3d/pose-no-teclado';
+import { Teclado3D } from '@/lib/ensino/em-3d/teclado-3d';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { GradeDasMaos } from '@/lib/ensino/grade-das-maos';
@@ -66,6 +68,8 @@ export default function TelaAcompanharNoTeclado() {
     if (ficam.length === mao.direita.length && ficam.length === depois.direita.length) return `${para}: a direita não sai do lugar.`;
     return ficam.length ? `${para}: ${ficam.length > 1 ? 'ficam' : 'fica'} ${juntar(ficam)} na direita.` : `${para}: a direita muda inteira.`;
   };
+  const nasTeclas = mao ? [mao.esquerda, ...mao.direita] : [];
+  const soam = daVez === null ? null : teclasDaVez(toques, compasso, vez!.passo);
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Acompanhar no teclado', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
@@ -77,7 +81,9 @@ export default function TelaAcompanharNoTeclado() {
           <Texto>{JEITOS[jeito].explica}</Texto>
           <Pilulas valor={String(atual)} aoEscolher={(i) => { setTocando(false); setOlhando(Number(i)); }} opcoes={acordes.map((a, i) => ({ valor: String(i), rotulo: a }))} />
           <GradeDasMaos toques={toques} compasso={compasso} passo={daVez === null ? null : vez!.passo} nomear={nomear} />
-          <Tecladinho notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} alvo={[mao.esquerda, ...mao.direita]} acertadas={[]} errada={null} nome={nomear} acesa="do acorde" destaque={daVez === null ? [] : teclasDaVez(toques, compasso, vez!.passo)} dedos={dedosNasTeclas([mao.esquerda, ...mao.direita])} aoTocar={(n) => tocarNota(n, 1)} aoSoltar={nada} />
+          <Teclado3D notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} pose={poseNoTeclado(nasTeclas, dedosNasTeclas(nasTeclas), { agora: soam })} nome={nomear} aoTocar={(n) => { tocarNota(n, 1); }}>
+            <Tecladinho notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} alvo={nasTeclas} acertadas={[]} errada={null} nome={nomear} acesa="do acorde" destaque={soam ?? []} dedos={dedosNasTeclas(nasTeclas)} aoTocar={(n) => tocarNota(n, 1)} aoSoltar={nada} />
+          </Teclado3D>
           <Texto forte>{`Esquerda: ${nomear(mao.esquerda)}. Direita: ${mao.direita.map(nomear).join(', ')}.`}</Texto>
           {fraseDosDedos([mao.esquerda, ...mao.direita]) && <Texto suave>{`${fraseDosDedos([mao.esquerda, ...mao.direita])}.`}</Texto>}
           {troca() && <Texto>{troca()}</Texto>}

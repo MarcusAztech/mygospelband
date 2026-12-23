@@ -6,6 +6,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { poseNoTeclado } from '@/lib/ensino/em-3d/pose-no-teclado';
+import { Teclado3D } from '@/lib/ensino/em-3d/teclado-3d';
 import { exercicioDaEscala, nomeDoLugar, nomeNaEscala, quadroDaEscala } from '@/lib/ensino/escalas';
 import { ExercicioNaTela } from '@/lib/ensino/exercicios';
 import { Improvisar } from '@/lib/ensino/improvisar';
@@ -100,7 +102,11 @@ function Desenho({ escala }: { escala: EscalaDoTom }) {
         {lugares.length > 1 && <Pilulas opcoes={lugares.map((l, i) => ({ valor: String(i), rotulo: nomeDoLugar(l) }))} valor={String(qual)} aoEscolher={(v) => { som.recomecar(); setQual(Number(v)); }} />}
         {afinacao && instrumento !== 'teclado'
           ? <LugaresNoBraco instrumento={instrumento} afinacao={afinacao} casas={lugar.casas} posicoes={lugar.posicoes} dedos={quadro.dedosNoBraco} agora={som.agora?.posicoes} soou={som.soou} nome={nome} tonica={tonica} />
-          : <Tecladinho notas={lugar.notas} alvo={som.agora?.notas ?? lugar.notas} acertadas={[]} errada={null} aoTocar={(nota) => { tocarNota(nota, 0.8); }} aoSoltar={nada} nome={nome} tonica={tonica} dedos={quadro.maos?.dedos} />}
+          : (
+            <Teclado3D notas={lugar.notas} pose={poseNoTeclado(lugar.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: som.agora?.notas })} nome={nome} aoTocar={(nota) => { tocarNota(nota, 0.8); }}>
+              <Tecladinho notas={lugar.notas} alvo={som.agora?.notas ?? lugar.notas} acertadas={[]} errada={null} aoTocar={(nota) => { tocarNota(nota, 0.8); }} aoSoltar={nada} nome={nome} tonica={tonica} dedos={quadro.maos?.dedos} />
+            </Teclado3D>
+          )}
         <Texto suave>{`${afinacao ? 'A corda mais fina fica em cima. ' : ''}O quadrado é ${notas[0]!.nome}, a nota que dá nome à escala. Toque no desenho para ouvir.`}</Texto>
         {quadro.dedosNoBraco && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
         {quadro.maos && <Texto suave>{quadro.maos.explica}</Texto>}

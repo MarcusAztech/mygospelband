@@ -23,7 +23,7 @@ export interface Quadro {
   /** Nas cordas, o dedo de cada lugar apertado. Só quando a mão fica parada. */
   dedosNoBraco?: (Posicao & { dedo: number })[];
   /** No teclado, que dedo vai em cada tecla. */
-  maos?: { dedos: DedosNasTeclas; explica: string };
+  maos?: { dedos: DedosNasTeclas; explica: string; /** Numa nota por vez. O acorde diz as mãos pelos dedos. */ mao?: 'direita' | 'esquerda' };
 }
 
 const CORDAS_DO_VIOLAO = 6;
@@ -63,7 +63,7 @@ function doExercicio(ex: Exercicio): Quadro[] {
   switch (ex.tipo) {
     case 'notas': {
       const naMao = dedosDasNotas(ex.notas);
-      return [{ ...teclas('As notas', ex.notas, umaPorVez(ex.notas)), ...(naMao && { maos: { dedos: naMao.dedos, explica: fraseDaMao(naMao) } }) }];
+      return [{ ...teclas('As notas', ex.notas, umaPorVez(ex.notas)), ...(naMao && { maos: { ...naMao, explica: fraseDaMao(naMao) } }) }];
     }
     // De memória, mostrar as notas antes entregaria o exercício.
     case 'cantar': return ex.referencia === 'nenhuma' ? [] : [teclas('As notas', ex.notas, umaPorVez(ex.notas))];

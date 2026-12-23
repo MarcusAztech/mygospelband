@@ -11,7 +11,9 @@ import { BateriaDesenhada } from './bateria-desenhada';
 import { Braco, casasPara, type Posicao } from './braco';
 import { Instrumento3D } from './em-3d/instrumento-3d';
 import { casaDoIndicador, dedoEm, poseDasNotas } from './em-3d/pose';
+import { poseNoTeclado } from './em-3d/pose-no-teclado';
 import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
+import { Teclado3D } from './em-3d/teclado-3d';
 import { Grade } from './exercicios-golpes';
 import { BotoesDeOuvir, useOuvirQuadro } from './ouvir-quadro';
 import { tocarNota } from './som';
@@ -42,7 +44,9 @@ function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | n
   if (d.tipo === 'teclas') {
     return (
       <>
-        <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" dedos={quadro.maos?.dedos} />
+        <Teclado3D notas={d.notas} pose={poseNoTeclado(d.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: agora?.notas })} nome={nomeNaAula} aoTocar={tocar}>
+          <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" dedos={quadro.maos?.dedos} />
+        </Teclado3D>
         <Texto suave>{`${[...new Set(d.notas.map(nomeNaAula))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
         {quadro.maos && <Texto suave>{quadro.maos.explica}</Texto>}
       </>

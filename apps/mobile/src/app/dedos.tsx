@@ -14,6 +14,7 @@ import { Tecladinho } from '@/lib/ensino/tecladinho';
 import { BotaoDeAquecer, useAquecimento } from '@/lib/ensino/usar-aquecimento';
 import { Instrumento3D } from '@/lib/ensino/em-3d/instrumento-3d';
 import { casaDoIndicador, poseDasNotas } from '@/lib/ensino/em-3d/pose';
+import { Teclado3D } from '@/lib/ensino/em-3d/teclado-3d';
 import { VirarBraco } from '@/lib/ensino/virar-braco';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
@@ -126,8 +127,13 @@ function NasTeclas({ passos, agora }: { passos: ReturnType<typeof notasNasTeclas
   const maos = [...new Set(todas.map((n) => n.mao))];
   return (
     <>
-      <Tecladinho notas={todas.map((n) => n.nota)} alvo={(agora === null ? todas : passos[agora]!.notas).map((n) => n.nota)} acertadas={[]} errada={null}
-        aoTocar={(nota) => tocarNota(nota)} aoSoltar={() => {}} acesa="deste exercício" />
+      <Teclado3D notas={todas.map((n) => n.nota)} nome={nomeNota} aoTocar={(nota) => { tocarNota(nota); }} pose={{
+        apertadas: agora === null ? [] : passos[agora]!.notas.map((n) => n.nota),
+        maos: maos.map((mao) => ({ mao: mao === 'D' ? 'direita' : 'esquerda', dedos: Object.fromEntries(todas.filter((n) => n.mao === mao).map((n) => [n.dedo, n.nota])) })),
+      }}>
+        <Tecladinho notas={todas.map((n) => n.nota)} alvo={(agora === null ? todas : passos[agora]!.notas).map((n) => n.nota)} acertadas={[]} errada={null}
+          aoTocar={(nota) => tocarNota(nota)} aoSoltar={() => {}} acesa="deste exercício" />
+      </Teclado3D>
       {maos.map((mao) => {
         const notas = passos.map((p) => p.notas.find((n) => n.mao === mao)!);
         return (

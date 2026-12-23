@@ -1,29 +1,21 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Texto } from '../../componentes';
 import { Pilulas } from '../../pilulas';
-import { espaco, paletaAtual, raio } from '../../tema';
+import { paletaAtual } from '../../tema';
 import { notaDaCorda } from '../avaliacao';
 import { useCanhoto } from '../canhoto';
-import type { Cena, Vista } from './cena';
-import { guardarEm3D, useEm3D } from './escolha';
+import type { Cena } from './cena';
+import { DesenhoOu3D, PALCO, VISTAS } from './desenho-ou-3d';
+import type { Vista } from './palco-3d';
 import { dizerPose } from './pose';
 import type { PropsDoInstrumento } from './tipos';
 
 /** O desenho do braço e, para quem quiser, o instrumento em 3D com a mão na posição. */
 export function Instrumento3D({ children, ...props }: PropsDoInstrumento) {
-  const em3D = useEm3D();
-  const [falhou, setFalhou] = useState(false);
-  return (
-    <View style={{ gap: espaco.p }}>
-      <Pilulas valor={em3D ? '3d' : 'desenho'} aoEscolher={(v) => { setFalhou(false); guardarEm3D(v === '3d'); }} opcoes={[{ valor: 'desenho', rotulo: 'Desenho' }, { valor: '3d', rotulo: 'Em 3D' }]} />
-      {em3D && !falhou ? <Palco {...props} aoFalhar={() => setFalhou(true)} /> : children}
-      {em3D && falhou && <Texto suave>Este aparelho não conseguiu abrir o 3D. Fica o desenho.</Texto>}
-    </View>
-  );
+  return <DesenhoOu3D desenho={children} em3D={(aoFalhar) => <Palco {...props} aoFalhar={aoFalhar} />} />;
 }
 
-const VISTAS: { valor: Vista | 'sem-mao'; rotulo: string }[] = [{ valor: 'perto', rotulo: 'De perto' }, { valor: 'cima', rotulo: 'De cima' }, { valor: 'inteira', rotulo: 'Inteiro' }, { valor: 'sem-mao', rotulo: 'Sem a mão' }];
 
 function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => void }) {
   const { instrumento, pose, soou, aoFalhar } = props;
@@ -58,13 +50,9 @@ function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => v
   const dito = dizerPose(pose);
   return (
     <>
-      <View ref={caixa} style={estilos.palco} role="img" aria-label={`Instrumento em 3D${pose.dedos ? ' com a mão na posição' : ''}. ${dito}`} />
+      <View ref={caixa} style={PALCO} role="img" aria-label={`Instrumento em 3D${pose.dedos ? ' com a mão na posição' : ''}. ${dito}`} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={pose.dedos ? VISTAS : VISTAS.slice(0, 3)} />
       <Texto suave>Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.</Texto>
     </>
   );
 }
-
-const estilos = StyleSheet.create({
-  palco: { width: '100%', aspectRatio: 1.35, maxHeight: 460, minHeight: 250, borderRadius: raio.cartao, overflow: 'hidden', backgroundImage: 'radial-gradient(ellipse at 50% 35%, #4a4573 0%, #242142 55%, #14131d 100%)' } as object,
-});
