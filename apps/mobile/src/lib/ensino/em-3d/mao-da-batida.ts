@@ -16,6 +16,7 @@ const GOLPE_MS = 130;
 
 export class MaoDaBatida implements OutraMaoNaCena<Batida> {
   readonly grupo = new THREE.Group();
+  readonly x = X - 1;
   private readonly letras: Record<Golpe['sentido'], THREE.Sprite>;
   private golpe: { em: number; de: number; ate: number } | null = null;
   private z: number | null = null;

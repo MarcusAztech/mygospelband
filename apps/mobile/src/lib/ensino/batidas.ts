@@ -81,9 +81,11 @@ export function partesDoExercicio(ex: Exercicio): ParteParaTreinar<Levada>[] {
 }
 
 /** Sol maior aberto, da corda grossa para a fina; no baixo, um Sol que o alto-falante do celular ainda toca. */
-const ACORDE = [43, 47, 50, 55, 59, 67];
+export const ACORDE = [43, 47, 50, 55, 59, 67];
 const FINAS = 3;
 const SOL_DO_BAIXO = 43;
+/** As cordas na ordem em que a mão passa: subindo, só as finas. */
+export const cordasDoGolpe = (sentido?: 'baixo' | 'cima') => (sentido === 'cima' ? ACORDE.slice(-FINAS).reverse() : ACORDE);
 /** Tempo que a palheta leva de uma corda à outra. */
 const ENTRE_CORDAS = 0.012;
 
@@ -103,8 +105,7 @@ function sonsDosGolpes(golpes: Golpes, instrumento: InstrumentoBatida, escrito: 
   const mao = golpes.flatMap((g, i): SomDaBatida[] => {
     const dura = seg((golpes[i + 1]?.tempo ?? escrito.tempos) - g.tempo);
     if (instrumento === 'baixo') return [{ em: seg(g.tempo), dura, volume: 0.4, nota: SOL_DO_BAIXO }];
-    const cordas = g.sentido === 'cima' ? ACORDE.slice(-FINAS).reverse() : ACORDE;
-    return cordas.map((nota, k) => ({ em: seg(g.tempo) + k * ENTRE_CORDAS, dura: dura - k * ENTRE_CORDAS, volume: g.sentido === 'cima' ? 0.09 : 0.11, nota }));
+    return cordasDoGolpe(g.sentido).map((nota, k) => ({ em: seg(g.tempo) + k * ENTRE_CORDAS, dura: dura - k * ENTRE_CORDAS, volume: g.sentido === 'cima' ? 0.09 : 0.11, nota }));
   });
   return [...marcaDosTempos(escrito), ...mao];
 }

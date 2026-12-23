@@ -12,6 +12,7 @@ import { Braco, casasPara, type Posicao } from './braco';
 import { Bateria3D } from './em-3d/bateria-3d';
 import { Instrumento3D } from './em-3d/instrumento-3d';
 import { casaDoIndicador, dedoEm, poseDasNotas } from './em-3d/pose';
+import type { OutraMao } from './em-3d/tipos';
 import { poseNoTeclado } from './em-3d/pose-no-teclado';
 import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
 import { Teclado3D } from './em-3d/teclado-3d';
@@ -90,15 +91,17 @@ interface PropsDoBraco {
   casas?: number[];
   /** Numa escala, a nota (de 0 a 11) que dá nome a ela. */
   tonica?: number;
+  /** A mão que toca, para quem mostra também o ritmo. */
+  outraMao?: OutraMao | null;
 }
 
 /** Vários lugares do braço, em desenho ou em 3D. Ao ouvir, a mão aperta um de cada vez. */
-export function LugaresNoBraco({ instrumento, afinacao, posicoes, dedos, agora, soou, nome, casas = casasPara(posicoes), tonica }: PropsDoBraco) {
+export function LugaresNoBraco({ instrumento, afinacao, posicoes, dedos, agora, soou, nome, casas = casasPara(posicoes), tonica, outraMao }: PropsDoBraco) {
   const acesas = agora ?? posicoes;
   const qualDedo = dedoEm(dedos ?? null);
   const marcas = acesas.map((p) => ({ ...p, dedo: qualDedo(p), texto: nome(notaDaCorda(afinacao, p.corda, p.casa)) }));
   return (
-    <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={tocar} soou={soou || null} pose={poseDasNotas(marcas, casaDoIndicador(posicoes, dedos ? posicoes.map(qualDedo) : null), !!dedos && !!agora)}>
+    <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={tocar} soou={soou || null} outraMao={outraMao} pose={poseDasNotas(marcas, casaDoIndicador(posicoes, dedos ? posicoes.map(qualDedo) : null), !!dedos && !!agora)}>
       <Braco afinacao={afinacao} casas={casas} alvo={acesas} acertadas={[]} errada={null} aoTocar={tocar} nome={nome} tonica={tonica} acesa={tonica === undefined ? () => 'nota da aula' : undefined} dedoEm={qualDedo} />
     </Instrumento3D>
   );
