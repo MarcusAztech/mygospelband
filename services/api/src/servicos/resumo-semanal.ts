@@ -16,6 +16,8 @@ import { coberturaDoMinisterioNoBanco } from './cobertura.js';
 import { listarMarcos } from './marcos.js';
 import { indicadoresDoMinisterioNoBanco } from './indicadores.js';
 import { listarPedidos } from './pedidos-ministerio.js';
+import { listarRecados } from './recados.js';
+import type { Recado } from '@mgb/contratos';
 
 const DIA = 86_400_000;
 const MARCA = { confirmado: '✓', pendente: '⏳', recusado: '✗' } as const;
@@ -72,7 +74,7 @@ export function mensagemDoResumo(
   d: DestinoResumo, cultos: Culto[], agora: Date, urlPublica: string, segredo: string,
   vagasPorMinisterio: Map<string, Vaga[]> = new Map(), nomesMinisterios: Map<string, string> = new Map(), pedidos = 0,
   notas: NotaDoEncontro[] = [],
-  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[]; lixeira?: string[]; pausas?: string[]; aniversarios?: string[]; denuncias?: number } = {},
+  extras: { cuidado?: { ministerio: string; frase: string }[]; pedidosEntrar?: number; mesPassado?: { ministerio: string; frase: string }[]; mesQueVem?: { ministerio: string; frase: string }[]; semReserva?: { ministerio: string; frase: string }[]; celebrar?: string[]; faltaCriar?: { ministerio: string; frase: string }[]; lixeira?: string[]; pausas?: string[]; aniversarios?: string[]; denuncias?: number; recados?: string[] } = {},
 ): Mensagem {
   const base = urlPublica.replace(/\/$/, '');
   const fim = new Date(agora.getTime() + 7 * DIA);
@@ -96,6 +98,10 @@ export function mensagemDoResumo(
   }
   if (extras.denuncias) {
     linhas.push('', `${extras.denuncias === 1 ? '1 mensagem denunciada na conversa espera' : `${extras.denuncias} mensagens denunciadas na conversa esperam`} a sua decisão (no app, no Hoje → Mensagens denunciadas).`);
+  }
+  if (extras.recados?.length) {
+    linhas.push('', 'Recados do mural que pouca gente abriu (no app, no mural, dá para lembrar quem não abriu):');
+    for (const c of extras.recados) linhas.push(`• ${c}`);
   }
   if (extras.cuidado?.length) {
     linhas.push('', 'Cuidar da equipe:');
@@ -172,7 +178,7 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
   let enviados = 0;
   for (const d of r.rows) {
     try {
-      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar, lixeira, pausas, aniversarios, denuncias } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
+      const { cultos, ministerios, pedidos, notas, cuidado, pedidosEntrar, mesPassado, semReserva, celebrar, proximoMes, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados } = await comContexto(banco, { usuarioId: d.usuario_id, igrejaId: d.igreja_id }, async (tx) => {
         const ministerios = await listarMinisterios(tx);
         const cuidado = [];
         for (const m of ministerios) {
@@ -216,15 +222,35 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
           cuidado: cuidado.slice(0, 10),
           pedidosEntrar: (await listarPedidos(tx, d.usuario_id)).length,
           denuncias: (await listarDenuncias(tx)).length,
+          recados: recadosPoucoLidos(await listarRecados(tx, 30, { euId: d.usuario_id, lideranca: true }), agora),
         };
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios, denuncias }));
+      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados }));
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);
     }
   }
   return enviados;
+}
+
+/**
+ * Recados das últimas duas semanas (com pelo menos 2 dias, para dar tempo) que menos da metade da igreja abriu.
+ * Só com 3 pessoas ou mais para ler. Até 3, do menos lido para o mais lido.
+ */
+export function recadosPoucoLidos(itens: Recado[], agora: Date): string[] {
+  return itens
+    .filter((r) => {
+      const idade = agora.getTime() - new Date(r.criadoEm).getTime();
+      return r.leituras && r.leituras.total >= 3 && r.leituras.lidos * 2 < r.leituras.total && idade >= 2 * DIA && idade <= 14 * DIA;
+    })
+    .sort((a, b) => a.leituras!.lidos / a.leituras!.total - b.leituras!.lidos / b.leituras!.total)
+    .slice(0, 3)
+    .map((r) => {
+      const texto = r.texto.replace(/\s+/g, ' ');
+      const trecho = texto.length > 60 ? `${texto.slice(0, 59).trimEnd()}…` : texto;
+      return `"${trecho}": ${r.leituras!.lidos} de ${r.leituras!.total} abriram.`;
+    });
 }
