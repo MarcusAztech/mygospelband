@@ -1,5 +1,6 @@
-import { type COMPASSOS, lerNomeDaParte, type ParteMapa } from '@mgb/contratos';
+import { type COMPASSOS, lerNomeDaParte, type ParteMapa, transporAcorde } from '@mgb/contratos';
 import type { Analise, Instrumento, Parte } from '@mgb/escuta';
+import { sugerirCapo, type SugestaoCapo } from '../musicas/capo';
 
 /** O que a tela "Ouvir uma gravação" mostra e guarda, tirado da análise. */
 
@@ -72,6 +73,28 @@ export function renomear(partes: Parte[], qual: number, nome: string): Parte[] {
   const antes = partes[qual]!;
   return partes.map((p, i) => (i === qual || (p.grupo === antes.grupo && p.nome === antes.nome) ? { ...p, nome } : p));
 }
+
+/** Ouvir de novo a mesma gravação não apaga os nomes de antes. "Parte B" é nome provisório, então o novo ganha. */
+export function manterNomes(antes: readonly Parte[], novas: Parte[]): Parte[] {
+  return novas.map((n) => {
+    const igual = antes.find((a) => !/^Parte [A-Z]$/.test(a.nome) && Math.min(a.ate, n.ate) - Math.max(a.em, n.em) > (n.ate - n.em) / 2);
+    return igual ? { ...n, nome: igual.nome } : n;
+  });
+}
+
+/** A casa que poupa pestanas no violão, com a mesma regra das cifras. */
+export const capoDaEscuta = (a: Pick<Analise, 'acordes' | 'tom'>): SugestaoCapo | null =>
+  sugerirCapo(a.acordes.flatMap(({ nome }) => (nome ? [`[${nome}]`] : [])).join(' '), a.tom, a.tom);
+/** Os acordes que a mão faz com o capotraste. O som continua o da gravação. */
+export function comCapo<T extends Pick<Analise, 'acordes' | 'compassos'>>(a: T, { casa, tom }: Pick<SugestaoCapo, 'casa' | 'tom'>): T {
+  const forma = (nome: string) => transporAcorde(nome, -casa, tom);
+  return {
+    ...a,
+    acordes: a.acordes.map((x) => (x.nome ? { ...x, nome: forma(x.nome) } : x)),
+    compassos: a.compassos.map((c) => ({ ...c, acordes: c.acordes.map((x) => ({ ...x, nome: forma(x.nome) })) })),
+  };
+}
+
 export const NOMES_DE_PARTE = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Instrumental', 'Solo', 'Final'] as const;
 
 /** Quanto falta, pelo que já andou. Nulo no começo, quando a conta ainda pularia demais. */
