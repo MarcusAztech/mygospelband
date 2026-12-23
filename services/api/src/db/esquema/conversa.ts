@@ -1,4 +1,5 @@
-import { index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, index, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { carimbos, id } from './comum.js';
 import { igrejas, ministerios } from './igreja.js';
 import { usuarios } from './identidade.js';
@@ -52,3 +53,22 @@ export const conversaReacoes = pgTable('conversa_reacoes', {
   emoji: text().notNull(),
   criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.mensagemId, t.usuarioId, t.emoji] }), index('conversa_reacoes_igreja_id_idx').on(t.igrejaId), index('conversa_reacoes_usuario_id_idx').on(t.usuarioId)]);
+
+/** Enquete numa mensagem da conversa: o texto da mensagem é a pergunta; de 2 a 6 opções (RLS e CHECK na migração 0084). */
+export const conversaEnquetes = pgTable('conversa_enquetes', {
+  mensagemId: uuid().primaryKey().references(() => conversaMensagens.id, { onDelete: 'cascade' }),
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  opcoes: text().array().notNull().default(sql`'{}'::text[]`),
+  /** Cada pessoa pode marcar mais de uma opção. */
+  multipla: boolean().notNull().default(false),
+  criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('conversa_enquetes_igreja_id_idx').on(t.igrejaId)]);
+
+/** Voto numa enquete: a opção é a posição na lista (0 = a primeira). Quem lê a conversa vê quem votou em quê. */
+export const conversaVotos = pgTable('conversa_votos', {
+  igrejaId: uuid().notNull().references(() => igrejas.id, { onDelete: 'cascade' }),
+  mensagemId: uuid().notNull().references(() => conversaEnquetes.mensagemId, { onDelete: 'cascade' }),
+  usuarioId: uuid().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  opcao: smallint().notNull(),
+  criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.mensagemId, t.usuarioId, t.opcao] }), index('conversa_votos_igreja_id_idx').on(t.igrejaId), index('conversa_votos_usuario_id_idx').on(t.usuarioId)]);

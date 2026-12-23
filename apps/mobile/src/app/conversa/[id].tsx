@@ -1,4 +1,4 @@
-import { EMOJIS_REACAO, type EmojiReacao, juntarMensagens, type MensagemConversa, type PaginaConversa, partesComArroba, partesDaBusca, quemReagiu } from '@mgb/contratos';
+import { EMOJIS_REACAO, type EmojiReacao, type EnqueteDaMensagem, juntarMensagens, type MensagemConversa, type PaginaConversa, partesComArroba, partesDaBusca, quemReagiu } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { AcoesDaMensagem } from '@/lib/ministerio/denuncia';
 import { marcarLida } from '@/lib/ministerio/conversa-lida';
+import { EnqueteNaConversa, MontarEnquete } from '@/lib/ministerio/enquete';
 import { ProximoNaConversa } from '@/lib/ministerio/proximo-conversa';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
@@ -42,6 +43,9 @@ export default function TelaConversa() {
   const [aberta, setAberta] = useState<string | null>(null);
   const [respondendo, setRespondendo] = useState<MensagemConversa | null>(null);
   const [editando, setEditando] = useState<MensagemConversa | null>(null);
+  const [enquete, setEnquete] = useState<string[] | null>(null);
+  const [multipla, setMultipla] = useState(false);
+  const opcoesProntas = (enquete ?? []).map((o) => o.trim()).filter(Boolean);
   const rolagem = useRef<ScrollViewInstance>(null);
   const silenciados = q.data?.silenciados ?? [];
   const itens = useMemo(() => {
@@ -58,9 +62,10 @@ export default function TelaConversa() {
     onSuccess: (r) => { setAntigas((a) => juntarMensagens(a, r.itens)); setCursor(r.antes); },
   });
   const mandar = useMutation({
-    mutationFn: () => api.mandarMensagem(token!, igrejaId!, ministerioId, texto.trim(), respondendo?.id),
+    mutationFn: () => api.mandarMensagem(token!, igrejaId!, ministerioId, texto.trim(), respondendo?.id,
+      enquete ? { opcoes: opcoesProntas, multipla } : undefined),
     onSuccess: (m) => {
-      setTexto(''); setRespondendo(null);
+      setTexto(''); setRespondendo(null); setEnquete(null); setMultipla(false);
       cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: juntarMensagens(v.itens, [m]) } : v);
       void cliente.invalidateQueries({ queryKey: ['conversas', igrejaId] });
       setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 50);
@@ -75,6 +80,11 @@ export default function TelaConversa() {
       cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: trocar(v.itens) } : v);
     },
   });
+  const trocarEnquete = (id: string, e: EnqueteDaMensagem) => {
+    const trocar = (lista: MensagemConversa[]) => lista.map((x) => (x.id === id ? { ...x, enquete: e } : x));
+    setAntigas(trocar);
+    cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: trocar(v.itens) } : v);
+  };
   const comecarEdicao = (m: MensagemConversa) => { setEditando(m); setRespondendo(null); setTexto(m.texto ?? ''); setAberta(null); };
   const cancelarEdicao = () => { setEditando(null); setTexto(''); };
   const apagar = useMutation({
@@ -227,6 +237,9 @@ export default function TelaConversa() {
                   <Text style={[estilos.hora, m.minha && estilos.horaMinha]}>{`${hora(m.criadoEm)}${m.editadaEm && !m.apagada ? ' · editada' : ''}`}</Text>
                 </Pressable>
               </View>
+              {!m.apagada && m.enquete && (
+                <EnqueteNaConversa mensagem={m} token={token!} igrejaId={igrejaId!} aoVotar={(e) => trocarEnquete(m.id, e)} />
+              )}
               {!m.apagada && !!m.reacoes?.length && (
                 <View style={[estilos.reacoes, m.minha ? estilos.linhaMinha : { paddingLeft: 38 }]}>
                   {m.reacoes.map((r) => (
@@ -293,12 +306,19 @@ export default function TelaConversa() {
           <Botao secundario titulo="Cancelar" onPress={() => setRespondendo(null)} />
         </View>
       )}
+      {enquete && !editando && <MontarEnquete opcoes={enquete} setOpcoes={setEnquete} multipla={multipla} setMultipla={setMultipla} />}
       <View style={estilos.escrever}>
+        {!editando && (
+          <Pressable accessibilityRole="button" accessibilityLabel={enquete ? 'Tirar a enquete' : 'Fazer uma enquete'} {...pressionado(!!enquete)}
+            onPress={() => setEnquete(enquete ? null : ['', ''])} style={estilos.botaoEnquete}>
+            <Text style={estilos.reacaoEmoji}>📊</Text>
+          </Pressable>
+        )}
         <Campo value={texto} onChangeText={setTexto} multiline maxLength={2000} accessibilityLabel="Mensagem"
           placeholder={lider ? "Escreva… (@nome chama alguém; @escala chama quem está no próximo encontro)" : "Escreva para o ministério… (@nome chama alguém)"} style={estilos.campo} />
         {editando
           ? <Botao titulo="Salvar" onPress={() => editar.mutate()} carregando={editar.isPending} desabilitado={!texto.trim()} />
-          : <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim()} />}
+          : <Botao titulo="Enviar" onPress={() => mandar.mutate()} carregando={mandar.isPending} desabilitado={!texto.trim() || (!!enquete && opcoesProntas.length < 2)} />}
       </View>
       {mandar.isError && <View style={estilos.erro}><Texto>{mandar.error.message}</Texto></View>}
       {editar.isError && <View style={estilos.erro}><Texto>{editar.error.message}</Texto></View>}
@@ -339,6 +359,7 @@ const estilos = StyleSheet.create({
   reacaoTexto: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
   reacaoEmoji: { fontSize: 20 },
   confirmar: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p, alignItems: 'center', marginTop: 4 },
+  botaoEnquete: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: raio.pilula },
   escrever: { flexDirection: 'row', gap: espaco.p, alignItems: 'flex-end', padding: espaco.m, borderTopWidth: 1, borderTopColor: cores.campoBorda, backgroundColor: cores.cartao, maxWidth: 720, width: '100%', alignSelf: 'center' },
   campo: { flex: 1, minHeight: 44, maxHeight: 140, textAlignVertical: 'top' },
   erro: { paddingHorizontal: espaco.m, paddingBottom: espaco.p },

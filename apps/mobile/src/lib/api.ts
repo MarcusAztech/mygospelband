@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, DenunciaFeita, ListaConversas, ListaDenuncias, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -441,8 +441,10 @@ export const api = {
     const q = o.depois ? `?depois=${o.depois}` : o.antes ? `?antes=${o.antes}` : '';
     return pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa${q}`, PaginaConversa, { token });
   },
-  mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string, respostaA?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: respostaA ? { texto, respostaA } : { texto }, token }),
+  mandarMensagem: (token: string, igrejaId: string, ministerioId: string, texto: string, respostaA?: string, enquete?: { opcoes: string[]; multipla: boolean }) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa`, MensagemConversa, { metodo: 'POST', corpo: { texto, ...(respostaA ? { respostaA } : {}), ...(enquete ? { enquete } : {}) }, token }),
+  votarEnquete: (token: string, igrejaId: string, mensagemId: string, opcoes: number[]) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/voto`, EnqueteDaMensagem, { metodo: 'POST', corpo: { opcoes }, token }),
   minhasMencoes: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
   buscarNaConversa: (token: string, igrejaId: string, ministerioId: string, q: string) =>

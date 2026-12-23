@@ -14,6 +14,44 @@ export type ReacaoMensagem = z.infer<typeof ReacaoMensagem>;
 export const RespostaA = z.object({ id: z.uuid(), autor: z.string().nullable(), texto: z.string().nullable() });
 export type RespostaA = z.infer<typeof RespostaA>;
 
+/** Enquete pedida junto com a mensagem (o texto da mensagem é a pergunta). */
+export const EnquetePedida = z.object({
+  opcoes: z.array(z.string().trim().min(1).max(80)).min(2).max(6),
+  multipla: z.boolean().default(false),
+});
+export type EnquetePedida = z.infer<typeof EnquetePedida>;
+
+/** Enquete com os votos. `nomes`: quem votou na opção, sem você. `votantes`: quantas pessoas votaram. */
+export const EnqueteDaMensagem = z.object({
+  multipla: z.boolean(),
+  votantes: z.number().int(),
+  opcoes: z.array(z.object({ texto: z.string(), total: z.number().int(), eu: z.boolean(), nomes: z.array(z.string()) })),
+});
+export type EnqueteDaMensagem = z.infer<typeof EnqueteDaMensagem>;
+
+/** Meu voto: as posições das opções (0 = a primeira). Lista vazia tira o voto. */
+export const Votar = z.object({ opcoes: z.array(z.number().int().min(0).max(5)).max(6) });
+export type Votar = z.infer<typeof Votar>;
+
+/** Junta os votos de uma enquete. Quem não aparece em `linhas` (ex.: silenciado por quem lê) não conta. */
+export function juntarVotos(opcoes: string[], multipla: boolean, linhas: { opcao: number; usuarioId: string; nome: string }[], euId: string): EnqueteDaMensagem {
+  return {
+    multipla,
+    votantes: new Set(linhas.map((l) => l.usuarioId)).size,
+    opcoes: opcoes.map((texto, i) => {
+      const dela = linhas.filter((l) => l.opcao === i);
+      return { texto, total: dela.length, eu: dela.some((l) => l.usuarioId === euId), nomes: dela.filter((l) => l.usuarioId !== euId).map((l) => l.nome) };
+    }),
+  };
+}
+
+/** O voto novo ao tocar numa opção: na de uma resposta só, troca (ou tira, se já era a escolhida); na múltipla, liga ou desliga. */
+export function votoAoTocar(e: EnqueteDaMensagem, i: number): number[] {
+  const meus = e.opcoes.flatMap((o, k) => (o.eu ? [k] : []));
+  if (e.multipla) return meus.includes(i) ? meus.filter((k) => k !== i) : [...meus, i].sort();
+  return meus.includes(i) ? [] : [i];
+}
+
 export const MensagemConversa = z.object({
   id: z.uuid(),
   texto: z.string().nullable(),
@@ -30,6 +68,8 @@ export const MensagemConversa = z.object({
   editadaEm: z.string().optional(),
   /** Quem escreveu ainda pode corrigir o texto (até 1 hora depois de mandar). */
   podeEditar: z.boolean().optional(),
+  /** Enquete, se a mensagem tiver uma (mensagem apagada não tem). */
+  enquete: EnqueteDaMensagem.optional(),
 });
 export type MensagemConversa = z.infer<typeof MensagemConversa>;
 
@@ -49,7 +89,7 @@ export type PaginaConversa = z.infer<typeof PaginaConversa>;
 export const AvisoDaConversa = z.object({ ligado: z.boolean() });
 export type AvisoDaConversa = z.infer<typeof AvisoDaConversa>;
 
-export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000), respostaA: z.uuid().optional() });
+export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000), respostaA: z.uuid().optional(), enquete: EnquetePedida.optional() });
 export type EnviarMensagem = z.infer<typeof EnviarMensagem>;
 
 /** Corrigir o texto de uma mensagem minha. */

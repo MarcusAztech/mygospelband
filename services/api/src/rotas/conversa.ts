@@ -1,15 +1,15 @@
 import {
-  EditarMensagem,
+  EditarMensagem, EnqueteDaMensagem, Votar,
   AvisoDaConversa, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { conversaDenuncias, conversaMensagens, conversaReacoes, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
+import { conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -146,7 +146,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {
     schema: {
       summary: 'Mandar mensagem na conversa do ministério',
-      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança; ou "@escala", da liderança, que chama quem está escalado no próximo encontro do ministério) é avisado sempre, mesmo com o aviso desta conversa desligado. Com `respostaA`, a mensagem responde a outra desta conversa, e quem escreveu a original é avisado do mesmo jeito.',
+      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança; ou "@escala", da liderança, que chama quem está escalado no próximo encontro do ministério) é avisado sempre, mesmo com o aviso desta conversa desligado. Com `respostaA`, a mensagem responde a outra desta conversa, e quem escreveu a original é avisado do mesmo jeito. Com `enquete`, o texto vira a pergunta e as opções (2 a 6) ficam para a conversa votar.',
       tags: ['ministério'], operationId: 'mandarMensagem', security: seguranca,
       params: ParamMinisterio, body: EnviarMensagem, response: { 201: MensagemConversa, 401: Erro, 404: Erro },
     },
@@ -169,6 +169,9 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       const [m] = await tx.insert(conversaMensagens).values({
         igrejaId: ctx.igrejaId, ministerioId: req.params.ministerioId, autorId: ctx.usuarioId, texto: req.body.texto, respostaAId: req.body.respostaA ?? null,
       }).returning({ id: conversaMensagens.id });
+      if (req.body.enquete) {
+        await tx.insert(conversaEnquetes).values({ mensagemId: m!.id, igrejaId: ctx.igrejaId, opcoes: req.body.enquete.opcoes, multipla: req.body.enquete.multipla });
+      }
       const avisar = !anterior || Date.now() - new Date(anterior.criado_em).getTime() > SILENCIO_MS;
       const para = avisar ? (await tx.select({ id: membros.usuarioId }).from(ministerioMembros)
         .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
@@ -266,6 +269,34 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     if (r === 'nao_encontrada') return res.code(404).send(semMensagem);
     if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só quem escreveu pode corrigir a mensagem.' });
     if (r === 'prazo') return res.code(422).send({ erro: 'prazo', mensagem: 'Passou 1 hora desde que a mensagem foi mandada. Dá para apagar e mandar de novo.' });
+    return r;
+  });
+
+  app.post('/igrejas/:igrejaId/conversa/:mensagemId/voto', {
+    schema: {
+      summary: 'Votar numa enquete da conversa',
+      description: 'Troca o meu voto pelas opções dadas (posições, 0 = a primeira). Lista vazia tira o voto. Enquete de uma resposta só aceita uma opção. Quem lê a conversa vê quem votou em quê.',
+      tags: ['ministério'], operationId: 'votarEnquete', security: seguranca,
+      params: ParamMensagem, body: Votar, response: { 200: EnqueteDaMensagem, 401: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const opcoes = [...new Set(req.body.opcoes)];
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [e] = await tx.select({ opcoes: conversaEnquetes.opcoes, multipla: conversaEnquetes.multipla, apagadaEm: conversaMensagens.apagadaEm })
+        .from(conversaEnquetes).innerJoin(conversaMensagens, eq(conversaMensagens.id, conversaEnquetes.mensagemId))
+        .where(eq(conversaEnquetes.mensagemId, req.params.mensagemId));
+      if (!e || e.apagadaEm) return 'nao_encontrada' as const;
+      if (opcoes.some((o) => o >= e.opcoes.length) || (!e.multipla && opcoes.length > 1)) return 'invalido' as const;
+      await tx.delete(conversaVotos).where(and(eq(conversaVotos.mensagemId, req.params.mensagemId), eq(conversaVotos.usuarioId, ctx.usuarioId)));
+      if (opcoes.length) {
+        await tx.insert(conversaVotos).values(opcoes.map((opcao) => ({ igrejaId: ctx.igrejaId, mensagemId: req.params.mensagemId, usuarioId: ctx.usuarioId, opcao })));
+      }
+      return (await enquetesDe(tx, [req.params.mensagemId], ctx.usuarioId)).get(req.params.mensagemId)!;
+    });
+    if (r === 'nao_encontrada') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Enquete não encontrada.' });
+    if (r === 'invalido') return res.code(422).send({ erro: 'opcao_invalida', mensagem: 'Essa enquete aceita uma resposta só, ou a opção não existe.' });
     return r;
   });
 

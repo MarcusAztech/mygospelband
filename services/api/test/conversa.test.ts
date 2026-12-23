@@ -1,16 +1,30 @@
 import { randomUUID } from 'node:crypto';
-import { juntarMensagens, juntarReacoes, mencionados, mencoesNaoLidas, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
+import { juntarMensagens, juntarReacoes, juntarVotos, votoAoTocar, mencionados, mencoesNaoLidas, quemReagiu, partesComArroba, partesDaBusca, temNovidade } from '@mgb/contratos';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { eq, sql } from 'drizzle-orm';
 import { comContexto, criarBanco } from '../src/db/cliente.js';
-import { conversaMensagens } from '../src/db/esquema/index.js';
+import { conversaMensagens, conversaVotos } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('regras da conversa', () => {
+  it('junta os votos da enquete', () => {
+    const e = juntarVotos(['Sábado', 'Domingo'], false, [
+      { opcao: 0, usuarioId: 'a', nome: 'Ana' }, { opcao: 0, usuarioId: 'eu', nome: 'Eu' }, { opcao: 1, usuarioId: 'b', nome: 'Bia' },
+    ], 'eu');
+    expect(e).toEqual({ multipla: false, votantes: 3, opcoes: [
+      { texto: 'Sábado', total: 2, eu: true, nomes: ['Ana'] }, { texto: 'Domingo', total: 1, eu: false, nomes: ['Bia'] },
+    ] });
+    expect(votoAoTocar(e, 1)).toEqual([1]);
+    expect(votoAoTocar(e, 0)).toEqual([]);
+    const m = { ...e, multipla: true };
+    expect(votoAoTocar(m, 1)).toEqual([0, 1]);
+    expect(votoAoTocar(m, 0)).toEqual([]);
+  });
+
   it('sabe se há novidade', () => {
     expect(temNovidade(null, null)).toBe(false);
     expect(temNovidade({ criadoEm: '2026-12-22T10:00:00Z' }, null)).toBe(true);
@@ -407,5 +421,39 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     expect((await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Tarde demais' })).statusCode).toBe(422);
     await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
     expect((await pedir(ana, 'PATCH', `/igrejas/${igreja}/conversa/${m.id}`, { texto: 'Apagada' })).statusCode).toBe(404);
+  });
+
+  it('enquete: quem é da conversa vota, troca e tira o voto; uma resposta só quando não é múltipla', async () => {
+    const url = `/igrejas/${igreja}/ministerios/${min}/conversa`;
+    expect((await pedir(ana, 'POST', url, { texto: 'Ensaio extra?', enquete: { opcoes: ['Sábado'] } })).statusCode).toBe(400);
+    const m = (await pedir(ana, 'POST', url, { texto: 'Ensaio extra: qual dia?', enquete: { opcoes: [' Sábado ', 'Domingo', 'Não posso'] } })).json();
+    expect(m.enquete).toEqual({ multipla: false, votantes: 0, opcoes: [
+      { texto: 'Sábado', total: 0, eu: false, nomes: [] }, { texto: 'Domingo', total: 0, eu: false, nomes: [] }, { texto: 'Não posso', total: 0, eu: false, nomes: [] },
+    ] });
+    const voto = (t: string, opcoes: number[]) => pedir(t, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes });
+    expect((await voto(bia, [0])).json().opcoes[0]).toMatchObject({ total: 1, eu: true });
+    expect((await voto(bia, [0, 1])).statusCode).toBe(422);
+    expect((await voto(bia, [3])).statusCode).toBe(422);
+    expect((await voto(bia, [1])).json().opcoes.map((o: { total: number }) => o.total)).toEqual([0, 1, 0]);
+    await voto(lider, [1]);
+    const daAna = (await pedir(ana, 'GET', url)).json().itens.find((i: { id: string }) => i.id === m.id);
+    expect(daAna.enquete.votantes).toBe(2);
+    expect(daAna.enquete.opcoes[1].nomes).toHaveLength(2);
+    expect((await voto(bia, [])).json().votantes).toBe(1);
+    expect((await voto(caio, [0])).statusCode).toBe(404);
+    expect((await pedir(ana, 'POST', `/igrejas/${igreja}/conversa/${randomUUID()}/voto`, { opcoes: [0] })).statusCode).toBe(404);
+
+    const multi = (await pedir(ana, 'POST', url, { texto: 'O que levar?', enquete: { opcoes: ['Capo', 'Afinador'], multipla: true } })).json();
+    expect((await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${multi.id}/voto`, { opcoes: [0, 1] })).json().votantes).toBe(1);
+
+    const biaId = (await pedir(bia, 'GET', '/eu')).json().usuario.id;
+    const anaId = (await pedir(ana, 'GET', '/eu')).json().usuario.id;
+    await expect(comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
+      tx.insert(conversaVotos).values({ igrejaId: igreja, mensagemId: m.id, usuarioId: anaId, opcao: 0 }))).rejects.toThrow();
+    await expect(comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
+      tx.insert(conversaVotos).values({ igrejaId: igreja, mensagemId: m.id, usuarioId: biaId, opcao: 4 }))).rejects.toThrow();
+
+    await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
+    expect((await voto(bia, [0])).statusCode).toBe(404);
   });
 });

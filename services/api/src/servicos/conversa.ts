@@ -1,4 +1,4 @@
-import { chamaAEscala, type Denuncia, juntarReacoes, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
+import { chamaAEscala, type Denuncia, type EnqueteDaMensagem, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -55,6 +55,7 @@ export async function lerConversa(tx: Transacao, ministerioId: string, eu: { usu
   const itens = pagina.map((l) => montar(l, eu));
   const reacoes = await reacoesDe(tx, itens.filter((m) => !m.apagada).map((m) => m.id), eu.usuarioId);
   for (const m of itens) if (!m.apagada) m.reacoes = reacoes.get(m.id) ?? [];
+  await comEnquetes(tx, itens, eu.usuarioId);
   return { silenciados, itens, antes: !o.depois && temMais ? pagina[0]!.id : null, fixada: await mensagemFixada(tx, ministerioId, eu) };
 }
 
@@ -74,12 +75,40 @@ export async function reacoesDe(tx: Transacao, ids: string[], euId: string): Pro
   return mapa;
 }
 
+/** Enquetes das mensagens, com os votos (sem os de quem a pessoa silenciou). */
+export async function enquetesDe(tx: Transacao, ids: string[], euId: string): Promise<Map<string, EnqueteDaMensagem>> {
+  const mapa = new Map<string, EnqueteDaMensagem>();
+  if (ids.length === 0) return mapa;
+  const lista = sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `);
+  const { rows: enquetes } = await tx.execute<{ mensagem_id: string; opcoes: string[]; multipla: boolean }>(sql`
+    SELECT mensagem_id, opcoes, multipla FROM conversa_enquetes WHERE mensagem_id IN (${lista})`);
+  if (enquetes.length === 0) return mapa;
+  const { rows: votos } = await tx.execute<{ mensagem_id: string; opcao: number; usuario_id: string; nome: string }>(sql`
+    SELECT v.mensagem_id, v.opcao, v.usuario_id, u.nome FROM conversa_votos v JOIN usuarios u ON u.id = v.usuario_id
+    WHERE v.mensagem_id IN (${sql.join(enquetes.map((e) => sql`${e.mensagem_id}::uuid`), sql`, `)})
+      AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s WHERE s.igreja_id = v.igreja_id AND s.usuario_id = mgb_usuario_atual() AND s.silenciado_id = v.usuario_id)
+    ORDER BY v.criado_em`);
+  for (const e of enquetes) {
+    const dela = votos.filter((v) => v.mensagem_id === e.mensagem_id).map((v) => ({ opcao: Number(v.opcao), usuarioId: v.usuario_id, nome: v.nome }));
+    mapa.set(e.mensagem_id, juntarVotos(e.opcoes, e.multipla, dela, euId));
+  }
+  return mapa;
+}
+
+async function comEnquetes(tx: Transacao, itens: MensagemConversa[], euId: string): Promise<MensagemConversa[]> {
+  const enquetes = await enquetesDe(tx, itens.filter((m) => !m.apagada).map((m) => m.id), euId);
+  for (const m of itens) { const e = enquetes.get(m.id); if (e && !m.apagada) m.enquete = e; }
+  return itens;
+}
+
 /** A mensagem fixada no topo, se ainda existe e não foi apagada (e o autor não foi silenciado por quem lê). */
 export async function mensagemFixada(tx: Transacao, ministerioId: string, eu: { usuarioId: string; lideranca: boolean }) {
   const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.editada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor
     FROM ministerios mi JOIN conversa_mensagens c ON c.id = mi.mensagem_fixada_id LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true
     WHERE mi.id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}`);
-  return rows[0] ? montar(rows[0], eu) : null;
+  if (!rows[0]) return null;
+  const [m] = await comEnquetes(tx, [montar(rows[0], eu)], eu.usuarioId);
+  return m!;
 }
 
 const ACENTOS = 'áàâãäéèêëíìîïóòôõöúùûüç';
@@ -130,7 +159,9 @@ export async function minhasMencoes(tx: Transacao, eu: { usuarioId: string; lide
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {
   const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.editada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, rr.texto AS r_texto, rr.autor AS r_autor
     FROM conversa_mensagens c LEFT JOIN usuarios u ON u.id = c.autor_id LEFT JOIN LATERAL (SELECT o.texto, ou.nome AS autor FROM conversa_mensagens o LEFT JOIN usuarios ou ON ou.id = o.autor_id WHERE o.id = c.resposta_a_id AND o.apagada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conversa_silenciados s2 WHERE s2.igreja_id = o.igreja_id AND s2.usuario_id = mgb_usuario_atual() AND s2.silenciado_id = o.autor_id)) rr ON true WHERE c.id = ${id}`);
-  return rows[0] ? montar(rows[0], eu) : null;
+  if (!rows[0]) return null;
+  const [m] = await comEnquetes(tx, [montar(rows[0], eu)], eu.usuarioId);
+  return m!;
 }
 
 /** As conversas que a conta pode abrir nesta igreja, com a última mensagem (as com conversa recente primeiro). */

@@ -589,6 +589,13 @@
       "when": 1798008987771,
       "tag": "0083_conversa_editada",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798010349069,
+      "tag": "0084_conversa_enquetes",
+      "breakpoints": true
     }
   ]
 }

@@ -918,7 +918,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('conversa_ministerio_ver', {
     title: 'Ler a conversa de um ministério',
-    description: 'As últimas 50 mensagens da conversa do ministério, da mais velha para a mais nova, com quem escreveu, e a mensagem que a liderança fixou no topo (fixada). Só leitura: para mandar ou fixar mensagem, use o app.',
+    description: 'As últimas 50 mensagens da conversa do ministério, da mais velha para a mais nova, com quem escreveu, as enquetes com quantos votos cada opção tem, e a mensagem que a liderança fixou no topo (fixada). Só leitura: para mandar ou fixar mensagem, use o app.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       ministerioId: z.uuid().describe('Id do ministério (veja "conversas_listar" ou "ministerios_listar")'),
@@ -931,7 +931,10 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       ? lerConversa(tx, ministerioId, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel) }) : null));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Conversa não encontrada.' }] };
     const fixada = r.fixada ? { quem: r.fixada.autor?.nome ?? null, texto: r.fixada.texto, quando: r.fixada.criadoEm } : null;
-    return resposta({ fixada, itens: r.itens.map((m) => ({ quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm })) });
+    return resposta({ fixada, itens: r.itens.map((m) => ({
+      quem: m.autor?.nome ?? null, texto: m.texto, apagada: m.apagada, quando: m.criadoEm,
+      ...(m.enquete ? { enquete: { votantes: m.enquete.votantes, multipla: m.enquete.multipla, opcoes: m.enquete.opcoes.map((o) => ({ texto: o.texto, votos: o.total, euVotei: o.eu })) } } : {}),
+    })) });
   });
 
   servidor.registerTool('mencoes_minhas_ver', {
