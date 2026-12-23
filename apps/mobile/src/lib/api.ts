@@ -451,6 +451,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/fixada`, MensagemFixada, { metodo: 'PUT', corpo: { mensagemId }, token }),
   reagir: (token: string, igrejaId: string, mensagemId: string, emoji: EmojiReacao) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/reacao`, ReacoesDaMensagem, { metodo: 'POST', corpo: { emoji }, token }),
+  editarMensagem: (token: string, igrejaId: string, mensagemId: string, texto: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}`, MensagemConversa, { metodo: 'PATCH', corpo: { texto }, token }),
   apagarMensagem: (token: string, igrejaId: string, mensagemId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}`, z.null(), { metodo: 'DELETE', token }),
   denunciarMensagem: (token: string, igrejaId: string, mensagemId: string, motivo?: string) =>

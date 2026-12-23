@@ -26,6 +26,10 @@ export const MensagemConversa = z.object({
   reacoes: z.array(ReacaoMensagem).optional(),
   /** A mensagem a que esta responde, se for resposta. */
   respostaA: RespostaA.nullable().optional(),
+  /** Quem escreveu mudou o texto depois de mandar (o app mostra "editada"). */
+  editadaEm: z.string().optional(),
+  /** Quem escreveu ainda pode corrigir o texto (até 1 hora depois de mandar). */
+  podeEditar: z.boolean().optional(),
 });
 export type MensagemConversa = z.infer<typeof MensagemConversa>;
 
@@ -47,6 +51,10 @@ export type AvisoDaConversa = z.infer<typeof AvisoDaConversa>;
 
 export const EnviarMensagem = z.object({ texto: z.string().trim().min(1).max(2000), respostaA: z.uuid().optional() });
 export type EnviarMensagem = z.infer<typeof EnviarMensagem>;
+
+/** Corrigir o texto de uma mensagem minha. */
+export const EditarMensagem = z.object({ texto: z.string().trim().min(1).max(2000) });
+export type EditarMensagem = z.infer<typeof EditarMensagem>;
 
 /** Conversas que a conta pode abrir, com a última mensagem de cada uma. */
 export const ResumoConversa = z.object({
