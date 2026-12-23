@@ -7,6 +7,7 @@ import { comContexto, type Banco } from '../db/cliente.js';
 import { nivelamentos, praticas } from '../db/esquema/index.js';
 import { buscarEu } from './consultas.js';
 import { praticaDoEnvio, quandoFoi } from './envio.js';
+import { pontosDaPratica } from './pontos-da-pratica.js';
 
 /** Quanto dura uma vez de cada uma, arredondado para o minuto. */
 const MINUTOS: Record<PraticaLivre, number> = { ouvido: 5, intervalos: 3, tonica: 3, cifra: 4, frases: 3, graus: 1, vozes: 1, ritmo: 4, eco: 2, pulso: 1, puxar: 2, compasso: 2, leitura: 3, tom: 2, escalas: 2, batidas: 1, trocas: 1, dedilhado: 2, inversoes: 2, ligar: 2, decorar: 3, numeros: 2, aquecer: 2 };
@@ -117,7 +118,7 @@ export async function evolucaoDosTreinos(banco: Banco, usuarioId: string): Promi
 
 export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<TreinosRapidos> {
   const hoje = diaLocal(new Date());
-  const [meus, feitas] = await Promise.all([instrumentosDaPessoa(banco, usuarioId), ultimasDeCada(banco, usuarioId, 2)]);
+  const [meus, feitas, pontos] = await Promise.all([instrumentosDaPessoa(banco, usuarioId), ultimasDeCada(banco, usuarioId, 2), pontosDaPratica(banco, usuarioId, hoje)]);
   const itens = ORDEM.map((t): TreinosRapidos['itens'][number] => {
     const dele = feitas.filter((f) => f.tipo === t);
     const nomes = temNivel(t) ? COM_NIVEL[t] : null;
@@ -127,6 +128,6 @@ export async function treinosRapidos(banco: Banco, usuarioId: string): Promise<T
       ultima: dele[0] ? { nota: dele[0].nota, dia: dele[0].dia } : null,
     };
   });
-  const agora = sugerirRapido(itens, hoje);
+  const agora = sugerirRapido(itens, hoje, pontos.itens);
   return { hoje, itens, sugestao: agora?.tipo ?? null, motivoDaSugestao: agora?.motivo ?? null };
 }

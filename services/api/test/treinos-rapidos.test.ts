@@ -59,6 +59,13 @@ describe.skipIf(!temBanco)('treinos rápidos', () => {
     expect((await ver(bia!)).itens.every((i) => i.vezes === 0)).toBe(true);
   });
 
+  it('o primeiro do dia ataca o que mais escapa nas aulas', async () => {
+    const token = await logar(app, enviador, `rapidos-e-${randomUUID().slice(0, 8)}@exemplo.com`);
+    const avaliacoes = Array.from({ length: 5 }, () => ({ tipo: 'batida', nota: 60, entrada: 'tela', confianca: 'alta', contestada: null }));
+    expect((await pedir(token, 'POST', '/aulas/violao-1-2/resultado', { nota: 70, avaliacoes })).statusCode).toBe(200);
+    expect(await ver(token)).toMatchObject({ sugestao: 'pulso', motivoDaSugestao: 'Tocar no tempo é o que mais escapa nas suas aulas e músicas.' });
+  });
+
   it('sugere só o que serve para o instrumento, dito na igreja ou no nivelamento, sem esconder o resto', async () => {
     const entrar = () => logar(app, enviador, `rapidos-i-${randomUUID().slice(0, 8)}@exemplo.com`);
     const deFora = (r: TreinosRapidos) => r.itens.filter((i) => !i.paraMim).map((i) => i.tipo);
