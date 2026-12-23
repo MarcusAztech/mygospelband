@@ -11,7 +11,7 @@ import { Aviso, CampoOrigem, musicaVazia } from '@/lib/musicas/campos-musica';
 import { Declaracao } from '@/lib/musicas/comunidade';
 import { completarPelaLista } from '@/lib/musicas/completar-pela-lista';
 import { guardarNaAba, lerDaAba, tirarDaAba } from '@/lib/musicas/guardar-na-aba';
-import { comNomes, lerListaColada, linksSemNome, musicaDaLinha, situacoes } from '@/lib/musicas/lista-colada';
+import { comHinos, comNomes, lerListaColada, linksSemNome, musicaDaLinha, situacoes } from '@/lib/musicas/lista-colada';
 import { NomesDosLinks } from '@/lib/musicas/nomes-dos-links';
 import { parecidasCom } from '@/lib/musicas/nomes-parecidos';
 import { Pilulas } from '@/lib/pilulas';
@@ -41,7 +41,7 @@ export default function MusicasPorLista() {
   const existentes = useQuery({
     queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token!, igrejaId!), enabled: !!igrejaId,
   });
-  const linhas = useMemo(() => lerListaColada(texto, ordem === 'artista'), [texto, ordem]);
+  const linhas = useMemo(() => comHinos(lerListaColada(texto, ordem === 'artista'), existentes.data?.itens ?? []), [texto, ordem, existentes.data]);
   const situacao = useMemo(() => situacoes(linhas, (existentes.data?.itens ?? []).map((m) => m.titulo),
     (existentes.data?.itens ?? []).flatMap((m) => m.versoes.flatMap((v) => v.links.map((l) => l.url)))), [linhas, existentes.data]);
   const parecida = useMemo(() => linhas.map((l, n) => (situacao[n] === 'nova' ? parecidasCom(l.titulo, existentes.data?.itens ?? [])[0]?.titulo : undefined)), [linhas, situacao, existentes.data]);
@@ -49,7 +49,7 @@ export default function MusicasPorLista() {
   const vao = linhas.filter((_, n) => marcada(n));
   const completa = useMemo(() => completarPelaLista(linhas, existentes.data?.itens ?? []).map((c, n) => (situacao[n] === 'ja tem' ? c : null)), [linhas, situacao, existentes.data]);
   const vaoCompletar = completa.filter((c, n) => c !== null && !marcada(n) && !deixar[n]);
-  const semArtista = vao.filter((l) => !l.interprete).length;
+  const semArtista = vao.filter((l) => !l.interprete && !l.hino).length;
   const faltaOrigem = semArtista > 0 && origem.origem.trim().length < 3;
   const demais = vao.length > MAXIMO_LOTE_MUSICAS;
 
@@ -78,7 +78,7 @@ export default function MusicasPorLista() {
       {igrejaId && token && (
         <>
           <Cartao titulo="Cole a lista aqui">
-            <Texto suave>Uma música por linha, da planilha, do bloco de notas ou do grupo. Artista, tom e BPM são opcionais. Também vale colar só os links do YouTube, do Spotify ou do Cifra Club.</Texto>
+            <Texto suave>Uma música por linha, da planilha, do bloco de notas ou do grupo. Artista, tom e BPM são opcionais. Hino do Cantor Cristão pode vir pelo número, como “CC 15”. Também vale colar só os links do YouTube, do Spotify ou do Cifra Club.</Texto>
             <Campo value={texto} onChangeText={(t) => { setTexto(t); setEscolhas({}); setDeixar({}); }} multiline accessibilityLabel="Lista de músicas"
               placeholder={'Nome da música - Artista - G\nOutra música - Artista - F#m'} style={{ minHeight: 160, textAlignVertical: 'top' }} />
             <Pilulas opcoes={[{ valor: 'titulo', rotulo: 'Música primeiro' }, { valor: 'artista', rotulo: 'Artista primeiro' }]} valor={ordem}
@@ -91,9 +91,9 @@ export default function MusicasPorLista() {
               {linhas.map((l, n) => (
                 <View key={n}>
                   <Declaracao valor={marcada(n)} aoMudar={(v) => setEscolhas((e) => ({ ...e, [n]: v }))}>
-                    {[l.titulo, l.interprete, l.tom, l.bpm && `${l.bpm} BPM`, l.link && 'com link'].filter(Boolean).join(' · ')}
+                    {[l.titulo, l.hino && `Cantor Cristão nº ${l.hino.numero}`, l.interprete, l.tom, l.bpm && `${l.bpm} BPM`, l.link && 'com link'].filter(Boolean).join(' · ')}
                   </Declaracao>
-                  {situacao[n] !== 'nova' && <Texto suave>{situacao[n] === 'ja tem' ? 'A igreja já tem uma música com esse nome ou com esse link.' : 'Repetida nesta lista.'}</Texto>}
+                  {situacao[n] !== 'nova' && <Texto suave>{situacao[n] === 'ja tem' ? l.hino?.musicaId ? 'Este hino já está no catálogo.' : 'Já existe uma música com esse nome ou com esse link.' : 'Repetida nesta lista.'}</Texto>}
                   {completa[n] && !marcada(n) && (
                     <Declaracao valor={!deixar[n]} aoMudar={(v) => setDeixar((d) => ({ ...d, [n]: !v }))}>{`Completar “${completa[n]!.musica.titulo}” com ${completa[n]!.oQue.join(', ')}`}</Declaracao>
                   )}
