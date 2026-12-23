@@ -1,6 +1,6 @@
 import type { Recado } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { amanha, quandoFoi, recadosDoHoje, recadosNaoLidos } from './recados';
+import { amanha, quandoFoi, recadoParaGrupo, recadosDoHoje, recadosNaoLidos } from './recados';
 
 const agora = new Date(2026, 11, 22, 20, 0);
 const r = (id: string, criadoEm: Date, fixado = false): Recado =>
@@ -39,5 +39,13 @@ describe('recados', () => {
     expect(recadosDoHoje([ag], agora)).toEqual([]);
     expect(recadosNaoLidos([ag])).toBe(0);
     expect(amanha(new Date(2026, 11, 31, 10, 0))).toBe('01/01/2027');
+  });
+});
+
+describe('recadoParaGrupo', () => {
+  it('põe a igreja no título e quem escreveu no fim', () => {
+    expect(recadoParaGrupo({ texto: ' Ensaio às 15h ', autor: { nome: 'Ana Souza', avatar: null } }, 'Igreja Cen'))
+      .toBe('📢 Recado da Igreja Cen\n\nEnsaio às 15h\n\n— Ana Souza');
+    expect(recadoParaGrupo({ texto: 'Sem autor', autor: null })).toBe('📢 Recado\n\nSem autor');
   });
 });

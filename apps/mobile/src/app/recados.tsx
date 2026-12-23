@@ -2,7 +2,7 @@ import { EMOJIS_REACAO, type EmojiReacao, type ListaRecados, quemReagiu, type Re
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { pressionado } from '@/lib/acessivel';
 import { api } from '@/lib/api';
 import { Avatar } from '@/lib/avatar';
@@ -10,7 +10,8 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
 import { paraIso } from '@/lib/datas';
-import { amanha, quandoAgendado, quandoFoi } from '@/lib/recados';
+import { linkWhatsappGrupo } from '@/lib/mensagem-culto';
+import { amanha, quandoAgendado, quandoFoi, recadoParaGrupo } from '@/lib/recados';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -201,6 +202,7 @@ export default function TelaRecados() {
               {r.agendadoPara && <Botao titulo="Publicar agora" onPress={() => alterar.mutate({ id: r.id, publicarEm: null })} carregando={alterar.isPending && alterar.variables?.publicarEm === null} />}
               <Botao secundario titulo={r.fixado ? 'Soltar do topo' : 'Fixar no topo'} onPress={() => fixarRecado.mutate(r)} />
               {corrigindo?.id !== r.id && <Botao secundario titulo="Corrigir" onPress={() => setCorrigindo({ id: r.id, texto: r.texto })} />}
+              {!r.agendadoPara && <Botao secundario titulo="Mandar no WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(recadoParaGrupo(r, igreja?.nome)))} />}
               <Botao secundario titulo="Apagar" onPress={() => setApagando(r.id)} />
             </View>
           ))}
