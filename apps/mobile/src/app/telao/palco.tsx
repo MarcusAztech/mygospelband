@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { api } from '@/lib/api';
 import { SinalDaBanda } from '@/lib/banda/sinal';
+import { useTelaoDaBanda } from '@/lib/banda/usar-telao-da-banda';
 import { criarEscolha } from '@/lib/guardar-escolha';
 import { tamanhoNoPalco, telaDoPalco, type TelaDoPalco } from '@/lib/musicas/palco';
 import { BRANCO, PRETO, useCanalTelao, useTeclado, useTelaAcesa } from '@/lib/musicas/tela-telao';
-import { ehAvisoAvulso, type TelaTelao } from '@/lib/musicas/telao';
+import { acharTela, ehAvisoAvulso, telasDoCulto, type TelaTelao } from '@/lib/musicas/telao';
 import { useTelaRemota } from '@/lib/musicas/telao-remoto';
 import { useSessao } from '@/lib/sessao';
 import { espaco, fontes } from '@/lib/tema';
@@ -15,9 +16,13 @@ import { espaco, fontes } from '@/lib/tema';
 // Como o telão, o monitor é sempre escuro: lê-se de longe e não joga luz no palco.
 const ACORDE = '#FFD54A';
 const APAGADO = '#B8B8C4';
+const NENHUMA: TelaTelao[] = [];
 const useMostrar = criarEscolha('mgb.palco', ['acordes', 'letra']);
 
-/** Monitor virado para o palco: a letra de agora com os acordes, o que vem depois, o tom, a hora e os recados de quem lidera. */
+/**
+ * Monitor virado para o palco: a letra de agora com os acordes, o que vem depois, o tom, a hora e os recados de quem lidera.
+ * Segue o telão do app. Sem ele (a igreja projeta por outro programa), segue a faixa guia ou quem passar aqui, pelas setas ou pelo pedal.
+ */
 export default function Palco() {
   const { culto: cultoId, igrejaId } = useLocalSearchParams<{ culto: string; igrejaId: string }>();
   const { token } = useSessao();
@@ -31,10 +36,26 @@ export default function Palco() {
     // Telão apagado ou aviso do carro mal estacionado são para a igreja: a banda segue com os acordes na frente.
     if (t && !ehAvisoAvulso(t)) setNoAr(t);
   };
-  const enviar = useCanalTelao(cultoId ?? '', (r) => { if (r.tipo === 'tela') receber(r.tela); });
+  const [nestaMaquina, setNestaMaquina] = useState(false);
+  const enviar = useCanalTelao(cultoId ?? '', (r) => { if (r.tipo === 'tela') { setNestaMaquina(true); receber(r.tela); } });
   useEffect(() => { enviar({ tipo: 'cheguei' }); }, [cultoId]);
-  useTeclado((comando) => { if (comando !== 'sair') enviar({ tipo: 'comando', comando }); });
   const sinal = useTelaRemota({ token, igrejaId, cultoId }, receber);
+  const peloTelao = nestaMaquina || sinal === 'no ar';
+  const telas = useMemo(() => (repertorio && letras.data ? telasDoCulto(repertorio, letras.data.itens) : NENHUMA), [repertorio, letras.data]);
+  const banda = useTelaoDaBanda({ token, igrejaId, cultoId }, peloTelao ? NENHUMA : telas, (i) => setNoAr(telas[i]!));
+  useEffect(() => { if (!peloTelao && telas.length > 0) setNoAr((t) => t ?? telas[0]!); }, [peloTelao, telas]);
+  const lugar = noAr ? acharTela(telas, noAr) : -1;
+  const passar = (passo: 1 | -1) => {
+    const outra = telas[lugar + passo];
+    if (outra) { banda.pegar(); setNoAr(outra); }
+  };
+  useTeclado((comando) => {
+    if (comando === 'sair') return;
+    if (nestaMaquina) enviar({ tipo: 'comando', comando });
+    // Quem comanda está em outro aparelho: daqui ninguém tira a banda do lugar.
+    else if (!peloTelao && comando !== 'apagar') passar(comando === 'proxima' ? 1 : -1);
+  });
+  const router = useRouter();
   useTelaAcesa();
   const [escolha, escolher] = useMostrar();
   const comAcordes = escolha !== 'letra';
@@ -51,28 +72,42 @@ export default function Palco() {
           {tela.item ? `${tela.item.titulo}${tela.item.canta ? ` · ${tela.item.canta.nome.split(' ')[0]}` : ''}` : ''}
         </Text>
         {tela.item?.tom && <Text style={[estilos.tom, { fontSize: pequeno * 1.6 }]} accessibilityLabel={`Tom ${tela.item.tom}`}>{tela.item.tom}</Text>}
-        {apagado && noAr && <Text style={[estilos.relogio, { fontSize: pequeno * 0.8 }]}>Telão apagado</Text>}
+        {apagado && peloTelao && noAr && <Text style={[estilos.relogio, { fontSize: pequeno * 0.8 }]}>Telão apagado</Text>}
         <Relogio tamanho={pequeno * 1.2} />
       </View>
       <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={cultoId} tamanho={pequeno * 1.6} />
       <View style={estilos.agora}>
         {!token ? <Text style={[estilos.recado, { fontSize: pequeno }]}>Entre com seu e-mail neste aparelho para usar a tela do palco.</Text>
           : noAr ? <Agora tela={tela} noAr={noAr} comAcordes={comAcordes} largura={width - 2 * espaco.m} altura={height * 0.62} />
-            : <Text style={[estilos.recado, { fontSize: pequeno }]}>{sinal === 'sem internet' ? 'Sem internet. Tentando de novo.' : 'Esperando a letra do telão'}</Text>}
+            : <Text style={[estilos.recado, { fontSize: pequeno }]}>{letras.isError || cultos.isError ? 'Não consegui carregar as cifras do culto.' : repertorio && repertorio.length === 0 ? 'Repertório ainda não definido.' : 'Carregando…'}</Text>}
       </View>
       <View style={estilos.pe}>
-        <View style={{ flex: 1 }}>
+        <View style={estilos.oQueVem}>
           {tela.depois
             ? <Text style={[estilos.depois, { fontSize: pequeno }]} numberOfLines={2}>{`Depois${tela.depois.parte ? ` · ${tela.depois.parte}` : ''}: ${tela.depois.linhas.join(' / ')}`}</Text>
             : tela.item && <Text style={[estilos.depois, { fontSize: pequeno }]} numberOfLines={2}>{tela.proxima ? `A seguir: ${tela.proxima.titulo}${tela.proxima.tom ? ` · ${tela.proxima.tom}` : ''}` : 'Última música'}</Text>}
         </View>
-        <Pressable accessibilityRole="button" onPress={() => escolher(comAcordes ? 'letra' : 'acordes')} style={estilos.botao}>
-          <Text style={estilos.textoBotao}>{comAcordes ? 'Só a letra' : 'Com acordes'}</Text>
-        </Pressable>
+        <View style={estilos.botoes}>
+          {router.canGoBack() && <Botao texto="Sair" aoTocar={() => router.back()} />}
+          {!peloTelao && banda.tocando && !banda.seguindo && <Botao texto="Seguir a banda" aoTocar={banda.voltar} />}
+          {!peloTelao && telas.length > 1 && (
+            <>
+              <Botao texto="◀" rotulo="Tela anterior" aoTocar={() => passar(-1)} />
+              <Botao texto="▶" rotulo="Próxima tela" aoTocar={() => passar(1)} />
+            </>
+          )}
+          <Botao texto={comAcordes ? 'Só a letra' : 'Com acordes'} aoTocar={() => escolher(comAcordes ? 'letra' : 'acordes')} />
+        </View>
       </View>
     </Pressable>
   );
 }
+
+const Botao = ({ texto, rotulo = texto, aoTocar }: { texto: string; rotulo?: string; aoTocar: () => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={rotulo} onPress={aoTocar} style={estilos.botao}>
+    <Text style={estilos.textoBotao}>{texto}</Text>
+  </Pressable>
+);
 
 function Agora({ tela, noAr, comAcordes, largura, altura }: { tela: TelaDoPalco; noAr: TelaTelao; comAcordes: boolean; largura: number; altura: number }) {
   const acordes = comAcordes && !!tela.versos?.some((v) => v.some((p) => p.some((t) => t.acorde)));
@@ -116,8 +151,11 @@ const estilos = StyleSheet.create({
   acorde: { fontFamily: fontes.textoForte, color: ACORDE, paddingRight: 8 },
   letra: { fontFamily: fontes.textoForte, color: BRANCO },
   recado: { fontFamily: fontes.texto, color: APAGADO, textAlign: 'center' },
-  pe: { flexDirection: 'row', alignItems: 'center', gap: espaco.m },
+  pe: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: espaco.p },
+  botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
+  // No celular, os botões descem e este texto fica com a linha toda.
+  oQueVem: { flexGrow: 1, flexShrink: 1, flexBasis: 260 },
   depois: { fontFamily: fontes.texto, color: APAGADO },
-  botao: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: APAGADO },
+  botao: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: APAGADO },
   textoBotao: { fontFamily: fontes.textoForte, fontSize: 14, color: APAGADO },
 });
