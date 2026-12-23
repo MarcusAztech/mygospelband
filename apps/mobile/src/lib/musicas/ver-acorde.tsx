@@ -1,13 +1,12 @@
-import type { DedoDaMaoDireita } from '@mgb/contratos';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
 import { nomeNota, notaDaCorda, notasDaForma } from '../ensino/avaliacao';
 import { Braco, casasPara, type Posicao } from '../ensino/braco';
 import { dedosNasTeclas, NUMERO_NA_TECLA } from '../ensino/dedos-do-acorde';
-import { cordasDaMao } from '../ensino/em-3d/dedilha';
 import { Instrumento3D } from '../ensino/em-3d/instrumento-3d';
 import { dedoEm, dedosDaForma, poseDoAcorde } from '../ensino/em-3d/pose';
+import type { OutraMao } from '../ensino/em-3d/tipos';
 import { poseNoTeclado } from '../ensino/em-3d/pose-no-teclado';
 import { Teclado3D } from '../ensino/em-3d/teclado-3d';
 import { tocarNota } from '../ensino/som';
@@ -106,7 +105,7 @@ function NoBaixo({ posicoes, baixo, aoTocar, nome, soDesenho }: { posicoes: Posi
 }
 
 /** Uma forma no braço, em desenho ou em 3D, com os dedos em palavras. */
-export function NoViolao({ forma, aoTocar, nome, soDesenho, soou, soando, dedo, instrumento = 'violao' }: { instrumento?: 'violao' | 'guitarra'; forma: Forma; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean; soou: number | string; soando?: Posicao | null; /** Só no dedilhado: o dedo da outra mão que toca agora, ou nulo com o som parado. */ dedo?: DedoDaMaoDireita | null }) {
+export function NoViolao({ forma, aoTocar, nome, soDesenho, soou, soando, outraMao, instrumento = 'violao' }: { instrumento?: 'violao' | 'guitarra'; forma: Forma; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean; soou: number | string; soando?: Posicao | null; /** A mão que toca, para quem mostra também o ritmo. */ outraMao?: OutraMao | null }) {
   const alvo = forma.flatMap((casa, i) => (casa === null ? [] : [{ corda: 6 - i, casa }]));
   const casas = casasPara(alvo);
   const desenho = (
@@ -116,7 +115,7 @@ export function NoViolao({ forma, aoTocar, nome, soDesenho, soou, soando, dedo, 
   return (
     <>
       {/* No meio do culto fica só o desenho, que abre na hora. */}
-      {soDesenho ? desenho : <Instrumento3D instrumento={instrumento} afinacao={AFINACAO_VIOLAO} aoTocar={aoTocar} pose={poseDoAcorde(forma)} soou={soou || null} soando={soando} dedilha={dedo === undefined ? null : { cordas: cordasDaMao(forma), vez: dedo }}>{desenho}</Instrumento3D>}
+      {soDesenho ? desenho : <Instrumento3D instrumento={instrumento} afinacao={AFINACAO_VIOLAO} aoTocar={aoTocar} pose={poseDoAcorde(forma)} soou={soou || null} soando={soando} outraMao={outraMao}>{desenho}</Instrumento3D>}
       {dizerDedos(forma) && <Texto>{dizerDedos(forma)}</Texto>}
       <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
       <VirarBraco />
