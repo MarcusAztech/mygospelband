@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { notaDaCorda } from '@/lib/ensino/avaliacao';
 import { poseNoTeclado } from '@/lib/ensino/em-3d/pose-no-teclado';
 import { Teclado3D } from '@/lib/ensino/em-3d/teclado-3d';
 import { exercicioDaEscala, nomeDoLugar, nomeNaEscala, quadroDaEscala } from '@/lib/ensino/escalas';
@@ -115,7 +116,16 @@ function Desenho({ escala }: { escala: EscalaDoTom }) {
         <Botao titulo="Praticar" onPress={() => { som.parar(); setPraticando(true); }} />
         <BotoesDeOuvir quadro={quadro} titulo="Ouvir subindo e descendo" som={som} />
       </Cartao>
-      <Improvisar tom={tom} classes={notas.map((n) => n.classe)} />
+      <Improvisar tom={tom} classes={notas.map((n) => n.classe)} desenho={(descanso) => {
+        const acesa = (nota: number) => descanso.includes(nota % 12);
+        return afinacao && instrumento !== 'teclado'
+          ? <LugaresNoBraco instrumento={instrumento} afinacao={afinacao} casas={lugar.casas} posicoes={lugar.posicoes} dedos={undefined} soou={0} destaque={lugar.posicoes.filter((p) => acesa(notaDaCorda(afinacao, p.corda, p.casa)))} nome={nome} tonica={tonica} />
+          : (
+            <Teclado3D notas={lugar.notas} pose={poseNoTeclado(lugar.notas, null, { agora: lugar.notas.filter(acesa) })} nome={nome} aoTocar={(nota) => { tocarNota(nota, 0.8); }}>
+              <Tecladinho notas={lugar.notas} alvo={lugar.notas.filter(acesa)} acertadas={[]} errada={null} aoTocar={(nota) => { tocarNota(nota, 0.8); }} aoSoltar={nada} nome={nome} tonica={tonica} />
+            </Teclado3D>
+          );
+      }} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lerAcorde } from '../musicas/acorde';
-import { caminhosDoTom, notasParaDescansar, contagemDe, sonsDoCompasso, TEMPOS, compassoDaBandaEm, compassoNoInstante, type CompassoDaBanda, type JeitoDaBanda, jeitosDe, MAIS_RAPIDO } from './improviso';
+import { caminhosDoTom, notasParaDescansar, classesParaDescansar, contagemDe, sonsDoCompasso, TEMPOS, compassoDaBandaEm, compassoNoInstante, type CompassoDaBanda, type JeitoDaBanda, jeitosDe, MAIS_RAPIDO } from './improviso';
 
 it('leva os caminhos para o tom, com os nomes que ele usa', () => {
   expect(caminhosDoTom('C')[0]).toEqual(['C', 'G', 'Am', 'F']);
@@ -141,4 +141,9 @@ describe('dois acordes no mesmo compasso', () => {
     const pecas = (a: string) => sonsDoCompasso(a, 60, '6/8').filter((s) => 'peca' in s);
     expect(pecas('G_C')).toEqual(pecas('G'));
   });
+});
+
+it('as mesmas notas de descanso, para acender no desenho da escala', () => {
+  expect(classesParaDescansar('D', [7, 9, 11, 0, 2, 4, 6])).toEqual([2, 6, 9]);
+  expect(classesParaDescansar('D', [7, 9, 11, 2, 4])).toEqual([2, 9]);
 });

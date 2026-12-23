@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compassoDoRoteiro, escreverMusica, escreverPartes, jeitoDaParte, lerMusica, lerPartes, linkDaMusica, mudarTomDasPartes, novaParte, porAcordes, porParte, PARTES_COMUNS, partesDaMusica, sonsDoRoteiro, totalDeCompassos, viradaEscolhida } from './bateria-na-musica';
+import { acordeNoRoteiro, compassoDoRoteiro, escreverMusica, escreverPartes, jeitoDaParte, lerMusica, lerPartes, linkDaMusica, mudarTomDasPartes, novaParte, porAcordes, porParte, PARTES_COMUNS, partesDaMusica, sonsDoRoteiro, totalDeCompassos, viradaEscolhida } from './bateria-na-musica';
 import { VIRADAS } from './viradas';
 
 const verso = novaParte('Verso', 2), refrao = novaParte('Refrão', 4);
@@ -125,5 +125,22 @@ describe('guardar e receber da música', () => {
     // O 12/8 vira dois compassos de 6/8.
     expect(partesDaMusica({ ...base, compasso: '12/8', partes }).map((p) => p.compassos)).toEqual([8, 8]);
     expect(partesDaMusica({ ...base, compasso: '5/4', partes })).toEqual([]);
+  });
+});
+
+describe('o acorde da vez na música em partes', () => {
+  const partes = [porAcordes([novaParte('Verso', 2)], 0, ['G_D', 'Em'])[0]!, porAcordes([novaParte('Refrão', 1)], 0, ['C'])[0]!];
+  it('muda no meio do compasso dividido e já diz o que vem', () => {
+    expect(acordeNoRoteiro(partes, 0, 0, '4/4')).toEqual({ agora: 'G', depois: 'D' });
+    expect(acordeNoRoteiro(partes, 0, 2.5, '4/4')).toEqual({ agora: 'D', depois: 'Em' });
+  });
+  it('passa de uma parte para a outra, e do fim para o começo', () => {
+    expect(acordeNoRoteiro(partes, 1, 3, '4/4')).toEqual({ agora: 'Em', depois: 'C' });
+    expect(acordeNoRoteiro(partes, 2, 0, '4/4')).toEqual({ agora: 'C', depois: 'G' });
+  });
+  it('acorde que dura mais de um compasso não vem depois dele mesmo, e um acorde só não tem depois', () => {
+    const longa = porAcordes([novaParte('Verso', 3)], 0, ['G', 'G', 'Am']);
+    expect(acordeNoRoteiro(longa, 0, 0, '4/4')).toEqual({ agora: 'G', depois: 'Am' });
+    expect(acordeNoRoteiro(porAcordes([novaParte('Verso', 2)], 0, ['G']), 0, 0, '4/4')).toEqual({ agora: 'G', depois: null });
   });
 });
