@@ -1,6 +1,6 @@
 import { InstrumentoEnsino, motivoDaIndicacao, NOTA_PARA_CONCLUIR, type AulaIndicada, type Conquista, type LembretePratica, type MetaPratica, type PassarRepertorio, type TreinoDoDia } from '@mgb/contratos';
 import { and, asc, desc, eq, gte, inArray, isNotNull, lte, max, ne, notInArray, sql, sum } from 'drizzle-orm';
-import { conquistas, diaLocal, montarDia, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
+import { conquistas, diaLocal, montarDia, ordemDasMusicas, sequencia, somarDias, type MusicaDoDia } from '../conteudo/dia.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { cultos, escalas, membros, metasPratica, praticas, progressoAulas, treinosMusica } from '../db/esquema/index.js';
@@ -42,7 +42,7 @@ async function convitePassar(tx: Transacao, ctx: { igrejaId: string; usuarioId: 
 }
 
 /**
- * Do próximo culto em que a pessoa está na escala desta igreja: as músicas treinadas hoje, até duas para treinar (a mais esquecida primeiro)
+ * Do próximo culto em que a pessoa está na escala desta igreja: as músicas treinadas hoje, até duas para treinar (na ordem de `ordemDasMusicas`)
  * e, perto do dia, o convite para passar o repertório.
  */
 async function doProximoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId: string }, hoje: string): Promise<{ musicas: MusicaDoDia[]; passar: PassarRepertorio | null }> {
@@ -59,17 +59,16 @@ async function doProximoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
   const instrumento = INSTRUMENTO_DA_FUNCAO[proximo.funcao]!;
   const dias = diasEntre(hoje, diaLocal(proximo.data));
 
-  const treinos = await tx.select({ musicaId: treinosMusica.musicaId, ultimo: max(treinosMusica.criadoEm) }).from(treinosMusica)
-    .where(and(eq(treinosMusica.usuarioId, ctx.usuarioId), eq(treinosMusica.instrumento, instrumento))).groupBy(treinosMusica.musicaId);
-  const ultimoTreino = new Map(treinos.map((t) => [t.musicaId, t.ultimo?.getTime() ?? 0]));
+  const ultimos = await tx.selectDistinctOn([treinosMusica.musicaId], { musicaId: treinosMusica.musicaId, nota: treinosMusica.nota, criadoEm: treinosMusica.criadoEm }).from(treinosMusica)
+    .where(and(eq(treinosMusica.usuarioId, ctx.usuarioId), eq(treinosMusica.instrumento, instrumento))).orderBy(treinosMusica.musicaId, desc(treinosMusica.criadoEm));
+  const ultimoTreino = new Map(ultimos.map((t) => [t.musicaId, { nota: t.nota, dias: diasEntre(diaLocal(t.criadoEm), hoje) }]));
   const itens = (await itensPorCulto(tx, [cultoId])).get(cultoId) ?? [];
-  const unicas = itens.filter((i, n) => itens.findIndex((x) => x.musicaId === i.musicaId) === n)
-    .sort((a, b) => (ultimoTreino.get(a.musicaId) ?? 0) - (ultimoTreino.get(b.musicaId) ?? 0));
+  const unicas = itens.filter((i, n) => itens.findIndex((x) => x.musicaId === i.musicaId) === n);
+  const naOrdem = ordemDasMusicas(unicas.map(({ musicaId, titulo }) => ({ musicaId, titulo, ultima: ultimoTreino.get(musicaId) ?? null })), dias);
 
   const lista: MusicaDoDia[] = [];
-  for (const { musicaId, titulo } of unicas) {
-    const ultimo = ultimoTreino.get(musicaId);
-    const treinadaHoje = !!ultimo && diaLocal(new Date(ultimo)) === hoje;
+  for (const { musicaId, titulo, ultima } of naOrdem) {
+    const treinadaHoje = ultima?.dias === 0;
     if (!treinadaHoje && lista.filter((m) => !m.treinadaHoje).length >= MUSICAS_NO_DIA) continue;
     const treino = await treinoDaMusica(tx, ctx, cultoId, musicaId, instrumento);
     // Sem tom e sem BPM não há o que treinar.
@@ -81,7 +80,7 @@ async function doProximoCulto(tx: Transacao, ctx: { igrejaId: string; usuarioId:
         .orderBy(desc(treinosMusica.criadoEm)).limit(50);
       nota = Math.max(...feitos.filter((f) => diaLocal(f.criadoEm) === hoje).map((f) => f.nota));
     }
-    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: dias, treinadaHoje, nota, aulas: treino?.aulas });
+    lista.push({ igrejaId: ctx.igrejaId, cultoId, musicaId, titulo, instrumento, diasAteOCulto: dias, treinadaHoje, nota, ultima, aulas: treino?.aulas });
   }
   return { musicas: lista, passar: await convitePassar(tx, ctx, { cultoId, instrumento, dias }, unicas.map((i) => i.musicaId), hoje) };
 }

@@ -1,4 +1,4 @@
-import { InstrumentoEnsino, NOTA_PARA_CONCLUIR, type RegistrarTreino } from '@mgb/contratos';
+import { InstrumentoEnsino, NOTA_FIRME, NOTA_PARA_CONCLUIR, type RegistrarTreino } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -27,9 +27,6 @@ import { useSessao } from '@/lib/sessao';
 import { cores, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
-
-/** A partir daqui a pessoa não precisa de mais treino antes da gravação. */
-const FIRME = 90;
 
 /** Treino de uma música do culto: exercícios no tom, no BPM e no compasso dela, para o instrumento da pessoa. */
 export default function TelaTreino() {
@@ -161,8 +158,8 @@ export default function TelaTreino() {
       {t && etapa >= 0 && etapa === total && !repeticao && (
         <>
           <Cartao destaque titulo={inteira ? 'Resultado da música inteira' : 'Resultado do treino'}><Text style={estilos.nota}>{media}</Text></Cartao>
-          <TicoDiz humor={media >= FIRME ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
-            {media >= FIRME ? 'Tom e tempo na mão. Agora toque junto com a gravação.'
+          <TicoDiz humor={media >= NOTA_FIRME ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
+            {media >= NOTA_FIRME ? 'Tom e tempo na mão. Agora toque junto com a gravação.'
               : media >= NOTA_PARA_CONCLUIR ? 'Está quase. Toque junto com a gravação e depois volte aqui.'
                 : 'Ainda não firmou. Repita o exercício devagar antes de ir para a gravação.'}
           </TicoDiz>
@@ -177,7 +174,7 @@ export default function TelaTreino() {
           )}
           <Botao titulo={inteira ? 'Passar de novo' : 'Treinar de novo'} onPress={() => comecar(inteira)} />
           {!inteira && passarInteira}
-          {media < FIRME && <RapidosDaMusica rapidos={t.rapidos} instrumento={t.instrumento} musicaId={id} cultoId={cultoId} explica="Para firmar o que ainda escapa, sem sair desta música." />}
+          {media < NOTA_FIRME && <RapidosDaMusica rapidos={t.rapidos} instrumento={t.instrumento} musicaId={id} cultoId={cultoId} explica="Para firmar o que ainda escapa, sem sair desta música." />}
           {inteira && musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
           <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />
