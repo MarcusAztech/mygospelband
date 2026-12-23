@@ -1,6 +1,6 @@
-import type { Parte } from '@mgb/escuta';
+import type { Analise, Parte } from '@mgb/escuta';
 import { describe, expect, it } from 'vitest';
-import { acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, ondeVoltar, temposDoCompasso, trechoEm } from './contas';
+import { capoDaEscuta, comCapo, manterNomes, acordesDeAgora, compassoDosTempos, instrumentosDaMusica, linhasDaParte, mapaDaEscuta, minutosQueFaltam, nomeNaMusica, quemTocaNaParte, renomear, ondeVoltar, temposDoCompasso, trechoEm } from './contas';
 
 const parte = (nome: string, compasso: number, compassos: number, grupo = 0, tocam: Parte['tocam'] = null): Parte => ({ nome, grupo, em: compasso * 2, ate: (compasso + compassos) * 2, compasso, compassos, tocam });
 const cheia = { voz: 1, bateria: 0.9, baixo: 0.9, outros: 0.8 };
@@ -74,5 +74,31 @@ describe('repetir uma parte da gravação', () => {
   });
   it('sem parte escolhida, segue a música', () => {
     expect(ondeVoltar(99, null)).toBeNull();
+  });
+});
+
+describe('a escuta do jeito de quem toca', () => {
+  it('ao separar depois, mantém o nome que a pessoa deu às partes', () => {
+    const antes = [parte('Introdução', 0, 4, 0), parte('Parte B', 4, 8, 1), parte('Estrofe', 12, 8, 2)];
+    // A escuta nova pode cortar a música num compasso diferente.
+    const novas = [parte('Instrumental', 0, 5, 0), parte('Verso', 5, 7, 1), parte('Refrão', 12, 4, 2), parte('Final', 16, 16, 3)];
+    expect(manterNomes(antes, novas).map((p) => p.nome)).toEqual(['Introdução', 'Verso', 'Estrofe', 'Final']);
+    expect(manterNomes([], novas)).toEqual(novas);
+  });
+
+  const musica = (tom: string | null, nomes: (string | null)[]) => ({
+    tom, acordes: nomes.map((nome, i) => ({ nome, em: i, ate: i + 1 })), compassos: nomes.map((nome, i) => ({ em: i, ate: i + 1, acordes: nome ? [{ nome, tempo: 0 }] : [] })),
+  }) as unknown as Analise;
+  it('sugere o capotraste que tira as pestanas da música ouvida', () => {
+    const capo = capoDaEscuta(musica('Bb', ['Bb', 'F', 'Gm', null, 'Eb']))!;
+    expect(capo).toMatchObject({ casa: 3, tom: 'G', semPestana: true });
+    const v = comCapo(musica('Bb', ['Bb', 'F', 'Gm', null, 'Eb']), capo);
+    expect(v.acordes.map((x) => x.nome)).toEqual(['G', 'D', 'Em', null, 'C']);
+    expect(v.compassos.map((c) => c.acordes[0]?.nome)).toEqual(['G', 'D', 'Em', undefined, 'C']);
+  });
+  it('não sugere capotraste em música fácil, nem sem saber o tom', () => {
+    expect(capoDaEscuta(musica('G', ['G', 'D', 'Em', 'C']))).toBeNull();
+    expect(capoDaEscuta(musica(null, ['Bb', 'F']))).toBeNull();
+    expect(capoDaEscuta(musica('Bb', [null]))).toBeNull();
   });
 });

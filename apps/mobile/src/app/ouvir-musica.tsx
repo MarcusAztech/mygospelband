@@ -11,7 +11,7 @@ import { dataBonita } from '@/lib/datas';
 import { BarraProgresso } from '@/lib/ensino/passo';
 import { TocarOQueOuvi } from '@/lib/ensino/tocar-o-que-ouvi';
 import { Aproveitar } from '@/lib/escuta/aproveitar';
-import { minutosQueFaltam, renomear, temposDoCompasso } from '@/lib/escuta/contas';
+import { manterNomes, minutosQueFaltam, renomear, temposDoCompasso } from '@/lib/escuta/contas';
 import { esquecerEscuta, esquecerFaixasDaEscuta, guardarEscuta, guardarFaixasDaEscuta, lerEscuta, lerFaixasDaEscuta } from '@/lib/escuta/guarda-escuta';
 import { criarOuvinte, daParaOuvir, daParaSeparar, PAROU, type Faixas, type Ouvinte } from '@/lib/escuta/ouvinte';
 import { Resultado } from '@/lib/escuta/resultado';
@@ -75,7 +75,7 @@ export default function OuvirMusica() {
     setEscuta(e);
     void guardarEscuta({ dono, nome: e.nome, gravacao: e.gravacao, analise: e.analise, quando: e.de ?? new Date().toISOString() }).catch(() => undefined);
   };
-  /** `antes` volta para a tela se a pessoa parar ou der errado. */
+  /** `antes` é a escuta desta mesma gravação: o que a pessoa acertou nela continua valendo, e ela volta para a tela se parar ou der errado. */
   const ouvir = async (gravacao: File, separar: boolean, antes: Escuta | null = null) => {
     setErro(null);
     setEscuta(null);
@@ -84,12 +84,12 @@ export default function OuvirMusica() {
     const o = ouvinte.current = criarOuvinte((etapa, feito) => setAndando((a) => ({ etapa, feito, desde: a?.etapa === etapa ? a.desde : Date.now() })));
     setAndando({ etapa: 'baixar', feito: 0, desde: Date.now() });
     try {
-      const r = await o.ouvir(gravacao, separar, { bpm: versao?.bpm ?? null, compasso: temposDoCompasso(versao?.compasso ?? null) });
+      const r = await o.ouvir(gravacao, separar, antes ? { bpm: antes.analise.bpm, compasso: antes.analise.tempos } : { bpm: versao?.bpm ?? null, compasso: temposDoCompasso(versao?.compasso ?? null) });
       setPodeRefazer(true);
       // Separar demora: quem volta outro dia encontra os instrumentos. Sem espaço, valem só agora.
       await esquecerFaixasDaEscuta(dono).catch(() => undefined);
       if (r.faixas) void guardarFaixasDaEscuta(dono, r.faixas).catch(() => undefined);
-      guardar({ nome: gravacao.name.replace(/\.[^.]+$/, ''), gravacao: new Blob([gravacao], { type: gravacao.type }), analise: r.analise, faixas: r.faixas });
+      guardar({ nome: gravacao.name.replace(/\.[^.]+$/, ''), gravacao: new Blob([gravacao], { type: gravacao.type }), analise: { ...r.analise, partes: manterNomes(antes?.analise.partes ?? [], r.analise.partes) }, faixas: r.faixas });
       setArquivo(null);
     } catch (e) {
       o.fechar();

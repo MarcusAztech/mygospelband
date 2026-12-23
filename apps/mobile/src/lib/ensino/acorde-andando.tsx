@@ -40,21 +40,21 @@ export function EscolherOndeVer({ titulo, sem = ROTULO_DE_ONDE.nome, valor, aoEs
 }
 
 /** O acorde da vez no instrumento da pessoa, mudando junto com a banda. */
-export function AcordeAndando({ acorde, tocando, valendo }: { acorde: string; tocando: boolean; /** Valendo nota: só o desenho, e sem som, que o microfone contaria como golpe. */ valendo?: boolean }) {
+export function AcordeAndando({ acorde, tocando, valendo, casa = 0 }: { acorde: string; tocando: boolean; /** A do capotraste: `acorde` é o que a mão faz, e o som sobe junto. */ casa?: number; /** Valendo nota: só o desenho, e sem som, que o microfone contaria como golpe. */ valendo?: boolean }) {
   const [onde, escolher] = useOndeVer();
   return (
     <>
       {/* Tocando, o desenho fica logo abaixo do nome do acorde. */}
       {!tocando && <EscolherOndeVer titulo="Ver o acorde" valor={onde} aoEscolher={escolher} />}
-      {onde !== 'nome' && <Desenhado acorde={acorde} instrumento={onde} valendo={valendo} />}
+      {onde !== 'nome' && <Desenhado acorde={acorde} instrumento={onde} valendo={valendo} casa={casa} />}
     </>
   );
 }
 
-function Desenhado({ acorde, instrumento, valendo }: { valendo?: boolean; acorde: string; instrumento: Exclude<OndeVer, 'nome'> }) {
+function Desenhado({ acorde, instrumento, valendo, casa }: { valendo?: boolean; casa: number; acorde: string; instrumento: Exclude<OndeVer, 'nome'> }) {
   const d = noInstrumentoDaPessoa(acorde, instrumento);
   if (!d) return <Texto>{`Ainda não sei mostrar ${acorde} aqui.`}</Texto>;
-  const aoTocar = valendo ? nada : tocar;
+  const aoTocar = valendo ? nada : (nota: number) => tocar(nota + casa);
   const nomes = lerAcorde(acorde)?.nomes;
   const nome = (nota: number) => nomes?.[nota % 12] ?? nomeNaAula(nota);
   if (d.instrumento === 'violao') return <NoViolao forma={d.forma} aoTocar={aoTocar} soDesenho={valendo} nome={nome} soou="" />;

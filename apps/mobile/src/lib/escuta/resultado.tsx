@@ -3,13 +3,13 @@ import { memo, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
-import { AcordeAndando } from '../ensino/acorde-andando';
+import { AcordeAndando, useOndeVer } from '../ensino/acorde-andando';
 import { minutos } from '../ensino/solo-no-instrumento';
 import { SoloNoInstrumento } from '../ensino/ver-solo';
 import { Acao, Aviso, Fila, Rotulo } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes, raio } from '../tema';
-import { acordesDeAgora, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm } from './contas';
+import { acordesDeAgora, capoDaEscuta, comCapo, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm } from './contas';
 import type { Faixas } from './ouvinte';
 import { type Som, useSom } from './usar-som';
 import { useTocador } from './usar-tocador';
@@ -27,7 +27,13 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
   const daMusica = useMemo(() => instrumentosDaMusica(a.partes), [a.partes]);
   const { blob, preparando, falhou } = useSom(gravacao, faixas, som);
   const tocador = useTocador(blob);
-  const { agora, depois } = acordesDeAgora(a, tocador.agora);
+  const [onde] = useOndeVer();
+  const capo = useMemo(() => capoDaEscuta(a), [a]);
+  const [querCapo, setQuerCapo] = useState(false);
+  const preso = onde === 'violao' && querCapo ? capo : null;
+  /** O que a mão faz. Nos solos e nas melodias valem as notas que soam. */
+  const naMao = useMemo(() => (preso ? comCapo(a, preso) : a), [a, preso]);
+  const { agora, depois } = acordesDeAgora(naMao, tocador.agora);
   const qual = trechoEm(a.partes, tocador.agora);
   // Antes do primeiro compasso, a parte da vez já é a primeira.
   const daVez = a.partes[Math.max(0, qual)];
@@ -55,7 +61,13 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
           <Text style={estilos.acorde}>{agora || '–'}</Text>
           <Text style={estilos.depois}>{depois ? `Depois: ${depois}` : ' '}</Text>
         </View>
-        {!!(agora || depois) && <AcordeAndando acorde={agora || depois} tocando={tocador.tocando} />}
+        {!!(agora || depois) && <AcordeAndando acorde={agora || depois} tocando={tocador.tocando} casa={preso?.casa} />}
+        {onde === 'violao' && capo && !tocador.tocando && (
+          <>
+            <Pilulas valor={querCapo ? 'com' : 'sem'} aoEscolher={(v) => setQuerCapo(v === 'com')} opcoes={[{ valor: 'sem', rotulo: 'Sem capotraste' }, { valor: 'com', rotulo: `Capotraste na casa ${capo.casa}` }]} />
+            <Texto suave>{preso ? `Os acordes aqui são os que a mão faz, em ${preso.tom}. Junto com a gravação, soam em ${a.tom}.` : `Fica mais fácil com capotraste na casa ${capo.casa}: ${capo.semPestana ? 'sem pestana' : 'com menos pestana'}.`}</Texto>
+          </>
+        )}
         {faixas && (
           <>
             <Rotulo>O que ouvir</Rotulo>
@@ -85,7 +97,7 @@ export function Resultado({ analise: a, gravacao, faixas, aoRefazer, aoRenomear 
 
       {a.partes.length === 0 && <Cartao><Texto>Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.</Texto></Cartao>}
       {a.partes.map((p, i) => (
-        <CartaoParte key={p.compasso} a={a} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
+        <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
       ))}
 
       {a.solos === null ? null : a.solos.length === 0
@@ -103,8 +115,8 @@ const LINHA = {
 };
 
 /** Só redesenha a parte que está tocando: música comprida tem mais de cem compassos. */
-const CartaoParte = memo(function CartaoParte({ a, acordes, p, i, daMusica, compasso, tocarDe, tocarTrecho, aoRenomear }: {
-  a: Analise; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; tocarDe: (em: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
+const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daMusica, compasso, tocarDe, tocarTrecho, aoRenomear }: {
+  a: Analise; compassos: Analise['compassos']; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; tocarDe: (em: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
 }) {
   const [mudando, setMudando] = useState(false);
   const [outro, setOutro] = useState('');
@@ -119,7 +131,7 @@ const CartaoParte = memo(function CartaoParte({ a, acordes, p, i, daMusica, comp
     <Cartao titulo={p.nome}>
       <Texto suave>{[`${minutos(p.em)} a ${minutos(p.ate)}`, p.compassos === 1 ? '1 compasso' : `${p.compassos} compassos`, quem].filter(Boolean).join(' · ')}</Texto>
       <View style={{ gap: espaco.pp }}>
-        {linhasDaParte(a, p).map((linha, l) => (
+        {linhasDaParte({ compassos }, p).map((linha, l) => (
           <View key={l} style={estilos.linha}>
             {linha.map((c, j) => {
               const n = p.compasso + l * 4 + j;
