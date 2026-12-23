@@ -26,6 +26,33 @@ describe('a banda com os acordes da aula', () => {
   });
 });
 
+describe('a banda sem o instrumento da aula', () => {
+  const noTempo = (tipo: 'levada' | 'batida', bpm: number, compasso?: string) => ({ id: 'e', tipo, instrucao: '', bpm, tempos: 8, golpes: [], ...(compasso && { compasso }) }) as unknown as Exercicio;
+  const params = (id: string, ...exercicios: Exercicio[]) => (ferramentaDaAula({ id, exercicios })?.rota as { params?: object } | undefined)?.params;
+
+  it('na bateria, toca sem a bateria, no andamento e no compasso do último exercício', () => {
+    expect(params('bateria-3-4', noTempo('levada', 44, '6/8'), noTempo('levada', 50, '6/8'))).toEqual({ modo: 'tocar', acordes: 'G D Em C', bpm: '50', compasso: '6/8', fora: 'bateria' });
+    expect(params('bateria-2-2', noTempo('levada', 76))).toEqual({ modo: 'tocar', acordes: 'G D Em C', bpm: '76', fora: 'bateria' });
+  });
+
+  it('no baixo tira o baixo, e no violão os acordes', () => {
+    expect(params('baixo-3-1', noTempo('batida', 88))).toMatchObject({ bpm: '88', fora: 'baixo' });
+    expect(params('violao-3-1', noTempo('batida', 70))).toMatchObject({ fora: 'acordes' });
+  });
+
+  it('aula de baixo só com notas leva os acordes dela', () => {
+    expect(params('baixo-4-1')).toMatchObject({ acordes: 'G D/F# Em C G/B Am', fora: 'baixo' });
+  });
+
+  it('no primeiro módulo ainda é cedo para a banda', () => {
+    expect(ferramentaDaAula({ id: 'bateria-1-3', exercicios: [noTempo('levada', 70)] })).toBeNull();
+  });
+
+  it('compasso que a banda não toca não é oferecido', () => {
+    expect(ferramentaDaAula({ id: 'bateria-2-2', exercicios: [noTempo('levada', 70, '12/8')] })).toBeNull();
+  });
+});
+
 describe('as outras ferramentas', () => {
   it('a aula de afinar leva ao afinador, a de fôlego à respiração e a de virada às mãos', () => {
     expect(ferramentaDaAula({ id: 'baixo-1-1', exercicios: [] })?.rota).toBe('/ferramentas');

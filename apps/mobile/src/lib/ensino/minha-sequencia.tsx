@@ -17,15 +17,15 @@ import { audio } from './som';
 const CHAVE = 'mgb.minha-sequencia';
 const COMPASSOS = ['1', '2'] as const;
 
-/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial`, `noBpm`, `noCompasso` e `noCada` vêm de quem abriu a partir de outra tela. */
-export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', noCada = '1' }: { inicial?: string; noBpm?: number; noCompasso?: CompassoDaBanda; noCada?: (typeof COMPASSOS)[number] }) {
+/** A pessoa escreve os acordes e a banda repete, mostrando como se faz cada um na hora da troca. `inicial`, `noBpm`, `noCompasso`, `noCada` e `semParte` vêm de quem abriu a partir de outra tela. */
+export function MinhaSequencia({ inicial = '', noBpm = 65, noCompasso = '4/4', noCada = '1', semParte = null }: { inicial?: string; noBpm?: number; noCompasso?: CompassoDaBanda; noCada?: (typeof COMPASSOS)[number]; semParte?: ParteDaBanda | null }) {
   const [texto, setTexto] = useState(inicial);
   const [tomDasProntas, setTomDasProntas] = useState('G');
   const [verProntas, setVerProntas] = useState(false);
   const [bpm, setBpm] = useState(noBpm);
   const [cada, setCada] = useState(noCada);
   const [tipo, setTipo] = useState<CompassoDaBanda>(noCompasso);
-  const [fora, setFora] = useState<ParteDaBanda | null>(null);
+  const [fora, setFora] = useState<ParteDaBanda | null>(semParte);
   const [sobe, setSobe] = useState(0);
   const [tocando, setTocando] = useState(false);
   const [semSom, setSemSom] = useState(false);

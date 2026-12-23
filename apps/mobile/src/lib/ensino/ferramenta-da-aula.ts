@@ -1,6 +1,7 @@
 import type { AulaAberta } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { lerAcorde } from '../musicas/acorde';
+import { type ParteDaBanda, TEMPOS } from './improviso';
 
 /** Para continuar depois da aula, sem nota: a ferramenta que combina com o que ela ensinou. */
 export interface FerramentaDaAula { titulo: string; motivo: string; rota: Href }
@@ -9,12 +10,20 @@ const AFINADOR: FerramentaDaAula = { titulo: 'Abrir o afinador', motivo: 'Use se
 const respirar = (motivo: string): FerramentaDaAula => ({ titulo: 'Respirar para cantar', motivo, rota: '/respirar' });
 const maos = (exercicio: string, motivo: string): FerramentaDaAula => ({ titulo: 'Exercício de mão', motivo, rota: { pathname: '/maos', params: { exercicio } } });
 
+const SEM: Record<ParteDaBanda, string> = { bateria: 'sem a bateria', baixo: 'sem o baixo', acordes: 'sem os acordes' };
+const semVoce = (fora: ParteDaBanda, acordes: string, tempo: object = {}): FerramentaDaAula => ({
+  titulo: 'Tocar com a banda', motivo: `A banda toca ${acordes} ${SEM[fora]}: essa parte é sua.`, rota: { pathname: '/acordes', params: { modo: 'tocar', acordes, ...tempo, fora } },
+});
+
 /** Aula sem linha aqui, e sem acordes para a banda, não oferece nada. */
 const POR_AULA: Record<string, FerramentaDaAula> = {
   'violao-1-1': AFINADOR, 'guitarra-1-1': AFINADOR, 'baixo-1-1': AFINADOR,
   'voz-1-1': respirar('A nota firme vem do ar que sai por igual.'),
   'voz-4-3': respirar('Frase comprida pede ar até o fim.'),
   'voz-5-4': respirar('Segurar o fim da frase é questão de fôlego.'),
+  // As aulas de baixo só têm notas: os acordes que elas ensinam a ler vão aqui.
+  'baixo-2-1': semVoce('baixo', 'Em C G D'), 'baixo-4-1': semVoce('baixo', 'G D/F# Em C G/B Am'), 'baixo-5-1': semVoce('baixo', 'A E F#m D'),
+  'baixo-7-1': semVoce('baixo', 'Am F C G'), 'baixo-7-3': semVoce('baixo', 'Am F E'),
   'bateria-3-2': maos('simples', 'Virada limpa começa com as duas mãos soando iguais.'),
   'bateria-5-4': maos('duplo', 'Ganhe controle nas duas mãos para a virada sair limpa.'),
   'bateria-6-2': maos('simples', 'Mãos alternadas e iguais são a base deste chimbal.'),
@@ -42,4 +51,15 @@ function bandaDaAula(exercicios: AulaAberta['exercicios']): FerramentaDaAula | n
   return null;
 }
 
-export const ferramentaDaAula = ({ id, exercicios }: Pick<AulaAberta, 'id' | 'exercicios'>): FerramentaDaAula | null => POR_AULA[id] ?? bandaDaAula(exercicios);
+const SEQUENCIA_COMUM = 'G D Em C';
+
+/** Aula de levada ou de batida: a banda no andamento dela, sem o instrumento da pessoa. No primeiro módulo ainda é cedo. */
+function bandaSemVoce(id: string, exercicios: AulaAberta['exercicios']): FerramentaDaAula | null {
+  const [instrumento, modulo] = id.split('-');
+  const e = exercicios.at(-1);
+  if (modulo === '1' || (e?.tipo !== 'levada' && e?.tipo !== 'batida') || (e.compasso && !(e.compasso in TEMPOS))) return null;
+  return semVoce(e.tipo === 'levada' ? 'bateria' : instrumento === 'baixo' ? 'baixo' : 'acordes', SEQUENCIA_COMUM, { bpm: String(e.bpm), ...(e.compasso && { compasso: e.compasso }) });
+}
+
+export const ferramentaDaAula = ({ id, exercicios }: Pick<AulaAberta, 'id' | 'exercicios'>): FerramentaDaAula | null =>
+  POR_AULA[id] ?? bandaDaAula(exercicios) ?? bandaSemVoce(id, exercicios);
