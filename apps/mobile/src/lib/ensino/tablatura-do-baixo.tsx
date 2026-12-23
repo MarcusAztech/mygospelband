@@ -1,5 +1,6 @@
 import Svg, { G, Line, Rect, Text as Escrito } from 'react-native-svg';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { pressionado } from '../acessivel';
 import { cores, espaco, fontes, raio } from '../tema';
 import { type CompassoDaBanda, TEMPOS } from './improviso';
 import type { NotaDaLinha } from './linha-de-baixo';
@@ -7,14 +8,14 @@ import type { NotaDaLinha } from './linha-de-baixo';
 const LARGURA = 150, ALTURA = 108, TOPO = 34, ENTRE = 16, MARGEM = 20;
 const CORDAS = [1, 2, 3, 4];
 
-/** A linha em tablatura, um quadro por acorde: a corda mais fina em cima e o número da casa. `soa` acende a nota da vez. */
-export function TablaturaDoBaixo({ acordes, linha, compasso, soa }: { acordes: string[]; linha: NotaDaLinha[][]; compasso: CompassoDaBanda; soa: { acorde: number; nota: number } | null }) {
+/** A linha em tablatura, um quadro por acorde: a corda mais fina em cima e o número da casa. `soa` acende a nota da vez; `atual` é o acorde mostrado no braço. */
+export function TablaturaDoBaixo({ acordes, linha, compasso, soa, atual, aoEscolher }: { acordes: string[]; linha: NotaDaLinha[][]; compasso: CompassoDaBanda; soa: { acorde: number; nota: number } | null; atual: number; aoEscolher: (acorde: number) => void }) {
   const x = (tempo: number) => MARGEM + (tempo / TEMPOS[compasso]) * (LARGURA - MARGEM - 6);
   const y = (corda: number) => TOPO + (corda - 1) * ENTRE;
   return (
     <View style={estilos.quadros}>
       {linha.map((notas, c) => (
-        <View key={c} style={[estilos.quadro, soa?.acorde === c && estilos.agora]} role="img"
+        <Pressable key={c} style={[estilos.quadro, atual === c && estilos.agora]} accessibilityRole="button" {...pressionado(atual === c)} onPress={() => aoEscolher(c)}
           accessibilityLabel={`${acordes[c]}: ${notas.map((n) => `${n.nome}, corda ${n.corda}, ${n.casa ? `casa ${n.casa}` : 'solta'}`).join('; ')}`}>
           <Svg width="100%" viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ aspectRatio: LARGURA / ALTURA }}>
             <Escrito x={8} y={17} fontSize={15} fontFamily={fontes.textoForte} fill={cores.primariaTexto}>{acordes[c]}</Escrito>
@@ -31,7 +32,7 @@ export function TablaturaDoBaixo({ acordes, linha, compasso, soa }: { acordes: s
               );
             })}
           </Svg>
-        </View>
+        </Pressable>
       ))}
     </View>
   );

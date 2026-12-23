@@ -9,13 +9,13 @@ import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { EscreverSequencia, useSequencia } from '@/lib/ensino/escrever-sequencia';
 import { FileiraDeAcordes } from '@/lib/ensino/fileira-de-acordes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
-import { type FormaDaGuitarra, formasDaGuitarra, type JeitoDaGuitarra, JEITOS_DA_GUITARRA, notasDaGuitarra, sonsDaGuitarra } from '@/lib/ensino/guitarra-nos-acordes';
+import { type FormaDaGuitarra, formasDaGuitarra, type JeitoDaGuitarra, JEITOS_DA_GUITARRA, notasDaGuitarra, sonsDaGuitarra, toquesDaGuitarra } from '@/lib/ensino/guitarra-nos-acordes';
 import type { CompassoDaBanda } from '@/lib/ensino/improviso';
-import { trechosDe } from '@/lib/ensino/trechos';
+import { MaoQueAcompanha } from '@/lib/ensino/mao-que-acompanha';
+import { noTrecho, trechosDe } from '@/lib/ensino/trechos';
 import { audio, tocarNota } from '@/lib/ensino/som';
 import { lerAcorde } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
-import { NoViolao } from '@/lib/musicas/ver-acorde';
 import { Pilulas } from '@/lib/pilulas';
 import { BotaoVoltar } from '@/lib/voltar';
 
@@ -53,6 +53,7 @@ export default function TelaGuitarraNosAcordes() {
   // Parada, a pessoa escolhe o acorde; tocando, a tela segue a banda.
   const atual = daVez ?? (tocando ? 0 : Math.min(olhando, acordes.length - 1));
   const forma = formas[atual];
+  const comNome = formas.map((f, k) => ({ nome: acordes[k]!, forma: f }));
   const nomear = (n: number) => lerAcorde(acordes[atual]!)!.nomes[n % 12] ?? nomeNaAula(n);
 
   const alternar = () => {
@@ -69,9 +70,10 @@ export default function TelaGuitarraNosAcordes() {
         <Cartao titulo="A guitarra">
           <Pilulas valor={tipo} aoEscolher={setTipo} opcoes={(['pequenos', 'power'] as const).map((f) => ({ valor: f, rotulo: FORMAS[f].rotulo }))} />
           <Texto>{FORMAS[tipo].explica}</Texto>
-          <FileiraDeAcordes acordes={formas.map((f, k) => ({ nome: acordes[k]!, forma: f }))} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
+          <FileiraDeAcordes acordes={comNome} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
           <Texto forte>{`${acordes[atual]}: ${notasDaGuitarra(forma).map(nomear).join(', ')}.`}</Texto>
-          <NoViolao instrumento="guitarra" forma={forma} aoTocar={(n) => tocarNota(n, 1)} nome={nomear} soou={0} />
+          <MaoQueAcompanha instrumento="guitarra" acordes={comNome} atual={atual} notas={notasDaGuitarra(forma)} toques={noTrecho(toquesDaGuitarra(forma, jeito, compasso), trechos[atual]!)}
+            compasso={compasso} vez={daVez === null ? null : vez} aoTocar={(n) => tocarNota(n, 1)} nome={nomear} />
           <Pilulas valor={jeito} aoEscolher={setJeito} opcoes={jeitos.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))} />
           <Texto>{JEITOS[jeito].explica}</Texto>
           <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca a guitarra' }, { valor: 'eu', rotulo: 'Eu toco a guitarra' }]} />

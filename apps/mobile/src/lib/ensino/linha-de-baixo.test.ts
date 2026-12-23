@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AFINACAO_BAIXO } from '../musicas/acorde';
-import { ESTILOS_DA_LINHA, linhaDeBaixo, notaNaVez, sonsComALinha } from './linha-de-baixo';
+import { dedosDaLinha, ESTILOS_DA_LINHA, linhaDeBaixo, notaNaVez, sonsComALinha } from './linha-de-baixo';
 
 const nomes = (acordes: string, ...resto: [Parameters<typeof linhaDeBaixo>[1], Parameters<typeof linhaDeBaixo>[2]]) =>
   linhaDeBaixo(acordes.split(' '), ...resto).map((c) => c.map((n) => n.nome).join(' '));
@@ -77,4 +77,27 @@ it('acorde que dura menos: a fundamental na entrada e a nota do estilo no últim
   expect(linha('quinta').slice(0, 2)).toEqual([[['Dó', 0], ['Sol', 1]], [['Fá', 0], ['Dó', 1]]]);
   expect(linha('fundamental')).toEqual([[['Dó', 0]], [['Fá', 0]], [['Sol', 0], ['Sol', 2]]]);
   expect(linhaDeBaixo(['C', 'F'], 'passagem', '3/4', [2, 1])[1]).toHaveLength(1);
+});
+
+describe('dedosDaLinha', () => {
+  const dedos = (acorde: string, estilo: Parameters<typeof linhaDeBaixo>[1]) => dedosDaLinha(linhaDeBaixo([acorde], estilo, '4/4')[0]!);
+  it('a forma da oitava: indicador na fundamental, anelar na quinta e mindinho na oitava', () => {
+    // Na ordem em que soam: fundamental, oitava, quinta.
+    for (const acorde of ['C', 'G', 'F', 'F#']) expect(dedos(acorde, 'oitava')).toEqual([1, 4, 3]);
+  });
+  it('com a fundamental solta, a mão fica no começo do braço', () => {
+    expect(dedos('E', 'oitava')).toEqual([null, 3, 2]);
+  });
+  it('nunca repete o dedo em dois lugares nem passa do mindinho', () => {
+    for (const estilo of ESTILOS_DA_LINHA) for (const notas of linhaDeBaixo(['C', 'Am', 'F', 'G', 'D/F#', 'Bb', 'E', 'C#m', 'Bm7(b5)'], estilo, '4/4')) {
+      const d = dedosDaLinha(notas);
+      if (!d) continue;
+      const lugares = new Map(notas.flatMap((n, i) => (d[i] ? [[`${n.corda}/${n.casa}`, d[i]]] : [])));
+      expect(new Set(lugares.values()).size).toBe(lugares.size);
+      expect(Math.max(0, ...lugares.values())).toBeLessThanOrEqual(4);
+    }
+  });
+  it('quando a mão precisa andar, não diz dedo', () => {
+    expect(dedosDaLinha([{ corda: 4, casa: 1 }, { corda: 3, casa: 7 }])).toBeNull();
+  });
 });

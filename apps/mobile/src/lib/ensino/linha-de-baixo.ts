@@ -108,3 +108,20 @@ export function sonsComALinha(acorde: string, linha: NotaDaLinha[], bpm: number,
 
 /** Que nota da linha soa neste pulso do compasso. */
 export const notaNaVez = (linha: NotaDaLinha[], tempo: number) => linha.reduce((qual, n, i) => (n.tempo <= tempo + 0.01 ? i : qual), 0);
+
+const DEDOS = 4;
+
+/** O dedo de cada nota do acorde (nulo na corda solta), ou nulo quando a mão precisa andar. Na mesma casa, a corda mais fina fica com o dedo seguinte. */
+export function dedosDaLinha(notas: Pick<NotaDaLinha, 'corda' | 'casa'>[]): (number | null)[] | null {
+  const apertadas = notas.filter((n) => n.casa > 0);
+  if (!apertadas.length) return notas.map(() => null);
+  const comIndicadorEm = (primeira: number) => notas.map(({ corda, casa }) => (casa === 0 ? null
+    : casa - primeira + 1 + new Set(apertadas.filter((n) => n.casa === casa && n.corda > corda).map((n) => n.corda)).size));
+  const cabe = (dedos: (number | null)[]) => {
+    const lugares = new Map(notas.flatMap(({ corda, casa }, i) => (dedos[i] ? [[`${corda}/${casa}`, dedos[i]]] : [])));
+    return Math.max(...lugares.values()) <= DEDOS && new Set(lugares.values()).size === lugares.size;
+  };
+  // No começo do braço a mão fica na 1ª casa, como nas aulas, se os dedos bastarem.
+  const casas = apertadas.map((n) => n.casa);
+  return [...(Math.max(...casas) <= DEDOS ? [1] : []), Math.min(...casas)].map(comIndicadorEm).find(cabe) ?? null;
+}
