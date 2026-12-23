@@ -44,16 +44,27 @@ export function NoInstrumento({ exercicios }: { exercicios: Exercicio[] }) {
   );
 }
 
-function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | null; soou: number }) {
+/** Um trecho que não é de aula: o desenho e os botões de ouvir, sem cartão. */
+export function TrechoNoInstrumento({ quadro, nome, titulo }: { quadro: Quadro; nome: (nota: number) => string; titulo: string }) {
+  const som = useOuvirQuadro(quadro);
+  return (
+    <>
+      <Desenhado quadro={quadro} agora={som.agora} soou={som.soou} nome={nome} />
+      <BotoesDeOuvir quadro={quadro} titulo={titulo} som={som} />
+    </>
+  );
+}
+
+function Desenhado({ quadro, agora, soou, nome = nomeNaAula }: { quadro: Quadro; agora: Momento | null; soou: number; nome?: (nota: number) => string }) {
   const quemBate = useQuemBate();
   const d = quadro.desenho;
   if (d.tipo === 'teclas') {
     return (
       <>
-        <Teclado3D notas={d.notas} pose={poseNoTeclado(d.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: agora?.notas })} nome={nomeNaAula} aoTocar={tocar}>
-          <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNaAula} acesa="nota da aula" dedos={quadro.maos?.dedos} />
+        <Teclado3D notas={d.notas} pose={poseNoTeclado(d.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: agora?.notas })} nome={nome} aoTocar={tocar}>
+          <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} acesa="nota da aula" dedos={quadro.maos?.dedos} />
         </Teclado3D>
-        <Texto suave>{`${[...new Set(d.notas.map(nomeNaAula))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
+        <Texto suave>{`${[...new Set(d.notas.map(nome))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
         {quadro.maos && <Texto suave>{quadro.maos.explica}</Texto>}
       </>
     );
@@ -69,7 +80,7 @@ function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | n
       </>
     );
   }
-  return <NotasNoBraco {...d} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} caminho={quadro.onde} vez={agora?.vez} />;
+  return <NotasNoBraco {...d} nome={nome} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} caminho={quadro.onde} vez={agora?.vez} />;
 }
 
 function AcordeNoBraco({ forma, soou }: { forma: (number | null)[]; soou: number }) {
@@ -77,11 +88,11 @@ function AcordeNoBraco({ forma, soou }: { forma: (number | null)[]; soou: number
   return <NoViolao instrumento={instrumento === 'guitarra' ? 'guitarra' : 'violao'} forma={forma} aoTocar={tocar} nome={nomeNaAula} soou={soou} />;
 }
 
-function NotasNoBraco({ afinacao, ...resto }: Omit<PropsDoBraco, 'instrumento' | 'nome'>) {
+function NotasNoBraco({ afinacao, ...resto }: Omit<PropsDoBraco, 'instrumento'>) {
   const instrumento = useInstrumentoDaTela(afinacao);
   return (
     <>
-      <LugaresNoBraco {...resto} afinacao={afinacao} instrumento={instrumento} nome={nomeNaAula} />
+      <LugaresNoBraco {...resto} afinacao={afinacao} instrumento={instrumento} />
       <Texto suave>A corda mais fina fica em cima. Toque no desenho para ouvir.</Texto>
       {resto.dedos && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
       <VirarBraco />
