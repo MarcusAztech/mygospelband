@@ -9,6 +9,7 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { dataBonita } from '@/lib/datas';
 import { BarraProgresso } from '@/lib/ensino/passo';
+import { TocarOQueOuvi } from '@/lib/ensino/tocar-o-que-ouvi';
 import { Aproveitar } from '@/lib/escuta/aproveitar';
 import { minutosQueFaltam, renomear, temposDoCompasso } from '@/lib/escuta/contas';
 import { esquecerEscuta, guardarEscuta, lerEscuta } from '@/lib/escuta/guarda-escuta';
@@ -43,7 +44,7 @@ const FAZENDO: Record<Etapa, string> = { baixar: 'Preparando o app para ouvir…
 
 /** A pessoa põe uma gravação e o app devolve tom, acordes, partes, solos e, no computador, os instrumentos separados. */
 export default function OuvirMusica() {
-  const p = useLocalSearchParams<{ igrejaId?: string; musica?: string; versao?: string }>();
+  const p = useLocalSearchParams<{ igrejaId?: string; musica?: string; versao?: string; /** De onde a pessoa veio, para o Voltar depois que a página recarrega. */ de?: string }>();
   useIsolada(`/ouvir-musica?${new URLSearchParams(Object.entries(p).filter((x): x is [string, string] => typeof x[1] === 'string'))}`);
   const { token, igrejaId, usuarioId } = useIgreja(p.igrejaId);
   const musica = useQuery({ queryKey: ['musica', igrejaId, p.musica], queryFn: () => api.musica(token!, igrejaId!, p.musica!), enabled: !!token && !!igrejaId && !!p.musica });
@@ -95,7 +96,7 @@ export default function OuvirMusica() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Ouvir uma gravação', headerLeft: () => <BotaoVoltar para={p.musica ? { pathname: '/musica/[id]', params: { id: p.musica, ...(p.igrejaId && { igrejaId: p.igrejaId }) } } : '/musicas'} /> }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Ouvir uma gravação', headerLeft: () => <BotaoVoltar para={p.musica ? { pathname: '/musica/[id]', params: { id: p.musica, ...(p.igrejaId && { igrejaId: p.igrejaId }) } } : p.de === 'escola' ? '/escola' : '/musicas'} /> }} />
       {Platform.OS !== 'web' || !daParaOuvir() ? (
         <Cartao><Texto>Por enquanto, ouvir uma gravação funciona no navegador. Abra o MyGospelBand pelo Chrome, Edge, Firefox ou Safari.</Texto></Cartao>
       ) : andando ? (
@@ -133,6 +134,7 @@ export default function OuvirMusica() {
           <Texto suave>É um rascunho feito pelo app, e ele erra. Confira de ouvido antes de passar para a banda.</Texto>
           <Resultado key={escuta.nome} analise={escuta.analise} gravacao={escuta.gravacao} faixas={escuta.faixas} aoRefazer={podeRefazer ? refazer : null}
             aoRenomear={(qual, nome) => guardar({ ...escuta, analise: { ...escuta.analise, partes: renomear(escuta.analise.partes, qual, nome) } })} />
+          <TocarOQueOuvi musica={escuta.analise} />
           <Aproveitar analise={escuta.analise} faixas={escuta.faixas} alvo={alvo} nome={escuta.nome} />
         </>
       )}

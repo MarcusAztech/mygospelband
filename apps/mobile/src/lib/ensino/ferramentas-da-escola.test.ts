@@ -6,7 +6,7 @@ const nomes = (lista: { cartao: string }[]) => lista.map((f) => f.cartao);
 describe('ferramentasDoCartao', () => {
   it('quem toca bateria vê primeiro as gerais e as dela; o resto fica para abrir', () => {
     const { minhas, outras } = ferramentasDoCartao(['bateria']);
-    expect(nomes(minhas)).toEqual(['Afinador, metrônomo e fundo', 'Tocar os seus acordes com a banda', 'Exercícios de mão', 'Viradas da bateria', 'A bateria da música inteira']);
+    expect(nomes(minhas)).toEqual(['Afinador, metrônomo e fundo', 'Tirar a música de uma gravação', 'Tocar os seus acordes com a banda', 'Exercícios de mão', 'Viradas da bateria', 'A bateria da música inteira']);
     expect(nomes(outras)).toContain('Ver a minha voz');
     expect(nomes(outras)).not.toContain('Viradas da bateria');
   });
@@ -15,7 +15,7 @@ describe('ferramentasDoCartao', () => {
   });
   it('sem instrumento escolhido, só as que servem para todos: a lista inteira empurrava as aulas para baixo', () => {
     const { minhas, outras } = ferramentasDoCartao([]);
-    expect(nomes(minhas)).toEqual(['Afinador, metrônomo e fundo', 'Tocar os seus acordes com a banda']);
+    expect(nomes(minhas)).toEqual(['Afinador, metrônomo e fundo', 'Tirar a música de uma gravação', 'Tocar os seus acordes com a banda']);
     expect(outras.length).toBeGreaterThan(6);
   });
   it('cada tela aparece uma vez só, e toda tela aberta sem login chega ao cartão ou tem cartão próprio', () => {
