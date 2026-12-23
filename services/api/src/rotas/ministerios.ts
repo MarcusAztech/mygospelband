@@ -1,7 +1,7 @@
 import {
   DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, ListaChoques, ListaConvidados, MeuJunto, MeuLimite, MeuMinimo, MeuMes, mesDe,
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
-  AoApagarMinisterio, Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
+  AoApagarMinisterio, DuplicarMinisterio, Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -197,6 +197,41 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     });
     if (!m) return res.code(422).send(liderInvalido);
     return res.code(201).send(m);
+  });
+
+  app.post('/igrejas/:igrejaId/ministerios/:ministerioId/duplicar', {
+    schema: {
+      summary: 'Cria um ministério parecido com outro (liderança)',
+      description: 'Copia local, encontros, formação, nível, cor, vagas e tarefas padrão. Com comPessoas, leva quem participa e os instrumentos. '
+        + 'Lugares fixos, conversa e encontros já marcados não vão.',
+      tags: ['ministério'], operationId: 'duplicarMinisterio', security: seguranca,
+      params: ParamMinisterio, body: DuplicarMinisterio,
+      response: { 201: Ministerio, 401: Erro, 403: Erro, 404: Erro, 409: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [base] = await tx.select().from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      if (!base) return 'nao_achou' as const;
+      const [mesmoNome] = await tx.select({ id: ministerios.id }).from(ministerios)
+        .where(and(eq(ministerios.igrejaId, ctx.igrejaId), sql`lower(${ministerios.nome}) = lower(${req.body.nome})`));
+      if (mesmoNome) return 'nome_repetido' as const;
+      const { id: _id, criadoEm: _c, alteradoEm: _a, nome: _n, ...campos } = base;
+      const [linha] = await tx.insert(ministerios).values({ ...campos, nome: req.body.nome }).returning({ id: ministerios.id });
+      let pessoas = 0;
+      if (req.body.comPessoas) {
+        const quem = await tx.select({ membroId: ministerioMembros.membroId, instrumentos: ministerioMembros.instrumentos })
+          .from(ministerioMembros).where(eq(ministerioMembros.ministerioId, base.id));
+        if (quem.length) await tx.insert(ministerioMembros).values(quem.map((q) => ({ ...q, igrejaId: ctx.igrejaId, ministerioId: linha!.id })));
+        pessoas = quem.length;
+      }
+      await auditar(tx, ctx, 'duplicar', 'ministerios', linha!.id, { de: base.nome, ministerio: req.body.nome, pessoas });
+      return (await listarMinisterios(tx, linha!.id))[0]!;
+    });
+    if (r === 'nao_achou') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Ministério não encontrado.' });
+    if (r === 'nome_repetido') return res.code(409).send({ erro: 'nome_repetido', mensagem: 'Já existe um ministério com esse nome.' });
+    return res.code(201).send(r);
   });
 
   app.put('/igrejas/:igrejaId/ministerios/:ministerioId', {

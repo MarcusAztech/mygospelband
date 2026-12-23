@@ -254,3 +254,11 @@ export function frasesAoRemover(a: AoRemoverMembro): string[] {
   if (a.tarefas) f.push(`${conta(a.tarefas, 'tarefa fica', 'tarefas ficam')} sem responsável`);
   return f;
 }
+
+/** Criar um ministério parecido com outro: copia local, encontros, formação, vagas e tarefas padrão. */
+export const DuplicarMinisterio = z.object({
+  nome: z.string().trim().min(2).max(80),
+  /** Leva também quem participa, com os instrumentos (lugares fixos e conversa não vão). */
+  comPessoas: z.boolean().default(false),
+});
+export type DuplicarMinisterio = z.infer<typeof DuplicarMinisterio>;

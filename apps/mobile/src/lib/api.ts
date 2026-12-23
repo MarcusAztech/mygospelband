@@ -262,6 +262,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, Ministerio, { metodo: 'PUT', corpo, token }),
   aoApagarMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/ao-apagar`, AoApagarMinisterio, { token }),
+  duplicarMinisterio: (token: string, igrejaId: string, ministerioId: string, corpo: { nome: string; comPessoas: boolean }) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/duplicar`, Ministerio, { metodo: 'POST', corpo, token }),
   apagarMinisterio: (token: string, igrejaId: string, ministerioId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}`, z.null(), { metodo: 'DELETE', token }),
   definirMembrosMinisterio: (token: string, igrejaId: string, ministerioId: string, membros: { membroId: string; instrumentos: Instrumento[] }[]) =>

@@ -82,6 +82,14 @@ export default function EditarMinisterio() {
     },
   });
   const [confirmarApagar, setConfirmarApagar] = useState(false);
+  const [parecido, setParecido] = useState<{ nome: string; comPessoas: boolean } | null>(null);
+  const duplicar = useMutation({
+    mutationFn: (p: { nome: string; comPessoas: boolean }) => api.duplicarMinisterio(token!, igrejaId, id!, { nome: p.nome.trim(), comPessoas: p.comPessoas }),
+    onSuccess: async (m) => {
+      await cliente.invalidateQueries({ queryKey: ['ministerios', igrejaId] });
+      router.replace({ pathname: '/ministerio/[id]', params: { id: m.id, igrejaId } });
+    },
+  });
   const aoApagar = useQuery({
     queryKey: ['ao-apagar', igrejaId, id], queryFn: () => api.aoApagarMinisterio(token!, igrejaId, id!),
     enabled: confirmarApagar && !!token && !!id,
@@ -245,6 +253,17 @@ export default function EditarMinisterio() {
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}
       <Botao titulo={id ? 'Salvar' : 'Criar ministério'} onPress={() => salvar.mutate()} carregando={salvar.isPending}
         desabilitado={nome.trim().length < 2 || !encontrosValidos} />
+      {id && (parecido ? (
+        <Cartao titulo="Criar um ministério parecido">
+          <Texto suave>Vão junto o local, os encontros, a formação, as vagas e as tarefas padrão.</Texto>
+          <Campo value={parecido.nome} onChangeText={(t) => setParecido({ ...parecido, nome: t })} placeholder="Nome do novo ministério" accessibilityLabel="Nome do novo ministério" />
+          <Pilulas<'nao' | 'sim'> valor={parecido.comPessoas ? 'sim' : 'nao'} aoEscolher={(v) => setParecido({ ...parecido, comPessoas: v === 'sim' })}
+            opcoes={[{ valor: 'nao', rotulo: 'Sem as pessoas' }, { valor: 'sim', rotulo: 'Com as mesmas pessoas' }]} />
+          {duplicar.isError && <Texto>{duplicar.error.message}</Texto>}
+          <Botao titulo="Criar" onPress={() => duplicar.mutate(parecido)} carregando={duplicar.isPending} desabilitado={parecido.nome.trim().length < 2} />
+          <Botao secundario titulo="Cancelar" onPress={() => setParecido(null)} />
+        </Cartao>
+      ) : <Botao secundario titulo="Criar um parecido" onPress={() => setParecido({ nome: '', comPessoas: false })} />)}
       {id && (confirmarApagar ? (
         <Cartao titulo="Apagar mesmo?">
           {aoApagar.isLoading && <ActivityIndicator />}
