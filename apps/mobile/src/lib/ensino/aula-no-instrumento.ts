@@ -2,10 +2,9 @@ import type { Exercicio } from '@mgb/contratos';
 import { notaDaCorda, notasDaForma } from './avaliacao';
 import { type SomDaBatida, sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
+import { escritaDoCompasso, type ExercicioDeGolpes, golpesDoCompasso, quantosCompassos } from './compassos-do-exercicio';
 
 /* O que a aula ensina, desenhado no instrumento antes de praticar. Sai dos próprios exercícios: nunca discorda deles. */
-
-type NoTempo = Extract<Exercicio, { tipo: 'batida' | 'levada' }>;
 
 interface Posicao { corda: number; casa: number }
 
@@ -13,7 +12,7 @@ export type Desenho =
   | { tipo: 'teclas'; notas: number[] }
   | { tipo: 'forma'; casas: (number | null)[] }
   | { tipo: 'braco'; afinacao: number[]; posicoes: Posicao[] }
-  | { tipo: 'grade'; ex: NoTempo; compasso: number };
+  | { tipo: 'grade'; ex: ExercicioDeGolpes; compasso: number };
 export interface Quadro {
   rotulo: string; desenho: Desenho; sons: SomDaBatida[];
   /** No braço, onde cada som é tocado: a mesma nota existe em mais de uma corda. */
@@ -37,18 +36,15 @@ const noBraco = (rotulo: string, afinacao: number[], tocadas: Posicao[], sons: S
 });
 
 /** Um quadro para cada compasso diferente: o primeiro e os que mudam. */
-function compassosDiferentes(ex: NoTempo): Quadro[] {
+function compassosDiferentes(ex: ExercicioDeGolpes): Quadro[] {
   const m = medidaDoExercicio(ex);
-  const tempos = m.passosPorCompasso / m.passosPorTempo;
   const vistos = new Set<string>();
-  return Array.from({ length: Math.ceil(ex.tempos / tempos) }, (_, compasso) => {
-    const golpes = (ex.golpes as { tempo: number }[]).map((g) => ({ ...g, tempo: g.tempo - compasso * tempos }))
-      // Terços de tempo não são exatos em ponto flutuante.
-      .filter((g) => g.tempo > -0.01 && g.tempo < tempos - 0.01);
-    const escrito = JSON.stringify(golpes.map((g) => ({ ...g, tempo: Math.round(g.tempo * m.passosPorTempo) })));
+  return Array.from({ length: quantosCompassos(ex) }, (_, compasso) => {
+    const golpes = golpesDoCompasso(ex, compasso);
+    const escrito = escritaDoCompasso(ex, compasso);
     if (!golpes.length || vistos.has(escrito)) return [];
     vistos.add(escrito);
-    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos, golpes } as NoTempo) }];
+    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos: m.passosPorCompasso / m.passosPorTempo, golpes } as ExercicioDeGolpes) }];
   }).flat();
 }
 
@@ -78,10 +74,7 @@ function pecas({ rotulo, desenho: d }: Quadro): string[] {
   if (d.tipo === 'teclas') return d.notas.map((n) => `${rotulo} ${n}`);
   if (d.tipo === 'braco') return d.posicoes.map((p) => `${rotulo} ${p.corda}/${p.casa}`);
   if (d.tipo === 'forma') return [`${rotulo} ${d.casas}`];
-  const m = medidaDoExercicio(d.ex);
-  const [de, ate] = [d.compasso * m.passosPorCompasso, (d.compasso + 1) * m.passosPorCompasso];
-  return [JSON.stringify((d.ex.golpes as { tempo: number }[]).map((g) => ({ ...g, tempo: Math.round(g.tempo * m.passosPorTempo) }))
-    .filter((g) => g.tempo >= de && g.tempo < ate).map((g) => ({ ...g, tempo: g.tempo - de })))];
+  return [escritaDoCompasso(d.ex, d.compasso)];
 }
 
 export function quadrosDaAula(exercicios: Exercicio[]): Quadro[] {
