@@ -25,11 +25,11 @@ export function porAndamento(itens: Batida[], bpm: number) {
   return { servem: itens.filter(serve), outras: itens.filter((b) => !serve(b)) };
 }
 
-export function exercicioDaBatida(b: Batida, bpm: number, compassos = COMPASSOS_DO_TREINO): Extract<Exercicio, { tipo: 'batida' | 'levada' }> {
+export function exercicioDaBatida(b: Batida & { acordes?: AcordeNaBatida[] }, bpm: number, compassos = COMPASSOS_DO_TREINO): Extract<Exercicio, { tipo: 'batida' | 'levada' }> {
   const { tempos, golpes } = repetir(b, compassos);
   const comum = { id: b.id, instrucao: b.quando, bpm, compasso: b.compasso, tempos };
   const pecas = golpes.flatMap(({ tempo, peca }) => (peca ? [{ tempo, peca }] : []));
-  return pecas.length ? { ...comum, tipo: 'levada', golpes: pecas } : { ...comum, tipo: 'batida', golpes: golpes.map(({ tempo, sentido }) => ({ tempo, sentido })) };
+  return pecas.length ? { ...comum, tipo: 'levada', golpes: pecas } : { ...comum, tipo: 'batida', golpes: golpes.map(({ tempo, sentido }) => ({ tempo, sentido })), ...(b.acordes && { acordes: Array.from({ length: tempos / b.tempos }, (_, v) => b.acordes!.map((a) => ({ ...a, tempo: v * b.tempos + a.tempo }))).flat() }) };
 }
 
 export type ParteDaBatida = { rotulo: string; batida: Batida };
@@ -95,6 +95,11 @@ const SOBE_O_BAIXO = 12;
 /** O acorde que vale neste tempo. Terços de tempo não são exatos em ponto flutuante. */
 export const acordeNoGolpe = (acordes: AcordeNaBatida[] | undefined, tempo: number, onde: 'cordas' | 'baixo' = 'cordas'): AcordeNaBatida =>
   acordes?.findLast((a) => a.tempo <= tempo + 0.01 && a.casas.length === AFINACAO[onde].length) ?? SEM_ACORDE[onde];
+/** O acorde que vale num tempo (antes do primeiro, o primeiro) e o próximo que é outro. */
+export function agoraEDepois<T extends { tempo: number; nome: string }>(acordes: T[], tempo: number): { atual: T; proximo: T | undefined } {
+  const atual = acordes.findLast((a) => a.tempo <= tempo + 0.01) ?? acordes[0]!;
+  return { atual, proximo: acordes.find((a) => a.tempo > tempo + 0.01 && a.nome !== atual.nome) };
+}
 /** Da corda mais grossa para a mais fina. */
 export const notasDasCasas = ({ casas }: Pick<AcordeNaBatida, 'casas'>, onde: 'cordas' | 'baixo' = 'cordas') => casas.flatMap((casa, i) => (casa === null ? [] : [AFINACAO[onde][i]! + casa]));
 
