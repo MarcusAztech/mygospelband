@@ -2,9 +2,20 @@ import type { Recado } from '@mgb/contratos';
 
 const DIA = 86_400_000;
 
-/** Para a tela Hoje: os fixados e os da última semana, no máximo dois. */
+/**
+ * Para a tela Hoje: os não lidos das últimas duas semanas vêm primeiro (até três);
+ * completa com os fixados e os da última semana, no máximo dois no total quando tudo já foi lido.
+ */
 export function recadosDoHoje(itens: Recado[], agora: Date): Recado[] {
-  return itens.filter((r) => r.fixado || agora.getTime() - new Date(r.criadoEm).getTime() < 7 * DIA).slice(0, 2);
+  const idade = (r: Recado) => agora.getTime() - new Date(r.criadoEm).getTime();
+  const naoLidos = itens.filter((r) => r.lido === false && (r.fixado || idade(r) < 14 * DIA)).slice(0, 3);
+  const resto = itens.filter((r) => !naoLidos.includes(r) && (r.fixado || idade(r) < 7 * DIA));
+  return [...naoLidos, ...resto].slice(0, Math.max(2, naoLidos.length));
+}
+
+/** Quantos recados ainda não foram abertos (a conta só sabe isso quando a API diz `lido`). */
+export function recadosNaoLidos(itens: Recado[]): number {
+  return itens.filter((r) => r.lido === false).length;
 }
 
 /** "agora há pouco", "há 3 h", "ontem", "há 4 dias" ou "12/12". */

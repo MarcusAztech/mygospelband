@@ -20,7 +20,7 @@ import { MeuPreparo } from '@/lib/prontidao';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
-import { quandoFoi, recadosDoHoje } from '@/lib/recados';
+import { quandoFoi, recadosDoHoje, recadosNaoLidos } from '@/lib/recados';
 import { PedirTroca, VagasParaAssumir } from '@/lib/ministerio/trocas';
 import { PedidoNoHoje } from '@/lib/ministerio/disponibilidade';
 import { MinistracoesNoHoje } from '@/lib/ministerio/ministracoes';
@@ -53,6 +53,7 @@ export default function Hoje() {
     enabled: !!token && !!igrejaId,
   });
   const recadosHoje = recados.data ? recadosDoHoje(recados.data.itens, new Date()) : [];
+  const recadosNovos = recados.data ? recadosNaoLidos(recados.data.itens) : 0;
   const meuId = eu.data?.usuario.id;
   const cliente = useQueryClient();
   const minhasEscalas = meuId && cultos.data ? minhasProximas(cultos.data.itens, meuId, new Date()) : [];
@@ -167,10 +168,10 @@ export default function Hoje() {
 
       {recadosHoje.length > 0 && (
         <Cartao titulo="Recados da liderança" acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>
-          <Text style={estilos.verMural}>Ver mural ›</Text></Pressable>}>
+          <Text style={estilos.verMural}>{recadosNovos > 0 ? `${recadosNovos} ${recadosNovos === 1 ? 'novo' : 'novos'} · ` : ''}Ver mural ›</Text></Pressable>}>
           {recadosHoje.map((r) => (
             <View key={r.id} style={estilos.recado}>
-              <Text style={estilos.quando}>{`${r.fixado ? '📌 ' : ''}${r.autor?.nome ?? 'Liderança'} · ${quandoFoi(r.criadoEm, new Date())}`}</Text>
+              <Text style={estilos.quando}>{`${r.lido === false ? '● ' : ''}${r.fixado ? '📌 ' : ''}${r.autor?.nome ?? 'Liderança'} · ${quandoFoi(r.criadoEm, new Date())}`}</Text>
               <Texto>{r.texto.length > 220 ? `${r.texto.slice(0, 217).trimEnd()}…` : r.texto}</Texto>
             </View>
           ))}

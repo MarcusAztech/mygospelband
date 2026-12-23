@@ -1,4 +1,4 @@
-import type { Recado } from '@mgb/contratos';
+import type { ListaRecados, Recado } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -78,8 +78,10 @@ export default function TelaRecados() {
     const novos = (lista.data?.itens ?? []).filter((r) => r.lido === false && !marcados.current.has(r.id)).map((r) => r.id);
     if (!token || !igrejaId || novos.length === 0) return;
     novos.forEach((id) => marcados.current.add(id));
-    void api.marcarRecadosLidos(token, igrejaId, novos.slice(0, 50)).catch(() => novos.forEach((id) => marcados.current.delete(id)));
-  }, [lista.data, token, igrejaId]);
+    void api.marcarRecadosLidos(token, igrejaId, novos.slice(0, 50))
+      .then(() => cliente.setQueryData<ListaRecados>(chave, (d) => d && { itens: d.itens.map((r) => (novos.includes(r.id) ? { ...r, lido: true } : r)) }))
+      .catch(() => novos.forEach((id) => marcados.current.delete(id)));
+  }, [lista.data, token, igrejaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Tela>
