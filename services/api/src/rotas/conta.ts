@@ -1,10 +1,11 @@
-import { Erro, ExcluirConta, PreviaExclusao } from '@mgb/contratos';
+import { Erro, ExcluirConta, MeusDados, PreviaExclusao } from '@mgb/contratos';
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { assinaturasPessoais, usuarios } from '../db/esquema/index.js';
 import { encerrarAssinaturaDaIgreja, encerrarAssinaturaPessoal } from '../servicos/cobranca.js';
+import { meusDados } from '../servicos/meus-dados.js';
 
 const seguranca = [{ bearer: [] }];
 
@@ -27,6 +28,20 @@ export const rotasConta: FastifyPluginAsyncZod = async (app) => {
       response: { 200: PreviaExclusao, 401: Erro },
     },
   }, async (req) => verPrevia(app.banco, req.usuarioId!));
+
+  app.get('/eu/dados', {
+    schema: {
+      summary: 'Baixa todos os meus dados (LGPD), num arquivo JSON',
+      description: 'O que a pessoa cadastrou ou fez no app: conta, prática, rede de músicos e, por igreja, escalas, mensagens, recados, pedidos de oração e o resto. Não traz dados de outras pessoas, anotações da liderança, sessões nem chaves.',
+      tags: ['login'], operationId: 'baixarMeusDados', security: seguranca,
+      response: { 200: MeusDados, 401: Erro },
+    },
+  }, async (req, res) => {
+    const dados = await meusDados(app.banco, req.usuarioId!);
+    res.header('content-disposition', `attachment; filename="meus-dados-mygospelband-${dados.geradoEm.slice(0, 10)}.json"`);
+    res.header('cache-control', 'no-store');
+    return dados;
+  });
 
   app.delete('/eu', {
     schema: {

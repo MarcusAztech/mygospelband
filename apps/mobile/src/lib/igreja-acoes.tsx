@@ -4,6 +4,7 @@ import { Linking, Platform, Share } from 'react-native';
 import { api, API_URL } from './api';
 import { linkDoConvite, mensagemDoConvite } from './convite';
 import { Botao, Campo } from './campos';
+import { CodigoQr } from './codigo-qr';
 import { Cartao, Texto } from './componentes';
 
 /** Para quem ainda não está em nenhuma igreja: entrar com convite ou criar a própria. */
@@ -39,6 +40,7 @@ export function SemIgreja({ token }: { token: string }) {
 /** Para a liderança: gera o convite e manda o link no grupo (WhatsApp ou o compartilhar do celular). */
 export function Convidar({ token, igrejaId, igrejaNome }: { token: string; igrejaId: string; igrejaNome: string }) {
   const [copiado, setCopiado] = useState(false);
+  const [verQr, setVerQr] = useState(false);
   const convite = useMutation({ mutationFn: () => api.criarConvite(token, igrejaId) });
   const base = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
   const link = convite.data ? linkDoConvite(base, convite.data.codigo) : null;
@@ -68,6 +70,13 @@ export function Convidar({ token, igrejaId, igrejaNome }: { token: string; igrej
             onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(mensagem!)}`)} />
           <Botao secundario titulo={copiado ? 'Link copiado ✓' : Platform.OS === 'web' ? 'Copiar o link' : 'Compartilhar'}
             onPress={() => void copiar()} />
+          <Botao secundario titulo={verQr ? 'Esconder o QR code' : 'Mostrar QR code para a câmera'} onPress={() => setVerQr((v) => !v)} />
+          {verQr && link && (
+            <>
+              <CodigoQr texto={link} rotulo={`QR code do convite para a ${igrejaNome}`} />
+              <Texto suave>Mostre na tela do celular ou no telão do ensaio. Quem apontar a câmera abre o convite.</Texto>
+            </>
+          )}
         </>
       )}
     </Cartao>
