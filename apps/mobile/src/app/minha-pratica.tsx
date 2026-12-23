@@ -10,6 +10,7 @@ import { CartaoMes } from '@/lib/ensino/cartao-mes';
 import { CartaoPontos } from '@/lib/ensino/cartao-pontos';
 import { fraseSequencia } from '@/lib/ensino/dia';
 import { EvolucaoDosRapidos } from '@/lib/ensino/evolucao-dos-rapidos';
+import { CartaoProfessor } from '@/lib/ensino/cartao-professor';
 import { Semana, useTreinoDoDia } from '@/lib/ensino/treino-de-hoje';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
@@ -81,6 +82,7 @@ export default function MinhaPratica() {
       )}
       <CartaoMes />
       <CartaoPontos />
+      <CartaoProfessor />
       <CartaoCaderno />
       <EvolucaoDosRapidos />
       {conquistas.data && (
