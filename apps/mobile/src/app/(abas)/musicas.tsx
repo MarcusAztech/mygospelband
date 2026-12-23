@@ -107,7 +107,7 @@ export default function Musicas() {
           {todas.some((m) => m.camada === 'igreja') && <Acao titulo="Marcar o momento do culto de várias" aoTocar={() => router.push({ pathname: '/musicas-momentos', params: { igrejaId } })} />}
           {rapidas > 0 && <Acao titulo={`Conferir o BPM das animadas (${rapidas})`} aoTocar={() => router.push({ pathname: '/musicas-andamento', params: { igrejaId } })} />}
           {todas.some((m) => m.versoes.some((v) => v.daIgreja)) && <Acao titulo="Escrever as cifras que faltam" aoTocar={() => router.push({ pathname: '/musicas-sem-cifra', params: { igrejaId } })} />}
-          {temArquivos && <Acao titulo="Trazer cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
+          {temArquivos && <Acao titulo="Trazer letras e cifras de arquivos" aoTocar={() => router.push({ pathname: '/musicas-cifras', params: { igrejaId } })} />}
           {todas.some((m) => m.versoes.some((v) => v.daIgreja)) && <Acao titulo="Ver o que cada pessoa canta e em que tom" aoTocar={() => router.push({ pathname: '/musicas-por-pessoa', params: { igrejaId } })} />}
           <Acao titulo="Ver o que a igreja mais tocou" aoTocar={() => router.push({ pathname: '/relatorio-musicas', params: { igrejaId } })} />
           {lider && todas.some(nossa) && <Acao titulo="Guardar as que a igreja não toca mais" aoTocar={() => router.push({ pathname: '/musicas-arrumar', params: { igrejaId } })} />}
