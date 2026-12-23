@@ -49,6 +49,7 @@ describe('pose', () => {
     const pose = poseDasNotas([{ ...notas[1]!, dedo: dedosDaMao(notas)?.[1], texto: 'Dó#' }], casaDoIndicador(notas, null));
     expect(pose).toMatchObject({ dedos: null, posicao: 1, marcas: [{ corda: 1, casa: 9, texto: 'Dó#' }] });
     expect(dizerPose(pose)).toBe('Corda 1, casa 9, Dó#.');
+    expect(poseDasNotas([{ corda: 1, casa: 0 }], 1, false)).toMatchObject({ dedos: null, marcas: [{ corda: 1, casa: 0 }] });
   });
   it('trecho só de cordas soltas', () => { expect(casaDoIndicador([{ casa: 0 }], null)).toBe(1); });
   it('diz a posição em palavras', () => {

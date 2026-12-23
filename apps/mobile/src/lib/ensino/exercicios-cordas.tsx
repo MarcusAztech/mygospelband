@@ -200,7 +200,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
       <Instrumento3D instrumento={instrumento} afinacao={ex.afinacao} aoTocar={naTela} soou={toques.length || null}
-        pose={acorde && !estado.terminou ? poseDoAcorde(acorde.casas) : poseDasNotas(alvo.map((n) => ({ ...n, dedo: dedos?.[estado.passo], texto: nome(notaDaCorda(ex.afinacao, n.corda, n.casa)) })), casaDoIndicador(ex.tipo === 'cordas' ? ex.notas : [], dedos))}>
+        pose={acorde && !estado.terminou ? poseDoAcorde(acorde.casas) : poseDasNotas(alvo.map((n) => ({ ...n, dedo: dedos?.[estado.passo], texto: nome(notaDaCorda(ex.afinacao, n.corda, n.casa)) })), casaDoIndicador(ex.tipo === 'cordas' ? ex.notas : [], dedos), !!dedos)}>
         <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
           acertadas={estado.acertadas} errada={estado.errada} aoTocar={naTela} nome={nome} />
       </Instrumento3D>

@@ -56,9 +56,9 @@ export function casaDoIndicador(notas: { casa: number }[], dedos: (number | null
   return Math.min(...notas.map((n) => n.casa).filter((c) => c > 0), notas.some((n) => n.casa > 0) ? Infinity : 1);
 }
 
-/** Uma nota por vez, com a mão parada em `posicao`. Nota apertada sem dedo definido: some a mão e fica só a marca. */
-export function poseDasNotas(agora: (Marca & { dedo?: number | null })[], posicao: number): Pose {
-  const semDedo = agora.some((n) => n.casa > 0 && !n.dedo);
+/** Uma nota por vez, com a mão parada em `posicao`. Sem `comMao`, só a marca: no trecho em que a mão anda, ela não pode aparecer numa nota e sumir na outra. */
+export function poseDasNotas(agora: (Marca & { dedo?: number | null })[], posicao: number, comMao = true): Pose {
+  const semDedo = !comMao || agora.some((n) => n.casa > 0 && !n.dedo);
   return {
     dedos: semDedo ? null : agora.flatMap(({ corda, casa, dedo }) => (dedo ? [{ corda, casa, dedo }] : [])), posicao,
     marcas: agora.filter((n) => semDedo || !n.dedo).map(({ corda, casa, texto }) => (casa && texto ? { corda, casa, texto } : { corda, casa })), abafadas: [],
