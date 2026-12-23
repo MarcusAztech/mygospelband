@@ -116,11 +116,13 @@ export const telasDoTexto = (titulo: string, texto: string): TelaTelao[] =>
   texto.split(/\n\s*\n/).map(quebrar).filter((l) => l.length > 0).flatMap(repartir)
     .map((linhas) => ({ musica: 0, titulo, parte: null, linhas, abertura: false }));
 
+const AVISO = 'Aviso';
+export const ehAvisoAvulso = (t: TelaTelao) => t.musica === 0 && t.titulo === AVISO;
 /** Aviso escrito na hora: cabe numa tela só. */
 export function telaDoAviso(texto: string): TelaTelao | null {
   const separadas = quebrar(texto);
   const linhas = separadas.length > 8 ? quebrar(separadas.join(' ')).slice(0, 8) : separadas;
-  return linhas.length ? { musica: 0, titulo: 'Aviso', parte: null, linhas, abertura: false } : null;
+  return linhas.length ? { musica: 0, titulo: AVISO, parte: null, linhas, abertura: false } : null;
 }
 
 /** Telas seguidas da mesma música ou do mesmo momento, com o lugar de cada uma na lista. */

@@ -63,7 +63,7 @@ export class Motor {
   /** Hora deste computador em que caiu um tempo da música, para o pulso da luz bater junto. */
   private grade: number | null = null;
 
-  constructor(private readonly aparelhos: Aparelho[], private culto: Culto | null = null) {}
+  constructor(private aparelhos: Aparelho[], private culto: Culto | null = null) {}
 
   /** Troca o culto. O mesmo culto baixado de novo não tira ninguém do lugar. */
   usar(culto: Culto) {
@@ -79,6 +79,9 @@ export class Motor {
     this.parte = m ? Math.min(this.parte, mapaDe(m).length - 1) : 0;
     if (JSON.stringify(this.cena()) !== antes) this.acender();
   }
+
+  /** O cadastro mudou com o programa ligado: a parte continua a mesma, com as luzes de agora. */
+  trocar(aparelhos: Aparelho[]) { this.aparelhos = aparelhos; this.acender(); }
 
   comecar() { this.acender(); }
 
@@ -156,12 +159,12 @@ export class Motor {
 
   parar() { this.pararMovimento(); this.pararIdentificacao(); this.pararContagem(); }
 
-  /** Acende um ponto só, em branco e sem piscar, para a pessoa achar a luz na foto. Trocar de parte volta ao normal. */
-  identificar(aparelho: Aparelho, ponto: number) {
+  /** Acende só um ponto, ou de `ponto` até `ate`, sem piscar, para a pessoa achar a luz na foto. Trocar de parte volta ao normal. */
+  identificar(aparelho: Aparelho, ponto: number, cor = '#FFFFFF', ate = ponto) {
     this.pararMovimento();
     this.pararIdentificacao();
     for (const a of this.aparelhos) {
-      a.aplicar({ cores: a.pontos.map((_, i) => (a === aparelho && i === ponto ? '#FFFFFF' : '#000000')), aneis: a.pontos.map(() => 0), intensidade: 100 }, 200);
+      a.aplicar({ cores: a.pontos.map((_, i) => (a === aparelho && i >= ponto && i <= ate ? cor : '#000000')), aneis: a.pontos.map(() => 0), intensidade: 100 }, 200);
     }
     this.identificando = setTimeout(() => this.acender(), IDENTIFICAR_MS);
   }

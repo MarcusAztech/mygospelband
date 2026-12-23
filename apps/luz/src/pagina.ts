@@ -30,7 +30,7 @@ input{font:inherit;font-size:24px;letter-spacing:.2em;width:100%;padding:12px;bo
 <h1>Luz do culto</h1><p id="aviso" role="alert"></p>
 <form id="entrada" hidden><label for="senha">Senha que aparece no computador da luz</label>
 <input id="senha" inputmode="numeric" autocomplete="off" maxlength="6"><button>Entrar</button></form>
-<section id="painel" hidden><label for="culto">Culto</label><select id="culto"></select><p id="agora" aria-live="polite"></p><div id="cor"></div><button id="banda" aria-pressed="true">Seguir a banda</button><p id="guia" aria-live="polite"></p><button id="automatico" aria-pressed="false">Automático</button><p id="tempo"></p><p id="fitas"></p><p id="nota"></p><p><a href="/palco">Montar as luzes pela foto do palco</a></p><div id="musicas"></div></section>
+<section id="painel" hidden><label for="culto">Culto</label><select id="culto"></select><p id="agora" aria-live="polite"></p><div id="cor"></div><button id="banda" aria-pressed="true">Seguir a banda</button><p id="guia" aria-live="polite"></p><button id="automatico" aria-pressed="false">Automático</button><p id="tempo"></p><p id="fitas"></p><p id="nota"></p><p><a href="/luzes">Cadastrar as luzes</a></p><p><a href="/palco">Montar as luzes pela foto do palco</a></p><div id="musicas"></div></section>
 </main><footer id="controles" hidden><div><button id="anterior">Anterior</button><button id="proxima">Próxima parte</button><button id="geral">Luz geral</button></div></footer>
 <script>
 const CORES=${JSON.stringify(CORES_LUZ)};

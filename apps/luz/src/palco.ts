@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { aneisNoPalco, coresNoPalco, msDoPulso, PontoPalco } from '@mgb/contratos';
 import { z } from 'zod';
-import { ehMoving, type Universo } from './artnet.js';
+import { ehMoving, type Refletor, type Universo } from './artnet.js';
 import { gravarPalco, lerPalco, PASTA } from './guarda.js';
 import type { Aparelho, Miras, Motor } from './motor.js';
 import { TRECHOS, type Fita } from './wled.js';
@@ -25,6 +25,8 @@ export const ComandoPalco = z.discriminatedUnion('acao', [
 ]);
 export type ComandoPalco = z.infer<typeof ComandoPalco>;
 
+export const idDe = (r: Refletor) => `dmx ${r.ip}/${r.universo}/${r.canal}`;
+
 /** O nome não entra no id: mudar o nome de uma luz não apaga o lugar dela. */
 export function luzesDe(fitas: Fita[], mesas: Universo[]): Luz[] {
   const das = fitas.map((f): Luz => {
@@ -35,7 +37,7 @@ export function luzesDe(fitas: Fita[], mesas: Universo[]): Luz[] {
     let de = 0;
     for (const r of m.refletores) {
       const trechos = r.trechos ?? 1;
-      das.push({ id: `dmx ${r.ip}/${r.universo}/${r.canal}`, nome: r.nome ?? `Refletor do canal ${r.canal}`, aparelho: m, de, trechos, moving: ehMoving(r) });
+      das.push({ id: idDe(r), nome: r.nome ?? `Refletor do canal ${r.canal}`, aparelho: m, de, trechos, moving: ehMoving(r) });
       de += trechos;
     }
   }
@@ -51,7 +53,7 @@ export class Palco {
   /** Muda a cada foto nova, para a página saber que precisa baixar de novo. */
   private foto: number | null = null;
 
-  constructor(private readonly luzes: Luz[], private readonly motor: Motor, private readonly pasta = PASTA) {}
+  constructor(private luzes: Luz[], private readonly motor: Motor, private readonly pasta = PASTA) {}
 
   async abrir() {
     const { foto, marcas, miras } = await lerPalco(this.pasta);
@@ -59,6 +61,15 @@ export class Palco {
     this.marcas = marcas;
     this.miras = miras;
     for (const l of this.luzes) this.posicionar(l);
+  }
+
+  /** Troca a lista de luzes. `mudou` diz que luz ganhou outro id, ou null se ela saiu: o lugar e a mira vão junto. */
+  trocar(luzes: Luz[], mudou: Record<string, string | null> = {}) {
+    const levar = <T>(x: Record<string, T>) => Object.fromEntries(Object.entries(x).flatMap(([id, v]) => (mudou[id] === null ? [] : [[mudou[id] ?? id, v]])));
+    this.marcas = levar(this.marcas);
+    this.miras = levar(this.miras);
+    this.luzes = luzes;
+    for (const l of luzes) this.posicionar(l);
   }
 
   estado() {
@@ -127,10 +138,11 @@ export class Palco {
     this.motor.refazer();
   }
 
-  private guardar() { return gravarPalco({ foto: this.foto, marcas: this.marcas, miras: this.miras }, this.pasta); }
+  guardar() { return gravarPalco({ foto: this.foto, marcas: this.marcas, miras: this.miras }, this.pasta); }
 
   private posicionar({ id, aparelho, de, trechos, moving }: Luz) {
     if (moving && aparelho.miras) aparelho.miras = aparelho.miras.map((m, i) => (i === de ? this.miras[id] ?? {} : m));
+    // Um refletor que virou barra tem uma marca só, e ela vale para a barra toda até a pessoa marcar de novo.
     const [a, b = a] = this.marcas[id] ?? [];
     for (let i = 0; i < trechos; i += 1) {
       const t = trechos > 1 ? i / (trechos - 1) : 0;

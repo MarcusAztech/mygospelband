@@ -22,7 +22,7 @@ As luzes do palco devem ser do MyGospelBand, mas a fabricação está congelada.
 }
 ```
 
-- `canais` usa as letras do cadastro de refletor (`d`, `r`, `g`, `b`, `w`, `p`, `P`, `t`, `T`, `[valor fixo]`, `-`). Fita repete os canais uma vez por trecho.
+- `canais` usa as letras do cadastro de refletor (`d`, `r`, `g`, `b`, `w`, `p`, `P`, `t`, `T`, `[valor fixo]`, `-`, e desde o ADR 0009 também `a`, `u`, `c`, `m`, `y` e faixas como `d(8-134)`). Fita repete os canais uma vez por trecho.
 - A posição das luzes não fica na placa: quem marca é a pessoa, na foto, e o programa guarda.
 
 ## Consequências

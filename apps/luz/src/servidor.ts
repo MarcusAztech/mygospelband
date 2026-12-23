@@ -1,6 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { z } from 'zod';
+import { ComandoCadastro, explicarCanais, type Cadastro } from './cadastro.js';
+import { acharModelo, buscarModelos, ORIGEM } from './modelos.js';
+import { PAGINA_LUZES } from './pagina-luzes.js';
 import { PAGINA } from './pagina.js';
 import { PAGINA_PALCO } from './pagina-palco.js';
 import { ComandoPalco, type Palco } from './palco.js';
@@ -34,7 +37,7 @@ const resumo = (t: string) => createHash('sha256').update(t).digest();
  * Página de quem opera, servida na rede da igreja. Todo pedido leva a senha no cabeçalho
  * (outro site aberto no celular não consegue mandar esse cabeçalho).
  */
-export function criarServidor({ senha, estado, comandar, palco }: { senha: string; estado: () => object; comandar: (c: Comando) => void; palco?: Palco }): Server {
+export function criarServidor({ senha, estado, comandar, palco, cadastro }: { senha: string; estado: () => object; comandar: (c: Comando) => void; palco?: Palco; cadastro?: Cadastro }): Server {
   const certa = resumo(senha);
   // Dez erros por minuto para cada aparelho: seis números não caem na tentativa.
   const erros = new Map<string, number>();
@@ -79,18 +82,42 @@ export function criarServidor({ senha, estado, comandar, palco }: { senha: strin
     return erro ? json(res, 400, { mensagem: erro }) : json(res, 200, p.estado());
   };
 
+  /** Tela de cadastro das luzes. */
+  const noCadastro = async (url: URL, req: IncomingMessage, res: ServerResponse, k: Cadastro) => {
+    const caminho = url.pathname;
+    if (req.method === 'GET' && caminho === '/luzes/estado') return json(res, 200, k.estado());
+    if (req.method === 'GET' && caminho === '/luzes/modelos') return json(res, 200, { ...buscarModelos(url.searchParams.get('busca') ?? '', url.searchParams.get('tipo') ?? undefined), origem: ORIGEM });
+    if (req.method === 'GET' && caminho === '/luzes/modelo') {
+      const m = acharModelo(url.searchParams.get('id') ?? '');
+      return m ? json(res, 200, { ...m, modos: m.modos.map((x) => ({ ...x, trechos: x.trechos ?? 1, explicado: explicarCanais(x.canais) })) }) : json(res, 404, { mensagem: 'Esse modelo não está na lista.' });
+    }
+    if (req.method !== 'POST' || caminho !== '/luzes/comando') return json(res, 404, { mensagem: 'Não encontrado.' });
+    const corpo = await lerCorpo(req, 8000);
+    if (!corpo) return json(res, 413, { mensagem: 'Pedido grande demais.' });
+    let c;
+    try { c = ComandoCadastro.parse(JSON.parse(corpo.toString())); } catch { return json(res, 400, { mensagem: 'Preencha todos os campos.' }); }
+    const erro = await k.comandar(c);
+    return erro ? json(res, 400, { mensagem: erro }) : json(res, 200, k.estado());
+  };
+
   return createServer((req, res) => {
     void (async () => {
-      const caminho = (req.url ?? '/').split('?')[0]!;
-      if (req.method === 'GET' && (caminho === '/' || caminho === '/palco')) {
+      const url = new URL(req.url ?? '/', 'http://luz');
+      const caminho = url.pathname;
+      const pagina = { '/': PAGINA, '/palco': PAGINA_PALCO, '/luzes': PAGINA_LUZES }[caminho];
+      if (req.method === 'GET' && pagina) {
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY',
           'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src blob:",
-        }).end(caminho === '/' ? PAGINA : PAGINA_PALCO);
+        }).end(pagina);
         return;
       }
       if (palco && caminho.startsWith('/palco/')) {
         if (entrou(req, res)) await noPalco(caminho, req, res, palco);
+        return;
+      }
+      if (cadastro && caminho.startsWith('/luzes/')) {
+        if (entrou(req, res)) await noCadastro(url, req, res, cadastro);
         return;
       }
       if (caminho !== '/estado' && caminho !== '/comando') return json(res, 404, { mensagem: 'Não encontrado.' });
