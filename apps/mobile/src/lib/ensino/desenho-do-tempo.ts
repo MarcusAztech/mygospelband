@@ -1,7 +1,7 @@
 import { TOLERANCIA_MS } from './avaliacao';
 
 /** `desvio` em ms: negativo é adiantado, positivo é atrasado, nulo é o toque que faltou. */
-export interface ToqueNoTempo { tempo: number; desvio: number | null }
+export interface ToqueNoTempo { tempo: number; desvio: number | null; /** Era para tocar sem ouvir o clique. */ sozinho?: boolean }
 
 /** Daqui em diante o ponto fica na beira: tanto faz o quanto. */
 const BEIRA_MS = 150;
@@ -16,7 +16,16 @@ export function desenhoDoTempo(toques: ToqueNoTempo[], { largura, altura }: { la
   const tempos = toques.map((t) => t.tempo);
   const primeiro = Math.min(...tempos), dura = Math.max(...tempos) - primeiro || 1;
   const y = (ms: number) => (altura / 2) * (1 + Math.max(-1, Math.min(1, ms / BEIRA_MS)));
+  // Cada trecho sem clique vai de meio tempo antes do primeiro até meio tempo depois do último.
+  const sombras: { x: number; largura: number }[] = [];
+  toques.forEach(({ sozinho }, i) => {
+    if (!sozinho || toques[i - 1]?.sozinho) return;
+    const depois = toques.findIndex((t, k) => k > i && !t.sozinho);
+    const ultimo = toques[(depois < 0 ? toques.length : depois) - 1]!;
+    sombras.push({ x: ((toques[i]!.tempo - 0.5 - primeiro) / dura) * largura, largura: ((ultimo.tempo - toques[i]!.tempo + 1) / dura) * largura });
+  });
   return {
+    sombras,
     pontos: feitos(toques).map(({ tempo, desvio }) => ({ x: ((tempo - primeiro) / dura) * largura, y: y(desvio), certo: Math.abs(desvio) <= TOLERANCIA_MS })),
     faixa: { y: y(-TOLERANCIA_MS), altura: y(TOLERANCIA_MS) - y(-TOLERANCIA_MS) },
   };
