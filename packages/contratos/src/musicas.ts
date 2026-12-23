@@ -222,6 +222,8 @@ export type SalvarMusica = z.input<typeof SalvarMusica>;
 export const CriarMusicaIgreja = SalvarMusica.extend({
   /** Primeira versão, criada junto e marcada como principal. */
   versao: z.object(camposVersao).optional(),
+  /** As demais versões da mesma música. A principal continua sendo a primeira. */
+  outrasVersoes: z.array(z.object(camposVersao)).max(20).optional(),
 });
 export type CriarMusicaIgreja = z.input<typeof CriarMusicaIgreja>;
 

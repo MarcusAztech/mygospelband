@@ -97,6 +97,7 @@ export default function Musicas() {
       )}
       {igrejaId && mais && (
         <Cartao>
+          {temArquivos && <Acao titulo="Trazer a planilha da igreja (Excel)" aoTocar={() => router.push({ pathname: '/musicas-planilha', params: { igrejaId } })} />}
           <Acao titulo="Colar a lista que a igreja já tem" aoTocar={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
           {completar > 0 && <Acao titulo={`Completar o que falta, uma por vez (${completar})`} aoTocar={() => router.push({ pathname: '/musicas-completar', params: { igrejaId } })} />}
           {todas.some((m) => m.camada === 'igreja') && <Acao titulo="Marcar o momento do culto de várias" aoTocar={() => router.push({ pathname: '/musicas-momentos', params: { igrejaId } })} />}
@@ -126,6 +127,7 @@ export default function Musicas() {
         <Cartao titulo="Comece pelo que a igreja já toca">
           <Texto suave>Tem uma lista na planilha, no bloco de notas ou no grupo? Cole aqui e cadastre todas de uma vez.</Texto>
           <Botao titulo="Colar a lista" onPress={() => router.push({ pathname: '/musicas-lista', params: { igrejaId } })} />
+          {temArquivos && <Botao secundario titulo="Trazer a planilha" onPress={() => router.push({ pathname: '/musicas-planilha', params: { igrejaId } })} />}
         </Cartao>
       )}
       <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder={igrejaId ? 'Nome, autor ou pedaço da letra…' : 'Buscar música, autor ou artista…'} autoCorrect={false} />
