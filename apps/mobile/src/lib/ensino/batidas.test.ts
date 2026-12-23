@@ -1,6 +1,6 @@
 import type { Batida, Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, partesDaBatida, partesDoExercicio, porAndamento, serveNaMusica, sonsDaBatida, trocasDaBatida, ultimoCompasso } from './batidas';
+import { andamentoDaBatida, batidasDaMusica, exercicioDaBatida, fraseDoCombinado, partesDaBatida, partesDoExercicio, porAndamento, serveNaMusica, sonsDaBatida, sonsDoExemplo, trocasDaBatida, ultimoCompasso } from './batidas';
 
 const base = { nome: 'x', quando: 'y', bpmDe: 60, bpmAte: 120, compasso: '4/4' as const, tempos: 4 };
 const mao: Batida = { ...base, id: 'mao', instrumentos: ['violao'], golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1.5, sentido: 'cima' }] };
@@ -152,5 +152,18 @@ describe('a levada de uma aula ou de uma música, por partes', () => {
   });
   it('só vale para levada', () => {
     expect(partesDoExercicio(exercicioDaBatida(mao, 80))).toEqual([]);
+  });
+  it('o exemplo de um exercício toca o que está escrito, no andamento dele, do começo ao fim', () => {
+    const ex = { id: 'e', instrucao: '', bpm: 120, tempos: 4 };
+    const levadaEx: Exercicio = { ...ex, tipo: 'levada', golpes: [{ tempo: 0, peca: 'bumbo' }, { tempo: 1.5, peca: 'caixa' }] };
+    expect(sonsDoExemplo(levadaEx).map((s) => ('peca' in s ? [s.peca, s.em] : null))).toEqual([['bumbo', 0], ['caixa', 0.75]]);
+    // Com a mão subindo, soa como acorde; só com a mão descendo, como uma nota por golpe.
+    const notas = (e: Exercicio & { tipo: 'batida' | 'acompanhar' }) => sonsDoExemplo(e).filter((s) => 'nota' in s);
+    expect(notas({ ...ex, tipo: 'batida', golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 1, sentido: 'cima' }] })).toHaveLength(9);
+    expect(notas({ ...ex, tipo: 'batida', golpes: [{ tempo: 0, sentido: 'baixo' }, { tempo: 2, sentido: 'baixo' }] }).map((s) => [s.em, 'dura' in s && s.dura])).toEqual([[0, 1], [1, 1]]);
+    // No teclado, cada acorde dura até o seguinte, e o chimbal marca os tempos.
+    const teclado = { ...ex, tipo: 'acompanhar' as const, acordes: [{ nome: 'C', notas: [60, 64, 67], tempo: 0 }, { nome: 'G', notas: [55, 59], tempo: 2 }] };
+    expect(notas(teclado).map((s) => ['nota' in s && s.nota, s.em, 'dura' in s && s.dura])).toEqual([[60, 0, 1], [64, 0, 1], [67, 0, 1], [55, 1, 1], [59, 1, 1]]);
+    expect(sonsDoExemplo(teclado).filter((s) => 'peca' in s)).toHaveLength(4);
   });
 });

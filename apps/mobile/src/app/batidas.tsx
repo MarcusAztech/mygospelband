@@ -15,7 +15,7 @@ import { Grade } from '@/lib/ensino/exercicios-golpes';
 import { limitarBpm } from '@/lib/ensino/ferramentas';
 import { NotaDaParte } from '@/lib/ensino/por-partes';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
-import { audio, tocarNota, tocarPeca } from '@/lib/ensino/som';
+import { tocarBatida } from '@/lib/ensino/tocar-batida';
 import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -162,15 +162,9 @@ function useOuvir() {
   useEffect(() => () => parar.current?.(), []);
   const ouvir = (b: Batida, instrumento: InstrumentoBatida, bpm: number) => {
     calar();
-    const ctx = audio();
-    setSemSom(!ctx);
-    if (!ctx) return;
-    const inicio = ctx.currentTime + 0.1;
-    const sons = sonsDaBatida(b, instrumento, bpm);
-    const paradas = sons.map((s) => ('peca' in s ? tocarPeca(s.peca, inicio + s.em, s.volume) : tocarNota(s.nota, s.dura, inicio + s.em, s.volume)));
-    const fim = setTimeout(calar, (Math.max(...sons.map((s) => s.em)) + 1) * 1000);
-    parar.current = () => { clearTimeout(fim); paradas.forEach((p) => p()); };
-    setTocando(b.id);
+    parar.current = tocarBatida(sonsDaBatida(b, instrumento, bpm), calar);
+    setSemSom(!parar.current);
+    if (parar.current) setTocando(b.id);
   };
   return { tocando, semSom, ouvir, calar };
 }
