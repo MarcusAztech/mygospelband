@@ -259,6 +259,8 @@ export type ListaMencoes = z.infer<typeof ListaMencoes>;
 export const EnqueteSemMeuVoto = z.object({
   mensagemId: z.uuid(), ministerioId: z.uuid(), ministerio: z.string(),
   pergunta: z.string(), autor: z.string().nullable(), criadoEm: z.string(), votantes: z.number().int(),
+  /** Quando fecha sozinha (nulo = sem prazo). As que fecham antes vêm primeiro. */
+  encerraEm: z.string().nullable().default(null),
 });
 export type EnqueteSemMeuVoto = z.infer<typeof EnqueteSemMeuVoto>;
 export const ListaEnquetesSemMeuVoto = z.object({ itens: z.array(EnqueteSemMeuVoto) });

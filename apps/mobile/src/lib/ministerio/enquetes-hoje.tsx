@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
 import { Cartao } from '@/lib/componentes';
 import { cores, fontes, raio } from '@/lib/tema';
+import { quandoFecha } from './enquetes-abertas';
 
-/** No Hoje: enquetes da conversa (últimos 14 dias, abertas) esperando o voto da pessoa. */
+/** No Hoje: enquetes da conversa (últimos 14 dias, abertas) esperando o voto da pessoa. As que fecham antes vêm primeiro, com o prazo. */
 export function EnquetesNoHoje({ igrejaId, token }: { igrejaId: string; token: string }) {
   const router = useRouter();
   const q = useQuery({ queryKey: ['enquetes-sem-voto', igrejaId], queryFn: () => api.enquetesSemMeuVoto(token, igrejaId), refetchInterval: 120000 });
@@ -20,6 +21,7 @@ export function EnquetesNoHoje({ igrejaId, token }: { igrejaId: string; token: s
             onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId } })} style={estilos.item}>
             <Text style={estilos.quem}>{`${quem} perguntou no ${x.ministerio}${x.votantes ? ` · ${x.votantes} já ${x.votantes === 1 ? 'votou' : 'votaram'}` : ''}`}</Text>
             <Text style={estilos.texto} numberOfLines={2}>{x.pergunta}</Text>
+            {x.encerraEm && <Text style={estilos.prazo}>{`⏳ ${quandoFecha(x.encerraEm)}`}</Text>}
           </Pressable>
         );
       })}
@@ -32,6 +34,7 @@ const estilos = StyleSheet.create({
   quem: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
   texto: { fontFamily: fontes.texto, fontSize: 15, lineHeight: 21, color: cores.texto },
   dica: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
+  prazo: { fontFamily: fontes.textoMedio, fontSize: 13, color: cores.ambarTexto },
 });
 
 /** No Hoje: as enquetes que a pessoa fez e que fecharam (últimos 3 dias), com o resultado. Tocar abre a conversa para contar. */
