@@ -29,3 +29,13 @@ export async function listarSugestoes(tx: Transacao, ministerioId: string): Prom
   }));
   return { todas: await cuidaDasSugestoes(tx, ministerioId), naoLidas: itens.filter((i) => !i.lidaEm).length, itens };
 }
+
+/** Para o resumo da semana: ministérios com sugestões não lidas na caixinha (o que a liderança que pediu pode ver). */
+export async function sugestoesNaoLidas(tx: Transacao): Promise<string[]> {
+  const { rows } = await tx.execute<{ ministerio: string; n: number }>(sql`
+    SELECT mi.nome AS ministerio, count(*)::int AS n
+    FROM ministerio_sugestoes s JOIN ministerios mi ON mi.id = s.ministerio_id
+    WHERE s.igreja_id = mgb_igreja_atual() AND s.lida_em IS NULL
+    GROUP BY mi.nome ORDER BY count(*) DESC, mi.nome LIMIT 10`);
+  return rows.map((r) => `${r.ministerio}: ${r.n} ${r.n === 1 ? 'sugestão nova' : 'sugestões novas'} na caixinha.`);
+}

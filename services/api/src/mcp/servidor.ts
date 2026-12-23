@@ -66,7 +66,7 @@ import { PAPEIS_GESTAO, papelNaIgreja } from '../servicos/acesso.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
-import { listarSugestoes } from '../servicos/sugestoes-ministerio.js';
+import { listarSugestoes, sugestoesNaoLidas } from '../servicos/sugestoes-ministerio.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
@@ -775,7 +775,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('semana_resumo_ver', {
     title: 'Ver o resumo da semana da escala',
-    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa e quem faz aniversário nesta semana, e o que sai da lixeira de vez, mais os recados do mural que pouca gente abriu, os agendados da semana e as enquetes da conversa com pouca gente votando. Só liderança. Só leitura.',
+    description: 'O mesmo resumo que a liderança recebe por e-mail na segunda: encontros dos próximos 7 dias e o que falta resolver (ninguém escalado, recusas, vagas, choques, sem resposta, sem repertório), mais quem da equipe precisa de atenção (parado, recusando, faltando, puxado) quem volta ou entra em pausa e quem faz aniversário nesta semana, e o que sai da lixeira de vez, mais os recados do mural que pouca gente abriu, os agendados da semana e as enquetes da conversa com pouca gente votando, e as sugestões não lidas da caixinha de cada ministério. Só liderança. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
@@ -785,7 +785,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return { isError: true, content: [{ type: 'text' as const, text: 'Só a liderança vê o resumo da semana.' }] };
     }
     const agora = new Date();
-    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados, agendados, enquetes } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
+    const { cultos, ministerios, cuidado, lixeira, pausas, aniversarios, denuncias, recados, agendados, enquetes, sugestoes } = await comContexto(banco, { usuarioId, igrejaId }, async (tx) => {
       const ministerios = await listarMinisterios(tx);
       const cuidado = [];
       for (const m of ministerios) for (const p of (await cuidadoDoMinisterio(tx, m.id, agora))?.itens ?? []) cuidado.push({ ministerio: m.nome, ...p });
@@ -797,6 +797,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
         aniversarios: aniversariosDaSemana(await listarAniversariantes(tx, igrejaId, agora, 6)),
         denuncias: (await listarDenuncias(tx)).length,
         enquetes: await enquetesPoucoVotadas(tx, agora),
+        sugestoes: await sugestoesNaoLidas(tx),
         ...(await listarRecados(tx, 30, { euId: usuarioId, lideranca: true }).then((rs) => ({ recados: recadosPoucoLidos(rs, agora), agendados: recadosAgendados(rs, agora) }))),
       };
     });
@@ -812,6 +813,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       recadosPoucoLidos: recados,
       recadosAgendados: agendados,
       enquetesPoucoVotadas: enquetes,
+      sugestoesNaoLidas: sugestoes,
     });
   });
 
