@@ -14,8 +14,10 @@ import { ImprimirTrilha } from '@/lib/ensino/imprimir-trilha';
 import { CartaoRevisao } from '@/lib/ensino/cartao-revisao';
 import { CartaoTreinosRapidos } from '@/lib/ensino/cartao-treinos-rapidos';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
+import { faltaNoModulo } from '@/lib/ensino/modulo-inteiro';
 import { TreinoDeHoje } from '@/lib/ensino/treino-de-hoje';
 import { IconeInstrumento } from '@/lib/instrumentos';
+import { Acao, Fila } from '@/lib/musicas/campos-musica';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes } from '@/lib/tema';
 import { NotasEsperando } from '@/lib/ensino/guardar-nota';
@@ -65,7 +67,7 @@ export default function Escola() {
       {trilhas.data?.itens.map((t) => (
         <CartaoTrilha key={t.id} trilha={t} porAula={porAula}
           nivel={niveis.find((n) => n.instrumento === t.instrumento)?.nivel}
-          abrir={(aulaId) => router.push(`/aula/${aulaId}`)} />
+          abrir={(aulaId) => router.push(`/aula/${aulaId}`)} abrirModulo={(id) => router.push(`/modulo/${id}`)} />
       ))}
       {token && niveis.length > 0 && (
         <Botao secundario titulo="Nivelar outro instrumento ou refazer" onPress={() => router.push('/nivelamento')} />
@@ -74,8 +76,8 @@ export default function Escola() {
   );
 }
 
-function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
-  trilha: Trilha; porAula: Map<string, ProgressoAula>; nivel?: number; abrir: (aulaId: string) => void;
+function CartaoTrilha({ trilha, porAula, nivel, abrir, abrirModulo }: {
+  trilha: Trilha; porAula: Map<string, ProgressoAula>; nivel?: number; abrir: (aulaId: string) => void; abrirModulo: (id: string) => void;
 }) {
   const aulas = trilha.modulos.flatMap((m) => m.aulas);
   const feitas = aulas.filter((a) => porAula.get(a.id)?.concluida).length;
@@ -118,6 +120,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
               </Pressable>
             );
           })}
+          {faltaNoModulo(m, [...porAula.values()]).length === 0 && <Fila><Acao titulo="Fechar o módulo" rotulo={`Fechar o módulo ${m.titulo}`} aoTocar={() => abrirModulo(m.id)} /></Fila>}
         </View>
       ))}
       {aberta && <ImprimirTrilha trilha={trilha} />}

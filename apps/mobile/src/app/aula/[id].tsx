@@ -15,6 +15,7 @@ import { ConviteProfessor } from '@/lib/ensino/convite-professor';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { comparaComMelhor, jaFezEstaAula } from '@/lib/ensino/melhor-nota';
 import { ferramentaDaAula } from '@/lib/ensino/ferramenta-da-aula';
+import { faltaNoModulo, moduloDaAula } from '@/lib/ensino/modulo-inteiro';
 import { OuvirTexto } from '@/lib/ensino/ouvir-texto';
 import { PalavrasDaAula } from '@/lib/ensino/palavras-da-aula';
 import { FirmarAula, SeguirTreino } from '@/lib/ensino/treino-de-hoje';
@@ -65,6 +66,9 @@ export default function TelaAula() {
   const ids = trilhas.data?.itens.flatMap((t) => t.modulos.flatMap((m) => m.aulas.map((a) => a.id))) ?? [];
   const proxima = ids[ids.indexOf(id) + 1];
   const mesmaTrilha = proxima?.split('-')[0] === id.split('-')[0];
+
+  const modulo = trilhas.data && moduloDaAula(trilhas.data.itens, id);
+  const fechouModulo = modulo && progresso.data && faltaNoModulo(modulo, progresso.data.aulas, id).length === 0;
 
   const ferramenta = useMemo(() => aula.data && ferramentaDaAula(aula.data), [aula.data]);
   const media = mediaDasNotas(notas, total);
@@ -141,6 +145,12 @@ export default function TelaAula() {
               </TicoDiz>
               {enviar.isSuccess && <NotasEsperando><SeguirTreino depoisDe={id} jaNaTela={media >= NOTA_PARA_CONCLUIR && mesmaTrilha ? proxima : undefined} /></NotasEsperando>}
               {enviar.isSuccess && media >= NOTA_PARA_CONCLUIR && <FirmarAula treino={aula.data.treino} />}
+              {enviar.data != null && media >= NOTA_PARA_CONCLUIR && fechouModulo && (
+                <Cartao titulo={`Módulo completo: ${modulo.titulo}`}>
+                  <Texto suave>Quer ver se está tudo na mão? É um exercício de cada aula, em seguida.</Texto>
+                  <Botao secundario titulo="Fechar o módulo" onPress={() => router.push(`/modulo/${modulo.id}`)} />
+                </Cartao>
+              )}
               {media >= NOTA_PARA_CONCLUIR && ferramenta && (
                 <Cartao titulo="Para tocar mais">
                   <Texto suave>{ferramenta.motivo}</Texto>
