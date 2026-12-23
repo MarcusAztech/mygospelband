@@ -58,7 +58,7 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
       <View key={n} role="button" tabIndex={0} {...(peloTeclado(() => tocar(n), () => soltar(n)) as object)} aria-label={rotuloNoDesenho(`${nome(n)}${n === 60 ? ' central' : ''}`, estado, n, tonica, acesa, dedos?.[n])}
         onPointerDown={(e) => { e.preventDefault?.(); tocar(n); }} onPointerUp={() => soltar(n)} onPointerLeave={() => soltar(n)}
         style={[preta ? estilos.preta : estilos.branca, SO_WEB, estilo, { backgroundColor: fundo }]}>
-        {estado && <Text style={[estilos.sinal, { color: texto }]}>{n % 12 === tonica ? '■' : (estado === 'pedida' && dedos?.[n]) || SINAL_NOTA[estado]}</Text>}
+        {estado && <Text style={[estilos.sinal, { color: texto }]}>{n % 12 === tonica ? `■${(estado === 'pedida' && dedos?.[n]) || ''}` : (estado === 'pedida' && dedos?.[n]) || SINAL_NOTA[estado]}</Text>}
         {!preta && (n % 12 === 0 || estado) && (
           <Text style={[estilos.rotulo, { color: texto }]}>{nome(n)}</Text>
         )}
