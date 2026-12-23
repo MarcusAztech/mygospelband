@@ -68,6 +68,7 @@ import { substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
+import { listarMetas } from '../servicos/metas-ministerio.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { buscarEu, listarMembros } from '../servicos/consultas.js';
 import { relatorioEscala } from '../servicos/relatorio.js';
@@ -1226,6 +1227,22 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
     if (!papel) return semIgreja;
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPedidosOracao(tx, ministerioId));
+    if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
+    return resposta(r);
+  });
+
+  servidor.registerTool('metas_ministerio_ver', {
+    title: 'Ver as metas do ministério',
+    description: 'Metas de um ministério de que a pessoa faz parte (ou lidera), com quantos passos já foram feitos de quantos, prazo e se já foi cumprida. Em andamento primeiro. Só leitura.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      ministerioId: z.uuid().describe('Id do ministério (veja "ministerios_listar")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, ministerioId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarMetas(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
     return resposta(r);
   });
