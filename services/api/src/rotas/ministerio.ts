@@ -3,7 +3,8 @@ import {
   AlterarCulto, ConfirmarEscala, CriarCulto, CriarIndisponibilidade, Culto, CultosGerados, Erro, GerarCultos,
   Escalar, IndisponiveisNoCulto, ListaCultos, ListaHistorico, ListaIndisponibilidades, Substitutos, SugestaoEscala,
 } from '@mgb/contratos';
-import { encontroDaData, RelatorioEscala } from '@mgb/contratos';
+import { encontroDaData, ListaLixeira, RelatorioEscala, Restaurado } from '@mgb/contratos';
+import { guardarNaLixeira, listarLixeira, restaurarDaLixeira } from '../servicos/lixeira.js';
 import { Indisponibilidade } from '@mgb/contratos';
 import { CobrancaEscala } from '@mgb/contratos';
 import { ListaDatasEspeciais, nomeDoEncontro, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
@@ -183,6 +184,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
   app.delete('/igrejas/:igrejaId/cultos/:cultoId', {
     schema: {
       summary: 'Cancela (apaga) um culto ou ensaio, com a escala e o repertório dele (liderança)',
+      description: 'Fica 30 dias na lixeira: dá para restaurar com POST /igrejas/:id/lixeira/:cultoId/restaurar.',
       tags: ['ministério'], operationId: 'cancelarCulto', security: seguranca,
       params: ParamCulto,
       response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
@@ -196,6 +198,7 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       // Antes de apagar: a escala sai junto com o culto.
       const pessoas = c.data > new Date() ? await escaladosAvisaveis(tx, c.id, ctx.usuarioId) : [];
       const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
+      await guardarNaLixeira(tx, ctx.igrejaId, ctx.usuarioId, c);
       await tx.delete(cultos).where(eq(cultos.id, c.id));
       await auditar(tx, ctx, 'apagar', 'cultos', c.id, { data: c.data.toISOString(), tipo: c.tipo, titulo: c.titulo });
       return mensagensDeMudanca({
@@ -206,6 +209,40 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (!mensagens) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     enviarTodas(mensagens);
     return res.code(204).send(null);
+  });
+
+  app.get('/igrejas/:igrejaId/lixeira', {
+    schema: {
+      summary: 'Encontros apagados nos últimos 30 dias (liderança)',
+      tags: ['ministério'], operationId: 'verLixeira', security: seguranca,
+      params: ParamIgreja, response: { 200: ListaLixeira, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => listarLixeira(tx)) };
+  });
+
+  app.post('/igrejas/:igrejaId/lixeira/:cultoId/restaurar', {
+    schema: {
+      summary: 'Devolve um encontro apagado, com a escala, as tarefas, o roteiro e o repertório (liderança)',
+      description: 'Volta com os mesmos ids. Quem saiu da igreja não volta para a escala; o repertório volta se ainda existir sem encontro. '
+        + 'Ninguém recebe aviso de "voltou": quem foi escalado há pouco pode receber de novo o aviso de escala.',
+      tags: ['ministério'], operationId: 'restaurarDaLixeira', security: seguranca,
+      params: ParamCulto, response: { 200: Restaurado, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const feito = await restaurarDaLixeira(tx, req.params.cultoId);
+      if (!feito) return null;
+      const { encontro, ...resto } = feito;
+      await auditar(tx, ctx, 'restaurar', 'cultos', feito.cultoId, { ...encontro, escalas: feito.escalas, semVolta: feito.semVolta });
+      return resto;
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Esse encontro não está mais na lixeira.' });
+    return r;
   });
 
   app.post('/igrejas/:igrejaId/cultos/:cultoId/cobrar', {

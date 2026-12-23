@@ -1,5 +1,6 @@
-import type { ItemHistorico } from '@mgb/contratos';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { DIAS_LIXEIRA, type ItemHistorico, type ItemLixeira, type Restaurado } from '@mgb/contratos';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { api } from '@/lib/api';
@@ -21,6 +22,55 @@ function dia(iso: string): string {
   if (d.toDateString() === ontem.toDateString()) return 'Ontem';
   const t = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
   return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+const NOME_TIPO: Record<ItemLixeira['tipo'], string> = { culto: 'Culto', ensaio: 'Ensaio', evento: 'Evento' };
+
+/** Frase do que voltou, sem esconder o que não deu para trazer. */
+function fraseRestaurado(r: Restaurado): string {
+  const partes = [r.escalas === 1 ? '1 pessoa voltou para a escala' : `${r.escalas} pessoas voltaram para a escala`];
+  if (r.semVolta) partes.push(r.semVolta === 1 ? '1 não está mais na igreja' : `${r.semVolta} não estão mais na igreja`);
+  if (r.repertorio) partes.push('o repertório também');
+  return `Voltou! ${partes.join(', ')}.`;
+}
+
+/** Encontros apagados nos últimos 30 dias, com o botão de trazer de volta. */
+function Lixeira({ token, igrejaId }: { token: string; igrejaId: string }) {
+  const cliente = useQueryClient();
+  const lixeira = useQuery({ queryKey: ['lixeira', igrejaId], queryFn: () => api.lixeira(token, igrejaId) });
+  const [aviso, setAviso] = useState<string | null>(null);
+  const restaurar = useMutation({
+    mutationFn: (id: string) => api.restaurarDaLixeira(token, igrejaId, id),
+    onSuccess: (r) => {
+      setAviso(fraseRestaurado(r));
+      void cliente.invalidateQueries({ queryKey: ['lixeira', igrejaId] });
+      void cliente.invalidateQueries({ queryKey: ['cultos'] });
+      void cliente.invalidateQueries({ queryKey: ['historico', igrejaId] });
+    },
+    onError: (e) => setAviso(e.message),
+  });
+  const itens = lixeira.data?.itens ?? [];
+  if (!itens.length && !aviso) return null;
+  return (
+    <Cartao titulo={`Lixeira (${DIAS_LIXEIRA} dias)`}>
+      <Texto suave>Encontros apagados ficam aqui e voltam com escala, tarefas, roteiro e repertório.</Texto>
+      {aviso && <Texto>{aviso}</Texto>}
+      {itens.map((i) => (
+        <View key={i.id} style={estilos.linha}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={estilos.frase}>
+              <Text style={estilos.quem}>{i.titulo ?? NOME_TIPO[i.tipo]}</Text>
+              {` · ${new Date(i.data).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}${i.ministerio ? ` · ${i.ministerio}` : ''}`}
+            </Text>
+            <Text style={estilos.hora}>
+              {`${i.escalados === 1 ? '1 pessoa' : `${i.escalados} pessoas`} na escala · apagado ${dia(i.apagadoEm).toLowerCase()}${i.apagadoPor ? ` por ${i.apagadoPor}` : ''}`}
+            </Text>
+          </View>
+          <Botao secundario titulo="Trazer de volta" onPress={() => restaurar.mutate(i.id)} carregando={restaurar.isPending && restaurar.variables === i.id} />
+        </View>
+      ))}
+    </Cartao>
+  );
 }
 
 /** Quem fez o quê na igreja (auditoria), em frases, do mais novo para o mais velho. Só liderança. */
@@ -50,6 +100,7 @@ export default function TelaHistorico() {
       ) : (
         <>
           <TicoDiz>{`Tudo que mudou${igreja ? ` em ${igreja.nome}` : ''}: quem escalou, quem confirmou, quem mexeu no repertório. Sem fofoca, só fatos.`}</TicoDiz>
+          {token && igrejaId && lider && <Lixeira token={token} igrejaId={igrejaId} />}
           {historico.isError && <Texto>{historico.error.message}</Texto>}
           {historico.isSuccess && itens.length === 0 && <Texto suave>Nada por aqui ainda.</Texto>}
           {grupos.map((g) => (

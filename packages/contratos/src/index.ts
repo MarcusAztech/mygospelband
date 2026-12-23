@@ -1045,3 +1045,4 @@ export * from './indicadores.js';
 export * from './cobertura.js';
 export * from './marcos.js';
 export * from './notificacoes.js';
+export * from './lixeira.js';
