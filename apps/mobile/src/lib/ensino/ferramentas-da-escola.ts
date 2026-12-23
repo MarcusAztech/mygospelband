@@ -36,9 +36,9 @@ export const FERRAMENTAS_DA_ESCOLA: {
 
 type NoCartao = (typeof FERRAMENTAS_DA_ESCOLA)[number] & { cartao: string };
 
-/** As gerais e as dos instrumentos da pessoa, separadas das outras. Quem ainda não escolheu instrumento vê todas. */
+/** As gerais e as dos instrumentos da pessoa, separadas das outras. Quem ainda não escolheu instrumento vê primeiro só as gerais. */
 export function ferramentasDoCartao(meus: InstrumentoEnsino[]): { minhas: NoCartao[]; outras: NoCartao[] } {
   const todas = FERRAMENTAS_DA_ESCOLA.filter((f): f is NoCartao => !!f.cartao);
-  const serve = ({ so }: NoCartao) => !meus.length || !so || so.some((i) => meus.includes(i));
+  const serve = ({ so }: NoCartao) => !so || so.some((i) => meus.includes(i));
   return { minhas: todas.filter(serve), outras: todas.filter((f) => !serve(f)) };
 }

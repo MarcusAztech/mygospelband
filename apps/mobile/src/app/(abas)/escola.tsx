@@ -11,6 +11,7 @@ import { aulasQueFaltam } from '@/lib/ensino/adiantar-estudo';
 import { AulasIndicadasParaMim } from '@/lib/ensino/aulas-indicadas';
 import { BuscaNaEscola } from '@/lib/ensino/busca-na-escola';
 import { ImprimirTrilha } from '@/lib/ensino/imprimir-trilha';
+import { modulosAVista, trilhasNaEscola } from '@/lib/ensino/trilhas-na-escola';
 import { CartaoFerramentas } from '@/lib/ensino/cartao-ferramentas';
 import { CartaoRevisao } from '@/lib/ensino/cartao-revisao';
 import { CartaoTreinosRapidos } from '@/lib/ensino/cartao-treinos-rapidos';
@@ -32,6 +33,14 @@ export default function Escola() {
   const progresso = useQuery({ queryKey: ['progresso'], queryFn: () => api.progresso(token!), enabled: !!token });
   const porAula = new Map((progresso.data?.aulas ?? []).map((p) => [p.aulaId, p]));
   const niveis = progresso.data?.niveis ?? [];
+  // Espera saber o que a pessoa estuda, para as trilhas não trocarem de lugar na frente dela.
+  const carregando = !!token && progresso.isPending;
+  const { noComeco, noFim } = trilhasNaEscola(trilhas.data?.itens ?? [], niveis.map((n) => n.instrumento));
+  const cartao = (t: Trilha) => (
+    <CartaoTrilha key={t.id} trilha={t} porAula={porAula}
+      nivel={niveis.find((n) => n.instrumento === t.instrumento)?.nivel}
+      abrir={(aulaId) => router.push(`/aula/${aulaId}`)} abrirModulo={(id) => router.push(`/modulo/${id}`)} />
+  );
 
   return (
     <Tela titulo="Escola" subtitulo="Um pouco todo dia, com nota na hora">
@@ -49,20 +58,17 @@ export default function Escola() {
       <AulasIndicadasParaMim />
       <CartaoRevisao />
       {trilhas.data && <BuscaNaEscola trilhas={trilhas.data.itens} porAula={porAula} meus={niveis.map((n) => n.instrumento)} comLogin={!!token} />}
+      {trilhas.isPending && <ActivityIndicator />}
+      {trilhas.isError && <Cartao titulo="Escola"><Texto>Não consegui carregar as trilhas. {trilhas.error.message}</Texto></Cartao>}
+      {!carregando && noComeco.map(cartao)}
       <CartaoTreinosRapidos />
-      {(!token || !progresso.isPending) && <CartaoFerramentas meus={niveis.map((n) => n.instrumento)} />}
+      {!carregando && <CartaoFerramentas meus={niveis.map((n) => n.instrumento)} />}
       <Cartao titulo="Dicionário do músico">
         <Texto>Pestana, inversão, contratempo: o que cada palavra quer dizer, com exemplo para ouvir.</Texto>
         <Botao secundario titulo="Abrir o dicionário" onPress={() => router.push('/dicionario')} />
       </Cartao>
       <ConviteProfessor />
-      {trilhas.isPending && <ActivityIndicator />}
-      {trilhas.isError && <Cartao titulo="Escola"><Texto>Não consegui carregar as trilhas. {trilhas.error.message}</Texto></Cartao>}
-      {trilhas.data?.itens.map((t) => (
-        <CartaoTrilha key={t.id} trilha={t} porAula={porAula}
-          nivel={niveis.find((n) => n.instrumento === t.instrumento)?.nivel}
-          abrir={(aulaId) => router.push(`/aula/${aulaId}`)} abrirModulo={(id) => router.push(`/modulo/${id}`)} />
-      ))}
+      {noFim.map(cartao)}
       {token && niveis.length > 0 && (
         <Botao secundario titulo="Nivelar outro instrumento ou refazer" onPress={() => router.push('/nivelamento')} />
       )}
@@ -74,12 +80,13 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir, abrirModulo }: {
   trilha: Trilha; porAula: Map<string, ProgressoAula>; nivel?: number; abrir: (aulaId: string) => void; abrirModulo: (id: string) => void;
 }) {
   const aulas = trilha.modulos.flatMap((m) => m.aulas);
-  const feitas = aulas.filter((a) => porAula.get(a.id)?.concluida).length;
-  const proxima = aulasQueFaltam(trilha, new Set(aulas.filter((a) => porAula.get(a.id)?.concluida).map((a) => a.id)), nivel)[0];
+  const feitas = new Set(aulas.filter((a) => porAula.get(a.id)?.concluida).map((a) => a.id));
+  const proxima = aulasQueFaltam(trilha, feitas, nivel)[0];
 
-  // Com seis trilhas, só abre a lista de quem já começou ou se nivelou.
-  const [mostrar, setMostrar] = useState<boolean | null>(null);
-  const aberta = mostrar ?? (nivel !== undefined || aulas.some((a) => porAula.has(a.id)));
+  // Fechada, quem já começou ou se nivelou vê só o módulo em que está: a lista inteira empurrava os treinos para longe.
+  const [aberta, setAberta] = useState(false);
+  const comecou = nivel !== undefined || aulas.some((a) => porAula.has(a.id));
+  const modulos = aberta ? trilha.modulos : comecou ? modulosAVista(trilha.modulos, proxima?.id, feitas) : [];
 
   return (
     <Cartao>
@@ -87,16 +94,13 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir, abrirModulo }: {
         <View style={estilos.icone}><IconeInstrumento funcao={INSTRUMENTOS_ENSINO[trilha.instrumento].funcao} cor={cores.primariaTexto} tamanho={26} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={estilos.titulo}>{trilha.titulo}</Text>
-          <Text style={estilos.sub}>{`${feitas} de ${aulas.length} aulas${nivel ? ` · nível ${nivel}` : ''}`}</Text>
+          <Text style={estilos.sub}>{`${feitas.size} de ${aulas.length} aulas${nivel ? ` · nível ${nivel}` : ''}`}</Text>
         </View>
         <Etiqueta tom={trilha.entrada === 'microfone' ? 'ambar' : 'marca'}>{ENTRADAS[trilha.entrada]}</Etiqueta>
       </View>
       <Texto suave>{trilha.descricao}</Texto>
-      {proxima && <Botao titulo={`${feitas ? 'Continuar' : 'Começar'}: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
-      <Pressable accessibilityRole="button" aria-expanded={aberta} onPress={() => setMostrar(!aberta)} style={estilos.abrir}>
-        <Text style={estilos.textoAbrir}>{aberta ? 'Esconder as aulas' : `Ver as ${aulas.length} aulas`}</Text>
-      </Pressable>
-      {aberta && trilha.modulos.map((m) => (
+      {proxima && <Botao titulo={`${feitas.size ? 'Continuar' : 'Começar'}: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
+      {modulos.map((m) => (
         <View key={m.id} style={{ gap: 6 }}>
           <Text style={estilos.modulo}>{m.titulo}</Text>
           {m.aulas.map((a) => {
@@ -117,6 +121,9 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir, abrirModulo }: {
           {faltaNoModulo(m, [...porAula.values()]).length === 0 && <Fila><Acao titulo="Fechar o módulo" rotulo={`Fechar o módulo ${m.titulo}`} aoTocar={() => abrirModulo(m.id)} /></Fila>}
         </View>
       ))}
+      <Pressable accessibilityRole="button" aria-expanded={aberta} onPress={() => setAberta(!aberta)} style={estilos.abrir}>
+        <Text style={estilos.textoAbrir}>{aberta ? comecou ? 'Ver só o módulo de agora' : 'Esconder as aulas' : `Ver as ${aulas.length} aulas`}</Text>
+      </Pressable>
       {aberta && <ImprimirTrilha trilha={trilha} />}
     </Cartao>
   );
