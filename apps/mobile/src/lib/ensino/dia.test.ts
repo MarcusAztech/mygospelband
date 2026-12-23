@@ -4,7 +4,7 @@ import { DO_TREINO_DA_MUSICA, fraseSequencia, letrasDaSemana, linhaDoRepertorio,
 
 const aula = (aulaId: string, feito = false): ItemDoDia => ({ tipo: 'aula', aulaId, titulo: aulaId, instrumento: 'baixo', minutos: 5, motivo: '', feito, nota: feito ? 80 : null });
 const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
-  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: null, passar: null, itens: [], ...mais });
+  dia: '2026-12-22', metaMinutos: 10, minutosFeitos: 0, sequencia: { atual: 0, melhor: 0 }, semana: [], precisaNivelar: false, lembreteHora: null, passar: null, paradoHa: null, itens: [], ...mais });
 
 describe('treino de hoje na tela', () => {
   it('aponta o primeiro que falta e enche a barra pela meta', () => {
@@ -19,6 +19,12 @@ describe('treino de hoje na tela', () => {
     expect(fraseSequencia(dia({}))).toBe('Pratique hoje para começar uma sequência.');
     expect(fraseSequencia(dia({ sequencia: { atual: 1, melhor: 4 }, minutosFeitos: 5 }))).toBe('Primeiro dia da sequência. Amanhã vira dois.');
     expect(fraseSequencia(dia({ sequencia: { atual: 3, melhor: 4 } }))).toBe('3 dias seguidos. Pratique hoje para não perder.');
+  });
+  it('quem volta de uma pausa lê que hoje é dia de relembrar', () => {
+    const revisao = { ...aula('baixo-1-1'), tipo: 'revisao' } as ItemDoDia;
+    expect(fraseSequencia(dia({ paradoHa: 20, itens: [revisao] }))).toBe('Que bom que você voltou. Hoje é dia de relembrar, sem pressa.');
+    expect(fraseSequencia(dia({ paradoHa: 20, itens: [aula('baixo-1-1')] }))).toBe('Que bom que você voltou. Pratique hoje para começar uma sequência.');
+    expect(fraseSequencia(dia({ paradoHa: 20, minutosFeitos: 5, sequencia: { atual: 1, melhor: 4 } }))).toBe('Primeiro dia da sequência. Amanhã vira dois.');
   });
   it('a semana mostra a letra de cada dia', () => {
     expect(letrasDaSemana([{ dia: '2026-12-20', minutos: 0 }, { dia: '2026-12-22', minutos: 5 }])).toEqual([
