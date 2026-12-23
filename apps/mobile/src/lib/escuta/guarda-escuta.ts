@@ -1,16 +1,24 @@
 import type { Analise } from '@mgb/escuta';
+import type { Faixas } from './ouvinte';
 
 /** A última escuta de cada versão, com a gravação, para voltar a ela outro dia. Só neste navegador, como as faixas (ADR 0005). */
 export interface EscutaGuardada { dono: string; nome: string; gravacao: Blob; analise: Analise; quando: string }
+/** Os instrumentos separados de uma música só, a última: cada uma ocupa perto de 100 MB. */
+interface FaixasGuardadas { dono: string; faixas: Faixas }
+const ULTIMA = 'ultima';
 
-function comABase<T>(modo: IDBTransactionMode, f: (l: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+type Loja = 'escutas' | 'faixas';
+function comABase<T>(loja: Loja, modo: IDBTransactionMode, f: (l: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((ok, erro) => {
-    const p = indexedDB.open('mgb-escuta', 1);
-    p.onupgradeneeded = () => { p.result.createObjectStore('escutas', { keyPath: 'dono' }); };
+    const p = indexedDB.open('mgb-escuta', 2);
+    p.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) p.result.createObjectStore('escutas', { keyPath: 'dono' });
+      if (oldVersion < 2) p.result.createObjectStore('faixas');
+    };
     p.onerror = () => erro(p.error ?? new Error('Não consegui abrir o armazenamento.'));
     p.onsuccess = () => {
-      const tx = p.result.transaction('escutas', modo);
-      const r = f(tx.objectStore('escutas'));
+      const tx = p.result.transaction(loja, modo);
+      const r = f(tx.objectStore(loja));
       tx.oncomplete = () => { p.result.close(); ok(r.result); };
       const falhou = () => { p.result.close(); erro(tx.error ?? new Error('Não consegui guardar a escuta.')); };
       tx.onerror = falhou;
@@ -18,6 +26,22 @@ function comABase<T>(modo: IDBTransactionMode, f: (l: IDBObjectStore) => IDBRequ
     };
   });
 }
-export const lerEscuta = async (dono: string) => (await comABase('readonly', (l) => l.get(dono))) as EscutaGuardada | undefined;
-export const guardarEscuta = async (e: EscutaGuardada): Promise<void> => { await comABase('readwrite', (l) => l.put(e)); };
-export const esquecerEscuta = async (dono: string): Promise<void> => { await comABase('readwrite', (l) => l.delete(dono)); };
+export const lerEscuta = async (dono: string) => (await comABase('escutas', 'readonly', (l) => l.get(dono))) as EscutaGuardada | undefined;
+export const guardarEscuta = async (e: EscutaGuardada): Promise<void> => { await comABase('escutas', 'readwrite', (l) => l.put(e)); };
+
+/** Nulo quando a última música separada foi outra. */
+export async function lerFaixasDaEscuta(dono: string): Promise<Faixas | null> {
+  const g = (await comABase('faixas', 'readonly', (l) => l.get(ULTIMA))) as FaixasGuardadas | undefined;
+  return g?.dono === dono ? g.faixas : null;
+}
+export const guardarFaixasDaEscuta = async (dono: string, faixas: Faixas): Promise<void> => {
+  await comABase('faixas', 'readwrite', (l) => l.put({ dono, faixas } satisfies FaixasGuardadas, ULTIMA));
+};
+/** As faixas de outra gravação não podem sobrar para esta. */
+export async function esquecerFaixasDaEscuta(dono: string): Promise<void> {
+  if (await lerFaixasDaEscuta(dono)) await comABase('faixas', 'readwrite', (l) => l.delete(ULTIMA));
+}
+export const esquecerEscuta = async (dono: string): Promise<void> => {
+  await comABase('escutas', 'readwrite', (l) => l.delete(dono));
+  await esquecerFaixasDaEscuta(dono);
+};

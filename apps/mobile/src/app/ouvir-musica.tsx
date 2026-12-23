@@ -12,7 +12,7 @@ import { BarraProgresso } from '@/lib/ensino/passo';
 import { TocarOQueOuvi } from '@/lib/ensino/tocar-o-que-ouvi';
 import { Aproveitar } from '@/lib/escuta/aproveitar';
 import { minutosQueFaltam, renomear, temposDoCompasso } from '@/lib/escuta/contas';
-import { esquecerEscuta, guardarEscuta, lerEscuta } from '@/lib/escuta/guarda-escuta';
+import { esquecerEscuta, esquecerFaixasDaEscuta, guardarEscuta, guardarFaixasDaEscuta, lerEscuta, lerFaixasDaEscuta } from '@/lib/escuta/guarda-escuta';
 import { criarOuvinte, daParaOuvir, daParaSeparar, PAROU, type Faixas, type Ouvinte } from '@/lib/escuta/ouvinte';
 import { Resultado } from '@/lib/escuta/resultado';
 import { useIgreja } from '@/lib/igreja-atual';
@@ -62,7 +62,12 @@ export default function OuvirMusica() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     let fim = false;
-    lerEscuta(dono).then((g) => { if (g && !fim) setEscuta((e) => e ?? { nome: g.nome, gravacao: g.gravacao, analise: g.analise, faixas: null, de: g.quando }); }, () => undefined);
+    void (async () => {
+      const g = await lerEscuta(dono);
+      if (!g) return;
+      const faixas = await lerFaixasDaEscuta(dono).catch(() => null);
+      if (!fim) setEscuta((e) => e ?? { nome: g.nome, gravacao: g.gravacao, analise: g.analise, faixas, de: g.quando });
+    })().catch(() => undefined);
     return () => { fim = true; };
   }, [dono]);
 
@@ -70,19 +75,25 @@ export default function OuvirMusica() {
     setEscuta(e);
     void guardarEscuta({ dono, nome: e.nome, gravacao: e.gravacao, analise: e.analise, quando: e.de ?? new Date().toISOString() }).catch(() => undefined);
   };
-  const ouvir = async (gravacao: File, separar: boolean) => {
+  /** `antes` volta para a tela se a pessoa parar ou der errado. */
+  const ouvir = async (gravacao: File, separar: boolean, antes: Escuta | null = null) => {
     setErro(null);
     setEscuta(null);
+    setPodeRefazer(false);
     ouvinte.current?.fechar();
     const o = ouvinte.current = criarOuvinte((etapa, feito) => setAndando((a) => ({ etapa, feito, desde: a?.etapa === etapa ? a.desde : Date.now() })));
     setAndando({ etapa: 'baixar', feito: 0, desde: Date.now() });
     try {
       const r = await o.ouvir(gravacao, separar, { bpm: versao?.bpm ?? null, compasso: temposDoCompasso(versao?.compasso ?? null) });
       setPodeRefazer(true);
+      // Separar demora: quem volta outro dia encontra os instrumentos. Sem espaço, valem só agora.
+      await esquecerFaixasDaEscuta(dono).catch(() => undefined);
+      if (r.faixas) void guardarFaixasDaEscuta(dono, r.faixas).catch(() => undefined);
       guardar({ nome: gravacao.name.replace(/\.[^.]+$/, ''), gravacao: new Blob([gravacao], { type: gravacao.type }), analise: r.analise, faixas: r.faixas });
       setArquivo(null);
     } catch (e) {
       o.fechar();
+      setEscuta(antes);
       if ((e as Error).message !== PAROU) setErro((e as Error).message);
     }
     setAndando(null);
@@ -120,10 +131,19 @@ export default function OuvirMusica() {
               <Fila><Acao titulo="Escolher outro arquivo" aoTocar={escolher} /></Fila>
             </>
           ) : escuta ? (
-            <Fila>
-              <Acao titulo="Ouvir outra gravação" aoTocar={escolher} />
-              <Acao titulo="Esquecer esta" aoTocar={() => { setEscuta(null); void esquecerEscuta(dono).catch(() => undefined); }} />
-            </Fila>
+            <>
+              {separa && !escuta.faixas && (
+                <>
+                  <Botao secundario titulo="Separar os instrumentos" onPress={() => void ouvir(new File([escuta.gravacao], `${escuta.nome}.som`, { type: escuta.gravacao.type }), true, escuta)} />
+                  <Texto suave>Para ouvir cada um, tirar o seu e achar os solos. Pode levar mais tempo que a própria música.</Texto>
+                </>
+              )}
+              {separa && escuta.faixas && <Texto suave>Os instrumentos separados ficam neste aparelho até você separar outra música.</Texto>}
+              <Fila>
+                <Acao titulo="Ouvir outra gravação" aoTocar={escolher} />
+                <Acao titulo="Esquecer esta" aoTocar={() => { setEscuta(null); void esquecerEscuta(dono).catch(() => undefined); }} />
+              </Fila>
+            </>
           ) : <Botao titulo="Escolher o áudio" onPress={escolher} />}
           {erro && <Aviso>{erro}</Aviso>}
           <Texto suave>Use só gravação que a igreja pode usar, como a da própria banda ou uma comprada. O áudio não sai deste aparelho.</Texto>
