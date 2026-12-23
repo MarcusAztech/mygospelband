@@ -1,5 +1,6 @@
 import { type EnqueteDaMensagem, type MensagemConversa, resultadoDaEnquete, votoAoTocar } from '@mgb/contratos';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { pressionado } from '@/lib/acessivel';
 import { api } from '@/lib/api';
@@ -22,7 +23,11 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
     mutationFn: (encerrada: boolean) => api.encerrarEnquete(token, igrejaId, mensagem.id, encerrada),
     onSuccess: aoVotar,
   });
-  const lembrar = useMutation({ mutationFn: () => api.lembrarEnquete(token, igrejaId, mensagem.id) });
+  const [vendoFaltam, setVendoFaltam] = useState(false);
+  const faltam = useQuery({
+    queryKey: ['enquete-faltam', mensagem.id, e.votantes], queryFn: () => api.faltamVotar(token, igrejaId, mensagem.id), enabled: vendoFaltam,
+  });
+  const lembrar = useMutation({ mutationFn: () => api.lembrarEnquete(token, igrejaId, mensagem.id), onSuccess: () => void faltam.refetch() });
   const fechada = e.encerrada;
   const maior = Math.max(1, ...e.opcoes.map((o) => o.total));
   return (
@@ -55,8 +60,19 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
               <Text style={estilos.encerrarTexto}>🔔 Lembrar quem não votou</Text>
             </Pressable>
           )}
+          <Pressable accessibilityRole="button" aria-expanded={vendoFaltam} onPress={() => setVendoFaltam(!vendoFaltam)} style={estilos.encerrar}>
+            <Text style={estilos.encerrarTexto}>{vendoFaltam ? 'Esconder quem falta' : '👀 Quem falta votar'}</Text>
+          </Pressable>
         </View>
       )}
+      {vendoFaltam && faltam.isSuccess && (
+        <Text style={estilos.dica}>
+          {faltam.data.faltam.length === 0 ? 'Todo mundo do ministério já votou.'
+            : `Falta${faltam.data.faltam.length > 1 ? 'm' : ''}: ${faltam.data.faltam.map((f) => f.nome.split(' ')[0]).join(', ')}.`}
+          {faltam.data.lembradoEm ? ` Último lembrete: ${new Date(faltam.data.lembradoEm).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''}
+        </Text>
+      )}
+      {vendoFaltam && faltam.isError && <Texto>{faltam.error.message}</Texto>}
       {lembrar.isSuccess && (
         <Text style={estilos.dica}>{lembrar.data.avisados === 0 ? 'Todo mundo do ministério já votou.'
           : `Lembramos ${lembrar.data.avisados === 1 ? '1 pessoa' : `${lembrar.data.avisados} pessoas`} no celular.`}</Text>

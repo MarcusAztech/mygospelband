@@ -102,7 +102,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, faltamVotar, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -957,6 +957,23 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       encerrada: m.enquete!.encerrada, votantes: m.enquete!.votantes, multipla: m.enquete!.multipla,
       opcoes: m.enquete!.opcoes.map((o) => ({ texto: o.texto, votos: o.total, euVotei: o.eu })),
     })) });
+  });
+
+  servidor.registerTool('enquete_faltam_votar_ver', {
+    title: 'Ver quem ainda não votou numa enquete',
+    description: 'Para quem fez a enquete ou a liderança: quem do ministério ainda não votou (por nome) e a hora do último lembrete. Só leitura: para lembrar, use o app.',
+    inputSchema: {
+      igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
+      mensagemId: z.uuid().describe('Id da mensagem da enquete (veja "enquetes_ministerio_ver")'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId, mensagemId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    const r = await faltamVotar(banco, { usuarioId, igrejaId }, mensagemId);
+    if (r === 'nao_encontrada') return { isError: true, content: [{ type: 'text' as const, text: 'Enquete não encontrada.' }] };
+    if (r === 'proibido') return { isError: true, content: [{ type: 'text' as const, text: 'Só quem fez a enquete ou a liderança vê quem falta votar.' }] };
+    return resposta({ faltam: r.faltam.map((f) => f.nome), lembradoEm: r.lembradoEm });
   });
 
   servidor.registerTool('mencoes_minhas_ver', {
