@@ -243,6 +243,10 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     const dia = (n: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(agora.getTime() + n * 86_400_000));
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/metas`, { titulo: 'Aprender 4 músicas', total: 4, prazo: dia(3) })).statusCode).toBe(201);
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/metas`, { titulo: 'Gravar um ensaio', prazo: dia(60) })).statusCode).toBe(201);
+    // Equipamento com defeito (entra) e um ok (não entra).
+    const cabo = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/equipamentos`, { nome: 'Cabo P10' })).json().id;
+    await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/equipamentos`, { nome: 'Pedestal' });
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios/${banda}/equipamentos/${cabo}/defeito`, { nota: 'Chiando' })).statusCode).toBe(200);
   });
   afterAll(async () => { await fechar?.(); });
 
@@ -261,6 +265,8 @@ describe.skipIf(!temBanco)('resumo semanal (envio)', () => {
     const d3 = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(new Date(agora.getTime() + 3 * 86_400_000));
     expect(doLider()[0]!.texto).toContain(`Metas dos ministérios (no app, na página de cada ministério):\n• Banda: "Aprender 4 músicas" (0 de 4), prazo em ${d3}.`);
     expect(doLider()[0]!.texto).not.toContain('Gravar um ensaio');
+    expect(doLider()[0]!.texto).toContain('Equipamentos com problema (no app, na página de cada ministério):\n• Banda: Cabo P10 com defeito (Chiando).');
+    expect(doLider()[0]!.texto).not.toContain('Pedestal');
   });
 
   it('fora de segunda de manhã não faz nada', async () => {
