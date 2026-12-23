@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { nomeDoMes } from './dias-fixos.js';
 import { MesIndicador } from './indicadores.js';
+import { reais } from './planos.js';
 
-/** Relatório do mês de um ministério, para a liderança: escala, chegadas, gente nova, metas, equipamentos e primeiros passos. */
+/** Relatório do mês de um ministério, para a liderança: escala, chegadas, gente nova, metas, equipamentos, compras e primeiros passos. */
 export const RelatorioMesMinisterio = z.object({
   ministerioId: z.uuid(),
   ministerio: z.string(),
@@ -20,6 +21,12 @@ export const RelatorioMesMinisterio = z.object({
   /** Equipamentos agora: com defeito ou em conserto, e emprestados atrasados. */
   equipamentosComProblema: z.number().int(),
   equipamentosAtrasados: z.number().int(),
+  /** Equipamentos com a revisão periódica vencida (agora). */
+  equipamentosRevisao: z.number().int(),
+  /** Compras feitas no mês (itens e soma estimada, em centavos) e pedidos esperando decisão agora. */
+  comprasNoMes: z.number().int(),
+  comprasNoMesCentavos: z.number().int(),
+  comprasEsperando: z.number().int(),
   /** Primeiros passos agora: quantas pessoas fizeram todos, de quantas (null se o ministério não tem passos). */
   passosCompletos: z.number().int().nullable(),
   passosPessoas: z.number().int().nullable(),
@@ -43,10 +50,13 @@ export function frasesDoRelatorio(r: Omit<RelatorioMesMinisterio, 'frases'>): st
   if (r.entraram.length) f.push(`Chegaram: ${r.entraram.join(', ')}. Bem-vindos!`);
   if (r.metasCumpridas.length) f.push(`Metas cumpridas: ${r.metasCumpridas.map((t) => `"${t}"`).join(', ')} 🎉`);
   if (r.metasEmAndamento) f.push(`${r.metasEmAndamento} ${r.metasEmAndamento === 1 ? 'meta segue' : 'metas seguem'} em andamento.`);
-  if (r.equipamentosComProblema || r.equipamentosAtrasados) {
-    const partes = [r.equipamentosComProblema && `${r.equipamentosComProblema} com problema`, r.equipamentosAtrasados && `${r.equipamentosAtrasados} emprestado${r.equipamentosAtrasados === 1 ? '' : 's'} atrasado${r.equipamentosAtrasados === 1 ? '' : 's'}`].filter(Boolean);
-    f.push(`Equipamentos: ${partes.join(' e ')}.`);
+  if (r.equipamentosComProblema || r.equipamentosAtrasados || r.equipamentosRevisao) {
+    const partes = [r.equipamentosComProblema && `${r.equipamentosComProblema} com problema`, r.equipamentosAtrasados && `${r.equipamentosAtrasados} emprestado${r.equipamentosAtrasados === 1 ? '' : 's'} atrasado${r.equipamentosAtrasados === 1 ? '' : 's'}`,
+      r.equipamentosRevisao && `${r.equipamentosRevisao} para revisar`].filter(Boolean) as string[];
+    f.push(`Equipamentos: ${partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}` : partes[0]}.`);
   }
+  if (r.comprasNoMes) f.push(`Compras: ${r.comprasNoMes} ${r.comprasNoMes === 1 ? 'item comprado' : 'itens comprados'}${r.comprasNoMesCentavos ? ` (${reais(r.comprasNoMesCentavos)})` : ''}.`);
+  if (r.comprasEsperando) f.push(`${r.comprasEsperando} ${r.comprasEsperando === 1 ? 'pedido de compra esperando' : 'pedidos de compra esperando'} a liderança.`);
   if (r.passosPessoas) f.push(`Primeiros passos: ${r.passosCompletos} de ${r.passosPessoas} ${r.passosPessoas === 1 ? 'pessoa fez' : 'pessoas fizeram'} todos.`);
   return f;
 }

@@ -1,5 +1,5 @@
 import type { Equipamento, RelatorioMesMinisterio } from '@mgb/contratos';
-import { nomeDoMes, type Culto, type ItemHistorico, type Membro, type RelatorioEscala } from '@mgb/contratos';
+import { nomeDoMes, reais, type Culto, type ItemHistorico, type Membro, type RelatorioEscala } from '@mgb/contratos';
 
 const FUSO = 'America/Sao_Paulo';
 const RESPOSTA = { pendente: 'sem resposta', confirmado: 'confirmou', recusado: 'não pode' } as const;
@@ -131,6 +131,7 @@ export function csvDoRelatorioMes(r: RelatorioMesMinisterio): string {
     ['Entraram no ministério', r.entraram.join(', ')], ['Metas cumpridas', r.metasCumpridas.join(', ')],
     ['Metas em andamento', String(r.metasEmAndamento)], ['Equipamentos com problema (agora)', String(r.equipamentosComProblema)],
     ['Emprestados atrasados (agora)', String(r.equipamentosAtrasados)],
+    ['Equipamentos para revisar (agora)', String(r.equipamentosRevisao)], ['Compras no mês', String(r.comprasNoMes)], ['Gasto estimado no mês', r.comprasNoMesCentavos ? reais(r.comprasNoMesCentavos) : ''], ['Pedidos de compra esperando (agora)', String(r.comprasEsperando)],
     ['Primeiros passos completos (agora)', r.passosPessoas === null ? '' : `${r.passosCompletos} de ${r.passosPessoas}`],
   ];
   const corpo = [['O que', 'Quanto'], ...linhas, ['', ''], ...r.frases.map((f) => ['Resumo', f] as [string, string])]

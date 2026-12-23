@@ -64,13 +64,14 @@ export async function equipamentosComProblema(tx: Transacao, agora: Date = new D
   });
 }
 
-/** Por ministério (só os com algo): sugestões não lidas (de quem lidera) e equipamentos com problema (que a pessoa vê). */
+/** Por ministério (só os com algo): sugestões não lidas e pedidos de compra esperando (de quem lidera) e equipamentos com problema (que a pessoa vê). */
 export async function atencaoDosMinisterios(tx: Transacao): Promise<AtencaoDosMinisterios> {
-  const { rows } = await tx.execute<{ ministerio_id: string; sugestoes: number; equipamentos: number }>(sql`
+  const { rows } = await tx.execute<{ ministerio_id: string; sugestoes: number; equipamentos: number; compras: number }>(sql`
     SELECT mi.id AS ministerio_id,
       CASE WHEN mgb_lidera_ministerio(mi.id) THEN (SELECT count(*)::int FROM ministerio_sugestoes s WHERE s.ministerio_id = mi.id AND s.lida_em IS NULL) ELSE 0 END AS sugestoes,
-      (SELECT count(*)::int FROM ministerio_equipamentos e WHERE e.ministerio_id = mi.id AND e.estado IN ('defeito', 'conserto')) AS equipamentos
+      (SELECT count(*)::int FROM ministerio_equipamentos e WHERE e.ministerio_id = mi.id AND e.estado IN ('defeito', 'conserto')) AS equipamentos,
+      CASE WHEN mgb_lidera_ministerio(mi.id) THEN (SELECT count(*)::int FROM ministerio_compras c WHERE c.ministerio_id = mi.id AND c.estado = 'pedido') ELSE 0 END AS compras
     FROM ministerios mi WHERE mi.igreja_id = mgb_igreja_atual()`);
-  return { itens: rows.filter((r) => r.sugestoes || r.equipamentos)
-    .map((r) => ({ ministerioId: r.ministerio_id, sugestoesNaoLidas: r.sugestoes, equipamentosComProblema: r.equipamentos })) };
+  return { itens: rows.filter((r) => r.sugestoes || r.equipamentos || r.compras)
+    .map((r) => ({ ministerioId: r.ministerio_id, sugestoesNaoLidas: r.sugestoes, equipamentosComProblema: r.equipamentos, comprasEsperando: r.compras })) };
 }
