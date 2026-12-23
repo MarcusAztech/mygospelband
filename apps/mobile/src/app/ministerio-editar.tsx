@@ -33,6 +33,7 @@ export default function EditarMinisterio() {
 
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
+  const [boasVindas, setBoasVindas] = useState('');
   const [local, setLocal] = useState('');
   const [encontros, setEncontros] = useState<EncontroForm[]>([{ dia: 0, hora: '19:00', nome: 'Culto de domingo' }]);
   const [tipoBanda, setTipoBanda] = useState('');
@@ -47,7 +48,7 @@ export default function EditarMinisterio() {
   // Ao editar, começa com o que está salvo.
   useEffect(() => {
     if (!atual || carregado) return;
-    setNome(atual.nome); setDescricao(atual.descricao ?? ''); setLocal(atual.local ?? '');
+    setNome(atual.nome); setDescricao(atual.descricao ?? ''); setBoasVindas(atual.boasVindas ?? ''); setLocal(atual.local ?? '');
     setEncontros(atual.encontros); setTipoBanda(atual.tipoBanda ?? ''); setNivel(atual.nivel); setCor(atual.cor);
     setVagas(Object.fromEntries((atual.vagas ?? []).map((v) => [v.instrumento, v.quantidade])));
     setQuem(new Map(atual.membros.map((p) => [p.membroId, p.instrumentos])));
@@ -59,7 +60,7 @@ export default function EditarMinisterio() {
   const salvar = useMutation({
     mutationFn: async () => {
       const corpo: SalvarMinisterio = {
-        nome: nome.trim(), descricao: descricao.trim() || null, local: local.trim() || null,
+        nome: nome.trim(), descricao: descricao.trim() || null, boasVindas: boasVindas.trim() || null, local: local.trim() || null,
         encontros: encontros.map((e): Encontro => ({ ...e, nome: e.nome.trim() })),
         tipoBanda: tipoBanda.trim() || null, nivel, cor,
         vagas: ((l) => (l.length ? l : null))(INSTRUMENTOS_DE_VAGA.flatMap((i) => (vagas[i] ? [{ instrumento: i, quantidade: vagas[i]! }] : []))),
@@ -121,6 +122,9 @@ export default function EditarMinisterio() {
         <Campo value={nome} onChangeText={setNome} placeholder="Louvor de domingo" />
         <Texto suave>Sobre (opcional)</Texto>
         <Campo value={descricao} onChangeText={setDescricao} placeholder="O que esse ministério faz…" multiline />
+        <Texto suave>Boas-vindas para quem entra (opcional)</Texto>
+        <Campo value={boasVindas} onChangeText={(t) => setBoasVindas(t.slice(0, 500))} multiline
+          placeholder="Que bom ter você! Ensaio é sábado às 16h, chegue 15 min antes…" accessibilityLabel="Boas-vindas para quem entra" />
         <Texto suave>Onde se reúne</Texto>
         <Campo value={local} onChangeText={setLocal} placeholder="Templo principal, salão, congregação…" />
         <Texto suave>Cor no mapa</Texto>

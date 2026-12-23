@@ -33,6 +33,8 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
     const membro = async (t: string) => { const id = (await pedir(t, 'GET', '/eu')).json().usuario.id; return membros.find((m) => m.usuarioId === id)!.id; };
     const [mAna, mBia, mCaio] = [await membro(ana), await membro(bia), await membro(caio)];
     const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Louvor', vagas: [{ instrumento: 'violao', quantidade: 1 }] })).json().id;
+    const salvo = await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}`, { nome: 'Louvor', boasVindas: '  Que bom ter você!  Ensaio é sábado às 16h.  ' });
+    expect(salvo.json().boasVindas).toBe('Que bom ter você!  Ensaio é sábado às 16h.');
     await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [
       { membroId: mAna, instrumentos: ['violao'] }, { membroId: mBia, instrumentos: ['violao'] },
     ] });
@@ -123,8 +125,9 @@ describe.skipIf(!temBanco)('escala fixa do ministério', () => {
       { membroId: mAna, instrumentos: ['violao'] }, { membroId: mBia, instrumentos: ['violao'] },
     ] });
     await new Promise((ok) => setTimeout(ok, 50));
-    const entrou = push.enviados.find((e) => e.endpoint.endsWith(aparelhoBia))?.carga as { titulo: string } | undefined;
+    const entrou = push.enviados.find((e) => e.endpoint.endsWith(aparelhoBia))?.carga as { titulo: string; corpo: string } | undefined;
     expect(entrou?.titulo).toBe('Você agora faz parte do Louvor');
+    expect(entrou?.corpo).toBe('Que bom ter você! Ensaio é sábado às 16h.');
     expect((await pedir(lider, 'GET', url)).json().itens).toHaveLength(1);
     // Quem já estava (Ana) não recebe de novo.
     expect(push.enviados.filter((e) => e.endpoint.endsWith(aparelho) && (e.carga as { titulo: string }).titulo.startsWith('Você agora'))).toHaveLength(0);

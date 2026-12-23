@@ -1,4 +1,4 @@
-import { DecidirPedido, Erro, ListaPedidosMinisterio, PedidoMinisterio, PedirMinisterio } from '@mgb/contratos';
+import { corpoDeBoasVindas, DecidirPedido, Erro, ListaPedidosMinisterio, PedidoMinisterio, PedirMinisterio } from '@mgb/contratos';
 import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -129,14 +129,15 @@ export const rotasPedidosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = as
       }
       await auditar(tx, ctx, req.body.aceitar ? 'aceitar' : 'recusar', 'pedidos_ministerio', p.id, { ministerioId: p.ministerioId, membroId: p.membroId });
       const decidido = (await listarPedidos(tx, ctx.usuarioId, { todos: true, ministerioId: p.ministerioId })).find((x) => x.id === p.id)!;
-      return { ...decidido, jaParticipa: !!jaEstava };
+      const [mi] = await tx.select({ boasVindas: ministerios.boasVindas }).from(ministerios).where(eq(ministerios.id, p.ministerioId));
+      return { ...decidido, jaParticipa: !!jaEstava, boasVindas: mi?.boasVindas ?? null };
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Pedido não encontrado.' });
     if ('erro' in r && r.erro) return res.code(409).send({ erro: r.erro, mensagem: r.mensagem });
     if (opcoes.push && r.pessoa.usuarioId) {
       void opcoes.push.avisar([r.pessoa.usuarioId], r.estado === 'aceito'
         ? { titulo: r.jaParticipa ? `Pedido aceito no ${r.ministerio}! 🎉` : `Você entrou no ${r.ministerio}! 🎉`,
-          corpo: r.jaParticipa ? `Agora você entra no rodízio de ${nomesDosInstrumentos(r.instrumentos)} também.` : 'A liderança aceitou seu pedido. Já dá para ser escalado.', url: `/ministerio/${r.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` }
+          corpo: r.jaParticipa ? `Agora você entra no rodízio de ${nomesDosInstrumentos(r.instrumentos)} também.` : corpoDeBoasVindas(r.boasVindas, 'A liderança aceitou seu pedido. Já dá para ser escalado.'), url: `/ministerio/${r.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` }
         : { titulo: `Pedido para o ${r.ministerio}`, corpo: 'Desta vez a liderança não aceitou. Vale conversar com eles.', url: `/ministerio?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` },
       ).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da decisão não saiu'));
     }
