@@ -1,0 +1,141 @@
+import type { Etapa } from '@mgb/escuta';
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import { api } from '@/lib/api';
+import { donoDe } from '@/lib/banda/guarda-faixas';
+import { Botao } from '@/lib/campos';
+import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { dataBonita } from '@/lib/datas';
+import { BarraProgresso } from '@/lib/ensino/passo';
+import { Aproveitar } from '@/lib/escuta/aproveitar';
+import { minutosQueFaltam, renomear, temposDoCompasso } from '@/lib/escuta/contas';
+import { esquecerEscuta, guardarEscuta, lerEscuta } from '@/lib/escuta/guarda-escuta';
+import { criarOuvinte, daParaOuvir, daParaSeparar, PAROU, type Faixas, type Ouvinte } from '@/lib/escuta/ouvinte';
+import { Resultado } from '@/lib/escuta/resultado';
+import { useIgreja } from '@/lib/igreja-atual';
+import { escolherArquivo } from '@/lib/musicas/arquivo-partitura';
+import { Acao, Aviso, Fila } from '@/lib/musicas/campos-musica';
+import { BotaoVoltar } from '@/lib/voltar';
+import type { Analise } from '@mgb/escuta';
+
+const ISOLOU = 'mgb.tela-isolada';
+
+/**
+ * Separar usa vários núcleos do computador, e o navegador só deixa se a página tiver vindo do servidor com os cabeçalhos
+ * de isolamento (services/api/src/protecoes.ts). Quem chega andando pelo app precisa carregar a página uma vez.
+ */
+function useIsolada(endereco: string) {
+  useEffect(() => {
+    if (!daParaSeparar()) return;
+    try {
+      if (window.crossOriginIsolated) { sessionStorage.removeItem(ISOLOU); return; }
+      if (sessionStorage.getItem(ISOLOU)) return;
+      sessionStorage.setItem(ISOLOU, '1');
+      window.location.replace(endereco);
+    } catch { /* sem isolamento só fica mais devagar */ }
+  }, [endereco]);
+}
+
+interface Escuta { nome: string; gravacao: Blob; analise: Analise; faixas: Faixas | null; /** Quando foi ouvida, se veio guardada. */ de?: string }
+const FAZENDO: Record<Etapa, string> = { baixar: 'Preparando o app para ouvir…', separar: 'Separando os instrumentos…', ouvir: 'Achando os acordes e as partes…' };
+
+/** A pessoa põe uma gravação e o app devolve tom, acordes, partes, solos e, no computador, os instrumentos separados. */
+export default function OuvirMusica() {
+  const p = useLocalSearchParams<{ igrejaId?: string; musica?: string; versao?: string }>();
+  useIsolada(`/ouvir-musica?${new URLSearchParams(Object.entries(p).filter((x): x is [string, string] => typeof x[1] === 'string'))}`);
+  const { token, igrejaId, usuarioId } = useIgreja(p.igrejaId);
+  const musica = useQuery({ queryKey: ['musica', igrejaId, p.musica], queryFn: () => api.musica(token!, igrejaId!, p.musica!), enabled: !!token && !!igrejaId && !!p.musica });
+  const versao = musica.data?.versoes.find((v) => v.id === p.versao) ?? null;
+  const alvo = musica.data && versao && token && igrejaId && usuarioId ? { musica: musica.data, versao, igrejaId, token, usuarioId } : null;
+  const dono = donoDe(usuarioId ?? 'sem-conta', p.versao ?? 'avulsa');
+
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [andando, setAndando] = useState<{ etapa: Etapa; feito: number; desde: number } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [escuta, setEscuta] = useState<Escuta | null>(null);
+  const ouvinte = useRef<Ouvinte | null>(null);
+  const [podeRefazer, setPodeRefazer] = useState(false);
+  useEffect(() => () => ouvinte.current?.fechar(), []);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    let fim = false;
+    lerEscuta(dono).then((g) => { if (g && !fim) setEscuta((e) => e ?? { nome: g.nome, gravacao: g.gravacao, analise: g.analise, faixas: null, de: g.quando }); }, () => undefined);
+    return () => { fim = true; };
+  }, [dono]);
+
+  const guardar = (e: Escuta) => {
+    setEscuta(e);
+    void guardarEscuta({ dono, nome: e.nome, gravacao: e.gravacao, analise: e.analise, quando: e.de ?? new Date().toISOString() }).catch(() => undefined);
+  };
+  const ouvir = async (gravacao: File, separar: boolean) => {
+    setErro(null);
+    setEscuta(null);
+    ouvinte.current?.fechar();
+    const o = ouvinte.current = criarOuvinte((etapa, feito) => setAndando((a) => ({ etapa, feito, desde: a?.etapa === etapa ? a.desde : Date.now() })));
+    setAndando({ etapa: 'baixar', feito: 0, desde: Date.now() });
+    try {
+      const r = await o.ouvir(gravacao, separar, { bpm: versao?.bpm ?? null, compasso: temposDoCompasso(versao?.compasso ?? null) });
+      setPodeRefazer(true);
+      guardar({ nome: gravacao.name.replace(/\.[^.]+$/, ''), gravacao: new Blob([gravacao], { type: gravacao.type }), analise: r.analise, faixas: r.faixas });
+      setArquivo(null);
+    } catch (e) {
+      o.fechar();
+      if ((e as Error).message !== PAROU) setErro((e as Error).message);
+    }
+    setAndando(null);
+  };
+  const refazer = (pedido: { bpm: number; compasso: number }) => {
+    ouvinte.current?.montar(pedido).then((r) => escuta && guardar({ ...escuta, analise: r.analise }), (e: Error) => setErro(e.message));
+  };
+  const escolher = () => { setErro(null); void escolherArquivo('audio/*', async (f) => f).then((f) => f && setArquivo(f)); };
+  const faltam = andando && minutosQueFaltam(andando.feito, Date.now() - andando.desde);
+  const separa = Platform.OS === 'web' && daParaSeparar();
+
+  return (
+    <Tela>
+      <Stack.Screen options={{ headerShown: true, title: 'Ouvir uma gravação', headerLeft: () => <BotaoVoltar para={p.musica ? { pathname: '/musica/[id]', params: { id: p.musica, ...(p.igrejaId && { igrejaId: p.igrejaId }) } } : '/musicas'} /> }} />
+      {Platform.OS !== 'web' || !daParaOuvir() ? (
+        <Cartao><Texto>Por enquanto, ouvir uma gravação funciona no navegador. Abra o MyGospelBand pelo Chrome, Edge, Firefox ou Safari.</Texto></Cartao>
+      ) : andando ? (
+        <Cartao titulo={FAZENDO[andando.etapa]}>
+          <BarraProgresso etapa={andando.feito * 100 - 1} total={99} />
+          <Texto suave>{[andando.etapa === 'separar' && 'Esta é a parte demorada, e o computador fica mais lento enquanto isso.', faltam && `Falta mais ou menos ${faltam === 1 ? '1 minuto' : `${faltam} minutos`}.`, 'Deixe esta tela aberta.'].filter(Boolean).join(' ')}</Texto>
+          <Fila><Acao titulo="Parar" aoTocar={() => ouvinte.current?.parar()} /></Fila>
+        </Cartao>
+      ) : (
+        <Cartao titulo={versao && musica.data ? `${musica.data.titulo}, ${versao.nome}` : 'Ponha a música'}>
+          {!escuta && !arquivo && <Texto>O app ouve a gravação e monta um rascunho: tom, andamento, acordes e partes. No computador, separa também voz, bateria, baixo e os outros, e procura os solos.</Texto>}
+          {arquivo && <Texto forte>{arquivo.name}</Texto>}
+          {escuta?.de && !arquivo && <Texto>{`Esta é a escuta de "${escuta.nome}", feita ${dataBonita(escuta.de)}.`}</Texto>}
+          {arquivo ? (
+            <>
+              {separa && <Botao titulo="Separar os instrumentos e cifrar" onPress={() => void ouvir(arquivo, true)} />}
+              <Botao secundario={separa} titulo={separa ? 'Só cifrar, mais rápido' : 'Ouvir e cifrar'} onPress={() => void ouvir(arquivo, false)} />
+              <Texto suave>{separa
+                ? 'Separar pode levar mais tempo que a própria música, conforme o computador. Só cifrar leva menos de um minuto na maioria deles.'
+                : 'Separar os instrumentos e achar os solos pede um computador com 8 GB de memória ou mais.'}</Texto>
+              <Fila><Acao titulo="Escolher outro arquivo" aoTocar={escolher} /></Fila>
+            </>
+          ) : escuta ? (
+            <Fila>
+              <Acao titulo="Ouvir outra gravação" aoTocar={escolher} />
+              <Acao titulo="Esquecer esta" aoTocar={() => { setEscuta(null); void esquecerEscuta(dono).catch(() => undefined); }} />
+            </Fila>
+          ) : <Botao titulo="Escolher o áudio" onPress={escolher} />}
+          {erro && <Aviso>{erro}</Aviso>}
+          <Texto suave>Use só gravação que a igreja pode usar, como a da própria banda ou uma comprada. O áudio não sai deste aparelho.</Texto>
+        </Cartao>
+      )}
+      {escuta && !andando && (
+        <>
+          <Texto suave>É um rascunho feito pelo app, e ele erra. Confira de ouvido antes de passar para a banda.</Texto>
+          <Resultado key={escuta.nome} analise={escuta.analise} gravacao={escuta.gravacao} faixas={escuta.faixas} aoRefazer={podeRefazer ? refazer : null}
+            aoRenomear={(qual, nome) => guardar({ ...escuta, analise: { ...escuta.analise, partes: renomear(escuta.analise.partes, qual, nome) } })} />
+          <Aproveitar analise={escuta.analise} faixas={escuta.faixas} alvo={alvo} nome={escuta.nome} />
+        </>
+      )}
+    </Tela>
+  );
+}

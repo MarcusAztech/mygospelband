@@ -17,3 +17,5 @@ expo-env.d.ts
 *.tsbuildinfo
 /apps/mobile/ios
 /apps/mobile/android
+# Montado por packages/escuta/para-o-app.mjs
+/apps/mobile/public/escuta

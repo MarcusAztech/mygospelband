@@ -6,16 +6,17 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "web": "expo start --web",
-    "build": "expo export --platform web",
+    "web": "node ../../packages/escuta/para-o-app.mjs && expo start --web",
+    "build": "node ../../packages/escuta/para-o-app.mjs && expo export --platform web",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "eas-build-post-install": "pnpm --filter @mgb/contratos --filter @mgb/protocolo build"
+    "eas-build-post-install": "pnpm --filter @mgb/contratos --filter @mgb/protocolo --filter @mgb/escuta build"
   },
   "dependencies": {
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo-google-fonts/nunito": "^0.4.2",
     "@mgb/contratos": "workspace:*",
+    "@mgb/escuta": "workspace:*",
     "@mgb/protocolo": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "expo": "~58.1.4",

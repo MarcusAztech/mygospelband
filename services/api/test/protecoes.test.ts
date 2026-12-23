@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { enderecoDePush } from '@mgb/contratos';
@@ -47,6 +47,8 @@ describe.skipIf(!temBanco)('proteções da API', () => {
   beforeAll(async () => {
     c = await prepararCenario();
     const pasta = mkdtempSync(join(tmpdir(), 'mgb-prot-'));
+    mkdirSync(join(pasta, 'escuta'));
+    writeFileSync(join(pasta, 'escuta/trabalhador.js'), 'self.onmessage = null;');
     writeFileSync(join(pasta, 'index.html'), '<html><script>window.a=1</script><script src="/x.js"></script>app</html>');
     const { banco, pool } = criarBanco(URL_APP!);
     const enviador = new EnviadorMemoria();
@@ -57,6 +59,22 @@ describe.skipIf(!temBanco)('proteções da API', () => {
     fechar = async () => { await app.close(); await pool.end(); };
   });
   afterAll(async () => fechar());
+
+  it('só o trabalhador da escuta pode rodar WebAssembly, e só a tela dele fica isolada', async () => {
+    const cabecalhos = async (url: string) => (await app.inject({ url })).headers;
+    const pagina = await cabecalhos('/perfil');
+    expect(pagina['content-security-policy']).not.toContain('wasm');
+    expect(pagina['cross-origin-opener-policy']).toBeUndefined();
+    const tela = await cabecalhos('/ouvir-musica?versao=1');
+    expect(tela['content-security-policy']).toBe(pagina['content-security-policy']);
+    expect(tela['cross-origin-opener-policy']).toBe('same-origin');
+    expect(tela['cross-origin-embedder-policy']).toBe('require-corp');
+    const trabalhador = await cabecalhos('/escuta/trabalhador.js');
+    expect(trabalhador['content-security-policy']).toContain("script-src 'self' 'wasm-unsafe-eval';");
+    expect(trabalhador['cross-origin-embedder-policy']).toBe('require-corp');
+    // Endereço que não existe responde a página do app, com as regras dela.
+    expect((await cabecalhos('/escuta/nada.js'))['content-security-policy']).toBe(pagina['content-security-policy']);
+  });
 
   it('erro de dentro não conta nada para quem pediu', async () => {
     const r = await app.inject({ url: '/v1/teste-erro' });
