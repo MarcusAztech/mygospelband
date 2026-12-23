@@ -11,7 +11,7 @@ import { FormaDoAcorde } from '@/lib/ensino/forma-do-acorde';
 import { useEscuta } from '@/lib/ensino/microfone';
 import { brilho, cromaDe, OuvinteAtaques, reconhecerAcorde, volume } from '@/lib/ensino/ouvido';
 import { audio, clique, tocarNota } from '@/lib/ensino/som';
-import { SeguirTreino } from '@/lib/ensino/treino-de-hoje';
+import { SeguirDepoisDaPratica } from '@/lib/ensino/pratica-livre';
 import { criarContador, fraseDoPar, fraseDoResultado } from '@/lib/ensino/trocas';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { useSessao } from '@/lib/sessao';
@@ -174,7 +174,7 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
         <Botao secundario titulo="Eu mesmo conto" desabilitado={guardar.isPending} onPress={() => void comecar(false)} />
         <Texto suave>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
       </Cartao>
-      {fase === 'fim' && guardar.isSuccess && <SeguirTreino depoisDe="trocas" />}
+      {fase === 'fim' && guardar.isSuccess && <SeguirDepoisDaPratica tipo="trocas" />}
       <Botao secundario titulo="Escolher outro par" onPress={aoVoltar} />
     </>
   );
