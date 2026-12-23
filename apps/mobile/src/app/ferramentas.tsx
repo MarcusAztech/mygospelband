@@ -16,6 +16,7 @@ import { useEscuta } from '@/lib/ensino/microfone';
 import { tocarNota } from '@/lib/ensino/som';
 import { AFINACAO_VIOLAO } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
+import { EspontaneoDoFundo } from '@/lib/musicas/espontaneo-tela';
 import { CartaoDoFundo } from '@/lib/musicas/fundo-continuo';
 import { Metronomo } from '@/lib/musicas/metronomo';
 import { Pilulas } from '@/lib/pilulas';
@@ -40,6 +41,7 @@ export default function TelaFerramentas() {
       <Andamento compasso={compasso} aoTrocarCompasso={setCompasso} tocando={tocando === 'andamento'} aoAlternar={alternar('andamento')} />
       {!alvo && subida}
       <CartaoDoFundo />
+      <EspontaneoDoFundo />
       <CartaoAjusteDoSom />
     </Tela>
   );

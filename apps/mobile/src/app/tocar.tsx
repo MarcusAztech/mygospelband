@@ -14,6 +14,7 @@ import { Acao, Aviso, Links, Redondo } from '@/lib/musicas/campos-musica';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { filtrarMusicas, nossa, resumoVersao, versaoPrincipal } from '@/lib/musicas/dados';
 import { FolhaLetra } from '@/lib/musicas/folha-letra';
+import { Espontaneo } from '@/lib/musicas/espontaneo-tela';
 import { BarraDoFundo, LigarFundo } from '@/lib/musicas/fundo-continuo';
 import { textoDaEmenda } from '@/lib/musicas/combinados';
 import { Imprimir } from '@/lib/musicas/imprimir';
@@ -241,6 +242,7 @@ function Folha({ musica, versaoPedida, tomPedido, token, igrejaId, aoTrocar, and
         <View style={estilos.folha} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; fimDaFolha.current = y + height; }}>
           {cifra && <FolhaLetra letra={cifra} tom={capo ? tomComCapo(tom, capo) : tom} escala={tamanho} mudo />}
         </View>
+        <Espontaneo tom={tom} tomDaMao={capo ? tomComCapo(tom, capo) : tom} letra={cifra} />
         {cifra && versao && (
           <Imprimir titulo="Imprimir esta música" letras={[cifra]}
             lista={{ nome: null, detalhe: '', arquivo: musica.titulo, itens: [{ musicaId: musica.id, titulo: musica.titulo, tom, ordem: 1, versao }] }} />
