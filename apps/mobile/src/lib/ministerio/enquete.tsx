@@ -34,7 +34,8 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
   const maior = Math.max(1, ...e.opcoes.map((o) => o.total));
   return (
     <View style={[estilos.enquete, mensagem.minha && { alignSelf: 'flex-end' }]} accessibilityLabel={`Enquete: ${mensagem.texto ?? ''}`}>
-      <Text style={estilos.dica}>{`📊 ${fechada ? 'Encerrada' : e.multipla ? 'Pode marcar mais de uma' : 'Uma resposta'} · ${e.votantes} ${e.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`}</Text>
+      <Text style={estilos.dica}>{`📊 ${fechada ? 'Encerrada' : e.multipla ? 'Pode marcar mais de uma' : 'Uma resposta'} · ${e.votantes} ${e.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`
+        + (e.encerraEm && !fechada ? ` · fecha ${new Date(e.encerraEm).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '')}</Text>
       {e.opcoes.map((o, i) => (
         <Pressable key={i} accessibilityRole={e.multipla ? 'checkbox' : 'radio'} {...pressionado(o.eu)} aria-checked={o.eu}
           accessibilityLabel={`${o.texto}: ${o.total} ${o.total === 1 ? 'voto' : 'votos'}`} disabled={votar.isPending || fechada}
@@ -92,8 +93,12 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
 }
 
 /** Opções da enquete que a pessoa vai mandar (a pergunta é o texto da mensagem). */
-export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla }: {
+/** Prazos para a enquete fechar sozinha (em horas; 0 = sem prazo). */
+const PRAZOS = [[0, 'Sem prazo'], [24, '1 dia'], [72, '3 dias'], [168, '1 semana']] as const;
+
+export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla, prazo = 0, setPrazo }: {
   opcoes: string[]; setOpcoes: (o: string[]) => void; multipla: boolean; setMultipla: (m: boolean) => void;
+  prazo?: number; setPrazo?: (h: number) => void;
 }) {
   return (
     <View style={estilos.montar}>
@@ -109,6 +114,16 @@ export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla }: {
           <Text style={estilos.texto}>{`${multipla ? '☑' : '☐'} Pode marcar mais de uma`}</Text>
         </Pressable>
       </View>
+      {setPrazo && (
+        <View style={estilos.linha} accessibilityRole="radiogroup" accessibilityLabel="Fechar a votação sozinha">
+          <Text style={estilos.dica}>Fecha sozinha em:</Text>
+          {PRAZOS.map(([h, rotulo]) => (
+            <Pressable key={h} accessibilityRole="radio" aria-checked={prazo === h} onPress={() => setPrazo(h)} style={estilos.marcar}>
+              <Text style={estilos.texto}>{`${prazo === h ? '◉' : '○'} ${rotulo}`}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

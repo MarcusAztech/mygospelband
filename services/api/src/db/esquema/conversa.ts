@@ -63,6 +63,8 @@ export const conversaEnquetes = pgTable('conversa_enquetes', {
   multipla: boolean().notNull().default(false),
   /** Encerrada por quem fez a enquete ou pela liderança: ninguém mais vota (migração 0085). */
   encerradaEm: timestamp({ withTimezone: true }),
+  /** Prazo: passou dessa hora, a enquete fecha sozinha (migração 0089). Reabrir tira o prazo. */
+  encerraEm: timestamp({ withTimezone: true }),
   criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('conversa_enquetes_igreja_id_idx').on(t.igrejaId)]);
 

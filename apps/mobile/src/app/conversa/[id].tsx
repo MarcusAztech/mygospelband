@@ -45,6 +45,7 @@ export default function TelaConversa() {
   const [editando, setEditando] = useState<MensagemConversa | null>(null);
   const [enquete, setEnquete] = useState<string[] | null>(null);
   const [multipla, setMultipla] = useState(false);
+  const [prazo, setPrazo] = useState(0);
   const opcoesProntas = (enquete ?? []).map((o) => o.trim()).filter(Boolean);
   const rolagem = useRef<ScrollViewInstance>(null);
   const silenciados = q.data?.silenciados ?? [];
@@ -63,9 +64,9 @@ export default function TelaConversa() {
   });
   const mandar = useMutation({
     mutationFn: () => api.mandarMensagem(token!, igrejaId!, ministerioId, texto.trim(), respondendo?.id,
-      enquete ? { opcoes: opcoesProntas, multipla } : undefined),
+      enquete ? { opcoes: opcoesProntas, multipla, ...(prazo ? { prazoHoras: prazo } : {}) } : undefined),
     onSuccess: (m) => {
-      setTexto(''); setRespondendo(null); setEnquete(null); setMultipla(false);
+      setTexto(''); setRespondendo(null); setEnquete(null); setMultipla(false); setPrazo(0);
       cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: juntarMensagens(v.itens, [m]) } : v);
       void cliente.invalidateQueries({ queryKey: ['conversas', igrejaId] });
       setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 50);
@@ -362,7 +363,7 @@ export default function TelaConversa() {
           <Botao secundario titulo="Cancelar" onPress={() => setRespondendo(null)} />
         </View>
       )}
-      {enquete && !editando && <MontarEnquete opcoes={enquete} setOpcoes={setEnquete} multipla={multipla} setMultipla={setMultipla} />}
+      {enquete && !editando && <MontarEnquete opcoes={enquete} setOpcoes={setEnquete} multipla={multipla} setMultipla={setMultipla} prazo={prazo} setPrazo={setPrazo} />}
       <View style={estilos.escrever}>
         {!editando && (
           <Pressable accessibilityRole="button" accessibilityLabel={enquete ? 'Tirar a enquete' : 'Fazer uma enquete'} {...pressionado(!!enquete)}

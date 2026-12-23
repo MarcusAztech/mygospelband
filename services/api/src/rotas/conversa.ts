@@ -180,7 +180,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {
     schema: {
       summary: 'Mandar mensagem na conversa do ministério',
-      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança; ou "@escala", da liderança, que chama quem está escalado no próximo encontro do ministério) é avisado sempre, mesmo com o aviso desta conversa desligado. Com `respostaA`, a mensagem responde a outra desta conversa, e quem escreveu a original é avisado do mesmo jeito. Com `enquete`, o texto vira a pergunta e as opções (2 a 6) ficam para a conversa votar.',
+      description: 'Quem é do ministério recebe aviso no celular (no máximo um a cada 2 minutos por conversa). Quem for chamado por "@nome" (ou "@todos", só da liderança; ou "@escala", da liderança, que chama quem está escalado no próximo encontro do ministério) é avisado sempre, mesmo com o aviso desta conversa desligado. Com `respostaA`, a mensagem responde a outra desta conversa, e quem escreveu a original é avisado do mesmo jeito. Com `enquete`, o texto vira a pergunta e as opções (2 a 6) ficam para a conversa votar; com `enquete.prazoHoras`, ela fecha sozinha depois desse tempo.',
       tags: ['ministério'], operationId: 'mandarMensagem', security: seguranca,
       params: ParamMinisterio, body: EnviarMensagem, response: { 201: MensagemConversa, 401: Erro, 404: Erro },
     },
@@ -204,7 +204,8 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
         igrejaId: ctx.igrejaId, ministerioId: req.params.ministerioId, autorId: ctx.usuarioId, texto: req.body.texto, respostaAId: req.body.respostaA ?? null,
       }).returning({ id: conversaMensagens.id });
       if (req.body.enquete) {
-        await tx.insert(conversaEnquetes).values({ mensagemId: m!.id, igrejaId: ctx.igrejaId, opcoes: req.body.enquete.opcoes, multipla: req.body.enquete.multipla });
+        await tx.insert(conversaEnquetes).values({ mensagemId: m!.id, igrejaId: ctx.igrejaId, opcoes: req.body.enquete.opcoes, multipla: req.body.enquete.multipla,
+          ...(req.body.enquete.prazoHoras ? { encerraEm: new Date(Date.now() + req.body.enquete.prazoHoras * 3_600_000) } : {}) });
       }
       const avisar = !anterior || Date.now() - new Date(anterior.criado_em).getTime() > SILENCIO_MS;
       const para = avisar ? (await tx.select({ id: membros.usuarioId }).from(ministerioMembros)
@@ -319,11 +320,11 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     if (!ctx) return;
     const opcoes = [...new Set(req.body.opcoes)];
     const r = await comContexto(app.banco, ctx, async (tx) => {
-      const [e] = await tx.select({ opcoes: conversaEnquetes.opcoes, multipla: conversaEnquetes.multipla, encerradaEm: conversaEnquetes.encerradaEm, apagadaEm: conversaMensagens.apagadaEm })
+      const [e] = await tx.select({ opcoes: conversaEnquetes.opcoes, multipla: conversaEnquetes.multipla, encerradaEm: conversaEnquetes.encerradaEm, encerraEm: conversaEnquetes.encerraEm, apagadaEm: conversaMensagens.apagadaEm })
         .from(conversaEnquetes).innerJoin(conversaMensagens, eq(conversaMensagens.id, conversaEnquetes.mensagemId))
         .where(eq(conversaEnquetes.mensagemId, req.params.mensagemId));
       if (!e || e.apagadaEm) return 'nao_encontrada' as const;
-      if (e.encerradaEm) return 'encerrada' as const;
+      if (e.encerradaEm || (e.encerraEm && e.encerraEm.getTime() <= Date.now())) return 'encerrada' as const;
       if (opcoes.some((o) => o >= e.opcoes.length) || (!e.multipla && opcoes.length > 1)) return 'invalido' as const;
       await tx.delete(conversaVotos).where(and(eq(conversaVotos.mensagemId, req.params.mensagemId), eq(conversaVotos.usuarioId, ctx.usuarioId)));
       if (opcoes.length) {
@@ -340,7 +341,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.patch('/igrejas/:igrejaId/conversa/:mensagemId/enquete', {
     schema: {
       summary: 'Encerrar ou reabrir uma enquete da conversa',
-      description: 'Quem fez a enquete ou a liderança. Encerrada, ninguém mais vota (nem tira o voto), e os votos continuam à mostra. Não avisa no celular.',
+      description: 'Quem fez a enquete ou a liderança. Encerrada, ninguém mais vota (nem tira o voto), e os votos continuam à mostra. Reabrir tira o prazo, se havia. Não avisa no celular.',
       tags: ['ministério'], operationId: 'encerrarEnquete', security: seguranca,
       params: ParamMensagem, body: EncerrarEnquete, response: { 200: EnqueteDaMensagem, 401: Erro, 403: Erro, 404: Erro },
     },
@@ -354,7 +355,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       if (!atual || !msg || msg.apagadaEm) return 'nao_encontrada' as const;
       if (!atual.podeEncerrar) return 'proibido' as const;
       if (atual.encerrada !== req.body.encerrada) {
-        await tx.update(conversaEnquetes).set({ encerradaEm: req.body.encerrada ? sql`now()` : null }).where(eq(conversaEnquetes.mensagemId, mensagemId));
+        await tx.update(conversaEnquetes).set(req.body.encerrada ? { encerradaEm: sql`now()` } : { encerradaEm: null, encerraEm: null }).where(eq(conversaEnquetes.mensagemId, mensagemId));
       }
       return (await enquetesDe(tx, [mensagemId], ctx.usuarioId)).get(mensagemId)!;
     });

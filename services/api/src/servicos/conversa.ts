@@ -81,8 +81,8 @@ export async function enquetesDe(tx: Transacao, ids: string[], euId: string): Pr
   const mapa = new Map<string, EnqueteDaMensagem>();
   if (ids.length === 0) return mapa;
   const lista = sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `);
-  const { rows: enquetes } = await tx.execute<{ mensagem_id: string; opcoes: string[]; multipla: boolean; encerrada: boolean; pode: boolean }>(sql`
-    SELECT e.mensagem_id, e.opcoes, e.multipla, e.encerrada_em IS NOT NULL AS encerrada,
+  const { rows: enquetes } = await tx.execute<{ mensagem_id: string; opcoes: string[]; multipla: boolean; encerrada: boolean; encerra_em: Date | string | null; pode: boolean }>(sql`
+    SELECT e.mensagem_id, e.opcoes, e.multipla, (e.encerrada_em IS NOT NULL OR coalesce(e.encerra_em <= now(), false)) AS encerrada, e.encerra_em,
       (c.autor_id = mgb_usuario_atual() OR mgb_na_lideranca()) AS pode
     FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id WHERE e.mensagem_id IN (${lista})`);
   if (enquetes.length === 0) return mapa;
@@ -93,7 +93,7 @@ export async function enquetesDe(tx: Transacao, ids: string[], euId: string): Pr
     ORDER BY v.criado_em`);
   for (const e of enquetes) {
     const dela = votos.filter((v) => v.mensagem_id === e.mensagem_id).map((v) => ({ opcao: Number(v.opcao), usuarioId: v.usuario_id, nome: v.nome }));
-    mapa.set(e.mensagem_id, juntarVotos(e.opcoes, e.multipla, dela, euId, { encerrada: e.encerrada, podeEncerrar: e.pode }));
+    mapa.set(e.mensagem_id, juntarVotos(e.opcoes, e.multipla, dela, euId, { encerrada: e.encerrada, podeEncerrar: e.pode, encerraEm: e.encerra_em ? new Date(e.encerra_em).toISOString() : null }));
   }
   return mapa;
 }
@@ -133,7 +133,7 @@ export async function enquetesDaConversa(tx: Transacao, ministerioId: string, eu
   const { rows } = await tx.execute<Linha>(sql`SELECT c.id, c.texto, c.apagada_em, c.editada_em, c.autor_id, u.nome, u.avatar, c.criado_em, c.resposta_a_id, NULL AS r_texto, NULL AS r_autor
     FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id LEFT JOIN usuarios u ON u.id = c.autor_id
     WHERE c.ministerio_id = ${ministerioId} AND c.apagada_em IS NULL AND ${SEM_SILENCIADOS}
-    ORDER BY e.encerrada_em IS NOT NULL, c.id DESC LIMIT ${limite}`);
+    ORDER BY (e.encerrada_em IS NOT NULL OR coalesce(e.encerra_em <= now(), false)), c.id DESC LIMIT ${limite}`);
   return comEnquetes(tx, rows.map((l) => montar(l, eu)), eu.usuarioId);
 }
 
@@ -186,7 +186,7 @@ export async function enquetesSemMeuVoto(tx: Transacao, usuarioId: string): Prom
     FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id JOIN ministerios mi ON mi.id = c.ministerio_id
     LEFT JOIN usuarios u ON u.id = c.autor_id
     WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL AND e.encerrada_em IS NULL
-      AND c.autor_id IS DISTINCT FROM ${usuarioId} AND c.criado_em > now() - interval '14 days'
+      AND (e.encerra_em IS NULL OR e.encerra_em > now()) AND c.autor_id IS DISTINCT FROM ${usuarioId} AND c.criado_em > now() - interval '14 days'
       AND NOT EXISTS (SELECT 1 FROM conversa_votos v WHERE v.mensagem_id = c.id AND v.usuario_id = ${usuarioId})
       AND ${SEM_SILENCIADOS}
     ORDER BY c.id DESC LIMIT 10`);
