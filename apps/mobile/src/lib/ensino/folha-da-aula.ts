@@ -5,12 +5,13 @@ import { nomeNaAula } from './avaliacao';
 import { NOME_PECA } from './bateria';
 import { medidaDoExercicio } from './compasso';
 
-/* A aula numa página de impressão, em HTML puro. Sem React, para poder testar. */
+/* A aula, ou a trilha, numa página de impressão, em HTML puro. Sem React, para poder testar. */
 
 type De<T extends Exercicio['tipo']> = Extract<Exercicio, { tipo: T }>;
 type NoTempo = De<'batida' | 'levada' | 'acompanhar'>;
 
 const DIAS_PARA_MARCAR = 7;
+const LINHAS_DO_PARECER = 4;
 const NOTAS_POR_TABLATURA = 16;
 const CORDAS_DO_VIOLAO = 6;
 
@@ -20,6 +21,7 @@ pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1em;line-height:
 .grade{border-collapse:collapse;margin:.5em 0;break-inside:avoid}.grade td{border:1px solid #777;min-width:1.9em;height:1.7em;text-align:center;font-weight:700;padding:0 .15em}
 .grade th{font-size:.8em;text-align:left;padding-right:.6em}.grade tr:last-child td{border:0;font-weight:400;font-size:.8em;height:auto}.grade .t{border-left:2.5px solid #111}
 .notas{font-weight:700}.dias{display:flex;flex-wrap:wrap;gap:.6em;margin-top:.4em}.dias span{border:1.5px solid #111;border-radius:.3em;width:4.5em;height:2.6em;padding:.1em .3em;font-size:.8em}
+article{break-before:page;margin-top:2em}.escrever{border-bottom:1px solid #999;height:2em}
 `;
 
 const p = (texto: string, classe = '') => `<p${classe && ` class="${classe}"`}>${seguro(texto)}</p>`;
@@ -78,16 +80,29 @@ function desenho(ex: Exercicio): string {
 }
 
 /** O `<title>` vira o nome do arquivo quando a pessoa salva em PDF. */
-export function folhaDaAula(aula: Aula): string {
-  return `<!doctype html>
+const pagina = (titulo: string, corpo: string) => `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${seguro(`Aula - ${aula.titulo}`)}</title><style>${ESTILO}${ESTILO_DA_AULA}</style></head>
+<title>${seguro(titulo)}</title><style>${ESTILO}${ESTILO_DA_AULA}</style></head>
 <body><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
-<h1>${seguro(aula.titulo)}</h1>
+${corpo}
+<p class="suave">MyGospelBand. No app, os exercícios são ouvidos e corrigidos na hora.</p>
+</body></html>`;
+
+const DIAS = `<section><h2>Marque cada dia que você treinou</h2><div class="dias">${'<span>Dia</span>'.repeat(DIAS_PARA_MARCAR)}</div></section>`;
+/** O código diz qual aula corrigir, mesmo que o título mude. */
+const parecer = (id: string) => `<section class="parecer"><h2>Parecer do professor</h2>${p(`Aula ${id}`, 'suave')}<p>☐ Está certa &nbsp; ☐ Precisa de ajuste &nbsp; ☐ Está na ordem errada</p>${'<div class="escrever"></div>'.repeat(LINHAS_DO_PARECER)}</section>`;
+
+const corpoDaAula = (aula: Aula, fim: string) => `<h1>${seguro(aula.titulo)}</h1>
 ${aula.teoria.map((t) => p(t)).join('\n')}
 <p><b>Dica do Tico:</b> ${seguro(aula.dica)}</p>
 ${aula.exercicios.map((ex, i) => `<section><h2>Exercício ${i + 1}</h2>${p(ex.instrucao)}${desenho(ex)}</section>`).join('\n')}
-<section><h2>Marque cada dia que você treinou</h2><div class="dias">${'<span>Dia</span>'.repeat(DIAS_PARA_MARCAR)}</div></section>
-<p class="suave">MyGospelBand. No app, os exercícios desta aula são ouvidos e corrigidos na hora.</p>
-</body></html>`;
-}
+${fim}`;
+
+export const folhaDaAula = (aula: Aula) => pagina(`Aula - ${aula.titulo}`, corpoDaAula(aula, DIAS));
+
+export interface TrilhaParaImprimir { titulo: string; modulos: { titulo: string; aulas: Aula[] }[] }
+
+/** Várias aulas numa página só, cada uma começando em folha nova. Para o professor revisar, com lugar para o parecer. */
+export const apostila = ({ titulo, modulos }: TrilhaParaImprimir, paraRevisar: boolean) => pagina(`${paraRevisar ? 'Revisão' : 'Apostila'} - ${titulo}`, `<h1>${seguro(titulo)}</h1>
+${modulos.map((m) => `<h3>${seguro(m.titulo)}</h3><ul>${m.aulas.map((a) => `<li>${seguro(a.titulo)}</li>`).join('')}</ul>`).join('\n')}
+${modulos.flatMap((m) => m.aulas.map((a) => `<article>${p(m.titulo, 'suave')}${corpoDaAula(a, paraRevisar ? parecer(a.id) : DIAS)}</article>`)).join('\n')}`);

@@ -1,6 +1,6 @@
 import type { Aula, Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { folhaDaAula } from './folha-da-aula';
+import { apostila, folhaDaAula } from './folha-da-aula';
 
 const VIOLAO = [40, 45, 50, 55, 59, 64];
 const aula = (...exercicios: Exercicio[]): Aula => ({ id: 'violao-1-3', titulo: 'As primeiras casas', minutos: 7, teoria: ['Casa é o espaço <entre> dois trastes.'], dica: 'Chegue perto do traste.', exercicios });
@@ -56,5 +56,26 @@ describe('folha da aula para imprimir', () => {
     const h = folhaDaAula(aula({ ...comum, tipo: 'acompanhar', bpm: 70, tempos: 8, acordes: [{ nome: 'C', notas: [60, 64, 67], tempo: 0 }, { nome: 'G', notas: [55, 59, 62], tempo: 4 }] }));
     expect(h).toContain('C: Dó · Mi · Sol');
     expect(grades(h).map((g) => g[0])).toEqual(['Acorde|C|||||||', 'Acorde|G|||||||']);
+  });
+});
+
+describe('apostila de várias aulas', () => {
+  const uma = aula({ ...comum, tipo: 'notas', notas: [60] });
+  const trilha = { titulo: 'Violão na igreja', modulos: [{ titulo: 'Primeiros <sons>', aulas: [uma, { ...uma, titulo: 'Outra aula' }] }, { titulo: 'Acordes', aulas: [{ ...uma, titulo: 'Em' }] }] };
+
+  it('traz a lista das aulas e depois cada uma numa folha', () => {
+    const h = apostila(trilha, false);
+    expect(h).toContain('<title>Apostila - Violão na igreja</title>');
+    expect(h).toContain('Primeiros &#60;sons&#62;');
+    expect([...h.matchAll(/<article>.*?<h1>(.*?)<\/h1>/gs)].map((m) => m[1])).toEqual(['As primeiras casas', 'Outra aula', 'Em']);
+    expect(h.match(/id="imprimir"/g)).toHaveLength(1);
+    expect(h).not.toContain('Parecer do professor');
+  });
+
+  it('para o professor revisar, cada aula ganha lugar para o parecer e o código dela, sem os dias para marcar', () => {
+    const h = apostila(trilha, true);
+    expect(h.match(/Parecer do professor/g)).toHaveLength(3);
+    expect(h).toContain('violao-1-3');
+    expect(h).not.toContain('Marque cada dia');
   });
 });

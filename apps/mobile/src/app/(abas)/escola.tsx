@@ -10,6 +10,7 @@ import { ENTRADAS, INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
 import { aulasQueFaltam } from '@/lib/ensino/adiantar-estudo';
 import { AulasIndicadasParaMim } from '@/lib/ensino/aulas-indicadas';
 import { BuscaNaEscola } from '@/lib/ensino/busca-na-escola';
+import { ImprimirTrilha } from '@/lib/ensino/imprimir-trilha';
 import { CartaoRevisao } from '@/lib/ensino/cartao-revisao';
 import { CartaoTreinosRapidos } from '@/lib/ensino/cartao-treinos-rapidos';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
@@ -118,6 +119,7 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir }: {
           })}
         </View>
       ))}
+      {aberta && <ImprimirTrilha trilha={trilha} />}
     </Cartao>
   );
 }
