@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AFINACAO_VIOLAO, formaNoViolao, formasNoViolao, lerAcorde, notasNoTeclado, AFINACAO_BAIXO, notasNoBaixo } from './acorde';
+import { AFINACAO_VIOLAO, formaNoViolao, formasNoTeclado, formasNoViolao, lerAcorde, notasNoTeclado, AFINACAO_BAIXO, notasNoBaixo } from './acorde';
 
 const intervalos = (a: string) => lerAcorde(a)?.intervalos.join(',');
 const forma = (a: string) => formaNoViolao(lerAcorde(a)!)?.map((c) => c ?? 'x').join('');
@@ -98,6 +98,36 @@ describe('outras formas no violão', () => {
         expect(a.intervalos.filter((i) => !a.dispensaveis.includes(i) && !soam.includes(i)), raiz + tipo).toEqual([]);
         expect(Math.max(...presas) - Math.min(...presas), raiz + tipo).toBeLessThanOrEqual(3);
         expect(Math.max(...presas), raiz + tipo).toBeLessThanOrEqual(14);
+      }
+    }
+  });
+});
+
+describe('inversões no teclado', () => {
+  const formas = (a: string) => formasNoTeclado(lerAcorde(a)!);
+
+  it('começa pela de sempre, e cada uma tira a nota de baixo e põe em cima', () => {
+    expect(formas('C')).toEqual([[60, 64, 67], [64, 67, 72], [67, 72, 76]]);
+    expect(formas('Am7')).toHaveLength(4);
+  });
+
+  it('desce uma oitava quando ficaria longe do meio do teclado', () => {
+    expect(formas('B')).toEqual([[71, 75, 78], [63, 66, 71], [66, 71, 75]]);
+  });
+
+  it('com o baixo trocado, ou com mais notas do que cabe na mão, só a de sempre', () => {
+    for (const a of ['D/F#', 'C7(9)']) expect([a, formas(a)]).toEqual([a, [notasNoTeclado(lerAcorde(a)!)]]);
+  });
+
+  it('em todos os tons são as mesmas notas, cabem em uma oitava e nenhuma se repete', () => {
+    for (const raiz of ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) for (const tipo of ['', 'm', '7', 'm7', '7M', '4', '5', 'm7(b5)', 'º', '6', '9', '+']) {
+      const lido = lerAcorde(raiz + tipo)!;
+      const classes = new Set(lido.intervalos.map((i) => (lido.raiz + i) % 12));
+      const todas = formasNoTeclado(lido);
+      expect(new Set(todas.map(String)).size, raiz + tipo).toBe(lido.intervalos.length);
+      for (const f of todas) {
+        expect([raiz + tipo, new Set(f.map((n) => n % 12)), f]).toEqual([raiz + tipo, classes, [...f].sort((a, b) => a - b)]);
+        expect(f.at(-1)! - f[0]!, raiz + tipo).toBeLessThan(12);
       }
     }
   });
