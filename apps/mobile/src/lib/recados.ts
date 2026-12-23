@@ -50,3 +50,10 @@ export function recadoParaGrupo(r: Pick<Recado, 'texto' | 'autor' | 'ministerio'
   const titulo = `${igreja ? `📢 Recado da ${igreja}` : '📢 Recado'}${r.ministerio ? ` para o ${r.ministerio.nome}` : ''}`;
   return `${titulo}\n\n${r.texto.trim()}${r.autor ? `\n\n— ${r.autor.nome}` : ''}`;
 }
+
+/** Os ministérios que aparecem nos recados (sem repetir, em ordem de nome), para filtrar o mural. */
+export function ministeriosDosRecados(itens: Pick<Recado, 'ministerio'>[], ja: { id: string; nome: string }[] = []): { id: string; nome: string }[] {
+  const mapa = new Map(ja.map((m) => [m.id, m]));
+  for (const r of itens) if (r.ministerio) mapa.set(r.ministerio.id, { id: r.ministerio.id, nome: r.ministerio.nome });
+  return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}

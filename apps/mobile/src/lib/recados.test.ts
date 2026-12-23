@@ -1,6 +1,6 @@
 import type { Recado } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { amanha, quandoFoi, recadoParaGrupo, recadosDoHoje, recadosNaoLidos } from './recados';
+import { amanha, ministeriosDosRecados, quandoFoi, recadoParaGrupo, recadosDoHoje, recadosNaoLidos } from './recados';
 
 const agora = new Date(2026, 11, 22, 20, 0);
 const r = (id: string, criadoEm: Date, fixado = false): Recado =>
@@ -49,5 +49,13 @@ describe('recadoParaGrupo', () => {
     expect(recadoParaGrupo({ texto: 'Sem autor', autor: null })).toBe('📢 Recado\n\nSem autor');
     expect(recadoParaGrupo({ texto: 'Passagem de som', autor: null, ministerio: { id: 'x', nome: 'Louvor' } }, 'Igreja Cen'))
       .toBe('📢 Recado da Igreja Cen para o Louvor\n\nPassagem de som');
+  });
+});
+
+describe('ministeriosDosRecados', () => {
+  it('junta sem repetir, mantém os já vistos e ordena pelo nome', () => {
+    const louvor = { id: 'l', nome: 'Louvor' };
+    const r = ministeriosDosRecados([{ ministerio: louvor }, {}, { ministerio: louvor }, { ministerio: { id: 'm', nome: 'Mídia' } }], [{ id: 'i', nome: 'Infantil' }]);
+    expect(r.map((m) => m.nome)).toEqual(['Infantil', 'Louvor', 'Mídia']);
   });
 });
