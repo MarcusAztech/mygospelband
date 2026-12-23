@@ -132,11 +132,13 @@ export default function TelaConversa() {
     enabled: buscando && termoAtrasado.length >= 2 && !!token && !!igrejaId,
   });
 
+  const [escolherSilencio, setEscolherSilencio] = useState(false);
   const aviso = useMutation({
-    mutationFn: (ligado: boolean) => api.avisoDaConversa(token!, igrejaId!, ministerioId, ligado),
-    onSuccess: (r) => cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, avisoNoCelular: r.ligado } : v),
+    mutationFn: (v: { ligado: boolean; horas?: number }) => api.avisoDaConversa(token!, igrejaId!, ministerioId, v.ligado, v.horas),
+    onSuccess: (r) => { setEscolherSilencio(false); cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, avisoNoCelular: r.ligado, avisoVoltaEm: r.voltaEm } : v); },
   });
-  const avisando = aviso.isPending ? aviso.variables : q.data?.avisoNoCelular;
+  const avisando = aviso.isPending ? aviso.variables.ligado : q.data?.avisoNoCelular;
+  const voltaEm = aviso.isPending ? null : q.data?.avisoVoltaEm;
 
   return (
     <View style={estilos.tela}>
@@ -150,7 +152,8 @@ export default function TelaConversa() {
               <Text style={{ fontSize: 20 }}>{buscando ? '✕' : '🔍'}</Text>
             </Pressable>
             {avisando != null && (
-          <Pressable accessibilityRole="switch" aria-checked={avisando} onPress={() => aviso.mutate(!avisando)}
+          <Pressable accessibilityRole="switch" aria-checked={avisando} aria-expanded={avisando ? escolherSilencio : undefined}
+            onPress={() => (avisando ? setEscolherSilencio(!escolherSilencio) : aviso.mutate({ ligado: true }))}
             accessibilityLabel={avisando ? 'Desligar o aviso desta conversa no celular' : 'Ligar o aviso desta conversa no celular'}
             style={{ paddingHorizontal: 12 }}>
             <Text style={{ fontSize: 20 }}>{avisando ? '🔔' : '🔕'}</Text>
@@ -159,7 +162,19 @@ export default function TelaConversa() {
           </View>
         ),
       }} />
-      {avisando === false && <Texto suave>{'  🔕 Aviso desta conversa desligado no seu celular. Toque no sino para ligar.'}</Texto>}
+      {escolherSilencio && avisando && (
+        <View style={estilos.silencio} accessibilityLabel="Desligar o aviso por quanto tempo?">
+          <Text style={estilos.silencioTitulo}>Desligar o aviso por:</Text>
+          {([['1 hora', 1], ['8 horas', 8], ['1 dia', 24], ['1 semana', 168], ['Até eu ligar', 0]] as const).map(([rotulo, horas]) => (
+            <Pressable key={rotulo} accessibilityRole="button" onPress={() => aviso.mutate({ ligado: false, ...(horas ? { horas } : {}) })} style={estilos.silencioOpcao}>
+              <Text style={estilos.silencioTexto}>{rotulo}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {avisando === false && <Texto suave>{voltaEm
+        ? `  🔕 Aviso desligado até ${new Date(voltaEm).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}. Quem chamar você por @nome ainda avisa.`
+        : '  🔕 Aviso desta conversa desligado no seu celular. Toque no sino para ligar.'}</Texto>}
       {buscando && (
         <View style={estilos.busca}>
           <Campo value={termo} onChangeText={setTermo} autoFocus accessibilityLabel="Buscar na conversa" placeholder="Buscar: ensaio, capotraste, horário…" maxLength={100} />
@@ -355,6 +370,10 @@ const estilos = StyleSheet.create({
   citacaoTexto: { fontFamily: fontes.texto, fontSize: 13, lineHeight: 18, color: cores.textoSuave },
   respondendo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingHorizontal: espaco.m, paddingTop: espaco.p, backgroundColor: cores.cartao, maxWidth: 720, width: '100%', alignSelf: 'center' },
   reacoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  silencio: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: espaco.m, paddingVertical: espaco.p, backgroundColor: cores.cartao },
+  silencioTitulo: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.texto },
+  silencioOpcao: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: cores.campoBorda, backgroundColor: cores.fundo },
+  silencioTexto: { fontFamily: fontes.textoMedio, fontSize: 14, color: cores.texto },
   reacao: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: cores.cartao, borderWidth: 1, borderColor: cores.campoBorda },
   reacaoMinha: { borderColor: cores.primaria, backgroundColor: cores.ambarClaro },
   reacaoGrande: { paddingHorizontal: 10, paddingVertical: 6, minWidth: 44, minHeight: 44, justifyContent: 'center' },

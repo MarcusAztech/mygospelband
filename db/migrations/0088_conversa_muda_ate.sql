@@ -1,0 +1,1 @@
+ALTER TABLE "ministerio_membros" ADD COLUMN "conversa_muda_ate" timestamp with time zone;

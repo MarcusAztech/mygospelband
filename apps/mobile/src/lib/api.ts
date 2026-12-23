@@ -1,4 +1,4 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, ReacoesDoRecado, type EmojiReacao } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, ReacoesDoRecado, AvisoDaConversaFeito, type EmojiReacao } from '@mgb/contratos';
 import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -433,8 +433,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/pedidos-ministerio/${pedidoId}/decidir`, PedidoMinisterio, { metodo: 'POST', corpo: { aceitar }, token }),
   semRetorno: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/sem-retorno`, ListaSemRetorno, { token }),
-  avisoDaConversa: (token: string, igrejaId: string, ministerioId: string, ligado: boolean) =>
-    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/aviso`, z.object({ ligado: z.boolean() }), { metodo: 'PUT', corpo: { ligado }, token }),
+  avisoDaConversa: (token: string, igrejaId: string, ministerioId: string, ligado: boolean, horas?: number) =>
+    pedir(`/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/conversa/aviso`, AvisoDaConversaFeito, { metodo: 'PUT', corpo: { ligado, ...(horas ? { horas } : {}) }, token }),
   conversas: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/conversas`, ListaConversas, { token }),
   conversa: (token: string, igrejaId: string, ministerioId: string, o: { antes?: string; depois?: string } = {}) => {
