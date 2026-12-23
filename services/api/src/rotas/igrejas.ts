@@ -1,6 +1,6 @@
 import {
   AceitarConvite, AlterarPapel, Convite, CriarConvite, CriarIgreja, Erro, IdentidadeIgreja, IgrejaCriada, ListaMembros, Membro,
-  FichaCompleta,
+  AoRemoverMembro, FichaCompleta,
 } from '@mgb/contratos';
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -10,12 +10,15 @@ import { auditoria, convites, igrejas, membros, usuarios } from '../db/esquema/i
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { listarMembros } from '../servicos/consultas.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
+import { aoRemoverMembro } from '../servicos/ao-remover.js';
+import { dataPorExtenso } from '../servicos/avisos.js';
+import type { Push } from '../servicos/push.js';
 import { gerarCodigoConvite, paraSubdominio, sufixoAleatorio } from '../servicos/texto.js';
 
 const ParamIgreja = z.object({ igrejaId: z.uuid() });
 const seguranca = [{ bearer: [] }];
 
-export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
+export const rotasIgrejas: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
 
   app.post('/igrejas', {
@@ -191,10 +194,33 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
     return ficha;
   });
 
+  app.get('/igrejas/:igrejaId/membros/:membroId/ao-remover', {
+    schema: {
+      summary: 'O que some se a pessoa sair da igreja (liderança ou a própria pessoa)',
+      description: 'Escalas futuras (a vaga fica aberta), ministérios, lugares fixos e tarefas que ficam sem responsável. Para mostrar antes de confirmar.',
+      tags: ['igrejas'], operationId: 'verAoRemoverMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }),
+      response: { 200: AoRemoverMembro, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, req.params.membroId));
+      if (!m) return 'nao_achou' as const;
+      if (m.usuarioId !== ctx.usuarioId && !PAPEIS_GESTAO.includes(ctx.papel)) return 'proibido' as const;
+      return (await aoRemoverMembro(tx, req.params.membroId)) ?? ('nao_achou' as const);
+    });
+    if (r === 'nao_achou') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Membro não encontrado.' });
+    if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só a liderança vê isso de outra pessoa.' });
+    return r;
+  });
+
   app.delete('/igrejas/:igrejaId/membros/:membroId', {
     schema: {
       summary: 'Tira alguém da igreja (liderança) ou sai da igreja (o próprio membro)',
-      description: 'As escalas da pessoa nesta igreja saem junto. A igreja precisa continuar com pelo menos uma pessoa na liderança.',
+      description: 'As escalas da pessoa nesta igreja saem junto (veja antes em GET .../ao-remover). Se ela estava em encontros marcados, '
+        + 'a liderança recebe aviso no celular com as vagas que ficaram abertas. A igreja precisa continuar com pelo menos uma pessoa na liderança.',
       tags: ['igrejas'], operationId: 'removerMembro', security: seguranca,
       params: ParamIgreja.extend({ membroId: z.uuid() }),
       response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro, 409: Erro },
@@ -216,12 +242,28 @@ export const rotasIgrejas: FastifyPluginAsyncZod = async (app) => {
         igrejaId: ctx.igrejaId, usuarioId: ctx.usuarioId, acao: proprio ? 'sair' : 'remover', entidade: 'membros',
         entidadeId: m.id, depois: { membroId: m.id, nome: u?.nome ?? null, papel: m.papel }, via: 'api',
       });
+      const antes = await aoRemoverMembro(tx, m.id);
       await tx.delete(membros).where(eq(membros.id, m.id));
-      return 'ok' as const;
+      const lideres = antes?.escalasFuturas.length
+        ? (await tx.select({ id: membros.usuarioId }).from(membros)
+          .where(and(eq(membros.igrejaId, ctx.igrejaId), inArray(membros.papel, PAPEIS_GESTAO), ne(membros.usuarioId, ctx.usuarioId)))).map((l) => l.id)
+        : [];
+      return { ok: true as const, proprio, antes, lideres: lideres.filter((x): x is string => !!x) };
     });
     if (r === 'nao_achou') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Membro não encontrado.' });
     if (r === 'proibido') return res.code(403).send({ erro: 'sem_permissao', mensagem: 'Só a liderança tira alguém da igreja.' });
     if (r === 'sem_lider') return res.code(409).send(SEM_LIDER);
+    const vagas = r.antes?.escalasFuturas ?? [];
+    if (opcoes.push && vagas.length && r.lideres.length) {
+      const primeiro = (r.antes?.nome ?? 'Alguém').split(' ')[0];
+      const [p] = vagas;
+      const mais = vagas.length > 1 ? ` e mais ${vagas.length - 1}` : '';
+      void opcoes.push.avisar(r.lideres, {
+        titulo: r.proprio ? `${primeiro} saiu da igreja` : `${primeiro} não faz mais parte da igreja`,
+        corpo: `Ficou vaga de ${p!.funcao} em ${dataPorExtenso(p!.data)}${mais}: vale ver quem cobre.`,
+        url: `/culto/${p!.cultoId}?igrejaId=${req.params.igrejaId}`, etiqueta: `escala-saiu-igreja-${req.params.membroId}`,
+      }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de quem saiu da igreja não saiu'));
+    }
     return res.code(204).send(null);
   });
 };
