@@ -16,7 +16,7 @@ export async function listarMinisterios(tx: Transacao, apenasId?: string): Promi
 
   const participantes = await tx.select({
     ministerioId: ministerioMembros.ministerioId, membroId: ministerioMembros.membroId, usuarioId: membros.usuarioId,
-    nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos,
+    nome: usuarios.nome, avatar: usuarios.avatar, instrumentos: ministerioMembros.instrumentos, desde: ministerioMembros.criadoEm,
   })
     .from(ministerioMembros)
     .innerJoin(membros, eq(membros.id, ministerioMembros.membroId))
@@ -41,7 +41,7 @@ export async function listarMinisterios(tx: Transacao, apenasId?: string): Promi
     liderId: m.liderId,
     vagas: (m.vagas as Vaga[] | null) ?? null,
     tarefas: m.tarefas ?? null,
-    membros: participantes.filter((p) => p.ministerioId === m.id).map(({ ministerioId: _m, ...p }) => p),
+    membros: participantes.filter((p) => p.ministerioId === m.id).map(({ ministerioId: _m, desde, ...p }) => ({ ...p, desde: desde.toISOString() })),
     proximoCulto: ((d) => (d ? new Date(d).toISOString() : null))(proximos.find((p) => p.ministerioId === m.id)?.data),
   }));
 }

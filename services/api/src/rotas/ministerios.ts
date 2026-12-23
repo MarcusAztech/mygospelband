@@ -3,7 +3,7 @@ import {
   DefinirAvatar, MeusInstrumentos, MudarNome, DefinirInstrumentosIgreja, DefinirMembrosMinisterio, Erro, ListaInstrumentosIgreja,
   Instrumento, ListaMinisterios, Ministerio, SalvarMinisterio, CriarEscalaFixa, EscalaFixa, ListaEscalasFixas, MeusLugaresFixos, LugaresFixosFora,
 } from '@mgb/contratos';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
@@ -261,12 +261,17 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
       if (achados.length !== ids.length) return 'membro' as const;
       const antes = new Set((await tx.select({ id: ministerioMembros.membroId }).from(ministerioMembros)
         .where(eq(ministerioMembros.ministerioId, m.id))).map((x) => x.id));
-      await tx.delete(ministerioMembros).where(eq(ministerioMembros.ministerioId, m.id));
       const unicos = new Map(req.body.membros.map((x) => [x.membroId, [...new Set(x.instrumentos)]]));
+      // Quem continua mantém a linha (desde quando está no ministério e se desligou o aviso da conversa); só sai quem saiu.
+      const sairam = [...antes].filter((id) => !unicos.has(id));
+      if (sairam.length) await tx.delete(ministerioMembros).where(and(eq(ministerioMembros.ministerioId, m.id), inArray(ministerioMembros.membroId, sairam)));
       if (unicos.size) {
         await tx.insert(ministerioMembros).values([...unicos].map(([membroId, instrumentos]) => ({
           igrejaId: ctx.igrejaId, ministerioId: m.id, membroId, instrumentos,
-        })));
+        }))).onConflictDoUpdate({
+          target: [ministerioMembros.ministerioId, ministerioMembros.membroId],
+          set: { instrumentos: sql`excluded.instrumentos` },
+        });
       }
       await auditar(tx, ctx, 'definir_membros', 'ministerios', m.id, req.body);
       // Quem acabou de entrar recebe aviso no celular (menos quem fez a mudança).
