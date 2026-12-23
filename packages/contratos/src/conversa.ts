@@ -220,6 +220,15 @@ export type MencaoConversa = z.infer<typeof MencaoConversa>;
 export const ListaMencoes = z.object({ itens: z.array(MencaoConversa) });
 export type ListaMencoes = z.infer<typeof ListaMencoes>;
 
+/** Enquete aberta (dos últimos 14 dias) em que a pessoa ainda não votou. */
+export const EnqueteSemMeuVoto = z.object({
+  mensagemId: z.uuid(), ministerioId: z.uuid(), ministerio: z.string(),
+  pergunta: z.string(), autor: z.string().nullable(), criadoEm: z.string(), votantes: z.number().int(),
+});
+export type EnqueteSemMeuVoto = z.infer<typeof EnqueteSemMeuVoto>;
+export const ListaEnquetesSemMeuVoto = z.object({ itens: z.array(EnqueteSemMeuVoto) });
+export type ListaEnquetesSemMeuVoto = z.infer<typeof ListaEnquetesSemMeuVoto>;
+
 /** Deixar ou tirar uma reação (tocar de novo tira). */
 export const Reagir = z.object({ emoji: EmojiReacao });
 export type Reagir = z.infer<typeof Reagir>;

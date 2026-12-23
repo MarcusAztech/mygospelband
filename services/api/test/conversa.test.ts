@@ -431,7 +431,12 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
       { texto: 'Sábado', total: 0, eu: false, nomes: [] }, { texto: 'Domingo', total: 0, eu: false, nomes: [] }, { texto: 'Não posso', total: 0, eu: false, nomes: [] },
     ] });
     const voto = (t: string, opcoes: number[]) => pedir(t, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes });
+    const esperando = async (t: string) => ((await pedir(t, 'GET', `/igrejas/${igreja}/eu/enquetes`)).json().itens as { mensagemId: string }[]).map((i) => i.mensagemId);
+    expect((await pedir(bia, 'GET', `/igrejas/${igreja}/eu/enquetes`)).json().itens[0]).toMatchObject({ mensagemId: m.id, ministerio: 'Banda da noite', pergunta: 'Ensaio extra: qual dia?', votantes: 0 });
+    expect(await esperando(ana)).not.toContain(m.id);
+    expect(await esperando(caio)).not.toContain(m.id);
     expect((await voto(bia, [0])).json().opcoes[0]).toMatchObject({ total: 1, eu: true });
+    expect(await esperando(bia)).not.toContain(m.id);
     expect((await voto(bia, [0, 1])).statusCode).toBe(422);
     expect((await voto(bia, [3])).statusCode).toBe(422);
     expect((await voto(bia, [1])).json().opcoes.map((o: { total: number }) => o.total)).toEqual([0, 1, 0]);
@@ -483,6 +488,7 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     const naoMudou = await comContexto(banco, { usuarioId: biaId, igrejaId: igreja }, (tx) =>
       tx.update(conversaEnquetes).set({ encerradaEm: null }).where(eq(conversaEnquetes.mensagemId, m.id)).returning());
     expect(naoMudou).toHaveLength(0);
+    expect(await esperando(lider)).not.toContain(m.id);
     expect((await encerrar(lider, false)).json().encerrada).toBe(false);
     expect((await voto(bia, [0])).statusCode).toBe(200);
     expect((await encerrar(lider, true, multi.id)).json().encerrada).toBe(true);

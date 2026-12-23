@@ -1,0 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { api } from '@/lib/api';
+import { Cartao } from '@/lib/componentes';
+import { cores, fontes, raio } from '@/lib/tema';
+
+/** No Hoje: enquetes da conversa (últimos 14 dias, abertas) esperando o voto da pessoa. */
+export function EnquetesNoHoje({ igrejaId, token }: { igrejaId: string; token: string }) {
+  const router = useRouter();
+  const q = useQuery({ queryKey: ['enquetes-sem-voto', igrejaId], queryFn: () => api.enquetesSemMeuVoto(token, igrejaId), refetchInterval: 120000 });
+  const itens = q.data?.itens ?? [];
+  if (itens.length === 0) return null;
+  return (
+    <Cartao titulo={itens.length === 1 ? '📊 Uma enquete espera o seu voto' : `📊 ${itens.length} enquetes esperam o seu voto`}>
+      {itens.slice(0, 3).map((x) => {
+        const quem = x.autor?.split(' ')[0] ?? 'Alguém';
+        return (
+          <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={`Enquete de ${quem} no ${x.ministerio}: ${x.pergunta}`}
+            onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId } })} style={estilos.item}>
+            <Text style={estilos.quem}>{`${quem} perguntou no ${x.ministerio}${x.votantes ? ` · ${x.votantes} já ${x.votantes === 1 ? 'votou' : 'votaram'}` : ''}`}</Text>
+            <Text style={estilos.texto} numberOfLines={2}>{x.pergunta}</Text>
+          </Pressable>
+        );
+      })}
+    </Cartao>
+  );
+}
+
+const estilos = StyleSheet.create({
+  item: { gap: 2, padding: 10, borderRadius: raio.cartao, backgroundColor: cores.fundo, minHeight: 44 },
+  quem: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
+  texto: { fontFamily: fontes.texto, fontSize: 15, lineHeight: 21, color: cores.texto },
+});
