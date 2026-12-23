@@ -1,5 +1,6 @@
-import { faltamNasVagas, fraseDasVagas, type Culto, type Membro, type SugestaoEscala } from '@mgb/contratos';
+import { faltamNasVagas, fraseDasVagas, podeMarcarCheguei, type Culto, type Membro, type SugestaoEscala } from '@mgb/contratos';
 import { horaCurta } from './cheguei';
+import { resumoDaChegada } from './chegada-resumo';
 import { ChamarParaVagas } from './vagas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -227,12 +228,27 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
     onSuccess: atualizar,
   });
   const cobrar = useMutation({ mutationFn: () => api.cobrarEscala(token, igrejaId, culto.id) });
+  const chegada = resumoDaChegada(culto.escala);
+  const mostrarChegada = chamadaAberta && chegada.total > 0 && (chegada.chegaram.length > 0 || podeMarcarCheguei(culto.data, new Date()));
+  const veioDeUmaVez = useMutation({
+    mutationFn: async () => { for (const id of chegada.paraVeio) await api.definirPresenca(token, igrejaId, id, true); },
+    onSuccess: atualizar,
+  });
   const faltam = ministerio?.vagas ? faltamNasVagas(ministerio.vagas, culto.escala) : [];
 
   return (
     <Cartao titulo="Escala">
       <PublicarRascunho cultos={[culto]} igrejaId={igrejaId} token={token} aoPublicar={() => { setModo(null); return atualizar(); }} />
       {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
+      {mostrarChegada && (
+        <View style={estilos.chegada} accessibilityLiveRegion="polite">
+          <Texto forte>{`👋 Chegaram ${chegada.chegaram.length} de ${chegada.total}`}</Texto>
+          {chegada.faltam.length > 0 && <Texto suave>{`Ainda não marcaram: ${chegada.faltam.join(', ')}`}</Texto>}
+          {chegada.paraVeio.length > 0 && (
+            <Botao secundario titulo={`Marcar "Veio" para quem chegou (${chegada.paraVeio.length})`} onPress={() => veioDeUmaVez.mutate()} carregando={veioDeUmaVez.isPending} />
+          )}
+        </View>
+      )}
       {futuro && faltam.length > 0 && <Etiqueta tom="ambar">{`Falta: ${fraseDasVagas(faltam)}`}</Etiqueta>}
       {futuro && faltam.length > 0 && !culto.escalaEmRascunho && <ChamarParaVagas cultoId={culto.id} igrejaId={igrejaId} token={token} falta={fraseDasVagas(faltam)} />}
       {futuro && ministerio?.vagas && faltam.length === 0 && culto.escala.length > 0 && <Etiqueta tom="marca">Vagas completas ✓</Etiqueta>}
@@ -475,4 +491,5 @@ const estilos = StyleSheet.create({
     borderColor: cores.campoBorda, backgroundColor: cores.cartao },
   funcaoAtiva: { backgroundColor: cores.primaria, borderColor: cores.primaria },
   textoFuncao: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.texto },
+  chegada: { gap: espaco.pp, padding: espaco.p, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
 });
