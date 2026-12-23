@@ -1,4 +1,5 @@
-import type { ParteMapa, Repertorio } from '@mgb/contratos';
+import { comArranjo, type ParteMapa, type Repertorio, type SalvarVersao, type VersaoMusica } from '@mgb/contratos';
+import { paraVersao, rascunhoDaVersao } from './rascunhos';
 import { semMomentos } from './trechos-do-video';
 
 /** Arranjo de uma música só para um repertório: outra ordem das partes, sem mexer na versão da igreja. */
@@ -18,6 +19,9 @@ const retrato = (mapa: ParteMapa[]) => JSON.stringify(mapa.map((p) => [p.parte, 
 /** Voltou a ser igual ao da versão, ou ficou vazio: não é arranjo próprio, e segue a versão se ela mudar. */
 export const arranjoOuNulo = (arranjo: ParteMapa[], daVersao: ParteMapa[]): ParteMapa[] | null =>
   (arranjo.length === 0 || retrato(arranjo) === retrato(daVersao) ? null : arranjo);
+
+/** A versão com esta ordem no lugar do mapa dela, para guardar. O resto do cadastro fica como está. */
+export const versaoComOArranjo = (versao: VersaoMusica, arranjo: ParteMapa[]): SalvarVersao => paraVersao(rascunhoDaVersao(comArranjo(versao, arranjo)))!;
 
 export interface ArranjoUsado { arranjo: ParteMapa[]; /** Nome do repertório pronto; nulo quando foi num encontro. */ nome: string | null; data: string | null }
 
