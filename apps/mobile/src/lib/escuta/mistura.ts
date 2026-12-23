@@ -16,7 +16,12 @@ export function somar(faixas: ArrayBuffer[]): ArrayBuffer {
 export interface Batida { em: number; forte: boolean }
 /** Os tempos de cada compasso. A banda acelera e segura, então valem os compassos ouvidos, e não o BPM. */
 export const temposDaMusica = (compassos: readonly { em: number; ate: number }[], porCompasso: number): Batida[] =>
-  compassos.flatMap(({ em, ate }) => Array.from({ length: porCompasso }, (_, i) => ({ em: em + ((ate - em) * i) / porCompasso, forte: i === 0 })));
+  compassos.flatMap(({ em, ate }, n) => {
+    // A música pode começar ou acabar no meio de um compasso. O pedaço do começo não tem o 1.
+    const vizinho = n === 0 ? compassos[1] : n === compassos.length - 1 ? compassos[n - 1] : undefined;
+    const quantos = vizinho ? Math.min(porCompasso, Math.max(1, Math.round(((ate - em) * porCompasso) / (vizinho.ate - vizinho.em)))) : porCompasso;
+    return Array.from({ length: quantos }, (_, i) => ({ em: em + ((ate - em) * i) / quantos, forte: i === 0 && (n > 0 || quantos === porCompasso) }));
+  });
 
 const DURA = 0.04;
 /** Com o clique, a música desce um pouco: os dois juntos no máximo distorcem. */

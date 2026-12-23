@@ -61,6 +61,16 @@ describe('ouvir com os instrumentos separados', () => {
     expect(dobro.acordes).toBe(a.acordes);
   });
 
+  it('muda o primeiro tempo do compasso de lugar, e quatro empurrões voltam ao começo', () => {
+    const t = 60 / 100;
+    const um = montar(ouvida, { bpm: a.bpm, compasso: 4, desloca: 1 });
+    expect(um.desloca).toBe(1);
+    expect(um.compassos.some((c) => Math.abs(c.em - (0.5 + t)) < 0.1)).toBe(true);
+    expect(um.compassos.some((c) => Math.abs(c.em - (0.5 + 4 * t)) < 0.1)).toBe(false);
+    expect(montar(ouvida, { bpm: a.bpm, compasso: 4, desloca: 4 }).compassos).toEqual(montar(ouvida, { bpm: a.bpm, compasso: 4 }).compassos);
+    expect(montar(ouvida, { bpm: a.bpm, compasso: 4, desloca: -1 }).desloca).toBe(3);
+  });
+
   it('escreve o rascunho no formato da cifra do app', () => {
     expect(rascunhoDaCifra(a).split('\n\n').slice(0, 2)).toEqual(['[Introdução]\n| G | D | Em | C |', '[Verso]\n| G | D | Em | C |\n| G | D | Em | C |']);
   });
