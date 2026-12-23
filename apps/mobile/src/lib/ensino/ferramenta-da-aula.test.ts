@@ -2,6 +2,7 @@ import type { Exercicio } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { DE_CORDA, DE_TECLA } from './exercicios-de-dedo';
 import { ferramentaDaAula } from './ferramenta-da-aula';
+import { VIRADAS } from './viradas';
 import { RUDIMENTOS } from './rudimentos';
 
 const progressao = (nomes: string) => ({ id: 'e', tipo: 'progressao', instrucao: '', acordes: nomes.split(' ').map((nome) => ({ nome, notas: [60] })) }) as Exercicio;
@@ -55,10 +56,15 @@ describe('a banda sem o instrumento da aula', () => {
 });
 
 describe('as outras ferramentas', () => {
-  it('a aula de afinar leva ao afinador, a de fôlego à respiração e a de virada às mãos', () => {
+  it('a aula de afinar leva ao afinador, a de fôlego à respiração e a de semicolcheia às mãos', () => {
     expect(ferramentaDaAula({ id: 'baixo-1-1', exercicios: [] })?.rota).toBe('/ferramentas');
     expect(ferramentaDaAula({ id: 'voz-5-4', exercicios: [] })?.rota).toBe('/respirar');
     expect(ferramentaDaAula({ id: 'bateria-6-4', exercicios: [] })?.rota).toMatchObject({ pathname: '/maos' });
+  });
+
+  it('a aula de virada leva às viradas do compasso dela', () => {
+    expect(ferramentaDaAula({ id: 'bateria-3-2', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '4/4', tamanho: 'media' } });
+    expect(ferramentaDaAula({ id: 'bateria-7-4', exercicios: [] })?.rota).toEqual({ pathname: '/viradas', params: { compasso: '6/8', tamanho: 'inteira' } });
   });
 
   it('a aula de segurar a nota leva à voz desenhada', () => {
@@ -80,11 +86,12 @@ describe('as outras ferramentas', () => {
     }
   });
 
-  it('todo exercício de mão indicado existe', () => {
+  it('todo exercício de mão e toda virada indicados existem', () => {
     const ids = RUDIMENTOS.map((r) => r.id as string);
     for (let m = 1; m <= 7; m++) for (let a = 1; a <= 6; a++) {
-      const rota = ferramentaDaAula({ id: `bateria-${m}-${a}`, exercicios: [] })?.rota as { params: { exercicio: string } } | undefined;
-      if (rota) expect(ids).toContain(rota.params.exercicio);
+      const rota = ferramentaDaAula({ id: `bateria-${m}-${a}`, exercicios: [] })?.rota as { pathname: string; params: Record<string, string> } | undefined;
+      if (rota?.pathname === '/viradas') expect(VIRADAS.some((v) => v.compasso === rota.params.compasso && v.tamanho === rota.params.tamanho)).toBe(true);
+      else if (rota) expect(ids).toContain(rota.params.exercicio);
     }
   });
 });
