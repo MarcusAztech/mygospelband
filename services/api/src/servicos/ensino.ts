@@ -32,8 +32,11 @@ export async function buscarProgresso(banco: Banco, usuarioId: string): Promise<
   });
 }
 
-/** Guarda a melhor nota da aula, conclui com 70 ou mais (e nunca "desconclui"), marca a próxima revisão e conta a prática do dia. */
-export async function registrarResultado(banco: Banco, usuarioId: string, aulaId: string, { nota, avaliacoes = [], refeitos, envioId, feitoEm }: EnviarResultado): Promise<ProgressoAula> {
+/**
+ * Guarda a melhor nota da aula, conclui com 70 ou mais (e nunca "desconclui"), marca a próxima revisão e conta a prática do dia.
+ * Na revisão rápida, a nota é de um exercício só: não mexe na melhor nota. Nulo se a aula ainda não estava concluída.
+ */
+export async function registrarResultado(banco: Banco, usuarioId: string, aulaId: string, { nota, avaliacoes = [], refeitos, soRevisao, envioId, feitoEm }: EnviarResultado): Promise<ProgressoAula | null> {
   const { minutos, exercicios } = buscarAula(aulaId)!;
   const parte = Math.min(1, (refeitos ?? exercicios.length) / exercicios.length);
   const concluiu = nota >= NOTA_PARA_CONCLUIR;
@@ -44,14 +47,19 @@ export async function registrarResultado(banco: Banco, usuarioId: string, aulaId
       const [ja] = await tx.select(DO_PROGRESSO).from(progressoAulas).where(and(eq(progressoAulas.usuarioId, usuarioId), eq(progressoAulas.aulaId, aulaId)));
       if (ja) return ja;
     }
-    const [antes] = await tx.select({ intervaloDias: progressoAulas.intervaloDias, revisarEm: progressoAulas.revisarEm }).from(progressoAulas)
+    const [antes] = await tx.select({ concluida: progressoAulas.concluida, intervaloDias: progressoAulas.intervaloDias, revisarEm: progressoAulas.revisarEm }).from(progressoAulas)
       .where(and(eq(progressoAulas.usuarioId, usuarioId), eq(progressoAulas.aulaId, aulaId))).for('update');
+    if (soRevisao && !antes?.concluida) return null;
     const revisao = proximaRevisao(antes ?? { intervaloDias: null, revisarEm: null }, { nota, hoje });
     await tx.insert(praticas).values({
       usuarioId, envioId, criadoEm: quando, dia: hoje, aulaId, nota, avaliacoes, minutos: Math.ceil(minutos * parte),
       instrumento: TRILHAS.find((t) => t.modulos.some((m) => m.aulas.some((a) => a.id === aulaId)))!.instrumento,
       revisao: !!antes?.revisarEm && antes.revisarEm <= hoje,
     });
+    if (soRevisao) {
+      const [revista] = await tx.update(progressoAulas).set(revisao).where(and(eq(progressoAulas.usuarioId, usuarioId), eq(progressoAulas.aulaId, aulaId))).returning(DO_PROGRESSO);
+      return revista!;
+    }
     const [linha] = await tx.insert(progressoAulas)
       .values({ usuarioId, aulaId, melhorNota: nota, concluida: concluiu, concluidaEm: concluiu ? quando : null, ...revisao })
       .onConflictDoUpdate({

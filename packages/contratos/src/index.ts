@@ -3,6 +3,7 @@
  * A API valida entrada e saída com estes esquemas e gera o OpenAPI a partir deles,
  * então o app e a documentação nunca divergem do servidor.
  */
+import { montarRevisaoRapida } from './revisao-rapida.js';
 import { camposDoEnvio } from './envio.js';
 import { PecaBateria } from './batidas.js';
 import { PraticaLivre } from './ouvido.js';
@@ -612,10 +613,15 @@ export const EnviarResultado = z.object({
   avaliacoes: Avaliacoes,
   /** Quantos exercícios a pessoa refez, quando não foi a aula toda. A nota continua sendo a da aula; os minutos são só os deles. */
   refeitos: z.number().int().min(1).max(30).optional(),
+  /** Veio da revisão rápida: um exercício de uma aula já concluída. Marca a próxima revisão e conta os minutos, sem mexer na melhor nota. */
+  soRevisao: z.boolean().optional(),
   ...camposDoEnvio,
 });
 export type EnviarResultado = z.infer<typeof EnviarResultado>;
 export const NOTA_PARA_CONCLUIR = 70;
+
+export const RevisaoRapida = montarRevisaoRapida(Exercicio);
+export type RevisaoRapida = z.infer<typeof RevisaoRapida>;
 /** Daqui para cima, a música está na mão: o app para de insistir nela. */
 export const NOTA_FIRME = 90;
 
