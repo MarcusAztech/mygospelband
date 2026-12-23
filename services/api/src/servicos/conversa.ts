@@ -1,4 +1,4 @@
-import { chamaAEscala, type Denuncia, type EnqueteDaMensagem, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
+import { chamaAEscala, type Denuncia, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 
@@ -156,6 +156,22 @@ export async function minhasMencoes(tx: Transacao, eu: { usuarioId: string; lide
       : l.resposta_a_id && l.r_minha ? 'resposta' as const : null;
     return tipo ? [{ ministerioId: l.ministerio_id, ministerio: l.ministerio, mensagem: montar(l, eu), tipo }] : [];
   }).slice(0, limite);
+}
+
+/** Enquetes abertas dos últimos 14 dias, nas conversas que a pessoa abre, em que ela ainda não votou (as mais novas primeiro, até 10). */
+export async function enquetesSemMeuVoto(tx: Transacao, usuarioId: string): Promise<EnqueteSemMeuVoto[]> {
+  const { rows } = await tx.execute<{ id: string; ministerio_id: string; ministerio: string; texto: string; autor: string | null; criado_em: Date | string; votantes: number }>(sql`
+    SELECT c.id, c.ministerio_id, mi.nome AS ministerio, c.texto, u.nome AS autor, c.criado_em,
+      (SELECT count(DISTINCT v.usuario_id)::int FROM conversa_votos v WHERE v.mensagem_id = c.id) AS votantes
+    FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id JOIN ministerios mi ON mi.id = c.ministerio_id
+    LEFT JOIN usuarios u ON u.id = c.autor_id
+    WHERE c.igreja_id = mgb_igreja_atual() AND mgb_na_conversa(c.ministerio_id) AND c.apagada_em IS NULL AND e.encerrada_em IS NULL
+      AND c.autor_id IS DISTINCT FROM ${usuarioId} AND c.criado_em > now() - interval '14 days'
+      AND NOT EXISTS (SELECT 1 FROM conversa_votos v WHERE v.mensagem_id = c.id AND v.usuario_id = ${usuarioId})
+      AND ${SEM_SILENCIADOS}
+    ORDER BY c.id DESC LIMIT 10`);
+  return rows.map((l) => ({ mensagemId: l.id, ministerioId: l.ministerio_id, ministerio: l.ministerio, pergunta: l.texto, autor: l.autor,
+    criadoEm: new Date(l.criado_em).toISOString(), votantes: Number(l.votantes) }));
 }
 
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {

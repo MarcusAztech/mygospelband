@@ -14,7 +14,7 @@ import { ListaPartituras, Partitura, type AnexarPartitura } from '@mgb/contratos
 import { AnotacaoMusica, VezesDaMusica, LinkConvidado, ListaAnotacoes, RelatorioEscala, RelatorioMusicas } from '@mgb/contratos';
 import { PreviaExclusao } from '@mgb/contratos';
 import { LeiturasDoRecado, ListaRecados, Recado } from '@mgb/contratos';
-import { BuscaConversa, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
+import { BuscaConversa, DenunciaFeita, EnqueteDaMensagem, ListaConversas, ListaDenuncias, ListaEnquetesSemMeuVoto, ListaMencoes, MensagemConversa, MensagemFixada, PaginaConversa } from '@mgb/contratos';
 import { CultoDuplicado, type DuplicarCulto } from '@mgb/contratos';
 import { CoberturaMinisterio, CuidadoEquipe, IndicadoresMinisterio, ListaDatasEspeciais, PlanoEnsaio, Retrospectiva } from '@mgb/contratos';
 import { ListaPedidosMinisterio, PedidoMinisterio, type Instrumento as InstrumentoPedido } from '@mgb/contratos';
@@ -449,6 +449,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete/lembrar`, z.object({ avisados: z.number() }), { metodo: 'POST', token }),
   encerrarEnquete: (token: string, igrejaId: string, mensagemId: string, encerrada: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/conversa/${mensagemId}/enquete`, EnqueteDaMensagem, { metodo: 'PATCH', corpo: { encerrada }, token }),
+  enquetesSemMeuVoto: (token: string, igrejaId: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/eu/enquetes`, ListaEnquetesSemMeuVoto, { token }),
   minhasMencoes: (token: string, igrejaId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/eu/mencoes`, ListaMencoes, { token }),
   buscarNaConversa: (token: string, igrejaId: string, ministerioId: string, q: string) =>

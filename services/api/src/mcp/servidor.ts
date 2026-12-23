@@ -102,7 +102,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { buscarNaConversa, lerConversa, listarConversas, minhasMencoes, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -950,6 +950,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
       return minhasMencoes(tx, { usuarioId, lideranca: PAPEIS_GESTAO.includes(papel), nome: rows[0]?.nome ?? '' });
     });
     return resposta({ itens: itens.map((i) => ({ ministerio: i.ministerio, ministerioId: i.ministerioId, quem: i.mensagem.autor?.nome ?? null, texto: i.mensagem.texto, quando: i.mensagem.criadoEm })) });
+  });
+
+  servidor.registerTool('enquetes_sem_meu_voto_ver', {
+    title: 'Enquetes da conversa esperando o meu voto',
+    description: 'Enquetes abertas dos últimos 14 dias, nas conversas dos ministérios que a conta pode abrir, em que a pessoa ainda não votou (menos as dela). Traz a pergunta, o ministério, quem perguntou e quantas pessoas já votaram. Para ver as opções, use "conversa_ministerio_ver". Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => enquetesSemMeuVoto(tx, usuarioId)) });
   });
 
   servidor.registerTool('conversa_buscar', {

@@ -1,5 +1,5 @@
 import {
-  EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, Votar,
+  EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, ListaEnquetesSemMeuVoto, Votar,
   AvisoDaConversa, arrobasDoTexto, chamaAEscala, BuscaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
@@ -9,7 +9,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe } from '../servicos/conversa.js';
+import { buscarNaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -37,6 +37,19 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     return { itens: await comContexto(app.banco, ctx, (tx) => listarConversas(tx)) };
+  });
+
+  app.get('/igrejas/:igrejaId/eu/enquetes', {
+    schema: {
+      summary: 'Enquetes esperando o meu voto',
+      description: 'Enquetes abertas dos últimos 14 dias, nas conversas que você pode abrir, em que você ainda não votou (menos as suas e as de quem você silenciou). As mais novas primeiro, até 10.',
+      tags: ['ministério'], operationId: 'enquetesSemMeuVoto', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: ListaEnquetesSemMeuVoto, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => enquetesSemMeuVoto(tx, ctx.usuarioId)) };
   });
 
   app.get('/igrejas/:igrejaId/eu/mencoes', {

@@ -84,6 +84,7 @@ export default function TelaConversa() {
     const trocar = (lista: MensagemConversa[]) => lista.map((x) => (x.id === id ? { ...x, enquete: e } : x));
     setAntigas(trocar);
     cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, itens: trocar(v.itens) } : v);
+    void cliente.invalidateQueries({ queryKey: ['enquetes-sem-voto'] });
   };
   const comecarEdicao = (m: MensagemConversa) => { setEditando(m); setRespondendo(null); setTexto(m.texto ?? ''); setAberta(null); };
   const cancelarEdicao = () => { setEditando(null); setTexto(''); };
