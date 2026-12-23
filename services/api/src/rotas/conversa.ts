@@ -354,7 +354,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
   app.patch('/igrejas/:igrejaId/conversa/:mensagemId/enquete', {
     schema: {
       summary: 'Encerrar, reabrir ou mudar o prazo de uma enquete da conversa',
-      description: 'Quem fez a enquete ou a liderança. Encerrada, ninguém mais vota (nem tira o voto), e os votos continuam à mostra. Reabrir tira o prazo, se havia, a não ser que venha `prazoHoras`. Com `encerrada: false` e `prazoHoras`, a enquete (aberta ou reaberta) fecha sozinha daqui a tantas horas; `prazoHoras: null` tira o prazo. Não avisa no celular.',
+      description: 'Quem fez a enquete ou a liderança. Encerrada, ninguém mais vota (nem tira o voto), e os votos continuam à mostra. Reabrir tira o prazo, se havia, a não ser que venha `prazoHoras`. Com `encerrada: false` e `prazoHoras`, a enquete (aberta ou reaberta) fecha sozinha daqui a tantas horas; `prazoHoras: null` tira o prazo. Não avisa no celular (com prazo, quem não votou recebe um lembrete sozinho nas últimas 12 horas, uma vez por prazo).',
       tags: ['ministério'], operationId: 'encerrarEnquete', security: seguranca,
       params: ParamMensagem, body: EncerrarEnquete, response: { 200: EnqueteDaMensagem, 401: Erro, 403: Erro, 404: Erro },
     },
@@ -368,7 +368,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
       if (!atual || !msg || msg.apagadaEm) return 'nao_encontrada' as const;
       if (!atual.podeEncerrar) return 'proibido' as const;
       const { encerrada, prazoHoras } = req.body;
-      const prazo = prazoHoras === undefined ? {} : { encerraEm: prazoHoras === null ? null : new Date(Date.now() + prazoHoras * 3_600_000) };
+      const prazo = prazoHoras === undefined ? {} : { encerraEm: prazoHoras === null ? null : new Date(Date.now() + prazoHoras * 3_600_000), lembreteAutoEm: null };
       if (encerrada && !atual.encerrada) {
         await tx.update(conversaEnquetes).set({ encerradaEm: sql`now()` }).where(eq(conversaEnquetes.mensagemId, mensagemId));
       } else if (!encerrada && (atual.encerrada || prazoHoras !== undefined)) {

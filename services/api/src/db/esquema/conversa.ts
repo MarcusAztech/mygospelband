@@ -65,6 +65,8 @@ export const conversaEnquetes = pgTable('conversa_enquetes', {
   encerradaEm: timestamp({ withTimezone: true }),
   /** Prazo: passou dessa hora, a enquete fecha sozinha (migração 0089). Reabrir tira o prazo. */
   encerraEm: timestamp({ withTimezone: true }),
+  /** Quando saiu o lembrete automático de "fecha logo" para quem não votou (migração 0091). Mudar o prazo zera. */
+  lembreteAutoEm: timestamp({ withTimezone: true }),
   criadoEm: timestamp({ withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('conversa_enquetes_igreja_id_idx').on(t.igrejaId)]);
 
