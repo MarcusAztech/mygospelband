@@ -8,6 +8,7 @@ import { useCanhoto } from '@/lib/ensino/canhoto';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
 import { maosDe, RUDIMENTOS, sonsDoRudimento } from '@/lib/ensino/rudimentos';
 import { audio } from '@/lib/ensino/som';
+import { BotaoDeAquecer, useAquecimento } from '@/lib/ensino/usar-aquecimento';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
@@ -16,6 +17,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 /** Compassos antes de subir a velocidade: menos que isso não dá tempo de firmar. */
 const POR_VOLTA = 4;
 const CLIQUES = 4;
+const ids = RUDIMENTOS.map((r) => r.id);
 
 /** Exercícios de mão da bateria: a mão de cada toque, com exemplo e velocidade que sobe. Não pede login, bateria nem internet. */
 export default function TelaMaos() {
@@ -31,13 +33,18 @@ export default function TelaMaos() {
   const maos = useMemo(() => maosDe(r, comeca === 'E'), [r, comeca]);
   const sons = useCallback((_: number, agora: number) => sonsDoRudimento(r, agora, ouvir === 'exemplo'), [r, ouvir]);
   const vez = useVoltas({ bpm, sobe, porVolta: POR_VOLTA, tempos: r.tempos }, CLIQUES, tocando, sons, maos.length);
+  const [aquecimento, setAquecimento] = useAquecimento({ ids, id, vez, tempos: r.tempos, bpm, trocar: setId, parar: () => setTocando(false) });
   const toque = vez && vez.compasso >= 0 ? vez.passo : null;
   const porTempo = maos.length / r.tempos;
 
-  const alternar = () => {
+  const tocar = (aquecer: boolean) => {
     const pode = tocando || !!audio();
     setSemSom(!pode);
-    if (pode) setTocando(!tocando);
+    if (!pode) return;
+    // Aquecendo, a velocidade fica parada: subir é outro treino.
+    if (aquecer) { setSobe(0); setId(ids[0]!); }
+    setAquecimento(aquecer ? 'aquecendo' : 'nao');
+    setTocando(!tocando);
   };
   return (
     <Tela>
@@ -74,7 +81,8 @@ export default function TelaMaos() {
         <ControleBpm bpm={bpm} aoMudar={setBpm} />
         <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={`Velocidade a cada ${POR_VOLTA} compassos`} />
         <Pilulas valor={ouvir} aoEscolher={setOuvir} opcoes={[{ valor: 'exemplo', rotulo: 'Ouvir o exemplo' }, { valor: 'pulso', rotulo: 'Só o pulso' }]} />
-        <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={alternar} />
+        <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={() => tocar(false)} />
+        <BotaoDeAquecer estado={aquecimento} tocando={tocando} ids={ids} id={id} aoComecar={() => tocar(true)} />
         {vez && <Texto forte>{vez.compasso < 0 ? 'Conte quatro e entre.' : `Agora em ${vez.bpm} BPM.`}</Texto>}
         {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
         <Texto suave>Punho solto e baqueta voltando sozinha. Se endurecer, volte a velocidade.</Texto>
