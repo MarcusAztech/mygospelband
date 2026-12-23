@@ -54,6 +54,7 @@ export default function FichaDoMembro() {
                 {f.membro.maxPorMes !== null && <Texto suave>{`Topa tocar até ${f.membro.maxPorMes === 1 ? '1 vez' : `${f.membro.maxPorMes} vezes`} por mês`}</Texto>}
                     {!!f.membro.minPorMes && <Texto suave>{`Quer tocar pelo menos ${f.membro.minPorMes === 1 ? '1 vez' : `${f.membro.minPorMes} vezes`} por mês`}</Texto>}
                 {f.vaiJuntoCom.length > 0 && <Texto suave>{`Vai junto com ${f.vaiJuntoCom.map((p) => p.nome).join(', ')}`}</Texto>}
+                {(f.ministerios ?? []).map((l) => <Texto key={l} suave>{`🎵 ${l}`}</Texto>)}
                 {(f.lugaresFixos ?? []).map((l) => <Texto key={l} suave>{`📌 ${l}`}</Texto>)}
               </View>
             </View>

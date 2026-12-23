@@ -1,4 +1,4 @@
-import { descreverIndisponibilidade, descreverRegraFixa, lerRegraFixa, type FichaCompleta } from '@mgb/contratos';
+import { descreverIndisponibilidade, tempoNoMinisterio, descreverRegraFixa, lerRegraFixa, type FichaCompleta } from '@mgb/contratos';
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { Transacao } from '../db/cliente.js';
 import { cultos, escalas, escalasFixas, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
@@ -47,5 +47,13 @@ export async function fichaDoMembro(tx: Transacao, igrejaId: string, membroId: s
       const quando = regra ? descreverRegraFixa(regra) : 'Dia fixo';
       return `${FUNCAO[l.instrumento] ?? 'Instrumento'} · ${l.ministerio}: ${quando.charAt(0).toLowerCase()}${quando.slice(1)}`;
     });
-  return { membroId, membro, historico, proximas: proximas.slice(0, 20), naoPode, vaiJuntoCom, lugaresFixos };
+  const ministeriosDela = (await tx.select({ nome: ministerios.nome, instrumentos: ministerioMembros.instrumentos, desde: ministerioMembros.criadoEm })
+    .from(ministerioMembros).innerJoin(ministerios, eq(ministerios.id, ministerioMembros.ministerioId))
+    .where(eq(ministerioMembros.membroId, membroId)).orderBy(asc(ministerios.nome)))
+    .map((l) => {
+      const toca = l.instrumentos.map((i) => FUNCAO[i] ?? 'Outro').join(', ');
+      const tempo = tempoNoMinisterio(l.desde, agora);
+      return `${l.nome}${toca ? ` (${toca})` : ''} · ${tempo === 'chegou neste mês' ? 'chegou neste mês' : `está ${tempo}`}`;
+    });
+  return { membroId, membro, historico, proximas: proximas.slice(0, 20), naoPode, vaiJuntoCom, lugaresFixos, ministerios: ministeriosDela };
 }
