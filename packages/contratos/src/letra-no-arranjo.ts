@@ -1,4 +1,4 @@
-import { chaveDaLetra, lerLetra } from './letra.js';
+import { chaveDaLetra, lerLetra, transporTexto } from './letra.js';
 import type { ParteMapa } from './musicas.js';
 import { blocosDaParte } from './partes.js';
 
@@ -26,7 +26,7 @@ function emBlocos(conteudo: string): Bloco[] {
 }
 
 /**
- * Reordena a letra pelo arranjo. Trecho cantado que o mapa da versão não conhece não pode sumir sem ninguém ver:
+ * Reordena a letra pelo arranjo, com os acordes já no tom novo da parte em que ele muda em diante. Trecho cantado que o mapa da versão não conhece não pode sumir sem ninguém ver:
  * nesse caso a letra volta como foi escrita e `fora` diz quais partes são.
  */
 export function letraNoArranjo(conteudo: string, daVersao: ParteMapa[], arranjo: ParteMapa[]): { conteudo: string; fora: string[] } {
@@ -46,11 +46,16 @@ export function letraNoArranjo(conteudo: string, daVersao: ParteMapa[], arranjo:
     ...(antes!.versos ? ['o começo, sem nome de parte'] : []),
     ...blocos.flatMap((b, i) => (b.versos && !conhecidos.has(i) && !cantados.has(b.versos) ? [b.nome!] : [])),
   ];
-  if (fora.length > 0 || escolhidos.every((i) => i === null)) return { conteudo, fora: [...new Set(fora)] };
+  const semNomes = escolhidos.every((i) => i === null);
+  // Sem saber onde começa a parte, os acordes ficariam no tom de antes sem ninguém avisar.
+  if (semNomes && fora.length === 0 && arranjo.some((p) => p.mudaTom)) fora.push(...(nomes.length ? nomes : ['o começo, sem nome de parte']));
+  if (fora.length > 0 || semNomes) return { conteudo, fora: [...new Set(fora)] };
 
+  let subiu = 0;
   const novo = arranjo.map((p, n) => {
     const i = escolhidos[n]!;
-    return `[${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}]${i === null ? '' : `\n${blocos[i]!.corpo}`}`;
+    subiu += p.mudaTom ?? 0;
+    return `[${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}]${i === null ? '' : `\n${transporTexto(blocos[i]!.corpo, subiu)}`}`;
   });
   return { conteudo: [...(antes!.corpo ? [antes!.corpo] : []), ...novo].join('\n\n'), fora: [] };
 }

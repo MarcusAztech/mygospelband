@@ -40,6 +40,8 @@ export const FichaMembro = z.object({
   lugaresFixos: z.array(z.string()).default([]),
   /** Ministérios de que a pessoa participa, já em frase: "Louvor (Voz, Violão) · há 1 ano e 2 meses". */
   ministerios: z.array(z.string()).default([]),
+  /** Quantos "obrigado" a pessoa recebeu nos últimos 60 dias (nos ministérios que quem pede vê). */
+  obrigadosRecebidos: z.number().int().default(0),
 });
 export type FichaMembro = z.infer<typeof FichaMembro>;
 

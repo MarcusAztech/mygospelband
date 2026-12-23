@@ -55,5 +55,7 @@ export async function fichaDoMembro(tx: Transacao, igrejaId: string, membroId: s
       const tempo = tempoNoMinisterio(l.desde, agora);
       return `${l.nome}${toca ? ` (${toca})` : ''} · ${tempo === 'chegou neste mês' ? 'chegou neste mês' : `está ${tempo}`}`;
     });
-  return { membroId, membro, historico, proximas: proximas.slice(0, 20), naoPode, vaiJuntoCom, lugaresFixos, ministerios: ministeriosDela };
+  const { rows: [ob] } = await tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM ministerio_obrigados
+    WHERE para_id = ${membro.usuarioId} AND criado_em > now() - interval '60 days'`);
+  return { membroId, membro, historico, proximas: proximas.slice(0, 20), naoPode, vaiJuntoCom, lugaresFixos, ministerios: ministeriosDela, obrigadosRecebidos: ob?.n ?? 0 };
 }

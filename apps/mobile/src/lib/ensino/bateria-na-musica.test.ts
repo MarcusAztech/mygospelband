@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acordeNoRoteiro, compassoDoRoteiro, escreverMusica, escreverPartes, jeitoDaParte, lerMusica, lerPartes, linkDaMusica, mudarTomDasPartes, novaParte, porAcordes, porParte, PARTES_COMUNS, partesDaMusica, sonsDoRoteiro, totalDeCompassos, viradaEscolhida } from './bateria-na-musica';
+import { acordeNoRoteiro, compassoDoRoteiro, escreverLevada, escreverMusica, escreverPartes, golpesDaParte, jeitoDaParte, lerMusica, lerPartes, linkDaMusica, mudarTomDasPartes, novaParte, porAcordes, porParte, PARTES_COMUNS, partesDaMusica, sonsDoRoteiro, totalDeCompassos, viradaEscolhida } from './bateria-na-musica';
 import { VIRADAS } from './viradas';
 
 const verso = novaParte('Verso', 2), refrao = novaParte('Refrão', 4);
@@ -142,5 +142,28 @@ describe('o acorde da vez na música em partes', () => {
     const longa = porAcordes([novaParte('Verso', 3)], 0, ['G', 'G', 'Am']);
     expect(acordeNoRoteiro(longa, 0, 0, '4/4')).toEqual({ agora: 'G', depois: 'Am' });
     expect(acordeNoRoteiro(porAcordes([novaParte('Verso', 2)], 0, ['G']), 0, 0, '4/4')).toEqual({ agora: 'G', depois: null });
+  });
+});
+
+describe('a levada que veio da gravação', () => {
+  // Bumbo no 1, no "a" do 2 e no 3; caixa no 2 e no 4; chimbal em colcheias.
+  const golpes = [...Array.from({ length: 8 }, (_, i) => ({ tempo: i / 2, peca: 'chimbal' as const })), ...[0, 1.75, 2].map((tempo) => ({ tempo, peca: 'bumbo' as const })), ...[1, 3].map((tempo) => ({ tempo, peca: 'caixa' as const }))];
+  const parte = { ...novaParte('Verso', 4), levada: escreverLevada(golpes, 4) };
+  const pecas = (gs: { tempo: number; peca?: string }[]) => gs.map((g) => `${g.tempo} ${g.peca}`).sort();
+  it('toca no lugar da pronta, com o prato no 1 da parte e a virada no fim', () => {
+    const partes = [parte, novaParte('Refrão', 4)];
+    expect(pecas(compassoDoRoteiro(partes, 1, '4/4', 80).golpes)).toEqual(pecas(golpes));
+    expect(compassoDoRoteiro(partes, 0, '4/4', 80).golpes.filter((g) => g.tempo === 0).map((g) => g.peca).sort()).toEqual(['bumbo', 'prato']);
+    const fim = compassoDoRoteiro(partes, 3, '4/4', 80);
+    expect(fim.naVirada).toBe(true);
+    expect(pecas(fim.golpes)).toContain('1.75 bumbo');
+  });
+  it('vai e volta no endereço, e a que não serve é ignorada', () => {
+    expect(lerPartes(escreverPartes([parte]))).toEqual([parte]);
+    expect(lerPartes('Verso~4~comum~auto~G~zz')[0]).not.toHaveProperty('levada');
+    expect(lerPartes('Verso~4~comum~auto~G~000000000000000f0')[0]).not.toHaveProperty('levada');
+  });
+  it('em outro compasso, volta a pronta', () => {
+    expect(golpesDaParte(parte, '3/4')).toEqual(golpesDaParte(novaParte('Verso', 4), '3/4'));
   });
 });

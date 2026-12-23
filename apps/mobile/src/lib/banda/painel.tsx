@@ -1,4 +1,4 @@
-import { pulsosDoCompasso, type Andamento, type Lugar, type ParteAndamento } from '@mgb/contratos';
+import { pulsosDoCompasso, textoMudaTom, type Andamento, type Lugar, type ParteAndamento } from '@mgb/contratos';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes } from '../tema';
 
@@ -8,7 +8,8 @@ const depoisDe = (a: Andamento, l: Extract<Lugar, { fase: 'tocando' }>) => {
   if (a.segurar) return 'Segurando esta parte';
   if (l.compassos === null) return 'Até alguém mandar seguir';
   const p = a.partes[l.depois];
-  return p ? `Depois: ${rotuloDaParte(p)}` : 'Depois acaba';
+  if (!p) return 'Depois acaba';
+  return `Depois: ${rotuloDaParte(p)}${p.mudaTom ? `, ${textoMudaTom(p.mudaTom)}` : ''}`;
 };
 
 /** Parte, compasso, tempos acesos e o que vem depois. `pequeno`: faixa fina, para caber junto da cifra. */

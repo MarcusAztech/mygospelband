@@ -1,15 +1,29 @@
 import { Tabs } from 'expo-router';
-import { View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Platform, View } from 'react-native';
 import { Icone } from '@/lib/icones';
+import { menosMovimento, useMenosMovimento } from '@/lib/movimento/menos';
 import { cores, fontes } from '@/lib/tema';
 
 type NomeIcone = Parameters<typeof Icone>[0]['nome'];
 
 function iconeDaAba(nome: NomeIcone) {
   return function IconeAba({ color, focused }: { color: unknown; focused: boolean }) {
+    // A pílula abre do meio e o ícone dá um pulinho ao chegar na aba.
+    const v = useRef(new Animated.Value(focused ? 1 : 0)).current;
+    useEffect(() => {
+      const a = menosMovimento() ? Animated.timing(v, { toValue: focused ? 1 : 0, duration: 0, useNativeDriver: Platform.OS !== 'web' })
+        : Animated.spring(v, { toValue: focused ? 1 : 0, friction: 6, tension: 140, useNativeDriver: Platform.OS !== 'web' });
+      a.start();
+      return () => a.stop();
+    }, [focused, v]);
     return (
-      <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, backgroundColor: focused ? cores.primariaClara : 'transparent' }}>
-        <Icone nome={nome} cor={typeof color === 'string' ? color : cores.textoSuave} />
+      <View style={{ paddingHorizontal: 14, paddingVertical: 3 }}>
+        <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: cores.primariaClara,
+          opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }} />
+        <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -4, 0] }) }] }}>
+          <Icone nome={nome} cor={typeof color === 'string' ? color : cores.textoSuave} />
+        </Animated.View>
       </View>
     );
   };
@@ -17,10 +31,12 @@ function iconeDaAba(nome: NomeIcone) {
 
 /** Barra do app igual ao protótipo: Hoje, Escola, Músicas, Ministério, Perfil (pílula na aba ativa). */
 export default function AbasLayout() {
+  const menos = useMenosMovimento();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: menos ? 'none' : 'shift', // a aba nova vem do lado em que ela está na barra
         tabBarActiveTintColor: cores.primariaTexto,
         tabBarInactiveTintColor: cores.textoSuave,
         tabBarLabelStyle: { fontFamily: fontes.textoForte, fontSize: 11 },

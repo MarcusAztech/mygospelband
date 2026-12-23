@@ -44,7 +44,7 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
   const parte = musica.partes[qual]!;
   const comum = compassos.reduce((s, c) => s + c.ate - c.em, 0) / (compassos.length || 1);
   const inteiros = compassos.map((c, i) => ({ c, i })).slice(parte.compasso, parte.compasso + parte.compassos).filter(({ c }) => c.ate - c.em > 0.8 * comum);
-  if ((tempos !== 4 && tempos !== 3) || inteiros.length < 2) return null;
+  if ((parte.tocam && parte.tocam.bateria < 0.25) || (tempos !== 4 && tempos !== 3) || inteiros.length < 2) return null;
   const crus = inteiros.map(({ c }) => toquesNoCompasso(musica, c));
   const emTres = longeDaGrade(crus.flat(), 3) < 0.7 * longeDaGrade(crus.flat(), 4);
   if (emTres && tempos === 3) return null;
@@ -77,8 +77,7 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number): LevadaOuvida 
 /** Cada levada diferente uma vez, com as partes que a usam. */
 export function levadasOuvidas(musica: BateriaOuvida): (LevadaOuvida & { nomes: string[] })[] {
   const juntas = new Map<string, LevadaOuvida & { nomes: string[] }>();
-  musica.partes.forEach(({ nome, tocam, compasso }, i) => {
-    if (tocam && tocam.bateria < 0.25) return;
+  musica.partes.forEach(({ nome, compasso }, i) => {
     const l = levadaOuvida(musica, i);
     if (!l) return;
     const qual = JSON.stringify([l.batida.compasso, l.batida.golpes]);

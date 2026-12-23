@@ -41,3 +41,13 @@ export async function obrigadosParaMim(tx: Transacao): Promise<ObrigadosParaMim>
   const itens = rows.map((l) => ({ ...doBanco(l), ministerio: l.ministerio, visto: l.visto_em !== null }));
   return { naoVistos: itens.filter((i) => !i.visto).length, itens };
 }
+
+/** Para o resumo da semana: obrigados dos últimos 7 dias nos ministérios que a pessoa lidera, por ministério. */
+export async function obrigadosDaSemana(tx: Transacao): Promise<string[]> {
+  const { rows } = await tx.execute<{ ministerio: string; n: number; pessoas: number }>(sql`
+    SELECT mi.nome AS ministerio, count(*)::int AS n, count(DISTINCT o.para_id)::int AS pessoas
+    FROM ministerio_obrigados o JOIN ministerios mi ON mi.id = o.ministerio_id
+    WHERE o.igreja_id = mgb_igreja_atual() AND o.criado_em > now() - interval '7 days' AND mgb_lidera_ministerio(mi.id)
+    GROUP BY mi.nome ORDER BY count(*) DESC, mi.nome LIMIT 10`);
+  return rows.map((r) => `${r.ministerio}: ${r.n === 1 ? '1 obrigado' : `${r.n} obrigados`} para ${r.pessoas === 1 ? '1 pessoa' : `${r.pessoas} pessoas`} 💛`);
+}

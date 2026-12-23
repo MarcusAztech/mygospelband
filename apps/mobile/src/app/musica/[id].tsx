@@ -1,4 +1,4 @@
-import { notaDaParte, type Musica, type VersaoMusica } from '@mgb/contratos';
+import { notaDaParte, type ListaMusicas, type Musica, type VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -10,6 +10,8 @@ import { CombinadoDaMusica, CombinarBatidas } from '@/lib/ensino/combinado';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CamposDaBusca } from '@/lib/musicas/achar-musica';
 import { Acao, Aviso, CamposMusica, CamposVersao, Fila, Links, paraMusica, paraVersao, rascunhoDaMusica, rascunhoDaVersao, versaoVazia } from '@/lib/musicas/campos-musica';
+import { Pouso } from '@/lib/movimento/voo';
+import { LigacoesDaMusica } from '@/lib/musicas/ligacoes-da-musica';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { VezesTocada } from '@/lib/musicas/vezes';
 import { AvisarProblema, CompartilharComunidade } from '@/lib/musicas/comunidade';
@@ -33,8 +35,11 @@ export default function PaginaMusica() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; igrejaId?: string }>();
   const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
+  const cliente = useQueryClient();
   const musica = useQuery({
     queryKey: ['musica', igrejaId, params.id], queryFn: () => api.musica(token!, igrejaId!, params.id), enabled: !!igrejaId,
+    // Quem veio da lista já vê a música enquanto a página completa carrega.
+    placeholderData: () => cliente.getQueryData<ListaMusicas>(['musicas-igreja', igrejaId])?.itens.find((x) => x.id === params.id),
   });
   // Qual formulário está aberto: a música, uma versão (id) ou uma versão nova.
   const [editando, setEditando] = useState<string | null>(null);
@@ -53,8 +58,13 @@ export default function PaginaMusica() {
             ? <EditarMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
             : (
               <Cartao titulo={m.titulo} acao={m.camada === 'igreja' ? <Acao titulo="Editar" aoTocar={() => setEditando('musica')} /> : undefined}>
-                {m.autores.length > 0 && <Texto>{m.autores.join(', ')}</Texto>}
-                <Texto suave>{[m.tomOriginal && `Tom original ${m.tomOriginal}`, m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ') || 'Tom original não informado'}</Texto>
+                <View style={estilos.linha}>
+                  <Pouso chave={`musica:${m.id}`} style={estilos.tomGrande}><Text style={estilos.textoTomGrande}>{versaoPrincipal(m)?.tom ?? m.tomOriginal ?? '–'}</Text></Pouso>
+                  <View style={{ flex: 1 }}>
+                    {m.autores.length > 0 && <Texto>{m.autores.join(', ')}</Texto>}
+                    <Texto suave>{[m.tomOriginal && `Tom original ${m.tomOriginal}`, m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ') || 'Tom original não informado'}</Texto>
+                  </View>
+                </View>
                 <Texto suave>{textoUso(m.uso) ?? 'Ainda não entrou no repertório de nenhum culto.'}</Texto>
                 {m.temas.length > 0 && (
                   <View style={estilos.fila}>{m.temas.map((t) => <Etiqueta key={t} tom="marca">{NOME_TEMA[t as keyof typeof NOME_TEMA] ?? t}</Etiqueta>)}</View>
@@ -66,6 +76,8 @@ export default function PaginaMusica() {
                 <SituacaoDaMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} />
               </Cartao>
             )}
+
+          <LigacoesDaMusica musica={m} igrejaId={igrejaId} token={token} />
 
           <Cartao><MinhaAnotacao musicaId={m.id} titulo={m.titulo} igrejaId={igrejaId} token={token} /></Cartao>
 
@@ -248,6 +260,8 @@ function Apagar({ titulo, aoConfirmar }: { titulo: string; aoConfirmar: () => vo
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2 },
+  tomGrande: { minWidth: 56, height: 56, paddingHorizontal: 8, borderRadius: 18, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
+  textoTomGrande: { fontFamily: fontes.tituloForte, color: cores.sobrePrimaria, fontSize: 22 },
   tom: { width: 44, height: 44, borderRadius: 14, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center' },
   textoTom: { fontFamily: fontes.titulo, color: cores.primariaTexto, fontSize: 16 },
   subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },

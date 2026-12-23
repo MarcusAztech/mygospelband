@@ -15,6 +15,8 @@ import { nomeDoEvento } from '@/lib/evento';
 import { AprendendoNoHoje } from '@/lib/musicas/aprendendo-cartao';
 import { FaltaNoRepertorio } from '@/lib/musicas/falta-no-culto-cartao';
 import { SugeridasNoHoje } from '@/lib/musicas/sugeridas-cartao';
+import { CaminhoDoCulto } from '@/lib/movimento/caminho';
+import { Festa } from '@/lib/movimento/festa';
 import { PrimeirosPassos } from '@/lib/primeiros-passos-cartao';
 import { MeuPreparo } from '@/lib/prontidao';
 import { RedeNoHoje } from '@/lib/rede/convites';
@@ -121,6 +123,10 @@ export default function Hoje() {
               <Texto suave>{`Você: ${funcoes}`}</Texto>
               {fraseDaChegada(proximo.data, proximo.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(proximo.data, proximo.chegadaMin)}`}</Texto>}
               {proximo.observacao && <Texto>{`📝 ${proximo.observacao}`}</Texto>}
+              <View>
+                <CaminhoDoCulto culto={proximo} todos={cultos.data!.itens} igrejaId={igrejaId!} token={token} usuarioId={meuId} />
+                <Festa quando={responder.isSuccess && responder.variables === 'confirmado'} />
+              </View>
               <BotaoCheguei data={proximo.data} minhas={atual!.minhas} igrejaId={igrejaId!} token={token} />
               {minha.confirmacao === 'pendente' && !atual!.minhas.some((e) => e.troca) && (
                 <View style={estilos.responder}>
