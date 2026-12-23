@@ -1,4 +1,5 @@
 import { NOTA_FIRME, type AreaDaPratica, type AvaliacaoExercicio, type InstrumentoEnsino, type PontosDaPratica, type PraticaLivre } from '@mgb/contratos';
+import { somarDias } from './dia.js';
 
 const AREA: Record<AvaliacaoExercicio['tipo'], AreaDaPratica | null> = {
   ritmo: 'tempo', batida: 'tempo', levada: 'tempo', musica: 'tempo', acompanhar: 'tempo',
@@ -19,14 +20,13 @@ const TREINO: Record<AreaDaPratica, Partial<Record<InstrumentoEnsino, PraticaLiv
 const MINIMO = 5;
 export const DIAS_DOS_PONTOS = 30;
 
-export const diasAntes = (dia: string, n: number): string => new Date(Date.parse(dia) - n * 86_400_000).toISOString().slice(0, 10);
 const media = (notas: number[]) => (notas.length < MINIMO ? null : Math.round(notas.reduce((s, n) => s + n, 0) / notas.length));
 
 type Praticado = { dia: string; instrumento: InstrumentoEnsino; avaliacoes: AvaliacaoExercicio[] };
 
 /** A nota de cada área nos últimos 30 dias, ao lado dos 30 anteriores. O que a pessoa contestou e o que o app ouviu mal não contam. */
 export function resumirPontos(praticado: Praticado[], hoje: string): PontosDaPratica['itens'] {
-  const [desde, antesDesde] = [diasAntes(hoje, DIAS_DOS_PONTOS - 1), diasAntes(hoje, 2 * DIAS_DOS_PONTOS - 1)];
+  const [desde, antesDesde] = [somarDias(hoje, 1 - DIAS_DOS_PONTOS), somarDias(hoje, 1 - 2 * DIAS_DOS_PONTOS)];
   const grupos = new Map<string, { instrumento: InstrumentoEnsino; area: AreaDaPratica; agora: number[]; antes: number[] }>();
   for (const { dia, instrumento, avaliacoes } of praticado) {
     if (dia < antesDesde) continue;

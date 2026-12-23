@@ -405,7 +405,7 @@ const rotasEnsinoLogado: FastifyPluginAsyncZod = async (logado) => {
   logado.get('/praticas-livres', {
     schema: {
       summary: 'Meus treinos rápidos: nível, última nota e o que vale fazer agora',
-      description: 'As práticas fora das aulas. `paraMim` diz se serve para o que eu toco (igrejas e nivelamento). `sugestao` é uma dessas: a primeira do dia retoma a que ficou abaixo de 70; depois vem a que nunca foi feita ou está parada há mais tempo. `motivoDaSugestao` diz por quê. `sugestao` é nula quando todas já foram feitas hoje; `motivoDaSugestao`, também quando ela só nunca foi feita. Só eu vejo as minhas notas.',
+      description: 'As práticas fora das aulas. `paraMim` diz se serve para o que eu toco (igrejas e nivelamento). `sugestao` é uma dessas: a primeira do dia retoma a que ficou abaixo de 70 ou, sem nenhuma, ataca o que mais escapa nas aulas e músicas; depois vem a que nunca foi feita ou está parada há mais tempo. `motivoDaSugestao` diz por quê. `sugestao` é nula quando todas já foram feitas hoje; `motivoDaSugestao`, também quando ela só nunca foi feita. Só eu vejo as minhas notas.',
       tags: ['ensino'], operationId: 'verTreinosRapidos', security: seguranca, response: { 200: TreinosRapidos, 401: Erro },
     },
   }, async (req) => treinosRapidos(logado.banco, req.usuarioId!));
