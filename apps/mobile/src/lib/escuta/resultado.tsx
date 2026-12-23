@@ -1,5 +1,5 @@
 import type { Analise, Instrumento, Parte } from '@mgb/escuta';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
@@ -11,7 +11,7 @@ import { moverTom } from '../musicas/ajustar-lista';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes, raio } from '../tema';
 import { semitons } from '../tom';
-import { acordesDeAgora, capoDaEscuta, comCapo, degrauDaVolta, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, trechoEm, VELOCIDADES } from './contas';
+import { acordesDeAgora, capoDaEscuta, comCapo, degrauDaVolta, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, type Trecho, trechoDosCompassos, trechoEm, VELOCIDADES } from './contas';
 import { temposDaMusica } from './mistura';
 import type { Faixas } from './ouvinte';
 import { MAIS_SEMITONS, noTom } from './outro-tom';
@@ -64,8 +64,19 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
   const degrau = subindo && volta ? degrauDaVolta(voltas) : null;
   const noDegrau = degrau?.velocidade;
   useEffect(() => { if (noDegrau) setVelocidade(noDegrau); }, [noDegrau, setVelocidade]);
-  const estudar = (de: number, ate: number) => { ir(de); repetir({ de, ate }); setSubindo(true); };
-  const tocarDe = useMemo(() => (em: number) => ir(em), [ir]);
+    /** Escolhendo o pedaço a repetir: nada, esperando o primeiro compasso ou com ele escolhido. */
+  const [pedaco, setPedaco] = useState<null | 'primeiro' | number>(null);
+  const { compassos } = a;
+  const tocarDe = useCallback((n: number) => {
+    if (pedaco === 'primeiro') { setPedaco(n); return; }
+    if (pedaco === null) { ir(compassos[n]!.em); return; }
+    const t = trechoDosCompassos(compassos, pedaco, n);
+    setPedaco(null);
+    setSubindo(false);
+    ir(t.de);
+    repetir(t);
+  }, [pedaco, compassos, ir, repetir]);
+  const estudar = (de: number, ate: number) => { setPedaco(null); ir(de); repetir({ de, ate }); setSubindo(true); };
   return (
     <>
       <Cartao titulo="O que o app ouviu">
@@ -133,21 +144,28 @@ export function Resultado({ analise: ouvida, gravacao, faixas, subir, aoSubir, t
           <>
             <Texto>{`Repetindo de ${minutos(tocador.volta.de)} a ${minutos(tocador.volta.ate)}.`}</Texto>
             {degrau && <Texto suave>{degrau.proxima ? `A ${porCento(degrau.velocidade)}. ${degrau.faltam === 1 ? 'Na próxima volta' : `Em ${degrau.faltam} voltas`} sobe para ${porCento(degrau.proxima)}.` : 'Já está na velocidade da gravação.'}</Texto>}
-            <Fila><Acao titulo="Parar de repetir" aoTocar={() => { repetir(null); setSubindo(false); }} /></Fila>
+            <Fila>
+              {!degrau && <Acao titulo="Estudar devagar" rotulo="Estudar este pedaço devagar. Começa a 50% e sobe a cada duas voltas" aoTocar={() => estudar(volta!.de, volta!.ate)} />}
+              <Acao titulo="Parar de repetir" aoTocar={() => { repetir(null); setSubindo(false); }} />
+            </Fila>
           </>
         ) : daVez && (
           <Fila>
-            <Acao titulo={`Repetir ${daVez.nome}`} rotulo={`Repetir ${daVez.nome}, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}`} aoTocar={() => { setSubindo(false); repetir({ de: daVez.em, ate: daVez.ate }); }} />
+            <Acao titulo={`Repetir ${daVez.nome}`} rotulo={`Repetir ${daVez.nome}, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}`} aoTocar={() => { setPedaco(null); setSubindo(false); repetir({ de: daVez.em, ate: daVez.ate }); }} />
             <Acao titulo={`Estudar ${daVez.nome} devagar`} rotulo={`Estudar ${daVez.nome} devagar, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}. Começa a 50% e sobe a cada duas voltas`} aoTocar={() => estudar(daVez.em, daVez.ate)} />
+            {pedaco === null
+              ? <Acao titulo="Repetir só alguns compassos" aoTocar={() => setPedaco('primeiro')} />
+              : <Acao titulo="Deixar para lá" aoTocar={() => setPedaco(null)} />}
           </Fila>
         )}
-        <Texto suave>{`${minutos(tocador.agora)} de ${minutos(a.duracao)}. Toque num compasso abaixo para ir até ele.`}</Texto>
+        {pedaco !== null && <View accessibilityLiveRegion="polite"><Texto forte>{pedaco === 'primeiro' ? 'Toque no primeiro compasso do pedaço, aqui embaixo.' : `Começa no compasso ${pedaco + 1}. Agora toque no último.`}</Texto></View>}
+        <Texto suave>{`${minutos(tocador.agora)} de ${minutos(a.duracao)}.${pedaco === null ? ' Toque num compasso abaixo para ir até ele.' : ''}`}</Texto>
         {tocador.erro && <Aviso>Não consegui tocar esta gravação.</Aviso>}
       </Cartao>
 
       {a.partes.length === 0 && <Cartao><Texto>Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.</Texto></Cartao>}
       {a.partes.map((p, i) => (
-        <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
+        <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} marcado={typeof pedaco === 'number' ? pedaco : null} volta={volta} escolhendo={pedaco !== null} tocarDe={tocarDe} tocarTrecho={ir} aoRenomear={aoRenomear} />
       ))}
 
       {a.solos === null ? null : a.solos.length === 0
@@ -165,8 +183,8 @@ const LINHA = {
 };
 
 /** Só redesenha a parte que está tocando: música comprida tem mais de cem compassos. */
-const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daMusica, compasso, tocarDe, tocarTrecho, aoRenomear }: {
-  a: Analise; compassos: Analise['compassos']; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; tocarDe: (em: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
+const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daMusica, compasso, marcado, volta, escolhendo, tocarDe, tocarTrecho, aoRenomear }: {
+  a: Analise; compassos: Analise['compassos']; acordes: { nome: string; em: number }[]; p: Parte; i: number; daMusica: Instrumento[]; compasso: number; marcado: number | null; volta: Trecho | null; escolhendo: boolean; tocarDe: (compasso: number) => void; tocarTrecho: (de: number, ate: number) => void; aoRenomear: (qual: number, nome: string) => void;
 }) {
   const [mudando, setMudando] = useState(false);
   const [outro, setOutro] = useState('');
@@ -186,9 +204,10 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
             {linha.map((c, j) => {
               const n = p.compasso + l * 4 + j;
               const ativo = n === compasso;
+              const dentro = n === marcado || (!!volta && c.em >= volta.de - 0.01 && c.ate <= volta.ate + 0.01);
               return (
-                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Compasso ${n + 1}, ${c.texto === '%' ? 'sem acorde' : c.texto}. Tocar daqui`} onPress={() => tocarDe(c.em)}
-                  style={[estilos.compasso, ativo && { backgroundColor: cores.primaria }]}>
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Compasso ${n + 1}, ${c.texto === '%' ? 'sem acorde' : c.texto}. ${escolhendo ? 'Escolher este' : 'Tocar daqui'}${dentro ? ', no pedaço que repete' : ''}`} onPress={() => tocarDe(n)}
+                  style={[estilos.compasso, dentro && { borderColor: cores.primaria }, ativo && { backgroundColor: cores.primaria }]}>
                   <Text style={[estilos.cifra, ativo && { color: cores.sobrePrimaria }]}>{c.texto}</Text>
                 </Pressable>
               );
@@ -232,6 +251,6 @@ const estilos = StyleSheet.create({
   acorde: { fontFamily: fontes.titulo, fontSize: 56, lineHeight: 68, color: cores.texto },
   depois: { fontFamily: fontes.textoMedio, fontSize: 15, color: cores.textoSuave },
   linha: { flexDirection: 'row', gap: espaco.pp },
-  compasso: { flex: 1, minHeight: 44, borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  compasso: { flex: 1, minHeight: 44, borderWidth: 2, borderColor: 'transparent', borderRadius: 10, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   cifra: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto, textAlign: 'center' },
 });

@@ -42,6 +42,9 @@ export const queSobram = <T extends Guardada>(lista: readonly T[]): T[] => [...l
 
 /** Um pedaço da gravação, em segundos. */
 export interface Trecho { de: number; ate: number }
+/** Do começo do primeiro compasso ao fim do último, na ordem em que a pessoa tocar neles. */
+export const trechoDosCompassos = (compassos: readonly { em: number; ate: number }[], um: number, outro: number): Trecho =>
+  ({ de: compassos[Math.min(um, outro)]!.em, ate: compassos[Math.max(um, outro)]!.ate });
 /** Para onde ir quando a parte que está repetindo acaba. Nulo enquanto ela toca. */
 export const ondeVoltar = (agora: number, volta: Trecho | null): number | null => (volta && agora >= volta.ate ? volta.de : null);
 
