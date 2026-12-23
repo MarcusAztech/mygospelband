@@ -1,5 +1,6 @@
-import { ehMinistro, type ItemEscala, type Musica } from '@mgb/contratos';
+import { ehMinistro, type ItemEscala, type Musica, type ParteMapa } from '@mgb/contratos';
 import { INSTRUMENTO_DA_FUNCAO } from '../ministerio/cores';
+import { mudarItem } from './arranjo';
 import { aoMudarQuemCanta, tomDaPessoa, type Cantor } from './versao-de-quem-canta';
 
 /** Divide as músicas ainda sem dono entre quem canta no encontro. Sem IA e sem React. */
@@ -18,7 +19,7 @@ export function vozesDaEscala(escala: Pick<ItemEscala, 'membroId' | 'nome' | 'fu
   return [...vozes.values()];
 }
 
-interface Item { musicaId: string; versaoId: string | null; cantaId: string | null; tom: string }
+interface Item { musicaId: string; versaoId: string | null; cantaId: string | null; tom: string; arranjo: ParteMapa[] | null }
 
 /**
  * Quem já cantou a música ou tem versão própria fica com ela, na sua versão e no seu tom. As outras vão para quem tem menos,
@@ -33,7 +34,7 @@ export function dividirVozes<T extends Item>(itens: T[], musicas: Map<string, Pi
   const vizinha = (n: number, id: string) => (lista[n - 1]?.cantaId === id ? 1 : 0) + (lista[n + 1]?.cantaId === id ? 1 : 0);
   const dar = (n: number, candidatas: Voz[]) => {
     const [voz] = [...candidatas].sort((a, b) => quantas(a.id) - quantas(b.id) || vizinha(n, a.id) - vizinha(n, b.id));
-    if (voz) lista[n] = { ...lista[n]!, cantaId: voz.id, ...aoMudarQuemCanta(lista[n]!, musicas.get(lista[n]!.musicaId), null, cantor(voz)) };
+    if (voz) lista[n] = mudarItem<T>(lista[n]!, { cantaId: voz.id, ...aoMudarQuemCanta(lista[n]!, musicas.get(lista[n]!.musicaId), null, cantor(voz)) } as Partial<T>);
   };
   const semDono = (f: (i: T, n: number) => void) => lista.forEach((i, n) => { if (!i.cantaId) f(i, n); });
   semDono((i, n) => dar(n, vozes.filter((v) => tomDe(i, v) && quantas(v.id) < cabem)));

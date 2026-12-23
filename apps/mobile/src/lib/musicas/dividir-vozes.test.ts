@@ -4,7 +4,7 @@ import { FUNCAO_DO_INSTRUMENTO } from '../ministerio/cores';
 import { dividirVozes, vozesDaEscala } from './dividir-vozes';
 
 const [ana, bia] = [{ id: 'a', nome: 'Ana', completo: 'Ana Lima' }, { id: 'b', nome: 'Bia', completo: 'Bia' }];
-const itens = (...donos: (string | null)[]) => donos.map((cantaId, n) => ({ musicaId: `m${n + 1}`, versaoId: null, cantaId, tom: 'G' }));
+const itens = (...donos: (string | null)[]) => donos.map((cantaId, n) => ({ musicaId: `m${n + 1}`, versaoId: null, cantaId, tom: 'G', arranjo: null }));
 const tons = (t: Record<string, Record<string, string>>) => new Map(Object.entries(t).map(([id, quem]) =>
   [id, { tons: Object.entries(quem).map(([membroId, tom]) => ({ membroId, tom })), versoes: [], tomOriginal: null } as Pick<Musica, 'tons' | 'versoes' | 'tomOriginal'>]));
 const donos = (l: { cantaId: string | null }[]) => l.map((i) => i.cantaId).join('');

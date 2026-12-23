@@ -144,6 +144,7 @@ function Musica({ item, muda, emenda, aoTreinarPassagem, letra, partituras, band
       {emenda && <Texto>{`${emenda}.`}</Texto>}
       {emenda && aoTreinarPassagem && <Acao titulo="Treinar a passagem" rotulo={`Treinar a passagem de ${item.titulo} para a próxima`} aoTocar={aoTreinarPassagem} />}
       {mudanca && <Texto>{mudanca}</Texto>}
+      {item.arranjo && <Texto forte>Arranjo só deste encontro:</Texto>}
       {v && <MapaEmFila mapa={v.mapa} meus={meus} video={videoDaVersao(v.links)} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}

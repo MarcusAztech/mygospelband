@@ -1,4 +1,4 @@
-import { MAXIMO_RECADO_MUSICA, TEMAS, type Culto, type ItemRepertorio, type Musica } from '@mgb/contratos';
+import { comArranjo, MAXIMO_RECADO_MUSICA, TEMAS, type Culto, type ItemRepertorio, type Musica, type ParteMapa } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
@@ -11,6 +11,8 @@ import { linkWhatsappGrupo } from './mensagem-culto';
 import { linkWhatsapp } from './ministerio/escala';
 import { Acao, Aviso, Fila, mover, Redondo, Rotulo } from './musicas/campos-musica';
 import { aproximarTons, moverTom } from './musicas/ajustar-lista';
+import { mudarItem } from './musicas/arranjo';
+import { Arranjo } from './musicas/arranjo-tela';
 import { conferirLista } from './musicas/conferir-lista';
 import { ColarRepertorio, type Colada } from './musicas/colar-repertorio-tela';
 import { Declaracao } from './musicas/comunidade';
@@ -33,13 +35,13 @@ import { SeletorTom } from './seletor-tom';
 import { cores, espaco, fontes } from './tema';
 import { passaFacil, passagem } from './tom';
 
-export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null; cantaId: string | null; recado: string }
+export interface ItemRascunho { musicaId: string; titulo: string; tom: string; versaoId: string | null; cantaId: string | null; recado: string; arranjo: ParteMapa[] | null }
 
 export const paraRascunho = (itens: ItemRepertorio[]): ItemRascunho[] =>
-  itens.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '', versaoId: r.versao?.id ?? null, cantaId: r.canta?.id ?? null, recado: r.recado ?? '' }));
+  itens.map((r) => ({ musicaId: r.musicaId, titulo: r.titulo, tom: r.tom ?? '', versaoId: r.versao?.id ?? null, cantaId: r.canta?.id ?? null, recado: r.recado ?? '', arranjo: r.arranjo ?? null }));
 
 export const paraEnviar = (itens: ItemRascunho[]) =>
-  itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId, recado: i.recado.trim() || null }));
+  itens.map((i) => ({ musicaId: i.musicaId, versaoId: i.versaoId, tom: i.tom || undefined, cantaId: i.cantaId, recado: i.recado.trim() || null, arranjo: i.arranjo }));
 
 const MAXIMO_ITENS = 30;
 const PAGINA = 5;
@@ -48,7 +50,7 @@ const SEM_VOZES: Voz[] = [];
 
 export const itemDaMusica = (m: Musica): ItemRascunho => {
   const v = versaoPrincipal(m);
-  return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null, recado: '' };
+  return { musicaId: m.id, titulo: m.titulo, tom: tomSugerido(m, v), versaoId: v?.id ?? null, cantaId: null, recado: '', arranjo: null };
 };
 /** A música já com quem canta, na versão e no tom da pessoa. */
 const itemDeQuemCanta = (m: Musica, c: Cantor): ItemRascunho => {
@@ -110,7 +112,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
   const letra = usePelaLetra({ igrejaId, token, busca, musicas: musicas.data?.itens ?? NENHUMA });
   const pelaLetra = letra.achadas.filter(({ musica }) => !encontradas.includes(musica) && !itens.some((i) => i.musicaId === musica.id)).slice(0, 5);
 
-  const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? { ...x, ...p } : x)));
+  const trocar = (n: number, p: Partial<ItemRascunho>) => aoMudar((v) => v.map((x, k) => (k === n ? mudarItem(x, p) : x)));
   const adicionar = useCallback((m: Musica, c?: Cantor | null) => {
     aoMudar((l) => [...l, c ? itemDeQuemCanta(m, c) : itemDaMusica(m)]);
     setBusca('');
@@ -121,7 +123,10 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
     if (nova) adicionar(nova);
   }, [igrejaId, adicionar]));
 
-  const tempo = textoTempo(tempoDoRepertorio(itens.map((i) => porId.get(i.musicaId)?.versoes.find((v) => v.id === i.versaoId))));
+  const tempo = textoTempo(tempoDoRepertorio(itens.map((i) => {
+    const v = porId.get(i.musicaId)?.versoes.find((x) => x.id === i.versaoId);
+    return v && comArranjo(v, i.arranjo);
+  })));
 
   // Aparece onde a música estava, para quem tocou no ✕ sem querer.
   const desfazer = tirada && !itens.some((i) => i.musicaId === tirada.item.musicaId) && itens.length < MAXIMO_ITENS ? (
@@ -181,6 +186,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
                     aoMudar={(novo) => trocar(n, novo)} />
                   <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
                   <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
+                  {versao && <Arranjo key={versao.id} valor={i.arranjo} daVersao={versao.mapa} titulo={i.titulo} aoMudar={(arranjo) => trocar(n, { arranjo })} />}
                   {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
                 </Fila>
                 {musica && trocando === i.musicaId && (

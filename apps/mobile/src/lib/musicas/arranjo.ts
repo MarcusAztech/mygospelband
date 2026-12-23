@@ -1,0 +1,26 @@
+import type { ParteMapa } from '@mgb/contratos';
+import { semMomentos } from './trechos-do-video';
+
+/** Arranjo de uma música só para um repertório: outra ordem das partes, sem mexer na versão da igreja. */
+
+export const MAXIMO_DE_PARTES = 40;
+
+/** Põe a parte no fim, com os compassos, a luz e quem toca que ela já tem na versão. */
+export function porNoFim(arranjo: ParteMapa[], parte: string, daVersao: ParteMapa[]): ParteMapa[] {
+  if (arranjo.length >= MAXIMO_DE_PARTES) return arranjo;
+  const base = daVersao.find((p) => p.parte === parte);
+  return [...arranjo, ...(base ? semMomentos([{ ...base, vezes: 1 }]) : [{ parte, vezes: 1 }])];
+}
+
+/** Compara o que a banda percebe, sem depender da ordem dos campos. */
+const retrato = (mapa: ParteMapa[]) => JSON.stringify(mapa.map((p) => [p.parte, p.vezes, p.observacao || null, p.compassos ?? null, p.cena ?? null, p.tocam ?? null]));
+
+/** Voltou a ser igual ao da versão, ou ficou vazio: não é arranjo próprio, e segue a versão se ela mudar. */
+export const arranjoOuNulo = (arranjo: ParteMapa[], daVersao: ParteMapa[]): ParteMapa[] | null =>
+  (arranjo.length === 0 || retrato(arranjo) === retrato(daVersao) ? null : arranjo);
+
+/** Muda um item da lista. O arranjo é das partes de uma versão: com outra versão, ele sai. */
+export const mudarItem = <T extends { versaoId: string | null; arranjo: ParteMapa[] | null }>(item: T, mudanca: Partial<T>): T => {
+  const novo = { ...item, ...mudanca };
+  return novo.versaoId === item.versaoId ? novo : { ...novo, arranjo: null };
+};

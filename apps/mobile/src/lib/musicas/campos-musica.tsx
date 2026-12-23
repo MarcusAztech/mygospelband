@@ -115,7 +115,7 @@ export function CampoOrigem({ valor, aoMudar }: PropsMusica) {
 // ---------- Versão ----------
 
 const NOMES_VERSAO = ['Ao vivo', 'Estúdio', 'Acústica', 'Playback', 'Do nosso jeito'];
-const PARTES = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Instrumental', 'Ministração', 'Final'];
+export const PARTES = ['Introdução', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Instrumental', 'Ministração', 'Final'];
 
 export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido }: {
   valor: RascunhoVersao; aoMudar: (r: RascunhoVersao) => void; token: string;

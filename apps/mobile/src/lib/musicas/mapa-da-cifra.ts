@@ -1,3 +1,4 @@
+export { mapaEscrito } from '@mgb/contratos';
 import { lerLetra, lerNomeDaParte, REPETE, REPETE_SO, type ParteMapa } from '@mgb/contratos';
 import { lerMomento } from './trechos-do-video';
 
@@ -17,7 +18,6 @@ export function mapaDaCifra(conteudo: string): { mapa: ParteMapa[]; fora: string
   return { mapa, fora };
 }
 
-export const mapaEscrito = (mapa: ParteMapa[]) => mapa.map((p) => `${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`).join(' · ');
 
 /** Vírgula, ponto e vírgula, linha, seta ou traço solto separam as partes; dentro de parênteses, não. */
 const SEPARA = /(?:[,;\n·→>]|\s[-–—]\s)(?![^()]*\))/u;

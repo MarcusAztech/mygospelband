@@ -335,6 +335,32 @@ describe.skipIf(!temBanco)('músicas, versões e repertórios prontos', () => {
     expect(pronto.json().itens[0].recado).toBe('Sem bateria');
   });
 
+  it('guarda o arranjo só naquele repertório, sem mexer na versão', async () => {
+    const mapa = [{ parte: 'Verso', vezes: 1, compassos: 8 }, { parte: 'Refrão', vezes: 1, compassos: 8 }];
+    const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Com arranjo ${rodada}`, origemDeclarada: 'Composição', versao: { nome: 'Original', bpm: 80, duracaoSegundos: 300, mapa } })).json();
+    const culto = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos`, { data: new Date(Date.now() + 9 * 864e5).toISOString() })).json();
+    const url = `/igrejas/${igreja}/cultos/${culto.id}/repertorio`;
+    const versaoId = m.versoes[0].id;
+    const marcar = async (item: object) => (await pedir(lider, 'PUT', url, { itens: [{ musicaId: m.id, versaoId, ...item }] })).json().repertorio[0];
+    const arranjo = [{ parte: 'Refrão', vezes: 3, compassos: 8 }, { parte: 'Verso', vezes: 1, compassos: 8 }];
+    // A duração da gravação não vale para outra ordem: o tempo sai dos compassos.
+    expect(await marcar({ arranjo })).toMatchObject({ arranjo, versao: { id: versaoId, mapa: arranjo, duracaoSegundos: null } });
+    const semContar = [{ parte: 'Refrão', vezes: 2 }];
+    expect((await marcar({ arranjo: semContar })).versao).toMatchObject({ mapa: semContar, duracaoSegundos: 300 });
+    for (const nenhum of [null, []]) {
+      const item = await marcar({ arranjo: nenhum });
+      expect(item).not.toHaveProperty('arranjo');
+      expect(item.versao).toMatchObject({ mapa, duracaoSegundos: 300 });
+    }
+    expect(await marcar({ versaoId: null, arranjo })).not.toHaveProperty('arranjo');
+    expect((await pedir(lider, 'PUT', url, { itens: [{ musicaId: m.id, versaoId, arranjo: [{ parte: '', vezes: 1 }] }] })).statusCode).toBe(400);
+    // Duplicar o encontro leva o arranjo.
+    await marcar({ arranjo });
+    const copia = (await pedir(lider, 'POST', `/igrejas/${igreja}/cultos/${culto.id}/duplicar`, { data: new Date(Date.now() + 16 * 864e5).toISOString() })).json();
+    expect(copia.culto.repertorio[0].arranjo).toEqual(arranjo);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/musicas`)).json().itens.find((x: { id: string }) => x.id === m.id).versoes[0].mapa).toEqual(mapa);
+  });
+
   it('guarda quem canta e lembra o tom de cada pessoa', async () => {
     const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Cantada ${rodada}`, origemDeclarada: 'Composição' })).json();
     expect(m.tons).toEqual([]);

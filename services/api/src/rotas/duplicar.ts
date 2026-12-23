@@ -66,7 +66,7 @@ export const rotasDuplicar: FastifyPluginAsyncZod = async (app) => {
           const [novoRep] = await tx.insert(repertorios).values({ igrejaId: ctx.igrejaId, cultoId: c.id, nome: rep.nome }).returning();
           if (itens.length) {
             await tx.insert(repertorioItens).values(itens.map((i) => ({
-              igrejaId: ctx.igrejaId, repertorioId: novoRep!.id, musicaId: i.musicaId, versaoId: i.versaoId, ordem: i.ordem, tom: i.tom, cantaId: i.cantaId, recado: i.recado,
+              igrejaId: ctx.igrejaId, repertorioId: novoRep!.id, musicaId: i.musicaId, versaoId: i.versaoId, ordem: i.ordem, tom: i.tom, cantaId: i.cantaId, recado: i.recado, arranjo: i.arranjo,
             })));
           }
           musicas = itens.length;

@@ -150,6 +150,7 @@ export default function Guia() {
             </Cartao>
           )}
 
+          {item.arranjo && <Texto suave>Esta música tem um arranjo só deste encontro. As faixas separadas precisam seguir a mesma ordem.</Texto>}
           {item.versao?.bpm && <CartaoFaixas f={faixas} tocando={tocando} mapaCompleto={!semCompassos} segundosDoMapa={duracaoDoMapa(item.versao.mapa, item.versao.bpm, item.versao.compasso)} dividir={prefs.dividir} aoDividir={(dividir) => mudarPrefs({ dividir })} />}
 
           <Cartao titulo="O que ouvir neste aparelho">

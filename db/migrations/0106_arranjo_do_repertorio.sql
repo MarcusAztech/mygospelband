@@ -1,0 +1,1 @@
+ALTER TABLE "repertorio_itens" ADD COLUMN "arranjo" jsonb;
