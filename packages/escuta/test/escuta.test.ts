@@ -49,6 +49,13 @@ describe('ouvir com os instrumentos separados', () => {
     expect(a.voz!.every((n) => a.partes.some((p) => p.tocam!.voz > 0.5 && n.em > p.em - 0.2 && n.em < p.ate + 0.2))).toBe(true);
   });
 
+  it('ouve a bateria, na hora certa e só onde ela toca', () => {
+    // A `banda` põe um grave no 1 e no 3 e um chiado no 2 e no 4, da segunda parte em diante.
+    const bumbos = a.bateria!.filter((t) => t.peca === 'bumbo').map((t) => t.em);
+    expect(bumbos).toHaveLength(56);
+    expect(bumbos.every((em) => { const n = (em - 0.5) / 1.2; return n > 7.9 && Math.abs(n - Math.round(n)) < 0.05; })).toBe(true);
+  });
+
   it('avisa quanto andou, sempre para a frente', () => {
     expect(passos.at(-1)).toBe(1);
     expect(passos).toEqual([...passos].sort((x, y) => x - y));
@@ -78,6 +85,7 @@ describe('ouvir com os instrumentos separados', () => {
     const semFaixas = montar(reabrir(musica.som, null, a), { bpm: a.bpm, compasso: 4 });
     expect(semFaixas.solos).toEqual(a.solos);
     expect(semFaixas.voz).toEqual(a.voz);
+    expect(semFaixas.bateria).toEqual(a.bateria);
     expect(semFaixas.compassos).toEqual(a.compassos);
     // Escuta só cifrada continua sem solos.
     expect(montar(reabrir(musica.som, null, { ...a, solos: null, baixo: null, voz: null }), { bpm: a.bpm, compasso: 4 }).solos).toBeNull();
@@ -92,6 +100,7 @@ it('sem os instrumentos separados, chama as partes de A, B, C e não inventa sol
   const a = montar(await ouvir(musica.som, null, await modelos()), { bpm: 100, compasso: 4 });
   expect(a.partes.every((p) => /^Parte [A-Z]$/.test(p.nome) && p.tocam === null)).toBe(true);
   expect(a.solos).toBeNull();
+  expect(a.bateria).toBeNull();
 }, 60_000);
 
 it('gravação sem música não quebra', async () => {

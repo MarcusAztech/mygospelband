@@ -1,4 +1,5 @@
 import { acharAcordes, acharTom, ehMenor, entradaDoModelo, FAIXAS_DO_MODELO, nomeDoAcorde, SAIDAS, type TrechoDeAcorde } from './acordes.js';
+import { acharBateria, type Toque } from './bateria.js';
 import { HERTZ, retrato, type Matriz } from './cqt.js';
 import { emendar, janela, JANELA, lerNotas, linhaDaVoz, linhaDoBaixo, QUADROS, TECLAS, type Nota } from './notas.js';
 import { acharPartes, acharSolos, forcaPorCompasso, type Compasso, type Instrumento, type Parte, type Solo } from './partes.js';
@@ -30,6 +31,8 @@ export interface Analise {
   baixo: Nota[] | null;
   /** A melodia cantada, uma nota por vez. */
   voz: Nota[] | null;
+  /** Falta nas escutas guardadas antes de o app ouvir a bateria. */
+  bateria?: Toque[] | null;
 }
 
 type Andou = (feito: number) => void;
@@ -98,6 +101,7 @@ export interface Ouvida {
   todo: Float32Array;
   grave: Float32Array;
   notas: { outros: Nota[]; baixo: Nota[]; voz: Nota[] } | null;
+  bateria: Toque[] | null;
   /** Os de uma escuta reaberta: as notas de onde eles saíram não ficam guardadas. */
   solos?: Solo[];
 }
@@ -126,20 +130,20 @@ export async function ouvir(som: Float32Array, separados: Record<Instrumento, Fl
     };
   }
   andou(1);
-  return { som, separados, r, acordes, tom: tom?.nome ?? null, todo, grave, notas };
+  return { som, separados, r, acordes, tom: tom?.nome ?? null, todo, grave, notas, bateria: separados && acharBateria(separados.bateria) };
 }
 
 /** Uma escuta guardada, pronta para refazer a conta. Não precisa dos modelos: só refaz o que sai direto do som. */
-export function reabrir(som: Float32Array, separados: Record<Instrumento, Float32Array> | null, antes: Pick<Analise, 'acordes' | 'tom' | 'solos' | 'baixo' | 'voz'>): Ouvida {
+export function reabrir(som: Float32Array, separados: Record<Instrumento, Float32Array> | null, antes: Pick<Analise, 'acordes' | 'tom' | 'solos' | 'baixo' | 'voz' | 'bateria'>): Ouvida {
   const { acordes, tom, solos, baixo, voz } = antes;
-  return { som, separados, r: retrato(som), acordes, tom, ...ataques(som), notas: solos && { outros: [], baixo: baixo ?? [], voz: voz ?? [] }, ...(solos && { solos }) };
+  return { som, separados, r: retrato(som), acordes, tom, ...ataques(som), notas: solos && { outros: [], baixo: baixo ?? [], voz: voz ?? [] }, bateria: separados ? acharBateria(separados.bateria) : antes.bateria ?? null, ...(solos && { solos }) };
 }
 
 /** Andamento, compassos, partes e solos. É rápido: dá para refazer quando a pessoa corrige o BPM ou o compasso. */
 export function montar(o: Ouvida, pedido: Pedido): Analise {
   const bpm = acharBpm(o.todo, pedido.bpm);
   const tempos = acharTempos(o.todo, bpm);
-  const vazio = { tom: o.tom, bpm, tempos: pedido.compasso ?? 4, duracao: o.som.length / HERTZ, acordes: o.acordes, compassos: [], partes: [], solos: o.solos ?? (o.notas && []), baixo: o.notas && o.notas.baixo, voz: o.notas && o.notas.voz };
+  const vazio = { tom: o.tom, bpm, tempos: pedido.compasso ?? 4, duracao: o.som.length / HERTZ, acordes: o.acordes, compassos: [], partes: [], solos: o.solos ?? (o.notas && []), baixo: o.notas && o.notas.baixo, voz: o.notas && o.notas.voz, bateria: o.bateria };
   if (tempos.length < 8 || !o.tom) return vazio;
   const { compasso, primeiro: achado } = acharCompasso(tempos, o.acordes.filter((a) => a.nome).map((a) => a.em), o.grave, pedido.compasso);
   const desloca = (((pedido.desloca ?? 0) % compasso) + compasso) % compasso;
