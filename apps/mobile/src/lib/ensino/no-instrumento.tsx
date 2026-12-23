@@ -7,6 +7,7 @@ import { NoViolao } from '../musicas/ver-acorde';
 import { Pilulas } from '../pilulas';
 import { type Momento, quadrosDaAula, type Quadro } from './aula-no-instrumento';
 import { nomeNaAula, notaDaCorda } from './avaliacao';
+import { BateriaDesenhada } from './bateria-desenhada';
 import { Braco, casasPara, type Posicao } from './braco';
 import { Instrumento3D } from './em-3d/instrumento-3d';
 import { casaDoIndicador, dedoEm, poseDasNotas } from './em-3d/pose';
@@ -48,7 +49,15 @@ function Desenhado({ quadro, agora, soou }: { quadro: Quadro; agora: Momento | n
     );
   }
   if (d.tipo === 'forma') return <AcordeNoBraco forma={d.casas} soou={soou} />;
-  if (d.tipo === 'grade') return <Grade ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} />;
+  if (d.tipo === 'grade') {
+    return (
+      <>
+        {d.ex.tipo === 'levada' && <BateriaDesenhada ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} />}
+        <Grade ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} />
+        {d.ex.tipo === 'levada' && <Texto suave>Toque numa peça para ouvir.</Texto>}
+      </>
+    );
+  }
   return <NotasNoBraco {...d} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} />;
 }
 

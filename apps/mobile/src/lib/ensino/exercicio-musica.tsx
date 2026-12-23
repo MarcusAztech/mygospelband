@@ -1,4 +1,4 @@
-import { type Exercicio, PecaBateria } from '@mgb/contratos';
+import type { Exercicio, PecaBateria } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pilulas } from '../pilulas';
@@ -7,7 +7,8 @@ import { TicoDiz } from '../tico';
 import { AvisoDoAtraso } from './ajuste-do-som';
 import { BotaoAndamento, MapaAndando, NotasPorParte, useAndamento } from './andamento';
 import { avaliarMusica, type Batido } from './avaliacao';
-import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
+import { pecaDaTecla, pecaDoMidi } from './bateria';
+import { BateriaDesenhada } from './bateria-desenhada';
 import { medida, temDesenho } from './compasso';
 import { porCompasso, toquesDosGolpes } from './desenho-do-tempo';
 import { Grade } from './exercicios-golpes';
@@ -100,13 +101,14 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
   };
 
   const { tocando } = andamento;
+  const compasso = Math.floor((Math.max(0, andamento.tempo ?? 0) * m.passosPorTempo) / m.passosPorCompasso);
+  const levada = { ...ex, tipo: 'levada' as const, golpes: ex.golpes.flatMap(({ tempo, peca }) => (peca ? [{ tempo, peca }] : [])) };
 
   return (
     <View style={{ gap: 12 }}>
       <MapaAndando ex={ex} tempo={andamento.tempo} />
       {desenho && (
-        <Grade ex={{ ...ex, ...(bateria ? { tipo: 'levada', golpes: ex.golpes.flatMap(({ tempo, peca }) => (peca ? [{ tempo, peca }] : [])) } : { tipo: 'batida' }) }}
-          compasso={Math.floor((Math.max(0, andamento.tempo ?? 0) * m.passosPorTempo) / m.passosPorCompasso)} passo={null} />
+        <Grade ex={bateria ? levada : { ...ex, tipo: 'batida' }} compasso={compasso} passo={null} />
       )}
 
       {!tocando && !bateria && !midi.aparelho && (
@@ -120,15 +122,10 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
       )}
       {!tocando && midi.aparelho && <Text style={estilos.legenda}>{`Ligado: ${midi.aparelho}`}</Text>}
       {!tocando && bateria && !midi.aparelho && <Text style={estilos.legenda}>Ligue a bateria eletrônica no USB, toque nas peças da tela ou use as teclas.</Text>}
-      {(bateria || naTela) && (
-        <View style={estilos.pulsos}>
-          {(bateria ? PecaBateria.options.filter((p) => ex.golpes.some((g) => g.peca === p)) : [undefined]).map((p) => (
-            <View key={p ?? 'tela'} role="button" aria-label={p ? NOME_PECA[p] : 'Tocar'} style={[estilos.peca, SO_WEB]}
-              onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela.current(p); }}>
-              <Text style={estilos.nomePeca}>{p ? NOME_PECA[p] : desenho ? 'Toque aqui a batida' : 'Toque aqui no tempo 1'}</Text>
-              {p && <Text style={estilos.legenda}>{`tecla ${TECLAS[p]}`}</Text>}
-            </View>
-          ))}
+      {bateria && <BateriaDesenhada ex={levada} compasso={compasso} passo={null} aoTocar={tocarNaTela.current} comTeclas />}
+      {naTela && (
+        <View role="button" aria-label="Tocar" style={[estilos.peca, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela.current(); }}>
+          <Text style={estilos.nomePeca}>{desenho ? 'Toque aqui a batida' : 'Toque aqui no tempo 1'}</Text>
         </View>
       )}
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
@@ -149,8 +146,7 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
 
 const estilos = StyleSheet.create({
   legenda: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.textoSuave, textAlign: 'center' },
-  pulsos: { flexDirection: 'row', gap: 10 },
-  peca: { flex: 1, minHeight: 80, borderRadius: 16, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', padding: espaco.p },
+  peca: { minHeight: 80, borderRadius: 16, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', padding: espaco.p },
   nomePeca: { fontFamily: fontes.titulo, fontSize: 16, color: cores.primariaTexto, textAlign: 'center' },
   erro: { fontFamily: fontes.textoForte, color: cores.alerta },
 });

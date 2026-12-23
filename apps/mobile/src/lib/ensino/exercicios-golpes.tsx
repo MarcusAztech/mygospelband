@@ -8,7 +8,8 @@ import { TicoDiz } from '../tico';
 import { AvisoDoAtraso } from './ajuste-do-som';
 import { atrasoDoSom } from './atraso-do-som';
 import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
-import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
+import { NOME_PECA, pecaDaTecla, pecaDoMidi } from './bateria';
+import { BateriaDesenhada } from './bateria-desenhada';
 import { sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
 import { compassoSeguinte } from './compassos-do-exercicio';
@@ -176,7 +177,6 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const andando = fase === 'tocando' || fase === 'exemplo';
   const compasso = andando ? Math.floor(passo / m.passosPorCompasso) : 0;
   const compassos = Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso);
-  const pecas = pecasDe(ex);
   const seguinte = ex.tipo === 'acompanhar' ? null : compassoSeguinte(ex, compasso);
 
   return (
@@ -207,17 +207,9 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       })()}
       {teclado && ex.acordes.some((a) => dedosNasTeclas(a.notas)) && <Text style={estilos.passo}>{NUMERO_NA_TECLA}</Text>}
 
-      {bateria ? (
+      {ex.tipo === 'levada' ? (
         <>
-          <View style={estilos.pecas}>
-            {pecas.map((p) => (
-              <View key={p} role="button" aria-label={NOME_PECA[p]} style={[estilos.peca, SO_WEB]}
-                onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela(p); }}>
-                <Text style={estilos.nomePeca}>{NOME_PECA[p]}</Text>
-                <Text style={estilos.tecla}>{`tecla ${TECLAS[p]}`}</Text>
-              </View>
-            ))}
-          </View>
+          <BateriaDesenhada ex={ex} compasso={compasso} passo={andando ? passo % m.passosPorCompasso : null} aoTocar={tocarNaTela} comTeclas />
           <Text style={estilos.aviso}>{midi.aparelho ? `Bateria ligada: ${midi.aparelho}` : 'Ligue a bateria eletrônica no USB, toque nas peças da tela ou use as teclas.'}</Text>
         </>
       ) : (
@@ -327,7 +319,6 @@ const estilos = StyleSheet.create({
   agora: { borderColor: cores.primaria },
   marca: { fontFamily: fontes.tituloForte, fontSize: 16, color: cores.primariaTexto },
   contagem: { flex: 1, textAlign: 'center', fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
-  pecas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   peca: { flexGrow: 1, flexBasis: 90, minHeight: 80, borderRadius: 16, backgroundColor: cores.primariaClara, alignItems: 'center', justifyContent: 'center', padding: 8 },
   nomePeca: { fontFamily: fontes.titulo, fontSize: 16, color: cores.primariaTexto },
   tecla: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.textoSuave },
