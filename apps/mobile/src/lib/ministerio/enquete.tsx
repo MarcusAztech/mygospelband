@@ -9,10 +9,12 @@ import { Texto } from '@/lib/componentes';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 
 /** Enquete embaixo da mensagem: cada opção com a barra de votos e quem votou. */
-export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContarResultado }: {
+export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContarResultado, aoRepetir }: {
   mensagem: MensagemConversa; token: string; igrejaId: string; aoVotar: (e: EnqueteDaMensagem) => void;
   /** Põe o resultado na caixa de escrever, respondendo à enquete. */
   aoContarResultado?: (texto: string) => void;
+  /** Abre uma enquete nova com a mesma pergunta e as mesmas opções (ex.: "quem vem no ensaio?" toda semana). */
+  aoRepetir?: (pergunta: string, opcoes: string[], multipla: boolean) => void;
 }) {
   const e = mensagem.enquete!;
   const votar = useMutation({
@@ -58,6 +60,11 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
           {!fechada && !lembrar.isSuccess && (
             <Pressable accessibilityRole="button" disabled={lembrar.isPending} onPress={() => lembrar.mutate()} style={estilos.encerrar}>
               <Text style={estilos.encerrarTexto}>🔔 Lembrar quem não votou</Text>
+            </Pressable>
+          )}
+          {aoRepetir && (
+            <Pressable accessibilityRole="button" onPress={() => aoRepetir(mensagem.texto ?? '', e.opcoes.map((o) => o.texto), e.multipla)} style={estilos.encerrar}>
+              <Text style={estilos.encerrarTexto}>🔁 Fazer de novo</Text>
             </Pressable>
           )}
           <Pressable accessibilityRole="button" aria-expanded={vendoFaltam} onPress={() => setVendoFaltam(!vendoFaltam)} style={estilos.encerrar}>

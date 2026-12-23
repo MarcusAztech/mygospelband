@@ -139,6 +139,9 @@ export default function TelaConversa() {
     queryKey: chaveEnquetes, queryFn: () => api.enquetesDaConversa(token!, igrejaId!, ministerioId),
     enabled: vendoEnquetes && !!token && !!igrejaId,
   });
+  const repetirEnquete = (pergunta: string, opcoes: string[], multiplas: boolean) => {
+    setEditando(null); setRespondendo(null); setTexto(pergunta); setEnquete(opcoes); setMultipla(multiplas);
+  };
   const votouNaLista = (id: string, e: EnqueteDaMensagem) => {
     cliente.setQueryData(chaveEnquetes, (v: typeof enquetes.data) => v ? { itens: v.itens.map((x) => (x.id === id ? { ...x, enquete: e } : x)) } : v);
     trocarEnquete(id, e);
@@ -223,7 +226,8 @@ export default function TelaConversa() {
                 <View key={m.id} style={estilos.achada}>
                   <Text style={estilos.hora}>{`${m.minha ? 'Você' : m.autor?.nome ?? 'Conta removida'} · ${dia(m.criadoEm)} ${hora(m.criadoEm)}`}</Text>
                   <Text style={estilos.texto}>{m.texto}</Text>
-                  {m.enquete && token && igrejaId && <EnqueteNaConversa mensagem={m} token={token} igrejaId={igrejaId} aoVotar={(e) => votouNaLista(m.id, e)} />}
+                  {m.enquete && token && igrejaId && <EnqueteNaConversa mensagem={m} token={token} igrejaId={igrejaId} aoVotar={(e) => votouNaLista(m.id, e)}
+                    aoRepetir={(...a) => { setVendoEnquetes(false); repetirEnquete(...a); }} />}
                 </View>
               ))}
             </ScrollView>
@@ -289,7 +293,8 @@ export default function TelaConversa() {
               </View>
               {!m.apagada && m.enquete && (
                 <EnqueteNaConversa mensagem={m} token={token!} igrejaId={igrejaId!} aoVotar={(e) => trocarEnquete(m.id, e)}
-                  aoContarResultado={(t) => { setEditando(null); setEnquete(null); setRespondendo(m); setTexto(t); }} />
+                  aoContarResultado={(t) => { setEditando(null); setEnquete(null); setRespondendo(m); setTexto(t); }}
+                  aoRepetir={repetirEnquete} />
               )}
               {!m.apagada && !!m.reacoes?.length && (
                 <View style={[estilos.reacoes, m.minha ? estilos.linhaMinha : { paddingLeft: 38 }]}>
