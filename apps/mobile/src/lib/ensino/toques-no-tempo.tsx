@@ -15,14 +15,16 @@ const MUITOS = 30;
 export function ToquesNoTempo({ toques, compassos }: { toques: ToqueNoTempo[]; compassos?: boolean }) {
   const [largura, setLargura] = useState(280);
   if (toques.filter((t) => t.desvio !== null).length < MINIMO) return null;
-  const { pontos, faixa } = desenhoDoTempo(toques, { largura: largura - LADO - BORDA * 2, altura: ALTURA - BORDA * 2 });
-  const caminho = fraseDoCaminho(toques);
+  const { pontos, faixa, sombras } = desenhoDoTempo(toques, { largura: largura - LADO - BORDA * 2, altura: ALTURA - BORDA * 2 });
+  // Com o clique sumindo e voltando, começo e fim não dizem se a pessoa correu.
+  const caminho = sombras.length ? null : fraseDoCaminho(toques);
   return (
     <View style={{ gap: 4 }}>
       <Text style={estilos.titulo}>{compassos ? 'Do primeiro ao último compasso' : 'Do primeiro ao último toque'}</Text>
       <View style={estilos.quadro} onLayout={(e) => setLargura(e.nativeEvent.layout.width)} role="img"
         accessibilityLabel={`Desenho dos ${compassos ? 'compassos' : 'toques'}: ${pontos.filter((p) => p.certo).length} de ${toques.length} no tempo.`}>
         <Svg width={largura} height={ALTURA}>
+          {sombras.map((s, i) => <Rect key={i} x={LADO + BORDA + s.x} y={0} width={s.largura} height={ALTURA} fill={cores.primariaClara} />)}
           <Rect x={LADO} y={BORDA + faixa.y} width={largura} height={faixa.altura} fill={cores.certoClaro} />
           <Line x1={LADO} x2={largura} y1={ALTURA / 2} y2={ALTURA / 2} stroke={cores.certo} strokeWidth={1.5} strokeDasharray="6 4" />
           {/* Fora do tempo o ponto é vazado: a forma diz o mesmo que a cor. */}
@@ -33,7 +35,7 @@ export function ToquesNoTempo({ toques, compassos }: { toques: ToqueNoTempo[]; c
         <Text style={[estilos.lado, { top: 8 }]}>cedo</Text>
         <Text style={[estilos.lado, { bottom: 8 }]}>tarde</Text>
       </View>
-      {caminho ? <Texto>{caminho}</Texto> : <Texto suave>{`Cada bolinha é um ${compassos ? 'compasso' : 'toque'}. No meio, está no tempo.`}</Texto>}
+      {caminho ? <Texto>{caminho}</Texto> : <Texto suave>{`Cada bolinha é um ${compassos ? 'compasso' : 'toque'}. No meio, está no tempo.${sombras.length ? ' As faixas marcam onde o clique sumiu.' : ''}`}</Texto>}
     </View>
   );
 }

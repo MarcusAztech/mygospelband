@@ -11,6 +11,7 @@ import { atrasoDoSom } from '@/lib/ensino/atraso-do-som';
 import { avaliarPulso, comoVoltou, NIVEIS_PULSO, pulsosDoTreino, type ResultadoDoPulso } from '@/lib/ensino/pulso';
 import { DepoisDaPratica, useGuardarPratica } from '@/lib/ensino/pratica-livre';
 import { audio, tocarSons } from '@/lib/ensino/som';
+import { ToquesNoTempo } from '@/lib/ensino/toques-no-tempo';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
 import { useSessao } from '@/lib/sessao';
@@ -139,6 +140,7 @@ function Treino({ treino: { nivel, vezes, andamentos }, aoEscolherNivel }: { tre
             {feito.voltas.map((v, i) => <Texto claro key={i}>{`${i + 1}ª vez: ${comoVoltou(v)}`}</Texto>)}
           </Cartao>
           <TicoDiz humor={feito.nota >= 70 ? 'animado' : 'desconfiado'}>{feito.retorno}</TicoDiz>
+          <ToquesNoTempo toques={feito.toques} />
           <DepoisDaPratica tipo="pulso" guardar={guardar} />
         </>
       )}

@@ -21,6 +21,18 @@ describe('desenhoDoTempo', () => {
   });
 });
 
+describe('onde a pessoa ficou sozinha', () => {
+  it('junta os tempos seguidos numa sombra só, de meio em meio tempo', () => {
+    const seis = toques([0, 0, 0, null, 0, 0]).map((t) => ({ ...t, sozinho: [2, 3, 5].includes(t.tempo) }));
+    const { sombras } = desenhoDoTempo(seis, { largura: 100, altura: 100 });
+    expect(sombras).toHaveLength(2);
+    expect(sombras[0]!.x).toBeCloseTo(30);
+    expect(sombras[0]!.largura).toBeCloseTo(40);
+    expect(sombras[1]!.x).toBeCloseTo(90);
+    expect(desenhoDoTempo(toques([0, 0]), { largura: 100, altura: 100 }).sombras).toEqual([]);
+  });
+});
+
 describe('porCompasso', () => {
   it('junta os toques de cada compasso no do meio deles', () => {
     const quatro = toques([10, 20, 90, 20, -50, -60, null, -70, null, null, null, null]);

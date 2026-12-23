@@ -1,5 +1,6 @@
 import type { AndamentoDoPulso, NivelOuvido } from '@mgb/contratos';
 import { pontosDoDesvio } from './avaliacao';
+import type { ToqueNoTempo } from './desenho-do-tempo';
 
 /** Contas de segurar o tempo sem o clique, sem som nem tela. */
 
@@ -19,6 +20,7 @@ export interface ResultadoDoPulso {
   /** Quanto ela estava fora, em ms, na última batida de cada vez sem clique. Negativo é adiantada. */
   voltas: (number | null)[];
   retorno: string;
+  toques: ToqueNoTempo[];
 }
 
 const mediana = (xs: number[]) => {
@@ -64,7 +66,8 @@ export function avaliarPulso({ bpm }: Pick<AndamentoDoPulso, 'bpm'>, pulsos: Pul
     const ultima = batidos.findLast((b) => b.vez === vez);
     return ultima ? Math.round(ultima.desvio) + 0 : null;
   });
-  return { nota, bpmSemClique, voltas, retorno: retornoDoPulso() };
+  const todos = pulsos.map(({ vez }, tempo) => ({ tempo, desvio: desvios.get(tempo) ?? null, sozinho: vez !== null }));
+  return { nota, bpmSemClique, voltas, toques: todos, retorno: retornoDoPulso() };
 
   function retornoDoPulso(): string {
     if (batidos.length < silencio.length * 0.7) return 'Quando o clique some, continue batendo. É aí que o treino acontece.';

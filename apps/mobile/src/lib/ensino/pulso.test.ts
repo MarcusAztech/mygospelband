@@ -30,6 +30,13 @@ describe('nota do pulso', () => {
     expect(r.nota).toBeLessThan(90);
     expect(r.retorno).toMatch(/correu.*60.*63/);
   });
+  it('conta cada batida para o desenho, já sem o atraso do aparelho, e marca onde o clique sumiu', () => {
+    const { toques } = avaliar(tocar((p, i) => (i === 9 ? null : p.vez === null ? 90 : 90 - 40 * noSilencio(i))));
+    expect(toques).toHaveLength(pulsos.length);
+    expect(toques[0]).toEqual({ tempo: 0, desvio: 0, sozinho: false });
+    expect(toques[8]).toEqual({ tempo: 8, desvio: -40, sozinho: true });
+    expect(toques[9]).toEqual({ tempo: 9, desvio: null, sozinho: true });
+  });
   it('quem arrasta vê o contrário', () => {
     const r = avaliar(tocar((p, i) => (p.vez === null ? 0 : 60 * noSilencio(i))));
     expect(r).toMatchObject({ bpmSemClique: 57, voltas: [240, 240] });
