@@ -18,6 +18,10 @@ const NOME_SERVICO = { cifraclub: 'Cifra Club', spotify: 'Spotify', youtube: 'Yo
 const assinar = (segredo: string, igrejaId: string, cultoId: string) =>
   createHmac('sha256', segredo).update(`convidado:${igrejaId}:${cultoId}`).digest('base64url').slice(0, 32);
 
+/** Página das músicas do encontro, que abre sem conta. */
+export const linkDoRepertorio = (urlPublica: string, segredo: string, igrejaId: string, cultoId: string) =>
+  `${urlPublica.replace(/\/$/, '')}/v1/repertorio/${igrejaId}/${cultoId}?t=${assinar(segredo, igrejaId, cultoId)}`;
+
 function conferir(segredo: string, igrejaId: string, cultoId: string, t: string | undefined): boolean {
   const certo = Buffer.from(assinar(segredo, igrejaId, cultoId));
   const veio = Buffer.from(t ?? '');
@@ -69,7 +73,7 @@ export const rotasConvidado: FastifyPluginAsyncZod<{ urlPublica: string; segredo
     });
     if (!achado) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     const vale = achado.itens > 0 && achado.data.getTime() + VALE_DEPOIS_MS > Date.now();
-    return { url: vale ? `${urlPublica.replace(/\/$/, '')}/v1/repertorio/${igrejaId}/${cultoId}?t=${assinar(segredo, igrejaId, cultoId)}` : null };
+    return { url: vale ? linkDoRepertorio(urlPublica, segredo, igrejaId, cultoId) : null };
   });
 
   app.get('/repertorio/:igrejaId/:cultoId', {

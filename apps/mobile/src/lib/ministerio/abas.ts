@@ -17,3 +17,11 @@ export function abasDoMinisterio(lideranca: boolean) {
 export function abaInicial(pedida: string | undefined, lideranca: boolean): AbaMinisterio {
   return abasDoMinisterio(lideranca).find((a) => a.aba === pedida)?.aba ?? 'escalas';
 }
+
+/** O que pede atenção em cada aba, para mostrar um número no botão. */
+export function pendenciasDasAbas(d: {
+  sugestoesNaoLidas?: number; pedidosSemOracao?: number; enquetesSemVoto?: number; equipamentosComProblema?: number;
+}): Partial<Record<AbaMinisterio, number>> {
+  const juntos = (d.sugestoesNaoLidas ?? 0) + (d.pedidosSemOracao ?? 0) + (d.enquetesSemVoto ?? 0);
+  return { ...(juntos ? { juntos } : {}), ...(d.equipamentosComProblema ? { recursos: d.equipamentosComProblema } : {}) };
+}

@@ -55,14 +55,15 @@ export function TrechoNoInstrumento({ quadro, nome, titulo }: { quadro: Quadro; 
   );
 }
 
-function Desenhado({ quadro, agora, soou, nome = nomeNaAula }: { quadro: Quadro; agora: Momento | null; soou: number; nome?: (nota: number) => string }) {
+/** O desenho de um quadro. `agora` acende só o que é da vez. */
+export function Desenhado({ quadro, agora, soou, nome = nomeNaAula, aoTocar = tocar }: { quadro: Quadro; agora: Momento | null; soou: number; nome?: (nota: number) => string; /** Em teclas e lugares do braço. */ aoTocar?: (nota: number) => void }) {
   const quemBate = useQuemBate();
   const d = quadro.desenho;
   if (d.tipo === 'teclas') {
     return (
       <>
-        <Teclado3D notas={d.notas} pose={poseNoTeclado(d.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: agora?.notas })} nome={nome} aoTocar={tocar}>
-          <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} acesa="nota da aula" dedos={quadro.maos?.dedos} />
+        <Teclado3D notas={d.notas} pose={poseNoTeclado(d.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: agora?.notas })} nome={nome} aoTocar={aoTocar}>
+          <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={aoTocar} aoSoltar={nada} nome={nome} acesa="nota da aula" dedos={quadro.maos?.dedos} />
         </Teclado3D>
         <Texto suave>{`${[...new Set(d.notas.map(nome))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
         {quadro.maos && <Texto suave>{quadro.maos.explica}</Texto>}
@@ -81,7 +82,7 @@ function Desenhado({ quadro, agora, soou, nome = nomeNaAula }: { quadro: Quadro;
       </>
     );
   }
-  return <NotasNoBraco {...d} nome={nome} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} caminho={quadro.onde} vez={agora?.vez} />;
+  return <NotasNoBraco {...d} nome={nome} aoTocar={aoTocar} dedos={quadro.dedosNoBraco} agora={agora?.posicoes} soou={soou} caminho={quadro.onde} vez={agora?.vez} />;
 }
 
 function AcordeNoBraco({ forma, soou }: { forma: (number | null)[]; soou: number }) {

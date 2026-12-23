@@ -25,3 +25,4 @@ export * from './sugestoes-ministerio.js';
 export * from './oracao.js';
 export * from './metas-ministerio.js';
 export * from './equipamentos.js';
+export * from './rede.js';

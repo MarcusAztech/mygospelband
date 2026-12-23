@@ -6,3 +6,4 @@ são registradas aqui como ADRs em `docs/adr/`.
 
 - [banco.md](banco.md): mapa do banco, tabela por tabela, e quem enxerga cada uma.
 - [seguranca.md](seguranca.md): como os dados são protegidos e o que conferir antes de um PR.
+- [hardware-luz.md](hardware-luz.md): o que a placa de luz precisa fazer para soltar os pacotes DMX.

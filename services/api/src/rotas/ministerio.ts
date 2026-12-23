@@ -41,6 +41,7 @@ import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
 import { dataPorExtenso, mensagensDeCobranca, mensagensDeMudanca, type EscaladoAvisavel } from '../servicos/avisos.js';
 import type { Push } from '../servicos/push.js';
+import { avisarDaRede, cancelarDaRede, mudarNaRede } from '../servicos/rede-convites.js';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
 import { datasDosEncontros, deForaDoCulto, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
@@ -167,17 +168,19 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
       const culto = (await listarCultos(tx, c!.data, c!.data, { verContato })).find((x) => x.id === c!.id)!;
       // Avisa a escala só quando muda quando ou onde, e o culto ainda vai acontecer.
       const mudou = antes.data.getTime() !== c!.data.getTime() || (antes.local ?? null) !== (c!.local ?? null);
-      if (!mudou || c!.data <= new Date()) return { culto, mensagens: [] };
+      if (!mudou || c!.data <= new Date()) return { culto, mensagens: [], rede: [] };
+      const rede = await mudarNaRede(tx, c!.id, c!.data, c!.local);
       const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
       const mensagens = mensagensDeMudanca({
         tipo: 'mudou', igreja: igreja?.nome ?? '', culto: { id: c!.id, tipo_evento: c!.tipo, titulo: c!.titulo },
         antes: { data: antes.data, local: antes.local }, depois: { data: c!.data, local: c!.local },
         pessoas: await escaladosAvisaveis(tx, c!.id, ctx.usuarioId), urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
       });
-      return { culto, mensagens };
+      return { culto, mensagens, rede };
     });
     if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
     enviarTodas(r.mensagens);
+    avisarDaRede(app, opcoes.push, r.rede, 'O encontro mudou de dia, hora ou lugar', 'Confira se ainda dá para você.');
     return r.culto;
   });
 
@@ -192,22 +195,25 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    const mensagens = await comContexto(app.banco, ctx, async (tx) => {
+    const r = await comContexto(app.banco, ctx, async (tx) => {
       const [c] = await tx.select().from(cultos).where(eq(cultos.id, req.params.cultoId)).for('update');
       if (!c) return null;
       // Antes de apagar: a escala sai junto com o culto.
       const pessoas = c.data > new Date() ? await escaladosAvisaveis(tx, c.id, ctx.usuarioId) : [];
       const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, ctx.igrejaId));
+      const rede = await cancelarDaRede(tx, { cultoId: c.id });
       await guardarNaLixeira(tx, ctx.igrejaId, ctx.usuarioId, c);
       await tx.delete(cultos).where(eq(cultos.id, c.id));
       await auditar(tx, ctx, 'apagar', 'cultos', c.id, { data: c.data.toISOString(), tipo: c.tipo, titulo: c.titulo });
-      return mensagensDeMudanca({
+      const mensagens = mensagensDeMudanca({
         tipo: 'cancelado', igreja: igreja?.nome ?? '', culto: { id: c.id, tipo_evento: c.tipo, titulo: c.titulo },
         antes: { data: c.data, local: c.local }, pessoas, urlPublica: opcoes.urlPublica, segredo: opcoes.segredo,
       });
+      return { mensagens, rede };
     });
-    if (!mensagens) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
-    enviarTodas(mensagens);
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Culto não encontrado.' });
+    enviarTodas(r.mensagens);
+    avisarDaRede(app, opcoes.push, r.rede, 'Convite cancelado', 'A igreja cancelou o encontro. Você não precisa ir.');
     return res.code(204).send(null);
   });
 
@@ -480,23 +486,25 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
     const apagou = await comContexto(app.banco, ctx, async (tx) => {
+      const rede = await cancelarDaRede(tx, { escalaId: req.params.escalaId });
       const r = await tx.delete(escalas).where(eq(escalas.id, req.params.escalaId))
         .returning({ id: escalas.id, cultoId: escalas.cultoId, membroId: escalas.membroId, funcao: escalas.funcao, rascunho: escalas.rascunho });
       const e = r[0];
       if (!e) return null;
       await auditar(tx, ctx, 'desescalar', 'escalas', req.params.escalaId);
       // Quem foi tirado de uma escala publicada e futura recebe um aviso, se não ficou em outra função no mesmo encontro.
-      if (e.rascunho || !e.membroId) return { aviso: null };
+      if (e.rascunho || !e.membroId) return { rede, aviso: null };
       const [c] = await tx.select({ data: cultos.data, tipo: cultos.tipo, titulo: cultos.titulo, ministerioId: cultos.ministerioId }).from(cultos).where(eq(cultos.id, e.cultoId));
-      if (!c || c.data <= new Date()) return { aviso: null };
+      if (!c || c.data <= new Date()) return { rede, aviso: null };
       const [ainda] = await tx.select({ id: escalas.id }).from(escalas).where(and(eq(escalas.cultoId, e.cultoId), eq(escalas.membroId, e.membroId)));
-      if (ainda) return { aviso: null };
+      if (ainda) return { rede, aviso: null };
       const [quem] = await tx.select({ usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, e.membroId));
       const [mi] = c.ministerioId ? await tx.select({ nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, c.ministerioId)) : [];
-      if (!quem?.usuarioId || quem.usuarioId === ctx.usuarioId) return { aviso: null };
-      return { aviso: { usuarioId: quem.usuarioId, encontro: nomeDoEncontro({ tipo: c.tipo, titulo: c.titulo, ministerio: mi?.nome ?? null }), data: c.data, funcao: e.funcao, cultoId: e.cultoId } };
+      if (!quem?.usuarioId || quem.usuarioId === ctx.usuarioId) return { rede, aviso: null };
+      return { rede, aviso: { usuarioId: quem.usuarioId, encontro: nomeDoEncontro({ tipo: c.tipo, titulo: c.titulo, ministerio: mi?.nome ?? null }), data: c.data, funcao: e.funcao, cultoId: e.cultoId } };
     });
     if (!apagou) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Escala não encontrada.' });
+    avisarDaRede(app, opcoes.push, apagou.rede, 'Convite cancelado', 'A igreja mudou a escala. Você não precisa ir.');
     if (apagou.aviso && opcoes.push) {
       const a = apagou.aviso;
       void opcoes.push.avisar([a.usuarioId], {

@@ -1,4 +1,4 @@
-import { IDADE_SEM_RESPONSAVEL, idadeEm } from '@mgb/contratos';
+import { idadeEm } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Share, StyleSheet, View } from 'react-native';
@@ -11,7 +11,11 @@ import { espaco } from '@/lib/tema';
 import { mensagemAoResponsavel, montarNascimento } from './professor';
 
 /** Pergunta uma vez só. Mostra a idade antes de guardar, porque a data não muda depois. */
-export function DizerNascimento({ token }: { token: string }) {
+export function DizerNascimento({ aoGuardar, porque, sigilo }: {
+  aoGuardar: (data: string) => Promise<unknown>;
+  /** Por que o app pergunta e quem não vê a resposta. */
+  porque: string; sigilo: string;
+}) {
   const cliente = useQueryClient();
   const [dia, setDia] = useState('');
   const [mes, setMes] = useState('');
@@ -20,8 +24,8 @@ export function DizerNascimento({ token }: { token: string }) {
   const data = montarNascimento(dia, mes, ano, hoje);
   const idade = data ? idadeEm(data, hoje) : null;
   const guardar = useMutation({
-    mutationFn: () => api.informarNascimento(token, data!),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['professor'] }),
+    mutationFn: () => aoGuardar(data!),
+    onSettled: () => Promise.all([cliente.invalidateQueries({ queryKey: ['professor'] }), cliente.invalidateQueries({ queryKey: ['rede', 'eu'] })]),
   });
   const campo = (valor: string, mudar: (t: string) => void, rotulo: string, tamanho: number) => (
     <Campo value={valor} onChangeText={(t) => mudar(t.replace(/\D/g, ''))} placeholder={rotulo} accessibilityLabel={`${rotulo} em que nasci`}
@@ -29,8 +33,8 @@ export function DizerNascimento({ token }: { token: string }) {
   );
   return (
     <Cartao titulo="Quando você nasceu?">
-      <Texto>{`Quem tem menos de ${IDADE_SEM_RESPONSAVEL} anos usa o professor de IA com a autorização de um responsável.`}</Texto>
-      <Texto suave>A data não aparece para a igreja nem vai para a inteligência artificial.</Texto>
+      <Texto>{porque}</Texto>
+      <Texto suave>{sigilo}</Texto>
       <View style={estilos.linha}>
         {campo(dia, setDia, 'Dia', 2)}
         {campo(mes, setMes, 'Mês', 2)}

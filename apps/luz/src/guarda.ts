@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { Culto, PontoPalco } from '@mgb/contratos';
 import { z } from 'zod';
+import { TIPOS } from './artnet.js';
 
 /** Configuração e último culto baixado, numa pasta do usuário. O token fica legível só para o dono do computador. */
 
@@ -14,7 +15,9 @@ const Config = z.object({
   igrejaId: z.uuid().nullable().default(null),
   fitas: z.array(z.string()).default([]),
   refletores: z.array(z.object({ ip: z.string(), universo: z.number().int(), canal: z.number().int(), canais: z.string(),
-    trechos: z.number().int().optional(), nome: z.string().optional(), controlador: z.string().optional() })).default([]),
+    trechos: z.number().int().optional(), nome: z.string().optional(), controlador: z.string().optional(),
+    tipo: z.enum(TIPOS).optional(), modelo: z.object({ id: z.string(), modo: z.string() }).optional(),
+    disco: z.array(z.object({ cor: z.string(), valor: z.number().int() })).optional() })).default([]),
   holyrics: z.object({ endereco: z.url(), token: z.string() }).nullable().default(null),
   senha: z.string().nullable().default(null),
 });

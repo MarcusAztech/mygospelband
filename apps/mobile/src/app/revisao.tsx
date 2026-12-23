@@ -8,18 +8,20 @@ import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { Acao, Aviso, Rotulo } from '@/lib/musicas/campos-musica';
 import { Declaracao } from '@/lib/musicas/comunidade';
+import { DenunciaDaRede } from '@/lib/rede/revisao';
 import { useSessao } from '@/lib/sessao';
 import { cores } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
-/** Avisos de erro nas aulas, avisos de problema do banco "Da comunidade" e pedidos de retirada de letra ou partitura. */
+/** Denúncias da rede de músicos, avisos de erro nas aulas, avisos de problema do banco "Da comunidade" e pedidos de retirada de letra ou partitura. */
 export default function Revisao() {
   const { token } = useSessao();
   const fila = useQuery({ queryKey: ['revisao', token], queryFn: () => api.revisao(token!), enabled: !!token, retry: false });
   const pedidos = useQuery({ queryKey: ['revisao', 'pedidos', token], queryFn: () => api.pedidosRetirada(token!), enabled: !!token && fila.isSuccess });
   const aulas = useQuery({ queryKey: ['revisao', 'aulas', token], queryFn: () => api.avisosDeAulas(token!), enabled: !!token && fila.isSuccess });
-  const vazia = fila.data?.denuncias.length === 0 && aulas.data?.itens.length === 0 && pedidos.data?.itens.length === 0;
+  const rede = useQuery({ queryKey: ['revisao', 'rede', token], queryFn: () => api.denunciasDaRede(token!), enabled: !!token && fila.isSuccess });
+  const vazia = rede.data?.itens.length === 0 && fila.data?.denuncias.length === 0 && aulas.data?.itens.length === 0 && pedidos.data?.itens.length === 0;
   return (
     <Tela>
       <Stack.Screen options={{ headerShown: true, title: 'Avisos e pedidos', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
@@ -29,6 +31,8 @@ export default function Revisao() {
       {vazia && <TicoDiz>Nenhum aviso nem pedido. Pode afinar o violão em paz.</TicoDiz>}
       {pedidos.isError && <Aviso>{pedidos.error.message}</Aviso>}
       {aulas.isError && <Aviso>{`Não consegui ver os avisos de aulas. ${aulas.error.message}`}</Aviso>}
+      {rede.isError && <Aviso>{`Não consegui ver as denúncias da rede. ${rede.error.message}`}</Aviso>}
+      {token && rede.data?.itens.map((d) => <DenunciaDaRede key={d.id} denuncia={d} token={token} />)}
       {token && aulas.data?.itens.map((a) => <CartaoAula key={a.id} aviso={a} token={token} />)}
       {token && pedidos.data?.itens.map((p) => <CartaoPedido key={p.id} pedido={p} token={token} />)}
       {token && fila.data?.denuncias.map((d) => <CartaoAviso key={d.id} aviso={d} token={token} />)}

@@ -33,7 +33,8 @@ Abrir o link só mostra; mudar algo exige apertar o botão (POST), porque leitor
 - **WebAssembly** só roda no que vem de `/escuta/` (o trabalhador que ouve a música). A página do app continua sem poder.
   Só `/ouvir-musica` fica isolada de outros sites (COOP e COEP), para usar vários núcleos do computador.
 - **HSTS**, `nosniff`, proibido abrir dentro de outro site, endereço da página não vai para outros sites,
-  microfone e MIDI só para o próprio app, câmera e localização desligadas.
+  microfone, MIDI e localização só para o próprio app, câmera desligada. A localização só é lida quando a pessoa
+  toca em "Usar onde estou", na rede de músicos ([ADR 0009](adr/0009-rede-de-musicos.md)).
 - Dados (`/v1`) respondem `no-store`. As cópias para usar sem internet são do app, que as apaga ao sair da conta.
 
 ## Entrada de dados

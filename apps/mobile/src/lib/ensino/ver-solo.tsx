@@ -1,10 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Cartao, Texto } from '../componentes';
 import { Acao, Fila } from '../musicas/campos-musica';
 import { Pilulas } from '../pilulas';
 import { ROTULO_DE_ONDE, useOndeVer } from './acorde-andando';
 import { nomeNota } from './avaliacao';
+import type { AoQuadro } from './entrada-microfone';
+import { TRECHO_DA_FRASE } from './exercicio-frase';
+import { useEscuta } from './microfone';
 import { TrechoNoInstrumento } from './no-instrumento';
+import { PraticarFrase } from './praticar-frase';
 import { minutos, type NotaDoSolo, soloNoInstrumento } from './solo-no-instrumento';
 
 /** O solo de uma gravação, frase por frase, no instrumento da pessoa. `aoOuvirOriginal` toca aquele pedaço da gravação, em segundos. */
@@ -15,6 +19,9 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
   const onde = daPessoa === 'nome' ? 'teclado' : daPessoa;
   const solo = useMemo(() => soloNoInstrumento(notas, onde), [notas, onde]);
   const [qual, setQual] = useState(0);
+  const [toca, setToca] = useState(false);
+  const som = useRef<AoQuadro | null>(null);
+  const escuta = useEscuta(TRECHO_DA_FRASE, (...q) => som.current?.(...q));
   if (!notas.length) return null;
   // Outro solo no lugar pode ter menos frases.
   const vez = Math.min(qual, (solo?.frases.length ?? 1) - 1);
@@ -31,7 +38,9 @@ export function SoloNoInstrumento({ notas, titulo = 'O solo no seu instrumento',
             {aoOuvirOriginal && <Acao titulo="Ouvir na gravação" aoTocar={() => aoOuvirOriginal(frase.de, frase.ate)} />}
           </Fila>
           {solo.oitavas !== 0 && <Texto suave>{`Para caber aqui, o solo está ${Math.abs(solo.oitavas) === 1 ? 'uma oitava' : `${Math.abs(solo.oitavas)} oitavas`} ${solo.oitavas < 0 ? 'abaixo' : 'acima'} da gravação.`}</Texto>}
-          <TrechoNoInstrumento key={`${onde} ${vez} ${frase.de}`} quadro={frase.quadro} nome={nome} titulo="Ouvir a frase" />
+          <Pilulas valor={toca ? 'eu' : 'app'} aoEscolher={(v) => setToca(v === 'eu')} opcoes={[{ valor: 'app', rotulo: 'O app toca' }, { valor: 'eu', rotulo: 'Agora eu toco' }]} />
+          {toca ? <PraticarFrase key={`${onde} ${vez} ${frase.de}`} quadro={frase.quadro} onde={onde} nome={nome} escuta={escuta} som={som} aoTerminar={vez < solo.frases.length - 1 ? () => setQual(vez + 1) : undefined} />
+            : <TrechoNoInstrumento key={`${onde} ${vez} ${frase.de}`} quadro={frase.quadro} nome={nome} titulo="Ouvir a frase" />}
           {frase.duvidas.length > 0 && <Texto suave>{`O app não teve certeza de: ${[...new Set(frase.duvidas.map(nome))].join(', ')}. Confira de ouvido.`}</Texto>}
         </>
       )}

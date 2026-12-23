@@ -94,6 +94,7 @@ export default function Telao() {
             <Fila>
               <Acao titulo={apagado ? 'Acender a tela' : 'Apagar a tela'} aoTocar={() => setApagado((a) => !a)} />
               {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}&igrejaId=${igrejaId}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+              {Platform.OS === 'web' && <Acao titulo="Abrir a tela do palco" rotulo="Abrir a tela do palco, com os acordes, para a banda" aoTocar={() => { window.open(`/telao/palco?culto=${id}&igrejaId=${igrejaId}`, `mgb-palco-${id}`, 'popup,width=960,height=540'); }} />}
               <Acao titulo={remoto ? 'Parar de transmitir' : 'Transmitir para a banda e o projetor'} aoTocar={() => setRemoto((r) => !r)} />
               <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
             </Fila>
@@ -105,6 +106,7 @@ export default function Telao() {
               : <Texto suave>Quando alguém começar a música em "Para a banda toda", a letra passa sozinha. Funciona com as partes escritas na letra e os compassos no mapa.</Texto>)}
             {remoto && (semProjetor ? <Aviso>Sem internet. Quem acompanha segue na última tela e eu continuo tentando.</Aviso>
               : <Texto suave>A banda abre o ensaio deste culto e toca em "Acompanhar no culto". No computador do projetor, entre no app, abra este mesmo telão e toque em "Abrir a janela do projetor". Ele segue o que você passar aqui.</Texto>)}
+            {Platform.OS === 'web' && <Texto suave>A tela do palco é para um monitor virado para a banda: mostra os acordes, o que vem depois, a hora e os recados de "Avisar a banda".</Texto>}
             {Platform.OS === 'web' && <Texto suave>Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.</Texto>}
           </Cartao>
           <Cartao titulo="Aviso na hora">

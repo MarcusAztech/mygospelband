@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abaInicial, abasDoMinisterio } from './abas';
+import { abaInicial, abasDoMinisterio, pendenciasDasAbas } from './abas';
 
 describe('abas da página do ministério', () => {
   it('"Cuidar" só para a liderança', () => {
@@ -12,5 +12,12 @@ describe('abas da página do ministério', () => {
     expect(abaInicial('cuidar', true)).toBe('cuidar');
     expect(abaInicial(undefined, true)).toBe('escalas');
     expect(abaInicial('xyz', true)).toBe('escalas');
+  });
+});
+
+describe('números nas abas', () => {
+  it('soma o que pede atenção em "Juntos" e mostra os equipamentos com problema', () => {
+    expect(pendenciasDasAbas({ sugestoesNaoLidas: 2, pedidosSemOracao: 1, enquetesSemVoto: 1, equipamentosComProblema: 3 })).toEqual({ juntos: 4, recursos: 3 });
+    expect(pendenciasDasAbas({})).toEqual({});
   });
 });

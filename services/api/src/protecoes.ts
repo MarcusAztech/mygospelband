@@ -71,7 +71,7 @@ export const protecoesDoNavegador = fp<{ pastaWeb?: string }>(async (app, { past
     padrao('x-frame-options', 'DENY');
     // Links assinados e códigos de convite ficam no endereço: não vão para outro site.
     padrao('referrer-policy', 'same-origin');
-    padrao('permissions-policy', 'microphone=(self), midi=(self), camera=(), geolocation=(), payment=(), usb=(), display-capture=()');
+    padrao('permissions-policy', 'microphone=(self), midi=(self), camera=(), geolocation=(self), payment=(), usb=(), display-capture=()');
     // Dados da igreja não ficam guardados em proxy nem no navegador; quem precisa de cópia é o próprio app.
     if (daApi) padrao('cache-control', 'private, no-store');
   });

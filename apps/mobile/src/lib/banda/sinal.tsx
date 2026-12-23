@@ -48,13 +48,15 @@ function useSinal({ token, igrejaId, cultoId }: Alvo) {
 }
 
 /** Recado rápido de quem lidera, grande na tela de todos. Com `mapa`, a pessoa também pode mandar. */
-export function SinalDaBanda({ mapa, tom, combinado, responder, ...alvo }: Alvo & {
+export function SinalDaBanda({ mapa, tom, combinado, responder, tamanho = 26, ...alvo }: Alvo & {
   /** Partes da música de agora. */
   mapa?: Pick<ParteMapa, 'parte'>[];
   /** Tom em que a pessoa está, para oferecer os que vêm depois dele. */
   tom?: string | null;
   /** Tom do repertório, para poder voltar a ele. */
   combinado?: string | null;
+  /** Tamanho da letra do recado, para telas vistas de longe. */
+  tamanho?: number;
   /** O que dá para fazer com o recado nesta tela, logo abaixo dele. */
   responder?: (s: NonNullable<EstadoSinal['sinal']>) => ReactNode;
 }) {
@@ -80,7 +82,7 @@ export function SinalDaBanda({ mapa, tom, combinado, responder, ...alvo }: Alvo 
         {sinal && (
           <View style={estilos.sinal}>
             <View style={{ flex: 1 }}>
-              <Text style={estilos.texto}>{textoDoSinal(sinal)}</Text>
+              <Text style={[estilos.texto, { fontSize: tamanho }]}>{textoDoSinal(sinal)}</Text>
               {sinal.por && <Text style={estilos.quem}>{sinal.por.nome.split(' ')[0]}</Text>}
             </View>
             <Redondo rotulo="Fechar o recado" texto="✕" aoTocar={fechar} />
@@ -106,7 +108,7 @@ export function SinalDaBanda({ mapa, tom, combinado, responder, ...alvo }: Alvo 
 
 const estilos = StyleSheet.create({
   sinal: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, padding: espaco.p, paddingLeft: espaco.m, borderRadius: 16, backgroundColor: cores.primaria },
-  texto: { fontFamily: fontes.titulo, fontSize: 26, color: cores.sobrePrimaria },
+  texto: { fontFamily: fontes.titulo, color: cores.sobrePrimaria },
   quem: { fontFamily: fontes.texto, fontSize: 14, color: cores.sobrePrimaria },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
 });
