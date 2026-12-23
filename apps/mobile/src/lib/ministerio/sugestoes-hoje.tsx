@@ -16,7 +16,7 @@ export function SugestoesNoHoje({ igrejaId, token }: { igrejaId: string; token: 
     <Cartao titulo={total === 1 ? '💡 Uma sugestão nova na caixinha' : `💡 ${total} sugestões novas na caixinha`}>
       {itens.slice(0, 4).map((x) => (
         <Pressable key={x.ministerioId} accessibilityRole="button" accessibilityLabel={`${x.naoLidas} no ${x.ministerio}. Abrir o ministério`}
-          onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: x.ministerioId, igrejaId } })} style={estilos.item}>
+          onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: x.ministerioId, igrejaId, aba: 'juntos' } })} style={estilos.item}>
           <Text style={estilos.texto}>{`${x.ministerio}: ${x.naoLidas} ${x.naoLidas === 1 ? 'nova' : 'novas'}`}</Text>
         </Pressable>
       ))}

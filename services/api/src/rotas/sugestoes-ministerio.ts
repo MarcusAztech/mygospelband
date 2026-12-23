@@ -76,7 +76,7 @@ export const rotasSugestoesMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = 
       void opcoes.push.avisar(r.quem, {
         titulo: `💡 Sugestão no ${r.ministerio}`,
         corpo: req.body.anonima ? 'Chegou uma sugestão anônima. Toque para ler.' : `${r.nome.split(' ')[0]} mandou uma sugestão. Toque para ler.`,
-        url: `/ministerio/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `sugestao-${req.params.ministerioId}`,
+        url: `/ministerio/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}&aba=juntos`, etiqueta: `sugestao-${req.params.ministerioId}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da sugestão não saiu'));
     }
     return res.code(201).send({ id: r.id, anonima: req.body.anonima });

@@ -1,0 +1,19 @@
+/** Partes da página do ministério, para não virar um rolo comprido. "Cuidar" é só da liderança. */
+export type AbaMinisterio = 'escalas' | 'pessoas' | 'juntos' | 'recursos' | 'cuidar';
+
+const TODAS: { aba: AbaMinisterio; rotulo: string; soLideranca?: boolean }[] = [
+  { aba: 'escalas', rotulo: '📅 Escalas' },
+  { aba: 'pessoas', rotulo: '👥 Pessoas' },
+  { aba: 'juntos', rotulo: '💬 Juntos' },
+  { aba: 'recursos', rotulo: '🎯 Metas e coisas' },
+  { aba: 'cuidar', rotulo: '🤝 Cuidar', soLideranca: true },
+];
+
+export function abasDoMinisterio(lideranca: boolean) {
+  return TODAS.filter((a) => lideranca || !a.soLideranca);
+}
+
+/** A aba pedida no link (ex.: aviso de sugestão abre em "juntos"), se existir para quem abre; senão, escalas. */
+export function abaInicial(pedida: string | undefined, lideranca: boolean): AbaMinisterio {
+  return abasDoMinisterio(lideranca).find((a) => a.aba === pedida)?.aba ?? 'escalas';
+}
