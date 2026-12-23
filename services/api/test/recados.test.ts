@@ -259,5 +259,7 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [{ membroId: membros.find((m) => m.usuarioId === musicoId)!.id, instrumentos: ['voz'] }] });
     expect(await ve(musico)).toBe(true);
     expect((await pedir(lider, 'GET', `/igrejas/${igreja}/recados/${r.id}/leituras`)).json().faltam.length).toBe(1);
+    const doSom = (await pedir(musico, 'GET', `/igrejas/${igreja}/recados?ministerioId=${min}`)).json().itens as { id: string }[];
+    expect(doSom.map((i) => i.id)).toEqual([r.id]);
   });
 });

@@ -75,7 +75,7 @@ function ReacoesNoRecado({ recado, aoReagir }: { recado: Recado; aoReagir: (emoj
 }
 
 export default function TelaRecados() {
-  const params = useLocalSearchParams<{ igrejaId?: string }>();
+  const params = useLocalSearchParams<{ igrejaId?: string; ministerioId?: string }>();
   const { token, igrejaId, igreja, lider } = useIgreja(params.igrejaId);
   const cliente = useQueryClient();
   const [procura, setProcura] = useState('');
@@ -99,7 +99,7 @@ export default function TelaRecados() {
   const [texto, setTexto] = useState('');
   const [fixar, setFixar] = useState(false);
   const [email, setEmail] = useState(false);
-  const [paraMinisterio, setParaMinisterio] = useState<string | null>(null);
+  const [paraMinisterio, setParaMinisterio] = useState<string | null>(params.ministerioId ?? null);
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId && lider });
   const [apagando, setApagando] = useState<string | null>(null);
   const recarregar = () => { setAntigos([]); setFim(false); return cliente.invalidateQueries({ queryKey: ['recados', igrejaId] }); };
