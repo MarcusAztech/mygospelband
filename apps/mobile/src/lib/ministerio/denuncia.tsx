@@ -11,10 +11,12 @@ import { espaco } from '@/lib/tema';
 type Acoes = {
   mensagem: MensagemConversa; igrejaId: string; token: string;
   fechar: () => void; apagar: () => void; apagando: boolean; silenciar: () => void; silenciando: boolean;
+  /** Só para a liderança: fixar no topo da conversa. */
+  fixar?: () => void; fixando?: boolean;
 };
 
 /** O que dá para fazer com a mensagem de outra pessoa: a liderança apaga, os outros denunciam, e qualquer um silencia quem escreveu. */
-export function AcoesDaMensagem({ mensagem, igrejaId, token, fechar, apagar, apagando, silenciar, silenciando }: Acoes) {
+export function AcoesDaMensagem({ mensagem, igrejaId, token, fechar, apagar, apagando, silenciar, silenciando, fixar, fixando }: Acoes) {
   const [denunciando, setDenunciando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const denunciar = useMutation({ mutationFn: () => api.denunciarMensagem(token, igrejaId, mensagem.id, motivo.trim()) });
@@ -52,6 +54,7 @@ export function AcoesDaMensagem({ mensagem, igrejaId, token, fechar, apagar, apa
       {mensagem.podeApagar
         ? <Botao variante="ambar" titulo="Apagar" onPress={apagar} carregando={apagando} />
         : <Botao variante="ambar" titulo="Denunciar" onPress={() => setDenunciando(true)} />}
+      {fixar && <Botao secundario titulo="📌 Fixar no topo" onPress={fixar} carregando={fixando} />}
       {botaoSilenciar}
       <Botao secundario titulo="Fechar" onPress={fechar} />
     </View>

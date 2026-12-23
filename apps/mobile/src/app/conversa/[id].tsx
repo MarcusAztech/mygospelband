@@ -26,6 +26,9 @@ export default function TelaConversa() {
   const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId });
   const nome = ministerios.data?.itens.find((m) => m.id === ministerioId)?.nome ?? 'Conversa';
   const chave = ['conversa', ministerioId];
+  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
+  const papel = eu.data?.igrejas.find((i) => i.id === igrejaId)?.papel;
+  const lider = papel === 'lider' || papel === 'admin';
   const q = useQuery({
     queryKey: chave, queryFn: () => api.conversa(token!, igrejaId!, ministerioId),
     enabled: !!token && !!igrejaId && !!ministerioId, refetchInterval: 5000,
@@ -79,6 +82,12 @@ export default function TelaConversa() {
     },
   });
 
+  const fixar = useMutation({
+    mutationFn: (mensagemId: string | null) => api.fixarMensagem(token!, igrejaId!, ministerioId, mensagemId),
+    onSuccess: (r) => { setAberta(null); cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, fixada: r.fixada } : v); },
+  });
+  const fixada = q.data?.fixada ?? null;
+
   const aviso = useMutation({
     mutationFn: (ligado: boolean) => api.avisoDaConversa(token!, igrejaId!, ministerioId, ligado),
     onSuccess: (r) => cliente.setQueryData(chave, (v: typeof q.data) => v ? { ...v, avisoNoCelular: r.ligado } : v),
@@ -99,6 +108,15 @@ export default function TelaConversa() {
         ),
       }} />
       {avisando === false && <Texto suave>{'  🔕 Aviso desta conversa desligado no seu celular. Toque no sino para ligar.'}</Texto>}
+      {fixada && (
+        <View style={estilos.fixada} accessibilityLabel={`Mensagem fixada por ${fixada.autor?.nome ?? 'alguém'}: ${fixada.texto}`}>
+          <Text style={estilos.fixadaTexto} numberOfLines={3}>
+            <Text style={estilos.autor}>{`📌 ${fixada.autor?.nome.split(' ')[0] ?? 'Fixada'}: `}</Text>{fixada.texto}
+          </Text>
+          {lider && <Botao secundario titulo="Tirar" onPress={() => fixar.mutate(null)} carregando={fixar.isPending && fixar.variables === null} />}
+        </View>
+      )}
+      {fixar.isError && <Texto>{fixar.error.message}</Texto>}
       <ScrollView ref={rolagem} contentContainerStyle={estilos.lista}
         onContentSizeChange={() => { if (!mais.isPending) rolagem.current?.scrollToEnd({ animated: false }); }}>
         {q.isPending && <ActivityIndicator color={cores.primaria} />}
@@ -118,7 +136,7 @@ export default function TelaConversa() {
         {itens.map((m, i) => {
           const anterior = itens[i - 1];
           const novoDia = !anterior || dia(anterior.criadoEm) !== dia(m.criadoEm);
-          const temAcoes = m.podeApagar || (!m.minha && !m.apagada);
+          const temAcoes = m.podeApagar || (!m.minha && !m.apagada) || (lider && !m.apagada);
           const mesmoAutor = !novoDia && anterior?.autor?.id === m.autor?.id && !anterior?.apagada;
           return (
             <View key={m.id}>
@@ -128,7 +146,7 @@ export default function TelaConversa() {
                 <Pressable
                   accessibilityRole={temAcoes ? 'button' : undefined} aria-expanded={temAcoes ? aberta === m.id : undefined}
                   accessibilityLabel={`${m.minha ? 'Você' : m.autor?.nome ?? 'Alguém'}, ${hora(m.criadoEm)}: ${m.apagada ? 'mensagem apagada' : m.texto}`}
-                  accessibilityHint={!temAcoes ? undefined : m.minha ? 'Toque para apagar' : 'Toque para denunciar ou silenciar'}
+                  accessibilityHint={!temAcoes ? undefined : m.minha ? (lider ? 'Toque para apagar ou fixar' : 'Toque para apagar') : lider ? 'Toque para apagar, fixar ou silenciar' : 'Toque para denunciar ou silenciar'}
                   disabled={!temAcoes} onPress={() => setAberta(aberta === m.id ? null : m.id)}
                   style={[estilos.balao, m.minha ? estilos.balaoMeu : estilos.balaoOutro]}>
                   {!m.minha && !mesmoAutor && <Text style={estilos.autor}>{m.autor?.nome ?? 'Conta removida'}</Text>}
@@ -141,12 +159,14 @@ export default function TelaConversa() {
               {aberta === m.id && !m.minha && !m.apagada && (
                 <AcoesDaMensagem mensagem={m} igrejaId={igrejaId!} token={token!} fechar={() => setAberta(null)}
                   apagar={() => apagar.mutate(m.id)} apagando={apagar.isPending}
-                  silenciar={() => silenciar.mutate({ id: m.autor!.id, silenciado: true })} silenciando={silenciar.isPending} />
+                  silenciar={() => silenciar.mutate({ id: m.autor!.id, silenciado: true })} silenciando={silenciar.isPending}
+                  fixar={lider && fixada?.id !== m.id ? () => fixar.mutate(m.id) : undefined} fixando={fixar.isPending} />
               )}
               {aberta === m.id && m.minha && (
                 <View style={[estilos.confirmar, m.minha && { justifyContent: 'flex-end' }]}>
                   <Texto>Apagar esta mensagem?</Texto>
                   <Botao variante="ambar" titulo="Apagar" onPress={() => apagar.mutate(m.id)} carregando={apagar.isPending} />
+                  {lider && fixada?.id !== m.id && <Botao secundario titulo="📌 Fixar no topo" onPress={() => fixar.mutate(m.id)} carregando={fixar.isPending} />}
                   <Botao secundario titulo="Não" onPress={() => setAberta(null)} />
                 </View>
               )}
@@ -166,6 +186,8 @@ export default function TelaConversa() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cores.fundo },
+  fixada: { flexDirection: 'row', alignItems: 'center', gap: espaco.p, paddingHorizontal: espaco.m, paddingVertical: espaco.p, backgroundColor: cores.cartao, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  fixadaTexto: { flex: 1, fontFamily: fontes.texto, fontSize: 14, lineHeight: 20, color: cores.texto },
   lista: { padding: espaco.m, gap: 6, maxWidth: 720, width: '100%', alignSelf: 'center' },
   dia: { alignSelf: 'center', fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, marginVertical: espaco.p, textTransform: 'capitalize' },
   linha: { flexDirection: 'row', alignItems: 'flex-end', gap: espaco.p },

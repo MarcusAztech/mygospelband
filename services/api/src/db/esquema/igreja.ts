@@ -44,6 +44,8 @@ export const ministerios = pgTable('ministerios', {
   tarefas: jsonb().$type<string[]>(),
   /** Recado de boas-vindas para quem entra (vai na notificação e no cartão da página do ministério). */
   boasVindas: text(),
+  /** Mensagem fixada no topo da conversa do ministério (a FK para conversa_mensagens está na migração, ON DELETE SET NULL). */
+  mensagemFixadaId: uuid(),
   ...carimbos,
 });
 

@@ -1,5 +1,5 @@
 import {
-  AvisoDaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
+  AvisoDaConversa, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
 import { conversaDenuncias, conversaMensagens, conversaSilenciados, membros, ministerioMembros, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { lerConversa, listarConversas, listarDenuncias, podeConversar, umaMensagem } from '../servicos/conversa.js';
+import { auditar } from '../servicos/auditoria.js';
+import { lerConversa, listarConversas, listarDenuncias, mensagemFixada, podeConversar, umaMensagem } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -76,6 +77,33 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     });
     if (!ok) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Você não faz parte deste ministério.' });
     return { ligado: req.body.ligado };
+  });
+
+  app.put('/igrejas/:igrejaId/ministerios/:ministerioId/conversa/fixada', {
+    schema: {
+      summary: 'Fixa uma mensagem no topo da conversa do ministério (liderança)',
+      description: 'Uma por conversa: fixar outra troca a anterior. mensagemId nulo tira. Mensagem apagada sai do topo sozinha.',
+      tags: ['ministério'], operationId: 'fixarMensagem', security: seguranca,
+      params: ParamMinisterio, body: FixarMensagem, response: { 200: MensagemFixada, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const eu = { usuarioId: ctx.usuarioId, lideranca: true };
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [mi] = await tx.select({ id: ministerios.id, nome: ministerios.nome }).from(ministerios).where(eq(ministerios.id, req.params.ministerioId));
+      if (!mi) return null;
+      if (req.body.mensagemId) {
+        const [m] = await tx.select({ id: conversaMensagens.id }).from(conversaMensagens)
+          .where(and(eq(conversaMensagens.id, req.body.mensagemId), eq(conversaMensagens.ministerioId, mi.id), isNull(conversaMensagens.apagadaEm)));
+        if (!m) return null;
+      }
+      await tx.update(ministerios).set({ mensagemFixadaId: req.body.mensagemId }).where(eq(ministerios.id, mi.id));
+      await auditar(tx, ctx, req.body.mensagemId ? 'fixar' : 'desafixar', 'conversa_mensagens', req.body.mensagemId ?? mi.id, { ministerioId: mi.id, ministerio: mi.nome });
+      return { fixada: await mensagemFixada(tx, mi.id, eu) };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Mensagem não encontrada nesta conversa.' });
+    return r;
   });
 
   app.post('/igrejas/:igrejaId/ministerios/:ministerioId/conversa', {

@@ -882,7 +882,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('conversa_ministerio_ver', {
     title: 'Ler a conversa de um ministério',
-    description: 'As últimas 50 mensagens da conversa do ministério, da mais velha para a mais nova, com quem escreveu. Só leitura: para mandar mensagem, use o app.',
+    description: 'As últimas 50 mensagens da conversa do ministério, da mais velha para a mais nova, com quem escreveu, e a mensagem que a liderança fixou no topo (fixada). Só leitura: para mandar ou fixar mensagem, use o app.',
     inputSchema: {
       igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")'),
       ministerioId: z.uuid().describe('Id do ministério (veja "conversas_listar" ou "ministerios_listar")'),
