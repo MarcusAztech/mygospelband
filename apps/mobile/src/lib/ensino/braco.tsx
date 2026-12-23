@@ -34,7 +34,8 @@ export function casasPara(posicoes: Posicao[]): number[] {
 
 export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada, aoTocar, nome = nomeNota, tonica }: {
   afinacao: number[]; casas: number[]; alvo: Posicao[]; abafadas?: number[]; acertadas: number[]; errada: number | null;
-  aoTocar: (nota: number) => void;
+  /** A posição serve a quem precisa saber a corda: a mesma nota existe em mais de um lugar. */
+  aoTocar: (nota: number, onde: Posicao) => void;
   /** Nome da nota apertada, quando o acorde pede outro: Sol# em vez de Lá♭. */
   nome?: (nota: number) => string;
   /** No desenho de uma escala, a nota (de 0 a 11) que dá nome a ela: vai num quadrado. */
@@ -55,8 +56,8 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const estado = estadoDaNota(nota, { alvo: pedida ? [nota] : [], acertadas: pedida ? acertadas : [], errada });
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota)) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica)}
-                onPointerDown={() => aoTocar(nota)} style={[estilos.casa, canhoto && estilos.casaCanhota, casa === 0 && (canhoto ? estilos.soltaCanhota : estilos.solta), SO_WEB]}>
+              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica)}
+                onPointerDown={() => aoTocar(nota, { corda, casa })} style={[estilos.casa, canhoto && estilos.casaCanhota, casa === 0 && (canhoto ? estilos.soltaCanhota : estilos.solta), SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {estado && (
                   <View style={[estilos.dedo, { backgroundColor: DEDO[estado].fundo }, nota % 12 === tonica && estilos.tonica]}>

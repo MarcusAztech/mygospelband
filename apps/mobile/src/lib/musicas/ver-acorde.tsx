@@ -9,15 +9,15 @@ import { VirarBraco } from '../ensino/virar-braco';
 import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes } from '../tema';
 import { AFINACAO_VIOLAO, formaNoViolao, lerAcorde, notasNoTeclado, type Forma } from './acorde';
-import { Acao, Redondo } from './campos-musica';
+import { Acao, Fila, Redondo } from './campos-musica';
 
 type Instrumento = 'violao' | 'teclado';
 const nada = () => undefined;
 /** Quem escolheu teclado continua no teclado no próximo acorde. */
 let ultimo: Instrumento = 'violao';
 
-/** Como se faz o acorde tocado na cifra, no violão ou no teclado. `mudo` tira o som, para usar no meio do culto. */
-export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: boolean; aoFechar: () => void }) {
+/** Como se faz o acorde, no violão ou no teclado. */
+export function ComoSeFaz({ acorde, mudo }: { acorde: string; mudo?: boolean }) {
   const [instrumento, setInstrumento] = useState(ultimo);
   const lido = lerAcorde(acorde);
   const forma = lido && formaNoViolao(lido);
@@ -25,6 +25,20 @@ export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: b
   const notas = instrumento === 'violao' && forma ? notasDaForma(AFINACAO_VIOLAO, forma) : teclas;
   const nome = (nota: number) => lido?.nomes[nota % 12] ?? nomeNota(nota);
   const tocar = (nota: number) => { if (!mudo) tocarNota(nota, 1); };
+  if (!lido) return <Texto>Ainda não sei mostrar este acorde.</Texto>;
+  return (
+    <>
+      <Pilulas opcoes={[{ valor: 'violao', rotulo: 'Violão' }, { valor: 'teclado', rotulo: 'Teclado' }]} valor={instrumento} aoEscolher={(v) => { ultimo = v; setInstrumento(v); }} />
+      {instrumento === 'teclado' ? <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} />
+        : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
+      <Texto suave>{`Notas: ${[...new Set(notas.map(nome))].join(', ')}. No contrabaixo: ${nome(lido.baixo)}.`}</Texto>
+      {!mudo && <Fila><Acao titulo="Ouvir o acorde" aoTocar={() => notas.forEach((n) => tocarNota(n, 1.6, undefined, 0.6 / notas.length))} /></Fila>}
+    </>
+  );
+}
+
+/** O acorde tocado na cifra, por cima da música. `mudo` tira o som, para usar no meio do culto. */
+export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: boolean; aoFechar: () => void }) {
   return (
     <Modal transparent visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={aoFechar}>
       <View style={estilos.fundo}>
@@ -34,15 +48,7 @@ export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: b
             <Text accessibilityRole="header" style={estilos.nome}>{acorde}</Text>
             <Redondo rotulo="Fechar" texto="✕" aoTocar={aoFechar} />
           </View>
-          {!lido ? <Texto>Ainda não sei mostrar este acorde.</Texto> : (
-            <>
-              <Pilulas opcoes={[{ valor: 'violao', rotulo: 'Violão' }, { valor: 'teclado', rotulo: 'Teclado' }]} valor={instrumento} aoEscolher={(v) => { ultimo = v; setInstrumento(v); }} />
-              {instrumento === 'teclado' ? <Tecladinho notas={teclas} alvo={teclas} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nome} />
-                : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
-              <Texto suave>{`Notas: ${[...new Set(notas.map(nome))].join(', ')}. No contrabaixo: ${nome(lido.baixo)}.`}</Texto>
-              {!mudo && <Acao titulo="Ouvir o acorde" aoTocar={() => notas.forEach((n) => tocarNota(n, 1.6, undefined, 0.6 / notas.length))} />}
-            </>
-          )}
+          <ComoSeFaz acorde={acorde} mudo={mudo} />
         </ScrollView>
       </View>
     </Modal>
