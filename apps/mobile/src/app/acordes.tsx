@@ -22,7 +22,7 @@ type Modo = 'ver' | 'descobrir' | 'tocar';
 
 /** Consulta de acordes, do nome para a mão e da mão para o nome, e a sequência da pessoa tocada pela banda. Não pede login nem internet. */
 export default function TelaAcordes() {
-  const { modo: pedido, acordes, bpm, compasso } = useLocalSearchParams<{ modo?: string; acordes?: string; bpm?: string; compasso?: string }>();
+  const { modo: pedido, acordes, bpm, compasso, cada } = useLocalSearchParams<{ modo?: string; acordes?: string; bpm?: string; compasso?: string; cada?: string }>();
   const [modo, setModo] = useState<Modo>(pedido === 'descobrir' || pedido === 'tocar' ? pedido : 'ver');
   const [nome, setNome] = useState('C');
   return (
@@ -31,7 +31,7 @@ export default function TelaAcordes() {
       <Pilulas valor={modo} aoEscolher={setModo} opcoes={[{ valor: 'ver', rotulo: 'Como se faz' }, { valor: 'descobrir', rotulo: 'Que acorde é este?' }, { valor: 'tocar', rotulo: 'Tocar em sequência' }]} />
       {modo === 'ver' && <Consulta nome={nome} aoMudar={setNome} />}
       {modo === 'descobrir' && <Descobrir aoVer={(n) => { setNome(n); setModo('ver'); }} />}
-      {modo === 'tocar' && <MinhaSequencia inicial={acordes} noBpm={Number(bpm) > 0 ? limitarBpm(Number(bpm)) : undefined} noCompasso={compasso === '3/4' || compasso === '6/8' ? compasso : undefined} />}
+      {modo === 'tocar' && <MinhaSequencia inicial={acordes} noBpm={Number(bpm) > 0 ? limitarBpm(Number(bpm)) : undefined} noCompasso={compasso === '3/4' || compasso === '6/8' ? compasso : undefined} noCada={cada === '2' ? cada : undefined} />}
     </Tela>
   );
 }
