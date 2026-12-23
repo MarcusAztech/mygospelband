@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco, type Banco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
-import { faltaCriarNosMinisterios, mensagemDoResumo, mesQueVem, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
+import { faltaCriarNosMinisterios, mensagemDoResumo, mesQueVem, recadosPoucoLidos, rodarResumoSemanal, semanaDoResumo } from '../src/servicos/resumo-semanal.js';
 import { lixeiraVencendo } from '../src/servicos/lixeira.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
@@ -159,6 +159,25 @@ describe('resumo semanal (texto)', () => {
     const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
       [], new Date('2027-01-11T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [], { denuncias: 2 });
     expect(m.texto).toContain('2 mensagens denunciadas na conversa esperam a sua decisão');
+  });
+
+  it('lembra os recados do mural que pouca gente abriu', () => {
+    const agora = new Date('2027-01-11T11:00:00Z');
+    const r = (id: string, dias: number, lidos: number, total: number, texto = `Recado ${id}`) =>
+      ({ id, texto, fixado: false, criadoEm: new Date(agora.getTime() - dias * 86_400_000).toISOString(), autor: null, leituras: { lidos, total } });
+    const frases = recadosPoucoLidos([
+      r('a', 3, 2, 10, 'Ensaio geral sábado às 15h. Tragam as cifras impressas e cheguem cedo, por favor.'),
+      r('b', 5, 1, 10),
+      r('metade', 3, 5, 10),
+      r('cedo', 1, 0, 10),
+      r('velho', 20, 0, 10),
+      r('pequeno', 3, 0, 2),
+    ], agora);
+    expect(frases).toEqual(['"Recado b": 1 de 10 abriram.', '"Ensaio geral sábado às 15h. Tragam as cifras impressas e ch…": 2 de 10 abriram.']);
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], agora, 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [], { recados: frases });
+    expect(m.texto).toContain('Recados do mural que pouca gente abriu');
+    expect(m.texto).toContain('• "Recado b": 1 de 10 abriram.');
   });
 
   it('uma vez por mês, lista as funções sem reserva', () => {
