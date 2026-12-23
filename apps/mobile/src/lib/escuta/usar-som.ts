@@ -1,6 +1,6 @@
 import { emMono, gravarWav, HERTZ_DA_GRAVACAO, INSTRUMENTOS, type Instrumento } from '@mgb/escuta';
 import { useEffect, useRef, useState } from 'react';
-import { CABECA, somar } from './mistura';
+import { type Batida, CABECA, comClique, somar } from './mistura';
 import { cabecaNoTom } from './outro-tom';
 import type { Faixas } from './ouvinte';
 
@@ -32,29 +32,39 @@ async function abrirEmWav(gravacao: Blob): Promise<Blob> {
   return new Blob([gravarWav(emMono(canais), HERTZ_DA_GRAVACAO)], { type: 'audio/wav' });
 }
 
-/** O mesmo som em outro tom. Enquanto não fica pronto, segue no tom da gravação, e `semitons` é o do que está tocando. */
-export function useNoTom(som: Blob, gravacao: Blob, semitons: number): { blob: Blob; razao: number; semitons: number; preparando: boolean; falhou: boolean } {
+/** O som em outro tom, com ou sem clique. Enquanto não fica pronto, toca como foi gravado, e `semitons` é o do que está tocando. `batidas` precisa ser sempre a mesma lista enquanto não muda. */
+export function useAjustado(som: Blob, gravacao: Blob, semitons: number, batidas: Batida[] | null): { blob: Blob; razao: number; semitons: number; preparando: boolean; falhou: boolean } {
   const aberta = useRef<{ de: Blob; wav: Promise<Blob> } | null>(null);
-  const [pronto, setPronto] = useState<{ de: Blob; semitons: number; blob: Blob | null; razao: number } | null>(null);
+  const clicada = useRef<{ de: Blob; batidas: Batida[]; wav: Promise<Blob> } | null>(null);
+  const [pronto, setPronto] = useState<{ de: Blob; semitons: number; batidas: Batida[] | null; blob: Blob | null; razao: number } | null>(null);
+  const muda = semitons !== 0 || batidas !== null;
   useEffect(() => {
-    if (!semitons) return;
+    if (!muda) return;
     let vale = true;
     const abrir = () => {
       if (som !== gravacao) return Promise.resolve(som);
       if (aberta.current?.de !== som) aberta.current = { de: som, wav: abrirEmWav(som) };
       return aberta.current.wav;
     };
+    const comBatidas = () => {
+      if (!batidas) return abrir();
+      if (clicada.current?.de !== som || clicada.current.batidas !== batidas) {
+        clicada.current = { de: som, batidas, wav: abrir().then(async (w) => new Blob([comClique(await w.arrayBuffer(), batidas, HERTZ_DA_GRAVACAO)], { type: 'audio/wav' })) };
+      }
+      return clicada.current.wav;
+    };
     void (async () => {
-      const wav = await abrir();
+      const wav = await comBatidas();
       const { cabeca, razao } = cabecaNoTom(await wav.slice(0, CABECA).arrayBuffer(), semitons);
-      if (vale) setPronto({ de: som, semitons, razao, blob: new Blob([cabeca, wav.slice(CABECA)], { type: 'audio/wav' }) });
+      if (vale) setPronto({ de: som, semitons, batidas, razao, blob: new Blob([cabeca, wav.slice(CABECA)], { type: 'audio/wav' }) });
     })().catch(() => {
       aberta.current = null;
-      if (vale) setPronto({ de: som, semitons, razao: 1, blob: null });
+      clicada.current = null;
+      if (vale) setPronto({ de: som, semitons, batidas, razao: 1, blob: null });
     });
     return () => { vale = false; };
-  }, [som, gravacao, semitons]);
-  const este = semitons && pronto?.de === som && pronto.semitons === semitons ? pronto : null;
+  }, [som, gravacao, semitons, batidas, muda]);
+  const este = muda && pronto?.de === som && pronto.semitons === semitons && pronto.batidas === batidas ? pronto : null;
   if (este?.blob) return { blob: este.blob, razao: este.razao, semitons, preparando: false, falhou: false };
-  return { blob: som, razao: 1, semitons: 0, preparando: semitons !== 0 && !este, falhou: !!este };
+  return { blob: som, razao: 1, semitons: 0, preparando: muda && !este, falhou: !!este };
 }
