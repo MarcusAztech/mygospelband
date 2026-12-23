@@ -7,6 +7,7 @@ import { cores, fontes } from '../tema';
 import { ajusteDe, alturaDe } from './altura';
 import { avaliarSequencia, centsDaNota, nomeNota, type Toque } from './avaliacao';
 import { Braco, casasPara, type Posicao } from './braco';
+import { dedosDaMao, fraseDoDedo } from './dedo-da-nota';
 import { Medidor } from './medidor';
 import { mapaDaSequencia } from './mapa';
 import { MapaDeErros } from './mapa-de-erros';
@@ -172,6 +173,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
   const acorde = ex.tipo === 'cifras' ? ex.acordes[estado.passo] : undefined;
   const alvo = estado.terminou ? [] : ex.tipo === 'cordas' ? [ex.notas[estado.passo]!] : posicoesDe(acorde!.casas);
   const legenda = ex.tipo === 'cordas' && !estado.terminou && ex.notas[estado.passo]!.legenda;
+  const dedos = useMemo(() => (ex.tipo === 'cordas' ? dedosDaMao(ex.notas) : null), [ex]);
   const abafadas = acorde?.casas.flatMap((c, i) => (c === null ? [n - i] : [])) ?? [];
 
   const ouvirComoSoa = () => {
@@ -190,6 +192,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{estado.terminou ? '✓' : acorde?.nome ?? nome(estado.alvo[0]!)}</Text>
         {legenda && <Text style={estilos.passo}>{legenda}</Text>}
+        {dedos && !estado.terminou && <Text style={estilos.passo}>{`${ex.tipo === 'cordas' && ex.notas[estado.passo]!.casa > 0 ? `${ex.notas[estado.passo]!.casa}ª casa, ` : ''}${fraseDoDedo(dedos[estado.passo]!)}`}</Text>}
         <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
       </View>
       <Braco afinacao={ex.afinacao} casas={casasPara(todas)} alvo={alvo} abafadas={abafadas}
