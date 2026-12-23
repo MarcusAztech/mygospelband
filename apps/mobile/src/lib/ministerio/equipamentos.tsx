@@ -6,7 +6,10 @@ import { api, baixarTexto } from '../api';
 import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
+import { textoDaDevolucao } from './devolucao';
+import { prazoDaquiA } from './metas-prazo';
 
+const DEVOLVER = [{ rotulo: '3 dias', dias: 3 }, { rotulo: '1 semana', dias: 7 }, { rotulo: '2 semanas', dias: 14 }, { rotulo: 'Sem data', dias: null }] as const;
 const ROTULO: Record<EstadoEquipamento, string> = { ok: 'Ok', defeito: 'Com defeito', conserto: 'Em conserto', emprestado: 'Emprestado' };
 const TOM: Record<EstadoEquipamento, 'marca' | 'ambar' | 'neutro' | 'alerta'> = { ok: 'marca', defeito: 'alerta', conserto: 'ambar', emprestado: 'neutro' };
 
@@ -76,7 +79,9 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
 }) {
   const [modo, setModo] = useState<null | 'defeito' | 'emprestar'>(null);
   const [nota, setNota] = useState('');
-  const fim = () => { setModo(null); setNota(''); aoMudar(); };
+  const [dias, setDias] = useState<number | null>(7);
+  const fim = () => { setModo(null); setNota(''); setDias(7); aoMudar(); };
+  const devolucao = e.estado === 'emprestado' && e.devolverAte ? textoDaDevolucao(e.devolverAte, new Date()) : null;
   const avisar = useMutation({ mutationFn: () => api.avisarDefeito(token, igrejaId, ministerioId, e.id, nota.trim()), onSuccess: fim });
   const mudar = useMutation({ mutationFn: (corpo: MudarEquipamento) => api.mudarEquipamento(token, igrejaId, ministerioId, e.id, corpo), onSuccess: fim });
   const apagar = useMutation({ mutationFn: () => api.apagarEquipamento(token, igrejaId, ministerioId, e.id), onSuccess: aoMudar });
@@ -88,14 +93,26 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
         <Etiqueta tom={TOM[e.estado]}>{ROTULO[e.estado]}</Etiqueta>
       </View>
       {e.nota && <Text style={estilos.suave}>{`${e.estado === 'emprestado' ? 'Com quem: ' : ''}${e.nota}${e.alteradoPor && e.estado !== 'ok' ? ` · ${e.alteradoPor}` : ''}`}</Text>}
+      {devolucao && <Text style={[estilos.suave, devolucao.atrasado && { color: cores.alerta }]}>{devolucao.texto}</Text>}
       {modo && (
         <View style={{ gap: espaco.p }}>
           <Campo value={nota} onChangeText={(t) => setNota(t.slice(0, 200))} accessibilityLabel={modo === 'defeito' ? 'O que aconteceu' : 'Com quem está'}
-            placeholder={modo === 'defeito' ? 'O que aconteceu? Ex.: chiando quando mexe' : 'Com quem está? Ex.: com o Jovens até domingo'} />
+            placeholder={modo === 'defeito' ? 'O que aconteceu? Ex.: chiando quando mexe' : 'Com quem está? Ex.: com o Jovens'} />
+          {modo === 'emprestar' && (
+            <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Text style={estilos.suave}>Volta em:</Text>
+              {DEVOLVER.map((d) => (
+                <Pressable key={d.rotulo} accessibilityRole="radio" aria-checked={dias === d.dias} onPress={() => setDias(d.dias)}
+                  style={[estilos.chip, dias === d.dias && estilos.chipAtivo]}>
+                  <Text style={estilos.chipTexto}>{d.rotulo}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           <View style={{ flexDirection: 'row', gap: espaco.p }}>
             <View style={{ flex: 1 }}>
               <Botao titulo={modo === 'defeito' ? 'Avisar a liderança' : 'Emprestar'} carregando={ocupado} desabilitado={nota.trim().length < 3}
-                onPress={() => (modo === 'defeito' ? avisar.mutate() : mudar.mutate({ estado: 'emprestado', nota: nota.trim() }))} />
+                onPress={() => (modo === 'defeito' ? avisar.mutate() : mudar.mutate({ estado: 'emprestado', nota: nota.trim(), devolverAte: dias === null ? null : prazoDaquiA(dias, new Date()) }))} />
             </View>
             <View style={{ flex: 1 }}><Botao secundario titulo="Cancelar" onPress={() => setModo(null)} /></View>
           </View>
@@ -136,6 +153,9 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
 }
 
 const estilos = StyleSheet.create({
+  chip: { minHeight: 44, paddingHorizontal: espaco.m, borderRadius: raio.pilula, justifyContent: 'center', backgroundColor: cores.neutroSuave },
+  chipAtivo: { backgroundColor: cores.primariaFundo },
+  chipTexto: { fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 14 },
   item: { gap: espaco.pp, padding: espaco.p, borderRadius: raio.campo, backgroundColor: cores.neutroSuave },
   nome: { fontFamily: fontes.titulo, color: cores.texto, fontSize: 16, flexShrink: 1 },
   suave: { fontFamily: fontes.texto, color: cores.textoSuave, fontSize: 14 },

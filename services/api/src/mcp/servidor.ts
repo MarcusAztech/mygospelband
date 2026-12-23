@@ -805,7 +805,7 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
         enquetes: await enquetesPoucoVotadas(tx, agora),
         sugestoes: await sugestoesNaoLidas(tx),
         metas: await metasDaSemana(tx, agora),
-        equipamentos: await equipamentosComProblema(tx),
+        equipamentos: await equipamentosComProblema(tx, agora),
         passos: await passosDaSemana(tx),
         ...(await listarRecados(tx, 30, { euId: usuarioId, lideranca: true }).then((rs) => ({ recados: recadosPoucoLidos(rs, agora), agendados: recadosAgendados(rs, agora) }))),
       };
