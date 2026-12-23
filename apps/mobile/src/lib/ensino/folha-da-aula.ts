@@ -4,6 +4,7 @@ import { ESTILO, seguro } from '../musicas/folha-impressa';
 import { nomeNaAula } from './avaliacao';
 import { NOME_PECA } from './bateria';
 import { medidaDoExercicio } from './compasso';
+import { dedosDaMao } from './dedo-da-nota';
 
 /* A aula, ou a trilha, numa página de impressão, em HTML puro. Sem React, para poder testar. */
 
@@ -31,11 +32,13 @@ const semRepetir = <T extends { nome: string }>(acordes: T[]) => acordes.filter(
 
 /** Uma linha por corda, a mais fina em cima, como nas revistas. */
 function tablatura({ afinacao, notas }: De<'cordas'>): string {
+  const dedos = dedosDaMao(notas);
   const pedacos = Array.from({ length: Math.ceil(notas.length / NOTAS_POR_TABLATURA) }, (_, i) => notas.slice(i * NOTAS_POR_TABLATURA, (i + 1) * NOTAS_POR_TABLATURA));
-  return pedacos.map((parte) => `<pre>${[...afinacao].reverse().map((solta, i) => {
+  const tabs = pedacos.map((parte, qual) => `<pre>${[...afinacao].reverse().map((solta, i) => {
     const casas = parte.map((n) => `-${n.corda === i + 1 ? n.casa : '-'.repeat(String(n.casa).length)}-`).join('');
     return `${nomeNaAula(solta).padEnd(4)}|${casas}|`;
-  }).join('\n')}</pre>`).join('');
+  }).join('\n')}${dedos ? `\nDedo ${parte.map((n, i) => ` ${String(dedos[qual * NOTAS_POR_TABLATURA + i] ?? '').padEnd(String(n.casa).length)} `).join('')}`.trimEnd() : ''}</pre>`).join('');
+  return tabs + (dedos ? p('Dedo da mão no braço: 1 é o indicador e 4 é o mindinho.', 'suave') : '');
 }
 
 function formas({ afinacao, acordes }: De<'cifras'>): string {

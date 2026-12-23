@@ -27,6 +27,12 @@ describe('folha da aula para imprimir', () => {
     ]);
   });
 
+  it('embaixo da tablatura vai o dedo de cada nota, quando a mão não precisa andar', () => {
+    const h = folhaDaAula(aula({ ...comum, tipo: 'cordas', afinacao: VIOLAO, notas: [{ corda: 1, casa: 0 }, { corda: 1, casa: 7 }, { corda: 1, casa: 10 }] }));
+    expect(h).toContain('Dedo     1  4  \n'.trimEnd());
+    expect(h).toContain('1 é o indicador e 4 é o mindinho');
+  });
+
   it('frase comprida continua em outra tablatura', () => {
     const notas = Array.from({ length: 20 }, () => ({ corda: 1, casa: 1 }));
     expect(folhaDaAula(aula({ ...comum, tipo: 'cordas', afinacao: VIOLAO, notas })).match(/<pre>/g)).toHaveLength(2);
