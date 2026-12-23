@@ -2,7 +2,7 @@ import { juntarReacoes, type LeiturasDoRecado, type ReacaoMensagem, type Recado 
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { EnviadorEmail, Mensagem as MensagemEmail } from '../auth/email.js';
 import { type Banco, comContexto, type Transacao } from '../db/cliente.js';
-import { igrejas, membros, recados, recadosLidos, recadosReacoes, usuarios } from '../db/esquema/index.js';
+import { igrejas, membros, ministerios, recados, recadosLidos, recadosReacoes, usuarios } from '../db/esquema/index.js';
 import { mensagensDoRecado, type OpcoesAvisos } from './avisos.js';
 import type { Push } from './push.js';
 
@@ -10,6 +10,11 @@ import type { Push } from './push.js';
  * Mural da igreja: fixados primeiro, depois do mais novo para o mais velho. Roda dentro de comContexto.
  * Com `euId`, diz se a conta já leu cada recado; com `lideranca`, conta quantas pessoas da igreja já leram.
  */
+/** Quem o recado alcança: a igreja toda, ou só quem é do ministério dele e a liderança (mesma regra de mgb_na_conversa). */
+export const alcancaOMembro = (ministerioId: unknown, membro: { id: unknown; papel: unknown }) =>
+  sql`(${ministerioId}::uuid is null or ${membro.papel} in ('lider', 'admin')
+    or exists (select 1 from ministerio_membros mm where mm.ministerio_id = ${ministerioId}::uuid and mm.membro_id = ${membro.id}))`;
+
 /**
  * Mural: fixados primeiro e depois os mais novos. Com `busca` (pedaço do texto) ou `antes` (data, para ver os mais antigos),
  * a lista vai só pela data, do mais novo para o mais velho.
@@ -25,19 +30,21 @@ export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?:
   const linhas = await tx.select({
     id: recados.id, texto: recados.texto, fixado: recados.fixado, criadoEm: sql<Date>`coalesce(${recados.publicarEm}, ${recados.criadoEm})`.mapWith(recados.criadoEm),
     agendado: sql<boolean>`coalesce(${recados.publicarEm} > now(), false)`,
-    nome: usuarios.nome, avatar: usuarios.avatar,
+    nome: usuarios.nome, avatar: usuarios.avatar, ministerioId: recados.ministerioId, ministerio: ministerios.nome,
     lido: euId
       ? sql<boolean>`exists (select 1 from recados_lidos l where l.recado_id = ${recados.id} and l.usuario_id = ${euId})`
       : sql<boolean | null>`null`,
     lidos: lideranca
       ? sql<number>`(select count(*)::int from recados_lidos l join membros m on m.igreja_id = ${recados.igrejaId} and m.usuario_id = l.usuario_id
-          where l.recado_id = ${recados.id} and l.usuario_id is distinct from ${recados.autorId})`
+          where l.recado_id = ${recados.id} and l.usuario_id is distinct from ${recados.autorId} and ${alcancaOMembro(recados.ministerioId, { id: sql`m.id`, papel: sql`m.papel` })})`
       : sql<number | null>`null`,
     total: lideranca
-      ? sql<number>`(select count(*)::int from membros m where m.igreja_id = ${recados.igrejaId} and m.usuario_id is distinct from ${recados.autorId})`
+      ? sql<number>`(select count(*)::int from membros m where m.igreja_id = ${recados.igrejaId} and m.usuario_id is distinct from ${recados.autorId}
+          and ${alcancaOMembro(recados.ministerioId, { id: sql`m.id`, papel: sql`m.papel` })})`
       : sql<number | null>`null`,
   }).from(recados)
     .leftJoin(usuarios, eq(usuarios.id, recados.autorId))
+    .leftJoin(ministerios, eq(ministerios.id, recados.ministerioId))
     .where(soPorData ? and(...filtros) : undefined)
     .orderBy(...(soPorData ? [desc(quando)] : [desc(recados.fixado), desc(quando)]))
     .limit(limite);
@@ -47,6 +54,7 @@ export async function listarRecados(tx: Transacao, limite = 30, opcoes: { euId?:
     autor: l.nome === null ? null : { nome: l.nome, avatar: l.avatar },
     ...(euId ? { lido: !!l.lido, reacoes: reacoes.get(l.id) ?? [] } : {}),
     ...(l.agendado ? { agendadoPara: l.criadoEm.toISOString() } : {}),
+    ...(l.ministerioId && l.ministerio ? { ministerio: { id: l.ministerioId, nome: l.ministerio } } : {}),
     ...(lideranca ? { leituras: { lidos: l.lidos ?? 0, total: l.total ?? 0 } } : {}),
   }));
 }
@@ -89,13 +97,13 @@ export async function marcarRecadosLidos(tx: Transacao, igrejaId: string, usuari
 
 /** Quem leu (do primeiro ao último) e quem da igreja ainda não leu. Só faz sentido para a liderança; a RLS esconde as leituras dos outros. Null se o recado não existe. */
 export async function leiturasDoRecado(tx: Transacao, igrejaId: string, recadoId: string): Promise<LeiturasDoRecado | null> {
-  const [recado] = await tx.select({ autorId: recados.autorId }).from(recados).where(and(eq(recados.id, recadoId), eq(recados.igrejaId, igrejaId)));
+  const [recado] = await tx.select({ autorId: recados.autorId, ministerioId: recados.ministerioId }).from(recados).where(and(eq(recados.id, recadoId), eq(recados.igrejaId, igrejaId)));
   if (!recado) return null;
   const pessoas = await tx.select({ id: usuarios.id, nome: usuarios.nome, avatar: usuarios.avatar, lidoEm: recadosLidos.lidoEm })
     .from(membros)
     .innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
     .leftJoin(recadosLidos, and(eq(recadosLidos.recadoId, recadoId), eq(recadosLidos.usuarioId, membros.usuarioId)))
-    .where(eq(membros.igrejaId, igrejaId))
+    .where(and(eq(membros.igrejaId, igrejaId), alcancaOMembro(recado.ministerioId, { id: membros.id, papel: membros.papel })))
     .orderBy(asc(recadosLidos.lidoEm), asc(usuarios.nome));
   const outros = pessoas.filter((p) => p.id !== recado.autorId);
   return {
@@ -109,14 +117,15 @@ export interface AvisosDoRecado { igrejaId: string; recado: Recado; mensagens: M
 
 /** Monta os avisos de um recado já publicado (dentro de comContexto da igreja). Null se o recado não está visível. */
 export async function prepararAvisosDoRecado(tx: Transacao, o: { igrejaId: string; recadoId: string; email: boolean; urlPublica: string; segredo: string }): Promise<AvisosDoRecado | null> {
-  const [r] = await tx.select({ texto: recados.texto, fixado: recados.fixado, autorId: recados.autorId, quando: sql<Date>`coalesce(${recados.publicarEm}, ${recados.criadoEm})`.mapWith(recados.criadoEm) })
+  const [r] = await tx.select({ texto: recados.texto, fixado: recados.fixado, autorId: recados.autorId, ministerioId: recados.ministerioId, quando: sql<Date>`coalesce(${recados.publicarEm}, ${recados.criadoEm})`.mapWith(recados.criadoEm) })
     .from(recados).where(and(eq(recados.id, o.recadoId), eq(recados.igrejaId, o.igrejaId)));
   if (!r) return null;
   const [autor] = r.autorId ? await tx.select({ nome: usuarios.nome, avatar: usuarios.avatar }).from(usuarios).where(eq(usuarios.id, r.autorId)) : [];
   const [igreja] = await tx.select({ nome: igrejas.nome }).from(igrejas).where(eq(igrejas.id, o.igrejaId));
   const todos = await tx.select({ usuario_id: usuarios.id, email: usuarios.email, nome: usuarios.nome, avisos: usuarios.avisosEmail })
     .from(membros).innerJoin(usuarios, eq(usuarios.id, membros.usuarioId))
-    .where(and(eq(membros.igrejaId, o.igrejaId), r.autorId ? ne(usuarios.id, r.autorId) : undefined));
+    .where(and(eq(membros.igrejaId, o.igrejaId), r.autorId ? ne(usuarios.id, r.autorId) : undefined,
+      alcancaOMembro(r.ministerioId, { id: membros.id, papel: membros.papel })));
   const recado: Recado = { id: o.recadoId, texto: r.texto, fixado: r.fixado, criadoEm: r.quando.toISOString(), autor: autor ?? null };
   const mensagens = o.email ? mensagensDoRecado({
     igreja: igreja?.nome ?? 'sua igreja', autor: autor?.nome ?? 'A liderança', texto: r.texto,

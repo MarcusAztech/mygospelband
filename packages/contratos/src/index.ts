@@ -878,6 +878,8 @@ export const Recado = z.object({
   reacoes: z.array(ReacaoDoRecado).optional(),
   /** Só a liderança vê: o recado está agendado para esta hora (até lá, `criadoEm` também é essa hora). */
   agendadoPara: z.iso.datetime({ offset: true }).optional(),
+  /** Recado só para um ministério (só quem é dele e a liderança veem). Sem isso, é para a igreja toda. */
+  ministerio: z.object({ id: z.uuid(), nome: z.string() }).optional(),
 });
 export type Recado = z.infer<typeof Recado>;
 
@@ -912,6 +914,8 @@ export const CriarRecado = z.object({
   avisarPorEmail: z.boolean().default(false),
   /** Publicar mais tarde (até 60 dias): a igreja só vê, e só recebe o aviso, nessa hora. */
   publicarEm: z.iso.datetime({ offset: true }).optional(),
+  /** Só para um ministério: só quem é dele (e a liderança) vê e recebe o aviso. */
+  ministerioId: z.uuid().optional(),
 });
 export type CriarRecado = z.infer<typeof CriarRecado>;
 

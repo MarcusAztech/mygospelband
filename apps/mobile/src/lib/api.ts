@@ -487,8 +487,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}/lembrar`, z.object({ avisados: z.number() }), { metodo: 'POST', token }),
   leiturasDoRecado: (token: string, igrejaId: string, recadoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}/leituras`, LeiturasDoRecado, { token }),
-  criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean, publicarEm?: string) =>
-    pedir(`/v1/igrejas/${igrejaId}/recados`, Recado, { metodo: 'POST', corpo: { texto, fixado, avisarPorEmail, ...(publicarEm ? { publicarEm } : {}) }, token }),
+  criarRecado: (token: string, igrejaId: string, texto: string, fixado: boolean, avisarPorEmail: boolean, publicarEm?: string, ministerioId?: string) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados`, Recado, { metodo: 'POST', corpo: { texto, fixado, avisarPorEmail, ...(publicarEm ? { publicarEm } : {}), ...(ministerioId ? { ministerioId } : {}) }, token }),
   fixarRecado: (token: string, igrejaId: string, recadoId: string, fixado: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.object({ fixado: z.boolean() }), { metodo: 'PATCH', corpo: { fixado }, token }),
   alterarRecado: (token: string, igrejaId: string, recadoId: string, corpo: { texto?: string; publicarEm?: string | null }) =>

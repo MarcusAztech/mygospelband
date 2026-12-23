@@ -99,6 +99,8 @@ export default function TelaRecados() {
   const [texto, setTexto] = useState('');
   const [fixar, setFixar] = useState(false);
   const [email, setEmail] = useState(false);
+  const [paraMinisterio, setParaMinisterio] = useState<string | null>(null);
+  const ministerios = useQuery({ queryKey: ['ministerios', igrejaId], queryFn: () => api.ministerios(token!, igrejaId!), enabled: !!token && !!igrejaId && lider });
   const [apagando, setApagando] = useState<string | null>(null);
   const recarregar = () => { setAntigos([]); setFim(false); return cliente.invalidateQueries({ queryKey: ['recados', igrejaId] }); };
   const reagir = useMutation({
@@ -113,8 +115,8 @@ export default function TelaRecados() {
   const [hora, setHora] = useState('08:00');
   const quando = depois ? paraIso(dia, hora) : null;
   const criar = useMutation({
-    mutationFn: () => api.criarRecado(token!, igrejaId!, texto.trim(), fixar, email, quando ?? undefined),
-    onSuccess: () => { setTexto(''); setFixar(false); setEmail(false); setDepois(false); void recarregar(); },
+    mutationFn: () => api.criarRecado(token!, igrejaId!, texto.trim(), fixar, email, quando ?? undefined, paraMinisterio ?? undefined),
+    onSuccess: () => { setTexto(''); setFixar(false); setEmail(false); setDepois(false); setParaMinisterio(null); void recarregar(); },
   });
   const fixarRecado = useMutation({
     mutationFn: (r: Recado) => api.fixarRecado(token!, igrejaId!, r.id, !r.fixado),
@@ -148,8 +150,20 @@ export default function TelaRecados() {
         <Cartao titulo="Novo recado">
           <Campo value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel="Recado"
             placeholder="Ensaio geral sábado às 15h. Tragam as cifras impressas." style={estilos.campo} />
+          {(ministerios.data?.itens.length ?? 0) > 1 && (
+            <View style={estilos.para} accessibilityRole="radiogroup" accessibilityLabel="Para quem é o recado">
+              <Text style={estilos.quando}>Para:</Text>
+              {[{ id: null, nome: 'A igreja toda' }, ...ministerios.data!.itens.map((m) => ({ id: m.id as string | null, nome: m.nome }))].map((m) => (
+                <Pressable key={m.id ?? 'todos'} accessibilityRole="radio" aria-checked={paraMinisterio === m.id} onPress={() => setParaMinisterio(m.id)}
+                  style={[estilos.chip, paraMinisterio === m.id && estilos.chipLigado]}>
+                  <Text style={[estilos.chipTexto, paraMinisterio === m.id && estilos.chipTextoLigado]}>{m.nome}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {paraMinisterio && <Texto suave>Só quem é desse ministério (e a liderança) vê o recado e recebe o aviso.</Texto>}
           <Marcar rotulo="Fixar no topo do mural" ligado={fixar} aoTrocar={() => setFixar(!fixar)} />
-          <Marcar rotulo="Mandar também por e-mail para a igreja" ligado={email} aoTrocar={() => setEmail(!email)} />
+          <Marcar rotulo={paraMinisterio ? 'Mandar também por e-mail para o ministério' : 'Mandar também por e-mail para a igreja'} ligado={email} aoTrocar={() => setEmail(!email)} />
           <Marcar rotulo="Publicar mais tarde" ligado={depois} aoTrocar={() => setDepois(!depois)} />
           {depois && (
             <View style={estilos.acoes}>
@@ -176,6 +190,7 @@ export default function TelaRecados() {
           <View style={estilos.autor}>
             <Avatar nome={r.autor?.nome ?? '?'} pixel={r.autor?.avatar ?? null} tamanho={32} />
             <Text style={estilos.nome}>{r.autor?.nome ?? 'Liderança'}</Text>
+            {r.ministerio && <Etiqueta tom="marca">{`só ${r.ministerio.nome}`}</Etiqueta>}
             {!r.agendadoPara && <Text style={estilos.quando}>{quandoFoi(r.criadoEm, agora)}</Text>}
           </View>
           {corrigindo?.id === r.id ? (
@@ -217,6 +232,11 @@ export default function TelaRecados() {
 }
 
 const estilos = StyleSheet.create({
+  para: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: espaco.p },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: raio.pilula, borderWidth: 1, borderColor: cores.campoBorda },
+  chipLigado: { backgroundColor: cores.primaria, borderColor: cores.primaria },
+  chipTexto: { fontFamily: fontes.textoMedio, fontSize: 14, color: cores.texto },
+  chipTextoLigado: { color: cores.sobrePrimaria },
   data: { minWidth: 140, flex: 1 },
   hora: { width: 100 },
   reacoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

@@ -240,4 +240,24 @@ describe.skipIf(!temBanco)('mural de recados', () => {
     expect(antigos.map((r) => r.id).slice(0, 2)).toEqual([criados[1]!.id, criados[0]!.id]);
     expect((await pedir(musico, 'GET', `/igrejas/${igreja}/recados?antes=ontem`)).statusCode).toBe(400);
   });
+
+  it('recado só para um ministério: só quem é dele (e a liderança) vê, recebe o aviso e conta nas leituras', async () => {
+    const min = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: `Som ${rodada}` })).json().id;
+    expect((await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: 'Para ninguém', ministerioId: randomUUID() })).statusCode).toBe(422);
+    const antes = push.enviados.length;
+    const r = (await pedir(lider, 'POST', `/igrejas/${igreja}/recados`, { texto: `Só do som ${rodada}`, ministerioId: min })).json();
+    expect(r.ministerio).toEqual({ id: min, nome: `Som ${rodada}` });
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(push.enviados.slice(antes)).toHaveLength(0);
+    const ve = async (t: string) => ((await pedir(t, 'GET', `/igrejas/${igreja}/recados`)).json().itens as { id: string }[]).some((i) => i.id === r.id);
+    expect(await ve(musico)).toBe(false);
+    expect(await ve(lider)).toBe(true);
+    expect((await pedir(musico, 'POST', `/igrejas/${igreja}/recados/${r.id}/reacao`, { emoji: '🙏' })).statusCode).toBe(404);
+    const daLider = ((await pedir(lider, 'GET', `/igrejas/${igreja}/recados`)).json().itens as { id: string; leituras: { total: number } }[]).find((i) => i.id === r.id)!;
+    expect(daLider.leituras.total).toBe(0);
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/ministerios/${min}/membros`, { membros: [{ membroId: membros.find((m) => m.usuarioId === musicoId)!.id, instrumentos: ['voz'] }] });
+    expect(await ve(musico)).toBe(true);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/recados/${r.id}/leituras`)).json().faltam.length).toBe(1);
+  });
 });
