@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api, ErroApi } from '@/lib/api';
@@ -9,6 +9,7 @@ import { useIgreja } from '@/lib/igreja-atual';
 import { escolherVarios, temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Acao, Aviso } from '@/lib/musicas/campos-musica';
 import { lerArquivoDeCifra } from '@/lib/musicas/chordpro';
+import { faltaMapa } from '@/lib/musicas/sem-mapa';
 import { cifrasDoArquivo, destinos, guardarCifra, type CifraDoArquivo, type Destino, type PortaCifras } from '@/lib/musicas/cifras-lote';
 import { Declaracao } from '@/lib/musicas/comunidade';
 import { CamposOrigem, origemPronta, textoDaOrigem, type Origem } from '@/lib/musicas/origem';
@@ -33,7 +34,8 @@ const EXPLICA: Record<Destino['tipo'], (d: Destino) => string> = {
 export default function MusicasPorCifra() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const cliente = useQueryClient();
-  const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
+  const { token, igrejaId, lider, carregando } = useIgreja(params.igrejaId);
+  const router = useRouter();
   const [cifras, setCifras] = useState<CifraDoArquivo[]>([]);
   /** As que a pessoa marcou ou desmarcou, ao contrário do que veio escolhido. */
   const [trocadas, setTrocadas] = useState<ReadonlySet<CifraDoArquivo>>(new Set());
@@ -135,6 +137,7 @@ export default function MusicasPorCifra() {
             <Cartao titulo={resultado.guardadas === 1 ? '1 música guardada' : `${resultado.guardadas} músicas guardadas`}>
               {resultado.jaTinham.length > 0 && <Texto>{`Já tinham letra ou cifra e ficaram como estavam: ${resultado.jaTinham.join(', ')}.`}</Texto>}
               {resultado.erro && <Aviso>{`Parei em ${resultado.erro} As que faltam continuam abaixo.`}</Aviso>}
+              {lider && resultado.guardadas > 0 && faltaMapa(existentes.data?.itens ?? []) && <Acao titulo="Montar os mapas pelas partes da cifra" aoTocar={() => router.push({ pathname: '/musicas-mapas', params: { igrejaId } })} />}
             </Cartao>
           )}
           {cifras.length > 0 && existentes.data && (
