@@ -1,13 +1,15 @@
 import {
   AceitarConvite, AlterarPapel, Convite, CriarConvite, CriarIgreja, Erro, IdentidadeIgreja, IgrejaCriada, ListaMembros, Membro,
-  AoRemoverMembro, FichaCompleta,
+  AoRemoverMembro, CriarNotaMembro, FichaCompleta, ListaNotasMembro, NotaMembro,
 } from '@mgb/contratos';
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto, type Transacao } from '../db/cliente.js';
-import { auditoria, convites, igrejas, membros, usuarios } from '../db/esquema/index.js';
+import { auditoria, convites, igrejas, membros, notasMembro, usuarios } from '../db/esquema/index.js';
+import { notasDoMembro } from '../servicos/notas-membro.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
+import { auditar } from '../servicos/auditoria.js';
 import { listarMembros } from '../servicos/consultas.js';
 import { fichaDoMembro } from '../servicos/ficha.js';
 import { aoRemoverMembro } from '../servicos/ao-remover.js';
@@ -192,6 +194,63 @@ export const rotasIgrejas: FastifyPluginAsyncZod<{ push?: Push }> = async (app, 
     const ficha = await comContexto(app.banco, ctx, (tx) => fichaDoMembro(tx, ctx.igrejaId, req.params.membroId, req.query.dias));
     if (!ficha) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa pessoa não é desta igreja.' });
     return ficha;
+  });
+
+  app.get('/igrejas/:igrejaId/membros/:membroId/notas', {
+    schema: {
+      summary: 'Notas da liderança sobre uma pessoa (liderança)',
+      description: 'Da mais nova para a mais velha. A própria pessoa não vê as notas sobre ela, mesmo sendo da liderança.',
+      tags: ['igrejas'], operationId: 'notasDoMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }), response: { 200: ListaNotasMembro, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ id: membros.id, usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, req.params.membroId));
+      if (!m || m.usuarioId === ctx.usuarioId) return null;
+      return { itens: await notasDoMembro(tx, m.id, ctx.usuarioId) };
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Pessoa não encontrada.' });
+    return r;
+  });
+
+  app.post('/igrejas/:igrejaId/membros/:membroId/notas', {
+    schema: {
+      summary: 'Escreve uma nota sobre uma pessoa (liderança)',
+      description: 'Até 1.000 letras. Só a liderança lê; a pessoa não vê. Não dá para escrever sobre si mesmo.',
+      tags: ['igrejas'], operationId: 'criarNotaMembro', security: seguranca,
+      params: ParamIgreja.extend({ membroId: z.uuid() }), body: CriarNotaMembro, response: { 201: NotaMembro, 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const [m] = await tx.select({ id: membros.id, usuarioId: membros.usuarioId }).from(membros).where(eq(membros.id, req.params.membroId));
+      if (!m || m.usuarioId === ctx.usuarioId) return null;
+      const [n] = await tx.insert(notasMembro).values({ igrejaId: ctx.igrejaId, membroId: m.id, autorId: ctx.usuarioId, texto: req.body.texto })
+        .returning({ id: notasMembro.id });
+      // O histórico guarda só que houve uma nota, não o texto.
+      await auditar(tx, ctx, 'anotar', 'membros', m.id, { membroId: m.id });
+      return (await notasDoMembro(tx, m.id, ctx.usuarioId)).find((x) => x.id === n!.id)!;
+    });
+    if (!r) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Pessoa não encontrada.' });
+    return res.code(201).send(r);
+  });
+
+  app.delete('/igrejas/:igrejaId/notas-membro/:notaId', {
+    schema: {
+      summary: 'Apaga uma nota (liderança)',
+      tags: ['igrejas'], operationId: 'apagarNotaMembro', security: seguranca,
+      params: ParamIgreja.extend({ notaId: z.uuid() }), response: { 204: z.null(), 401: Erro, 403: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
+    if (!ctx) return;
+    const apagou = await comContexto(app.banco, ctx, async (tx) =>
+      (await tx.delete(notasMembro).where(eq(notasMembro.id, req.params.notaId)).returning({ id: notasMembro.id })).length > 0);
+    if (!apagou) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Nota não encontrada.' });
+    return res.code(204).send(null);
   });
 
   app.get('/igrejas/:igrejaId/membros/:membroId/ao-remover', {

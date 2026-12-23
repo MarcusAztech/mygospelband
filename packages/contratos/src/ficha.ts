@@ -42,3 +42,13 @@ export const FichaMembro = z.object({
   ministerios: z.array(z.string()).default([]),
 });
 export type FichaMembro = z.infer<typeof FichaMembro>;
+
+/** Nota da liderança sobre uma pessoa. A própria pessoa não vê as notas sobre ela. */
+export const NotaMembro = z.object({
+  id: z.uuid(), texto: z.string(), autor: z.string().nullable(), minha: z.boolean(), criadoEm: z.string(),
+});
+export type NotaMembro = z.infer<typeof NotaMembro>;
+export const ListaNotasMembro = z.object({ itens: z.array(NotaMembro) });
+export type ListaNotasMembro = z.infer<typeof ListaNotasMembro>;
+export const CriarNotaMembro = z.object({ texto: z.string().trim().min(1).max(1000) });
+export type CriarNotaMembro = z.infer<typeof CriarNotaMembro>;
