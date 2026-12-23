@@ -1,6 +1,6 @@
 import type { Recado } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { quandoFoi, recadosDoHoje } from './recados';
+import { quandoFoi, recadosDoHoje, recadosNaoLidos } from './recados';
 
 const agora = new Date(2026, 11, 22, 20, 0);
 const r = (id: string, criadoEm: Date, fixado = false): Recado =>
@@ -11,6 +11,19 @@ describe('recados', () => {
     const itens = [r('fixo', new Date(2026, 9, 1), true), r('novo', new Date(2026, 11, 21)), r('outro', new Date(2026, 11, 20))];
     expect(recadosDoHoje(itens, agora).map((x) => x.id)).toEqual(['fixo', 'novo']);
     expect(recadosDoHoje([r('velho', new Date(2026, 11, 1))], agora)).toEqual([]);
+  });
+
+  it('no Hoje: os não lidos vêm primeiro, mesmo de até duas semanas', () => {
+    const lido = (x: Recado, l: boolean): Recado => ({ ...x, lido: l });
+    const itens = [
+      lido(r('fixo', new Date(2026, 9, 1), true), true),
+      lido(r('ontem', new Date(2026, 11, 21)), true),
+      lido(r('semana-passada', new Date(2026, 11, 12)), false),
+      lido(r('velho', new Date(2026, 10, 1)), false),
+    ];
+    expect(recadosDoHoje(itens, agora).map((x) => x.id)).toEqual(['semana-passada', 'fixo']);
+    expect(recadosNaoLidos(itens)).toBe(2);
+    expect(recadosNaoLidos([r('sem-info', agora)])).toBe(0);
   });
 
   it('quando foi', () => {
