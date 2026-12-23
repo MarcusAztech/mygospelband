@@ -349,10 +349,10 @@ export function fraseDoValor(centavos: number | null): string {
 /** Taxa fixa de quem assina, decidida em 20/12/2026. */
 const TAXA_DO_PLANO: Record<string, number> = { individual: 10_00, grupo: 8_00, essencial: 6_00, plus: 5_00, premium: 3_00, enterprise: 2_00 };
 
-/** Taxa do app por contratação com cachê: fixa para quem assina, 10% para quem não assina. Voluntário não tem taxa. */
+/** Taxa do app por contratação com cachê: 10% para quem não assina; quem assina paga o menor entre a taxa fixa do plano e os 10%. Voluntário não tem taxa. */
 export function taxaDaContratacao(plano: string | null, valorCentavos: number | null): number {
   if (valorCentavos === null) return 0;
-  return (plano && TAXA_DO_PLANO[plano]) || Math.round(valorCentavos * 0.1);
+  return Math.min(Math.round(valorCentavos * 0.1), (plano && TAXA_DO_PLANO[plano]) || Infinity);
 }
 
 /** "1.234,50" ou "150" em centavos; nulo se não for um valor. */

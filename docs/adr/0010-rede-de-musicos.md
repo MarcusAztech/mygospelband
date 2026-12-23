@@ -11,7 +11,7 @@ O Marcus pediu uma rede de músicos com busca por perto e cachê: a igreja acha 
 
 - **Só maiores de 18 anos, dos dois lados.** A data de nascimento é dita uma vez e não aparece para ninguém.
 - **O dinheiro não passa pelo app.** O cachê é combinado no convite (com contraproposta) e pago direto. A taxa por
-  contratação (R$ 10 no Individual até R$ 2 no Enterprise, 10% sem assinatura, nada no voluntário) só é calculada e
+  contratação (R$ 10 no Individual até R$ 2 no Enterprise, 10% sem assinatura, nada no voluntário; quem assina paga sempre o menor entre a taxa do plano e os 10%, decisão do Marcus em 23/12) só é calculada e
   mostrada a quem contrata, com `cobrada: false`. Cobrar depende da cobrança real estar ligada.
 - **Lugar.** A cidade vem de uma lista no código (IBGE, 5.571 municípios), sem serviço de mapa. Quem quiser, no
   navegador, manda onde está; o servidor arredonda para um quadrado de uns 2 km antes de guardar e nunca devolve. A
