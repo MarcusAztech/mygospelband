@@ -3,12 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
+import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe.skipIf(!temBanco)('lixeira de encontros', () => {
   let app: Awaited<ReturnType<typeof criarApp>>;
   let fechar: () => Promise<void>;
   const enviador = new EnviadorMemoria();
+  const push = new EnviadorPushMemoria();
   const rodada = randomUUID().slice(0, 8);
   const pedir = (token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url: `/v1${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
@@ -17,7 +19,7 @@ describe.skipIf(!temBanco)('lixeira de encontros', () => {
   beforeAll(async () => {
     await migrar(URL_DONO!);
     const c = criarBanco(URL_APP!);
-    app = await criarApp({ banco: c.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, urlPublica: 'https://app.teste' });
+    app = await criarApp({ banco: c.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000, urlPublica: 'https://app.teste', push: { enviador: push } });
     fechar = async () => { await app.close(); await c.pool.end(); };
     lider = await logar(app, enviador, `lixo-lider-${rodada}@exemplo.com`);
     musico = await logar(app, enviador, `lixo-musico-${rodada}@exemplo.com`);
@@ -25,6 +27,7 @@ describe.skipIf(!temBanco)('lixeira de encontros', () => {
     const { codigo } = (await pedir(lider, 'POST', `/igrejas/${igreja}/convites`, {})).json();
     await pedir(musico, 'POST', '/convites/aceitar', { codigo });
     membro = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens.find((m: { papel: string }) => m.papel === 'musico').id;
+    await pedir(musico, 'POST', '/eu/push', { endpoint: `https://fcm.googleapis.com/fcm/send/lixo-${rodada}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }, aparelho: 'Chrome no Android' });
   });
   afterAll(async () => { await fechar?.(); });
 
@@ -44,8 +47,14 @@ describe.skipIf(!temBanco)('lixeira de encontros', () => {
     expect(lixo[0].apagadoPor).toBeTruthy();
 
     expect((await pedir(musico, 'POST', `/igrejas/${igreja}/lixeira/${culto}/restaurar`)).statusCode).toBe(403);
+    enviador.mensagens.length = 0; push.enviados.length = 0;
     const r = await pedir(lider, 'POST', `/igrejas/${igreja}/lixeira/${culto}/restaurar`);
-    expect(r.json()).toEqual({ cultoId: culto, escalas: 1, semVolta: 0, repertorio: true });
+    expect(r.json()).toEqual({ cultoId: culto, escalas: 1, semVolta: 0, repertorio: true, avisados: 1 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(enviador.mensagens.map((m) => m.assunto)).toEqual([expect.stringMatching(/^Voltou: “Ensaio de Natal” de .* não foi cancelado$/)]);
+    expect(enviador.mensagens[0]!.texto).toContain('Você continua na escala (Baixo)');
+    const carga = push.enviados.find((e) => e.endpoint.endsWith(`lixo-${rodada}`))?.carga as { titulo: string; url: string } | undefined;
+    expect(carga).toMatchObject({ titulo: 'Não foi cancelado', url: `/culto/${culto}?igrejaId=${igreja}` });
     const lista = (await pedir(lider, 'GET', `/igrejas/${igreja}/cultos`)).json().itens;
     const volta = lista.find((c: { id: string }) => c.id === culto);
     expect(volta).toMatchObject({ tipo: 'ensaio', titulo: 'Ensaio de Natal', local: 'Templo' });
@@ -70,6 +79,6 @@ describe.skipIf(!temBanco)('lixeira de encontros', () => {
     await pedir(lider, 'DELETE', `/igrejas/${igreja}/cultos/${culto}`);
     expect((await pedir(lider, 'DELETE', `/igrejas/${igreja}/membros/${mOutro}`)).statusCode).toBeLessThan(300);
     expect((await pedir(lider, 'POST', `/igrejas/${igreja}/lixeira/${culto}/restaurar`)).json())
-      .toEqual({ cultoId: culto, escalas: 1, semVolta: 1, repertorio: false });
+      .toEqual({ cultoId: culto, escalas: 1, semVolta: 1, repertorio: false, avisados: 1 });
   });
 });

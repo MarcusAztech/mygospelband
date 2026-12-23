@@ -235,7 +235,7 @@ export interface EscaladoAvisavel {
  * juntando as funções dela no mesmo culto.
  */
 export function mensagensDeMudanca(o: {
-  tipo: 'mudou' | 'cancelado';
+  tipo: 'mudou' | 'cancelado' | 'voltou';
   igreja: string;
   culto: { id: string; tipo_evento: 'culto' | 'ensaio' | 'evento'; titulo: string | null };
   antes: { data: Date | string; local: string | null };
@@ -263,6 +263,16 @@ export function mensagensDeMudanca(o: {
         assunto: `Cancelado: ${chamar.curto} de ${quandoAntes}`,
         texto: `Oi, ${primeiro}!\n\nA liderança da ${o.igreja} cancelou ${chamar.no.replace(/^no /, 'o ')} de ${quandoAntes}`
           + `${o.antes.local ? ` (${o.antes.local})` : ''}, em que você ia tocar ${funcoes}.\n\nVocê não precisa ir.${rodape}`,
+      };
+    }
+    if (o.tipo === 'voltou') {
+      const onde = o.antes.local ? ` (${o.antes.local})` : '';
+      return {
+        para: p.email,
+        assunto: `Voltou: ${chamar.curto} de ${quandoAntes} não foi cancelado`,
+        texto: `Oi, ${primeiro}!\n\nA liderança da ${o.igreja} desfez o cancelamento ${chamar.do} de ${quandoAntes}${onde}. `
+          + `Você continua na escala (${funcoes}).\n\nSe não puder mais, avise por aqui para a liderança se organizar:\n${l.responder}\n\n`
+          + `Repertório e escala completa: ${l.culto}${rodape}`,
       };
     }
     const depois = o.depois!;
