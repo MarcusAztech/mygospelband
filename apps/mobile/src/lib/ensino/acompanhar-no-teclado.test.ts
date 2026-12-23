@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { JEITOS_DO_TECLADO, maosDosAcordes, queFicam, sonsDasMaos, toquesDoCompasso } from './acompanhar-no-teclado';
+import { medida } from './compasso';
+import { JEITOS_DO_TECLADO, maosDosAcordes, queFicam, sonsDasMaos, teclasDaVez, toquesDoCompasso } from './acompanhar-no-teclado';
 
 describe('maosDosAcordes', () => {
   it('perto: a mão direita anda o mínimo e a esquerda leva o baixo', () => {
@@ -56,4 +57,20 @@ it('a banda toca sem os acordes dela; as mãos só soam quando é o app que toca
   const toques = toquesDoCompasso(mao!, 'segurar', '4/4');
   const agudas = (app: boolean) => sonsDasMaos('C', toques, 60, '4/4', app).filter((s) => 'nota' in s && s.nota >= 48).length;
   expect([agudas(true), agudas(false)]).toEqual([4, 0]);
+});
+
+describe('teclasDaVez', () => {
+  const [mao] = maosDosAcordes(['C'], true);
+  const em = (jeito: Parameters<typeof toquesDoCompasso>[1], passo: number) => teclasDaVez(toquesDoCompasso(mao!, jeito, '4/4'), '4/4', passo);
+  const porTempo = medida('4/4').passosPorTempo;
+  it('no vai e vem, a esquerda e depois a direita', () => {
+    expect([0, 1, 2].map((t) => em('vai-e-vem', t * porTempo))).toEqual([[48], [60, 64, 67], [48]]);
+  });
+  it('as duas mãos juntas acendem juntas, e continuam até o próximo toque', () => {
+    expect(em('segurar', 0)).toEqual([48, 60, 64, 67]);
+    expect(em('segurar', 3 * porTempo)).toEqual([48, 60, 64, 67]);
+  });
+  it('uma nota por vez', () => {
+    expect(em('quebrado', porTempo)).toEqual([67]);
+  });
 });

@@ -1,5 +1,6 @@
 import { type AcordeLido, lerAcorde } from '../musicas/acorde';
 import type { SomDaBatida } from './batidas';
+import { medida } from './compasso';
 import { type CompassoDaBanda, type JeitoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
 
 /** O que cada mão faz no teclado para acompanhar os acordes da pessoa. Sem som nem tela. */
@@ -77,6 +78,13 @@ export function toquesDoCompasso({ esquerda, direita }: Maos, jeito: JeitoDoTecl
     ...por('E', [0], [esquerda]),
     ...Array.from({ length: tempos * divide }, (_, i): ToqueDaMao => ({ tempo: i / divide, mao: 'D', notas: [volta[i % volta.length]!], dura: 1 / divide })),
   ];
+}
+
+/** As teclas do último toque que começou até este passo do compasso, das duas mãos. */
+export function teclasDaVez(toques: ToqueDaMao[], compasso: CompassoDaBanda, passo: number): number[] {
+  const noPasso = ({ tempo }: ToqueDaMao) => Math.round(tempo * medida(compasso).passosPorTempo);
+  const ultimo = Math.max(...toques.map(noPasso).filter((p) => p <= passo));
+  return toques.filter((t) => noPasso(t) === ultimo).flatMap((t) => t.notas);
 }
 
 const VOLUME = { E: 0.22, D: 0.36, uma: 0.2 };
