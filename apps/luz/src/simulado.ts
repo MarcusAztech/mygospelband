@@ -2,6 +2,7 @@ import { createSocket } from 'node:dgram';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { lerCanais } from './artnet.js';
+import { ehPergunta, resposta } from './rede.js';
 import type { Descricao } from './controlador.js';
 
 /**
@@ -42,7 +43,10 @@ const pontosDe = (comFita: boolean) => enderecar(comFita ? [...PALCO, FITA] : PA
   const lidos = lerCanais(canais);
   return Array.from({ length: trechos }, (_, t) => ({
     lugar: de.map((v, k) => v + ((ate[k]! - v) * t) / Math.max(1, trechos - 1)) as Lugar,
-    ler: (dmx: Uint8Array, letra: string) => (lidos.includes(letra) ? dmx[canal - 1 + t * lidos.length + lidos.indexOf(letra)]! : 0),
+    ler: (dmx: Uint8Array, letra: string) => {
+      const onde = lidos.findIndex((c) => c.letra === letra);
+      return onde < 0 ? 0 : dmx[canal - 1 + t * lidos.length + onde]!;
+    },
     moving: canais === MOVING,
   }));
 });
@@ -64,7 +68,10 @@ export async function abrirSimulado(portaPagina = 4720, portaArtnet = 6454, comF
   const pontos = pontosDe(comFita);
   let dmx: Uint8Array = new Uint8Array(512);
   const udp = createSocket('udp4');
-  udp.on('message', (m) => { if (m.length === 530 && m.toString('latin1', 0, 7) === 'Art-Net' && m.readUInt16LE(14) === 0) dmx = m.subarray(18); });
+  udp.on('message', (m, de) => {
+    if (ehPergunta(m)) { udp.send(resposta({ ip: '127.0.0.1', nome: 'Palco simulado', universos: [0] }), de.port, de.address); return; }
+    if (m.length === 530 && m.toString('latin1', 0, 7) === 'Art-Net' && m.readUInt16LE(14) === 0) dmx = m.subarray(18);
+  });
   await new Promise<void>((ok, erro) => { udp.once('error', erro); udp.bind(portaArtnet, '127.0.0.1', ok); });
   /** Vermelho, verde e azul de cada ponto, já com o brilho. */
   const estado = () => pontos.map(({ ler }) => ['r', 'g', 'b'].map((k) => Math.round((ler(dmx, 'd') * ler(dmx, k)) / 255)));
