@@ -33,7 +33,7 @@ import { Membro, type PapelMembro } from '@mgb/contratos';
 import { DefinirAniversario, ListaAniversariantes, ListaMarcosMinisterio, MeuHistoricoEscala, MeuJunto, MeuLimite, MeuMes, MeuMinimo, MeusInstrumentos, MudarNome, type Instrumento as InstrumentoContrato } from '@mgb/contratos';
 import { z } from 'zod';
 import { consulta } from './ensino/musica-pedida';
-import { falhaDeRede, guardavel, redeOuCopia } from './rede-ou-copia';
+import { copiaVale, falhaDeRede, guardavel, redeOuCopia } from './rede-ou-copia';
 import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from './sem-internet';
 import { CobrancaEscala, EscalaPublicada } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
@@ -103,7 +103,10 @@ async function pedirComCopia<T extends z.ZodType>(caminho: string, esquema: T, o
     if (e instanceof ErroApi && [401, 403, 404].includes(e.status)) await apagarCopia(caminho);
     throw e;
   });
-  const { dados, em } = await redeOuCopia(rede, () => lerCopia(caminho), (e) => e instanceof ErroApi && e.status < 500);
+  const { dados, em } = await redeOuCopia(rede, async () => {
+    const copia = await lerCopia(caminho);
+    return copia && copiaVale(caminho, copia.dados, Date.now()) ? copia : null;
+  }, (e) => e instanceof ErroApi && e.status < 500);
   if (geracao === geracaoAtual()) avisarRede(em);
   return esquema.parse(dados);
 }

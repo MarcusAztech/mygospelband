@@ -54,12 +54,14 @@ export function GuardaCultos() {
       return guardadas;
     },
   });
-  // O estudo: as próximas aulas das trilhas da pessoa, o treino das músicas dos cultos em que ela está escalada e os treinos rápidos.
+  // O estudo: o plano do dia, as próximas aulas das trilhas da pessoa, o treino das músicas dos cultos em que ela está escalada e os treinos rápidos.
   useQuery({
     queryKey: ['guardar-estudo', token], enabled: !!token && Platform.OS === 'web', staleTime: 6 * HORA, refetchInterval: 6 * HORA, retry: false,
     queryFn: async () => {
-      const [{ itens: trilhas }, progresso, eu, rapidos] = await Promise.all([api.trilhas(), api.progresso(token!), api.eu(token!), api.treinosRapidos(token!)]);
-      const pedidos: (() => Promise<unknown>)[] = aulasParaAdiantar(trilhas, progresso).map((id) => () => api.aula(id));
+      const [{ itens: trilhas }, progresso, eu, rapidos, plano] = await Promise.all([api.trilhas(), api.progresso(token!), api.eu(token!), api.treinosRapidos(token!), api.treinoDoDia(token!)]);
+      const pedidos: (() => Promise<unknown>)[] = [...new Set([
+        ...plano.itens.flatMap((i) => (i.tipo === 'musica' ? [] : [i.aulaId])), ...aulasParaAdiantar(trilhas, progresso),
+      ])].map((id) => () => api.aula(id));
       const agora = Date.now();
       for (const igreja of eu.igrejas) {
         for (const c of (await api.cultos(token!, igreja.id)).itens) {

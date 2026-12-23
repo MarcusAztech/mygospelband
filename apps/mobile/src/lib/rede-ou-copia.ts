@@ -5,8 +5,12 @@ const UUID = '[0-9a-f-]{36}';
 // Os treinos rápidos: os de rodada sorteada e os que vêm prontos, com ou sem a música pedida.
 const RODADAS = 'ouvido|intervalos|tonica|cifra|frases|ritmo|eco|puxar|compasso|leitura|tom|inversoes|ligar-acordes|decorar|numeros';
 const PRONTOS = 'pulso|escalas|batidas|trocas-de-acordes|dedilhado|graus|vozes|aquecimento';
-const GUARDAVEIS = new RegExp(`^/v1/(eu|eu/voz|dicionario|praticas-livres|((${RODADAS})/rodada|${PRONTOS})(\\?.+)?|trilhas|progresso|aulas/[a-z0-9-]+|igrejas/${UUID}/(cultos|ministerios|anotacoes|musicas\\?limite=1000|repertorios\\?limite=100|musicas/${UUID}/versoes/${UUID}/letra|cultos/${UUID}/(letras|partituras|roteiro|musicas/${UUID}/treino\\?.+)))$`);
+const GUARDAVEIS = new RegExp(`^/v1/(eu|eu/voz|dicionario|praticas-livres|((${RODADAS})/rodada|${PRONTOS})(\\?.+)?|trilhas|progresso|treino-do-dia|aulas/[a-z0-9-]+|igrejas/${UUID}/(cultos|ministerios|anotacoes|musicas\\?limite=1000|repertorios\\?limite=100|musicas/${UUID}/versoes/${UUID}/letra|cultos/${UUID}/(letras|partituras|roteiro|musicas/${UUID}/treino\\?.+)))$`);
 export const guardavel = (caminho: string) => GUARDAVEIS.test(caminho);
+
+/** O plano de ontem não serve hoje. O Brasil não tem horário de verão: Brasília é sempre três horas a menos. */
+export const copiaVale = (caminho: string, dados: unknown, agora: number) =>
+  caminho !== '/v1/treino-do-dia' || (dados as { dia?: string }).dia === new Date(agora - 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** O navegador diz "Failed to fetch"; quem usa o app precisa ler o que houve. */
 export const falhaDeRede = (e: unknown): unknown => ((e as Error | null)?.name === 'AbortError' ? e : new Error('Sem conexão com a internet agora.'));
