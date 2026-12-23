@@ -47,5 +47,7 @@ describe('recadoParaGrupo', () => {
     expect(recadoParaGrupo({ texto: ' Ensaio às 15h ', autor: { nome: 'Ana Souza', avatar: null } }, 'Igreja Cen'))
       .toBe('📢 Recado da Igreja Cen\n\nEnsaio às 15h\n\n— Ana Souza');
     expect(recadoParaGrupo({ texto: 'Sem autor', autor: null })).toBe('📢 Recado\n\nSem autor');
+    expect(recadoParaGrupo({ texto: 'Passagem de som', autor: null, ministerio: { id: 'x', nome: 'Louvor' } }, 'Igreja Cen'))
+      .toBe('📢 Recado da Igreja Cen para o Louvor\n\nPassagem de som');
   });
 });

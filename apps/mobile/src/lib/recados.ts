@@ -46,7 +46,7 @@ export function quandoAgendado(iso: string): string {
 }
 
 /** Texto para repassar o recado no grupo do WhatsApp (com o nome da igreja e de quem escreveu, quando há). */
-export function recadoParaGrupo(r: Pick<Recado, 'texto' | 'autor'>, igreja?: string): string {
-  const titulo = igreja ? `📢 Recado da ${igreja}` : '📢 Recado';
+export function recadoParaGrupo(r: Pick<Recado, 'texto' | 'autor' | 'ministerio'>, igreja?: string): string {
+  const titulo = `${igreja ? `📢 Recado da ${igreja}` : '📢 Recado'}${r.ministerio ? ` para o ${r.ministerio.nome}` : ''}`;
   return `${titulo}\n\n${r.texto.trim()}${r.autor ? `\n\n— ${r.autor.nome}` : ''}`;
 }
