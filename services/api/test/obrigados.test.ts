@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
-import { criarBanco } from '../src/db/cliente.js';
+import { comContexto, criarBanco } from '../src/db/cliente.js';
+import { obrigadosDaSemana } from '../src/servicos/obrigados.js';
 import { migrar } from '../src/db/migrar.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
@@ -63,6 +64,13 @@ describe.skipIf(!temBanco)('obrigados no ministério', () => {
     meus = (await pedir(bia, 'GET', `/igrejas/${igreja}/eu/obrigados`)).json();
     expect(meus.naoVistos).toBe(0);
     expect((await pedir(ana, 'GET', `/igrejas/${igreja}/eu/obrigados`)).json().itens).toEqual([]);
+
+    const fichaBia = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros/${membros.find((m) => m.usuarioId === biaId)!.id}/ficha`)).json();
+    expect(fichaBia.obrigadosRecebidos).toBe(1);
+    const dono = criarBanco(URL_APP!);
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id as string;
+    expect(await comContexto(dono.banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => obrigadosDaSemana(tx))).toEqual(['Som: 1 obrigado para 1 pessoa 💛']);
+    await dono.pool.end();
 
     // A Bia não apaga o que a Ana escreveu; a Ana e a liderança apagam.
     expect((await pedir(bia, 'DELETE', `${url}/${ob.id}`)).statusCode).toBe(404);

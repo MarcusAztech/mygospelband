@@ -57,6 +57,7 @@ export default function FichaDoMembro() {
                 {f.vaiJuntoCom.length > 0 && <Texto suave>{`Vai junto com ${f.vaiJuntoCom.map((p) => p.nome).join(', ')}`}</Texto>}
                 {(f.ministerios ?? []).map((l) => <Texto key={l} suave>{`🎵 ${l}`}</Texto>)}
                 {(f.lugaresFixos ?? []).map((l) => <Texto key={l} suave>{`📌 ${l}`}</Texto>)}
+                {(f.obrigadosRecebidos ?? 0) > 0 && <Texto suave>{`💛 Recebeu ${f.obrigadosRecebidos} ${f.obrigadosRecebidos === 1 ? 'obrigado' : 'obrigados'} nos últimos 60 dias`}</Texto>}
               </View>
             </View>
           </Cartao>
