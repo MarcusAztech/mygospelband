@@ -24,6 +24,7 @@ import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
+import { parabensNaConversa } from '@/lib/aniversario-dados';
 
 const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
 const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
@@ -73,7 +74,8 @@ export default function TelaMinisterio() {
             <Info rotulo="Nível dos músicos" valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
           </Cartao>
 
-          <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token!} />
+          <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} ministerioNome={m.nome} token={token!}
+            podeConversar={!!(lider || (meuId && m.membros.some((p) => p.usuarioId === meuId)))} />
 
           <Cartao titulo={`Quem toca (${m.membros.length})`}>
             {m.membros.length === 0 && <Texto suave>Ninguém ainda.</Texto>}
@@ -301,13 +303,19 @@ const estilos = StyleSheet.create({
 });
 
 /** Quem do ministério faz aniversário ou completa ano(s) de ministério nos próximos 30 dias (some quando não há ninguém). */
-function AniversariosDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId: string; ministerioId: string; token: string }) {
+function AniversariosDoMinisterio({ igrejaId, ministerioId, ministerioNome, token, podeConversar }: { igrejaId: string; ministerioId: string; ministerioNome: string; token: string; podeConversar: boolean }) {
+  const router = useRouter();
   const q = useQuery({
     queryKey: ['aniversariantes', igrejaId, ministerioId], queryFn: () => api.aniversariantes(token, igrejaId, 30, ministerioId), enabled: !!token,
   });
   const marcos = useQuery({ queryKey: ['marcos-ministerio', igrejaId, 30], queryFn: () => api.marcosMinisterio(token, igrejaId, 30), enabled: !!token });
   const itens = q.data?.itens ?? [];
   const daqui = (marcos.data?.itens ?? []).filter((m) => m.ministerioId === ministerioId);
+  const nomeMinisterio = daqui[0]?.ministerio ?? ministerioNome;
+  const textoDeHoje = parabensNaConversa(itens.filter((a) => a.emDias === 0).map((a) => a.nome), daqui.filter((m) => m.emDias === 0), nomeMinisterio);
+  const abrirConversa = () => router.push({ pathname: '/conversa/[id]', params: { id: ministerioId, igrejaId } });
+  const mandar = useMutation({ mutationFn: () => api.mandarMensagem(token, igrejaId, ministerioId, textoDeHoje) });
+  const enviado = mandar.isSuccess;
   if (itens.length === 0 && daqui.length === 0) return null;
   return (
     <Cartao titulo="🎂 Datas que vêm aí na equipe">
@@ -329,6 +337,12 @@ function AniversariosDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId:
           </View>
         </View>
       ))}
+      {podeConversar && !!textoDeHoje && (enviado ? (
+        <Botao secundario titulo="Parabéns enviado · abrir a conversa ›" onPress={abrirConversa} />
+      ) : (
+        <Botao titulo="🎉 Dar os parabéns na conversa" onPress={() => mandar.mutate()} carregando={mandar.isPending} />
+      ))}
+      {mandar.isError && <Texto>{mandar.error.message}</Texto>}
     </Cartao>
   );
 }
