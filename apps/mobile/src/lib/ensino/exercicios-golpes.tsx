@@ -11,12 +11,14 @@ import { avaliarAcompanhamento, avaliarGolpes, type Batido } from './avaliacao';
 import { NOME_PECA, pecaDaTecla, pecaDoMidi, TECLAS } from './bateria';
 import { sonsDoExemplo } from './batidas';
 import { medidaDoExercicio } from './compasso';
+import type { ToqueNoTempo } from './desenho-do-tempo';
 import { type Grupo, mapaDeAcordes, mapaDeGolpes } from './mapa';
 import { marcasDaLevada } from './maos-da-levada';
 import { MapaDeErros } from './mapa-de-erros';
 import { useEscuta } from './microfone';
 import { MESMA_BATIDA_MS } from './cordas-modulo';
 import { useMidi } from './midi';
+import { ToquesNoTempo } from './toques-no-tempo';
 import { luzesDosAcordes, luzesDosGolpes } from './modulo';
 import { brilho, OuvinteAtaques, volume } from './ouvido';
 import { audio, clique, tocarNota, tocarPeca } from './som';
@@ -46,7 +48,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
   const [fase, setFase] = useState<Fase>('parado');
   /** Passo atual da grade; negativo durante a contagem. */
   const [passo, setPasso] = useState(0);
-  const [resultado, setResultado] = useState<{ nota: number; retorno: string; mapa: Grupo[] } | null>(null);
+  const [resultado, setResultado] = useState<{ nota: number; retorno: string; mapa: Grupo[]; toques: ToqueNoTempo[] } | null>(null);
   const [entrada, setEntrada] = useState<Entrada>(jeito.entrada);
   const [fone, setFone] = useState<'sim' | 'nao'>(jeito.fone);
   const batidos = useRef<(Batido & { nota?: number; solta?: boolean })[]>([]);
@@ -156,10 +158,10 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       const avaliar = () => {
         if (ex.tipo === 'acompanhar') {
           const a = avaliarAcompanhamento(ex.bpm, ex.acordes, inicio, valem);
-          return { ...a, mapa: mapaDeAcordes(ex.acordes, a.porAcorde) };
+          return { ...a, mapa: mapaDeAcordes(ex.acordes, a.porAcorde), toques: ex.acordes.map(({ tempo }, i) => ({ tempo, desvio: a.porAcorde[i]!.desvio })) };
         }
         const g = avaliarGolpes(ex.bpm, ex.golpes, inicio, valem, peloMicrofone);
-        return { ...g, mapa: mapaDeGolpes(ex, g.desvios) };
+        return { ...g, mapa: mapaDeGolpes(ex, g.desvios), toques: ex.golpes.map(({ tempo }, i) => ({ tempo, desvio: g.desvios[i] ?? null })) };
       };
       const r = avaliar();
       setResultado(r);
@@ -232,6 +234,7 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       )}
 
       {resultado && <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
+      {resultado && <ToquesNoTempo toques={resultado.toques} />}
       {resultado && <MapaDeErros grupos={resultado.mapa} />}
       {parado && <AvisoDoAtraso nota={resultado?.nota} />}
       {parado && (

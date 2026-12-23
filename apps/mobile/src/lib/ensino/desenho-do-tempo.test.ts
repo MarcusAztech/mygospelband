@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { desenhoDoTempo, fraseDoCaminho, type ToqueNoTempo } from './desenho-do-tempo';
+
+const toques = (desvios: (number | null)[]): ToqueNoTempo[] => desvios.map((desvio, tempo) => ({ tempo, desvio }));
+
+describe('desenhoDoTempo', () => {
+  const quadro = { largura: 100, altura: 100 };
+  it('adiantado fica acima do meio, atrasado abaixo, na ordem do tempo', () => {
+    const { pontos, faixa } = desenhoDoTempo([{ tempo: 2, desvio: 75 }, { tempo: 0, desvio: -75 }, { tempo: 1, desvio: 0 }], quadro);
+    expect(pontos.map((p) => p.y)).toEqual([25, 50, 75]);
+    expect(pontos[0]!.x).toBeLessThan(pontos[1]!.x);
+    expect(pontos.map((p) => p.certo)).toEqual([false, true, false]);
+    // A faixa do meio é a mesma folga que a nota dá.
+    expect(faixa.y + faixa.altura / 2).toBeCloseTo(50);
+  });
+
+  it('quem faltou não vira ponto, e o muito torto fica na beira', () => {
+    const { pontos } = desenhoDoTempo(toques([0, null, 400]), quadro);
+    expect(pontos).toHaveLength(2);
+    expect(pontos[1]!.y).toBe(100);
+  });
+});
+
+describe('fraseDoCaminho', () => {
+  it('percebe quem acelera e quem vai ficando para trás', () => {
+    expect(fraseDoCaminho(toques([0, 5, -5, -20, -30, -40, -60, -65, -70]))).toMatch(/correndo/);
+    expect(fraseDoCaminho(toques([-10, 0, 0, 20, 30, 30, 60, 60, 70]))).toMatch(/para trás/);
+  });
+
+  it('ordena pelo tempo antes de comparar', () => {
+    expect(fraseDoCaminho(toques([0, 5, -5, -20, -30, -40, -60, -65, -70]).reverse())).toMatch(/correndo/);
+  });
+
+  it('cala quando não mudou ou quando há pouco toque', () => {
+    expect(fraseDoCaminho(toques([50, 55, 45, 50, 52, 48, 50, 51, 49]))).toBeNull();
+    expect(fraseDoCaminho(toques([0, -40, -80]))).toBeNull();
+    expect(fraseDoCaminho(toques([0, null, null, null, null, null, null, null, -80]))).toBeNull();
+  });
+});
