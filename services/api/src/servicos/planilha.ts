@@ -1,4 +1,4 @@
-import type { Equipamento, RelatorioMesMinisterio } from '@mgb/contratos';
+import type { CompraMinisterio, Equipamento, RelatorioMesMinisterio } from '@mgb/contratos';
 import { nomeDoMes, reais, type Culto, type ItemHistorico, type Membro, type RelatorioEscala } from '@mgb/contratos';
 
 const FUSO = 'America/Sao_Paulo';
@@ -137,4 +137,18 @@ export function csvDoRelatorioMes(r: RelatorioMesMinisterio): string {
   const corpo = [['O que', 'Quanto'], ...linhas, ['', ''], ...r.frases.map((f) => ['Resumo', f] as [string, string])]
     .map((l) => l.map(celula).join(';'));
   return `\uFEFF${corpo.join('\r\n')}\r\n`;
+}
+
+const ESTADO_COMPRA: Record<string, string> = { pedido: 'Esperando', aprovado: 'Aprovado', comprado: 'Comprado', recusado: 'Agora não' };
+
+/** Lista de compras do ministério em planilha (para a tesouraria): item, quantidade, valor, estado, quem pediu e decidiu, dia da compra. */
+export function csvDasCompras(itens: CompraMinisterio[]): string {
+  const cabecalho = ['Item', 'Quantidade', 'Valor estimado', 'Estado', 'Para quê', 'Pedido por', 'Decidido por', 'Comprado em', 'Pedido em'];
+  const data = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+  const dia = (iso: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso));
+  const corpo = itens.map((c) => [
+    c.item, String(c.quantidade), c.valorCentavos === null ? '' : reais(c.valorCentavos), ESTADO_COMPRA[c.estado] ?? c.estado, c.motivo ?? '',
+    c.pedidoPor ?? '', c.estado === 'pedido' ? '' : c.decididoPor ?? '', data(c.compradoEm), dia(c.criadoEm),
+  ].map(celula).join(';'));
+  return `\uFEFF${[cabecalho.join(';'), ...corpo].join('\r\n')}\r\n`;
 }

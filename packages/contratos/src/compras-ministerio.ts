@@ -70,3 +70,13 @@ export function centavosDoTexto(texto: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(normal)) return null;
   return Math.round(Number(normal) * 100);
 }
+
+/** Para o Hoje da liderança: ministérios que a pessoa lidera com pedidos de compra esperando. */
+export const ComprasEsperando = z.object({
+  itens: z.array(z.object({
+    ministerioId: z.uuid(), ministerio: z.string(), esperando: z.number().int(),
+    /** Os primeiros itens pedidos (até 3). */
+    primeiros: z.array(z.string()),
+  })),
+});
+export type ComprasEsperando = z.infer<typeof ComprasEsperando>;

@@ -1,8 +1,8 @@
 import { centavosDoTexto, reais, type CompraMinisterio, type EstadoCompra, type MudarCompra } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { api } from '../api';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api, baixarTexto } from '../api';
 import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
@@ -49,6 +49,11 @@ export function ComprasDoMinisterio({ igrejaId, ministerioId, token }: { igrejaI
         </Pressable>
       )}
       {verFeitos && feitos.map((c) => <Item key={c.id} c={c} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
+      {Platform.OS === 'web' && itens.length > 0 && (
+        <Pressable accessibilityRole="button" onPress={() => void baixarPlanilha(token, igrejaId, ministerioId)} style={estilos.acao}>
+          <Text style={estilos.link}>📥 Baixar a lista em planilha (Excel)</Text>
+        </Pressable>
+      )}
       {!aberto && <Botao secundario titulo={lideranca ? 'Anotar uma compra' : 'Pedir uma compra'} onPress={() => setAberto(true)} />}
       {aberto && (
         <View style={{ gap: espaco.p }}>
@@ -68,6 +73,16 @@ export function ComprasDoMinisterio({ igrejaId, ministerioId, token }: { igrejaI
       )}
     </Cartao>
   );
+}
+
+/** Só no navegador: baixa a lista de compras numa planilha que abre no Excel. */
+async function baixarPlanilha(token: string, igrejaId: string, ministerioId: string) {
+  const csv = await baixarTexto(token, `/v1/igrejas/${igrejaId}/ministerios/${ministerioId}/compras/planilha`);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'compras.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 function Item({ c, lideranca, igrejaId, ministerioId, token, aoMudar }: {

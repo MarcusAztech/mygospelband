@@ -64,6 +64,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'choques_listar',
       'cifra_rodada_ver',
       'compasso_rodada_ver',
+      'compras_esperando_ver',
       'compras_ministerio_ver',
       'conquistas_ver',
       'conversa_buscar',

@@ -84,6 +84,15 @@ describe.skipIf(!temBanco)('lista de compras do ministério', () => {
     expect(lista.itens[1].meu).toBe(false);
     const resumo = await comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => comprasEsperando(tx));
     expect(resumo).toEqual(['Banda: 1 pedido de compra esperando (Encordoamento 010).']);
+    expect((await pedir(lider, 'GET', `/igrejas/${igreja}/compras-esperando`)).json())
+      .toEqual({ itens: [{ ministerioId: min, ministerio: 'Banda', esperando: 1, primeiros: ['Encordoamento 010'] }] });
+    expect((await pedir(ana, 'GET', `/igrejas/${igreja}/compras-esperando`)).json()).toEqual({ itens: [] });
+    const csv = await pedir(ana, 'GET', `${url}/planilha`);
+    expect(csv.statusCode).toBe(200);
+    expect(csv.headers['content-disposition']).toContain('compras-banda.csv');
+    expect(csv.body).toContain('Item;Quantidade;Valor estimado;Estado;Para quê;Pedido por;Decidido por;Comprado em;Pedido em');
+    expect(csv.body).toContain('Encordoamento 010;2;R$ 90;Esperando;Violão do culto;');
+    expect((await pedir(caio, 'GET', `${url}/planilha`)).statusCode).toBe(404);
 
     // A liderança aprova e compra; a Ana fica sabendo.
     expect((await pedir(lider, 'PATCH', `${url}/${cordas.id}`, { estado: 'comprado', valorCentavos: 8500 })).json())
