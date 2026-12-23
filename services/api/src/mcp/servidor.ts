@@ -69,7 +69,7 @@ import { listarMinisterios } from '../servicos/ministerios.js';
 import { listarSugestoes, sugestoesNaoLidas, sugestoesNovas } from '../servicos/sugestoes-ministerio.js';
 import { listarPedidosOracao, oracoesParaMim } from '../servicos/oracao.js';
 import { listarMetas, metasDaSemana } from '../servicos/metas-ministerio.js';
-import { equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
+import { atencaoDosMinisterios, equipamentosComProblema, listarEquipamentos } from '../servicos/equipamentos.js';
 import { acessoARede, avaliacoesDaPessoa, buscarMusicos, listarConvites, listarVagas } from '../servicos/rede.js';
 import { buscarCidades } from '../conteudo/cidades.js';
 import { listarCultos } from '../servicos/ministerio.js';
@@ -1294,6 +1294,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const r = await comContexto(banco, { usuarioId, igrejaId }, (tx) => listarPedidosOracao(tx, ministerioId));
     if (!r) return { isError: true, content: [{ type: 'text' as const, text: 'Ministério não encontrado, ou você não faz parte dele.' }] };
     return resposta(r);
+  });
+
+  servidor.registerTool('ministerios_atencao_ver', {
+    title: 'Ver o que pede atenção em cada ministério',
+    description: 'Por ministério: sugestões não lidas na caixinha (só nos que a pessoa lidera) e equipamentos com defeito ou em conserto (nos que ela vê). Só vêm os ministérios com algo. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => atencaoDosMinisterios(tx)));
   });
 
   servidor.registerTool('equipamentos_ministerio_ver', {

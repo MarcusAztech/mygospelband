@@ -132,6 +132,7 @@ describe.skipIf(!temBanco)('MCP só leitura', () => {
       'ministerio_cobertura_ver',
       'ministerio_indicadores_ver',
       'ministerio_pausas_ver',
+      'ministerios_atencao_ver',
       'ministerios_listar',
       'musica_vezes_ver',
       'musicas_da_igreja_listar',

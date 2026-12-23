@@ -49,3 +49,15 @@ export const AvisarDefeito = z.object({ nota: z.string().trim().min(3).max(200) 
 export type AvisarDefeito = z.infer<typeof AvisarDefeito>;
 
 export const MAX_EQUIPAMENTOS_MINISTERIO = 100;
+
+/** Na lista de ministérios: o que pede atenção em cada um (só o que quem pede pode ver). */
+export const AtencaoDosMinisterios = z.object({
+  itens: z.array(z.object({
+    ministerioId: z.uuid(),
+    /** Sugestões não lidas na caixinha (só para quem lidera o ministério). */
+    sugestoesNaoLidas: z.number().int(),
+    /** Equipamentos com defeito ou em conserto. */
+    equipamentosComProblema: z.number().int(),
+  })),
+});
+export type AtencaoDosMinisterios = z.infer<typeof AtencaoDosMinisterios>;

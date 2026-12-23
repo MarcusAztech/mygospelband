@@ -1,11 +1,11 @@
-import { AvisarDefeito, CadastrarEquipamento, Equipamento, Erro, ListaEquipamentos, MAX_EQUIPAMENTOS_MINISTERIO, MudarEquipamento } from '@mgb/contratos';
+import { AtencaoDosMinisterios, AvisarDefeito, CadastrarEquipamento, Equipamento, Erro, ListaEquipamentos, MAX_EQUIPAMENTOS_MINISTERIO, MudarEquipamento } from '@mgb/contratos';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { comContexto } from '../db/cliente.js';
 import { membros, ministerioEquipamentos, ministerios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
-import { lerEquipamento, listarEquipamentos } from '../servicos/equipamentos.js';
+import { atencaoDosMinisterios, lerEquipamento, listarEquipamentos } from '../servicos/equipamentos.js';
 import type { Push } from '../servicos/push.js';
 import { csvDosEquipamentos } from '../servicos/planilha.js';
 
@@ -26,6 +26,19 @@ async function acesso(tx: Parameters<Parameters<typeof comContexto>[2]>[0], mini
 /** Equipamentos do ministério: a liderança cadastra e cuida; quem é do ministério vê e avisa quando algo quebra. */
 export const rotasEquipamentos: FastifyPluginAsyncZod<{ push?: Push }> = async (app, opcoes) => {
   app.addHook('onRequest', app.exigirLogin);
+
+  app.get('/igrejas/:igrejaId/ministerios-atencao', {
+    schema: {
+      summary: 'O que pede atenção em cada ministério',
+      description: 'Para a lista de ministérios: sugestões não lidas na caixinha (só nos que a pessoa lidera) e equipamentos com defeito ou em conserto (nos que ela vê). Só vêm os ministérios com algo.',
+      tags: ['ministério'], operationId: 'atencaoDosMinisterios', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: AtencaoDosMinisterios, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return comContexto(app.banco, ctx, (tx) => atencaoDosMinisterios(tx));
+  });
 
   app.get('/igrejas/:igrejaId/ministerios/:ministerioId/equipamentos', {
     schema: {

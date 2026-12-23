@@ -44,6 +44,12 @@ export default function Ministerio() {
   });
 
   // Contratar é só na web: as lojas não deixam o app mostrar preço nem levar a um pagamento de fora.
+  const atencao = useQuery({
+    queryKey: ['ministerios-atencao', igrejaId],
+    queryFn: () => api.atencaoDosMinisterios(token!, igrejaId!),
+    enabled: !!token && !!igrejaId,
+  });
+  const atencaoPorId = new Map((atencao.data?.itens ?? []).map((a) => [a.ministerioId, a]));
   const assinatura = useQuery({
     queryKey: ['assinatura', igrejaId],
     queryFn: () => api.assinatura(token!, igrejaId!),
@@ -150,6 +156,14 @@ export default function Ministerio() {
               <View style={{ flex: 1 }}>
                 <Texto forte>{m.nome}</Texto>
                 <Texto suave>{[m.encontros.map((e) => `${DIAS_CURTOS[e.dia]} ${e.hora}`).join(', '), m.local].filter(Boolean).join(' · ') || 'Sem horário cadastrado'}</Texto>
+                {(() => {
+                  const a = atencaoPorId.get(m.id);
+                  const avisos = [
+                    a?.sugestoesNaoLidas ? `💡 ${a.sugestoesNaoLidas} ${a.sugestoesNaoLidas === 1 ? 'sugestão nova' : 'sugestões novas'}` : null,
+                    a?.equipamentosComProblema ? `🔧 ${a.equipamentosComProblema} ${a.equipamentosComProblema === 1 ? 'equipamento com problema' : 'equipamentos com problema'}` : null,
+                  ].filter(Boolean);
+                  return avisos.length > 0 && <Text style={estilos.atencao}>{avisos.join(' · ')}</Text>;
+                })()}
               </View>
               <Text style={estilos.contagem}>{`${m.membros.length} 🎵`}</Text>
             </Pressable>
@@ -307,6 +321,7 @@ const estilos = StyleSheet.create({
   rostos: { flexDirection: 'row', gap: -6 },
   contagem: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave, minWidth: 28, textAlign: 'right' },
   bolinha: { width: 14, height: 14, borderRadius: 7 },
+  atencao: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.alerta, marginTop: 2 },
   linha: { flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' },
   destaque: { backgroundColor: cores.primariaClara, borderRadius: raio.campo + 4, padding: espaco.m, gap: espaco.p + 2 },
   subtitulo: { fontFamily: fontes.titulo, fontSize: 15, color: cores.texto, marginTop: espaco.p },
