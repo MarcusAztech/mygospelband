@@ -8,6 +8,7 @@ import { comContexto, criarBanco } from '../src/db/cliente.js';
 import { conversaEnquetes, conversaMensagens, conversaVotos } from '../src/db/esquema/index.js';
 import { migrar } from '../src/db/migrar.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
+import { enquetesPoucoVotadas } from '../src/servicos/conversa.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('regras da conversa', () => {
@@ -569,5 +570,21 @@ describe.skipIf(!temBanco)('conversa do ministério', () => {
     await pedir(ana, 'DELETE', `/igrejas/${igreja}/conversa/${m.id}`);
     expect((await voto(bia, [0])).statusCode).toBe(404);
     expect((await encerrar(ana, true)).statusCode).toBe(404);
+  });
+  it('resumo da liderança: enquetes abertas há dias com menos da metade do ministério votando', async () => {
+    const membros = (await pedir(lider, 'GET', `/igrejas/${igreja}/membros`)).json().itens as { id: string; usuarioId: string }[];
+    const membro = async (t: string) => { const id = (await pedir(t, 'GET', '/eu')).json().usuario.id; return membros.find((m) => m.usuarioId === id)!.id; };
+    const trio = (await pedir(lider, 'POST', `/igrejas/${igreja}/ministerios`, { nome: 'Trio' })).json().id;
+    await app.inject({ method: 'PUT', url: `/v1/igrejas/${igreja}/ministerios/${trio}/membros`, headers: { authorization: `Bearer ${lider}` },
+      payload: { membros: await Promise.all([ana, bia, caio].map(async (t) => ({ membroId: await membro(t), instrumentos: ['voz'] }))) } });
+    const m = (await pedir(ana, 'POST', `/igrejas/${igreja}/ministerios/${trio}/conversa`, { texto: `Trio ${rodada}: ensaio sábado?`, enquete: { opcoes: ['Sim', 'Não'] } })).json();
+    const liderId = (await pedir(lider, 'GET', '/eu')).json().usuario.id;
+    const ver = (dias: number) => comContexto(banco, { usuarioId: liderId, igrejaId: igreja }, (tx) => enquetesPoucoVotadas(tx, new Date(Date.now() + dias * 86_400_000)));
+    expect((await ver(0)).some((f) => f.includes(`Trio ${rodada}`))).toBe(false);
+    expect(await ver(3)).toContain(`"Trio ${rodada}: ensaio sábado?" no Trio: 0 de 3 votaram.`);
+    await pedir(bia, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes: [0] });
+    expect(await ver(3)).toContain(`"Trio ${rodada}: ensaio sábado?" no Trio: 1 de 3 votou.`);
+    await pedir(caio, 'POST', `/igrejas/${igreja}/conversa/${m.id}/voto`, { opcoes: [1] });
+    expect((await ver(3)).some((f) => f.includes(`Trio ${rodada}`))).toBe(false);
   });
 });

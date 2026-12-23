@@ -180,6 +180,12 @@ describe('resumo semanal (texto)', () => {
     expect(m.texto).toContain('• "Recado b": 1 de 10 abriram.');
   });
 
+  it('lista as enquetes com pouca gente votando', () => {
+    const m = mensagemDoResumo({ igreja_id: 'i', igreja: 'Igreja Cen', usuario_id: randomUUID(), email: 'l@x', nome: 'Léo' },
+      [], new Date('2027-01-11T11:00:00Z'), 'https://app.teste', SEGREDO_TESTE, new Map(), new Map(), 0, [], { enquetes: ['"Ensaio sábado?" no Louvor: 1 de 6 votou.'] });
+    expect(m.texto).toContain('Enquetes da conversa com pouca gente votando (no app, na enquete, dá para lembrar quem não votou):\n• "Ensaio sábado?" no Louvor: 1 de 6 votou.');
+  });
+
   it('lista os recados agendados para sair na semana', () => {
     const agora = new Date('2027-01-11T11:00:00Z');
     const r = (id: string, quando: string | null) => ({ id, texto: `Recado ${id}`, fixado: false, criadoEm: quando ?? agora.toISOString(), autor: null, ...(quando ? { agendadoPara: quando } : {}) });
