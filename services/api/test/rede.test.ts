@@ -11,8 +11,10 @@ import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
 describe('regras da rede', () => {
-  it('taxa fixa para quem assina, 10% para quem não assina, nada no voluntário', () => {
+  it('taxa: 10% para quem não assina, o menor valor para quem assina, nada no voluntário', () => {
     expect(['individual', 'grupo', 'essencial', 'plus', 'premium', 'enterprise'].map((p) => taxaDaContratacao(p, 200_00))).toEqual([1000, 800, 600, 500, 300, 200]);
+    // Em cachê baixo, quem assina nunca paga mais que quem não assina.
+    expect([50_00, 100_00, 100_10].map((v) => taxaDaContratacao('individual', v))).toEqual([500, 1000, 1000]);
     expect(taxaDaContratacao(null, 155_55)).toBe(1556);
     expect(taxaDaContratacao('plus', null)).toBe(0);
   });
