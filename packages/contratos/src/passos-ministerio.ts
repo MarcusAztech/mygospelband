@@ -42,6 +42,10 @@ export const PassosDasPessoas = z.object({
 });
 export type PassosDasPessoas = z.infer<typeof PassosDasPessoas>;
 
+/** Copia os primeiros passos de outro ministério (os que ainda não existem com o mesmo título vão para o fim). */
+export const CopiarPassos = z.object({ deMinisterioId: z.uuid() });
+export type CopiarPassos = z.infer<typeof CopiarPassos>;
+
 /** Cada ministério tem no máximo tantos primeiros passos. */
 export const MAX_PASSOS_MINISTERIO = 12;
 

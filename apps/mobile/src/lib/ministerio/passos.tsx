@@ -14,8 +14,10 @@ const SUGESTOES = ['Conhecer o repertório', 'Ir a um ensaio', 'Entrar na conver
  * Primeiros passos no ministério: a liderança define a lista e vê como cada pessoa está; quem é do ministério marca os seus.
  * Com `soPendentes`, só aparece para quem ainda tem passo por fazer (para a aba de entrada).
  */
-export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes = false }: {
+export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes = false, outros = [] }: {
   igrejaId: string; ministerioId: string; token: string; soPendentes?: boolean;
+  /** Outros ministérios da igreja, para copiar os passos de lá (o servidor só deixa se a pessoa liderar os dois). */
+  outros?: { id: string; nome: string }[];
 }) {
   const cliente = useQueryClient();
   const chave = ['passos', ministerioId];
@@ -36,6 +38,11 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
     mutationFn: (t: string) => api.criarPasso(token, igrejaId, ministerioId, t),
     onSuccess: () => { setTitulo(''); recarregar(); },
   });
+  const copiar = useMutation({
+    mutationFn: (de: string) => api.copiarPassos(token, igrejaId, ministerioId, de),
+    onSuccess: (r) => { setCopiado(r.itens.length > (q.data?.itens.length ?? 0) ? null : 'Nada novo para copiar de lá.'); recarregar(); },
+  });
+  const [copiado, setCopiado] = useState<string | null>(null);
   const apagar = useMutation({ mutationFn: (id: string) => api.apagarPasso(token, igrejaId, ministerioId, id), onSuccess: recarregar });
   const mover = useMutation({
     mutationFn: (pares: [string, number][]) => Promise.all(pares.map(([id, ordem]) => api.mudarPasso(token, igrejaId, ministerioId, id, { ordem }))),
@@ -94,6 +101,19 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
               </Pressable>
             ))}
           </View>
+          {outros.length > 0 && (
+            <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Text style={estilos.suave}>Ou copie de:</Text>
+              {outros.map((o) => (
+                <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={`Copiar os primeiros passos do ${o.nome}`} disabled={copiar.isPending}
+                  onPress={() => copiar.mutate(o.id)} style={estilos.chip}>
+                  <Text style={estilos.chipTexto}>{o.nome}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {copiado && <Texto suave>{copiado}</Texto>}
+          {copiar.isError && <Texto>{copiar.error.message}</Texto>}
           {criar.isError && <Texto>{criar.error.message}</Texto>}
           <Botao titulo="Pôr na lista" onPress={() => criar.mutate(titulo.trim())} carregando={criar.isPending} desabilitado={titulo.trim().length < 3} />
         </View>
