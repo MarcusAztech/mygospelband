@@ -25,6 +25,8 @@ export interface Quadro {
   fundo?: SomDaBatida[];
   /** Segundos de uma volta. Sem ele, a última nota ocupa o mesmo espaço que a anterior. */
   volta?: number;
+  /** O que acende a cada instante, quando notas soam juntas. Sem ele, uma por vez, na ordem dos sons. */
+  momentos?: Momento[];
   /** No braço, onde cada som é tocado: a mesma nota existe em mais de uma corda. */
   onde?: Posicao[];
   /** Nas cordas, o dedo de cada lugar apertado. Só quando a mão fica parada. */
@@ -131,7 +133,8 @@ export function quadrosDaAula(exercicios: Exercicio[], instrumento?: QuemBate): 
 export interface Momento { /** Segundos a partir do começo do som. */ em: number; notas?: number[]; posicoes?: Posicao[]; /** Qual das notas do trecho, a partir de zero: o mesmo lugar pode soar mais de uma vez. */ vez?: number; passo?: number }
 
 /** O que acende enquanto soa. Vazio quando tudo soa junto e o desenho já mostra tudo. */
-export function momentosDe({ desenho: d, sons, onde }: Quadro): Momento[] {
+export function momentosDe({ desenho: d, sons, onde, momentos }: Quadro): Momento[] {
+  if (momentos) return momentos;
   if (d.tipo === 'grade') {
     const m = medidaDoExercicio(d.ex);
     return Array.from({ length: m.passosPorCompasso }, (_, passo) => ({ em: (passo * 60) / d.ex.bpm / m.passosPorTempo, passo }));

@@ -1,17 +1,22 @@
 import { type Analise, type NotaOuvida, type OuvirComo, partituraEmMusicXml } from '@mgb/escuta';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { baixar } from '../baixar';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
 import { BarraProgresso } from '../ensino/passo';
 import { Acao, Aviso, Fila, Rotulo } from '../musicas/campos-musica';
 import { ABA_BLOQUEADA, abrirFolha } from '../musicas/imprimir';
+import { trechosDaPartitura } from '../ensino/partitura-no-instrumento';
 import { Pilulas } from '../pilulas';
-import { minutosQueFaltam } from './contas';
+import { minutosQueFaltam, nomeNaMusica } from './contas';
 import { folhaDaPartitura } from './desenho-da-partitura';
+import { EstudarPartitura } from './estudar-partitura';
 import { criarTranscritor, type Faixas, PAROU } from './ouvinte';
-import { deOndeVem, ehMelodia, INSTRUMENTOS_DA_PARTITURA, LEITORES, partituraDe, QUEM_LE, type QuemLe } from './partitura-da-gravacao';
+import { noTom } from './outro-tom';
+import { deOndeVem, ehMelodia, faixaDe, INSTRUMENTOS_DA_PARTITURA, LEITORES, ondeEstudar, partituraDe, QUEM_LE, type QuemLe } from './partitura-da-gravacao';
 import { Pauta } from './pauta';
+import { espaco } from '../tema';
 
 /** Escreve a partitura de um instrumento da gravação, para ver, imprimir ou corrigir noutro programa. */
 export function PartituraGravada({ analise, gravacao, faixas, subir, nome }: {
@@ -32,6 +37,11 @@ export function PartituraGravada({ analise, gravacao, faixas, subir, nome }: {
   const fonte = useMemo(() => (como ? deOndeVem(analise, como, gravacao, faixas) : null), [analise, como, gravacao, faixas]);
   const notas = fonte && 'notas' in fonte ? fonte.notas : como && ouvidas[como];
   const pronta = useMemo(() => (como && notas ? partituraDe(analise, como, notas, { subir, quem }) : null), [analise, como, notas, subir, quem]);
+  const trechos = useMemo(() => (pronta ? trechosDaPartitura(pronta.partitura) : []), [pronta]);
+  const [pedaco, setPedaco] = useState(0);
+  const estudo = useRef<ComponentRef<typeof View>>(null);
+  const qual = Math.min(pedaco, trechos.length - 1);
+  const nomeDaNota = useMemo(() => nomeNaMusica(noTom(analise, subir)), [analise, subir]);
   const instrumento = como && (ehMelodia(como) ? `${como === 'voz' ? 'Melodia cantada' : 'Solo'}, para ${LEITORES[quem].rotulo.toLowerCase()}` : INSTRUMENTOS_DA_PARTITURA.find((i) => i.valor === como)!.rotulo);
 
   const ouvir = async () => {
@@ -84,8 +94,12 @@ export function PartituraGravada({ analise, gravacao, faixas, subir, nome }: {
           {como && notas && !pronta && <Texto suave>Não ouvi notas deste instrumento nesta gravação.</Texto>}
           {pronta && instrumento && (
             <>
-              <Pauta partitura={pronta.partitura} diz={`Partitura: ${instrumento}, ${pronta.partitura.compassos.length} compassos.`} />
+              <Pauta partitura={pronta.partitura} diz={`Partitura: ${instrumento}, ${pronta.partitura.compassos.length} compassos.`} marcados={trechos[qual]!} aoTocar={(c) => { setPedaco(trechos.findIndex((t) => c < t.ate)); (estudo.current as unknown as HTMLElement | null)?.scrollIntoView(); }} />
               {pronta.oitavas !== 0 && <Texto suave>{`Escrita ${Math.abs(pronta.oitavas) === 1 ? 'uma oitava' : `${Math.abs(pronta.oitavas)} oitavas`} ${pronta.oitavas > 0 ? 'acima' : 'abaixo'} da gravação, para ficar fácil de ler.`}</Texto>}
+              <Texto suave>Toque num compasso para estudar esse pedaço no instrumento e na gravação.</Texto>
+              <View ref={estudo} style={{ gap: espaco.p }}>
+                <EstudarPartitura key={`${como} ${quem}`} partitura={pronta.partitura} trechos={trechos} qual={qual} aoIr={setPedaco} onde={ondeEstudar(como!, quem)} nome={nomeDaNota} gravacao={gravacao} sozinho={faixas && faixaDe(como!, faixas)} subir={subir} />
+              </View>
               <Texto suave>É um rascunho: o ritmo sai arredondado e pode haver nota a mais ou a menos. Para corrigir, abra o arquivo no MuseScore, que é grátis.</Texto>
               <Fila>
                 <Acao titulo="Imprimir ou salvar em PDF" aoTocar={() => void imprimir()} />

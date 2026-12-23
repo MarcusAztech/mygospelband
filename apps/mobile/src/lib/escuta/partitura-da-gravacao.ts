@@ -27,7 +27,15 @@ export function deOndeVem(a: Analise, como: OuvirComo, gravacao: Blob, faixas: F
   if (como === 'solo' && a.solos) return { notas: a.solos.flatMap((s) => s.notas) };
   if (como === 'bateria' && a.bateria) return { notas: a.bateria.map((t) => ({ nota: notaDaPeca(t), em: t.em, dura: 0.1 })) };
   if (!faixas) return { som: gravacao };
-  return { som: como === 'voz' || como === 'baixo' || como === 'bateria' ? faixas[como] : faixas.outros };
+  return { som: faixaDe(como, faixas) };
+}
+export const faixaDe = (como: OuvirComo, faixas: Faixas): Blob => (como === 'voz' || como === 'baixo' || como === 'bateria' ? faixas[como] : faixas.outros);
+
+/** O instrumento em que o app desenha a partitura. Nulo para o sopro, que lê uma nota e soa outra, e para a bateria, que tem as levadas em "Tocar esta música". */
+export function ondeEstudar(como: OuvirComo, quem: QuemLe): 'teclado' | 'violao' | 'baixo' | null {
+  if (como === 'violao' || como === 'baixo') return como;
+  if (como === 'piano') return 'teclado';
+  return !ehMelodia(como) ? null : quem === 'guitarra' ? 'violao' : quem === 'soa' ? 'teclado' : null;
 }
 
 const JEITO: Record<OuvirComo, PedidoDePartitura['jeito']> = { piano: 'duas-maos', violao: 'acordes', voz: 'linha', solo: 'linha', baixo: 'linha', bateria: 'bateria' };

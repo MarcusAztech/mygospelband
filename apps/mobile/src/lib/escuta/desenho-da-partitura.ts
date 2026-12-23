@@ -46,6 +46,47 @@ export async function desenharPartitura(onde: HTMLElement, p: Partitura, { titul
   if (tablatura) porNoBraco(onde, p);
 }
 
+const DO_COMPASSO = /abcjs-mm(\d+)/;
+/** De onde até onde cada compasso vai numa linha, na medida do desenho dela. */
+function compassosDaLinha(svg: SVGSVGElement): Map<number, { de: number; ate: number }> {
+  const lugares = new Map<number, { de: number; ate: number }>();
+  for (const e of svg.querySelectorAll<SVGGraphicsElement>('[class*="abcjs-mm"]')) {
+    const compasso = Number(DO_COMPASSO.exec(e.getAttribute('class') ?? '')?.[1]);
+    const { x, width } = e.getBBox();
+    if (!width) continue;
+    const l = lugares.get(compasso);
+    lugares.set(compasso, { de: Math.min(l?.de ?? x, x), ate: Math.max(l?.ate ?? 0, x + width) });
+  }
+  return lugares;
+}
+
+/** Pinta por trás os compassos de `de` até antes de `ate`. */
+export function marcarCompassos(onde: HTMLElement, { de, ate }: { de: number; ate: number }): void {
+  const FOLGA = 5;
+  onde.querySelectorAll('.mgb-marca').forEach((m) => m.remove());
+  for (const svg of onde.querySelectorAll('svg')) {
+    const marcados = [...compassosDaLinha(svg)].filter(([c]) => c >= de && c < ate).map(([, l]) => l);
+    if (!marcados.length) continue;
+    const comeco = Math.min(...marcados.map((l) => l.de)) - FOLGA;
+    const marca = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const { y, height } = svg.viewBox.baseVal;
+    for (const [nome, valor] of Object.entries({ class: 'mgb-marca', x: comeco, y, width: Math.max(...marcados.map((l) => l.ate)) + FOLGA - comeco, height, rx: 8, fill: MARCA, stroke: 'none' })) marca.setAttribute(nome, String(valor));
+    svg.prepend(marca);
+  }
+}
+/** O papel é branco nos dois temas, então a marca também é a mesma. */
+const MARCA = '#E4E1FB';
+
+/** O compasso em que a pessoa tocou: o mais perto, na linha. */
+export function compassoTocado({ target, clientX }: MouseEvent): number | null {
+  const svg = (target as Element | null)?.closest('svg');
+  const tela = svg?.getScreenCTM();
+  if (!svg || !tela) return null;
+  const x = (clientX - tela.e) / tela.a;
+  const longe = ({ de, ate }: { de: number; ate: number }) => Math.max(de - x, x - ate, 0);
+  return [...compassosDaLinha(svg)].sort((a, b) => longe(a[1]) - longe(b[1]))[0]?.[0] ?? null;
+}
+
 /** A página para a impressora: uma linha da partitura não quebra no meio. */
 export async function folhaDaPartitura(p: Partitura, { titulo, instrumento }: { titulo: string; instrumento: string }): Promise<string> {
   const rascunho = document.createElement('div');

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ondeVoltar, type Trecho } from './contas';
 
+/** Dois cartões da mesma tela tocam a gravação: quem começa cala o outro. */
+let tocandoAgora: HTMLAudioElement | null = null;
+
 /**
  * Toca a gravação ou uma das faixas dela, sem perder o lugar ao trocar. Em outro tom, um segundo do arquivo são `razao`
  * segundos da música (outro-tom.ts): por fora daqui, todo tempo é o da música.
@@ -29,7 +32,12 @@ export function useTocador(som: Blob | null, razao = 1) {
     a.src = url;
     a.currentTime = lugar / razao;
     if (!paused) a.play().catch(() => setTocando(false));
-    const mudou = () => setTocando(!a.paused);
+    const mudou = () => {
+      setTocando(!a.paused);
+      if (a.paused || tocandoAgora === a) return;
+      tocandoAgora?.pause();
+      tocandoAgora = a;
+    };
     const acabou = () => {
       if (!repetindo.current) return;
       a.currentTime = repetindo.current.de / razao;
