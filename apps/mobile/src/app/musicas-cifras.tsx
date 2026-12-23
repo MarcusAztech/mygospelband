@@ -24,7 +24,7 @@ const SEM_ORIGEM: Origem = { origem: null, detalhe: '', declaro: false };
 const EXPLICA: Record<Destino['tipo'], (d: Destino) => string> = {
   nova: () => 'Música nova.',
   'outra versao': () => 'A igreja já tem a música. Entra como outra versão.',
-  versao: (d) => (d.tipo === 'versao' ? `A igreja já tem a música. A cifra entra na versão "${d.versao.nome}", se ela ainda não tiver.` : ''),
+  versao: (d) => (d.tipo === 'versao' ? `A igreja já tem a música. A cifra entra na versão "${d.versao.nome}", se ela não tiver ou tiver só a letra.` : ''),
   repetida: () => 'Repetida nos arquivos: fica de fora.',
   grande: () => 'Texto grande demais para uma música só: fica de fora.',
 };
@@ -106,6 +106,7 @@ export default function MusicasPorCifra() {
       // A lista nova vem antes: tentar de novo não pode criar a mesma música outra vez.
       await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
       await cliente.invalidateQueries({ queryKey: ['letras-culto', igrejaId] });
+      await cliente.invalidateQueries({ queryKey: ['versoes-com-letra', igrejaId] });
       return { prontas, jaTinham, erro };
     },
     onSuccess: ({ prontas, jaTinham, erro }) => {
@@ -125,7 +126,7 @@ export default function MusicasPorCifra() {
       {igrejaId && token && temArquivos && (
         <>
           <Cartao titulo="Escolha os arquivos">
-            <Texto suave>Arquivos ChordPro (.cho, .chopro, .crd), de texto, ou o arquivo JSON que o Holyrics exporta, que traz só as letras. Só a sua igreja vê, e a música que já tem letra ou cifra não muda.</Texto>
+            <Texto suave>Arquivos ChordPro (.cho, .chopro, .crd), de texto, ou o arquivo JSON que o Holyrics exporta, que traz só as letras. Só a sua igreja vê. A música que já tem cifra não muda. Se ela tem só a letra, a cifra entra no lugar.</Texto>
             <Botao secundario={cifras.length > 0} titulo={cifras.length > 0 ? 'Escolher outros arquivos' : 'Escolher arquivos'} onPress={() => void escolher()} desabilitado={salvar.isPending} />
             {ilegiveis.length > 0 && <Aviso>{`Não consegui ler: ${ilegiveis.join(', ')}`}</Aviso>}
           </Cartao>

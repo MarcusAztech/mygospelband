@@ -1,4 +1,4 @@
-import type { Musica, VersaoMusica } from '@mgb/contratos';
+import type { Musica, VersaoMusica, VersoesComLetra } from '@mgb/contratos';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -14,8 +14,9 @@ import { cores } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const PAGINA = 10;
+const comCifra = (v: VersoesComLetra) => new Set(v.versoes.filter((id) => !v.semAcordes.includes(id)));
 
-/** As músicas da igreja sem letra, cifra nem partitura, para escrever uma depois da outra. */
+/** As músicas da igreja sem cifra nem partitura, para escrever uma depois da outra. */
 export default function MusicasSemCifra() {
   const params = useLocalSearchParams<{ igrejaId?: string }>();
   const router = useRouter();
@@ -28,8 +29,9 @@ export default function MusicasSemCifra() {
   const [lista, setLista] = useState<{ musica: Musica; versao: VersaoMusica }[] | null>(null);
   const [quantas, setQuantas] = useState(PAGINA);
   const pronto = !musicas.isFetching && !comLetra.isFetching && musicas.data && comLetra.data;
-  useEffect(() => { if (pronto) setLista((l) => l ?? semCifra(musicas.data!.itens, new Set(comLetra.data!.versoes))); }, [pronto, musicas.data, comLetra.data]);
-  const guardadas = new Set(comLetra.data?.versoes);
+  useEffect(() => { if (pronto) setLista((l) => l ?? semCifra(musicas.data!.itens, comCifra(comLetra.data!))); }, [pronto, musicas.data, comLetra.data]);
+  const guardadas = comLetra.data ? comCifra(comLetra.data) : new Set<string>();
+  const soLetra = new Set(comLetra.data?.semAcordes);
   const erro = musicas.isError || comLetra.isError;
   const mudou = (m: Musica) => {
     cliente.setQueryData(['musica', igrejaId, m.id], m);
@@ -53,6 +55,7 @@ export default function MusicasSemCifra() {
             <Cartao key={musica.id} titulo={musica.titulo} acao={guardadas.has(versao.id) ? <Etiqueta>Guardada</Etiqueta> : undefined}>
               <Texto suave>{[resumoVersao(versao), versao.tom && `tom ${versao.tom}`].filter(Boolean).join(' · ')}</Texto>
               {textoUso(musica.uso) && <Texto suave>{textoUso(musica.uso)}</Texto>}
+              {soLetra.has(versao.id) && <Texto suave>Já tem a letra. Faltam os acordes.</Texto>}
               <Links links={versao.links} />
               <LetraDaVersao versao={versao} outras={[]} musicaId={musica.id} titulo={musica.titulo} autores={musica.autores} token={token} igrejaId={igrejaId} lider={lider} aoGuardarMusica={mudou} />
             </Cartao>

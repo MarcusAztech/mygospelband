@@ -62,8 +62,17 @@ it('a música nova já entra com o mapa das partes', async () => {
 });
 
 it('não troca a cifra que a igreja já tem', async () => {
-  const p = porta({ versaoId: 'v1' } as Letra);
+  const p = porta({ versaoId: 'v1', conteudo: '[C]Linha' } as Letra);
   const m = musica('m1', 'Um', [versao('v1', null, true)]);
   expect(await guardarCifra(p, cifra('Um'), { tipo: 'versao', musica: m, versao: m.versoes[0]! }, ORIGEM)).toMatchObject({ jaTinha: true });
   expect(p.salvarLetra).not.toHaveBeenCalled();
+});
+
+it('a cifra entra no lugar da letra sem acordes, e nunca o contrário', async () => {
+  const m = musica('m1', 'Um', [versao('v1', null, true)]);
+  const guardar = async (atual: string | null, c = cifra('Um')) => {
+    const p = porta({ versaoId: 'v1', conteudo: atual } as Letra);
+    return (await guardarCifra(p, c, { tipo: 'versao', musica: m, versao: m.versoes[0]! }, ORIGEM)).jaTinha;
+  };
+  expect([await guardar('[Verso]\nLinha'), await guardar(null), await guardar('Linha', { ...cifra('Um'), conteudo: 'Outra' })]).toEqual([false, true, true]);
 });

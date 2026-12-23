@@ -75,9 +75,14 @@ describe.skipIf(!temBanco)('letra com cifra da igreja', () => {
 
   it('qualquer membro vê quais versões já têm cifra, sem o texto; outra igreja não', async () => {
     const m = (await pedir(lider, 'POST', `/igrejas/${igreja}/musicas`, { titulo: `Sem cifra ${rodada}`, origemDeclarada: 'Composição', versao: { nome: 'Original' } })).json();
-    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/letras/versoes`)).json()).toEqual({ versoes: [versao] });
+    expect((await pedir(musico, 'GET', `/igrejas/${igreja}/letras/versoes`)).json()).toEqual({ versoes: [versao], semAcordes: [] });
     expect((await pedir(outro, 'GET', `/igrejas/${igreja}/letras/versoes`)).statusCode).toBe(404);
-    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/letras/versoes`)).json()).toEqual({ versoes: [] });
+    expect((await pedir(outro, 'GET', `/igrejas/${outraIgreja}/letras/versoes`)).json()).toEqual({ versoes: [], semAcordes: [] });
+    // Só a letra, sem acordes: ainda falta a cifra.
+    const nova = m.versoes[0].id as string;
+    await pedir(lider, 'PUT', `/igrejas/${igreja}/musicas/${m.id}/versoes/${nova}/letra`, { conteudo: '[Verso]\nlinha sem acorde', origem: 'composicao_propria', detalheOrigem: 'Banda', declaro: true });
+    const vistas = (await pedir(musico, 'GET', `/igrejas/${igreja}/letras/versoes`)).json();
+    expect([vistas.versoes.sort(), vistas.semAcordes]).toEqual([[versao, nova].sort(), [nova]]);
     await pedir(lider, 'DELETE', `/igrejas/${igreja}/musicas/${m.id}`);
   });
 

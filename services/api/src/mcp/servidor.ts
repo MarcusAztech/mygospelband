@@ -1751,12 +1751,12 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
 
   servidor.registerTool('versoes_com_letra_listar', {
     title: 'Ver quais versões já têm cifra',
-    description: 'Ids das versões da igreja que já têm letra, cifra ou partitura guardada, sem o texto. Compare com "musicas_da_igreja_listar" para saber o que falta escrever. Só leitura.',
+    description: 'Ids das versões da igreja que já têm letra, cifra ou partitura guardada, sem o texto; "semAcordes" são as que têm só a letra. Compare com "musicas_da_igreja_listar" para saber o que falta escrever. Só leitura.',
     inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ igrejaId }) => {
     if (!(await papelNaIgreja(banco, usuarioId, igrejaId))) return semIgreja;
-    return resposta({ versoes: await comContexto(banco, { usuarioId, igrejaId }, (tx) => versoesComLetra(tx, igrejaId)) });
+    return resposta(await comContexto(banco, { usuarioId, igrejaId }, (tx) => versoesComLetra(tx, igrejaId)));
   });
 
   servidor.registerTool('letras_buscar', {
