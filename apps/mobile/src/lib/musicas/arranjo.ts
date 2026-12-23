@@ -24,3 +24,8 @@ export const mudarItem = <T extends { versaoId: string | null; arranjo: ParteMap
   const novo = { ...item, ...mudanca };
   return novo.versaoId === item.versaoId ? novo : { ...novo, arranjo: null };
 };
+
+/** Por que a letra não seguiu o arranjo do encontro. Nulo quando seguiu ou não há arranjo. */
+export const avisoDaOrdem = (fora: string[] | undefined): string | null => (fora?.length
+  ? `A letra está na ordem da versão, e não na do arranjo. Falta pôr no mapa da versão: ${fora.join(', ')}.`
+  : null);

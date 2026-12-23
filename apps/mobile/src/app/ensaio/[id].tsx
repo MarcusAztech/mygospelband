@@ -13,6 +13,7 @@ import { passagemDoCulto } from '@/lib/ensino/passagem';
 import { INSTRUMENTO_DA_FUNCAO } from '@/lib/ministerio/cores';
 import { MinhaAnotacao } from '@/lib/musicas/anotacao';
 import { Acao, Aviso, Fila, Links } from '@/lib/musicas/campos-musica';
+import { avisoDaOrdem } from '@/lib/musicas/arranjo';
 import { temArquivos } from '@/lib/musicas/arquivo-partitura';
 import { Capotraste } from '@/lib/musicas/capotraste';
 import { livroDoCulto } from '@/lib/musicas/chordpro';
@@ -148,6 +149,7 @@ function Musica({ item, muda, emenda, aoTreinarPassagem, letra, partituras, band
       {v && <MapaEmFila mapa={v.mapa} meus={meus} video={videoDaVersao(v.links)} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
+      {avisoDaOrdem(letra?.foraDoArranjo) && <Texto suave>{avisoDaOrdem(letra?.foraDoArranjo)}</Texto>}
       {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}
       {letra && folha && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCapo} />}
       {letra && folha && <FolhaLetra letra={letra} tom={comCapo ? tomComCapo(tom, capo) : tom} />}

@@ -374,6 +374,7 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
       void cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
       void cliente.invalidateQueries({ queryKey: ['musica', igrejaId] });
       void cliente.invalidateQueries({ queryKey: ['minhas-ministracoes', igrejaId] });
+      void cliente.invalidateQueries({ queryKey: ['letras-culto', igrejaId] });
       return cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] });
     },
   });

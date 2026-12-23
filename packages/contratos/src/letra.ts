@@ -32,6 +32,8 @@ export const Letra = z.object({
   detalheOrigem: z.string(),
   /** Retirada a pedido de quem tem o direito: a igreja não consegue salvar de novo nesta versão. */
   retirada: z.object({ em: z.string(), motivo: z.string() }).nullable(),
+  /** Só nas letras do culto: partes que o mapa da versão não conhece, e por isso a letra não seguiu o arranjo do encontro. */
+  foraDoArranjo: z.array(z.string()).optional(),
 });
 export type Letra = z.infer<typeof Letra>;
 export const ListaLetras = z.object({ itens: z.array(Letra) });
