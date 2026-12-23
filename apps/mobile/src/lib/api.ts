@@ -1,4 +1,4 @@
-import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, ReacoesDoRecado, AvisoDaConversaFeito, type EmojiReacao } from '@mgb/contratos';
+import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, ReacoesDoRecado, AvisoDaConversaFeito, RecadoAlterado, type EmojiReacao } from '@mgb/contratos';
 import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
   DefinirAvatar, type Instrumento, ListaInstrumentosIgreja, ListaMinisterios, Ministerio, type SalvarMinisterio,
@@ -485,6 +485,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/recados`, Recado, { metodo: 'POST', corpo: { texto, fixado, avisarPorEmail, ...(publicarEm ? { publicarEm } : {}) }, token }),
   fixarRecado: (token: string, igrejaId: string, recadoId: string, fixado: boolean) =>
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.object({ fixado: z.boolean() }), { metodo: 'PATCH', corpo: { fixado }, token }),
+  alterarRecado: (token: string, igrejaId: string, recadoId: string, corpo: { texto?: string; publicarEm?: string | null }) =>
+    pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, RecadoAlterado, { metodo: 'PATCH', corpo, token }),
   apagarRecado: (token: string, igrejaId: string, recadoId: string) =>
     pedir(`/v1/igrejas/${igrejaId}/recados/${recadoId}`, z.null(), { metodo: 'DELETE', token }),
   relatorioEscala: (token: string, igrejaId: string, dias: number, ministerioId?: string | null) =>

@@ -100,6 +100,11 @@ export default function TelaRecados() {
     mutationFn: (r: Recado) => api.fixarRecado(token!, igrejaId!, r.id, !r.fixado),
     onSuccess: () => void recarregar(),
   });
+  const [corrigindo, setCorrigindo] = useState<{ id: string; texto: string } | null>(null);
+  const alterar = useMutation({
+    mutationFn: (v: { id: string; texto?: string; publicarEm?: null }) => api.alterarRecado(token!, igrejaId!, v.id, { texto: v.texto, publicarEm: v.publicarEm }),
+    onSuccess: () => { setCorrigindo(null); void recarregar(); },
+  });
   const apagar = useMutation({
     mutationFn: (id: string) => api.apagarRecado(token!, igrejaId!, id),
     onSuccess: () => { setApagando(null); void recarregar(); },
@@ -149,7 +154,17 @@ export default function TelaRecados() {
             <Text style={estilos.nome}>{r.autor?.nome ?? 'Liderança'}</Text>
             {!r.agendadoPara && <Text style={estilos.quando}>{quandoFoi(r.criadoEm, agora)}</Text>}
           </View>
-          <Text style={estilos.texto}>{r.texto}</Text>
+          {corrigindo?.id === r.id ? (
+            <View style={{ gap: espaco.p }}>
+              <Campo value={corrigindo.texto} onChangeText={(t) => setCorrigindo({ id: r.id, texto: t })} multiline maxLength={1000} accessibilityLabel="Corrigir o recado" style={estilos.campo} />
+              <View style={estilos.acoes}>
+                <Botao titulo="Salvar" onPress={() => alterar.mutate({ id: r.id, texto: corrigindo.texto.trim() })} carregando={alterar.isPending} desabilitado={corrigindo.texto.trim().length < 2} />
+                <Botao secundario titulo="Cancelar" onPress={() => setCorrigindo(null)} />
+              </View>
+              <Texto suave>Corrigir não avisa ninguém de novo.</Texto>
+            </View>
+          ) : <Text style={estilos.texto}>{r.texto}</Text>}
+          {alterar.isError && alterar.variables?.id === r.id && <Texto>{alterar.error.message}</Texto>}
           <ReacoesNoRecado recado={r} aoReagir={(emoji) => reagir.mutate({ id: r.id, emoji })} />
           {lider && !r.agendadoPara && <QuemLeu recado={r} token={token!} igrejaId={igrejaId!} />}
           {lider && (apagando === r.id ? (
@@ -160,7 +175,9 @@ export default function TelaRecados() {
             </View>
           ) : (
             <View style={estilos.acoes}>
+              {r.agendadoPara && <Botao titulo="Publicar agora" onPress={() => alterar.mutate({ id: r.id, publicarEm: null })} carregando={alterar.isPending && alterar.variables?.publicarEm === null} />}
               <Botao secundario titulo={r.fixado ? 'Soltar do topo' : 'Fixar no topo'} onPress={() => fixarRecado.mutate(r)} />
+              {corrigindo?.id !== r.id && <Botao secundario titulo="Corrigir" onPress={() => setCorrigindo({ id: r.id, texto: r.texto })} />}
               <Botao secundario titulo="Apagar" onPress={() => setApagando(r.id)} />
             </View>
           ))}

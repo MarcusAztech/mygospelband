@@ -68,6 +68,9 @@ export function fraseDoHistorico(acao: string, entidade: string, depois: Dados, 
     case 'definir_roteiro:cultos': return `montou o roteiro ${nomeDoEncontro(d.tipo).replace(/^um /, 'do ')}${aspas(d.titulo)}${dataCurta(d.data).replace(' para ', ' de ')}`;
     case 'criar:recados': return `${d.agendadoPara ? 'agendou' : 'deixou'} um recado no mural${d.fixado ? ' (fixado)' : ''}`;
     case 'fixar:recados': return 'fixou um recado no mural';
+    case 'editar:recados': return 'corrigiu um recado do mural';
+    case 'reagendar:recados': return 'mudou a hora de um recado agendado do mural';
+    case 'publicar:recados': return 'publicou agora um recado que estava agendado';
     case 'soltar:recados': return 'soltou um recado do topo do mural';
     case 'apagar:recados': return 'apagou um recado do mural';
     case 'lembrar:recados': return `lembrou ${d.avisados === 1 ? '1 pessoa' : `${d.avisados ?? 'as'} pessoas`} de abrir um recado do mural`;
