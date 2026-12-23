@@ -16,7 +16,7 @@ const ENTRE_ACORDES = /[\s|;–—-]+|,(?![^(]*\))/;
 const comMaiuscula = (acorde: string) => acorde.replace(/^[a-g]|\/[a-g]/g, (c) => c.toUpperCase());
 
 /** A sequência que a pessoa escreveu, como numa cifra. O % repete o acorde de antes. */
-export function lerSequencia(texto: string): { acordes: string[]; naoEntendi: string[] } {
+export function lerSequencia(texto: string, maximo = MAXIMO_DE_ACORDES): { acordes: string[]; naoEntendi: string[] } {
   const acordes: string[] = [];
   const naoEntendi: string[] = [];
   for (const pedaco of texto.split(ENTRE_ACORDES).filter(Boolean)) {
@@ -24,7 +24,7 @@ export function lerSequencia(texto: string): { acordes: string[]; naoEntendi: st
     if (acorde && lerAcorde(acorde)) acordes.push(acorde);
     else naoEntendi.push(pedaco);
   }
-  return { acordes: acordes.slice(0, MAXIMO_DE_ACORDES), naoEntendi };
+  return { acordes: acordes.slice(0, maximo), naoEntendi };
 }
 
 function comoTom(acorde: string): string {
