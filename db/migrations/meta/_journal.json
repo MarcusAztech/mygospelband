@@ -687,6 +687,13 @@
       "when": 1798037239791,
       "tag": "0097_ministerio_metas",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798038853264,
+      "tag": "0098_escalas_cheguei",
+      "breakpoints": true
     }
   ]
 }

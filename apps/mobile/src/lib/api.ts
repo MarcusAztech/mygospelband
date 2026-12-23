@@ -38,7 +38,7 @@ import { apagarCopia, avisarRede, geracaoAtual, guardarCopia, lerCopia } from '.
 import { CobrancaEscala, EscalaPublicada } from '@mgb/contratos';
 import { ListaPedidosDisponibilidade, PedidoDisponibilidade } from '@mgb/contratos';
 import { MesPreenchido } from '@mgb/contratos';
-import { DefinirPresenca } from '@mgb/contratos';
+import { Cheguei, DefinirPresenca } from '@mgb/contratos';
 import { PaginaDePagamento, PlanoDaIgreja, type AbrirPortal, type IdPlano } from '@mgb/contratos';
 import { AvisosDeAulas, LinkDoResponsavel, MeuAvisoDaAula, RespostaDoProfessor, SituacaoProfessor, type PerguntarAoProfessor } from '@mgb/contratos';
 import { Equipe, EquipeEscalada, ListaEquipes, type SalvarEquipe } from '@mgb/contratos';
@@ -350,6 +350,8 @@ export const api = {
     pedir(`/v1/igrejas/${igrejaId}/disponibilidade/pedidos/${pedidoId}/resposta`, z.null(), { metodo: 'POST', token }),
   definirPresenca: (token: string, igrejaId: string, escalaId: string, presente: boolean | null) =>
     pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/presenca`, DefinirPresenca, { metodo: 'PUT', corpo: { presente }, token }),
+  marcarCheguei: (token: string, igrejaId: string, escalaId: string, chegou: boolean) =>
+    pedir(`/v1/igrejas/${igrejaId}/escalas/${escalaId}/cheguei`, Cheguei, { metodo: 'PUT', corpo: { chegou }, token }),
   equipes: (token: string, igrejaId: string) => pedir(`/v1/igrejas/${igrejaId}/equipes`, ListaEquipes, { token }),
   criarEquipe: (token: string, igrejaId: string, corpo: SalvarEquipe) =>
     pedir(`/v1/igrejas/${igrejaId}/equipes`, Equipe, { metodo: 'POST', corpo, token }),

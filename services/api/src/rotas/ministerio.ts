@@ -15,7 +15,7 @@ import { CuidadoEquipe, DIAS_NOVATO, DIAS_PARADO, DIAS_PAUSA, PausasMinisterio, 
 import { cuidadoDoMinisterio, pausasDoMinisterio } from '../servicos/cuidado-equipe.js';
 import { EscalaPublicada, FichaEncontro, PublicarEscala, soPublicado } from '@mgb/contratos';
 import { fichaDoEncontro, folhaDoEncontro } from '../servicos/ficha-encontro.js';
-import { DefinirPresenca, descreverIndisponibilidade } from '@mgb/contratos';
+import { Cheguei, DefinirPresenca, descreverIndisponibilidade, MarcarCheguei, podeMarcarCheguei } from '@mgb/contratos';
 import { DefinirRoteiro, Roteiro } from '@mgb/contratos';
 import { CoberturaMinisterio, IndicadoresMinisterio, MesPreenchido, PreencherMes } from '@mgb/contratos';
 import { indicadoresDoMinisterioNoBanco } from '../servicos/indicadores.js';
@@ -532,6 +532,34 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
     if (r === 'nao_encontrado') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Escala não encontrada.' });
     if (r === 'cedo') return res.code(422).send({ erro: 'ainda_nao', mensagem: 'A chamada abre 3 horas antes do encontro.' });
     return { presente: req.body.presente };
+  });
+
+  app.put('/igrejas/:igrejaId/escalas/:escalaId/cheguei', {
+    schema: {
+      summary: 'A própria pessoa escalada marca que chegou ao encontro',
+      description: 'De 2 horas antes até 2 horas depois do começo, só na própria escala (publicada, sem recusa). chegou=false desmarca. '
+        + 'A liderança vê a hora na chamada; não muda a presença sozinho.',
+      tags: ['ministério'], operationId: 'marcarCheguei', security: seguranca,
+      params: ParamEscala, body: MarcarCheguei,
+      response: { 200: Cheguei, 401: Erro, 404: Erro, 422: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    const r = await comContexto(app.banco, ctx, async (tx) => {
+      const membroId = await meuMembroId(tx, ctx);
+      const [e] = await tx.select({ id: escalas.id, data: cultos.data, confirmacao: escalas.confirmacao, rascunho: escalas.rascunho })
+        .from(escalas).innerJoin(cultos, eq(cultos.id, escalas.cultoId))
+        .where(and(eq(escalas.id, req.params.escalaId), eq(escalas.membroId, membroId)));
+      if (!e || e.rascunho || e.confirmacao === 'recusado') return 'nao' as const;
+      if (!podeMarcarCheguei(e.data, new Date())) return 'fora' as const;
+      const chegouEm = req.body.chegou ? new Date() : null;
+      await tx.update(escalas).set({ chegouEm }).where(eq(escalas.id, e.id));
+      return { chegouEm: chegouEm?.toISOString() ?? null };
+    });
+    if (r === 'nao') return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Essa escala não é sua ou não existe.' });
+    if (r === 'fora') return res.code(422).send({ erro: 'fora_da_hora', mensagem: 'Dá para marcar "Cheguei" de 2 horas antes até 2 horas depois do começo.' });
+    return r;
   });
 
   app.post('/igrejas/:igrejaId/escalas/:escalaId/confirmacao', {

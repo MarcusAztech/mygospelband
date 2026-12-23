@@ -256,6 +256,8 @@ export const ItemEscala = z.object({
   rascunho: z.boolean().optional(),
   /** Aprendiz (estágio): toca junto com alguém da função para aprender; não ocupa vaga. */
   aprendiz: z.boolean().optional(),
+  /** A pessoa marcou "Cheguei" no dia do encontro (hora). */
+  chegouEm: z.iso.datetime({ offset: true }).nullable().optional(),
 });
 export type ItemEscala = z.infer<typeof ItemEscala>;
 
@@ -1002,6 +1004,15 @@ export type ListaPedidosDisponibilidade = z.infer<typeof ListaPedidosDisponibili
 
 /** Chamada de uma linha da escala: veio, faltou ou desmarcar (nulo). */
 export const DefinirPresenca = z.object({ presente: z.boolean().nullable() });
+
+/** "Cheguei": a pessoa escalada marca de 2 horas antes até 2 horas depois do começo do encontro. */
+export const JANELA_CHEGUEI = { antesMin: 120, depoisMin: 120 } as const;
+export function podeMarcarCheguei(dataEncontro: string | Date, agora: Date): boolean {
+  const ms = new Date(dataEncontro).getTime() - agora.getTime();
+  return ms <= JANELA_CHEGUEI.antesMin * 60_000 && -ms <= JANELA_CHEGUEI.depoisMin * 60_000;
+}
+export const MarcarCheguei = z.object({ chegou: z.boolean() });
+export const Cheguei = z.object({ chegouEm: z.iso.datetime({ offset: true }).nullable() });
 export type DefinirPresenca = z.infer<typeof DefinirPresenca>;
 
 /** Equipe fixa da escala: um time salvo para escalar de uma vez. */

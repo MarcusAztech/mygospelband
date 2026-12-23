@@ -34,7 +34,7 @@ export async function listarCultos(
     nomeMembro: usuarios.nome, avatar: usuarios.avatar, convidadoNome: escalas.convidadoNome,
     convidadoContato: escalas.convidadoContato, funcao: escalas.funcao, tom: escalas.tom,
     confirmacao: escalas.confirmacao, dataCulto: cultos.data, trocaPedidaEm: escalas.trocaPedidaEm, trocaRecado: escalas.trocaRecado,
-    presente: escalas.presente, rascunho: escalas.rascunho, aprendiz: escalas.aprendiz,
+    presente: escalas.presente, rascunho: escalas.rascunho, aprendiz: escalas.aprendiz, chegouEmD: escalas.chegouEm,
   })
     .from(escalas)
     .leftJoin(membros, eq(membros.id, escalas.membroId))
@@ -42,8 +42,9 @@ export async function listarCultos(
     .innerJoin(cultos, eq(cultos.id, escalas.cultoId))
     .where(inArray(escalas.cultoId, ids))
     .orderBy(asc(escalas.criadoEm));
-  const escala = linhasEscala.map(({ nomeMembro, convidadoNome, convidadoContato, trocaPedidaEm, trocaRecado, ...e }) => ({
+  const escala = linhasEscala.map(({ nomeMembro, convidadoNome, convidadoContato, trocaPedidaEm, trocaRecado, chegouEmD, ...e }) => ({
     ...e,
+    chegouEm: chegouEmD ? chegouEmD.toISOString() : null,
     troca: trocaPedidaEm ? { pedidaEm: trocaPedidaEm.toISOString(), recado: trocaRecado } : null,
     nome: nomeMembro ?? convidadoNome ?? 'Convidado',
     convidado: !e.membroId,

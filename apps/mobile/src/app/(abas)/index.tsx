@@ -28,6 +28,7 @@ import { DenunciasNoHoje } from '@/lib/ministerio/denuncia';
 import { EnquetesNoHoje, MinhasEnquetesFechadas } from '@/lib/ministerio/enquetes-hoje';
 import { MencoesNoHoje } from '@/lib/ministerio/mencoes-hoje';
 import { SugestoesNoHoje } from '@/lib/ministerio/sugestoes-hoje';
+import { BotaoCheguei } from '@/lib/ministerio/cheguei';
 import { OracaoNoHoje } from '@/lib/ministerio/oracao-hoje';
 import { ComoFoiNoHoje } from '@/lib/ministerio/como-foi';
 import { TarefasNoHoje } from '@/lib/ministerio/tarefas';
@@ -116,6 +117,7 @@ export default function Hoje() {
               <Texto suave>{`Você: ${funcoes}`}</Texto>
               {fraseDaChegada(proximo.data, proximo.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(proximo.data, proximo.chegadaMin)}`}</Texto>}
               {proximo.observacao && <Texto>{`📝 ${proximo.observacao}`}</Texto>}
+              <BotaoCheguei data={proximo.data} minhas={atual!.minhas} igrejaId={igrejaId!} token={token} />
               {minha.confirmacao === 'pendente' && !atual!.minhas.some((e) => e.troca) && (
                 <View style={estilos.responder}>
                   <View style={{ flex: 1 }}><Botao titulo="Vou tocar" onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
