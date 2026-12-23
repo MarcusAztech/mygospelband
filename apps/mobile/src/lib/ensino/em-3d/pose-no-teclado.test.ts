@@ -79,3 +79,9 @@ it('diz em voz alta o que cada mão faz', () => {
   expect(dizerMaos(poseNoTeclado([43, 62, 71], { 43: 5, 62: 1, 71: 5 }), nome)).toBe('Mão esquerda: dedo 5 em Sol. Mão direita: dedo 1 em Ré, dedo 5 em Si.');
   expect(dizerMaos(poseNoTeclado([43], null), nome)).toBe('Teclas apertadas: Sol.');
 });
+
+it('com o grave perto, as duas mãos aparecem quando quem chama diz', () => {
+  expect(poseNoTeclado([59, 62, 67, 71], { 59: 5, 62: 1, 67: 3, 71: 5 }, { duasMaos: true }).maos).toEqual([
+    { mao: 'esquerda', dedos: { 5: 59 } }, { mao: 'direita', dedos: { 1: 62, 3: 67, 5: 71 } },
+  ]);
+});

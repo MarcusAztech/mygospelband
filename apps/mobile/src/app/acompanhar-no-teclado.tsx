@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { EscolherSubida, fraseDaContagem, useBandaNosAcordes } from '@/lib/ensino/acompanhamento';
-import { type JeitoDoTeclado, JEITOS_DO_TECLADO, maosDosAcordes, queFicam, sonsDasMaos, teclasDaVez, toquesDoCompasso } from '@/lib/ensino/acompanhar-no-teclado';
+import { dizerTroca, type JeitoDoTeclado, JEITOS_DO_TECLADO, maosDosAcordes, sonsDasMaos, teclasDaVez, toquesDoCompasso } from '@/lib/ensino/acompanhar-no-teclado';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { medida } from '@/lib/ensino/compasso';
 import { ControleBpm } from '@/lib/ensino/controle-bpm';
@@ -20,7 +20,6 @@ import { Tecladinho } from '@/lib/ensino/tecladinho';
 import { lerAcorde } from '@/lib/musicas/acorde';
 import { Aviso } from '@/lib/musicas/campos-musica';
 import { Pilulas } from '@/lib/pilulas';
-import { juntar } from '@/lib/prontidao-dados';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const JEITOS: Record<JeitoDoTeclado, { rotulo: string; explica: string }> = {
@@ -63,12 +62,12 @@ export default function TelaAcompanharNoTeclado() {
   };
   const troca = () => {
     if (!mao || !depois || acordes.length < 2) return null;
-    const ficam = queFicam(mao, depois).map(nomear);
-    const para = `Depois vem ${acordes[seguinte]}`;
-    if (ficam.length === mao.direita.length && ficam.length === depois.direita.length) return `${para}: a direita não sai do lugar.`;
-    return ficam.length ? `${para}: ${ficam.length > 1 ? 'ficam' : 'fica'} ${juntar(ficam)} na direita.` : `${para}: a direita muda inteira.`;
+    const nomes = lerAcorde(acordes[seguinte]!)!.nomes;
+    return `Depois vem ${acordes[seguinte]}. ${dizerTroca(mao, depois, (n) => nomes[n % 12] ?? nomear(n))}`;
   };
   const nasTeclas = mao ? [mao.esquerda, ...mao.direita] : [];
+  const dedos = dedosNasTeclas(nasTeclas, true);
+  const frase = fraseDosDedos(nasTeclas, true);
   const soam = daVez === null ? null : teclasDaVez(toques, compasso, vez!.passo);
   return (
     <Tela>
@@ -81,11 +80,11 @@ export default function TelaAcompanharNoTeclado() {
           <Texto>{JEITOS[jeito].explica}</Texto>
           <Pilulas valor={String(atual)} aoEscolher={(i) => { setTocando(false); setOlhando(Number(i)); }} opcoes={acordes.map((a, i) => ({ valor: String(i), rotulo: a }))} />
           <GradeDasMaos toques={toques} compasso={compasso} passo={daVez === null ? null : vez!.passo} nomear={nomear} />
-          <Teclado3D notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} pose={poseNoTeclado(nasTeclas, dedosNasTeclas(nasTeclas), { agora: soam })} nome={nomear} aoTocar={(n) => { tocarNota(n, 1); }}>
-            <Tecladinho notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} alvo={nasTeclas} acertadas={[]} errada={null} nome={nomear} acesa="do acorde" destaque={soam ?? []} dedos={dedosNasTeclas(nasTeclas)} aoTocar={(n) => tocarNota(n, 1)} aoSoltar={nada} />
+          <Teclado3D notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} pose={poseNoTeclado(nasTeclas, dedos, { agora: soam, duasMaos: true })} nome={nomear} aoTocar={(n) => { tocarNota(n, 1); }}>
+            <Tecladinho notas={maos.flatMap((m) => [m.esquerda, ...m.direita])} alvo={nasTeclas} acertadas={[]} errada={null} nome={nomear} acesa="do acorde" destaque={soam ?? []} dedos={dedos} aoTocar={(n) => tocarNota(n, 1)} aoSoltar={nada} />
           </Teclado3D>
           <Texto forte>{`Esquerda: ${nomear(mao.esquerda)}. Direita: ${mao.direita.map(nomear).join(', ')}.`}</Texto>
-          {fraseDosDedos([mao.esquerda, ...mao.direita]) && <Texto suave>{`${fraseDosDedos([mao.esquerda, ...mao.direita])}.`}</Texto>}
+          {frase && <Texto suave>{`${frase}.`}</Texto>}
           {troca() && <Texto>{troca()}</Texto>}
           <Pilulas valor={perto} aoEscolher={setPerto} opcoes={[{ valor: 'perto', rotulo: 'Mão anda pouco' }, { valor: 'junto', rotulo: 'Todos na posição básica' }]} />
           <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca as mãos' }, { valor: 'eu', rotulo: 'Eu toco o teclado' }]} />

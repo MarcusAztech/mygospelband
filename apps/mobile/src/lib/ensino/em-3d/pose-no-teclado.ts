@@ -12,6 +12,8 @@ export interface PoseNoTeclado {
   /** Num exercício, o que a pessoa já acertou neste passo e a tecla errada. */
   certas?: number[];
   errada?: number | null;
+  /** Notas sempre à vista, para a câmera não andar enquanto a pessoa marca. */
+  enquadra?: number[];
 }
 
 const LUGAR = [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6];
@@ -50,11 +52,11 @@ function posicoesDaMao(notas: number[], dedos: DedosNasTeclas, mao: Mao): number
  * `notas` é tudo o que o desenho mostra e `agora`, o que soa neste instante. Sem `agora`, um acorde fica apertado
  * e uma escala mostra a mão pronta na primeira posição.
  */
-export function poseNoTeclado(notas: number[], dedos: DedosNasTeclas | null | undefined, { mao, agora }: { mao?: Mao; agora?: number[] | null } = {}): PoseNoTeclado {
+export function poseNoTeclado(notas: number[], dedos: DedosNasTeclas | null | undefined, { mao, agora, duasMaos }: { mao?: Mao; agora?: number[] | null; duasMaos?: boolean } = {}): PoseNoTeclado {
   const emOrdem = [...new Set(notas)].sort((a, b) => a - b);
   if (!dedos || emOrdem.some((n) => !dedos[n])) return { apertadas: agora ?? emOrdem, maos: [] };
-  // Só o acorde usa as duas mãos: o grave a mais de uma oitava da nota de cima é da esquerda.
-  const duas = !mao && emOrdem.length > 1 && emOrdem.at(-1)! - emOrdem[0]! > OITAVA;
+  // Só o acorde usa as duas mãos: o grave a mais de uma oitava da nota de cima é da esquerda, se quem chama não disser.
+  const duas = !mao && emOrdem.length > 1 && (duasMaos ?? emOrdem.at(-1)! - emOrdem[0]! > OITAVA);
   const partes: { mao: Mao; notas: number[] }[] = duas
     ? [{ mao: 'esquerda', notas: emOrdem.slice(0, 1) }, { mao: 'direita', notas: emOrdem.slice(1) }]
     : [{ mao: mao ?? 'direita', notas: emOrdem }];

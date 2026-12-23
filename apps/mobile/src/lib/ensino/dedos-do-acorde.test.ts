@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dedosNasTeclas, fraseDosDedos } from './dedos-do-acorde';
+import { dedosNaInversao, dedosNasTeclas, fraseDosDedos } from './dedos-do-acorde';
 
 const DIREITA = 'na mão direita';
 
@@ -34,4 +34,19 @@ it('diz o dedo de cada tecla, na ordem em que vierem', () => {
   // O mindinho aparece nas duas mãos.
   expect(dedosNasTeclas([48, 60, 64, 67])).toEqual({ 48: 5, 60: 1, 64: 3, 67: 5 });
   expect(dedosNasTeclas([60, 64])).toBeNull();
+});
+
+it('ao trocar de acorde, diz que dedo fica, que dedo anda e que nota muda de dedo', () => {
+  const nome = (n: number) => ({ 60: 'Dó', 64: 'Mi', 65: 'Fá', 67: 'Sol', 69: 'Lá' })[n] ?? '?';
+  // C para F/C: o polegar não sai do lugar.
+  expect(dedosNaInversao([60, 64, 67], [60, 65, 69], nome)).toBe('O dedo 1 fica em Dó. O dedo 3 vai de Mi para Fá. O dedo 5 vai de Sol para Lá.');
+  // C para Am/C: o Mi continua, com outro dedo.
+  expect(dedosNaInversao([60, 64, 67], [60, 64, 69], nome)).toBe('O dedo 1 fica em Dó. Mi passa para o dedo 2. O dedo 5 vai de Sol para Lá.');
+  expect(dedosNaInversao([60, 64], [60, 65, 69], nome)).toBeNull();
+});
+
+it('com o grave perto, ele ainda é da esquerda quando quem chama diz', () => {
+  // G/B: Si na esquerda e a direita logo acima, tudo numa oitava.
+  expect(fraseDosDedos([59, 62, 67, 71], true)).toBe(`Dedos: 5 na mão esquerda; 1, 3 e 5 ${DIREITA}`);
+  expect(dedosNasTeclas([59, 62, 67, 71], true)).toEqual({ 59: 5, 62: 1, 67: 3, 71: 5 });
 });

@@ -7,6 +7,9 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { ajusteDe, alturaDe } from './altura';
 import { nomeNota } from './avaliacao';
 import { Braco } from './braco';
+import { Instrumento3D } from './em-3d/instrumento-3d';
+import { casaDoIndicador, poseDasNotas } from './em-3d/pose';
+import { useInstrumentoDaTela } from './em-3d/qual-instrumento';
 import type { AoQuadro } from './entrada-microfone';
 import { COMECO_DA_LIGACAO, explicarLigacao, notaDaLigacao, outrasLigacoes, tocarLigacao } from './ligar-acordes';
 import { useMidi } from './midi';
@@ -29,6 +32,8 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
   const ouvinte = useRef<OuvinteNotas | null>(null);
   useEffect(() => () => parar.current?.(), []);
   const responder = (nota: number) => setEstado((e) => tocarLigacao(e, nota, troca));
+  const instrumento = useInstrumentoDaTela(afinacao);
+  const [soou, setSoou] = useState(0);
   const { captador } = useMidi((e) => { if (e.tipo === 'toque' && e.corda) responder(e.nota); }, ['corda'], { semPedir: true });
 
   useEffect(() => {
@@ -46,7 +51,7 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
     return () => { if (quadro.current === ouvir) quadro.current = null; };
   }, [ouvindo, captador, afinacao, troca, quadro]);
 
-  const naTela = (nota: number) => { tocarNota(nota, 0.6); mudoAte.current = performance.now() + 800; responder(nota); };
+  const naTela = (nota: number) => { tocarNota(nota, 0.6); setSoou((n) => n + 1); mudoAte.current = performance.now() + 800; responder(nota); };
   const ouvirNotas = (notas: number[]) => {
     parar.current?.();
     parar.current = tocarSons(notas.map((nota, i) => ({ nota, em: i * 0.6, dura: 0.6 })));
@@ -59,7 +64,7 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
   const lugares = (quais: typeof ligacoes) => quais.flatMap((l) => lugarDe(l.nota) ?? lugarDe(l.nota + 12) ?? []);
   const { passo, escolhida } = estado;
   const terminou = passo === 3;
-  const alvo = passo === 0 ? [de] : passo === 1 ? (viu ? lugares(ligacoes) : []) : [para];
+  const alvo = terminou ? [] : passo === 0 ? [de] : passo === 1 ? (viu ? lugares(ligacoes) : []) : [para];
   return (
     <Cartao titulo={titulo}>
       <View style={estilos.linha} accessible accessibilityLabel={`De ${de.acorde} para ${para.acorde}`}>
@@ -80,7 +85,10 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
         {terminou && escolhida && <Texto forte>{explicarLigacao(escolhida, troca)}</Texto>}
         {terminou && escolhida && <Texto suave>{outrasLigacoes(troca, escolhida)}</Texto>}
       </View>
-      <Braco afinacao={afinacao} casas={CASAS} alvo={terminou ? [] : alvo} acertadas={[]} errada={null} aoTocar={naTela} nome={nome} />
+      <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={naTela} soou={soou || null}
+        pose={poseDasNotas(alvo.map(({ corda, casa }) => ({ corda, casa, texto: nome(afinacao[afinacao.length - corda]! + casa) })), casaDoIndicador([de, para], null), false)}>
+        <Braco afinacao={afinacao} casas={CASAS} alvo={alvo} acertadas={[]} errada={null} aoTocar={naTela} nome={nome} />
+      </Instrumento3D>
       <VirarBraco />
       {!terminou && <Texto suave>{captador ? `Ouvindo as cordas por: ${captador}` : ouvindo ? 'Estou ouvindo. Uma nota por vez, em qualquer lugar do braço.' : 'Sem instrumento? Toque no desenho.'}</Texto>}
       {!terminou && <Botao secundario titulo={`Ouvir ${de.nome} e ${para.nome}`} onPress={() => ouvirNotas([de.nota, para.nota])} />}

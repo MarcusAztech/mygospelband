@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { medida } from './compasso';
-import { JEITOS_DO_TECLADO, maosDosAcordes, queFicam, sonsDasMaos, teclasDaVez, toquesDoCompasso } from './acompanhar-no-teclado';
+import { dizerTroca, JEITOS_DO_TECLADO, maosDosAcordes, queFicam, sonsDasMaos, teclasDaVez, toquesDoCompasso } from './acompanhar-no-teclado';
 
 describe('maosDosAcordes', () => {
   it('perto: a mão direita anda o mínimo e a esquerda leva o baixo', () => {
@@ -73,4 +73,12 @@ describe('teclasDaVez', () => {
   it('uma nota por vez', () => {
     expect(em('quebrado', porTempo)).toEqual([67]);
   });
+});
+
+it('conta a troca inteira: a esquerda e cada dedo da direita', () => {
+  const nome = (n: number) => ({ 0: 'Dó', 4: 'Mi', 5: 'Fá', 7: 'Sol', 9: 'Lá' })[n % 12] ?? '?';
+  expect(dizerTroca({ esquerda: 48, direita: [60, 64, 67] }, { esquerda: 53, direita: [60, 65, 69] }, nome))
+    .toBe('A esquerda vai de Dó para Fá. Na direita: o dedo 1 fica em Dó, o dedo 3 vai de Mi para Fá e o dedo 5 vai de Sol para Lá.');
+  expect(dizerTroca({ esquerda: 48, direita: [60, 64, 67] }, { esquerda: 52, direita: [60, 64, 67] }, nome)).toBe('A esquerda vai de Dó para Mi. A direita não sai do lugar.');
+  expect(dizerTroca({ esquerda: 48, direita: [60, 64, 67] }, { esquerda: 48, direita: [60, 64, 67] }, nome)).toBe('As duas mãos ficam onde estão.');
 });
