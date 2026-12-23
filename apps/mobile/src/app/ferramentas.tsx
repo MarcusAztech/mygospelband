@@ -10,7 +10,7 @@ import { nomeNota } from '@/lib/ensino/avaliacao';
 import { nomeComOitava } from '@/lib/ensino/extensao';
 import { CartaoSubida } from '@/lib/ensino/cartao-subida';
 import { BaterAndamento, ControleBpm } from '@/lib/ensino/controle-bpm';
-import { criarSuavizador, lerAfinacao, TOLERANCIA_CENTS } from '@/lib/ensino/ferramentas';
+import { AFINACOES, criarSuavizador, lerAfinacao, TOLERANCIA_CENTS } from '@/lib/ensino/ferramentas';
 import { Medidor } from '@/lib/ensino/medidor';
 import { useEscuta } from '@/lib/ensino/microfone';
 import { tocarNota } from '@/lib/ensino/som';
@@ -45,17 +45,18 @@ export default function TelaFerramentas() {
 
 // ---------- Afinador ----------
 
-const AFINACOES = { violao: AFINACAO_VIOLAO, baixo: [28, 33, 38, 43], cromatico: null };
-type Modo = keyof typeof AFINACOES;
+type Modo = keyof typeof AFINACOES | 'cromatico';
 /** O maior trecho dos ajustes: trocar de instrumento não precisa religar o microfone. */
 const TRECHO = 8192;
 
 function Afinador() {
   const [modo, setModo] = useState<Modo>('violao');
+  const [qual, setQual] = useState('comum');
   const [lida, setLida] = useState<{ nota: number; cents: number } | null>(null);
   const suavizar = useRef(criarSuavizador());
   const mudoAte = useRef(0);
-  const cordas = AFINACOES[modo];
+  const afinacoes = modo === 'cromatico' ? [] : AFINACOES[modo];
+  const cordas = afinacoes.find((a) => a.valor === qual)?.notas ?? null;
   const ajuste = ajusteDe(cordas ?? AFINACAO_VIOLAO);
 
   const escuta = useEscuta(TRECHO, (buf, taxa, t) => {
@@ -63,12 +64,13 @@ function Afinador() {
     const hz = suavizar.current(t, alturaDe(buf, taxa, ajuste));
     setLida(hz === null ? null : lerAfinacao(hz, cordas));
   });
-  const trocar = (m: Modo) => { setModo(m); setLida(null); suavizar.current = criarSuavizador(); };
+  const limpar = () => { setLida(null); suavizar.current = criarSuavizador(); };
+  const trocar = (m: Modo) => { setModo(m); setQual('comum'); limpar(); };
+  const trocarAfinacao = (v: string) => { setQual(v); limpar(); };
   const ouvirCorda = (nota: number) => {
     // O microfone ouviria a própria referência e diria que está afinada.
     mudoAte.current = performance.now() + 1700;
-    setLida(null);
-    suavizar.current = criarSuavizador();
+    limpar();
     tocarNota(nota, 1.5);
   };
 
@@ -81,6 +83,7 @@ function Afinador() {
     <Cartao titulo="Afinador">
       <Pilulas valor={modo} aoEscolher={trocar}
         opcoes={[{ valor: 'violao', rotulo: 'Violão e guitarra' }, { valor: 'baixo', rotulo: 'Baixo' }, { valor: 'cromatico', rotulo: 'Qualquer nota' }]} />
+      {cordas && <Pilulas valor={qual} aoEscolher={trocarAfinacao} opcoes={afinacoes} />}
       <Text style={estilos.nota}>{lida ? (cordas ? nomeNota(lida.nota) : nomeComOitava(lida.nota)) : '–'}</Text>
       <Medidor cents={lida?.cents ?? null} tolerancia={TOLERANCIA_CENTS} />
       <View accessibilityLiveRegion="polite"><Text style={estilos.dica}>{dica}</Text></View>
@@ -108,15 +111,24 @@ function Afinador() {
 
 // ---------- Metrônomo ----------
 
+type Divisao = (typeof DIVISOES)[number]['valor'];
+const DIVISOES = (['1', '2', '3', '4'] as const).map((valor) => ({ valor, rotulo: valor }));
+
 function Andamento({ compasso, aoTrocarCompasso, tocando, aoAlternar }: {
   compasso: CompassoExercicio; aoTrocarCompasso: (c: CompassoExercicio) => void; tocando: boolean; aoAlternar: () => void;
 }) {
   const [bpm, setBpm] = useState(80);
+  const [divisao, setDivisao] = useState<Divisao>('1');
+  // Em 6/8 e 12/8 cada pulso já tem três partes por dentro.
+  const divisoes = compasso.endsWith('/8') ? DIVISOES.filter((d) => d.valor === '1' || d.valor === '3') : DIVISOES;
+  const valem = divisoes.some((d) => d.valor === divisao) ? divisao : '1';
   return (
     <Cartao titulo="Metrônomo">
       <ControleBpm bpm={bpm} aoMudar={setBpm} />
       <Pilulas valor={compasso} aoEscolher={aoTrocarCompasso} opcoes={CompassoExercicio.options.map((c) => ({ valor: c, rotulo: c }))} />
-      <Metronomo bpm={bpm} compasso={compasso} tocando={tocando} aoAlternar={aoAlternar} />
+      <Texto suave>Cliques em cada tempo</Texto>
+      <Pilulas valor={valem} aoEscolher={setDivisao} opcoes={divisoes} />
+      <Metronomo partes={Number(valem)} bpm={bpm} compasso={compasso} tocando={tocando} aoAlternar={aoAlternar} />
       <BaterAndamento aoMudar={setBpm} />
     </Cartao>
   );

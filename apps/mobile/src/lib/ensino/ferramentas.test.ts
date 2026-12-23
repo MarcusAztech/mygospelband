@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { batidasDosToques, criarSuavizador, lerAfinacao, limitarBpm, BPM_MAXIMO, BPM_MINIMO } from './ferramentas';
+import { ajusteDe, alturaDe } from './altura';
+import { AFINACOES, batidasDosToques, criarSuavizador, golpeDoMetronomo, lerAfinacao, limitarBpm, BPM_MAXIMO, BPM_MINIMO } from './ferramentas';
 import { frequenciaDe } from './som';
 
 const VIOLAO = [40, 45, 50, 55, 59, 64];
@@ -72,5 +73,43 @@ describe('andamento pelo toque', () => {
     expect(batidasDosToques([0, 100, 200])).toBe(BPM_MAXIMO);
     expect(limitarBpm(10)).toBe(BPM_MINIMO);
     expect(limitarBpm(92.4)).toBe(92);
+  });
+});
+
+describe('outras afinações', () => {
+  const todas = [...AFINACOES.violao, ...AFINACOES.baixo];
+
+  it('vão da corda mais grave para a mais aguda, e a primeira é a comum', () => {
+    for (const a of todas) expect(a.notas).toEqual([...a.notas].sort((x, y) => x - y));
+    expect(AFINACOES.violao[0]!.notas).toEqual(VIOLAO);
+    expect(AFINACOES.baixo[0]!.notas).toEqual([28, 33, 38, 43]);
+  });
+
+  it('meio tom abaixo desce todas as cordas, e Ré na sexta desce só ela', () => {
+    const notas = (valor: string) => AFINACOES.violao.find((a) => a.valor === valor)!.notas;
+    expect(notas('meio')).toEqual(VIOLAO.map((n) => n - 1));
+    expect(notas('re')).toEqual([38, ...VIOLAO.slice(1)]);
+  });
+
+  it('o microfone alcança cada corda, mesmo um tom e meio frouxa', () => {
+    const taxa = 48000;
+    for (const { valor, notas } of todas) {
+      const hz = frequenciaDe(notas[0]! - 1.5);
+      const som = Float32Array.from({ length: 8192 }, (_, i) => [1, 0.6, 0.4, 0.2].reduce((s, v, h) => s + 0.3 * v * Math.sin(2 * Math.PI * hz * (h + 1) * i / taxa), 0));
+      const lida = alturaDe(som, taxa, ajusteDe(notas));
+      expect([valor, lida && Math.abs(1200 * Math.log2(lida / hz)) < 10]).toEqual([valor, true]);
+    }
+  });
+});
+
+describe('metrônomo dividido', () => {
+  it('sem dividir, só o primeiro pulso do compasso é forte', () => {
+    expect([0, 1, 2, 3, 4].map((n) => golpeDoMetronomo(n, 4, 1).tipo)).toEqual(['forte', 'pulso', 'pulso', 'pulso', 'forte']);
+  });
+
+  it('dividido em dois, o que fica no meio soa mais fraco e a luz espera o próximo pulso', () => {
+    const golpes = Array.from({ length: 7 }, (_, n) => golpeDoMetronomo(n, 3, 2));
+    expect(golpes.map((g) => g.tipo)).toEqual(['forte', 'meio', 'pulso', 'meio', 'pulso', 'meio', 'forte']);
+    expect(golpes.map((g) => g.pulso)).toEqual([0, 0, 1, 1, 2, 2, 0]);
   });
 });
