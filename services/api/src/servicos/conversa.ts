@@ -1,4 +1,4 @@
-import { chamaAEscala, type Denuncia, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
+import { chamaAEscala, type Denuncia, type MinhaEnqueteFechada, resultadoDaEnquete, type EnqueteDaMensagem, type EnqueteSemMeuVoto, juntarReacoes, juntarVotos, type MencaoConversa, type MensagemConversa, mencionados, type ReacaoMensagem, type ResumoConversa } from '@mgb/contratos';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { type Banco, comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, conversaMensagens } from '../db/esquema/index.js';
@@ -192,6 +192,22 @@ export async function enquetesSemMeuVoto(tx: Transacao, usuarioId: string): Prom
     ORDER BY c.id DESC LIMIT 10`);
   return rows.map((l) => ({ mensagemId: l.id, ministerioId: l.ministerio_id, ministerio: l.ministerio, pergunta: l.texto, autor: l.autor,
     criadoEm: new Date(l.criado_em).toISOString(), votantes: Number(l.votantes) }));
+}
+
+/** Minhas enquetes que fecharam nos últimos 3 dias (à mão ou pelo prazo), as mais recentes primeiro, com o resultado. */
+export async function minhasEnquetesFechadas(tx: Transacao, usuarioId: string): Promise<MinhaEnqueteFechada[]> {
+  const { rows } = await tx.execute<{ id: string; ministerio_id: string; ministerio: string; texto: string; fechou_em: Date | string }>(sql`
+    SELECT c.id, c.ministerio_id, mi.nome AS ministerio, c.texto, least(coalesce(e.encerrada_em, 'infinity'), coalesce(e.encerra_em, 'infinity')) AS fechou_em
+    FROM conversa_enquetes e JOIN conversa_mensagens c ON c.id = e.mensagem_id JOIN ministerios mi ON mi.id = c.ministerio_id
+    WHERE c.igreja_id = mgb_igreja_atual() AND c.autor_id = ${usuarioId} AND c.apagada_em IS NULL
+      AND least(coalesce(e.encerrada_em, 'infinity'), coalesce(e.encerra_em, 'infinity')) BETWEEN now() - interval '3 days' AND now()
+    ORDER BY fechou_em DESC LIMIT 5`);
+  const enquetes = await enquetesDe(tx, rows.map((r) => r.id), usuarioId);
+  return rows.flatMap((r) => {
+    const e = enquetes.get(r.id);
+    return e ? [{ mensagemId: r.id, ministerioId: r.ministerio_id, ministerio: r.ministerio, pergunta: r.texto,
+      fechouEm: new Date(r.fechou_em).toISOString(), votantes: e.votantes, resultado: resultadoDaEnquete(e) }] : [];
+  });
 }
 
 export async function umaMensagem(tx: Transacao, id: string, eu: { usuarioId: string; lideranca: boolean }) {

@@ -264,6 +264,15 @@ export type EnqueteSemMeuVoto = z.infer<typeof EnqueteSemMeuVoto>;
 export const ListaEnquetesSemMeuVoto = z.object({ itens: z.array(EnqueteSemMeuVoto) });
 export type ListaEnquetesSemMeuVoto = z.infer<typeof ListaEnquetesSemMeuVoto>;
 
+/** Enquete minha que fechou nos últimos 3 dias (encerrada à mão ou pelo prazo), com o resultado pronto para contar. */
+export const MinhaEnqueteFechada = z.object({
+  mensagemId: z.uuid(), ministerioId: z.uuid(), ministerio: z.string(),
+  pergunta: z.string(), fechouEm: z.string(), votantes: z.number().int(), resultado: z.string(),
+});
+export type MinhaEnqueteFechada = z.infer<typeof MinhaEnqueteFechada>;
+export const ListaMinhasEnquetesFechadas = z.object({ itens: z.array(MinhaEnqueteFechada) });
+export type ListaMinhasEnquetesFechadas = z.infer<typeof ListaMinhasEnquetesFechadas>;
+
 /** Deixar ou tirar uma reação (tocar de novo tira). */
 export const Reagir = z.object({ emoji: EmojiReacao });
 export type Reagir = z.infer<typeof Reagir>;

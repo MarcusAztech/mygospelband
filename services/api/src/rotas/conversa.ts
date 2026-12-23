@@ -1,6 +1,6 @@
 import {
   EditarMensagem, EncerrarEnquete, EnqueteDaMensagem, ListaEnquetesSemMeuVoto, Votar,
-  AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, EnquetesDaConversa, FaltamVotar, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
+  AvisoDaConversa, AvisoDaConversaFeito, arrobasDoTexto, chamaAEscala, BuscaConversa, EnquetesDaConversa, FaltamVotar, ListaMinhasEnquetesFechadas, DenunciaFeita, DenunciarMensagem, EnviarMensagem, Erro, FixarMensagem, ListaMencoes, mencionados, MensagemFixada, ListaConversas, ListaDenuncias, MensagemConversa, PaginaConversa, Reagir, ReacoesDaMensagem, ResolverDenuncia,
 } from '@mgb/contratos';
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -9,7 +9,7 @@ import { comContexto, type Transacao } from '../db/cliente.js';
 import { auditoria, conversaDenuncias, conversaEnquetes, conversaMensagens, conversaReacoes, conversaVotos, conversaSilenciados, membros, ministerioMembros, ministerios, usuarios } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { auditar } from '../servicos/auditoria.js';
-import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto, faltamVotar } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, lerConversa, listarConversas, listarDenuncias, mensagemFixada, minhasMencoes, quemLeAConversa, podeConversar, reacoesDe, umaMensagem, escaladosDoProximo, PRAZO_EDICAO_MS, enquetesDe, enquetesSemMeuVoto, faltamVotar, minhasEnquetesFechadas } from '../servicos/conversa.js';
 import type { Push } from '../servicos/push.js';
 
 const seguranca = [{ bearer: [] }];
@@ -50,6 +50,19 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
     if (!ctx) return;
     return { itens: await comContexto(app.banco, ctx, (tx) => enquetesSemMeuVoto(tx, ctx.usuarioId)) };
+  });
+
+  app.get('/igrejas/:igrejaId/eu/enquetes-fechadas', {
+    schema: {
+      summary: 'Minhas enquetes que fecharam',
+      description: 'Enquetes que você fez e que fecharam nos últimos 3 dias (encerradas à mão ou pelo prazo), com o resultado pronto para contar na conversa. As mais recentes primeiro, até 5.',
+      tags: ['ministério'], operationId: 'minhasEnquetesFechadas', security: seguranca,
+      params: z.object({ igrejaId: z.uuid() }), response: { 200: ListaMinhasEnquetesFechadas, 401: Erro, 404: Erro },
+    },
+  }, async (req, res) => {
+    const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId);
+    if (!ctx) return;
+    return { itens: await comContexto(app.banco, ctx, (tx) => minhasEnquetesFechadas(tx, ctx.usuarioId)) };
   });
 
   app.get('/igrejas/:igrejaId/eu/mencoes', {

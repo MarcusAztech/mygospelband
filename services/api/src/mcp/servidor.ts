@@ -102,7 +102,7 @@ import { planoDaIgreja } from '../servicos/cobranca.js';
 import type { Cobranca } from '../servicos/cobranca-stripe.js';
 import { listarTarefas, minhasTarefas } from '../servicos/tarefas.js';
 import { quemPodePegar, vagasAbertas } from '../servicos/vagas-abertas.js';
-import { buscarNaConversa, enquetesDaConversa, faltamVotar, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
+import { buscarNaConversa, enquetesDaConversa, faltamVotar, minhasEnquetesFechadas, lerConversa, listarConversas, minhasMencoes, enquetesSemMeuVoto, listarDenuncias, podeConversar } from '../servicos/conversa.js';
 import { notasDoPeriodo, retornosDoEncontro, semRetorno } from '../servicos/retornos.js';
 import { listarPedidos as listarPedidosMinisterio } from '../servicos/pedidos-ministerio.js';
 
@@ -1000,6 +1000,17 @@ export function criarServidorMcp(banco: Banco, usuarioId: string, professor: Pro
     const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
     if (!papel) return semIgreja;
     return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => enquetesSemMeuVoto(tx, usuarioId)) });
+  });
+
+  servidor.registerTool('minhas_enquetes_fechadas_ver', {
+    title: 'Minhas enquetes que fecharam',
+    description: 'Enquetes que a pessoa fez e que fecharam nos últimos 3 dias (à mão ou pelo prazo), com o ministério, quantas pessoas votaram e o resultado em texto. Só leitura.',
+    inputSchema: { igrejaId: z.uuid().describe('Id da igreja (veja a ferramenta "eu")') },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ igrejaId }) => {
+    const papel = await papelNaIgreja(banco, usuarioId, igrejaId);
+    if (!papel) return semIgreja;
+    return resposta({ itens: await comContexto(banco, { usuarioId, igrejaId }, (tx) => minhasEnquetesFechadas(tx, usuarioId)) });
   });
 
   servidor.registerTool('conversa_buscar', {
