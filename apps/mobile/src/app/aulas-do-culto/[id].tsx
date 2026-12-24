@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { AulasDoCulto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -25,20 +26,20 @@ export default function TelaAulasDoCulto() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Aulas para o repertório', headerLeft: () => <BotaoVoltar para={`/culto/${cultoId}?igrejaId=${daUrl}`} /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Aulas para o repertório'), headerLeft: () => <BotaoVoltar para={`/culto/${cultoId}?igrejaId=${daUrl}`} /> }} />
       {carregando && <ActivityIndicator />}
-      {!carregando && !lider && <Cartao titulo="Só a liderança"><Texto>Indicar aulas é só para a liderança. As suas aparecem na Escola.</Texto></Cartao>}
+      {!carregando && !lider && <Cartao titulo={tr('Só a liderança')}><Texto>{tr('Indicar aulas é só para a liderança. As suas aparecem na Escola.')}</Texto></Cartao>}
       {ligado && (aulas.isPending || cultos.isPending) && <ActivityIndicator />}
       {aulas.isError && <Aviso>{aulas.error.message}</Aviso>}
       {culto && <Texto forte>{dataBonita(culto.data)}</Texto>}
       {aulas.isSuccess && itens.length === 0 && (
-        <Cartao titulo="Nada para indicar"><Texto>Nenhuma música pede uma aula além do básico de quem está na escala. Se a escala ainda está em rascunho, publique e volte aqui.</Texto></Cartao>
+        <Cartao titulo={tr('Nada para indicar')}><Texto>{tr('Nenhuma música pede uma aula além do básico de quem está na escala. Se a escala ainda está em rascunho, publique e volte aqui.')}</Texto></Cartao>
       )}
       {culto && itens.map((i) => <Aula key={i.aulaId} item={i} igrejaId={igrejaId!} token={token!} recado={recadoDoCulto(culto.data)} />)}
       {semCifra.length > 0 && (
-        <Texto suave>{`Sem cifra no tom do culto, só olhei o compasso, o andamento e o tom de: ${semCifra.join(', ')}.`}</Texto>
+        <Texto suave>{tr('Sem cifra no tom do culto, só olhei o compasso, o andamento e o tom de: {0}.', semCifra.join(', '))}</Texto>
       )}
-      {itens.length > 0 && <Texto suave>O app não mostra aqui o que cada um já estudou por conta própria. Quem já sabe só revê.</Texto>}
+      {itens.length > 0 && <Texto suave>{tr('O app não mostra aqui o que cada um já estudou por conta própria. Quem já sabe só revê.')}</Texto>}
     </Tela>
   );
 }
@@ -54,14 +55,14 @@ function Aula({ item, igrejaId, token, recado }: { item: AulasDoCulto['itens'][n
   });
   return (
     <Cartao titulo={item.titulo}>
-      <Texto suave>{`${INSTRUMENTOS_ENSINO[item.instrumento].rotulo} · ${item.minutos} min`}</Texto>
+      <Texto suave>{tr('{0} · {1} min', INSTRUMENTOS_ENSINO[item.instrumento].rotulo, item.minutos)}</Texto>
       {porQueAAula(item).map((frase, n) => <Texto key={n}>{frase}</Texto>)}
       {item.pessoas.map((p) => <Texto key={p.membroId} forte>{`${p.nome}: ${resumoDaAula(p)}`}</Texto>)}
       {faltam.length > 0 && (
-        <Botao titulo={faltam.length === 1 ? `Indicar para ${item.pessoas.find((p) => p.membroId === faltam[0])!.nome.split(' ')[0]}` : `Indicar para ${faltam.length} pessoas`}
+        <Botao titulo={faltam.length === 1 ? tr('Indicar para {0}', item.pessoas.find((p) => p.membroId === faltam[0])!.nome.split(' ')[0]) : tr('Indicar para {0} pessoas', faltam.length)}
           carregando={indicar.isPending} onPress={() => indicar.mutate()} />
       )}
-      <Botao secundario titulo="Ver a aula" onPress={() => router.push({ pathname: '/aula/[id]', params: { id: item.aulaId } })} />
+      <Botao secundario titulo={tr('Ver a aula')} onPress={() => router.push({ pathname: '/aula/[id]', params: { id: item.aulaId } })} />
       {feito && <View accessibilityLiveRegion="polite"><Texto suave>{feito}</Texto></View>}
       {indicar.isError && <Aviso>{indicar.error.message}</Aviso>}
     </Cartao>

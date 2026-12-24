@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Ministerio } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -22,15 +23,15 @@ export function MoverPessoa({ igrejaId, token, de, membroId, nome, outros, fecha
     const n = mover.data.escalasNaOrigem;
     return (
       <View style={estilos.caixa} accessibilityLiveRegion="polite">
-        <Texto>{`${primeiro} agora está no ${mover.data.ministerio.nome}.`}{n > 0 ? ` Continua na escala de ${n} encontro${n > 1 ? 's' : ''} daqui; tire na escala se precisar.` : ''}</Texto>
-        <Botao secundario titulo="Fechar" onPress={fechar} />
+        <Texto>{tr('{0} agora está no {1}.', primeiro, mover.data.ministerio.nome)}{n > 0 ? (n > 1 ? tr(' Continua na escala de {0} encontros daqui; tire na escala se precisar.', n) : tr(' Continua na escala de 1 encontro daqui; tire na escala se precisar.')) : ''}</Texto>
+        <Botao secundario titulo={tr('Fechar')} onPress={fechar} />
       </View>
     );
   }
-  if (outros.length === 0) return <View style={estilos.caixa}><Texto suave>A igreja ainda não tem outro ministério.</Texto></View>;
+  if (outros.length === 0) return <View style={estilos.caixa}><Texto suave>{tr('A igreja ainda não tem outro ministério.')}</Texto></View>;
   return (
     <View style={estilos.caixa}>
-      <Texto>{para ? `Passar ${primeiro} para o ${para.nome}? Os instrumentos vão junto.` : `Passar ${primeiro} para qual ministério?`}</Texto>
+      <Texto>{para ? tr('Passar {0} para o {1}? Os instrumentos vão junto.', primeiro, para.nome) : tr('Passar {0} para qual ministério?', primeiro)}</Texto>
       {!para && (
         <View style={estilos.fila}>
           {outros.map((o) => <Botao key={o.id} secundario titulo={o.nome} onPress={() => setPara(o)} />)}
@@ -38,8 +39,8 @@ export function MoverPessoa({ igrejaId, token, de, membroId, nome, outros, fecha
       )}
       {mover.isError && <Texto>{mover.error.message}</Texto>}
       <View style={estilos.fila}>
-        {para && <Botao titulo="Passar" onPress={() => mover.mutate()} carregando={mover.isPending} />}
-        <Botao secundario titulo={para ? 'Voltar' : 'Cancelar'} onPress={() => (para ? setPara(null) : fechar())} />
+        {para && <Botao titulo={tr('Passar')} onPress={() => mover.mutate()} carregando={mover.isPending} />}
+        <Botao secundario titulo={para ? tr('Voltar') : tr('Cancelar')} onPress={() => (para ? setPara(null) : fechar())} />
       </View>
     </View>
   );

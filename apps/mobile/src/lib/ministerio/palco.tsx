@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MembroDoMinisterio } from '@mgb/contratos';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -84,7 +85,7 @@ function Musico({ pessoa, cor, tocando, batida, aoTocar }: {
 
   return (
     <Pressable onPress={aoTocar} accessibilityRole="button" style={estilos.musico}
-      accessibilityLabel={`${pessoa.nome}, ${pessoa.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i as keyof typeof FUNCAO_DO_INSTRUMENTO] ?? i).join(' e ') || 'sem instrumento'}. Toque para ${tocando ? 'parar' : 'tocar'}.`}>
+      accessibilityLabel={tr('{0}, {1}. Toque para {2}.', pessoa.nome, pessoa.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i as keyof typeof FUNCAO_DO_INSTRUMENTO] ?? i).join(' e ') || tr('sem instrumento'), tocando ? tr('parar') : tr('tocar'))}>
       {tocando && (
         <Animated.Text style={[estilos.nota, {
           opacity: nota.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 0.8, 0] }),
@@ -286,7 +287,7 @@ export function Palco({ membros, cor, luzes }: {
       )}
 
       <View style={estilos.cena}>
-        {membros.length === 0 && !luzes && <Text style={estilos.vazio}>Palco vazio. A liderança adiciona os músicos em "Editar ministério".</Text>}
+        {membros.length === 0 && !luzes && <Text style={estilos.vazio}>{tr('Palco vazio. A liderança adiciona os músicos em "Editar ministério".')}</Text>}
         {fileiras.map((f, n) => (
           <View key={n} style={[estilos.fileira, n === 0 && fileiras.length > 1 && estilos.fundo]}>
             {f.map((p) => <Musico key={p.membroId} pessoa={p} cor={cor} batida={batida}
@@ -309,7 +310,7 @@ export function Palco({ membros, cor, luzes }: {
           ))}
           {!aberta && fechada && (
             <Pressable accessibilityRole="button" onPress={() => setAberta(true)} style={estilos.abrirCortina}>
-              <Text style={estilos.textoAbrir}>Toque para abrir</Text>
+              <Text style={estilos.textoAbrir}>{tr('Toque para abrir')}</Text>
             </Pressable>
           )}
         </View>
@@ -327,17 +328,17 @@ export function Palco({ membros, cor, luzes }: {
         {membros.length > 0 && aberta && (
           <Pressable accessibilityRole="button" style={estilos.controle}
             onPress={() => setTocando(todos ? new Set() : new Set(membros.map((m) => m.membroId)))}>
-            <Text style={estilos.textoControle}>{todos ? '■ Parar' : '▶ Todos tocam'}</Text>
+            <Text style={estilos.textoControle}>{todos ? tr('■ Parar') : tr('▶ Todos tocam')}</Text>
           </Pressable>
         )}
         {aberta && !luzes && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Trocar a cor das luzes" style={estilos.controle} onPress={() => setLuz((l) => l + 1)}>
-            <Text style={estilos.textoControle}>✦ Luzes</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Trocar a cor das luzes')} style={estilos.controle} onPress={() => setLuz((l) => l + 1)}>
+            <Text style={estilos.textoControle}>{tr('✦ Luzes')}</Text>
           </Pressable>
         )}
-        <Pressable accessibilityRole="button" accessibilityLabel={aberta ? 'Fechar a cortina' : 'Abrir a cortina'} style={estilos.controle}
+        <Pressable accessibilityRole="button" accessibilityLabel={aberta ? tr('Fechar a cortina') : tr('Abrir a cortina')} style={estilos.controle}
           onPress={() => setAberta((a) => !a)}>
-          <Text style={estilos.textoControle}>{aberta ? '▤ Fechar' : '▥ Abrir'}</Text>
+          <Text style={estilos.textoControle}>{aberta ? tr('▤ Fechar') : tr('▥ Abrir')}</Text>
         </Pressable>
       </View>
     </View>

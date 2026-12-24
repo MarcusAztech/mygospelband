@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -25,24 +26,24 @@ export function NotasDoMembro({ token, igrejaId, membroId, nome }: { token: stri
   if (!q.isSuccess) return null;
   const agora = new Date();
   return (
-    <Cartao titulo="Notas da liderança">
-      <Texto suave>{`Só a liderança lê. ${nome.split(' ')[0]} não vê.`}</Texto>
+    <Cartao titulo={tr('Notas da liderança')}>
+      <Texto suave>{tr('Só a liderança lê. {0} não vê.', nome.split(' ')[0])}</Texto>
       {q.data.itens.map((n) => (
         <View key={n.id} style={estilos.nota}>
           <Texto>{n.texto}</Texto>
-          <Texto suave>{`${n.minha ? 'Você' : n.autor ?? 'Conta removida'} · ${quandoFoi(n.criadoEm, agora)}`}</Texto>
+          <Texto suave>{`${n.minha ? tr('Você') : n.autor ?? tr('Conta removida')} · ${quandoFoi(n.criadoEm, agora)}`}</Texto>
           {apagando === n.id ? (
             <View style={estilos.fila}>
-              <Botao variante="ambar" titulo="Apagar" onPress={() => apagar.mutate(n.id)} carregando={apagar.isPending} />
-              <Botao secundario titulo="Não" onPress={() => setApagando(null)} />
+              <Botao variante="ambar" titulo={tr('Apagar')} onPress={() => apagar.mutate(n.id)} carregando={apagar.isPending} />
+              <Botao secundario titulo={tr('Não')} onPress={() => setApagando(null)} />
             </View>
-          ) : <Botao secundario titulo="Apagar nota" onPress={() => setApagando(n.id)} />}
+          ) : <Botao secundario titulo={tr('Apagar nota')} onPress={() => setApagando(n.id)} />}
         </View>
       ))}
-      <Campo value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel={`Nova nota sobre ${nome}`}
-        placeholder="Ex.: prefere domingo à noite, está aprendendo baixo…" />
+      <Campo value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel={tr('Nova nota sobre {0}', nome)}
+        placeholder={tr('Ex.: prefere domingo à noite, está aprendendo baixo…')} />
       {escrever.isError && <Texto>{escrever.error.message}</Texto>}
-      <Botao titulo="Guardar nota" onPress={() => escrever.mutate()} carregando={escrever.isPending} desabilitado={!texto.trim()} />
+      <Botao titulo={tr('Guardar nota')} onPress={() => escrever.mutate()} carregando={escrever.isPending} desabilitado={!texto.trim()} />
     </Cartao>
   );
 }

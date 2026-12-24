@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { fraseDoValor, lerReais, MAX_CACHE_CENTAVOS, nomeDaCidade, reais, type VagaRede, type VagaRedeAberta } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -30,10 +31,10 @@ export default function TelaVaga() {
   const v = q.data?.vaga;
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Vaga para tocar', headerLeft: () => <BotaoVoltar para="/rede?aba=vagas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Vaga para tocar'), headerLeft: () => <BotaoVoltar para="/rede?aba=vagas" /> }} />
       {(carregando || (!!token && q.isPending)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !token && <Cartao><Texto>Entre com a sua conta para ver a vaga.</Texto><Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} /></Cartao>}
-      {q.isError && !q.data && <Aviso>Esta vaga não está mais aberta.</Aviso>}
+      {!carregando && !token && <Cartao><Texto>{tr('Entre com a sua conta para ver a vaga.')}</Texto><Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} /></Cartao>}
+      {q.isError && !q.data && <Aviso>{tr('Esta vaga não está mais aberta.')}</Aviso>}
       {v && avisados !== undefined && v.minha && v.situacao === 'aberta' && <TicoDiz>{fraseDosAvisados(Number(avisados) || 0)}</TicoDiz>}
       {v && <Detalhes v={v} />}
       {v?.minha && <MinhaVaga aberta={q.data!} token={token!} />}
@@ -50,19 +51,19 @@ export default function TelaVaga() {
 function Detalhes({ v }: { v: VagaRede }) {
   const s = situacaoDaVaga(v);
   return (
-    <Cartao titulo={`Precisa-se: ${FUNCAO_DO_INSTRUMENTO[v.instrumento].toLowerCase()}`}>
+    <Cartao titulo={tr('Precisa-se: {0}', FUNCAO_DO_INSTRUMENTO[v.instrumento].toLowerCase())}>
       {s && <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>}
       <Texto forte>{dataBonita(v.quando)}</Texto>
       <Texto>{`📍 ${v.local ? `${v.local}, ` : ''}${nomeDaCidade(v.cidade)}`}</Texto>
       <Texto>{`💰 ${fraseDoValor(v.valorCentavos)}`}</Texto>
-      {v.pedeVeiculo && <Texto>🚗 Precisa ir de carro ou moto própria</Texto>}
-      {v.pedeInstrumento && <Texto>🎒 Precisa levar o instrumento</Texto>}
+      {v.pedeVeiculo && <Texto>{tr('🚗 Precisa ir de carro ou moto própria')}</Texto>}
+      {v.pedeInstrumento && <Texto>{tr('🎒 Precisa levar o instrumento')}</Texto>}
       {!!v.detalhes && <Texto>{`“${v.detalhes}”`}</Texto>}
       {!v.minha && (
         <View>
-          <Texto suave>{v.igreja ? `${v.igreja}, por ${v.autor.nome}` : `Quem chama: ${v.autor.nome}`}</Texto>
+          <Texto suave>{v.igreja ? tr('{0}, por {1}', v.igreja, v.autor.nome) : tr('Quem chama: {0}', v.autor.nome)}</Texto>
           {v.autor.reputacao && <Texto forte>{fraseDaReputacao(v.autor.reputacao)}</Texto>}
-          {!v.conviteId && <Texto suave>O endereço aparece quando você se oferece.</Texto>}
+          {!v.conviteId && <Texto suave>{tr('O endereço aparece quando você se oferece.')}</Texto>}
         </View>
       )}
     </Cartao>
@@ -78,20 +79,20 @@ function MinhaVaga({ aberta: { vaga: v, ofertas }, token }: { aberta: VagaRedeAb
   });
   return (
     <>
-      <Cartao titulo="Quem se ofereceu">
-        {ofertas.length === 0 && <Texto suave>{v.situacao === 'aberta' ? 'Ninguém ainda. Quando alguém se oferecer, aparece aqui e no Hoje.' : 'Ninguém se ofereceu.'}</Texto>}
+      <Cartao titulo={tr('Quem se ofereceu')}>
+        {ofertas.length === 0 && <Texto suave>{v.situacao === 'aberta' ? tr('Ninguém ainda. Quando alguém se oferecer, aparece aqui e no Hoje.') : tr('Ninguém se ofereceu.')}</Texto>}
         {ofertas.map((c) => <LinhaConvite key={c.id} c={c} />)}
       </Cartao>
       {mudar.isError && <Aviso>{mudar.error.message}</Aviso>}
-      {v.situacao === 'aberta' && !fechando && <Fila><Acao alerta titulo="Fechar a vaga" aoTocar={() => setFechando(true)} /></Fila>}
+      {v.situacao === 'aberta' && !fechando && <Fila><Acao alerta titulo={tr('Fechar a vaga')} aoTocar={() => setFechando(true)} /></Fila>}
       {fechando && (
         <Cartao>
-          <Texto>{ofertas.some((c) => c.situacao === 'aberto') ? 'Fechar dispensa quem está esperando a sua resposta.' : 'A vaga sai da busca.'}</Texto>
-          <Botao variante="ambar" titulo="Fechar a vaga" onPress={() => mudar.mutate(false)} carregando={mudar.isPending} />
-          <Fila><Acao titulo="Voltar" aoTocar={() => setFechando(false)} /></Fila>
+          <Texto>{ofertas.some((c) => c.situacao === 'aberto') ? tr('Fechar dispensa quem está esperando a sua resposta.') : tr('A vaga sai da busca.')}</Texto>
+          <Botao variante="ambar" titulo={tr('Fechar a vaga')} onPress={() => mudar.mutate(false)} carregando={mudar.isPending} />
+          <Fila><Acao titulo={tr('Voltar')} aoTocar={() => setFechando(false)} /></Fila>
         </Cartao>
       )}
-      {v.situacao === 'fechada' && new Date(v.quando) > new Date() && !ofertas.some((c) => c.situacao === 'aceito') && <Botao secundario titulo="Abrir de novo" onPress={() => mudar.mutate(true)} carregando={mudar.isPending} />}
+      {v.situacao === 'fechada' && new Date(v.quando) > new Date() && !ofertas.some((c) => c.situacao === 'aceito') && <Botao secundario titulo={tr('Abrir de novo')} onPress={() => mudar.mutate(true)} carregando={mudar.isPending} />}
     </>
   );
 }
@@ -109,30 +110,30 @@ function Oferecer({ v, token }: { v: VagaRede; token: string }) {
     mutationFn: () => api.oferecerNaVaga(token, v.id, { valorCentavos: como === 'outro' ? outro : v.valorCentavos, texto: texto.trim() }),
     onSuccess: (c) => { void cliente.invalidateQueries({ queryKey: ['rede'] }); router.replace(`/rede/convite/${c.id}`); },
   });
-  if (v.conviteId) return <Botao titulo="Ver a conversa" onPress={() => router.push(`/rede/convite/${v.conviteId!}`)} />;
+  if (v.conviteId) return <Botao titulo={tr('Ver a conversa')} onPress={() => router.push(`/rede/convite/${v.conviteId!}`)} />;
   if (v.situacao !== 'aberta' || !minha.data) return null;
   if (!minha.data.perfil) {
     return (
-      <Cartao titulo="Quer tocar?">
-        <Texto>Antes, preencha o seu perfil na rede. É por ele que a pessoa conhece você.</Texto>
-        <Botao titulo="Preencher meu perfil" onPress={() => router.push('/rede?aba=perfil')} />
+      <Cartao titulo={tr('Quer tocar?')}>
+        <Texto>{tr('Antes, preencha o seu perfil na rede. É por ele que a pessoa conhece você.')}</Texto>
+        <Botao titulo={tr('Preencher meu perfil')} onPress={() => router.push('/rede?aba=perfil')} />
       </Cartao>
     );
   }
   return (
-    <Cartao titulo="Quer tocar?">
-      <Pilulas opcoes={[{ valor: 'igual', rotulo: v.valorCentavos === null ? 'Como voluntário' : `Por ${reais(v.valorCentavos)}` }, { valor: 'outro', rotulo: v.valorCentavos === null ? 'Pedir cachê' : 'Pedir outro valor' }]}
+    <Cartao titulo={tr('Quer tocar?')}>
+      <Pilulas opcoes={[{ valor: 'igual', rotulo: v.valorCentavos === null ? tr('Como voluntário') : tr('Por {0}', reais(v.valorCentavos)) }, { valor: 'outro', rotulo: v.valorCentavos === null ? tr('Pedir cachê') : tr('Pedir outro valor') }]}
         valor={como} aoEscolher={setComo} />
       {como === 'outro' && (
         <>
-          <Rotulo>Quanto você pede, em reais?</Rotulo>
-          <Campo value={valor} onChangeText={setValor} keyboardType="numbers-and-punctuation" placeholder="200" accessibilityLabel="Valor em reais" maxLength={10} />
+          <Rotulo>{tr('Quanto você pede, em reais?')}</Rotulo>
+          <Campo value={valor} onChangeText={setValor} keyboardType="numbers-and-punctuation" placeholder="200" accessibilityLabel={tr('Valor em reais')} maxLength={10} />
         </>
       )}
-      <Campo value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel="Mensagem" placeholder="Uma mensagem para quem abriu (opcional)" />
+      <Campo value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel={tr('Mensagem')} placeholder={tr('Uma mensagem para quem abriu (opcional)')} />
       {oferecer.isError && <Aviso>{oferecer.error.message}</Aviso>}
-      <Botao titulo="Quero tocar" onPress={() => oferecer.mutate()} carregando={oferecer.isPending} desabilitado={ruim} />
-      <Texto suave>Quem abriu vê o seu perfil e responde. Só fica combinado quando a pessoa aceitar.</Texto>
+      <Botao titulo={tr('Quero tocar')} onPress={() => oferecer.mutate()} carregando={oferecer.isPending} desabilitado={ruim} />
+      <Texto suave>{tr('Quem abriu vê o seu perfil e responde. Só fica combinado quando a pessoa aceitar.')}</Texto>
     </Cartao>
   );
 }

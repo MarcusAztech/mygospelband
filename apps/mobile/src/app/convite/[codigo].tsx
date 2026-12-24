@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '@/lib/api';
@@ -30,33 +31,33 @@ export default function ConvitePorLink() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Convite' }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Convite') }} />
       {aceitar.isSuccess ? (
         <>
           <TicoDiz humor="animado">
-            {igrejaNova ? `Pronto! Você agora faz parte da ${igrejaNova.nome}.` : 'Pronto! Você entrou na igreja.'}
+            {igrejaNova ? tr('Pronto! Você agora faz parte da {0}.', igrejaNova.nome) : tr('Pronto! Você entrou na igreja.')}
           </TicoDiz>
           <Apresentacao igrejaId={aceitar.data.igrejaId} token={token!} />
-          <Cartao titulo="E agora?">
-            <Texto suave>Marque os dias em que não pode tocar, assim a liderança já monta a escala certa.</Texto>
-            <Botao titulo="Ver o ministério" onPress={() => router.replace('/ministerio')} />
-            <Botao secundario titulo="Dias em que não posso tocar" onPress={() => router.replace('/indisponibilidade')} />
+          <Cartao titulo={tr('E agora?')}>
+            <Texto suave>{tr('Marque os dias em que não pode tocar, assim a liderança já monta a escala certa.')}</Texto>
+            <Botao titulo={tr('Ver o ministério')} onPress={() => router.replace('/ministerio')} />
+            <Botao secundario titulo={tr('Dias em que não posso tocar')} onPress={() => router.replace('/indisponibilidade')} />
           </Cartao>
         </>
       ) : (
         <>
-          <TicoDiz humor="sorrindo">{ministerio ? 'Chamaram você para servir no ministério! Bora?' : 'Chamaram você para tocar junto! Bora?'}</TicoDiz>
-          <Cartao titulo="Convite para o ministério">
-            <Texto>{`Código: ${codigo}`}</Texto>
-            {carregando ? <Texto suave>Carregando…</Texto> : !token ? (
+          <TicoDiz humor="sorrindo">{ministerio ? tr('Chamaram você para servir no ministério! Bora?') : tr('Chamaram você para tocar junto! Bora?')}</TicoDiz>
+          <Cartao titulo={tr('Convite para o ministério')}>
+            <Texto>{tr('Código: {0}', codigo)}</Texto>
+            {carregando ? <Texto suave>{tr('Carregando…')}</Texto> : !token ? (
               <>
-                <Texto suave>Primeiro entre com o seu e-mail. Depois você volta aqui e aceita.</Texto>
-                <Botao titulo="Entrar para aceitar" onPress={() => router.push('/entrar')} />
+                <Texto suave>{tr('Primeiro entre com o seu e-mail. Depois você volta aqui e aceita.')}</Texto>
+                <Botao titulo={tr('Entrar para aceitar')} onPress={() => router.push('/entrar')} />
               </>
             ) : (
               <>
                 {aceitar.isError && <Texto>{aceitar.error.message}</Texto>}
-                <Botao titulo={ministerio ? 'Continuar' : 'Aceitar e entrar na igreja'} onPress={() => aceitar.mutate()}
+                <Botao titulo={ministerio ? tr('Continuar') : tr('Aceitar e entrar na igreja')} onPress={() => aceitar.mutate()}
                   carregando={aceitar.isPending} desabilitado={codigo.length < 4} />
               </>
             )}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -40,7 +41,7 @@ function useItens() {
     enabled: Platform.OS === 'web' && !!ctx.token && !!ctx.igrejaId && ctx.lider,
   });
   const grupos = MENU.map((g) => (g.titulo === 'Igreja' && plano.data?.ligada
-    ? { ...g, itens: [...g.itens, { rotulo: 'Plano e assinatura', rota: '/plano' }] } : g));
+    ? { ...g, itens: [...g.itens, { rotulo: tr('Plano e assinatura'), rota: '/plano' }] } : g));
   return { ...ctx, grupos };
 }
 
@@ -51,10 +52,10 @@ function MenuLateral({ caminho }: { caminho: string }) {
   const { igreja, igrejaId, lider, grupos } = useItens();
   if (!lider) return null;
   return (
-    <View style={estilos.menu} role="navigation" aria-label="Menu do painel">
+    <View style={estilos.menu} role="navigation" aria-label={tr('Menu do painel')}>
       <ScrollView contentContainerStyle={estilos.conteudoMenu}>
         <View style={{ paddingHorizontal: espaco.p + 4, gap: 2 }}>
-          <Text style={estilos.marca}>MyGospelBand</Text>
+          <Text style={estilos.marca}>{tr('MyGospelBand')}</Text>
           <Text style={estilos.igreja} numberOfLines={2}>{igreja?.nome}</Text>
         </View>
         {grupos.map((g) => (
@@ -67,7 +68,7 @@ function MenuLateral({ caminho }: { caminho: string }) {
         ))}
       </ScrollView>
       <Pressable accessibilityRole="link" onPress={() => router.navigate('/')} style={estilos.voltar}>
-        <Text style={estilos.textoVoltar}>‹ Voltar para o app</Text>
+        <Text style={estilos.textoVoltar}>{tr('‹ Voltar para o app')}</Text>
       </Pressable>
     </View>
   );
@@ -88,10 +89,10 @@ export function MenuEstreito() {
   const caminho = usePathname();
   const { igrejaId, grupos } = useItens();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} role="navigation" aria-label="Menu do painel" style={{ flexGrow: 0 }}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} role="navigation" aria-label={tr('Menu do painel')} style={{ flexGrow: 0 }}
       contentContainerStyle={{ gap: espaco.pp }}>
       <Pressable accessibilityRole="link" onPress={() => router.navigate('/')} style={estilos.item}>
-        <Text style={estilos.textoItem}>‹ App</Text>
+        <Text style={estilos.textoItem}>{tr('‹ App')}</Text>
       </Pressable>
       {grupos.flatMap((g) => g.itens).map((i) => (
         <Item key={i.rota} item={i} ativo={itemAtivo(i, caminho)} aoAbrir={() => router.navigate(destino(i.rota, igrejaId))} />

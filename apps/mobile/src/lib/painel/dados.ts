@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { FUNCAO_DA_VAGA, type Culto, type ItemEscala, type Membro, type Ministerio, type Musica, type RelatorioEscala, type Vaga } from '@mgb/contratos';
 import { FUNCOES, FUNCOES_TECNICAS } from '../funcoes';
 import { simples } from '../musicas/dados';
@@ -14,25 +15,25 @@ export interface ItemDoMenu { rotulo: string; rota: string; /** Outras telas que
 
 /** Só o que já existe. Turmas e telão do ensaio do protótipo entram quando houver tela para eles. */
 export const MENU: { titulo: string | null; itens: ItemDoMenu[] }[] = [
-  { titulo: null, itens: [{ rotulo: 'Visão geral', rota: '/painel' }] },
-  { titulo: 'Escala', itens: [
-    { rotulo: 'Escala do mês', rota: '/painel/escalas', tambem: ['/culto', '/culto-novo', '/escala-mes'] },
-    { rotulo: 'Equipes fixas', rota: '/equipes' },
-    { rotulo: 'Disponibilidade', rota: '/disponibilidade' },
-    { rotulo: 'Trocas', rota: '/trocas' },
+  { titulo: null, itens: [{ rotulo: tr('Visão geral'), rota: '/painel' }] },
+  { titulo: tr('Escala'), itens: [
+    { rotulo: tr('Escala do mês'), rota: '/painel/escalas', tambem: ['/culto', '/culto-novo', '/escala-mes'] },
+    { rotulo: tr('Equipes fixas'), rota: '/equipes' },
+    { rotulo: tr('Disponibilidade'), rota: '/disponibilidade' },
+    { rotulo: tr('Trocas'), rota: '/trocas' },
   ] },
-  { titulo: 'Música', itens: [
-    { rotulo: 'Músicas', rota: '/painel/musicas', tambem: ['/musica', '/musica-nova', '/musicas-lista', '/musicas-completar', '/musicas-momentos', '/musicas-repetidas', '/musicas-arrumar', '/musicas-planilha', '/musicas-andamento', '/musicas-por-pessoa', '/musicas-sem-cifra', '/musicas-mapas'] },
-    { rotulo: 'Repertórios', rota: '/repertorios', tambem: ['/repertorio'] },
-    { rotulo: 'O que mais tocou', rota: '/relatorio-musicas' },
+  { titulo: tr('Música'), itens: [
+    { rotulo: tr('Músicas'), rota: '/painel/musicas', tambem: ['/musica', '/musica-nova', '/musicas-lista', '/musicas-completar', '/musicas-momentos', '/musicas-repetidas', '/musicas-arrumar', '/musicas-planilha', '/musicas-andamento', '/musicas-por-pessoa', '/musicas-sem-cifra', '/musicas-mapas'] },
+    { rotulo: tr('Repertórios'), rota: '/repertorios', tambem: ['/repertorio'] },
+    { rotulo: tr('O que mais tocou'), rota: '/relatorio-musicas' },
   ] },
-  { titulo: 'Igreja', itens: [
-    { rotulo: 'Pessoas', rota: '/painel/pessoas', tambem: ['/membros', '/membro-ficha'] },
-    { rotulo: 'Conversas', rota: '/conversas', tambem: ['/conversa'] },
-    { rotulo: 'Mural de recados', rota: '/recados' },
-    { rotulo: 'Instrumentos', rota: '/instrumentos' },
-    { rotulo: 'Quem tocou quanto', rota: '/relatorio-escala' },
-    { rotulo: 'Quem fez o quê', rota: '/historico' },
+  { titulo: tr('Igreja'), itens: [
+    { rotulo: tr('Pessoas'), rota: '/painel/pessoas', tambem: ['/membros', '/membro-ficha'] },
+    { rotulo: tr('Conversas'), rota: '/conversas', tambem: ['/conversa'] },
+    { rotulo: tr('Mural de recados'), rota: '/recados' },
+    { rotulo: tr('Instrumentos'), rota: '/instrumentos' },
+    { rotulo: tr('Quem tocou quanto'), rota: '/relatorio-escala' },
+    { rotulo: tr('Quem fez o quê'), rota: '/historico' },
   ] },
 ];
 
@@ -92,11 +93,11 @@ export const vagasPorMinisterio = (ministerios: Ministerio[]) =>
 
 /** O que chama atenção na pessoa escalada, em uma frase; nulo quando está tudo certo. */
 export function alertaDaPessoa(e: ItemEscala): string | null {
-  if (e.confirmacao === 'recusado') return 'Não pode ir';
-  if (e.indisponivel) return 'Marcou que não pode nesta data';
-  if (e.troca) return 'Pediu troca';
+  if (e.confirmacao === 'recusado') return tr('Não pode ir');
+  if (e.indisponivel) return tr('Marcou que não pode nesta data');
+  if (e.troca) return tr('Pediu troca');
   if (e.choque) return e.choque;
-  if (e.passouDoLimite) return 'Passa do limite por mês que a pessoa marcou';
+  if (e.passouDoLimite) return tr('Passa do limite por mês que a pessoa marcou');
   return null;
 }
 

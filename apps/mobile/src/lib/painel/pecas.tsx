@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -24,7 +25,7 @@ export function TelaPainel({ titulo, subtitulo, acoes, children }: { titulo: str
   const geridas = igrejas.filter((i) => i.papel === 'lider' || i.papel === 'admin');
   return (
     <ScrollView style={{ flex: 1, backgroundColor: cores.fundo }} contentContainerStyle={[estilos.conteudo, { padding: estreita ? espaco.m : espaco.gg }]}>
-      <Stack.Screen options={{ title: `${titulo} · Painel` }} />
+      <Stack.Screen options={{ title: tr('{0} · Painel', titulo) }} />
       {estreita && lider && <MenuEstreito />}
       <View style={estilos.topo}>
         <View style={{ flexGrow: 1, flexShrink: 1, gap: 2 }}>
@@ -38,15 +39,15 @@ export function TelaPainel({ titulo, subtitulo, acoes, children }: { titulo: str
       )}
       {carregando && <ActivityIndicator color={cores.primaria} />}
       {!carregando && !token && (
-        <Cartao titulo="Entre para abrir o painel">
-          <Texto>O painel usa a mesma conta do app.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Entre para abrir o painel')}>
+          <Texto>{tr('O painel usa a mesma conta do app.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!carregando && token && !lider && (
-        <Cartao titulo="O painel é da liderança">
-          <Texto>{geridas.length ? 'Nesta igreja você não é da liderança. Abra o painel pela igreja que você lidera.' : 'Suas escalas, músicas e aulas estão no app.'}</Texto>
-          <Botao titulo={geridas.length ? 'Abrir a igreja que eu lidero' : 'Ir para o app'}
+        <Cartao titulo={tr('O painel é da liderança')}>
+          <Texto>{geridas.length ? tr('Nesta igreja você não é da liderança. Abra o painel pela igreja que você lidera.') : tr('Suas escalas, músicas e aulas estão no app.')}</Texto>
+          <Botao titulo={geridas.length ? tr('Abrir a igreja que eu lidero') : tr('Ir para o app')}
             onPress={() => (geridas.length ? router.setParams({ igrejaId: geridas[0]!.id }) : router.replace('/'))} />
         </Cartao>
       )}
@@ -116,7 +117,7 @@ export function Parte({ children, base, peso = 1 }: { children: ReactNode; base:
   return <View style={{ flexGrow: peso, flexShrink: 1, flexBasis: base, minWidth: 0, maxWidth: '100%', gap: espaco.m }}>{children}</View>;
 }
 
-export const diaMes = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+export const diaMes = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
 
 const estilos = StyleSheet.create({
   conteudo: { width: '100%', maxWidth: 1320, alignSelf: 'center', gap: espaco.m },

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { IDADE_DA_REDE } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,7 +20,7 @@ import { cores } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
-const ABAS = [{ valor: 'buscar', rotulo: 'Músicos' }, { valor: 'vagas', rotulo: 'Vagas' }, { valor: 'convites', rotulo: 'Convites' }, { valor: 'perfil', rotulo: 'Meu perfil' }] as const;
+const ABAS = [{ valor: 'buscar', rotulo: tr('Músicos') }, { valor: 'vagas', rotulo: tr('Vagas') }, { valor: 'convites', rotulo: tr('Convites') }, { valor: 'perfil', rotulo: tr('Meu perfil') }] as const;
 type Aba = (typeof ABAS)[number]['valor'];
 
 /** Rede de músicos: achar quem toca por perto, convidar com cachê ou voluntário e aparecer para outras igrejas. Só para maiores de 18. */
@@ -36,28 +37,28 @@ export default function TelaRede() {
   const acesso = minha.data?.acesso;
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Rede de músicos', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Rede de músicos'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {(carregando || (!!token && minha.isPending) || (acesso === 'liberado' && doEncontro && cultos.isPending)) && <ActivityIndicator color={cores.primaria} />}
       {!carregando && !token && (
         <Cartao>
-          <Texto>Ache quem toca perto da sua igreja, ou apareça para quem procura.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+          <Texto>{tr('Ache quem toca perto da sua igreja, ou apareça para quem procura.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {minha.isError && <Aviso>{minha.error.message}</Aviso>}
       {acesso === 'falta_idade' && (
         <>
-          <TicoDiz>{`Aqui igreja acha músico e músico acha igreja. Só para maiores de ${IDADE_DA_REDE}, então preciso saber quando você nasceu.`}</TicoDiz>
-          <DizerNascimento aoGuardar={(data) => api.dizerIdadeNaRede(token!, data)} porque={`A rede de músicos é só para quem tem ${IDADE_DA_REDE} anos ou mais.`} sigilo="A data não aparece para ninguém." />
+          <TicoDiz>{tr('Aqui igreja acha músico e músico acha igreja. Só para maiores de {0}, então preciso saber quando você nasceu.', IDADE_DA_REDE)}</TicoDiz>
+          <DizerNascimento aoGuardar={(data) => api.dizerIdadeNaRede(token!, data)} porque={tr('A rede de músicos é só para quem tem {0} anos ou mais.', IDADE_DA_REDE)} sigilo={tr('A data não aparece para ninguém.')} />
         </>
       )}
-      {acesso === 'menor' && <TicoDiz>{`A rede é só para maiores de ${IDADE_DA_REDE}. Até lá, treina: quando chegar tua vez, vão brigar por você.`}</TicoDiz>}
-      {acesso === 'suspenso' && <Cartao titulo="Conta suspensa na rede"><Texto>Quem cuida do MyGospelBand tirou a sua conta da rede de músicos depois de uma denúncia. O resto do app continua funcionando. Para contestar, use o contato que está nos termos de uso, no Perfil.</Texto></Cartao>}
+      {acesso === 'menor' && <TicoDiz>{tr('A rede é só para maiores de {0}. Até lá, treina: quando chegar tua vez, vão brigar por você.', IDADE_DA_REDE)}</TicoDiz>}
+      {acesso === 'suspenso' && <Cartao titulo={tr('Conta suspensa na rede')}><Texto>{tr('Quem cuida do MyGospelBand tirou a sua conta da rede de músicos depois de uma denúncia. O resto do app continua funcionando. Para contestar, use o contato que está nos termos de uso, no Perfil.')}</Texto></Cartao>}
       {acesso === 'suspenso' && <ConvitesDaRede token={token!} />}
       {acesso === 'liberado' && !(doEncontro && cultos.isPending) && (
         <>
           <Pilulas opcoes={[...ABAS]} valor={aba} aoEscolher={setAba} />
-          {(aba === 'buscar' || aba === 'vagas') && doEncontro && !culto && <Aviso>Não achei esse encontro. O app vai pedir a data e o local.</Aviso>}
+          {(aba === 'buscar' || aba === 'vagas') && doEncontro && !culto && <Aviso>{tr('Não achei esse encontro. O app vai pedir a data e o local.')}</Aviso>}
           {aba === 'buscar' && (
             <BuscarNaRede token={token!} perfil={minha.data!.perfil} encontro={culto ? { culto, igrejaId: params.igrejaId! } : null}
               instrumentoPedido={INSTRUMENTOS.find((i) => i === params.instrumento) ?? null} />

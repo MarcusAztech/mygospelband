@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Repertorio } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -28,10 +29,10 @@ export default function EditarRepertorio() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: novo ? 'Novo repertório' : 'Repertório', headerLeft: () => <BotaoVoltar para="/repertorios" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: novo ? tr('Novo repertório') : tr('Repertório'), headerLeft: () => <BotaoVoltar para="/repertorios" /> }} />
       {(carregando || esperando) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !lider && <Cartao><Texto>Só a liderança do ministério monta repertórios.</Texto></Cartao>}
-      {lider && !novo && lista.data && !pronto && <Cartao><Texto>Repertório não encontrado.</Texto></Cartao>}
+      {!carregando && !lider && <Cartao><Texto>{tr('Só a liderança do ministério monta repertórios.')}</Texto></Cartao>}
+      {lider && !novo && lista.data && !pronto && <Cartao><Texto>{tr('Repertório não encontrado.')}</Texto></Cartao>}
       {lider && !esperando && (novo || pronto) && <Formulario key={params.id} pronto={pronto} modelo={modelo} token={token!} igrejaId={igrejaId!} />}
     </Tela>
   );
@@ -44,7 +45,7 @@ function Formulario({ pronto, modelo, token, igrejaId }: { pronto?: Repertorio; 
   const router = useRouter();
   const cliente = useQueryClient();
   const [inicio] = useState<Aberto>(() => ({
-    nome: pronto?.nome ?? (modelo?.nome ? `${modelo.nome} (cópia)`.slice(0, 80) : ''), itens: paraRascunho((pronto ?? modelo)?.itens ?? []),
+    nome: pronto?.nome ?? (modelo?.nome ? tr('{0} (cópia)', modelo.nome).slice(0, 80) : ''), itens: paraRascunho((pronto ?? modelo)?.itens ?? []),
   }));
   const chave = `pronto.${igrejaId}.${pronto?.id ?? (modelo ? `copia.${modelo.id}` : 'novo')}`;
   // Vale só se o repertório salvo ainda é o de quando a pessoa começou a mexer.
@@ -72,22 +73,22 @@ function Formulario({ pronto, modelo, token, igrejaId }: { pronto?: Repertorio; 
     <Cartao>
       {retomado && mudou && (
         <>
-          <Texto>Continuei de onde você parou.</Texto>
-          <Fila><Acao titulo={pronto ? 'Voltar para o que está salvo' : 'Começar de novo'} aoTocar={() => { setNome(inicio.nome); setItens(inicio.itens); setRetomado(null); }} /></Fila>
+          <Texto>{tr('Continuei de onde você parou.')}</Texto>
+          <Fila><Acao titulo={pronto ? tr('Voltar para o que está salvo') : tr('Começar de novo')} aoTocar={() => { setNome(inicio.nome); setItens(inicio.itens); setRetomado(null); }} /></Fila>
         </>
       )}
-      <Rotulo>Nome</Rotulo>
-      <Campo value={nome} onChangeText={setNome} placeholder="Ceia, Domingo à noite, Jovens…" maxLength={80} />
-      <Fila><Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} /></Fila>
+      <Rotulo>{tr('Nome')}</Rotulo>
+      <Campo value={nome} onChangeText={setNome} placeholder={tr('Ceia, Domingo à noite, Jovens…')} maxLength={80} />
+      <Fila><Acao titulo={sugerindo ? tr('Fechar a sugestão') : tr('Sugerir as músicas')} aoTocar={() => setSugerindo((s) => !s)} /></Fila>
       {sugerindo && (
         <PainelSugerir data={null} igrejaId={igrejaId} token={token} naLista={itens.map((i) => i.musicaId)}
           aoSugerir={(tirar, por) => setItens((v) => [...v.filter((i) => !tirar.includes(i.musicaId)), ...por.map(itemDaMusica)])} />
       )}
       <EditorItens itens={itens} aoMudar={setItens} igrejaId={igrejaId} token={token} />
       {erro && <Aviso>{erro.message}</Aviso>}
-      {(nome.trim().length < 2 || itens.length === 0) && <Texto suave>Para salvar, dê um nome e ponha pelo menos uma música.</Texto>}
-      <Botao titulo="Salvar repertório" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={nome.trim().length < 2 || itens.length === 0} />
-      {pronto && <Acao alerta titulo={certeza ? 'Toque de novo para apagar' : 'Apagar repertório'} aoTocar={() => (certeza ? apagar.mutate() : setCerteza(true))} />}
+      {(nome.trim().length < 2 || itens.length === 0) && <Texto suave>{tr('Para salvar, dê um nome e ponha pelo menos uma música.')}</Texto>}
+      <Botao titulo={tr('Salvar repertório')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={nome.trim().length < 2 || itens.length === 0} />
+      {pronto && <Acao alerta titulo={certeza ? tr('Toque de novo para apagar') : tr('Apagar repertório')} aoTocar={() => (certeza ? apagar.mutate() : setCerteza(true))} />}
     </Cartao>
   );
 }

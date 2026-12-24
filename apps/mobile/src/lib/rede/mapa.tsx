@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MusicoPerto } from '@mgb/contratos';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -18,20 +19,20 @@ export function MapaDaRede({ itens, raioKm, escolhido, aoEscolher }: {
   const lugares = noMapa(visiveis, raioKm);
   return (
     <View style={{ gap: espaco.p }}>
-      <View style={estilos.mapa} accessibilityLabel={`${visiveis.length} músicos em anéis de distância, até ${raioKm} km`}>
+      <View style={estilos.mapa} accessibilityLabel={tr('{0} músicos em anéis de distância, até {1} km', visiveis.length, raioKm)}>
         <Svg width={LADO} height={LADO} viewBox="-1 -1 2 2" style={StyleSheet.absoluteFill}>
           {[0.98, 0.7, 0.42].map((r, i) => <Circle key={r} r={r} fill={i % 2 ? cores.cartao : cores.primariaClara} stroke={cores.campoBorda} strokeWidth={0.008} />)}
         </Svg>
         <View style={estilos.centro}><Tico tamanho={44} /></View>
         {visiveis.map((m, i) => (
-          <Pressable key={m.usuarioId} accessibilityRole="button" accessibilityLabel={`${m.nome}, até ${m.ateKm} km`} {...pressionado(m.usuarioId === escolhido)}
+          <Pressable key={m.usuarioId} accessibilityRole="button" accessibilityLabel={tr('{0}, até {1} km', m.nome, m.ateKm)} {...pressionado(m.usuarioId === escolhido)}
             onPress={() => aoEscolher(m.usuarioId)}
             style={[estilos.rosto, { left: LADO / 2 * (1 + lugares[i]!.x) - 24, top: LADO / 2 * (1 + lugares[i]!.y) - 24 }, m.usuarioId === escolhido && { borderColor: cores.primaria }]}>
             <Avatar nome={m.nome} pixel={m.avatar} tamanho={ROSTO} />
           </Pressable>
         ))}
       </View>
-      <Text style={estilos.legenda}>{`Mais longe do Tico, mais longe de você. O círculo todo tem ${raioKm} km. A direção é sorteada, para ninguém descobrir onde a pessoa mora.`}</Text>
+      <Text style={estilos.legenda}>{tr('Mais longe do Tico, mais longe de você. O círculo todo tem {0} km. A direção é sorteada, para ninguém descobrir onde a pessoa mora.', raioKm)}</Text>
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -17,14 +18,14 @@ export function EnquetesDoMinisterio({ igrejaId, ministerioId, token }: { igreja
   const itens = enquetesAbertas(q.data?.itens ?? []);
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo="📊 Enquetes abertas">
+    <Cartao titulo={tr('📊 Enquetes abertas')}>
       {itens.map((e) => (
         <View key={e.id} style={estilos.item}>
           <Text style={estilos.pergunta} numberOfLines={2}>{e.pergunta}</Text>
           <Text style={[estilos.linha, !e.votei && estilos.falta]}>{e.linha}</Text>
         </View>
       ))}
-      <Botao secundario titulo="Votar na conversa" onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: ministerioId, igrejaId, enquetes: '1' } })} />
+      <Botao secundario titulo={tr('Votar na conversa')} onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: ministerioId, igrejaId, enquetes: '1' } })} />
     </Cartao>
   );
 }

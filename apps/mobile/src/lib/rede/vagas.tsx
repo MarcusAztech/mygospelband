@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type AbrirVaga, type Cidade, fraseDoValor, lerReais, MAX_CACHE_CENTAVOS, type MusicoPerto, nomeDaCidade, type PerfilRede, type Posicao, type VagaRede } from '@mgb/contratos';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -31,12 +32,12 @@ export function VagasDaRede({ token, perfil, encontro, instrumentoPedido }: {
   return (
     <>
       {abrindo ? <FormularioVaga token={token} cidadeInicial={perfil?.cidade ?? null} encontro={encontro} instrumentoInicial={instrumentoPedido} aoDesistir={() => setAbrindo(false)} /> : (
-        <Cartao titulo="Precisa de um músico?">
-          <Texto>Abra uma vaga. O app avisa quem toca por perto, e quem puder se oferece.</Texto>
-          <Botao titulo="Abrir uma vaga" onPress={() => setAbrindo(true)} />
+        <Cartao titulo={tr('Precisa de um músico?')}>
+          <Texto>{tr('Abra uma vaga. O app avisa quem toca por perto, e quem puder se oferece.')}</Texto>
+          <Botao titulo={tr('Abrir uma vaga')} onPress={() => setAbrindo(true)} />
         </Cartao>
       )}
-      {!!minhas.data?.itens.length && <Cartao titulo="Vagas que você abriu">{minhas.data.itens.map((v) => <LinhaVaga key={v.id} v={v} />)}</Cartao>}
+      {!!minhas.data?.itens.length && <Cartao titulo={tr('Vagas que você abriu')}>{minhas.data.itens.map((v) => <LinhaVaga key={v.id} v={v} />)}</Cartao>}
       {!abrindo && <VagasPorPerto token={token} cidadeInicial={perfil?.cidade ?? null} />}
     </>
   );
@@ -50,7 +51,7 @@ function LinhaVaga({ v }: { v: VagaRede }) {
       {!v.minha && <Avatar nome={v.igreja ?? v.autor.nome} pixel={v.igreja ? null : v.autor.avatar} tamanho={40} />}
       <View style={{ flex: 1, gap: 2 }}>
         <Texto forte>{`${FUNCAO_DO_INSTRUMENTO[v.instrumento]} · ${dataBonita(v.quando)}`}</Texto>
-        <Texto suave>{[v.igreja ?? (v.minha ? null : v.autor.nome), nomeDaCidade(v.cidade), v.ateKm && `até ${v.ateKm} km`].filter(Boolean).join(' · ')}</Texto>
+        <Texto suave>{[v.igreja ?? (v.minha ? null : v.autor.nome), nomeDaCidade(v.cidade), v.ateKm && tr('até {0} km', v.ateKm)].filter(Boolean).join(' · ')}</Texto>
         <Texto suave>{fraseDoValor(v.valorCentavos)}</Texto>
         {!v.minha && v.autor.reputacao && <Texto suave>{fraseDaReputacao(v.autor.reputacao)}</Texto>}
         {s && <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>}
@@ -73,17 +74,17 @@ function VagasPorPerto({ token, cidadeInicial }: { token: string; cidadeInicial:
   });
   const itens = q.data?.pages.flatMap((p) => p.itens) ?? [];
   return (
-    <Cartao titulo="Vagas por perto">
-      <EscolherCidade token={token} cidade={cidade} detalhe={posicao ? 'onde você está' : undefined} aoEscolher={(c, p) => { setCidade(c); setPosicao(p); }} />
-      <Rotulo>Distância</Rotulo>
+    <Cartao titulo={tr('Vagas por perto')}>
+      <EscolherCidade token={token} cidade={cidade} detalhe={posicao ? tr('onde você está') : undefined} aoEscolher={(c, p) => { setCidade(c); setPosicao(p); }} />
+      <Rotulo>{tr('Distância')}</Rotulo>
       <Pilulas opcoes={OPCOES_RAIO} valor={raio} aoEscolher={setRaio} />
-      <Rotulo>Instrumento</Rotulo>
-      <Pilulas opcoes={[{ valor: 'todos' as const, rotulo: 'Todos' }, ...OPCOES_INSTRUMENTO]} valor={instrumento} aoEscolher={setInstrumento} />
+      <Rotulo>{tr('Instrumento')}</Rotulo>
+      <Pilulas opcoes={[{ valor: 'todos' as const, rotulo: tr('Todos') }, ...OPCOES_INSTRUMENTO]} valor={instrumento} aoEscolher={setInstrumento} />
       {q.isLoading && <ActivityIndicator color={cores.primaria} />}
       {q.isError && <Aviso>{q.error.message}</Aviso>}
-      {q.isSuccess && itens.length === 0 && <TicoDiz>Nenhuma vaga por aqui agora. Com o perfil na busca, eu aviso quando abrir uma para você.</TicoDiz>}
+      {q.isSuccess && itens.length === 0 && <TicoDiz>{tr('Nenhuma vaga por aqui agora. Com o perfil na busca, eu aviso quando abrir uma para você.')}</TicoDiz>}
       {itens.map((v) => <LinhaVaga key={v.id} v={v} />)}
-      {q.hasNextPage && <Botao secundario titulo="Ver mais" onPress={() => void q.fetchNextPage()} carregando={q.isFetchingNextPage} />}
+      {q.hasNextPage && <Botao secundario titulo={tr('Ver mais')} onPress={() => void q.fetchNextPage()} carregando={q.isFetchingNextPage} />}
     </Cartao>
   );
 }
@@ -115,40 +116,40 @@ function FormularioVaga({ token, cidadeInicial, encontro, instrumentoInicial, ao
     ...(encontro ? { culto: { igrejaId: encontro.igrejaId, cultoId: encontro.culto.id } } : { quando: quando! }),
   });
   return (
-    <Cartao titulo="Abrir uma vaga">
+    <Cartao titulo={tr('Abrir uma vaga')}>
       {encontro && <Texto forte>{`${nomeDoEvento(encontro.culto)} · ${dataBonita(encontro.culto.data)}`}</Texto>}
-      <Rotulo>Precisa de quem?</Rotulo>
+      <Rotulo>{tr('Precisa de quem?')}</Rotulo>
       <Pilulas opcoes={OPCOES_INSTRUMENTO} valor={instrumento} aoEscolher={setInstrumento} />
       {!encontro && (
         <>
-          <Rotulo>Data (dia/mês/ano)</Rotulo>
-          <Campo value={data} onChangeText={setData} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" accessibilityLabel="Data" />
-          <Rotulo>Horário</Rotulo>
-          <Campo value={hora} onChangeText={setHora} placeholder="19:00" keyboardType="numbers-and-punctuation" accessibilityLabel="Horário" />
+          <Rotulo>{tr('Data (dia/mês/ano)')}</Rotulo>
+          <Campo value={data} onChangeText={setData} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" accessibilityLabel={tr('Data')} />
+          <Rotulo>{tr('Horário')}</Rotulo>
+          <Campo value={hora} onChangeText={setHora} placeholder="19:00" keyboardType="numbers-and-punctuation" accessibilityLabel={tr('Horário')} />
         </>
       )}
-      <Rotulo>Cidade</Rotulo>
+      <Rotulo>{tr('Cidade')}</Rotulo>
       <EscolherCidade token={token} cidade={cidade} aoEscolher={(c) => setCidade(c)} />
-      <Rotulo>{encontro ? 'Local (vazio usa o do encontro)' : 'Local'}</Rotulo>
-      <Campo value={local} onChangeText={setLocal} maxLength={160} placeholder="Igreja, rua e bairro" accessibilityLabel="Local" />
-      <Texto suave>Todos veem a cidade. O local só aparece para quem se oferecer.</Texto>
-      <Rotulo>Valor</Rotulo>
-      <Pilulas opcoes={[{ valor: 'nao', rotulo: 'Voluntário' }, { valor: 'sim', rotulo: 'Com cachê' }]} valor={comCache ? 'sim' : 'nao'} aoEscolher={(v) => setComCache(v === 'sim')} />
+      <Rotulo>{encontro ? tr('Local (vazio usa o do encontro)') : tr('Local')}</Rotulo>
+      <Campo value={local} onChangeText={setLocal} maxLength={160} placeholder={tr('Igreja, rua e bairro')} accessibilityLabel={tr('Local')} />
+      <Texto suave>{tr('Todos veem a cidade. O local só aparece para quem se oferecer.')}</Texto>
+      <Rotulo>{tr('Valor')}</Rotulo>
+      <Pilulas opcoes={[{ valor: 'nao', rotulo: tr('Voluntário') }, { valor: 'sim', rotulo: tr('Com cachê') }]} valor={comCache ? 'sim' : 'nao'} aoEscolher={(v) => setComCache(v === 'sim')} />
       {comCache && (
         <>
-          <Campo value={valor} onChangeText={setValor} keyboardType="numbers-and-punctuation" placeholder="150" accessibilityLabel="Cachê em reais" maxLength={10} />
-          <Texto suave>Cachê em reais, pago direto de você para a pessoa. Quem se oferecer pode pedir outro valor.</Texto>
-          {valorRuim && !!valor.trim() && <Aviso>Escreva só o valor, como 150 ou 150,50.</Aviso>}
+          <Campo value={valor} onChangeText={setValor} keyboardType="numbers-and-punctuation" placeholder="150" accessibilityLabel={tr('Cachê em reais')} maxLength={10} />
+          <Texto suave>{tr('Cachê em reais, pago direto de você para a pessoa. Quem se oferecer pode pedir outro valor.')}</Texto>
+          {valorRuim && !!valor.trim() && <Aviso>{tr('Escreva só o valor, como 150 ou 150,50.')}</Aviso>}
         </>
       )}
-      <Declaracao valor={veiculo} aoMudar={setVeiculo}>Precisa ir de carro ou moto própria</Declaracao>
-      <Declaracao valor={proprio} aoMudar={setProprio}>Precisa levar o instrumento</Declaracao>
-      <Rotulo>Recado (opcional)</Rotulo>
-      <Campo value={detalhes} onChangeText={setDetalhes} multiline maxLength={500} accessibilityLabel="Recado" placeholder="Estilo, passagem de som, o que tem no palco…" />
-      {!quando && <Aviso>Confira a data e o horário.</Aviso>}
+      <Declaracao valor={veiculo} aoMudar={setVeiculo}>{tr('Precisa ir de carro ou moto própria')}</Declaracao>
+      <Declaracao valor={proprio} aoMudar={setProprio}>{tr('Precisa levar o instrumento')}</Declaracao>
+      <Rotulo>{tr('Recado (opcional)')}</Rotulo>
+      <Campo value={detalhes} onChangeText={setDetalhes} multiline maxLength={500} accessibilityLabel={tr('Recado')} placeholder={tr('Estilo, passagem de som, o que tem no palco…')} />
+      {!quando && <Aviso>{tr('Confira a data e o horário.')}</Aviso>}
       {abrir.isError && <Aviso>{abrir.error.message}</Aviso>}
-      <Botao titulo="Abrir a vaga" onPress={mandar} carregando={abrir.isPending} desabilitado={!instrumento || !cidade || !quando || valorRuim || (!encontro && local.trim().length < 3)} />
-      <Fila><Acao titulo="Desistir" aoTocar={aoDesistir} /></Fila>
+      <Botao titulo={tr('Abrir a vaga')} onPress={mandar} carregando={abrir.isPending} desabilitado={!instrumento || !cidade || !quando || valorRuim || (!encontro && local.trim().length < 3)} />
+      <Fila><Acao titulo={tr('Desistir')} aoTocar={aoDesistir} /></Fila>
     </Cartao>
   );
 }

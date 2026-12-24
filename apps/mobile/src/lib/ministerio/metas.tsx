@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MetaMinisterio, MudarMeta } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
 import { prazoDaquiA, textoDoPrazo } from './metas-prazo';
 
-const PRAZOS = [{ rotulo: 'Sem prazo', dias: null }, { rotulo: '1 mês', dias: 30 }, { rotulo: '3 meses', dias: 90 }, { rotulo: '6 meses', dias: 180 }] as const;
+const PRAZOS = [{ rotulo: tr('Sem prazo'), dias: null }, { rotulo: tr('1 mês'), dias: 30 }, { rotulo: tr('3 meses'), dias: 90 }, { rotulo: tr('6 meses'), dias: 180 }] as const;
 
 /** Metas do ministério na página dele: a liderança cria e avança passo a passo; quem é do ministério acompanha. */
 export function MetasDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId: string; ministerioId: string; token: string }) {
@@ -34,21 +35,21 @@ export function MetasDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId:
   const hoje = new Date();
 
   return (
-    <Cartao titulo="🎯 Metas do ministério">
-      {itens.length === 0 && <Texto suave>Combine metas com a equipe, como "aprender 4 músicas novas" ou "ensaio geral todo mês", e marque cada passo aqui.</Texto>}
+    <Cartao titulo={tr('🎯 Metas do ministério')}>
+      {itens.length === 0 && <Texto suave>{tr('Combine metas com a equipe, como "aprender 4 músicas novas" ou "ensaio geral todo mês", e marque cada passo aqui.')}</Texto>}
       {itens.map((m) => <Meta key={m.id} m={m} lideranca={lideranca} hoje={hoje} ocupado={mudar.isPending || apagar.isPending}
         avancar={(feitos) => mudar.mutate({ id: m.id, corpo: { feitos } })} apagar={() => apagar.mutate(m.id)} />)}
-      {lideranca && !aberto && <Botao secundario titulo="Nova meta" onPress={() => setAberto(true)} />}
+      {lideranca && !aberto && <Botao secundario titulo={tr('Nova meta')} onPress={() => setAberto(true)} />}
       {lideranca && aberto && (
         <View style={{ gap: espaco.p }}>
-          <Campo value={titulo} onChangeText={(t) => setTitulo(t.slice(0, 120))} accessibilityLabel="Meta" placeholder="Ex.: Aprender 4 músicas novas" />
+          <Campo value={titulo} onChangeText={(t) => setTitulo(t.slice(0, 120))} accessibilityLabel={tr('Meta')} placeholder={tr('Ex.: Aprender 4 músicas novas')} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
-            <Text style={estilos.texto}>Quantos passos?</Text>
+            <Text style={estilos.texto}>{tr('Quantos passos?')}</Text>
             <View style={{ width: 90 }}>
-              <Campo value={total} onChangeText={(t) => setTotal(t.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" accessibilityLabel="Quantos passos" />
+              <Campo value={total} onChangeText={(t) => setTotal(t.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" accessibilityLabel={tr('Quantos passos')} />
             </View>
           </View>
-          <Text style={estilos.texto}>Prazo</Text>
+          <Text style={estilos.texto}>{tr('Prazo')}</Text>
           <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' }}>
             {PRAZOS.map((p) => (
               <Pressable key={p.rotulo} accessibilityRole="radio" aria-checked={dias === p.dias} onPress={() => setDias(p.dias)}
@@ -59,8 +60,8 @@ export function MetasDoMinisterio({ igrejaId, ministerioId, token }: { igrejaId:
           </View>
           {criar.isError && <Texto>{criar.error.message}</Texto>}
           <View style={{ flexDirection: 'row', gap: espaco.p }}>
-            <View style={{ flex: 1 }}><Botao titulo="Criar meta" onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={titulo.trim().length < 3} /></View>
-            <View style={{ flex: 1 }}><Botao secundario titulo="Cancelar" onPress={() => setAberto(false)} /></View>
+            <View style={{ flex: 1 }}><Botao titulo={tr('Criar meta')} onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={titulo.trim().length < 3} /></View>
+            <View style={{ flex: 1 }}><Botao secundario titulo={tr('Cancelar')} onPress={() => setAberto(false)} /></View>
           </View>
         </View>
       )}
@@ -77,31 +78,31 @@ function Meta({ m, lideranca, hoje, ocupado, avancar, apagar }: {
     <View style={[estilos.item, m.concluidaEm && { opacity: 0.8 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, flexWrap: 'wrap' }}>
         <Text style={estilos.titulo}>{m.titulo}</Text>
-        {m.concluidaEm && <Etiqueta tom="marca">Cumprida 🎉</Etiqueta>}
+        {m.concluidaEm && <Etiqueta tom="marca">{tr('Cumprida 🎉')}</Etiqueta>}
       </View>
-      <View style={estilos.barra} accessibilityRole="progressbar" accessibilityLabel={`${m.feitos} de ${m.total}`}
+      <View style={estilos.barra} accessibilityRole="progressbar" accessibilityLabel={tr('{0} de {1}', m.feitos, m.total)}
         accessibilityValue={{ min: 0, max: m.total, now: m.feitos }}>
         <View style={[estilos.cheio, { width: `${Math.round(parte * 100)}%` }]} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, flexWrap: 'wrap' }}>
-        {m.total > 1 && <Text style={estilos.suave}>{`${m.feitos} de ${m.total}`}</Text>}
+        {m.total > 1 && <Text style={estilos.suave}>{tr('{0} de {1}', m.feitos, m.total)}</Text>}
         {prazo && <Text style={[estilos.suave, prazo.atrasada && { color: cores.alerta }]}>{prazo.texto}</Text>}
       </View>
       {lideranca && (
         <View style={{ flexDirection: 'row', gap: espaco.m, alignItems: 'center', flexWrap: 'wrap' }}>
           {!m.concluidaEm && (
-            <Pressable accessibilityRole="button" accessibilityLabel={m.total > 1 ? 'Marcar mais um passo' : 'Marcar como cumprida'} disabled={ocupado}
+            <Pressable accessibilityRole="button" accessibilityLabel={m.total > 1 ? tr('Marcar mais um passo') : tr('Marcar como cumprida')} disabled={ocupado}
               onPress={() => avancar(m.feitos + 1)} style={estilos.passo}>
-              <Text style={estilos.passoTexto}>{m.total > 1 ? '+1 passo' : 'Cumprida'}</Text>
+              <Text style={estilos.passoTexto}>{m.total > 1 ? tr('+1 passo') : tr('Cumprida')}</Text>
             </Pressable>
           )}
           {m.feitos > 0 && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Voltar um passo" disabled={ocupado} onPress={() => avancar(m.feitos - 1)} style={estilos.acao}>
-              <Text style={estilos.link}>Voltar um</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Voltar um passo')} disabled={ocupado} onPress={() => avancar(m.feitos - 1)} style={estilos.acao}>
+              <Text style={estilos.link}>{tr('Voltar um')}</Text>
             </Pressable>
           )}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Apagar a meta ${m.titulo}`} disabled={ocupado} onPress={apagar} style={estilos.acao}>
-            <Text style={estilos.apagar}>Apagar</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar a meta {0}', m.titulo)} disabled={ocupado} onPress={apagar} style={estilos.acao}>
+            <Text style={estilos.apagar}>{tr('Apagar')}</Text>
           </Pressable>
         </View>
       )}

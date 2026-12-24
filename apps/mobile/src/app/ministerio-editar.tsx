@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { FUNCAO_DA_VAGA, INSTRUMENTOS_DE_VAGA, frasesAoApagar, type Encontro, type NivelMinisterio, type LinkMinisterio, type SalvarMinisterio, type Vaga } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -36,7 +37,7 @@ export default function EditarMinisterio() {
   const [descricao, setDescricao] = useState('');
   const [boasVindas, setBoasVindas] = useState('');
   const [local, setLocal] = useState('');
-  const [encontros, setEncontros] = useState<EncontroForm[]>([{ dia: 0, hora: '19:00', nome: 'Culto de domingo' }]);
+  const [encontros, setEncontros] = useState<EncontroForm[]>([{ dia: 0, hora: '19:00', nome: tr('Culto de domingo') }]);
   const [tipoBanda, setTipoBanda] = useState('');
   const [nivel, setNivel] = useState<NivelMinisterio | null>(null);
   const [cor, setCor] = useState<string | null>(null);
@@ -121,24 +122,24 @@ export default function EditarMinisterio() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: id ? 'Editar ministério' : 'Novo ministério',
+      <Stack.Screen options={{ headerShown: true, title: id ? tr('Editar ministério') : tr('Novo ministério'),
         headerLeft: () => <BotaoVoltar para={id ? `/ministerio/${id}?igrejaId=${igrejaId}` : '/ministerio'} /> }} />
 
-      <Cartao titulo="O ministério">
-        <Texto suave>Nome</Texto>
-        <Campo value={nome} onChangeText={setNome} placeholder="Louvor de domingo" />
-        <Texto suave>Sobre (opcional)</Texto>
-        <Campo value={descricao} onChangeText={setDescricao} placeholder="O que esse ministério faz…" multiline />
-        <Texto suave>Boas-vindas para quem entra (opcional)</Texto>
+      <Cartao titulo={tr('O ministério')}>
+        <Texto suave>{tr('Nome')}</Texto>
+        <Campo value={nome} onChangeText={setNome} placeholder={tr('Louvor de domingo')} />
+        <Texto suave>{tr('Sobre (opcional)')}</Texto>
+        <Campo value={descricao} onChangeText={setDescricao} placeholder={tr('O que esse ministério faz…')} multiline />
+        <Texto suave>{tr('Boas-vindas para quem entra (opcional)')}</Texto>
         <Campo value={boasVindas} onChangeText={(t) => setBoasVindas(t.slice(0, 500))} multiline
-          placeholder="Que bom ter você! Ensaio é sábado às 16h, chegue 15 min antes…" accessibilityLabel="Boas-vindas para quem entra" />
-        <Texto suave>Onde se reúne</Texto>
-        <Campo value={local} onChangeText={setLocal} placeholder="Templo principal, salão, congregação…" />
-        <Texto suave>Cor no mapa</Texto>
+          placeholder={tr('Que bom ter você! Ensaio é sábado às 16h, chegue 15 min antes…')} accessibilityLabel={tr('Boas-vindas para quem entra')} />
+        <Texto suave>{tr('Onde se reúne')}</Texto>
+        <Campo value={local} onChangeText={setLocal} placeholder={tr('Templo principal, salão, congregação…')} />
+        <Texto suave>{tr('Cor no mapa')}</Texto>
         <View style={estilos.cores}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Automática" {...pressionado(cor === null)}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Automática')} {...pressionado(cor === null)}
             onPress={() => setCor(null)} style={[estilos.cor, { backgroundColor: cores.neutroSuave }, cor === null && estilos.corAtiva]}>
-            <Text style={estilos.auto}>Auto</Text>
+            <Text style={estilos.auto}>{tr('Auto')}</Text>
           </Pressable>
           {DESTAQUES.map((d) => (
             <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.nome} {...pressionado(cor === d.cor)}
@@ -147,7 +148,7 @@ export default function EditarMinisterio() {
         </View>
       </Cartao>
 
-      <Cartao titulo="Quando (cultos e ensaios fixos)">
+      <Cartao titulo={tr('Quando (cultos e ensaios fixos)')}>
         {encontros.map((e, n) => (
           <View key={n} style={estilos.encontro}>
             <Pilulas<string> valor={String(e.dia)} aoEscolher={(d) => mudarEncontro(n, { dia: Number(d) })}
@@ -157,34 +158,34 @@ export default function EditarMinisterio() {
                 <Campo value={e.hora} onChangeText={(hora) => mudarEncontro(n, { hora })} placeholder="19:00" keyboardType="numbers-and-punctuation" />
               </View>
               <View style={{ flex: 1 }}>
-                <Campo value={e.nome} onChangeText={(t) => mudarEncontro(n, { nome: t })} placeholder="Culto da família, Ensaio…" />
+                <Campo value={e.nome} onChangeText={(t) => mudarEncontro(n, { nome: t })} placeholder={tr('Culto da família, Ensaio…')} />
               </View>
-              <Pressable accessibilityLabel="Tirar este horário" onPress={() => setEncontros((v) => v.filter((_, i) => i !== n))} style={estilos.tirar}>
+              <Pressable accessibilityLabel={tr('Tirar este horário')} onPress={() => setEncontros((v) => v.filter((_, i) => i !== n))} style={estilos.tirar}>
                 <Text style={estilos.textoTirar}>✕</Text>
               </Pressable>
             </View>
             <Pilulas<string> valor={e.tipo ?? 'culto'} aoEscolher={(t) => mudarEncontro(n, { tipo: t as 'culto' | 'ensaio' })}
-              opcoes={[{ valor: 'culto', rotulo: 'Culto' }, { valor: 'ensaio', rotulo: 'Ensaio' }]} />
+              opcoes={[{ valor: 'culto', rotulo: tr('Culto') }, { valor: 'ensaio', rotulo: tr('Ensaio') }]} />
             <Pilulas<string> valor={String(e.chegadaMin ?? '')} aoEscolher={(c) => mudarEncontro(n, { chegadaMin: c ? Number(c) : null })}
-              opcoes={CHEGADAS.map((c) => ({ valor: String(c ?? ''), rotulo: c ? `Chegar ${c} min antes` : 'Chegar na hora' }))} />
+              opcoes={CHEGADAS.map((c) => ({ valor: String(c ?? ''), rotulo: c ? tr('Chegar {0} min antes', c) : tr('Chegar na hora') }))} />
           </View>
         ))}
-        {!encontrosValidos && <Texto>Confira os horários (HH:MM) e dê um nome a cada encontro.</Texto>}
-        <Botao secundario titulo="Adicionar horário" onPress={() => setEncontros((v) => [...v, { dia: 4, hora: '20:00', nome: 'Ensaio', tipo: 'ensaio' }])} />
+        {!encontrosValidos && <Texto>{tr('Confira os horários (HH:MM) e dê um nome a cada encontro.')}</Texto>}
+        <Botao secundario titulo={tr('Adicionar horário')} onPress={() => setEncontros((v) => [...v, { dia: 4, hora: '20:00', nome: tr('Ensaio'), tipo: 'ensaio' }])} />
       </Cartao>
 
-      <Cartao titulo="Formação e nível">
-        <Texto suave>Tipo de banda</Texto>
+      <Cartao titulo={tr('Formação e nível')}>
+        <Texto suave>{tr('Tipo de banda')}</Texto>
         <Pilulas<string> valor={(TIPOS_BANDA as readonly string[]).includes(tipoBanda) ? tipoBanda : null} aoEscolher={setTipoBanda}
           opcoes={TIPOS_BANDA.map((t) => ({ valor: t, rotulo: t }))} />
-        <Campo value={tipoBanda} onChangeText={setTipoBanda} placeholder="Ou escreva outro" />
-        <Texto suave>Nível dos músicos</Texto>
+        <Campo value={tipoBanda} onChangeText={setTipoBanda} placeholder={tr('Ou escreva outro')} />
+        <Texto suave>{tr('Nível dos músicos')}</Texto>
         <Pilulas<NivelMinisterio> valor={nivel} aoEscolher={(v) => setNivel(v === nivel ? null : v)}
           opcoes={(Object.keys(NOMES_NIVEL) as NivelMinisterio[]).map((k) => ({ valor: k, rotulo: NOMES_NIVEL[k] }))} />
       </Cartao>
 
-      <Cartao titulo="Vagas da escala">
-        <Texto suave>Quantas pessoas em cada instrumento. O rodízio sugere por aqui e a escala mostra o que falta. Tudo zerado = usa o tipo de banda.</Texto>
+      <Cartao titulo={tr('Vagas da escala')}>
+        <Texto suave>{tr('Quantas pessoas em cada instrumento. O rodízio sugere por aqui e a escala mostra o que falta. Tudo zerado = usa o tipo de banda.')}</Texto>
         {INSTRUMENTOS_DE_VAGA.map((i) => {
           const n = vagas[i] ?? 0;
           const mudar = (d: number) => setVagas((v) => ({ ...v, [i]: Math.max(0, Math.min(8, n + d)) }));
@@ -192,67 +193,67 @@ export default function EditarMinisterio() {
             <View key={i} style={estilos.vaga}>
               <IconeInstrumento funcao={FUNCAO_DA_VAGA[i]} cor={cores.primariaTexto} tamanho={22} />
               <Text style={estilos.nomeVaga}>{FUNCAO_DA_VAGA[i]}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Menos ${FUNCAO_DA_VAGA[i]}`} disabled={n === 0}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Menos {0}', FUNCAO_DA_VAGA[i])} disabled={n === 0}
                 onPress={() => mudar(-1)} style={[estilos.passo, n === 0 && { opacity: 0.4 }]}><Text style={estilos.textoPasso}>−</Text></Pressable>
               <Text accessibilityLabel={`${FUNCAO_DA_VAGA[i]}: ${n}`} style={estilos.quantos}>{n}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Mais ${FUNCAO_DA_VAGA[i]}`} disabled={n === 8}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Mais {0}', FUNCAO_DA_VAGA[i])} disabled={n === 8}
                 onPress={() => mudar(1)} style={estilos.passo}><Text style={estilos.textoPasso}>+</Text></Pressable>
             </View>
           );
         })}
       </Cartao>
 
-      <Cartao titulo="Tarefas de todo encontro">
-        <Texto suave>Entram sozinhas em cada culto ou ensaio novo deste ministério. Lá dá para escolher quem faz cada uma.</Texto>
+      <Cartao titulo={tr('Tarefas de todo encontro')}>
+        <Texto suave>{tr('Entram sozinhas em cada culto ou ensaio novo deste ministério. Lá dá para escolher quem faz cada uma.')}</Texto>
         {tarefas.map((t, k) => (
           <View key={`${k}-${t}`} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
             <Text style={[estilos.nomeVaga, { flex: 1 }]}>{`• ${t}`}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${t}`} onPress={() => setTarefas(tarefas.filter((_, i) => i !== k))}
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Tirar {0}', t)} onPress={() => setTarefas(tarefas.filter((_, i) => i !== k))}
               style={estilos.passo}><Text style={estilos.textoPasso}>×</Text></Pressable>
           </View>
         ))}
         {tarefas.length < 15 && (
           <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
-              <Campo placeholder="Ex.: ligar a mesa de som" value={novaTarefa} onChangeText={setNovaTarefa} maxLength={200}
+              <Campo placeholder={tr('Ex.: ligar a mesa de som')} value={novaTarefa} onChangeText={setNovaTarefa} maxLength={200}
                 onSubmitEditing={() => { if (novaTarefa.trim().length >= 2) { setTarefas([...tarefas, novaTarefa.trim()]); setNovaTarefa(''); } }} />
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Pôr tarefa" disabled={novaTarefa.trim().length < 2}
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Pôr tarefa')} disabled={novaTarefa.trim().length < 2}
               onPress={() => { setTarefas([...tarefas, novaTarefa.trim()]); setNovaTarefa(''); }}
               style={[estilos.passo, novaTarefa.trim().length < 2 && { opacity: 0.4 }]}><Text style={estilos.textoPasso}>+</Text></Pressable>
           </View>
         )}
       </Cartao>
 
-      <Cartao titulo="Links do ministério">
-        <Texto suave>Pasta das cifras, playlist dos ensaios, grupo do WhatsApp. Quem é do ministério vê na página dele.</Texto>
+      <Cartao titulo={tr('Links do ministério')}>
+        <Texto suave>{tr('Pasta das cifras, playlist dos ensaios, grupo do WhatsApp. Quem é do ministério vê na página dele.')}</Texto>
         {links.map((l, k) => (
           <View key={`${k}-${l.url}`} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
             <Text style={[estilos.nomeVaga, { flex: 1 }]} numberOfLines={1}>{`${iconeDoLink(l.url)} ${l.titulo}`}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${l.titulo}`} onPress={() => setLinks(links.filter((_, i) => i !== k))}
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Tirar {0}', l.titulo)} onPress={() => setLinks(links.filter((_, i) => i !== k))}
               style={estilos.passo}><Text style={estilos.textoPasso}>×</Text></Pressable>
           </View>
         ))}
         {links.length < 8 && (
           <>
-            <Campo placeholder="Nome, ex.: Pasta das cifras" value={novoTitulo} onChangeText={setNovoTitulo} maxLength={60} accessibilityLabel="Nome do link" />
+            <Campo placeholder={tr('Nome, ex.: Pasta das cifras')} value={novoTitulo} onChangeText={setNovoTitulo} maxLength={60} accessibilityLabel={tr('Nome do link')} />
             <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
-                <Campo placeholder="Endereço, ex.: drive.google.com/…" value={novoUrl} onChangeText={setNovoUrl} maxLength={500}
-                  autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Endereço do link"
+                <Campo placeholder={tr('Endereço, ex.: drive.google.com/…')} value={novoUrl} onChangeText={setNovoUrl} maxLength={500}
+                  autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel={tr('Endereço do link')}
                   onSubmitEditing={() => { if (novoLink) { setLinks([...links, novoLink]); setNovoTitulo(''); setNovoUrl(''); } }} />
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Pôr link" disabled={!novoLink}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Pôr link')} disabled={!novoLink}
                 onPress={() => { if (novoLink) { setLinks([...links, novoLink]); setNovoTitulo(''); setNovoUrl(''); } }}
                 style={[estilos.passo, !novoLink && { opacity: 0.4 }]}><Text style={estilos.textoPasso}>+</Text></Pressable>
             </View>
-            {novoUrl.trim().length > 0 && !novoLink && <Texto suave>{novoTitulo.trim().length < 2 ? 'Dê um nome ao link.' : 'Use um endereço que comece com https://'}</Texto>}
+            {novoUrl.trim().length > 0 && !novoLink && <Texto suave>{novoTitulo.trim().length < 2 ? tr('Dê um nome ao link.') : tr('Use um endereço que comece com https://')}</Texto>}
           </>
         )}
       </Cartao>
 
-      <Cartao titulo={`Quem toca (${quem.size})`}>
-        <Texto suave>Toque na pessoa para pôr no ministério e marque os instrumentos de cada uma.</Texto>
+      <Cartao titulo={tr('Quem toca ({0})', quem.size)}>
+        <Texto suave>{tr('Toque na pessoa para pôr no ministério e marque os instrumentos de cada uma.')}</Texto>
         {membros.isPending && <ActivityIndicator color={cores.primaria} />}
         <View style={estilos.grade}>
           {membros.data?.itens.map((p) => {
@@ -289,33 +290,33 @@ export default function EditarMinisterio() {
       </Cartao>
 
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}
-      <Botao titulo={id ? 'Salvar' : 'Criar ministério'} onPress={() => salvar.mutate()} carregando={salvar.isPending}
+      <Botao titulo={id ? tr('Salvar') : tr('Criar ministério')} onPress={() => salvar.mutate()} carregando={salvar.isPending}
         desabilitado={nome.trim().length < 2 || !encontrosValidos} />
       {id && (parecido ? (
-        <Cartao titulo="Criar um ministério parecido">
-          <Texto suave>Vão junto o local, os encontros, a formação, as vagas e as tarefas padrão.</Texto>
-          <Campo value={parecido.nome} onChangeText={(t) => setParecido({ ...parecido, nome: t })} placeholder="Nome do novo ministério" accessibilityLabel="Nome do novo ministério" />
+        <Cartao titulo={tr('Criar um ministério parecido')}>
+          <Texto suave>{tr('Vão junto o local, os encontros, a formação, as vagas e as tarefas padrão.')}</Texto>
+          <Campo value={parecido.nome} onChangeText={(t) => setParecido({ ...parecido, nome: t })} placeholder={tr('Nome do novo ministério')} accessibilityLabel={tr('Nome do novo ministério')} />
           <Pilulas<'nao' | 'sim'> valor={parecido.comPessoas ? 'sim' : 'nao'} aoEscolher={(v) => setParecido({ ...parecido, comPessoas: v === 'sim' })}
-            opcoes={[{ valor: 'nao', rotulo: 'Sem as pessoas' }, { valor: 'sim', rotulo: 'Com as mesmas pessoas' }]} />
+            opcoes={[{ valor: 'nao', rotulo: tr('Sem as pessoas') }, { valor: 'sim', rotulo: tr('Com as mesmas pessoas') }]} />
           {duplicar.isError && <Texto>{duplicar.error.message}</Texto>}
-          <Botao titulo="Criar" onPress={() => duplicar.mutate(parecido)} carregando={duplicar.isPending} desabilitado={parecido.nome.trim().length < 2} />
-          <Botao secundario titulo="Cancelar" onPress={() => setParecido(null)} />
+          <Botao titulo={tr('Criar')} onPress={() => duplicar.mutate(parecido)} carregando={duplicar.isPending} desabilitado={parecido.nome.trim().length < 2} />
+          <Botao secundario titulo={tr('Cancelar')} onPress={() => setParecido(null)} />
         </Cartao>
-      ) : <Botao secundario titulo="Criar um parecido" onPress={() => setParecido({ nome: '', comPessoas: false })} />)}
+      ) : <Botao secundario titulo={tr('Criar um parecido')} onPress={() => setParecido({ nome: '', comPessoas: false })} />)}
       {id && (confirmarApagar ? (
-        <Cartao titulo="Apagar mesmo?">
+        <Cartao titulo={tr('Apagar mesmo?')}>
           {aoApagar.isLoading && <ActivityIndicator />}
-          <Texto suave>Fica 30 dias na lixeira (Histórico): dá para trazer de volta com tudo.</Texto>
-          {frases?.somem.length ? <Texto>{`Some junto:\n${frases.somem.map((f) => `• ${f}`).join('\n')}`}</Texto> : null}
-          {frases?.ficam.length ? <Texto suave>{`Fica:\n${frases.ficam.map((f) => `• ${f}`).join('\n')}`}</Texto> : null}
+          <Texto suave>{tr('Fica 30 dias na lixeira (Histórico): dá para trazer de volta com tudo.')}</Texto>
+          {frases?.somem.length ? <Texto>{tr('Some junto:\n{0}', frases.somem.map((f) => `• ${f}`).join('\n'))}</Texto> : null}
+          {frases?.ficam.length ? <Texto suave>{tr('Fica:\n{0}', frases.ficam.map((f) => `• ${f}`).join('\n'))}</Texto> : null}
           {(!frases || (!frases.somem.length && !frases.ficam.length)) && !aoApagar.isLoading && (
-            <Texto>As escalas já marcadas continuam, só que sem ministério.</Texto>
+            <Texto>{tr('As escalas já marcadas continuam, só que sem ministério.')}</Texto>
           )}
           {apagar.isError && <Texto>{apagar.error.message}</Texto>}
-          <Botao variante="secundario" titulo="Sim, apagar" onPress={() => apagar.mutate()} carregando={apagar.isPending} />
-          <Botao secundario titulo="Não" onPress={() => setConfirmarApagar(false)} />
+          <Botao variante="secundario" titulo={tr('Sim, apagar')} onPress={() => apagar.mutate()} carregando={apagar.isPending} />
+          <Botao secundario titulo={tr('Não')} onPress={() => setConfirmarApagar(false)} />
         </Cartao>
-      ) : <Botao secundario titulo="Apagar ministério" onPress={() => setConfirmarApagar(true)} />)}
+      ) : <Botao secundario titulo={tr('Apagar ministério')} onPress={() => setConfirmarApagar(true)} />)}
     </Tela>
   );
 }

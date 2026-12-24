@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -35,7 +36,7 @@ export function EquipesNoCulto({ culto, igrejaId, token, rascunho, aoMudar }: { 
   const salvar = useMutation({
     mutationFn: () => api.criarEquipe(token, igrejaId, { nome: nome.trim(), ministerioId: culto.ministerioId, itens: doCulto }),
     onSuccess: (e) => {
-      setSalvando(false); setNome(''); setResultado(`Equipe “${e.nome}” salva com ${e.itens.length} ${e.itens.length === 1 ? 'função' : 'funções'}.`);
+      setSalvando(false); setNome(''); setResultado(tr('Equipe “{0}” salva com {1} {2}.', e.nome, e.itens.length, e.itens.length === 1 ? tr('função') : tr('funções')));
       return cliente.invalidateQueries({ queryKey: ['equipes', igrejaId] });
     },
   });
@@ -44,10 +45,10 @@ export function EquipesNoCulto({ culto, igrejaId, token, rascunho, aoMudar }: { 
     <View style={{ gap: espaco.p }}>
       {lista.length > 0 && (
         <>
-          <Text style={estilos.rotulo}>Escalar uma equipe</Text>
+          <Text style={estilos.rotulo}>{tr('Escalar uma equipe')}</Text>
           <View style={estilos.chips}>
             {lista.map((e) => (
-              <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`Escalar a ${e.nome}: ${e.itens.map((i) => `${i.nome} (${i.funcao})`).join(', ')}`}
+              <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={tr('Escalar a {0}: {1}', e.nome, e.itens.map((i) => `${i.nome} (${i.funcao})`).join(', '))}
                 onPress={() => escalar.mutate(e.id)} disabled={escalar.isPending} style={estilos.chip}>
                 <Text style={estilos.textoChip}>{(() => { const n = new Set(e.itens.map((i) => i.membroId)).size; return `${e.nome} (${n} ${n === 1 ? 'pessoa' : 'pessoas'})`; })()}</Text>
               </Pressable>
@@ -57,14 +58,14 @@ export function EquipesNoCulto({ culto, igrejaId, token, rascunho, aoMudar }: { 
       )}
       {deOnde.length > 0 && (
         <>
-          <Text style={estilos.rotulo}>Copiar a escala de</Text>
+          <Text style={estilos.rotulo}>{tr('Copiar a escala de')}</Text>
           <View style={estilos.chips}>
             {deOnde.map((c) => {
               const pessoas = new Set(c.escala.flatMap((e) => (e.membroId && e.confirmacao !== 'recusado' ? [e.membroId] : []))).size;
               return (
                 <Pressable key={c.id} accessibilityRole="button" onPress={() => copiar.mutate(c.id)} disabled={copiar.isPending} style={estilos.chip}
-                  accessibilityLabel={`Copiar a escala de ${diaCurto(c.data)}: ${c.escala.filter((e) => e.membroId && e.confirmacao !== 'recusado').map((e) => `${e.nome} (${e.funcao})`).join(', ')}`}>
-                  <Text style={estilos.textoChip}>{`${diaCurto(c.data)} · ${nomeDoEvento(c)} (${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'})`}</Text>
+                  accessibilityLabel={tr('Copiar a escala de {0}: {1}', diaCurto(c.data), c.escala.filter((e) => e.membroId && e.confirmacao !== 'recusado').map((e) => `${e.nome} (${e.funcao})`).join(', '))}>
+                  <Text style={estilos.textoChip}>{`${diaCurto(c.data)} · ${nomeDoEvento(c)} (${pessoas} ${pessoas === 1 ? tr('pessoa') : tr('pessoas')})`}</Text>
                 </Pressable>
               );
             })}
@@ -75,12 +76,12 @@ export function EquipesNoCulto({ culto, igrejaId, token, rascunho, aoMudar }: { 
       {(escalar.isError || salvar.isError || copiar.isError) && <Texto>{(escalar.error ?? salvar.error ?? copiar.error)!.message}</Texto>}
       {doCulto.length > 0 && (salvando ? (
         <View style={{ gap: espaco.p }}>
-          <Campo value={nome} onChangeText={setNome} placeholder="Nome da equipe (ex.: Equipe A)" maxLength={60} />
-          <Botao titulo="Salvar equipe" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={nome.trim().length < 2} />
-          <Botao secundario titulo="Cancelar" onPress={() => setSalvando(false)} />
+          <Campo value={nome} onChangeText={setNome} placeholder={tr('Nome da equipe (ex.: Equipe A)')} maxLength={60} />
+          <Botao titulo={tr('Salvar equipe')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={nome.trim().length < 2} />
+          <Botao secundario titulo={tr('Cancelar')} onPress={() => setSalvando(false)} />
         </View>
       ) : (
-        <Botao secundario titulo="Salvar esta escala como equipe" onPress={() => setSalvando(true)} />
+        <Botao secundario titulo={tr('Salvar esta escala como equipe')} onPress={() => setSalvando(true)} />
       ))}
     </View>
   );

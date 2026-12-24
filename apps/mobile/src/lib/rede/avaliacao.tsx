@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ConviteRede, DIAS_PARA_AVALIAR } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -12,9 +13,9 @@ import { diaDoMes, estrelas, fraseDaReputacao, NOMES_DA_NOTA } from './dados';
 /** Cinco estrelas para tocar. */
 function EscolherNota({ valor, aoEscolher }: { valor: number; aoEscolher: (n: number) => void }) {
   return (
-    <View style={estilos.estrelas} accessibilityRole="radiogroup" accessibilityLabel="Nota de 1 a 5">
+    <View style={estilos.estrelas} accessibilityRole="radiogroup" accessibilityLabel={tr('Nota de 1 a 5')}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Pressable key={n} onPress={() => aoEscolher(n)} accessibilityRole="radio" aria-checked={valor === n} accessibilityLabel={`${n} de 5: ${NOMES_DA_NOTA[n - 1]}`} style={estilos.alvo}>
+        <Pressable key={n} onPress={() => aoEscolher(n)} accessibilityRole="radio" aria-checked={valor === n} accessibilityLabel={tr('{0} de 5: {1}', n, NOMES_DA_NOTA[n - 1])} style={estilos.alvo}>
           <Text style={[estilos.estrela, n > valor && { color: cores.textoSuave }]}>{n <= valor ? '★' : '☆'}</Text>
         </Pressable>
       ))}
@@ -26,7 +27,7 @@ function UmaAvaliacao({ titulo, nota, texto, resposta, nomeResposta }: { titulo:
   return (
     <View style={{ gap: 2 }}>
       <Texto forte>{titulo}</Texto>
-      <Text style={estilos.nota} accessibilityLabel={`${nota} de 5`}>{estrelas(nota)}</Text>
+      <Text style={estilos.nota} accessibilityLabel={tr('{0} de 5', nota)}>{estrelas(nota)}</Text>
       {!!texto && <Texto>{`“${texto}”`}</Texto>}
       {resposta && <Texto suave>{`${nomeResposta}: ${resposta}`}</Texto>}
     </View>
@@ -50,32 +51,32 @@ export function ComoFoi({ c, token }: { c: ConviteRede; token: string }) {
   if (!a || (!a.pode && !a.minha && !a.dela)) return null;
   const nome = c.outro.nome.split(' ')[0]!;
   return (
-    <Cartao titulo="Como foi?">
+    <Cartao titulo={tr('Como foi?')}>
       {a.pode && (
         <>
-          <Texto>{c.sentido === 'enviado' ? `Como foi tocar com ${nome}? Pense em horário, preparo e jeito de tratar as pessoas.` : `Como foi ser recebido por ${nome}? Pense no combinado, no pagamento e no jeito de tratar as pessoas.`}</Texto>
+          <Texto>{c.sentido === 'enviado' ? tr('Como foi tocar com {0}? Pense em horário, preparo e jeito de tratar as pessoas.', nome) : tr('Como foi ser recebido por {0}? Pense no combinado, no pagamento e no jeito de tratar as pessoas.', nome)}</Texto>
           <EscolherNota valor={nota} aoEscolher={setNota} />
           {nota > 0 && <Texto forte>{NOMES_DA_NOTA[nota - 1]!}</Texto>}
-          <Campo value={texto} onChangeText={setTexto} multiline maxLength={400} accessibilityLabel="Conte como foi" placeholder="Conte como foi (opcional)" />
-          <Texto suave>{`${nome} só lê a sua depois de avaliar você, ou quando o prazo acabar, em ${diaDoMes(a.ate)}. Não dá para mudar depois de enviar.`}</Texto>
-          <Texto suave>{`A média aparece para todos a partir de 3 pessoas.${c.sentido === 'enviado' ? ' O texto também é lido por quem lidera uma igreja.' : ''}`}</Texto>
+          <Campo value={texto} onChangeText={setTexto} multiline maxLength={400} accessibilityLabel={tr('Conte como foi')} placeholder={tr('Conte como foi (opcional)')} />
+          <Texto suave>{tr('{0} só lê a sua depois de avaliar você, ou quando o prazo acabar, em {1}. Não dá para mudar depois de enviar.', nome, diaDoMes(a.ate))}</Texto>
+          <Texto suave>{tr('A média aparece para todos a partir de 3 pessoas.{0}', c.sentido === 'enviado' ? tr(' O texto também é lido por quem lidera uma igreja.') : '')}</Texto>
           {avaliar.isError && <Aviso>{avaliar.error.message}</Aviso>}
-          <Botao titulo="Enviar avaliação" onPress={() => avaliar.mutate()} carregando={avaliar.isPending} desabilitado={nota === 0} />
+          <Botao titulo={tr('Enviar avaliação')} onPress={() => avaliar.mutate()} carregando={avaliar.isPending} desabilitado={nota === 0} />
         </>
       )}
-      {a.dela && <UmaAvaliacao titulo={`${nome} avaliou você`} {...a.dela} nomeResposta="Você respondeu" />}
-      {a.dela && !a.dela.resposta && !respondendo && <Fila><Acao titulo="Responder" rotulo="Responder à avaliação" aoTocar={() => setRespondendo(true)} /></Fila>}
+      {a.dela && <UmaAvaliacao titulo={tr('{0} avaliou você', nome)} {...a.dela} nomeResposta={tr('Você respondeu')} />}
+      {a.dela && !a.dela.resposta && !respondendo && <Fila><Acao titulo={tr('Responder')} rotulo={tr('Responder à avaliação')} aoTocar={() => setRespondendo(true)} /></Fila>}
       {respondendo && (
         <>
-          <Rotulo>Sua resposta</Rotulo>
-          <Campo value={resposta} onChangeText={setResposta} multiline maxLength={400} accessibilityLabel="Sua resposta" placeholder="A resposta fica junto da avaliação" />
+          <Rotulo>{tr('Sua resposta')}</Rotulo>
+          <Campo value={resposta} onChangeText={setResposta} multiline maxLength={400} accessibilityLabel={tr('Sua resposta')} placeholder={tr('A resposta fica junto da avaliação')} />
           {responder.isError && <Aviso>{responder.error.message}</Aviso>}
-          <Botao titulo="Enviar resposta" onPress={() => responder.mutate()} carregando={responder.isPending} desabilitado={!resposta.trim()} />
-          <Fila><Acao titulo="Cancelar" aoTocar={() => setRespondendo(false)} /></Fila>
+          <Botao titulo={tr('Enviar resposta')} onPress={() => responder.mutate()} carregando={responder.isPending} desabilitado={!resposta.trim()} />
+          <Fila><Acao titulo={tr('Cancelar')} aoTocar={() => setRespondendo(false)} /></Fila>
         </>
       )}
-      {a.minha && <UmaAvaliacao titulo={`Você avaliou ${nome}`} {...a.minha} nomeResposta={`${nome} respondeu`} />}
-      {a.minha && !a.dela && new Date(a.ate) > new Date() && <Texto suave>{`A avaliação de ${nome} aparece quando ficar pronta. O prazo é de ${DIAS_PARA_AVALIAR} dias, até ${diaDoMes(a.ate)}.`}</Texto>}
+      {a.minha && <UmaAvaliacao titulo={tr('Você avaliou {0}', nome)} {...a.minha} nomeResposta={`${nome} respondeu`} />}
+      {a.minha && !a.dela && new Date(a.ate) > new Date() && <Texto suave>{tr('A avaliação de {0} aparece quando ficar pronta. O prazo é de {1} dias, até {2}.', nome, DIAS_PARA_AVALIAR, diaDoMes(a.ate))}</Texto>}
     </Cartao>
   );
 }
@@ -84,12 +85,12 @@ function Lista({ token, usuarioId, minhas }: { token: string; usuarioId: string;
   const q = useQuery({ queryKey: ['rede', 'avaliacoes', usuarioId, token], queryFn: () => api.avaliacoesNaRede(token, usuarioId) });
   if (q.isPending) return <ActivityIndicator color={cores.primaria} />;
   if (q.isError) return <Aviso>{q.error.message}</Aviso>;
-  if (q.data.itens.length === 0) return <Texto suave>{minhas ? 'Nenhuma ainda. Elas chegam depois que você tocar ou convidar alguém pela rede.' : 'Nenhuma avaliação ainda.'}</Texto>;
+  if (q.data.itens.length === 0) return <Texto suave>{minhas ? tr('Nenhuma ainda. Elas chegam depois que você tocar ou convidar alguém pela rede.') : tr('Nenhuma avaliação ainda.')}</Texto>;
   return (
     <View style={{ gap: espaco.m }}>
       {minhas && q.data.comoMusico && <Texto forte>{fraseDaReputacao(q.data.comoMusico)}</Texto>}
       {q.data.itens.map((i, n) => (
-        <UmaAvaliacao key={n} titulo={`${i.igreja ?? (i.comoMusico ? 'Convite particular' : 'Por convidar')} · ${diaDoMes(i.quando)}`} {...i} nomeResposta="Resposta" />
+        <UmaAvaliacao key={n} titulo={`${i.igreja ?? (i.comoMusico ? tr('Convite particular') : tr('Por convidar'))} · ${diaDoMes(i.quando)}`} {...i} nomeResposta={tr('Resposta')} />
       ))}
     </View>
   );
@@ -100,7 +101,7 @@ export function LerAvaliacoes({ token, usuarioId, nome }: { token: string; usuar
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <Fila><Acao titulo={aberto ? 'Esconder avaliações' : 'Ler avaliações'} rotulo={`${aberto ? 'Esconder' : 'Ler'} avaliações de ${nome}`} aoTocar={() => setAberto(!aberto)} /></Fila>
+      <Fila><Acao titulo={aberto ? tr('Esconder avaliações') : tr('Ler avaliações')} rotulo={tr('{0} avaliações de {1}', aberto ? tr('Esconder') : tr('Ler'), nome)} aoTocar={() => setAberto(!aberto)} /></Fila>
       {aberto && <Lista token={token} usuarioId={usuarioId} minhas={false} />}
     </>
   );
@@ -109,7 +110,7 @@ export function LerAvaliacoes({ token, usuarioId, nome }: { token: string; usuar
 export function MinhasAvaliacoes({ token }: { token: string }) {
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token) });
   if (!eu.data) return null;
-  return <Cartao titulo="O que disseram de você"><Lista token={token} usuarioId={eu.data.usuario.id} minhas /></Cartao>;
+  return <Cartao titulo={tr('O que disseram de você')}><Lista token={token} usuarioId={eu.data.usuario.id} minhas /></Cartao>;
 }
 
 const estilos = StyleSheet.create({

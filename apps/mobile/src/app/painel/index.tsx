@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { faltamNasVagas, fraseDasVagas, type Culto } from '@mgb/contratos';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -43,38 +44,38 @@ export default function PainelVisaoGeral() {
   const doCulto = new Map(itens.map((c) => [c.id, c]));
 
   return (
-    <TelaPainel titulo="Visão geral" subtitulo={igreja?.nome} acoes={(
+    <TelaPainel titulo={tr('Visão geral')} subtitulo={igreja?.nome} acoes={(
       <>
-        <Botao secundario titulo="Marcar encontro" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
-        <Botao titulo="Montar a escala" onPress={() => router.push({ pathname: '/painel/escalas', params: { igrejaId: igrejaId! } })} />
+        <Botao secundario titulo={tr('Marcar encontro')} onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
+        <Botao titulo={tr('Montar a escala')} onPress={() => router.push({ pathname: '/painel/escalas', params: { igrejaId: igrejaId! } })} />
       </>
     )}>
-      {cultos.isError && <Cartao titulo="Não consegui carregar os encontros"><Texto>{cultos.error.message}</Texto></Cartao>}
+      {cultos.isError && <Cartao titulo={tr('Não consegui carregar os encontros')}><Texto>{cultos.error.message}</Texto></Cartao>}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.data && (
         <LadoALado>
-          <Numero rotulo="Encontros" valor={String(resumo.encontros)} detalhe="nos próximos 14 dias" />
-          <Numero rotulo="Presenças confirmadas" valor={resumo.escalados ? `${resumo.confirmados} de ${resumo.escalados}` : '–'}
-            detalhe={resumo.escalados ? 'nos próximos 14 dias' : 'ninguém escalado ainda'} />
-          <Numero rotulo="Sem resposta" valor={String(resumo.semResposta)} detalhe="nos próximos 14 dias" />
-          <Numero rotulo="Pessoas na igreja" valor={membros.data ? String(membros.data.itens.length) : '–'}
-            detalhe={`${lista.length} ${lista.length === 1 ? 'ministério' : 'ministérios'}`} />
+          <Numero rotulo={tr('Encontros')} valor={String(resumo.encontros)} detalhe={tr('nos próximos 14 dias')} />
+          <Numero rotulo={tr('Presenças confirmadas')} valor={resumo.escalados ? `${resumo.confirmados} de ${resumo.escalados}` : '–'}
+            detalhe={resumo.escalados ? tr('nos próximos 14 dias') : tr('ninguém escalado ainda')} />
+          <Numero rotulo={tr('Sem resposta')} valor={String(resumo.semResposta)} detalhe={tr('nos próximos 14 dias')} />
+          <Numero rotulo={tr('Pessoas na igreja')} valor={membros.data ? String(membros.data.itens.length) : '–'}
+            detalhe={`${lista.length} ${lista.length === 1 ? tr('ministério') : tr('ministérios')}`} />
         </LadoALado>
       )}
       {cultos.data && (
         <LadoALado>
           <Parte base={600} peso={2}>
-            <Cartao titulo="Próximos encontros">
-              {proximos.length === 0 ? <Texto suave>Nenhum encontro marcado nos próximos 60 dias.</Texto> : (
-                <Tabela nome="Próximos encontros" linhas={proximos} chave={(c) => c.id} larguraMinima={600} colunas={[
-                  { titulo: 'Quando', peso: 1.6, celula: (c) => <LinkDaTabela titulo={diaCurto(c.data)} detalhe={nome(c)} aoAbrir={() => abrir(c.id)} /> },
-                  { titulo: 'Confirmados', celula: (c) => {
+            <Cartao titulo={tr('Próximos encontros')}>
+              {proximos.length === 0 ? <Texto suave>{tr('Nenhum encontro marcado nos próximos 60 dias.')}</Texto> : (
+                <Tabela nome={tr('Próximos encontros')} linhas={proximos} chave={(c) => c.id} larguraMinima={600} colunas={[
+                  { titulo: tr('Quando'), peso: 1.6, celula: (c) => <LinkDaTabela titulo={diaCurto(c.data)} detalhe={nome(c)} aoAbrir={() => abrir(c.id)} /> },
+                  { titulo: tr('Confirmados'), celula: (c) => {
                     const vao = c.escala.filter((e) => e.confirmacao !== 'recusado' && !e.rascunho);
-                    if (!vao.length && c.escalaEmRascunho) return <Etiqueta>Rascunho</Etiqueta>;
-                    return <Texto>{vao.length ? `${vao.filter((e) => e.confirmacao === 'confirmado').length} de ${vao.length}` : 'Sem escala'}</Texto>;
+                    if (!vao.length && c.escalaEmRascunho) return <Etiqueta>{tr('Rascunho')}</Etiqueta>;
+                    return <Texto>{vao.length ? tr('{0} de {1}', vao.filter((e) => e.confirmacao === 'confirmado').length, vao.length) : tr('Sem escala')}</Texto>;
                   } },
-                  { titulo: 'Falta', peso: 1.2, celula: (c) => (falta(c) ? <Etiqueta tom="ambar">{falta(c)}</Etiqueta> : <Texto suave>–</Texto>) },
-                  { titulo: 'Preparo', aDireita: true, celula: (c) => {
+                  { titulo: tr('Falta'), peso: 1.2, celula: (c) => (falta(c) ? <Etiqueta tom="ambar">{falta(c)}</Etiqueta> : <Texto suave>–</Texto>) },
+                  { titulo: tr('Preparo'), aDireita: true, celula: (c) => {
                     const p = prontidao.get(c.id);
                     return p == null ? <Texto suave>–</Texto> : <Texto forte>{`${p}%`}</Texto>;
                   } },
@@ -83,24 +84,24 @@ export default function PainelVisaoGeral() {
             </Cartao>
           </Parte>
           <Parte base={320}>
-            <Cartao titulo="Para resolver">
-              {pendencias.length === 0 && <Texto suave>Nada pendente nas escalas dos próximos 14 dias.</Texto>}
+            <Cartao titulo={tr('Para resolver')}>
+              {pendencias.length === 0 && <Texto suave>{tr('Nada pendente nas escalas dos próximos 14 dias.')}</Texto>}
               {pendencias.slice(0, 8).map((p, k) => (
                 <Pressable key={`${p.cultoId}-${k}`} accessibilityRole="link" onPress={() => abrir(p.cultoId)} style={estilos.pendencia}>
                   <Texto forte>{p.texto.charAt(0).toUpperCase() + p.texto.slice(1)}</Texto>
                   <Texto suave>{doCulto.has(p.cultoId) ? `${diaCurto(p.data)} · ${nome(doCulto.get(p.cultoId)!)}` : diaCurto(p.data)}</Texto>
                 </Pressable>
               ))}
-              {pendencias.length > 8 && <Texto suave>{`E mais ${pendencias.length - 8}.`}</Texto>}
+              {pendencias.length > 8 && <Texto suave>{tr('E mais {0}.', pendencias.length - 8)}</Texto>}
             </Cartao>
-            <Cartao titulo="O que mudou">
+            <Cartao titulo={tr('O que mudou')}>
               {historico.isError && <Texto>{historico.error.message}</Texto>}
-              {historico.data?.itens.length === 0 && <Texto suave>Nada por aqui ainda.</Texto>}
+              {historico.data?.itens.length === 0 && <Texto suave>{tr('Nada por aqui ainda.')}</Texto>}
               {historico.data?.itens.slice(0, 6).map((i) => (
-                <Texto key={i.id}>{`${i.quem?.nome ?? (i.entidade === 'assinaturas' ? 'O app' : 'Conta apagada')} ${i.frase} (${diaMes(i.quando)})`}</Texto>
+                <Texto key={i.id}>{`${i.quem?.nome ?? (i.entidade === 'assinaturas' ? tr('O app') : tr('Conta apagada'))} ${i.frase} (${diaMes(i.quando)})`}</Texto>
               ))}
               {!!historico.data?.itens.length && (
-                <Botao secundario titulo="Ver tudo" onPress={() => router.push({ pathname: '/historico', params: { igrejaId: igrejaId! } })} />
+                <Botao secundario titulo={tr('Ver tudo')} onPress={() => router.push({ pathname: '/historico', params: { igrejaId: igrejaId! } })} />
               )}
             </Cartao>
           </Parte>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { centavosDoTexto, reais, type CompraMinisterio, type EstadoCompra, type MudarCompra } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,7 +8,7 @@ import { Botao, Campo } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
 
-const ROTULO: Record<EstadoCompra, string> = { pedido: 'Esperando', aprovado: 'Aprovado', comprado: 'Comprado', recusado: 'Agora não' };
+const ROTULO: Record<EstadoCompra, string> = { pedido: tr('Esperando'), aprovado: tr('Aprovado'), comprado: tr('Comprado'), recusado: tr('Agora não') };
 const TOM: Record<EstadoCompra, 'marca' | 'ambar' | 'neutro' | 'alerta'> = { pedido: 'ambar', aprovado: 'marca', comprado: 'neutro', recusado: 'neutro' };
 
 /** Lista de compras do ministério: quem é do ministério pede; a liderança aprova, recusa e marca como comprado. */
@@ -34,40 +35,40 @@ export function ComprasDoMinisterio({ igrejaId, ministerioId, token }: { igrejaI
   const { lideranca, esperando, aprovadoCentavos, compradoNoMesCentavos, itens } = q.data;
   const abertos = itens.filter((c) => c.estado === 'pedido' || c.estado === 'aprovado');
   const feitos = itens.filter((c) => c.estado === 'comprado' || c.estado === 'recusado');
-  const totais = [aprovadoCentavos > 0 && `Aprovado: ${reais(aprovadoCentavos)}`, compradoNoMesCentavos > 0 && `Comprado no mês: ${reais(compradoNoMesCentavos)}`].filter(Boolean).join(' · ');
+  const totais = [aprovadoCentavos > 0 && tr('Aprovado: {0}', reais(aprovadoCentavos)), compradoNoMesCentavos > 0 && tr('Comprado no mês: {0}', reais(compradoNoMesCentavos))].filter(Boolean).join(' · ');
 
   return (
-    <Cartao titulo="🛒 Lista de compras" acao={esperando > 0 ? <Etiqueta tom="ambar">{`${esperando} esperando`}</Etiqueta> : undefined}>
+    <Cartao titulo={tr('🛒 Lista de compras')} acao={esperando > 0 ? <Etiqueta tom="ambar">{tr('{0} esperando', esperando)}</Etiqueta> : undefined}>
       {itens.length === 0 && <Texto suave>{lideranca
-        ? 'Anote o que o ministério precisa comprar. Quem é do ministério também pede aqui, e você aprova.'
-        : 'Faltou corda, pilha ou cabo? Peça aqui e a liderança fica sabendo.'}</Texto>}
+        ? tr('Anote o que o ministério precisa comprar. Quem é do ministério também pede aqui, e você aprova.')
+        : tr('Faltou corda, pilha ou cabo? Peça aqui e a liderança fica sabendo.')}</Texto>}
       {totais !== '' && <Text style={estilos.suave}>{totais}</Text>}
       {abertos.map((c) => <Item key={c.id} c={c} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
       {feitos.length > 0 && (
         <Pressable accessibilityRole="button" aria-expanded={verFeitos} onPress={() => setVerFeitos(!verFeitos)} style={estilos.acao}>
-          <Text style={estilos.link}>{verFeitos ? 'Esconder os já resolvidos' : `Ver os já resolvidos (${feitos.length})`}</Text>
+          <Text style={estilos.link}>{verFeitos ? tr('Esconder os já resolvidos') : tr('Ver os já resolvidos ({0})', feitos.length)}</Text>
         </Pressable>
       )}
       {verFeitos && feitos.map((c) => <Item key={c.id} c={c} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
       {Platform.OS === 'web' && itens.length > 0 && (
         <Pressable accessibilityRole="button" onPress={() => void baixarPlanilha(token, igrejaId, ministerioId)} style={estilos.acao}>
-          <Text style={estilos.link}>📥 Baixar a lista em planilha (Excel)</Text>
+          <Text style={estilos.link}>{tr('📥 Baixar a lista em planilha (Excel)')}</Text>
         </Pressable>
       )}
-      {!aberto && <Botao secundario titulo={lideranca ? 'Anotar uma compra' : 'Pedir uma compra'} onPress={() => setAberto(true)} />}
+      {!aberto && <Botao secundario titulo={lideranca ? tr('Anotar uma compra') : tr('Pedir uma compra')} onPress={() => setAberto(true)} />}
       {aberto && (
         <View style={{ gap: espaco.p }}>
           <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
-            <View style={{ flex: 1 }}><Campo value={item} onChangeText={(t) => setItem(t.slice(0, 80))} accessibilityLabel="O que comprar" placeholder="Ex.: Encordoamento 010" /></View>
-            <View style={{ width: 76 }}><Campo value={qtd} onChangeText={(t) => setQtd(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" accessibilityLabel="Quantidade" /></View>
+            <View style={{ flex: 1 }}><Campo value={item} onChangeText={(t) => setItem(t.slice(0, 80))} accessibilityLabel={tr('O que comprar')} placeholder={tr('Ex.: Encordoamento 010')} /></View>
+            <View style={{ width: 76 }}><Campo value={qtd} onChangeText={(t) => setQtd(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" accessibilityLabel={tr('Quantidade')} /></View>
           </View>
-          <Campo value={valor} onChangeText={(t) => setValor(t.slice(0, 14))} keyboardType="decimal-pad" accessibilityLabel="Valor estimado em reais (opcional)" placeholder="Quanto custa, mais ou menos? (opcional)" />
-          {valorRuim && <Texto>Escreva só o valor, por exemplo 45,90.</Texto>}
-          <Campo value={motivo} onChangeText={(t) => setMotivo(t.slice(0, 200))} accessibilityLabel="Para que serve ou onde comprar (opcional)" placeholder="Para quê, ou onde comprar? (opcional)" />
+          <Campo value={valor} onChangeText={(t) => setValor(t.slice(0, 14))} keyboardType="decimal-pad" accessibilityLabel={tr('Valor estimado em reais (opcional)')} placeholder={tr('Quanto custa, mais ou menos? (opcional)')} />
+          {valorRuim && <Texto>{tr('Escreva só o valor, por exemplo 45,90.')}</Texto>}
+          <Campo value={motivo} onChangeText={(t) => setMotivo(t.slice(0, 200))} accessibilityLabel={tr('Para que serve ou onde comprar (opcional)')} placeholder={tr('Para quê, ou onde comprar? (opcional)')} />
           {pedirCompra.isError && <Texto>{pedirCompra.error.message}</Texto>}
           <View style={{ flexDirection: 'row', gap: espaco.p }}>
-            <View style={{ flex: 1 }}><Botao titulo={lideranca ? 'Anotar' : 'Pedir'} onPress={() => pedirCompra.mutate()} carregando={pedirCompra.isPending} desabilitado={item.trim().length < 2 || valorRuim} /></View>
-            <View style={{ flex: 1 }}><Botao secundario titulo="Fechar" onPress={() => setAberto(false)} /></View>
+            <View style={{ flex: 1 }}><Botao titulo={lideranca ? tr('Anotar') : tr('Pedir')} onPress={() => pedirCompra.mutate()} carregando={pedirCompra.isPending} desabilitado={item.trim().length < 2 || valorRuim} /></View>
+            <View style={{ flex: 1 }}><Botao secundario titulo={tr('Fechar')} onPress={() => setAberto(false)} /></View>
           </View>
         </View>
       )}
@@ -91,12 +92,12 @@ function Item({ c, lideranca, igrejaId, ministerioId, token, aoMudar }: {
   const mudar = useMutation({ mutationFn: (corpo: MudarCompra) => api.mudarCompra(token, igrejaId, ministerioId, c.id, corpo), onSuccess: aoMudar });
   const apagar = useMutation({ mutationFn: () => api.apagarCompra(token, igrejaId, ministerioId, c.id), onSuccess: aoMudar });
   const ocupado = mudar.isPending || apagar.isPending;
-  const quem = [c.pedidoPor && `Pedido por ${c.pedidoPor}`, c.decididoPor && c.estado !== 'pedido' && `${ROTULO[c.estado]} por ${c.decididoPor}`,
+  const quem = [c.pedidoPor && tr('Pedido por {0}', c.pedidoPor), c.decididoPor && c.estado !== 'pedido' && `${ROTULO[c.estado]} por ${c.decididoPor}`,
     c.compradoEm && `em ${c.compradoEm.slice(8, 10)}/${c.compradoEm.slice(5, 7)}`].filter(Boolean).join(' · ');
   const acoes: { rotulo: string; estado: EstadoCompra }[] = !lideranca ? [] : c.estado === 'pedido'
-    ? [{ rotulo: 'Aprovar', estado: 'aprovado' }, { rotulo: 'Já comprei', estado: 'comprado' }, { rotulo: 'Agora não', estado: 'recusado' }]
-    : c.estado === 'aprovado' ? [{ rotulo: 'Comprado', estado: 'comprado' }, { rotulo: 'Agora não', estado: 'recusado' }]
-      : [{ rotulo: 'Voltar para a lista', estado: 'pedido' }];
+    ? [{ rotulo: tr('Aprovar'), estado: 'aprovado' }, { rotulo: tr('Já comprei'), estado: 'comprado' }, { rotulo: tr('Agora não'), estado: 'recusado' }]
+    : c.estado === 'aprovado' ? [{ rotulo: tr('Comprado'), estado: 'comprado' }, { rotulo: tr('Agora não'), estado: 'recusado' }]
+      : [{ rotulo: tr('Voltar para a lista'), estado: 'pedido' }];
   return (
     <View style={[estilos.item, (c.estado === 'comprado' || c.estado === 'recusado') && { opacity: 0.75 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, flexWrap: 'wrap' }}>
@@ -113,8 +114,8 @@ function Item({ c, lideranca, igrejaId, ministerioId, token, aoMudar }: {
           </Pressable>
         ))}
         {(lideranca || (c.meu && c.estado === 'pedido')) && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${c.item}`} disabled={ocupado} onPress={() => apagar.mutate()} style={estilos.acao}>
-            <Text style={estilos.alerta}>Apagar</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar {0}', c.item)} disabled={ocupado} onPress={() => apagar.mutate()} style={estilos.acao}>
+            <Text style={estilos.alerta}>{tr('Apagar')}</Text>
           </Pressable>
         )}
       </View>

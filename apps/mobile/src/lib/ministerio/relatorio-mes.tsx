@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { mesDe, nomeDoMes } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -20,7 +21,7 @@ export function RelatorioDoMes({ igrejaId, ministerioId, token }: { igrejaId: st
   const opcoes = [atual, mesAnterior(atual)];
   const texto = q.data ? `${q.data.ministerio} em ${nomeDoMes(mes, true)}\n\n${q.data.frases.map((f) => `• ${f}`).join('\n')}` : '';
   return (
-    <Cartao titulo="📊 Relatório do mês">
+    <Cartao titulo={tr('📊 Relatório do mês')}>
       <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' }}>
         {opcoes.map((m) => (
           <Pressable key={m} accessibilityRole="radio" aria-checked={mes === m} onPress={() => setMes(m)} style={[estilos.chip, mes === m && estilos.chipAtivo]}>
@@ -28,7 +29,7 @@ export function RelatorioDoMes({ igrejaId, ministerioId, token }: { igrejaId: st
           </Pressable>
         ))}
       </View>
-      {q.isError && <Texto suave>Não consegui montar o relatório agora.</Texto>}
+      {q.isError && <Texto suave>{tr('Não consegui montar o relatório agora.')}</Texto>}
       {q.data && (
         <View style={estilos.caixa}>
           {q.data.frases.map((f) => <Text key={f} style={estilos.frase}>{`• ${f}`}</Text>)}
@@ -37,11 +38,11 @@ export function RelatorioDoMes({ igrejaId, ministerioId, token }: { igrejaId: st
       {q.data && (
         <View style={{ flexDirection: 'row', gap: espaco.m, flexWrap: 'wrap' }}>
           <Pressable accessibilityRole="button" onPress={() => void Share.share({ message: texto })} style={estilos.acao}>
-            <Text style={estilos.link}>Mandar para a equipe</Text>
+            <Text style={estilos.link}>{tr('Mandar para a equipe')}</Text>
           </Pressable>
           {Platform.OS === 'web' && (
             <Pressable accessibilityRole="button" onPress={() => void baixar(token, igrejaId, ministerioId, mes)} style={estilos.acao}>
-              <Text style={estilos.link}>Baixar planilha</Text>
+              <Text style={estilos.link}>{tr('Baixar planilha')}</Text>
             </Pressable>
           )}
         </View>

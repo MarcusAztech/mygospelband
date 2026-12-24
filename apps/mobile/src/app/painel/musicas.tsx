@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -13,7 +14,7 @@ import { Pilulas } from '@/lib/pilulas';
 import { cores } from '@/lib/tema';
 
 const PAGINA = 50;
-const ORIGEM = { nosso: 'Nosso', comunidade: 'Da comunidade', igreja: 'Da igreja' } as const;
+const ORIGEM = { nosso: tr('Nosso'), comunidade: tr('Da comunidade'), igreja: tr('Da igreja') } as const;
 const versao = (m: Musica) => m.versoes.find((v) => v.daIgreja) ?? m.versoes[0];
 
 /** As músicas numa tabela, para ver de uma vez tom, quanto tocou e há quanto tempo. */
@@ -32,35 +33,35 @@ export default function PainelMusicas() {
   const ir = (pathname: '/musica-nova' | '/musicas-lista') => router.push({ pathname, params: { igrejaId: igrejaId! } });
 
   return (
-    <TelaPainel titulo="Músicas" subtitulo={musicas.data ? `${linhas.length} ${linhas.length === 1 ? 'música' : 'músicas'} na lista` : undefined} acoes={(
+    <TelaPainel titulo={tr('Músicas')} subtitulo={musicas.data ? tr('{0} {1} na lista', linhas.length, linhas.length === 1 ? tr('música') : tr('músicas')) : undefined} acoes={(
       <>
-        <Botao secundario titulo="Colar uma lista" onPress={() => ir('/musicas-lista')} />
-        <Botao titulo="Cadastrar música" onPress={() => ir('/musica-nova')} />
+        <Botao secundario titulo={tr('Colar uma lista')} onPress={() => ir('/musicas-lista')} />
+        <Botao titulo={tr('Cadastrar música')} onPress={() => ir('/musica-nova')} />
       </>
     )}>
       <Cartao>
-        <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder="Buscar por título, autor ou intérprete" accessibilityLabel="Buscar músicas" />
-        <Pilulas opcoes={[{ valor: 'igreja', rotulo: 'Que a igreja usa' }, { valor: 'todas', rotulo: 'Todas' }]} valor={quais} aoEscolher={setQuais} />
-        <Pilulas opcoes={[{ valor: 'titulo', rotulo: 'Por título' }, { valor: 'mais', rotulo: 'Mais tocadas' }, { valor: 'parada', rotulo: 'Paradas há mais tempo' }]}
+        <Campo value={busca} onChangeText={(t) => { setBusca(t); setMostrar(PAGINA); }} placeholder={tr('Buscar por título, autor ou intérprete')} accessibilityLabel={tr('Buscar músicas')} />
+        <Pilulas opcoes={[{ valor: 'igreja', rotulo: tr('Que a igreja usa') }, { valor: 'todas', rotulo: tr('Todas') }]} valor={quais} aoEscolher={setQuais} />
+        <Pilulas opcoes={[{ valor: 'titulo', rotulo: tr('Por título') }, { valor: 'mais', rotulo: tr('Mais tocadas') }, { valor: 'parada', rotulo: tr('Paradas há mais tempo') }]}
           valor={ordem} aoEscolher={setOrdem} />
         {musicas.isPending && <ActivityIndicator color={cores.primaria} />}
         {musicas.isError && <Texto>{musicas.error.message}</Texto>}
-        {musicas.data && linhas.length === 0 && <Texto suave>{busca ? 'Nenhuma música com esse nome.' : 'A igreja ainda não tem músicas. Cadastre uma ou cole a lista que vocês já usam.'}</Texto>}
+        {musicas.data && linhas.length === 0 && <Texto suave>{busca ? tr('Nenhuma música com esse nome.') : tr('A igreja ainda não tem músicas. Cadastre uma ou cole a lista que vocês já usam.')}</Texto>}
         {linhas.length > 0 && (
-          <Tabela nome="Músicas" linhas={linhas.slice(0, mostrar)} chave={(m) => m.id} larguraMinima={860} colunas={[
-            { titulo: 'Música', peso: 2.2, celula: (m) => (
+          <Tabela nome={tr('Músicas')} linhas={linhas.slice(0, mostrar)} chave={(m) => m.id} larguraMinima={860} colunas={[
+            { titulo: tr('Música'), peso: 2.2, celula: (m) => (
               <LinkDaTabela titulo={m.titulo} detalhe={versao(m)?.interprete || m.autores.join(', ')}
                 aoAbrir={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } })} />
             ) },
-            { titulo: 'Origem', peso: 1.2, celula: (m) => <Etiqueta tom={m.camada === 'igreja' ? 'marca' : 'neutro'}>{ORIGEM[m.camada]}</Etiqueta> },
-            { titulo: 'Tom', peso: 0.6, celula: (m) => <Texto>{versao(m)?.tom ?? m.tomOriginal ?? '–'}</Texto> },
-            { titulo: 'BPM', peso: 0.6, aDireita: true, celula: (m) => <Texto>{String(versao(m)?.bpm ?? m.bpm ?? '–')}</Texto> },
-            { titulo: 'Em 6 meses', aDireita: true, celula: (m) => <Texto>{`${m.uso?.vezesRecentes ?? 0}×`}</Texto> },
-            { titulo: 'Última vez', aDireita: true, celula: (m) => <Texto suave={!m.uso?.ultimaVez}>{m.uso?.ultimaVez ? dia(m.uso.ultimaVez) : 'Nunca'}</Texto> },
-            { titulo: 'Próxima', aDireita: true, celula: (m) => <Texto suave={!m.uso?.proximaVez}>{m.uso?.proximaVez ? dia(m.uso.proximaVez) : '–'}</Texto> },
+            { titulo: tr('Origem'), peso: 1.2, celula: (m) => <Etiqueta tom={m.camada === 'igreja' ? 'marca' : 'neutro'}>{ORIGEM[m.camada]}</Etiqueta> },
+            { titulo: tr('Tom'), peso: 0.6, celula: (m) => <Texto>{versao(m)?.tom ?? m.tomOriginal ?? '–'}</Texto> },
+            { titulo: tr('BPM'), peso: 0.6, aDireita: true, celula: (m) => <Texto>{String(versao(m)?.bpm ?? m.bpm ?? '–')}</Texto> },
+            { titulo: tr('Em 6 meses'), aDireita: true, celula: (m) => <Texto>{`${m.uso?.vezesRecentes ?? 0}×`}</Texto> },
+            { titulo: tr('Última vez'), aDireita: true, celula: (m) => <Texto suave={!m.uso?.ultimaVez}>{m.uso?.ultimaVez ? dia(m.uso.ultimaVez) : tr('Nunca')}</Texto> },
+            { titulo: tr('Próxima'), aDireita: true, celula: (m) => <Texto suave={!m.uso?.proximaVez}>{m.uso?.proximaVez ? dia(m.uso.proximaVez) : '–'}</Texto> },
           ]} />
         )}
-        {linhas.length > mostrar && <Botao secundario titulo={`Mostrar mais (${linhas.length - mostrar})`} onPress={() => setMostrar((n) => n + PAGINA)} />}
+        {linhas.length > mostrar && <Botao secundario titulo={tr('Mostrar mais ({0})', linhas.length - mostrar)} onPress={() => setMostrar((n) => n + PAGINA)} />}
       </Cartao>
     </TelaPainel>
   );
