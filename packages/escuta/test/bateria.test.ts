@@ -75,10 +75,12 @@ describe('ouvir a bateria', () => {
 
   it('diz quanto o chimbal fica soando: fechado cala, aberto continua', () => {
     const soam = (cai: number) => acharBateria(tocar(certos, 21, cai)).filter((t) => t.peca === 'chimbal' && t.soa !== undefined).map((t) => t.soa!);
-    expect(soam(45).length).toBeGreaterThan(10);
-    expect(Math.max(...soam(45))).toBeLessThan(0.2);
-    expect(soam(5).length).toBeGreaterThan(10);
-    expect(soam(5).sort((a, b) => a - b)[Math.floor(soam(5).length / 2)]).toBeGreaterThan(0.5);
+    // Ouvir é a parte demorada: uma vez para cada chimbal, senão o teste estoura o tempo numa máquina lenta.
+    const [fechado, aberto] = [soam(45), soam(5)];
+    expect(fechado.length).toBeGreaterThan(10);
+    expect(Math.max(...fechado)).toBeLessThan(0.2);
+    expect(aberto.length).toBeGreaterThan(10);
+    expect(aberto.sort((a, b) => a - b)[Math.floor(aberto.length / 2)]).toBeGreaterThan(0.5);
   });
 
   it('silêncio e som curto não têm bateria', () => {
