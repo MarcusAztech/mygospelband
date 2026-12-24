@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DICIONARIO } from '../src/conteudo/dicionario.js';
 import { provasDe } from '../src/conteudo/prova.js';
 import { TREINO_DA_AULA } from '../src/conteudo/treino-da-aula.js';
 import { buscarAula, TRILHAS } from '../src/conteudo/trilhas.js';
@@ -20,6 +21,11 @@ describe('idioma das aulas', () => {
     const provas = TRILHAS.map((t) => provasDe(t.instrumento));
     const faltam = frases([TRILHAS, aulas, provas, Object.values(TREINO_DA_AULA)]).filter((f) => !Object.hasOwn(AULAS, f));
     expect([...new Set(faltam)]).toEqual([]);
+  });
+
+  it('todo verbete do dicionário tem tradução', () => {
+    const textos = DICIONARIO.flatMap((t) => [t.termo, ...t.outros, t.texto, ...(t.som ? [t.som.legenda] : [])]);
+    expect([...new Set(textos.filter((f) => !Object.hasOwn(AULAS, f)))]).toEqual([]);
   });
 
   it('traduz uma cópia e deixa o original em português', () => {

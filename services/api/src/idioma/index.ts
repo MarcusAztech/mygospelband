@@ -32,9 +32,9 @@ export function traduzir(texto: string, idioma: string | undefined): string {
   return texto;
 }
 
-/** Rotas em que tudo o que vem escrito é conteúdo de aula. */
-const SO_AULA = new Set(['/v1/trilhas', '/v1/aulas/:aulaId', '/v1/nivelamentos/prova/:instrumento', '/v1/revisao-rapida']);
-const CAMPOS_DA_AULA = new Set(['titulo', 'descricao', 'teoria', 'dica', 'instrucao', 'motivo', 'nome']);
+/** Rotas em que tudo o que vem escrito é conteúdo de aula ou do dicionário. */
+const SO_AULA = new Set(['/v1/trilhas', '/v1/aulas/:aulaId', '/v1/nivelamentos/prova/:instrumento', '/v1/revisao-rapida', '/v1/dicionario']);
+const CAMPOS_DA_AULA = new Set(['titulo', 'descricao', 'teoria', 'dica', 'instrucao', 'motivo', 'nome', 'termo', 'outros', 'texto', 'legenda']);
 
 /**
  * Traduz o texto das aulas numa cópia da resposta. Fora das rotas de aula, só o título e o motivo de um
