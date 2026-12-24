@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto, Musica, Repertorio } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -26,7 +27,7 @@ function Datas({ encontros, aoEscolher }: { encontros: Culto[]; aoEscolher: (c: 
   return (
     <>
       {encontros.slice(0, quantos).map((c) => <Acao key={c.id} titulo={rotulo(c)} aoTocar={() => aoEscolher(c)} />)}
-      {encontros.length > quantos && <Acao titulo="Mais datas" aoTocar={() => setQuantos((q) => q + 8)} />}
+      {encontros.length > quantos && <Acao titulo={tr('Mais datas')} aoTocar={() => setQuantos((q) => q + 8)} />}
     </>
   );
 }
@@ -36,7 +37,7 @@ function Pronto({ frase, culto, igrejaId }: { frase: string; culto: Culto; igrej
   return (
     <>
       <Texto>{frase}</Texto>
-      <Fila><Acao titulo="Abrir o encontro" aoTocar={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} /></Fila>
+      <Fila><Acao titulo={tr('Abrir o encontro')} aoTocar={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} /></Fila>
     </>
   );
 }
@@ -91,26 +92,26 @@ export function PorNumEncontro({ musica, igrejaId, token }: { musica: Musica; ig
   return (
     <View style={{ gap: espaco.p }}>
       <Fila>
-        <Acao titulo={aberto ? 'Fechar' : 'Pôr num encontro'} rotulo={aberto ? 'Fechar os encontros' : undefined}
+        <Acao titulo={aberto ? tr('Fechar') : tr('Pôr num encontro')} rotulo={aberto ? tr('Fechar os encontros') : undefined}
           aoTocar={() => { por.reset(); setMarcados([]); setAberto((a) => !a); }} />
       </Fila>
       {aberto && livres.length > 0 && (
         <>
-          <Texto suave>Toque nas datas. Para a igreja aprender uma música nova, vale repetir por algumas semanas.</Texto>
+          <Texto suave>{tr('Toque nas datas. Para a igreja aprender uma música nova, vale repetir por algumas semanas.')}</Texto>
           <EscolherVarios opcoes={livres.slice(0, quantos).map((c) => ({ valor: c.id, rotulo: rotulo(c) }))} valor={marcados} aoMudar={setMarcados} />
           <Fila>
-            {seguidos.length > 1 && <Acao titulo={`Marcar os próximos ${seguidos.length} cultos`} aoTocar={() => { setMarcados(seguidos.map((c) => c.id)); setQuantos((q) => Math.max(q, livres.indexOf(seguidos[seguidos.length - 1]!) + 1)); }} />}
-            {livres.length > quantos && <Acao titulo="Mais datas" aoTocar={() => setQuantos((q) => q + 8)} />}
+            {seguidos.length > 1 && <Acao titulo={tr('Marcar os próximos {0} cultos', seguidos.length)} aoTocar={() => { setMarcados(seguidos.map((c) => c.id)); setQuantos((q) => Math.max(q, livres.indexOf(seguidos[seguidos.length - 1]!) + 1)); }} />}
+            {livres.length > quantos && <Acao titulo={tr('Mais datas')} aoTocar={() => setQuantos((q) => q + 8)} />}
           </Fila>
-          {vao.length > 0 && <Botao titulo={vao.length === 1 ? `Pôr em ${rotulo(vao[0]!)}` : `Pôr em ${vao.length} encontros`} onPress={() => por.mutate(vao)} carregando={por.isPending} />}
+          {vao.length > 0 && <Botao titulo={vao.length === 1 ? tr('Pôr em {0}', rotulo(vao[0]!)) : tr('Pôr em {0} encontros', vao.length)} onPress={() => por.mutate(vao)} carregando={por.isPending} />}
         </>
       )}
-      {aberto && cultos.data && livres.length === 0 && <Texto suave>Nenhum encontro marcado sem esta música.</Texto>}
+      {aberto && cultos.data && livres.length === 0 && <Texto suave>{tr('Nenhum encontro marcado sem esta música.')}</Texto>}
       {aberto && cultos.isError && <Aviso>{cultos.error.message}</Aviso>}
       {por.isError && <Aviso>{por.error.message}</Aviso>}
-      {unico && <Pronto frase={`Pronto, entrou no fim da lista de ${rotulo(unico)}.`} culto={unico} igrejaId={igrejaId} />}
-      {feito && feito.entrou.length > 1 && <Texto>{`Pronto, entrou no fim da lista de ${feito.entrou.length} encontros: ${feito.entrou.map(rotulo).join(' · ')}.`}</Texto>}
-      {feito && feito.ficou.length > 0 && <Aviso>{`Não entrou em ${feito.ficou.map(rotulo).join(' · ')}: a lista está cheia, o encontro foi apagado ou a internet falhou.`}</Aviso>}
+      {unico && <Pronto frase={tr('Pronto, entrou no fim da lista de {0}.', rotulo(unico))} culto={unico} igrejaId={igrejaId} />}
+      {feito && feito.entrou.length > 1 && <Texto>{tr('Pronto, entrou no fim da lista de {0} encontros: {1}.', feito.entrou.length, feito.entrou.map(rotulo).join(' · '))}</Texto>}
+      {feito && feito.ficou.length > 0 && <Aviso>{tr('Não entrou em {0}: a lista está cheia, o encontro foi apagado ou a internet falhou.', feito.ficou.map(rotulo).join(' · '))}</Aviso>}
     </View>
   );
 }
@@ -124,10 +125,10 @@ export function PorNaLista({ musica, versaoId, tom, cultoId, igrejaId, token }: 
     mutationFn: async () => {
       // Lê de novo antes de gravar: outra pessoa pode ter mexido na lista.
       const agora = (await api.cultos(token, igrejaId)).itens.find((c) => c.id === cultoId);
-      if (!agora) throw new Error('Este encontro não existe mais.');
+      if (!agora) throw new Error(tr('Este encontro não existe mais.'));
       const lista = paraRascunho(agora.repertorio);
       if (lista.some((i) => i.musicaId === musica.id)) return;
-      if (lista.length >= MAXIMO) throw new Error(`A lista já tem ${MAXIMO} músicas.`);
+      if (lista.length >= MAXIMO) throw new Error(tr('A lista já tem {0} músicas.', MAXIMO));
       await api.definirRepertorio(token, igrejaId, cultoId, paraEnviar([...lista, { ...itemDaMusica(musica), versaoId, tom: tom ?? '' }]));
     },
     onSettled: () => {
@@ -135,10 +136,10 @@ export function PorNaLista({ musica, versaoId, tom, cultoId, igrejaId, token }: 
     },
   });
   if (!culto) return null;
-  if (por.isSuccess || culto.repertorio.some((i) => i.musicaId === musica.id)) return <Texto suave>{`Está na lista de ${rotulo(culto)}.`}</Texto>;
+  if (por.isSuccess || culto.repertorio.some((i) => i.musicaId === musica.id)) return <Texto suave>{tr('Está na lista de {0}.', rotulo(culto))}</Texto>;
   return (
     <View style={{ gap: espaco.p }}>
-      <Fila><Acao titulo={por.isPending ? 'Pondo na lista…' : `Pôr na lista de ${rotulo(culto)}${tom ? `, em ${tom}` : ''}`} aoTocar={() => { if (!por.isPending) por.mutate(); }} /></Fila>
+      <Fila><Acao titulo={por.isPending ? tr('Pondo na lista…') : tr('Pôr na lista de {0}{1}', rotulo(culto), tom ? tr(', em {0}', tom) : '')} aoTocar={() => { if (!por.isPending) por.mutate(); }} /></Fila>
       {por.isError && <Aviso>{por.error.message}</Aviso>}
     </View>
   );
@@ -163,18 +164,18 @@ export function UsarEm({ repertorio, encontros, igrejaId, token }: { repertorio:
   return (
     <View style={{ gap: espaco.p }}>
       <Fila>
-        <Acao titulo={aberto ? 'Fechar' : 'Usar num encontro'} rotulo={aberto ? 'Fechar os encontros' : `Usar num encontro: ${nome}`}
+        <Acao titulo={aberto ? tr('Fechar') : tr('Usar num encontro')} rotulo={aberto ? tr('Fechar os encontros') : tr('Usar num encontro: {0}', nome)}
           aoTocar={() => { usar.reset(); setTrocar(null); setAberto((a) => !a); }} />
         {aberto && <Datas encontros={encontros} aoEscolher={(c) => { if (usar.isPending) return; if (c.repertorio.length > 0) setTrocar(c); else usar.mutate(c); }} />}
       </Fila>
       {trocar && (
         <>
-          <Texto>{`${rotulo(trocar)} já tem ${trocar.repertorio.length === 1 ? '1 música' : `${trocar.repertorio.length} músicas`}: ${trocar.repertorio.map((i) => i.titulo).join(', ')}.`}</Texto>
-          <Botao secundario titulo="Trocar por este repertório" onPress={() => usar.mutate(trocar)} carregando={usar.isPending} />
+          <Texto>{tr('{0} já tem {1}: {2}.', rotulo(trocar), trocar.repertorio.length === 1 ? tr('1 música') : tr('{0} músicas', trocar.repertorio.length), trocar.repertorio.map((i) => i.titulo).join(', '))}</Texto>
+          <Botao secundario titulo={tr('Trocar por este repertório')} onPress={() => usar.mutate(trocar)} carregando={usar.isPending} />
         </>
       )}
       {usar.isError && <Aviso>{usar.error.message}</Aviso>}
-      {usar.isSuccess && <Pronto frase={`Pronto, está em ${rotulo(usar.variables)}.`} culto={usar.variables} igrejaId={igrejaId} />}
+      {usar.isSuccess && <Pronto frase={tr('Pronto, está em {0}.', rotulo(usar.variables))} culto={usar.variables} igrejaId={igrejaId} />}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { TEMAS, type Tema } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -44,22 +45,22 @@ export default function MomentosDasMusicas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Momentos do culto', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Momentos do culto'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (!!igrejaId && musicas.isPending)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre com a conta da sua igreja para marcar as músicas.</Texto></Cartao>}
-      {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
-      {musicas.data && todas.length === 0 && <Cartao><Texto>A igreja ainda não cadastrou músicas.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre com a conta da sua igreja para marcar as músicas.')}</Texto></Cartao>}
+      {musicas.isError && <Aviso>{tr('Não consegui carregar as músicas.')}</Aviso>}
+      {musicas.data && todas.length === 0 && <Cartao><Texto>{tr('A igreja ainda não cadastrou músicas.')}</Texto></Cartao>}
       {todas.length > 0 && (
         <>
-          <Texto suave>Escolha um momento e toque nas músicas que servem para ele. Uma música pode ter vários. A sugestão de repertório e os filtros usam essas marcas.</Texto>
+          <Texto suave>{tr('Escolha um momento e toque nas músicas que servem para ele. Uma música pode ter vários. A sugestão de repertório e os filtros usam essas marcas.')}</Texto>
           <Pilulas opcoes={TEMAS.map((t) => ({ valor: t, rotulo: `${NOME_TEMA[t]} (${todas.filter((m) => marcada(m, t, marcas)).length})` }))} valor={tema} aoEscolher={setTema} />
-          <Campo accessibilityLabel="Buscar música" value={busca} onChangeText={(b) => { setBusca(b); setQuantas(PAGINA); }} placeholder="Buscar por nome ou artista" />
+          <Campo accessibilityLabel={tr('Buscar música')} value={busca} onChangeText={(b) => { setBusca(b); setQuantas(PAGINA); }} placeholder={tr('Buscar por nome ou artista')} />
           {(soSem || (semMomento.length > 0 && semMomento.length < todas.length)) && (
-            <Acao titulo={soSem ? 'Ver todas as músicas' : `Ver só as que não têm momento (${semMomento.length})`}
+            <Acao titulo={soSem ? tr('Ver todas as músicas') : tr('Ver só as que não têm momento ({0})', semMomento.length)}
               aoTocar={() => { setSoSem((s) => !s); setQuantas(PAGINA); }} />
           )}
           <Cartao titulo={NOME_TEMA[tema]}>
-            {lista.length === 0 && <Texto suave>{busca ? 'Nada com essa busca.' : 'Todas já têm algum momento.'}</Texto>}
+            {lista.length === 0 && <Texto suave>{busca ? tr('Nada com essa busca.') : tr('Todas já têm algum momento.')}</Texto>}
             {lista.slice(0, quantas).map((m) => {
               const ativa = marcada(m, tema, marcas);
               const outros = TEMAS.filter((t) => t !== tema && marcada(m, t, marcas)).map((t) => NOME_TEMA[t]).join(', ');
@@ -74,11 +75,11 @@ export default function MomentosDasMusicas() {
                 </Pressable>
               );
             })}
-            {lista.length > quantas && <Acao titulo={`Mostrar mais (${lista.length - quantas})`} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
+            {lista.length > quantas && <Acao titulo={tr('Mostrar mais ({0})', lista.length - quantas)} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
           </Cartao>
           {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
-          {salvar.isSuccess && total === 0 && <Texto suave>Salvo.</Texto>}
-          <Botao titulo={total === 0 ? 'Salvar' : total === 1 ? 'Salvar 1 música' : `Salvar ${total} músicas`}
+          {salvar.isSuccess && total === 0 && <Texto suave>{tr('Salvo.')}</Texto>}
+          <Botao titulo={total === 0 ? tr('Salvar') : total === 1 ? tr('Salvar 1 música') : tr('Salvar {0} músicas', total)}
             onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={total === 0} />
         </>
       )}

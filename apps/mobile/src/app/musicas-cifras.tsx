@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -23,11 +24,11 @@ const TAMANHO_MAXIMO = 20_000_000;
 const SEM_ORIGEM: Origem = { origem: null, detalhe: '', declaro: false };
 
 const EXPLICA: Record<Destino['tipo'], (d: Destino) => string> = {
-  nova: () => 'Música nova.',
-  'outra versao': () => 'A igreja já tem a música. Entra como outra versão.',
-  versao: (d) => (d.tipo === 'versao' ? `A igreja já tem a música. A cifra entra na versão "${d.versao.nome}", se ela não tiver ou tiver só a letra.` : ''),
-  repetida: () => 'Repetida nos arquivos: fica de fora.',
-  grande: () => 'Texto grande demais para uma música só: fica de fora.',
+  nova: () => tr('Música nova.'),
+  'outra versao': () => tr('A igreja já tem a música. Entra como outra versão.'),
+  versao: (d) => (d.tipo === 'versao' ? tr('A igreja já tem a música. A cifra entra na versão "{0}", se ela não tiver ou tiver só a letra.', d.versao.nome) : ''),
+  repetida: () => tr('Repetida nos arquivos: fica de fora.'),
+  grande: () => tr('Texto grande demais para uma música só: fica de fora.'),
 };
 
 /** Escolhe vários arquivos de cifra, confere e guarda tudo. Quem já tem cifra não muda. */
@@ -103,7 +104,7 @@ export default function MusicasPorCifra() {
           lista = [r.musica, ...lista.filter((m) => m.id !== r.musica.id)];
           prontas.add(c);
           setFeitas(prontas.size);
-        } catch (e) { erro = `"${c.titulo}". ${e instanceof ErroApi ? e.message : 'Confira a internet e tente de novo.'}`; break; }
+        } catch (e) { erro = `"${c.titulo}". ${e instanceof ErroApi ? e.message : tr('Confira a internet e tente de novo.')}`; break; }
       }
       // A lista nova vem antes: tentar de novo não pode criar a mesma música outra vez.
       await cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] });
@@ -117,35 +118,35 @@ export default function MusicasPorCifra() {
     },
   });
 
-  const falta = !origemPronta(origem) ? 'Para guardar, diga por que a igreja pode usar estas letras e cifras e marque a declaração.' : null;
+  const falta = !origemPronta(origem) ? tr('Para guardar, diga por que a igreja pode usar estas letras e cifras e marque a declaração.') : null;
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Trazer letras e cifras', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Trazer letras e cifras'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {carregando && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para trazer cifras.</Texto></Cartao>}
-      {!temArquivos && <Cartao><Texto>Para trazer arquivos, abra o MyGospelBand no navegador.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre numa igreja pelo Perfil para trazer cifras.')}</Texto></Cartao>}
+      {!temArquivos && <Cartao><Texto>{tr('Para trazer arquivos, abra o MyGospelBand no navegador.')}</Texto></Cartao>}
       {igrejaId && token && temArquivos && (
         <>
-          <Cartao titulo="Escolha os arquivos">
-            <Texto suave>Arquivos ChordPro (.cho, .chopro, .crd), de texto, ou o arquivo JSON que o Holyrics exporta, que traz só as letras. Só a sua igreja vê. A música que já tem cifra não muda. Se ela tem só a letra, a cifra entra no lugar.</Texto>
-            <Botao secundario={cifras.length > 0} titulo={cifras.length > 0 ? 'Escolher outros arquivos' : 'Escolher arquivos'} onPress={() => void escolher()} desabilitado={salvar.isPending} />
-            {ilegiveis.length > 0 && <Aviso>{`Não consegui ler: ${ilegiveis.join(', ')}`}</Aviso>}
+          <Cartao titulo={tr('Escolha os arquivos')}>
+            <Texto suave>{tr('Arquivos ChordPro (.cho, .chopro, .crd), de texto, ou o arquivo JSON que o Holyrics exporta, que traz só as letras. Só a sua igreja vê. A música que já tem cifra não muda. Se ela tem só a letra, a cifra entra no lugar.')}</Texto>
+            <Botao secundario={cifras.length > 0} titulo={cifras.length > 0 ? tr('Escolher outros arquivos') : tr('Escolher arquivos')} onPress={() => void escolher()} desabilitado={salvar.isPending} />
+            {ilegiveis.length > 0 && <Aviso>{tr('Não consegui ler: {0}', ilegiveis.join(', '))}</Aviso>}
           </Cartao>
-          {existentes.isError && <Aviso>Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.</Aviso>}
+          {existentes.isError && <Aviso>{tr('Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.')}</Aviso>}
           {resultado && (
-            <Cartao titulo={resultado.guardadas === 1 ? '1 música guardada' : `${resultado.guardadas} músicas guardadas`}>
-              {resultado.jaTinham.length > 0 && <Texto>{`Já tinham letra ou cifra e ficaram como estavam: ${resultado.jaTinham.join(', ')}.`}</Texto>}
-              {resultado.erro && <Aviso>{`Parei em ${resultado.erro} As que faltam continuam abaixo.`}</Aviso>}
-              {lider && resultado.guardadas > 0 && faltaMapa(existentes.data?.itens ?? []) && <Acao titulo="Montar os mapas pelas partes da cifra" aoTocar={() => router.push({ pathname: '/musicas-mapas', params: { igrejaId } })} />}
+            <Cartao titulo={resultado.guardadas === 1 ? tr('1 música guardada') : tr('{0} músicas guardadas', resultado.guardadas)}>
+              {resultado.jaTinham.length > 0 && <Texto>{tr('Já tinham letra ou cifra e ficaram como estavam: {0}.', resultado.jaTinham.join(', '))}</Texto>}
+              {resultado.erro && <Aviso>{tr('Parei em {0} As que faltam continuam abaixo.', resultado.erro)}</Aviso>}
+              {lider && resultado.guardadas > 0 && faltaMapa(existentes.data?.itens ?? []) && <Acao titulo={tr('Montar os mapas pelas partes da cifra')} aoTocar={() => router.push({ pathname: '/musicas-mapas', params: { igrejaId } })} />}
             </Cartao>
           )}
           {cifras.length > 0 && existentes.data && (
-            <Cartao titulo={`Confira: ${vao.length} de ${cifras.length} vão entrar`}>
-              {marcadas.length > MAXIMO && <Texto suave>{`Entram ${MAXIMO} por vez. As outras continuam aqui para a próxima.`}</Texto>}
+            <Cartao titulo={tr('Confira: {0} de {1} vão entrar', vao.length, cifras.length)}>
+              {marcadas.length > MAXIMO && <Texto suave>{tr('Entram {0} por vez. As outras continuam aqui para a próxima.', MAXIMO)}</Texto>}
               {naTela.map((n) => {
                 const c = cifras[n]!;
-                const texto = [c.titulo, c.interprete, c.tomPelosAcordes ? `${c.tom} (pelos acordes)` : c.tom, c.capotraste && `capotraste na casa ${c.capotraste}`].filter(Boolean).join(' · ');
+                const texto = [c.titulo, c.interprete, c.tomPelosAcordes ? tr('{0} (pelos acordes)', c.tom) : c.tom, c.capotraste && tr('capotraste na casa {0}', c.capotraste)].filter(Boolean).join(' · ');
                 return (
                   <View key={n} style={{ gap: espaco.p / 2 }}>
                     {podeEntrar(n)
@@ -156,19 +157,19 @@ export default function MusicasPorCifra() {
                 );
               })}
               {novas.length > novasNaTela && (
-                <Acao titulo={novasNaTela > 0 ? `Mostrar mais (faltam ${novas.length - novasNaTela})` : `Ver as que a igreja não tem no app (${novas.length})`} aoTocar={() => setNovasNaTela((q) => q + NOVAS_POR_VEZ)} />
+                <Acao titulo={novasNaTela > 0 ? tr('Mostrar mais (faltam {0})', novas.length - novasNaTela) : tr('Ver as que a igreja não tem no app ({0})', novas.length)} aoTocar={() => setNovasNaTela((q) => q + NOVAS_POR_VEZ)} />
               )}
             </Cartao>
           )}
           {existentes.data && vao.length > 0 && (
             <>
               <Cartao>
-                <Texto suave>Vale para todas as marcadas. Se o motivo muda de uma para outra, traga em partes.</Texto>
-                <CamposOrigem valor={origem} aoMudar={setOrigem} oque="estas letras e cifras" />
+                <Texto suave>{tr('Vale para todas as marcadas. Se o motivo muda de uma para outra, traga em partes.')}</Texto>
+                <CamposOrigem valor={origem} aoMudar={setOrigem} oque={tr('estas letras e cifras')} />
               </Cartao>
               {falta && <Texto suave>{falta}</Texto>}
-              {salvar.isPending && <Texto suave>{`Guardando ${feitas} de ${vao.length}. Deixe esta tela aberta.`}</Texto>}
-              <Botao titulo={`Guardar ${vao.length} ${vao.length === 1 ? 'música' : 'músicas'}`} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!!falta} />
+              {salvar.isPending && <Texto suave>{tr('Guardando {0} de {1}. Deixe esta tela aberta.', feitas, vao.length)}</Texto>}
+              <Botao titulo={tr('Guardar {0} {1}', vao.length, vao.length === 1 ? tr('música') : tr('músicas'))} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!!falta} />
             </>
           )}
         </>

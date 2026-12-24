@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -14,7 +15,7 @@ import { cores, espaco } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const PAGINA = 40;
-const conta = (n: number) => (n === 1 ? '1 versão' : `${n} versões`);
+const conta = (n: number) => (n === 1 ? tr('1 versão') : tr('{0} versões', n));
 
 /** Só existe enquanto toca. Marcar a metade muda o clique na hora. */
 function Clique({ bpm, compasso }: { bpm: number; compasso: string | null }) {
@@ -51,19 +52,19 @@ export default function AndamentoDasMusicas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Conferir o BPM', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Conferir o BPM'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (!!igrejaId && musicas.isPending)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre com a conta da sua igreja para conferir as músicas.</Texto></Cartao>}
-      {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
-      {mudar.isSuccess && <Cartao><Texto>{`Pronto, ${conta(feitas)} com metade do BPM.`}</Texto></Cartao>}
-      {musicas.data && lista.length === 0 && <Cartao><Texto>Nenhuma versão com BPM de música animada para conferir.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre com a conta da sua igreja para conferir as músicas.')}</Texto></Cartao>}
+      {musicas.isError && <Aviso>{tr('Não consegui carregar as músicas.')}</Aviso>}
+      {mudar.isSuccess && <Cartao><Texto>{tr('Pronto, {0} com metade do BPM.', conta(feitas))}</Texto></Cartao>}
+      {musicas.data && lista.length === 0 && <Cartao><Texto>{tr('Nenhuma versão com BPM de música animada para conferir.')}</Texto></Cartao>}
       {lista.length > 0 && (
         <>
-          <Texto suave>Muito site conta o BPM em dobro. Toque em Ouvir e cante junto com o clique: se ele vai rápido demais, marque a música para usar a metade.</Texto>
-          <Cartao titulo={`Animadas (${lista.length})`}>
+          <Texto suave>{tr('Muito site conta o BPM em dobro. Toque em Ouvir e cante junto com o clique: se ele vai rápido demais, marque a música para usar a metade.')}</Texto>
+          <Cartao titulo={tr('Animadas ({0})', lista.length)}>
             <Fila>
-              {vao.length < lista.length && <Acao titulo={`Marcar todas (${lista.length})`} aoTocar={() => mexer(() => setMarcadas(lista.map((r) => r.versao.id)))} />}
-              {vao.length > 0 && <Acao titulo="Desmarcar" aoTocar={() => mexer(() => setMarcadas([]))} />}
+              {vao.length < lista.length && <Acao titulo={tr('Marcar todas ({0})', lista.length)} aoTocar={() => mexer(() => setMarcadas(lista.map((r) => r.versao.id)))} />}
+              {vao.length > 0 && <Acao titulo={tr('Desmarcar')} aoTocar={() => mexer(() => setMarcadas([]))} />}
             </Fila>
             {lista.slice(0, quantas).map((r) => {
               const id = r.versao.id;
@@ -72,24 +73,24 @@ export default function AndamentoDasMusicas() {
               const nome = `${r.musica.titulo}, ${r.versao.nome}`;
               return (
                 <View key={id} style={estilos.linha}>
-                  <Pressable accessibilityRole="checkbox" aria-checked={ativa} accessibilityLabel={`${nome}: usar ${r.metade} BPM em vez de ${r.bpm}`} disabled={mudar.isPending} style={estilos.escolha}
+                  <Pressable accessibilityRole="checkbox" aria-checked={ativa} accessibilityLabel={tr('{0}: usar {1} BPM em vez de {2}', nome, r.metade, r.bpm)} disabled={mudar.isPending} style={estilos.escolha}
                     onPress={() => mexer(() => setMarcadas((v) => (ativa ? v.filter((x) => x !== id) : [...v, id])))}>
                     <View style={[estilos.caixa, ativa && estilos.cheia]} />
                     <View style={{ flex: 1 }}>
                       <Texto forte={ativa}>{r.musica.titulo}</Texto>
-                      <Texto suave>{`${r.versao.nome} · ${ativa ? `${r.metade} BPM, era ${r.bpm}` : `${r.bpm} BPM`}`}</Texto>
+                      <Texto suave>{`${r.versao.nome} · ${ativa ? tr('{0} BPM, era {1}', r.metade, r.bpm) : tr('{0} BPM', r.bpm)}`}</Texto>
                     </View>
                   </Pressable>
-                  <Acao titulo={toca ? 'Parar' : 'Ouvir'} rotulo={toca ? `Parar o clique de ${nome}` : `Ouvir o clique de ${nome}`} aoTocar={() => setOuvindo(toca ? null : id)} />
+                  <Acao titulo={toca ? tr('Parar') : tr('Ouvir')} rotulo={toca ? tr('Parar o clique de {0}', nome) : tr('Ouvir o clique de {0}', nome)} aoTocar={() => setOuvindo(toca ? null : id)} />
                   {toca && <Clique bpm={ativa ? r.metade : r.bpm} compasso={r.versao.compasso} />}
                 </View>
               );
             })}
-            {lista.length > quantas && <Acao titulo={`Mostrar mais (${lista.length - quantas})`} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
+            {lista.length > quantas && <Acao titulo={tr('Mostrar mais ({0})', lista.length - quantas)} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
           </Cartao>
-          {mudar.isPending && <Texto suave>{`${feitas} de ${conta(mudar.variables.length)}…`}</Texto>}
-          {mudar.isError && <Aviso>{`${mudar.error.message} ${feitas > 0 ? `${conta(feitas)} já ${feitas === 1 ? 'mudou' : 'mudaram'}. ` : ''}Toque de novo para continuar.`}</Aviso>}
-          <Botao titulo={vao.length === 0 ? 'Usar a metade' : `Usar a metade em ${conta(vao.length)}`} onPress={() => mudar.mutate(vao)} carregando={mudar.isPending} desabilitado={vao.length === 0} />
+          {mudar.isPending && <Texto suave>{tr('{0} de {1}…', feitas, conta(mudar.variables.length))}</Texto>}
+          {mudar.isError && <Aviso>{tr('{0} {1}Toque de novo para continuar.', mudar.error.message, feitas > 0 ? tr('{0} já {1}. ', conta(feitas), feitas === 1 ? tr('mudou') : tr('mudaram')) : '')}</Aviso>}
+          <Botao titulo={vao.length === 0 ? tr('Usar a metade') : tr('Usar a metade em {0}', conta(vao.length))} onPress={() => mudar.mutate(vao)} carregando={mudar.isPending} desabilitado={vao.length === 0} />
         </>
       )}
     </Tela>

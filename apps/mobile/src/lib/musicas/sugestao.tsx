@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -25,18 +26,18 @@ export function SugestaoDaMusica({ musica: m, token, igrejaId, lider }: { musica
   if (!s && m.uso?.proximaVez) return null;
 
   return (
-    <Cartao titulo={s ? 'Sugerida para o repertório' : undefined}>
+    <Cartao titulo={s ? tr('Sugerida para o repertório') : undefined}>
       {s?.por.map((p, n) => <Texto key={n}>{p.recado ? `${p.nome}: ${p.recado}` : p.nome}</Texto>)}
-      {!s?.minha && !aberto && <Acao titulo={s ? 'Quero tocar também' : 'Sugerir para o repertório'} aoTocar={() => setAberto(true)} />}
+      {!s?.minha && !aberto && <Acao titulo={s ? tr('Quero tocar também') : tr('Sugerir para o repertório')} aoTocar={() => setAberto(true)} />}
       {!s?.minha && aberto && (
         <>
-          <Campo value={recado} onChangeText={setRecado} maxLength={200} placeholder="Recado, se quiser: para a ceia, para os jovens…" accessibilityLabel="Recado da sugestão" />
-          <Botao titulo="Enviar sugestão" onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />
-          <Acao titulo="Cancelar" aoTocar={() => setAberto(false)} />
+          <Campo value={recado} onChangeText={setRecado} maxLength={200} placeholder={tr('Recado, se quiser: para a ceia, para os jovens…')} accessibilityLabel={tr('Recado da sugestão')} />
+          <Botao titulo={tr('Enviar sugestão')} onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />
+          <Acao titulo={tr('Cancelar')} aoTocar={() => setAberto(false)} />
         </>
       )}
-      {s?.minha && <Acao titulo="Tirar a minha sugestão" aoTocar={() => tirar.mutate(false)} />}
-      {s && lider && <Acao alerta titulo="Dispensar as sugestões" aoTocar={() => tirar.mutate(true)} />}
+      {s?.minha && <Acao titulo={tr('Tirar a minha sugestão')} aoTocar={() => tirar.mutate(false)} />}
+      {s && lider && <Acao alerta titulo={tr('Dispensar as sugestões')} aoTocar={() => tirar.mutate(true)} />}
       {erro && <Aviso>{erro.message}</Aviso>}
     </Cartao>
   );

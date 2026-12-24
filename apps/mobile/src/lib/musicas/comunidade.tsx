@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica, TipoAutorizacao } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -10,9 +11,9 @@ import { cores, espaco, fontes } from '../tema';
 import { Acao, Aviso, Rotulo } from './campos-musica';
 
 export const NOME_AUTORIZACAO: Record<TipoAutorizacao, string> = {
-  composicao_propria: 'Composição nossa', autor: 'O autor autorizou', editora: 'A editora autorizou', dominio_publico: 'Domínio público',
+  composicao_propria: tr('Composição nossa'), autor: tr('O autor autorizou'), editora: tr('A editora autorizou'), dominio_publico: tr('Domínio público'),
 };
-const NOME_SITUACAO = { publicada: 'Publicada', retirada: 'Retirada' } as const;
+const NOME_SITUACAO = { publicada: tr('Publicada'), retirada: tr('Retirada') } as const;
 const TOM_SITUACAO = { publicada: 'marca', retirada: 'neutro' } as const;
 
 /** Para a liderança: publica a música da igreja no banco "Da comunidade", dizendo quem autorizou. */
@@ -46,35 +47,35 @@ export function CompartilharComunidade({ musica, token, igrejaId }: { musica: Mu
   if (!envios.data) return null;
 
   return (
-    <Cartao titulo="Banco da comunidade" acao={atual && <Etiqueta tom={TOM_SITUACAO[atual.situacao]}>{NOME_SITUACAO[atual.situacao]}</Etiqueta>}>
-      {atual?.motivo && !ativo && <Texto>{`Motivo: ${atual.motivo}`}</Texto>}
+    <Cartao titulo={tr('Banco da comunidade')} acao={atual && <Etiqueta tom={TOM_SITUACAO[atual.situacao]}>{NOME_SITUACAO[atual.situacao]}</Etiqueta>}>
+      {atual?.motivo && !ativo && <Texto>{tr('Motivo: {0}', atual.motivo)}</Texto>}
       {ativo && (
         <>
-          <Texto suave>{`Outras igrejas já podem usar. Autorizada por ${atual.autorizadoPor}.`}</Texto>
+          <Texto suave>{tr('Outras igrejas já podem usar. Autorizada por {0}.', atual.autorizadoPor)}</Texto>
           {retirar.isError && <Aviso>{retirar.error.message}</Aviso>}
-          <Acao alerta titulo={certeza ? 'Toque de novo para retirar' : 'Retirar da comunidade'} aoTocar={() => (certeza ? retirar.mutate() : setCerteza(true))} />
+          <Acao alerta titulo={certeza ? tr('Toque de novo para retirar') : tr('Retirar da comunidade')} aoTocar={() => (certeza ? retirar.mutate() : setCerteza(true))} />
         </>
       )}
       {!ativo && !aberto && (
         <>
-          <Texto suave>Compartilhe com outras igrejas. Você informa quem autorizou e a música aparece na hora para todas.</Texto>
-          <Acao titulo={atual ? 'Publicar de novo' : 'Compartilhar esta música'} aoTocar={() => setAberto(true)} />
+          <Texto suave>{tr('Compartilhe com outras igrejas. Você informa quem autorizou e a música aparece na hora para todas.')}</Texto>
+          <Acao titulo={atual ? tr('Publicar de novo') : tr('Compartilhar esta música')} aoTocar={() => setAberto(true)} />
         </>
       )}
       {!ativo && aberto && (
         <>
-          <Texto suave>Vão o título, os autores, o tom, os temas e a versão principal com links e mapa. As observações da banda ficam só com vocês.</Texto>
-          <Rotulo>Quem liberou?</Rotulo>
+          <Texto suave>{tr('Vão o título, os autores, o tom, os temas e a versão principal com links e mapa. As observações da banda ficam só com vocês.')}</Texto>
+          <Rotulo>{tr('Quem liberou?')}</Rotulo>
           <Pilulas opcoes={(Object.keys(NOME_AUTORIZACAO) as TipoAutorizacao[]).map((t) => ({ valor: t, rotulo: NOME_AUTORIZACAO[t] }))} valor={tipo} aoEscolher={setTipo} />
-          <Rotulo>Nome de quem autorizou</Rotulo>
-          <Campo value={quem} onChangeText={setQuem} placeholder="Autor, editora ou quem compôs" maxLength={160} />
-          <Rotulo>Como dá para conferir</Rotulo>
-          <Campo value={como} onChangeText={setComo} multiline maxLength={1000} placeholder="Contato, link da autorização, contrato, ano da obra…" />
-          <Declaracao valor={declaro} aoMudar={setDeclaro}>Declaro que tenho essa autorização e que as informações são verdadeiras.</Declaracao>
+          <Rotulo>{tr('Nome de quem autorizou')}</Rotulo>
+          <Campo value={quem} onChangeText={setQuem} placeholder={tr('Autor, editora ou quem compôs')} maxLength={160} />
+          <Rotulo>{tr('Como dá para conferir')}</Rotulo>
+          <Campo value={como} onChangeText={setComo} multiline maxLength={1000} placeholder={tr('Contato, link da autorização, contrato, ano da obra…')} />
+          <Declaracao valor={declaro} aoMudar={setDeclaro}>{tr('Declaro que tenho essa autorização e que as informações são verdadeiras.')}</Declaracao>
           {enviar.isError && <Aviso>{enviar.error.message}</Aviso>}
-          <Botao titulo="Publicar na comunidade" onPress={() => enviar.mutate()} carregando={enviar.isPending}
+          <Botao titulo={tr('Publicar na comunidade')} onPress={() => enviar.mutate()} carregando={enviar.isPending}
             desabilitado={!tipo || quem.trim().length < 3 || como.trim().length < 5 || !declaro} />
-          <Acao titulo="Cancelar" aoTocar={() => setAberto(false)} />
+          <Acao titulo={tr('Cancelar')} aoTocar={() => setAberto(false)} />
         </>
       )}
     </Cartao>
@@ -98,14 +99,14 @@ export function AvisarProblema({ musicaId, token }: { musicaId: string; token: s
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState('');
   const avisar = useMutation({ mutationFn: () => api.denunciarMusica(token, musicaId, motivo.trim()), onSuccess: () => setAberto(false) });
-  if (avisar.isSuccess) return <Texto suave>Aviso enviado. Quem cuida da comunidade vai conferir.</Texto>;
-  if (!aberto) return <Acao titulo="Avisar um problema nesta música" aoTocar={() => setAberto(true)} />;
+  if (avisar.isSuccess) return <Texto suave>{tr('Aviso enviado. Quem cuida da comunidade vai conferir.')}</Texto>;
+  if (!aberto) return <Acao titulo={tr('Avisar um problema nesta música')} aoTocar={() => setAberto(true)} />;
   return (
-    <Cartao titulo="Qual é o problema?">
-      <Campo value={motivo} onChangeText={setMotivo} multiline maxLength={1000} placeholder="O autor não autorizou, o tom está errado…" />
+    <Cartao titulo={tr('Qual é o problema?')}>
+      <Campo value={motivo} onChangeText={setMotivo} multiline maxLength={1000} placeholder={tr('O autor não autorizou, o tom está errado…')} />
       {avisar.isError && <Aviso>{avisar.error.message}</Aviso>}
-      <Botao titulo="Enviar aviso" onPress={() => avisar.mutate()} carregando={avisar.isPending} desabilitado={motivo.trim().length < 5} />
-      <Acao titulo="Cancelar" aoTocar={() => setAberto(false)} />
+      <Botao titulo={tr('Enviar aviso')} onPress={() => avisar.mutate()} carregando={avisar.isPending} desabilitado={motivo.trim().length < 5} />
+      <Acao titulo={tr('Cancelar')} aoTocar={() => setAberto(false)} />
     </Cartao>
   );
 }

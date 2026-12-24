@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica, VersaoMusica } from '@mgb/contratos';
 import { emUso, simples, tomSugerido, versaoPrincipal } from './dados';
 
@@ -55,4 +56,4 @@ export function musicasPorPessoa(cantores: Cantor[], lista: Musica[]): { cantor:
 
 /** Para o grupo da banda conferir os tons. Só nome e tom: letra e cifra não saem do app. */
 export const listaDaPessoa = (p: { cantor: Cantor; musicas: DaPessoa[] }): string =>
-  [`*${p.cantor.nome}*: músicas e tons`, ...p.musicas.map(({ musica, tom }) => `${musica.titulo}: ${tom || 'sem tom'}`)].join('\n');
+  [tr('*{0}*: músicas e tons', p.cantor.nome), ...p.musicas.map(({ musica, tom }) => `${musica.titulo}: ${tom || tr('sem tom')}`)].join('\n');

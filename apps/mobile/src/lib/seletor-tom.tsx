@@ -1,16 +1,17 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from './tema';
 import { lerTom, NOTAS } from './tom';
 import { pressionado } from '@/lib/acessivel';
 
-const SOLFEJO: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
+const SOLFEJO: Record<string, string> = { C: tr('Dó'), D: tr('Ré'), E: tr('Mi'), F: tr('Fá'), G: tr('Sol'), A: tr('Lá'), B: tr('Si') };
 
 /**
  * Tom escolhido por toque: Maior/Menor e as 12 notas. O valor continua sendo texto
  * curto ("G", "F#m"), igual ao que a API já guarda.
  */
-export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }: {
+export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = tr('Tom') }: {
   valor: string; aoMudar: (tom: string) => void; compacto?: boolean; rotulo?: string;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -23,9 +24,9 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
   // Aberto, ocupa a linha toda; fechado, cabe ao lado de outros botões.
   return (
     <View style={[{ gap: espaco.p }, aberto && { width: '100%' }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${rotulo}: ${valor || 'sem tom'}. Toque para escolher`}
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('{0}: {1}. Toque para escolher', rotulo, valor || tr('sem tom'))}
         onPress={() => setAberto((a) => !a)} style={[estilos.chip, compacto && estilos.chipCompacto, !!valor && estilos.chipCheio]}>
-        <Text style={[estilos.textoChip, !!valor && { color: cores.primariaTexto }]}>{valor ? `${rotulo}: ${valor}` : compacto ? rotulo : `${rotulo}: escolher`}</Text>
+        <Text style={[estilos.textoChip, !!valor && { color: cores.primariaTexto }]}>{valor ? `${rotulo}: ${valor}` : compacto ? rotulo : tr('{0}: escolher', rotulo)}</Text>
       </Pressable>
       {aberto && (
         <View style={estilos.painel}>
@@ -34,7 +35,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
               <Pressable key={String(m)} accessibilityRole="button" {...pressionado(menor === m)}
                 onPress={() => { setModoMenor(m); if (atual) escolher(atual.nota, m); }}
                 style={[estilos.botaoModo, menor === m && estilos.modoAtivo]}>
-                <Text style={[estilos.textoModo, menor === m && { color: cores.sobrePrimaria }]}>{m ? 'Menor' : 'Maior'}</Text>
+                <Text style={[estilos.textoModo, menor === m && { color: cores.sobrePrimaria }]}>{m ? tr('Menor') : tr('Maior')}</Text>
               </Pressable>
             ))}
           </View>
@@ -42,7 +43,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
             {NOTAS.map((n) => {
               const ativa = atual?.nota === n;
               return (
-                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}${menor ? ' menor' : ''}`}
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}${menor ? tr(' menor') : ''}`}
                   {...pressionado(ativa)}
                   onPress={() => { escolher(n, menor); setAberto(false); }} style={[estilos.nota, ativa && estilos.notaAtiva]}>
                   <Text style={[estilos.textoNota, ativa && { color: cores.sobrePrimaria }]}>{n + (menor ? 'm' : '')}</Text>
@@ -53,7 +54,7 @@ export function SeletorTom({ valor, aoMudar, compacto = false, rotulo = 'Tom' }:
           </View>
           {!!valor && (
             <Pressable accessibilityRole="button" onPress={() => { aoMudar(''); setAberto(false); }}>
-              <Text style={estilos.limpar}>Sem tom</Text>
+              <Text style={estilos.limpar}>{tr('Sem tom')}</Text>
             </Pressable>
           )}
         </View>

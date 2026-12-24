@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { notaDaParte, type ListaMusicas, type Musica, type VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -48,28 +49,28 @@ export default function PaginaMusica() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Música', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Música'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (!!igrejaId && musica.isPending)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre com a conta da sua igreja para ver esta música.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre com a conta da sua igreja para ver esta música.')}</Texto></Cartao>}
       {musica.isError && <Cartao><Texto>{musica.error.message}</Texto></Cartao>}
       {m && token && igrejaId && (
         <>
           {editando === 'musica'
             ? <EditarMusica musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
             : (
-              <Cartao titulo={m.titulo} acao={m.camada === 'igreja' ? <Acao titulo="Editar" aoTocar={() => setEditando('musica')} /> : undefined}>
+              <Cartao titulo={m.titulo} acao={m.camada === 'igreja' ? <Acao titulo={tr('Editar')} aoTocar={() => setEditando('musica')} /> : undefined}>
                 <View style={estilos.linha}>
                   <Pouso chave={`musica:${m.id}`} style={estilos.tomGrande}><Text style={estilos.textoTomGrande}>{versaoPrincipal(m)?.tom ?? m.tomOriginal ?? '–'}</Text></Pouso>
                   <View style={{ flex: 1 }}>
                     {m.autores.length > 0 && <Texto>{m.autores.join(', ')}</Texto>}
-                    <Texto suave>{[m.tomOriginal && `Tom original ${m.tomOriginal}`, m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ') || 'Tom original não informado'}</Texto>
+                    <Texto suave>{[m.tomOriginal && tr('Tom original {0}', m.tomOriginal), m.bpm && `${m.bpm} BPM`].filter(Boolean).join(' · ') || tr('Tom original não informado')}</Texto>
                   </View>
                 </View>
-                <Texto suave>{textoUso(m.uso) ?? 'Ainda não entrou no repertório de nenhum culto.'}</Texto>
+                <Texto suave>{textoUso(m.uso) ?? tr('Ainda não entrou no repertório de nenhum culto.')}</Texto>
                 {m.temas.length > 0 && (
                   <View style={estilos.fila}>{m.temas.map((t) => <Etiqueta key={t} tom="marca">{NOME_TEMA[t as keyof typeof NOME_TEMA] ?? t}</Etiqueta>)}</View>
                 )}
-                <Texto suave>{`Origem: ${m.origemDeclarada}`}</Texto>
+                <Texto suave>{tr('Origem: {0}', m.origemDeclarada)}</Texto>
                 <CombinadoDaMusica musicaId={m.id} igrejaId={igrejaId} token={token} />
                 {lider && <CombinarBatidas musicaId={m.id} titulo={m.titulo} igrejaId={igrejaId} versao={versaoPrincipal(m)} />}
                 {lider && <PorNumEncontro musica={m} token={token} igrejaId={igrejaId} />}
@@ -88,7 +89,7 @@ export default function PaginaMusica() {
             : <CartaoVersao key={v.id} versao={v} principal={versaoPrincipal(m)}
                 aoTocar={v.daIgreja ? () => router.push({ pathname: '/tocar', params: { igrejaId, musica: m.id, versao: v.id } }) : undefined} acoes={(
                 <Fila>
-                  <Acao titulo="Mandar pelo WhatsApp" rotulo={`Mandar ${m.titulo}, ${v.nome}, pelo WhatsApp`} aoTocar={() => void Linking.openURL(linkWhatsappGrupo(mensagemDaMusica(m, v)))} />
+                  <Acao titulo={tr('Mandar pelo WhatsApp')} rotulo={tr('Mandar {0}, {1}, pelo WhatsApp', m.titulo, v.nome)} aoTocar={() => void Linking.openURL(linkWhatsappGrupo(mensagemDaMusica(m, v)))} />
                   {v.daIgreja && !v.principal && <TornarPrincipal versao={v} musicaId={m.id} token={token} igrejaId={igrejaId} aoGuardar={guardar} />}
                 </Fila>
               )} editar={v.daIgreja ? () => setEditando(v.id) : undefined}
@@ -104,9 +105,9 @@ export default function PaginaMusica() {
 
           {editando === 'nova'
             ? <EditarVersao musica={m} token={token} igrejaId={igrejaId} lider={lider} fechar={() => setEditando(null)} />
-            : <Botao secundario titulo={m.versoes.length ? 'Cadastrar outra versão' : 'Indicar a versão que a igreja toca'} onPress={() => setEditando('nova')} />}
+            : <Botao secundario titulo={m.versoes.length ? tr('Cadastrar outra versão') : tr('Indicar a versão que a igreja toca')} onPress={() => setEditando('nova')} />}
 
-          {!m.versoes.some((v) => v.daIgreja) && editando !== 'nova' && <Texto suave>A letra, a cifra e as partituras ficam guardadas na versão que a igreja toca.</Texto>}
+          {!m.versoes.some((v) => v.daIgreja) && editando !== 'nova' && <Texto suave>{tr('A letra, a cifra e as partituras ficam guardadas na versão que a igreja toca.')}</Texto>}
 
           {m.camada === 'igreja' && lider && <CompartilharComunidade musica={m} token={token} igrejaId={igrejaId} />}
           {m.camada === 'comunidade' && <AvisarProblema musicaId={m.id} token={token} />}
@@ -120,23 +121,23 @@ function CartaoVersao({ versao: v, principal, aoTocar, editar, acoes, anexos }: 
   const video = videoDaVersao(v.links);
   const muda = principal && principal.id !== v.id ? diferencasDaPrincipal(principal, v) : [];
   return (
-    <Cartao titulo={v.nome} acao={editar && <Acao titulo="Editar" aoTocar={editar} />}>
-      {v.daIgreja ? v.principal && <Etiqueta tom="ambar">Versão principal</Etiqueta> : <Etiqueta>Versão da comunidade</Etiqueta>}
+    <Cartao titulo={v.nome} acao={editar && <Acao titulo={tr('Editar')} aoTocar={editar} />}>
+      {v.daIgreja ? v.principal && <Etiqueta tom="ambar">{tr('Versão principal')}</Etiqueta> : <Etiqueta>{tr('Versão da comunidade')}</Etiqueta>}
       <View style={estilos.linha}>
         <View style={estilos.tom}><Text style={estilos.textoTom}>{v.tom ?? '–'}</Text></View>
-        <View style={{ flex: 1 }}><Texto>{resumoVersao({ ...v, nome: '' }) || 'Sem detalhes ainda'}</Texto></View>
-        {aoTocar && <Acao titulo="Tocar" rotulo={`Tocar ${v.nome}, com a cifra em tela cheia`} aoTocar={aoTocar} />}
+        <View style={{ flex: 1 }}><Texto>{resumoVersao({ ...v, nome: '' }) || tr('Sem detalhes ainda')}</Texto></View>
+        {aoTocar && <Acao titulo={tr('Tocar')} rotulo={tr('Tocar {0}, com a cifra em tela cheia', v.nome)} aoTocar={aoTocar} />}
       </View>
       {muda.length > 0 && (
         <View style={{ gap: 4 }}>
-          <Text style={estilos.subtitulo}>O que muda da principal</Text>
+          <Text style={estilos.subtitulo}>{tr('O que muda da principal')}</Text>
           {muda.map((f) => <Texto key={f}>{f}</Texto>)}
         </View>
       )}
       <Links links={v.links} />
       {v.mapa.length > 0 && (
         <View style={{ gap: 4 }}>
-          <Text style={estilos.subtitulo}>Mapa da canção</Text>
+          <Text style={estilos.subtitulo}>{tr('Mapa da canção')}</Text>
           {v.mapa.map((p, n) => (
             <View key={n} style={estilos.linha}>
               <Text style={estilos.ordem}>{n + 1}</Text>
@@ -163,7 +164,7 @@ function TornarPrincipal({ versao, musicaId, token, igrejaId, aoGuardar }: { ver
   if (!corpo) return null;
   return (
     <>
-      <Acao titulo={tornar.isPending ? 'Guardando…' : 'Tornar principal'} rotulo={`Tornar ${versao.nome} a versão principal`} aoTocar={() => { if (!tornar.isPending) tornar.mutate(); }} />
+      <Acao titulo={tornar.isPending ? tr('Guardando…') : tr('Tornar principal')} rotulo={tr('Tornar {0} a versão principal', versao.nome)} aoTocar={() => { if (!tornar.isPending) tornar.mutate(); }} />
       {tornar.isError && <Aviso>{tornar.error.message}</Aviso>}
     </>
   );
@@ -198,11 +199,11 @@ function EditarMusica({ musica, token, igrejaId, lider, fechar }: Edicao) {
     },
   });
   return (
-    <Cartao titulo="Editar música" acao={<Acao titulo="Cancelar" aoTocar={fechar} />}>
+    <Cartao titulo={tr('Editar música')} acao={<Acao titulo={tr('Cancelar')} aoTocar={fechar} />}>
       <CamposMusica valor={r} aoMudar={setR} />
       {(salvar.error ?? apagar.error) && <Aviso>{(salvar.error ?? apagar.error)!.message}</Aviso>}
-      <Botao titulo="Salvar" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
-      {lider && <Apagar titulo="Apagar música" aoConfirmar={() => apagar.mutate()} />}
+      <Botao titulo={tr('Salvar')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
+      {lider && <Apagar titulo={tr('Apagar música')} aoConfirmar={() => apagar.mutate()} />}
     </Cartao>
   );
 }
@@ -216,18 +217,18 @@ function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao
   const salvar = useMutation({ mutationFn: () => api.salvarVersao(token, igrejaId, musica.id, corpo!, versao?.id), onSuccess: guardar });
   const apagar = useMutation({ mutationFn: () => api.apagarVersao(token, igrejaId, musica.id, versao!.id), onSuccess: guardar });
   return (
-    <Cartao titulo={versao ? 'Editar versão' : 'Nova versão'} acao={<Acao titulo="Cancelar" aoTocar={fechar} />}>
+    <Cartao titulo={versao ? tr('Editar versão') : tr('Nova versão')} acao={<Acao titulo={tr('Cancelar')} aoTocar={fechar} />}>
       {procurando ? (
         <CamposDaBusca token={token} inicial={`${musica.titulo} ${r.interprete}`.trim()} aoEscolher={(e) => {
           // Quem escolhe diz "é esta gravação": troca artista e duração. O nome que a igreja deu à versão fica.
           setR((v) => ({ ...v, interprete: e.interprete ?? v.interprete, nome: v.nome || e.versao || '', duracao: e.duracaoSegundos ? duracaoTexto(e.duracaoSegundos) : v.duracao }));
           setProcurando(false);
         }} />
-      ) : <Acao titulo="Procurar artista e duração" aoTocar={() => setProcurando(true)} />}
+      ) : <Acao titulo={tr('Procurar artista e duração')} aoTocar={() => setProcurando(true)} />}
       {!versao && comAndamento.length > 0 && (
         <View style={estilos.fila}>
           {comAndamento.map((v) => (
-            <Acao key={v.id} titulo={`Copiar andamento e mapa de ${v.nome}`}
+            <Acao key={v.id} titulo={tr('Copiar andamento e mapa de {0}', v.nome)}
               aoTocar={() => setR((x) => { const { bpm, compasso, mapa } = rascunhoDaVersao(v); return { ...x, bpm, compasso, mapa: semMomentos(mapa) }; })} />
           ))}
         </View>
@@ -235,11 +236,11 @@ function EditarVersao({ musica, versao, token, igrejaId, lider, fechar }: Edicao
       <CamposVersao valor={r} aoMudar={setR} token={token} termo={`${musica.titulo} ${r.interprete}`}
         aoLerLink={(d) => setR((v) => ({ ...v, interprete: v.interprete || d.interprete || '', nome: v.nome || d.versao || '' }))} />
       {musica.versoes.some((v) => v.daIgreja) && !versao?.principal && (
-        <Acao titulo={r.principal ? '✓ Será a versão principal' : 'Tornar a versão principal'} aoTocar={() => setR((v) => ({ ...v, principal: !v.principal }))} />
+        <Acao titulo={r.principal ? tr('✓ Será a versão principal') : tr('Tornar a versão principal')} aoTocar={() => setR((v) => ({ ...v, principal: !v.principal }))} />
       )}
       {(salvar.error ?? apagar.error) && <Aviso>{(salvar.error ?? apagar.error)!.message}</Aviso>}
-      <Botao titulo="Salvar versão" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
-      {lider && versao && <Apagar titulo="Apagar versão" aoConfirmar={() => apagar.mutate()} />}
+      <Botao titulo={tr('Salvar versão')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo} />
+      {lider && versao && <Apagar titulo={tr('Apagar versão')} aoConfirmar={() => apagar.mutate()} />}
     </Cartao>
   );
 }
@@ -250,8 +251,8 @@ function Apagar({ titulo, aoConfirmar }: { titulo: string; aoConfirmar: () => vo
   return certeza
     ? (
       <View style={estilos.fila}>
-        <Acao alerta titulo="Sim, apagar" aoTocar={() => { setCerteza(false); aoConfirmar(); }} />
-        <Acao titulo="Não" aoTocar={() => setCerteza(false)} />
+        <Acao alerta titulo={tr('Sim, apagar')} aoTocar={() => { setCerteza(false); aoConfirmar(); }} />
+        <Acao titulo={tr('Não')} aoTocar={() => setCerteza(false)} />
       </View>
     )
     : <View style={estilos.fila}><Acao alerta titulo={titulo} aoTocar={() => setCerteza(true)} /></View>;

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -28,31 +29,31 @@ export default function MusicasPorPessoa() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'O que cada um canta', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('O que cada um canta'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (pode && !erro && (musicas.isPending || membros.isPending))) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre com a conta da sua igreja para ver as músicas.</Texto></Cartao>}
-      {erro && <Aviso>Não consegui carregar as músicas e as pessoas da igreja. Confira a internet e tente de novo.</Aviso>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre com a conta da sua igreja para ver as músicas.')}</Texto></Cartao>}
+      {erro && <Aviso>{tr('Não consegui carregar as músicas e as pessoas da igreja. Confira a internet e tente de novo.')}</Aviso>}
       {musicas.data && membros.data && !pessoa && (
         <Cartao>
-          <Texto>Ninguém ainda. A pessoa aparece aqui depois de cantar uma música num encontro, ou quando uma versão leva o nome dela.</Texto>
+          <Texto>{tr('Ninguém ainda. A pessoa aparece aqui depois de cantar uma música num encontro, ou quando uma versão leva o nome dela.')}</Texto>
         </Cartao>
       )}
       {pessoa && (
         <>
-          <Texto suave>Vale o tom da última vez em que a pessoa cantou. Sem isso, o da versão com o nome dela.</Texto>
+          <Texto suave>{tr('Vale o tom da última vez em que a pessoa cantou. Sem isso, o da versão com o nome dela.')}</Texto>
           <Pilulas opcoes={pessoas.map((p) => ({ valor: p.cantor.id, rotulo: `${p.cantor.nome} (${p.musicas.length})` }))} valor={pessoa.cantor.id} aoEscolher={setEscolhida} />
           <Cartao titulo={pessoa.cantor.nome}>
             {pessoa.musicas.map(({ musica, tom, versao }) => (
-              <Pressable key={musica.id} accessibilityRole="link" accessibilityLabel={`${musica.titulo}, ${tom ? `tom ${tom}` : 'sem tom'}`} style={estilos.linha}
+              <Pressable key={musica.id} accessibilityRole="link" accessibilityLabel={`${musica.titulo}, ${tom ? tr('tom {0}', tom) : tr('sem tom')}`} style={estilos.linha}
                 onPress={() => router.push({ pathname: '/musica/[id]', params: { id: musica.id, igrejaId: igrejaId! } })}>
                 <View style={{ flex: 1 }}>
                   <Texto>{musica.titulo}</Texto>
-                  {versao && <Texto suave>{`Versão ${versao.nome}`}</Texto>}
+                  {versao && <Texto suave>{tr('Versão {0}', versao.nome)}</Texto>}
                 </View>
                 <Texto forte>{tom || '–'}</Texto>
               </Pressable>
             ))}
-            <Botao secundario titulo="Mandar a lista no WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(listaDaPessoa(pessoa)))} />
+            <Botao secundario titulo={tr('Mandar a lista no WhatsApp')} onPress={() => void Linking.openURL(linkWhatsappGrupo(listaDaPessoa(pessoa)))} />
           </Cartao>
         </>
       )}

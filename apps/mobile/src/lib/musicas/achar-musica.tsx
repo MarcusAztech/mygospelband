@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MusicaEncontrada } from '@mgb/contratos';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ interface Busca {
 }
 
 export function AcharMusica(p: Busca) {
-  return <Cartao titulo="Procurar a música"><CamposDaBusca {...p} /></Cartao>;
+  return <Cartao titulo={tr('Procurar a música')}><CamposDaBusca {...p} /></Cartao>;
 }
 
 /** Procura a gravação pelo nome e devolve a escolhida, para preencher o cadastro. */
@@ -26,20 +27,20 @@ export function CamposDaBusca({ token, inicial, aoEscolher, aoUsarNome }: Busca)
   const procurar = () => { if (termo.trim().length >= 3) busca.mutate(); };
   return (
     <>
-      <Campo accessibilityLabel="Nome da música ou artista" value={termo} onChangeText={setTermo} onSubmitEditing={procurar} placeholder="Nome da música e artista" maxLength={100} />
-      <Botao secundario titulo="Procurar" onPress={procurar} carregando={busca.isPending} desabilitado={termo.trim().length < 3} />
+      <Campo accessibilityLabel={tr('Nome da música ou artista')} value={termo} onChangeText={setTermo} onSubmitEditing={procurar} placeholder={tr('Nome da música e artista')} maxLength={100} />
+      <Botao secundario titulo={tr('Procurar')} onPress={procurar} carregando={busca.isPending} desabilitado={termo.trim().length < 3} />
       {busca.isError && <Aviso>{busca.error.message}</Aviso>}
-      {busca.data?.itens.length === 0 && <Texto suave>Não achei. Preencha os campos abaixo ou cole um link.</Texto>}
+      {busca.data?.itens.length === 0 && <Texto suave>{tr('Não achei. Preencha os campos abaixo ou cole um link.')}</Texto>}
       {busca.data?.itens.map((m, i) => (
-        <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Usar ${m.titulo}${m.interprete ? ` de ${m.interprete}` : ''}`} onPress={() => { aoEscolher(m); busca.reset(); }} style={estilos.item}>
+        <Pressable key={i} accessibilityRole="button" accessibilityLabel={tr('Usar {0}{1}', m.titulo, m.interprete ? tr(' de {0}', m.interprete) : '')} onPress={() => { aoEscolher(m); busca.reset(); }} style={estilos.item}>
           <Text style={estilos.titulo}>{m.titulo}</Text>
           <Texto suave>{[m.interprete, m.versao, m.duracaoSegundos && duracaoTexto(m.duracaoSegundos)].filter(Boolean).join(' · ')}</Texto>
         </Pressable>
       ))}
       {aoUsarNome && (busca.isError || busca.data) && termo.trim() !== '' && (
-        <Fila><Acao titulo={busca.data?.itens.length ? 'Nenhuma: usar o que escrevi' : 'Usar este nome como título'} rotulo={`Usar ${termo.trim()} como título`} aoTocar={() => { aoUsarNome(termo.trim()); busca.reset(); }} /></Fila>
+        <Fila><Acao titulo={busca.data?.itens.length ? tr('Nenhuma: usar o que escrevi') : tr('Usar este nome como título')} rotulo={tr('Usar {0} como título', termo.trim())} aoTocar={() => { aoUsarNome(termo.trim()); busca.reset(); }} /></Fila>
       )}
-      {!!busca.data?.itens.length && <Texto suave>Dados do MusicBrainz.</Texto>}
+      {!!busca.data?.itens.length && <Texto suave>{tr('Dados do MusicBrainz.')}</Texto>}
     </>
   );
 }

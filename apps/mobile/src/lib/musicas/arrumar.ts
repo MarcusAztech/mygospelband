@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { nossa } from './dados';
 
@@ -7,7 +8,7 @@ const DIA = 86_400_000;
 
 export type Grupo = 'seis' | 'ano' | 'nunca' | 'guardadas';
 export const NOME_GRUPO: Record<Grupo, string> = {
-  seis: 'Sem tocar há 6 meses', ano: 'Sem tocar há 1 ano', nunca: 'Nunca tocadas', guardadas: 'Guardadas',
+  seis: tr('Sem tocar há 6 meses'), ano: tr('Sem tocar há 1 ano'), nunca: tr('Nunca tocadas'), guardadas: tr('Guardadas'),
 };
 const GRUPOS = Object.keys(NOME_GRUPO) as Grupo[];
 
