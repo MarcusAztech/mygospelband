@@ -7,7 +7,8 @@ import { comContexto } from '../db/cliente.js';
 import { cultos, igrejas } from '../db/esquema/index.js';
 import { exigirIgreja, PAPEIS_GESTAO } from '../servicos/acesso.js';
 import { comoChamar, dataPorExtenso } from '../servicos/avisos.js';
-import { escapar, pagina } from '../servicos/pagina.js';
+import { traduzirAviso } from '../idioma/push.js';
+import { emTres, escapar, idiomaDoNavegador, pagina, type Idioma } from '../servicos/pagina.js';
 import { itensPorCulto } from '../servicos/repertorios.js';
 
 const Param = z.object({ igrejaId: z.uuid(), cultoId: z.uuid() });
@@ -33,7 +34,8 @@ ol{list-style:none;margin:16px 0 0;padding:0}li{border-top:2px solid #F1EEF8;pad
 .tom{float:right;background:#4F46E5;color:#fff;font-weight:700;border-radius:10px;padding:4px 12px;margin-left:8px}
 .mapa span{display:inline-block;background:#F1EEF8;border-radius:10px;padding:4px 10px;margin:0 6px 6px 0}li p{margin:6px 0}li a{display:inline-block;margin-right:14px;font-weight:700}`;
 
-function musica(m: ItemRepertorio): string {
+function musica(m: ItemRepertorio, idioma: Idioma): string {
+  const t = emTres(idioma);
   const v = m.versao;
   const tom = m.tom ?? v?.tom;
   const min = v?.duracaoSegundos ? `${Math.floor(v.duracaoSegundos / 60)}:${String(v.duracaoSegundos % 60).padStart(2, '0')}` : null;
@@ -43,8 +45,8 @@ function musica(m: ItemRepertorio): string {
   return `<li>${tom ? `<span class="tom">${escapar(tom)}</span>` : ''}<h2>${m.ordem}. ${escapar(m.titulo)}</h2>`
     + (m.hino ? `<p>${nomeNoHinario(m.hino)}</p>` : '')
     + (detalhes ? `<p>${escapar(detalhes)}</p>` : '')
-    + (m.canta ? `<p>Quem canta: ${escapar(m.canta.nome.split(' ')[0]!)}</p>` : '')
-    + (m.recado ? `<p><b>Neste encontro:</b> ${escapar(m.recado)}</p>` : '')
+    + (m.canta ? `<p>${t('Quem canta', 'Canta', 'Lead vocal')}: ${escapar(m.canta.nome.split(' ')[0]!)}</p>` : '')
+    + (m.recado ? `<p><b>${t('Neste encontro', 'En este encuentro', 'For this meeting')}:</b> ${escapar(m.recado)}</p>` : '')
     + (mapa ? `<p class="mapa">${mapa}</p>` : '')
     + (v?.observacoes ? `<p>${escapar(v.observacoes)}</p>` : '')
     + (links ? `<p>${links}</p>` : '') + '</li>';
@@ -82,6 +84,9 @@ export const rotasConvidado: FastifyPluginAsyncZod<{ urlPublica: string; segredo
   }, async (req, res) => {
     const { igrejaId, cultoId } = req.params;
     res.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').header('referrer-policy', 'no-referrer');
+    const idioma = idiomaDoNavegador(req.headers['accept-language']);
+    const t = emTres(idioma);
+    const traduzido = (texto: string) => (idioma === 'pt' ? texto : traduzirAviso(texto, idioma === 'es' ? 0 : 1));
     // A assinatura vale como permissão só para esta igreja e este culto.
     const achado = conferir(segredo, igrejaId, cultoId, req.query.t) ? await comContexto(app.banco, { igrejaId }, async (tx) => {
       const [c] = await tx.select({ data: cultos.data, local: cultos.local, tipo_evento: cultos.tipo, titulo: cultos.titulo, igreja: igrejas.nome })
@@ -89,12 +94,19 @@ export const rotasConvidado: FastifyPluginAsyncZod<{ urlPublica: string; segredo
       return c && { ...c, itens: (await itensPorCulto(tx, [cultoId])).get(cultoId) ?? [] };
     }) : undefined;
     if (!achado || achado.data.getTime() + VALE_DEPOIS_MS <= Date.now()) {
-      return res.code(404).send(pagina('Link não encontrado', '<p>Esse link não vale mais. Peça um novo para a liderança da igreja.</p>'));
+      return res.code(404).send(pagina(t('Link não encontrado', 'Enlace no encontrado', 'Link not found'), `<p>${t(
+        'Esse link não vale mais. Peça um novo para a liderança da igreja.',
+        'Este enlace ya no es válido. Pide uno nuevo al liderazgo de la iglesia.',
+        'This link is no longer valid. Ask the church leaders for a new one.')}</p>`, '', idioma));
     }
     const lista = [...achado.itens].sort((a, b) => a.ordem - b.ordem);
-    return pagina(`Repertório ${comoChamar(achado).no.replace(/^no /, 'do ')}`, `
-<p><strong>${escapar(dataPorExtenso(achado.data))}</strong><br>${escapar(achado.igreja)}${achado.local ? `<br>${escapar(achado.local)}` : ''}</p>
-${lista.length ? `<ol>${lista.map(musica).join('')}</ol>` : '<p>A liderança ainda está montando o repertório. Volte mais tarde neste mesmo link.</p>'}
-<p>O repertório pode mudar: abra este link de novo antes do ensaio.</p>`, ESTILO);
+    const de = comoChamar(achado).no.replace(/^no /, '');
+    return pagina(t(`Repertório do ${de}`, `Repertorio · ${traduzido(comoChamar(achado).curto)}`, `Setlist · ${traduzido(comoChamar(achado).curto)}`), `
+<p><strong>${escapar(traduzido(dataPorExtenso(achado.data)))}</strong><br>${escapar(achado.igreja)}${achado.local ? `<br>${escapar(achado.local)}` : ''}</p>
+${lista.length ? `<ol>${lista.map((m) => musica(m, idioma)).join('')}</ol>` : `<p>${t(
+      'A liderança ainda está montando o repertório. Volte mais tarde neste mesmo link.',
+      'El liderazgo todavía está armando el repertorio. Vuelve más tarde a este mismo enlace.',
+      'The leaders are still putting the setlist together. Come back to this same link later.')}</p>`}
+<p>${t('O repertório pode mudar: abra este link de novo antes do ensaio.', 'El repertorio puede cambiar: abre este enlace de nuevo antes del ensayo.', 'The setlist may change: open this link again before rehearsal.')}</p>`, ESTILO, idioma);
   });
 };

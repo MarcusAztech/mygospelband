@@ -6,6 +6,8 @@ import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { AVISOS } from '../src/idioma/avisos.js';
 import { traduzirAviso, traduzirPush } from '../src/idioma/push.js';
+import { fraseDoHistorico } from '../src/servicos/historico.js';
+import { idiomaDoNavegador, pagina } from '../src/servicos/pagina.js';
 import { cargaDoAviso, type AvisoReservado } from '../src/servicos/avisos.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
@@ -79,5 +81,38 @@ describe.skipIf(!temBanco)('idioma guardado de cada pessoa', () => {
     expect(await titulos()).toEqual(['Notifications on']);
     await pedir('GET', '/eu', 'pt-BR');
     expect(await titulos()).toEqual(['Notificações ligadas']);
+  });
+});
+
+describe('páginas abertas por link, no idioma do navegador', () => {
+  it('escolhe pelo primeiro idioma e marca o html', () => {
+    expect(['es-AR,es;q=0.9', 'en', 'pt-BR,en;q=0.5', 'fr', undefined].map(idiomaDoNavegador)).toEqual(['es', 'en', 'pt', 'pt', 'pt']);
+    expect(pagina('Oi', '<p></p>', '', 'en')).toContain('<html lang="en">');
+    expect(pagina('Oi', '<p></p>')).toContain('<html lang="pt-BR">');
+  });
+
+  it.skipIf(!temBanco)('link que não vale mais responde em inglês e espanhol', async () => {
+    const b = criarBanco(URL_APP!);
+    const app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador: new EnviadorMemoria() });
+    const abrir = async (url: string, idioma: string) => (await app.inject({ method: 'GET', url: `/v1${url}`, headers: { 'accept-language': idioma } })).body;
+    const id = randomUUID();
+    for (const url of [`/avisos/escala/${id}`, `/avisos/parar?u=${id}`, `/responsavel/${id}`, `/repertorio/${id}/${id}`]) {
+      expect(await abrir(url, 'en-US'), url).toContain('Link not found');
+      expect(await abrir(url, 'es'), url).toContain('Enlace no encontrado');
+    }
+    await app.close(); await b.pool.end();
+  });
+});
+
+describe('histórico da liderança no idioma do app', () => {
+  it('as frases saem em inglês e espanhol, com nomes e datas', () => {
+    const nomes = new Map([['m1', 'Ana']]);
+    const d = { membroId: 'm1', funcao: 'Baixo', rascunho: true };
+    expect(fraseDoHistorico('escalar', 'escalas', d, nomes, 'en')).toBe('scheduled Ana on Bass (draft)');
+    expect(fraseDoHistorico('escalar', 'escalas', d, nomes, 'es')).toBe('programó a Ana en Bajo (borrador)');
+    expect(fraseDoHistorico('escalar', 'escalas', d, nomes)).toBe('escalou Ana em Baixo (rascunho)');
+    expect(fraseDoHistorico('criar', 'escalas_fixas', { membroId: 'm1', instrumento: 'baixo', recorrencia: 'xx' }, nomes, 'en')).toBe('gave Ana a fixed spot on bass');
+    expect(fraseDoHistorico('apagar', 'cultos', { tipo: 'ensaio', data: '2026-12-27T22:00:00Z' }, nomes, 'en')).toMatch(/^canceled a rehearsal on Sun/);
+    expect(['Todo domingo', 'Toda 2ª terça do mês', 'última sexta do mês'].map((r) => traduzirAviso(r, 1))).toEqual(['Every Sunday', 'Every 2nd Tuesday of the month', 'last Friday of the month']);
   });
 });

@@ -44,6 +44,7 @@ import type { Push } from '../servicos/push.js';
 import { avisarDaRede, cancelarDaRede, mudarNaRede } from '../servicos/rede-convites.js';
 import type { EnviadorEmail, Mensagem } from '../auth/email.js';
 import { listarHistorico } from '../servicos/historico.js';
+import { idiomaDoNavegador } from '../servicos/pagina.js';
 import { datasDosEncontros, deForaDoCulto, substitutosDoCulto, sugestaoDoCulto } from '../servicos/sugestao.js';
 import { listarCultos } from '../servicos/ministerio.js';
 import { entraEmRascunho, publicarEscala } from '../servicos/rascunho.js';
@@ -999,7 +1000,8 @@ export const rotasMinisterio: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; u
   }, async (req, res) => {
     const ctx = await exigirIgreja(app.banco, req, res, req.params.igrejaId, PAPEIS_GESTAO);
     if (!ctx) return;
-    return comContexto(app.banco, ctx, (tx) => listarHistorico(tx, req.query));
+    const idioma = idiomaDoNavegador(req.headers['accept-language']);
+    return comContexto(app.banco, ctx, (tx) => listarHistorico(tx, { ...req.query, idioma }));
   });
 
   app.get('/igrejas/:igrejaId/historico/planilha', {
