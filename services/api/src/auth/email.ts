@@ -1,31 +1,39 @@
 import nodemailer from 'nodemailer';
 
 /** Um e-mail em texto simples (o mesmo texto serve para qualquer leitor de e-mail). */
+import { emTres, type Idioma } from '../servicos/pagina.js';
+
 export interface Mensagem {
   para: string;
   assunto: string;
   texto: string;
+  /** Com os dois, o envio troca `assunto` e `texto` pelo idioma guardado dessa pessoa (idioma/email.ts). */
+  usuarioId?: string;
+  em?: (idioma: 'es' | 'en') => { assunto: string; texto: string };
 }
 
 export interface EnviadorEmail {
-  enviarCodigo(email: string, codigo: string): Promise<void>;
+  enviarCodigo(email: string, codigo: string, idioma?: Idioma): Promise<void>;
   /** Avisos (escala, lembrete). */
   enviar(m: Mensagem): Promise<void>;
 }
 
-function mensagemDoCodigo(email: string, codigo: string): Mensagem {
+function mensagemDoCodigo(email: string, codigo: string, idioma: Idioma): Mensagem {
+  const t = emTres(idioma);
   return {
     para: email,
-    assunto: `${codigo} é o seu código do MyGospelBand`,
-    texto: `Seu código para entrar no MyGospelBand é ${codigo}.\n\nEle vale por 10 minutos. Se não foi você que pediu, pode ignorar este e-mail.`,
+    assunto: t(`${codigo} é o seu código do MyGospelBand`, `${codigo} es tu código de MyGospelBand`, `${codigo} is your MyGospelBand code`),
+    texto: t(`Seu código para entrar no MyGospelBand é ${codigo}.\n\nEle vale por 10 minutos. Se não foi você que pediu, pode ignorar este e-mail.`,
+      `Tu código para entrar en MyGospelBand es ${codigo}.\n\nVale por 10 minutos. Si no lo pediste, puedes ignorar este correo.`,
+      `Your code to sign in to MyGospelBand is ${codigo}.\n\nIt is valid for 10 minutes. If you didn't ask for it, you can ignore this email.`),
   };
 }
 
 /** Base comum: o código de login é só mais uma mensagem. */
 abstract class EnviadorBase implements EnviadorEmail {
   abstract enviar(m: Mensagem): Promise<void>;
-  enviarCodigo(email: string, codigo: string): Promise<void> {
-    return this.enviar(mensagemDoCodigo(email, codigo));
+  enviarCodigo(email: string, codigo: string, idioma: Idioma = 'pt'): Promise<void> {
+    return this.enviar(mensagemDoCodigo(email, codigo, idioma));
   }
 }
 

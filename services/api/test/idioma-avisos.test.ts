@@ -6,9 +6,11 @@ import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { AVISOS } from '../src/idioma/avisos.js';
 import { traduzirAviso, traduzirPush } from '../src/idioma/push.js';
+import { EnviadorConsole } from '../src/auth/email.js';
+import { comIdioma } from '../src/idioma/email.js';
 import { fraseDoHistorico } from '../src/servicos/historico.js';
 import { idiomaDoNavegador, pagina } from '../src/servicos/pagina.js';
-import { cargaDoAviso, type AvisoReservado } from '../src/servicos/avisos.js';
+import { cargaDoAviso, mensagemDoAviso, type AvisoReservado } from '../src/servicos/avisos.js';
 import { EnviadorPushMemoria } from '../src/servicos/push.js';
 import { EnviadorMemoria, logar, SEGREDO_TESTE, temBanco, URL_APP, URL_DONO } from './ajuda.js';
 
@@ -114,5 +116,37 @@ describe('histórico da liderança no idioma do app', () => {
     expect(fraseDoHistorico('criar', 'escalas_fixas', { membroId: 'm1', instrumento: 'baixo', recorrencia: 'xx' }, nomes, 'en')).toBe('gave Ana a fixed spot on bass');
     expect(fraseDoHistorico('apagar', 'cultos', { tipo: 'ensaio', data: '2026-12-27T22:00:00Z' }, nomes, 'en')).toMatch(/^canceled a rehearsal on Sun/);
     expect(['Todo domingo', 'Toda 2ª terça do mês', 'última sexta do mês'].map((r) => traduzirAviso(r, 1))).toEqual(['Every Sunday', 'Every 2nd Tuesday of the month', 'last Friday of the month']);
+  });
+});
+
+describe('e-mails no idioma de quem recebe', () => {
+  it('o mesmo aviso sai nos três idiomas, sem sobra em português', () => {
+    const m = mensagemDoAviso(aviso, 'https://x.test', 'segredo');
+    expect(m.assunto).toBe('Você está na escala: Baixo, domingo, 27 de dezembro, às 19:00');
+    expect(m.em!('en').assunto).toBe('You\'re on the schedule: Bass, Sunday, December 27 at 19:00');
+    expect(m.em!('es').assunto).toBe('Estás en la programación: Bajo, domingo 27 de diciembre, a las 19:00');
+    for (const tipo of ['escalado', 'lembrete', 'recusou', 'sem_resposta'] as const) {
+      const msg = mensagemDoAviso({ ...aviso, tipo }, 'https://x.test', 'segredo');
+      expect(msg.em!('en').texto, tipo).not.toMatch(/Quando|Função|você|no culto/);
+      expect(msg.em!('es').texto, tipo).not.toMatch(/Quando|Função|você/);
+    }
+  });
+
+  it.skipIf(!temBanco)('o envio escolhe pelo idioma guardado, e o código de entrada pelo do aparelho', async () => {
+    const enviador = new EnviadorMemoria();
+    const b = criarBanco(URL_APP!);
+    const app = await criarApp({ banco: b.banco, segredoLogin: SEGREDO_TESTE, enviador, limiteLoginPorMinuto: 1000 });
+    const email = `idioma-email-${randomUUID().slice(0, 8)}@exemplo.com`;
+    const token = await logar(app, enviador, email);
+    const eu = (await app.inject({ method: 'GET', url: '/v1/eu', headers: { authorization: `Bearer ${token}`, 'accept-language': 'es-419' } })).json();
+    const carta = mensagemDoAviso({ ...aviso, usuario_id: eu.usuario.id, email }, 'https://x.test', 'segredo');
+    enviador.mensagens = [];
+    await comIdioma(b.banco, enviador).enviar(carta);
+    expect(enviador.mensagens.map((e) => e.assunto)).toEqual([carta.em!('es').assunto]);
+    expect(enviador.mensagens[0]).not.toHaveProperty('em');
+    const linhas: string[] = [];
+    await new EnviadorConsole((l) => linhas.push(l)).enviarCodigo(email, '123456', 'en');
+    expect(linhas[0]).toContain('123456 is your MyGospelBand code');
+    await app.close(); await b.pool.end();
   });
 });

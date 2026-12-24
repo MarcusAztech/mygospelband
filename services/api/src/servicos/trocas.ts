@@ -1,3 +1,4 @@
+import { nosTresIdiomas, vocabulario } from '../idioma/email.js';
 import type { Instrumento, ListaTrocas } from '@mgb/contratos';
 import { and, asc, eq, gt, isNotNull } from 'drizzle-orm';
 import type { Mensagem } from '../auth/email.js';
@@ -39,16 +40,26 @@ export function mensagensDePedidoDeTroca(o: {
   igreja: string; culto: Culto; funcao: string; quem: string; recado: string | null; pessoas: Pessoa[]; urlPublica: string; segredo: string;
 }): Mensagem[] {
   const base = o.urlPublica.replace(/\/$/, '');
-  const chamar = comoChamar(o.culto);
   const quando = dataPorExtenso(o.culto.data);
   return o.pessoas.map((p) => ({
     para: p.email,
-    assunto: `Precisa de ${o.funcao} ${chamar.no} de ${quando}`,
-    texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.quem} não pode tocar ${o.funcao} ${chamar.no} de ${quando}`
-      + `${o.culto.local ? ` (${o.culto.local})` : ''} e ofereceu a vaga.`
-      + `${o.recado ? `\n\nRecado: “${o.recado}”` : ''}`
-      + `\n\nSe você pode, assuma pelo app: ${base}/trocas\nQuem assumir primeiro fica com a vaga.`
-      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+    ...nosTresIdiomas(p.usuario_id, (idioma) => {
+      const { t, de, encontro, rodape } = vocabulario(idioma);
+      const funcao = de(o.funcao);
+      const dia = de(quando);
+      const chamada = encontro(o.culto);
+      const primeiro = p.nome.split(' ')[0];
+      const onde = o.culto.local ? ` (${o.culto.local})` : '';
+      return {
+        assunto: t(`Precisa de ${funcao} ${chamada.no} de ${dia}`, `Se necesita ${funcao} ${chamada.no} del ${dia}`, `${funcao} needed ${chamada.no} on ${dia}`),
+        texto: `${t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`)}\n\n${t(`${o.quem} não pode tocar ${funcao} ${chamada.no} de ${dia}${onde} e ofereceu a vaga.`,
+          `${o.quem} no puede tocar ${funcao} ${chamada.no} del ${dia}${onde} y ofreció el puesto.`,
+          `${o.quem} can't play ${funcao} ${chamada.no} on ${dia}${onde} and offered the spot.`)}`
+          + `${o.recado ? `\n\n${t('Recado', 'Mensaje', 'Note')}: “${o.recado}”` : ''}`
+          + `\n\n${t('Se você pode, assuma pelo app', 'Si puedes, tómalo en la app', 'If you can, take it in the app')}: ${base}/trocas\n${t('Quem assumir primeiro fica com a vaga.', 'El primero que lo tome se queda con el puesto.', 'First to take it gets the spot.')}`
+          + rodape(o.igreja, linkParar(o.urlPublica, o.segredo, p.usuario_id)),
+      };
+    }),
   }));
 }
 
@@ -56,12 +67,22 @@ export function mensagensDePedidoDeTroca(o: {
 export function mensagemDeTrocaAssumida(o: {
   igreja: string; culto: Culto; funcao: string; quemAssumiu: string; para: Pessoa; urlPublica: string; segredo: string;
 }): Mensagem {
-  const chamar = comoChamar(o.culto);
   const quando = dataPorExtenso(o.culto.data);
   return {
     para: o.para.email,
-    assunto: `${o.quemAssumiu.split(' ')[0]} assumiu seu lugar ${chamar.no} de ${quando}`,
-    texto: `Oi, ${o.para.nome.split(' ')[0]}!\n\n${o.quemAssumiu} assumiu ${o.funcao} ${chamar.no} de ${quando}. Você está liberado.`
-      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, o.para.usuario_id)}`,
+    ...nosTresIdiomas(o.para.usuario_id, (idioma) => {
+      const { t, de, encontro, rodape } = vocabulario(idioma);
+      const funcao = de(o.funcao);
+      const dia = de(quando);
+      const chamada = encontro(o.culto);
+      const primeiro = o.para.nome.split(' ')[0];
+      const quem = o.quemAssumiu.split(' ')[0];
+      return {
+        assunto: t(`${quem} assumiu seu lugar ${chamada.no} de ${dia}`, `${quem} tomó tu puesto ${chamada.no} del ${dia}`, `${quem} took your spot ${chamada.no} on ${dia}`),
+        texto: `${t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`)}\n\n${t(`${o.quemAssumiu} assumiu ${funcao} ${chamada.no} de ${dia}. Você está liberado.`,
+          `${o.quemAssumiu} tomó ${funcao} ${chamada.no} del ${dia}. Quedas libre.`, `${o.quemAssumiu} took over ${funcao} ${chamada.no} on ${dia}. You're off the hook.`)}`
+          + rodape(o.igreja, linkParar(o.urlPublica, o.segredo, o.para.usuario_id)),
+      };
+    }),
   };
 }

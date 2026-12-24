@@ -1,3 +1,4 @@
+import { nosTresIdiomas, vocabulario } from '../idioma/email.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fraseDaChegada, linhasDoRepertorio, type ItemRepertorio } from '@mgb/contratos';
 import { eq, sql } from 'drizzle-orm';
@@ -83,50 +84,61 @@ export function linksDoAviso(urlPublica: string, segredo: string, a: Pick<AvisoR
   };
 }
 
-/** Monta o e-mail em texto simples. */
+/** Monta o e-mail em texto simples, nos três idiomas. */
 export function mensagemDoAviso(a: AvisoReservado, urlPublica: string, segredo: string): Mensagem {
   const l = linksDoAviso(urlPublica, segredo, a);
-  const quando = dataPorExtenso(a.data);
-  const onde = a.local ? `\nOnde: ${a.local}` : '';
-  const chegada = fraseDaChegada(a.data, a.chegada_min);
-  const paraQuemVai = `${chegada ? `\n${chegada}` : ''}${a.observacao ? `\nRecado da liderança: ${a.observacao}` : ''}`;
   const grupo = a.ministerio ? ` (${a.ministerio})` : '';
   const primeiro = a.nome.split(' ')[0];
-  const chamar = comoChamar(a);
-  const rodape = `\n\n—\nMyGospelBand · ${a.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`;
-  if (a.tipo === 'recusou') {
-    return {
-      para: a.email,
-      assunto: `${a.quem} não pode tocar ${quando}`,
-      texto: `Oi, ${primeiro}!\n\n${a.quem} avisou que não pode ir ${chamar.ao} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}\n\n`
-        + (a.substitutos?.length ? `Quem está livre e toca ${a.funcao}, pelo rodízio: ${a.substitutos.join(', ')}.\n\n` : '')
-        + `No app, abra ${chamar.curto.startsWith('“') ? chamar.curto : `o ${chamar.curto}`} e toque em "Achar substituto": ele mostra quem está livre e toca ${a.funcao}, pelo rodízio.\n${l.culto}${rodape}`,
-    };
-  }
-  if (a.tipo === 'sem_resposta') {
-    return {
-      para: a.email,
-      assunto: `Falta sua resposta: ${a.funcao}, ${quando}`,
-      texto: `Oi, ${primeiro}!\n\nVocê está na escala ${chamar.do} da ${a.igreja}${grupo} e ainda não respondeu. A liderança precisa saber para se organizar.\n\n`
-        + `Quando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\nConfirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
-        + `Repertório e escala completa no app: ${l.culto}${rodape}`,
-    };
-  }
-  if (a.tipo === 'escalado') {
-    return {
-      para: a.email,
-      assunto: `Você está na escala: ${a.funcao}, ${quando}`,
-      texto: `Oi, ${primeiro}!\n\nVocê foi escalado(a) para tocar ${chamar.no} da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\n`
-        + `Confirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
-        + `Repertório e escala completa no app: ${l.culto}${rodape}`,
-    };
-  }
   return {
     para: a.email,
-    assunto: `Amanhã tem ${chamar.curto}: ${a.funcao}, ${quando}`,
-    texto: `Oi, ${primeiro}!\n\nLembrete: você está na escala da ${a.igreja}${grupo}.\n\nQuando: ${quando}${onde}\nFunção: ${a.funcao}${paraQuemVai}\n\n`
-      + (a.repertorio?.length ? `Repertório:\n${linhasDoRepertorio(a.repertorio).join('\n')}\n\n` : '')
-      + `${a.repertorio?.length ? 'Letra, cifra e escala completa' : 'Repertório e escala completa'}: ${l.culto}\n\nSe não puder mais ir, avise por aqui para a liderança se organizar:\n${l.responder}${rodape}`,
+    ...nosTresIdiomas(a.usuario_id, (idioma) => {
+      const { t, de, encontro, rodape } = vocabulario(idioma);
+      const quando = de(dataPorExtenso(a.data));
+      const chamar = encontro(a);
+      const funcao = de(a.funcao);
+      const oi = t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`);
+      const onde = a.local ? `\n${t('Onde', 'Dónde', 'Where')}: ${a.local}` : '';
+      const chegada = fraseDaChegada(a.data, a.chegada_min);
+      const paraQuemVai = `${chegada ? `\n${de(`${chegada}.`).replace(/\.$/, '')}` : ''}${a.observacao ? `\n${t('Recado da liderança', 'Mensaje del liderazgo', 'Note from the leaders')}: ${a.observacao}` : ''}`;
+      const ficha = `${t('Quando', 'Cuándo', 'When')}: ${quando}${onde}\n${t('Função', 'Función', 'Role')}: ${funcao}`;
+      const responder = t('Confirma ou avisa que não pode por este link (não precisa entrar no app):',
+        'Confirma o avisa que no puedes en este enlace (no necesitas entrar en la app):', 'Confirm or say you can\'t using this link (no need to open the app):');
+      const completo = t('Repertório e escala completa no app', 'Repertorio y programación completa en la app', 'Setlist and full schedule in the app');
+      const fim = rodape(a.igreja, l.parar);
+      if (a.tipo === 'recusou') {
+        const livres = a.substitutos?.length ? `${t(`Quem está livre e toca ${funcao}, pelo rodízio`, `Quién está libre y toca ${funcao}, por rotación`, `Free and able to play ${funcao}, by rotation`)}: ${a.substitutos.join(', ')}.\n\n` : '';
+        const abra = chamar.curto.startsWith('“') ? chamar.curto : t(`o ${chamar.curto}`, `el ${chamar.curto}`, `the ${chamar.curto}`);
+        return {
+          assunto: t(`${a.quem} não pode tocar ${quando}`, `${a.quem} no puede tocar ${quando}`, `${a.quem} can't play ${quando}`),
+          texto: `${oi}\n\n${t(`${a.quem} avisou que não pode ir ${chamar.ao} da ${a.igreja}${grupo}.`, `${a.quem} avisó que no puede ir ${chamar.ao} de ${a.igreja}${grupo}.`, `${a.quem} said they can't make it ${chamar.ao} at ${a.igreja}${grupo}.`)}\n\n${ficha}\n\n${livres}${t(
+            `No app, abra ${abra} e toque em "Achar substituto": ele mostra quem está livre e toca ${funcao}, pelo rodízio.`,
+            `En la app, abre ${abra} y toca "Buscar reemplazo": muestra quién está libre y toca ${funcao}, por rotación.`,
+            `In the app, open ${abra} and tap "Find a substitute": it shows who is free and plays ${funcao}, by rotation.`)}\n${l.culto}${fim}`,
+        };
+      }
+      if (a.tipo === 'sem_resposta') {
+        return {
+          assunto: `${t('Falta sua resposta', 'Falta tu respuesta', 'Your reply is missing')}: ${funcao}, ${quando}`,
+          texto: `${oi}\n\n${t(`Você está na escala ${chamar.do} da ${a.igreja}${grupo} e ainda não respondeu. A liderança precisa saber para se organizar.`,
+            `Estás en la programación ${chamar.do} de ${a.igreja}${grupo} y aún no respondiste. El liderazgo necesita saberlo para organizarse.`,
+            `You're on the schedule ${chamar.do} at ${a.igreja}${grupo} and haven't replied yet. The leaders need to know so they can plan.`)}\n\n${ficha}${paraQuemVai}\n\n${responder}\n${l.responder}\n\n${completo}: ${l.culto}${fim}`,
+        };
+      }
+      if (a.tipo === 'escalado') {
+        return {
+          assunto: `${t('Você está na escala', 'Estás en la programación', 'You\'re on the schedule')}: ${funcao}, ${quando}`,
+          texto: `${oi}\n\n${t(`Você foi escalado(a) para tocar ${chamar.no} da ${a.igreja}${grupo}.`, `Te programaron para tocar ${chamar.no} de ${a.igreja}${grupo}.`, `You've been scheduled to play ${chamar.no} at ${a.igreja}${grupo}.`)}\n\n${ficha}${paraQuemVai}\n\n${responder}\n${l.responder}\n\n${completo}: ${l.culto}${fim}`,
+        };
+      }
+      const musicas = a.repertorio?.length ? `${t('Repertório', 'Repertorio', 'Setlist')}:\n${linhasDoRepertorio(a.repertorio).join('\n')}\n\n` : '';
+      const link = a.repertorio?.length ? t('Letra, cifra e escala completa', 'Letra, acordes y programación completa', 'Lyrics, chords and full schedule')
+        : t('Repertório e escala completa', 'Repertorio y programación completa', 'Setlist and full schedule');
+      return {
+        assunto: `${t(`Amanhã tem ${chamar.curto}`, `Mañana: ${chamar.curto}`, `Tomorrow: ${chamar.curto}`)}: ${funcao}, ${quando}`,
+        texto: `${oi}\n\n${t(`Lembrete: você está na escala da ${a.igreja}${grupo}.`, `Recordatorio: estás en la programación de ${a.igreja}${grupo}.`, `Reminder: you're on the schedule at ${a.igreja}${grupo}.`)}\n\n${ficha}${paraQuemVai}\n\n${musicas}${link}: ${l.culto}\n\n${t(
+          'Se não puder mais ir, avise por aqui para a liderança se organizar:', 'Si ya no puedes ir, avisa aquí para que el liderazgo se organice:', 'If you can no longer make it, say so here so the leaders can plan:')}\n${l.responder}${fim}`,
+      };
+    }),
   };
 }
 
@@ -256,38 +268,51 @@ export function mensagensDeMudanca(o: {
     const l = linksDoAviso(o.urlPublica, o.segredo, { escala_id: p.escala_id, usuario_id: p.usuario_id, culto_id: o.culto.id });
     const primeiro = p.nome.split(' ')[0];
     const funcoes = p.funcoes.join(' e ');
-    const rodape = `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`;
-    if (o.tipo === 'cancelado') {
-      return {
-        para: p.email,
-        assunto: `Cancelado: ${chamar.curto} de ${quandoAntes}`,
-        texto: `Oi, ${primeiro}!\n\nA liderança da ${o.igreja} cancelou ${chamar.no.replace(/^no /, 'o ')} de ${quandoAntes}`
-          + `${o.antes.local ? ` (${o.antes.local})` : ''}, em que você ia tocar ${funcoes}.\n\nVocê não precisa ir.${rodape}`,
-      };
-    }
-    if (o.tipo === 'voltou') {
-      const onde = o.antes.local ? ` (${o.antes.local})` : '';
-      return {
-        para: p.email,
-        assunto: `Voltou: ${chamar.curto} de ${quandoAntes} não foi cancelado`,
-        texto: `Oi, ${primeiro}!\n\nA liderança da ${o.igreja} desfez o cancelamento ${chamar.do} de ${quandoAntes}${onde}. `
-          + `Você continua na escala (${funcoes}).\n\nSe não puder mais, avise por aqui para a liderança se organizar:\n${l.responder}\n\n`
-          + `Repertório e escala completa: ${l.culto}${rodape}`,
-      };
-    }
-    const depois = o.depois!;
-    const mudouData = new Date(depois.data).getTime() !== new Date(o.antes.data).getTime();
-    const quandoDepois = dataPorExtenso(depois.data);
-    const linhas = mudouData ? `Antes: ${quandoAntes}\nAgora: ${quandoDepois}` : `Quando: ${quandoDepois}`;
-    const onde = depois.local !== o.antes.local
-      ? `\nOnde: ${depois.local ?? 'a confirmar'}${o.antes.local ? ` (antes: ${o.antes.local})` : ''}`
-      : depois.local ? `\nOnde: ${depois.local}` : '';
     return {
       para: p.email,
-      assunto: mudouData ? `Mudou o horário: ${chamar.curto} agora é ${quandoDepois}` : `Mudou o local: ${chamar.curto} de ${quandoDepois}`,
-      texto: `Oi, ${primeiro}!\n\nA liderança da ${o.igreja} mudou ${chamar.no.replace(/^no /, 'o ')} em que você está na escala (${funcoes}).\n\n`
-        + `${linhas}${onde}\n\nSe não puder mais, avise por aqui para a liderança se organizar:\n${l.responder}\n\n`
-        + `Repertório e escala completa: ${l.culto}${rodape}`,
+      ...nosTresIdiomas(p.usuario_id, (idioma) => {
+        const { t, de, encontro, rodape } = vocabulario(idioma);
+        const chamada = encontro(o.culto);
+        const funcoesDe = p.funcoes.map(de).join(t(' e ', ' y ', ' and '));
+        const antes = de(quandoAntes);
+        const oi = t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`);
+        const fim = rodape(o.igreja, l.parar);
+        const avise = t('Se não puder mais, avise por aqui para a liderança se organizar:', 'Si ya no puedes, avisa aquí para que el liderazgo se organice:', 'If you can no longer make it, say so here so the leaders can plan:');
+        const completo = t('Repertório e escala completa', 'Repertorio y programación completa', 'Setlist and full schedule');
+        if (o.tipo === 'cancelado') {
+          const onde = o.antes.local ? ` (${o.antes.local})` : '';
+          return {
+            assunto: `${t('Cancelado', 'Cancelado', 'Canceled')}: ${chamada.curto} ${t('de', 'del', 'on')} ${antes}`,
+            texto: `${oi}\n\n${t(`A liderança da ${o.igreja} cancelou ${chamada.o} de ${antes}${onde}, em que você ia tocar ${funcoesDe}.\n\nVocê não precisa ir.`,
+              `El liderazgo de ${o.igreja} canceló ${chamada.o} del ${antes}${onde}, en el que ibas a tocar ${funcoesDe}.\n\nNo necesitas ir.`,
+              `The leaders of ${o.igreja} canceled ${chamada.o} on ${antes}${onde}, where you were going to play ${funcoesDe}.\n\nYou don't need to go.`)}${fim}`,
+          };
+        }
+        if (o.tipo === 'voltou') {
+          const onde = o.antes.local ? ` (${o.antes.local})` : '';
+          return {
+            assunto: t(`Voltou: ${chamada.curto} de ${antes} não foi cancelado`, `Se mantiene: ${chamada.curto} del ${antes} no se canceló`, `Back on: ${chamada.curto} on ${antes} is not canceled`),
+            texto: `${oi}\n\n${t(`A liderança da ${o.igreja} desfez o cancelamento ${chamada.do} de ${antes}${onde}. Você continua na escala (${funcoesDe}).`,
+              `El liderazgo de ${o.igreja} deshizo la cancelación ${chamada.do} del ${antes}${onde}. Sigues en la programación (${funcoesDe}).`,
+              `The leaders of ${o.igreja} undid the cancellation ${chamada.do} on ${antes}${onde}. You're still on the schedule (${funcoesDe}).`)}\n\n${avise}\n${l.responder}\n\n${completo}: ${l.culto}${fim}`,
+          };
+        }
+        const depois = o.depois!;
+        const mudouData = new Date(depois.data).getTime() !== new Date(o.antes.data).getTime();
+        const agora = de(dataPorExtenso(depois.data));
+        const linhas = mudouData ? `${t('Antes', 'Antes', 'Before')}: ${antes}\n${t('Agora', 'Ahora', 'Now')}: ${agora}` : `${t('Quando', 'Cuándo', 'When')}: ${agora}`;
+        const rotulo = t('Onde', 'Dónde', 'Where');
+        const onde = depois.local !== o.antes.local
+          ? `\n${rotulo}: ${depois.local ?? t('a confirmar', 'por confirmar', 'to be confirmed')}${o.antes.local ? ` (${t('antes', 'antes', 'before')}: ${o.antes.local})` : ''}`
+          : depois.local ? `\n${rotulo}: ${depois.local}` : '';
+        return {
+          assunto: mudouData ? t(`Mudou o horário: ${chamada.curto} agora é ${agora}`, `Cambió el horario: ${chamada.curto} ahora es ${agora}`, `New time: ${chamada.curto} is now ${agora}`)
+            : t(`Mudou o local: ${chamada.curto} de ${agora}`, `Cambió el lugar: ${chamada.curto} del ${agora}`, `New place: ${chamada.curto} on ${agora}`),
+          texto: `${oi}\n\n${t(`A liderança da ${o.igreja} mudou ${chamada.o} em que você está na escala (${funcoesDe}).`,
+            `El liderazgo de ${o.igreja} cambió ${chamada.o} en el que estás programado (${funcoesDe}).`,
+            `The leaders of ${o.igreja} changed ${chamada.o} you're scheduled for (${funcoesDe}).`)}\n\n${linhas}${onde}\n\n${avise}\n${l.responder}\n\n${completo}: ${l.culto}${fim}`,
+        };
+      }),
     };
   });
 }
@@ -309,13 +334,19 @@ export function mensagensDoRecado(o: {
   const base = o.urlPublica.replace(/\/$/, '');
   const resumo = o.texto.replace(/\s+/g, ' ').trim();
   const corte = resumo.length > 60 ? resumo.slice(0, 58).replace(/\s+\S*$/, '').replace(/[,.;:]$/, '') : resumo;
-  const assunto = `Recado da liderança: ${corte}${corte === resumo ? '' : '…'}`;
+  const trecho = `${corte}${corte === resumo ? '' : '…'}`;
   return o.pessoas.map((p) => ({
     para: p.email,
-    assunto,
-    texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.autor} deixou um recado no mural da ${o.igreja}:\n\n${o.texto}\n\n`
-      + `Veja o mural: ${base}/recados`
-      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+    ...nosTresIdiomas(p.usuario_id, (idioma) => {
+      const { t, rodape } = vocabulario(idioma);
+      const primeiro = p.nome.split(' ')[0];
+      return {
+        assunto: `${t('Recado da liderança', 'Aviso del liderazgo', 'Notice from the leaders')}: ${trecho}`,
+        texto: `${t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`)}\n\n${t(`${o.autor} deixou um recado no mural da ${o.igreja}:`, `${o.autor} dejó un aviso en el tablón de ${o.igreja}:`, `${o.autor} posted a notice on the ${o.igreja} board:`)}\n\n${o.texto}\n\n`
+          + `${t('Veja o mural', 'Ver el tablón', 'See the board')}: ${base}/recados`
+          + rodape(o.igreja, linkParar(o.urlPublica, o.segredo, p.usuario_id)),
+      };
+    }),
   }));
 }
 
@@ -331,7 +362,6 @@ export function mensagensDeCobranca(o: {
   urlPublica: string;
   segredo: string;
 }): Mensagem[] {
-  const chamar = comoChamar(o.culto);
   const quando = dataPorExtenso(o.culto.data);
   const porPessoa = new Map<string, EscaladoAvisavel & { funcoes: string[] }>();
   for (const p of o.pessoas) {
@@ -341,15 +371,24 @@ export function mensagensDeCobranca(o: {
   }
   return [...porPessoa.values()].map((p) => {
     const l = linksDoAviso(o.urlPublica, o.segredo, { escala_id: p.escala_id, usuario_id: p.usuario_id, culto_id: o.culto.id });
-    const funcoes = p.funcoes.join(' e ');
     return {
       para: p.email,
-      assunto: `Falta você responder: ${funcoes}, ${quando}`,
-      texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.quemCobra} está fechando a escala ${chamar.no.replace(/^no /, 'do ')} da ${o.igreja} e ainda falta a sua resposta.\n\n`
-        + `Quando: ${quando}${o.culto.local ? `\nOnde: ${o.culto.local}` : ''}\nFunção: ${funcoes}\n\n`
-        + `Confirma ou avisa que não pode por este link (não precisa entrar no app):\n${l.responder}\n\n`
-        + `Repertório e escala completa: ${l.culto}`
-        + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${l.parar}`,
+      ...nosTresIdiomas(p.usuario_id, (idioma) => {
+        const { t, de, encontro, rodape } = vocabulario(idioma);
+        const funcoes = p.funcoes.map(de).join(t(' e ', ' y ', ' and '));
+        const dia = de(quando);
+        const primeiro = p.nome.split(' ')[0];
+        return {
+          assunto: `${t('Falta você responder', 'Falta tu respuesta', 'Your reply is missing')}: ${funcoes}, ${dia}`,
+          texto: `${t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`)}\n\n${t(`${o.quemCobra} está fechando a escala ${encontro(o.culto).do} da ${o.igreja} e ainda falta a sua resposta.`,
+            `${o.quemCobra} está cerrando la programación ${encontro(o.culto).do} de ${o.igreja} y aún falta tu respuesta.`,
+            `${o.quemCobra} is closing the schedule ${encontro(o.culto).do} at ${o.igreja} and your reply is still missing.`)}\n\n`
+            + `${t('Quando', 'Cuándo', 'When')}: ${dia}${o.culto.local ? `\n${t('Onde', 'Dónde', 'Where')}: ${o.culto.local}` : ''}\n${t('Função', 'Función', 'Role')}: ${funcoes}\n\n`
+            + `${t('Confirma ou avisa que não pode por este link (não precisa entrar no app):', 'Confirma o avisa que no puedes en este enlace (no necesitas entrar en la app):', 'Confirm or say you can\'t using this link (no need to open the app):')}\n${l.responder}\n\n`
+            + `${t('Repertório e escala completa', 'Repertorio y programación completa', 'Setlist and full schedule')}: ${l.culto}`
+            + rodape(o.igreja, l.parar),
+        };
+      }),
     };
   });
 }
@@ -363,17 +402,24 @@ export function mensagensDoRepertorio(o: {
   urlPublica: string;
   segredo: string;
 }): Mensagem[] {
-  const chamar = comoChamar(o.culto);
   const quando = dataPorExtenso(o.culto.data);
   const base = o.urlPublica.replace(/\/$/, '');
   const porPessoa = new Map(o.pessoas.map((p) => [p.usuario_id, p]));
   return [...porPessoa.values()].map((p) => ({
     para: p.email,
-    assunto: `Repertório ${chamar.no.replace(/^no /, 'do ')}: ${quando}`,
-    texto: `Oi, ${p.nome.split(' ')[0]}!\n\nO repertório ${chamar.no.replace(/^no /, 'do ')} da ${o.igreja} está pronto para ensaiar.\n\n`
-      + `Quando: ${quando}${o.culto.local ? `\nOnde: ${o.culto.local}` : ''}\n\n${linhasDoRepertorio(o.repertorio).join('\n')}\n\n`
-      + `Letra, cifra e treino de cada música no app: ${base}/culto/${o.culto.id}`
-      + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
+    ...nosTresIdiomas(p.usuario_id, (idioma) => {
+      const { t, de, encontro, rodape } = vocabulario(idioma);
+      const dia = de(quando);
+      const chamada = encontro(o.culto);
+      const primeiro = p.nome.split(' ')[0];
+      return {
+        assunto: `${t('Repertório', 'Repertorio', 'Setlist')} ${chamada.do}: ${dia}`,
+        texto: `${t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`)}\n\n${t(`O repertório ${chamada.do} da ${o.igreja} está pronto para ensaiar.`, `El repertorio ${chamada.do} de ${o.igreja} está listo para ensayar.`, `The setlist ${chamada.do} at ${o.igreja} is ready to rehearse.`)}\n\n`
+          + `${t('Quando', 'Cuándo', 'When')}: ${dia}${o.culto.local ? `\n${t('Onde', 'Dónde', 'Where')}: ${o.culto.local}` : ''}\n\n${linhasDoRepertorio(o.repertorio).join('\n')}\n\n`
+          + `${t('Letra, cifra e treino de cada música no app', 'Letra, acordes y práctica de cada canción en la app', 'Lyrics, chords and practice for each song in the app')}: ${base}/culto/${o.culto.id}`
+          + rodape(o.igreja, linkParar(o.urlPublica, o.segredo, p.usuario_id)),
+      };
+    }),
   }));
 }
 
@@ -388,17 +434,24 @@ export function mensagensDeVagaAberta(o: {
   segredo: string;
 }): Mensagem[] {
   const base = o.urlPublica.replace(/\/$/, '');
-  const chamar = comoChamar(o.culto);
   const quando = dataPorExtenso(o.culto.data);
-  return o.pessoas.map((p) => {
-    const funcoes = p.funcoes.join(' ou ');
-    return {
-      para: p.email,
-      assunto: `Falta ${funcoes} ${chamar.no}, ${quando}. Você pode?`,
-      texto: `Oi, ${p.nome.split(' ')[0]}!\n\n${o.quemChama} está fechando a escala ${chamar.no.replace(/^no /, 'do ')} da ${o.igreja} e ainda falta ${funcoes}.\n\n`
-        + `Quando: ${quando}${o.culto.local ? `\nOnde: ${o.culto.local}` : ''}\n\n`
-        + `Se puder, abra o app e toque em "Eu toco" no cartão "Quer tocar?": você já entra confirmado.\n${base}/?igrejaId=${o.igrejaId}`
-        + `\n\n—\nMyGospelBand · ${o.igreja}\nNão quer mais receber estes avisos por e-mail? ${linkParar(o.urlPublica, o.segredo, p.usuario_id)}`,
-    };
-  });
+  return o.pessoas.map((p) => ({
+    para: p.email,
+    ...nosTresIdiomas(p.usuario_id, (idioma) => {
+      const { t, de, encontro, rodape } = vocabulario(idioma);
+      const funcoes = p.funcoes.map(de).join(t(' ou ', ' o ', ' or '));
+      const dia = de(quando);
+      const chamada = encontro(o.culto);
+      const primeiro = p.nome.split(' ')[0];
+      return {
+        assunto: t(`Falta ${funcoes} ${chamada.no}, ${dia}. Você pode?`, `Falta ${funcoes} ${chamada.no}, ${dia}. ¿Puedes?`, `${funcoes} needed ${chamada.no}, ${dia}. Can you?`),
+        texto: `${t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`)}\n\n${t(`${o.quemChama} está fechando a escala ${chamada.do} da ${o.igreja} e ainda falta ${funcoes}.`,
+          `${o.quemChama} está cerrando la programación ${chamada.do} de ${o.igreja} y aún falta ${funcoes}.`,
+          `${o.quemChama} is closing the schedule ${chamada.do} at ${o.igreja} and still needs ${funcoes}.`)}\n\n`
+          + `${t('Quando', 'Cuándo', 'When')}: ${dia}${o.culto.local ? `\n${t('Onde', 'Dónde', 'Where')}: ${o.culto.local}` : ''}\n\n`
+          + `${t('Se puder, abra o app e toque em "Eu toco" no cartão "Quer tocar?": você já entra confirmado.', 'Si puedes, abre la app y toca "Yo toco" en la tarjeta "¿Quieres tocar?": entras ya confirmado.', 'If you can, open the app and tap "I\'ll play" on the "Want to play?" card: you\'re confirmed right away.')}\n${base}/?igrejaId=${o.igrejaId}`
+          + rodape(o.igreja, linkParar(o.urlPublica, o.segredo, p.usuario_id)),
+      };
+    }),
+  }));
 }
