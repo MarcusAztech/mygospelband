@@ -75,7 +75,7 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
     aoConferir(p);
   }, [bpm, aoConferir]);
 
-  const titulo = `${etapa + 1} de ${total}: ${nomeParaPuxar(musica)}`;
+  const titulo = tr('{0} de {1}: {2}', etapa + 1, total, nomeParaPuxar(musica));
   if (fase === 'pronto') {
     return (
       <Cartao titulo={titulo}>

@@ -70,7 +70,7 @@ export default function FichaDoMembro() {
                 onPress={() => router.push({ pathname: '/culto/[id]', params: { id: p.cultoId, igrejaId: igrejaId! } })}>
                 <View style={{ flex: 1 }}>
                   <Texto forte>{`${dataCurta(p.data)} · ${nomeDoEvento(p)}`}</Texto>
-                  <Texto suave>{p.funcoes.join(' e ')}</Texto>
+                  <Texto suave>{p.funcoes.map((x) => tr(x)).join(tr(' e '))}</Texto>
                 </View>
                 <Etiqueta tom={p.confirmacao === 'confirmado' ? 'marca' : p.confirmacao === 'recusado' ? 'neutro' : 'ambar'}>{RESPOSTA[p.confirmacao]}</Etiqueta>
               </Pressable>
@@ -94,7 +94,7 @@ export default function FichaDoMembro() {
               <Numero valor={presenca === null ? '–' : `${presenca}%`} rotulo={tr('de presença')} />
             </View>
             {h.faltou > 0 && <Texto suave>{tr('Faltou {0} (pela chamada).', h.faltou === 1 ? tr('1 vez') : tr('{0} vezes', h.faltou))}</Texto>}
-            {h.funcoes.length > 0 && <Texto>{tr('Funções: {0}', h.funcoes.map((x) => `${x.funcao} (${x.vezes})`).join(', '))}</Texto>}
+            {h.funcoes.length > 0 && <Texto>{tr('Funções: {0}', h.funcoes.map((x) => `${tr(x.funcao)} (${x.vezes})`).join(', '))}</Texto>}
             {h.musicas.length > 0 && <Texto suave>{tr('Mais tocadas: {0}', h.musicas.slice(0, 5).map((m) => m.titulo).join(', '))}</Texto>}
           </Cartao>
         </>

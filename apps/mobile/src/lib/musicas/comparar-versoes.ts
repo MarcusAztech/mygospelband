@@ -20,7 +20,7 @@ function vezes(mapa: Versao['mapa']): Map<string, { nome: string; total: number 
   return partes;
 }
 
-const lista = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} e ${t[t.length - 1]}`);
+const lista = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')}${tr(' e ')}${t[t.length - 1]}`);
 
 function noMapa(principal: Versao['mapa'], outra: Versao['mapa']): string[] {
   if (principal.length === 0 || outra.length === 0) return [];

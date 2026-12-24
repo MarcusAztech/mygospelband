@@ -19,7 +19,7 @@ export function quemTocaNaParte(p: Pick<Parte, 'tocam'>, daMusica: readonly Inst
   if (sem.length === 0) return tr('Todos tocam');
   if (sem.length === daMusica.length) return tr('Quase silêncio');
   if (daMusica.length - sem.length === 1) return tr('Só {0}', NA_FRASE[daMusica.find((k) => !sem.includes(k))!]);
-  return tr('Sem {0}', sem.map((k) => NA_FRASE[k]).join(' e sem '));
+  return tr('Sem {0}', sem.map((k) => NA_FRASE[k]).join(tr(' e sem ')));
 }
 
 /** Os instrumentos que aparecem em alguma parte da música. */

@@ -4,7 +4,7 @@ import { csv, dia } from './planilha';
 
 export { dia };
 
-export const textoVezes = (n: number) => (n === 1 ? '1 vez' : `${n} vezes`);
+export const textoVezes = (n: number) => (n === 1 ? tr('1 vez') : tr('{0} vezes', n));
 
 /** O que o Tico diz no topo: quanto a igreja repete e se faltam autores para prestar contas. */
 export function resumoDoRelatorio(r: RelatorioMusicas): string {
@@ -17,7 +17,7 @@ export function resumoDoRelatorio(r: RelatorioMusicas): string {
 
 export function planilha(r: RelatorioMusicas): string {
   const linhas = r.musicas.map((m) => [m.titulo, m.autores.join(', '), String(m.vezes), dia(m.ultimaVez), m.ultimoTom ?? '', m.origemDeclarada]);
-  return csv([['Música', 'Autores', 'Vezes tocada', 'Última vez', 'Tom', 'Origem'], ...linhas]);
+  return csv([[tr('Música'), tr('Autores'), tr('Vezes tocada'), tr('Última vez'), tr('Tom'), tr('Origem')], ...linhas]);
 }
 
 export const nomeDoArquivo = (r: RelatorioMusicas) => `musicas-tocadas-${r.de.slice(0, 10)}-a-${r.ate.slice(0, 10)}.csv`;
@@ -40,4 +40,4 @@ export function autoresTocados(r: RelatorioMusicas): AutorTocado[] {
 }
 
 export const planilhaDosAutores = (r: RelatorioMusicas): string =>
-  csv([['Autor', 'Vezes tocado', 'Músicas'], ...autoresTocados(r).map((a) => [a.nome, String(a.vezes), a.titulos.join(', ')])]);
+  csv([[tr('Autor'), tr('Vezes tocado'), tr('Músicas')], ...autoresTocados(r).map((a) => [a.nome, String(a.vezes), a.titulos.join(', ')])]);

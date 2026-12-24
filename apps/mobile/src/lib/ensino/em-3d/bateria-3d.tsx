@@ -53,7 +53,7 @@ function Palco({ pose, vez, diz, nota, naCaixa, aoFalhar }: Omit<PropsDasBaqueta
   const comMao = !!pose.D;
   return (
     <>
-      <View ref={caixa} style={PALCO} role="img" aria-label={`${naCaixa ? tr('Caixa') : 'Bateria'} em 3D${comMao ? tr(' com as baquetas') : ''}. ${diz}`} />
+      <View ref={caixa} style={PALCO} role="img" aria-label={tr('{0} em 3D{1}. {2}', naCaixa ? tr('Caixa') : tr('Bateria'), comMao ? tr(' com as baquetas') : '', diz)} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={VISTAS.filter((v) => (comMao || v.valor !== 'sem-mao') && !(naCaixa && v.valor === 'inteira'))} />
       <Texto suave>{tr('Arraste de lado para girar e toque {0} para ouvir.{1}', naCaixa ? tr('na caixa') : tr('numa peça'), comMao ? ` ${nota}` : '')}</Texto>
     </>

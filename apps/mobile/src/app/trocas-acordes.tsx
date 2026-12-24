@@ -63,7 +63,7 @@ export default function TelaTrocas() {
           <TicoDiz humor="sorrindo">{tr('Um minuto, dois acordes. Conte as trocas limpas. A meta é {0}.', META_DE_TROCAS)}</TicoDiz>
           <Cartao titulo={tr('Escolha o par')}>
             {itens.map((p) => (
-              <Pressable key={`${p.de.nome}-${p.para.nome}`} accessibilityRole="button" accessibilityLabel={`${p.de.nome} e ${p.para.nome}. ${doPar(p)}`}
+              <Pressable key={`${p.de.nome}-${p.para.nome}`} accessibilityRole="button" accessibilityLabel={tr('{0} e {1}. {2}', p.de.nome, p.para.nome, doPar(p))}
                 onPress={() => setPar(p)} style={({ pressed }) => [estilos.par, pressed && { opacity: 0.7 }]}>
                 <Text style={estilos.nomes}>{`${p.de.nome} ⇄ ${p.para.nome}`}</Text>
                 <View style={{ flex: 1 }}><Texto suave>{doPar(p)}</Texto></View>

@@ -80,7 +80,7 @@ function doExercicio(ex: Exercicio, instrumento?: QuemBate): Quadro[] {
     }
     // De memória, mostrar as notas antes entregaria o exercício.
     case 'cantar': return ex.referencia === 'nenhuma' ? [] : [teclas(tr('As notas'), ex.notas, umaPorVez(ex.notas))];
-    case 'ritmo': return [teclas('A nota', [ex.nota], umaPorVez([ex.nota]))];
+    case 'ritmo': return [teclas(tr('A nota'), [ex.nota], umaPorVez([ex.nota]))];
     case 'acorde': return [doAcorde(ex)];
     case 'progressao': case 'acompanhar': return ex.acordes.map(doAcorde);
     case 'afinar': return [noBraco(tr('As cordas soltas'), ex.afinacao, ex.afinacao.map((_, i) => ({ corda: ex.afinacao.length - i, casa: 0 })), umaPorVez(ex.afinacao))];
@@ -127,7 +127,7 @@ export function quadrosDaAula(exercicios: Exercicio[], instrumento?: QuemBate): 
     }
     const n = numero(u);
     const compasso = desenho.tipo === 'grade' ? desenho.compasso : 0;
-    return { ...q, rotulo: `${rotulo}${n > 1 ? ` ${n}` : ''}${compasso ? `, compasso ${compasso + 1}` : ''}` };
+    return { ...q, rotulo: `${rotulo}${n > 1 ? ` ${n}` : ''}${compasso ? tr(', compasso {0}', compasso + 1) : ''}` };
   });
 }
 

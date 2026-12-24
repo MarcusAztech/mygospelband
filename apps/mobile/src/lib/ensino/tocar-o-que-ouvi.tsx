@@ -49,7 +49,7 @@ export function TocarOQueOuvi({ musica }: { musica: MusicaComBaixo }) {
       {(instrumento === 'violao' || instrumento === 'guitarra') && trocas.length > 0 && (
         <>
           <Texto forte>{tr('As trocas que ela mais pede')}</Texto>
-          <Texto>{trocas.map((t) => `${t.de} ⇄ ${t.para}, ${t.vezes} ${t.vezes === 1 ? 'vez' : 'vezes'}`).join(' · ')}</Texto>
+          <Texto>{trocas.map((t) => `${t.de} ⇄ ${t.para}, ${t.vezes} ${t.vezes === 1 ? tr('vez') : tr('vezes')}`).join(' · ')}</Texto>
           <Botao secundario titulo={tr('Treinar um minuto de cada')} onPress={() => router.push({ pathname: '/trocas-acordes', params: { pares: escreverPares(trocas) } })} />
         </>
       )}

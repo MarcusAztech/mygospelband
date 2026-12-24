@@ -96,7 +96,7 @@ export function levadasOuvidas(musica: BateriaOuvida): (LevadaOuvida & { nomes: 
     const ja = juntas.get(qual);
     if (!ja) {
       const repetido = [...juntas.values()].some((x) => x.nomes.includes(nome));
-      juntas.set(qual, { ...l, nomes: [repetido ? `${nome}, compasso ${compasso + 1}` : nome] });
+      juntas.set(qual, { ...l, nomes: [repetido ? tr('{0}, compasso {1}', nome, compasso + 1) : nome] });
       return;
     }
     if (!ja.nomes.includes(nome)) ja.nomes.push(nome);

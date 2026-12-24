@@ -15,7 +15,7 @@ const SEGUIDAS = 4;
 interface Item { musicaId: string; titulo: string; versaoId: string | null; cantaId: string | null; tom?: string; recado?: string }
 
 /** "A, B e C" */
-const juntar = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} e ${t[t.length - 1]}`);
+const juntar = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')}${tr(' e ')}${t[t.length - 1]}`);
 
 /** O maior trecho seguido em que `valor` é o mesmo e não é nulo. */
 function maiorSequencia<T>(valores: (T | null)[]): { de: number; ate: number } | null {

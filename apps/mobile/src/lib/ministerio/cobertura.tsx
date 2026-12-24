@@ -39,19 +39,19 @@ export function CoberturaDoMinisterio({ ministerioId, igrejaId, token }: { minis
         return (
           <View key={f.instrumento} style={estilos.linha}>
             <View style={estilos.topo}>
-              <Texto forte>{f.funcao}{f.quantidade > 1 ? tr(' ({0} vagas)', f.quantidade) : ''}</Texto>
+              <Texto forte>{tr(f.funcao)}{f.quantidade > 1 ? tr(' ({0} vagas)', f.quantidade) : ''}</Texto>
               <Etiqueta tom={tom}>{rotulo}</Etiqueta>
             </View>
             <Texto suave>{quemCobre(f)}</Texto>
             {f.aprendizes.length > 0 && <Texto suave>{tr('Aprendendo: {0}', f.aprendizes.map((a) => primeiro(a.nome)).join(', '))}</Texto>}
             {f.frase && <Texto>{f.frase}</Texto>}
             {f.naIgreja.map((p) => (
-              <Botao key={`igreja-${p.membroId}`} secundario titulo={tr('Trazer {0} para o ministério ({1})', primeiro(p.nome), f.funcao.toLowerCase())}
+              <Botao key={`igreja-${p.membroId}`} secundario titulo={tr('Trazer {0} para o ministério ({1})', primeiro(p.nome), tr(f.funcao).toLowerCase())}
                 carregando={marcar.isPending && marcar.variables?.membroId === p.membroId}
                 onPress={() => marcar.mutate({ membroId: p.membroId, instrumento: f.instrumento })} />
             ))}
             {f.aprendizes.map((a) => (
-              <Botao key={a.membroId} secundario titulo={tr('Marcar {0} para {1}', f.funcao.toLowerCase(), primeiro(a.nome))}
+              <Botao key={a.membroId} secundario titulo={tr('Marcar {0} para {1}', tr(f.funcao).toLowerCase(), primeiro(a.nome))}
                 carregando={marcar.isPending && marcar.variables?.membroId === a.membroId}
                 onPress={() => marcar.mutate({ membroId: a.membroId, instrumento: f.instrumento })} />
             ))}

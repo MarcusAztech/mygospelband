@@ -15,7 +15,7 @@ function naDireita(notas: number[]): number[] | null {
   return null;
 }
 
-const juntar = (dedos: number[]) => `${dedos.slice(0, -1).join(', ')} e ${dedos.at(-1)}`;
+const juntar = (dedos: number[]) => `${dedos.slice(0, -1).join(', ')}${tr(' e ')}${dedos.at(-1)}`;
 
 function dasMaos(notas: number[], graveNaEsquerda?: boolean) {
   const emOrdem = [...notas].sort((x, y) => x - y);

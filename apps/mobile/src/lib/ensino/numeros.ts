@@ -15,7 +15,7 @@ export const exercicioDosNumeros = ({ id, notas }: FraseEmNumeros): Extract<Exer
   ({ id, tipo: 'cantar', instrucao: '', notas, toleranciaCents: 50, segundosPorNota: 1.3 });
 
 export function situarFrase({ tomFalado, musica, numeros }: FraseEmNumeros): string {
-  const onde = musica ? tr('No tom de "{0}", {1}.', musica, tomFalado) : `Em ${tomFalado}.`;
+  const onde = musica ? tr('No tom de "{0}", {1}.', musica, tomFalado) : tr('Em {0}.', tomFalado);
   return tr('{0} O 1 é {1}.{2}', onde, tomFalado.split(' ')[0], numeros.includes(7) ? tr(' O 7 fica logo abaixo do 1.') : '');
 }
 

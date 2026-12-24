@@ -29,7 +29,7 @@ export function trechoDaMusica(musica: MusicaInteira, nome: string, velocidade: 
   const voltas = Array.from({ length: vezes }, (_, v) => v);
   const comum = {
     id: 'repetir-parte', bpm, tempos: dura * vezes, instrucao: tr('Repita {0} {1} vezes, sem parar entre uma e outra.', nome, vezes),
-    partes: voltas.map((v) => ({ ...parte, nome: `${nome}, ${v + 1}ª vez`, tempo: v * dura })),
+    partes: voltas.map((v) => ({ ...parte, nome: tr('{0}, {1}ª vez', nome, v + 1), tempo: v * dura })),
   };
   if (musica.tipo === 'musica-canto') return { ...musica, ...comum };
   const golpes = musica.golpes.filter((g) => g.tempo >= parte.tempo && g.tempo < fim);

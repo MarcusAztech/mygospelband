@@ -85,7 +85,7 @@ function Funcoes({ escolhidas, aoMudar }: { escolhidas: string[]; aoMudar: (f: s
         onPress={() => aoMudar(ativa ? escolhidas.filter((x) => x !== f) : [...escolhidas, f])}
         style={[estilos.funcao, ativa && estilos.funcaoAtiva]}>
         <IconeInstrumento funcao={f} cor={ativa ? cores.sobrePrimaria : cores.primariaTexto} tamanho={26} />
-        <Text style={[estilos.textoFuncao, ativa && { color: cores.sobrePrimaria }]}>{f}</Text>
+        <Text style={[estilos.textoFuncao, ativa && { color: cores.sobrePrimaria }]}>{tr(f)}</Text>
       </Pressable>
     );
   };
@@ -268,7 +268,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             </View>
             <View style={estilos.linhaFuncao}>
               <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={16} />
-              <Text style={estilos.textoLinhaFuncao}>{`${e.funcao}${e.tom ? tr(' · tom {0}', e.tom) : ''}`}</Text>
+              <Text style={estilos.textoLinhaFuncao}>{`${tr(e.funcao)}${e.tom ? tr(' · tom {0}', e.tom) : ''}`}</Text>
             </View>
             {e.indisponivel && <Text style={estilos.aviso}>{tr('Marcou que está indisponível nesta data')}</Text>}
             {e.passouDoLimite && <Text style={estilos.aviso}>{tr('Passa do tanto de vezes por mês que topa tocar')}</Text>}
@@ -357,7 +357,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
                 <View style={{ flex: 1 }}>
                   <View style={estilos.linhaFuncao}>
                     <IconeInstrumento funcao={s.funcao} cor={cores.primariaTexto} tamanho={16} />
-                    <Texto forte>{`${s.funcao}: ${s.nome}`}</Texto>
+                    <Texto forte>{`${tr(s.funcao)}: ${s.nome}`}</Texto>
                   </View>
                   <Text style={estilos.textoLinhaFuncao}>{s.motivo}</Text>
                 </View>
@@ -373,13 +373,13 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
               <Texto forte>{tr('Da igreja, fora deste ministério')}</Texto>
               <Texto suave>{tr('Tocam o instrumento e estão livres no dia. Toque para escalar.')}</Texto>
               {sugestao.deFora!.map((d) => (
-                <Pressable key={`${d.funcao}-${d.membroId}`} accessibilityRole="button" accessibilityLabel={tr('Escalar {0} em {1}', d.nome, d.funcao)}
+                <Pressable key={`${d.funcao}-${d.membroId}`} accessibilityRole="button" accessibilityLabel={tr('Escalar {0} em {1}', d.nome, tr(d.funcao))}
                   disabled={chamarDeFora.isPending} onPress={() => chamarDeFora.mutate({ membroId: d.membroId, funcao: d.funcao })} style={estilos.linha}>
                   <Avatar nome={d.nome} pixel={d.avatar} tamanho={36} />
                   <View style={{ flex: 1 }}>
                     <View style={estilos.linhaFuncao}>
                       <IconeInstrumento funcao={d.funcao} cor={cores.primariaTexto} tamanho={16} />
-                      <Texto forte>{`${d.funcao}: ${d.nome}`}</Texto>
+                      <Texto forte>{`${tr(d.funcao)}: ${d.nome}`}</Texto>
                     </View>
                     <Text style={estilos.textoLinhaFuncao}>{d.motivo}</Text>
                   </View>
@@ -440,7 +440,7 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
                 {anteriores.map((c) => (
                   <Pressable key={c.nome} accessibilityRole="button" style={estilos.chip}
                     onPress={() => { setConvNome(c.nome); setConvContato(c.contato ?? ''); setConvFuncoes(c.funcoes.slice(0, 1)); }}>
-                    <Text style={estilos.chipTexto}>{`${c.nome} · ${c.funcoes[0]}${c.vezes > 1 ? ` (${c.vezes}x)` : ''}`}</Text>
+                    <Text style={estilos.chipTexto}>{`${c.nome} · ${tr(c.funcoes[0]!)}${c.vezes > 1 ? ` (${c.vezes}x)` : ''}`}</Text>
                   </Pressable>
                 ))}
               </View>

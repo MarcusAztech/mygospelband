@@ -6,7 +6,7 @@ import type { NivelOuvido, PerguntaTom } from '@mgb/contratos';
 export function distancia(semitons: number): string {
   const n = Math.abs(semitons);
   const inteiros = Math.floor(n / 2);
-  const tons = inteiros === 0 ? tr('meio tom') : `${inteiros} ${inteiros === 1 ? 'tom' : 'tons'}${n % 2 ? ' e meio' : ''}`;
+  const tons = inteiros === 0 ? tr('meio tom') : `${inteiros} ${inteiros === 1 ? tr('tom') : tr('tons')}${n % 2 ? tr(' e meio') : ''}`;
   return `${semitons < 0 ? 'desce' : 'sobe'} ${tons}`;
 }
 
@@ -33,7 +33,7 @@ export interface AcordeParaVer { rotulo: string; acorde: string }
 
 /** Depois da resposta, os dois acordes da pergunta para ver no instrumento. `abre` é o que a mão faz. */
 export function acordesParaVer({ tipo, de, para, acorde, certa }: PerguntaTom): { abre: 0 | 1; acordes: [AcordeParaVer, AcordeParaVer] } {
-  if (tipo === 'mudar' && acorde) return { abre: 1, acordes: [{ rotulo: `Em ${de}: ${acorde}`, acorde }, { rotulo: `Em ${para}: ${certa}`, acorde: certa }] };
+  if (tipo === 'mudar' && acorde) return { abre: 1, acordes: [{ rotulo: tr('Em {0}: {1}', de, acorde), acorde }, { rotulo: tr('Em {0}: {1}', para, certa), acorde: certa }] };
   const [forma, soa] = tipo === 'soar' && acorde ? [acorde, certa] : [de, para];
   return { abre: 0, acordes: [{ rotulo: `A forma: ${forma}`, acorde: forma }, { rotulo: tr('O que soa: {0}', soa), acorde: soa }] };
 }

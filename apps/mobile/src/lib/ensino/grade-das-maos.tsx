@@ -13,7 +13,7 @@ export function GradeDeLinhas({ linhas, compasso, passo }: { linhas: LinhaDaGrad
   return (
     <View style={estilos.grade}>
       {linhas.map(({ nome, rotulo, marca }) => (
-        <View key={nome} style={estilos.linha} role="img" aria-label={`${rotulo}: ${rotulos.flatMap((r, i) => (marca(i) !== null ? [r === 'e' ? `"e" do ${rotulos[i - 1]}` : `no ${r}`] : [])).join(', ')}`}>
+        <View key={nome} style={estilos.linha} role="img" aria-label={`${rotulo}: ${rotulos.flatMap((r, i) => (marca(i) !== null ? [r === 'e' ? tr('"e" do {0}', rotulos[i - 1]) : tr('no {0}', r)] : [])).join(', ')}`}>
           <Text style={estilos.nome}>{nome}</Text>
           {rotulos.map((_, i) => (
             <View key={i} style={[estilos.celula, marca(i) !== null && estilos.cheia, i === passo && estilos.agora]}>

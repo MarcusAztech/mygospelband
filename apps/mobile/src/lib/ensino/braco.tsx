@@ -67,7 +67,7 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const destacada = estado === 'pedida' && destaque.some((p) => p.corda === corda && p.casa === casa);
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(tr('Corda {0}, {1}, {2}', corda, casa === 0 ? 'solta' : `casa ${casa}`, nome(nota)), estado, nota, tonica, acesa?.(nota), dedo)}
+              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(tr('Corda {0}, {1}, {2}', corda, casa === 0 ? tr('solta') : tr('casa {0}', casa), nome(nota)), estado, nota, tonica, acesa?.(nota), dedo)}
                 onPointerDown={() => aoTocar(nota, { corda, casa })} style={[estilos.casa, canhoto && estilos.casaCanhota, casa === 0 && (canhoto ? estilos.soltaCanhota : estilos.solta), SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {estado && (

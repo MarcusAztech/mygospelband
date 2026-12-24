@@ -1,11 +1,12 @@
+import { tr } from '@/lib/idioma';
 /** Partes da página do ministério, para não virar um rolo comprido. "Cuidar" é só da liderança. */
 export type AbaMinisterio = 'escalas' | 'pessoas' | 'juntos' | 'recursos' | 'cuidar';
 
 const TODAS: { aba: AbaMinisterio; rotulo: string; soLideranca?: boolean }[] = [
   { aba: 'escalas', rotulo: '📅 Escalas' },
-  { aba: 'pessoas', rotulo: '👥 Pessoas' },
+  { aba: 'pessoas', rotulo: tr('👥 Pessoas') },
   { aba: 'juntos', rotulo: '💬 Juntos' },
-  { aba: 'recursos', rotulo: '🎯 Metas e coisas' },
+  { aba: 'recursos', rotulo: tr('🎯 Metas e coisas') },
   { aba: 'cuidar', rotulo: '🤝 Cuidar', soLideranca: true },
 ];
 

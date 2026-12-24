@@ -234,7 +234,7 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
   const dar = (nome: string) => { if (nome.trim()) aoRenomear(i, nome.trim()); setMudando(false); setOutro(''); };
   return (
     <Cartao titulo={p.nome}>
-      <Texto suave>{[`${minutos(p.em)} a ${minutos(p.ate)}`, p.compassos === 1 ? '1 compasso' : `${p.compassos} compassos`, quem].filter(Boolean).join(' · ')}</Texto>
+      <Texto suave>{[tr('{0} a {1}', minutos(p.em), minutos(p.ate)), p.compassos === 1 ? tr('1 compasso') : tr('{0} compassos', p.compassos), quem].filter(Boolean).join(' · ')}</Texto>
       <View style={{ gap: espaco.pp }}>
         {linhasDaParte({ compassos }, p).map((linha, l) => (
           <View key={l} style={estilos.linha}>

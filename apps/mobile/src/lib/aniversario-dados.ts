@@ -4,7 +4,7 @@ import { tr } from '@/lib/idioma';
 /** "Ana", "Ana e Bia", "Ana, Bia e Caio". */
 export function juntarNomes(nomes: string[]): string {
   if (nomes.length <= 1) return nomes[0] ?? '';
-  return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+  return `${nomes.slice(0, -1).join(', ')}${tr(' e ')}${nomes[nomes.length - 1]}`;
 }
 
 /** Mensagem para o grupo da igreja no dia do aniversário. */
@@ -24,7 +24,7 @@ export function montarAniversario(dia: string, mes: number | null): string | nul
   return `${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-export const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+export const MESES_CURTOS = [tr('jan'), tr('fev'), tr('mar'), tr('abr'), tr('mai'), tr('jun'), tr('jul'), tr('ago'), tr('set'), tr('out'), tr('nov'), tr('dez')];
 
 /** Mensagem para o grupo: "🎉 Hoje Ana completa 2 anos servindo em Banda da noite!" (sem artigo, para não supor gênero). */
 export function mensagemDeMarco(m: { nome: string; anos: number; ministerio: string }): string {

@@ -23,7 +23,7 @@ export function LinhaConvite({ c }: { c: ConviteRede }) {
       <Avatar nome={c.outro.nome} pixel={c.outro.avatar} tamanho={40} />
       <View style={{ flex: 1, gap: 2 }}>
         <Texto forte>{quemChamou(c)}</Texto>
-        <Texto suave>{`${FUNCAO_DO_INSTRUMENTO[c.instrumento]} · ${dataBonita(c.quando)} · ${fraseDoValor(c.valorCentavos)}`}</Texto>
+        <Texto suave>{`${tr(FUNCAO_DO_INSTRUMENTO[c.instrumento])} · ${dataBonita(c.quando)} · ${fraseDoValor(c.valorCentavos)}`}</Texto>
         <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>
       </View>
       <Text style={estilos.seta}>›</Text>

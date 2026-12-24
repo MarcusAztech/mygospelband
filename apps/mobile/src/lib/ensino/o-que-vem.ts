@@ -8,7 +8,7 @@ function rotulos(ex: EmPassos, nome: (nota: number) => string): string[] {
   switch (ex.tipo) {
     case 'notas': return ex.notas.map(nome);
     case 'acorde': return [ex.nome];
-    case 'cordas': return ex.notas.map(({ corda, casa }) => `${nome(notaDaCorda(ex.afinacao, corda, casa))}, ${corda}ª corda${casa ? `, casa ${casa}` : ' solta'}`);
+    case 'cordas': return ex.notas.map(({ corda, casa }) => `${nome(notaDaCorda(ex.afinacao, corda, casa))}, ${tr('{0}ª corda', corda)}${casa ? tr(', casa {0}', casa) : tr(' solta')}`);
     case 'progressao': case 'cifras': return ex.acordes.map((a) => a.nome);
   }
 }

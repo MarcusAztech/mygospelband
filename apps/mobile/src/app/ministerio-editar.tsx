@@ -177,7 +177,7 @@ export default function EditarMinisterio() {
       <Cartao titulo={tr('Formação e nível')}>
         <Texto suave>{tr('Tipo de banda')}</Texto>
         <Pilulas<string> valor={(TIPOS_BANDA as readonly string[]).includes(tipoBanda) ? tipoBanda : null} aoEscolher={setTipoBanda}
-          opcoes={TIPOS_BANDA.map((t) => ({ valor: t, rotulo: t }))} />
+          opcoes={TIPOS_BANDA.map((t) => ({ valor: t, rotulo: tr(t) }))} />
         <Campo value={tipoBanda} onChangeText={setTipoBanda} placeholder={tr('Ou escreva outro')} />
         <Texto suave>{tr('Nível dos músicos')}</Texto>
         <Pilulas<NivelMinisterio> valor={nivel} aoEscolher={(v) => setNivel(v === nivel ? null : v)}

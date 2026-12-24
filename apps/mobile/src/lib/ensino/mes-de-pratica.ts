@@ -25,7 +25,7 @@ export function casasDoMes({ mes, dias }: MesDePratica) {
   return gradeDoMes(ano, m - 1).map((d) => d && { dia: d.getDate(), minutos: minutos.get(d.getDate()) ?? 0 });
 }
 
-const contarDias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+const contarDias = (n: number) => `${n} ${n === 1 ? tr('dia') : tr('dias')}`;
 const tempo = (min: number) => (min < 60 ? `${min} min` : [`${Math.floor(min / 60)} h`, ...(min % 60 ? [`${min % 60} min`] : [])].join(' '));
 
 export function fraseDoMes({ dias }: MesDePratica): string {
@@ -52,7 +52,7 @@ const semNoNa = (texto: string) => texto.replace(/^n[oa] /, '');
 
 /** Uma linha da lista do dia. */
 export function linhaDaPratica(p: PraticaDoDia): { nome: string; detalhe: string } {
-  const fim = `${p.minutos} min · nota ${p.nota}`;
+  const fim = tr('{0} min · nota {1}', p.minutos, p.nota);
   if (p.tipo === 'rapido') return { nome: RAPIDOS[p.treino].nome, detalhe: tr('Treino rápido · {0}{1}', p.nivel ? tr('nível {0} · ', NIVEL[p.nivel]) : '', fim) };
   const onde = NO_INSTRUMENTO[p.instrumento];
   if (p.tipo === 'aula') return { nome: p.titulo, detalhe: tr('Aula de {0} · {1}', semNoNa(onde), fim) };

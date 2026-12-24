@@ -130,7 +130,7 @@ export function ComoFoiNoHoje({ igrejaId, token }: { igrejaId: string; token: st
     );
   }
   if (!e) return null;
-  const nome = e.titulo ? `“${e.titulo}”` : e.tipo === 'ensaio' ? 'o ensaio' : e.tipo === 'evento' ? 'o evento' : 'o culto';
+  const nome = e.titulo ? `“${e.titulo}”` : e.tipo === 'ensaio' ? tr('o ensaio') : e.tipo === 'evento' ? tr('o evento') : tr('o culto');
   return (
     <Cartao titulo={tr('Como foi {0}?', nome)} acao={<Etiqueta>{dataBonita(e.data)}</Etiqueta>}>
       <Notas grande nota={dar.variables?.cultoId === e.cultoId ? dar.variables.nota : null} aoEscolher={(nota) => dar.mutate({ cultoId: e.cultoId, nota })} />

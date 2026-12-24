@@ -40,7 +40,7 @@ export function PedirTroca({ minhas, igrejaId, token }: { minhas: ItemEscala[]; 
   if (comTroca.length) {
     return (
       <View style={estilos.caixa}>
-        <Texto>{tr('🔁 Você pediu troca{0}. Quando alguém assumir, você recebe um e-mail.', pedir.data !== undefined ? (pedir.data ? ` e ${pedir.data === 1 ? tr('1 pessoa foi avisada') : tr('{0} pessoas foram avisadas', pedir.data)}` : '') : '')}</Texto>
+        <Texto>{tr('🔁 Você pediu troca{0}. Quando alguém assumir, você recebe um e-mail.', pedir.data !== undefined ? (pedir.data ? `${tr(' e ')}${pedir.data === 1 ? tr('1 pessoa foi avisada') : tr('{0} pessoas foram avisadas', pedir.data)}` : '') : '')}</Texto>
         {desistir.isError && <Texto>{desistir.error.message}</Texto>}
         <Botao secundario titulo={tr('Desistir: vou poder ir')} onPress={() => desistir.mutate()} carregando={desistir.isPending} />
       </View>
@@ -72,7 +72,7 @@ function LinhaTroca({ t, igrejaId, token, aoAssumir }: { t: Troca; igrejaId: str
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={estilos.quando}>{`${diaCurto(t.data)} · ${nomeDoEvento(t)}`}</Text>
         <Text style={estilos.frase}>
-          <Text style={estilos.forte}>{t.funcao}</Text>{` · ${t.minha ? tr('você pediu troca') : tr('{0} não pode', t.quem.nome.split(' ')[0])}`}
+          <Text style={estilos.forte}>{tr(t.funcao)}</Text>{` · ${t.minha ? tr('você pediu troca') : tr('{0} não pode', t.quem.nome.split(' ')[0])}`}
         </Text>
         {t.recado && <Text style={estilos.recado}>{`“${t.recado}”`}</Text>}
         {!t.minha && !t.possoAssumir && <Etiqueta>{tr('não é o seu instrumento')}</Etiqueta>}
@@ -98,7 +98,7 @@ export function VagasParaAssumir({ igrejaId, token, todas = false }: { igrejaId:
     <Cartao titulo={todas ? tr('Vagas abertas') : tr('Precisam de você')} acao={lista.length ? <Etiqueta tom="ambar">{String(lista.length)}</Etiqueta> : undefined}>
       {trocas.isError && <Texto>{trocas.error.message}</Texto>}
       {assumidas.map((t) => (
-        <Texto key={t.escalaId}>{tr('✓ A vaga é sua: {0} em {1}. Você já está confirmado.', t.funcao, diaCurto(t.data))}</Texto>
+        <Texto key={t.escalaId}>{tr('✓ A vaga é sua: {0} em {1}. Você já está confirmado.', tr(t.funcao), diaCurto(t.data))}</Texto>
       ))}
       {trocas.isSuccess && lista.length === 0 && assumidas.length === 0 && <Texto suave>{tr('Nenhuma troca pedida agora.')}</Texto>}
       {lista.map((t) => <LinhaTroca key={t.escalaId} t={t} igrejaId={igrejaId} token={token} aoAssumir={(x) => setAssumidas((a) => [...a, x])} />)}

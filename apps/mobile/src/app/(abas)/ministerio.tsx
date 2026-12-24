@@ -255,7 +255,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio, fechado
 
       {minha && (
         <View style={estilos.destaque}>
-          <Texto forte>{tr('Você está escalado: {0}{1}', minha.funcao, minha.tom ? tr(' · tom {0}', minha.tom) : '')}</Texto>
+          <Texto forte>{tr('Você está escalado: {0}{1}', tr(minha.funcao), minha.tom ? tr(' · tom {0}', minha.tom) : '')}</Texto>
           {minha.confirmacao === 'pendente' ? (
             <View style={estilos.linha}>
               <View style={{ flex: 1 }}>
@@ -280,7 +280,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio, fechado
             <Texto forte>{e.nome}</Texto>
             <View style={estilos.linhaFuncao}>
               <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={15} />
-              <Text style={estilos.funcao}>{`${e.funcao}${e.tom ? ` · ${e.tom}` : ''}`}</Text>
+              <Text style={estilos.funcao}>{`${tr(e.funcao)}${e.tom ? ` · ${e.tom}` : ''}`}</Text>
             </View>
             {e.indisponivel && <Text style={estilos.aviso}>{tr('Marcou que está indisponível')}</Text>}
           </View>
@@ -374,7 +374,7 @@ function MeusLugaresFixos({ token, igrejaId }: { token: string; igrejaId: string
   return (
     <Cartao titulo={tr('Seus lugares fixos')}>
       {itens.map((f) => (
-        <Texto key={f.id}>{`📌 ${FUNCAO_DO_INSTRUMENTO[f.instrumento]} · ${f.ministerio}: ${f.descricao.charAt(0).toLowerCase()}${f.descricao.slice(1)}`}</Texto>
+        <Texto key={f.id}>{`📌 ${tr(FUNCAO_DO_INSTRUMENTO[f.instrumento])} · ${f.ministerio}: ${f.descricao.charAt(0).toLowerCase()}${f.descricao.slice(1)}`}</Texto>
       ))}
       <Texto suave>{tr('Nesses dias a escala põe você primeiro, se estiver livre. Se não puder, marque em "Dias em que não posso".')}</Texto>
     </Cartao>

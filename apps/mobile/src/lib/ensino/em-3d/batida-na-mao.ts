@@ -27,4 +27,4 @@ export function batidaDaVez(forma: Forma, notas: number[], toques: { notas: numb
   return { jeito: 'batida', vez: qual === null ? null : golpe(toques[qual]!), proxima: golpe(toques[((qual ?? -1) + 1) % toques.length]!) };
 }
 
-export const dizerBatida = ([grossa, fina]: [number, number]) => tr('Na mão que toca: a palheta, {0}.', grossa === fina ? `na ${grossa}ª corda` : tr('da {0}ª à {1}ª corda', grossa, fina));
+export const dizerBatida = ([grossa, fina]: [number, number]) => tr('Na mão que toca: a palheta, {0}.', grossa === fina ? tr('na {0}ª corda', grossa) : tr('da {0}ª à {1}ª corda', grossa, fina));

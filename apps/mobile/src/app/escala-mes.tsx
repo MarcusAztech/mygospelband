@@ -138,17 +138,17 @@ export default function TelaEscalaMes() {
           {preencher.isSuccess && (preencher.data.semGente ?? []).map((f) => (
             <View key={f.cultoId} style={{ gap: 4 }}>
               <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: f.cultoId, igrejaId: igrejaId! } })}>
-                <Texto suave>{tr('Falta {0} em {1}: toque para chamar alguém de fora.', f.funcoes.join(', '), diaCurto(f.data))}</Texto>
+                <Texto suave>{tr('Falta {0} em {1}: toque para chamar alguém de fora.', f.funcoes.map((x) => tr(x)).join(', '), diaCurto(f.data))}</Texto>
               </Pressable>
               {(f.deFora ?? []).filter((d) => !chamados.has(`${f.cultoId}:${d.funcao}`)).map((d) => (
-                <Botao key={`${d.funcao}-${d.membroId}`} secundario titulo={tr('{0}: chamar {1} (de outro ministério)', d.funcao, d.nome.split(' ')[0])}
+                <Botao key={`${d.funcao}-${d.membroId}`} secundario titulo={tr('{0}: chamar {1} (de outro ministério)', tr(d.funcao), d.nome.split(' ')[0])}
                   carregando={chamarDeFora.isPending && chamarDeFora.variables?.membroId === d.membroId && chamarDeFora.variables?.cultoId === f.cultoId}
                   onPress={() => chamarDeFora.mutate({ cultoId: f.cultoId, membroId: d.membroId, funcao: d.funcao })} />
               ))}
             </View>
           ))}
           {preencher.isSuccess && (preencher.data.fixosFora ?? []).map((f) => (
-            <Texto key={`${f.cultoId}-${f.nome}-${f.funcao}`} suave>{tr('📌 {0} tem lugar fixo em {1} em {2}, mas não entrou: {3}', f.nome.split(' ')[0], f.funcao, diaCurto(f.data), f.motivo === 'nao_pode' ? tr('marcou que não pode.') : tr('chegou no limite do mês, está em outro encontro perto ou a vaga já estava ocupada.'))}</Texto>
+            <Texto key={`${f.cultoId}-${f.nome}-${f.funcao}`} suave>{tr('📌 {0} tem lugar fixo em {1} em {2}, mas não entrou: {3}', f.nome.split(' ')[0], tr(f.funcao), diaCurto(f.data), f.motivo === 'nao_pode' ? tr('marcou que não pode.') : tr('chegou no limite do mês, está em outro encontro perto ou a vaga já estava ocupada.'))}</Texto>
           ))}
           {preencher.isSuccess && (preencher.data.abaixoDoMinimo ?? []).map((p) => (
             <Texto key={p.membroId} suave>{tr('🙋 {0} pediu para tocar pelo menos {1} por mês e ficou com {2} em {3}. Vale ver onde dá para pôr.', p.nome.split(' ')[0], p.min === 1 ? tr('1 vez') : tr('{0} vezes', p.min), p.tem, nomeDoMes(mes))}</Texto>
@@ -173,7 +173,7 @@ export default function TelaEscalaMes() {
               {c.escalaEmRascunho && <Texto suave>{c.escala.some((e) => e.rascunho) ? tr('Tem gente em rascunho, ainda não publicada.') : fraseSemEscala(c)}</Texto>}
               {funcoes.map((f) => (
                 <View key={f.funcao} style={estilos.funcao}>
-                  <Text style={estilos.nomeFuncao}>{f.funcao}</Text>
+                  <Text style={estilos.nomeFuncao}>{tr(f.funcao)}</Text>
                   <View style={estilos.pessoas}>
                     {f.pessoas.map((p, k) => (
                       <Text key={k} style={[estilos.pessoa, p.eu && estilos.eu]}>{`${MARCA[p.confirmacao]} ${p.nome.split(' ')[0]}`}</Text>

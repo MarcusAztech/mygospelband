@@ -48,7 +48,7 @@ export function EscalaFixaDoMinisterio({ ministerioId, igrejaId, token, lider, m
       {itens.map((f) => (
         <View key={f.id} style={estilos.linha}>
           <View style={{ flex: 1 }}>
-            <Texto forte>{`${f.nome} · ${FUNCAO_DO_INSTRUMENTO[f.instrumento]}`}</Texto>
+            <Texto forte>{`${f.nome} · ${tr(FUNCAO_DO_INSTRUMENTO[f.instrumento])}`}</Texto>
             <Texto suave>{f.descricao}</Texto>
           </View>
           {lider && (

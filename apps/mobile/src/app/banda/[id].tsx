@@ -62,7 +62,7 @@ export default function TelaBanda() {
 
 const TUDO = tr('Música inteira');
 const MUSICOS: { quem: Musico; rotulo: string }[] = [{ quem: 'bateria', rotulo: tr('Bateria') }, { quem: 'baixo', rotulo: tr('Baixo') }, { quem: 'acordes', rotulo: tr('Acordes') }];
-const ROTULO_DURACAO: Record<Duracao, string> = { 0.5: tr('Meio compasso'), 1: '1 compasso', 2: '2 compassos' };
+const ROTULO_DURACAO: Record<Duracao, string> = { 0.5: tr('Meio compasso'), 1: tr('1 compasso'), 2: tr('2 compassos') };
 
 function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
   musica: Musica; levada: Musica; musicaId: string; nomeDaLevada?: string; linha: Desenho | null; nomeDaLinha?: string;

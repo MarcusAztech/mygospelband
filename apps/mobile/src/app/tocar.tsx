@@ -79,7 +79,7 @@ export default function Tocar() {
                   return guardadas.map((l) => letraDoRepertorio(l, mapaDaVersao(musicas.data.itens, l), itens.filter((i) => i.versao?.id === l.versaoId)));
                 }} />
             )}
-            aviso={[`${n + 1} de ${itens.length}`, item.canta && `${item.canta.nome.split(' ')[0]} canta`, item.recado].filter(Boolean).join(' · ')}
+            aviso={[tr('{0} de {1}', n + 1, itens.length), item.canta && tr('{0} canta', item.canta.nome.split(' ')[0]), item.recado].filter(Boolean).join(' · ')}
             andar={{
               n, itens: itens.map((i) => ({ ordem: i.ordem, nome: i.titulo, tom: i.tom })),
               irPara: (ordem) => router.setParams({ ordem: String(ordem) }),

@@ -8,7 +8,7 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { Acao, Rotulo } from './campos-musica';
 import { equilibrio, textoDaFatia, type Fatia } from './equilibrio';
 
-const juntar = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} e ${t[t.length - 1]}`);
+const juntar = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')}${tr(' e ')}${t[t.length - 1]}`);
 
 /** De que momento do culto e de que andamento a igreja tem muitas ou poucas músicas. */
 export function EquilibrioDoRepertorio({ musicas, igrejaId }: { musicas: Musica[]; igrejaId: string }) {

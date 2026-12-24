@@ -48,9 +48,9 @@ export function EquipesNoCulto({ culto, igrejaId, token, rascunho, aoMudar }: { 
           <Text style={estilos.rotulo}>{tr('Escalar uma equipe')}</Text>
           <View style={estilos.chips}>
             {lista.map((e) => (
-              <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={tr('Escalar a {0}: {1}', e.nome, e.itens.map((i) => `${i.nome} (${i.funcao})`).join(', '))}
+              <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={tr('Escalar a {0}: {1}', e.nome, e.itens.map((i) => `${i.nome} (${tr(i.funcao)})`).join(', '))}
                 onPress={() => escalar.mutate(e.id)} disabled={escalar.isPending} style={estilos.chip}>
-                <Text style={estilos.textoChip}>{(() => { const n = new Set(e.itens.map((i) => i.membroId)).size; return `${e.nome} (${n} ${n === 1 ? 'pessoa' : 'pessoas'})`; })()}</Text>
+                <Text style={estilos.textoChip}>{(() => { const n = new Set(e.itens.map((i) => i.membroId)).size; return `${e.nome} (${n} ${n === 1 ? tr('pessoa') : tr('pessoas')})`; })()}</Text>
               </Pressable>
             ))}
           </View>
@@ -64,7 +64,7 @@ export function EquipesNoCulto({ culto, igrejaId, token, rascunho, aoMudar }: { 
               const pessoas = new Set(c.escala.flatMap((e) => (e.membroId && e.confirmacao !== 'recusado' ? [e.membroId] : []))).size;
               return (
                 <Pressable key={c.id} accessibilityRole="button" onPress={() => copiar.mutate(c.id)} disabled={copiar.isPending} style={estilos.chip}
-                  accessibilityLabel={tr('Copiar a escala de {0}: {1}', diaCurto(c.data), c.escala.filter((e) => e.membroId && e.confirmacao !== 'recusado').map((e) => `${e.nome} (${e.funcao})`).join(', '))}>
+                  accessibilityLabel={tr('Copiar a escala de {0}: {1}', diaCurto(c.data), c.escala.filter((e) => e.membroId && e.confirmacao !== 'recusado').map((e) => `${e.nome} (${tr(e.funcao)})`).join(', '))}>
                   <Text style={estilos.textoChip}>{`${diaCurto(c.data)} · ${nomeDoEvento(c)} (${pessoas} ${pessoas === 1 ? tr('pessoa') : tr('pessoas')})`}</Text>
                 </Pressable>
               );

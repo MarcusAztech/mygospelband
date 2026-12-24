@@ -57,7 +57,7 @@ const nome = (f: FiguraRitmo) => `${f.pausa ? tr('pausa de ') : ''}${NOMES[f.dur
 export const descrever = (figuras: FiguraRitmo[]) => figuras.map(nome).join(', ');
 
 const EM_TEMPOS: Record<FiguraRitmo['dura'], string> = {
-  1: tr('um quarto de tempo'), 2: tr('meio tempo'), 3: tr('três quartos de tempo'), 4: '1 tempo', 6: '1 tempo e meio', 8: '2 tempos', 12: '3 tempos',
+  1: tr('um quarto de tempo'), 2: tr('meio tempo'), 3: tr('três quartos de tempo'), 4: tr('1 tempo'), 6: tr('1 tempo e meio'), 8: tr('2 tempos'), 12: tr('3 tempos'),
 };
 
 /** Uma linha por figura diferente, da mais curta para a mais longa. No 6/8 conta em colcheias, de 1 a 6. */

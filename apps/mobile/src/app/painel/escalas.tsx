@@ -111,13 +111,13 @@ export default function PainelEscalas() {
                     <View key={l.funcao} role="row" style={[estilos.linha, estilos.comBorda]}>
                       <View role="rowheader" style={[estilos.colunaFuncao, estilos.funcao]}>
                         <IconeInstrumento funcao={l.funcao} cor={cores.primariaTexto} tamanho={18} />
-                        <Text style={estilos.nomeFuncao}>{l.funcao}</Text>
+                        <Text style={estilos.nomeFuncao}>{tr(l.funcao)}</Text>
                       </View>
                       {l.celulas.map((celula, k) => {
                         const c = colunas[k]!;
                         return (
                           <View key={c.id} role="cell" style={estilos.coluna}>
-                            <Quadro celula={celula} rotulo={`${l.funcao}, ${diaCurto(c.data)}`} passou={jaPassou(c, agora)}
+                            <Quadro celula={celula} rotulo={`${tr(l.funcao)}, ${diaCurto(c.data)}`} passou={jaPassou(c, agora)}
                               escolhido={aberta?.cultoId === c.id && aberta.funcao === l.funcao}
                               aoAbrir={() => setAberta({ cultoId: c.id, funcao: l.funcao })} />
                           </View>
@@ -175,7 +175,7 @@ function MontarQuadro({ culto, nome, funcao, igrejaId, token, passou, rascunho, 
   const erro = escalar.error ?? tirar.error;
 
   return (
-    <Cartao titulo={funcao} acao={<Acao titulo={tr('Fechar')} aoTocar={aoFechar} />}>
+    <Cartao titulo={tr(funcao)} acao={<Acao titulo={tr('Fechar')} aoTocar={aoFechar} />}>
       <Texto suave>{`${diaCurto(culto.data)} · ${nome}`}</Texto>
       {pessoas.length === 0 && <Texto>{tr('Ninguém nesta função ainda.')}</Texto>}
       {pessoas.map((e) => (

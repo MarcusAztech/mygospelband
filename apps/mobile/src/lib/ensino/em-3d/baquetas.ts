@@ -44,7 +44,7 @@ export function baquetasNoRudimento(maos: Mao[], acentos: number[], passo: numbe
   return { D: daMao('D'), E: daMao('E'), pe: false, acesas: passo === null ? [] : ['caixa'] };
 }
 
-const COM: Record<string, string> = { D: 'com a direita', E: 'com a esquerda', 'D e E': tr('com as duas mãos'), 'pé': tr('com o pé') };
+const COM: Record<string, string> = { D: tr('com a direita'), E: tr('com a esquerda'), 'D e E': tr('com as duas mãos'), 'pé': tr('com o pé') };
 
 /** Para o leitor de tela: o compasso inteiro, que não muda a cada toque. */
 export function dizerBateria(ex: Levada, compasso: number): string {

@@ -34,12 +34,12 @@ export const NIVEL: Record<NivelOuvido, string> = { 1: tr('fácil'), 2: 'normal'
 
 function quando(dia: string, hoje: string): string {
   const dias = Math.round((Date.parse(hoje) - Date.parse(dia)) / 86_400_000);
-  return dias <= 0 ? 'hoje' : dias === 1 ? 'ontem' : tr('há {0} dias', dias);
+  return dias <= 0 ? tr('hoje') : dias === 1 ? tr('ontem') : tr('há {0} dias', dias);
 }
 
 export function situacaoDoTreino({ minutos, nivel, ultima }: TreinosRapidos['itens'][number], hoje: string): string {
   if (!ultima) return tr('{0} min · ainda não fez', minutos);
-  return [`${minutos} min`, ...(nivel ? [tr('nível {0}', NIVEL[nivel])] : []), `nota ${ultima.nota} ${quando(ultima.dia, hoje)}`].join(' · ');
+  return [`${minutos} min`, ...(nivel ? [tr('nível {0}', NIVEL[nivel])] : []), tr('nota {0} {1}', ultima.nota, quando(ultima.dia, hoje))].join(' · ');
 }
 
 /** Com menos do que isto, uma nota boa ou ruim decide tudo. */
@@ -52,7 +52,7 @@ const media = (notas: number[]) => Math.round(notas.reduce((s, n) => s + n, 0) /
 /** Uma frase sobre as últimas vezes, da mais antiga para a mais nova. Só compara notas do mesmo nível. */
 export function fraseDaEvolucao(feitas: EvolucaoDosTreinos['itens'][number]['feitas']): string {
   const faltam = VEZES_PARA_COMPARAR - feitas.length;
-  if (faltam > 0) return tr('Faça mais {0} {1} para eu comparar.', faltam, faltam === 1 ? 'vez' : 'vezes');
+  if (faltam > 0) return tr('Faça mais {0} {1} para eu comparar.', faltam, faltam === 1 ? tr('vez') : tr('vezes'));
   const [antes, agora] = [feitas[0]!.nivel, feitas.at(-1)!.nivel];
   if (antes && agora && antes < agora) return tr('Passou do nível {0} para o {1}.', NIVEL[antes], NIVEL[agora]);
   if (antes && agora && antes > agora) return tr('Voltou do nível {0} para o {1}, para firmar.', NIVEL[antes], NIVEL[agora]);

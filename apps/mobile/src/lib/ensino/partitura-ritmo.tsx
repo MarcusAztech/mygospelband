@@ -11,7 +11,7 @@ const HASTE = 5.5;
 
 /** O sinal diz o mesmo que a cor, para quem não distingue as cores. */
 const SINAL: Partial<Record<EstadoPonto, string>> = { certo: '✓', cedo: '←', tarde: '→', faltou: '○' };
-const DITO: Partial<Record<EstadoPonto, string>> = { certo: 'certa', cedo: 'adiantada', tarde: 'atrasada', faltou: 'faltou' };
+const DITO: Partial<Record<EstadoPonto, string>> = { certo: tr('certa'), cedo: tr('adiantada'), tarde: tr('atrasada'), faltou: tr('faltou') };
 
 /** Uma figura sozinha: cabeça, haste, bandeiras e ponto, ou o desenho da pausa. */
 function Figura({ x, dura, pausa, bandeiras }: { x: number; dura: number; pausa: boolean; bandeiras: number }) {

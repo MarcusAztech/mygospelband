@@ -185,8 +185,8 @@ const NOMES: [InstrumentoBatida, string][] = [['bateria', 'bateria'], ['violao',
 
 /** O que a liderança combinou para a música, numa frase. Nulo sem nada combinado. */
 export function fraseDoCombinado(itens: BatidasCombinadas['itens']): string | null {
-  const partes = NOMES.flatMap(([i, nome]) => itens.filter((x) => x.instrumento === i).map((x) => `${nome} em “${x.batida.nome}”`));
-  return partes.length ? tr('Combinado com a banda: {0}.', [partes.slice(0, -1).join(', '), partes.at(-1)].filter(Boolean).join(' e ')) : null;
+  const partes = NOMES.flatMap(([i, nome]) => itens.filter((x) => x.instrumento === i).map((x) => tr('{0} em “{1}”', tr(nome), x.batida.nome)));
+  return partes.length ? tr('Combinado com a banda: {0}.', [partes.slice(0, -1).join(', '), partes.at(-1)].filter(Boolean).join(tr(' e '))) : null;
 }
 
 /** O que dá para desfazer na batida da música. `minha` é a escolha guardada no aparelho; nulo segue a igreja ou, sem combinado, a comum. */

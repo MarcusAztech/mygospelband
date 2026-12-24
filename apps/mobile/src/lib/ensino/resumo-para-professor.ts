@@ -16,7 +16,7 @@ function daTrilha({ instrumento, modulos }: Trilha, porAula: Map<string, Progres
   const proxima = aulas.find((a) => !porAula.get(a.id)?.concluida);
   const fracas = tentadas.filter((a) => a.nota < NOTA_FIRME).sort((x, y) => x.nota - y.nota).slice(0, AULAS_FRACAS);
   return [
-    `${nome[0]!.toUpperCase()}${nome.slice(1)}: ${feitas} de ${aulas.length} ${aulas.length === 1 ? tr('aula concluída') : tr('aulas concluídas')}.${proxima ? tr(' A próxima é "{0}".', proxima.titulo) : ''}`,
+    `${nome[0]!.toUpperCase()}${nome.slice(1)}: ${tr('{0} de {1}', feitas, aulas.length)} ${aulas.length === 1 ? tr('aula concluída') : tr('aulas concluídas')}.${proxima ? tr(' A próxima é "{0}".', proxima.titulo) : ''}`,
     ...(fracas.length ? [tr('Aulas com nota abaixo de {0}: {1}.', NOTA_FIRME, fracas.map((a) => `"${a.titulo}" (${a.nota})`).join(', '))] : []),
     '',
   ];

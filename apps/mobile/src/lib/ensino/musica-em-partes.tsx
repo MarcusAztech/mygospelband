@@ -188,7 +188,7 @@ export function MusicaEmPartes({ bateria = false }: { bateria?: boolean }) {
         ) : (
           <>
             <Texto suave>{tr('Ver o que tocar nesta parte:')}</Texto>
-            <Fila>{INSTRUMENTOS.map(([id, nome]) => <Acao key={id} titulo={nome} rotulo={tr('Ver {0} em {1}', parte.nome, nome)} aoTocar={() => router.push(ferramentaDoInstrumento(id)!.rota(parte.acordes.slice(0, MAXIMO_DE_ACORDES), { bpm, compasso }))} />)}</Fila>
+            <Fila>{INSTRUMENTOS.map(([id, nome]) => <Acao key={id} titulo={tr(nome)} rotulo={tr('Ver {0} em {1}', parte.nome, tr(nome))} aoTocar={() => router.push(ferramentaDoInstrumento(id)!.rota(parte.acordes.slice(0, MAXIMO_DE_ACORDES), { bpm, compasso }))} />)}</Fila>
           </>
         )}
         <Texto suave>{tr('Compassos nesta parte')}</Texto>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DedosNasTeclas } from './dedos-do-acorde';
 import { ehPreta, fileirasDe } from './teclas';
 
@@ -38,6 +39,6 @@ export function desenhoDasTeclas(notas: number[], dedos: DedosNasTeclas | null =
   return `<svg class="teclas" style="width:${largura * 1.5}px" viewBox="0 0 ${largura} ${ALTURA + (central ? 11 : 2)}" stroke="#111" stroke-width="1" aria-hidden="true">${[
     // As pretas por cima das brancas.
     ...brancas.map(tecla), ...teclas.filter(ehPreta).map(tecla), ...teclas.map(bolinha),
-    central ? `<text x="${x(DO_CENTRAL) + (paraDentro ? BRANCA / 2 : -BRANCA / 2)}" y="${ALTURA + 9}" font-size="7" text-anchor="${paraDentro ? 'end' : 'start'}" stroke="none" fill="#111">Dó central</text>` : '',
+    central ? `<text x="${x(DO_CENTRAL) + (paraDentro ? BRANCA / 2 : -BRANCA / 2)}" y="${ALTURA + 9}" font-size="7" text-anchor="${paraDentro ? 'end' : 'start'}" stroke="none" fill="#111">${tr('Dó central')}</text>` : '',
   ].join('')}</svg>`;
 }

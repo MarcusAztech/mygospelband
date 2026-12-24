@@ -37,7 +37,7 @@ export const explicarLigacao = ({ nome, distancia }: Ligacao, { para }: TrocaPar
 export function outrasLigacoes({ para, ligacoes }: TrocaParaLigar, escolhida: Ligacao): string | null {
   const outras = ligacoes.filter((l) => l.nota !== escolhida.nota).map((l) => l.nome);
   if (!outras.length) return null;
-  const lista = outras.length === 1 ? outras[0] : `${outras.slice(0, -1).join(', ')} e ${outras.at(-1)}`;
+  const lista = outras.length === 1 ? outras[0] : `${outras.slice(0, -1).join(', ')}${tr(' e ')}${outras.at(-1)}`;
   return tr('Também {0} até {1}: {2}.', outras.length === 1 ? 'leva' : 'levam', para.nome, lista);
 }
 

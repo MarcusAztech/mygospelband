@@ -82,7 +82,7 @@ export const mapaDeCanto = (notas: number[], r: Pick<ReturnType<typeof avaliarCa
   }) }];
 
 export const NOMES_ESTADO: Record<EstadoPonto, [string, string]> = {
-  certo: ['certo', 'certos'], cedo: ['adiantado', 'adiantados'], tarde: ['atrasado', 'atrasados'], faltou: ['faltou', 'faltaram'],
+  certo: [tr('certo'), tr('certos')], cedo: [tr('adiantado'), tr('adiantados')], tarde: [tr('atrasado'), tr('atrasados')], faltou: [tr('faltou'), tr('faltaram')],
   errado: [tr('com erro'), tr('com erro')], acima: [tr('acima do tom'), tr('acima do tom')], abaixo: [tr('abaixo do tom'), tr('abaixo do tom')],
 };
 

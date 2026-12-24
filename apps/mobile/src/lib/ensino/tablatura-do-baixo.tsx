@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import Svg, { G, Line, Rect, Text as Escrito } from 'react-native-svg';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { pressionado } from '../acessivel';
@@ -16,7 +17,7 @@ export function TablaturaDoBaixo({ acordes, linha, compasso, soa, atual, aoEscol
     <View style={estilos.quadros}>
       {linha.map((notas, c) => (
         <Pressable key={c} style={[estilos.quadro, atual === c && estilos.agora]} accessibilityRole="button" {...pressionado(atual === c)} onPress={() => aoEscolher(c)}
-          accessibilityLabel={`${acordes[c]}: ${notas.map((n) => `${n.nome}, corda ${n.corda}, ${n.casa ? `casa ${n.casa}` : 'solta'}`).join('; ')}`}>
+          accessibilityLabel={`${acordes[c]}: ${notas.map((n) => tr('{0}, corda {1}, {2}', n.nome, n.corda, n.casa ? tr('casa {0}', n.casa) : tr('solta'))).join('; ')}`}>
           <Svg width="100%" viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ aspectRatio: LARGURA / ALTURA }}>
             <Escrito x={8} y={17} fontSize={15} fontFamily={fontes.textoForte} fill={cores.primariaTexto}>{acordes[c]}</Escrito>
             {CORDAS.map((corda) => <Line key={corda} x1={4} x2={LARGURA - 4} y1={y(corda)} y2={y(corda)} stroke={cores.textoSuave} strokeWidth={1} />)}

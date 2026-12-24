@@ -41,10 +41,10 @@ const casas = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`;
 
 export function dizerNosLugares([a, b]: DoisLugares, juntas: boolean): string {
   if (a.corda === b.corda) {
-    const onde = (p: Posicao) => (p.casa ? `casa ${p.casa}` : tr('corda solta'));
+    const onde = (p: Posicao) => (p.casa ? tr('casa {0}', p.casa) : tr('corda solta'));
     return tr('Na corda {0}, da {1} para a {2}: {3}.', a.corda, onde(a), onde(b), casas(Math.abs(a.casa - b.casa)));
   }
-  const na = (p: Posicao) => (p.casa ? `corda ${p.corda}, casa ${p.casa}` : tr('corda {0} solta', p.corda));
+  const na = (p: Posicao) => (p.casa ? tr('corda {0}, casa {1}', p.corda, p.casa) : tr('corda {0} solta', p.corda));
   const virgula = a.casa ? ',' : '';
   return juntas ? tr('C{0}{1} junto com a {2}.', na(a).slice(1), virgula, na(b)) : tr('Da {0}{1} para a {2}.', na(a), virgula, na(b));
 }

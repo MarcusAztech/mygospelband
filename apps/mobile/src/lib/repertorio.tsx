@@ -62,7 +62,7 @@ const itemDeQuemCanta = (m: Musica, c: Cantor): ItemRascunho => {
 const textoDeQuemCanta = (m: Musica, c: Cantor): string => {
   const { versaoId, tom } = itemDeQuemCanta(m, c);
   const versao = m.versoes.find((v) => v.id === versaoId);
-  return [versao && resumoVersao(versao), tom && `tom ${tom}`].filter(Boolean).join(' · ');
+  return [versao && resumoVersao(versao), tom && tr('tom {0}', tom)].filter(Boolean).join(' · ');
 };
 
 /** O tom e a versão escritos na lista valem mais que os de sempre. */

@@ -1,4 +1,4 @@
-import { tr } from '@/lib/idioma';
+import { LOCALE, tr } from '@/lib/idioma';
 import { type Aula, type Exercicio, PecaBateria } from '@mgb/contratos';
 import { desenhoDoAcorde, O_QUE_E_O_NUMERO } from '../musicas/desenho-acorde';
 import { ESTILO, seguro } from '../musicas/folha-impressa';
@@ -46,7 +46,7 @@ export function tablatura({ afinacao, notas }: Pick<De<'cordas'>, 'afinacao' | '
   const tabs = pedacos.map((parte, qual) => `<pre>${[...afinacao].reverse().map((solta, i) => {
     const casas = parte.map((n) => `-${n.corda === i + 1 ? n.casa : '-'.repeat(String(n.casa).length)}-`).join('');
     return `${nomeNaAula(solta).padEnd(4)}|${casas}|`;
-  }).join('\n')}${dedos ? `\nDedo ${parte.map((n, i) => ` ${String(dedos[qual * NOTAS_POR_TABLATURA + i] ?? '').padEnd(String(n.casa).length)} `).join('')}`.trimEnd() : ''}</pre>`).join('');
+  }).join('\n')}${dedos ? `\n${tr('Dedo')} ${parte.map((n, i) => ` ${String(dedos[qual * NOTAS_POR_TABLATURA + i] ?? '').padEnd(String(n.casa).length)} `).join('')}`.trimEnd() : ''}</pre>`).join('');
   return tabs + (dedos ? p(tr('Dedo da mão no braço: 1 é o indicador e 4 é o mindinho.'), 'suave') : '');
 }
 
@@ -73,7 +73,7 @@ function grades(ex: NoTempo): string {
   const compassos = Array.from({ length: Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso) }, (_, c) =>
     `<table class="grade">${[...linhas.map((l) => linha(l.nome, m.rotulos.map((_r, i) => l.marca(c * m.passosPorCompasso + i)))), linha('', m.rotulos)].join('')}</table>`);
   const iguais = compassos.length > 1 && compassos.every((c) => c === compassos[0]);
-  return `${p(`${ex.bpm} BPM, em ${ex.compasso ?? '4/4'}`, 'suave')}${iguais ? compassos[0]! + p(tr('Repita: {0} compassos iguais.', compassos.length), 'suave') : compassos.join('')}${maos?.legenda ? p(maos.legenda, 'suave') : ''}`;
+  return `${p(tr('{0} BPM, em {1}', ex.bpm, ex.compasso ?? '4/4'), 'suave')}${iguais ? compassos[0]! + p(tr('Repita: {0} compassos iguais.', compassos.length), 'suave') : compassos.join('')}${maos?.legenda ? p(maos.legenda, 'suave') : ''}`;
 }
 
 function desenho(ex: Exercicio): string {
@@ -99,21 +99,21 @@ function desenho(ex: Exercicio): string {
 /** O `<title>` vira o nome do arquivo quando a pessoa salva em PDF. */
 const RODAPE = tr('No app, os exercícios são ouvidos e corrigidos na hora.');
 export const pagina = (titulo: string, corpo: string, estilo = ESTILO_DA_AULA, rodape = RODAPE) => `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${LOCALE}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${seguro(titulo)}</title><style>${ESTILO}${estilo}</style></head>
-<body><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
+<body><button type="button" id="imprimir">${tr('Imprimir ou salvar em PDF')}</button>
 ${corpo}
 <p class="suave">MyGospelBand. ${rodape}</p>
 </body></html>`;
 
-const DIAS = `<section><h2>Marque cada dia que você treinou</h2><div class="dias">${'<span>Dia</span>'.repeat(DIAS_PARA_MARCAR)}</div></section>`;
+const DIAS = `<section><h2>${tr('Marque cada dia que você treinou')}</h2><div class="dias">${`<span>${tr('Dia')}</span>`.repeat(DIAS_PARA_MARCAR)}</div></section>`;
 /** O código diz qual aula corrigir, mesmo que o título mude. */
-const parecer = (id: string) => `<section class="parecer"><h2>Parecer do professor</h2>${p(tr('Aula {0}', id), 'suave')}<p>☐ Está certa &nbsp; ☐ Precisa de ajuste &nbsp; ☐ Está na ordem errada</p>${'<div class="escrever"></div>'.repeat(LINHAS_DO_PARECER)}</section>`;
+const parecer = (id: string) => `<section class="parecer"><h2>${tr('Parecer do professor')}</h2>${p(tr('Aula {0}', id), 'suave')}<p>☐ ${tr('Está certa')} &nbsp; ☐ ${tr('Precisa de ajuste')} &nbsp; ☐ ${tr('Está na ordem errada')}</p>${'<div class="escrever"></div>'.repeat(LINHAS_DO_PARECER)}</section>`;
 
 const corpoDaAula = (aula: Aula, fim: string) => `<h1>${seguro(aula.titulo)}</h1>
 ${aula.teoria.map((t) => p(t)).join('\n')}
-<p><b>Dica do Tico:</b> ${seguro(aula.dica)}</p>
-${aula.exercicios.map((ex, i) => `<section><h2>Exercício ${i + 1}</h2>${p(ex.instrucao)}${desenho(ex)}</section>`).join('\n')}
+<p><b>${tr('Dica do Tico:')}</b> ${seguro(aula.dica)}</p>
+${aula.exercicios.map((ex, i) => `<section><h2>${tr('Exercício {0}', i + 1)}</h2>${p(ex.instrucao)}${desenho(ex)}</section>`).join('\n')}
 ${fim}`;
 
 export const folhaDaAula = (aula: Aula) => pagina(tr('Aula - {0}', aula.titulo), corpoDaAula(aula, DIAS));

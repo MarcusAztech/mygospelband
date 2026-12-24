@@ -72,7 +72,7 @@ function CompletarVersao({ alvo: { musica, versao, igrejaId, token }, analise }:
     mutationFn: () => api.salvarVersao(token, igrejaId, musica.id, paraVersao({ ...rascunhoDaVersao(versao), ...novo })!, versao.id),
     onSuccess: (m) => { cliente.setQueryData(['musica', igrejaId, m.id], m); void cliente.invalidateQueries({ queryKey: ['musicas-igreja', igrejaId] }); },
   });
-  const itens = ['tom' in novo && `tom ${analise.tom}`, 'bpm' in novo && `${Math.round(analise.bpm)} BPM`, 'compasso' in novo && `compasso ${compasso}`].filter(Boolean);
+  const itens = ['tom' in novo && tr('tom {0}', analise.tom), 'bpm' in novo && `${Math.round(analise.bpm)} BPM`, 'compasso' in novo && tr('compasso {0}', compasso)].filter(Boolean);
   if (salvar.isSuccess) return <Texto>{tr('Guardei na versão. Dá para ajustar em Editar, na página da música.')}</Texto>;
   if (!versao.daIgreja || Object.keys(novo).length === 0) return null;
   return (

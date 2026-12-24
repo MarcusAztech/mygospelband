@@ -38,7 +38,7 @@ export default function CompletarMusicas() {
       {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre com a conta da sua igreja para completar as músicas.')}</Texto></Cartao>}
       {musicas.isError && !fila && <Aviso>{tr('Não consegui carregar as músicas.')}</Aviso>}
       {atual && token && igrejaId && (
-        <Completar key={atual.id} musica={atual} onde={`${n + 1} de ${fila!.length}`} token={token} igrejaId={igrejaId}
+        <Completar key={atual.id} musica={atual} onde={tr('{0} de {1}', n + 1, fila!.length)} token={token} igrejaId={igrejaId}
           seguir={(salvou) => { if (salvou) setSalvas((s) => s + 1); setN((x) => x + 1); }} />
       )}
       {fila && !atual && (

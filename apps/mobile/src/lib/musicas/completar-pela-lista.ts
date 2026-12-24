@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { LinkMusica, Musica } from '@mgb/contratos';
 import { paraGravar, perguntas, semResposta, type Gravar } from './completar';
 import { nossa, simples, versaoPrincipal } from './dados';
@@ -25,7 +26,7 @@ function completada(l: LinhaLida, m: Musica): Completada | null {
   const tom = falta.tom ? l.tom ?? '' : '';
   const bpm = falta.bpm && l.bpm ? String(l.bpm) : '';
   const link = l.link && faltaDoSite(v?.links ?? [], l.link) ? l.link : null;
-  const oQue = [interprete && 'quem canta', tom && `tom ${tom}`, bpm && `${bpm} BPM`, link && 'link'].filter((t): t is string => !!t);
+  const oQue = [interprete && tr('quem canta'), tom && tr('tom {0}', tom), bpm && `${bpm} BPM`, link && 'link'].filter((t): t is string => !!t);
   if (oQue.length === 0) return null;
   const gravar = paraGravar(m, { ...semResposta, interprete, tom, bpm })?.versao
     ?? { corpo: paraVersao(v ? { ...rascunhoDaVersao(v), principal: v.daIgreja && v.principal } : versaoVazia)!, ...(v?.daIgreja ? { id: v.id } : {}) };

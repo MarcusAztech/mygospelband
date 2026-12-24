@@ -27,7 +27,7 @@ export function VagasNoHoje({ igrejaId, token }: { igrejaId: string; token: stri
         <View key={v.cultoId} style={{ gap: 6 }}>
           <Texto forte>{`${v.tipo !== 'culto' || v.titulo ? `${nomeDoEvento(v as never)} · ` : ''}${v.ministerio} · ${dataBonita(v.data)}`}</Texto>
           {v.faltam.filter((f) => f.possoPegar).map((f) => (
-            <Botao key={f.funcao} secundario titulo={tr('Eu toco {0}', f.funcao)}
+            <Botao key={f.funcao} secundario titulo={tr('Eu toco {0}', tr(f.funcao))}
               carregando={pegar.isPending && pegar.variables?.cultoId === v.cultoId && pegar.variables.funcao === f.funcao}
               onPress={() => pegar.mutate({ cultoId: v.cultoId, funcao: f.funcao })} />
           ))}
@@ -48,7 +48,7 @@ export function ChamarParaVagas({ cultoId, igrejaId, token, falta }: { cultoId: 
   if (pessoas.length === 0) return <Texto suave>{tr('Ninguém do ministério está livre para essas vagas. Dá para chamar alguém de fora.')}</Texto>;
   return (
     <View style={{ gap: 6 }}>
-      <Texto suave>{tr('Podem pegar: {0}', pessoas.map((p) => `${p.nome} (${p.funcoes.join(' ou ')})`).join(', '))}</Texto>
+      <Texto suave>{tr('Podem pegar: {0}', pessoas.map((p) => `${p.nome} (${p.funcoes.map((x) => tr(x)).join(tr(' ou '))})`).join(', '))}</Texto>
       {chamar.isSuccess
         ? <Texto forte>{tr('Chamei {0} no celular e por e-mail. Quem pegar entra confirmado.', chamar.data.avisados === 1 ? tr('1 pessoa') : tr('{0} pessoas', chamar.data.avisados))}</Texto>
         : <Botao secundario titulo={pessoas.length === 1 ? tr('Chamar {0}', pessoas[0]!.nome.split(' ')[0]) : tr('Chamar essas {0} pessoas', pessoas.length)}

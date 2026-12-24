@@ -8,7 +8,7 @@ const primeiroNome = (nome: string | null) => nome?.split(' ')[0] ?? null;
 export function situacaoDaIndicada({ feitaEm, criadoEm, indicadaPor }: AulaIndicada): string {
   if (feitaEm) return tr('Feita em {0}', diaMes(feitaEm));
   const quem = primeiroNome(indicadaPor);
-  return tr('Ainda não fez · pedida em {0}{1}', diaMes(criadoEm), quem ? ` por ${quem}` : '');
+  return tr('Ainda não fez · pedida em {0}{1}', diaMes(criadoEm), quem ? tr(' por {0}', quem) : '');
 }
 
 /** Embaixo do título, para quem recebeu. */
@@ -30,7 +30,7 @@ export const quemToca = (pessoas: readonly { membroId: string; instrumentos: rea
 
 export function fraseDoGrupo({ indicadas, puladas }: IndicacaoEmGrupo): string {
   return [
-    indicadas === 0 ? tr('Ninguém novo recebeu.') : tr('Indicada para {0}.', indicadas === 1 ? '1 pessoa' : `${indicadas} pessoas`),
+    indicadas === 0 ? tr('Ninguém novo recebeu.') : tr('Indicada para {0}.', indicadas === 1 ? tr('1 pessoa') : tr('{0} pessoas', indicadas)),
     ...puladas.map((p) => (p.motivo === 'ja_indicada' ? tr('{0} já tinha esta aula por fazer.', p.nome) : tr('{0} já está com {1} aulas por fazer.', p.nome, MAX_AULAS_INDICADAS))),
   ].join(' ');
 }

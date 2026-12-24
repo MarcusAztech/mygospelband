@@ -101,7 +101,7 @@ export default function TelaMinisterio() {
             )}
             <Info rotulo={tr('Onde')} valor={m.local} />
             <Info rotulo={tr('Quando')} valor={m.encontros.map((e) => `${DIAS[e.dia]} ${e.hora} · ${detalheDoEncontro(e)}`).join('\n') || null} />
-            <Info rotulo={tr('Formação')} valor={m.tipoBanda} />
+            <Info rotulo={tr('Formação')} valor={m.tipoBanda && tr(m.tipoBanda)} />
             <Info rotulo={tr('Nível dos músicos')} valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
           </Cartao>
 
@@ -346,7 +346,7 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
         <View style={estilos.rostos}>
           {culto.escala.length === 0 && <Texto suave>{fraseSemEscala(culto)}</Texto>}
           {culto.escala.map((e) => (
-            <View key={e.id} style={[estilos.rosto, e.rascunho && { opacity: 0.55 }]} accessibilityLabel={`${e.nome}, ${e.funcao}, ${e.rascunho ? tr('rascunho') : nomeConfirmacao[e.confirmacao]}`}>
+            <View key={e.id} style={[estilos.rosto, e.rascunho && { opacity: 0.55 }]} accessibilityLabel={`${e.nome}, ${tr(e.funcao)}, ${e.rascunho ? tr('rascunho') : nomeConfirmacao[e.confirmacao]}`}>
               <Avatar nome={e.nome} pixel={e.avatar} tamanho={32} />
               <View style={[estilos.selo, { backgroundColor: e.confirmacao === 'confirmado' ? cores.certo : e.confirmacao === 'recusado' ? cores.alerta : cores.textoSuave }]}>
                 <IconeInstrumento funcao={e.funcao} cor={e.confirmacao === 'confirmado' ? cores.sobreCerto : e.confirmacao === 'recusado' ? cores.sobreAlerta : cores.cartao} tamanho={11} />
@@ -359,7 +359,7 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
       </Pressable>
       {minhas.length > 0 && (pendente ? (
         <View style={estilos.linha}>
-          <Text style={[estilos.valor, { flex: 1 }]}>{tr('Você: {0}', minhas.map((e) => e.funcao).join(' e '))}</Text>
+          <Text style={[estilos.valor, { flex: 1 }]}>{tr('Você: {0}', minhas.map((e) => tr(e.funcao)).join(tr(' e ')))}</Text>
           <Pressable accessibilityRole="button" style={[estilos.botaoMini, { backgroundColor: cores.primaria }]} onPress={() => confirmar.mutate('confirmado')}>
             <Text style={[estilos.textoMini, { color: cores.sobrePrimaria }]}>{tr('Confirmo')}</Text>
           </Pressable>

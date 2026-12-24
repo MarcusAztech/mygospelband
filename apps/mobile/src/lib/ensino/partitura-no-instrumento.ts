@@ -28,7 +28,7 @@ export function trechosDaPartitura(p: Pick<Partitura, 'compassos'>): TrechoDaPar
 }
 
 export const dizerTrecho = ({ de, ate }: TrechoDaPartitura, total: number) =>
-  `${ate - de === 1 ? tr('Compasso {0}', de + 1) : tr('Compassos {0} e {1}', de + 1, ate)} de ${total}`;
+  `${ate - de === 1 ? tr('Compasso {0}', de + 1) : tr('Compassos {0} e {1}', de + 1, ate)}${tr(' de {0}', total)}`;
 
 /** O primeiro pedaço de cada parte. `valor` é a posição dele na lista. */
 export function partesParaIr(p: Pick<Partitura, 'compassos'>, trechos: TrechoDaPartitura[]): { valor: string; rotulo: string }[] {

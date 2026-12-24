@@ -38,7 +38,7 @@ export function notaDaVez(desenho: Pick<DesenhoDeDedilhado, 'dedos'>, acordes: A
   const { dedos } = desenho;
   const acorde = acordes[Math.floor(vez / dedos.length)]!;
   const dedo = dedos[vez % dedos.length]!;
-  return { acorde, dedo, onde: { corda, casa }, frase: `${acorde.nome}: ${DEDO[dedo]} na ${corda}ª corda` };
+  return { acorde, dedo, onde: { corda, casa }, frase: tr('{0}: {1} na {2}ª corda', acorde.nome, DEDO[dedo], corda) };
 }
 
 /** Cada nota com o nome que tem no acorde: em E é Sol#, e não Lá♭. */

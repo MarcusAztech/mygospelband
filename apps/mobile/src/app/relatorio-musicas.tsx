@@ -61,7 +61,7 @@ export default function TelaRelatorioMusicas() {
                 </View>
                 <View style={estilos.trilho}><View style={[estilos.barra, { width: `${(m.vezes / maximo) * 100}%` }]} /></View>
                 <Text style={estilos.meta}>
-                  {[m.autores.join(', ') || tr('Sem autor'), tr('última: {0}', dia(m.ultimaVez)), m.ultimoTom && `tom ${m.ultimoTom}`].filter(Boolean).join(' · ')}
+                  {[m.autores.join(', ') || tr('Sem autor'), tr('última: {0}', dia(m.ultimaVez)), m.ultimoTom && tr('tom {0}', m.ultimoTom)].filter(Boolean).join(' · ')}
                 </Text>
               </Pressable>
             ))}

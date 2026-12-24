@@ -117,7 +117,7 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
 
 /** Opções da enquete que a pessoa vai mandar (a pergunta é o texto da mensagem). */
 /** Prazos para a enquete fechar sozinha (em horas; 0 = sem prazo). */
-const PRAZOS = [[0, tr('Sem prazo')], [24, '1 dia'], [72, '3 dias'], [168, '1 semana']] as const;
+const PRAZOS = [[0, tr('Sem prazo')], [24, tr('1 dia')], [72, tr('3 dias')], [168, tr('1 semana')]] as const;
 
 export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla, prazo = 0, setPrazo }: {
   opcoes: string[]; setOpcoes: (o: string[]) => void; multipla: boolean; setMultipla: (m: boolean) => void;

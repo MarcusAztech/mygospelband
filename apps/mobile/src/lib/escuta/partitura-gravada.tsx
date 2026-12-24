@@ -43,7 +43,7 @@ export function PartituraGravada({ analise, gravacao, faixas, subir, nome }: {
   const estudo = useRef<ComponentRef<typeof View>>(null);
   const qual = Math.min(pedaco, trechos.length - 1);
   const nomeDaNota = useMemo(() => nomeNaMusica(noTom(analise, subir)), [analise, subir]);
-  const instrumento = como && (ehMelodia(como) ? `${como === 'voz' ? tr('Melodia cantada') : 'Solo'}, para ${LEITORES[quem].rotulo.toLowerCase()}` : INSTRUMENTOS_DA_PARTITURA.find((i) => i.valor === como)!.rotulo);
+  const instrumento = como && (ehMelodia(como) ? tr('{0}, para {1}', como === 'voz' ? tr('Melodia cantada') : tr('Solo'), LEITORES[quem].rotulo.toLowerCase()) : INSTRUMENTOS_DA_PARTITURA.find((i) => i.valor === como)!.rotulo);
 
   const ouvir = async () => {
     if (!como || !fonte || !('som' in fonte)) return;

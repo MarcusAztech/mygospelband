@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { AFINACOES, numerosDaTablatura, type Partitura, partituraEmAbc } from '@mgb/escuta';
 import { ESTILO, seguro } from '../musicas/folha-impressa';
 
@@ -94,7 +95,7 @@ export async function folhaDaPartitura(p: Partitura, { titulo, instrumento }: { 
   document.body.append(rascunho);
   try {
     await desenharPartitura(rascunho, p, { porLinha: 4, largura: 750 });
-    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${seguro(`${titulo} - ${instrumento}`)}</title><style>${ESTILO}.pauta>div,.pauta svg{break-inside:avoid}</style></head>`
-      + `<body><button type="button" id="imprimir">Imprimir ou salvar em PDF</button><h1>${seguro(titulo)}</h1><p class="suave">${seguro(instrumento)}. Rascunho feito pelo app a partir da gravação: confira de ouvido.</p><div class="pauta">${rascunho.innerHTML}</div></body></html>`;
+    return `<!doctype html><html lang="${LOCALE}"><head><meta charset="utf-8"><title>${seguro(`${titulo} - ${instrumento}`)}</title><style>${ESTILO}.pauta>div,.pauta svg{break-inside:avoid}</style></head>`
+      + `<body><button type="button" id="imprimir">${tr('Imprimir ou salvar em PDF')}</button><h1>${seguro(titulo)}</h1><p class="suave">${seguro(instrumento)}. ${tr('Rascunho feito pelo app a partir da gravação: confira de ouvido.')}</p><div class="pauta">${rascunho.innerHTML}</div></body></html>`;
   } finally { rascunho.remove(); }
 }
