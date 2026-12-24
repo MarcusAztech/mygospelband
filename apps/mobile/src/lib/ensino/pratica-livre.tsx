@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, PraticaLivre } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -28,9 +29,9 @@ export function SeguirDepoisDaPratica({ tipo }: { tipo: PraticaLivre }) {
   const volta = voltaParaMusica(useLocalSearchParams<MusicaDeOrigem>());
   if (!volta) return <NotasEsperando><SeguirTreino depoisDe={tipo} /></NotasEsperando>;
   return (
-    <><NotasEsperando /><Cartao titulo="Agora na música">
-      <Texto suave>{`Leve o que você treinou para ${volta.titulo}.`}</Texto>
-      <Botao variante="ambar" titulo="Voltar para a música" onPress={() => router.dismissTo(volta.rota)} />
+    <><NotasEsperando /><Cartao titulo={tr('Agora na música')}>
+      <Texto suave>{tr('Leve o que você treinou para {0}.', volta.titulo)}</Texto>
+      <Botao variante="ambar" titulo={tr('Voltar para a música')} onPress={() => router.dismissTo(volta.rota)} />
     </Cartao></>
   );
 }
@@ -41,8 +42,8 @@ export function DepoisDaPratica({ tipo, guardar }: { tipo: PraticaLivre; guardar
   if (!guardar.isError) return null;
   return (
     <>
-      <Aviso>{`Não consegui guardar a prática. ${guardar.error.message}`}</Aviso>
-      <Botao titulo="Guardar de novo" onPress={() => guardar.mutate(guardar.variables)} />
+      <Aviso>{tr('Não consegui guardar a prática. {0}', guardar.error.message)}</Aviso>
+      <Botao titulo={tr('Guardar de novo')} onPress={() => guardar.mutate(guardar.variables)} />
     </>
   );
 }

@@ -51,7 +51,7 @@ export default function TelaVaga() {
 function Detalhes({ v }: { v: VagaRede }) {
   const s = situacaoDaVaga(v);
   return (
-    <Cartao titulo={tr('Precisa-se: {0}', FUNCAO_DO_INSTRUMENTO[v.instrumento].toLowerCase())}>
+    <Cartao titulo={tr('Precisa-se: {0}', tr(FUNCAO_DO_INSTRUMENTO[v.instrumento]).toLowerCase())}>
       {s && <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>}
       <Texto forte>{dataBonita(v.quando)}</Texto>
       <Texto>{`📍 ${v.local ? `${v.local}, ` : ''}${nomeDaCidade(v.cidade)}`}</Texto>

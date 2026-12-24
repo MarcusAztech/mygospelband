@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DedoDaMaoDireita, DesenhoDeDedilhado, Exercicio, SequenciaDeDedilhado } from '@mgb/contratos';
 import { AFINACAO_VIOLAO, lerAcorde } from '../musicas/acorde';
 import { noBraco, type Quadro } from './aula-no-instrumento';
@@ -14,7 +15,7 @@ export const falarDesenho = (dedos: DedoDaMaoDireita[]) => dedos.map((d) => DEDO
 export function exercicioDoDedilhado({ dedos }: Pick<DesenhoDeDedilhado, 'dedos'>, acordes: Acordes): Extract<Exercicio, { tipo: 'cordas' }> {
   return {
     id: 'dedilhado', tipo: 'cordas', afinacao: AFINACAO_VIOLAO,
-    instrucao: `${acordes.map((a) => a.nome).join(', ')}: uma volta do desenho em cada acorde, sem pressa.`,
+    instrucao: tr('{0}: uma volta do desenho em cada acorde, sem pressa.', acordes.map((a) => a.nome).join(', ')),
     notas: acordes.flatMap(({ nome, casas }) => {
       const grave = 6 - casas.findIndex((c) => c !== null);
       const corda = { P: grave, I: 3, M: 2, A: 1 };
@@ -37,7 +38,7 @@ export function notaDaVez(desenho: Pick<DesenhoDeDedilhado, 'dedos'>, acordes: A
   const { dedos } = desenho;
   const acorde = acordes[Math.floor(vez / dedos.length)]!;
   const dedo = dedos[vez % dedos.length]!;
-  return { acorde, dedo, onde: { corda, casa }, frase: `${acorde.nome}: ${DEDO[dedo]} na ${corda}ª corda` };
+  return { acorde, dedo, onde: { corda, casa }, frase: tr('{0}: {1} na {2}ª corda', acorde.nome, DEDO[dedo], corda) };
 }
 
 /** Cada nota com o nome que tem no acorde: em E é Sol#, e não Lá♭. */

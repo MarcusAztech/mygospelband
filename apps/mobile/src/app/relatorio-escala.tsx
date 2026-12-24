@@ -90,7 +90,7 @@ export default function TelaRelatorioEscala() {
           {r && r.funcoes.length > 0 && (
             <Cartao titulo={tr('Funções')}>
               <View style={estilos.funcoes}>
-                {r.funcoes.map((f) => <Etiqueta key={f.funcao}>{`${f.funcao}: ${f.vezes}`}</Etiqueta>)}
+                {r.funcoes.map((f) => <Etiqueta key={f.funcao}>{`${tr(f.funcao)}: ${f.vezes}`}</Etiqueta>)}
               </View>
               {r.convidados > 0 && (
                 <Texto suave>{tr('{0} com gente de fora.', r.convidados === 1 ? tr('1 vez') : tr('{0} vezes', r.convidados))}</Texto>

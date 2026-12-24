@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Exercicio, PecaBateria } from '@mgb/contratos';
 import { type DimensionValue, StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
@@ -24,7 +25,7 @@ export function BateriaDesenhada({ ex, compasso, passo, aoTocar = ouvir, comTecl
   const usadas = new Set(ex.golpes.map((g) => g.peca));
   const agora = pecasDoPasso(ex, compasso, passo);
   return (
-    <View role="group" aria-label="Bateria, vista de quem toca" style={estilos.quadro}>
+    <View role="group" aria-label={tr('Bateria, vista de quem toca')} style={estilos.quadro}>
       {PecaBateria.options.map((p) => {
         const { x, y, r } = LUGAR[p];
         const metal = p === 'chimbal' || p === 'prato';
@@ -36,7 +37,7 @@ export function BateriaDesenhada({ ex, compasso, passo, aoTocar = ouvir, comTecl
             <View style={[estilos.dentro, { borderColor: cor }, metal && estilos.cupula]} />
             <Text style={[estilos.nome, { color: cor }]}>{NOME_PECA[p]}</Text>
             <Text style={[estilos.mao, { color: cor }]}>{agora[p] || ' '}</Text>
-            {comTeclas && <Text style={[estilos.tecla, { color: cor }]}>{`tecla ${TECLAS[p]}`}</Text>}
+            {comTeclas && <Text style={[estilos.tecla, { color: cor }]}>{tr('tecla {0}', TECLAS[p])}</Text>}
           </View>
         );
       })}

@@ -104,7 +104,7 @@ function Descobrir({ aoVer }: { aoVer: (nome: string) => void }) {
             </Instrumento3D>
             {!chega && <Texto suave>{tr('Uma mão só não alcança tudo isso. Confira as casas marcadas.')}</Texto>}
             <Texto suave>{tr('Toque em cada corda que soa, até nas soltas. A mais fina fica em cima. Toque de novo para tirar.')}</Texto>
-            {foraDaTela.length > 0 && <Texto suave>{tr('Também marcadas: {0}.', foraDaTela.map((d) => `corda ${d.corda}, casa ${d.casa}`).join('; '))}</Texto>}
+            {foraDaTela.length > 0 && <Texto suave>{tr('Também marcadas: {0}.', foraDaTela.map((d) => tr('corda {0}, casa {1}', d.corda, d.casa)).join('; '))}</Texto>}
             <VirarBraco />
           </>
         ) : (

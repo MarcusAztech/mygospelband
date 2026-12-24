@@ -65,7 +65,7 @@ export function caminhoDaEquipe(p: Pedido): Etapa[] {
   }
   const sim = [...pessoas.values()].filter(Boolean).length;
   return [
-    { chave: 'escala', nome: tr('Escala'), detalhe: pessoas.size ? `${sim} de ${pessoas.size}` : 'a montar', feito: pessoas.size > 0 && sim === pessoas.size, rota: null },
+    { chave: 'escala', nome: tr('Escala'), detalhe: pessoas.size ? tr('{0} de {1}', sim, pessoas.size) : tr('a montar'), feito: pessoas.size > 0 && sim === pessoas.size, rota: null },
     { chave: 'musicas', nome: tr('Músicas'), detalhe: temMusica ? quantas(culto.repertorio.length) : 'a escolher', feito: temMusica, rota: temMusica ? { pathname: '/ensaio/[id]', params } : null },
     { chave: 'treino', nome: tr('Treino'), detalhe: percentual === null ? 'a fazer' : `${percentual}%`, feito: percentual === 100, rota: temMusica && culto.escala.length ? { pathname: '/aulas-do-culto/[id]', params } : null },
     ...fim(p),

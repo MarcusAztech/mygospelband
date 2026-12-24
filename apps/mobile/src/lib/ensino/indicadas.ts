@@ -1,18 +1,19 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { MAX_AULAS_INDICADAS, type AulaIndicada, type AulasDoCulto, type IndicacaoEmGrupo, type InstrumentoEnsino, type MembroDoMinisterio, type MinhasAulasIndicadas, type Trilha } from '@mgb/contratos';
 
-const diaMes = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+const diaMes = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 const primeiroNome = (nome: string | null) => nome?.split(' ')[0] ?? null;
 
 /** O que a liderança vê de cada pedido: feita ou não. A nota não chega aqui. */
 export function situacaoDaIndicada({ feitaEm, criadoEm, indicadaPor }: AulaIndicada): string {
-  if (feitaEm) return `Feita em ${diaMes(feitaEm)}`;
+  if (feitaEm) return tr('Feita em {0}', diaMes(feitaEm));
   const quem = primeiroNome(indicadaPor);
-  return `Ainda não fez · pedida em ${diaMes(criadoEm)}${quem ? ` por ${quem}` : ''}`;
+  return tr('Ainda não fez · pedida em {0}{1}', diaMes(criadoEm), quem ? tr(' por {0}', quem) : '');
 }
 
 /** Embaixo do título, para quem recebeu. */
 export function subtituloDaMinha({ indicadaPor, recado, igreja }: MinhasAulasIndicadas['itens'][number], variasIgrejas: boolean): string {
-  const quem = primeiroNome(indicadaPor) ?? 'Liderança';
+  const quem = primeiroNome(indicadaPor) ?? tr('Liderança');
   return `${recado ? `${quem}: "${recado}"` : `${quem} indicou`}${variasIgrejas ? ` · ${igreja}` : ''}`;
 }
 
@@ -29,8 +30,8 @@ export const quemToca = (pessoas: readonly { membroId: string; instrumentos: rea
 
 export function fraseDoGrupo({ indicadas, puladas }: IndicacaoEmGrupo): string {
   return [
-    indicadas === 0 ? 'Ninguém novo recebeu.' : `Indicada para ${indicadas === 1 ? '1 pessoa' : `${indicadas} pessoas`}.`,
-    ...puladas.map((p) => (p.motivo === 'ja_indicada' ? `${p.nome} já tinha esta aula por fazer.` : `${p.nome} já está com ${MAX_AULAS_INDICADAS} aulas por fazer.`)),
+    indicadas === 0 ? tr('Ninguém novo recebeu.') : tr('Indicada para {0}.', indicadas === 1 ? tr('1 pessoa') : tr('{0} pessoas', indicadas)),
+    ...puladas.map((p) => (p.motivo === 'ja_indicada' ? tr('{0} já tinha esta aula por fazer.', p.nome) : tr('{0} já está com {1} aulas por fazer.', p.nome, MAX_AULAS_INDICADAS))),
   ].join(' ');
 }
 
@@ -43,6 +44,6 @@ export const porQueAAula = ({ musicas }: AulaDoCulto) => musicas.map((m) => m.mo
 export const faltaIndicar = ({ pessoas }: AulaDoCulto) => pessoas.filter((p) => !p.situacao).map((p) => p.membroId);
 
 export const resumoDaAula = ({ situacao }: AulaDoCulto['pessoas'][number]) =>
-  (situacao === 'feita' ? 'fez' : situacao === 'indicada' ? 'indicada' : 'ainda não indicada');
+  (situacao === 'feita' ? 'fez' : situacao === 'indicada' ? 'indicada' : tr('ainda não indicada'));
 
-export const recadoDoCulto = (data: string) => `Para o culto de ${diaMes(data)}.`;
+export const recadoDoCulto = (data: string) => tr('Para o culto de {0}.', diaMes(data));

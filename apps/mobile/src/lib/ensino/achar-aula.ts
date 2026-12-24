@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { InstrumentoEnsino, Trilha } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { simples } from '../musicas/dados';
@@ -22,8 +23,8 @@ export function acharNaEscola(trilhas: Trilha[], busca: string, meus: Instrument
     return { peso, tudo: `${a.titulo} ${m.titulo} ${rotulo}`, achado: { chave: a.id, nome: a.titulo, onde: `${rotulo} · ${m.titulo} · ${a.minutos} min`, rota: `/aula/${a.id}`, aulaId: a.id, pedeLogin: false } as AchadoNaEscola };
   })));
   const rapidos = Object.entries(RAPIDOS).map(([tipo, { nome, explica, rota }]) => (
-    { peso: tem(nome) ? 0 : 4, tudo: `${nome} ${explica}`, achado: { chave: tipo, nome, onde: 'Treino rápido', rota, aulaId: null, pedeLogin: true } as AchadoNaEscola }));
+    { peso: tem(nome) ? 0 : 4, tudo: `${nome} ${explica}`, achado: { chave: tipo, nome, onde: tr('Treino rápido'), rota, aulaId: null, pedeLogin: true } as AchadoNaEscola }));
   const ferramentas = FERRAMENTAS_DA_ESCOLA.map(({ id, nome, explica, rota, pedeLogin }) => (
-    { peso: tem(nome) ? 0 : 1, tudo: `${nome} ${explica}`, achado: { chave: `ferramenta-${id}`, nome, onde: 'Ferramenta', rota, aulaId: null, pedeLogin } as AchadoNaEscola }));
+    { peso: tem(nome) ? 0 : 1, tudo: `${nome} ${explica}`, achado: { chave: `ferramenta-${id}`, nome, onde: tr('Ferramenta'), rota, aulaId: null, pedeLogin } as AchadoNaEscola }));
   return [...ferramentas, ...aulas, ...rapidos].filter((x) => tem(x.tudo)).sort((x, y) => x.peso - y.peso).map((x) => x.achado);
 }

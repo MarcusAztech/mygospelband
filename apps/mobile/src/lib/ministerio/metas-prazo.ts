@@ -1,5 +1,5 @@
 import { tr } from '@/lib/idioma';
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES = [tr('jan'), tr('fev'), tr('mar'), tr('abr'), tr('mai'), tr('jun'), tr('jul'), tr('ago'), tr('set'), tr('out'), tr('nov'), tr('dez')];
 
 /** Dia local (AAAA-MM-DD) de uma data. */
 export function diaLocal(d: Date): string {

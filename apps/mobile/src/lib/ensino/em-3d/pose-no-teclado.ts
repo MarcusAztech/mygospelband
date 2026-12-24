@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DedosNasTeclas } from '../dedos-do-acorde';
 import { ehPreta } from '../teclas';
 
@@ -87,12 +88,12 @@ export function xDosDedos({ mao, dedos }: MaoNoTeclado): Record<number, number> 
 export function dizerMaos({ apertadas, maos, certas = [], errada = null }: PoseNoTeclado, nome: (nota: number) => string): string {
   return [
     ditasAsMaos(apertadas, maos, nome),
-    certas.length ? `Já tocadas: ${certas.map(nome).join(', ')}.` : '',
-    errada === null ? '' : `Tecla errada: ${nome(errada)}.`,
+    certas.length ? tr('Já tocadas: {0}.', certas.map(nome).join(', ')) : '',
+    errada === null ? '' : tr('Tecla errada: {0}.', nome(errada)),
   ].filter(Boolean).join(' ');
 }
 
 function ditasAsMaos(apertadas: number[], maos: MaoNoTeclado[], nome: (nota: number) => string): string {
-  if (!maos.length) return apertadas.length ? `Teclas apertadas: ${apertadas.map(nome).join(', ')}.` : '';
-  return maos.map(({ mao, dedos }) => `Mão ${mao}: ${Object.entries(dedos).sort((a, b) => a[1]! - b[1]!).map(([d, n]) => `dedo ${d} em ${nome(n!)}`).join(', ')}.`).join(' ');
+  if (!maos.length) return apertadas.length ? tr('Teclas apertadas: {0}.', apertadas.map(nome).join(', ')) : '';
+  return maos.map(({ mao, dedos }) => tr('Mão {0}: {1}.', mao, Object.entries(dedos).sort((a, b) => a[1]! - b[1]!).map(([d, n]) => tr('dedo {0} em {1}', d, nome(n!))).join(', '))).join(' ');
 }

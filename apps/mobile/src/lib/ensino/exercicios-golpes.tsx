@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Exercicio, PecaBateria } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -186,20 +187,20 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{fase === 'contando' || andando ? m.numero(passo) : ex.bpm}</Text>
-        <Text style={estilos.passo}>{fase === 'contando' ? 'prepare' : fase === 'exemplo' ? `só ouça · compasso ${compasso + 1} de ${compassos}` : fase === 'tocando' ? `compasso ${compasso + 1} de ${compassos}` : `batidas por minuto · ${ex.compasso ?? '4/4'} · ${compassos} compasso${compassos > 1 ? 's' : ''}`}</Text>
+        <Text style={estilos.passo}>{fase === 'contando' ? tr('prepare') : fase === 'exemplo' ? tr('só ouça · compasso {0} de {1}', compasso + 1, compassos) : fase === 'tocando' ? tr('compasso {0} de {1}', compasso + 1, compassos) : tr('batidas por minuto · {0} · {1} compasso{2}', ex.compasso ?? '4/4', compassos, compassos > 1 ? tr('s') : '')}</Text>
       </View>
       <Grade ex={ex} compasso={compasso} passo={andando ? passo % m.passosPorCompasso : null} />
       {seguinte && (
         // Guarda o lugar também no último compasso: as peças da tela não podem descer nem subir.
         <View style={{ gap: 4, opacity: seguinte.compasso === null ? 0 : 1 }} aria-hidden={seguinte.compasso === null}>
-          <Text style={[estilos.passo, seguinte.muda && { color: cores.primariaTexto }]}>{seguinte.muda ? 'O próximo compasso muda:' : 'O próximo compasso é igual:'}</Text>
+          <Text style={[estilos.passo, seguinte.muda && { color: cores.primariaTexto }]}>{seguinte.muda ? tr('O próximo compasso muda:') : tr('O próximo compasso é igual:')}</Text>
           <Grade ex={ex} compasso={seguinte.compasso ?? compasso} passo={null} resumida />
         </View>
       )}
       {teclado && fase !== 'fim' && (() => {
         // O próximo acorde aparece antes, para a mão se preparar.
         const { atual, proximo } = agoraEDepois(ex.acordes, andando ? passo / m.passosPorTempo : 0);
-        return <Text style={estilos.passo}>{proximo ? `${atual.nome} agora, depois ${proximo.nome}` : `${atual.nome} até o fim`}</Text>;
+        return <Text style={estilos.passo}>{proximo ? tr('{0} agora, depois {1}', atual.nome, proximo.nome) : tr('{0} até o fim', atual.nome)}</Text>;
       })()}
       {teclado && (() => {
         const atual = agoraEDepois(ex.acordes, andando ? passo / m.passosPorTempo : 0).atual;
@@ -213,26 +214,26 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       {ex.tipo === 'levada' ? (
         <>
           <BateriaDesenhada ex={ex} compasso={compasso} passo={andando ? passo % m.passosPorCompasso : null} aoTocar={tocarNaTela} comTeclas />
-          <Text style={estilos.aviso}>{midi.aparelho ? `Bateria ligada: ${midi.aparelho}` : 'Ligue a bateria eletrônica no USB, toque nas peças da tela ou use as teclas.'}</Text>
+          <Text style={estilos.aviso}>{midi.aparelho ? tr('Bateria ligada: {0}', midi.aparelho) : tr('Ligue a bateria eletrônica no USB, toque nas peças da tela ou use as teclas.')}</Text>
         </>
       ) : (
         <>
-          {parado && <Pilulas valor={entrada} aoEscolher={(e) => { jeito.entrada = e; setEntrada(e); }} opcoes={[{ valor: 'instrumento', rotulo: teclado ? 'Com o teclado' : 'Com o instrumento' }, { valor: 'tela', rotulo: 'Tocando na tela' }]} />}
+          {parado && <Pilulas valor={entrada} aoEscolher={(e) => { jeito.entrada = e; setEntrada(e); }} opcoes={[{ valor: 'instrumento', rotulo: teclado ? tr('Com o teclado') : tr('Com o instrumento') }, { valor: 'tela', rotulo: tr('Tocando na tela') }]} />}
           {parado && peloMicrofone && (
-            <Pilulas valor={fone} aoEscolher={(f) => { jeito.fone = f; setFone(f); }} opcoes={[{ valor: 'nao', rotulo: 'Sem fone' }, { valor: 'sim', rotulo: 'Estou de fone' }]} />
+            <Pilulas valor={fone} aoEscolher={(f) => { jeito.fone = f; setFone(f); }} opcoes={[{ valor: 'nao', rotulo: tr('Sem fone') }, { valor: 'sim', rotulo: tr('Estou de fone') }]} />
           )}
           {teclado && entrada === 'instrumento' && (
-            <Text style={estilos.aviso}>{midi.aparelho ? `Teclado ligado: ${midi.aparelho}` : 'Ligue o teclado no USB. Sem teclado, escolha “Tocando na tela” para treinar só o tempo das trocas.'}</Text>
+            <Text style={estilos.aviso}>{midi.aparelho ? tr('Teclado ligado: {0}', midi.aparelho) : tr('Ligue o teclado no USB. Sem teclado, escolha “Tocando na tela” para treinar só o tempo das trocas.')}</Text>
           )}
-          {!teclado && entrada === 'instrumento' && midi.captador && <Text style={estilos.aviso}>{`Ouvindo as cordas por: ${midi.captador}`}</Text>}
+          {!teclado && entrada === 'instrumento' && midi.captador && <Text style={estilos.aviso}>{tr('Ouvindo as cordas por: {0}', midi.captador)}</Text>}
           {peloMicrofone && (
-            <Text style={estilos.aviso}>{fone === 'sim' ? 'Com fone, o clique toca até o fim.' : 'Sem fone, o clique toca só na contagem. Depois, siga a grade.'}</Text>
+            <Text style={estilos.aviso}>{fone === 'sim' ? tr('Com fone, o clique toca até o fim.') : tr('Sem fone, o clique toca só na contagem. Depois, siga a grade.')}</Text>
           )}
           {entrada === 'tela' && (
-            <View role="button" aria-label="Tocar" style={[estilos.peca, { minHeight: 96 }, SO_WEB]}
+            <View role="button" aria-label={tr('Tocar')} style={[estilos.peca, { minHeight: 96 }, SO_WEB]}
               onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela(); }}>
-              <Text style={estilos.nomePeca}>Toque aqui no tempo</Text>
-              <Text style={estilos.tecla}>ou barra de espaço</Text>
+              <Text style={estilos.nomePeca}>{tr('Toque aqui no tempo')}</Text>
+              <Text style={estilos.tecla}>{tr('ou barra de espaço')}</Text>
             </View>
           )}
           {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
@@ -244,12 +245,12 @@ export function ExercicioGolpes({ ex, aoTerminar, aoAparelho }: {
       {resultado && <MapaDeErros grupos={resultado.mapa} />}
       {parado && <AvisoDoAtraso nota={resultado?.nota} />}
       {parado && (
-        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : `Começar (${m.cliquesDaContagem} cliques antes)`} onPress={comecar}
+        <Botao titulo={fase === 'fim' ? tr('Tentar de novo') : tr('Começar ({0} cliques antes)', m.cliquesDaContagem)} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
       )}
-      {parado && <Botao secundario titulo="Ouvir como é" onPress={ouvirComoE} />}
-      {fase === 'exemplo' && <Botao secundario titulo="Parar" onPress={pararExemplo} />}
-      {semSom && <Text style={estilos.erro}>Este aparelho não conseguiu tocar o som.</Text>}
+      {parado && <Botao secundario titulo={tr('Ouvir como é')} onPress={ouvirComoE} />}
+      {fase === 'exemplo' && <Botao secundario titulo={tr('Parar')} onPress={pararExemplo} />}
+      {semSom && <Text style={estilos.erro}>{tr('Este aparelho não conseguiu tocar o som.')}</Text>}
     </View>
   );
 }
@@ -265,12 +266,12 @@ export function Grade({ ex, compasso, passo, resumida }: { ex: NoTempo; compasso
   const maos = ex.tipo === 'levada' ? marcasDaLevada(ex.golpes) : null;
   const linhas: { nome: string; marca: (i: number) => string | null }[] = ex.tipo === 'levada'
     ? pecasDe(ex).reverse().map((p) => ({ nome: NOME_PECA[p], marca: (i) => maos?.marcas[ex.golpes.findIndex((g) => g.peca === p && cai(g.tempo, i))] ?? null }))
-    : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => {
+    : ex.tipo === 'acompanhar' ? [{ nome: tr('Acorde'), marca: (i) => {
       // Com doze células por compasso o nome não cabe; ele aparece logo abaixo da grade.
       const a = ex.acordes.find((x) => cai(x.tempo, i));
       return a ? (passos.length > 8 ? '●' : a.nome) : null;
     } }]
-    : [{ nome: 'Mão', marca: (i) => {
+    : [{ nome: tr('Mão'), marca: (i) => {
       const g = ex.golpes.find((x) => cai(x.tempo, i));
       return g ? (g.sentido === 'cima' ? '↑' : '↓') : null;
     } }];

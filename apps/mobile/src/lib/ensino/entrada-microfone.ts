@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { audio } from './som';
 
 export type AoQuadro = (buf: Float32Array, taxa: number, t: number) => void;
@@ -7,7 +8,7 @@ export type Entrada = { parar: () => void } | { erro: string };
 export async function abrirEntrada(tamanho: number, aoQuadro: AoQuadro): Promise<Entrada> {
   const ctx = audio();
   if (!ctx || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-    return { erro: 'Este aparelho não deixa o app usar o microfone pelo navegador.' };
+    return { erro: tr('Este aparelho não deixa o app usar o microfone pelo navegador.') };
   }
   try {
     const fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
@@ -25,6 +26,6 @@ export async function abrirEntrada(tamanho: number, aoQuadro: AoQuadro): Promise
     ler();
     return { parar: () => { cancelAnimationFrame(quadro); fluxo.getTracks().forEach((t) => t.stop()); fonte.disconnect(); } };
   } catch {
-    return { erro: 'O microfone não foi liberado. Toque no cadeado do navegador e permita o microfone.' };
+    return { erro: tr('O microfone não foi liberado. Toque no cadeado do navegador e permita o microfone.') };
   }
 }

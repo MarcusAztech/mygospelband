@@ -19,7 +19,7 @@ export function RelatorioDoMes({ igrejaId, ministerioId, token }: { igrejaId: st
   const [mes, setMes] = useState(atual);
   const q = useQuery({ queryKey: ['relatorio-mes', ministerioId, mes], queryFn: () => api.relatorioDoMes(token, igrejaId, ministerioId, mes) });
   const opcoes = [atual, mesAnterior(atual)];
-  const texto = q.data ? `${q.data.ministerio} em ${nomeDoMes(mes, true)}\n\n${q.data.frases.map((f) => `• ${f}`).join('\n')}` : '';
+  const texto = q.data ? `${tr('{0} em {1}', q.data.ministerio, nomeDoMes(mes, true))}\n\n${q.data.frases.map((f) => `• ${f}`).join('\n')}` : '';
   return (
     <Cartao titulo={tr('📊 Relatório do mês')}>
       <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' }}>

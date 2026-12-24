@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { notaDaCorda } from './avaliacao';
 
@@ -7,7 +8,7 @@ function rotulos(ex: EmPassos, nome: (nota: number) => string): string[] {
   switch (ex.tipo) {
     case 'notas': return ex.notas.map(nome);
     case 'acorde': return [ex.nome];
-    case 'cordas': return ex.notas.map(({ corda, casa }) => `${nome(notaDaCorda(ex.afinacao, corda, casa))}, ${corda}ª corda${casa ? `, casa ${casa}` : ' solta'}`);
+    case 'cordas': return ex.notas.map(({ corda, casa }) => `${nome(notaDaCorda(ex.afinacao, corda, casa))}, ${tr('{0}ª corda', corda)}${casa ? tr(', casa {0}', casa) : tr(' solta')}`);
     case 'progressao': case 'cifras': return ex.acordes.map((a) => a.nome);
   }
 }
@@ -19,5 +20,5 @@ export function oQueVem(ex: EmPassos, passo: number, nome: (nota: number) => str
   if (depois === undefined) return null;
   // Duas oitavas da mesma nota têm o mesmo nome, mas não são a mesma tecla.
   const repete = ex.tipo === 'notas' ? ex.notas[passo] === ex.notas[passo + 1] : todos[passo] === depois;
-  return `Depois: ${repete ? 'de novo' : depois}`;
+  return tr('Depois: {0}', repete ? tr('de novo') : depois);
 }

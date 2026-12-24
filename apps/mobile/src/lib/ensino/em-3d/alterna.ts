@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 /** A mão que toca o contrabaixo: indicador e médio se revezam. Sem desenho, para poder testar. */
 
 export interface Alterna {
@@ -19,4 +20,4 @@ export function alternaNaLinha(linha: { corda: number }[][], agora: { acorde: nu
   return { jeito: 'alterna', cordas, vez: agora && (medio ? 'M' : 'I') };
 }
 
-export const dizerAlterna = () => 'Na mão que toca: indicador e médio se revezam, com o polegar apoiado.';
+export const dizerAlterna = () => tr('Na mão que toca: indicador e médio se revezam, com o polegar apoiado.');

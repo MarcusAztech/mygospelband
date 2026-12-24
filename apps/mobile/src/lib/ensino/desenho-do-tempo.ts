@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { TOLERANCIA_MS } from './avaliacao';
 
 /** `desvio` em ms: negativo é adiantado, positivo é atrasado, nulo é o toque que faltou. */
@@ -57,6 +58,6 @@ export function fraseDoCaminho(toques: ToqueNoTempo[]): string | null {
   const terco = Math.floor(v.length / 3);
   const mudou = mediana(v.slice(-terco)) - mediana(v.slice(0, terco));
   if (Math.abs(mudou) < MUDOU_MS) return null;
-  return mudou < 0 ? 'Você foi correndo: os últimos toques saíram mais cedo que os primeiros. Conte em voz alta até o fim.'
-    : 'Você foi ficando para trás: os últimos toques saíram mais tarde que os primeiros. Pense no próximo toque antes de ele chegar.';
+  return mudou < 0 ? tr('Você foi correndo: os últimos toques saíram mais cedo que os primeiros. Conte em voz alta até o fim.')
+    : tr('Você foi ficando para trás: os últimos toques saíram mais tarde que os primeiros. Pense no próximo toque antes de ele chegar.');
 }

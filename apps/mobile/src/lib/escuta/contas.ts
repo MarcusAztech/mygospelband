@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type COMPASSOS, lerNomeDaParte, type ParteMapa, transporAcorde } from '@mgb/contratos';
 import type { Analise, Instrumento, Parte } from '@mgb/escuta';
 import { sugerirCapo, type SugestaoCapo } from '../musicas/capo';
@@ -6,8 +7,8 @@ import { sugerirCapo, type SugestaoCapo } from '../musicas/capo';
 
 type Compasso = (typeof COMPASSOS)[number];
 
-export const NOME_DO_INSTRUMENTO: Record<Instrumento, string> = { voz: 'Voz', bateria: 'Bateria', baixo: 'Baixo', outros: 'Guitarra, violão e teclado' };
-export const NA_FRASE: Record<Instrumento, string> = { voz: 'voz', bateria: 'bateria', baixo: 'baixo', outros: 'guitarra, violão ou teclado' };
+export const NOME_DO_INSTRUMENTO: Record<Instrumento, string> = { voz: 'Voz', bateria: 'Bateria', baixo: 'Baixo', outros: tr('Guitarra, violão e teclado') };
+export const NA_FRASE: Record<Instrumento, string> = { voz: 'voz', bateria: 'bateria', baixo: 'baixo', outros: tr('guitarra, violão ou teclado') };
 /** Abaixo disso, o instrumento quase não aparece na parte. */
 const TOCA = 0.25;
 
@@ -15,10 +16,10 @@ const TOCA = 0.25;
 export function quemTocaNaParte(p: Pick<Parte, 'tocam'>, daMusica: readonly Instrumento[]): string | null {
   if (!p.tocam) return null;
   const sem = daMusica.filter((k) => p.tocam![k] < TOCA);
-  if (sem.length === 0) return 'Todos tocam';
-  if (sem.length === daMusica.length) return 'Quase silêncio';
-  if (daMusica.length - sem.length === 1) return `Só ${NA_FRASE[daMusica.find((k) => !sem.includes(k))!]}`;
-  return `Sem ${sem.map((k) => NA_FRASE[k]).join(' e sem ')}`;
+  if (sem.length === 0) return tr('Todos tocam');
+  if (sem.length === daMusica.length) return tr('Quase silêncio');
+  if (daMusica.length - sem.length === 1) return tr('Só {0}', NA_FRASE[daMusica.find((k) => !sem.includes(k))!]);
+  return tr('Sem {0}', sem.map((k) => NA_FRASE[k]).join(tr(' e sem ')));
 }
 
 /** Os instrumentos que aparecem em alguma parte da música. */
@@ -125,7 +126,7 @@ export function minutosQueFaltam(feito: number, passouMs: number): number | null
   return Math.max(1, Math.round((passouMs / feito - passouMs) / 60_000));
 }
 
-const NOTAS = { sustenido: ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'], bemol: ['Dó', 'Ré♭', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Sol♭', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'] };
+const NOTAS = { sustenido: [tr('Dó'), tr('Dó#'), tr('Ré'), tr('Ré#'), 'Mi', tr('Fá'), tr('Fá#'), tr('Sol'), tr('Sol#'), tr('Lá'), tr('Lá#'), 'Si'], bemol: [tr('Dó'), tr('Ré♭'), tr('Ré'), 'Mi♭', 'Mi', tr('Fá'), tr('Sol♭'), tr('Sol'), tr('Lá♭'), tr('Lá'), 'Si♭', 'Si'] };
 /** Com sustenido ou bemol, do jeito que os acordes da música foram escritos. */
 export function nomeNaMusica(a: Pick<Analise, 'acordes'>): (nota: number) => string {
   const nomes = NOTAS[a.acordes.some((x) => /^[A-G]b/.test(x.nome ?? '')) ? 'bemol' : 'sustenido'];

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { idadeEm } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -28,22 +29,22 @@ export function DizerNascimento({ aoGuardar, porque, sigilo }: {
     onSettled: () => Promise.all([cliente.invalidateQueries({ queryKey: ['professor'] }), cliente.invalidateQueries({ queryKey: ['rede', 'eu'] })]),
   });
   const campo = (valor: string, mudar: (t: string) => void, rotulo: string, tamanho: number) => (
-    <Campo value={valor} onChangeText={(t) => mudar(t.replace(/\D/g, ''))} placeholder={rotulo} accessibilityLabel={`${rotulo} em que nasci`}
+    <Campo value={valor} onChangeText={(t) => mudar(t.replace(/\D/g, ''))} placeholder={rotulo} accessibilityLabel={tr('{0} em que nasci', rotulo)}
       keyboardType="number-pad" inputMode="numeric" maxLength={tamanho} style={estilos.campo} />
   );
   return (
-    <Cartao titulo="Quando você nasceu?">
+    <Cartao titulo={tr('Quando você nasceu?')}>
       <Texto>{porque}</Texto>
       <Texto suave>{sigilo}</Texto>
       <View style={estilos.linha}>
-        {campo(dia, setDia, 'Dia', 2)}
-        {campo(mes, setMes, 'Mês', 2)}
-        {campo(ano, setAno, 'Ano', 4)}
+        {campo(dia, setDia, tr('Dia'), 2)}
+        {campo(mes, setMes, tr('Mês'), 2)}
+        {campo(ano, setAno, tr('Ano'), 4)}
       </View>
-      {ano.length === 4 && !!dia && !!mes && !data && <Aviso>Confira a data: esse dia não existe ou ainda não chegou.</Aviso>}
-      {idade !== null && <Texto>{`Você tem ${idade} ${idade === 1 ? 'ano' : 'anos'}, certo? Depois de confirmar, a data não muda.`}</Texto>}
+      {ano.length === 4 && !!dia && !!mes && !data && <Aviso>{tr('Confira a data: esse dia não existe ou ainda não chegou.')}</Aviso>}
+      {idade !== null && <Texto>{tr('Você tem {0} {1}, certo? Depois de confirmar, a data não muda.', idade, idade === 1 ? tr('ano') : tr('anos'))}</Texto>}
       {guardar.isError && <Aviso>{guardar.error.message}</Aviso>}
-      <Botao titulo="Confirmar" desabilitado={!data} carregando={guardar.isPending} onPress={() => guardar.mutate()} />
+      <Botao titulo={tr('Confirmar')} desabilitado={!data} carregando={guardar.isPending} onPress={() => guardar.mutate()} />
     </Cartao>
   );
 }
@@ -57,20 +58,20 @@ export function PedirAoResponsavel({ token, conferir, conferindo }: { token: str
     } else await Share.share({ message: mensagemAoResponsavel(url) }).catch(() => undefined);
   };
   return (
-    <Cartao titulo="Peça a um responsável">
-      <Texto>Mande o link para seu pai, sua mãe ou quem cuida de você. A pessoa lê como funciona e autoriza, sem precisar de conta.</Texto>
+    <Cartao titulo={tr('Peça a um responsável')}>
+      <Texto>{tr('Mande o link para seu pai, sua mãe ou quem cuida de você. A pessoa lê como funciona e autoriza, sem precisar de conta.')}</Texto>
       {link.isPending && <ActivityIndicator />}
       {link.isError && (
         <>
           <Aviso>{link.error.message}</Aviso>
-          <Botao secundario titulo="Tentar de novo" onPress={() => void link.refetch()} />
+          <Botao secundario titulo={tr('Tentar de novo')} onPress={() => void link.refetch()} />
         </>
       )}
       {link.data && (
         <>
-          <Botao titulo="Mandar pelo WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(mensagemAoResponsavel(link.data.url)))} />
-          <Botao secundario titulo={copiado ? 'Link copiado ✓' : Platform.OS === 'web' ? 'Copiar o link' : 'Compartilhar'} onPress={() => void copiar(link.data.url)} />
-          <Botao secundario titulo="Já autorizaram? Conferir" carregando={conferindo} onPress={conferir} />
+          <Botao titulo={tr('Mandar pelo WhatsApp')} onPress={() => void Linking.openURL(linkWhatsappGrupo(mensagemAoResponsavel(link.data.url)))} />
+          <Botao secundario titulo={copiado ? tr('Link copiado ✓') : Platform.OS === 'web' ? tr('Copiar o link') : tr('Compartilhar')} onPress={() => void copiar(link.data.url)} />
+          <Botao secundario titulo={tr('Já autorizaram? Conferir')} carregando={conferindo} onPress={conferir} />
         </>
       )}
     </Cartao>

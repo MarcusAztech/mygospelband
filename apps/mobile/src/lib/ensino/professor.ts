@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { idadeEm, PRAZO_NA_ANTHROPIC, type PerguntarAoProfessor, type TrocaComProfessor } from '@mgb/contratos';
 
 /** O servidor aceita até 3 trocas anteriores, com respostas de até 4.000 letras. */
@@ -6,11 +7,11 @@ export function montarPergunta(pergunta: string, trocas: TrocaComProfessor[], au
 }
 
 export const fraseRestantes = (n: number) =>
-  n === 0 ? 'As perguntas de hoje acabaram.' : n === 1 ? 'Resta 1 pergunta hoje.' : `Restam ${n} perguntas hoje.`;
+  n === 0 ? tr('As perguntas de hoje acabaram.') : n === 1 ? tr('Resta 1 pergunta hoje.') : tr('Restam {0} perguntas hoje.', n);
 
 export const sugestoesDePergunta = (temAula: boolean) => (temAula
-  ? ['Explique esta aula de um jeito mais simples', 'Como praticar isto em 5 minutos por dia?', 'Por que a minha nota não sobe?']
-  : ['Como manter o tempo sem acelerar?', 'Como decorar as músicas do culto?', 'O que estudar antes do ensaio?']);
+  ? [tr('Explique esta aula de um jeito mais simples'), tr('Como praticar isto em 5 minutos por dia?'), tr('Por que a minha nota não sobe?')]
+  : [tr('Como manter o tempo sem acelerar?'), tr('Como decorar as músicas do culto?'), tr('O que estudar antes do ensaio?')]);
 
 /** "AAAA-MM-DD" a partir do que a pessoa digitou; null se a data não existe ou não pode ser um nascimento. */
 export function montarNascimento(dia: string, mes: string, ano: string, hoje: string): string | null {
@@ -21,10 +22,10 @@ export function montarNascimento(dia: string, mes: string, ano: string, hoje: st
 }
 
 export const mensagemAoResponsavel = (link: string) =>
-  `Oi! Estudo música no MyGospelBand e quero tirar dúvidas com o professor de IA do app. Como tenho menos de 16 anos, preciso que você autorize. Neste link você vê como funciona e responde: ${link}`;
+  tr('Oi! Estudo música no MyGospelBand e quero tirar dúvidas com o professor de IA do app. Como tenho menos de 16 anos, preciso que você autorize. Neste link você vê como funciona e responde: {0}', link);
 
 /** O que a pessoa lê antes de perguntar: é IA, para onde vai a pergunta e por quanto tempo fica lá. */
 export const avisoDoProfessor = (temAula: boolean) =>
-  `Quem responde é uma inteligência artificial, e ela pode errar. ${temAula
-    ? 'Sua pergunta vai para a Anthropic com o conteúdo da aula, a sua nota e o seu nível.'
-    : 'Sua pergunta vai para a Anthropic, a empresa da IA.'} ${PRAZO_NA_ANTHROPIC} Não escreva nome, telefone nem endereço.`;
+  tr('Quem responde é uma inteligência artificial, e ela pode errar. {0} {1} Não escreva nome, telefone nem endereço.', temAula
+    ? tr('Sua pergunta vai para a Anthropic com o conteúdo da aula, a sua nota e o seu nível.')
+    : tr('Sua pergunta vai para a Anthropic, a empresa da IA.'), PRAZO_NA_ANTHROPIC);

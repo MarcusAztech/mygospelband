@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { TrechoParaDecorar } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -50,17 +51,17 @@ export function CartaoDecorar({ t, etapa, total, olharAntes, aoConferir, aoAvanc
 
   return (
     <Cartao titulo={nomeDoTrecho(t, etapa, total)}>
-      {t.vezes > 1 && <Texto suave>{`Esta sequência toca ${t.vezes} vezes seguidas.`}</Texto>}
-      <Texto forte>{olhando ? 'Olhe com calma e procure o que se repete.' : conferido ? 'Veja como ficou:' : 'Quais são os acordes, na ordem?'}</Texto>
+      {t.vezes > 1 && <Texto suave>{tr('Esta sequência toca {0} vezes seguidas.', t.vezes)}</Texto>}
+      <Texto forte>{olhando ? tr('Olhe com calma e procure o que se repete.') : conferido ? tr('Veja como ficou:') : tr('Quais são os acordes, na ordem?')}</Texto>
       <LugaresDaCifra opcoes={t.opcoes} certos={t.certos} escritos={olhando ? t.certos : escritos} lugar={olhando || conferido ? null : lugar} soando={soando}
         conferidos={conferido?.certos} porLinha={t.certos.length === 5 || t.certos.length === 6 ? 3 : 4}
         aoTocar={olhando || conferido
-          ? { faz: 'Ouvir.', tocar: (i) => tocar([t.certos[i]!], i) }
-          : { faz: 'Escrever aqui.', tocar: (i) => { if (!t.dados.includes(i)) setFolha({ escritos, lugar: i }); } }} />
+          ? { faz: tr('Ouvir.'), tocar: (i) => tocar([t.certos[i]!], i) }
+          : { faz: tr('Escrever aqui.'), tocar: (i) => { if (!t.dados.includes(i)) setFolha({ escritos, lugar: i }); } }} />
       {olhando && (
         <>
-          <Botao variante="ambar" titulo="Ouvir a sequência" onPress={() => tocar(t.certos)} />
-          <Botao titulo="Esconder e escrever" onPress={esconder} />
+          <Botao variante="ambar" titulo={tr('Ouvir a sequência')} onPress={() => tocar(t.certos)} />
+          <Botao titulo={tr('Esconder e escrever')} onPress={esconder} />
           <Texto forte>{t.opcoes[visto]!.nome}</Texto>
           <AcordeAndando acorde={t.opcoes[visto]!.nome} tocando={soando !== null} />
         </>
@@ -68,15 +69,15 @@ export function CartaoDecorar({ t, etapa, total, olharAntes, aoConferir, aoAvanc
       {!olhando && !conferido && (
         <>
           <EscolherAcorde opcoes={t.opcoes} aoEscolher={escolher} />
-          <Botao titulo={cheia ? 'Conferir' : 'Escreva todos os acordes'} desabilitado={!cheia} onPress={conferir} />
-          <Botao secundario titulo={olharAntes ? 'Olhar de novo' : 'Olhar antes (vale metade)'} onPress={olhar} />
+          <Botao titulo={cheia ? tr('Conferir') : tr('Escreva todos os acordes')} desabilitado={!cheia} onPress={conferir} />
+          <Botao secundario titulo={olharAntes ? tr('Olhar de novo') : tr('Olhar antes (vale metade)')} onPress={olhar} />
         </>
       )}
       {conferido && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{acertouTudo ? 'Isso! Estava tudo na cabeça.' : `São ${t.certos.map((c) => t.opcoes[c]!.nome).join('  ')}`}</Texto>
-          <Botao secundario titulo="Ouvir a sequência certa" onPress={() => tocar(t.certos)} />
-          <Botao titulo={etapa + 1 < total ? 'Próxima parte' : 'Ver resultado'} onPress={() => { silencio(); aoAvancar(); }} />
+          <Texto forte>{acertouTudo ? tr('Isso! Estava tudo na cabeça.') : tr('São {0}', t.certos.map((c) => t.opcoes[c]!.nome).join('  '))}</Texto>
+          <Botao secundario titulo={tr('Ouvir a sequência certa')} onPress={() => tocar(t.certos)} />
+          <Botao titulo={etapa + 1 < total ? tr('Próxima parte') : tr('Ver resultado')} onPress={() => { silencio(); aoAvancar(); }} />
           <Texto forte>{t.opcoes[visto]!.nome}</Texto>
           <AcordeAndando acorde={t.opcoes[visto]!.nome} tocando={soando !== null} />
         </View>

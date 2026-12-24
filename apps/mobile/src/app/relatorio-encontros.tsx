@@ -16,8 +16,8 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 type Periodo = (typeof PERIODOS)[number]['valor'];
 const cara = (m: number | null) => (m === null ? '—' : m >= 2.5 ? '🤩' : m >= 1.75 ? '🙂' : '😕');
-const nota = (m: number | null) => (m === null ? tr('sem nota') : `${String(m).replace('.', ',')} de 3`);
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const nota = (m: number | null) => (m === null ? tr('sem nota') : tr('{0} de 3', String(m).replace('.', ',')));
+const MESES = [tr('jan'), tr('fev'), tr('mar'), tr('abr'), tr('mai'), tr('jun'), tr('jul'), tr('ago'), tr('set'), tr('out'), tr('nov'), tr('dez')];
 const nomeTipo = (tipo: string, titulo: string | null) => titulo ?? (tipo === 'ensaio' ? tr('Ensaio') : tipo === 'evento' ? tr('Evento') : tr('Culto'));
 
 /** Como foram os encontros, segundo quem tocou: para a liderança ver a tendência e o que mais pedem para melhorar. */

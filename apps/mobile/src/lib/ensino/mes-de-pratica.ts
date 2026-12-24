@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import type { InstrumentoEnsino, MesDePratica, PraticaDoDia } from '@mgb/contratos';
 import { gradeDoMes } from '../calendario';
 import { NIVEL, RAPIDOS } from './treinos-rapidos';
@@ -14,7 +15,7 @@ export function mesAoLado(mes: string, passo: number): string {
 
 export function nomeDoMes(mes: string): string {
   const [ano, m] = anoEMes(mes);
-  return new Date(ano, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
+  return new Date(ano, m - 1, 1).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
 }
 
 /** As casas do calendário, do domingo ao sábado; nula é o vazio antes do dia 1. */
@@ -24,36 +25,36 @@ export function casasDoMes({ mes, dias }: MesDePratica) {
   return gradeDoMes(ano, m - 1).map((d) => d && { dia: d.getDate(), minutos: minutos.get(d.getDate()) ?? 0 });
 }
 
-const contarDias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+const contarDias = (n: number) => `${n} ${n === 1 ? tr('dia') : tr('dias')}`;
 const tempo = (min: number) => (min < 60 ? `${min} min` : [`${Math.floor(min / 60)} h`, ...(min % 60 ? [`${min % 60} min`] : [])].join(' '));
 
 export function fraseDoMes({ dias }: MesDePratica): string {
-  if (!dias.length) return 'Nenhum dia de prática neste mês.';
-  return `${contarDias(dias.length)} de prática, ${tempo(dias.reduce((s, d) => s + d.minutos, 0))} no total.`;
+  if (!dias.length) return tr('Nenhum dia de prática neste mês.');
+  return tr('{0} de prática, {1} no total.', contarDias(dias.length), tempo(dias.reduce((s, d) => s + d.minutos, 0)));
 }
 
 /** Compara dias, e não minutos: voltar mais vezes é o que firma. Nula para quem começou neste mês. */
 export function fraseDaComparacao({ mes, dias, antes, primeiroMes }: MesDePratica, hoje: string): string | null {
   if (!primeiroMes || primeiroMes >= mes) return null;
-  const ate = hoje.startsWith(mes) ? ' até este dia' : '';
+  const ate = hoje.startsWith(mes) ? tr(' até este dia') : '';
   const diferenca = dias.length - antes.dias;
-  if (!diferenca) return `Os mesmos dias do mês anterior${ate}.`;
-  return `${contarDias(Math.abs(diferenca))} a ${diferenca > 0 ? 'mais' : 'menos'} do que no mês anterior${ate}.`;
+  if (!diferenca) return tr('Os mesmos dias do mês anterior{0}.', ate);
+  return tr('{0} a {1} do que no mês anterior{2}.', contarDias(Math.abs(diferenca)), diferenca > 0 ? 'mais' : 'menos', ate);
 }
 
 export function nomeDoDia(dia: string): string {
   const [ano, m, d] = dia.split('-').map(Number) as [number, number, number];
-  return new Date(ano, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+  return new Date(ano, m - 1, d).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
 }
 
-export const NO_INSTRUMENTO: Record<InstrumentoEnsino, string> = { teclado: 'no teclado', voz: 'no canto', violao: 'no violão', guitarra: 'na guitarra', baixo: 'no baixo', bateria: 'na bateria' };
+export const NO_INSTRUMENTO: Record<InstrumentoEnsino, string> = { teclado: tr('no teclado'), voz: tr('no canto'), violao: tr('no violão'), guitarra: tr('na guitarra'), baixo: tr('no baixo'), bateria: tr('na bateria') };
 const semNoNa = (texto: string) => texto.replace(/^n[oa] /, '');
 
 /** Uma linha da lista do dia. */
 export function linhaDaPratica(p: PraticaDoDia): { nome: string; detalhe: string } {
-  const fim = `${p.minutos} min · nota ${p.nota}`;
-  if (p.tipo === 'rapido') return { nome: RAPIDOS[p.treino].nome, detalhe: `Treino rápido · ${p.nivel ? `nível ${NIVEL[p.nivel]} · ` : ''}${fim}` };
+  const fim = tr('{0} min · nota {1}', p.minutos, p.nota);
+  if (p.tipo === 'rapido') return { nome: RAPIDOS[p.treino].nome, detalhe: tr('Treino rápido · {0}{1}', p.nivel ? tr('nível {0} · ', NIVEL[p.nivel]) : '', fim) };
   const onde = NO_INSTRUMENTO[p.instrumento];
-  if (p.tipo === 'aula') return { nome: p.titulo, detalhe: `Aula de ${semNoNa(onde)} · ${fim}` };
-  return { nome: p.titulo ?? 'Música que não está mais nas suas igrejas', detalhe: `${p.inteira ? 'Música inteira' : 'Treino'} ${onde} · ${fim}` };
+  if (p.tipo === 'aula') return { nome: p.titulo, detalhe: tr('Aula de {0} · {1}', semNoNa(onde), fim) };
+  return { nome: p.titulo ?? tr('Música que não está mais nas suas igrejas'), detalhe: `${p.inteira ? tr('Música inteira') : tr('Treino')} ${onde} · ${fim}` };
 }

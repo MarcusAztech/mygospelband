@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Share } from 'react-native';
@@ -32,23 +33,23 @@ export function CartaoProfessor() {
     else await Share.share({ message: texto }).catch(() => undefined);
   };
   return (
-    <Cartao titulo="Para o seu professor">
-      <Texto>Tem aula com alguém? Mande um resumo do que você estudou e do que está difícil.</Texto>
-      {!aberto && <Botao secundario titulo="Montar o resumo" onPress={() => setAberto(true)} />}
+    <Cartao titulo={tr('Para o seu professor')}>
+      <Texto>{tr('Tem aula com alguém? Mande um resumo do que você estudou e do que está difícil.')}</Texto>
+      {!aberto && <Botao secundario titulo={tr('Montar o resumo')} onPress={() => setAberto(true)} />}
       {aberto && !pronto && !falhou && <ActivityIndicator />}
       {aberto && !pronto && falhou && (
         <>
-          <Aviso>{`Não consegui montar o resumo. ${falhou.error!.message}`}</Aviso>
-          <Botao secundario titulo="Tentar de novo" onPress={() => { for (const q of consultas) if (q.isError) void q.refetch(); }} />
+          <Aviso>{tr('Não consegui montar o resumo. {0}', falhou.error!.message)}</Aviso>
+          <Botao secundario titulo={tr('Tentar de novo')} onPress={() => { for (const q of consultas) if (q.isError) void q.refetch(); }} />
         </>
       )}
-      {aberto && pronto && !texto && <Texto suave>Ainda não há prática para contar. Faça uma aula e volte aqui.</Texto>}
+      {aberto && pronto && !texto && <Texto suave>{tr('Ainda não há prática para contar. Faça uma aula e volte aqui.')}</Texto>}
       {aberto && !!texto && (
         <>
           <Texto>{texto}</Texto>
-          <Botao titulo={Platform.OS === 'web' ? 'Mandar pelo WhatsApp' : 'Mandar'} onPress={() => void mandar()} />
-          {semWhatsapp && <Aviso>Não consegui abrir o WhatsApp.</Aviso>}
-          <Texto suave>Só vai para quem você escolher. A igreja não recebe este resumo.</Texto>
+          <Botao titulo={Platform.OS === 'web' ? tr('Mandar pelo WhatsApp') : tr('Mandar')} onPress={() => void mandar()} />
+          {semWhatsapp && <Aviso>{tr('Não consegui abrir o WhatsApp.')}</Aviso>}
+          <Texto suave>{tr('Só vai para quem você escolher. A igreja não recebe este resumo.')}</Texto>
         </>
       )}
     </Cartao>

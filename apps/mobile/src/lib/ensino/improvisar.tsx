@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Botao } from '../campos';
 import { Cartao, Texto } from '../componentes';
@@ -27,8 +28,8 @@ export function Improvisar({ tom, classes, desenho }: { tom: string; classes: nu
     if (pode) setTocando(!tocando);
   };
   return (
-    <Cartao titulo="Improvisar com a banda">
-      <Texto>A banda repete quatro acordes e você inventa por cima com as notas do desenho. Aqui não tem nota nem erro.</Texto>
+    <Cartao titulo={tr('Improvisar com a banda')}>
+      <Texto>{tr('A banda repete quatro acordes e você inventa por cima com as notas do desenho. Aqui não tem nota nem erro.')}</Texto>
       <Pilulas valor={String(qual)} aoEscolher={(v) => setQual(Number(v))} opcoes={caminhos.map((c, i) => ({ valor: String(i), rotulo: c.join(' · ') }))} />
       <ControleBpm bpm={bpm} aoMudar={setBpm} />
       <EscolherCompasso valor={tipo} aoEscolher={setTipo} />
@@ -37,14 +38,14 @@ export function Improvisar({ tom, classes, desenho }: { tom: string; classes: nu
       {daVez && (
         <>
           <AcordesNaVez acordes={acordes} daVez={compasso} />
-          <Texto forte>{compasso === -1 ? fraseDaContagem(tipo) : `Agora é ${daVez}. Descanse em ${notasParaDescansar(daVez, classes)}.`}</Texto>
+          <Texto forte>{compasso === -1 ? fraseDaContagem(tipo) : tr('Agora é {0}. Descanse em {1}.', daVez, notasParaDescansar(daVez, classes))}</Texto>
           {desenho(classesParaDescansar(daVez, classes))}
-          <Texto suave>As notas acesas são as de descansar. As outras da escala servem de caminho.</Texto>
+          <Texto suave>{tr('As notas acesas são as de descansar. As outras da escala servem de caminho.')}</Texto>
         </>
       )}
-      <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar a banda'} onPress={alternar} />
-      {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-      <Texto suave>Comece com três notas só e deixe silêncio entre uma frase e outra.</Texto>
+      <Botao variante="ambar" titulo={tocando ? tr('Parar a banda') : tr('Tocar a banda')} onPress={alternar} />
+      {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+      <Texto suave>{tr('Comece com três notas só e deixe silêncio entre uma frase e outra.')}</Texto>
     </Cartao>
   );
 }

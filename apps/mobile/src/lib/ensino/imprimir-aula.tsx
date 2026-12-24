@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Aula } from '@mgb/contratos';
 import { useState } from 'react';
 import { Platform } from 'react-native';
@@ -12,7 +13,7 @@ export function ImprimirAula({ aula }: { aula: Aula }) {
   if (Platform.OS !== 'web') return null;
   return (
     <>
-      <Botao secundario titulo="Imprimir a aula" onPress={() => setBloqueada(!abrirFolha(folhaDaAula(aula)))} />
+      <Botao secundario titulo={tr('Imprimir a aula')} onPress={() => setBloqueada(!abrirFolha(folhaDaAula(aula)))} />
       {bloqueada && <Aviso>{ABA_BLOQUEADA}</Aviso>}
     </>
   );

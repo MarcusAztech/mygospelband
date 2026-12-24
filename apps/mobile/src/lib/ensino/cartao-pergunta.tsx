@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
@@ -34,18 +35,18 @@ export function CartaoPergunta({ p, tocarOpcao, etapa, total, resposta, aoRespon
   };
 
   return (
-    <Cartao titulo={`Pergunta ${etapa + 1} de ${total}`}>
+    <Cartao titulo={tr('Pergunta {0} de {1}', etapa + 1, total)}>
       <Texto forte>{p.pergunta}</Texto>
       {!!p.contexto && <Texto suave>{p.contexto}</Texto>}
-      {tocarOpcao && <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir'} onPress={() => tocar(p.certa)} />}
-      {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.</Aviso>}
+      {tocarOpcao && <Botao variante="ambar" titulo={ouviu ? tr('Ouvir de novo') : tr('Ouvir')} onPress={() => tocar(p.certa)} />}
+      {semSom && <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.')}</Aviso>}
       <View style={estilos.opcoes}>
         {p.opcoes.map((o, i) => {
           const sinal = sinalDaOpcao(p, resposta, i);
-          const estado = sinal === 'certa' ? ', a certa' : sinal === 'errada' ? ', a sua resposta, errada' : '';
+          const estado = sinal === 'certa' ? ', a certa' : sinal === 'errada' ? tr(', a sua resposta, errada') : '';
           return (
             <Pressable key={o.rotulo} accessibilityRole="button" disabled={fechada} aria-disabled={fechada}
-              accessibilityLabel={resposta === null ? o.rotulo : `${tocarOpcao ? 'Ouvir ' : ''}${o.rotulo}${estado}`}
+              accessibilityLabel={resposta === null ? o.rotulo : `${tocarOpcao ? tr('Ouvir ') : ''}${o.rotulo}${estado}`}
               onPress={() => (resposta === null ? aoResponder(i) : tocar(i))}
               style={({ pressed }) => [estilos.opcao, fechada && !sinal && { opacity: 0.5 }, sinal && estilos[sinal], pressed && { backgroundColor: cores.primariaClara }]}>
               <Text style={estilos.rotulo}>{o.rotulo}</Text>
@@ -54,13 +55,13 @@ export function CartaoPergunta({ p, tocarOpcao, etapa, total, resposta, aoRespon
           );
         })}
       </View>
-      {tocarOpcao && !ouviu && !semSom && <Texto suave>Ouça antes de responder. Pode repetir quantas vezes quiser.</Texto>}
+      {tocarOpcao && !ouviu && !semSom && <Texto suave>{tr('Ouça antes de responder. Pode repetir quantas vezes quiser.')}</Texto>}
       {resposta !== null && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{`${resposta === p.certa ? 'Isso!' : 'Quase.'} ${p.explicacao}`}</Texto>
-          {tocarOpcao && <Texto suave>Toque nas opções para comparar o som de cada uma.</Texto>}
+          <Texto forte>{`${resposta === p.certa ? tr('Isso!') : tr('Quase.')} ${p.explicacao}`}</Texto>
+          {tocarOpcao && <Texto suave>{tr('Toque nas opções para comparar o som de cada uma.')}</Texto>}
           {depois}
-          <Botao titulo={etapa + 1 < total ? 'Próxima pergunta' : 'Ver resultado'} onPress={aoAvancar} />
+          <Botao titulo={etapa + 1 < total ? tr('Próxima pergunta') : tr('Ver resultado')} onPress={aoAvancar} />
         </View>
       )}
     </Cartao>

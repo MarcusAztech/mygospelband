@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MesDePratica, PontosDaPratica, ProgressoAula, Trilha } from '@mgb/contratos';
 import { NOTA_FIRME } from '@mgb/contratos';
 import { fraseDoMes, NO_INSTRUMENTO, nomeDoMes } from './mes-de-pratica';
@@ -15,8 +16,8 @@ function daTrilha({ instrumento, modulos }: Trilha, porAula: Map<string, Progres
   const proxima = aulas.find((a) => !porAula.get(a.id)?.concluida);
   const fracas = tentadas.filter((a) => a.nota < NOTA_FIRME).sort((x, y) => x.nota - y.nota).slice(0, AULAS_FRACAS);
   return [
-    `${nome[0]!.toUpperCase()}${nome.slice(1)}: ${feitas} de ${aulas.length} ${aulas.length === 1 ? 'aula concluída' : 'aulas concluídas'}.${proxima ? ` A próxima é "${proxima.titulo}".` : ''}`,
-    ...(fracas.length ? [`Aulas com nota abaixo de ${NOTA_FIRME}: ${fracas.map((a) => `"${a.titulo}" (${a.nota})`).join(', ')}.`] : []),
+    `${nome[0]!.toUpperCase()}${nome.slice(1)}: ${tr('{0} de {1}', feitas, aulas.length)} ${aulas.length === 1 ? tr('aula concluída') : tr('aulas concluídas')}.${proxima ? tr(' A próxima é "{0}".', proxima.titulo) : ''}`,
+    ...(fracas.length ? [tr('Aulas com nota abaixo de {0}: {1}.', NOTA_FIRME, fracas.map((a) => `"${a.titulo}" (${a.nota})`).join(', '))] : []),
     '',
   ];
 }
@@ -27,15 +28,15 @@ export function resumoParaProfessor({ mes, pontos, trilhas, aulas }: { mes: MesD
   const porAula = new Map(aulas.map((a) => [a.aulaId, a]));
   const nome = nomeDoMes(mes.mes);
   return [
-    `Meu estudo de música em ${nome[0]!.toLowerCase()}${nome.slice(1)}`,
+    tr('Meu estudo de música em {0}{1}', nome[0]!.toLowerCase(), nome.slice(1)),
     fraseDoMes(mes),
     '',
     ...trilhas.flatMap((t) => daTrilha(t, porAula)),
     ...(pontos.length ? [
-      'Nota média dos últimos 30 dias, de 0 a 100:',
+      tr('Nota média dos últimos 30 dias, de 0 a 100:'),
       ...pontos.map((p) => `${[NOME_DA_AREA[p.area], ondeDoPonto(p, pontos)].filter(Boolean).join(' ')}: ${p.nota}.${fraseDaMudanca(p) ? ` ${fraseDaMudanca(p)}` : ''}`),
       '',
     ] : []),
-    'O que você acha que eu devo treinar agora?',
+    tr('O que você acha que eu devo treinar agora?'),
   ].join('\n');
 }

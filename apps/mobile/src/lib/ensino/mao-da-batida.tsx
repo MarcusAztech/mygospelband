@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { AFINACAO_BAIXO } from '../musicas/acorde';
 import { Texto } from '../componentes';
 import { NoViolao } from '../musicas/ver-acorde';
@@ -25,9 +26,9 @@ export function MaoDaBatidaNoBraco({ batida, instrumento, soa, mostra = 0 }: { b
     const { nome, lugar } = notaDoBaixo(batida, batida.golpes[qual ?? parado]!.tempo);
     return (
       <>
-        <Texto suave>{new Set(batida.acordes?.map((a) => a.nome)).size > 1 ? dizerAcordes(batida) : `O app toca a nota ${nome}. O ritmo é o mesmo em qualquer nota.`}</Texto>
+        <Texto suave>{new Set(batida.acordes?.map((a) => a.nome)).size > 1 ? dizerAcordes(batida) : tr('O app toca a nota {0}. O ritmo é o mesmo em qualquer nota.', nome)}</Texto>
         {(batida.acordes?.length ?? 0) > 1 && <Texto forte>{nome}</Texto>}
-        {depois && <Texto suave>{`Depois: ${depois}`}</Texto>}
+        {depois && <Texto suave>{tr('Depois: {0}', depois)}</Texto>}
         <LugaresNoBraco instrumento="baixo" afinacao={AFINACAO_BAIXO} posicoes={[lugar]} dedos={undefined} soou={soou} nome={nomeNaAula}
           outraMao={alternaNaLinha([batida.golpes.map(() => lugar)], qual === null ? null : { acorde: 0, nota: qual, volta })} />
       </>
@@ -39,7 +40,7 @@ export function MaoDaBatidaNoBraco({ batida, instrumento, soa, mostra = 0 }: { b
     <>
       <Texto suave>{dizerAcordes(batida)}</Texto>
       {(batida.acordes?.length ?? 0) > 1 && <Texto forte>{acorde.nome}</Texto>}
-      {depois && <Texto suave>{`Depois: ${depois}`}</Texto>}
+      {depois && <Texto suave>{tr('Depois: {0}', depois)}</Texto>}
       <NoViolao instrumento={instrumento} forma={acorde.casas} aoTocar={tocar} nome={nomeNaAula} soou={soou || ''}
         outraMao={batidaDaVez(acorde.casas, notas, batida.golpes.map(({ sentido }) => ({ sentido, notas: cordasDoGolpe(notas, sentido) })), qual)} />
     </>

@@ -7,7 +7,7 @@ const MOTIVO = { ja_escalado: tr('já estava'), indisponivel: tr('marcou que nã
 export function fraseDaEquipe(r: Pick<EquipeEscalada, 'escalados' | 'pulados'>): string {
   const entraram = r.escalados === 0 ? tr('Ninguém novo entrou.') : r.escalados === 1 ? tr('1 entrou na escala.') : tr('{0} entraram na escala.', r.escalados);
   const fora = r.pulados.filter((p) => p.motivo !== 'ja_escalado');
-  return fora.length ? tr('{0} Ficou de fora: {1}.', entraram, fora.map((p) => `${p.nome.split(' ')[0]} (${p.funcao}, ${MOTIVO[p.motivo]})`).join(', ')) : entraram;
+  return fora.length ? tr('{0} Ficou de fora: {1}.', entraram, fora.map((p) => `${p.nome.split(' ')[0]} (${tr(p.funcao)}, ${MOTIVO[p.motivo]})`).join(', ')) : entraram;
 }
 
 /** Encontros anteriores de onde dá para copiar a escala: do mesmo ministério, com gente da igreja escalada, os 3 mais recentes. */

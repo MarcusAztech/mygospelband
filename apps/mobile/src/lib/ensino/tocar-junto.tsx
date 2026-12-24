@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Batida, InstrumentoBatida } from '@mgb/contratos';
 import { useCallback, useMemo, useState } from 'react';
 import { Botao, Campo } from '../campos';
@@ -22,11 +23,11 @@ import { audio } from './som';
 /** Compassos antes de subir a velocidade. Todo desenho da biblioteca tem um ou quatro. */
 const POR_VOLTA = 4;
 const MODOS: { valor: ModoDeTocar; rotulo: string }[] = [
-  { valor: 'exemplo', rotulo: 'O app toca junto' }, { valor: 'revezar', rotulo: 'Uma vez cada um' }, { valor: 'pulso', rotulo: 'Só o tempo' },
+  { valor: 'exemplo', rotulo: tr('O app toca junto') }, { valor: 'revezar', rotulo: tr('Uma vez cada um') }, { valor: 'pulso', rotulo: tr('Só o tempo') },
 ];
 
 /** Repete a batida até a pessoa parar, sem nota, para ela tocar por cima no próprio instrumento. */
-export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolher outra batida', daMusica = [], ouvidos, aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; outra?: string; /** As partes da música de onde a pessoa veio. */ daMusica?: ParteEscrita[]; /** `daMusica` veio de uma gravação, com cada acorde no seu compasso. */ ouvidos?: boolean; aoVoltar: () => void }) {
+export function TocarJunto({ batida, instrumento, bpm: inicial, outra = tr('Escolher outra batida'), daMusica = [], ouvidos, aoVoltar }: { batida: Batida; instrumento: InstrumentoBatida; bpm: number; outra?: string; /** As partes da música de onde a pessoa veio. */ daMusica?: ParteEscrita[]; /** `daMusica` veio de uma gravação, com cada acorde no seu compasso. */ ouvidos?: boolean; aoVoltar: () => void }) {
   const partes = useMemo(() => partesDaBatida(batida), [batida]);
   const [parte, setParte] = useState(Math.max(0, partes.length - 1));
   const [modo, setModo] = useState<ModoDeTocar>('exemplo');
@@ -55,39 +56,39 @@ export function TocarJunto({ batida, instrumento, bpm: inicial, outra = 'Escolhe
   };
   return (
     <Cartao titulo={batida.nome}>
-      <Texto>Toque no seu instrumento, junto com o app. Repete até você parar e não tem nota.</Texto>
+      <Texto>{tr('Toque no seu instrumento, junto com o app. Repete até você parar e não tem nota.')}</Texto>
       {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => setParte(Number(i))} />}
       <Texto suave>{b.quando}</Texto>
       {instrumento !== 'bateria' && (
         <Pilulas valor={meus ? 'meus' : 'um'} aoEscolher={(v) => { setTocando(false); setMeus(v === 'meus'); }}
-          opcoes={[{ valor: 'um', rotulo: instrumento === 'baixo' ? 'Uma nota só' : 'Um acorde só' }, { valor: 'meus', rotulo: 'Nos meus acordes' }]} />
+          opcoes={[{ valor: 'um', rotulo: instrumento === 'baixo' ? tr('Uma nota só') : tr('Um acorde só') }, { valor: 'meus', rotulo: tr('Nos meus acordes') }]} />
       )}
       {nosMeus && (
         <>
           {daMusica.length > 0 && (
             <>
               <Pilulas valor={texto} aoEscolher={(t) => { setTocando(false); setTexto(t); }} opcoes={daMusica.map((p) => ({ valor: p.acordes, rotulo: p.nome }))} />
-              <Texto suave>{ouvidos ? 'São os acordes que o app ouviu. Confira de ouvido e ajuste aqui.' : 'O app não sabe em que compasso cada acorde cai. Confira de ouvido e ajuste aqui.'}</Texto>
+              <Texto suave>{ouvidos ? tr('São os acordes que o app ouviu. Confira de ouvido e ajuste aqui.') : tr('O app não sabe em que compasso cada acorde cai. Confira de ouvido e ajuste aqui.')}</Texto>
             </>
           )}
-          <Campo value={texto} onChangeText={(t) => { setTocando(false); setTexto(t); }} placeholder="Ex.: G D Em C" accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
-          <Texto suave>{`Cada acorde vale um compasso. ${COMO_DIVIDIR}`}</Texto>
-          {deFora.length > 0 && <Aviso>{`Ficou de fora: ${deFora.join(', ')}.`}</Aviso>}
-          {!nosMeus.batida && <Texto>Sem nenhum acorde escrito, a batida fica em Sol.</Texto>}
-          {nosMeus.batida && <Pilulas valor={banda ? 'banda' : 'so'} aoEscolher={(v) => setBanda(v === 'banda')} opcoes={[{ valor: 'so', rotulo: 'Só a batida' }, { valor: 'banda', rotulo: 'Com a banda' }]} />}
-          {instrumento === 'guitarra' && nosMeus.batida && <Texto suave>Na guitarra, cada acorde vira um power chord: a fundamental e a quinta.</Texto>}
+          <Campo value={texto} onChangeText={(t) => { setTocando(false); setTexto(t); }} placeholder={tr('Ex.: G D Em C')} accessibilityLabel={tr('Sequência de acordes')} autoCorrect={false} autoCapitalize="none" />
+          <Texto suave>{tr('Cada acorde vale um compasso. {0}', COMO_DIVIDIR)}</Texto>
+          {deFora.length > 0 && <Aviso>{tr('Ficou de fora: {0}.', deFora.join(', '))}</Aviso>}
+          {!nosMeus.batida && <Texto>{tr('Sem nenhum acorde escrito, a batida fica em Sol.')}</Texto>}
+          {nosMeus.batida && <Pilulas valor={banda ? 'banda' : 'so'} aoEscolher={(v) => setBanda(v === 'banda')} opcoes={[{ valor: 'so', rotulo: tr('Só a batida') }, { valor: 'banda', rotulo: tr('Com a banda') }]} />}
+          {instrumento === 'guitarra' && nosMeus.batida && <Texto suave>{tr('Na guitarra, cada acorde vira um power chord: a fundamental e a quinta.')}</Texto>}
         </>
       )}
       {ex.tipo === 'levada' && <Bateria3D ex={ex} compasso={compasso} passo={soa?.passo ?? null}><BateriaDesenhada ex={ex} compasso={compasso} passo={soa?.passo ?? null} /></Bateria3D>}
       {instrumento !== 'bateria' && <MaoDaBatidaNoBraco batida={b} instrumento={instrumento} soa={soa} />}
       <Grade ex={ex} compasso={compasso} passo={soa?.passo ?? null} />
-      {vez && <Texto forte>{soa ? `${suaVez(b, modo, soa.compasso) ? 'Agora é você' : modo === 'revezar' ? 'Ouça' : 'Junto com o app'}, em ${soa.bpm} BPM.` : fraseDaContagem(b.compasso)}</Texto>}
-      <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={tocar} />
-      {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-      <Pilulas valor={modo} aoEscolher={setModo} opcoes={MODOS.map((m) => (m.valor === 'pulso' && banda && nosMeus?.batida ? { ...m, rotulo: 'Só a banda' } : m))} />
+      {vez && <Texto forte>{soa ? tr('{0}, em {1} BPM.', suaVez(b, modo, soa.compasso) ? tr('Agora é você') : modo === 'revezar' ? tr('Ouça') : tr('Junto com o app'), soa.bpm) : fraseDaContagem(b.compasso)}</Texto>}
+      <Botao variante="ambar" titulo={tocando ? tr('Parar') : tr('Começar')} onPress={tocar} />
+      {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+      <Pilulas valor={modo} aoEscolher={setModo} opcoes={MODOS.map((m) => (m.valor === 'pulso' && banda && nosMeus?.batida ? { ...m, rotulo: tr('Só a banda') } : m))} />
       <ControleBpm bpm={bpm} aoMudar={setBpm} />
-      <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={`Velocidade a cada ${POR_VOLTA} compassos`} />
-      {sobe > 0 && <Texto suave>{`Sobe até ${batida.bpmAte} BPM, onde esta batida ainda funciona.`}</Texto>}
+      <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={tr('Velocidade a cada {0} compassos', POR_VOLTA)} />
+      {sobe > 0 && <Texto suave>{tr('Sobe até {0} BPM, onde esta batida ainda funciona.', batida.bpmAte)}</Texto>}
       <Botao secundario titulo={outra} onPress={aoVoltar} />
     </Cartao>
   );

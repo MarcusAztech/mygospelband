@@ -55,7 +55,7 @@ export default function PainelVisaoGeral() {
       {cultos.data && (
         <LadoALado>
           <Numero rotulo={tr('Encontros')} valor={String(resumo.encontros)} detalhe={tr('nos próximos 14 dias')} />
-          <Numero rotulo={tr('Presenças confirmadas')} valor={resumo.escalados ? `${resumo.confirmados} de ${resumo.escalados}` : '–'}
+          <Numero rotulo={tr('Presenças confirmadas')} valor={resumo.escalados ? tr('{0} de {1}', resumo.confirmados, resumo.escalados) : '–'}
             detalhe={resumo.escalados ? tr('nos próximos 14 dias') : tr('ninguém escalado ainda')} />
           <Numero rotulo={tr('Sem resposta')} valor={String(resumo.semResposta)} detalhe={tr('nos próximos 14 dias')} />
           <Numero rotulo={tr('Pessoas na igreja')} valor={membros.data ? String(membros.data.itens.length) : '–'}

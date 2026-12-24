@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type AcordeLido, lerAcorde } from '../musicas/acorde';
 import type { SomDaBatida } from './batidas';
 import { type CompassoDaBanda, type JeitoDaBanda, sonsDoCompasso, TEMPOS } from './improviso';
@@ -48,7 +49,7 @@ export function fraseDoPasso(de: number, para: number): string {
   const semitons = Math.abs(para - de);
   if (!semitons) return 'fica';
   const tons = Math.floor(semitons / 2);
-  const quanto = [tons && `${tons} ${tons > 1 ? 'tons' : 'tom'}`, semitons % 2 && (tons ? 'meio' : 'meio tom')].filter(Boolean).join(' e ');
+  const quanto = [tons && `${tons} ${tons > 1 ? 'tons' : 'tom'}`, semitons % 2 && (tons ? 'meio' : tr('meio tom'))].filter(Boolean).join(' e ');
   return `${para > de ? 'sobe' : 'desce'} ${quanto}`;
 }
 

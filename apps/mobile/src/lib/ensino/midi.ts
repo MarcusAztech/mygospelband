@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useRef, useState } from 'react';
 import { ehModulo, horaDoEvento, lerEvento, temCaptador, type EventoMidi, type InstrumentoMidi } from './midi-eventos';
 import { LigacaoModulo } from './modulo';
@@ -66,7 +67,7 @@ export function useMidi(aoEvento: (e: EventoMidi) => void, aceitos: InstrumentoM
       if (!acesso) return;
       const nomes: string[] = [];
       acesso.inputs.forEach((entrada) => {
-        nomes.push(entrada.name ?? 'Teclado MIDI');
+        nomes.push(entrada.name ?? tr('Teclado MIDI'));
         entrada.onmidimessage = (m) => {
           if (!m.data) return;
           const evento = lerEvento(m.data, entrada.name ?? '', quais.current, horaDoEvento(m.timeStamp, performance.now()));
@@ -79,7 +80,7 @@ export function useMidi(aoEvento: (e: EventoMidi) => void, aceitos: InstrumentoM
     (semPedir ? midiJaLiberado() : Promise.resolve(true))
       .then((pode) => (pode && vivo ? pedirMidi(false) : null))
       .then((a) => { if (!vivo || !a) return; acesso = a; a.onstatechange = ligar; ligar(); })
-      .catch(() => setErro('O navegador não liberou o MIDI.'));
+      .catch(() => setErro(tr('O navegador não liberou o MIDI.')));
     return () => {
       vivo = false;
       ligacao?.modulo.fechar();

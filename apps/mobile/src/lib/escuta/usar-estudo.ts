@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useCallback, useEffect, useState } from 'react';
 import { degrauDaVolta } from './contas';
 import type { Tocador } from './usar-tocador';
@@ -18,5 +19,5 @@ export function useEstudo({ ir, repetir, volta, voltas, setVelocidade }: Tocador
 
 const porCento = (v: number) => `${Math.round(v * 100)}%`;
 export const dizerDegrau = ({ velocidade, faltam, proxima }: ReturnType<typeof degrauDaVolta>) => (proxima
-  ? `A ${porCento(velocidade)}. ${faltam === 1 ? 'Na próxima volta' : `Em ${faltam} voltas`} sobe para ${porCento(proxima)}.`
-  : 'Já está na velocidade da gravação.');
+  ? tr('A {0}. {1} sobe para {2}.', porCento(velocidade), faltam === 1 ? tr('Na próxima volta') : tr('Em {0} voltas', faltam), porCento(proxima))
+  : tr('Já está na velocidade da gravação.'));

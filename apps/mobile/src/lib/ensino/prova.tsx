@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type InstrumentoEnsino, proximaProva, type ResultadoProva } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -34,9 +35,9 @@ export function ProvaTocada({ instrumento, sugerido, aoTerminar, aoDesistir }: {
   if (prova.isError) {
     return (
       <>
-        <Aviso>{`Não consegui abrir a prova. ${prova.error.message}`}</Aviso>
-        <Botao titulo="Tentar de novo" onPress={() => prova.refetch()} />
-        <Botao secundario titulo="Ficar com o nível das respostas" onPress={aoDesistir} />
+        <Aviso>{tr('Não consegui abrir a prova. {0}', prova.error.message)}</Aviso>
+        <Botao titulo={tr('Tentar de novo')} onPress={() => prova.refetch()} />
+        <Botao secundario titulo={tr('Ficar com o nível das respostas')} onPress={aoDesistir} />
       </>
     );
   }
@@ -44,11 +45,11 @@ export function ProvaTocada({ instrumento, sugerido, aoTerminar, aoDesistir }: {
   return (
     <>
       {feitas.length === 0 && CORDAS.includes(instrumento) && (
-        <Cartao><Texto>Afine o instrumento antes. Desafinado, o app ouve outra nota.</Texto></Cartao>
+        <Cartao><Texto>{tr('Afine o instrumento antes. Desafinado, o app ouve outra nota.')}</Texto></Cartao>
       )}
       <CartaoExercicio key={atual.nivel} ex={atual.exercicio} etapa={feitas.length} total={feitas.length + (temOutra ? 2 : 1)}
         avaliado={avaliado} aoAvaliar={setAvaliado} aoAvancar={avancar} />
-      <Botao secundario titulo="Ficar com o nível das respostas" onPress={aoDesistir} />
+      <Botao secundario titulo={tr('Ficar com o nível das respostas')} onPress={aoDesistir} />
     </>
   );
 }

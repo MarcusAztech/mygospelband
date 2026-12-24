@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from '../tema';
@@ -24,7 +25,7 @@ export function AreaDeBater({ sinal, texto, aoBater }: { sinal: string; texto: s
   );
   if (!aoBater) return <View style={estilos.area}>{dentro}</View>;
   return (
-    <View role="button" aria-label="Bater" style={[estilos.area, estilos.valendo, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); aoBater(); }}>
+    <View role="button" aria-label={tr('Bater')} style={[estilos.area, estilos.valendo, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); aoBater(); }}>
       {dentro}
     </View>
   );

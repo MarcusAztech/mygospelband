@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Partitura } from '@mgb/escuta';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -38,7 +39,7 @@ export function Pauta({ partitura, diz, marcados, aoTocar }: {
   }, [partitura, porLinha, !largura]);
   return (
     <>
-      {falhou && <Aviso>Não consegui desenhar a partitura. Confira a internet e tente de novo.</Aviso>}
+      {falhou && <Aviso>{tr('Não consegui desenhar a partitura. Confira a internet e tente de novo.')}</Aviso>}
       <View ref={papel} onLayout={(e) => setLargura(e.nativeEvent.layout.width)} role="img" aria-label={diz}
         style={{ backgroundColor: '#fff', borderRadius: raio.campo, padding: espaco.p, minHeight: 80 }} />
     </>

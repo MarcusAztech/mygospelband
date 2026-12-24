@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Clave, LINHA_DE_BAIXO, midiEscrito, type NivelOuvido, type NotaEscrita } from '@mgb/contratos';
 
 /** Regras da leitura de notas no app, sem som nem tela. Posição na pauta: 0 é a linha de baixo, 1 o espaço acima dela, 8 a linha de cima. */
@@ -33,23 +34,23 @@ export function ondeFica(nota: NotaEscrita, clave: Clave): string {
   const pos = posicao(nota, clave);
   const lado = pos < 0 ? 'abaixo' : 'acima';
   const fora = pos < 0 ? -pos : pos - 8;
-  const lugar = fora <= 0 || (pos >= 0 && pos <= 8) ? (pos % 2 === 0 ? `na ${pos / 2 + 1}ª linha` : `no ${(pos + 1) / 2}º espaço`)
-    : fora === 1 ? `logo ${lado} da pauta`
-      : fora % 2 === 0 ? `na ${fora / 2}ª linha extra ${lado} da pauta` : `${lado} da ${(fora - 1) / 2}ª linha extra ${lado} da pauta`;
-  return `${lugar}${nota.acidente === 1 ? ', com sustenido' : nota.acidente === -1 ? ', com bemol' : ''}`;
+  const lugar = fora <= 0 || (pos >= 0 && pos <= 8) ? (pos % 2 === 0 ? `na ${pos / 2 + 1}ª linha` : tr('no {0}º espaço', (pos + 1) / 2))
+    : fora === 1 ? tr('logo {0} da pauta', lado)
+      : fora % 2 === 0 ? tr('na {0}ª linha extra {1} da pauta', fora / 2, lado) : tr('{0} da {1}ª linha extra {2} da pauta', lado, (fora - 1) / 2, lado);
+  return `${lugar}${nota.acidente === 1 ? tr(', com sustenido') : nota.acidente === -1 ? tr(', com bemol') : ''}`;
 }
 
 export const teclasDaLeitura = (notas: NotaEscrita[]) => [60, ...notas.map(midiEscrito)];
 
-export const NOME_CLAVE: Record<Clave, string> = { sol: 'Clave de sol', fa: 'Clave de fá' };
+export const NOME_CLAVE: Record<Clave, string> = { sol: tr('Clave de sol'), fa: tr('Clave de fá') };
 /** Como achar qualquer nota a partir do desenho da clave. */
 export const DICA_CLAVE: Record<Clave, string> = {
-  sol: 'A volta da clave abraça a 2ª linha: ali é o Sol. De linha para espaço, a nota anda uma tecla branca.',
-  fa: 'Os dois pontos abraçam a 4ª linha: ali é o Fá. De linha para espaço, a nota anda uma tecla branca.',
+  sol: tr('A volta da clave abraça a 2ª linha: ali é o Sol. De linha para espaço, a nota anda uma tecla branca.'),
+  fa: tr('Os dois pontos abraçam a 4ª linha: ali é o Fá. De linha para espaço, a nota anda uma tecla branca.'),
 };
 
 export const NIVEIS_LEITURA: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Cinco notas na clave de sol, do Dó ao Sol.' },
-  2: { nome: 'Normal', explica: 'Uma oitava em cada clave, de sol e de fá.' },
-  3: { nome: 'Difícil', explica: 'Linhas extras, sustenidos e bemóis nas duas claves.' },
+  1: { nome: tr('Fácil'), explica: tr('Cinco notas na clave de sol, do Dó ao Sol.') },
+  2: { nome: tr('Normal'), explica: tr('Uma oitava em cada clave, de sol e de fá.') },
+  3: { nome: tr('Difícil'), explica: tr('Linhas extras, sustenidos e bemóis nas duas claves.') },
 };

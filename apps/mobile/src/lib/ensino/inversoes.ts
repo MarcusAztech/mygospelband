@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 export interface Troca {
   /** `outro`: as notas não formam o acorde pedido. */
   resultado: 'perto' | 'longe' | 'outro';
@@ -19,9 +20,9 @@ export function conferirTroca(de: number[], certa: number[], tocadas: number[]):
 const teclas = (n: number) => `${n} ${n === 1 ? 'tecla' : 'teclas'}`;
 
 export function recadoDaTroca(nome: string, { resultado, andou, minimo }: Troca): string {
-  if (resultado === 'outro') return `Essas três notas não formam ${nome}. Tente de novo.`;
-  if (resultado === 'longe') return `É ${nome}, mas longe. Somando os três dedos, a mão andou ${teclas(andou)}. Dá para andar só ${minimo}.`;
-  return `É ${nome}, bem perto. Somando os três dedos, a mão andou ${teclas(andou)}.`;
+  if (resultado === 'outro') return tr('Essas três notas não formam {0}. Tente de novo.', nome);
+  if (resultado === 'longe') return tr('É {0}, mas longe. Somando os três dedos, a mão andou {1}. Dá para andar só {2}.', nome, teclas(andou), minimo);
+  return tr('É {0}, bem perto. Somando os três dedos, a mão andou {1}.', nome, teclas(andou));
 }
 
 /** De primeira vale 100; pedir para ver a resposta zera a troca. */

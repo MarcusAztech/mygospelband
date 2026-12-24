@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { CompassoRitmo, FiguraRitmo } from '@mgb/contratos';
 import { MEDIDA_RITMO } from '@mgb/contratos';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as Escrito } from 'react-native-svg';
@@ -10,7 +11,7 @@ const HASTE = 5.5;
 
 /** O sinal diz o mesmo que a cor, para quem não distingue as cores. */
 const SINAL: Partial<Record<EstadoPonto, string>> = { certo: '✓', cedo: '←', tarde: '→', faltou: '○' };
-const DITO: Partial<Record<EstadoPonto, string>> = { certo: 'certa', cedo: 'adiantada', tarde: 'atrasada', faltou: 'faltou' };
+const DITO: Partial<Record<EstadoPonto, string>> = { certo: tr('certa'), cedo: tr('adiantada'), tarde: tr('atrasada'), faltou: tr('faltou') };
 
 /** Uma figura sozinha: cabeça, haste, bandeiras e ponto, ou o desenho da pausa. */
 function Figura({ x, dura, pausa, bandeiras }: { x: number; dura: number; pausa: boolean; bandeiras: number }) {
@@ -53,7 +54,7 @@ export function CompassoEscrito({ figuras, compasso, mostrarFormula = false, fim
   const corDe = (e: EstadoPonto) => (e === 'certo' ? cores.certo : cores.alerta);
   return (
     <Svg width="100%" viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ aspectRatio: LARGURA / ALTURA, opacity: apagado ? 0.45 : 1 }}
-      accessibilityRole="image" accessibilityLabel={`${mostrarFormula ? `Compasso ${compasso}. ` : ''}${descrever(figuras)}${resultado}`}>
+      accessibilityRole="image" accessibilityLabel={`${mostrarFormula ? tr('Compasso {0}. ', compasso) : ''}${descrever(figuras)}${resultado}`}>
       <Line x1={4} y1={LINHA} x2={LARGURA - 6} y2={LINHA} stroke={cores.textoSuave} strokeWidth={1.2} />
       {mostrarFormula && <Escrito x={16} y={LINHA - 4} fontSize={22} fontFamily={fontes.textoForte} fill={cores.texto} textAnchor="middle">{cima}</Escrito>}
       {mostrarFormula && <Escrito x={16} y={LINHA + 20} fontSize={22} fontFamily={fontes.textoForte} fill={cores.texto} textAnchor="middle">{baixo}</Escrito>}

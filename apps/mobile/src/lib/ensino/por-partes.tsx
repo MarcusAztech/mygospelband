@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Botao } from '../campos';
@@ -16,17 +17,17 @@ export function NotaDaParte({ nota, seguinte, aoSeguir, aviso }: { nota: number;
   const firme = nota >= PARTE_FIRME;
   return (
     <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-      <Texto forte>{`Nota ${nota}. ${firme ? 'Está firme.' : 'Repita antes de seguir.'}`}</Texto>
-      {firme && <Botao titulo={`Seguir: ${seguinte}`} onPress={aoSeguir} />}
+      <Texto forte>{tr('Nota {0}. {1}', nota, firme ? tr('Está firme.') : tr('Repita antes de seguir.'))}</Texto>
+      {firme && <Botao titulo={tr('Seguir: {0}', seguinte)} onPress={aoSeguir} />}
       <Texto suave>{aviso}</Texto>
     </View>
   );
 }
 
 const POR_ONDE = {
-  partes: { inteiro: 'a levada inteira', aviso: 'A nota de uma parte não conta. Vale a da levada inteira.' },
-  erro: { inteiro: 'o exercício inteiro', aviso: 'A nota daqui não conta. Vale a do exercício inteiro.' },
-  devagar: { inteiro: 'o andamento do exercício', aviso: 'A nota daqui não conta. Vale a do andamento do exercício.' },
+  partes: { inteiro: tr('a levada inteira'), aviso: tr('A nota de uma parte não conta. Vale a da levada inteira.') },
+  erro: { inteiro: tr('o exercício inteiro'), aviso: tr('A nota daqui não conta. Vale a do exercício inteiro.') },
+  devagar: { inteiro: tr('o andamento do exercício'), aviso: tr('A nota daqui não conta. Vale a do andamento do exercício.') },
 };
 export type PorOnde = keyof typeof POR_ONDE;
 
@@ -43,7 +44,7 @@ export function TreinarAntes({ por, partes, aoVoltar, nome }: { por: PorOnde; pa
       <Texto>{ex.instrucao}</Texto>
       <ExercicioNaTela key={parte} ex={ex} aoTerminar={setNota} aoAparelho={nada} nome={nome} />
       {nota !== null && <NotaDaParte nota={nota} seguinte={partes[parte + 1]?.rotulo ?? inteiro} aoSeguir={() => irPara(parte + 1)} aviso={aviso} />}
-      <Botao secundario titulo={`Voltar para ${inteiro}`} onPress={aoVoltar} />
+      <Botao secundario titulo={tr('Voltar para {0}', inteiro)} onPress={aoVoltar} />
     </>
   );
 }

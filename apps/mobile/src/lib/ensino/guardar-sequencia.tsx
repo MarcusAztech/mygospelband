@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Share, View } from 'react-native';
 import { API_URL } from '../api';
@@ -23,13 +24,13 @@ export function GuardarSequencia({ atual, aoAbrir }: { /** Nulo enquanto não h�
   const gravar = (nova: SequenciaGuardada[], feito: string) => {
     armazenamento.gravar(CHAVE, JSON.stringify(nova)).then(
       () => { setLista(nova); setAviso({ texto: feito }); if (!nova.length) setApagando(false); },
-      () => setAviso({ texto: 'Este aparelho não deixou guardar.', erro: true }),
+      () => setAviso({ texto: tr('Este aparelho não deixou guardar.'), erro: true }),
     );
   };
   const link = atual && linkDaSequencia(API_URL || (typeof window !== 'undefined' ? window.location.origin : ''), atual);
   const mandar = async () => {
     if (!link || !atual) return;
-    const mensagem = `Vamos treinar esta sequência: ${atual.acordes}, em ${atual.bpm} BPM. ${link}`;
+    const mensagem = tr('Vamos treinar esta sequência: {0}, em {1} BPM. {2}', atual.acordes, atual.bpm, link);
     if (Platform.OS === 'web') await Linking.openURL(linkWhatsappGrupo(mensagem)).catch(() => undefined);
     else await Share.share({ message: mensagem }).catch(() => undefined);
   };
@@ -38,20 +39,20 @@ export function GuardarSequencia({ atual, aoAbrir }: { /** Nulo enquanto não h�
     <View style={{ gap: espaco.p }}>
       {atual && (
         <Fila>
-          <Acao titulo="Guardar esta" aoTocar={() => gravar(guardarSequencia(lista, atual), 'Guardada neste aparelho.')} />
-          <Acao titulo="Mandar para a banda" aoTocar={() => void mandar()} />
+          <Acao titulo={tr('Guardar esta')} aoTocar={() => gravar(guardarSequencia(lista, atual), tr('Guardada neste aparelho.'))} />
+          <Acao titulo={tr('Mandar para a banda')} aoTocar={() => void mandar()} />
         </Fila>
       )}
       {aviso && (aviso.erro ? <Aviso>{aviso.texto}</Aviso> : <View accessibilityLiveRegion="polite"><Texto suave>{aviso.texto}</Texto></View>)}
       {lista.length > 0 && (
         <>
-          <Texto suave>{apagando ? 'Toque na que você quer apagar:' : 'Guardadas:'}</Texto>
+          <Texto suave>{apagando ? tr('Toque na que você quer apagar:') : tr('Guardadas:')}</Texto>
           <Fila>
             {lista.map((s) => (
-              <Acao key={`${s.acordes} ${s.compasso}`} alerta={apagando} titulo={`${s.acordes} · ${s.compasso} · ${s.bpm}`} rotulo={`${apagando ? 'Apagar' : 'Abrir'} ${s.acordes}, em ${s.compasso}, ${s.bpm} BPM`}
-                aoTocar={() => { if (apagando) gravar(lista.filter((x) => x !== s), 'Apagada.'); else { setAviso(null); aoAbrir(s); } }} />
+              <Acao key={`${s.acordes} ${s.compasso}`} alerta={apagando} titulo={`${s.acordes} · ${s.compasso} · ${s.bpm}`} rotulo={tr('{0} {1}, em {2}, {3} BPM', apagando ? tr('Apagar') : tr('Abrir'), s.acordes, s.compasso, s.bpm)}
+                aoTocar={() => { if (apagando) gravar(lista.filter((x) => x !== s), tr('Apagada.')); else { setAviso(null); aoAbrir(s); } }} />
             ))}
-            <Acao titulo={apagando ? 'Pronto' : 'Apagar alguma'} aoTocar={() => { setAviso(null); setApagando(!apagando); }} />
+            <Acao titulo={apagando ? tr('Pronto') : tr('Apagar alguma')} aoTocar={() => { setAviso(null); setApagando(!apagando); }} />
           </Fila>
         </>
       )}

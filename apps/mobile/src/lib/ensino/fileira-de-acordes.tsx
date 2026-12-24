@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { pressionado } from '../acessivel';
 import { Texto } from '../componentes';
@@ -12,9 +13,9 @@ export function FileiraDeAcordes({ acordes, atual, aoEscolher }: { acordes: { no
     <>
       <View style={estilos.fila}>
         {acordes.map(({ nome, forma }, i) => (
-          <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${i + 1}º acorde, ${nome}`} {...pressionado(i === atual)} style={[estilos.acorde, i === atual && estilos.agora]} onPress={() => aoEscolher(i)}>
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={tr('{0}º acorde, {1}', i + 1, nome)} {...pressionado(i === atual)} style={[estilos.acorde, i === atual && estilos.agora]} onPress={() => aoEscolher(i)}>
             <Text style={estilos.nome}>{nome}</Text>
-            {forma ? <Desenho forma={forma} /> : <Texto suave>Sem desenho</Texto>}
+            {forma ? <Desenho forma={forma} /> : <Texto suave>{tr('Sem desenho')}</Texto>}
           </Pressable>
         ))}
       </View>

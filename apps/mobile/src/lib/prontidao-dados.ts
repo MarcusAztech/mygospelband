@@ -8,7 +8,7 @@ export const ESTADOS: { valor: EstadoPreparo; rotulo: string }[] = [
 ];
 
 export const juntar = (nomes: string[]) =>
-  (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
+  (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')}${tr(' e ')}${nomes.at(-1)}`);
 
 export const faltaTreinar = (p: PessoaProntidao) => p.musicas.filter((m) => m.estado !== 'pronta');
 

@@ -12,7 +12,7 @@ import { Pilulas } from '../pilulas';
 import { MinhasAvaliacoes } from './avaliacao';
 import { EscolherCidade } from './cidade';
 
-export const OPCOES_INSTRUMENTO = INSTRUMENTOS.map((i) => ({ valor: i, rotulo: FUNCAO_DO_INSTRUMENTO[i] }));
+export const OPCOES_INSTRUMENTO = INSTRUMENTOS.map((i) => ({ valor: i, rotulo: tr(FUNCAO_DO_INSTRUMENTO[i]) }));
 export const OPCOES_RAIO = RAIOS_KM.map((r) => ({ valor: String(r), rotulo: tr('{0} km', r) }));
 const ACEITA: { valor: AceitaTocar; rotulo: string }[] = [
   { valor: 'os_dois', rotulo: tr('Voluntário ou com cachê') }, { valor: 'voluntario', rotulo: tr('Só voluntário') }, { valor: 'cache', rotulo: tr('Só com cachê') },

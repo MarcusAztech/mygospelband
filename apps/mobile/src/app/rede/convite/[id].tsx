@@ -86,7 +86,7 @@ function Combinado({ c, token }: { c: ConviteRede; token: string }) {
           <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>
         </View>
       </View>
-      <Texto forte>{`${FUNCAO_DO_INSTRUMENTO[c.instrumento]} · ${dataBonita(c.quando)}`}</Texto>
+      <Texto forte>{`${tr(FUNCAO_DO_INSTRUMENTO[c.instrumento])} · ${dataBonita(c.quando)}`}</Texto>
       {!!c.local && <Texto>{`📍 ${c.local}`}</Texto>}
       <Texto>{`💰 ${fraseDoValor(c.valorCentavos)}`}</Texto>
       {c.pedeVeiculo && <Texto>{tr('🚗 Precisa ir de carro ou moto própria')}</Texto>}

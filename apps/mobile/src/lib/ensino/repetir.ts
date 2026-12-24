@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { FraseDeOuvido, NivelOuvido } from '@mgb/contratos';
 import { nomeNota } from './avaliacao';
 import { andar, type Leitura } from './ler-notas';
@@ -7,7 +8,7 @@ import { andar, type Leitura } from './ler-notas';
 /** Com o que a pessoa responde: o teclado (da tela ou por cabo) ou o instrumento no microfone. */
 export type EntradaDaFrase = 'teclado' | 'cordas' | 'baixo';
 export const ENTRADAS_DA_FRASE: { valor: EntradaDaFrase; rotulo: string }[] = [
-  { valor: 'teclado', rotulo: 'Teclado' }, { valor: 'cordas', rotulo: 'Violão ou guitarra' }, { valor: 'baixo', rotulo: 'Baixo' },
+  { valor: 'teclado', rotulo: 'Teclado' }, { valor: 'cordas', rotulo: tr('Violão ou guitarra') }, { valor: 'baixo', rotulo: 'Baixo' },
 ];
 
 type Notas = FraseDeOuvido['notas'];
@@ -31,15 +32,15 @@ export function notaDaFrase({ deprimeira }: Leitura): number {
 export function dicaDaVez({ em, erros, errada }: Leitura, notas: Notas, entrada: EntradaDaFrase): string {
   const alvo = notas[em];
   if (!alvo) return '';
-  const comeco = `Começa em ${alvo.nome}.`;
-  if (!erros || errada === null) return em === 0 ? comeco : `Nota ${em + 1} de ${notas.length}.`;
-  const ouvi = entrada === 'teclado' ? 'Essa não.' : `Ouvi ${nomeNota(errada)}.`;
+  const comeco = tr('Começa em {0}.', alvo.nome);
+  if (!erros || errada === null) return em === 0 ? comeco : tr('Nota {0} de {1}.', em + 1, notas.length);
+  const ouvi = entrada === 'teclado' ? tr('Essa não.') : tr('Ouvi {0}.', nomeNota(errada));
   if (em === 0) return `${ouvi} ${comeco}`;
-  if (erros > 1) return `É ${alvo.nome}.`;
-  if (entrada === 'teclado') return `${ouvi} A nota certa é mais ${errada > alvo.midi ? 'grave' : 'aguda'}.`;
+  if (erros > 1) return tr('É {0}.', alvo.nome);
+  if (entrada === 'teclado') return tr('{0} A nota certa é mais {1}.', ouvi, errada > alvo.midi ? 'grave' : 'aguda');
   // A oitava do instrumento é outra: "mais grave" enganaria, mas o caminho a partir da nota anterior vale em qualquer uma.
   const antes = notas[em - 1]!;
-  return `${ouvi} Depois do ${antes.nome}, a frase ${alvo.midi > antes.midi ? 'sobe' : 'desce'}.`;
+  return tr('{0} Depois do {1}, a frase {2}.', ouvi, antes.nome, alvo.midi > antes.midi ? 'sobe' : 'desce');
 }
 
 const PASSO = 0.6;
@@ -49,7 +50,7 @@ export const sonsDaFrase = (notas: Notas) => notas.map((n, i) => ({ nota: n.midi
 export const duracaoDaFrase = (notas: Notas) => ((notas.length - 1) * PASSO + FIM + 0.3) * 1000;
 
 export const NIVEIS_FRASES: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Três notas, perto uma da outra.' },
-  2: { nome: 'Normal', explica: 'Quatro notas, com saltos curtos.' },
-  3: { nome: 'Difícil', explica: 'Cinco notas, com saltos maiores e tons menores.' },
+  1: { nome: tr('Fácil'), explica: tr('Três notas, perto uma da outra.') },
+  2: { nome: tr('Normal'), explica: tr('Quatro notas, com saltos curtos.') },
+  3: { nome: tr('Difícil'), explica: tr('Cinco notas, com saltos maiores e tons menores.') },
 };

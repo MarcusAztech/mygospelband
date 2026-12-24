@@ -6,7 +6,7 @@ import { api } from '../api';
 import { Cartao, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
 
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES = [tr('jan'), tr('fev'), tr('mar'), tr('abr'), tr('mai'), tr('jun'), tr('jul'), tr('ago'), tr('set'), tr('out'), tr('nov'), tr('dez')];
 const nomeCurto = (mes: string) => MESES[Number(mes.slice(5, 7)) - 1] ?? mes;
 
 /** "4 encontros · 92% confirmadas · 88% presença · vagas 100% · nota 2,7" */
@@ -15,8 +15,8 @@ export function linhaDoMes(m: MesIndicador): string {
   if (m.confirmadas !== null) partes.push(`${m.confirmadas}% confirmadas`);
   if (m.recusas) partes.push(`${m.recusas} ${m.recusas === 1 ? 'recusa' : 'recusas'}`);
   if (m.presenca !== null) partes.push(tr('{0}% presença', m.presenca));
-  if (m.vagasCompletas !== null) partes.push(`vagas ${m.vagasCompletas}%`);
-  if (m.nota !== null) partes.push(`nota ${String(m.nota).replace('.', ',')}`);
+  if (m.vagasCompletas !== null) partes.push(tr('vagas {0}%', m.vagasCompletas));
+  if (m.nota !== null) partes.push(tr('nota {0}', String(m.nota).replace('.', ',')));
   return partes.join(' · ');
 }
 

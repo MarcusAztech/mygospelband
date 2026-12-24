@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { notaDaCorda } from './avaliacao';
 import type { ParteParaTreinar } from './batidas';
@@ -25,7 +26,7 @@ export function soOErro(ex: Exercicio, erros: boolean[], nome: (nota: number) =>
   if (partes.some(([de, ate]) => ate - de >= erros.length)) return [];
   return partes.slice(0, MAXIMO).flatMap(([de, ate]) => {
     const repetido = <T>(itens: T[]) => Array.from({ length: VEZES }, () => itens.slice(de, ate)).flat();
-    const instrucao = 'Só esta passagem, três vezes seguidas. Vá devagar.';
+    const instrucao = tr('Só esta passagem, três vezes seguidas. Vá devagar.');
     const parte = (nomes: string[], novo: Exercicio) => [{ rotulo: nomes.slice(de, ate).join(', '), ex: novo }];
     switch (ex.tipo) {
       case 'notas': return parte(ex.notas.map(nome), { ...ex, instrucao, notas: repetido(ex.notas) });
@@ -33,7 +34,7 @@ export function soOErro(ex: Exercicio, erros: boolean[], nome: (nota: number) =>
       case 'progressao': return parte(ex.acordes.map((a) => a.nome), { ...ex, instrucao, acordes: repetido(ex.acordes) });
       case 'cifras': return parte(ex.acordes.map((a) => a.nome), { ...ex, instrucao, acordes: repetido(ex.acordes) });
       case 'cantar': return parte(ex.notas.map(nome), {
-        ...ex, instrucao: 'Só esta passagem. Escute bem antes de cantar.', notas: ex.notas.slice(de, ate), ...(ex.melodia ? { melodia: ex.melodia.slice(de, ate) } : {}),
+        ...ex, instrucao: tr('Só esta passagem. Escute bem antes de cantar.'), notas: ex.notas.slice(de, ate), ...(ex.melodia ? { melodia: ex.melodia.slice(de, ate) } : {}),
       });
       default: return [];
     }

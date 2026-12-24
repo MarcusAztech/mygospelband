@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { AndamentoDoPulso, NivelOuvido } from '@mgb/contratos';
 import { pontosDoDesvio } from './avaliacao';
 import type { ToqueNoTempo } from './desenho-do-tempo';
@@ -70,24 +71,24 @@ export function avaliarPulso({ bpm }: Pick<AndamentoDoPulso, 'bpm'>, pulsos: Pul
   return { nota, bpmSemClique, voltas, toques: todos, retorno: retornoDoPulso() };
 
   function retornoDoPulso(): string {
-    if (batidos.length < silencio.length * 0.7) return 'Quando o clique some, continue batendo. É aí que o treino acontece.';
-    if (aMais > silencio.length / 4) return 'Vieram batidas a mais. É uma batida por tempo, sem dobrar.';
-    if (nota >= 90) return 'O clique voltou e você ainda estava lá. A banda pode confiar.';
-    if (bpmSemClique! > bpm) return `Sem o clique você correu: o tempo era ${bpm} e foi a ${bpmSemClique}. Respire e conte em voz alta.`;
-    if (bpmSemClique! < bpm) return `Sem o clique você arrastou: o tempo era ${bpm} e caiu para ${bpmSemClique}. Pense na próxima batida antes dela chegar.`;
-    return 'Você não correu nem arrastou, mas o tempo balançou. Conte em voz alta para as batidas ficarem iguais.';
+    if (batidos.length < silencio.length * 0.7) return tr('Quando o clique some, continue batendo. É aí que o treino acontece.');
+    if (aMais > silencio.length / 4) return tr('Vieram batidas a mais. É uma batida por tempo, sem dobrar.');
+    if (nota >= 90) return tr('O clique voltou e você ainda estava lá. A banda pode confiar.');
+    if (bpmSemClique! > bpm) return tr('Sem o clique você correu: o tempo era {0} e foi a {1}. Respire e conte em voz alta.', bpm, bpmSemClique);
+    if (bpmSemClique! < bpm) return tr('Sem o clique você arrastou: o tempo era {0} e caiu para {1}. Pense na próxima batida antes dela chegar.', bpm, bpmSemClique);
+    return tr('Você não correu nem arrastou, mas o tempo balançou. Conte em voz alta para as batidas ficarem iguais.');
   }
 }
 
 /** Uma frase para cada vez que o clique sumiu. */
 export function comoVoltou(desvio: number | null): string {
-  if (desvio === null) return '○ sem batida';
-  if (Math.abs(desvio) <= 40) return '✓ junto com o clique';
-  return desvio < 0 ? `← ${-desvio} ms adiantada` : `→ ${desvio} ms atrasada`;
+  if (desvio === null) return tr('○ sem batida');
+  if (Math.abs(desvio) <= 40) return tr('✓ junto com o clique');
+  return desvio < 0 ? tr('← {0} ms adiantada', -desvio) : tr('→ {0} ms atrasada', desvio);
 }
 
 export const NIVEIS_PULSO: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'O clique some por pouco tempo.' },
-  2: { nome: 'Normal', explica: 'Metade do tempo é sem clique.' },
-  3: { nome: 'Difícil', explica: 'Quase tudo é com você.' },
+  1: { nome: tr('Fácil'), explica: tr('O clique some por pouco tempo.') },
+  2: { nome: tr('Normal'), explica: tr('Metade do tempo é sem clique.') },
+  3: { nome: tr('Difícil'), explica: tr('Quase tudo é com você.') },
 };

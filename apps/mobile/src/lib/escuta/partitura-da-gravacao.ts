@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { AFINACOES, type Analise, type Clave, escreverPartitura, notaDaPeca, type NotaOuvida, type OuvirComo, type Partitura, type PedidoDePartitura } from '@mgb/escuta';
 import type { Faixas } from './ouvinte';
 import { noTom } from './outro-tom';
@@ -5,7 +6,7 @@ import { noTom } from './outro-tom';
 /** A partitura do que o app ouviu na gravação. Sem React nem navegador, para poder testar. */
 
 export const INSTRUMENTOS_DA_PARTITURA: { valor: OuvirComo; rotulo: string }[] = [
-  { valor: 'piano', rotulo: 'Piano ou teclado' }, { valor: 'violao', rotulo: 'Violão ou guitarra' }, { valor: 'voz', rotulo: 'Voz' },
+  { valor: 'piano', rotulo: tr('Piano ou teclado') }, { valor: 'violao', rotulo: tr('Violão ou guitarra') }, { valor: 'voz', rotulo: 'Voz' },
   { valor: 'solo', rotulo: 'Solo' }, { valor: 'baixo', rotulo: 'Baixo' }, { valor: 'bateria', rotulo: 'Bateria' },
 ];
 
@@ -14,8 +15,8 @@ export const QUEM_LE = ['soa', 'sib', 'tenor', 'mib', 'trompa', 'grave', 'guitar
 export type QuemLe = (typeof QUEM_LE)[number];
 /** `sobe`: semitons entre o que soa e o que está escrito. */
 export const LEITORES: Record<QuemLe, { rotulo: string; sobe: number }> = {
-  soa: { rotulo: 'Voz, flauta ou violino', sobe: 0 }, sib: { rotulo: 'Trompete ou clarinete', sobe: 2 }, tenor: { rotulo: 'Sax tenor', sobe: 14 },
-  mib: { rotulo: 'Sax alto', sobe: 9 }, trompa: { rotulo: 'Trompa', sobe: 7 }, grave: { rotulo: 'Trombone ou violoncelo', sobe: 0 }, guitarra: { rotulo: 'Guitarra, com tablatura', sobe: 0 },
+  soa: { rotulo: tr('Voz, flauta ou violino'), sobe: 0 }, sib: { rotulo: tr('Trompete ou clarinete'), sobe: 2 }, tenor: { rotulo: tr('Sax tenor'), sobe: 14 },
+  mib: { rotulo: tr('Sax alto'), sobe: 9 }, trompa: { rotulo: tr('Trompa'), sobe: 7 }, grave: { rotulo: tr('Trombone ou violoncelo'), sobe: 0 }, guitarra: { rotulo: tr('Guitarra, com tablatura'), sobe: 0 },
 };
 export const ehMelodia = (como: OuvirComo) => como === 'voz' || como === 'solo';
 

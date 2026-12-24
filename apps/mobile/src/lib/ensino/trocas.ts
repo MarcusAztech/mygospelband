@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { META_DE_TROCAS, type ParDeAcordes, type TrocasFeitas } from '@mgb/contratos';
 import { AFINACAO_VIOLAO } from '../musicas/acorde';
 import { notasDaForma } from './avaliacao';
@@ -23,12 +24,12 @@ export function criarContador({ de, para }: Pick<ParDeAcordes, 'de' | 'para'>) {
 const trocas = (n: number) => `${n} ${n === 1 ? 'troca' : 'trocas'}`;
 
 export const fraseDoPar = ({ musica, recorde }: Pick<ParDeAcordes, 'musica' | 'recorde'>) =>
-  `${musica ?? 'Par comum'} · ${recorde === null ? 'ainda não fez' : `recorde: ${trocas(recorde)}`}`;
+  `${musica ?? tr('Par comum')} · ${recorde === null ? tr('ainda não fez') : `recorde: ${trocas(recorde)}`}`;
 
 /** `vezesAntes`: quantas vezes a pessoa já tinha feito este par. */
 export function fraseDoResultado(feitas: number, { recorde, bateuRecorde }: Pick<TrocasFeitas, 'recorde' | 'bateuRecorde'>, vezesAntes: number): string {
-  if (!vezesAntes) return 'Esse é o seu ponto de partida. Volte amanhã e tente passar dele.';
+  if (!vezesAntes) return tr('Esse é o seu ponto de partida. Volte amanhã e tente passar dele.');
   const falta = META_DE_TROCAS - feitas;
-  if (bateuRecorde) return falta > 0 ? `Recorde novo! ${falta === 1 ? 'Falta 1' : `Faltam ${falta}`} para a meta de ${META_DE_TROCAS}.` : `Recorde novo, e a meta de ${META_DE_TROCAS} ficou para trás!`;
-  return `Seu recorde é ${recorde}. Troque sem apertar demais: a velocidade vem da mão solta.`;
+  if (bateuRecorde) return falta > 0 ? tr('Recorde novo! {0} para a meta de {1}.', falta === 1 ? tr('Falta 1') : tr('Faltam {0}', falta), META_DE_TROCAS) : tr('Recorde novo, e a meta de {0} ficou para trás!', META_DE_TROCAS);
+  return tr('Seu recorde é {0}. Troque sem apertar demais: a velocidade vem da mão solta.', recorde);
 }

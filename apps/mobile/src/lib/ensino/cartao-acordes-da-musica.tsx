@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { InstrumentoEnsino } from '@mgb/contratos';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
@@ -17,7 +18,7 @@ export function AcordesDaMusica({ musica, instrumento }: { musica: MusicaInteira
   if (!ferramenta || !partes.length) return null;
   return (
     <Cartao titulo={ferramenta.titulo}>
-      <Texto suave>{`${ferramenta.explica} O app não sabe em que compasso cada acorde cai, então confira de ouvido.`}</Texto>
+      <Texto suave>{tr('{0} O app não sabe em que compasso cada acorde cai, então confira de ouvido.', ferramenta.explica)}</Texto>
       <PartesNaFerramenta partes={partes} ferramenta={ferramenta} andamento={musica} />
     </Cartao>
   );

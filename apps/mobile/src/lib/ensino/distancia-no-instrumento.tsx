@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { PerguntaIntervalo } from '@mgb/contratos';
 import { Texto } from '../componentes';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
@@ -23,7 +24,7 @@ export function DistanciaNoInstrumento({ p }: { p: PerguntaIntervalo }) {
   const nome = (nota: number) => (p.nomes && nota % 12 === p.base % 12 ? p.nomes[0] : p.nomes && nota % 12 === outra % 12 ? p.nomes[1] : nomeNaAula(nota));
   return (
     <>
-      <EscolherOndeVer titulo="Ver as duas notas" sem="Sem desenho" valor={onde} aoEscolher={escolher} />
+      <EscolherOndeVer titulo={tr('Ver as duas notas')} sem={tr('Sem desenho')} valor={onde} aoEscolher={escolher} />
       {onde === 'teclado' && (
         <>
           <Teclado3D notas={[p.base, outra]} pose={poseNoTeclado([p.base, outra], null)} nome={nome} aoTocar={tocar}>
@@ -45,7 +46,7 @@ function NoBraco({ instrumento, base, outra, juntas, nome }: { instrumento: 'vio
     <>
       <LugaresNoBraco instrumento={instrumento} afinacao={afinacao} posicoes={lugares} agora={lugares} dedos={dedosDosLugares(lugares)} soou={0} nome={nome} />
       <Texto>{dizerNosLugares(lugares, juntas)}</Texto>
-      <Texto suave>A corda mais fina fica em cima. Cada casa é meio tom.</Texto>
+      <Texto suave>{tr('A corda mais fina fica em cima. Cada casa é meio tom.')}</Texto>
       <VirarBraco />
     </>
   );

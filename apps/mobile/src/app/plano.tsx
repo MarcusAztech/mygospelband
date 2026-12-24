@@ -112,7 +112,7 @@ export default function TelaPlano() {
 }
 
 const fraseDoUso = (uso: { pessoas: number; ministerios: number }) =>
-  tr('Hoje a igreja tem {0} {1} e {2} {3}.', uso.pessoas, uso.pessoas === 1 ? 'pessoa' : 'pessoas', uso.ministerios, uso.ministerios === 1 ? tr('ministério') : tr('ministérios'));
+  tr('Hoje a igreja tem {0} {1} e {2} {3}.', uso.pessoas, uso.pessoas === 1 ? tr('pessoa') : tr('pessoas'), uso.ministerios, uso.ministerios === 1 ? tr('ministério') : tr('ministérios'));
 
 function CartaoPlano({ plano, excesso, atual, aoAssinar, carregando, desabilitado }: {
   plano: Plano; excesso: string | null; atual: boolean; aoAssinar?: () => void; carregando: boolean; desabilitado: boolean;

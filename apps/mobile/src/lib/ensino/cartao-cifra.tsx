@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { TrechoDeCifra } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -50,29 +51,29 @@ export function CartaoCifra({ t, etapa, total, aoConferir, aoAvancar }: {
   const acertouTudo = conferido?.certos.every(Boolean);
 
   return (
-    <Cartao titulo={`Trecho ${etapa + 1} de ${total}`}>
-      <Texto forte>Que acordes estão tocando?</Texto>
+    <Cartao titulo={tr('Trecho {0} de {1}', etapa + 1, total)}>
+      <Texto forte>{tr('Que acordes estão tocando?')}</Texto>
       <Texto suave>{t.contexto}</Texto>
-      <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir o trecho'} onPress={ouvirTudo} />
-      {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.</Aviso>}
+      <Botao variante="ambar" titulo={ouviu ? tr('Ouvir de novo') : tr('Ouvir o trecho')} onPress={ouvirTudo} />
+      {semSom && <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.')}</Aviso>}
       <LugaresDaCifra opcoes={t.opcoes} certos={t.certos} escritos={escritos} lugar={!conferido && ouviu ? lugar : null} soando={soando} conferidos={conferido?.certos}
         porLinha={t.certos.length > 4 ? 3 : 4} desabilitado={!ouviu}
-        aoTocar={{ faz: 'Ouvir só este.', tocar: (i) => { tocar([t.certos[i]!], i); if (!conferido) setFolha({ escritos, lugar: i }); } }} />
+        aoTocar={{ faz: tr('Ouvir só este.'), tocar: (i) => { tocar([t.certos[i]!], i); if (!conferido) setFolha({ escritos, lugar: i }); } }} />
       {!conferido && (
         <>
-          <Texto suave>{ouviu ? 'Toque num quadrado para ouvir só aquele acorde. Depois escolha embaixo o nome dele. Ouvir de novo e trocar não tiram ponto.' : 'Ouça antes de responder. Pode repetir quantas vezes quiser.'}</Texto>
+          <Texto suave>{ouviu ? tr('Toque num quadrado para ouvir só aquele acorde. Depois escolha embaixo o nome dele. Ouvir de novo e trocar não tiram ponto.') : tr('Ouça antes de responder. Pode repetir quantas vezes quiser.')}</Texto>
           <EscolherAcorde opcoes={t.opcoes} desabilitado={!ouviu} aoEscolher={escolher} />
-          <Botao titulo={cheia ? 'Conferir' : 'Escreva todos os acordes'} desabilitado={!cheia} onPress={conferir} />
+          <Botao titulo={cheia ? tr('Conferir') : tr('Escreva todos os acordes')} desabilitado={!cheia} onPress={conferir} />
         </>
       )}
       {conferido && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{acertouTudo ? 'Isso! A cifra está certinha.' : `A cifra é ${escrever(t, 'nome')}`}</Texto>
+          <Texto forte>{acertouTudo ? tr('Isso! A cifra está certinha.') : tr('A cifra é {0}', escrever(t, 'nome'))}</Texto>
           {conferido.dica && <Texto>{conferido.dica}</Texto>}
-          <Texto suave>{`Em graus: ${escrever(t, 'grau')}. Este caminho serve em qualquer tom.`}</Texto>
-          <Botao secundario titulo="Ouvir a cifra certa" onPress={() => tocar(t.certos)} />
-          {!acertouTudo && <Botao secundario titulo="Ouvir como você escreveu" onPress={() => tocar(escritos)} />}
-          <Botao titulo={etapa + 1 < total ? 'Próximo trecho' : 'Ver resultado'} onPress={() => { silencio(); aoAvancar(); }} />
+          <Texto suave>{tr('Em graus: {0}. Este caminho serve em qualquer tom.', escrever(t, 'grau'))}</Texto>
+          <Botao secundario titulo={tr('Ouvir a cifra certa')} onPress={() => tocar(t.certos)} />
+          {!acertouTudo && <Botao secundario titulo={tr('Ouvir como você escreveu')} onPress={() => tocar(escritos)} />}
+          <Botao titulo={etapa + 1 < total ? tr('Próximo trecho') : tr('Ver resultado')} onPress={() => { silencio(); aoAvancar(); }} />
           <Texto forte>{t.opcoes[visto]!.nome}</Texto>
           <AcordeAndando acorde={t.opcoes[visto]!.nome} tocando={soando !== null} />
         </View>

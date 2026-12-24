@@ -144,7 +144,7 @@ function CartaoVersao({ versao: v, principal, aoTocar, editar, acoes, anexos }: 
               <Texto forte>{`${tr(p.parte)}${p.vezes > 1 ? ` ${p.vezes}x` : ''}`}</Texto>
               {video && p.noVideo !== undefined && <OuvirTrecho video={video} parte={tr(p.parte)} segundos={p.noVideo} />}
               {(p.compassos || notaDaParte(p)) && (
-                <View style={{ flex: 1 }}><Texto suave>{[p.compassos && `${p.compassos} ${p.compassos === 1 ? 'compasso' : 'compassos'}`, notaDaParte(p)].filter(Boolean).join(' · ')}</Texto></View>
+                <View style={{ flex: 1 }}><Texto suave>{[p.compassos && `${p.compassos} ${p.compassos === 1 ? tr('compasso') : tr('compassos')}`, notaDaParte(p)].filter(Boolean).join(' · ')}</Texto></View>
               )}
             </View>
           ))}

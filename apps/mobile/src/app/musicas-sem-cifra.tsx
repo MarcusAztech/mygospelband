@@ -54,7 +54,7 @@ export default function MusicasSemCifra() {
           <Texto forte>{tr('{0} de {1} escritas agora', lista.filter((x) => guardadas.has(x.versao.id)).length, lista.length)}</Texto>
           {lista.slice(0, quantas).map(({ musica, versao }) => (
             <Cartao key={musica.id} titulo={musica.titulo} acao={guardadas.has(versao.id) ? <Etiqueta>{tr('Guardada')}</Etiqueta> : undefined}>
-              <Texto suave>{[resumoVersao(versao), versao.tom && `tom ${versao.tom}`].filter(Boolean).join(' · ')}</Texto>
+              <Texto suave>{[resumoVersao(versao), versao.tom && tr('tom {0}', versao.tom)].filter(Boolean).join(' · ')}</Texto>
               {textoUso(musica.uso) && <Texto suave>{textoUso(musica.uso)}</Texto>}
               {soLetra.has(versao.id) && <Texto suave>{tr('Já tem a letra. Faltam os acordes.')}</Texto>}
               <Links links={versao.links} />

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes } from '../tema';
 
@@ -6,7 +7,7 @@ const ALTURA = 72;
 /** Notas de 0 a 100, da mais antiga para a mais nova, com a última em destaque. */
 export function BarrasDeNotas({ notas, altura = ALTURA }: { notas: number[]; altura?: number }) {
   return (
-    <View style={[estilos.barras, { height: altura + 22 }]} accessible accessibilityLabel={`Últimas notas: ${notas.join(', ')}`}>
+    <View style={[estilos.barras, { height: altura + 22 }]} accessible accessibilityLabel={tr('Últimas notas: {0}', notas.join(', '))}>
       {notas.map((nota, i) => (
         <View key={i} style={estilos.coluna}>
           <Text style={estilos.nota}>{nota}</Text>

@@ -22,7 +22,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as object;
 const NOTA_FORTE = 96, NOTA_FRACA = 89;
-const nomeDoAndamento = (a: AndamentoDoPulso) => `${a.titulo ? `${a.titulo}, ` : ''}${a.bpm} BPM${a.compasso === '4/4' ? '' : ` em ${a.compasso}`}`;
+const nomeDoAndamento = (a: AndamentoDoPulso) => `${a.titulo ? `${a.titulo}, ` : ''}${a.bpm} BPM${a.compasso === '4/4' ? '' : ` ${tr('em {0}', a.compasso)}`}`;
 
 /** Segurar o tempo: o clique toca, some e volta, e a pessoa não para de bater. */
 export default function TelaPulso() {

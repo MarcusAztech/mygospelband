@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useMemo, useState } from 'react';
 import { armazenamento } from '../armazenamento';
 import { Campo } from '../campos';
@@ -26,15 +27,15 @@ export function EscreverSequencia({ explica, texto, acordes, naoEntendi, compass
   explica: string; texto: string; acordes: string[]; naoEntendi: string[]; compasso: CompassoDaBanda; aoEscrever: (t: string) => void; aoEscolherCompasso: (c: CompassoDaBanda) => void;
 }) {
   return (
-    <Cartao titulo="Os acordes da música">
+    <Cartao titulo={tr('Os acordes da música')}>
       <Texto>{explica}</Texto>
-      <Campo value={texto} onChangeText={aoEscrever} placeholder={`Ex.: ${COMUM}`} accessibilityLabel="Sequência de acordes" autoCorrect={false} autoCapitalize="none" />
+      <Campo value={texto} onChangeText={aoEscrever} placeholder={tr('Ex.: {0}', COMUM)} accessibilityLabel={tr('Sequência de acordes')} autoCorrect={false} autoCapitalize="none" />
       <Texto suave>{COMO_DIVIDIR}</Texto>
-      {naoEntendi.length > 0 && <Aviso>{`Não entendi: ${naoEntendi.join(', ')}. Vou montar sem ${naoEntendi.length > 1 ? 'eles' : 'ele'}.`}</Aviso>}
+      {naoEntendi.length > 0 && <Aviso>{tr('Não entendi: {0}. Vou montar sem {1}.', naoEntendi.join(', '), naoEntendi.length > 1 ? tr('eles') : tr('ele'))}</Aviso>}
       {acordes.length > 0 && (
         <Fila>
-          <Acao titulo="Descer meio tom" aoTocar={() => aoEscrever(mudarTomDaSequencia(texto, -1))} />
-          <Acao titulo="Subir meio tom" aoTocar={() => aoEscrever(mudarTomDaSequencia(texto, 1))} />
+          <Acao titulo={tr('Descer meio tom')} aoTocar={() => aoEscrever(mudarTomDaSequencia(texto, -1))} />
+          <Acao titulo={tr('Subir meio tom')} aoTocar={() => aoEscrever(mudarTomDaSequencia(texto, 1))} />
         </Fila>
       )}
       <EscolherCompasso valor={compasso} aoEscolher={aoEscolherCompasso} />

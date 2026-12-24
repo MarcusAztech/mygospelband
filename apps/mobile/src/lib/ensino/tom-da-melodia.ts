@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeDoTom } from './achar-tom';
 import { caminhosDoTom } from './improviso';
 
@@ -29,7 +30,7 @@ function parecido(vezes: number[], peso: number[]): number {
 }
 
 const MAIORES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-const MENORES = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
+const MENORES = ['Cm', 'C#m', 'Dm', tr('Ebm'), 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', tr('Bbm'), 'Bm'];
 
 /** O mais provável primeiro, e um segundo só quando a dúvida é de verdade. Vazio quando as notas não bastam ou não formam um tom. */
 export function tonsDaMelodia(notas: number[]): TomDaMelodia[] {

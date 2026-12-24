@@ -1,9 +1,10 @@
+import { tr } from '@/lib/idioma';
 import { acordesDoCompasso, juntarNoCompasso } from './improviso';
 import { lerSequencia, MAXIMO_DE_ACORDES } from './sequencia';
 
 /** Os acordes escritos compasso a compasso, sem tela. */
 
-export const COMO_DIVIDIR = 'Se dois acordes dividem um compasso, separe os compassos com barra: G D | Em | C.';
+export const COMO_DIVIDIR = tr('Se dois acordes dividem um compasso, separe os compassos com barra: G D | Em | C.');
 
 const MAIS_NO_COMPASSO = 4;
 

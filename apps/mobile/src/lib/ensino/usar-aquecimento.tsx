@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useState } from 'react';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
@@ -21,11 +22,11 @@ export function useAquecimento({ ids, id, vez, tempos, bpm, trocar, parar }: {
 }
 
 export function BotaoDeAquecer({ estado, tocando, ids, id, aoComecar }: { estado: EstadoDoAquecimento; tocando: boolean; ids: string[]; id: string; aoComecar: () => void }) {
-  if (tocando) return estado === 'aquecendo' ? <Texto forte>{`Aquecendo: exercício ${ids.indexOf(id) + 1} de ${ids.length}. Troca sozinho.`}</Texto> : null;
+  if (tocando) return estado === 'aquecendo' ? <Texto forte>{tr('Aquecendo: exercício {0} de {1}. Troca sozinho.', ids.indexOf(id) + 1, ids.length)}</Texto> : null;
   return (
     <>
-      {estado === 'pronto' && <Texto forte>Pronto: mãos aquecidas.</Texto>}
-      <Botao secundario titulo={`Aquecer: ${ids.length} minutos, um de cada`} onPress={aoComecar} />
+      {estado === 'pronto' && <Texto forte>{tr('Pronto: mãos aquecidas.')}</Texto>}
+      <Botao secundario titulo={tr('Aquecer: {0} minutos, um de cada', ids.length)} onPress={aoComecar} />
     </>
   );
 }

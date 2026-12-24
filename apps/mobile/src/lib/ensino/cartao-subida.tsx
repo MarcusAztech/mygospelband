@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { CompassoExercicio } from '@mgb/contratos';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -62,35 +63,35 @@ export function CartaoSubida({ alvo, compasso, tocando, aoAlternar }: {
   const voltarUm = () => setPartida((p) => ({ degrau: Math.max(0, degrau - 1), vez: p.vez + 1 }));
 
   return (
-    <Cartao titulo="Subir aos poucos">
+    <Cartao titulo={tr('Subir aos poucos')}>
       {!onde && (
         <>
-          <Texto>Comece devagar, no ponto em que você acerta tudo. O metrônomo sobe sozinho até a velocidade da música.</Texto>
-          <Ajuste rotulo="Começar em" valor={de} aoMudar={(v) => setDe(Math.min(limitarBpm(v), ate))} />
-          <Ajuste rotulo="Chegar em" valor={ate} aoMudar={(v) => setAte(Math.max(limitarBpm(v), de))} />
-          <Texto suave>Subir quantos BPM de cada vez</Texto>
+          <Texto>{tr('Comece devagar, no ponto em que você acerta tudo. O metrônomo sobe sozinho até a velocidade da música.')}</Texto>
+          <Ajuste rotulo={tr('Começar em')} valor={de} aoMudar={(v) => setDe(Math.min(limitarBpm(v), ate))} />
+          <Ajuste rotulo={tr('Chegar em')} valor={ate} aoMudar={(v) => setAte(Math.max(limitarBpm(v), de))} />
+          <Texto suave>{tr('Subir quantos BPM de cada vez')}</Texto>
           <Pilulas valor={passo} aoEscolher={setPasso} opcoes={PASSOS.map((v) => ({ valor: v, rotulo: `+${v}` }))} />
-          <Texto suave>Quantos compassos em cada velocidade</Texto>
+          <Texto suave>{tr('Quantos compassos em cada velocidade')}</Texto>
           <Pilulas valor={compassos} aoEscolher={setCompassos} opcoes={COMPASSOS.map((v) => ({ valor: v, rotulo: v }))} />
           <Texto suave>
-            {degraus.length === 1 ? 'Começo e chegada são iguais: ele fica nesta velocidade.'
-              : `Em ${compasso}, chega em ${ate} BPM em ${tempo(duracaoDaSubida({ ...subida, degraus }))} e continua até você parar.`}
+            {degraus.length === 1 ? tr('Começo e chegada são iguais: ele fica nesta velocidade.')
+              : tr('Em {0}, chega em {1} BPM em {2} e continua até você parar.', compasso, ate, tempo(duracaoDaSubida({ ...subida, degraus })))}
           </Texto>
         </>
       )}
       {onde && (
         <>
-          <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${degraus[degrau]} batidas por minuto${chegou ? ', a velocidade final' : ''}`}>
+          <View accessible accessibilityLiveRegion="polite" accessibilityLabel={tr('{0} batidas por minuto{1}', degraus[degrau], chegou ? tr(', a velocidade final') : '')}>
             <Text style={estilos.bpm}>{degraus[degrau]}</Text>
             <Text style={estilos.legenda}>
-              {chegou ? 'Você chegou. Fique aqui até firmar.' : `Compasso ${onde.compasso} de ${compassos}. Depois, ${degraus[degrau + 1]} BPM.`}
+              {chegou ? tr('Você chegou. Fique aqui até firmar.') : tr('Compasso {0} de {1}. Depois, {2} BPM.', onde.compasso, compassos, degraus[degrau + 1])}
             </Text>
           </View>
           <LuzesDoPulso pulsos={pulsos} aceso={n < 0 ? -1 : onde.pulso} />
-          {degrau > 0 && <Botao secundario titulo={`Embolou? Voltar para ${degraus[degrau - 1]}`} onPress={voltarUm} />}
+          {degrau > 0 && <Botao secundario titulo={tr('Embolou? Voltar para {0}', degraus[degrau - 1])} onPress={voltarUm} />}
         </>
       )}
-      <Botao secundario={!!onde} titulo={onde ? 'Parar' : 'Começar a subir'} onPress={alternar} />
+      <Botao secundario={!!onde} titulo={onde ? tr('Parar') : tr('Começar a subir')} onPress={alternar} />
     </Cartao>
   );
 }
@@ -99,9 +100,9 @@ function Ajuste({ rotulo, valor, aoMudar }: { rotulo: string; valor: number; aoM
   return (
     <View style={estilos.ajuste}>
       <Text style={estilos.rotulo}>{rotulo}</Text>
-      <Redondo rotulo={`${rotulo}: diminuir 5`} texto="−5" aoTocar={() => aoMudar(valor - 5)} />
-      <Text style={estilos.valor} accessibilityLabel={`${valor} batidas por minuto`}>{valor}</Text>
-      <Redondo rotulo={`${rotulo}: aumentar 5`} texto="+5" aoTocar={() => aoMudar(valor + 5)} />
+      <Redondo rotulo={tr('{0}: diminuir 5', rotulo)} texto="−5" aoTocar={() => aoMudar(valor - 5)} />
+      <Text style={estilos.valor} accessibilityLabel={tr('{0} batidas por minuto', valor)}>{valor}</Text>
+      <Redondo rotulo={tr('{0}: aumentar 5', rotulo)} texto="+5" aoTocar={() => aoMudar(valor + 5)} />
     </View>
   );
 }

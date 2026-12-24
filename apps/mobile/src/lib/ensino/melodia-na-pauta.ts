@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Clave, midiEscrito, type NotaEscrita } from '@mgb/contratos';
 import { posicao, suplementares } from './ler-notas';
 
@@ -11,7 +12,7 @@ const LETRAS = 'CDEFGAB';
 const MAIOR = [0, 2, 4, 5, 7, 9, 11];
 /** O sétimo grau vem duas vezes: o da escala e o que prepara a volta para casa. */
 const MENOR: [grau: number, semitons: number][] = [[0, 0], [1, 2], [2, 3], [3, 5], [4, 7], [5, 8], [6, 10], [6, 11]];
-const COM_BEMOL = ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm'];
+const COM_BEMOL = ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Dm', 'Gm', 'Cm', 'Fm', tr('Bbm'), tr('Ebm')];
 
 type Grafia = { letra: number; acidente: NotaEscrita['acidente'] };
 

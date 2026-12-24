@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Botao } from '../campos';
 import { Aviso } from '../musicas/campos-musica';
@@ -37,15 +38,15 @@ export function useOuvirQuadro(quadro: Quadro | undefined) {
   return { agora, soou, tocando, semSom, repetir, setRepetir, ouvir, parar, recomecar };
 }
 
-export function BotoesDeOuvir({ quadro, titulo = 'Ouvir como soa', som: { tocando, semSom, repetir, setRepetir, ouvir, parar } }: { quadro: Quadro; titulo?: string; som: ReturnType<typeof useOuvirQuadro> }) {
+export function BotoesDeOuvir({ quadro, titulo = tr('Ouvir como soa'), som: { tocando, semSom, repetir, setRepetir, ouvir, parar } }: { quadro: Quadro; titulo?: string; som: ReturnType<typeof useOuvirQuadro> }) {
   // O acorde soa todo junto: devagar ou repetido não mostraria nada a mais.
   const anda = momentosDe(quadro).length > 1;
   return (
     <>
-      <Botao secundario titulo={tocando ? 'Parar' : titulo} onPress={tocando ? parar : () => ouvir(false)} />
-      {!tocando && anda && <Botao secundario titulo="Ouvir devagar" onPress={() => ouvir(true)} />}
-      {!tocando && anda && <Pilulas valor={repetir ? 'varias' : 'uma'} aoEscolher={(v) => setRepetir(v === 'varias')} opcoes={[{ valor: 'uma', rotulo: 'Uma vez' }, { valor: 'varias', rotulo: `${VOLTAS} vezes seguidas` }]} />}
-      {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+      <Botao secundario titulo={tocando ? tr('Parar') : titulo} onPress={tocando ? parar : () => ouvir(false)} />
+      {!tocando && anda && <Botao secundario titulo={tr('Ouvir devagar')} onPress={() => ouvir(true)} />}
+      {!tocando && anda && <Pilulas valor={repetir ? 'varias' : 'uma'} aoEscolher={(v) => setRepetir(v === 'varias')} opcoes={[{ valor: 'uma', rotulo: tr('Uma vez') }, { valor: 'varias', rotulo: tr('{0} vezes seguidas', VOLTAS) }]} />}
+      {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
     </>
   );
 }

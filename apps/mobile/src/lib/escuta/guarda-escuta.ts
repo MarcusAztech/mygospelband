@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Analise } from '@mgb/escuta';
 import type { Acerto } from './acertos';
 import type { NotaMudada } from './notas-corrigidas';
@@ -17,12 +18,12 @@ function comABase<T>(loja: Loja, modo: IDBTransactionMode, f: (l: IDBObjectStore
       if (oldVersion < 1) p.result.createObjectStore('escutas', { keyPath: 'dono' });
       if (oldVersion < 2) p.result.createObjectStore('faixas');
     };
-    p.onerror = () => erro(p.error ?? new Error('Não consegui abrir o armazenamento.'));
+    p.onerror = () => erro(p.error ?? new Error(tr('Não consegui abrir o armazenamento.')));
     p.onsuccess = () => {
       const tx = p.result.transaction(loja, modo);
       const r = f(tx.objectStore(loja));
       tx.oncomplete = () => { p.result.close(); ok(r.result); };
-      const falhou = () => { p.result.close(); erro(tx.error ?? new Error('Não consegui guardar a escuta.')); };
+      const falhou = () => { p.result.close(); erro(tx.error ?? new Error(tr('Não consegui guardar a escuta.'))); };
       tx.onerror = falhou;
       tx.onabort = falhou;
     };

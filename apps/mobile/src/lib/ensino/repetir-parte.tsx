@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { useState } from 'react';
 import { Botao } from '../campos';
@@ -7,7 +8,7 @@ import { partesParaRepetir, VELOCIDADES, type Velocidade } from './trecho';
 
 export interface Repeticao { parte: string; velocidade: Velocidade }
 
-const rotulo = (v: Velocidade) => (v === 100 ? 'Normal' : `${v}%`);
+const rotulo = (v: Velocidade) => (v === 100 ? tr('Normal') : `${v}%`);
 
 /** Escolhe a parte e a velocidade. Já vem com a parte que mais pediu atenção nas últimas passadas. */
 export function RepetirParte({ musica, parteFraca, aoComecar }: {
@@ -20,17 +21,17 @@ export function RepetirParte({ musica, parteFraca, aoComecar }: {
   const parte = escolhida ?? fraca ?? partes[0];
   if (!parte) return null;
   return (
-    <Cartao titulo="Repetir só uma parte">
-      {fraca && <Texto>{`${fraca} foi a parte que mais pediu atenção nas últimas passadas.`}</Texto>}
+    <Cartao titulo={tr('Repetir só uma parte')}>
+      {fraca && <Texto>{tr('{0} foi a parte que mais pediu atenção nas últimas passadas.', fraca)}</Texto>}
       <Pilulas valor={parte} aoEscolher={setEscolhida} opcoes={partes.map((p) => ({ valor: p, rotulo: p }))} />
-      <Texto forte>Velocidade</Texto>
+      <Texto forte>{tr('Velocidade')}</Texto>
       <Pilulas valor={String(velocidade)} aoEscolher={(v) => setVelocidade(Number(v) as Velocidade)}
         opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: rotulo(v) }))} />
-      <Botao secundario titulo={`Repetir ${parte}`} onPress={() => aoComecar({ parte, velocidade })} />
+      <Botao secundario titulo={tr('Repetir {0}', parte)} onPress={() => aoComecar({ parte, velocidade })} />
     </Cartao>
   );
 }
 
 /** Botão do próximo passo depois de repetir. */
 export const tituloProxima = (atual: Velocidade, proxima: Velocidade) =>
-  proxima === atual ? 'Repetir mais uma vez' : proxima > atual ? `Subir a velocidade (${rotulo(proxima)})` : `Repetir mais devagar (${rotulo(proxima)})`;
+  proxima === atual ? tr('Repetir mais uma vez') : proxima > atual ? tr('Subir a velocidade ({0})', rotulo(proxima)) : tr('Repetir mais devagar ({0})', rotulo(proxima));

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { dedosDaEscala } from './dedos';
 import { type DedosNasTeclas, NUMERO_NA_TECLA } from './dedos-do-acorde';
 import { ehPreta } from './teclas';
@@ -25,4 +26,4 @@ export function dedosDasNotas(notas: number[]): NotasNaMao | null {
   return dedos && { mao, dedos: Object.fromEntries(usadas.map((n, i) => [n, dedos[i]!])) };
 }
 
-export const fraseDaMao = ({ mao }: NotasNaMao) => `Com a mão ${mao}. ${NUMERO_NA_TECLA}`;
+export const fraseDaMao = ({ mao }: NotasNaMao) => tr('Com a mão {0}. {1}', mao, NUMERO_NA_TECLA);

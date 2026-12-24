@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
@@ -21,7 +22,7 @@ const SO_WEB = { cursor: 'pointer', userSelect: 'none', touchAction: 'none' } as
 /** Nome da oitava, para quem vê mais de uma fileira. */
 function nomeDaOitava(de: number) {
   const n = Math.abs(de - 60) / 12;
-  return n === 0 ? 'Oitava do Dó central' : `${n === 1 ? 'Uma oitava' : `${n} oitavas`} ${de < 60 ? 'abaixo' : 'acima'} do Dó central`;
+  return n === 0 ? tr('Oitava do Dó central') : tr('{0} {1} do Dó central', n === 1 ? tr('Uma oitava') : `${n} oitavas`, de < 60 ? 'abaixo' : 'acima');
 }
 
 /** `notas`: todas as do exercício, para as teclas não mudarem de lugar no meio. */
@@ -89,7 +90,7 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
   };
 
   return (
-    <View style={{ gap: 8 }} accessibilityLabel="Teclado na tela" onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+    <View style={{ gap: 8 }} accessibilityLabel={tr('Teclado na tela')} onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
       {fileiras.map(fileira)}
     </View>
   );

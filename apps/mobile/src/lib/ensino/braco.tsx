@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import { nomeNota, notaDaCorda } from './avaliacao';
@@ -53,7 +54,7 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
   const canhoto = useCanhoto();
   const linha = [estilos.linha, canhoto && estilos.linhaCanhota];
   return (
-    <View style={[estilos.caixa, canhoto && estilos.caixaCanhota]} accessibilityLabel="Braço do instrumento na tela">
+    <View style={[estilos.caixa, canhoto && estilos.caixaCanhota]} accessibilityLabel={tr('Braço do instrumento na tela')}>
       {cordas.map((corda) => (
         <View key={corda} style={linha}>
           <Text style={estilos.nome}>{nomeNota(notaDaCorda(afinacao, corda, 0))}</Text>
@@ -66,7 +67,7 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
             const destacada = estado === 'pedida' && destaque.some((p) => p.corda === corda && p.casa === casa);
             const muda = casa === 0 && abafadas.includes(corda);
             return (
-              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(`Corda ${corda}, ${casa === 0 ? 'solta' : `casa ${casa}`}, ${nome(nota)}`, estado, nota, tonica, acesa?.(nota), dedo)}
+              <View key={casa} role="button" tabIndex={0} {...(peloTeclado(() => aoTocar(nota, { corda, casa })) as object)} aria-label={rotuloNoDesenho(tr('Corda {0}, {1}, {2}', corda, casa === 0 ? tr('solta') : tr('casa {0}', casa), nome(nota)), estado, nota, tonica, acesa?.(nota), dedo)}
                 onPointerDown={() => aoTocar(nota, { corda, casa })} style={[estilos.casa, canhoto && estilos.casaCanhota, casa === 0 && (canhoto ? estilos.soltaCanhota : estilos.solta), SO_WEB]}>
                 <View style={[estilos.corda, { height: 1 + corda * 0.5 }]} />
                 {estado && (
@@ -85,7 +86,7 @@ export function Braco({ afinacao, casas, alvo, abafadas = [], acertadas, errada,
         <Text style={estilos.nome} />
         {casas.map((casa) => (
           <Text key={casa} style={[estilos.numero, COM_BOLINHA.has(casa) && { color: cores.primariaTexto }]}>
-            {casa === 0 ? 'solta' : `${casa}${COM_BOLINHA.has(casa) ? ' •' : ''}`}
+            {casa === 0 ? tr('solta') : `${casa}${COM_BOLINHA.has(casa) ? ' •' : ''}`}
           </Text>
         ))}
       </View>

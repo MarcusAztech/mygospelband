@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { compassoDaBatida, type Exercicio, type InstrumentoEnsino, pulsosDoCompasso } from '@mgb/contratos';
 import type { Href } from 'expo-router';
 import { lerAcorde } from '../musicas/acorde';
@@ -50,11 +51,11 @@ export function lerPartes(texto: string | undefined): ParteEscrita[] {
 
 interface Ferramenta { titulo: string; explica: string; pathname: '/linha-de-baixo' | '/acompanhar-no-teclado' | '/vozes-de-apoio' | '/guitarra-nos-acordes' | '/violao-nos-acordes' }
 const POR_INSTRUMENTO: Record<InstrumentoEnsino, Ferramenta | null> = {
-  baixo: { titulo: 'Linha de baixo de cada parte', explica: 'Veja em tablatura o que o baixo pode tocar.', pathname: '/linha-de-baixo' },
-  teclado: { titulo: 'As duas mãos em cada parte', explica: 'Veja o que cada mão faz e toque com a banda.', pathname: '/acompanhar-no-teclado' },
-  voz: { titulo: 'Vozes de apoio de cada parte', explica: 'Veja três vozes para cantar junto e escolha a sua.', pathname: '/vozes-de-apoio' },
-  guitarra: { titulo: 'A guitarra em cada parte', explica: 'Veja acordes pequenos ou power chords e toque com a banda.', pathname: '/guitarra-nos-acordes' },
-  violao: { titulo: 'O violão em cada parte', explica: 'Veja a forma de cada acorde e toque a batida ou o dedilhado com a banda.', pathname: '/violao-nos-acordes' },
+  baixo: { titulo: tr('Linha de baixo de cada parte'), explica: tr('Veja em tablatura o que o baixo pode tocar.'), pathname: '/linha-de-baixo' },
+  teclado: { titulo: tr('As duas mãos em cada parte'), explica: tr('Veja o que cada mão faz e toque com a banda.'), pathname: '/acompanhar-no-teclado' },
+  voz: { titulo: tr('Vozes de apoio de cada parte'), explica: tr('Veja três vozes para cantar junto e escolha a sua.'), pathname: '/vozes-de-apoio' },
+  guitarra: { titulo: tr('A guitarra em cada parte'), explica: tr('Veja acordes pequenos ou power chords e toque com a banda.'), pathname: '/guitarra-nos-acordes' },
+  violao: { titulo: tr('O violão em cada parte'), explica: tr('Veja a forma de cada acorde e toque a batida ou o dedilhado com a banda.'), pathname: '/violao-nos-acordes' },
   bateria: null,
 };
 

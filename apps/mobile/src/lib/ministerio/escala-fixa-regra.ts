@@ -16,5 +16,5 @@ export function regraDaEscolha(dia: number, qual: Qual): string {
 /** "📌 Bia · Violão em 05/01: marcou que não pode." */
 export function fraseFixoFora(f: { data: string; nome: string; funcao: string; motivo: 'nao_pode' | 'outro' }): string {
   const dia = new Date(f.data).toLocaleDateString(LOCALE, { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
-  return `📌 ${f.nome} · ${f.funcao} em ${dia}: ${f.motivo === 'nao_pode' ? tr('marcou que não pode') : tr('ainda não está na escala')}.`;
+  return `${tr('📌 {0} · {1} em {2}', f.nome, tr(f.funcao), dia)}: ${f.motivo === 'nao_pode' ? tr('marcou que não pode') : tr('ainda não está na escala')}.`;
 }

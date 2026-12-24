@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -74,18 +75,18 @@ export function MapaAndando({ ex, tempo, semAcordes }: { ex: MusicaInteira; temp
   return (
     <>
       <View style={estilos.agora}>
-        <Text style={estilos.legenda}>{!tocando ? 'Começa em' : tempo < 0 ? 'Prepare' : `Compasso ${compasso} de ${parte.compassos}`}</Text>
+        <Text style={estilos.legenda}>{!tocando ? tr('Começa em') : tempo < 0 ? tr('Prepare') : tr('Compasso {0} de {1}', compasso, parte.compassos)}</Text>
         <Text style={estilos.parte}>{parte.nome}</Text>
         {parte.observacao && <Text style={estilos.legenda}>{parte.observacao}</Text>}
-        {parte.acordes && !semAcordes && <Text style={estilos.acordes} accessibilityLabel={`Acordes desta parte: ${parte.acordes.join(', ')}`}>{parte.acordes.join('   ')}</Text>}
+        {parte.acordes && !semAcordes && <Text style={estilos.acordes} accessibilityLabel={tr('Acordes desta parte: {0}', parte.acordes.join(', '))}>{parte.acordes.join('   ')}</Text>}
         <View style={estilos.pulsos}>
           {Array.from({ length: temposDoCompasso }, (_, i) => <View key={i} style={[estilos.pulso, i === pulso && (i === 0 ? estilos.um : estilos.outro)]}>
             <Text style={[estilos.numero, i === pulso && { color: i === 0 ? cores.sobrePrimaria : '#17162B' /* âmbar é claro nos dois temas */ }]}>{i + 1}</Text>
           </View>)}
         </View>
-        <Text style={estilos.legenda}>{proxima ? `Depois: ${proxima.nome}${proxima.acordes ? `, começa em ${proxima.acordes[0]}` : ''}` : 'Última parte'}</Text>
+        <Text style={estilos.legenda}>{proxima ? tr('Depois: {0}{1}', proxima.nome, proxima.acordes ? tr(', começa em {0}', proxima.acordes[0]) : '') : tr('Última parte')}</Text>
       </View>
-      <View style={estilos.trilho} accessibilityRole="progressbar" accessibilityLabel="Quanto da música já passou">
+      <View style={estilos.trilho} accessibilityRole="progressbar" accessibilityLabel={tr('Quanto da música já passou')}>
         <View style={[estilos.barra, { width: `${(Math.max(0, tempo ?? 0) / ex.tempos) * 100}%` }]} />
       </View>
     </>
@@ -106,8 +107,8 @@ export function BotaoAndamento({ andamento, deNovo, aoComecar, aoParar }: {
   andamento: ReturnType<typeof useAndamento>; deNovo: boolean; aoComecar: () => void; aoParar: (ate: number) => void;
 }) {
   return andamento.tocando
-    ? <Botao variante="secundario" titulo="Parar aqui" onPress={() => aoParar(andamento.ateAgora())} />
-    : <Botao titulo={deNovo ? 'Tentar de novo' : `Começar (${andamento.cliques} cliques antes)`} variante={deNovo ? 'secundario' : 'primario'} onPress={aoComecar} />;
+    ? <Botao variante="secundario" titulo={tr('Parar aqui')} onPress={() => aoParar(andamento.ateAgora())} />
+    : <Botao titulo={deNovo ? tr('Tentar de novo') : tr('Começar ({0} cliques antes)', andamento.cliques)} variante={deNovo ? 'secundario' : 'primario'} onPress={aoComecar} />;
 }
 
 const estilos = StyleSheet.create({

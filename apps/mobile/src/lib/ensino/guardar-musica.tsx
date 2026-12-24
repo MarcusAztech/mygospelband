@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Platform } from 'react-native';
 import { Acao } from '../musicas/campos-musica';
 import { ABA_BLOQUEADA, abrirFolha } from '../musicas/imprimir';
@@ -7,7 +8,7 @@ import { Guardados, type TipoGuardado } from './guardados';
 import { escreverMusicas, guardarMusica, lerMusicas, MAXIMO_DE_MUSICAS, type MusicaGuardada } from './musicas-guardadas';
 
 const MUSICAS: TipoGuardado<MusicaGuardada> = {
-  chave: 'mgb.musicas-montadas', titulo: 'Minhas músicas', doNome: 'Nome da música', guardarEsta: 'Guardar esta música', varias: 'músicas',
+  chave: 'mgb.musicas-montadas', titulo: tr('Minhas músicas'), doNome: tr('Nome da música'), guardarEsta: tr('Guardar esta música'), varias: tr('músicas'),
   maximo: MAXIMO_DE_MUSICAS, ler: lerMusicas, escrever: escreverMusicas, guardar: guardarMusica,
 };
 
@@ -16,7 +17,7 @@ export function GuardarMusica({ atual, aoAbrir }: { atual: MusicaMontada; aoAbri
   return (
     <Guardados tipo={MUSICAS} atual={atual} aoAbrir={({ partes, bpm, compasso }) => aoAbrir({ partes, bpm, compasso })}
       acoes={(nome, avisar) => Platform.OS === 'web' && (
-        <Acao titulo="Imprimir a folha" rotulo="Imprimir a folha com os acordes de cada compasso" aoTocar={() => avisar(abrirFolha(folhaDaMusica(nome, atual)) ? null : { texto: ABA_BLOQUEADA, erro: true })} />
+        <Acao titulo={tr('Imprimir a folha')} rotulo={tr('Imprimir a folha com os acordes de cada compasso')} aoTocar={() => avisar(abrirFolha(folhaDaMusica(nome, atual)) ? null : { texto: ABA_BLOQUEADA, erro: true })} />
       )} />
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type AcordeLido, lerAcorde } from '../musicas/acorde';
 import { juntar } from '../prontidao-dados';
 import type { SomDaBatida } from './batidas';
@@ -67,12 +68,12 @@ export function dizerTroca(de: Maos, para: Maos, nome: (nota: number) => string)
   const mesmaEsquerda = de.esquerda === para.esquerda;
   const ficam = queFicam(de, para).map(nome);
   const mesmaDireita = ficam.length === de.direita.length && ficam.length === para.direita.length;
-  if (mesmaEsquerda && mesmaDireita) return 'As duas mãos ficam onde estão.';
-  const esquerda = mesmaEsquerda ? `A esquerda fica em ${nome(para.esquerda)}.` : `A esquerda vai de ${nome(de.esquerda)} para ${nome(para.esquerda)}.`;
-  if (mesmaDireita) return `${esquerda} A direita não sai do lugar.`;
+  if (mesmaEsquerda && mesmaDireita) return tr('As duas mãos ficam onde estão.');
+  const esquerda = mesmaEsquerda ? tr('A esquerda fica em {0}.', nome(para.esquerda)) : tr('A esquerda vai de {0} para {1}.', nome(de.esquerda), nome(para.esquerda));
+  if (mesmaDireita) return tr('{0} A direita não sai do lugar.', esquerda);
   const caminho = caminhoDosDedos(de.direita, para.direita, nome);
-  if (caminho) return `${esquerda} Na direita: ${juntar(caminho)}.`;
-  return `${esquerda} ${ficam.length ? `Na direita, ${ficam.length > 1 ? 'ficam' : 'fica'} ${juntar(ficam)}.` : 'A direita muda inteira.'}`;
+  if (caminho) return tr('{0} Na direita: {1}.', esquerda, juntar(caminho));
+  return `${esquerda} ${ficam.length ? tr('Na direita, {0} {1}.', ficam.length > 1 ? 'ficam' : 'fica', juntar(ficam)) : tr('A direita muda inteira.')}`;
 }
 
 /** Em que pulso cada mão toca. O quebrado divide o pulso em `divide` partes. */

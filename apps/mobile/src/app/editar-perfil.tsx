@@ -116,7 +116,7 @@ function MeuLimite({ token, igrejaId, igrejaNome, atual, varias }: {
       <View style={estilos.grade}>
         {OPCOES_LIMITE.map((n) => {
           const ativo = marcado === n;
-          const rotulo = n === null ? tr('Sem limite') : n === 1 ? '1 vez' : `${n} vezes`;
+          const rotulo = n === null ? tr('Sem limite') : n === 1 ? tr('1 vez') : tr('{0} vezes', n);
           return (
             <Pressable key={rotulo} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={rotulo}
               onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>

@@ -55,7 +55,7 @@ export default function MeuHistorico() {
               {d.recusou > 0 && <Numero valor={d.recusou} rotulo={d.recusou === 1 ? tr('vez não pôde') : tr('vezes não pôde')} />}
             </View>
             <View style={estilos.etiquetas}>
-              {d.funcoes.map((f) => <Etiqueta key={f.funcao}>{`${f.funcao}: ${f.vezes}`}</Etiqueta>)}
+              {d.funcoes.map((f) => <Etiqueta key={f.funcao}>{`${tr(f.funcao)}: ${f.vezes}`}</Etiqueta>)}
             </View>
           </Cartao>
           <Cartao titulo={tr('Por mês')}>
@@ -89,7 +89,7 @@ export default function MeuHistorico() {
               <View key={e.cultoId} style={estilos.encontro}>
                 <Text style={estilos.titulo}>{`${dataCurta(e.data)} · ${nomeDoEvento(e)}`}</Text>
                 <Text style={estilos.meta}>
-                  {[e.funcoes.join(', '), RESPOSTA[e.confirmacao], e.presente === true ? 'veio' : e.presente === false ? 'faltou' : null]
+                  {[e.funcoes.map((f) => tr(f)).join(', '), RESPOSTA[e.confirmacao], e.presente === true ? tr('veio') : e.presente === false ? tr('faltou') : null]
                     .filter(Boolean).join(' · ')}
                 </Text>
               </View>

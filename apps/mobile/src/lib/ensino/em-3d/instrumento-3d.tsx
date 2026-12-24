@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Texto } from '../../componentes';
@@ -21,12 +22,12 @@ export function Instrumento3D({ children, ...props }: PropsDoInstrumento) {
 
 type VistaEscolhida = Vista | 'sem-mao' | 'outra-mao';
 const NA_OUTRA_MAO: Record<OutraMao['jeito'], string> = {
-  dedilha: 'Na mão que toca, P é o polegar, I o indicador, M o médio e A o anelar.',
-  batida: 'Descendo, a palheta vai da corda mais grossa para a mais fina. Subindo, faz o contrário.',
-  alterna: 'Na mão que toca, I é o indicador e M o médio. Cada um toca e descansa na corda mais grossa ao lado.',
+  dedilha: tr('Na mão que toca, P é o polegar, I o indicador, M o médio e A o anelar.'),
+  batida: tr('Descendo, a palheta vai da corda mais grossa para a mais fina. Subindo, faz o contrário.'),
+  alterna: tr('Na mão que toca, I é o indicador e M o médio. Cada um toca e descansa na corda mais grossa ao lado.'),
 };
 const dizerOutraMao = (o: OutraMao) => (o.jeito === 'dedilha' ? dizerDedilha(o.cordas) : o.jeito === 'alterna' ? dizerAlterna() : dizerBatida((o.vez ?? o.proxima).cordas));
-const OUTRA_MAO = { valor: 'outra-mao' as const, rotulo: 'A mão que toca' };
+const OUTRA_MAO = { valor: 'outra-mao' as const, rotulo: tr('A mão que toca') };
 
 function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => void }) {
   const { instrumento, pose, outraMao, soou, aoFalhar } = props;
@@ -69,9 +70,9 @@ function Palco(props: Omit<PropsDoInstrumento, 'children'> & { aoFalhar: () => v
   const vistas = pose.dedos ? VISTAS : VISTAS.slice(0, 3);
   return (
     <>
-      <View ref={caixa} style={PALCO} role="img" aria-label={`Instrumento em 3D${pose.dedos ? ' com a mão na posição' : ''}. ${dito}`} />
+      <View ref={caixa} style={PALCO} role="img" aria-label={tr('Instrumento em 3D{0}. {1}', pose.dedos ? tr(' com a mão na posição') : '', dito)} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={comOutra ? [vistas[0]!, OUTRA_MAO, ...vistas.slice(1)] : vistas} />
-      <Texto suave>Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.{comOutra ? ` ${NA_OUTRA_MAO[comOutra]}` : ''}</Texto>
+      <Texto suave>{tr('Arraste de lado para girar e toque numa corda para ouvir. O número é o dedo; o ✕ marca a corda que não se toca.{0}', comOutra ? ` ${NA_OUTRA_MAO[comOutra]}` : '')}</Texto>
     </>
   );
 }

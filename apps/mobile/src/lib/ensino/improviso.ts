@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { transporAcorde } from '@mgb/contratos';
 import { lerAcorde, notasNoTeclado } from '../musicas/acorde';
 import type { SomDaBatida } from './batidas';
@@ -130,5 +131,5 @@ export function classesParaDescansar(acorde: string, classes: number[]): number[
 export function notasParaDescansar(acorde: string, classes: number[]): string {
   const { nomes } = lerAcorde(acorde)!;
   const notas = classesParaDescansar(acorde, classes).map((n) => nomes[n]!);
-  return notas.length > 1 ? `${notas.slice(0, -1).join(', ')} ou ${notas.at(-1)}` : notas.join('');
+  return notas.length > 1 ? `${notas.slice(0, -1).join(', ')}${tr(' ou ')}${notas.at(-1)}` : notas.join('');
 }

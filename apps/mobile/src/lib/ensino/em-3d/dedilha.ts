@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DedoDaMaoDireita } from '@mgb/contratos';
 import type { Forma } from '../../musicas/acorde';
 import { juntar } from '../../prontidao-dados';
@@ -12,7 +13,7 @@ export interface Dedilha {
   vez: DedoDaMaoDireita | null;
 }
 
-export const NOME_DO_DEDO: Record<DedoDaMaoDireita, string> = { P: 'polegar', I: 'indicador', M: 'médio', A: 'anelar' };
+export const NOME_DO_DEDO: Record<DedoDaMaoDireita, string> = { P: 'polegar', I: 'indicador', M: tr('médio'), A: 'anelar' };
 const FINAS = { I: 3, M: 2, A: 1 };
 
 export function cordasDaMao(forma: Forma): CordasDaMao {
@@ -21,4 +22,4 @@ export function cordasDaMao(forma: Forma): CordasDaMao {
 }
 
 export const dizerDedilha = (cordas: CordasDaMao) =>
-  `Na mão que toca: ${juntar((Object.keys(NOME_DO_DEDO) as DedoDaMaoDireita[]).filter((d) => cordas[d]).map((d, i) => `${NOME_DO_DEDO[d]} na ${cordas[d]}ª${i ? '' : ' corda'}`))}.`;
+  tr('Na mão que toca: {0}.', juntar((Object.keys(NOME_DO_DEDO) as DedoDaMaoDireita[]).filter((d) => cordas[d]).map((d, i) => `${NOME_DO_DEDO[d]} na ${cordas[d]}ª${i ? '' : ' corda'}`)));

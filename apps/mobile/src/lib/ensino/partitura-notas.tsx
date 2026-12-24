@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Clave, NotaEscrita } from '@mgb/contratos';
 import Svg, { Circle, Ellipse, G, Line, Path, Text as Escrito } from 'react-native-svg';
 import { cores, fontes } from '../tema';
@@ -10,7 +11,7 @@ const y = (pos: number) => BASE - pos * MEIO;
 export type SituacaoDaNota = 'certa' | 'tropeco' | 'vez' | 'espera';
 /** O sinal diz o mesmo que a cor. */
 const SINAL: Partial<Record<SituacaoDaNota, string>> = { certa: '✓', tropeco: '○', vez: '▲' };
-const DITO: Record<SituacaoDaNota, string> = { certa: 'certa', tropeco: 'certa depois de errar', vez: 'a da vez', espera: 'falta' };
+const DITO: Record<SituacaoDaNota, string> = { certa: 'certa', tropeco: tr('certa depois de errar'), vez: tr('a da vez'), espera: 'falta' };
 
 /** Desenhadas à mão: nem todo aparelho tem letra com o desenho das claves. */
 function DesenhoDaClave({ clave }: { clave: Clave }) {
@@ -52,7 +53,7 @@ export function PautaDeNotas({ clave, notas, situacoes }: { clave: Clave; notas:
   const passo = (LARGURA - 80) / notas.length;
   const dito = notas.map((n, i) => `${ondeFica(n, clave)}${situacoes ? ` (${DITO[situacoes[i]!]})` : ''}`).join('; ');
   return (
-    <Svg width="100%" viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ aspectRatio: LARGURA / ALTURA }} accessibilityRole="image" accessibilityLabel={`${NOME_CLAVE[clave]}. Notas: ${dito}.`}>
+    <Svg width="100%" viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ aspectRatio: LARGURA / ALTURA }} accessibilityRole="image" accessibilityLabel={tr('{0}. Notas: {1}.', NOME_CLAVE[clave], dito)}>
       {[0, 2, 4, 6, 8].map((p) => <Line key={p} x1={4} x2={LARGURA - 4} y1={y(p)} y2={y(p)} stroke={cores.textoSuave} strokeWidth={1.2} />)}
       <DesenhoDaClave clave={clave} />
       {notas.map((n, i) => {

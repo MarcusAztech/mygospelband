@@ -50,7 +50,7 @@ export function RepetirCulto({ culto, igrejaId, token, ensaio = false }: { culto
       {r ? (
         <>
           <Texto>{tr('Pronto! {0} com {1} {2} na escala, {3} {4}, {5} momentos no roteiro e {6} tarefas.', ensaio ? tr('Ensaio marcado') : tr('Encontro criado'), r.escalados, r.escalados === 1 ? tr('pessoa') : tr('pessoas'), r.copiado.musicas, r.copiado.musicas === 1 ? tr('música') : tr('músicas'), r.copiado.momentos, r.copiado.tarefas)}</Texto>
-          {r.pulados.map((p, i) => <Texto key={i} suave>{tr('{0} ({1}) ficou de fora: {2}.', p.nome, p.funcao, MOTIVOS[p.motivo])}</Texto>)}
+          {r.pulados.map((p, i) => <Texto key={i} suave>{tr('{0} ({1}) ficou de fora: {2}.', p.nome, tr(p.funcao), MOTIVOS[p.motivo])}</Texto>)}
           <Botao titulo={ensaio ? tr('Abrir o ensaio') : tr('Abrir o encontro novo')} onPress={() => router.push({ pathname: '/culto/[id]', params: { id: r.culto.id, igrejaId } })} />
         </>
       ) : (

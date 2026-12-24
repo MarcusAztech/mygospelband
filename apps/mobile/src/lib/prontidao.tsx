@@ -49,7 +49,7 @@ export function ProntidaoEquipe({ cultoId, igrejaId, token }: { cultoId: string;
                 <Text style={estilos.percentual}>{`${p.percentual}%`}</Text>
               </View>
               <Barra percentual={p.percentual ?? 0} rotulo={tr('Prontidão de {0}', p.nome)} />
-              <Texto suave>{`${juntar(p.funcoes)} · ${falta.length ? tr('falta {0}', juntar(falta.map((m) => m.titulo))) : tr('tudo pronto')}`}</Texto>
+              <Texto suave>{`${juntar(p.funcoes.map((x) => tr(x)))} · ${falta.length ? tr('falta {0}', juntar(falta.map((m) => m.titulo))) : tr('tudo pronto')}`}</Texto>
             </View>
           </View>
         );

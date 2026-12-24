@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Clave, NotaEscrita } from '@mgb/contratos';
 import { useMemo } from 'react';
 import { Texto } from '../componentes';
@@ -14,9 +15,9 @@ export function VerOQueLeu({ clave, notas }: { clave: Clave; notas: NotaEscrita[
   const nome = useMemo(() => nomeDoQueSeLeu(notas), [notas]);
   return (
     <>
-      <Texto forte>Onde se toca</Texto>
+      <Texto forte>{tr('Onde se toca')}</Texto>
       <Pilulas valor={onde} aoEscolher={escolher} opcoes={instrumentosDaClave(clave).map((o) => ({ valor: o, rotulo: ROTULO_DE_ONDE[o] }))} />
-      <TrechoNoInstrumento key={onde} quadro={quadro} nome={nome} titulo={notas.length > 1 ? 'Ouvir as notas' : 'Ouvir a nota'} />
+      <TrechoNoInstrumento key={onde} quadro={quadro} nome={nome} titulo={notas.length > 1 ? tr('Ouvir as notas') : tr('Ouvir a nota')} />
       {SOA_ABAIXO[onde] && <Texto suave>{SOA_ABAIXO[onde]}</Texto>}
     </>
   );

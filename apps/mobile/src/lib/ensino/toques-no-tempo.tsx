@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
@@ -20,9 +21,9 @@ export function ToquesNoTempo({ toques, compassos }: { toques: ToqueNoTempo[]; c
   const caminho = sombras.length ? null : fraseDoCaminho(toques);
   return (
     <View style={{ gap: 4 }}>
-      <Text style={estilos.titulo}>{compassos ? 'Do primeiro ao último compasso' : 'Do primeiro ao último toque'}</Text>
+      <Text style={estilos.titulo}>{compassos ? tr('Do primeiro ao último compasso') : tr('Do primeiro ao último toque')}</Text>
       <View style={estilos.quadro} onLayout={(e) => setLargura(e.nativeEvent.layout.width)} role="img"
-        accessibilityLabel={`Desenho dos ${compassos ? 'compassos' : 'toques'}: ${pontos.filter((p) => p.certo).length} de ${toques.length} no tempo.`}>
+        accessibilityLabel={tr('Desenho dos {0}: {1} de {2} no tempo.', compassos ? tr('compassos') : tr('toques'), pontos.filter((p) => p.certo).length, toques.length)}>
         <Svg width={largura} height={ALTURA}>
           {sombras.map((s, i) => <Rect key={i} x={LADO + BORDA + s.x} y={0} width={s.largura} height={ALTURA} fill={cores.primariaClara} />)}
           <Rect x={LADO} y={BORDA + faixa.y} width={largura} height={faixa.altura} fill={cores.certoClaro} />
@@ -32,10 +33,10 @@ export function ToquesNoTempo({ toques, compassos }: { toques: ToqueNoTempo[]; c
             <Circle key={i} cx={LADO + BORDA + p.x} cy={BORDA + p.y} r={pontos.length > MUITOS ? 3 : 5} fill={p.certo ? cores.certo : cores.neutroSuave} stroke={p.certo ? cores.certo : cores.alerta} strokeWidth={2.5} />
           ))}
         </Svg>
-        <Text style={[estilos.lado, { top: 8 }]}>cedo</Text>
-        <Text style={[estilos.lado, { bottom: 8 }]}>tarde</Text>
+        <Text style={[estilos.lado, { top: 8 }]}>{tr('cedo')}</Text>
+        <Text style={[estilos.lado, { bottom: 8 }]}>{tr('tarde')}</Text>
       </View>
-      {caminho ? <Texto>{caminho}</Texto> : <Texto suave>{`Cada bolinha é um ${compassos ? 'compasso' : 'toque'}. No meio, está no tempo.${sombras.length ? ' As faixas marcam onde o clique sumiu.' : ''}`}</Texto>}
+      {caminho ? <Texto>{caminho}</Texto> : <Texto suave>{tr('Cada bolinha é um {0}. No meio, está no tempo.{1}', compassos ? tr('compasso') : tr('toque'), sombras.length ? tr(' As faixas marcam onde o clique sumiu.') : '')}</Texto>}
     </View>
   );
 }

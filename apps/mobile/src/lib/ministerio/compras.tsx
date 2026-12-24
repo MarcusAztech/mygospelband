@@ -92,8 +92,8 @@ function Item({ c, lideranca, igrejaId, ministerioId, token, aoMudar }: {
   const mudar = useMutation({ mutationFn: (corpo: MudarCompra) => api.mudarCompra(token, igrejaId, ministerioId, c.id, corpo), onSuccess: aoMudar });
   const apagar = useMutation({ mutationFn: () => api.apagarCompra(token, igrejaId, ministerioId, c.id), onSuccess: aoMudar });
   const ocupado = mudar.isPending || apagar.isPending;
-  const quem = [c.pedidoPor && tr('Pedido por {0}', c.pedidoPor), c.decididoPor && c.estado !== 'pedido' && `${ROTULO[c.estado]} por ${c.decididoPor}`,
-    c.compradoEm && `em ${c.compradoEm.slice(8, 10)}/${c.compradoEm.slice(5, 7)}`].filter(Boolean).join(' · ');
+  const quem = [c.pedidoPor && tr('Pedido por {0}', c.pedidoPor), c.decididoPor && c.estado !== 'pedido' && `${ROTULO[c.estado]}${tr(' por {0}', c.decididoPor)}`,
+    c.compradoEm && tr('em {0}/{1}', c.compradoEm.slice(8, 10), c.compradoEm.slice(5, 7))].filter(Boolean).join(' · ');
   const acoes: { rotulo: string; estado: EstadoCompra }[] = !lideranca ? [] : c.estado === 'pedido'
     ? [{ rotulo: tr('Aprovar'), estado: 'aprovado' }, { rotulo: tr('Já comprei'), estado: 'comprado' }, { rotulo: tr('Agora não'), estado: 'recusado' }]
     : c.estado === 'aprovado' ? [{ rotulo: tr('Comprado'), estado: 'comprado' }, { rotulo: tr('Agora não'), estado: 'recusado' }]

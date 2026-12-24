@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ExercicioLeitura, midiEscrito, nomeEscrito } from '@mgb/contratos';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -15,7 +16,7 @@ import { VerOQueLeu } from './ver-o-que-leu';
 
 type De<T extends ExercicioLeitura['tipo']> = Extract<ExercicioLeitura, { tipo: T }>;
 interface Props<T extends ExercicioLeitura['tipo']> { ex: De<T>; titulo: string; ultimo: boolean; aoTerminar: (nota: number) => void }
-const proximo = (ultimo: boolean) => (ultimo ? 'Ver resultado' : 'Próximo');
+const proximo = (ultimo: boolean) => (ultimo ? tr('Ver resultado') : tr('Próximo'));
 
 /** Ver a nota e dizer o nome. Uma tentativa só; o som vem depois, para não entregar. */
 export function DarONome({ ex, titulo, ultimo, aoTerminar }: Props<'nomear'>) {
@@ -24,14 +25,14 @@ export function DarONome({ ex, titulo, ultimo, aoTerminar }: Props<'nomear'>) {
   const so = useMemo(() => [ex.nota], [ex.nota]);
   return (
     <Cartao titulo={titulo}>
-      <Texto forte>Que nota é esta?</Texto>
+      <Texto forte>{tr('Que nota é esta?')}</Texto>
       <Texto suave>{NOME_CLAVE[ex.clave]}</Texto>
       <PautaDeNotas clave={ex.clave} notas={[ex.nota]} />
       {resposta === null
         ? <Pilulas opcoes={ex.opcoes.map((o) => ({ valor: o, rotulo: o }))} valor={null} aoEscolher={(o) => { setResposta(o); tocarNota(midiEscrito(ex.nota)); }} />
         : (
           <View style={estilos.bloco} accessibilityLiveRegion="polite">
-            <Texto forte>{resposta === certa ? `✓ Isso, é ${certa}.` : `✕ Você disse ${resposta}. É ${certa}, ${ondeFica(ex.nota, ex.clave)}.`}</Texto>
+            <Texto forte>{resposta === certa ? tr('✓ Isso, é {0}.', certa) : tr('✕ Você disse {0}. É {1}, {2}.', resposta, certa, ondeFica(ex.nota, ex.clave))}</Texto>
             {resposta !== certa && <Texto suave>{DICA_CLAVE[ex.clave]}</Texto>}
             <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(resposta === certa ? 100 : 0)} />
             <VerOQueLeu clave={ex.clave} notas={so} />
@@ -60,14 +61,14 @@ export function LerETocarNotas({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'
   const mostrar = daVez && erros >= 2 ? [midiEscrito(daVez)] : [];
   return (
     <Cartao titulo={titulo}>
-      <Texto forte>Leia e toque as quatro notas, sem pressa.</Texto>
-      <Texto suave>{`${NOME_CLAVE[ex.clave]}. ${aparelho ? `Toque no ${aparelho} ou na tela.` : 'A oitava também conta.'}`}</Texto>
+      <Texto forte>{tr('Leia e toque as quatro notas, sem pressa.')}</Texto>
+      <Texto suave>{`${NOME_CLAVE[ex.clave]}. ${aparelho ? tr('Toque no {0} ou na tela.', aparelho) : tr('A oitava também conta.')}`}</Texto>
       <PautaDeNotas clave={ex.clave} notas={ex.notas} situacoes={situacoes} />
       {daVez && (
         <View accessibilityLiveRegion="polite">
-          <Texto suave>{erros >= 2 ? `É ${nomeEscrito(daVez)}: a tecla está marcada.`
-            : erros === 1 ? `Essa não. A nota da vez fica ${ondeFica(daVez, ex.clave)}. ${DICA_CLAVE[ex.clave]}`
-              : `Nota ${em + 1} de ${ex.notas.length}`}</Texto>
+          <Texto suave>{erros >= 2 ? tr('É {0}: a tecla está marcada.', nomeEscrito(daVez))
+            : erros === 1 ? tr('Essa não. A nota da vez fica {0}. {1}', ondeFica(daVez, ex.clave), DICA_CLAVE[ex.clave])
+              : tr('Nota {0} de {1}', em + 1, ex.notas.length)}</Texto>
         </View>
       )}
       {daVez && <Tecladinho notas={teclasDaLeitura(ex.notas)} alvo={mostrar} acertadas={[]} errada={errada} aoTocar={(n) => tocar(n, true)}
@@ -75,7 +76,7 @@ export function LerETocarNotas({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'
       {!daVez && (
         <View style={estilos.bloco} accessibilityLiveRegion="polite">
           <TicoDiz humor={nota >= 75 ? 'animado' : 'desconfiado'}>
-            {`Nota ${nota}. ${ex.notas.map(nomeEscrito).join(', ')}. ${nota === 100 ? 'Tudo de primeira.' : 'O ○ marca as que você achou depois de errar.'}`}
+            {tr('Nota {0}. {1}. {2}', nota, ex.notas.map(nomeEscrito).join(', '), nota === 100 ? tr('Tudo de primeira.') : tr('O ○ marca as que você achou depois de errar.'))}
           </TicoDiz>
           <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(nota)} />
           <VerOQueLeu clave={ex.clave} notas={ex.notas} />

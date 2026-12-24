@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import * as THREE from 'three';
 import type { Batida, Golpe } from './batida-na-mao';
 import type { Oficina, OutraMaoNaCena } from './mao-que-toca';
@@ -47,7 +48,7 @@ export class MaoDaBatida implements OutraMaoNaCena<Batida> {
     const pulso = new V(1.5, 1.85, 2.9), meio = new V(2.9, 2, 6), cotovelo = new V(6, 2.2, 12);
     ligar(por(oficina.osso(0.76, 0.66, 'pele')), meio, pulso);
     ligar(por(oficina.osso(1.2, 0.9, 'manga')), cotovelo, meio);
-    this.letras = { baixo: por(oficina.placa('Descendo')), cima: por(oficina.placa('Subindo')) };
+    this.letras = { baixo: por(oficina.placa(tr('Descendo'))), cima: por(oficina.placa(tr('Subindo'))) };
     for (const l of Object.values(this.letras)) l.position.set(-1.5, 1.1, 0.3);
   }
 

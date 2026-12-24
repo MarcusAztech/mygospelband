@@ -199,7 +199,7 @@ export default function TelaConversa() {
       {escolherSilencio && avisando && (
         <View style={estilos.silencio} accessibilityLabel={tr('Desligar o aviso por quanto tempo?')}>
           <Text style={estilos.silencioTitulo}>{tr('Desligar o aviso por:')}</Text>
-          {([['1 hora', 1], ['8 horas', 8], ['1 dia', 24], ['1 semana', 168], [tr('Até eu ligar'), 0]] as const).map(([rotulo, horas]) => (
+          {([[tr('1 hora'), 1], [tr('8 horas'), 8], [tr('1 dia'), 24], [tr('1 semana'), 168], [tr('Até eu ligar'), 0]] as const).map(([rotulo, horas]) => (
             <Pressable key={rotulo} accessibilityRole="button" onPress={() => aviso.mutate({ ligado: false, ...(horas ? { horas } : {}) })} style={estilos.silencioOpcao}>
               <Text style={estilos.silencioTexto}>{rotulo}</Text>
             </Pressable>

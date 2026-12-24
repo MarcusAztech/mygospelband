@@ -50,7 +50,7 @@ function LinhaVaga({ v }: { v: VagaRede }) {
     <Pressable accessibilityRole="link" style={estilos.linha} onPress={() => router.push(`/rede/vaga/${v.id}`)}>
       {!v.minha && <Avatar nome={v.igreja ?? v.autor.nome} pixel={v.igreja ? null : v.autor.avatar} tamanho={40} />}
       <View style={{ flex: 1, gap: 2 }}>
-        <Texto forte>{`${FUNCAO_DO_INSTRUMENTO[v.instrumento]} · ${dataBonita(v.quando)}`}</Texto>
+        <Texto forte>{`${tr(FUNCAO_DO_INSTRUMENTO[v.instrumento])} · ${dataBonita(v.quando)}`}</Texto>
         <Texto suave>{[v.igreja ?? (v.minha ? null : v.autor.nome), nomeDaCidade(v.cidade), v.ateKm && tr('até {0} km', v.ateKm)].filter(Boolean).join(' · ')}</Texto>
         <Texto suave>{fraseDoValor(v.valorCentavos)}</Texto>
         {!v.minha && v.autor.reputacao && <Texto suave>{fraseDaReputacao(v.autor.reputacao)}</Texto>}

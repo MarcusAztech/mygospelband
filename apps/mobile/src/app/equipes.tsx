@@ -36,7 +36,7 @@ export default function TelaEquipes() {
           {e.itens.map((i) => (
             <View key={`${i.membroId}-${i.funcao}`} style={estilos.linha}>
               <Avatar nome={i.nome} pixel={i.avatar} tamanho={32} />
-              <Text style={estilos.texto}>{`${i.nome} · ${i.funcao}`}</Text>
+              <Text style={estilos.texto}>{`${i.nome} · ${tr(i.funcao)}`}</Text>
             </View>
           ))}
         </Cartao>

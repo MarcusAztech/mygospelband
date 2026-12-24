@@ -1,11 +1,12 @@
+import { tr } from '@/lib/idioma';
 /** Exercício de fôlego para quem canta: puxar o ar, soltar em "sss" por igual e descansar. Um número por segundo. */
 
 export type NivelDeFolego = 'curto' | 'medio' | 'longo';
 /** Segundos soltando o ar em cada volta. */
 export const NIVEIS_DE_FOLEGO: Record<NivelDeFolego, { nome: string; soltar: number[] }> = {
-  curto: { nome: 'Começando', soltar: [6, 8, 8, 10] },
-  medio: { nome: 'No meio', soltar: [8, 12, 12, 16] },
-  longo: { nome: 'Frases longas', soltar: [12, 16, 16, 20] },
+  curto: { nome: tr('Começando'), soltar: [6, 8, 8, 10] },
+  medio: { nome: tr('No meio'), soltar: [8, 12, 12, 16] },
+  longo: { nome: tr('Frases longas'), soltar: [12, 16, 16, 20] },
 };
 const PUXAR = 4;
 /** Respiração normal entre uma volta e outra: sem isso, dá tontura. */

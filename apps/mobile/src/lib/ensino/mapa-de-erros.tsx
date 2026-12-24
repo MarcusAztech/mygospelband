@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes } from '../tema';
 import { contagem, type EstadoPonto, type Grupo, resumoDoMapa, temErro } from './mapa';
@@ -11,8 +12,8 @@ const LIMITE = 32;
 export function MapaDeErros({ grupos }: { grupos: Grupo[] }) {
   if (!temErro(grupos)) return null;
   return (
-    <View style={estilos.caixa} accessible accessibilityLabel={`Mapa de erros: ${resumoDoMapa(grupos)}`}>
-      <Text style={estilos.titulo}>Onde treinar</Text>
+    <View style={estilos.caixa} accessible accessibilityLabel={tr('Mapa de erros: {0}', resumoDoMapa(grupos))}>
+      <Text style={estilos.titulo}>{tr('Onde treinar')}</Text>
       {grupos.filter((g) => temErro([g])).map((g, k) => (
         <View key={k} style={{ gap: 4 }}>
           {!!g.titulo && <Text style={estilos.grupo}>{g.titulo}</Text>}
@@ -24,7 +25,7 @@ export function MapaDeErros({ grupos }: { grupos: Grupo[] }) {
               </View>
             ))}
           </View>
-          {g.pontos.length > LIMITE && <Text style={estilos.legenda}>{`E mais ${g.pontos.length - LIMITE}.`}</Text>}
+          {g.pontos.length > LIMITE && <Text style={estilos.legenda}>{tr('E mais {0}.', g.pontos.length - LIMITE)}</Text>}
         </View>
       ))}
       <Text style={estilos.legenda}>{contagem(grupos).map((c) => `${SINAL[c.estado]} ${c.frase}`).join('   ')}</Text>

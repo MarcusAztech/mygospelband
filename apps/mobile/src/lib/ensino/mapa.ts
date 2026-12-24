@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { type avaliarAcompanhamento, type avaliarCanto, type avaliarMusica, type Estado, nomeNota, notaDaCorda, TOLERANCIA_MS } from './avaliacao';
 import { NOME_PECA } from './bateria';
@@ -70,7 +71,7 @@ export function mapaDaMusica(ex: De<'musica'>, r: Pick<ReturnType<typeof avaliar
       const pior = compassos.get(c);
       if (pior === undefined || (pior !== null && (d === null || Math.abs(d) > Math.abs(pior)))) compassos.set(c, d);
     });
-    return [{ titulo: `${parte.nome}, por compasso`, pontos: [...compassos].map(([c, d]) => noTempo(String(c + 1), d)) }];
+    return [{ titulo: tr('{0}, por compasso', parte.nome), pontos: [...compassos].map(([c, d]) => noTempo(String(c + 1), d)) }];
   });
 }
 
@@ -81,8 +82,8 @@ export const mapaDeCanto = (notas: number[], r: Pick<ReturnType<typeof avaliarCa
   }) }];
 
 export const NOMES_ESTADO: Record<EstadoPonto, [string, string]> = {
-  certo: ['certo', 'certos'], cedo: ['adiantado', 'adiantados'], tarde: ['atrasado', 'atrasados'], faltou: ['faltou', 'faltaram'],
-  errado: ['com erro', 'com erro'], acima: ['acima do tom', 'acima do tom'], abaixo: ['abaixo do tom', 'abaixo do tom'],
+  certo: [tr('certo'), tr('certos')], cedo: [tr('adiantado'), tr('adiantados')], tarde: [tr('atrasado'), tr('atrasados')], faltou: [tr('faltou'), tr('faltaram')],
+  errado: [tr('com erro'), tr('com erro')], acima: [tr('acima do tom'), tr('acima do tom')], abaixo: [tr('abaixo do tom'), tr('abaixo do tom')],
 };
 
 export function contagem(grupos: Grupo[]): { estado: EstadoPonto; frase: string }[] {

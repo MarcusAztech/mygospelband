@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, PerguntaTonica } from '@mgb/contratos';
 
 /** Regras do treino de achar o tom, sem som nem tela. */
@@ -6,9 +7,9 @@ export interface TomDito { tonica: number; menor: boolean }
 type TomCerto = Pick<PerguntaTonica, 'tonica' | 'menor' | 'tomFalado'>;
 type Nota = PerguntaTonica['melodia'][number];
 
-const NOMES = ['Dó', 'Ré♭', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
+const NOMES = [tr('Dó'), tr('Ré♭'), tr('Ré'), 'Mi♭', 'Mi', tr('Fá'), tr('Fá#'), tr('Sol'), tr('Lá♭'), tr('Lá'), 'Si♭', 'Si'];
 /** No tom menor alguns nomes mudam: ninguém diz Ré♭ menor. */
-const NOMES_NO_MENOR: Record<number, string> = { 1: 'Dó#', 8: 'Sol#' };
+const NOMES_NO_MENOR: Record<number, string> = { 1: tr('Dó#'), 8: tr('Sol#') };
 export const notaDoNome = ({ tonica, menor }: TomDito) => (menor && NOMES_NO_MENOR[tonica]) || NOMES[tonica]!;
 export const nomeDoTom = (t: TomDito) => `${notaDoNome(t)} ${t.menor ? 'menor' : 'maior'}`;
 
@@ -17,18 +18,18 @@ export const acertou = (certo: TomDito, dito: TomDito) => certo.tonica === dito.
 /** O que dizer depois da resposta: o engano quase sempre é um tom parente do certo. */
 export function conferirTom(certo: TomCerto, dito: TomDito): string {
   const { tomFalado } = certo;
-  if (acertou(certo, dito)) return `Isso! É ${tomFalado}.`;
+  if (acertou(certo, dito)) return tr('Isso! É {0}.', tomFalado);
   if (certo.tonica === dito.tonica) {
-    return `Quase: a nota está certa, mas era ${tomFalado}. Quem muda é a terça, a terceira nota da escala: no menor ela fica meio tom mais baixa.`;
+    return tr('Quase: a nota está certa, mas era {0}. Quem muda é a terça, a terceira nota da escala: no menor ela fica meio tom mais baixa.', tomFalado);
   }
   const relativo = { tonica: (certo.tonica + (certo.menor ? 3 : 9)) % 12, menor: !certo.menor };
   if (dito.tonica === relativo.tonica) {
-    return `Era ${tomFalado}. Você foi para ${nomeDoTom(relativo)}, o tom relativo: ele usa quase os mesmos acordes, mas a melodia descansa em outro lugar.`;
+    return tr('Era {0}. Você foi para {1}, o tom relativo: ele usa quase os mesmos acordes, mas a melodia descansa em outro lugar.', tomFalado, nomeDoTom(relativo));
   }
   const distancia = (dito.tonica - certo.tonica + 12) % 12;
-  if (distancia === 7) return `Era ${tomFalado}. Você achou a quinta dele, que soa firme, mas ainda pede para voltar para casa.`;
-  if (distancia === 5) return `Era ${tomFalado}. Você achou a quarta dele, que combina com a melodia, mas não é onde ela descansa.`;
-  return `Era ${tomFalado}. Compare os dois sons abaixo: no certo, o acorde soa como chegar em casa.`;
+  if (distancia === 7) return tr('Era {0}. Você achou a quinta dele, que soa firme, mas ainda pede para voltar para casa.', tomFalado);
+  if (distancia === 5) return tr('Era {0}. Você achou a quarta dele, que combina com a melodia, mas não é onde ela descansa.', tomFalado);
+  return tr('Era {0}. Compare os dois sons abaixo: no certo, o acorde soa como chegar em casa.', tomFalado);
 }
 
 export const notaDoTom = (acertos: boolean[]) => Math.round((acertos.filter(Boolean).length / Math.max(1, acertos.length)) * 100);
@@ -43,7 +44,7 @@ export function somDaConferencia(melodia: Nota[], { tonica, menor }: TomDito): N
 }
 
 export const NIVEIS_TONICA: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'A melodia termina descansando na nota do tom.' },
-  2: { nome: 'Normal', explica: 'Quase sempre a melodia para antes de descansar, e aparecem mais tons.' },
-  3: { nome: 'Difícil', explica: 'Qualquer tom, maior ou menor.' },
+  1: { nome: tr('Fácil'), explica: tr('A melodia termina descansando na nota do tom.') },
+  2: { nome: tr('Normal'), explica: tr('Quase sempre a melodia para antes de descansar, e aparecem mais tons.') },
+  3: { nome: tr('Difícil'), explica: tr('Qualquer tom, maior ou menor.') },
 };
