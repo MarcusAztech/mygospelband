@@ -1,3 +1,4 @@
+import { traduzirResumo } from '../idioma/lideranca.js';
 import { listarLixeira, listarLixeiraMinisterios, lixeiraVencendo } from './lixeira.js';
 import { enquetesPoucoVotadas, listarDenuncias } from './conversa.js';
 import { sugestoesNaoLidas } from './sugestoes-ministerio.js';
@@ -272,7 +273,8 @@ export async function rodarResumoSemanal(banco: Banco, o: OpcoesAvisos, agora = 
       });
       const vagas = new Map(ministerios.map((m) => [m.id, m.vagas ?? []]));
       const nomes = new Map(ministerios.map((m) => [m.id, m.nome]));
-      await o.enviador.enviar(mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados, agendados, enquetes, sugestoes, metas, equipamentos, passos, compras, obrigados }));
+      const resumo = mensagemDoResumo(d, cultos, agora, o.urlPublica, o.segredo, vagas, nomes, pedidos, notas, { cuidado, pedidosEntrar, mesPassado, mesQueVem: proximoMes, semReserva, celebrar, faltaCriar, lixeira, pausas, aniversarios, denuncias, recados, agendados, enquetes, sugestoes, metas, equipamentos, passos, compras, obrigados });
+      await o.enviador.enviar({ ...resumo, usuarioId: d.usuario_id, em: (idioma) => traduzirResumo(resumo, idioma === 'es' ? 0 : 1) });
       enviados++;
     } catch (e) {
       o.log?.(`resumo semanal para ${d.usuario_id} falhou`, e);

@@ -1,3 +1,4 @@
+import { traduzirDaLideranca } from './lideranca.js';
 import type { RodadaPalavras } from '@mgb/contratos';
 import type { FastifyInstance } from 'fastify';
 import { DICIONARIO } from '../conteudo/dicionario.js';
@@ -125,6 +126,24 @@ export function traduzirTreino(valor: unknown, coluna: 0 | 1): unknown {
     [chave, chave === 'musica' || (deMusica && chave === 'titulo') ? v : traduzirTreino(v, coluna)]));
 }
 
+/** Listas da liderança montadas pela API: cuidado, cobertura, indicadores e sugestão de escala. */
+const DE_LIDERANCA = new Set([
+  '/v1/igrejas/:igrejaId/ministerios/:ministerioId/cuidado', '/v1/igrejas/:igrejaId/ministerios/:ministerioId/cobertura',
+  '/v1/igrejas/:igrejaId/ministerios/:ministerioId/indicadores', '/v1/igrejas/:igrejaId/cultos/:cultoId/sugestao',
+  '/v1/igrejas/:igrejaId/cultos/:cultoId/substitutos',
+]);
+
+/** Só as frases (`frase`, `motivo`, `destaques`); nomes e o resto ficam como estão. */
+export function traduzirLideranca(valor: unknown, coluna: 0 | 1): unknown {
+  if (Array.isArray(valor)) return valor.map((v) => traduzirLideranca(v, coluna));
+  if (!valor || typeof valor !== 'object' || valor instanceof Date) return valor;
+  return Object.fromEntries(Object.entries(valor).map(([chave, v]) => {
+    if ((chave === 'frase' || chave === 'motivo') && typeof v === 'string') return [chave, traduzirDaLideranca(v, coluna)];
+    if (chave === 'destaques' && Array.isArray(v)) return [chave, v.map((x) => traduzirDaLideranca(String(x), coluna))];
+    return [chave, traduzirLideranca(v, coluna)];
+  }));
+}
+
 /**
  * Só o que a própria API escreve: a `mensagem` de um erro, o `motivo` de não poder contar como foi e o texto
  * das aulas.
@@ -138,6 +157,7 @@ export function traduzirRespostas(app: FastifyInstance): void {
     const campo = 'erro' in c ? 'mensagem' : 'podeContar' in c ? 'motivo' : null;
     const rota = req.routeOptions.url ?? '';
     if (!campo && rota === '/v1/palavras/rodada') return traduzirPalavras(corpo as RodadaPalavras, coluna);
+    if (!campo && DE_LIDERANCA.has(rota)) return traduzirLideranca(corpo, coluna);
     if (!campo) return DE_TREINO.has(rota) ? traduzirTreino(corpo, coluna) : traduzirAulas(corpo, coluna, SO_AULA.has(rota));
     const texto = c[campo];
     return typeof texto === 'string' ? { ...c, [campo]: traduzir(texto, idioma) } : corpo;
