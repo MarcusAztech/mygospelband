@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -74,17 +75,17 @@ export default function TelaVerVoz() {
   const escrita = useMemo(() => melodiaNaPauta(melodia.notas, tom), [melodia.notas, tom]);
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Ver a minha voz', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <Cartao titulo="A linha da sua voz">
-        <Texto>Cante "ô" e segure. A linha sobe quando a voz sobe e fica reta quando a nota está parada.</Texto>
+      <Stack.Screen options={{ headerShown: true, title: tr('Ver a minha voz'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Cartao titulo={tr('A linha da sua voz')}>
+        <Texto>{tr('Cante "ô" e segure. A linha sobe quando a voz sobe e fica reta quando a nota está parada.')}</Texto>
         <Pilulas valor={marcada ? 'marcada' : 'livre'} aoEscolher={(v) => { setMarcada(v === 'marcada'); setUltima(null); }}
-          opcoes={[{ valor: 'livre', rotulo: 'Cantar livre' }, { valor: 'marcada', rotulo: 'Acertar uma nota' }]} />
+          opcoes={[{ valor: 'livre', rotulo: tr('Cantar livre') }, { valor: 'marcada', rotulo: tr('Acertar uma nota') }]} />
         {marcada && (
           <View style={estilos.linha}>
-            <Redondo rotulo="Descer a nota marcada" texto="−" aoTocar={() => mudarAlvo(alvo - 1)} />
+            <Redondo rotulo={tr('Descer a nota marcada')} texto="−" aoTocar={() => mudarAlvo(alvo - 1)} />
             <Text style={estilos.alvo} accessibilityLiveRegion="polite">{nomeComOitava(alvo)}</Text>
-            <Redondo rotulo="Subir a nota marcada" texto="+" aoTocar={() => mudarAlvo(alvo + 1)} />
-            <Acao titulo="Ouvir a nota" aoTocar={() => ouvirNota(alvo)} />
+            <Redondo rotulo={tr('Subir a nota marcada')} texto="+" aoTocar={() => mudarAlvo(alvo + 1)} />
+            <Acao titulo={tr('Ouvir a nota')} aoTocar={() => ouvirNota(alvo)} />
           </View>
         )}
         <Text style={estilos.agora}>{voz === null ? '–' : nomeNota(Math.round(voz))}</Text>
@@ -98,10 +99,10 @@ export default function TelaVerVoz() {
               setMelodia((m) => anotar(m, pontos));
             }} />
         )}
-        {ouvindo ? <Botao secundario titulo="Parar" onPress={() => { setOuvindo(false); medir(quadro.pontos); }} />
-          : <Botao variante="ambar" titulo={quadro.pontos.length ? 'Cantar de novo' : 'Ligar o microfone'} onPress={comecar} />}
+        {ouvindo ? <Botao secundario titulo={tr('Parar')} onPress={() => { setOuvindo(false); medir(quadro.pontos); }} />
+          : <Botao variante="ambar" titulo={quadro.pontos.length ? tr('Cantar de novo') : tr('Ligar o microfone')} onPress={comecar} />}
         {!temMelodia && <VerVozNoInstrumento nota={cantada} aoTocar={ouvirNota} />}
-        {marcada && <Texto suave>A nota marcada vale em qualquer oitava: cante na altura que for boa para você.</Texto>}
+        {marcada && <Texto suave>{tr('A nota marcada vale em qualquer oitava: cante na altura que for boa para você.')}</Texto>}
       </Cartao>
       <View accessibilityLiveRegion="polite">
         {ultima && <TicoDiz humor={ultima.nota.jeito === 'firme' ? 'animado' : 'sorrindo'}>{fraseDaNota(ultima.nota, ultima.alvo)}</TicoDiz>}
@@ -110,7 +111,7 @@ export default function TelaVerVoz() {
       {temMelodia && <MelodiaEscritaNaPauta escrita={escrita} />}
       {temMelodia && <TomDaCantada notas={melodia.notas} />}
       {!ouvindo && <GuardarMelodia atual={temMelodia ? melodia : null} aoAbrir={setMelodia} />}
-      <Texto suave>Ondinhas iguais em volta da nota são vibrato, e isso é bom. O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
+      <Texto suave>{tr('Ondinhas iguais em volta da nota são vibrato, e isso é bom. O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.')}</Texto>
     </Tela>
   );
 }
@@ -144,7 +145,7 @@ function Desenho({ pontos, faixa, alvo }: { pontos: Ponto[]; faixa: Faixa; alvo?
   const ponta = tracos.at(-1)?.at(-1);
   return (
     <View style={estilos.quadro} onLayout={(e) => setLargura(e.nativeEvent.layout.width)} role="img"
-      accessibilityLabel="Desenho da altura da voz nos últimos segundos. Quando você para, o Tico diz como foi a nota.">
+      accessibilityLabel={tr('Desenho da altura da voz nos últimos segundos. Quando você para, o Tico diz como foi a nota.')}>
       <Svg width={largura} height={ALTURA}>
         {notas.map((n) => {
           const y = alturaNoQuadro(n, faixa, ALTURA);

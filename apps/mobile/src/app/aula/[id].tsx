@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { NOTA_PARA_CONCLUIR } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -103,9 +104,9 @@ export default function TelaAula() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: aula.data?.titulo ?? 'Aula', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: aula.data?.titulo ?? tr('Aula'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {aula.isPending && <ActivityIndicator />}
-      {aula.isError && <Cartao titulo="Aula"><Texto>Não consegui abrir esta aula. {aula.error.message}</Texto></Cartao>}
+      {aula.isError && <Cartao titulo={tr('Aula')}><Texto>{tr('Não consegui abrir esta aula. {0}', aula.error.message)}</Texto></Cartao>}
       {aula.data && (
         <>
           <BarraProgresso etapa={etapa} total={total} />
@@ -113,15 +114,15 @@ export default function TelaAula() {
           {etapa === -1 && (
             <>
               <Cartao titulo={aula.data.titulo}>
-                <Etiqueta tom="marca">{`${aula.data.minutos} min · ${total} exercício${total > 1 ? 's' : ''}`}</Etiqueta>
+                <Etiqueta tom="marca">{tr('{0} min · {1} exercício{2}', aula.data.minutos, total, total > 1 ? tr('s') : '')}</Etiqueta>
                 {jaFez && <Texto suave>{jaFezEstaAula(jaFez)}</Texto>}
                 {aula.data.teoria.map((p, i) => <Texto key={i}>{p}</Texto>)}
               </Cartao>
               <TicoDiz humor="sorrindo">{aula.data.dica}</TicoDiz>
               <OuvirTexto key={id} partes={[...aula.data.teoria, aula.data.dica]} />
               <NoInstrumento key={`desenho-${id}`} exercicios={aula.data.exercicios} />
-              {parada && <Botao titulo={`Continuar do exercício ${parada.etapa + 1}`} onPress={() => continuar(parada)} />}
-              <Botao secundario={!!parada} titulo={parada ? 'Começar do início' : 'Bora praticar'} onPress={() => setEtapa(0)} />
+              {parada && <Botao titulo={tr('Continuar do exercício {0}', parada.etapa + 1)} onPress={() => continuar(parada)} />}
+              <Botao secundario={!!parada} titulo={parada ? tr('Começar do início') : tr('Bora praticar')} onPress={() => setEtapa(0)} />
               <AnotacaoDaAula aulaId={id} titulo={aula.data.titulo} />
               <PalavrasDaAula aulaId={id} />
               <ImprimirAula aula={aula.data} />
@@ -137,42 +138,42 @@ export default function TelaAula() {
 
           {etapa === total && (
             <>
-              <Cartao destaque titulo="Resultado">
+              <Cartao destaque titulo={tr('Resultado')}>
                 <NumeroVivo valor={media} style={estilos.notaFinal} />
                 <Festa quando={media >= NOTA_PARA_CONCLUIR} />
-                <Texto claro>{media >= NOTA_PARA_CONCLUIR ? 'Aula concluída.' : `${media >= NOTA_PARA_CONCLUIR - 15 ? 'Faltou pouco: com' : 'Com'} ${NOTA_PARA_CONCLUIR} a aula fica concluída.`}</Texto>
+                <Texto claro>{media >= NOTA_PARA_CONCLUIR ? tr('Aula concluída.') : tr('{0} {1} a aula fica concluída.', media >= NOTA_PARA_CONCLUIR - 15 ? tr('Faltou pouco: com') : tr('Com'), NOTA_PARA_CONCLUIR)}</Texto>
                 {comparaComMelhor(antes, media) && <Texto claro>{comparaComMelhor(antes, media)}</Texto>}
               </Cartao>
               <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
-                {media >= 90 ? 'Mandou bem. Já pode chamar o líder para ver.'
-                  : media >= NOTA_PARA_CONCLUIR ? 'Passou. Não foi perfeito, mas passou. Amanhã a gente lapida.'
-                    : 'Não passou ainda. Normal: ninguém aprende na primeira. Repete comigo.'}
+                {media >= 90 ? tr('Mandou bem. Já pode chamar o líder para ver.')
+                  : media >= NOTA_PARA_CONCLUIR ? tr('Passou. Não foi perfeito, mas passou. Amanhã a gente lapida.')
+                    : tr('Não passou ainda. Normal: ninguém aprende na primeira. Repete comigo.')}
               </TicoDiz>
               {enviar.isSuccess && <NotasEsperando><SeguirTreino depoisDe={id} jaNaTela={media >= NOTA_PARA_CONCLUIR && mesmaTrilha ? proxima : undefined} /></NotasEsperando>}
               {enviar.isSuccess && media >= NOTA_PARA_CONCLUIR && <FirmarAula treino={aula.data.treino} />}
               {enviar.data != null && media >= NOTA_PARA_CONCLUIR && fechouModulo && (
-                <Cartao titulo={`Módulo completo: ${modulo.titulo}`}>
-                  <Texto suave>Quer ver se está tudo na mão? É um exercício de cada aula, em seguida.</Texto>
-                  <Botao secundario titulo="Fechar o módulo" onPress={() => router.push(`/modulo/${modulo.id}`)} />
+                <Cartao titulo={tr('Módulo completo: {0}', modulo.titulo)}>
+                  <Texto suave>{tr('Quer ver se está tudo na mão? É um exercício de cada aula, em seguida.')}</Texto>
+                  <Botao secundario titulo={tr('Fechar o módulo')} onPress={() => router.push(`/modulo/${modulo.id}`)} />
                 </Cartao>
               )}
               {media >= NOTA_PARA_CONCLUIR && ferramenta && (
-                <Cartao titulo="Para tocar mais">
+                <Cartao titulo={tr('Para tocar mais')}>
                   <Texto suave>{ferramenta.motivo}</Texto>
                   <Botao secundario titulo={ferramenta.titulo} onPress={() => router.push(ferramenta.rota)} />
                 </Cartao>
               )}
-              {!token && <Texto suave>Entre com seu e-mail para guardar a nota e seguir a trilha de onde parou.</Texto>}
-              {enviar.isError && <><Aviso>{`Não consegui guardar a nota. ${enviar.error.message}`}</Aviso><Botao secundario titulo="Guardar de novo" onPress={() => enviar.mutate(media)} /></>}
+              {!token && <Texto suave>{tr('Entre com seu e-mail para guardar a nota e seguir a trilha de onde parou.')}</Texto>}
+              {enviar.isError && <><Aviso>{tr('Não consegui guardar a nota. {0}', enviar.error.message)}</Aviso><Botao secundario titulo={tr('Guardar de novo')} onPress={() => enviar.mutate(media)} /></>}
               {fracos.length > 0 && <Botao secundario={media >= NOTA_PARA_CONCLUIR} titulo={tituloDeRefazer(fracos)} onPress={() => refazer(fracos)} />}
               {media >= NOTA_PARA_CONCLUIR && proxima && mesmaTrilha
-                ? <Botao titulo="Próxima aula" onPress={() => router.replace(`/aula/${proxima}`)} />
-                : <Botao secundario={fracos.length > 0} titulo="Fazer a aula de novo" onPress={() => refazer(null)} />}
+                ? <Botao titulo={tr('Próxima aula')} onPress={() => router.replace(`/aula/${proxima}`)} />
+                : <Botao secundario={fracos.length > 0} titulo={tr('Fazer a aula de novo')} onPress={() => refazer(null)} />}
               <ConviteProfessor aulaId={id} />
               <AvisarErro aulaId={id} />
               <AnotacaoDaAula aulaId={id} titulo={aula.data.titulo} />
-              <Botao secundario titulo="Voltar para a Escola" onPress={() => router.replace('/escola')} />
-              {!token && <Botao variante="ambar" titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />}
+              <Botao secundario titulo={tr('Voltar para a Escola')} onPress={() => router.replace('/escola')} />
+              {!token && <Botao variante="ambar" titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />}
             </>
           )}
         </>

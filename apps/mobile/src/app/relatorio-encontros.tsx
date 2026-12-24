@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { NOMES_NOTA, type NotaEncontro } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -15,9 +16,9 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 type Periodo = (typeof PERIODOS)[number]['valor'];
 const cara = (m: number | null) => (m === null ? '—' : m >= 2.5 ? '🤩' : m >= 1.75 ? '🙂' : '😕');
-const nota = (m: number | null) => (m === null ? 'sem nota' : `${String(m).replace('.', ',')} de 3`);
+const nota = (m: number | null) => (m === null ? tr('sem nota') : `${String(m).replace('.', ',')} de 3`);
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const nomeTipo = (tipo: string, titulo: string | null) => titulo ?? (tipo === 'ensaio' ? 'Ensaio' : tipo === 'evento' ? 'Evento' : 'Culto');
+const nomeTipo = (tipo: string, titulo: string | null) => titulo ?? (tipo === 'ensaio' ? tr('Ensaio') : tipo === 'evento' ? tr('Evento') : tr('Culto'));
 
 /** Como foram os encontros, segundo quem tocou: para a liderança ver a tendência e o que mais pedem para melhorar. */
 export default function TelaRelatorioEncontros() {
@@ -35,24 +36,24 @@ export default function TelaRelatorioEncontros() {
   });
   const r = q.data;
   const fala = !r ? null : r.geral.comNota === 0
-    ? 'Ninguém contou como foi ainda. Depois de cada encontro, quem tocou recebe o pedido no celular.'
-    : `Média ${nota(r.geral.media)} ${cara(r.geral.media)} em ${r.geral.comNota} ${r.geral.comNota === 1 ? 'encontro' : 'encontros'}.`
-      + (r.geral.taxaResposta !== null ? ` ${Math.round(r.geral.taxaResposta * 100)}% de quem tocou respondeu.` : '');
+    ? tr('Ninguém contou como foi ainda. Depois de cada encontro, quem tocou recebe o pedido no celular.')
+    : tr('Média {0} {1} em {2} {3}.', nota(r.geral.media), cara(r.geral.media), r.geral.comNota, r.geral.comNota === 1 ? 'encontro' : 'encontros')
+      + (r.geral.taxaResposta !== null ? tr(' {0}% de quem tocou respondeu.', Math.round(r.geral.taxaResposta * 100)) : '');
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Como foram os encontros', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      {!carregando && !lider ? <TicoDiz>Esse relatório é só para a liderança.</TicoDiz> : (
+      <Stack.Screen options={{ headerShown: true, title: tr('Como foram os encontros'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!carregando && !lider ? <TicoDiz>{tr('Esse relatório é só para a liderança.')}</TicoDiz> : (
         <>
           <Pilulas opcoes={[...PERIODOS]} valor={periodo} aoEscolher={setPeriodo} />
           {(ministerios.data?.itens.length ?? 0) > 1 && (
-            <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos os ministérios' }, ...ministerios.data!.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
+            <Pilulas opcoes={[{ valor: 'todos', rotulo: tr('Todos os ministérios') }, ...ministerios.data!.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
               valor={ministerioId} aoEscolher={setMinisterioId} />
           )}
           {q.isError && <Texto>{q.error.message}</Texto>}
           {fala && <TicoDiz>{fala}</TicoDiz>}
           {r && r.porMes.length > 1 && (
-            <Cartao titulo="Por mês">
+            <Cartao titulo={tr('Por mês')}>
               <View style={estilos.meses}>
                 {r.porMes.map((m) => (
                   <View key={m.mes} style={estilos.mes} accessibilityLabel={`${MESES[Number(m.mes.slice(5)) - 1]}: ${nota(m.media)}`}>
@@ -67,7 +68,7 @@ export default function TelaRelatorioEncontros() {
             </Cartao>
           )}
           {r && r.encontros.length > 0 && (
-            <Cartao titulo="Encontros">
+            <Cartao titulo={tr('Encontros')}>
               {r.encontros.map((e) => (
                 <Pressable key={e.cultoId} accessibilityRole="button" style={estilos.linha}
                   onPress={() => router.push({ pathname: '/culto/[id]', params: { id: e.cultoId, igrejaId: igrejaId! } })}>
@@ -75,7 +76,7 @@ export default function TelaRelatorioEncontros() {
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={estilos.nome}>{`${nomeTipo(e.tipo, e.titulo)} · ${dataBonita(e.data)}`}</Text>
                     <Text style={estilos.suave}>
-                      {e.responderam ? `${nota(e.media)} · ${e.responderam} de ${e.naEscala} contaram` : `Ninguém contou (${e.naEscala} na escala)`}
+                      {e.responderam ? tr('{0} · {1} de {2} contaram', nota(e.media), e.responderam, e.naEscala) : tr('Ninguém contou ({0} na escala)', e.naEscala)}
                     </Text>
                     {e.melhorar.map((m, i) => <Text key={i} style={estilos.melhorar}>{`🔧 ${m}`}</Text>)}
                   </View>
@@ -83,7 +84,7 @@ export default function TelaRelatorioEncontros() {
               ))}
             </Cartao>
           )}
-          {r && <Texto suave>{`Notas: 1 = ${NOMES_NOTA[1 as NotaEncontro]}, 2 = ${NOMES_NOTA[2 as NotaEncontro]}, 3 = ${NOMES_NOTA[3 as NotaEncontro]}.`}</Texto>}
+          {r && <Texto suave>{tr('Notas: 1 = {0}, 2 = {1}, 3 = {2}.', NOMES_NOTA[1 as NotaEncontro], NOMES_NOTA[2 as NotaEncontro], NOMES_NOTA[3 as NotaEncontro])}</Texto>}
         </>
       )}
     </Tela>

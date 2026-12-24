@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaFrases } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -39,18 +40,18 @@ export default function TelaFrases() {
   const entrada = escolhida ?? (declarado === 'baixo' ? 'baixo' : declarado === 'violao' || declarado === 'guitarra' ? 'cordas' : 'teclado');
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Repetir de ouvido', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Repetir de ouvido'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Repetir de ouvido">
-          <Texto>Entre com seu e-mail para o treino seguir o seu nível.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Repetir de ouvido')}>
+          <Texto>{tr('Entre com seu e-mail para o treino seguir o seu nível.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && (rodada.isPending || eu.isPending) && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && !eu.isPending && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} entrada={entrada} aoEscolherEntrada={setEscolhida} aoEscolherNivel={setNivel}
@@ -79,24 +80,24 @@ function Rodada({ rodada: { nivel, frases }, entrada, aoEscolherEntrada, aoEscol
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_FRASES[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_FRASES[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_FRASES[nivel].explica)}</Texto>
           </View>
         )}
         {/* Fica em todas as frases: quem o microfone não ouve bem passa para o teclado sem perder a rodada. */}
         <View style={{ gap: espaco.p }}>
-          <Texto forte>Vou tocar com</Texto>
+          <Texto forte>{tr('Vou tocar com')}</Texto>
           <Pilulas opcoes={ENTRADAS_DA_FRASE} valor={entrada} aoEscolher={aoEscolherEntrada} />
         </View>
         {comMicrofone && !escuta.ligado && (
-          <Cartao titulo="Ligue o microfone">
-            <Texto>O app ouve o seu instrumento aqui no aparelho. O som não é gravado nem enviado.</Texto>
+          <Cartao titulo={tr('Ligue o microfone')}>
+            <Texto>{tr('O app ouve o seu instrumento aqui no aparelho. O som não é gravado nem enviado.')}</Texto>
             {!!escuta.erro && <Aviso>{escuta.erro}</Aviso>}
-            <Botao titulo="Ligar o microfone" onPress={escuta.ligar} />
+            <Botao titulo={tr('Ligar o microfone')} onPress={escuta.ligar} />
           </Cartao>
         )}
         {(!comMicrofone || escuta.ligado) && (
           <RepetirFrase key={`${frase.id}-${entrada}`} frase={frase} entrada={entrada} ouvindo={comMicrofone && escuta.ligado} quadro={quadro}
-            titulo={`Frase ${etapa + 1} de ${frases.length}`} ultima={ultima}
+            titulo={tr('Frase {0} de {1}', etapa + 1, frases.length)} ultima={ultima}
             aoTerminar={(nota) => {
               const todas = [...notas, nota];
               const final = media(todas);
@@ -111,14 +112,14 @@ function Rodada({ rodada: { nivel, frases }, entrada, aoEscolherEntrada, aoEscol
   const inteiras = notas.filter((n) => n === 100).length;
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_FRASES[nivel].nome.toLowerCase()}`}>
-        <Texto claro>{inteiras === 0 ? 'Nenhuma frase saiu inteira de primeira, ainda.' : `${inteiras} de ${notas.length} ${inteiras === 1 ? 'frase saiu inteira' : 'frases saíram inteiras'} de primeira.`}</Texto>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_FRASES[nivel].nome.toLowerCase())}>
+        <Texto claro>{inteiras === 0 ? tr('Nenhuma frase saiu inteira de primeira, ainda.') : tr('{0} de {1} {2} de primeira.', inteiras, notas.length, inteiras === 1 ? tr('frase saiu inteira') : tr('frases saíram inteiras'))}</Texto>
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota >= 90 ? 'É assim que se tira música de ouvido: uma frase por vez.' : nota >= 70 ? 'Bom ouvido. Repita outro dia para firmar.' : 'Cante a frase antes de tocar. O que a voz acha, a mão acha depois.'}
+        {nota >= 90 ? tr('É assim que se tira música de ouvido: uma frase por vez.') : nota >= 70 ? tr('Bom ouvido. Repita outro dia para firmar.') : tr('Cante a frase antes de tocar. O que a voz acha, a mão acha depois.')}
       </TicoDiz>
       <DepoisDaPratica tipo="frases" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

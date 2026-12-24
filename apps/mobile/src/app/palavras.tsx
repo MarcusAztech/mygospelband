@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaPalavras } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -33,18 +34,18 @@ export default function TelaPalavras() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Palavras de músico', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Palavras de músico'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Palavras de músico">
-          <Texto>Entre com seu e-mail para o treino trazer as palavras das suas aulas.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Palavras de músico')}>
+          <Texto>{tr('Entre com seu e-mail para o treino trazer as palavras das suas aulas.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -76,10 +77,10 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_PALAVRAS[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_PALAVRAS[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_PALAVRAS[nivel].explica)}</Texto>
           </View>
         )}
-        <CartaoPergunta key={etapa} p={{ ...p, pergunta: p.texto, contexto: 'Que palavra é esta?' }}
+        <CartaoPergunta key={etapa} p={{ ...p, pergunta: p.texto, contexto: tr('Que palavra é esta?') }}
           etapa={etapa} total={perguntas.length} depois={exemplo && <VerExemplo exemplo={exemplo} />} resposta={respostas[etapa] ?? null} aoResponder={(r) => setRespostas([...respostas, r])} aoAvancar={avancar} />
       </>
     );
@@ -87,20 +88,20 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
   const escaparam = palavrasQueEscaparam(perguntas, respostas);
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_PALAVRAS[nivel].nome.toLowerCase()}`}>
-        <Texto claro>{`Você acertou ${perguntas.length - escaparam.length} de ${perguntas.length}.`}</Texto>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_PALAVRAS[nivel].nome.toLowerCase())}>
+        <Texto claro>{tr('Você acertou {0} de {1}.', perguntas.length - escaparam.length, perguntas.length)}</Texto>
       </Cartao>
       {escaparam.length > 0 && (
-        <Cartao titulo="Para ver de novo">
-          <Texto suave>Toque na palavra para abrir no dicionário. Algumas têm um exemplo para ver e ouvir.</Texto>
+        <Cartao titulo={tr('Para ver de novo')}>
+          <Texto suave>{tr('Toque na palavra para abrir no dicionário. Algumas têm um exemplo para ver e ouvir.')}</Texto>
           <Fila>{escaparam.map((e) => <Acao key={e.id} titulo={e.nome} aoTocar={() => router.push(`/dicionario?termo=${e.id}`)} />)}</Fila>
         </Cartao>
       )}
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota === 100 ? 'Todas certas. Agora você entende o que a banda fala no ensaio.' : nota >= 70 ? 'Boa. Use essas palavras no próximo ensaio, que é onde elas ficam.' : 'Palavra nova é assim mesmo. Abra as que escaparam e tente explicar cada uma com as suas palavras.'}
+        {nota === 100 ? tr('Todas certas. Agora você entende o que a banda fala no ensaio.') : nota >= 70 ? tr('Boa. Use essas palavras no próximo ensaio, que é onde elas ficam.') : tr('Palavra nova é assim mesmo. Abra as que escaparam e tente explicar cada uma com as suas palavras.')}
       </TicoDiz>
       <DepoisDaPratica tipo="palavras" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

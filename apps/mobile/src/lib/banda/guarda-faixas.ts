@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 /**
  * As faixas separadas ficam só neste navegador, por pessoa e versão da música. Nunca vão para o servidor: gravação
  * comprada não pode ser repassada (ADR 0005).
@@ -21,7 +22,7 @@ function abrir(): Promise<IDBDatabase> {
       p.result.onversionchange = () => { p.result.close(); ABERTO.atual = null; };
       ok(p.result);
     };
-    p.onerror = () => { ABERTO.atual = null; erro(p.error ?? new Error('Não consegui abrir o armazenamento.')); };
+    p.onerror = () => { ABERTO.atual = null; erro(p.error ?? new Error(tr('Não consegui abrir o armazenamento.'))); };
   });
   return ABERTO.atual;
 }
@@ -33,7 +34,7 @@ async function usar<T>(loja: 'faixas' | 'comecos', modo: IDBTransactionMode, f: 
     const p = f(tx.objectStore(loja));
     tx.oncomplete = () => ok(p.result);
     const falhou = () => erro(tx.error?.name === 'QuotaExceededError'
-      ? new Error('Não há espaço neste aparelho para guardar a faixa.') : tx.error ?? new Error('Não consegui guardar a faixa.'));
+      ? new Error(tr('Não há espaço neste aparelho para guardar a faixa.')) : tx.error ?? new Error(tr('Não consegui guardar a faixa.')));
     tx.onerror = falhou;
     tx.onabort = falhou;
   });

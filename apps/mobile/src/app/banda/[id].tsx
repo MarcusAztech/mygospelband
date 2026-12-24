@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -45,23 +46,23 @@ export default function TelaBanda() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: acordes.data?.titulo ?? 'Banda de apoio', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      {!token && <Cartao titulo="Banda de apoio"><Texto>Entre com seu e-mail para tocar as músicas do culto.</Texto></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: acordes.data?.titulo ?? tr('Banda de apoio'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo={tr('Banda de apoio')}><Texto>{tr('Entre com seu e-mail para tocar as músicas do culto.')}</Texto></Cartao>}
       {!!token && carregando && <ActivityIndicator />}
-      {!!erro && <Aviso>{`Não consegui montar a banda. ${erro.message}`}</Aviso>}
+      {!!erro && <Aviso>{tr('Não consegui montar a banda. {0}', erro.message)}</Aviso>}
       {acordes.data && bateria.data && !carregando && (musica && levada ? <Banda musica={musica} levada={levada} musicaId={id} nomeDaLevada={bateria.data.batida?.nome}
         linha={linha?.tipo === 'batida' ? linha : null} nomeDaLinha={baixo.data?.batida?.nome} /> : (
-        <Cartao titulo="Ainda não dá para montar a banda">
-          <Texto>Falta o BPM, o compasso ou os compassos de cada parte no mapa. Peça para a liderança completar a música.</Texto>
+        <Cartao titulo={tr('Ainda não dá para montar a banda')}>
+          <Texto>{tr('Falta o BPM, o compasso ou os compassos de cada parte no mapa. Peça para a liderança completar a música.')}</Texto>
         </Cartao>
       ))}
     </Tela>
   );
 }
 
-const TUDO = 'Música inteira';
-const MUSICOS: { quem: Musico; rotulo: string }[] = [{ quem: 'bateria', rotulo: 'Bateria' }, { quem: 'baixo', rotulo: 'Baixo' }, { quem: 'acordes', rotulo: 'Acordes' }];
-const ROTULO_DURACAO: Record<Duracao, string> = { 0.5: 'Meio compasso', 1: '1 compasso', 2: '2 compassos' };
+const TUDO = tr('Música inteira');
+const MUSICOS: { quem: Musico; rotulo: string }[] = [{ quem: 'bateria', rotulo: tr('Bateria') }, { quem: 'baixo', rotulo: tr('Baixo') }, { quem: 'acordes', rotulo: tr('Acordes') }];
+const ROTULO_DURACAO: Record<Duracao, string> = { 0.5: tr('Meio compasso'), 1: '1 compasso', 2: '2 compassos' };
 
 function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
   musica: Musica; levada: Musica; musicaId: string; nomeDaLevada?: string; linha: Desenho | null; nomeDaLinha?: string;
@@ -124,41 +125,41 @@ function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
   const { tocando } = andamento;
   return (
     <>
-      <Cartao titulo="Banda de apoio">
-        <Texto suave>{`${ex.bpm} BPM · ${ex.compasso}${nomeDaLevada ? ` · Levada: ${nomeDaLevada}` : ''}${nomeDaLinha ? ` · Baixo: ${nomeDaLinha}` : ''}`}</Texto>
+      <Cartao titulo={tr('Banda de apoio')}>
+        <Texto suave>{tr('{0} BPM · {1}{2}{3}', ex.bpm, ex.compasso, nomeDaLevada ? tr(' · Levada: {0}', nomeDaLevada) : '', nomeDaLinha ? tr(' · Baixo: {0}', nomeDaLinha) : '')}</Texto>
         <MapaAndando ex={ex} tempo={andamento.tempo} semAcordes={!!acorde} />
         {acorde && (
-          <View accessible accessibilityLabel={`Acorde ${acorde.agora}${acorde.depois ? `, depois ${acorde.depois}` : ''}`} style={estilos.acorde}>
+          <View accessible accessibilityLabel={tr('Acorde {0}{1}', acorde.agora, acorde.depois ? tr(', depois {0}', acorde.depois) : '')} style={estilos.acorde}>
             <Text style={estilos.agora}>{acorde.agora}</Text>
-            <Text style={estilos.depois}>{acorde.depois ? `depois ${acorde.depois}` : 'até o fim'}</Text>
+            <Text style={estilos.depois}>{acorde.depois ? tr('depois {0}', acorde.depois) : tr('até o fim')}</Text>
           </View>
         )}
         {acorde && <AcordeAndando acorde={acorde.agora} tocando={tocando} />}
-        <Botao titulo={tocando ? 'Parar' : `Tocar (${andamento.cliques} cliques antes)`} variante={tocando ? 'secundario' : 'primario'} onPress={tocando ? parar : comecar} />
-        <Texto forte>Quem toca</Texto>
+        <Botao titulo={tocando ? tr('Parar') : tr('Tocar ({0} cliques antes)', andamento.cliques)} variante={tocando ? 'secundario' : 'primario'} onPress={tocando ? parar : comecar} />
+        <Texto forte>{tr('Quem toca')}</Texto>
         <View style={estilos.fila}>
           {MUSICOS.filter((m) => m.quem === 'bateria' || acorde).map(({ quem, rotulo }) => {
             const toca = !calados.includes(quem);
             return <Pilulas key={quem} valor={toca ? quem : null} aoEscolher={() => alternar(quem)} opcoes={[{ valor: quem, rotulo: `${toca ? '✓' : '✕'} ${rotulo}` }]} />;
           })}
         </View>
-        <Texto suave>Cale o seu instrumento e toque no lugar dele. Dá para mudar com a música andando; quem volta entra no próximo compasso.</Texto>
+        <Texto suave>{tr('Cale o seu instrumento e toque no lugar dele. Dá para mudar com a música andando; quem volta entra no próximo compasso.')}</Texto>
       </Cartao>
 
-      {!acorde && <Cartao titulo="Só a bateria"><Texto>Sem a cifra da igreja no tom do culto, não sei os acordes. Com ela, entram também o baixo e os acordes.</Texto></Cartao>}
-      {banda.semSom.length > 0 && <Aviso>{`Não sei tocar ${banda.semSom.join(', ')}. Nesses, ficam só a bateria e você.`}</Aviso>}
+      {!acorde && <Cartao titulo={tr('Só a bateria')}><Texto>{tr('Sem a cifra da igreja no tom do culto, não sei os acordes. Com ela, entram também o baixo e os acordes.')}</Texto></Cartao>}
+      {banda.semSom.length > 0 && <Aviso>{tr('Não sei tocar {0}. Nesses, ficam só a bateria e você.', banda.semSom.join(', '))}</Aviso>}
 
       {!tocando && (
-        <Cartao titulo="O que tocar">
+        <Cartao titulo={tr('O que tocar')}>
           <Pilulas valor={parte} aoEscolher={setParte} opcoes={[TUDO, ...partesParaRepetir(musica)].map((p) => ({ valor: p, rotulo: p }))} />
-          <Texto forte>Velocidade</Texto>
+          <Texto forte>{tr('Velocidade')}</Texto>
           <Pilulas valor={String(velocidade)} aoEscolher={(v) => setVelocidade(Number(v) as Velocidade)}
-            opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 100 ? 'Normal' : `${v}%` }))} />
+            opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 100 ? tr('Normal') : `${v}%` }))} />
         </Cartao>
       )}
       {!tocando && comAcordes.length > 0 && (
-        <Cartao titulo="Quanto dura cada acorde">
-          <Texto suave>A cifra não diz a hora da troca, então eu supus pelo número de compassos. Se soar errado, acerte aqui. Fica guardado neste aparelho.</Texto>
+        <Cartao titulo={tr('Quanto dura cada acorde')}>
+          <Texto suave>{tr('A cifra não diz a hora da troca, então eu supus pelo número de compassos. Se soar errado, acerte aqui. Fica guardado neste aparelho.')}</Texto>
           {comAcordes.map((p) => {
             const nome = nomeDaParte(p.nome);
             return (
@@ -171,7 +172,7 @@ function Banda({ musica, levada, musicaId, nomeDaLevada, linha, nomeDaLinha }: {
           })}
         </Cartao>
       )}
-      <Texto suave>É um acompanhamento simples feito pelo app, não o arranjo da gravação.</Texto>
+      <Texto suave>{tr('É um acompanhamento simples feito pelo app, não o arranjo da gravação.')}</Texto>
     </>
   );
 }

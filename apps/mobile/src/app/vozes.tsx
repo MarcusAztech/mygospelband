@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Naipe, type CantarEmVozes, type ParteEmVozes } from '@mgb/contratos';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -36,29 +37,29 @@ export default function TelaVozes() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Cantar em vozes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Cantar em vozes'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Cantar em vozes">
-          <Texto>Entre com seu e-mail para cantar com as músicas da sua igreja.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Cantar em vozes')}>
+          <Texto>{tr('Entre com seu e-mail para cantar com as músicas da sua igreja.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && (vozes.isPending || minha.isPending) && <ActivityIndicator />}
       {vozes.isError && (
         <>
-          <Aviso>{`Não consegui carregar as vozes. ${vozes.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => vozes.refetch()} />
+          <Aviso>{tr('Não consegui carregar as vozes. {0}', vozes.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => vozes.refetch()} />
         </>
       )}
       {vozes.data && !minha.isPending && (
         <>
-          <TicoDiz humor="sorrindo">Montei estas linhas a partir da cifra. São um apoio para a melodia, não o arranjo da gravação.</TicoDiz>
-          <Cartao titulo="A sua voz">
+          <TicoDiz humor="sorrindo">{tr('Montei estas linhas a partir da cifra. São um apoio para a melodia, não o arranjo da gravação.')}</TicoDiz>
+          <Cartao titulo={tr('A sua voz')}>
             <Pilulas opcoes={Naipe.options.map((n) => ({ valor: n, rotulo: NOME_DO_NAIPE[n] }))} valor={naipe} aoEscolher={setEscolhido} />
-            {medida ? <Texto suave>{`Pela voz que você mediu, a sugestão é ${NOME_DO_NAIPE[naipeDaVoz(medida)].toLowerCase()}. Só você vê isto.`}</Texto> : (
+            {medida ? <Texto suave>{tr('Pela voz que você mediu, a sugestão é {0}. Só você vê isto.', NOME_DO_NAIPE[naipeDaVoz(medida)].toLowerCase())}</Texto> : (
               <>
-                <Texto suave>Não sabe qual é a sua? Meça a voz e eu sugiro.</Texto>
-                <Botao secundario titulo="Medir a minha voz" onPress={() => router.push('/minha-voz')} />
+                <Texto suave>{tr('Não sabe qual é a sua? Meça a voz e eu sugiro.')}</Texto>
+                <Botao secundario titulo={tr('Medir a minha voz')} onPress={() => router.push('/minha-voz')} />
               </>
             )}
           </Cartao>
@@ -73,10 +74,10 @@ function CartaoMusica({ dados: { musicas, musicaId, tom, partes }, naipe, aoTroc
   const [qual, setQual] = useState(0);
   const parte = partes[qual]!;
   return (
-    <Cartao titulo={musicas.find((m) => m.id === musicaId)?.titulo ?? 'Um caminho comum'}>
+    <Cartao titulo={musicas.find((m) => m.id === musicaId)?.titulo ?? tr('Um caminho comum')}>
       {musicas.length > 1 && <Pilulas opcoes={musicas.map((m) => ({ valor: m.id, rotulo: m.titulo }))} valor={musicaId} aoEscolher={aoTrocar} />}
-      <Texto suave>{musicaId ? `No tom do culto, ${tom}.` : `Em ${tom}. Quando um culto tiver música com cifra salva, ela aparece aqui.`}</Texto>
-      {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.parte ?? `Parte ${i + 1}` }))} valor={String(qual)} aoEscolher={(v) => setQual(Number(v))} />}
+      <Texto suave>{musicaId ? tr('No tom do culto, {0}.', tom) : tr('Em {0}. Quando um culto tiver música com cifra salva, ela aparece aqui.', tom)}</Texto>
+      {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.parte ?? tr('Parte {0}', i + 1) }))} valor={String(qual)} aoEscolher={(v) => setQual(Number(v))} />}
       <Linha key={`${qual}-${naipe}`} parte={parte} naipe={naipe} />
     </Cartao>
   );
@@ -113,12 +114,12 @@ function Linha({ parte: { acordes, cortada }, naipe }: { parte: ParteEmVozes; na
           </View>
         ))}
       </View>
-      {cortada && <Texto suave>Esta parte continua. Aqui estão os oito primeiros acordes.</Texto>}
-      {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para ouvir e cantar.</Aviso>}
-      <Botao secundario titulo="Ouvir a minha linha" onPress={() => tocar(sonsDaLinha(acordes, naipe))} />
-      <Botao secundario titulo="Ouvir as quatro vozes" onPress={() => tocar(sonsDoCoro(acordes, naipe))} />
-      <Texto forte>Agora você:</Texto>
-      <Pilulas opcoes={[{ valor: 'sozinho', rotulo: 'Ouvir e repetir' }, { valor: 'junto', rotulo: 'Com as outras vozes' }]} valor={modo} aoEscolher={cantar} />
+      {cortada && <Texto suave>{tr('Esta parte continua. Aqui estão os oito primeiros acordes.')}</Texto>}
+      {semSom && <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para ouvir e cantar.')}</Aviso>}
+      <Botao secundario titulo={tr('Ouvir a minha linha')} onPress={() => tocar(sonsDaLinha(acordes, naipe))} />
+      <Botao secundario titulo={tr('Ouvir as quatro vozes')} onPress={() => tocar(sonsDoCoro(acordes, naipe))} />
+      <Texto forte>{tr('Agora você:')}</Texto>
+      <Pilulas opcoes={[{ valor: 'sozinho', rotulo: tr('Ouvir e repetir') }, { valor: 'junto', rotulo: tr('Com as outras vozes') }]} valor={modo} aoEscolher={cantar} />
       {/* Nota zero é silêncio ou microfone mudo: não conta como prática. */}
       {modo && <ExercicioCanto key={modo} ex={ex} outras={outras} alturaReal aoTerminar={(nota) => { if (nota > 0) guardar.mutate(nota); }} aoAparelho={() => {}} />}
       <DepoisDaPratica tipo="vozes" guardar={guardar} />

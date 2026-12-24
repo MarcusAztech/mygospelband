@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { compassoDaBatida, InstrumentoEnsino, NOTA_FIRME, NOTA_PARA_CONCLUIR, type RegistrarTreino } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -88,7 +89,7 @@ export default function TelaTreino() {
   const parteFraca = (t && evolucao(feitos.data?.itens ?? [], t.instrumento, true)?.parteFraca) ?? null;
   const batidas = t && batidasDaMusica(t);
   const daBateria = musica && t?.instrumento === 'bateria' ? partesDaMusica(musica) : [];
-  const passarInteira = t?.musicaInteira && <Botao secundario titulo="Passar a música inteira" onPress={() => comecar(true)} />;
+  const passarInteira = t?.musicaInteira && <Botao secundario titulo={tr('Passar a música inteira')} onPress={() => comecar(true)} />;
   /** Só vai para o histórico o que foi até o fim: meia música não se compara com a música toda. */
   const parouNoMeio = inteira && passada.current?.completa === false;
   const avancar = () => {
@@ -102,14 +103,14 @@ export default function TelaTreino() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: t?.titulo ?? 'Treinar', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      {!token && <Cartao titulo="Treinar"><Texto>Entre com seu e-mail para treinar as músicas do culto.</Texto></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: t?.titulo ?? tr('Treinar'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo={tr('Treinar')}><Texto>{tr('Entre com seu e-mail para treinar as músicas do culto.')}</Texto></Cartao>}
       {!!token && (treino.isLoading || cultos.isPending || eu.isPending) && <ActivityIndicator />}
-      {treino.isError && <Aviso>{`Não consegui montar o treino. ${treino.error.message}`}</Aviso>}
-      {(cultos.isError || eu.isError) && <Aviso>Não consegui ver sua escala. Escolha o instrumento abaixo.</Aviso>}
+      {treino.isError && <Aviso>{tr('Não consegui montar o treino. {0}', treino.error.message)}</Aviso>}
+      {(cultos.isError || eu.isError) && <Aviso>{tr('Não consegui ver sua escala. Escolha o instrumento abaixo.')}</Aviso>}
 
       {!!token && etapa === -1 && (
-        <Cartao titulo="Seu instrumento">
+        <Cartao titulo={tr('Seu instrumento')}>
           <Pilulas valor={instrumento} aoEscolher={setEscolhido}
             opcoes={InstrumentoEnsino.options.map((i) => ({ valor: i, rotulo: INSTRUMENTOS_ENSINO[i].rotulo }))} />
         </Cartao>
@@ -118,34 +119,34 @@ export default function TelaTreino() {
       {t && etapa === -1 && (
         <>
           <Cartao titulo={t.titulo}>
-            <Texto forte>{[t.tom && `Tom ${t.tom}`, t.bpm && `${t.bpm} BPM`, t.compasso].filter(Boolean).join(' · ') || 'Sem tom e sem BPM no cadastro.'}</Texto>
+            <Texto forte>{[t.tom && tr('Tom {0}', t.tom), t.bpm && `${t.bpm} BPM`, t.compasso].filter(Boolean).join(' · ') || tr('Sem tom e sem BPM no cadastro.')}</Texto>
             {t.exercicios.map((e, i) => <Texto key={e.id}>{`${i + 1}. ${e.instrucao}`}</Texto>)}
             {t.avisos.map((a) => <Texto suave key={a}>{a}</Texto>)}
           </Cartao>
           {t.aulas.length > 0 && (
-            <Cartao titulo="Para estudar antes">
+            <Cartao titulo={tr('Para estudar antes')}>
               {t.aulas.map((a) => (
-                <Pressable key={a.aulaId} accessibilityRole="link" accessibilityLabel={`Aula ${a.titulo}, ${a.minutos} minutos. ${a.motivo}`}
+                <Pressable key={a.aulaId} accessibilityRole="link" accessibilityLabel={tr('Aula {0}, {1} minutos. {2}', a.titulo, a.minutos, a.motivo)}
                   onPress={() => router.push({ pathname: '/aula/[id]', params: { id: a.aulaId } })} style={({ pressed }) => [estilos.aula, pressed && { opacity: 0.7 }]}>
                   <Texto suave>{a.motivo}</Texto>
                   <Text style={estilos.nomeAula}>{a.titulo}</Text>
-                  <Texto suave>{`Aula de ${a.minutos} min`}</Texto>
+                  <Texto suave>{tr('Aula de {0} min', a.minutos)}</Texto>
                 </Pressable>
               ))}
             </Cartao>
           )}
-          {parada && <Botao titulo={`Continuar do exercício ${parada.etapa + 1}`} onPress={() => continuar(parada)} />}
+          {parada && <Botao titulo={tr('Continuar do exercício {0}', parada.etapa + 1)} onPress={() => continuar(parada)} />}
           {t.exercicios.length > 0
-            ? <Botao secundario={!!parada} titulo={parada ? 'Começar do início' : 'Começar o treino'} onPress={() => comecar(false)} />
-            : <TicoDiz humor="desconfiado">Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.</TicoDiz>}
+            ? <Botao secundario={!!parada} titulo={parada ? tr('Começar do início') : tr('Começar o treino')} onPress={() => comecar(false)} />
+            : <TicoDiz humor="desconfiado">{tr('Sem esses dados eu não consigo montar o treino. Enquanto isso, ensaie pelo link da versão.')}</TicoDiz>}
           {passarInteira}
-          {t.bpm && <Botao secundario titulo={`Subir aos poucos até ${t.bpm} BPM`} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
+          {t.bpm && <Botao secundario titulo={tr('Subir aos poucos até {0} BPM', t.bpm)} onPress={() => router.push({ pathname: '/ferramentas', params: { ate: t.bpm!, compasso: t.compasso ?? '4/4' } })} />}
           {trocasDaBatida(t, batida).map((x) => <Botao key={x.titulo} secundario titulo={x.titulo} onPress={() => escolherBatida(id, t.instrumento, x.id)} />)}
-          {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? 'Outras levadas para esta música' : 'Outras batidas para esta música'} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId, partes: musica && partesNoEndereco(musica) } })} />}
-          {musica && <Botao secundario titulo="Tocar com a banda de apoio" onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
-          {daBateria.length > 1 && <Botao secundario titulo="Ver a bateria de cada parte" onPress={() => router.push({ pathname: '/bateria-na-musica', params: { partes: escreverPartes(daBateria), bpm: String(musica!.bpm), compasso: compassoDaBatida(musica!.compasso)! } })} />}
+          {batidas && <Botao secundario titulo={t.instrumento === 'bateria' ? tr('Outras levadas para esta música') : tr('Outras batidas para esta música')} onPress={() => router.push({ pathname: '/batidas', params: { ...batidas, igrejaId, partes: musica && partesNoEndereco(musica) } })} />}
+          {musica && <Botao secundario titulo={tr('Tocar com a banda de apoio')} onPress={() => router.push({ pathname: '/banda/[id]', params: { id, igrejaId, cultoId } })} />}
+          {daBateria.length > 1 && <Botao secundario titulo={tr('Ver a bateria de cada parte')} onPress={() => router.push({ pathname: '/bateria-na-musica', params: { partes: escreverPartes(daBateria), bpm: String(musica!.bpm), compasso: compassoDaBatida(musica!.compasso)! } })} />}
           {musica && <AcordesDaMusica musica={musica} instrumento={t.instrumento} />}
-          <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica="Um ou dois minutos cada, com o que ela pede." />
+          <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica={tr('Um ou dois minutos cada, com o que ela pede.')} />
           {musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={false} />
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira />
@@ -160,44 +161,44 @@ export default function TelaTreino() {
 
       {t && etapa >= 0 && etapa === total && repeticao && (
         <>
-          <Cartao destaque titulo={`Resultado de ${repeticao.parte}`}><Text style={estilos.nota}>{media}</Text></Cartao>
+          <Cartao destaque titulo={tr('Resultado de {0}', repeticao.parte)}><Text style={estilos.nota}>{media}</Text></Cartao>
           <TicoDiz humor={proxima ? 'desconfiado' : 'animado'}>
-            {!proxima ? 'Firme na velocidade da música. Agora encaixe esta parte na música inteira.'
-              : proxima > repeticao.velocidade ? 'Firmou. Sobe um pouco e vê se continua assim.'
-                : proxima < repeticao.velocidade ? 'Correu demais. Mais devagar o dedo aprende o caminho.'
-                  : 'Está quase. Mais uma volta nesta velocidade.'}
+            {!proxima ? tr('Firme na velocidade da música. Agora encaixe esta parte na música inteira.')
+              : proxima > repeticao.velocidade ? tr('Firmou. Sobe um pouco e vê se continua assim.')
+                : proxima < repeticao.velocidade ? tr('Correu demais. Mais devagar o dedo aprende o caminho.')
+                  : tr('Está quase. Mais uma volta nesta velocidade.')}
           </TicoDiz>
-          <Texto suave>Repetir uma parte é ensaio: não entra no histórico nem na meta do dia.</Texto>
+          <Texto suave>{tr('Repetir uma parte é ensaio: não entra no histórico nem na meta do dia.')}</Texto>
           {proxima && <Botao titulo={tituloProxima(repeticao.velocidade, proxima)} onPress={() => repetir({ ...repeticao, velocidade: proxima })} />}
           {passarInteira}
-          <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setRepeticao(null); setEtapa(-1); }} />
+          <Botao secundario titulo={tr('Escolher outro treino')} onPress={() => { setNotas([]); setRepeticao(null); setEtapa(-1); }} />
         </>
       )}
       {t && etapa >= 0 && etapa === total && !repeticao && (
         <>
-          <Cartao destaque titulo={inteira ? 'Resultado da música inteira' : 'Resultado do treino'}><Text style={estilos.nota}>{media}</Text></Cartao>
+          <Cartao destaque titulo={inteira ? tr('Resultado da música inteira') : tr('Resultado do treino')}><Text style={estilos.nota}>{media}</Text></Cartao>
           <TicoDiz humor={media >= NOTA_FIRME ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
-            {media >= NOTA_FIRME ? 'Tom e tempo na mão. Agora toque junto com a gravação.'
-              : media >= NOTA_PARA_CONCLUIR ? 'Está quase. Toque junto com a gravação e depois volte aqui.'
-                : 'Ainda não firmou. Repita o exercício devagar antes de ir para a gravação.'}
+            {media >= NOTA_FIRME ? tr('Tom e tempo na mão. Agora toque junto com a gravação.')
+              : media >= NOTA_PARA_CONCLUIR ? tr('Está quase. Toque junto com a gravação e depois volte aqui.')
+                : tr('Ainda não firmou. Repita o exercício devagar antes de ir para a gravação.')}
           </TicoDiz>
-          {parouNoMeio && <Texto suave>Você parou no meio, então esta passada não entrou no seu histórico.</Texto>}
-          {guardar.isError && <Aviso>{`Não consegui guardar este treino. ${guardar.error.message}`}</Aviso>}
-          {guardar.isError && <Botao secundario titulo="Guardar de novo" onPress={() => guardar.mutate(guardar.variables)} />}
+          {parouNoMeio && <Texto suave>{tr('Você parou no meio, então esta passada não entrou no seu histórico.')}</Texto>}
+          {guardar.isError && <Aviso>{tr('Não consegui guardar este treino. {0}', guardar.error.message)}</Aviso>}
+          {guardar.isError && <Botao secundario titulo={tr('Guardar de novo')} onPress={() => guardar.mutate(guardar.variables)} />}
           {guardar.isSuccess && <NotasEsperando><SeguirTreino depoisDe={id} /></NotasEsperando>}
           <Evolucao feitos={feitos.data?.itens} instrumento={t.instrumento} inteira={inteira} />
           {eu.data && escala?.some((e) => e.usuarioId === eu.data.usuario.id && e.confirmacao !== 'recusado') && (
-            <Cartao titulo="Como você está nesta música?">
+            <Cartao titulo={tr('Como você está nesta música?')}>
               <PreparoNoEnsaio cultoId={cultoId} musicaId={id} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />
             </Cartao>
           )}
-          <Botao titulo={inteira ? 'Passar de novo' : 'Treinar de novo'} onPress={() => comecar(inteira)} />
+          <Botao titulo={inteira ? tr('Passar de novo') : tr('Treinar de novo')} onPress={() => comecar(inteira)} />
           {!inteira && passarInteira}
-          {media < NOTA_FIRME && <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica="Para firmar o que ainda escapa, sem sair desta música."
+          {media < NOTA_FIRME && <RapidosDaMusica treino={t} musicaId={id} cultoId={cultoId} igrejaId={igrejaId} explica={tr('Para firmar o que ainda escapa, sem sair desta música.')}
             primeiro={inteira ? null : rapidoDoErro(t, notas.map(notaQueVale))} />}
           {inteira && musica && <RepetirParte musica={musica} parteFraca={parteFraca} aoComecar={repetir} />}
-          <Botao secundario titulo="Escolher outro treino" onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
-          <Botao secundario titulo="Voltar para o ensaio" onPress={voltar} />
+          <Botao secundario titulo={tr('Escolher outro treino')} onPress={() => { setNotas([]); setInteira(false); setEtapa(-1); }} />
+          <Botao secundario titulo={tr('Voltar para o ensaio')} onPress={voltar} />
         </>
       )}
     </Tela>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,15 +22,15 @@ export default function TelaEquipes() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Equipes da escala', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      <TicoDiz>Tem time que sempre toca junto? Monte a escala uma vez, salve como equipe e depois é um toque só.</TicoDiz>
+      <Stack.Screen options={{ headerShown: true, title: tr('Equipes da escala'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <TicoDiz>{tr('Tem time que sempre toca junto? Monte a escala uma vez, salve como equipe e depois é um toque só.')}</TicoDiz>
       {equipes.isSuccess && equipes.data.itens.length === 0 && (
-        <Texto suave>Nenhuma equipe ainda. Abra um culto, monte a escala e toque em “Salvar esta escala como equipe”.</Texto>
+        <Texto suave>{tr('Nenhuma equipe ainda. Abra um culto, monte a escala e toque em “Salvar esta escala como equipe”.')}</Texto>
       )}
       {(equipes.data?.itens ?? []).map((e) => (
         <Cartao key={e.id} titulo={e.nome} acao={lider ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Apagar a ${e.nome}`} onPress={() => apagar.mutate(e.id)} style={estilos.apagar}>
-            <Text style={estilos.textoApagar}>Apagar</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar a {0}', e.nome)} onPress={() => apagar.mutate(e.id)} style={estilos.apagar}>
+            <Text style={estilos.textoApagar}>{tr('Apagar')}</Text>
           </Pressable>
         ) : undefined}>
           {e.itens.map((i) => (

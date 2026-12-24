@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaRitmo } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -30,18 +31,18 @@ export default function TelaRitmo() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Ler ritmo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Ler ritmo'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Ler ritmo">
-          <Texto>Entre com seu e-mail para guardar as notas e subir de nível.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Ler ritmo')}>
+          <Texto>{tr('Entre com seu e-mail para guardar as notas e subir de nível.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -60,7 +61,7 @@ function Rodada({ rodada: { nivel, exercicios }, aoEscolherNivel, aoRepetir }: {
     const etapa = notas.length;
     const ultimo = etapa + 1 === exercicios.length;
     const comum = {
-      titulo: `Exercício ${etapa + 1} de ${exercicios.length}`, ultimo,
+      titulo: tr('Exercício {0} de {1}', etapa + 1, exercicios.length), ultimo,
       aoTerminar: (nota: number | null) => {
         const todas = [...notas, nota];
         const final = notaDoRitmo(todas);
@@ -75,7 +76,7 @@ function Rodada({ rodada: { nivel, exercicios }, aoEscolherNivel, aoRepetir }: {
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_RITMO[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_RITMO[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_RITMO[nivel].explica)}</Texto>
           </View>
         )}
         {ex.tipo === 'ouvir' ? <OuvirEAchar key={ex.id} ex={ex} {...comum} /> : <LerETocar key={ex.id} ex={ex} {...comum} />}
@@ -85,17 +86,17 @@ function Rodada({ rodada: { nivel, exercicios }, aoEscolherNivel, aoRepetir }: {
   const nota = notaDoRitmo(notas) ?? 0;
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_RITMO[nivel].nome.toLowerCase()}`}>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_RITMO[nivel].nome.toLowerCase())}>
         {(['tocar', 'ouvir'] as const).map((tipo) => {
           const dele = notaDoRitmo(notas.filter((_, i) => exercicios[i]!.tipo === tipo));
-          return <Texto claro key={tipo}>{`${tipo === 'tocar' ? 'Ler e tocar' : 'Ouvir e achar'}: ${dele ?? 'pulado'}`}</Texto>;
+          return <Texto claro key={tipo}>{`${tipo === 'tocar' ? tr('Ler e tocar') : tr('Ouvir e achar')}: ${dele ?? tr('pulado')}`}</Texto>;
         })}
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota >= 90 ? 'Firme igual a mim. E olha que eu sou um metrônomo.' : nota >= 70 ? 'Boa leitura. Repita outro dia para firmar.' : 'Conte em voz alta enquanto toca. A boca ensina a mão.'}
+        {nota >= 90 ? tr('Firme igual a mim. E olha que eu sou um metrônomo.') : nota >= 70 ? tr('Boa leitura. Repita outro dia para firmar.') : tr('Conte em voz alta enquanto toca. A boca ensina a mão.')}
       </TicoDiz>
       <DepoisDaPratica tipo="ritmo" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

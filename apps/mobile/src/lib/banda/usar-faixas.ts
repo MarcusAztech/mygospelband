@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Andamento } from '@mgb/contratos';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { audio } from '../ensino/som';
@@ -65,11 +66,11 @@ export function useFaixas(usuarioId: string | undefined, versaoId: string | unde
         if (fim) return;
         inteiras.current.set(f.id, f);
         if (som) sons.current.set(f.id, som);
-        else setErro(`Não consegui abrir "${f.nome}". Apague e coloque de novo.`);
+        else setErro(tr('Não consegui abrir "{0}". Apague e coloque de novo.', f.nome));
         setFaixas((v) => [...v, semArquivo(f)]);
       }
       setAbrindo(false);
-    })().catch(() => { if (!fim) { setAbrindo(false); setErro('Não consegui ler as faixas guardadas neste navegador.'); } });
+    })().catch(() => { if (!fim) { setAbrindo(false); setErro(tr('Não consegui ler as faixas guardadas neste navegador.')); } });
     return () => { fim = true; };
   }, [dono]);
 
@@ -80,10 +81,10 @@ export function useFaixas(usuarioId: string | undefined, versaoId: string | unde
     const problemas: string[] = [];
     for (const arquivo of arquivos) {
       if (atual.current !== dono) return;
-      if (inteiras.current.size >= FAIXAS_POR_MUSICA) { problemas.push(`Cabem ${FAIXAS_POR_MUSICA} faixas por música.`); break; }
-      if (arquivo.size > TAMANHO_MAXIMO) { problemas.push(`"${arquivo.name}" passa de 150 MB.`); continue; }
+      if (inteiras.current.size >= FAIXAS_POR_MUSICA) { problemas.push(tr('Cabem {0} faixas por música.', FAIXAS_POR_MUSICA)); break; }
+      if (arquivo.size > TAMANHO_MAXIMO) { problemas.push(tr('"{0}" passa de 150 MB.', arquivo.name)); continue; }
       const som = await abrirSom(arquivo).catch(() => null);
-      if (!som) { problemas.push(`Não consegui abrir "${arquivo.name}" como áudio.`); continue; }
+      if (!som) { problemas.push(tr('Não consegui abrir "{0}" como áudio.', arquivo.name)); continue; }
       const f: FaixaGuardada = {
         id: `${String(Date.now()).padStart(14, '0')}-${Math.random().toString(36).slice(2, 10)}`, dono, nome: nomeDaFaixa(arquivo.name), volume: VOLUMES - 2, muda: false,
         arquivo: new Blob([arquivo], { type: arquivo.type }),
@@ -107,7 +108,7 @@ export function useFaixas(usuarioId: string | undefined, versaoId: string | unde
     void guardarFaixa(nova).catch(() => undefined);
   };
   const apagar = async (id: string) => {
-    try { await apagarFaixa(id); } catch { setErro('Não consegui apagar a faixa.'); return; }
+    try { await apagarFaixa(id); } catch { setErro(tr('Não consegui apagar a faixa.')); return; }
     inteiras.current.delete(id);
     sons.current.delete(id);
     setFaixas((v) => v.filter((x) => x.id !== id));

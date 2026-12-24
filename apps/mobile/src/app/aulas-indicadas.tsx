@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type InstrumentoEnsino, type Ministerio } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -29,36 +30,36 @@ export default function AulasIndicadas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Aulas indicadas', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Aulas indicadas'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {carregando && <ActivityIndicator />}
-      {!carregando && !lider && <Cartao titulo="Só a liderança"><Texto>Indicar aulas é só para a liderança. As suas aparecem na Escola.</Texto></Cartao>}
+      {!carregando && !lider && <Cartao titulo={tr('Só a liderança')}><Texto>{tr('Indicar aulas é só para a liderança. As suas aparecem na Escola.')}</Texto></Cartao>}
       {feito && <Cartao><View accessibilityLiveRegion="polite"><Texto forte>{feito}</Texto></View></Cartao>}
       {ligado && indicando && comGente.length > 0 && (
         <Indicar token={token} igrejaId={igrejaId} ministerios={comGente} aoFechar={(frase) => { setIndicando(false); setFeito(frase); }} />
       )}
       {ligado && !indicando && ministerios.isSuccess && (comGente.length
-        ? <Botao titulo="Indicar uma aula" onPress={() => { setFeito(null); setIndicando(true); }} />
-        : <Cartao><Texto>Coloque as pessoas num ministério para indicar aulas a elas.</Texto></Cartao>)}
+        ? <Botao titulo={tr('Indicar uma aula')} onPress={() => { setFeito(null); setIndicando(true); }} />
+        : <Cartao><Texto>{tr('Coloque as pessoas num ministério para indicar aulas a elas.')}</Texto></Cartao>)}
       {ministerios.isError && <Cartao><Texto>{ministerios.error.message}</Texto></Cartao>}
       {ligado && lista.isPending && <ActivityIndicator />}
       {lista.isError && <Cartao><Texto>{lista.error.message}</Texto></Cartao>}
       {lista.isSuccess && itens.length === 0 && !indicando && (
-        <Cartao titulo="Nenhuma aula indicada"><Texto>Escolha uma aula e quem vai fazer. Ela entra na frente do treino de cada pessoa, com aviso no celular.</Texto></Cartao>
+        <Cartao titulo={tr('Nenhuma aula indicada')}><Texto>{tr('Escolha uma aula e quem vai fazer. Ela entra na frente do treino de cada pessoa, com aviso no celular.')}</Texto></Cartao>
       )}
       {itens.map((i) => (
-        <Cartao key={i.aulaId} titulo={i.titulo} acao={<Etiqueta tom={i.feitas === i.pessoas.length ? 'marca' : 'ambar'}>{`${i.feitas} de ${i.pessoas.length}`}</Etiqueta>}>
+        <Cartao key={i.aulaId} titulo={i.titulo} acao={<Etiqueta tom={i.feitas === i.pessoas.length ? 'marca' : 'ambar'}>{tr('{0} de {1}', i.feitas, i.pessoas.length)}</Etiqueta>}>
           <Texto suave>{INSTRUMENTOS_ENSINO[i.instrumento].rotulo}</Texto>
           {i.pessoas.map((p) => (
-            <Pressable key={p.membroId} accessibilityRole="link" accessibilityLabel={`${p.nome}, ${p.feitaEm ? 'já fez' : 'ainda não fez'}. Abrir a ficha`} style={estilos.linha}
+            <Pressable key={p.membroId} accessibilityRole="link" accessibilityLabel={tr('{0}, {1}. Abrir a ficha', p.nome, p.feitaEm ? tr('já fez') : tr('ainda não fez'))} style={estilos.linha}
               onPress={() => router.push({ pathname: '/membro-ficha', params: { igrejaId: igrejaId!, membroId: p.membroId } })}>
               <Text style={[estilos.sinal, p.feitaEm && { color: cores.certo }]}>{p.feitaEm ? '✓' : '○'}</Text>
               <Text style={estilos.nome}>{p.nome}</Text>
-              <Text style={estilos.sub}>{p.feitaEm ? 'fez' : 'ainda não'}</Text>
+              <Text style={estilos.sub}>{p.feitaEm ? tr('fez') : tr('ainda não')}</Text>
             </Pressable>
           ))}
         </Cartao>
       ))}
-      {itens.length > 0 && <Texto suave>Os últimos 60 dias. Você vê se a aula foi feita; a nota só a própria pessoa vê.</Texto>}
+      {itens.length > 0 && <Texto suave>{tr('Os últimos 60 dias. Você vê se a aula foi feita; a nota só a própria pessoa vê.')}</Texto>}
     </Tela>
   );
 }
@@ -76,15 +77,15 @@ function Indicar({ token, igrejaId, ministerios, aoFechar }: { token: string; ig
   });
   const todos = marcados.length === pessoas.length;
   return (
-    <Cartao titulo="Indicar uma aula">
-      {ministerios.length > 1 && <Texto forte>Ministério</Texto>}
+    <Cartao titulo={tr('Indicar uma aula')}>
+      {ministerios.length > 1 && <Texto forte>{tr('Ministério')}</Texto>}
       {ministerios.length > 1 && (
         <Pilulas opcoes={ministerios.map((m) => ({ valor: m.id, rotulo: m.nome }))} valor={ministerioId}
           aoEscolher={(id) => { setMinisterioId(id); marcarQuemToca(id, escolha.instrumento); }} />
       )}
       <EscolherAula escolha={escolha} aoMudar={(e) => { if (e.instrumento !== escolha.instrumento) marcarQuemToca(ministerioId, e.instrumento); setEscolha(e); }} />
-      <Texto forte>Quem vai fazer</Texto>
-      <Texto suave>Quem toca o instrumento já vem marcado.</Texto>
+      <Texto forte>{tr('Quem vai fazer')}</Texto>
+      <Texto suave>{tr('Quem toca o instrumento já vem marcado.')}</Texto>
       {pessoas.map((p) => {
         const ativo = marcados.includes(p.membroId);
         return (
@@ -95,10 +96,10 @@ function Indicar({ token, igrejaId, ministerios, aoFechar }: { token: string; ig
           </Pressable>
         );
       })}
-      <Botao secundario titulo={todos ? 'Desmarcar todos' : 'Marcar todos'} onPress={() => setMarcados(todos ? [] : pessoas.map((p) => p.membroId))} />
-      <Botao titulo={marcados.length === 1 ? 'Indicar para 1 pessoa' : `Indicar para ${marcados.length} pessoas`} carregando={indicar.isPending}
+      <Botao secundario titulo={todos ? tr('Desmarcar todos') : tr('Marcar todos')} onPress={() => setMarcados(todos ? [] : pessoas.map((p) => p.membroId))} />
+      <Botao titulo={marcados.length === 1 ? tr('Indicar para 1 pessoa') : tr('Indicar para {0} pessoas', marcados.length)} carregando={indicar.isPending}
         desabilitado={!escolha.aulaId || marcados.length === 0} onPress={() => escolha.aulaId && indicar.mutate(escolha.aulaId)} />
-      <Botao secundario titulo="Cancelar" onPress={() => aoFechar(null)} />
+      <Botao secundario titulo={tr('Cancelar')} onPress={() => aoFechar(null)} />
       {indicar.isError && <Texto suave>{indicar.error.message}</Texto>}
     </Cartao>
   );

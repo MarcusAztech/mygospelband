@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { InstrumentoEnsino, type RegistrarTreino } from '@mgb/contratos';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -89,33 +90,33 @@ export default function TelaPassar() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Passar o repertório', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      {!token && <Cartao titulo="Passar o repertório"><Texto>Entre com seu e-mail para passar as músicas do culto.</Texto></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Passar o repertório'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo={tr('Passar o repertório')}><Texto>{tr('Entre com seu e-mail para passar as músicas do culto.')}</Texto></Cartao>}
       {!!token && (cultos.isPending || eu.isPending || carregando) && <ActivityIndicator />}
-      {(cultos.isError || eu.isError) && <Aviso>Não consegui carregar o culto.</Aviso>}
-      {cultos.data && !culto && <Cartao><Texto>Culto não encontrado.</Texto></Cartao>}
-      {erro && <Aviso>{`Não consegui montar todas as músicas. ${erro.message}`}</Aviso>}
+      {(cultos.isError || eu.isError) && <Aviso>{tr('Não consegui carregar o culto.')}</Aviso>}
+      {cultos.data && !culto && <Cartao><Texto>{tr('Culto não encontrado.')}</Texto></Cartao>}
+      {erro && <Aviso>{tr('Não consegui montar todas as músicas. {0}', erro.message)}</Aviso>}
 
       {culto && etapa === -1 && (
         <>
-          <Cartao titulo="Seu instrumento">
+          <Cartao titulo={tr('Seu instrumento')}>
             <Pilulas valor={instrumento} aoEscolher={setEscolhido}
               opcoes={InstrumentoEnsino.options.map((i) => ({ valor: i, rotulo: INSTRUMENTOS_ENSINO[i].rotulo }))} />
           </Cartao>
-          {repertorio.length === 0 && <Cartao><Texto>O repertório deste culto ainda não foi definido.</Texto></Cartao>}
+          {repertorio.length === 0 && <Cartao><Texto>{tr('O repertório deste culto ainda não foi definido.')}</Texto></Cartao>}
           {!carregando && fila.length > 0 && (
-            <Cartao titulo={fila.length === 1 ? '1 música' : `${fila.length} músicas em sequência`}>
-              <Texto suave>Uma música inteira depois da outra, na ordem do culto. No fim você vê qual pede mais treino.</Texto>
+            <Cartao titulo={fila.length === 1 ? tr('1 música') : tr('{0} músicas em sequência', fila.length)}>
+              <Texto suave>{tr('Uma música inteira depois da outra, na ordem do culto. No fim você vê qual pede mais treino.')}</Texto>
               {fila.map((t, i) => <Texto key={i}>{`${i + 1}. ${t.titulo} · ${[t.tom, t.bpm && `${t.bpm} BPM`].filter(Boolean).join(' · ')}${t.batida ? ` · ${t.batida.nome}` : ''}`}</Texto>)}
             </Cartao>
           )}
           {!carregando && deFora.length > 0 && (
-            <Cartao titulo="Ficam de fora">
+            <Cartao titulo={tr('Ficam de fora')}>
               {deFora.map((t, i) => <Texto key={i}>{t.titulo}</Texto>)}
-              <Texto suave>Falta o BPM, o tom ou os compassos de cada parte no mapa. A liderança completa isso na página da música.</Texto>
+              <Texto suave>{tr('Falta o BPM, o tom ou os compassos de cada parte no mapa. A liderança completa isso na página da música.')}</Texto>
             </Cartao>
           )}
-          {!carregando && fila.length > 0 && <Botao titulo="Começar pela primeira" onPress={comecar} />}
+          {!carregando && fila.length > 0 && <Botao titulo={tr('Começar pela primeira')} onPress={comecar} />}
         </>
       )}
 
@@ -123,43 +124,43 @@ export default function TelaPassar() {
       {atual && (
         <>
           <CartaoExercicio key={`${rodada}-${etapa}`} ex={atual.musicaInteira} etapa={etapa} total={fila.length} avaliado={avaliado}
-            titulo={`${etapa + 1} de ${fila.length}: ${atual.titulo}`} seguinte={etapa + 1 < fila.length ? `Próxima: ${fila[etapa + 1]!.titulo}` : undefined}
+            titulo={tr('{0} de {1}: {2}', etapa + 1, fila.length, atual.titulo)} seguinte={etapa + 1 < fila.length ? tr('Próxima: {0}', fila[etapa + 1]!.titulo) : undefined}
             aoAvaliar={setAvaliado} aoPassar={aoPassar} aoAvancar={seguir} />
-          {!avaliado && <Botao secundario titulo="Pular esta música" onPress={seguir} />}
+          {!avaliado && <Botao secundario titulo={tr('Pular esta música')} onPress={seguir} />}
         </>
       )}
 
       {etapa >= 0 && etapa === fila.length && (
         <>
-          {resumo.media !== null && <Cartao destaque titulo="Média das músicas inteiras"><Text style={estilos.nota}>{resumo.media}</Text></Cartao>}
+          {resumo.media !== null && <Cartao destaque titulo={tr('Média das músicas inteiras')}><Text style={estilos.nota}>{resumo.media}</Text></Cartao>}
           <TicoDiz humor={resumo.treinar ? 'desconfiado' : 'animado'}>{resumo.frase}</TicoDiz>
-          <Cartao titulo="Música por música">
+          <Cartao titulo={tr('Música por música')}>
             {feitas.map((m, i) => (
               <View key={i} style={estilos.linha}>
                 <View style={{ flex: 1 }}><Texto>{`${i + 1}. ${m.titulo}`}</Texto></View>
-                <Texto forte>{m.nota === null ? 'Pulou' : m.parou ? 'Parou no meio' : String(m.nota)}</Texto>
+                <Texto forte>{m.nota === null ? tr('Pulou') : m.parou ? tr('Parou no meio') : String(m.nota)}</Texto>
               </View>
             ))}
           </Cartao>
           <NotasEsperando />
-          {naoGuardadas.length > 0 && <Aviso>{`Não consegui guardar no histórico: ${naoGuardadas.join(', ')}.`}</Aviso>}
+          {naoGuardadas.length > 0 && <Aviso>{tr('Não consegui guardar no histórico: {0}.', naoGuardadas.join(', '))}</Aviso>}
           {/* Passar noutro instrumento não diz como a pessoa está no que vai tocar. */}
           {eu.data && naEscala && naEscala === instrumento && (
             <PreparoDaPassada key={rodada} feitas={feitas} cultoId={cultoId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />
           )}
-          {resumo.treinar && <Botao titulo={`Treinar ${resumo.treinar.titulo}`} onPress={() => treinar(resumo.treinar!.musicaId)} />}
+          {resumo.treinar && <Botao titulo={tr('Treinar {0}', resumo.treinar.titulo)} onPress={() => treinar(resumo.treinar!.musicaId)} />}
           {/* Aqui cada música começou do zero; no culto, estas não param. */}
           {emendas.length > 0 && (
-            <Cartao titulo={emendas.length === 1 ? 'Falta a emenda' : 'Faltam as emendas'}>
-              <Texto suave>No culto não há pausa entre estas músicas. Treine a virada de uma para a outra.</Texto>
+            <Cartao titulo={emendas.length === 1 ? tr('Falta a emenda') : tr('Faltam as emendas')}>
+              <Texto suave>{tr('No culto não há pausa entre estas músicas. Treine a virada de uma para a outra.')}</Texto>
               {emendas.map((e) => (
-                <Acao key={e.ordem} titulo={`${e.de} → ${e.para}`} rotulo={`Treinar a passagem de ${e.de} para ${e.para}`}
+                <Acao key={e.ordem} titulo={`${e.de} → ${e.para}`} rotulo={tr('Treinar a passagem de {0} para {1}', e.de, e.para)}
                   aoTocar={() => router.push({ pathname: '/passagem/[id]', params: { id: cultoId, igrejaId, ordem: String(e.ordem) } })} />
               ))}
             </Cartao>
           )}
-          <Botao secundario titulo="Passar tudo de novo" onPress={comecar} />
-          <Botao secundario titulo="Voltar para o ensaio" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }))} />
+          <Botao secundario titulo={tr('Passar tudo de novo')} onPress={comecar} />
+          <Botao secundario titulo={tr('Voltar para o ensaio')} onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/ensaio/[id]', params: { id: cultoId, igrejaId } }))} />
         </>
       )}
     </Tela>

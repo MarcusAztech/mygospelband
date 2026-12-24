@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { FraseEmNumeros, NivelOuvido, RodadaNumeros } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -35,18 +36,18 @@ export default function TelaCantarNumeros() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Cantar pelo número', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Cantar pelo número'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Cantar pelo número">
-          <Texto>Entre com seu e-mail para o treino seguir o seu nível e a sua voz.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Cantar pelo número')}>
+          <Texto>{tr('Entre com seu e-mail para o treino seguir o seu nível e a sua voz.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -80,18 +81,18 @@ function Rodada({ rodada: { nivel, medida, frases }, aoEscolherNivel, aoRepetir 
             <View style={{ gap: espaco.p }}>
               <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_NUMEROS[n].nome }))} valor={String(nivel)}
                 aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-              <Texto suave>{`${NIVEIS_NUMEROS[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+              <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_NUMEROS[nivel].explica)}</Texto>
             </View>
             <TicoDiz humor="sorrindo">
-              O 1 é a casa do tom, e cada número é um degrau da escala. Eu toco só a casa. As outras notas você acha.
+              {tr('O 1 é a casa do tom, e cada número é um degrau da escala. Eu toco só a casa. As outras notas você acha.')}
             </TicoDiz>
           </>
         )}
-        <CartaoFrase key={frase.id} frase={frase} medida={medida} titulo={`Frase ${etapa + 1} de ${frases.length}`} ultima={etapa + 1 === frases.length} aoAvancar={avancar} />
+        <CartaoFrase key={frase.id} frase={frase} medida={medida} titulo={tr('Frase {0} de {1}', etapa + 1, frases.length)} ultima={etapa + 1 === frases.length} aoAvancar={avancar} />
         {etapa === 0 && !medida && (
-          <Cartao titulo="Alto ou baixo demais?">
-            <Texto suave>Meça a sua voz e as frases vêm na altura dela.</Texto>
-            <Botao secundario titulo="Medir a minha voz" onPress={() => router.push('/minha-voz')} />
+          <Cartao titulo={tr('Alto ou baixo demais?')}>
+            <Texto suave>{tr('Meça a sua voz e as frases vêm na altura dela.')}</Texto>
+            <Botao secundario titulo={tr('Medir a minha voz')} onPress={() => router.push('/minha-voz')} />
           </Cartao>
         )}
       </>
@@ -99,15 +100,15 @@ function Rodada({ rodada: { nivel, medida, frases }, aoEscolherNivel, aoRepetir 
   }
   return (
     <>
-      <Cartao destaque titulo={nota === null ? 'Rodada sem nota' : `Nota ${nota}, nível ${NIVEIS_NUMEROS[nivel].nome.toLowerCase()}`}>
-        <Texto claro>{nota === null ? 'Você pulou as quatro frases, então não guardei nada.' : `Você cantou ${notas.filter((n) => n !== null).length} de ${frases.length} frases.`}</Texto>
+      <Cartao destaque titulo={nota === null ? tr('Rodada sem nota') : tr('Nota {0}, nível {1}', nota, NIVEIS_NUMEROS[nivel].nome.toLowerCase())}>
+        <Texto claro>{nota === null ? tr('Você pulou as quatro frases, então não guardei nada.') : tr('Você cantou {0} de {1} frases.', notas.filter((n) => n !== null).length, frases.length)}</Texto>
       </Cartao>
       <TicoDiz humor={nota !== null && nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota !== null && nota >= 70 ? 'Agora leve para o culto: cante o 1 bem baixinho e ache a sua primeira nota a partir dele.'
-          : 'Volte sempre para o 1. Cante a casa, suba até o número e confira. Com o tempo o caminho fica curto.'}
+        {nota !== null && nota >= 70 ? tr('Agora leve para o culto: cante o 1 bem baixinho e ache a sua primeira nota a partir dele.')
+          : tr('Volte sempre para o 1. Cante a casa, suba até o número e confira. Com o tempo o caminho fica curto.')}
       </TicoDiz>
       <DepoisDaPratica tipo="numeros" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }
@@ -133,14 +134,14 @@ function CartaoFrase({ frase, medida, titulo, ultima, aoAvancar }: {
       <Texto suave>{situarFrase(frase)}</Texto>
       <ExercicioCanto ex={ex} pelosNumeros={frase} alturaReal={medida} aoAparelho={() => parar.current?.()}
         aoTerminar={(n) => { if (n > 0) setNota((antes) => antes ?? n); }} />
-      {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para ouvir e cantar.</Aviso>}
-      {nota === null ? <Botao secundario titulo="Pular esta frase" onPress={() => aoAvancar(null)} /> : (
+      {semSom && <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para ouvir e cantar.')}</Aviso>}
+      {nota === null ? <Botao secundario titulo={tr('Pular esta frase')} onPress={() => aoAvancar(null)} /> : (
         <>
-          <Texto forte>{`Vale a primeira tentativa: nota ${nota}.`}</Texto>
-          <Botao secundario titulo="Ouvir como é a frase" onPress={ouvir} />
-          {vendo ? <CantoNoInstrumento notas={frase.notas} nome={nomeNaFrase(frase)} titulo="Ouvir a frase no instrumento" />
-            : <Botao secundario titulo="Ver a frase no instrumento" onPress={() => setVendo(true)} />}
-          <Botao titulo={ultima ? 'Ver a nota da rodada' : 'Próxima frase'} onPress={() => aoAvancar(nota)} />
+          <Texto forte>{tr('Vale a primeira tentativa: nota {0}.', nota)}</Texto>
+          <Botao secundario titulo={tr('Ouvir como é a frase')} onPress={ouvir} />
+          {vendo ? <CantoNoInstrumento notas={frase.notas} nome={nomeNaFrase(frase)} titulo={tr('Ouvir a frase no instrumento')} />
+            : <Botao secundario titulo={tr('Ver a frase no instrumento')} onPress={() => setVendo(true)} />}
+          <Botao titulo={ultima ? tr('Ver a nota da rodada') : tr('Próxima frase')} onPress={() => aoAvancar(nota)} />
         </>
       )}
     </Cartao>

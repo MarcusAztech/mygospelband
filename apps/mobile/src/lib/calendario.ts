@@ -1,3 +1,4 @@
+import { LOCALE } from '@/lib/idioma';
 /** Contas de calendário da tela "Dias em que não posso tocar". Sem React, para testar. */
 
 export interface Periodo { id: string; inicio: string; fim: string }
@@ -36,7 +37,7 @@ export function periodoEntre(a: Date, b: Date): { inicio: string; fim: string } 
 
 /** "12/01" ou "12/01 a 15/01". */
 export function rotuloPeriodo(p: { inicio: string; fim: string }): string {
-  const f = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const f = (d: Date) => d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
   const a = new Date(p.inicio);
   const b = new Date(p.fim);
   return inicioDoDia(a).getTime() === inicioDoDia(b).getTime() ? f(a) : `${f(a)} a ${f(b)}`;

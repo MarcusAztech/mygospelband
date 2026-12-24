@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -76,70 +77,70 @@ export default function Telao() {
   const depois = telas[n + 1];
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Telão', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      {!token && <Cartao titulo="Telão"><Texto>Entre com seu e-mail para abrir o telão.</Texto></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Telão'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo={tr('Telão')}><Texto>{tr('Entre com seu e-mail para abrir o telão.')}</Texto></Cartao>}
       {!!token && (cultos.isPending || letras.isPending || roteiro.isPending) && <ActivityIndicator color={cores.primaria} />}
-      {(cultos.isError || letras.isError) && telas.length === 0 && <Aviso>Não consegui carregar as letras do culto.</Aviso>}
-      {culto && letras.data && !roteiro.isPending && telas.length === 0 && <Cartao titulo="Telão"><Texto>Repertório ainda não definido.</Texto></Cartao>}
+      {(cultos.isError || letras.isError) && telas.length === 0 && <Aviso>{tr('Não consegui carregar as letras do culto.')}</Aviso>}
+      {culto && letras.data && !roteiro.isPending && telas.length === 0 && <Cartao titulo={tr('Telão')}><Texto>{tr('Repertório ainda não definido.')}</Texto></Cartao>}
       {telas.length > 0 && (
         <>
-          <Cartao titulo="No ar">
+          <Cartao titulo={tr('No ar')}>
             <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={id} />
-            <View accessibilityLabel="No ar agora" style={estilos.previa} onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+            <View accessibilityLabel={tr('No ar agora')} style={estilos.previa} onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
               {largura > 0 && <LetraNoTelao tela={noAr} imagem={imagem} largura={largura} altura={(largura * 9) / 16} />}
             </View>
-            <Texto suave>{apagado ? 'Tela apagada' : avulso ? `Aviso no ar. Depois: ${telas[n]!.linhas[0]}` : depois ? `Depois: ${depois.linhas[0]}` : 'Esta é a última tela'}</Texto>
+            <Texto suave>{apagado ? tr('Tela apagada') : avulso ? tr('Aviso no ar. Depois: {0}', telas[n]!.linhas[0]) : depois ? tr('Depois: {0}', depois.linhas[0]) : tr('Esta é a última tela')}</Texto>
             <View style={estilos.fila}>
-              <View style={{ flex: 1 }}><Botao secundario titulo="Anterior" onPress={() => passar(-1)} desabilitado={n === 0 && !avulso} /></View>
-              <View style={{ flex: 1 }}><Botao titulo={avulso ? 'Tirar o aviso' : 'Próxima'} onPress={() => passar(1)} desabilitado={!depois && !avulso} /></View>
+              <View style={{ flex: 1 }}><Botao secundario titulo={tr('Anterior')} onPress={() => passar(-1)} desabilitado={n === 0 && !avulso} /></View>
+              <View style={{ flex: 1 }}><Botao titulo={avulso ? tr('Tirar o aviso') : tr('Próxima')} onPress={() => passar(1)} desabilitado={!depois && !avulso} /></View>
             </View>
             <Fila>
-              <Acao titulo={apagado ? 'Acender a tela' : 'Apagar a tela'} aoTocar={() => setApagado((a) => !a)} />
-              {Platform.OS === 'web' && <Acao titulo="Abrir a janela do projetor" aoTocar={() => { window.open(`/telao/saida?culto=${id}&igrejaId=${igrejaId}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
-              {Platform.OS === 'web' && <Acao titulo="Abrir a tela do palco" rotulo="Abrir a tela do palco, com os acordes, para a banda" aoTocar={() => { window.open(`/telao/palco?culto=${id}&igrejaId=${igrejaId}`, `mgb-palco-${id}`, 'popup,width=960,height=540'); }} />}
-              <Acao titulo={remoto ? 'Parar de transmitir' : 'Transmitir para a banda e o projetor'} aoTocar={() => setRemoto((r) => !r)} />
-              <Acao titulo="Mostrar a letra nesta tela" aoTocar={() => setCheia(true)} />
+              <Acao titulo={apagado ? tr('Acender a tela') : tr('Apagar a tela')} aoTocar={() => setApagado((a) => !a)} />
+              {Platform.OS === 'web' && <Acao titulo={tr('Abrir a janela do projetor')} aoTocar={() => { window.open(`/telao/saida?culto=${id}&igrejaId=${igrejaId}`, `mgb-telao-${id}`, 'popup,width=960,height=540'); }} />}
+              {Platform.OS === 'web' && <Acao titulo={tr('Abrir a tela do palco')} rotulo={tr('Abrir a tela do palco, com os acordes, para a banda')} aoTocar={() => { window.open(`/telao/palco?culto=${id}&igrejaId=${igrejaId}`, `mgb-palco-${id}`, 'popup,width=960,height=540'); }} />}
+              <Acao titulo={remoto ? tr('Parar de transmitir') : tr('Transmitir para a banda e o projetor')} aoTocar={() => setRemoto((r) => !r)} />
+              <Acao titulo={tr('Mostrar a letra nesta tela')} aoTocar={() => setCheia(true)} />
             </Fila>
-            <Pilulas valor={banda.segue ? 'segue' : null} aoEscolher={() => banda.ligar(!banda.segue)} opcoes={[{ valor: 'segue', rotulo: `${banda.segue ? '✓ ' : ''}A letra segue a faixa guia` }]} />
+            <Pilulas valor={banda.segue ? 'segue' : null} aoEscolher={() => banda.ligar(!banda.segue)} opcoes={[{ valor: 'segue', rotulo: tr('{0}A letra segue a faixa guia', banda.segue ? '✓ ' : '') }]} />
             {banda.segue && (banda.tocando
               ? banda.seguindo
-                ? <Texto suave>{`Seguindo a banda em ${banda.tocando.titulo}${banda.lugar && banda.lugar.fase !== 'fim' ? `, ${rotuloDaParte(banda.tocando.partes[banda.lugar.parte]!)}` : ''}. Se você passar uma tela, a mão vale até a próxima música.`}</Texto>
-                : <Fila><Acao titulo="Voltar a seguir a banda" aoTocar={banda.voltar} /></Fila>
-              : <Texto suave>Quando alguém começar a música em "Para a banda toda", a letra passa sozinha. Funciona com as partes escritas na letra e os compassos no mapa.</Texto>)}
-            {remoto && (semProjetor ? <Aviso>Sem internet. Quem acompanha segue na última tela e eu continuo tentando.</Aviso>
-              : <Texto suave>A banda abre o ensaio deste culto e toca em "Acompanhar no culto". No computador do projetor, entre no app, abra este mesmo telão e toque em "Abrir a janela do projetor". Ele segue o que você passar aqui.</Texto>)}
-            {Platform.OS === 'web' && <Texto suave>A tela do palco é para um monitor virado para a banda: mostra os acordes, o que vem depois, a hora e os recados de "Avisar a banda".</Texto>}
-            {Platform.OS === 'web' && <Texto suave>Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.</Texto>}
+                ? <Texto suave>{tr('Seguindo a banda em {0}{1}. Se você passar uma tela, a mão vale até a próxima música.', banda.tocando.titulo, banda.lugar && banda.lugar.fase !== 'fim' ? `, ${rotuloDaParte(banda.tocando.partes[banda.lugar.parte]!)}` : '')}</Texto>
+                : <Fila><Acao titulo={tr('Voltar a seguir a banda')} aoTocar={banda.voltar} /></Fila>
+              : <Texto suave>{tr('Quando alguém começar a música em "Para a banda toda", a letra passa sozinha. Funciona com as partes escritas na letra e os compassos no mapa.')}</Texto>)}
+            {remoto && (semProjetor ? <Aviso>{tr('Sem internet. Quem acompanha segue na última tela e eu continuo tentando.')}</Aviso>
+              : <Texto suave>{tr('A banda abre o ensaio deste culto e toca em "Acompanhar no culto". No computador do projetor, entre no app, abra este mesmo telão e toque em "Abrir a janela do projetor". Ele segue o que você passar aqui.')}</Texto>)}
+            {Platform.OS === 'web' && <Texto suave>{tr('A tela do palco é para um monitor virado para a banda: mostra os acordes, o que vem depois, a hora e os recados de "Avisar a banda".')}</Texto>}
+            {Platform.OS === 'web' && <Texto suave>{tr('Arraste a janela para o projetor e clique nela para usar a tela cheia. As setas do teclado e o passador de slides trocam a letra, e a tecla B apaga a tela.')}</Texto>}
           </Cartao>
-          <Cartao titulo="Aviso na hora">
-            <Campo value={aviso} onChangeText={setAviso} multiline maxLength={140} placeholder="Carro prata, farol aceso" accessibilityLabel="Texto do aviso" style={{ minHeight: 64 }} />
-            <Botao secundario titulo="Mostrar no telão" desabilitado={!aviso.trim()} onPress={() => { setAvulso(telaDoAviso(aviso)); setApagado(false); }} />
-            <Texto suave>Versículos e avisos já combinados entram pelo roteiro do culto, no campo "No telão".</Texto>
+          <Cartao titulo={tr('Aviso na hora')}>
+            <Campo value={aviso} onChangeText={setAviso} multiline maxLength={140} placeholder={tr('Carro prata, farol aceso')} accessibilityLabel={tr('Texto do aviso')} style={{ minHeight: 64 }} />
+            <Botao secundario titulo={tr('Mostrar no telão')} desabilitado={!aviso.trim()} onPress={() => { setAvulso(telaDoAviso(aviso)); setApagado(false); }} />
+            <Texto suave>{tr('Versículos e avisos já combinados entram pelo roteiro do culto, no campo "No telão".')}</Texto>
           </Cartao>
-          <Cartao titulo="Aparência">
+          <Cartao titulo={tr('Aparência')}>
             <View style={[estilos.fila, { flexWrap: 'wrap' }]}>
               {fundosDoTelao(corIgreja).map((f) => (
-                <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Fundo: ${f.nome}`} {...pressionado(f.id === visual.fundo)}
+                <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={tr('Fundo: {0}', f.nome)} {...pressionado(f.id === visual.fundo)}
                   onPress={() => mudarVisual({ ...visual, fundo: f.id })} style={[estilos.fundo, { backgroundColor: f.cor }, f.id === visual.fundo && estilos.fundoAtivo]}>
-                  <Text style={estilos.textoFundo}>{f.id === visual.fundo ? '✓' : 'A'}</Text>
+                  <Text style={estilos.textoFundo}>{f.id === visual.fundo ? '✓' : tr('A')}</Text>
                 </Pressable>
               ))}
             </View>
             {token && <ImagensDoTelao token={token} igrejaId={igrejaId} lider={lider} visual={visual} aoMudar={mudarVisual} />}
-            <Acao titulo={visual.maiusculas ? '✓ Tudo em maiúsculas' : 'Tudo em maiúsculas'} aoTocar={() => mudarVisual({ ...visual, maiusculas: !visual.maiusculas })} />
+            <Acao titulo={visual.maiusculas ? tr('✓ Tudo em maiúsculas') : tr('Tudo em maiúsculas')} aoTocar={() => mudarVisual({ ...visual, maiusculas: !visual.maiusculas })} />
           </Cartao>
-          {semLetra.length > 0 && <Texto suave>{`Sem letra guardada, só o título aparece: ${semLetra.map((t) => t.titulo).join(', ')}.`}</Texto>}
+          {semLetra.length > 0 && <Texto suave>{tr('Sem letra guardada, só o título aparece: {0}.', semLetra.map((t) => t.titulo).join(', '))}</Texto>}
           {blocosDoCulto(telas).map((b) => (
             <Cartao key={b.telas[0]!.lugar} titulo={b.musica ? `${b.musica}. ${b.titulo}` : b.titulo}>
               {avisoDa(b.musica) && <Texto suave>{avisoDa(b.musica)}</Texto>}
               {b.telas.map(({ tela: t, lugar: i }) => (
                 <Pressable key={i} accessibilityRole="button" {...pressionado(i === n && !avulso)} onPress={() => irPara(i)} style={[estilos.item, i === n && !avulso && estilos.itemAtivo]}>
-                  <Text style={estilos.parte}>{t.abertura ? 'Título' : t.parte ?? (t.musica ? 'Letra' : 'Texto')}</Text>
+                  <Text style={estilos.parte}>{t.abertura ? tr('Título') : t.parte ?? (t.musica ? tr('Letra') : tr('Texto'))}</Text>
                   <Text style={estilos.texto}>{t.linhas.join('\n')}</Text>
                 </Pressable>
               ))}
               {semLetra.some((t) => t.musica === b.musica) && (
-                <Acao titulo="Escrever a letra" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: culto!.repertorio.find((r) => r.ordem === b.musica)!.musicaId, igrejaId } })} />
+                <Acao titulo={tr('Escrever a letra')} aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: culto!.repertorio.find((r) => r.ordem === b.musica)!.musicaId, igrejaId } })} />
               )}
             </Cartao>
           ))}
@@ -149,10 +150,10 @@ export default function Telao() {
         <View style={{ flex: 1, backgroundColor: PRETO }}>
           <LetraNoTelao tela={noAr} imagem={imagem} />
           <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Tela anterior" style={{ flex: 1 }} onPress={() => passar(-1)} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Próxima tela" style={{ flex: 2 }} onPress={() => passar(1)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Tela anterior')} style={{ flex: 1 }} onPress={() => passar(-1)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Próxima tela')} style={{ flex: 2 }} onPress={() => passar(1)} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Fechar o telão" onPress={() => setCheia(false)} style={estilos.fechar}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Fechar o telão')} onPress={() => setCheia(false)} style={estilos.fechar}>
             <Text style={estilos.textoFechar}>✕</Text>
           </Pressable>
         </View>

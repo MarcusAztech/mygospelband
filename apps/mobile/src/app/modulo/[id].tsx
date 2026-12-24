@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -29,27 +30,27 @@ export default function TelaModulo() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Fechar o módulo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      {!token && <Cartao titulo="Fechar o módulo"><Texto>Entre na sua conta para eu saber o que você já estudou.</Texto><Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} /></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Fechar o módulo'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      {!token && <Cartao titulo={tr('Fechar o módulo')}><Texto>{tr('Entre na sua conta para eu saber o que você já estudou.')}</Texto><Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} /></Cartao>}
       {rodada && <RodadaDeAulas itens={rodada} resultado={resultadoDoModulo} />}
       {token && !rodada && (
         falhou ? (
-          <Cartao titulo="Fechar o módulo">
-            <Aviso>{`Não consegui carregar o módulo. ${falhou.error!.message}`}</Aviso>
-            <Botao secundario titulo="Tentar de novo" onPress={() => { for (const q of consultas) if (q.isError) void q.refetch(); }} />
+          <Cartao titulo={tr('Fechar o módulo')}>
+            <Aviso>{tr('Não consegui carregar o módulo. {0}', falhou.error!.message)}</Aviso>
+            <Botao secundario titulo={tr('Tentar de novo')} onPress={() => { for (const q of consultas) if (q.isError) void q.refetch(); }} />
           </Cartao>
         ) : trilhas.data && !modulo ? (
-          <Cartao titulo="Fechar o módulo"><Texto>Não achei este módulo.</Texto></Cartao>
+          <Cartao titulo={tr('Fechar o módulo')}><Texto>{tr('Não achei este módulo.')}</Texto></Cartao>
         ) : falta?.length ? (
           <Cartao titulo={modulo!.titulo}>
-            <Texto>{`Para fechar o módulo, ${falta.length === 1 ? 'falta uma aula' : `faltam ${falta.length} aulas`}.`}</Texto>
-            <Botao titulo={`Abrir: ${falta[0]!.titulo}`} onPress={() => router.push(`/aula/${falta[0]!.id}`)} />
+            <Texto>{tr('Para fechar o módulo, {0}.', falta.length === 1 ? tr('falta uma aula') : tr('faltam {0} aulas', falta.length))}</Texto>
+            <Botao titulo={tr('Abrir: {0}', falta[0]!.titulo)} onPress={() => router.push(`/aula/${falta[0]!.id}`)} />
           </Cartao>
         ) : pronto ? (
           <Cartao titulo={modulo!.titulo}>
-            <Texto>{`${abertas.length} aulas, o último exercício de cada uma, em seguida.`}</Texto>
-            <Texto suave>A melhor nota de cada aula não muda. A que escapar volta no seu treino amanhã.</Texto>
-            <Botao titulo="Começar" onPress={() => setRodada(itensDoModulo(abertas))} />
+            <Texto>{tr('{0} aulas, o último exercício de cada uma, em seguida.', abertas.length)}</Texto>
+            <Texto suave>{tr('A melhor nota de cada aula não muda. A que escapar volta no seu treino amanhã.')}</Texto>
+            <Botao titulo={tr('Começar')} onPress={() => setRodada(itensDoModulo(abertas))} />
           </Cartao>
         ) : <ActivityIndicator />
       )}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -39,20 +40,20 @@ export default function TelaRelatorioMusicas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'O que mais tocou', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('O que mais tocou'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       <Pilulas opcoes={[...PERIODOS]} valor={periodo} aoEscolher={(p) => { setPeriodo(p); setMostrar(PAGINA); }} />
       {rel.isLoading && <ActivityIndicator color={cores.primaria} />}
       {rel.isError && <Texto>{rel.error.message}</Texto>}
       {r && <TicoDiz>{resumoDoRelatorio(r)}</TicoDiz>}
       {r && r.musicas.length > 0 && (
         <>
-          {Platform.OS === 'web' && <Botao secundario titulo="Baixar a planilha" onPress={() => baixar(planilha(r), nomeDoArquivo(r))} />}
+          {Platform.OS === 'web' && <Botao secundario titulo={tr('Baixar a planilha')} onPress={() => baixar(planilha(r), nomeDoArquivo(r))} />}
           {r.musicas.some((m) => m.autores.length === 0) && (
-            <Botao secundario titulo="Completar os autores" onPress={() => router.push({ pathname: '/musicas-completar', params: { igrejaId: igrejaId! } })} />
+            <Botao secundario titulo={tr('Completar os autores')} onPress={() => router.push({ pathname: '/musicas-completar', params: { igrejaId: igrejaId! } })} />
           )}
-          <Cartao titulo="Músicas">
+          <Cartao titulo={tr('Músicas')}>
             {r.musicas.slice(0, mostrar).map((m) => (
-              <Pressable key={m.musicaId} accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`} style={estilos.linha}
+              <Pressable key={m.musicaId} accessibilityRole="link" accessibilityLabel={tr('Abrir {0}', m.titulo)} style={estilos.linha}
                 onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.musicaId, igrejaId: igrejaId! } })}>
                 <View style={estilos.topo}>
                   <Text style={estilos.nome}>{m.titulo}</Text>
@@ -60,14 +61,14 @@ export default function TelaRelatorioMusicas() {
                 </View>
                 <View style={estilos.trilho}><View style={[estilos.barra, { width: `${(m.vezes / maximo) * 100}%` }]} /></View>
                 <Text style={estilos.meta}>
-                  {[m.autores.join(', ') || 'Sem autor', `última: ${dia(m.ultimaVez)}`, m.ultimoTom && `tom ${m.ultimoTom}`].filter(Boolean).join(' · ')}
+                  {[m.autores.join(', ') || tr('Sem autor'), tr('última: {0}', dia(m.ultimaVez)), m.ultimoTom && `tom ${m.ultimoTom}`].filter(Boolean).join(' · ')}
                 </Text>
               </Pressable>
             ))}
           </Cartao>
-          {r.musicas.length > mostrar && <Botao secundario titulo="Mostrar mais" onPress={() => setMostrar((n) => n + PAGINA)} />}
+          {r.musicas.length > mostrar && <Botao secundario titulo={tr('Mostrar mais')} onPress={() => setMostrar((n) => n + PAGINA)} />}
           {autores.length > 0 && (
-            <Cartao titulo="De quem a igreja mais toca">
+            <Cartao titulo={tr('De quem a igreja mais toca')}>
               {(todosAutores ? autores : autores.slice(0, POUCOS_AUTORES)).map((a) => (
                 <View key={a.nome} style={estilos.linha}>
                   <View style={estilos.topo}>
@@ -78,8 +79,8 @@ export default function TelaRelatorioMusicas() {
                 </View>
               ))}
               <Fila>
-                {autores.length > POUCOS_AUTORES && <Acao titulo={todosAutores ? 'Mostrar menos' : `Ver todos (${autores.length})`} aoTocar={() => setTodosAutores((t) => !t)} />}
-                {Platform.OS === 'web' && <Acao titulo="Baixar por autor" aoTocar={() => baixar(planilhaDosAutores(r), nomeDoArquivo(r).replace('musicas-tocadas', 'autores'))} />}
+                {autores.length > POUCOS_AUTORES && <Acao titulo={todosAutores ? tr('Mostrar menos') : tr('Ver todos ({0})', autores.length)} aoTocar={() => setTodosAutores((t) => !t)} />}
+                {Platform.OS === 'web' && <Acao titulo={tr('Baixar por autor')} aoTocar={() => baixar(planilhaDosAutores(r), nomeDoArquivo(r).replace('musicas-tocadas', 'autores'))} />}
               </Fila>
             </Cartao>
           )}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -25,11 +26,11 @@ export default function TelaPassagem() {
   const lados = culto && passagemDoCulto(culto.repertorio, Number(ordem));
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Treinar a passagem', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      {!token && <Cartao titulo="Treinar a passagem"><Texto>Entre com seu e-mail para ver o repertório do culto.</Texto></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Treinar a passagem'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo={tr('Treinar a passagem')}><Texto>{tr('Entre com seu e-mail para ver o repertório do culto.')}</Texto></Cartao>}
       {!!token && cultos.isPending && <ActivityIndicator />}
-      {cultos.isError && <Aviso>Não consegui carregar o culto.</Aviso>}
-      {cultos.data && !lados && <Cartao><Texto>Não há passagem para treinar aqui. As duas músicas precisam estar no repertório e ter andamento no cadastro.</Texto></Cartao>}
+      {cultos.isError && <Aviso>{tr('Não consegui carregar o culto.')}</Aviso>}
+      {cultos.data && !lados && <Cartao><Texto>{tr('Não há passagem para treinar aqui. As duas músicas precisam estar no repertório e ter andamento no cadastro.')}</Texto></Cartao>}
       {lados && <Treino de={lados.de} para={lados.para} />}
     </Tela>
   );
@@ -85,9 +86,9 @@ function Treino({ de, para }: { de: LadoDaPassagem; para: LadoDaPassagem }) {
     return (
       <Cartao titulo={p?.lado === 'para' ? para.titulo : de.titulo}>
         <AreaDeBater sinal={sozinho ? '🤫' : p ? String(tempo) : '👂'} aoBater={fase === 'batendo' ? bater : undefined}
-          texto={!p ? 'Prepare' : sozinho ? 'Já é a próxima: siga sem o clique' : p.lado === 'de' ? `Ainda a primeira, a ${de.bpm}` : `A segunda, a ${para.bpm}`} />
-        {fase === 'batendo' && <Texto suave>Toque aqui ou na barra de espaço, uma vez por tempo, do começo ao fim.</Texto>}
-        <Botao secundario titulo="Parar" onPress={() => { limpar(); setFase('parado'); }} />
+          texto={!p ? tr('Prepare') : sozinho ? tr('Já é a próxima: siga sem o clique') : p.lado === 'de' ? tr('Ainda a primeira, a {0}', de.bpm) : `A segunda, a ${para.bpm}`} />
+        {fase === 'batendo' && <Texto suave>{tr('Toque aqui ou na barra de espaço, uma vez por tempo, do começo ao fim.')}</Texto>}
+        <Botao secundario titulo={tr('Parar')} onPress={() => { limpar(); setFase('parado'); }} />
       </Cartao>
     );
   }
@@ -95,35 +96,35 @@ function Treino({ de, para }: { de: LadoDaPassagem; para: LadoDaPassagem }) {
     <>
       {feito && (
         <>
-          <Cartao destaque titulo={`Nota ${feito.nota}`}><Texto claro>{fraseDeFirmar(feito.firmou)}</Texto></Cartao>
+          <Cartao destaque titulo={tr('Nota {0}', feito.nota)}><Texto claro>{fraseDeFirmar(feito.firmou)}</Texto></Cartao>
           <TicoDiz humor={feito.nota >= 70 ? 'animado' : 'desconfiado'}>{feito.retorno}</TicoDiz>
         </>
       )}
-      <Cartao titulo="O que muda">
+      <Cartao titulo={tr('O que muda')}>
         <Texto forte>{de.titulo}</Texto>
         <Texto suave>{resumo(de)}</Texto>
         <Texto forte>{para.titulo}</Texto>
         <Texto suave>{resumo(para)}</Texto>
         <Texto>{oQueMuda(de, para)}</Texto>
-        {leva && <Texto>{`Para preparar o ouvido da igreja, o acorde ${leva} leva para ${para.tom}. Combine com a banda.`}</Texto>}
+        {leva && <Texto>{tr('Para preparar o ouvido da igreja, o acorde {0} leva para {1}. Combine com a banda.', leva, para.tom)}</Texto>}
       </Cartao>
-      <Cartao titulo={feito ? 'Mais uma vez' : 'Bata a passagem'}>
-        <Texto>Dois compassos da primeira música, e a segunda entra direto. O primeiro compasso dela vem sem clique: é com você.</Texto>
-        {semSom && <Aviso>Este aparelho não toca o clique aqui. Abra o app no navegador para fazer este treino.</Aviso>}
+      <Cartao titulo={feito ? tr('Mais uma vez') : tr('Bata a passagem')}>
+        <Texto>{tr('Dois compassos da primeira música, e a segunda entra direto. O primeiro compasso dela vem sem clique: é com você.')}</Texto>
+        {semSom && <Aviso>{tr('Este aparelho não toca o clique aqui. Abra o app no navegador para fazer este treino.')}</Aviso>}
         <AvisoDoAtraso />
-        <Botao titulo={feito ? 'Tentar de novo' : 'Começar'} onPress={() => comecar('batendo')} />
-        <Botao secundario titulo="Só ouvir a passagem" onPress={() => comecar('ouvindo')} />
-        <Texto suave>É um treino livre: a nota aparece só para você e não fica guardada.</Texto>
+        <Botao titulo={feito ? tr('Tentar de novo') : tr('Começar')} onPress={() => comecar('batendo')} />
+        <Botao secundario titulo={tr('Só ouvir a passagem')} onPress={() => comecar('ouvindo')} />
+        <Texto suave>{tr('É um treino livre: a nota aparece só para você e não fica guardada.')}</Texto>
       </Cartao>
-      {feito && router.canGoBack() && <Botao secundario titulo="Voltar" onPress={() => router.back()} />}
+      {feito && router.canGoBack() && <Botao secundario titulo={tr('Voltar')} onPress={() => router.back()} />}
     </>
   );
 }
 
 function oQueMuda(de: LadoDaPassagem, para: LadoDaPassagem): string {
   const tom = passagem(de.tom, para.tom);
-  const andamento = de.bpm === para.bpm ? 'mesmo andamento' : `${para.bpm > de.bpm ? 'acelera' : 'segura'} de ${de.bpm} para ${para.bpm} BPM`;
-  const compasso = de.compasso === para.compasso ? null : `o compasso vai de ${de.compasso} para ${para.compasso}`;
+  const andamento = de.bpm === para.bpm ? tr('mesmo andamento') : tr('{0} de {1} para {2} BPM', para.bpm > de.bpm ? 'acelera' : 'segura', de.bpm, para.bpm);
+  const compasso = de.compasso === para.compasso ? null : tr('o compasso vai de {0} para {1}', de.compasso, para.compasso);
   const frase = [tom, andamento, compasso].filter(Boolean).join(', ');
   return `${frase[0]!.toUpperCase()}${frase.slice(1)}.`;
 }

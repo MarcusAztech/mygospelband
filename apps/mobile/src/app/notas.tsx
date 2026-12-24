@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaLeitura } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -31,18 +32,18 @@ export default function TelaNotas() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Ler notas', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Ler notas'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Ler notas">
-          <Texto>Entre com seu e-mail para guardar as notas e subir de nível.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Ler notas')}>
+          <Texto>{tr('Entre com seu e-mail para guardar as notas e subir de nível.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -61,7 +62,7 @@ function Rodada({ rodada: { nivel, exercicios }, aoEscolherNivel, aoRepetir }: {
     const etapa = notas.length;
     const ultimo = etapa + 1 === exercicios.length;
     const comum = {
-      titulo: `Exercício ${etapa + 1} de ${exercicios.length}`, ultimo,
+      titulo: tr('Exercício {0} de {1}', etapa + 1, exercicios.length), ultimo,
       aoTerminar: (nota: number) => {
         const todas = [...notas, nota];
         const final = media(todas);
@@ -76,7 +77,7 @@ function Rodada({ rodada: { nivel, exercicios }, aoEscolherNivel, aoRepetir }: {
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_LEITURA[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_LEITURA[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_LEITURA[nivel].explica)}</Texto>
           </View>
         )}
         {ex.tipo === 'nomear' ? <DarONome key={ex.id} ex={ex} {...comum} /> : <LerETocarNotas key={ex.id} ex={ex} {...comum} />}
@@ -86,17 +87,17 @@ function Rodada({ rodada: { nivel, exercicios }, aoEscolherNivel, aoRepetir }: {
   const nota = media(notas) ?? 0;
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_LEITURA[nivel].nome.toLowerCase()}`}>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_LEITURA[nivel].nome.toLowerCase())}>
         {(['tocar', 'nomear'] as const).map((tipo) => {
           const dele = media(notas.filter((_, i) => exercicios[i]!.tipo === tipo));
-          return <Texto claro key={tipo}>{`${tipo === 'tocar' ? 'Ler e tocar' : 'Dar o nome'}: ${dele}`}</Texto>;
+          return <Texto claro key={tipo}>{`${tipo === 'tocar' ? tr('Ler e tocar') : tr('Dar o nome')}: ${dele}`}</Texto>;
         })}
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota >= 90 ? 'Leu de primeira. A pauta já é sua amiga.' : nota >= 70 ? 'Boa leitura. Repita outro dia para firmar.' : 'Ache primeiro a linha da clave e conte a partir dela. Fica rápido com o tempo.'}
+        {nota >= 90 ? tr('Leu de primeira. A pauta já é sua amiga.') : nota >= 70 ? tr('Boa leitura. Repita outro dia para firmar.') : tr('Ache primeiro a linha da clave e conte a partir dela. Fica rápido com o tempo.')}
       </TicoDiz>
       <DepoisDaPratica tipo="leitura" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

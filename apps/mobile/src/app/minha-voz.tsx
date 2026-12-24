@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { EXTENSAO_MINIMA, type ExtensaoVoz } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -21,15 +22,15 @@ export default function TelaMinhaVoz() {
   const minha = useQuery({ queryKey: ['minha-voz', token], queryFn: () => api.minhaVoz(token!), enabled: !!token });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Minha voz', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Minha voz'), headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
       {!token && (
-        <Cartao titulo="Minha voz">
-          <Texto>Entre com seu e-mail para guardar a sua extensão e receber o tom de cada música.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Minha voz')}>
+          <Texto>{tr('Entre com seu e-mail para guardar a sua extensão e receber o tom de cada música.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && minha.isPending && <ActivityIndicator />}
-      {minha.isError && <Aviso>{`Não consegui abrir a sua voz. ${minha.error.message}`}</Aviso>}
+      {minha.isError && <Aviso>{tr('Não consegui abrir a sua voz. {0}', minha.error.message)}</Aviso>}
       {!!token && minha.data && <Medir token={token} salva={minha.data.voz} />}
     </Tela>
   );
@@ -57,18 +58,18 @@ function Medir({ token, salva }: { token: string; salva: ExtensaoVoz | null }) {
 
   return (
     <>
-      <TicoDiz humor="sorrindo">Aqueça antes, sem heroísmo. Vale a nota que você segura num domingo de manhã, não a do chuveiro.</TicoDiz>
-      <Cartao titulo="Minha extensão">
-        <AcharNota rotulo="Nota mais grave" lado="grave" valor={grave} inicial={52} aoMudar={setGrave} />
-        <AcharNota rotulo="Nota mais aguda" lado="aguda" valor={aguda} inicial={67} aoMudar={setAguda} />
+      <TicoDiz humor="sorrindo">{tr('Aqueça antes, sem heroísmo. Vale a nota que você segura num domingo de manhã, não a do chuveiro.')}</TicoDiz>
+      <Cartao titulo={tr('Minha extensão')}>
+        <AcharNota rotulo={tr('Nota mais grave')} lado="grave" valor={grave} inicial={52} aoMudar={setGrave} />
+        <AcharNota rotulo={tr('Nota mais aguda')} lado="aguda" valor={aguda} inicial={67} aoMudar={setAguda} />
         {completa && !curta && <Texto forte>{descreverVoz({ grave, aguda })}</Texto>}
-        {curta && <Aviso>A nota mais aguda precisa ficar bem acima da mais grave. Meça de novo ou ajuste nos botões.</Aviso>}
-        {guardar.isError && <Aviso>{`Não consegui guardar. ${guardar.error.message}`}</Aviso>}
-        {guardar.isSuccess && !mudou && <Texto suave>{salva ? 'Salvo ✓' : 'Apagado ✓'}</Texto>}
-        <Botao titulo="Guardar a minha voz" onPress={() => guardar.mutate({ grave: grave!, aguda: aguda! })} carregando={guardar.isPending} desabilitado={!completa || curta || !mudou} />
-        {salva && <Acao alerta titulo="Apagar a minha extensão" aoTocar={() => guardar.mutate(null)} />}
+        {curta && <Aviso>{tr('A nota mais aguda precisa ficar bem acima da mais grave. Meça de novo ou ajuste nos botões.')}</Aviso>}
+        {guardar.isError && <Aviso>{tr('Não consegui guardar. {0}', guardar.error.message)}</Aviso>}
+        {guardar.isSuccess && !mudou && <Texto suave>{salva ? tr('Salvo ✓') : tr('Apagado ✓')}</Texto>}
+        <Botao titulo={tr('Guardar a minha voz')} onPress={() => guardar.mutate({ grave: grave!, aguda: aguda! })} carregando={guardar.isPending} desabilitado={!completa || curta || !mudou} />
+        {salva && <Acao alerta titulo={tr('Apagar a minha extensão')} aoTocar={() => guardar.mutate(null)} />}
       </Cartao>
-      <Texto suave>Quem é da sua igreja vê só o tom sugerido para você em cada música. As notas da sua voz ficam com você. O som do microfone é analisado no aparelho e não é gravado nem enviado.</Texto>
+      <Texto suave>{tr('Quem é da sua igreja vê só o tom sugerido para você em cada música. As notas da sua voz ficam com você. O som do microfone é analisado no aparelho e não é gravado nem enviado.')}</Texto>
     </>
   );
 }

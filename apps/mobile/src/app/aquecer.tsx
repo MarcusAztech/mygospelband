@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Aquecimento, PassoDoAquecimento, VozDoAquecimento } from '@mgb/contratos';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -30,18 +31,18 @@ export default function TelaAquecer() {
   const dados = useQuery({ queryKey: ['aquecimento', token, voz], queryFn: () => api.aquecimento(token!, voz), enabled: !!token, placeholderData: keepPreviousData });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Aquecer a voz', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Aquecer a voz'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Aquecer a voz">
-          <Texto>Entre com seu e-mail para aquecer dentro da sua extensão.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Aquecer a voz')}>
+          <Texto>{tr('Entre com seu e-mail para aquecer dentro da sua extensão.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && dados.isPending && <ActivityIndicator />}
       {dados.isError && (
         <>
-          <Aviso>{`Não consegui montar o aquecimento. ${dados.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => dados.refetch()} />
+          <Aviso>{tr('Não consegui montar o aquecimento. {0}', dados.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => dados.refetch()} />
         </>
       )}
       {dados.data && (
@@ -73,16 +74,16 @@ function Sequencia({ dados: { medida, faixa, passos }, voz, aoMudarVoz, aoRepeti
       <>
         <BarraProgresso etapa={feitos.length} total={passos.length} />
         {feitos.length === 0 && (
-          <Cartao titulo="Na sua medida">
-            <Texto>{`Do ${nomeComOitava(faixa.grave)} ao ${nomeComOitava(faixa.aguda)}${medida ? ', a extensão que você mediu.' : '. É uma faixa comum: meça a sua voz para aquecer na medida certa.'}`}</Texto>
+          <Cartao titulo={tr('Na sua medida')}>
+            <Texto>{tr('Do {0} ao {1}{2}', nomeComOitava(faixa.grave), nomeComOitava(faixa.aguda), medida ? tr(', a extensão que você mediu.') : tr('. É uma faixa comum: meça a sua voz para aquecer na medida certa.'))}</Texto>
             {!medida && (
               <>
-                <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={voz} aoEscolher={aoMudarVoz} />
-                <Botao secundario titulo="Medir a minha voz" onPress={() => router.push('/minha-voz')} />
+                <Pilulas opcoes={[{ valor: 'grave', rotulo: tr('Voz grave') }, { valor: 'aguda', rotulo: tr('Voz aguda') }]} valor={voz} aoEscolher={aoMudarVoz} />
+                <Botao secundario titulo={tr('Medir a minha voz')} onPress={() => router.push('/minha-voz')} />
               </>
             )}
-            <Texto suave>Se doer ou arranhar, pare. Aquecimento bom não machuca.</Texto>
-            <Botao secundario titulo="Respirar primeiro" onPress={() => router.push('/respirar')} />
+            <Texto suave>{tr('Se doer ou arranhar, pare. Aquecimento bom não machuca.')}</Texto>
+            <Botao secundario titulo={tr('Respirar primeiro')} onPress={() => router.push('/respirar')} />
           </Cartao>
         )}
         <Passo key={`${passo.id}-${passo.bases[0]}`} passo={passo} mic={mic} titulo={`${feitos.length + 1}. ${passo.nome}`}
@@ -93,16 +94,16 @@ function Sequencia({ dados: { medida, faixa, passos }, voz, aoMudarVoz, aoRepeti
   const nota = notaDoAquecimento(feitos);
   return (
     <>
-      <Cartao destaque titulo={feitos.some(Boolean) ? 'Voz aquecida' : 'Fica para a próxima'}>
+      <Cartao destaque titulo={feitos.some(Boolean) ? tr('Voz aquecida') : tr('Fica para a próxima')}>
         {passos.map((p, i) => {
           const f = feitos[i];
-          return <Texto claro key={p.id}>{`${p.nome}: ${!f ? 'pulado' : f.ouviu ? `${f.certas} de ${f.total} notas` : 'feito, sem nota'}`}</Texto>;
+          return <Texto claro key={p.id}>{`${p.nome}: ${!f ? tr('pulado') : f.ouviu ? tr('{0} de {1} notas', f.certas, f.total) : tr('feito, sem nota')}`}</Texto>;
         })}
       </Cartao>
-      <TicoDiz humor="animado">Beba água e fale normalmente até a hora de cantar. Sussurrar cansa mais do que falar.</TicoDiz>
-      {nota === null && <Texto suave>Sem ouvir a sua voz, eu não guardo nota nem conto no treino de hoje.</Texto>}
+      <TicoDiz humor="animado">{tr('Beba água e fale normalmente até a hora de cantar. Sussurrar cansa mais do que falar.')}</TicoDiz>
+      {nota === null && <Texto suave>{tr('Sem ouvir a sua voz, eu não guardo nota nem conto no treino de hoje.')}</Texto>}
       <DepoisDaPratica tipo="aquecer" guardar={guardar} />
-      <Botao secundario titulo="Aquecer de novo" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Aquecer de novo')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }
@@ -158,35 +159,35 @@ function Passo({ passo, mic, titulo, ultimo, aoSeguir }: {
     return (
       <Cartao titulo={titulo}>
         <View style={[estilos.palco, cantando && estilos.suaVez]}>
-          <Text style={estilos.dica} accessibilityLiveRegion="polite">{cantando ? 'Sua vez' : 'Escute e respire'}</Text>
+          <Text style={estilos.dica} accessibilityLiveRegion="polite">{cantando ? tr('Sua vez') : tr('Escute e respire')}</Text>
           <View style={estilos.linha}>
             {passo.silabas.map((s, i) => <Text key={i} style={[estilos.silaba, i === agora.nota && estilos.atual]}>{s}</Text>)}
           </View>
-          <Text style={estilos.dica}>{`${agora.volta + 1} de ${passo.bases.length}, a partir do ${nomeComOitava(passo.bases[agora.volta]!)}`}</Text>
+          <Text style={estilos.dica}>{tr('{0} de {1}, a partir do {2}', agora.volta + 1, passo.bases.length, nomeComOitava(passo.bases[agora.volta]!))}</Text>
         </View>
-        <Botao secundario titulo="Parar" onPress={parar} />
+        <Botao secundario titulo={tr('Parar')} onPress={parar} />
       </Cartao>
     );
   }
-  const seguinte = ultimo ? 'Terminar' : 'Próximo';
+  const seguinte = ultimo ? tr('Terminar') : tr('Próximo');
   return (
     <Cartao titulo={titulo}>
       <Texto>{passo.como}</Texto>
-      {!feito && <Texto suave>Eu toco, você repete. A cada vez começa um pouco mais alto, e no fim volta.</Texto>}
+      {!feito && <Texto suave>{tr('Eu toco, você repete. A cada vez começa um pouco mais alto, e no fim volta.')}</Texto>}
       {!!mic.erro && <Aviso>{mic.erro}</Aviso>}
-      {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para aquecer.</Aviso>}
-      {feito && <View accessibilityLiveRegion="polite"><TicoDiz humor="sorrindo">{comMic ? comentarPasso(feito) : 'Feito. Se a voz ainda estiver pesada, repita.'}</TicoDiz></View>}
+      {semSom && <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para aquecer.')}</Aviso>}
+      {feito && <View accessibilityLiveRegion="polite"><TicoDiz humor="sorrindo">{comMic ? comentarPasso(feito) : tr('Feito. Se a voz ainda estiver pesada, repita.')}</TicoDiz></View>}
       {feito && volta && (
         <>
-          <Texto forte>{volta.escapou ? `Onde mais escapou, a partir do ${nomeComOitava(volta.notas[0]!)}` : `A mais aguda, a partir do ${nomeComOitava(volta.notas[0]!)}`}</Texto>
+          <Texto forte>{volta.escapou ? tr('Onde mais escapou, a partir do {0}', nomeComOitava(volta.notas[0]!)) : tr('A mais aguda, a partir do {0}', nomeComOitava(volta.notas[0]!))}</Texto>
           <VozNaAula notas={volta.notas} nomes={nomesDaVolta(volta.notas)} voz={volta.voz} tolerancia={PERTO_CENTS} />
         </>
       )}
       {feito && <Botao titulo={seguinte} onPress={() => aoSeguir(feito)} />}
-      <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Repetir este' : 'Começar'} onPress={() => comecar(feito ? comMic : true)} />
-      {!feito && <Botao secundario titulo="Fazer sem o microfone" onPress={() => comecar(false)} />}
-      {!feito && <Botao secundario titulo="Pular este" onPress={() => aoSeguir(null)} />}
-      <Texto suave>O som do microfone é analisado no aparelho e não é gravado nem enviado.</Texto>
+      <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? tr('Repetir este') : tr('Começar')} onPress={() => comecar(feito ? comMic : true)} />
+      {!feito && <Botao secundario titulo={tr('Fazer sem o microfone')} onPress={() => comecar(false)} />}
+      {!feito && <Botao secundario titulo={tr('Pular este')} onPress={() => aoSeguir(null)} />}
+      <Texto suave>{tr('O som do microfone é analisado no aparelho e não é gravado nem enviado.')}</Texto>
     </Cartao>
   );
 }

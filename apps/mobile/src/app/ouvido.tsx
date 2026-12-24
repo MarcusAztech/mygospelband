@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaOuvido } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -33,18 +34,18 @@ export default function TelaOuvido() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Treino de ouvido', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Treino de ouvido'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Treino de ouvido">
-          <Texto>Entre com seu e-mail para treinar com as músicas da sua igreja.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Treino de ouvido')}>
+          <Texto>{tr('Entre com seu e-mail para treinar com as músicas da sua igreja.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -73,12 +74,12 @@ function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepe
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_OUVIDO[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_OUVIDO[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_OUVIDO[nivel].explica)}</Texto>
           </View>
         )}
         {etapa === 0 && (
           <TicoDiz humor="sorrindo">
-            {musicas.length ? 'Separei acordes das músicas dos seus cultos. Use fone, se tiver.' : 'Quando a sua igreja montar o repertório de um culto, eu uso as músicas dela. Use fone, se tiver.'}
+            {musicas.length ? tr('Separei acordes das músicas dos seus cultos. Use fone, se tiver.') : tr('Quando a sua igreja montar o repertório de um culto, eu uso as músicas dela. Use fone, se tiver.')}
           </TicoDiz>
         )}
         <CartaoPergunta key={etapa} p={p} tocarOpcao={(opcao) => tocarAcordes(partitura(p, opcao))} etapa={etapa} total={perguntas.length}
@@ -90,14 +91,14 @@ function Rodada({ rodada: { nivel, perguntas, musicas }, aoEscolherNivel, aoRepe
   }
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_OUVIDO[nivel].nome.toLowerCase()}`}>
-        {paraRevisar(perguntas, respostas).map((r) => <Texto claro key={r.rotulo}>{`${r.rotulo}: ${r.certas} de ${r.total}`}</Texto>)}
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_OUVIDO[nivel].nome.toLowerCase())}>
+        {paraRevisar(perguntas, respostas).map((r) => <Texto claro key={r.rotulo}>{tr('{0}: {1} de {2}', r.rotulo, r.certas, r.total)}</Texto>)}
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota === 100 ? 'Ouvido afinado. Na próxima, feche os olhos.' : nota >= 70 ? 'Bom ouvido. Repita outro dia para firmar.' : 'Ouvido se treina igual a dedo: um pouco por dia. Eu também comecei só fazendo tique.'}
+        {nota === 100 ? tr('Ouvido afinado. Na próxima, feche os olhos.') : nota >= 70 ? tr('Bom ouvido. Repita outro dia para firmar.') : tr('Ouvido se treina igual a dedo: um pouco por dia. Eu também comecei só fazendo tique.')}
       </TicoDiz>
       <DepoisDaPratica tipo="ouvido" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { textoDaRetrospectiva } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -45,46 +46,46 @@ export default function TelaRetrospectiva() {
     } else await Share.share({ message: texto }).catch(() => undefined);
   };
   const humor = !r ? 'sorrindo' : r.eu.encontros >= 20 ? 'animado' : 'sorrindo';
-  const fala = !r ? 'Juntando os números do ano…'
-    : r.eu.encontros === 0 ? `Em ${r.ano} você ainda não tocou. Bora mudar isso?`
-      : r.eu.encontros >= 20 ? `${r.eu.encontros} encontros em ${r.ano}! Você praticamente morou na igreja.`
-        : `Em ${r.ano} você serviu em ${r.eu.encontros} ${r.eu.encontros === 1 ? 'encontro' : 'encontros'}. Valeu demais!`;
+  const fala = !r ? tr('Juntando os números do ano…')
+    : r.eu.encontros === 0 ? tr('Em {0} você ainda não tocou. Bora mudar isso?', r.ano)
+      : r.eu.encontros >= 20 ? tr('{0} encontros em {1}! Você praticamente morou na igreja.', r.eu.encontros, r.ano)
+        : tr('Em {0} você serviu em {1} {2}. Valeu demais!', r.ano, r.eu.encontros, r.eu.encontros === 1 ? 'encontro' : 'encontros');
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Seu ano no ministério', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Seu ano no ministério'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       <Pilulas opcoes={[anoAtual - 1, anoAtual].map((a) => ({ valor: String(a), rotulo: String(a) }))} valor={ano} aoEscolher={setAno} />
       <TicoDiz humor={humor}>{fala}</TicoDiz>
       {r && (
         <>
           {r.eu.encontros > 0 && (
-            <Cartao titulo="Você">
+            <Cartao titulo={tr('Você')}>
               <View style={estilos.numeros}>
-                <Numero valor={r.eu.encontros} rotulo="encontros" />
-                <Numero valor={r.eu.musicasDiferentes} rotulo="músicas" />
-                {r.eu.ensaios > 0 ? <Numero valor={r.eu.ensaios} rotulo="ensaios" />
-                  : <Numero valor={r.eu.funcoes.length} rotulo={r.eu.funcoes.length === 1 ? 'função' : 'funções'} />}
+                <Numero valor={r.eu.encontros} rotulo={tr('encontros')} />
+                <Numero valor={r.eu.musicasDiferentes} rotulo={tr('músicas')} />
+                {r.eu.ensaios > 0 ? <Numero valor={r.eu.ensaios} rotulo={tr('ensaios')} />
+                  : <Numero valor={r.eu.funcoes.length} rotulo={r.eu.funcoes.length === 1 ? tr('função') : tr('funções')} />}
               </View>
-              {r.eu.mesMaisAtivo && <Texto>{`Mês mais corrido: ${r.eu.mesMaisAtivo}.`}</Texto>}
-              {r.eu.primeiroEncontro && <Texto suave>{`Primeiro do ano: ${new Date(r.eu.primeiroEncontro).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}.`}</Texto>}
-              <Texto forte>Funções</Texto>
+              {r.eu.mesMaisAtivo && <Texto>{tr('Mês mais corrido: {0}.', r.eu.mesMaisAtivo)}</Texto>}
+              {r.eu.primeiroEncontro && <Texto suave>{tr('Primeiro do ano: {0}.', new Date(r.eu.primeiroEncontro).toLocaleDateString(LOCALE, { day: '2-digit', month: 'long' }))}</Texto>}
+              <Texto forte>{tr('Funções')}</Texto>
               <Lista itens={r.eu.funcoes} vazio="—" />
-              <Texto forte>Músicas que você mais tocou</Texto>
-              <Lista itens={r.eu.musicas} vazio="Nenhum repertório registrado." />
-              {r.eu.ministerios.length > 1 && (<><Texto forte>Ministérios</Texto><Lista itens={r.eu.ministerios} vazio="—" /></>)}
+              <Texto forte>{tr('Músicas que você mais tocou')}</Texto>
+              <Lista itens={r.eu.musicas} vazio={tr('Nenhum repertório registrado.')} />
+              {r.eu.ministerios.length > 1 && (<><Texto forte>{tr('Ministérios')}</Texto><Lista itens={r.eu.ministerios} vazio="—" /></>)}
             </Cartao>
           )}
-          <Cartao titulo={igreja?.nome ?? 'A igreja'}>
+          <Cartao titulo={igreja?.nome ?? tr('A igreja')}>
             <View style={estilos.numeros}>
-              <Numero valor={r.igreja.encontros} rotulo="encontros" />
-              <Numero valor={r.igreja.pessoas} rotulo="servindo" />
-              <Numero valor={r.igreja.musicasDiferentes} rotulo="músicas" />
+              <Numero valor={r.igreja.encontros} rotulo={tr('encontros')} />
+              <Numero valor={r.igreja.pessoas} rotulo={tr('servindo')} />
+              <Numero valor={r.igreja.musicasDiferentes} rotulo={tr('músicas')} />
             </View>
-            <Texto forte>Mais tocadas nos cultos</Texto>
-            <Lista itens={r.igreja.musicas} vazio="Nenhum repertório registrado." />
-            {r.igreja.quemMaisServiu && (<><Texto forte>Quem mais serviu (só a liderança vê)</Texto><Lista itens={r.igreja.quemMaisServiu} vazio="—" /></>)}
+            <Texto forte>{tr('Mais tocadas nos cultos')}</Texto>
+            <Lista itens={r.igreja.musicas} vazio={tr('Nenhum repertório registrado.')} />
+            {r.igreja.quemMaisServiu && (<><Texto forte>{tr('Quem mais serviu (só a liderança vê)')}</Texto><Lista itens={r.igreja.quemMaisServiu} vazio="—" /></>)}
           </Cartao>
-          <Botao titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(texto)}`)} />
-          <Botao secundario titulo={copiado ? 'Copiado ✓' : Platform.OS === 'web' ? 'Copiar o texto' : 'Compartilhar'} onPress={() => void compartilhar()} />
+          <Botao titulo={tr('Mandar no grupo do WhatsApp')} onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(texto)}`)} />
+          <Botao secundario titulo={copiado ? tr('Copiado ✓') : Platform.OS === 'web' ? tr('Copiar o texto') : tr('Compartilhar')} onPress={() => void compartilhar()} />
         </>
       )}
       {q.isError && <Texto>{q.error.message}</Texto>}

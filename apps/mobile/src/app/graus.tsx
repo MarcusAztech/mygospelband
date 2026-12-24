@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { GrauDoTom, MusicaEmGraus, TeoriaEmGraus } from '@mgb/contratos';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -50,24 +51,24 @@ export default function TelaGraus() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Acordes em graus', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Acordes em graus'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Acordes em graus">
-          <Texto>Entre com seu e-mail para ver as músicas da sua igreja em graus.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Acordes em graus')}>
+          <Texto>{tr('Entre com seu e-mail para ver as músicas da sua igreja em graus.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && teoria.isPending && <ActivityIndicator />}
       {teoria.isError && (
         <>
-          <Aviso>{`Não consegui carregar os graus. ${teoria.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => teoria.refetch()} />
+          <Aviso>{tr('Não consegui carregar os graus. {0}', teoria.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => teoria.refetch()} />
         </>
       )}
       {teoria.data && (
         <>
-          <TicoDiz humor="sorrindo">O grau diz a distância até a casa. Quem pensa em graus troca de tom sem decorar tudo de novo.</TicoDiz>
-          {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para ouvir os acordes.</Aviso>}
+          <TicoDiz humor="sorrindo">{tr('O grau diz a distância até a casa. Quem pensa em graus troca de tom sem decorar tudo de novo.')}</TicoDiz>
+          {semSom && <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para ouvir os acordes.')}</Aviso>}
           <CartaoTom key={teoria.data.tom} teoria={teoria.data} tocar={tocar('tom')} soou={soou.tom} aoMudar={trocarTom} />
           <CartaoMusicas musicas={teoria.data.musicas} tom={teoria.data.tom} tocar={tocar('musicas')} soou={soou.musicas} />
           <Pratica key={`pratica-${teoria.data.tom}`} tom={teoria.data.tom} graus={teoria.data.graus} />
@@ -84,10 +85,10 @@ function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, soou, aoMudar }: {
   const [aberto, setAberto] = useState(1);
   const atual = graus[aberto - 1]!;
   return (
-    <Cartao titulo={`Os sete acordes de ${tom}`}>
-      <Texto suave>Toque no tom para trocar:</Texto>
+    <Cartao titulo={tr('Os sete acordes de {0}', tom)}>
+      <Texto suave>{tr('Toque no tom para trocar:')}</Texto>
       <SeletorTom valor={tom} aoMudar={aoMudar} />
-      <Texto suave>Maiúsculo é maior, minúsculo é menor, ° é diminuto. Toque para ouvir.</Texto>
+      <Texto suave>{tr('Maiúsculo é maior, minúsculo é menor, ° é diminuto. Toque para ouvir.')}</Texto>
       <View style={estilos.grade}>
         {graus.map((g) => (
           <Pressable key={g.numero} accessibilityRole="button" accessibilityLabel={`${falar(g)}, ${PAPEIS[g.papel]}`} {...pressionado(g.numero === aberto)}
@@ -101,20 +102,20 @@ function CartaoTom({ teoria: { tom, graus, caminhos }, tocar, soou, aoMudar }: {
         ))}
       </View>
       <View accessibilityLiveRegion="polite"><Texto forte>{explicarGrau(atual, tom)}</Texto></View>
-      {soou !== undefined && soou !== atual.acorde && <Texto forte>{`Agora: ${soou}`}</Texto>}
+      {soou !== undefined && soou !== atual.acorde && <Texto forte>{tr('Agora: {0}', soou)}</Texto>}
       <AcordeAndando acorde={soou ?? atual.acorde} tocando={false} />
-      <Texto>Caminhos que aparecem em muitas músicas:</Texto>
+      <Texto>{tr('Caminhos que aparecem em muitas músicas:')}</Texto>
       {caminhos.map((c) => {
         const passos = c.map((n) => graus[n - 1]!);
         return (
           <View key={c.join()} style={{ gap: 4 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Ouvir ${passos.map((g) => g.acorde).join(', ')}`}
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Ouvir {0}', passos.map((g) => g.acorde).join(', '))}
               onPress={() => tocar(passos)} style={({ pressed }) => [estilos.caminho, pressed && { opacity: 0.7 }]}>
               <Text style={estilos.romano}>{passos.map((g) => g.romano).join(' · ')}</Text>
               <Text style={estilos.acorde}>{passos.map((g) => g.acorde).join('  ')}</Text>
             </Pressable>
             <Fila>
-              <Acao titulo="Tocar com a banda" rotulo={`Tocar ${passos.map((g) => g.acorde).join(', ')} com a banda`}
+              <Acao titulo={tr('Tocar com a banda')} rotulo={tr('Tocar {0} com a banda', passos.map((g) => g.acorde).join(', '))}
                 aoTocar={() => router.push({ pathname: '/acordes', params: { modo: 'tocar', acordes: passos.map((g) => g.acorde).join(' ') } })} />
             </Fila>
           </View>
@@ -129,14 +130,14 @@ function CartaoMusicas({ musicas, tom, tocar, soou }: { musicas: MusicaEmGraus[]
   const musica = musicas[qual];
   if (!musica) {
     return (
-      <Cartao titulo="Nas músicas da igreja">
-        <Texto>Quando um culto tiver música com cifra salva, ela aparece aqui escrita em graus.</Texto>
+      <Cartao titulo={tr('Nas músicas da igreja')}>
+        <Texto>{tr('Quando um culto tiver música com cifra salva, ela aparece aqui escrita em graus.')}</Texto>
       </Cartao>
     );
   }
   const temDeFora = musica.partes.some((p) => p.acordes.some((a) => !a.doTom));
   return (
-    <Cartao titulo="Nas músicas da igreja">
+    <Cartao titulo={tr('Nas músicas da igreja')}>
       <View style={estilos.grade}>
         {musicas.map((m, i) => (
           <Pressable key={i} accessibilityRole="button" {...pressionado(i === qual)} onPress={() => setQual(i)}
@@ -146,19 +147,19 @@ function CartaoMusicas({ musicas, tom, tocar, soou }: { musicas: MusicaEmGraus[]
         ))}
       </View>
       <Texto suave>
-        {musica.tom === tom ? `Em ${tom}. Troque o tom acima: os acordes mudam e os graus ficam.` : `Em ${musica.tom}, o tom do culto. Para trocar, escolha um tom ${musica.tom.endsWith('m') ? 'menor' : 'maior'} acima.`}
+        {musica.tom === tom ? tr('Em {0}. Troque o tom acima: os acordes mudam e os graus ficam.', tom) : tr('Em {0}, o tom do culto. Para trocar, escolha um tom {1} acima.', musica.tom, musica.tom.endsWith('m') ? tr('menor') : tr('maior'))}
       </Texto>
       {musica.partes.map((p, i) => (
         <View key={i} style={{ gap: espaco.p }}>
           <View style={estilos.linhaParte}>
-            <Texto forte>{p.parte ?? 'Música'}</Texto>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Ouvir ${p.parte ?? 'a música'}`} onPress={() => tocar(p.acordes)} style={estilos.ouvir}>
-              <Text style={estilos.textoOuvir}>Ouvir</Text>
+            <Texto forte>{p.parte ?? tr('Música')}</Texto>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Ouvir {0}', p.parte ?? tr('a música'))} onPress={() => tocar(p.acordes)} style={estilos.ouvir}>
+              <Text style={estilos.textoOuvir}>{tr('Ouvir')}</Text>
             </Pressable>
           </View>
           <View style={estilos.grade}>
             {p.acordes.map((a, j) => (
-              <Pressable key={j} accessibilityRole="button" accessibilityLabel={`Ouvir ${a.acorde}${a.doTom ? '' : ', de fora do tom'}`} onPress={() => tocar([a])}
+              <Pressable key={j} accessibilityRole="button" accessibilityLabel={tr('Ouvir {0}{1}', a.acorde, a.doTom ? '' : tr(', de fora do tom'))} onPress={() => tocar([a])}
                 style={({ pressed }) => [estilos.chip, !a.doTom && estilos.deFora, pressed && { opacity: 0.7 }]}>
                 <Text style={estilos.romano}>{a.romano}</Text>
                 <Text style={estilos.acorde}>{a.acorde}</Text>
@@ -169,11 +170,11 @@ function CartaoMusicas({ musicas, tom, tocar, soou }: { musicas: MusicaEmGraus[]
       ))}
       {soou !== undefined && (
         <>
-          <Texto forte>{`Agora: ${soou}`}</Texto>
+          <Texto forte>{tr('Agora: {0}', soou)}</Texto>
           <AcordeAndando acorde={soou} tocando={false} />
         </>
       )}
-      {temDeFora && <Texto suave>Borda tracejada: acorde de fora dos sete do tom. É comum e dá cor à música.</Texto>}
+      {temDeFora && <Texto suave>{tr('Borda tracejada: acorde de fora dos sete do tom. É comum e dá cor à música.')}</Texto>}
     </Cartao>
   );
 }
@@ -191,23 +192,23 @@ function Pratica({ tom, graus }: { tom: string; graus: GrauDoTom[] }) {
   };
   if (!p) {
     return (
-      <Cartao titulo="Pratique">
-        <Texto forte>{`Você acertou ${certas} de ${perguntas.length} em ${tom}.`}</Texto>
-        <Texto>{certas === perguntas.length ? 'Agora troque de tom e tente de novo.' : 'Olhe os sete acordes lá em cima e faça mais uma vez.'}</Texto>
+      <Cartao titulo={tr('Pratique')}>
+        <Texto forte>{tr('Você acertou {0} de {1} em {2}.', certas, perguntas.length, tom)}</Texto>
+        <Texto>{certas === perguntas.length ? tr('Agora troque de tom e tente de novo.') : tr('Olhe os sete acordes lá em cima e faça mais uma vez.')}</Texto>
         <DepoisDaPratica tipo="graus" guardar={guardar} />
-        <Botao secundario titulo="Fazer de novo" desabilitado={guardar.isPending} onPress={() => { setPerguntas(montarPerguntas(tom, graus)); setRespostas([]); setEtapa(0); }} />
+        <Botao secundario titulo={tr('Fazer de novo')} desabilitado={guardar.isPending} onPress={() => { setPerguntas(montarPerguntas(tom, graus)); setRespostas([]); setEtapa(0); }} />
       </Cartao>
     );
   }
   const resposta = respostas[etapa];
   return (
-    <Cartao titulo={`Pratique: ${etapa + 1} de ${perguntas.length}`}>
+    <Cartao titulo={tr('Pratique: {0} de {1}', etapa + 1, perguntas.length)}>
       <Texto forte>{p.pergunta}</Texto>
       <View style={estilos.grade}>
         {p.opcoes.map((o, i) => {
           const sinal = resposta === undefined ? null : i === p.certa ? 'certa' : i === resposta ? 'errada' : null;
           return (
-            <Pressable key={o} accessibilityRole="button" disabled={resposta !== undefined} accessibilityLabel={`${o}${sinal === 'certa' ? ', a certa' : sinal ? ', a sua resposta, errada' : ''}`}
+            <Pressable key={o} accessibilityRole="button" disabled={resposta !== undefined} accessibilityLabel={`${o}${sinal === 'certa' ? tr(', a certa') : sinal ? tr(', a sua resposta, errada') : ''}`}
               onPress={() => setRespostas([...respostas, i])} style={({ pressed }) => [estilos.opcao, sinal && estilos[sinal], pressed && { opacity: 0.7 }]}>
               <Text style={estilos.romano}>{`${sinal === 'certa' ? '✓ ' : sinal ? '✕ ' : ''}${o}`}</Text>
             </Pressable>
@@ -216,8 +217,8 @@ function Pratica({ tom, graus }: { tom: string; graus: GrauDoTom[] }) {
       </View>
       {resposta !== undefined && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{resposta === p.certa ? 'Isso!' : `Quase. Era ${p.opcoes[p.certa]}.`}</Texto>
-          <Botao titulo={etapa + 1 < perguntas.length ? 'Próxima' : 'Ver resultado'} onPress={avancar} />
+          <Texto forte>{resposta === p.certa ? tr('Isso!') : tr('Quase. Era {0}.', p.opcoes[p.certa])}</Texto>
+          <Botao titulo={etapa + 1 < perguntas.length ? tr('Próxima') : tr('Ver resultado')} onPress={avancar} />
         </View>
       )}
     </Cartao>

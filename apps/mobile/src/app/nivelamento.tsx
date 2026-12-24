@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { CriarNivelamento, InstrumentoEnsino, ResultadoProva } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -18,17 +19,17 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const EXPERIENCIAS: { valor: CriarNivelamento['experiencia']; rotulo: string }[] = [
-  { valor: 'nunca', rotulo: 'Nunca toquei/cantei' },
-  { valor: 'menos_de_1_ano', rotulo: 'Menos de 1 ano' },
-  { valor: '1_a_3_anos', rotulo: '1 a 3 anos' },
-  { valor: 'mais_de_3_anos', rotulo: 'Mais de 3 anos' },
+  { valor: 'nunca', rotulo: tr('Nunca toquei/cantei') },
+  { valor: 'menos_de_1_ano', rotulo: tr('Menos de 1 ano') },
+  { valor: '1_a_3_anos', rotulo: tr('1 a 3 anos') },
+  { valor: 'mais_de_3_anos', rotulo: tr('Mais de 3 anos') },
 ];
-const SIM_NAO = [{ valor: 'sim', rotulo: 'Sim' }, { valor: 'nao', rotulo: 'Não' }] as const;
+const SIM_NAO = [{ valor: 'sim', rotulo: tr('Sim') }, { valor: 'nao', rotulo: tr('Não') }] as const;
 
 const FALA_DA_PROVA = {
-  [-1]: 'Tocando a história foi outra. Tudo bem: começando aqui você firma o que faltou.',
-  0: 'Confirmado: você toca o que disse que toca. Isso é raro.',
-  1: 'Você toca mais do que disse. Modéstia também conta ponto.',
+  [-1]: tr('Tocando a história foi outra. Tudo bem: começando aqui você firma o que faltou.'),
+  0: tr('Confirmado: você toca o que disse que toca. Isso é raro.'),
+  1: tr('Você toca mais do que disse. Modéstia também conta ponto.'),
 };
 
 /** Nivelamento curto: três perguntas por instrumento e, se a pessoa quiser, a prova tocada. O resultado aponta o módulo de entrada. */
@@ -63,60 +64,60 @@ export default function TelaNivelamento() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Nivelamento', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Nivelamento'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token ? (
         <>
-          <TicoDiz humor="desconfiado">Para eu guardar seu nível, preciso saber quem é você. Entra rapidinho com o e-mail.</TicoDiz>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+          <TicoDiz humor="desconfiado">{tr('Para eu guardar seu nível, preciso saber quem é você. Entra rapidinho com o e-mail.')}</TicoDiz>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </>
       ) : provando ? (
         <ProvaTocada instrumento={instrumento!} sugerido={respondido!} aoTerminar={terminarProva} aoDesistir={() => setProvando(false)} />
       ) : provado && !nivelar.data ? (
         nivelar.isError ? (
           <>
-            <Text style={estilos.erro}>{`Não consegui guardar a prova. ${nivelar.error.message}`}</Text>
-            <Botao titulo="Guardar de novo" onPress={() => nivelar.mutate(nivelar.variables)} />
+            <Text style={estilos.erro}>{tr('Não consegui guardar a prova. {0}', nivelar.error.message)}</Text>
+            <Botao titulo={tr('Guardar de novo')} onPress={() => nivelar.mutate(nivelar.variables)} />
           </>
         ) : <ActivityIndicator />
       ) : nivelar.data ? (
         <>
-          <Cartao destaque titulo={`Nível ${nivelar.data.nivel}`}>
-            <Texto claro>{modulo ? `Você começa no módulo "${modulo.titulo}".` : 'Seu ponto de partida está pronto.'}</Texto>
+          <Cartao destaque titulo={tr('Nível {0}', nivelar.data.nivel)}>
+            <Texto claro>{modulo ? tr('Você começa no módulo "{0}".', modulo.titulo) : tr('Seu ponto de partida está pronto.')}</Texto>
           </Cartao>
           <TicoDiz humor="animado">
             {provado ? FALA_DA_PROVA[Math.sign(nivelar.data.nivel - respondido!) as -1 | 0 | 1]
-              : nivelar.data.nivel === 1 ? 'Começo do começo. Melhor assim do que fingir que sabe.' : 'Pulei o básico para você. Se apertar, volta lá que ninguém fica sabendo.'}
+              : nivelar.data.nivel === 1 ? tr('Começo do começo. Melhor assim do que fingir que sabe.') : tr('Pulei o básico para você. Se apertar, volta lá que ninguém fica sabendo.')}
           </TicoDiz>
           {!provado && experiencia !== 'nunca' && (
-            <Cartao titulo="Quer confirmar tocando?">
-              <Texto>Um ou dois exercícios curtos. O que você tocar vale mais do que as respostas.</Texto>
-              <Botao variante="ambar" titulo="Fazer a prova tocada" onPress={comecarProva} />
+            <Cartao titulo={tr('Quer confirmar tocando?')}>
+              <Texto>{tr('Um ou dois exercícios curtos. O que você tocar vale mais do que as respostas.')}</Texto>
+              <Botao variante="ambar" titulo={tr('Fazer a prova tocada')} onPress={comecarProva} />
             </Cartao>
           )}
-          {modulo && <Botao titulo={`Começar: ${modulo.aulas[0]!.titulo}`} onPress={() => router.replace(`/aula/${modulo.aulas[0]!.id}`)} />}
-          <Botao secundario titulo="Ver a Escola" onPress={() => router.replace('/escola')} />
+          {modulo && <Botao titulo={tr('Começar: {0}', modulo.aulas[0]!.titulo)} onPress={() => router.replace(`/aula/${modulo.aulas[0]!.id}`)} />}
+          <Botao secundario titulo={tr('Ver a Escola')} onPress={() => router.replace('/escola')} />
         </>
       ) : (
         <>
-          <TicoDiz humor="sorrindo">Responde com sinceridade. Eu vou descobrir de qualquer jeito no primeiro exercício.</TicoDiz>
-          <Cartao titulo="O que você quer aprender?">
+          <TicoDiz humor="sorrindo">{tr('Responde com sinceridade. Eu vou descobrir de qualquer jeito no primeiro exercício.')}</TicoDiz>
+          <Cartao titulo={tr('O que você quer aprender?')}>
             <Pilulas valor={instrumento} aoEscolher={(v) => { setInstrumento(v); setBase(null); }}
               opcoes={(Object.keys(INSTRUMENTOS_ENSINO) as InstrumentoEnsino[]).map((valor) => ({
                 valor, rotulo: INSTRUMENTOS_ENSINO[valor].rotulo,
                 icone: (a: boolean) => <IconeInstrumento funcao={INSTRUMENTOS_ENSINO[valor].funcao} cor={a ? cores.sobrePrimaria : cores.primariaTexto} tamanho={18} />,
               }))} />
           </Cartao>
-          <Cartao titulo="Há quanto tempo você pratica?">
+          <Cartao titulo={tr('Há quanto tempo você pratica?')}>
             <Pilulas valor={experiencia} aoEscolher={setExperiencia} opcoes={EXPERIENCIAS} />
           </Cartao>
-          <Cartao titulo={instrumento === 'bateria' ? 'Você toca com metrônomo sem se perder?' : 'Você lê cifra (C, G, Am…)?'}>
+          <Cartao titulo={instrumento === 'bateria' ? tr('Você toca com metrônomo sem se perder?') : tr('Você lê cifra (C, G, Am…)?')}>
             <Pilulas valor={base} aoEscolher={setBase} opcoes={[...SIM_NAO]} />
           </Cartao>
-          <Cartao titulo="Já toca ou canta no culto?">
+          <Cartao titulo={tr('Já toca ou canta no culto?')}>
             <Pilulas valor={tocaNoCulto} aoEscolher={setTocaNoCulto} opcoes={[...SIM_NAO]} />
           </Cartao>
           {nivelar.isError && <Text style={estilos.erro}>{nivelar.error.message}</Text>}
-          <Botao titulo="Ver meu nível" onPress={() => { setInstrumento(instrumento); nivelar.mutate(undefined); }} carregando={nivelar.isPending} desabilitado={!pronto} />
+          <Botao titulo={tr('Ver meu nível')} onPress={() => { setInstrumento(instrumento); nivelar.mutate(undefined); }} carregando={nivelar.isPending} desabilitado={!pronto} />
         </>
       )}
     </Tela>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeDoAparelho } from '@mgb/contratos';
 import { Platform } from 'react-native';
 import { api } from './api';
@@ -21,7 +22,7 @@ export async function estadoPush(): Promise<EstadoPush> {
 
 /** Pede a permissão, inscreve o navegador e avisa o servidor. */
 export async function ligarPush(token: string): Promise<void> {
-  if (await Notification.requestPermission() !== 'granted') throw new Error('Sem a sua permissão o aparelho não mostra os avisos. Libere as notificações deste site nas configurações do navegador.');
+  if (await Notification.requestPermission() !== 'granted') throw new Error(tr('Sem a sua permissão o aparelho não mostra os avisos. Libere as notificações deste site nas configurações do navegador.'));
   await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const reg = await navigator.serviceWorker.ready;
   const { chave } = await api.chavePush(token);

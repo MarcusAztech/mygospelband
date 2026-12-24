@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { AndamentoDoPulso, NivelOuvido, TreinoDePulso } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -33,18 +34,18 @@ export default function TelaPulso() {
   const treino = useQuery({ queryKey: ['pulso', token, nivel, musicaId, cultoId], queryFn: () => api.pulso(token!, nivel, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity, gcTime: 0 });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Segurar o tempo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Segurar o tempo'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Segurar o tempo">
-          <Texto>Entre com seu e-mail para guardar as notas e subir de nível.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Segurar o tempo')}>
+          <Texto>{tr('Entre com seu e-mail para guardar as notas e subir de nível.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && treino.isPending && <ActivityIndicator />}
       {treino.isError && (
         <>
-          <Aviso>{`Não consegui montar o treino. ${treino.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => treino.refetch()} />
+          <Aviso>{tr('Não consegui montar o treino. {0}', treino.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => treino.refetch()} />
         </>
       )}
       {treino.data && <Treino key={treino.data.nivel} treino={treino.data} aoEscolherNivel={setNivel} />}
@@ -118,15 +119,15 @@ function Treino({ treino: { nivel, vezes, andamentos }, aoEscolherNivel }: { tre
   };
 
   if (!parado) {
-    const texto = fase === 'contando' ? 'Prepare, só ouvindo' : numero === null ? 'Sem clique: continue batendo' : 'Bata junto com o clique';
+    const texto = fase === 'contando' ? tr('Prepare, só ouvindo') : numero === null ? tr('Sem clique: continue batendo') : tr('Bata junto com o clique');
     return (
       <Cartao titulo={nomeDoAndamento(andamento)}>
-        <View role="button" aria-label="Bater" style={[estilos.pele, numero === null && estilos.silencio, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); bater(); }}>
+        <View role="button" aria-label={tr('Bater')} style={[estilos.pele, numero === null && estilos.silencio, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); bater(); }}>
           <Text style={estilos.numero}>{numero ?? '🤫'}</Text>
           <Text style={estilos.dica} accessibilityLiveRegion="polite">{texto}</Text>
         </View>
-        <Texto suave>Toque aqui ou na barra de espaço, uma vez por tempo.</Texto>
-        <Botao secundario titulo="Parar" onPress={() => { limpar(); setFase('parado'); }} />
+        <Texto suave>{tr('Toque aqui ou na barra de espaço, uma vez por tempo.')}</Texto>
+        <Botao secundario titulo={tr('Parar')} onPress={() => { limpar(); setFase('parado'); }} />
       </Cartao>
     );
   }
@@ -134,27 +135,27 @@ function Treino({ treino: { nivel, vezes, andamentos }, aoEscolherNivel }: { tre
     <>
       {feito && (
         <>
-          <Cartao destaque titulo={`Nota ${feito.nota}`}>
-            {feito.bpmSemClique !== null && <Texto claro>{`O clique estava em ${andamento.bpm} BPM. Sem ele, você foi a ${feito.bpmSemClique}.`}</Texto>}
-            <Texto claro>A sua última batida, cada vez que o clique sumiu:</Texto>
-            {feito.voltas.map((v, i) => <Texto claro key={i}>{`${i + 1}ª vez: ${comoVoltou(v)}`}</Texto>)}
+          <Cartao destaque titulo={tr('Nota {0}', feito.nota)}>
+            {feito.bpmSemClique !== null && <Texto claro>{tr('O clique estava em {0} BPM. Sem ele, você foi a {1}.', andamento.bpm, feito.bpmSemClique)}</Texto>}
+            <Texto claro>{tr('A sua última batida, cada vez que o clique sumiu:')}</Texto>
+            {feito.voltas.map((v, i) => <Texto claro key={i}>{tr('{0}ª vez: {1}', i + 1, comoVoltou(v))}</Texto>)}
           </Cartao>
           <TicoDiz humor={feito.nota >= 70 ? 'animado' : 'desconfiado'}>{feito.retorno}</TicoDiz>
           <ToquesNoTempo toques={feito.toques} />
           <DepoisDaPratica tipo="pulso" guardar={guardar} />
         </>
       )}
-      <Cartao titulo={feito ? 'Mais uma vez' : 'O clique some. Você fica.'}>
-        {!feito && <Texto>Bata junto com o metrônomo. Ele vai sumir e voltar. A ideia é ainda estar junto quando ele voltar.</Texto>}
+      <Cartao titulo={feito ? tr('Mais uma vez') : tr('O clique some. Você fica.')}>
+        {!feito && <Texto>{tr('Bata junto com o metrônomo. Ele vai sumir e voltar. A ideia é ainda estar junto quando ele voltar.')}</Texto>}
         <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_PULSO[n].nome }))} valor={String(nivel)}
           aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-        <Texto suave>{`${NIVEIS_PULSO[nivel].explica} O nível sugerido muda com as suas notas.`}</Texto>
-        <Texto forte>{andamentos[0]!.titulo ? 'No tempo de qual música?' : 'Em qual andamento?'}</Texto>
+        <Texto suave>{tr('{0} O nível sugerido muda com as suas notas.', NIVEIS_PULSO[nivel].explica)}</Texto>
+        <Texto forte>{andamentos[0]!.titulo ? tr('No tempo de qual música?') : tr('Em qual andamento?')}</Texto>
         <Pilulas opcoes={andamentos.map((a, i) => ({ valor: String(i), rotulo: nomeDoAndamento(a) }))} valor={String(qual)}
           aoEscolher={(v) => { setQual(Number(v)); setFeito(null); }} />
-        {semSom && <Aviso>Este aparelho não toca o clique aqui. Abra o app no navegador para fazer este treino.</Aviso>}
+        {semSom && <Aviso>{tr('Este aparelho não toca o clique aqui. Abra o app no navegador para fazer este treino.')}</Aviso>}
         <AvisoDoAtraso />
-        <Botao titulo={feito ? 'Tentar de novo' : 'Começar'} onPress={comecar} desabilitado={guardar.isPending} />
+        <Botao titulo={feito ? tr('Tentar de novo') : tr('Começar')} onPress={comecar} desabilitado={guardar.isPending} />
       </Cartao>
     </>
   );

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
@@ -23,11 +24,11 @@ import { juntar } from '@/lib/prontidao-dados';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const JEITOS: Record<JeitoDoViolao, { rotulo: string; explica: string }> = {
-  aberta: { rotulo: 'Batida aberta', explica: 'Só para baixo, no apoio do compasso. Boa para trocar de acorde com calma.' },
-  batida: { rotulo: 'Batida cheia', explica: 'A mão desce e sobe sem parar, mesmo quando não encosta nas cordas.' },
-  dedilhado: { rotulo: 'Dedilhado', explica: 'O polegar toca a corda mais grossa do acorde. Os outros dedos ficam parados, um em cada corda fina.' },
+  aberta: { rotulo: tr('Batida aberta'), explica: tr('Só para baixo, no apoio do compasso. Boa para trocar de acorde com calma.') },
+  batida: { rotulo: tr('Batida cheia'), explica: tr('A mão desce e sobe sem parar, mesmo quando não encosta nas cordas.') },
+  dedilhado: { rotulo: tr('Dedilhado'), explica: tr('O polegar toca a corda mais grossa do acorde. Os outros dedos ficam parados, um em cada corda fina.') },
 };
-const DEDOS: { dedo: Dedo; nome: string }[] = [{ dedo: 'A', nome: 'Anelar' }, { dedo: 'M', nome: 'Médio' }, { dedo: 'I', nome: 'Indicador' }, { dedo: 'P', nome: 'Polegar' }];
+const DEDOS: { dedo: Dedo; nome: string }[] = [{ dedo: 'A', nome: tr('Anelar') }, { dedo: 'M', nome: tr('Médio') }, { dedo: 'I', nome: tr('Indicador') }, { dedo: 'P', nome: tr('Polegar') }];
 
 /** O que o violão toca nos acordes da pessoa, com a banda em volta. Não pede login nem internet. */
 export default function TelaViolaoNosAcordes() {
@@ -57,7 +58,7 @@ export default function TelaViolaoNosAcordes() {
   const toques = mao ? noTrecho(toquesDoViolao(mao.notas, jeito, compasso), trechos[atual]!) : [];
   const linhas = (): LinhaDaGrade[] => {
     if (jeito === 'dedilhado') return DEDOS.map(({ dedo, nome }) => ({ nome, rotulo: nome, marca: (i) => { const t = toqueNoPasso(toques, compasso, i); return t?.dedo === dedo ? nomear(t.notas[0]!) : null; } }));
-    return [{ nome: 'Mão', rotulo: 'A mão toca', marca: (i) => { const t = toqueNoPasso(toques, compasso, i); return t ? (t.sentido === 'cima' ? '↑' : '↓') : null; } }];
+    return [{ nome: tr('Mão'), rotulo: tr('A mão toca'), marca: (i) => { const t = toqueNoPasso(toques, compasso, i); return t ? (t.sentido === 'cima' ? '↑' : '↓') : null; } }];
   };
   const alternar = () => {
     const pode = tocando || !!audio();
@@ -66,30 +67,30 @@ export default function TelaViolaoNosAcordes() {
   };
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Violão nos acordes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <EscreverSequencia explica="Escreva os acordes e veja o que o violão pode tocar. Cada um vale um compasso." texto={texto} acordes={acordes} naoEntendi={naoEntendi}
+      <Stack.Screen options={{ headerShown: true, title: tr('Violão nos acordes'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <EscreverSequencia explica={tr('Escreva os acordes e veja o que o violão pode tocar. Cada um vale um compasso.')} texto={texto} acordes={acordes} naoEntendi={naoEntendi}
         compasso={compasso} aoEscrever={(t) => { setTocando(false); setOlhando(0); setTexto(t); }} aoEscolherCompasso={setCompasso} />
       {mao && (
-        <Cartao titulo="O violão">
+        <Cartao titulo={tr('O violão')}>
           {capo && (
             <>
-              <Pilulas valor={comCapo ? 'com' : 'sem'} aoEscolher={(v) => setComCapo(v === 'com')} opcoes={[{ valor: 'sem', rotulo: 'Sem capotraste' }, { valor: 'com', rotulo: `Capotraste na casa ${capo.casa}` }]} />
-              <Texto suave>{comCapo ? `O som continua ${juntar([...new Set(acordes)])}. Conte as casas a partir do capotraste.` : `Fica mais fácil com capotraste na casa ${capo.casa}: ${capo.semPestana ? 'sem pestana' : 'com menos pestana'}.`}</Texto>
+              <Pilulas valor={comCapo ? 'com' : 'sem'} aoEscolher={(v) => setComCapo(v === 'com')} opcoes={[{ valor: 'sem', rotulo: tr('Sem capotraste') }, { valor: 'com', rotulo: tr('Capotraste na casa {0}', capo.casa) }]} />
+              <Texto suave>{comCapo ? tr('O som continua {0}. Conte as casas a partir do capotraste.', juntar([...new Set(acordes)])) : tr('Fica mais fácil com capotraste na casa {0}: {1}.', capo.casa, capo.semPestana ? tr('sem pestana') : tr('com menos pestana'))}</Texto>
             </>
           )}
           <FileiraDeAcordes acordes={naMao} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
           {mao.forma ? <MaoQueAcompanha instrumento="violao" acordes={naMao} atual={atual} notas={mao.notas} toques={toques} compasso={compasso} vez={daVez === null ? null : vez} aoTocar={(n) => tocarNota(n + (preso?.casa ?? 0), 1)} nome={(n) => nomear(n + (preso?.casa ?? 0))} />
-            : <Texto>{`Não achei uma posição confortável para ${mao.nome}. A banda toca esse.`}</Texto>}
+            : <Texto>{tr('Não achei uma posição confortável para {0}. A banda toca esse.', mao.nome)}</Texto>}
           <Pilulas valor={jeito} aoEscolher={setJeito} opcoes={JEITOS_DO_VIOLAO.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))} />
           <Texto>{JEITOS[jeito].explica}</Texto>
           {mao.forma && <GradeDeLinhas linhas={linhas()} compasso={compasso} passo={daVez === null ? null : vez!.passo} />}
-          <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca o violão' }, { valor: 'eu', rotulo: 'Eu toco o violão' }]} />
+          <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: tr('O app toca o violão') }, { valor: 'eu', rotulo: tr('Eu toco o violão') }]} />
           <ControleBpm bpm={bpm} aoMudar={setBpm} />
           <EscolherSubida sobe={sobe} aoEscolher={setSobe} />
-          <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar com a banda'} onPress={alternar} />
-          {vez && <Texto forte>{vez.compasso < 0 ? fraseDaContagem(compasso) : `Agora em ${vez.bpm} BPM.`}</Texto>}
-          {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-          <Texto suave>É um começo, não o único jeito certo. Aqui não tem nota: ouça se você está junto com a banda.</Texto>
+          <Botao variante="ambar" titulo={tocando ? tr('Parar a banda') : tr('Tocar com a banda')} onPress={alternar} />
+          {vez && <Texto forte>{vez.compasso < 0 ? fraseDaContagem(compasso) : tr('Agora em {0} BPM.', vez.bpm)}</Texto>}
+          {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+          <Texto suave>{tr('É um começo, não o único jeito certo. Aqui não tem nota: ouça se você está junto com a banda.')}</Texto>
         </Cartao>
       )}
     </Tela>

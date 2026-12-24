@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { temNovidade } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -34,39 +35,39 @@ export default function TelaConversas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Conversas', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Conversas'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {q.isPending && <ActivityIndicator color={cores.primaria} />}
       {q.isError && <TicoDiz humor="desconfiado">{q.error.message}</TicoDiz>}
-      {q.isSuccess && itens.length === 0 && <TicoDiz>Você ainda não está em nenhum ministério. Quando entrar, a conversa dele aparece aqui.</TicoDiz>}
+      {q.isSuccess && itens.length === 0 && <TicoDiz>{tr('Você ainda não está em nenhum ministério. Quando entrar, a conversa dele aparece aqui.')}</TicoDiz>}
       {(mencoes.data?.itens.length ?? 0) > 0 && (
         <View style={{ gap: espaco.p }}>
-          <Text style={estilos.secao}>Chamaram ou responderam você</Text>
+          <Text style={estilos.secao}>{tr('Chamaram ou responderam você')}</Text>
           {mencoes.data!.itens.slice(0, 5).map((x) => (
             <Pressable key={x.mensagem.id} accessibilityRole="button"
-              accessibilityLabel={`${x.mensagem.autor?.nome ?? 'Alguém'} ${x.tipo === 'resposta' ? 'respondeu você' : 'chamou você'} no ${x.ministerio}: ${x.mensagem.texto}`}
+              accessibilityLabel={tr('{0} {1} no {2}: {3}', x.mensagem.autor?.nome ?? tr('Alguém'), x.tipo === 'resposta' ? tr('respondeu você') : tr('chamou você'), x.ministerio, x.mensagem.texto)}
               onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId: igrejaId! } })}
               style={estilos.item}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={estilos.ultima}>{`${x.tipo === 'resposta' ? '↩ ' : ''}${x.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém'} no ${x.ministerio}`}</Text>
+                <Text style={estilos.ultima}>{tr('{0}{1} no {2}', x.tipo === 'resposta' ? '↩ ' : '', x.mensagem.autor?.nome.split(' ')[0] ?? tr('Alguém'), x.ministerio)}</Text>
                 <Text style={estilos.ultimaNova} numberOfLines={2}>{x.mensagem.texto}</Text>
               </View>
               <Text style={estilos.quando}>{quandoFoi(x.mensagem.criadoEm, agora)}</Text>
             </Pressable>
           ))}
-          <Text style={estilos.secao}>Conversas</Text>
+          <Text style={estilos.secao}>{tr('Conversas')}</Text>
         </View>
       )}
       {itens.map((c) => {
         const nova = temNovidade(c.ultima, lidas[c.ministerioId]);
         return (
           <Pressable key={c.ministerioId} accessibilityRole="button"
-            accessibilityLabel={`${c.ministerio}${nova ? ', mensagem nova' : ''}`}
+            accessibilityLabel={`${c.ministerio}${nova ? tr(', mensagem nova') : ''}`}
             onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: c.ministerioId, igrejaId: igrejaId! } })}
             style={estilos.item}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={estilos.nome}>{c.ministerio}</Text>
               <Text style={[estilos.ultima, nova && estilos.ultimaNova]} numberOfLines={1}>
-                {c.ultima ? `${c.ultima.autor ? `${c.ultima.autor.split(' ')[0]}: ` : ''}${c.ultima.texto ?? 'mensagem apagada'}` : 'Nenhuma mensagem ainda'}
+                {c.ultima ? `${c.ultima.autor ? `${c.ultima.autor.split(' ')[0]}: ` : ''}${c.ultima.texto ?? tr('mensagem apagada')}` : tr('Nenhuma mensagem ainda')}
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -78,17 +79,17 @@ export default function TelaConversas() {
       })}
       {(salvas.data?.itens.length ?? 0) > 0 && (
         <View style={{ gap: espaco.p }}>
-          <Text style={estilos.secao}>🔖 Mensagens que você guardou</Text>
+          <Text style={estilos.secao}>{tr('🔖 Mensagens que você guardou')}</Text>
           {salvas.data!.itens.map((x) => (
             <View key={x.mensagem.id} style={estilos.item}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Guardada do ${x.ministerio}: ${x.mensagem.texto}`} style={{ flex: 1, gap: 2 }}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Guardada do {0}: {1}', x.ministerio, x.mensagem.texto)} style={{ flex: 1, gap: 2 }}
                 onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId: igrejaId! } })}>
-                <Text style={estilos.ultima}>{`${x.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém'} no ${x.ministerio} · ${quandoFoi(x.mensagem.criadoEm, agora)}`}</Text>
+                <Text style={estilos.ultima}>{tr('{0} no {1} · {2}', x.mensagem.autor?.nome.split(' ')[0] ?? tr('Alguém'), x.ministerio, quandoFoi(x.mensagem.criadoEm, agora))}</Text>
                 <Text style={estilos.ultimaNova} numberOfLines={4}>{x.mensagem.texto}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Tirar dos guardados" disabled={tirar.isPending} onPress={() => tirar.mutate(x.mensagem.id)}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Tirar dos guardados')} disabled={tirar.isPending} onPress={() => tirar.mutate(x.mensagem.id)}
                 style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={estilos.quando}>Tirar</Text>
+                <Text style={estilos.quando}>{tr('Tirar')}</Text>
               </Pressable>
             </View>
           ))}

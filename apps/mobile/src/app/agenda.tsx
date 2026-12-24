@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
@@ -33,27 +34,27 @@ export default function TelaAgenda() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Escalas no calendário', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
-      <TicoDiz>Coloca as escalas no calendário do celular. Mudou a escala, o calendário muda junto. Esquecer ensaio agora só se for de propósito.</TicoDiz>
+      <Stack.Screen options={{ headerShown: true, title: tr('Escalas no calendário'), headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
+      <TicoDiz>{tr('Coloca as escalas no calendário do celular. Mudou a escala, o calendário muda junto. Esquecer ensaio agora só se for de propósito.')}</TicoDiz>
       {!url ? (
-        <Cartao titulo="Ligar a agenda">
-          <Texto>Gera um link só seu com todas as suas escalas, de todas as igrejas. O calendário confere o link sozinho de tempos em tempos.</Texto>
-          <Botao titulo="Gerar o meu link" onPress={() => ligar.mutate()} carregando={ligar.isPending || agenda.isPending} />
+        <Cartao titulo={tr('Ligar a agenda')}>
+          <Texto>{tr('Gera um link só seu com todas as suas escalas, de todas as igrejas. O calendário confere o link sozinho de tempos em tempos.')}</Texto>
+          <Botao titulo={tr('Gerar o meu link')} onPress={() => ligar.mutate()} carregando={ligar.isPending || agenda.isPending} />
           {ligar.isError && <Texto>{ligar.error.message}</Texto>}
         </Cartao>
       ) : (
         <>
-          <Cartao titulo="Adicionar ao calendário">
-            <Botao titulo="Google Agenda" onPress={() => void Linking.openURL(google(url))} />
-            <Botao secundario titulo="iPhone ou Outlook" onPress={() => void Linking.openURL(webcal(url))} />
-            <Texto suave>No Google Agenda, confirme "Adicionar". Ele atualiza a cada poucas horas; o iPhone, a cada hora.</Texto>
+          <Cartao titulo={tr('Adicionar ao calendário')}>
+            <Botao titulo={tr('Google Agenda')} onPress={() => void Linking.openURL(google(url))} />
+            <Botao secundario titulo={tr('iPhone ou Outlook')} onPress={() => void Linking.openURL(webcal(url))} />
+            <Texto suave>{tr('No Google Agenda, confirme "Adicionar". Ele atualiza a cada poucas horas; o iPhone, a cada hora.')}</Texto>
           </Cartao>
-          <Cartao titulo="Seu link">
+          <Cartao titulo={tr('Seu link')}>
             <Text selectable style={estilos.link}>{url}</Text>
-            {Platform.OS === 'web' && <Botao secundario titulo={copiado ? 'Copiado!' : 'Copiar o link'} onPress={() => void copiar()} />}
-            <Texto suave>Quem tiver esse link vê as suas escalas. Se ele vazar, troque: o antigo para de funcionar.</Texto>
-            <Botao secundario titulo="Trocar o link" onPress={() => ligar.mutate()} carregando={ligar.isPending} />
-            <Botao secundario titulo="Desligar a agenda" onPress={() => desligar.mutate()} carregando={desligar.isPending} />
+            {Platform.OS === 'web' && <Botao secundario titulo={copiado ? tr('Copiado!') : tr('Copiar o link')} onPress={() => void copiar()} />}
+            <Texto suave>{tr('Quem tiver esse link vê as suas escalas. Se ele vazar, troque: o antigo para de funcionar.')}</Texto>
+            <Botao secundario titulo={tr('Trocar o link')} onPress={() => ligar.mutate()} carregando={ligar.isPending} />
+            <Botao secundario titulo={tr('Desligar a agenda')} onPress={() => desligar.mutate()} carregando={desligar.isPending} />
           </Cartao>
         </>
       )}

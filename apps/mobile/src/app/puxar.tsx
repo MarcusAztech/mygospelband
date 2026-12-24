@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaPuxar } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -31,18 +32,18 @@ export default function TelaPuxar() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Puxar a música', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Puxar a música'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Puxar a música">
-          <Texto>Entre com seu e-mail para o treino seguir o seu nível e usar as músicas dos seus cultos.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Puxar a música')}>
+          <Texto>{tr('Entre com seu e-mail para o treino seguir o seu nível e usar as músicas dos seus cultos.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -72,22 +73,22 @@ function Rodada({ rodada: { nivel, itens }, aoEscolherNivel, aoRepetir }: {
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_PUXAR[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_PUXAR[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_PUXAR[nivel].explica)}</Texto>
           </View>
         )}
         <CartaoPuxar key={etapa} musica={musica} etapa={etapa} total={itens.length} aoConferir={conferir} aoAvancar={avancar} />
-        {etapa === 0 && puxadas.length === 0 && <TicoDiz humor="sorrindo">Não comece pela contagem. Cante o refrão por dentro e só depois bata: a letra lembra o andamento melhor do que o número.</TicoDiz>}
+        {etapa === 0 && puxadas.length === 0 && <TicoDiz humor="sorrindo">{tr('Não comece pela contagem. Cante o refrão por dentro e só depois bata: a letra lembra o andamento melhor do que o número.')}</TicoDiz>}
       </>
     );
   }
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_PUXAR[nivel].nome.toLowerCase()}`}>
-        {puxadas.map((p, i) => <Texto claro key={i}>{`${nomeParaPuxar(itens[i]!)}: você puxou a ${p.comparado}, o certo é ${itens[i]!.bpm}.`}</Texto>)}
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_PUXAR[nivel].nome.toLowerCase())}>
+        {puxadas.map((p, i) => <Texto claro key={i}>{tr('{0}: você puxou a {1}, o certo é {2}.', nomeParaPuxar(itens[i]!), p.comparado, itens[i]!.bpm)}</Texto>)}
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>{fraseDoPuxar(puxadas.map((p, i) => ({ comparado: p.comparado, bpm: itens[i]!.bpm })))}</TicoDiz>
       <DepoisDaPratica tipo="puxar" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

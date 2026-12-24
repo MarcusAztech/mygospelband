@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DesenhoDeDedilhado, SequenciaDeDedilhado, TreinoDeDedilhado } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -31,18 +32,18 @@ export default function TelaDedilhado() {
   const treino = useQuery({ queryKey: ['dedilhado', token, musicaId, cultoId], queryFn: () => api.dedilhado(token!, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Dedilhado', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Dedilhado'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Dedilhado">
-          <Texto>Entre com seu e-mail para treinar com os acordes das músicas da sua igreja.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Dedilhado')}>
+          <Texto>{tr('Entre com seu e-mail para treinar com os acordes das músicas da sua igreja.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && treino.isPending && <ActivityIndicator />}
       {treino.isError && !treino.data && (
         <>
-          <Aviso>{`Não consegui carregar o treino. ${treino.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => treino.refetch()} />
+          <Aviso>{tr('Não consegui carregar o treino. {0}', treino.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => treino.refetch()} />
         </>
       )}
       {treino.data && <Escolher treino={treino.data} />}
@@ -70,23 +71,23 @@ function Escolher({ treino: { desenhos, sequencias } }: { treino: TreinoDeDedilh
   if (praticando) return <Praticar sequencia={sequencia} desenho={desenho} aoVoltar={() => setPraticando(false)} />;
   return (
     <>
-      <TicoDiz humor="sorrindo">Faça o acorde inteiro e deixe a mão parada. Só os dedos da outra mão mexem.</TicoDiz>
-      <Cartao titulo="Quais acordes?">
+      <TicoDiz humor="sorrindo">{tr('Faça o acorde inteiro e deixe a mão parada. Só os dedos da outra mão mexem.')}</TicoDiz>
+      <Cartao titulo={tr('Quais acordes?')}>
         <Pilulas opcoes={sequencias.map((s, i) => ({ valor: String(i), rotulo: `${s.musica ? `${s.musica} · ` : ''}${s.acordes.map((a) => a.nome).join(' ')}` }))}
           valor={String(qual)} aoEscolher={(v) => { som.recomecar(); setNaMao(undefined); setQual(Number(v)); setEscolhido(undefined); }} />
-        {sequencia.musica && <Texto suave>São acordes seguidos da música, em forma simples. O dedilhado é de estudo, não o da gravação.</Texto>}
+        {sequencia.musica && <Texto suave>{tr('São acordes seguidos da música, em forma simples. O dedilhado é de estudo, não o da gravação.')}</Texto>}
       </Cartao>
-      <Cartao titulo="Qual desenho?">
+      <Cartao titulo={tr('Qual desenho?')}>
         <Pilulas opcoes={desenhos.map((d) => ({ valor: d.id, rotulo: d.nome }))} valor={desenho.id} aoEscolher={(v) => { som.recomecar(); setEscolhido(v); }} />
         <Texto>{desenho.explica}</Texto>
-        <Texto forte>{`Ordem: ${falarDesenho(desenho.dedos)}.`}</Texto>
-        <Texto suave>O polegar toca a corda mais grossa do acorde. O indicador fica na 3ª corda, o médio na 2ª e o anelar na 1ª.</Texto>
-        <Botao titulo="Praticar" onPress={() => { som.recomecar(); setPraticando(true); }} />
+        <Texto forte>{tr('Ordem: {0}.', falarDesenho(desenho.dedos))}</Texto>
+        <Texto suave>{tr('O polegar toca a corda mais grossa do acorde. O indicador fica na 3ª corda, o médio na 2ª e o anelar na 1ª.')}</Texto>
+        <Botao titulo={tr('Praticar')} onPress={() => { som.recomecar(); setPraticando(true); }} />
       </Cartao>
-      <Cartao titulo="Veja e ouça">
+      <Cartao titulo={tr('Veja e ouça')}>
         <Pilulas opcoes={[...new Set(acordes.map((a) => a.nome))].map((n) => ({ valor: n, rotulo: n }))} valor={mostrado.nome} aoEscolher={(n) => { som.parar(); setNaMao(n); }} />
-        <Texto forte>{daVez?.frase ?? 'Ao ouvir, acompanhe aqui a corda e o dedo da vez.'}</Texto>
-        <BotoesDeOuvir quadro={quadro} titulo="Ouvir como fica" som={som} />
+        <Texto forte>{daVez?.frase ?? tr('Ao ouvir, acompanhe aqui a corda e o dedo da vez.')}</Texto>
+        <BotoesDeOuvir quadro={quadro} titulo={tr('Ouvir como fica')} som={som} />
         <NoViolao forma={mostrado.casas} aoTocar={tocar} nome={nome} soou={daVez ? `${som.soou} ${vez}` : ''} soando={daVez?.onde} outraMao={{ jeito: 'dedilha', cordas: cordasDaMao(mostrado.casas), vez: daVez?.dedo ?? null }} />
       </Cartao>
     </>
@@ -105,11 +106,11 @@ function Praticar({ sequencia, desenho, aoVoltar }: { sequencia: SequenciaDeDedi
       <ExercicioNaTela ex={ex} aoTerminar={terminar} aoAparelho={nada} nome={nome} />
       {guardar.variables !== undefined && !guardar.isIdle && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{`Nota ${guardar.variables}. ${guardar.variables >= 90 ? 'Agora deixe cada nota soar até a próxima.' : guardar.variables >= 70 ? 'Bom caminho. Repita até o dedo achar a corda sozinho.' : 'Vá mais devagar. Confira o acorde antes de cada volta.'}`}</Texto>
+          <Texto forte>{tr('Nota {0}. {1}', guardar.variables, guardar.variables >= 90 ? tr('Agora deixe cada nota soar até a próxima.') : guardar.variables >= 70 ? tr('Bom caminho. Repita até o dedo achar a corda sozinho.') : tr('Vá mais devagar. Confira o acorde antes de cada volta.'))}</Texto>
           <DepoisDaPratica tipo="dedilhado" guardar={guardar} />
         </View>
       )}
-      <Botao secundario titulo="Escolher outro" onPress={aoVoltar} />
+      <Botao secundario titulo={tr('Escolher outro')} onPress={aoVoltar} />
     </Cartao>
   );
 }

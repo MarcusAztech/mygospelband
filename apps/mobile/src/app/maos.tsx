@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -50,21 +51,21 @@ export default function TelaMaos() {
   };
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Exercícios de mão', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <Cartao titulo="Qual exercício?">
-        <Texto>Dá para treinar na caixa, na borracha ou até na almofada. Aqui não tem nota: ouça se as duas mãos soam iguais.</Texto>
+      <Stack.Screen options={{ headerShown: true, title: tr('Exercícios de mão'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Cartao titulo={tr('Qual exercício?')}>
+        <Texto>{tr('Dá para treinar na caixa, na borracha ou até na almofada. Aqui não tem nota: ouça se as duas mãos soam iguais.')}</Texto>
         <Pilulas valor={id} aoEscolher={setId} opcoes={RUDIMENTOS.map((x) => ({ valor: x.id, rotulo: x.nome }))} />
       </Cartao>
       <Cartao titulo={r.nome}>
         <Texto>{r.explica}</Texto>
-        <Baquetas3D naCaixa pose={baquetasNoRudimento(maos, r.acentos, toque)} vez={`${vez?.compasso} ${toque}`} diz={`As duas mãos na caixa: ${r.nome}.`}
-          nota="D é a mão direita e E é a esquerda. A baqueta que sobe mais prepara o toque forte.">{null}</Baquetas3D>
+        <Baquetas3D naCaixa pose={baquetasNoRudimento(maos, r.acentos, toque)} vez={`${vez?.compasso} ${toque}`} diz={tr('As duas mãos na caixa: {0}.', r.nome)}
+          nota={tr('D é a mão direita e E é a esquerda. A baqueta que sobe mais prepara o toque forte.')}>{null}</Baquetas3D>
         <View style={{ gap: espaco.p }}>
           {Array.from({ length: r.tempos }, (_, t) => {
             const doTempo = maos.slice(t * porTempo, (t + 1) * porTempo);
             const forte = (i: number) => r.acentos.includes(t * porTempo + i);
             return (
-              <View key={t} style={estilos.linha} role="img" aria-label={`Tempo ${t + 1}: ${doTempo.map((m, i) => `${m === 'D' ? 'direita' : 'esquerda'}${forte(i) ? ' forte' : ''}`).join(', ')}`}>
+              <View key={t} style={estilos.linha} role="img" aria-label={tr('Tempo {0}: {1}', t + 1, doTempo.map((m, i) => `${m === 'D' ? 'direita' : 'esquerda'}${forte(i) ? ' forte' : ''}`).join(', '))}>
                 <Text style={estilos.tempo}>{t + 1}</Text>
                 {doTempo.map((m, i) => {
                   const agora = toque === t * porTempo + i;
@@ -79,17 +80,17 @@ export default function TelaMaos() {
             );
           })}
         </View>
-        <Texto suave>{'D é a mão direita e E é a esquerda. O sinal > marca o toque mais forte. Cada linha é um tempo.'}</Texto>
-        <Texto suave>Começar pela mão</Texto>
-        <Pilulas valor={comeca} aoEscolher={setComeca} opcoes={[{ valor: 'D', rotulo: 'Direita' }, { valor: 'E', rotulo: 'Esquerda' }]} />
+        <Texto suave>{tr('D é a mão direita e E é a esquerda. O sinal > marca o toque mais forte. Cada linha é um tempo.')}</Texto>
+        <Texto suave>{tr('Começar pela mão')}</Texto>
+        <Pilulas valor={comeca} aoEscolher={setComeca} opcoes={[{ valor: 'D', rotulo: tr('Direita') }, { valor: 'E', rotulo: tr('Esquerda') }]} />
         <ControleBpm bpm={bpm} aoMudar={setBpm} />
-        <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={`Velocidade a cada ${POR_VOLTA} compassos`} />
-        <Pilulas valor={ouvir} aoEscolher={setOuvir} opcoes={[{ valor: 'exemplo', rotulo: 'Ouvir o exemplo' }, { valor: 'pulso', rotulo: 'Só o pulso' }]} />
-        <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={() => tocar(false)} />
+        <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={tr('Velocidade a cada {0} compassos', POR_VOLTA)} />
+        <Pilulas valor={ouvir} aoEscolher={setOuvir} opcoes={[{ valor: 'exemplo', rotulo: tr('Ouvir o exemplo') }, { valor: 'pulso', rotulo: tr('Só o pulso') }]} />
+        <Botao variante="ambar" titulo={tocando ? tr('Parar') : tr('Começar')} onPress={() => tocar(false)} />
         <BotaoDeAquecer estado={aquecimento} tocando={tocando} ids={ids} id={id} aoComecar={() => tocar(true)} />
-        {vez && <Texto forte>{vez.compasso < 0 ? 'Conte quatro e entre.' : `Agora em ${vez.bpm} BPM.`}</Texto>}
-        {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-        <Texto suave>Punho solto e baqueta voltando sozinha. Se endurecer, volte a velocidade.</Texto>
+        {vez && <Texto forte>{vez.compasso < 0 ? tr('Conte quatro e entre.') : tr('Agora em {0} BPM.', vez.bpm)}</Texto>}
+        {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+        <Texto suave>{tr('Punho solto e baqueta voltando sozinha. Se endurecer, volte a velocidade.')}</Texto>
       </Cartao>
     </Tela>
   );
