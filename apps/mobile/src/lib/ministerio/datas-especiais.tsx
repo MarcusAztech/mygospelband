@@ -31,7 +31,7 @@ export function DatasQueVem({ igrejaId, token }: { igrejaId: string; token: stri
         <View key={d.chave} style={estilos.linha}>
           <View style={estilos.topo}>
             <Texto forte>{`${d.nome} · ${quando(d.dia)}`}</Texto>
-            <Etiqueta tom={faltam(d.dia) <= 21 ? 'ambar' : 'neutro'}>{faltam(d.dia) <= 0 ? 'hoje' : `em ${faltam(d.dia)} dias`}</Etiqueta>
+            <Etiqueta tom={faltam(d.dia) <= 21 ? 'ambar' : 'neutro'}>{faltam(d.dia) <= 0 ? 'hoje' : faltam(d.dia) === 1 ? 'amanhã' : `em ${faltam(d.dia)} dias`}</Etiqueta>
           </View>
           <Texto suave>{d.dica}</Texto>
           {d.encontros.length ? (

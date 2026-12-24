@@ -8,7 +8,8 @@ import { Botao } from '@/lib/campos';
 import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { PorNaTela } from '@/lib/por-na-tela';
 import { NOME_PAPEL } from '@/lib/papeis';
-import { PrivacidadeETermos } from '@/lib/privacidade';
+import { abrirPagina, PrivacidadeETermos } from '@/lib/privacidade';
+import { LinhaMenu } from '@/lib/menu';
 import { Convidar, SairDaIgreja, SemIgreja } from '@/lib/igreja-acoes';
 import { Avatar } from '@/lib/avatar';
 import { useSessao } from '@/lib/sessao';
@@ -80,10 +81,23 @@ export default function Perfil() {
         <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
       ))}
       <PorNaTela />
-      <Cartao titulo="Avisos por e-mail">
+      <Cartao titulo="Você">
+        <LinhaMenu titulo="Meu nome e o que eu toco" onPress={() => router.push('/editar-perfil')} />
+        <LinhaMenu titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
+        <LinhaMenu titulo="Minha voz: extensão e tom" onPress={() => router.push('/minha-voz')} />
+        <LinhaMenu titulo="Minha prática: meta e conquistas" onPress={() => router.push('/minha-pratica')} />
+        {igrejas.length > 0 && <LinhaMenu titulo="Meu histórico: quanto já toquei" onPress={() => router.push('/meu-historico')} />}
+      </Cartao>
+      <Cartao titulo="Tocar">
+        <LinhaMenu titulo="Dias em que não posso tocar" onPress={() => router.push('/indisponibilidade')} />
+        <LinhaMenu titulo="Minhas escalas no calendário" onPress={() => router.push('/agenda')} />
+        <LinhaMenu titulo="Rede de músicos: tocar em outras igrejas" onPress={() => router.push('/rede')} />
+      </Cartao>
+      <Cartao titulo="Ajustes">
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
-            <Texto>Quando eu entrar numa escala e na véspera do culto, com link para confirmar.</Texto>
+            <Texto forte>Avisos por e-mail</Texto>
+            <Texto suave>Quando eu entrar numa escala e na véspera do culto, com link para confirmar.</Texto>
           </View>
           <Switch accessibilityLabel="Receber os avisos da escala por e-mail"
             value={avisos.isPending ? avisos.variables : usuario.avisosEmail}
@@ -91,24 +105,19 @@ export default function Perfil() {
             trackColor={{ true: cores.primaria, false: cores.campoBorda }} thumbColor="#FFFFFF" />
         </View>
         {avisos.isError && <Texto>{avisos.error.message}</Texto>}
+        {Platform.OS === 'web' && <LinhaMenu titulo="Notificações no celular" onPress={() => router.push('/notificacoes')} />}
+        <LinhaMenu titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
+        {plano.data?.ligada && <LinhaMenu titulo="Meu plano" onPress={() => router.push('/meu-plano')} />}
+        {revisao.data?.revisor && <LinhaMenu titulo="Avisos e pedidos de retirada" onPress={() => router.push('/revisao')} />}
       </Cartao>
-      <Botao secundario titulo="Meu nome e o que eu toco" onPress={() => router.push('/editar-perfil')} />
-      <Botao secundario titulo="Rede de músicos: tocar em outras igrejas" onPress={() => router.push('/rede')} />
-      <Botao secundario titulo="Minha voz: extensão e tom" onPress={() => router.push('/minha-voz')} />
-      <Botao secundario titulo="Minha prática: meta e conquistas" onPress={() => router.push('/minha-pratica')} />
-      <Botao secundario titulo="Dias em que não posso tocar" onPress={() => router.push('/indisponibilidade')} />
-      <Botao secundario titulo="Minhas escalas no calendário" onPress={() => router.push('/agenda')} />
-      {Platform.OS === 'web' && <Botao secundario titulo="Notificações no celular" onPress={() => router.push('/notificacoes')} />}
-      {igrejas.length > 0 && <Botao secundario titulo="Meu histórico: quanto já toquei" onPress={() => router.push('/meu-historico')} />}
-      <Botao secundario titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
-      {plano.data?.ligada && <Botao secundario titulo="Meu plano" onPress={() => router.push('/meu-plano')} />}
-      {revisao.data?.revisor && <Botao secundario titulo="Avisos e pedidos de retirada" onPress={() => router.push('/revisao')} />}
-      <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
-      <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
-      {igrejas.length > 0 && <SairDaIgreja token={token} usuarioId={usuario.id} igrejas={igrejas} />}
-      <PrivacidadeETermos />
-      <Botao secundario titulo="Sair da conta" onPress={() => void sair()} />
+      <Cartao titulo="Privacidade e direitos">
+        <LinhaMenu titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
+        <LinhaMenu titulo="Política de privacidade" onPress={() => abrirPagina('/privacidade')} />
+        <LinhaMenu titulo="Termos de uso" onPress={() => abrirPagina('/termos')} />
+      </Cartao>
       <BaixarMeusDados token={token} />
+      {igrejas.length > 0 && <SairDaIgreja token={token} usuarioId={usuario.id} igrejas={igrejas} />}
+      <Botao secundario titulo="Sair da conta" onPress={() => void sair()} />
       <Botao secundario titulo="Excluir minha conta" onPress={() => router.push('/excluir-conta')} />
     </Tela>
   );
