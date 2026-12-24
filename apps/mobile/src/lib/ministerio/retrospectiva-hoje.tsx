@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { api } from '../api';
@@ -19,9 +20,9 @@ export function RetrospectivaNoHoje({ igrejaId, token }: { igrejaId: string; tok
   const q = useQuery({ queryKey: ['retrospectiva', igrejaId, String(ano)], queryFn: () => api.retrospectiva(token, igrejaId, ano!), enabled: !!ano });
   if (!ano || !q.data?.eu.encontros) return null;
   return (
-    <Cartao titulo={`Seu ${ano} no ministério`}>
-      <TicoDiz humor="animado">{`${q.data.eu.encontros} ${q.data.eu.encontros === 1 ? 'encontro' : 'encontros'} servindo. Vem ver o resto!`}</TicoDiz>
-      <Botao secundario titulo="Ver minha retrospectiva" onPress={() => router.push({ pathname: '/retrospectiva', params: { igrejaId } })} />
+    <Cartao titulo={tr('Seu {0} no ministério', ano)}>
+      <TicoDiz humor="animado">{tr('{0} {1} servindo. Vem ver o resto!', q.data.eu.encontros, q.data.eu.encontros === 1 ? tr('encontro') : tr('encontros'))}</TicoDiz>
+      <Botao secundario titulo={tr('Ver minha retrospectiva')} onPress={() => router.push({ pathname: '/retrospectiva', params: { igrejaId } })} />
     </Cartao>
   );
 }

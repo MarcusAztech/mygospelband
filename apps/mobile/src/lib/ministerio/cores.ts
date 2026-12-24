@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { DESTAQUES } from '../cor';
 
 /**
@@ -12,9 +13,9 @@ export function coresDosMinisterios(lista: { id: string; cor: string | null }[])
   return new Map(lista.map((m) => [m.id, m.cor ?? sobra[n++ % sobra.length]!]));
 }
 
-export const NOMES_NIVEL = { iniciante: 'Iniciante', intermediario: 'Intermediário', avancado: 'Avançado', misto: 'Misto' } as const;
-export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
-export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
+export const NOMES_NIVEL = { iniciante: tr('Iniciante'), intermediario: tr('Intermediário'), avancado: tr('Avançado'), misto: tr('Misto') } as const;
+export const DIAS = [tr('Domingo'), tr('Segunda'), tr('Terça'), tr('Quarta'), tr('Quinta'), tr('Sexta'), tr('Sábado')] as const;
+export const DIAS_CURTOS = [tr('Dom'), tr('Seg'), tr('Ter'), tr('Qua'), tr('Qui'), tr('Sex'), tr('Sáb')] as const;
 export const TIPOS_BANDA = ['Banda completa', 'Acústico', 'Coral', 'Voz e violão', 'Louvor infantil', 'Jovens', 'Orquestra'] as const;
 
 /** Nome do instrumento (como no enum da API) para a função usada na escala e nos ícones. */

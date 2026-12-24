@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { NOTA_PARA_CONCLUIR, type AulaAberta, type Modulo, type ProgressoAula, type RevisaoRapida, type Trilha } from '@mgb/contratos';
 
 /** Fechar o módulo: um exercício de cada aula dele, em seguida. */
@@ -21,7 +22,7 @@ export const itensDoModulo = (aulas: AulaAberta[]): RevisaoRapida['itens'] => au
 export function resultadoDoModulo<T>(itens: T[], notas: (number | null)[]): { frase: string; voltam: T[] } {
   const voltam = itens.filter((_, i) => (notas[i] ?? 0) < NOTA_PARA_CONCLUIR);
   const firmes = itens.length - voltam.length;
-  if (!voltam.length) return { voltam, frase: 'O módulo inteiro está na mão. Pode seguir sem medo.' };
-  if (!firmes) return { voltam, frase: 'Tudo junto é mais difícil mesmo. As aulas voltam amanhã no seu treino, uma por vez.' };
-  return { voltam, frase: `${firmes} de ${itens.length} na mão. O que escapou volta amanhã no seu treino.` };
+  if (!voltam.length) return { voltam, frase: tr('O módulo inteiro está na mão. Pode seguir sem medo.') };
+  if (!firmes) return { voltam, frase: tr('Tudo junto é mais difícil mesmo. As aulas voltam amanhã no seu treino, uma por vez.') };
+  return { voltam, frase: tr('{0} de {1} na mão. O que escapou volta amanhã no seu treino.', firmes, itens.length) };
 }

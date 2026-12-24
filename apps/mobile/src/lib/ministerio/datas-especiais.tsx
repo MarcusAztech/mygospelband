@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -6,7 +7,7 @@ import { Botao } from '../campos';
 import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco } from '../tema';
 
-const quando = (dia: string) => new Date(`${dia}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' }).replace(/\./g, '');
+const quando = (dia: string) => new Date(`${dia}T12:00:00Z`).toLocaleDateString(LOCALE, { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' }).replace(/\./g, '');
 const faltam = (dia: string) => Math.round((Date.parse(`${dia}T12:00:00Z`) - Date.now()) / 86_400_000);
 
 /** Para a liderança, na aba Ministério: as próximas datas especiais, com um toque para marcar o evento. */
@@ -26,19 +27,19 @@ export function DatasQueVem({ igrejaId, token }: { igrejaId: string; token: stri
   const itens = (q.data?.itens ?? []).slice(0, 3);
   if (!itens.length) return null;
   return (
-    <Cartao titulo="Datas que vêm aí">
+    <Cartao titulo={tr('Datas que vêm aí')}>
       {itens.map((d) => (
         <View key={d.chave} style={estilos.linha}>
           <View style={estilos.topo}>
             <Texto forte>{`${d.nome} · ${quando(d.dia)}`}</Texto>
-            <Etiqueta tom={faltam(d.dia) <= 21 ? 'ambar' : 'neutro'}>{faltam(d.dia) <= 0 ? 'hoje' : faltam(d.dia) === 1 ? 'amanhã' : `em ${faltam(d.dia)} dias`}</Etiqueta>
+            <Etiqueta tom={faltam(d.dia) <= 21 ? 'ambar' : 'neutro'}>{faltam(d.dia) <= 0 ? tr('hoje') : faltam(d.dia) === 1 ? tr('amanhã') : tr('em {0} dias', faltam(d.dia))}</Etiqueta>
           </View>
           <Texto suave>{d.dica}</Texto>
           {d.encontros.length ? (
-            <Botao secundario titulo={`Abrir ${d.encontros[0]!.titulo ?? (d.encontros[0]!.tipo === 'culto' ? 'o culto' : 'o encontro')}`}
+            <Botao secundario titulo={tr('Abrir {0}', d.encontros[0]!.titulo ?? (d.encontros[0]!.tipo === 'culto' ? tr('o culto') : tr('o encontro')))}
               onPress={() => router.push({ pathname: '/culto/[id]', params: { id: d.encontros[0]!.id, igrejaId } })} />
           ) : (
-            <Botao secundario titulo="Marcar evento nesse dia" carregando={marcar.isPending && marcar.variables?.dia === d.dia}
+            <Botao secundario titulo={tr('Marcar evento nesse dia')} carregando={marcar.isPending && marcar.variables?.dia === d.dia}
               onPress={() => marcar.mutate({ dia: d.dia, nome: d.nome })} />
           )}
         </View>

@@ -1,3 +1,4 @@
+import { tr } from './idioma';
 /*
  * Paletas e conta de cor do tema, sem React Native (dá para testar no Node).
  */
@@ -6,12 +7,12 @@ export type Modo = 'claro' | 'escuro';
 
 /** Cores de destaque que a pessoa pode escolher (a da igreja entra como mais uma). */
 export const DESTAQUES = [
-  { id: 'indigo', nome: 'Índigo', cor: '#4B42DB' },
-  { id: 'azul', nome: 'Azul', cor: '#1F6FD1' },
-  { id: 'verde', nome: 'Verde', cor: '#17845A' },
-  { id: 'vinho', nome: 'Vinho', cor: '#A3264B' },
-  { id: 'laranja', nome: 'Laranja', cor: '#C2550B' },
-  { id: 'roxo', nome: 'Roxo', cor: '#7A3FC4' },
+  { id: 'indigo', nome: tr('Índigo'), cor: '#4B42DB' },
+  { id: 'azul', nome: tr('Azul'), cor: '#1F6FD1' },
+  { id: 'verde', nome: tr('Verde'), cor: '#17845A' },
+  { id: 'vinho', nome: tr('Vinho'), cor: '#A3264B' },
+  { id: 'laranja', nome: tr('Laranja'), cor: '#C2550B' },
+  { id: 'roxo', nome: tr('Roxo'), cor: '#7A3FC4' },
 ] as const;
 
 const BASE = {

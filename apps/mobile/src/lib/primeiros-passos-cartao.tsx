@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -24,9 +25,9 @@ export function PrimeirosPassos({ cultos, igrejaId, token }: { cultos: Culto[]; 
     else router.push({ pathname: '/culto-novo', params: { igrejaId } });
   };
   return (
-    <Cartao titulo="Primeiros passos" acao={<Etiqueta>{`${feitos} de ${passos.length}`}</Etiqueta>}>
+    <Cartao titulo={tr('Primeiros passos')} acao={<Etiqueta>{tr('{0} de {1}', feitos, passos.length)}</Etiqueta>}>
       {passos.map((p, n) => (p.feito ? (
-        <View key={p.chave} style={estilos.passo} accessibilityLabel={`${p.titulo}: feito`}>
+        <View key={p.chave} style={estilos.passo} accessibilityLabel={tr('{0}: feito', p.titulo)}>
           <View style={[estilos.numero, estilos.feito]}><Text style={[estilos.textoNumero, { color: cores.sobrePrimaria }]}>✓</Text></View>
           <Texto suave>{p.titulo}</Texto>
         </View>

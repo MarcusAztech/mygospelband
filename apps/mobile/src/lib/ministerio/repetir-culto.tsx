@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -10,7 +11,7 @@ import { paraIso } from '../datas';
 import { partesDaData } from '../evento';
 import { cores, espaco, fontes, raio } from '../tema';
 
-const MOTIVOS = { ja_escalado: 'já estava', indisponivel: 'não pode na data', no_limite: 'chegou no limite do mês', em_outro_encontro: 'está em outro encontro perto' } as const;
+const MOTIVOS = { ja_escalado: tr('já estava'), indisponivel: tr('não pode na data'), no_limite: tr('chegou no limite do mês'), em_outro_encontro: tr('está em outro encontro perto') } as const;
 
 export function Marcar({ rotulo, ligado, aoTrocar }: { rotulo: string; ligado: boolean; aoTrocar: () => void }) {
   return (
@@ -29,7 +30,7 @@ export function RepetirCulto({ culto, igrejaId, token, ensaio = false }: { culto
   const router = useRouter();
   const cliente = useQueryClient();
   const semana = partesDaData(new Date(new Date(culto.data).getTime() + (ensaio ? -3 : 7) * 86_400_000).toISOString());
-  const titulo = ensaio ? 'Marcar o ensaio' : 'Repetir em outra data';
+  const titulo = ensaio ? tr('Marcar o ensaio') : tr('Repetir em outra data');
   const [aberto, setAberto] = useState(false);
   const [data, setData] = useState(semana.data);
   const [hora, setHora] = useState(semana.hora);
@@ -48,26 +49,26 @@ export function RepetirCulto({ culto, igrejaId, token, ensaio = false }: { culto
     <Cartao titulo={titulo}>
       {r ? (
         <>
-          <Texto>{`Pronto! ${ensaio ? 'Ensaio marcado' : 'Encontro criado'} com ${r.escalados} ${r.escalados === 1 ? 'pessoa' : 'pessoas'} na escala, ${r.copiado.musicas} ${r.copiado.musicas === 1 ? 'música' : 'músicas'}, ${r.copiado.momentos} momentos no roteiro e ${r.copiado.tarefas} tarefas.`}</Texto>
-          {r.pulados.map((p, i) => <Texto key={i} suave>{`${p.nome} (${p.funcao}) ficou de fora: ${MOTIVOS[p.motivo]}.`}</Texto>)}
-          <Botao titulo={ensaio ? 'Abrir o ensaio' : 'Abrir o encontro novo'} onPress={() => router.push({ pathname: '/culto/[id]', params: { id: r.culto.id, igrejaId } })} />
+          <Texto>{tr('Pronto! {0} com {1} {2} na escala, {3} {4}, {5} momentos no roteiro e {6} tarefas.', ensaio ? tr('Ensaio marcado') : tr('Encontro criado'), r.escalados, r.escalados === 1 ? tr('pessoa') : tr('pessoas'), r.copiado.musicas, r.copiado.musicas === 1 ? tr('música') : tr('músicas'), r.copiado.momentos, r.copiado.tarefas)}</Texto>
+          {r.pulados.map((p, i) => <Texto key={i} suave>{tr('{0} ({1}) ficou de fora: {2}.', p.nome, p.funcao, MOTIVOS[p.motivo])}</Texto>)}
+          <Botao titulo={ensaio ? tr('Abrir o ensaio') : tr('Abrir o encontro novo')} onPress={() => router.push({ pathname: '/culto/[id]', params: { id: r.culto.id, igrejaId } })} />
         </>
       ) : (
         <>
           <View style={estilos.linha}>
-            <View style={{ flex: 2, gap: 4 }}><Texto suave>Data</Texto><Campo value={data} onChangeText={setData} accessibilityLabel="Data" placeholder="27/12/2026" keyboardType="numbers-and-punctuation" /></View>
-            <View style={{ flex: 1, gap: 4 }}><Texto suave>Hora</Texto><Campo value={hora} onChangeText={setHora} accessibilityLabel="Hora" placeholder="19:00" keyboardType="numbers-and-punctuation" /></View>
+            <View style={{ flex: 2, gap: 4 }}><Texto suave>{tr('Data')}</Texto><Campo value={data} onChangeText={setData} accessibilityLabel={tr('Data')} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" /></View>
+            <View style={{ flex: 1, gap: 4 }}><Texto suave>{tr('Hora')}</Texto><Campo value={hora} onChangeText={setHora} accessibilityLabel={tr('Hora')} placeholder="19:00" keyboardType="numbers-and-punctuation" /></View>
           </View>
-          <Texto suave>Levar junto:</Texto>
-          <Marcar rotulo="Escala (quem não pode na data fica de fora)" ligado={leva.escala} aoTrocar={() => setLeva({ ...leva, escala: !leva.escala })} />
-          <Marcar rotulo="Repertório" ligado={leva.repertorio} aoTrocar={() => setLeva({ ...leva, repertorio: !leva.repertorio })} />
-          <Marcar rotulo="Roteiro" ligado={leva.roteiro} aoTrocar={() => setLeva({ ...leva, roteiro: !leva.roteiro })} />
-          <Marcar rotulo="Tarefas" ligado={leva.tarefas} aoTrocar={() => setLeva({ ...leva, tarefas: !leva.tarefas })} />
-          {!iso && <Texto>Confira a data e a hora.</Texto>}
+          <Texto suave>{tr('Levar junto:')}</Texto>
+          <Marcar rotulo={tr('Escala (quem não pode na data fica de fora)')} ligado={leva.escala} aoTrocar={() => setLeva({ ...leva, escala: !leva.escala })} />
+          <Marcar rotulo={tr('Repertório')} ligado={leva.repertorio} aoTrocar={() => setLeva({ ...leva, repertorio: !leva.repertorio })} />
+          <Marcar rotulo={tr('Roteiro')} ligado={leva.roteiro} aoTrocar={() => setLeva({ ...leva, roteiro: !leva.roteiro })} />
+          <Marcar rotulo={tr('Tarefas')} ligado={leva.tarefas} aoTrocar={() => setLeva({ ...leva, tarefas: !leva.tarefas })} />
+          {!iso && <Texto>{tr('Confira a data e a hora.')}</Texto>}
           {repetir.isError && <Texto>{repetir.error.message}</Texto>}
           <View style={estilos.linha}>
-            <Botao titulo="Criar" onPress={() => repetir.mutate()} carregando={repetir.isPending} desabilitado={!iso} />
-            <Botao secundario titulo="Fechar" onPress={() => setAberto(false)} />
+            <Botao titulo={tr('Criar')} onPress={() => repetir.mutate()} carregando={repetir.isPending} desabilitado={!iso} />
+            <Botao secundario titulo={tr('Fechar')} onPress={() => setAberto(false)} />
           </View>
         </>
       )}

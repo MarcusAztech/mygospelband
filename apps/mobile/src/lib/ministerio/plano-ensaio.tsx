@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { NOMES_MOTIVO, type Culto } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -16,26 +17,26 @@ export function PlanoDeEnsaio({ culto, igrejaId, token }: { culto: Culto; igreja
   if (culto.tipo !== 'ensaio' && !culto.repertorio.length) return null;
   const alvoOutro = q.data?.alvo && q.data.alvo.cultoId !== culto.id;
   return (
-    <Cartao titulo="Plano de ensaio">
-      <Pilulas opcoes={DURACOES.map((d) => ({ valor: d, rotulo: `${d} min` }))} valor={minutos} aoEscolher={setMinutos} />
-      {q.data && !q.data.alvo && <Texto suave>Monte o repertório deste ensaio ou do próximo culto do ministério para ver o plano.</Texto>}
+    <Cartao titulo={tr('Plano de ensaio')}>
+      <Pilulas opcoes={DURACOES.map((d) => ({ valor: d, rotulo: tr('{0} min', d) }))} valor={minutos} aoEscolher={setMinutos} />
+      {q.data && !q.data.alvo && <Texto suave>{tr('Monte o repertório deste ensaio ou do próximo culto do ministério para ver o plano.')}</Texto>}
       {alvoOutro && (
-        <Texto suave>{`Repertório do ${new Date(q.data!.alvo!.data).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}.`}</Texto>
+        <Texto suave>{tr('Repertório do {0}.', new Date(q.data!.alvo!.data).toLocaleDateString(LOCALE, { weekday: 'long', day: '2-digit', month: '2-digit' }))}</Texto>
       )}
       {q.data?.itens.map((i) => (
         <View key={i.musicaId} style={estilos.linha}>
           <Text style={estilos.min}>{`${i.minutos}′`}</Text>
           <View style={{ flex: 1, gap: 2 }}>
             <Texto forte>{`${i.ordem}. ${i.titulo}${i.tom ? ` (${i.tom})` : ''}`}</Texto>
-            <Texto suave>{i.vezes ? `${NOMES_MOTIVO[i.motivo]} · tocada ${i.vezes}x no último ano` : NOMES_MOTIVO[i.motivo]}</Texto>
+            <Texto suave>{i.vezes ? tr('{0} · tocada {1}x no último ano', NOMES_MOTIVO[i.motivo], i.vezes) : NOMES_MOTIVO[i.motivo]}</Texto>
           </View>
-          {i.motivo === 'nova' && <Etiqueta tom="ambar">nova</Etiqueta>}
+          {i.motivo === 'nova' && <Etiqueta tom="ambar">{tr('nova')}</Etiqueta>}
         </View>
       ))}
       {!!q.data?.passagemFinalMin && (
         <View style={estilos.linha}>
           <Text style={estilos.min}>{`${q.data.passagemFinalMin}′`}</Text>
-          <View style={{ flex: 1 }}><Texto forte>Passar tudo na ordem do culto</Texto></View>
+          <View style={{ flex: 1 }}><Texto forte>{tr('Passar tudo na ordem do culto')}</Texto></View>
         </View>
       )}
     </Cartao>

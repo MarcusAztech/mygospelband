@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { lerLetra, nomeNoHinario, notaDaParte, transporAcorde, type Culto, type ItemRepertorio, type Letra, type Trecho } from '@mgb/contratos';
 import { nomeDoEvento } from '../evento';
 import { dataDoCulto } from '../mensagem-culto';
@@ -22,7 +23,7 @@ export interface ListaImpressa { nome: string | null; detalhe: string; arquivo: 
 export function doCulto(culto: Pick<Culto, 'data' | 'local' | 'tipo' | 'titulo' | 'repertorio'>): ListaImpressa {
   const nome = nomeDoEvento(culto);
   const quando = dataDoCulto(culto.data);
-  return { nome, detalhe: [quando, culto.local].filter(Boolean).join(' · '), arquivo: `Repertório - ${nome} - ${quando}`, itens: culto.repertorio };
+  return { nome, detalhe: [quando, culto.local].filter(Boolean).join(' · '), arquivo: `${tr('Repertório')} - ${nome} - ${quando}`, itens: culto.repertorio };
 }
 
 /** Tudo o que vem do cadastro passa por aqui: título ou letra com "<" não pode virar código na página. */
@@ -72,7 +73,7 @@ function desenhos(letra: Letra, tom: string | null): string {
   });
   if (figuras.length === 0) return '';
   const capo = sugerirCapo(letra.conteudo ?? '', letra.tom, tom);
-  return `<div class="desenhos">${figuras.join('')}</div><p class="suave">${O_QUE_E_O_NUMERO}</p>${capo ? `<p class="suave">Mais fácil no violão: capotraste na casa ${capo.casa}, com os acordes de ${seguro(capo.tom)}.</p>` : ''}`;
+  return `<div class="desenhos">${figuras.join('')}</div><p class="suave">${O_QUE_E_O_NUMERO}</p>${capo ? `<p class="suave">${tr('Mais fácil no violão: capotraste na casa {0}, com os acordes de {1}.', capo.casa, seguro(capo.tom))}</p>` : ''}`;
 }
 
 function musica(item: ItemRepertorio, numero: number | null, letra: Letra | undefined, opcoes: OpcoesImpressao): string {
@@ -85,13 +86,13 @@ function musica(item: ItemRepertorio, numero: number | null, letra: Letra | unde
   return `<section class="musica">
 <div class="topo"><h2>${numero ? `${numero}. ` : ''}${seguro(item.titulo)}</h2>${tom ? `<span class="tom">${seguro(tom)}</span>` : ''}</div>
 ${v ? `<p class="suave">${seguro(resumoVersao(v))}</p>` : ''}
-${item.canta ? `<p><b>Canta:</b> ${seguro(item.canta.nome)}</p>` : ''}
-${item.recado ? `<p><b>Combinado:</b> ${seguro(item.recado)}</p>` : ''}
-${mapa ? `<p><b>${item.arranjo ? 'Arranjo deste encontro' : 'Mapa'}:</b> ${seguro(mapa)}</p>` : ''}
+${item.canta ? `<p><b>${tr('Canta:')}</b> ${seguro(item.canta.nome)}</p>` : ''}
+${item.recado ? `<p><b>${tr('Combinado:')}</b> ${seguro(item.recado)}</p>` : ''}
+${mapa ? `<p><b>${item.arranjo ? tr('Arranjo deste encontro') : tr('Mapa')}:</b> ${seguro(mapa)}</p>` : ''}
 ${v?.observacoes ? `<p>${seguro(v.observacoes)}</p>` : ''}
-${outroTom ? `<p class="suave">${letra.tom ? `Cifra em ${seguro(letra.tom)}, como foi escrita.` : 'Cifra como foi escrita, sem tom informado.'}</p>` : ''}
+${outroTom ? `<p class="suave">${letra.tom ? tr('Cifra em {0}, como foi escrita.', seguro(letra.tom)) : tr('Cifra como foi escrita, sem tom informado.')}</p>` : ''}
 ${letra && cifra && comDesenhos ? desenhos(letra, tom) : ''}
-${letra ? `${linhasDaLetra(letra, tom, opcoes)}\n<p class="suave">Letra: ${seguro(letra.detalheOrigem)}</p>` : '<p class="suave">Sem letra e cifra guardadas no app.</p>'}
+${letra ? `${linhasDaLetra(letra, tom, opcoes)}\n<p class="suave">${tr('Letra:')} ${seguro(letra.detalheOrigem)}</p>` : `<p class="suave">${tr('Sem letra e cifra guardadas no app.')}</p>`}
 </section>`;
 }
 
@@ -102,9 +103,9 @@ export function folhaImpressa(lista: ListaImpressa, letras: Letra[], opcoes: Opc
   // Com uma música só, a lista não precisa de uma folha para ela.
   const classes = [opcoes.umaPorFolha && itens.length > 1 && 'folha', opcoes.letraGrande && 'grande'].filter(Boolean).join(' ');
   return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${LOCALE}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${seguro(lista.arquivo)}</title><style>${ESTILO}</style></head>
-<body class="${classes}"><button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
+<body class="${classes}"><button type="button" id="imprimir">${tr('Imprimir ou salvar em PDF')}</button>
 ${lista.nome === null ? '' : `<h1>${seguro(lista.nome)}</h1>${lista.detalhe ? `<p>${seguro(lista.detalhe)}</p>` : ''}
 <ol>${itens.map((i) => `<li>${seguro(i.titulo)}${i.tom ?? i.versao?.tom ? `<b>${seguro((i.tom ?? i.versao?.tom)!)}</b>` : ''}${i.hino ? ` · ${nomeNoHinario(i.hino)}` : ''}${i.canta ? ` · ${seguro(i.canta.nome)}` : ''}</li>`).join('')}</ol>${tempo ? `<p>${seguro(tempo)}</p>` : ''}`}
 ${itens.map((i, n) => musica(i, lista.nome === null ? null : n + 1, letras.find((l) => l.versaoId === i.versao?.id && l.conteudo), opcoes)).join('\n')}

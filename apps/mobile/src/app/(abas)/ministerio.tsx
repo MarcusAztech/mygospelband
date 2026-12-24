@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { DatasQueVem } from '@/lib/ministerio/datas-especiais';
 import { PedidosParaEntrar } from '@/lib/ministerio/pedidos';
 import { fraseDoMeuMes, ministraNoCulto, type Culto } from '@mgb/contratos';
@@ -19,7 +20,7 @@ import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 import { nomeDoEvento } from '@/lib/evento';
 
-const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
+const nomeConfirmacao = { pendente: tr('Aguardando'), confirmado: tr('Confirmado'), recusado: tr('Não vai') } as const;
 const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
 
 
@@ -58,10 +59,10 @@ export default function Ministerio() {
 
   if (!token) {
     return (
-      <Tela titulo="Ministério">
+      <Tela titulo={tr('Ministério')}>
         <Cartao>
-          <Texto>Entre para ver suas escalas, o repertório do culto e confirmar presença.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+          <Texto>{tr('Entre para ver suas escalas, o repertório do culto e confirmar presença.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       </Tela>
     );
@@ -69,9 +70,9 @@ export default function Ministerio() {
   if (eu.isPending) return <Tela><ActivityIndicator color={cores.primaria} /></Tela>;
   if (igrejas.length === 0) {
     return (
-      <Tela titulo="Ministério">
-        <TicoDiz>Você ainda não está em nenhuma igreja. Pede o código de convite pro líder ou, se o líder é você, cadastra a sua.</TicoDiz>
-        <Botao titulo="Entrar ou criar igreja" onPress={() => router.navigate('/perfil')} />
+      <Tela titulo={tr('Ministério')}>
+        <TicoDiz>{tr('Você ainda não está em nenhuma igreja. Pede o código de convite pro líder ou, se o líder é você, cadastra a sua.')}</TicoDiz>
+        <Botao titulo={tr('Entrar ou criar igreja')} onPress={() => router.navigate('/perfil')} />
       </Tela>
     );
   }
@@ -89,7 +90,7 @@ export default function Ministerio() {
     ? c.escala.filter((e) => e.usuarioId === meuId && !e.rascunho && e.confirmacao === 'pendente' && !e.troca) : [])).length;
 
   return (
-    <Tela titulo="Ministério" subtitulo={igreja?.nome}>
+    <Tela titulo={tr('Ministério')} subtitulo={igreja?.nome}>
       {igrejas.length > 1 && (
         <Pilulas opcoes={igrejas.map((i) => ({ valor: i.id, rotulo: i.nome }))} valor={igrejaId} aoEscolher={setEscolhida} />
       )}
@@ -99,18 +100,18 @@ export default function Ministerio() {
         <MapaIgreja nomeIgreja={igreja!.nome} ministerios={lista} corIgreja={igreja?.cor ?? cores.primaria} aoAbrir={abrirMinisterio} />
       )}
       {ministerios.data && lista.length === 0 && (
-        <TicoDiz>{lider ? 'Nenhum ministério ainda. Cria o primeiro que eu monto o palco.' : 'A liderança ainda não cadastrou os ministérios.'}</TicoDiz>
+        <TicoDiz>{lider ? tr('Nenhum ministério ainda. Cria o primeiro que eu monto o palco.') : tr('A liderança ainda não cadastrou os ministérios.')}</TicoDiz>
       )}
 
-      <Text style={estilos.secao} accessibilityRole="header">Informações importantes</Text>
+      <Text style={estilos.secao} accessibilityRole="header">{tr('Informações importantes')}</Text>
       {pendentes.length > 0 && (
-        <TicoDiz humor="desconfiado">{pendentes.length === 1 ? 'Tem uma escala esperando você confirmar. Não me deixa no vácuo.' : `Tem ${pendentes.length} escalas esperando você confirmar.`}</TicoDiz>
+        <TicoDiz humor="desconfiado">{pendentes.length === 1 ? tr('Tem uma escala esperando você confirmar. Não me deixa no vácuo.') : tr('Tem {0} escalas esperando você confirmar.', pendentes.length)}</TicoDiz>
       )}
       {paraConfirmar > 1 && token && igrejaId && <ConfirmarTodas token={token} igrejaId={igrejaId} quantas={paraConfirmar} />}
       {token && igrejaId && <MeuMesNaEscala token={token} igrejaId={igrejaId} />}
       {token && igrejaId && <MeusLugaresFixos token={token} igrejaId={igrejaId} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
-      {cultos.isError && <Cartao titulo="Escalas"><Texto>Não consegui carregar os cultos.</Texto></Cartao>}
+      {cultos.isError && <Cartao titulo={tr('Escalas')}><Texto>{tr('Não consegui carregar os cultos.')}</Texto></Cartao>}
       {minhas.slice(0, 3).map((c) => (
         <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={meuId} lider={lider} ministerio={nomeMinisterio(c.ministerioId)} />
       ))}
@@ -118,8 +119,8 @@ export default function Ministerio() {
       {lider && token && igrejaId && <PedidosParaEntrar igrejaId={igrejaId} token={token} />}
       {lider && token && igrejaId && <DatasQueVem igrejaId={igrejaId} token={token} />}
 
-      <Cartao titulo="Próximos cultos e ensaios">
-        {cultos.data && proximos.length === 0 && <Texto suave>Nenhum culto marcado nos próximos 60 dias.</Texto>}
+      <Cartao titulo={tr('Próximos cultos e ensaios')}>
+        {cultos.data && proximos.length === 0 && <Texto suave>{tr('Nenhum culto marcado nos próximos 60 dias.')}</Texto>}
         {proximos.map((c) => {
           const confirmados = c.escala.filter((e) => e.confirmacao === 'confirmado').length;
           return (
@@ -129,39 +130,39 @@ export default function Ministerio() {
                 : c.ministerioId && abrirMinisterio(c.ministerioId))}>
               <View style={estilos.dia}>
                 <Text style={estilos.diaNumero}>{new Date(c.data).getDate()}</Text>
-                <Text style={estilos.diaMes}>{new Date(c.data).toLocaleString('pt-BR', { month: 'short' }).replace('.', '')}</Text>
+                <Text style={estilos.diaMes}>{new Date(c.data).toLocaleString(LOCALE, { month: 'short' }).replace('.', '')}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Texto forte>{c.tipo === 'culto' && !c.titulo ? (nomeMinisterio(c.ministerioId) ?? 'Culto') : `${nomeDoEvento(c)}${nomeMinisterio(c.ministerioId) ? ` · ${nomeMinisterio(c.ministerioId)}` : ''}`}</Texto>
-                <Texto suave>{`${new Date(c.data).toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}${c.local ? ` · ${c.local}` : ''}`}</Texto>
+                <Texto forte>{c.tipo === 'culto' && !c.titulo ? (nomeMinisterio(c.ministerioId) ?? tr('Culto')) : `${nomeDoEvento(c)}${nomeMinisterio(c.ministerioId) ? ` · ${nomeMinisterio(c.ministerioId)}` : ''}`}</Texto>
+                <Texto suave>{`${new Date(c.data).toLocaleString(LOCALE, { weekday: 'long', hour: '2-digit', minute: '2-digit' })}${c.local ? ` · ${c.local}` : ''}`}</Texto>
               </View>
               <View style={estilos.rostos}>
                 {c.escala.slice(0, 4).map((e) => <Avatar key={e.id} nome={e.nome} pixel={e.avatar} tamanho={24} />)}
               </View>
-              <Text style={estilos.contagem}>{c.escala.some((e) => e.rascunho) ? 'rascunho' : `${confirmados}/${c.escala.length}`}</Text>
+              <Text style={estilos.contagem}>{c.escala.some((e) => e.rascunho) ? tr('rascunho') : `${confirmados}/${c.escala.length}`}</Text>
             </Pressable>
           );
         })}
         {lider && cultos.data && (
-          <Botao secundario={proximos.length > 0} titulo={proximos.length ? 'Marcar culto ou ensaio' : 'Marcar o primeiro culto'}
+          <Botao secundario={proximos.length > 0} titulo={proximos.length ? tr('Marcar culto ou ensaio') : tr('Marcar o primeiro culto')}
             onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
         )}
       </Cartao>
 
       {lista.length > 0 && (
-        <Cartao titulo="Ministérios">
+        <Cartao titulo={tr('Ministérios')}>
           {lista.map((m) => (
             <Pressable key={m.id} accessibilityRole="button" style={estilos.proximo} onPress={() => abrirMinisterio(m.id)}>
               <View style={[estilos.bolinha, { backgroundColor: corPorId.get(m.id) }]} />
               <View style={{ flex: 1 }}>
                 <Texto forte>{m.nome}</Texto>
-                <Texto suave>{[m.encontros.map((e) => `${DIAS_CURTOS[e.dia]} ${e.hora}`).join(', '), m.local].filter(Boolean).join(' · ') || 'Sem horário cadastrado'}</Texto>
+                <Texto suave>{[m.encontros.map((e) => `${DIAS_CURTOS[e.dia]} ${e.hora}`).join(', '), m.local].filter(Boolean).join(' · ') || tr('Sem horário cadastrado')}</Texto>
                 {(() => {
                   const a = atencaoPorId.get(m.id);
                   const avisos = [
-                    a?.sugestoesNaoLidas ? `💡 ${a.sugestoesNaoLidas} ${a.sugestoesNaoLidas === 1 ? 'sugestão nova' : 'sugestões novas'}` : null,
-                    a?.equipamentosComProblema ? `🔧 ${a.equipamentosComProblema} ${a.equipamentosComProblema === 1 ? 'equipamento com problema' : 'equipamentos com problema'}` : null,
-                    a?.comprasEsperando ? `🛒 ${a.comprasEsperando} ${a.comprasEsperando === 1 ? 'pedido de compra' : 'pedidos de compra'}` : null,
+                    a?.sugestoesNaoLidas ? `💡 ${a.sugestoesNaoLidas} ${a.sugestoesNaoLidas === 1 ? tr('sugestão nova') : tr('sugestões novas')}` : null,
+                    a?.equipamentosComProblema ? `🔧 ${a.equipamentosComProblema} ${a.equipamentosComProblema === 1 ? tr('equipamento com problema') : tr('equipamentos com problema')}` : null,
+                    a?.comprasEsperando ? `🛒 ${a.comprasEsperando} ${a.comprasEsperando === 1 ? tr('pedido de compra') : tr('pedidos de compra')}` : null,
                   ].filter(Boolean);
                   return avisos.length > 0 && <Text style={estilos.atencao}>{avisos.join(' · ')}</Text>;
                 })()}
@@ -169,41 +170,41 @@ export default function Ministerio() {
               <Text style={estilos.contagem}>{`${m.membros.length} 🎵`}</Text>
             </Pressable>
           ))}
-          {lider && <Botao secundario titulo="Novo ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />}
+          {lider && <Botao secundario titulo={tr('Novo ministério')} onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />}
         </Cartao>
       )}
       {lider && ministerios.data && lista.length === 0 && (
-        <Botao titulo="Criar o primeiro ministério" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />
+        <Botao titulo={tr('Criar o primeiro ministério')} onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId: igrejaId! } })} />
       )}
 
       {igrejaId && (
         <Atalhos grupos={[
-          { titulo: 'Escala', itens: [
-            { icone: '🗓️', rotulo: 'Escala do mês', rota: '/escala-mes' },
-            { icone: '🔁', rotulo: 'Trocas de escala', rota: '/trocas' },
-            { icone: '🎉', rotulo: 'Seu ano no ministério', rota: '/retrospectiva' },
+          { titulo: tr('Escala'), itens: [
+            { icone: '🗓️', rotulo: tr('Escala do mês'), rota: '/escala-mes' },
+            { icone: '🔁', rotulo: tr('Trocas de escala'), rota: '/trocas' },
+            { icone: '🎉', rotulo: tr('Seu ano no ministério'), rota: '/retrospectiva' },
             ...(lider ? [
-              { icone: '👥', rotulo: 'Equipes fixas', rota: '/equipes' },
-              { icone: '✋', rotulo: 'Disponibilidade do mês', rota: '/disponibilidade' },
+              { icone: '👥', rotulo: tr('Equipes fixas'), rota: '/equipes' },
+              { icone: '✋', rotulo: tr('Disponibilidade do mês'), rota: '/disponibilidade' },
             ] : []),
           ] },
-          { titulo: 'Igreja', itens: [
-            { icone: '💬', rotulo: 'Conversas', rota: '/conversas' },
-            { icone: '📌', rotulo: 'Mural de recados', rota: '/recados' },
-            { icone: '🤝', rotulo: 'Rede de músicos', rota: '/rede' },
-            { icone: '📆', rotulo: 'Agenda no calendário', rota: '/agenda-igreja' },
+          { titulo: tr('Igreja'), itens: [
+            { icone: '💬', rotulo: tr('Conversas'), rota: '/conversas' },
+            { icone: '📌', rotulo: tr('Mural de recados'), rota: '/recados' },
+            { icone: '🤝', rotulo: tr('Rede de músicos'), rota: '/rede' },
+            { icone: '📆', rotulo: tr('Agenda no calendário'), rota: '/agenda-igreja' },
             ...(lider ? [
-              ...(Platform.OS === 'web' ? [{ icone: '🖥️', rotulo: 'Painel para tela grande', rota: '/painel' }] : []),
-              { icone: '🙋', rotulo: 'Pessoas e papéis', rota: '/membros' },
-              { icone: '🎸', rotulo: 'Instrumentos', rota: '/instrumentos' },
-              { icone: '🎓', rotulo: 'Aulas indicadas', rota: '/aulas-indicadas' },
-              ...(assinatura.data?.ligada ? [{ icone: '💳', rotulo: 'Plano e assinatura', rota: '/plano' }] : []),
+              ...(Platform.OS === 'web' ? [{ icone: '🖥️', rotulo: tr('Painel para tela grande'), rota: '/painel' }] : []),
+              { icone: '🙋', rotulo: tr('Pessoas e papéis'), rota: '/membros' },
+              { icone: '🎸', rotulo: tr('Instrumentos'), rota: '/instrumentos' },
+              { icone: '🎓', rotulo: tr('Aulas indicadas'), rota: '/aulas-indicadas' },
+              ...(assinatura.data?.ligada ? [{ icone: '💳', rotulo: tr('Plano e assinatura'), rota: '/plano' }] : []),
             ] : []),
           ] },
-          ...(lider ? [{ titulo: 'Relatórios', itens: [
-            { icone: '📊', rotulo: 'Quem tocou quanto', rota: '/relatorio-escala' },
-            { icone: '🤩', rotulo: 'Como foram os encontros', rota: '/relatorio-encontros' },
-            { icone: '🕘', rotulo: 'Quem fez o quê', rota: '/historico' },
+          ...(lider ? [{ titulo: tr('Relatórios'), itens: [
+            { icone: '📊', rotulo: tr('Quem tocou quanto'), rota: '/relatorio-escala' },
+            { icone: '🤩', rotulo: tr('Como foram os encontros'), rota: '/relatorio-encontros' },
+            { icone: '🕘', rotulo: tr('Quem fez o quê'), rota: '/historico' },
           ] }] : []),
         ]} aoAbrir={(rota) => router.push({ pathname: rota as never, params: { igrejaId } })} />
       )}
@@ -252,15 +253,15 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
 
       {minha && (
         <View style={estilos.destaque}>
-          <Texto forte>{`Você está escalado: ${minha.funcao}${minha.tom ? ` · tom ${minha.tom}` : ''}`}</Texto>
+          <Texto forte>{tr('Você está escalado: {0}{1}', minha.funcao, minha.tom ? tr(' · tom {0}', minha.tom) : '')}</Texto>
           {minha.confirmacao === 'pendente' ? (
             <View style={estilos.linha}>
               <View style={{ flex: 1 }}>
-                <Botao titulo="Confirmo" carregando={confirmar.isPending}
+                <Botao titulo={tr('Confirmo')} carregando={confirmar.isPending}
                   onPress={() => confirmar.mutate({ escalaId: minha.id, confirmacao: 'confirmado' })} />
               </View>
               <View style={{ flex: 1 }}>
-                <Botao secundario titulo="Não posso" carregando={confirmar.isPending}
+                <Botao secundario titulo={tr('Não posso')} carregando={confirmar.isPending}
                   onPress={() => confirmar.mutate({ escalaId: minha.id, confirmacao: 'recusado' })} />
               </View>
             </View>
@@ -268,8 +269,8 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
         </View>
       )}
 
-      <Text style={estilos.subtitulo}>Escala</Text>
-      {culto.escala.length === 0 ? <Texto suave>Ninguém escalado ainda.</Texto> : culto.escala.map((e) => (
+      <Text style={estilos.subtitulo}>{tr('Escala')}</Text>
+      {culto.escala.length === 0 ? <Texto suave>{tr('Ninguém escalado ainda.')}</Texto> : culto.escala.map((e) => (
         <View key={e.id} style={estilos.item}>
           <Avatar nome={e.nome} pixel={e.avatar} tamanho={36} />
           <View style={{ flex: 1 }}>
@@ -278,28 +279,28 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
               <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={15} />
               <Text style={estilos.funcao}>{`${e.funcao}${e.tom ? ` · ${e.tom}` : ''}`}</Text>
             </View>
-            {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível</Text>}
+            {e.indisponivel && <Text style={estilos.aviso}>{tr('Marcou que está indisponível')}</Text>}
           </View>
-          {e.rascunho ? <Etiqueta>Rascunho</Etiqueta> : <Etiqueta tom={tomConfirmacao[e.confirmacao]}>{nomeConfirmacao[e.confirmacao]}</Etiqueta>}
+          {e.rascunho ? <Etiqueta>{tr('Rascunho')}</Etiqueta> : <Etiqueta tom={tomConfirmacao[e.confirmacao]}>{nomeConfirmacao[e.confirmacao]}</Etiqueta>}
         </View>
       ))}
 
-      <Text style={estilos.subtitulo}>Repertório</Text>
-      {culto.repertorio.length === 0 ? <Texto suave>Repertório ainda não definido.</Texto> : culto.repertorio.map((m) => (
+      <Text style={estilos.subtitulo}>{tr('Repertório')}</Text>
+      {culto.repertorio.length === 0 ? <Texto suave>{tr('Repertório ainda não definido.')}</Texto> : culto.repertorio.map((m) => (
         <View key={`${m.ordem}-${m.musicaId}`} style={estilos.item}>
           <View style={estilos.tom}><Text style={estilos.textoTom}>{m.tom ?? '–'}</Text></View>
           <View style={{ flex: 1 }}><Texto>{m.titulo}</Texto></View>
         </View>
       ))}
       {culto.repertorio.length > 0 && (
-        <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
+        <Botao titulo={tr('Ensaiar o repertório')} onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
       )}
       {!lider && ministraNoCulto(culto, meuId) && (
-        <Botao secundario titulo={culto.repertorio.length ? 'Mudar o repertório (você ministra)' : 'Montar o repertório (você ministra)'}
+        <Botao secundario titulo={culto.repertorio.length ? tr('Mudar o repertório (você ministra)') : tr('Montar o repertório (você ministra)')}
           onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
       )}
       {lider && (
-        <Botao secundario titulo="Montar escala e repertório"
+        <Botao secundario titulo={tr('Montar escala e repertório')}
           onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
       )}
     </Cartao>
@@ -343,8 +344,8 @@ function ConfirmarTodas({ token, igrejaId, quantas }: { token: string; igrejaId:
   });
   return (
     <View>
-      <Botao titulo={confirmar.isPending ? 'Confirmando…' : `Confirmar as ${quantas} de uma vez`} onPress={() => confirmar.mutate()} desabilitado={confirmar.isPending} />
-      {confirmar.isError && <Texto>Não consegui confirmar agora. Tenta de novo daqui a pouco.</Texto>}
+      <Botao titulo={confirmar.isPending ? tr('Confirmando…') : tr('Confirmar as {0} de uma vez', quantas)} onPress={() => confirmar.mutate()} desabilitado={confirmar.isPending} />
+      {confirmar.isError && <Texto>{tr('Não consegui confirmar agora. Tenta de novo daqui a pouco.')}</Texto>}
     </View>
   );
 }
@@ -355,9 +356,9 @@ function MeuMesNaEscala({ token, igrejaId }: { token: string; igrejaId: string }
   const q = useQuery({ queryKey: ['meu-mes', igrejaId], queryFn: () => api.meuMes(token, igrejaId) });
   if (!q.data) return null;
   return (
-    <Cartao titulo="Seu mês na escala">
+    <Cartao titulo={tr('Seu mês na escala')}>
       <Texto>{fraseDoMeuMes(q.data)}</Texto>
-      <Texto suave>Até quantas vezes e pelo menos quantas vezes você topa tocar fica em Perfil → Meu nome e o que eu toco.</Texto>
+      <Texto suave>{tr('Até quantas vezes e pelo menos quantas vezes você topa tocar fica em Perfil → Meu nome e o que eu toco.')}</Texto>
     </Cartao>
   );
 }
@@ -367,11 +368,11 @@ function MeusLugaresFixos({ token, igrejaId }: { token: string; igrejaId: string
   const itens = q.data?.itens ?? [];
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo="Seus lugares fixos">
+    <Cartao titulo={tr('Seus lugares fixos')}>
       {itens.map((f) => (
         <Texto key={f.id}>{`📌 ${FUNCAO_DO_INSTRUMENTO[f.instrumento]} · ${f.ministerio}: ${f.descricao.charAt(0).toLowerCase()}${f.descricao.slice(1)}`}</Texto>
       ))}
-      <Texto suave>Nesses dias a escala põe você primeiro, se estiver livre. Se não puder, marque em "Dias em que não posso".</Texto>
+      <Texto suave>{tr('Nesses dias a escala põe você primeiro, se estiver livre. Se não puder, marque em "Dias em que não posso".')}</Texto>
     </Cartao>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -44,7 +45,7 @@ export function Caminho({ etapas, aqui }: { etapas: Etapa[]; aqui?: ChaveEtapa }
   const router = useRouter();
   const agora = etapaDeAgora(etapas);
   return (
-    <View style={estilos.caminho} role="list" aria-label="Caminho até o encontro">
+    <View style={estilos.caminho} role="list" aria-label={tr('Caminho até o encontro')}>
       {etapas.map((e, i) => {
         const atual = i === agora;
         const cor = e.feito ? cores.sobrePrimaria : atual ? cores.ambarTexto : cores.textoSuave;
@@ -63,7 +64,7 @@ export function Caminho({ etapas, aqui }: { etapas: Etapa[]; aqui?: ChaveEtapa }
             <Text style={[estilos.detalhe, atual && { color: cores.ambarTexto, fontFamily: fontes.textoForte }]} numberOfLines={2}>{e.detalhe}</Text>
           </>
         );
-        const rotulo = `${e.nome}: ${e.detalhe}${e.feito ? ', pronto' : atual ? ', é a parada de agora' : ''}`;
+        const rotulo = `${e.nome}: ${e.detalhe}${e.feito ? tr(', pronto') : atual ? tr(', é a parada de agora') : ''}`;
         return (
           <View key={e.chave} role="listitem" style={estilos.parada}>
             {i > 0 && <Trecho cheio={etapas[i - 1]!.feito} ordem={i - 1} />}

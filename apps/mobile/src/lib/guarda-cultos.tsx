@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
@@ -100,7 +101,7 @@ export function FaixaSemInternet() {
   if (em === null) return null;
   return (
     <Text accessibilityRole="alert" style={[estilos.faixa, { paddingTop: margens.top + 6 }]}>
-      {`Sem internet. Cópia de ${new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`}
+      {tr('Sem internet. Cópia de {0}.', new Date(em).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}
     </Text>
   );
 }

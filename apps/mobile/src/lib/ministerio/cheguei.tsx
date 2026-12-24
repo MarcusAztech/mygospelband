@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { podeMarcarCheguei, type ItemEscala } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -5,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
 import { cores, espaco, fontes, raio } from '../tema';
 
-export const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+export const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 /**
  * "Cheguei" no Hoje: perto da hora do encontro (2 horas antes até 2 depois), quem está escalado avisa que chegou.
@@ -25,17 +26,17 @@ export function BotaoCheguei({ data, minhas, igrejaId, token }: { data: string; 
   if (chegou) {
     return (
       <View style={estilos.linha}>
-        <Text style={estilos.feito}>{`👋 Você chegou às ${horaCurta(chegou)}`}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Desfazer o Cheguei" disabled={marcar.isPending} onPress={() => marcar.mutate(false)} style={estilos.desfazer}>
-          <Text style={estilos.link}>Desfazer</Text>
+        <Text style={estilos.feito}>{tr('👋 Você chegou às {0}', horaCurta(chegou))}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Desfazer o Cheguei')} disabled={marcar.isPending} onPress={() => marcar.mutate(false)} style={estilos.desfazer}>
+          <Text style={estilos.link}>{tr('Desfazer')}</Text>
         </Pressable>
       </View>
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Avisar a liderança que cheguei" disabled={marcar.isPending}
+    <Pressable accessibilityRole="button" accessibilityLabel={tr('Avisar a liderança que cheguei')} disabled={marcar.isPending}
       onPress={() => marcar.mutate(true)} style={estilos.botao}>
-      <Text style={estilos.textoBotao}>{marcar.isPending ? 'Avisando…' : '👋 Cheguei'}</Text>
+      <Text style={estilos.textoBotao}>{marcar.isPending ? tr('Avisando…') : tr('👋 Cheguei')}</Text>
     </Pressable>
   );
 }

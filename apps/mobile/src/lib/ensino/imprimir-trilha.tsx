@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Trilha } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -35,18 +36,18 @@ export function ImprimirTrilha({ trilha }: { trilha: Trilha }) {
     },
   });
   if (Platform.OS !== 'web') return null;
-  if (!aberto) return <Fila><Acao titulo="Imprimir as aulas" rotulo={`Imprimir as aulas de ${trilha.titulo}`} aoTocar={() => setAberto(true)} /></Fila>;
+  if (!aberto) return <Fila><Acao titulo={tr('Imprimir as aulas')} rotulo={tr('Imprimir as aulas de {0}', trilha.titulo)} aoTocar={() => setAberto(true)} /></Fila>;
   const pronta = juntar.data;
   return (
     <View style={{ gap: espaco.p }}>
-      <Fila><Acao titulo="Fechar a impressão" aoTocar={() => { setAberto(false); juntar.reset(); }} /></Fila>
-      <Pilulas valor={parte} aoEscolher={(v) => { setParte(v); juntar.reset(); }} opcoes={[...trilha.modulos.map((m) => ({ valor: m.id, rotulo: m.titulo })), { valor: TUDO, rotulo: 'Trilha inteira' }]} />
-      <Pilulas valor={para} aoEscolher={setPara} opcoes={[{ valor: 'estudar', rotulo: 'Para estudar' }, { valor: 'revisar', rotulo: 'Para um professor revisar' }]} />
-      {para === 'revisar' && <Texto suave>Cada aula sai com um espaço para o professor dizer se está certa e o que mudar.</Texto>}
+      <Fila><Acao titulo={tr('Fechar a impressão')} aoTocar={() => { setAberto(false); juntar.reset(); }} /></Fila>
+      <Pilulas valor={parte} aoEscolher={(v) => { setParte(v); juntar.reset(); }} opcoes={[...trilha.modulos.map((m) => ({ valor: m.id, rotulo: m.titulo })), { valor: TUDO, rotulo: tr('Trilha inteira') }]} />
+      <Pilulas valor={para} aoEscolher={setPara} opcoes={[{ valor: 'estudar', rotulo: tr('Para estudar') }, { valor: 'revisar', rotulo: tr('Para um professor revisar') }]} />
+      {para === 'revisar' && <Texto suave>{tr('Cada aula sai com um espaço para o professor dizer se está certa e o que mudar.')}</Texto>}
       {pronta
-        ? <Botao titulo="Abrir para imprimir" onPress={() => setBloqueada(!abrirFolha(apostila(pronta, para === 'revisar')))} />
-        : <Botao secundario titulo="Juntar as aulas" carregando={juntar.isPending} onPress={() => juntar.mutate(parte)} />}
-      {juntar.isError && <Aviso>{`Não consegui juntar as aulas. ${juntar.error.message}`}</Aviso>}
+        ? <Botao titulo={tr('Abrir para imprimir')} onPress={() => setBloqueada(!abrirFolha(apostila(pronta, para === 'revisar')))} />
+        : <Botao secundario titulo={tr('Juntar as aulas')} carregando={juntar.isPending} onPress={() => juntar.mutate(parte)} />}
+      {juntar.isError && <Aviso>{tr('Não consegui juntar as aulas. {0}', juntar.error.message)}</Aviso>}
       {bloqueada && <Aviso>{ABA_BLOQUEADA}</Aviso>}
     </View>
   );

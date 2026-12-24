@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { comArranjo, type ParteMapa, type Repertorio, type SalvarVersao, type VersaoMusica } from '@mgb/contratos';
 import { paraVersao, rascunhoDaVersao } from './rascunhos';
 import { semMomentos } from './trechos-do-video';
@@ -51,5 +52,5 @@ export const mudarItem = <T extends { versaoId: string | null; arranjo: ParteMap
 
 /** Por que a letra não seguiu o arranjo do encontro. Nulo quando seguiu ou não há arranjo. */
 export const avisoDaOrdem = (fora: string[] | undefined): string | null => (fora?.length
-  ? `A letra e a cifra estão como na versão, sem seguir o arranjo. Falta pôr no mapa da versão: ${fora.join(', ')}.`
+  ? tr('A letra e a cifra estão como na versão, sem seguir o arranjo. Falta pôr no mapa da versão: {0}.', fora.join(', '))
   : null);

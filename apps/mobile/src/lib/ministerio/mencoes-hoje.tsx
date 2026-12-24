@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { mencoesNaoLidas } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -21,14 +22,14 @@ export function MencoesNoHoje({ igrejaId, token }: { igrejaId: string; token: st
   const novas = mencoesNaoLidas(itens, lidas, new Date());
   if (novas.length === 0) return null;
   return (
-    <Cartao titulo={novas.length === 1 ? 'Chamaram você na conversa' : `Chamaram você na conversa (${novas.length})`}>
+    <Cartao titulo={novas.length === 1 ? tr('Chamaram você na conversa') : tr('Chamaram você na conversa ({0})', novas.length)}>
       {novas.slice(0, 3).map((x) => {
-        const quem = x.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém';
-        const acao = x.tipo === 'resposta' ? 'respondeu você' : 'chamou você';
+        const quem = x.mensagem.autor?.nome.split(' ')[0] ?? tr('Alguém');
+        const acao = x.tipo === 'resposta' ? tr('respondeu você') : tr('chamou você');
         return (
-          <Pressable key={x.mensagem.id} accessibilityRole="button" accessibilityLabel={`${quem} ${acao} no ${x.ministerio}: ${x.mensagem.texto ?? ''}`}
+          <Pressable key={x.mensagem.id} accessibilityRole="button" accessibilityLabel={tr('{0} {1} no {2}: {3}', quem, acao, x.ministerio, x.mensagem.texto ?? '')}
             onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId } })} style={estilos.item}>
-            <Text style={estilos.quem}>{`${quem} ${acao} no ${x.ministerio}`}</Text>
+            <Text style={estilos.quem}>{tr('{0} {1} no {2}', quem, acao, x.ministerio)}</Text>
             <Text style={estilos.texto} numberOfLines={2}>{x.mensagem.texto}</Text>
           </Pressable>
         );

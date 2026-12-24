@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
@@ -10,7 +11,7 @@ export type Humor = 'sorrindo' | 'desconfiado' | 'animado';
 /** Tico, o metrônomo sincero (mascote original do protótipo). */
 export function Tico({ tamanho = 64, humor = 'sorrindo' }: { tamanho?: number; humor?: Humor }) {
   const desconfiado = humor === 'desconfiado';
-  const rotulo = { sorrindo: 'Tico sorrindo', desconfiado: 'Tico com a sobrancelha levantada', animado: 'Tico animado' }[humor];
+  const rotulo = { sorrindo: tr('Tico sorrindo'), desconfiado: tr('Tico com a sobrancelha levantada'), animado: tr('Tico animado') }[humor];
   const altura = (tamanho * 140) / 120;
   return (
     <View style={{ width: tamanho, height: altura }}>
@@ -64,12 +65,12 @@ export function TicoDiz({ children, humor }: { children: string; humor?: Humor }
   const [toques, setToques] = useState(0);
   return (
     <Entrar style={estilos.linha}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Tico, o metrônomo. Toque para ele balançar" onPress={() => setToques((n) => n + 1)}
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Tico, o metrônomo. Toque para ele balançar')} onPress={() => setToques((n) => n + 1)}
         style={({ pressed }) => pressed && { transform: [{ scale: 0.92 }] }}>
         <Tico key={toques} tamanho={56} humor={humor} />
       </Pressable>
       <View style={estilos.balao}>
-        <Text style={estilos.nome}>Tico</Text>
+        <Text style={estilos.nome}>{tr('Tico')}</Text>
         <Text style={estilos.fala}>{children}</Text>
       </View>
     </Entrar>

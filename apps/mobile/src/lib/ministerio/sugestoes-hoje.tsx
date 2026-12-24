@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -13,11 +14,11 @@ export function SugestoesNoHoje({ igrejaId, token }: { igrejaId: string; token: 
   if (itens.length === 0) return null;
   const total = itens.reduce((s, x) => s + x.naoLidas, 0);
   return (
-    <Cartao titulo={total === 1 ? '💡 Uma sugestão nova na caixinha' : `💡 ${total} sugestões novas na caixinha`}>
+    <Cartao titulo={total === 1 ? tr('💡 Uma sugestão nova na caixinha') : tr('💡 {0} sugestões novas na caixinha', total)}>
       {itens.slice(0, 4).map((x) => (
-        <Pressable key={x.ministerioId} accessibilityRole="button" accessibilityLabel={`${x.naoLidas} no ${x.ministerio}. Abrir o ministério`}
+        <Pressable key={x.ministerioId} accessibilityRole="button" accessibilityLabel={tr('{0} no {1}. Abrir o ministério', x.naoLidas, x.ministerio)}
           onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: x.ministerioId, igrejaId, aba: 'juntos' } })} style={estilos.item}>
-          <Text style={estilos.texto}>{`${x.ministerio}: ${x.naoLidas} ${x.naoLidas === 1 ? 'nova' : 'novas'}`}</Text>
+          <Text style={estilos.texto}>{`${x.ministerio}: ${x.naoLidas} ${x.naoLidas === 1 ? tr('nova') : tr('novas')}`}</Text>
         </Pressable>
       ))}
     </Cartao>

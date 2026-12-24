@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Instrumento } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -34,18 +35,18 @@ export function PedirParaEntrar({ ministerioId, nome, igrejaId, token, abrir = f
   if (meu) {
     return (
       <View style={{ gap: espaco.p }}>
-        <Texto>{`Seu pedido${meu.instrumentos.length ? ` (${nomes(meu.instrumentos)})` : ''} está com a liderança. Você recebe um aviso quando decidirem.`}</Texto>
-        <Botao secundario titulo="Desistir do pedido" onPress={() => desistir.mutate()} carregando={desistir.isPending} />
+        <Texto>{tr('Seu pedido{0} está com a liderança. Você recebe um aviso quando decidirem.', meu.instrumentos.length ? ` (${nomes(meu.instrumentos)})` : '')}</Texto>
+        <Botao secundario titulo={tr('Desistir do pedido')} onPress={() => desistir.mutate()} carregando={desistir.isPending} />
       </View>
     );
   }
   const opcoes = INSTRUMENTOS.filter((i) => !jaToco?.includes(i));
   if (jaToco && opcoes.length === 0) return null;
-  if (!aberto) return <Botao secundario titulo={jaToco ? 'Quero tocar outro instrumento aqui' : `Quero entrar no ${nome}`} onPress={() => setAberto(true)} />;
+  if (!aberto) return <Botao secundario titulo={jaToco ? tr('Quero tocar outro instrumento aqui') : tr('Quero entrar no {0}', nome)} onPress={() => setAberto(true)} />;
   const trocar = (i: Instrumento) => setEscolhidos(escolhidos.includes(i) ? escolhidos.filter((x) => x !== i) : [...escolhidos, i]);
   return (
     <View style={{ gap: espaco.p }}>
-      <Texto forte>{jaToco ? 'O que mais você quer tocar aqui?' : 'O que você toca?'}</Texto>
+      <Texto forte>{jaToco ? tr('O que mais você quer tocar aqui?') : tr('O que você toca?')}</Texto>
       <View style={estilos.chips}>
         {opcoes.map((i) => (
           <Pressable key={i} accessibilityRole="button" {...pressionado(escolhidos.includes(i))} onPress={() => trocar(i)}
@@ -54,12 +55,12 @@ export function PedirParaEntrar({ ministerioId, nome, igrejaId, token, abrir = f
           </Pressable>
         ))}
       </View>
-      <Campo value={recado} onChangeText={setRecado} maxLength={500} multiline accessibilityLabel="Recado para a liderança"
-        placeholder="Um recado para a liderança (opcional): há quanto tempo toca, disponibilidade…" />
+      <Campo value={recado} onChangeText={setRecado} maxLength={500} multiline accessibilityLabel={tr('Recado para a liderança')}
+        placeholder={tr('Um recado para a liderança (opcional): há quanto tempo toca, disponibilidade…')} />
       {enviar.isError && <Texto>{enviar.error.message}</Texto>}
       <View style={estilos.linha}>
-        <Botao titulo="Enviar pedido" onPress={() => enviar.mutate()} carregando={enviar.isPending} desabilitado={!!jaToco && escolhidos.length === 0} />
-        <Botao secundario titulo="Fechar" onPress={() => setAberto(false)} />
+        <Botao titulo={tr('Enviar pedido')} onPress={() => enviar.mutate()} carregando={enviar.isPending} desabilitado={!!jaToco && escolhidos.length === 0} />
+        <Botao secundario titulo={tr('Fechar')} onPress={() => setAberto(false)} />
       </View>
     </View>
   );
@@ -77,20 +78,20 @@ export function PedidosParaEntrar({ igrejaId, token }: { igrejaId: string; token
   const itens = (q.data?.itens ?? []).filter((p) => p.estado === 'pendente' && !p.meu);
   if (!itens.length) return null;
   return (
-    <Cartao titulo="Querem entrar" acao={<Etiqueta tom="ambar">{String(itens.length)}</Etiqueta>}>
+    <Cartao titulo={tr('Querem entrar')} acao={<Etiqueta tom="ambar">{String(itens.length)}</Etiqueta>}>
       {itens.map((p) => (
         <View key={p.id} style={estilos.pedido}>
           <View style={estilos.linha}>
             <Avatar nome={p.pessoa.nome} pixel={p.pessoa.avatar} tamanho={36} />
             <View style={{ flex: 1, gap: 2 }}>
               <Texto forte>{`${p.pessoa.nome} → ${p.ministerio}`}</Texto>
-              {p.instrumentos.length > 0 && <Texto suave>{p.jaParticipa ? `Já participa e quer tocar também: ${nomes(p.instrumentos)}` : nomes(p.instrumentos)}</Texto>}
+              {p.instrumentos.length > 0 && <Texto suave>{p.jaParticipa ? tr('Já participa e quer tocar também: {0}', nomes(p.instrumentos)) : nomes(p.instrumentos)}</Texto>}
             </View>
           </View>
           {p.recado && <Texto>{`“${p.recado}”`}</Texto>}
           <View style={estilos.linha}>
-            <Botao titulo="Aceitar" onPress={() => decidir.mutate({ id: p.id, aceitar: true })} carregando={decidir.isPending && decidir.variables?.id === p.id && decidir.variables.aceitar} />
-            <Botao secundario titulo="Recusar" onPress={() => decidir.mutate({ id: p.id, aceitar: false })} />
+            <Botao titulo={tr('Aceitar')} onPress={() => decidir.mutate({ id: p.id, aceitar: true })} carregando={decidir.isPending && decidir.variables?.id === p.id && decidir.variables.aceitar} />
+            <Botao secundario titulo={tr('Recusar')} onPress={() => decidir.mutate({ id: p.id, aceitar: false })} />
           </View>
         </View>
       ))}
@@ -130,16 +131,16 @@ export function ChamarGente({ ministerioId, nome, igrejaId, igrejaNome, token }:
     return (
       <View style={{ gap: espaco.p }}>
         {convite.isError && <Texto>{convite.error.message}</Texto>}
-        <Botao secundario titulo={`📣 Chamar gente para o ${nome}`} onPress={() => convite.mutate()} carregando={convite.isPending} />
+        <Botao secundario titulo={tr('📣 Chamar gente para o {0}', nome)} onPress={() => convite.mutate()} carregando={convite.isPending} />
       </View>
     );
   }
   return (
     <View style={{ gap: espaco.p }}>
-      <Texto suave>Quem tocar no link entra na igreja (se ainda não for) e já cai no pedido para entrar. Vale por 7 dias.</Texto>
+      <Texto suave>{tr('Quem tocar no link entra na igreja (se ainda não for) e já cai no pedido para entrar. Vale por 7 dias.')}</Texto>
       <View style={estilos.linha}>
-        <Botao titulo="Mandar no WhatsApp" onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(mensagem!)}`)} />
-        <Botao secundario titulo={copiado ? 'Copiado ✓' : Platform.OS === 'web' ? 'Copiar a mensagem' : 'Compartilhar'} onPress={() => void copiar()} />
+        <Botao titulo={tr('Mandar no WhatsApp')} onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(mensagem!)}`)} />
+        <Botao secundario titulo={copiado ? tr('Copiado ✓') : Platform.OS === 'web' ? tr('Copiar a mensagem') : tr('Compartilhar')} onPress={() => void copiar()} />
       </View>
     </View>
   );
@@ -151,13 +152,13 @@ export function SairDoMinisterio({ ministerioId, nome, igrejaId, token, aoSair }
 }) {
   const [certeza, setCerteza] = useState(false);
   const sair = useMutation({ mutationFn: () => api.sairDoMinisterio(token, igrejaId, ministerioId), onSuccess: aoSair });
-  if (!certeza) return <Botao secundario titulo={`Sair do ${nome}`} onPress={() => setCerteza(true)} />;
+  if (!certeza) return <Botao secundario titulo={tr('Sair do {0}', nome)} onPress={() => setCerteza(true)} />;
   return (
     <View style={{ gap: espaco.p }}>
-      <Texto>{`Você deixa de participar do ${nome}. As escalas que já estão marcadas continuam: se não puder ir, recuse ou peça troca. A liderança recebe um aviso.`}</Texto>
+      <Texto>{tr('Você deixa de participar do {0}. As escalas que já estão marcadas continuam: se não puder ir, recuse ou peça troca. A liderança recebe um aviso.', nome)}</Texto>
       {sair.isError && <Texto>{sair.error.message}</Texto>}
-      <Botao titulo="Sim, sair" onPress={() => sair.mutate()} carregando={sair.isPending} />
-      <Botao secundario titulo="Ficar" onPress={() => setCerteza(false)} />
+      <Botao titulo={tr('Sim, sair')} onPress={() => sair.mutate()} carregando={sair.isPending} />
+      <Botao secundario titulo={tr('Ficar')} onPress={() => setCerteza(false)} />
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Instrumento } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -29,10 +30,10 @@ export function Apresentacao({ igrejaId, token }: { igrejaId: string; token: str
   const igreja = eu.data?.igrejas.find((i) => i.id === igrejaId);
   if (!eu.data || !igreja || salvar.isSuccess || !faltaApresentar(eu.data.usuario, igreja.instrumentos)) return null;
   return (
-    <Cartao titulo="Como a banda conhece você?">
-      <Texto suave>{`Hoje você aparece como "${eu.data.usuario.nome}" na escala.`}</Texto>
-      <Campo value={nome} onChangeText={setNome} placeholder="Seu nome" maxLength={80} autoComplete="name" autoCapitalize="words" accessibilityLabel="Seu nome" />
-      <Texto forte>O que você toca?</Texto>
+    <Cartao titulo={tr('Como a banda conhece você?')}>
+      <Texto suave>{tr('Hoje você aparece como "{0}" na escala.', eu.data.usuario.nome)}</Texto>
+      <Campo value={nome} onChangeText={setNome} placeholder={tr('Seu nome')} maxLength={80} autoComplete="name" autoCapitalize="words" accessibilityLabel={tr('Seu nome')} />
+      <Texto forte>{tr('O que você toca?')}</Texto>
       <View style={estilos.grade}>
         {INSTRUMENTOS.map((t) => {
           const i = t as Instrumento;
@@ -47,7 +48,7 @@ export function Apresentacao({ igrejaId, token }: { igrejaId: string; token: str
         })}
       </View>
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}
-      <Botao titulo="Salvar" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={nome.trim().length < 2} />
+      <Botao titulo={tr('Salvar')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={nome.trim().length < 2} />
     </Cartao>
   );
 }

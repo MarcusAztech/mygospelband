@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -42,5 +43,5 @@ export function EnviaNotas() {
 export function NotasEsperando({ children }: { children?: ReactNode }) {
   const quantas = useQuantas();
   if (!quantas) return children;
-  return <Cartao titulo={quantas === 1 ? 'Nota guardada no aparelho' : 'Notas guardadas no aparelho'}><Texto>{fraseDaFila(quantas)}</Texto></Cartao>;
+  return <Cartao titulo={quantas === 1 ? tr('Nota guardada no aparelho') : tr('Notas guardadas no aparelho')}><Texto>{fraseDaFila(quantas)}</Texto></Cartao>;
 }

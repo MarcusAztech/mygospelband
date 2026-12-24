@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeDoMes, type PedidoDisponibilidade } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -39,10 +40,10 @@ export function Acompanhamento({ p, igrejaId }: { p: PedidoDisponibilidade; igre
   return (
     <View style={{ gap: espaco.p }}>
       <View style={estilos.barra}><View style={[estilos.cheio, { width: `${total ? (100 * a.responderam.length) / total : 0}%` }]} /></View>
-      <Texto>{`${a.responderam.length} de ${total} já marcaram. Prazo: ${diaEMes(p.prazo)}.`}</Texto>
+      <Texto>{tr('{0} de {1} já marcaram. Prazo: {2}.', a.responderam.length, total, diaEMes(p.prazo))}</Texto>
       {a.faltam.length > 0 && (
         <>
-          <Text style={estilos.rotulo}>Faltam</Text>
+          <Text style={estilos.rotulo}>{tr('Faltam')}</Text>
           <View style={estilos.pessoas}>
             {a.faltam.map((m) => (
               <View key={m.membroId} style={estilos.pessoa}>
@@ -51,7 +52,7 @@ export function Acompanhamento({ p, igrejaId }: { p: PedidoDisponibilidade; igre
               </View>
             ))}
           </View>
-          <Botao secundario titulo="Lembrar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
+          <Botao secundario titulo={tr('Lembrar no grupo do WhatsApp')} onPress={() => void Linking.openURL(linkWhatsappGrupo(
             lembreteDoGrupo(p.mes, p.prazo, a.faltam.map((m) => m.nome), linkDaTela(p, igrejaId))))} />
         </>
       )}
@@ -71,14 +72,14 @@ export function PedidoNoHoje({ token, igrejaId, lider }: { token: string; igreja
   return (
     <>
       {mostrar.map((p) => (
-        <Cartao key={p.id} titulo={`Disponibilidade de ${nomeDoMes(p.mes)}`}
-          acao={!p.respondi ? <Etiqueta tom="ambar">{`até ${diaEMes(p.prazo)}`}</Etiqueta> : <Etiqueta tom="marca">marcado</Etiqueta>}>
+        <Cartao key={p.id} titulo={tr('Disponibilidade de {0}', nomeDoMes(p.mes))}
+          acao={!p.respondi ? <Etiqueta tom="ambar">{tr('até {0}', diaEMes(p.prazo))}</Etiqueta> : <Etiqueta tom="marca">{tr('marcado')}</Etiqueta>}>
           {lider && <Acompanhamento p={p} igrejaId={igrejaId} />}
           {!p.respondi && (
             <View style={{ gap: espaco.p }}>
-              {!lider && <Texto>{`A liderança vai montar a escala de ${nomeDoMes(p.mes)}. Marque até ${diaEMes(p.prazo)} os dias em que você não pode tocar.`}</Texto>}
-              <Botao titulo="Marcar meus dias" onPress={() => router.push({ pathname: '/indisponibilidade', params: { igrejaId, mes: p.mes } })} />
-              <Botao secundario titulo={`Posso em todos de ${nomeDoMes(p.mes)}`} onPress={() => responder.mutate(p.id)} carregando={responder.isPending} />
+              {!lider && <Texto>{tr('A liderança vai montar a escala de {0}. Marque até {1} os dias em que você não pode tocar.', nomeDoMes(p.mes), diaEMes(p.prazo))}</Texto>}
+              <Botao titulo={tr('Marcar meus dias')} onPress={() => router.push({ pathname: '/indisponibilidade', params: { igrejaId, mes: p.mes } })} />
+              <Botao secundario titulo={tr('Posso em todos de {0}', nomeDoMes(p.mes))} onPress={() => responder.mutate(p.id)} carregando={responder.isPending} />
               {responder.isError && <Texto>{responder.error.message}</Texto>}
             </View>
           )}

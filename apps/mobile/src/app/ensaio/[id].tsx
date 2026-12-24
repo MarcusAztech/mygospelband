@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeNoHinario, type ItemEscala, type ItemRepertorio, type Letra, type MembroDoMinisterio, type QuemToca } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -67,27 +68,27 @@ export default function Ensaio() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Ensaiar', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      {!token && <Cartao titulo="Ensaiar"><Texto>Entre com seu e-mail para ver o repertório.</Texto></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Ensaiar'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      {!token && <Cartao titulo={tr('Ensaiar')}><Texto>{tr('Entre com seu e-mail para ver o repertório.')}</Texto></Cartao>}
       {!!token && cultos.isPending && <ActivityIndicator />}
-      {cultos.isError && <Aviso>Não consegui carregar o repertório.</Aviso>}
-      {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
+      {cultos.isError && <Aviso>{tr('Não consegui carregar o repertório.')}</Aviso>}
+      {cultos.data && !culto && <Cartao titulo={tr('Culto')}><Texto>{tr('Culto não encontrado.')}</Texto></Cartao>}
       {culto && (
         <Cartao titulo={dataBonita(culto.data)}>
-          <Texto suave>{culto.repertorio.length === 0 ? 'Repertório ainda não definido.' : `${culto.repertorio.length} ${culto.repertorio.length === 1 ? 'música' : 'músicas'} para ensaiar`}</Texto>
+          <Texto suave>{culto.repertorio.length === 0 ? tr('Repertório ainda não definido.') : tr('{0} {1} para ensaiar', culto.repertorio.length, culto.repertorio.length === 1 ? tr('música') : tr('músicas'))}</Texto>
           {textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao))) && <Texto suave>{textoTempo(tempoDoRepertorio(culto.repertorio.map((r) => r.versao)))}</Texto>}
           <CaminhoDoCulto culto={culto} todos={cultos.data!.itens} igrejaId={igrejaId} token={token!} usuarioId={eu.data?.usuario.id} aqui="musicas" />
-          {culto.repertorio.length > 0 && <Botao titulo="Acompanhar no culto" onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
+          {culto.repertorio.length > 0 && <Botao titulo={tr('Acompanhar no culto')} onPress={() => router.push({ pathname: '/acompanhar/[id]', params: { id: culto.id, igrejaId } })} />}
           <Fila>
-            {culto.repertorio.length > 0 && <Acao titulo="Passar o repertório" aoTocar={() => router.push({ pathname: '/passar/[id]', params: { id: culto.id, igrejaId } })} />}
-            {tudo && <Acao titulo={`Ouvir em sequência no YouTube (${tudo.quantas}${tudo.quantas < culto.repertorio.length ? ` de ${culto.repertorio.length}` : ''})`} aoTocar={() => void Linking.openURL(tudo.url)} />}
-            {culto.repertorio.length > 0 && <Acao titulo="Faixa guia" aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId } })} />}
-            {culto.repertorio.length > 0 && <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
-            {culto.repertorio.length > 0 && <Acao titulo="Tela do palco" rotulo="Abrir a tela do palco, para um monitor virado para a banda" aoTocar={() => router.push({ pathname: '/telao/palco', params: { culto: culto.id, igrejaId } })} />}
-            {culto.repertorio.length > 0 && letras.data && <Imprimir titulo="Imprimir o repertório" lista={doCulto(culto)} letras={letras.data.itens} />}
-            {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo="Baixar as cifras deste culto" aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
+            {culto.repertorio.length > 0 && <Acao titulo={tr('Passar o repertório')} aoTocar={() => router.push({ pathname: '/passar/[id]', params: { id: culto.id, igrejaId } })} />}
+            {tudo && <Acao titulo={tr('Ouvir em sequência no YouTube ({0}{1})', tudo.quantas, tudo.quantas < culto.repertorio.length ? tr(' de {0}', culto.repertorio.length) : '')} aoTocar={() => void Linking.openURL(tudo.url)} />}
+            {culto.repertorio.length > 0 && <Acao titulo={tr('Faixa guia')} aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId } })} />}
+            {culto.repertorio.length > 0 && <Acao titulo={tr('Abrir o telão')} aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />}
+            {culto.repertorio.length > 0 && <Acao titulo={tr('Tela do palco')} rotulo={tr('Abrir a tela do palco, para um monitor virado para a banda')} aoTocar={() => router.push({ pathname: '/telao/palco', params: { culto: culto.id, igrejaId } })} />}
+            {culto.repertorio.length > 0 && letras.data && <Imprimir titulo={tr('Imprimir o repertório')} lista={doCulto(culto)} letras={letras.data.itens} />}
+            {temArquivos && letras.data?.itens.some((l) => l.conteudo) && <Acao titulo={tr('Baixar as cifras deste culto')} aoTocar={() => baixar(livroDoCulto(culto.repertorio, letras.data.itens), `cifras-${new Date(culto.data).toLocaleDateString('sv-SE')}.cho`, 'text/plain')} />}
           </Fila>
-          {letras.data?.itens.some((l) => l.conteudo) && <ParaHolyrics titulo="Baixar as letras deste culto para o Holyrics" nome={`holyrics-${new Date(culto.data).toLocaleDateString('sv-SE')}`} juntar={async () => holyricsDoCulto(culto.repertorio, letras.data.itens)} />}
+          {letras.data?.itens.some((l) => l.conteudo) && <ParaHolyrics titulo={tr('Baixar as letras deste culto para o Holyrics')} nome={`holyrics-${new Date(culto.data).toLocaleDateString('sv-SE')}`} juntar={async () => holyricsDoCulto(culto.repertorio, letras.data.itens)} />}
         </Cartao>
       )}
       {culto && <MudouDesdeAUltimaVez cultoId={culto.id} itens={culto.repertorio} atualizando={cultos.isFetching} />}
@@ -103,10 +104,10 @@ export default function Ensaio() {
               <CombinadoDaMusica musicaId={item.musicaId} igrejaId={igrejaId} token={token!} />
               <MinhaAnotacao musicaId={item.musicaId} titulo={item.titulo} igrejaId={igrejaId} token={token!} />
               <Fila>
-                <Acao titulo="Treinar" rotulo={`Treinar ${item.titulo}`} aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
-                <Acao titulo="Banda de apoio" rotulo={`Tocar ${item.titulo} com a banda de apoio`} aoTocar={() => router.push({ pathname: '/banda/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
-                <Acao titulo="Faixa guia" rotulo={`Faixa guia de ${item.titulo}`} aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId, musica: String(item.ordem) } })} />
-                <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
+                <Acao titulo={tr('Treinar')} rotulo={tr('Treinar {0}', item.titulo)} aoTocar={() => router.push({ pathname: '/treino/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+                <Acao titulo={tr('Banda de apoio')} rotulo={tr('Tocar {0} com a banda de apoio', item.titulo)} aoTocar={() => router.push({ pathname: '/banda/[id]', params: { id: item.musicaId, igrejaId, cultoId: culto.id } })} />
+                <Acao titulo={tr('Faixa guia')} rotulo={tr('Faixa guia de {0}', item.titulo)} aoTocar={() => router.push({ pathname: '/guia/[id]', params: { id: culto.id, igrejaId, musica: String(item.ordem) } })} />
+                <Acao titulo={tr('Abrir a música')} aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
               </Fila>
               {eu.data && <PreparoNoEnsaio cultoId={culto.id} musicaId={item.musicaId} igrejaId={igrejaId} token={token!} usuarioId={eu.data.usuario.id} />}
             </>
@@ -141,28 +142,28 @@ function Musica({ item, muda, emenda, aoTreinarPassagem, aoAbrir, letra, partitu
   return (
     <Cartao titulo={`${item.ordem}. ${item.titulo}`} acao={<View style={estilos.tom}><Text style={estilos.textoTom}>{tom ?? '–'}</Text></View>}>
       {item.hino && <Texto suave>{nomeNoHinario(item.hino)}</Texto>}
-      {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>A liderança ainda não indicou a versão.</Texto>}
-      {muda.length > 0 && <Texto>{`Não é a versão de sempre. ${muda.join('. ')}.`}</Texto>}
-      {item.canta && <Texto forte>{`Quem canta: ${item.canta.nome}`}</Texto>}
-      {item.recado && <Texto forte>{`Neste encontro: ${item.recado}`}</Texto>}
+      {v ? <Texto suave>{resumoVersao(v)}</Texto> : <Texto suave>{tr('A liderança ainda não indicou a versão.')}</Texto>}
+      {muda.length > 0 && <Texto>{tr('Não é a versão de sempre. {0}.', muda.join('. '))}</Texto>}
+      {item.canta && <Texto forte>{tr('Quem canta: {0}', item.canta.nome)}</Texto>}
+      {item.recado && <Texto forte>{tr('Neste encontro: {0}', item.recado)}</Texto>}
       {emenda && <Texto>{`${emenda}.`}</Texto>}
-      {emenda && aoTreinarPassagem && <Acao titulo="Treinar a passagem" rotulo={`Treinar a passagem de ${item.titulo} para a próxima`} aoTocar={aoTreinarPassagem} />}
+      {emenda && aoTreinarPassagem && <Acao titulo={tr('Treinar a passagem')} rotulo={tr('Treinar a passagem de {0} para a próxima', item.titulo)} aoTocar={aoTreinarPassagem} />}
       {mudanca && <Texto>{mudanca}</Texto>}
-      {item.arranjo && <Texto forte>Arranjo só deste encontro:</Texto>}
+      {item.arranjo && <Texto forte>{tr('Arranjo só deste encontro:')}</Texto>}
       {v && <MapaEmFila mapa={v.mapa} meus={meus} video={videoDaVersao(v.links)} />}
       {v?.observacoes && <Texto>{v.observacoes}</Texto>}
       {v?.bpm && <Metronomo bpm={v.bpm} compasso={v.compasso} tocando={tocando} aoAlternar={aoAlternar} />}
       {avisoDaOrdem(letra?.foraDoArranjo) && (
         <>
           <Texto suave>{avisoDaOrdem(letra?.foraDoArranjo)}</Texto>
-          <Acao titulo="Abrir a música" rotulo={`Abrir ${item.titulo} para completar o mapa`} aoTocar={aoAbrir} />
+          <Acao titulo={tr('Abrir a música')} rotulo={tr('Abrir {0} para completar o mapa', item.titulo)} aoTocar={aoAbrir} />
         </>
       )}
-      {letra && <Acao titulo={folha ? 'Fechar a letra' : 'Ver letra e cifra'} aoTocar={() => setFolha((f) => !f)} />}
+      {letra && <Acao titulo={folha ? tr('Fechar a letra') : tr('Ver letra e cifra')} aoTocar={() => setFolha((f) => !f)} />}
       {letra && folha && <Capotraste letra={letra} tom={tom} casa={capo} aoMudar={setCapo} />}
       {letra && folha && <FolhaLetra letra={letra} tom={comCapo ? tomComCapo(tom, capo) : tom} />}
       {partituras}
-      {v && v.mapa.length > 0 && <Acao titulo={luz ? 'Fechar a luz do palco' : 'Ver a luz do palco'} aoTocar={() => setLuz((l) => !l)} />}
+      {v && v.mapa.length > 0 && <Acao titulo={luz ? tr('Fechar a luz do palco') : tr('Ver a luz do palco')} aoTocar={() => setLuz((l) => !l)} />}
       {v && luz && <PreviaLuz mapa={v.mapa} bpm={v.bpm} membros={banda} />}
       {v && <Links links={v.links} />}
       {preparo}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { ItemRepertorio } from '@mgb/contratos';
 import { passagem } from '../tom';
 import { simples } from './dados';
@@ -30,6 +31,6 @@ export function textoDaEmenda(item: Emendada, proxima: Emendada | undefined): st
   const tom = proxima.tom ?? proxima.versao?.tom ?? null;
   const de = item.versao?.bpm;
   const para = proxima.versao?.bpm;
-  const muda = [passagem(item.tom ?? item.versao?.tom ?? null, tom), de && para && de !== para ? `de ${de} para ${para} BPM` : null].filter(Boolean).join(', ');
-  return `Emenda em ${proxima.titulo}${tom ? ` · ${tom}` : ''}${muda ? `: ${muda}` : ''}`;
+  const muda = [passagem(item.tom ?? item.versao?.tom ?? null, tom), de && para && de !== para ? tr('de {0} para {1} BPM', de, para) : null].filter(Boolean).join(', ');
+  return `${tr('Emenda em {0}', proxima.titulo)}${tom ? ` · ${tom}` : ''}${muda ? `: ${muda}` : ''}`;
 }

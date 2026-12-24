@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { api } from '@/lib/api';
@@ -16,11 +17,11 @@ export function ConviteProfessor({ aulaId }: { aulaId?: string }) {
   const professor = useProfessor();
   if (!professor.data?.ligado) return null;
   const abrir = () => router.push(aulaId ? `/professor?aulaId=${aulaId}` : '/professor');
-  if (aulaId) return <Botao secundario titulo="Perguntar ao professor de IA" onPress={abrir} />;
+  if (aulaId) return <Botao secundario titulo={tr('Perguntar ao professor de IA')} onPress={abrir} />;
   return (
-    <Cartao titulo="Professor de IA">
-      <Texto>Ficou com dúvida de música? Escreva e receba uma explicação curta, com algo para praticar.</Texto>
-      <Botao secundario titulo="Fazer uma pergunta" onPress={abrir} />
+    <Cartao titulo={tr('Professor de IA')}>
+      <Texto>{tr('Ficou com dúvida de música? Escreva e receba uma explicação curta, com algo para praticar.')}</Texto>
+      <Botao secundario titulo={tr('Fazer uma pergunta')} onPress={abrir} />
     </Cartao>
   );
 }

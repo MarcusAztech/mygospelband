@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -18,17 +19,17 @@ export function PassosNoHoje({ igrejaId, token }: { igrejaId: string; token: str
   const itens = q.data?.itens ?? [];
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo="👣 Seus primeiros passos">
+    <Cartao titulo={tr('👣 Seus primeiros passos')}>
       {itens.map((p) => (
         <View key={p.ministerioId} style={estilos.item}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Primeiros passos no ${p.ministerio}. Abrir o ministério`}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Primeiros passos no {0}. Abrir o ministério', p.ministerio)}
             onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: p.ministerioId, igrejaId, aba: 'pessoas' } })} style={{ gap: 2 }}>
-            <Text style={estilos.quem}>{`${p.ministerio} · ${p.feitos} de ${p.total}`}</Text>
-            <Text style={estilos.texto}>{`Próximo: ${p.proximo.titulo}`}</Text>
+            <Text style={estilos.quem}>{tr('{0} · {1} de {2}', p.ministerio, p.feitos, p.total)}</Text>
+            <Text style={estilos.texto}>{tr('Próximo: {0}', p.proximo.titulo)}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Marcar que fiz: ${p.proximo.titulo}`} disabled={fiz.isPending}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Marcar que fiz: {0}', p.proximo.titulo)} disabled={fiz.isPending}
             onPress={() => fiz.mutate({ ministerioId: p.ministerioId, passoId: p.proximo.id })} style={estilos.fiz}>
-            <Text style={estilos.fizTexto}>✓ Já fiz</Text>
+            <Text style={estilos.fizTexto}>{tr('✓ Já fiz')}</Text>
           </Pressable>
         </View>
       ))}

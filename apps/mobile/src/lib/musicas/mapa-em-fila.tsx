@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { notaDaParte, type ParteMapa, type QuemToca } from '@mgb/contratos';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
@@ -8,13 +9,13 @@ import { linkDoTrecho, momentoTexto } from './trechos-do-video';
 export function MapaEmFila({ mapa, meus = [], video = null }: { mapa: ParteMapa[]; meus?: QuemToca[]; video?: string | null }) {
   if (mapa.length === 0) return null;
   return (
-    <View style={estilos.mapa} accessibilityLabel="Mapa da música">
+    <View style={estilos.mapa} accessibilityLabel={tr('Mapa da música')}>
       {mapa.map((p, n) => (
         <View key={n} style={[estilos.parte, espera(p, meus) && estilos.espera]}>
           <Text style={estilos.nome}>{p.vezes > 1 ? `${p.parte} ×${p.vezes}` : p.parte}</Text>
           {!!notaDaParte(p) && <Text style={estilos.nota}>{notaDaParte(p)}</Text>}
           {video && p.noVideo !== undefined && <OuvirTrecho video={video} parte={p.parte} segundos={p.noVideo} />}
-          {espera(p, meus) && <Text style={estilos.nota}>Você espera</Text>}
+          {espera(p, meus) && <Text style={estilos.nota}>{tr('Você espera')}</Text>}
         </View>
       ))}
     </View>
@@ -24,7 +25,7 @@ export function MapaEmFila({ mapa, meus = [], video = null }: { mapa: ParteMapa[
 /** Abre o YouTube no começo da parte. */
 export function OuvirTrecho({ video, parte, segundos }: { video: string; parte: string; segundos: number }) {
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Ouvir ${parte} no vídeo, em ${momentoTexto(segundos)}`} hitSlop={8} style={estilos.trecho}
+    <Pressable accessibilityRole="link" accessibilityLabel={tr('Ouvir {0} no vídeo, em {1}', parte, momentoTexto(segundos))} hitSlop={8} style={estilos.trecho}
       onPress={() => void Linking.openURL(linkDoTrecho(video, segundos))}>
       <Text style={estilos.nome}>{`▶ ${momentoTexto(segundos)}`}</Text>
     </Pressable>

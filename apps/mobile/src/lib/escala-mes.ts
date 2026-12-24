@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { nomeDoEvento } from './evento';
 
@@ -7,7 +8,7 @@ import { nomeDoEvento } from './evento';
  */
 
 const FUSO = 'America/Sao_Paulo';
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MESES = [tr('janeiro'), tr('fevereiro'), tr('março'), tr('abril'), tr('maio'), tr('junho'), tr('julho'), tr('agosto'), tr('setembro'), tr('outubro'), tr('novembro'), tr('dezembro')];
 
 export interface Mes { ano: number; mes: number } // mes de 0 a 11
 
@@ -30,14 +31,14 @@ export function limitesDoMes(m: Mes): { de: string; ate: string } {
   return { de: de.toISOString(), ate: ate.toISOString() };
 }
 
-export const nomeDoMes = (m: Mes) => `${MESES[m.mes]!.charAt(0).toUpperCase()}${MESES[m.mes]!.slice(1)} de ${m.ano}`;
+export const nomeDoMes = (m: Mes) => tr('{0} {1}', `${MESES[m.mes]!.charAt(0).toUpperCase()}${MESES[m.mes]!.slice(1)}${tr(' de')}`, m.ano);
 
 /** "Dom 06/12 · 19:00" */
 export function diaCurto(iso: string): string {
   const d = new Date(iso);
-  const semana = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'short' }).format(d).replace('.', '');
-  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit' }).format(d);
-  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(d);
+  const semana = new Intl.DateTimeFormat(LOCALE, { timeZone: FUSO, weekday: 'short' }).format(d).replace('.', '');
+  const dia = new Intl.DateTimeFormat(LOCALE, { timeZone: FUSO, day: '2-digit', month: '2-digit' }).format(d);
+  const hora = new Intl.DateTimeFormat(LOCALE, { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(d);
   return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${dia} · ${hora}`;
 }
 
@@ -80,14 +81,14 @@ const primeiro = (nome: string) => nome.split(' ')[0];
 
 /** Mensagem para o grupo do WhatsApp com o mês inteiro. */
 export function mensagemDoMes(cultos: Culto[], m: Mes, igreja?: string | null, link?: string | null): string {
-  const linhas = [`*Escala de ${nomeDoMes(m).toLowerCase()}*${igreja ? ` · ${igreja}` : ''}`];
+  const linhas = [`*${tr('Escala de {0}', nomeDoMes(m).toLowerCase())}*${igreja ? ` · ${igreja}` : ''}`];
   for (const c of cultos) {
     linhas.push('', `*${diaCurto(c.data)} · ${nomeDoEvento(c)}*${c.local ? ` (${c.local})` : ''}`);
     const fs = porFuncao(c);
-    if (fs.length === 0) linhas.push('Escala ainda não montada');
-    for (const f of fs) linhas.push(`${f.funcao}: ${f.pessoas.map((p) => primeiro(p.nome)).join(', ')}`);
+    if (fs.length === 0) linhas.push(tr('Escala ainda não montada'));
+    for (const f of fs) linhas.push(`${tr(f.funcao)}: ${f.pessoas.map((p) => primeiro(p.nome)).join(', ')}`);
   }
-  if (cultos.length === 0) linhas.push('', 'Nenhum culto ou ensaio marcado.');
-  if (link) linhas.push('', `Confirme sua presença no app: ${link}`);
+  if (cultos.length === 0) linhas.push('', tr('Nenhum culto ou ensaio marcado.'));
+  if (link) linhas.push('', tr('Confirme sua presença no app: {0}', link));
   return linhas.join('\n');
 }

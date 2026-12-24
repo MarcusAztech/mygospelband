@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { RetrospectivaNoHoje } from '@/lib/ministerio/retrospectiva-hoje';
 import { fraseDaChegada } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,7 +44,7 @@ import { AniversariantesNoHoje, MarcosNoHoje } from '@/lib/ministerio/aniversari
 
 function saudacao() {
   const h = new Date().getHours();
-  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  return h < 12 ? tr('Bom dia') : h < 18 ? tr('Boa tarde') : tr('Boa noite');
 }
 
 export default function Hoje() {
@@ -70,7 +71,7 @@ export default function Hoje() {
   const atual = minhasEscalas[0];
   const proximo = atual?.culto;
   const minha = atual ? { ...atual.minhas[0]!, confirmacao: atual.situacao } : undefined;
-  const funcoes = atual?.minhas.map((e) => `${e.funcao}${e.tom ? ` (tom ${e.tom})` : ''}`).join(' e ');
+  const funcoes = atual?.minhas.map((e) => `${tr(e.funcao)}${e.tom ? tr(' (tom {0})', e.tom) : ''}`).join(tr(' e '));
   const responder = useMutation({
     mutationFn: async (confirmacao: 'confirmado' | 'recusado') => {
       for (const e of atual!.minhas) await api.confirmarEscala(token!, igrejaId!, e.id, confirmacao);
@@ -87,12 +88,12 @@ export default function Hoje() {
   const pendencias = lider && cultos.data ? pendenciasDaEscala(cultos.data.itens, new Date(), 14, vagas) : [];
 
   const fala = !token
-    ? 'Oi! Eu sou o Tico, o metrônomo sincero. Entra aí que eu te mostro tua escala e o que falta treinar.'
+    ? tr('Oi! Eu sou o Tico, o metrônomo sincero. Entra aí que eu te mostro tua escala e o que falta treinar.')
     : minha?.confirmacao === 'pendente'
-      ? 'Tem escala pra confirmar. O líder não lê mente, avisa logo.'
+      ? tr('Tem escala pra confirmar. O líder não lê mente, avisa logo.')
       : proximo
-        ? 'Escala confirmada. Agora é treinar o repertório, que no culto não tem “tenta de novo”.'
-        : 'Nenhuma escala por enquanto. Ótimo momento pra treinar sem pressa.';
+        ? tr('Escala confirmada. Agora é treinar o repertório, que no culto não tem “tenta de novo”.')
+        : tr('Nenhuma escala por enquanto. Ótimo momento pra treinar sem pressa.');
 
   return (
     <Tela>
@@ -100,14 +101,14 @@ export default function Hoje() {
         <View style={estilos.avatar}><Text style={estilos.letra}>{(nome ?? '?').slice(0, 1).toUpperCase()}</Text></View>
         <View style={{ flex: 1 }}>
           <Text style={estilos.ola} accessibilityRole="header">{nome ? `${saudacao()}, ${nome}` : saudacao()}</Text>
-          <Text style={estilos.sub}>{eu.data?.igrejas[0]?.nome ?? 'MyGospelBand'}</Text>
+          <Text style={estilos.sub}>{eu.data?.igrejas[0]?.nome ?? tr('MyGospelBand')}</Text>
         </View>
       </View>
 
       {token && eu.data && !igrejaId && eu.data.usuario.nome === eu.data.usuario.email.split('@')[0] && (
-        <Cartao titulo="Como a igreja vai te chamar?">
-          <Texto suave>Por enquanto o seu nome é o começo do seu e-mail. Ponha o nome que o pessoal conhece e o que você toca.</Texto>
-          <Botao titulo="Pôr meu nome" onPress={() => router.push('/editar-perfil')} />
+        <Cartao titulo={tr('Como a igreja vai te chamar?')}>
+          <Texto suave>{tr('Por enquanto o seu nome é o começo do seu e-mail. Ponha o nome que o pessoal conhece e o que você toca.')}</Texto>
+          <Botao titulo={tr('Pôr meu nome')} onPress={() => router.push('/editar-perfil')} />
         </Cartao>
       )}
 
@@ -120,14 +121,14 @@ export default function Hoje() {
       <TreinoDeHoje curto />
 
       {token ? (
-        <Cartao titulo={!proximo ? 'Próxima escala' : proximo.titulo ? nomeDoEvento(proximo) : proximo.tipo === 'ensaio' ? 'Próximo ensaio' : proximo.tipo === 'evento' ? 'Próximo evento' : 'Próximo culto'} acao={proximo ? <Etiqueta tom={minha?.confirmacao === 'confirmado' ? 'marca' : 'ambar'}>
-          {minha?.confirmacao === 'confirmado' ? 'Confirmado' : minha?.confirmacao === 'recusado' ? 'Não vai' : 'Sem resposta'}
+        <Cartao titulo={!proximo ? tr('Próxima escala') : proximo.titulo ? nomeDoEvento(proximo) : proximo.tipo === 'ensaio' ? tr('Próximo ensaio') : proximo.tipo === 'evento' ? tr('Próximo evento') : tr('Próximo culto')} acao={proximo ? <Etiqueta tom={minha?.confirmacao === 'confirmado' ? 'marca' : 'ambar'}>
+          {minha?.confirmacao === 'confirmado' ? tr('Confirmado') : minha?.confirmacao === 'recusado' ? tr('Não vai') : tr('Sem resposta')}
         </Etiqueta> : undefined}>
           {proximo && minha ? (
             <>
               <Texto forte>{dataBonita(proximo.data)}</Texto>
               {proximo.local && <Texto suave>{proximo.local}</Texto>}
-              <Texto suave>{`Você: ${funcoes}`}</Texto>
+              <Texto suave>{tr('Você: {0}', funcoes)}</Texto>
               {fraseDaChegada(proximo.data, proximo.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(proximo.data, proximo.chegadaMin)}`}</Texto>}
               {proximo.observacao && <Texto>{`📝 ${proximo.observacao}`}</Texto>}
               <View>
@@ -137,24 +138,24 @@ export default function Hoje() {
               <BotaoCheguei data={proximo.data} minhas={atual!.minhas} igrejaId={igrejaId!} token={token} />
               {minha.confirmacao === 'pendente' && !atual!.minhas.some((e) => e.troca) && (
                 <View style={estilos.responder}>
-                  <View style={{ flex: 1 }}><Botao titulo="Vou tocar" onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
-                  <View style={{ flex: 1 }}><Botao secundario titulo="Não posso" onPress={() => responder.mutate('recusado')} carregando={responder.isPending && responder.variables === 'recusado'} /></View>
+                  <View style={{ flex: 1 }}><Botao titulo={tr('Vou tocar')} onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
+                  <View style={{ flex: 1 }}><Botao secundario titulo={tr('Não posso')} onPress={() => responder.mutate('recusado')} carregando={responder.isPending && responder.variables === 'recusado'} /></View>
                 </View>
               )}
-              {minha.confirmacao === 'recusado' && <Texto suave>Você avisou que não pode. A liderança já foi avisada.</Texto>}
+              {minha.confirmacao === 'recusado' && <Texto suave>{tr('Você avisou que não pode. A liderança já foi avisada.')}</Texto>}
               {minha.confirmacao !== 'recusado' && <PedirTroca minhas={atual!.minhas} igrejaId={igrejaId!} token={token} />}
               {responder.isError && <Texto>{responder.error.message}</Texto>}
               <MeuPreparo cultoId={proximo.id} igrejaId={igrejaId!} token={token} usuarioId={meuId!} repertorio={proximo.repertorio} />
               {proximo.repertorio.length > 0 && (
-                <Botao titulo="Ensaiar o repertório" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: proximo.id, igrejaId: igrejaId! } })} />
+                <Botao titulo={tr('Ensaiar o repertório')} onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: proximo.id, igrejaId: igrejaId! } })} />
               )}
-              <Botao secundario titulo="Ver escala" onPress={() => router.push('/ministerio')} />
+              <Botao secundario titulo={tr('Ver escala')} onPress={() => router.push('/ministerio')} />
               {minhasEscalas.length > 1 && (
                 <View style={{ gap: 4 }}>
-                  <Texto forte>Depois</Texto>
+                  <Texto forte>{tr('Depois')}</Texto>
                   {minhasEscalas.slice(1, 4).map((m) => (
                     <Texto key={m.culto.id} suave>
-                      {`${m.situacao === 'confirmado' ? '✓' : m.situacao === 'recusado' ? '✗' : '⏳'} ${dataBonita(m.culto.data)}${m.culto.tipo !== 'culto' || m.culto.titulo ? ` · ${nomeDoEvento(m.culto)}` : ''} · ${m.minhas.map((e) => e.funcao).join(' e ')}`}
+                      {`${m.situacao === 'confirmado' ? '✓' : m.situacao === 'recusado' ? '✗' : '⏳'} ${dataBonita(m.culto.data)}${m.culto.tipo !== 'culto' || m.culto.titulo ? ` · ${nomeDoEvento(m.culto)}` : ''} · ${m.minhas.map((e) => tr(e.funcao)).join(tr(' e '))}`}
                     </Texto>
                   ))}
                 </View>
@@ -163,18 +164,18 @@ export default function Hoje() {
           ) : (
             eu.data?.igrejas.length === 0 ? (
               <>
-                <Texto suave>Entre na sua igreja com o convite do líder, ou cadastre a igreja se você for o líder.</Texto>
-                <Botao titulo="Entrar ou cadastrar a igreja" onPress={() => router.push('/perfil')} />
+                <Texto suave>{tr('Entre na sua igreja com o convite do líder, ou cadastre a igreja se você for o líder.')}</Texto>
+                <Botao titulo={tr('Entrar ou cadastrar a igreja')} onPress={() => router.push('/perfil')} />
               </>
             ) : (
-              <Texto suave>Você não está em nenhuma escala nos próximos 60 dias.</Texto>
+              <Texto suave>{tr('Você não está em nenhuma escala nos próximos 60 dias.')}</Texto>
             )
           )}
         </Cartao>
       ) : (
-        <Cartao titulo="Sua escala e seu treino">
-          <Texto>Entre com seu e-mail para ver as escalas da sua igreja e confirmar presença.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Sua escala e seu treino')}>
+          <Texto>{tr('Entre com seu e-mail para ver as escalas da sua igreja e confirmar presença.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
 
@@ -204,11 +205,11 @@ export default function Hoje() {
       {token && igrejaId && <RetrospectivaNoHoje igrejaId={igrejaId} token={token} />}
 
       {recadosHoje.length > 0 && (
-        <Cartao titulo="Recados da liderança" acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>
-          <Text style={estilos.verMural}>{recadosNovos > 0 ? `${recadosNovos} ${recadosNovos === 1 ? 'novo' : 'novos'} · ` : ''}Ver mural ›</Text></Pressable>}>
+        <Cartao titulo={tr('Recados da liderança')} acao={<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/recados', params: { igrejaId: igrejaId! } })}>
+          <Text style={estilos.verMural}>{tr('{0}Ver mural ›', recadosNovos > 0 ? `${recadosNovos} ${recadosNovos === 1 ? tr('novo') : tr('novos')} · ` : '')}</Text></Pressable>}>
           {recadosHoje.map((r) => (
             <View key={r.id} style={estilos.recado}>
-              <Text style={estilos.quando}>{`${r.lido === false ? '● ' : ''}${r.fixado ? '📌 ' : ''}${r.autor?.nome ?? 'Liderança'} · ${quandoFoi(r.criadoEm, new Date())}`}</Text>
+              <Text style={estilos.quando}>{`${r.lido === false ? '● ' : ''}${r.fixado ? '📌 ' : ''}${r.autor?.nome ?? tr('Liderança')} · ${quandoFoi(r.criadoEm, new Date())}`}</Text>
               <Texto>{r.texto.length > 220 ? `${r.texto.slice(0, 217).trimEnd()}…` : r.texto}</Texto>
             </View>
           ))}
@@ -217,8 +218,8 @@ export default function Hoje() {
 
       {/* Sem encontro marcado não há o que conferir: "tudo certo" enganaria. */}
       {lider && !!cultos.data?.itens.length && (
-        <Cartao titulo="Para resolver na escala" acao={pendencias.length ? <Etiqueta tom="alerta">{String(pendencias.length)}</Etiqueta> : undefined}>
-          {pendencias.length === 0 && <Texto suave>Tudo certo nas escalas das próximas duas semanas.</Texto>}
+        <Cartao titulo={tr('Para resolver na escala')} acao={pendencias.length ? <Etiqueta tom="alerta">{String(pendencias.length)}</Etiqueta> : undefined}>
+          {pendencias.length === 0 && <Texto suave>{tr('Tudo certo nas escalas das próximas duas semanas.')}</Texto>}
           {pendencias.slice(0, 6).map((p, k) => (
             <Pressable key={`${p.cultoId}-${k}`} accessibilityRole="link"
               onPress={() => router.push({ pathname: '/culto/[id]', params: { id: p.cultoId, igrejaId: igrejaId! } })}
@@ -231,7 +232,7 @@ export default function Hoje() {
               <Text style={estilos.seta}>›</Text>
             </Pressable>
           ))}
-          {pendencias.length > 6 && <Texto suave>{`E mais ${pendencias.length - 6}. Veja no Ministério.`}</Texto>}
+          {pendencias.length > 6 && <Texto suave>{tr('E mais {0}. Veja no Ministério.', pendencias.length - 6)}</Texto>}
         </Cartao>
       )}
 
@@ -242,7 +243,7 @@ export default function Hoje() {
       <TicoDiz humor={minha?.confirmacao === 'pendente' ? 'desconfiado' : 'sorrindo'}>{fala}</TicoDiz>
 
       <Text style={estilos.rodape}>
-        {saude.isError ? 'Sem conexão com o servidor' : ''}
+        {saude.isError ? tr('Sem conexão com o servidor') : ''}
       </Text>
     </Tela>
   );

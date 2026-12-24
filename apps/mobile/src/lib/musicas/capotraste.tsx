@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Letra } from '@mgb/contratos';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -15,12 +16,12 @@ export function Capotraste({ letra, tom, casa, aoMudar }: { letra: Pick<Letra, '
   return (
     <View style={{ gap: espaco.p }}>
       <View style={estilos.linha}>
-        <View style={{ flex: 1 }}><Texto suave>{casa ? `Capotraste na casa ${casa}: acordes de ${tomComCapo(tom, casa)}` : 'Capotraste: sem'}</Texto></View>
-        <Redondo rotulo="Capotraste uma casa para baixo" texto="−" aoTocar={() => mudar(casa - 1)} />
-        <Redondo rotulo="Capotraste uma casa para cima" texto="+" aoTocar={() => mudar(casa + 1)} />
+        <View style={{ flex: 1 }}><Texto suave>{casa ? tr('Capotraste na casa {0}: acordes de {1}', casa, tomComCapo(tom, casa)) : tr('Capotraste: sem')}</Texto></View>
+        <Redondo rotulo={tr('Capotraste uma casa para baixo')} texto="−" aoTocar={() => mudar(casa - 1)} />
+        <Redondo rotulo={tr('Capotraste uma casa para cima')} texto="+" aoTocar={() => mudar(casa + 1)} />
       </View>
       {sugestao && sugestao.casa !== casa && (
-        <Acao titulo={`Mais fácil no violão: casa ${sugestao.casa}, ${sugestao.semPestana ? 'sem pestana' : 'com menos pestana'}`} aoTocar={() => mudar(sugestao.casa)} />
+        <Acao titulo={tr('Mais fácil no violão: casa {0}, {1}', sugestao.casa, sugestao.semPestana ? tr('sem pestana') : tr('com menos pestana'))} aoTocar={() => mudar(sugestao.casa)} />
       )}
     </View>
   );

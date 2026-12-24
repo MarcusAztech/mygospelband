@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { comArranjo, MAXIMO_RECADO_MUSICA, TEMAS, type Culto, type ItemRepertorio, type Musica, type ParteMapa } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -132,14 +133,14 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
   // Aparece onde a música estava, para quem tocou no ✕ sem querer.
   const desfazer = tirada && !itens.some((i) => i.musicaId === tirada.item.musicaId) && itens.length < MAXIMO_ITENS ? (
     <View style={estilos.linha}>
-      <View style={{ flex: 1 }}><Texto suave>{`Você tirou ${tirada.item.titulo}.`}</Texto></View>
-      <Acao titulo="Desfazer" rotulo={`Pôr ${tirada.item.titulo} de volta`} aoTocar={() => { aoMudar((v) => [...v.slice(0, tirada.n), tirada.item, ...v.slice(tirada.n)]); setTirada(null); }} />
+      <View style={{ flex: 1 }}><Texto suave>{tr('Você tirou {0}.', tirada.item.titulo)}</Texto></View>
+      <Acao titulo={tr('Desfazer')} rotulo={tr('Pôr {0} de volta', tirada.item.titulo)} aoTocar={() => { aoMudar((v) => [...v.slice(0, tirada.n), tirada.item, ...v.slice(tirada.n)]); setTirada(null); }} />
     </View>
   ) : null;
 
   return (
     <>
-      {itens.length === 0 && <Texto suave>Nenhuma música ainda.</Texto>}
+      {itens.length === 0 && <Texto suave>{tr('Nenhuma música ainda.')}</Texto>}
       {itens.map((i, n) => {
         const musica = porId.get(i.musicaId);
         const versao = musica?.versoes.find((v) => v.id === i.versaoId);
@@ -152,7 +153,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
             <View style={estilos.item}>
               <View style={estilos.linha}>
                 {itens.length > 2 ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${n + 1}. Mudar o lugar de ${i.titulo}`} aria-expanded={movendo === i.musicaId} hitSlop={6}
+                  <Pressable accessibilityRole="button" accessibilityLabel={tr('{0}. Mudar o lugar de {1}', n + 1, i.titulo)} aria-expanded={movendo === i.musicaId} hitSlop={6}
                     onPress={() => setMovendo((m) => (m === i.musicaId ? null : i.musicaId))} style={estilos.lugar}>
                     <Text style={estilos.numero}>{n + 1}</Text>
                   </Pressable>
@@ -161,18 +162,18 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
                   <Texto forte>{i.titulo}</Texto>
                   {versao && <Texto suave>{resumoVersao(versao)}</Texto>}
                   {uso && <Texto suave>{uso}</Texto>}
-                  {troca && <Texto suave>{`De ${itens[n - 1]!.tom} para ${i.tom}: ${troca}`}</Texto>}
+                  {troca && <Texto suave>{tr('De {0} para {1}: {2}', itens[n - 1]!.tom, i.tom, troca)}</Texto>}
                 </View>
-                <Redondo rotulo={`Subir ${i.titulo}`} texto="↑" aoTocar={() => aoMudar((v) => mover(v, n, n - 1))} />
-                <Redondo rotulo={`Descer ${i.titulo}`} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
-                <Redondo rotulo={`Tirar ${i.titulo}`} texto="✕" alerta aoTocar={() => { setTirada({ item: i, n }); aoMudar((v) => v.filter((_, k) => k !== n)); }} />
+                <Redondo rotulo={tr('Subir {0}', i.titulo)} texto="↑" aoTocar={() => aoMudar((v) => mover(v, n, n - 1))} />
+                <Redondo rotulo={tr('Descer {0}', i.titulo)} texto="↓" aoTocar={() => aoMudar((v) => mover(v, n, n + 1))} />
+                <Redondo rotulo={tr('Tirar {0}', i.titulo)} texto="✕" alerta aoTocar={() => { setTirada({ item: i, n }); aoMudar((v) => v.filter((_, k) => k !== n)); }} />
               </View>
               {movendo === i.musicaId && itens.length > 2 && (
                 <View style={{ gap: espaco.p }}>
-                  <Texto suave>{`Levar ${i.titulo} para qual lugar?`}</Texto>
+                  <Texto suave>{tr('Levar {0} para qual lugar?', i.titulo)}</Texto>
                   <Fila>
                     {itens.map((_, k) => k !== n && (
-                      <Redondo key={k} rotulo={`Levar ${i.titulo} para o lugar ${k + 1}`} texto={String(k + 1)} aoTocar={() => { aoMudar((v) => mover(v, n, k)); setMovendo(null); }} />
+                      <Redondo key={k} rotulo={tr('Levar {0} para o lugar {1}', i.titulo, k + 1)} texto={String(k + 1)} aoTocar={() => { aoMudar((v) => mover(v, n, k)); setMovendo(null); }} />
                     ))}
                   </Fila>
                 </View>
@@ -188,7 +189,7 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
                   <SeletorTom compacto valor={i.tom} aoMudar={(tom) => trocar(n, { tom })} />
                   <Recado valor={i.recado} titulo={i.titulo} aoMudar={(recado) => trocar(n, { recado })} />
                   {versao && <Arranjo key={versao.id} valor={i.arranjo} versao={versao} musicaId={i.musicaId} titulo={i.titulo} igrejaId={igrejaId} token={token} aoMudar={(arranjo) => trocar(n, { arranjo })} />}
-                  {musica && <Acao titulo={trocando === i.musicaId ? 'Deixar esta' : 'Trocar'} rotulo={trocando === i.musicaId ? `Deixar ${i.titulo}` : `Trocar ${i.titulo} por outra parecida`} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
+                  {musica && <Acao titulo={trocando === i.musicaId ? tr('Deixar esta') : tr('Trocar')} rotulo={trocando === i.musicaId ? tr('Deixar {0}', i.titulo) : tr('Trocar {0} por outra parecida', i.titulo)} aoTocar={() => setTrocando((t) => (t === i.musicaId ? null : i.musicaId))} />}
                 </Fila>
                 {musica && trocando === i.musicaId && (
                   <Parecidas sai={musica} n={n} itens={itens} vozes={vozes} musicas={musicas.data?.itens ?? NENHUMA}
@@ -204,19 +205,19 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
       {tempo && <Texto forte>{tempo}</Texto>}
       {itens.length > 1 && <AjustarLista itens={itens} aoMudar={aoMudar} />}
 
-      <Rotulo>Adicionar música</Rotulo>
-      {itens.length < MAXIMO_ITENS && !colando && musicas.data && <Fila><Acao titulo="Colar a lista do grupo" aoTocar={() => setColando(true)} /></Fila>}
+      <Rotulo>{tr('Adicionar música')}</Rotulo>
+      {itens.length < MAXIMO_ITENS && !colando && musicas.data && <Fila><Acao titulo={tr('Colar a lista do grupo')} aoTocar={() => setColando(true)} /></Fila>}
       {colando && (
         <ColarRepertorio musicas={musicas.data?.itens ?? NENHUMA} naLista={itens.map((i) => i.musicaId)} cabem={MAXIMO_ITENS - itens.length} igrejaId={igrejaId} token={token} aoFechar={() => setColando(false)}
           aoColar={(coladas) => { aoMudar((l) => [...l, ...coladas.map(itemColado)]); setColando(false); }} />
       )}
-      <Campo value={busca} onChangeText={setBusca} placeholder="Nome, autor ou pedaço da letra…" autoCorrect={false} />
+      <Campo value={busca} onChangeText={setBusca} placeholder={tr('Nome, autor ou pedaço da letra…')} autoCorrect={false} />
       {!busca && pedidas.length + esquecidas.length + temas.length > 0 && (
         <Pilulas valor={grupo} aoEscolher={(g) => { setGrupo(g === grupo ? null : g); setQuantas(PAGINA); }}
           opcoes={[
-            ...(pedidas.length > 0 ? [{ valor: 'sugeridas' as const, rotulo: `Sugeridas pela banda (${pedidas.length})` }] : []),
-            ...(esquecidas.length > 0 ? [{ valor: 'esquecidas' as const, rotulo: 'Faz tempo que não toca' }] : []),
-            ...(temas.length > 0 ? [{ valor: 'momento' as const, rotulo: 'Por momento' }] : []),
+            ...(pedidas.length > 0 ? [{ valor: 'sugeridas' as const, rotulo: tr('Sugeridas pela banda ({0})', pedidas.length) }] : []),
+            ...(esquecidas.length > 0 ? [{ valor: 'esquecidas' as const, rotulo: tr('Faz tempo que não toca') }] : []),
+            ...(temas.length > 0 ? [{ valor: 'momento' as const, rotulo: tr('Por momento') }] : []),
           ]} />
       )}
       {!busca && grupo === 'momento' && (
@@ -226,14 +227,14 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
         <Pilulas opcoes={andamentos} valor={andamento} aoEscolher={(a) => { setAndamento(a === andamento ? null : a); setQuantas(PAGINA); }} />
       )}
       {!busca && comMusicas.length > 0 && (
-        <Pilulas opcoes={comMusicas.map((v) => ({ valor: v.id, rotulo: `${v.nome} canta (${v.quantas})` }))} valor={vozId} aoEscolher={(v) => { setVozId(v === vozId ? null : v); setQuantas(PAGINA); }} />
+        <Pilulas opcoes={comMusicas.map((v) => ({ valor: v.id, rotulo: tr('{0} canta ({1})', v.nome, v.quantas) }))} valor={vozId} aoEscolher={(v) => { setVozId(v === vozId ? null : v); setQuantas(PAGINA); }} />
       )}
       {!busca && ultimoTom !== '' && (
-        <Declaracao valor={combina} aoMudar={(v) => { setCombina(v); setQuantas(PAGINA); }}>{`Só as que combinam com ${ultimoTom}, o tom da última`}</Declaracao>
+        <Declaracao valor={combina} aoMudar={(v) => { setCombina(v); setQuantas(PAGINA); }}>{tr('Só as que combinam com {0}, o tom da última', ultimoTom)}</Declaracao>
       )}
-      {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
+      {musicas.isError && <Aviso>{tr('Não consegui carregar as músicas.')}</Aviso>}
       {itens.length < MAXIMO_ITENS && encontradas.map((m) => (
-        <Pressable key={m.id} onPress={() => adicionar(m, voz && !busca ? cantor(voz) : null)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
+        <Pressable key={m.id} onPress={() => adicionar(m, voz && !busca ? cantor(voz) : null)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={tr('Adicionar {0}', m.titulo)}>
           <Text style={estilos.textoResultado}>{`+  ${m.titulo}`}</Text>
           {m.situacao && <Texto suave>{NOME_SITUACAO[m.situacao]}</Texto>}
           {voz && !busca ? <Texto suave>{textoDeQuemCanta(m, cantor(voz))}</Texto>
@@ -243,14 +244,14 @@ export function EditorItens({ itens, aoMudar, igrejaId, token, vozes = SEM_VOZES
         </Pressable>
       ))}
       {itens.length < MAXIMO_ITENS && pelaLetra.map(({ musica, trecho }) => (
-        <Pressable key={musica.id} onPress={() => adicionar(musica)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Adicionar ${musica.titulo}`}>
+        <Pressable key={musica.id} onPress={() => adicionar(musica)} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={tr('Adicionar {0}', musica.titulo)}>
           <Text style={estilos.textoResultado}>{`+  ${musica.titulo}`}</Text>
-          <Texto suave>{`Na letra: “${trecho}”`}</Texto>
+          <Texto suave>{tr('Na letra: “{0}”', trecho)}</Texto>
         </Pressable>
       ))}
-      {!busca && possiveis.length > quantas && itens.length < MAXIMO_ITENS && <Fila><Acao titulo={`Mostrar mais (${possiveis.length - quantas})`} rotulo="Mostrar mais músicas" aoTocar={() => setQuantas((q) => q + 10)} /></Fila>}
-      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? 'Procurando nas letras…' : 'Nada com essa busca.') : (tema && grupo === 'momento') || combina || andamento || voz ? 'Nenhuma com esse filtro.' : 'Não há outras músicas no catálogo.'}</Texto>}
-      <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? `Cadastrar "${busca.trim()}"` : 'Não achou? Cadastrar música'} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
+      {!busca && possiveis.length > quantas && itens.length < MAXIMO_ITENS && <Fila><Acao titulo={tr('Mostrar mais ({0})', possiveis.length - quantas)} rotulo={tr('Mostrar mais músicas')} aoTocar={() => setQuantas((q) => q + 10)} /></Fila>}
+      {musicas.data && encontradas.length + pelaLetra.length === 0 && <Texto suave>{busca ? (letra.procurando ? tr('Procurando nas letras…') : tr('Nada com essa busca.')) : (tema && grupo === 'momento') || combina || andamento || voz ? tr('Nenhuma com esse filtro.') : tr('Não há outras músicas no catálogo.')}</Texto>}
+      <Acao titulo={busca.trim() && encontradas.length + pelaLetra.length === 0 && !letra.procurando ? tr('Cadastrar "{0}"', busca.trim()) : tr('Não achou? Cadastrar música')} aoTocar={() => router.push({ pathname: '/musica-nova', params: { igrejaId, titulo: busca, repertorio: '1' } })} />
     </>
   );
 }
@@ -267,11 +268,11 @@ function Parecidas({ sai, n, itens, vozes, musicas, aoEscolher }: { sai: Musica;
   const opcoes = useMemo(() => parecidas(sai, musicas, {
     antes: itens[n - 1]?.tom || null, depois: itens[n + 1]?.tom || null, naLista: itens.map((i) => i.musicaId), canta, data,
   }), [sai, n, itens, canta, musicas, data]);
-  if (opcoes.length === 0) return <Texto suave>Não achei outra parecida. O app compara o momento do culto e o andamento: vale completar esses dados nas músicas.</Texto>;
+  if (opcoes.length === 0) return <Texto suave>{tr('Não achei outra parecida. O app compara o momento do culto e o andamento: vale completar esses dados nas músicas.')}</Texto>;
   return (
     <>
       {opcoes.map(({ musica, motivo, fica }) => (
-        <Pressable key={musica.id} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={`Pôr ${musica.titulo} no lugar de ${sai.titulo}`}
+        <Pressable key={musica.id} style={estilos.resultado} accessibilityRole="button" accessibilityLabel={tr('Pôr {0} no lugar de {1}', musica.titulo, sai.titulo)}
           onPress={() => aoEscolher(canta && fica ? itemDeQuemCanta(musica, canta) : itemDaMusica(musica))}>
           <Text style={estilos.textoResultado}>{musica.titulo}</Text>
           <Texto suave>{motivo}</Texto>
@@ -289,19 +290,19 @@ function AjustarLista({ itens, aoMudar }: { itens: ItemRascunho[]; aoMudar: (f: 
   const comTom = itens.some((i) => moverTom(i.tom, 1) !== i.tom);
   const aproximada = useMemo(() => (aberto ? aproximarTons(itens) : null), [aberto, itens]);
   if (!comTom) return null;
-  if (!aberto) return <Fila><Acao titulo="Ajustar a lista toda" aoTocar={() => setAberto(true)} /></Fila>;
+  if (!aberto) return <Fila><Acao titulo={tr('Ajustar a lista toda')} aoTocar={() => setAberto(true)} /></Fila>;
   const aplicar = (depois: ItemRascunho[]) => { setFeito({ antes: itens, depois }); aoMudar(() => depois); };
   const mover = (n: number) => aplicar(itens.map((i) => ({ ...i, tom: moverTom(i.tom, n) })));
   return (
     <View style={{ gap: espaco.p }}>
       <Fila>
-        <Acao titulo="Tudo meio tom abaixo" aoTocar={() => mover(-1)} />
-        <Acao titulo="Tudo meio tom acima" aoTocar={() => mover(1)} />
-        {aproximada && <Acao titulo="Aproximar os tons" aoTocar={() => aplicar(aproximada)} />}
-        {feito?.depois === itens && <Acao titulo="Desfazer" rotulo="Desfazer o ajuste da lista" aoTocar={() => { setFeito(null); aoMudar(() => feito.antes); }} />}
-        <Acao titulo="Fechar" rotulo="Fechar os ajustes da lista" aoTocar={() => setAberto(false)} />
+        <Acao titulo={tr('Tudo meio tom abaixo')} aoTocar={() => mover(-1)} />
+        <Acao titulo={tr('Tudo meio tom acima')} aoTocar={() => mover(1)} />
+        {aproximada && <Acao titulo={tr('Aproximar os tons')} aoTocar={() => aplicar(aproximada)} />}
+        {feito?.depois === itens && <Acao titulo={tr('Desfazer')} rotulo={tr('Desfazer o ajuste da lista')} aoTocar={() => { setFeito(null); aoMudar(() => feito.antes); }} />}
+        <Acao titulo={tr('Fechar')} rotulo={tr('Fechar os ajustes da lista')} aoTocar={() => setAberto(false)} />
       </Fila>
-      {aproximada && <Texto suave>Aproximar os tons troca a ordem das músicas do meio, para uma passar para a outra mais fácil. A primeira e a última ficam no lugar.</Texto>}
+      {aproximada && <Texto suave>{tr('Aproximar os tons troca a ordem das músicas do meio, para uma passar para a outra mais fácil. A primeira e a última ficam no lugar.')}</Texto>}
     </View>
   );
 }
@@ -309,18 +310,18 @@ function AjustarLista({ itens, aoMudar }: { itens: ItemRascunho[]; aoMudar: (f: 
 /** Combinado desta música só neste repertório. O que vale sempre fica nas observações da versão. */
 function Recado({ valor, titulo, aoMudar }: { valor: string; titulo: string; aoMudar: (t: string) => void }) {
   const [aberto, setAberto] = useState(false);
-  if (!valor && !aberto) return <Acao titulo="Recado" rotulo={`Recado para a banda (${titulo})`} aoTocar={() => setAberto(true)} />;
+  if (!valor && !aberto) return <Acao titulo={tr('Recado')} rotulo={tr('Recado para a banda ({0})', titulo)} aoTocar={() => setAberto(true)} />;
   return (
     <View style={{ width: '100%', gap: espaco.p }}>
       <Campo value={valor} onChangeText={aoMudar} onFocus={() => setAberto(true)} autoFocus={aberto && !valor} maxLength={MAXIMO_RECADO_MUSICA}
-        placeholder="Começa só com voz, emenda na próxima…" accessibilityLabel={`Recado para a banda (${titulo})`} />
+        placeholder={tr('Começa só com voz, emenda na próxima…')} accessibilityLabel={tr('Recado para a banda ({0})', titulo)} />
       {aberto && (
         <Fila>
           {COMBINADOS.map((c) => {
             const tem = temCombinado(valor, c);
-            return <Acao key={c} titulo={tem ? `✓ ${c}` : c} rotulo={`${tem ? 'Tirar' : 'Pôr'} no recado: ${c}`} aoTocar={() => aoMudar(alternarCombinado(valor, c, MAXIMO_RECADO_MUSICA))} />;
+            return <Acao key={c} titulo={tem ? `✓ ${c}` : c} rotulo={tr('{0} no recado: {1}', tem ? tr('Tirar') : tr('Pôr'), c)} aoTocar={() => aoMudar(alternarCombinado(valor, c, MAXIMO_RECADO_MUSICA))} />;
           })}
-          <Acao titulo="Fechar" rotulo={`Fechar os combinados de ${titulo}`} aoTocar={() => setAberto(false)} />
+          <Acao titulo={tr('Fechar')} rotulo={tr('Fechar os combinados de {0}', titulo)} aoTocar={() => setAberto(false)} />
         </Fila>
       )}
     </View>
@@ -385,38 +386,38 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
   });
 
   return (
-    <Cartao titulo="Repertório">
+    <Cartao titulo={tr('Repertório')}>
       {retomada && mudou && (
         <>
-          <Texto>Esta é a lista que você deixou sem salvar.</Texto>
-          <Fila><Acao titulo="Voltar para a lista salva" aoTocar={() => { setItens(JSON.parse(salvo) as ItemRascunho[]); setRetomada(null); }} /></Fila>
+          <Texto>{tr('Esta é a lista que você deixou sem salvar.')}</Texto>
+          <Fila><Acao titulo={tr('Voltar para a lista salva')} aoTocar={() => { setItens(JSON.parse(salvo) as ItemRascunho[]); setRetomada(null); }} /></Fila>
         </>
       )}
       <Fila>
-        {opcoes.length > 0 && <Acao titulo={escolhendo ? 'Fechar a lista' : 'Pegar um pronto'} aoTocar={() => setEscolhendo((e) => !e)} />}
-        {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? 'Fechar a sugestão' : 'Sugerir as músicas'} aoTocar={() => setSugerindo((s) => !s)} />}
+        {opcoes.length > 0 && <Acao titulo={escolhendo ? tr('Fechar a lista') : tr('Pegar um pronto')} aoTocar={() => setEscolhendo((e) => !e)} />}
+        {culto.tipo !== 'ensaio' && <Acao titulo={sugerindo ? tr('Fechar a sugestão') : tr('Sugerir as músicas')} aoTocar={() => setSugerindo((s) => !s)} />}
       </Fila>
       {trazer && (
         <>
-          {itens.length > 0 && <Texto suave>{`A lista está diferente da que vai ser tocada em ${dataBonita(trazer.data)}.`}</Texto>}
-          <Botao secundario titulo={`Trazer as músicas de ${dataBonita(trazer.data)}`} onPress={() => setItens(paraRascunho(trazer.repertorio))} />
+          {itens.length > 0 && <Texto suave>{tr('A lista está diferente da que vai ser tocada em {0}.', dataBonita(trazer.data))}</Texto>}
+          <Botao secundario titulo={tr('Trazer as músicas de {0}', dataBonita(trazer.data))} onPress={() => setItens(paraRascunho(trazer.repertorio))} />
         </>
       )}
       {escolhendo && (
         <>
-          <Texto suave>{itens.length ? 'O escolhido entra no lugar da lista atual. Só vale depois de salvar.' : 'Escolha e ajuste como quiser.'}</Texto>
+          <Texto suave>{itens.length ? tr('O escolhido entra no lugar da lista atual. Só vale depois de salvar.') : tr('Escolha e ajuste como quiser.')}</Texto>
           {opcoes.length > POUCOS_REPERTORIOS && (
-            <Campo value={buscaPronto} onChangeText={(t) => { setBuscaPronto(t); setQuantos(5); }} placeholder="Procurar por música, nome ou data…" accessibilityLabel="Procurar nos repertórios" autoCorrect={false} />
+            <Campo value={buscaPronto} onChangeText={(t) => { setBuscaPronto(t); setQuantos(5); }} placeholder={tr('Procurar por música, nome ou data…')} accessibilityLabel={tr('Procurar nos repertórios')} autoCorrect={false} />
           )}
-          {achados.length === 0 && <Texto suave>Nenhum repertório com essa busca.</Texto>}
+          {achados.length === 0 && <Texto suave>{tr('Nenhum repertório com essa busca.')}</Texto>}
           {achados.slice(0, quantos).map((r) => (
             <Pressable key={r.id} accessibilityRole="button" style={estilos.resultado}
               onPress={() => { setItens(paraRascunho(r.itens)); setEscolhendo(false); }}>
-              <Text style={estilos.textoResultado}>{r.cultoData ? `Culto de ${dataBonita(r.cultoData)}` : r.nome}</Text>
+              <Text style={estilos.textoResultado}>{r.cultoData ? tr('Culto de {0}', dataBonita(r.cultoData)) : r.nome}</Text>
               <Texto suave>{r.itens.map((i) => i.titulo).join(', ')}</Texto>
             </Pressable>
           ))}
-          {achados.length > quantos && <Fila><Acao titulo={`Mostrar mais (${achados.length - quantos})`} rotulo="Mostrar mais repertórios" aoTocar={() => setQuantos((q) => q + 10)} /></Fila>}
+          {achados.length > quantos && <Fila><Acao titulo={tr('Mostrar mais ({0})', achados.length - quantos)} rotulo={tr('Mostrar mais repertórios')} aoTocar={() => setQuantos((q) => q + 10)} /></Fila>}
         </>
       )}
 
@@ -429,43 +430,43 @@ export function Repertorio({ culto, igrejaId, token, lider = true }: { culto: Cu
 
       {divididas?.depois === itens ? (
         <>
-          <Texto suave>Músicas divididas entre quem canta. Quem já cantou uma, ou tem versão com o seu nome, ficou com ela no seu tom.</Texto>
-          <Fila><Acao titulo="Desfazer a divisão" aoTocar={() => { setItens(divididas.antes); setDivididas(null); }} /></Fila>
+          <Texto suave>{tr('Músicas divididas entre quem canta. Quem já cantou uma, ou tem versão com o seu nome, ficou com ela no seu tom.')}</Texto>
+          <Fila><Acao titulo={tr('Desfazer a divisão')} aoTocar={() => { setItens(divididas.antes); setDivididas(null); }} /></Fila>
         </>
       ) : musicas.data && vozes.length > 0 && itens.some((i) => !i.cantaId) && (
-        <Fila><Acao titulo={vozes.length === 1 ? `${vozes[0]!.nome} canta as que faltam` : `Dividir entre ${vozes.slice(0, -1).map((v) => v.nome).join(', ')} e ${vozes[vozes.length - 1]!.nome}`} aoTocar={dividir} /></Fila>
+        <Fila><Acao titulo={vozes.length === 1 ? tr('{0} canta as que faltam', vozes[0]!.nome) : tr('Dividir entre {0} e {1}', vozes.slice(0, -1).map((v) => v.nome).join(', '), vozes[vozes.length - 1]!.nome)} aoTocar={dividir} /></Fila>
       )}
 
       {atencao.length > 0 && (
         <View style={estilos.atencao}>
-          <Texto forte>Vale conferir</Texto>
+          <Texto forte>{tr('Vale conferir')}</Texto>
           {atencao.map((t) => <Texto key={t} suave>{t}</Texto>)}
         </View>
       )}
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
-      {mudou && <Aviso>Há mudanças que ainda não foram salvas.</Aviso>}
-      {salvar.isSuccess && !mudou && <Texto suave>Repertório salvo.</Texto>}
-      <Botao titulo="Salvar repertório" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!mudou} />
+      {mudou && <Aviso>{tr('Há mudanças que ainda não foram salvas.')}</Aviso>}
+      {salvar.isSuccess && !mudou && <Texto suave>{tr('Repertório salvo.')}</Texto>}
+      <Botao titulo={tr('Salvar repertório')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!mudou} />
       {!mudou && itens.length > 0 && (
         <View style={estilos.atalhos}>
-          <Acao titulo="Ver como a banda ensaia" aoTocar={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
-          <Acao titulo="Abrir o telão" aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />
+          <Acao titulo={tr('Ver como a banda ensaia')} aoTocar={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })} />
+          <Acao titulo={tr('Abrir o telão')} aoTocar={() => router.push({ pathname: '/telao/[id]', params: { id: culto.id, igrejaId } })} />
         </View>
       )}
 
       {!mudou && itens.length > 0 && <AvisarBanda culto={culto} igrejaId={igrejaId} token={token} />}
       {lider && !mudou && itens.length > 0 && <MandarAoConvidado culto={culto} igrejaId={igrejaId} token={token} />}
 
-      {lider && itens.length > 0 && nomePronto === null && <Acao titulo="Guardar esta lista como pronta" aoTocar={() => setNomePronto('')} />}
+      {lider && itens.length > 0 && nomePronto === null && <Acao titulo={tr('Guardar esta lista como pronta')} aoTocar={() => setNomePronto('')} />}
       {nomePronto !== null && (
         <>
-          <Campo value={nomePronto} onChangeText={setNomePronto} placeholder="Nome: Ceia, Domingo à noite…" maxLength={80} />
+          <Campo value={nomePronto} onChangeText={setNomePronto} placeholder={tr('Nome: Ceia, Domingo à noite…')} maxLength={80} />
           {guardarPronto.isError && <Aviso>{guardarPronto.error.message}</Aviso>}
-          <Botao secundario titulo="Guardar como pronta" onPress={() => guardarPronto.mutate()} carregando={guardarPronto.isPending}
+          <Botao secundario titulo={tr('Guardar como pronta')} onPress={() => guardarPronto.mutate()} carregando={guardarPronto.isPending}
             desabilitado={nomePronto.trim().length < 2} />
         </>
       )}
-      {guardarPronto.isSuccess && nomePronto === null && <Texto suave>Lista guardada nos repertórios prontos.</Texto>}
+      {guardarPronto.isSuccess && nomePronto === null && <Texto suave>{tr('Lista guardada nos repertórios prontos.')}</Texto>}
     </Cartao>
   );
 }
@@ -477,13 +478,13 @@ function AvisarBanda({ culto, igrejaId, token }: { culto: Culto; igrejaId: strin
   const r = avisar.data;
   if (r) {
     return (
-      <Texto>{(r.avisados === 0 ? 'Ninguém da escala recebe e-mail.' : `✓ ${r.avisados === 1 ? '1 pessoa vai receber' : `${r.avisados} pessoas vão receber`} o repertório por e-mail.`)
-        + (r.semEmail.length ? ` Sem e-mail: ${r.semEmail.join(', ')}. Vale mandar no WhatsApp.` : '')}</Texto>
+      <Texto>{(r.avisados === 0 ? tr('Ninguém da escala recebe e-mail.') : tr('✓ {0} o repertório por e-mail.', r.avisados === 1 ? tr('1 pessoa vai receber') : tr('{0} pessoas vão receber', r.avisados)))
+        + (r.semEmail.length ? tr(' Sem e-mail: {0}. Vale mandar no WhatsApp.', r.semEmail.join(', ')) : '')}</Texto>
     );
   }
   return (
     <>
-      <Botao secundario titulo="Avisar a banda por e-mail" onPress={() => avisar.mutate()} carregando={avisar.isPending} />
+      <Botao secundario titulo={tr('Avisar a banda por e-mail')} onPress={() => avisar.mutate()} carregando={avisar.isPending} />
       {avisar.isError && <Aviso>{avisar.error.message}</Aviso>}
     </>
   );
@@ -503,9 +504,9 @@ function MandarAoConvidado({ culto, igrejaId, token }: { culto: Culto; igrejaId:
   return (
     <>
       {convidados.map((e) => {
-        const texto = `Oi, ${e.nome.split(' ')[0]}! Este é o repertório de ${dataBonita(culto.data)}, com tom, versão e links para ouvir. Abre sem precisar de conta: ${url}`;
+        const texto = tr('Oi, {0}! Este é o repertório de {1}, com tom, versão e links para ouvir. Abre sem precisar de conta: {2}', e.nome.split(' ')[0], dataBonita(culto.data), url);
         return (
-          <Acao key={e.id} titulo={`WhatsApp: repertório para ${e.nome}`}
+          <Acao key={e.id} titulo={tr('WhatsApp: repertório para {0}', e.nome)}
             aoTocar={() => void Linking.openURL((e.contato && linkWhatsapp(e.contato, texto)) || linkWhatsappGrupo(texto))} />
         );
       })}
@@ -532,9 +533,9 @@ const estilos = StyleSheet.create({
 /** Repertório só para ler: quem não é da liderança nem ministra neste encontro. */
 export function RepertorioLido({ culto, igrejaId }: { culto: Culto; igrejaId: string }) {
   return (
-    <Cartao titulo="Repertório">
+    <Cartao titulo={tr('Repertório')}>
       {culto.repertorio.length === 0
-        ? <Texto suave>Ainda não tem músicas. Quem monta é a liderança ou quem ministra.</Texto>
+        ? <Texto suave>{tr('Ainda não tem músicas. Quem monta é a liderança ou quem ministra.')}</Texto>
         : culto.repertorio.map((m) => <LinhaLida key={`${m.ordem}-${m.musicaId}`} item={m} igrejaId={igrejaId} />)}
     </Cartao>
   );
@@ -545,7 +546,7 @@ function LinhaLida({ item: m, igrejaId }: { item: ItemRepertorio; igrejaId: stri
   const router = useRouter();
   const voo = useVoo(`musica:${m.musicaId}`);
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`} style={({ pressed }) => [estilos.lida, pressed && { opacity: 0.7 }]}
+    <Pressable accessibilityRole="link" accessibilityLabel={tr('Abrir {0}', m.titulo)} style={({ pressed }) => [estilos.lida, pressed && { opacity: 0.7 }]}
       onPress={() => voo.ir(() => router.push({ pathname: '/musica/[id]', params: { id: m.musicaId, igrejaId } }))}>
       <View ref={voo.ref} style={estilos.tomLido}><Text style={estilos.textoTomLido}>{m.tom ?? m.versao?.tom ?? '–'}</Text></View>
       <View style={{ flex: 1 }}>

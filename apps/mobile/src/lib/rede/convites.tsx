@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ConviteRede, fraseDoValor } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -34,10 +35,10 @@ export function ConvitesDaRede({ token }: { token: string }) {
   const q = useConvites(token);
   if (q.isPending) return <ActivityIndicator color={cores.primaria} />;
   if (q.isError) return <Aviso>{q.error.message}</Aviso>;
-  if (q.data.itens.length === 0) return <TicoDiz>Nenhum convite ainda. Deixa teu perfil na busca ou chama alguém para tocar.</TicoDiz>;
+  if (q.data.itens.length === 0) return <TicoDiz>{tr('Nenhum convite ainda. Deixa teu perfil na busca ou chama alguém para tocar.')}</TicoDiz>;
   const vivo = (c: ConviteRede) => (c.situacao === 'aberto' || c.situacao === 'aceito') && new Date(c.quando) > new Date();
   const falta = (c: ConviteRede) => !!c.avaliacao?.pode;
-  const grupos = [['Para avaliar', q.data.itens.filter(falta)], ['Para acontecer', q.data.itens.filter(vivo)], ['Encerrados', q.data.itens.filter((c) => !vivo(c) && !falta(c))]] as const;
+  const grupos = [[tr('Para avaliar'), q.data.itens.filter(falta)], [tr('Para acontecer'), q.data.itens.filter(vivo)], [tr('Encerrados'), q.data.itens.filter((c) => !vivo(c) && !falta(c))]] as const;
   return (
     <>
       {grupos.map(([titulo, itens]) => itens.length > 0 && (
@@ -51,7 +52,7 @@ export function ConvitesDaRede({ token }: { token: string }) {
 export function RedeNoHoje({ token }: { token: string }) {
   const itens = proximosNaRede(useConvites(token).data?.itens ?? [], new Date()).slice(0, 3);
   if (itens.length === 0) return null;
-  return <Cartao titulo="Rede de músicos">{itens.map((c) => <LinhaConvite key={c.id} c={c} />)}</Cartao>;
+  return <Cartao titulo={tr('Rede de músicos')}>{itens.map((c) => <LinhaConvite key={c.id} c={c} />)}</Cartao>;
 }
 
 const estilos = StyleSheet.create({
