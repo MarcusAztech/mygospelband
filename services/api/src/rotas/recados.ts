@@ -163,7 +163,7 @@ export const rotasRecados: FastifyPluginAsyncZod<{ enviador: EnviadorEmail; urlP
       const texto = r.recado.texto.replace(/\s+/g, ' ');
       void opcoes.push.avisar(r.ids, {
         titulo: '📌 Recado que você ainda não abriu',
-        corpo: texto.length > 140 ? `${texto.slice(0, 139)}…` : texto,
+        corpo: texto.length > 140 ? `${texto.slice(0, 139)}…` : texto, escrito: true,
         url: `/recados?igrejaId=${ctx.igrejaId}`, etiqueta: `recado-${r.recado.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'lembrete do recado não saiu'));
     }

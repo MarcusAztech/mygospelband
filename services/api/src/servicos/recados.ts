@@ -142,7 +142,7 @@ export function mandarAvisosDoRecado(a: AvisosDoRecado, o: { enviador: EnviadorE
     const texto = a.recado.texto.replace(/\s+/g, ' ');
     void o.push.avisar(a.ids, {
       titulo: `${a.recado.fixado ? '📌 ' : ''}Recado de ${(a.recado.autor?.nome ?? 'a liderança').split(' ')[0]}`,
-      corpo: texto.length > 140 ? `${texto.slice(0, 139)}…` : texto,
+      corpo: texto.length > 140 ? `${texto.slice(0, 139)}…` : texto, escrito: true,
       url: `/recados?igrejaId=${a.igrejaId}`, etiqueta: `recado-${a.recado.id}`,
     }).catch((erro: unknown) => o.log?.('push do recado não saiu', erro));
   }

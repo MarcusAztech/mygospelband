@@ -6,7 +6,7 @@ import type { EnviadorEmail } from '../auth/email.js';
 import { gerarCodigo, gerarToken, hashCodigo, hashToken } from '../auth/seguranca.js';
 import { comContexto } from '../db/cliente.js';
 import { usuarios } from '../db/esquema/index.js';
-import { buscarEu } from '../servicos/consultas.js';
+import { buscarEu, guardarIdioma } from '../servicos/consultas.js';
 
 export interface OpcoesAuth {
   segredoLogin: string;
@@ -92,5 +92,8 @@ export const rotasAuth: FastifyPluginAsyncZod<OpcoesAuth> = async (app, { segred
       security: [{ bearer: [] }],
       response: { 200: Eu, 401: Erro },
     },
-  }, async (req) => buscarEu(app.banco, req.usuarioId!));
+  }, async (req) => {
+    await guardarIdioma(app.banco, req.usuarioId!, req.headers['accept-language']);
+    return buscarEu(app.banco, req.usuarioId!);
+  });
 };

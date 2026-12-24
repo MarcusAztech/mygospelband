@@ -137,6 +137,7 @@ export const rotasPedidosMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = as
     if (opcoes.push && r.pessoa.usuarioId) {
       void opcoes.push.avisar([r.pessoa.usuarioId], r.estado === 'aceito'
         ? { titulo: r.jaParticipa ? `Pedido aceito no ${r.ministerio}! 🎉` : `Você entrou no ${r.ministerio}! 🎉`,
+          escrito: !r.jaParticipa && !!r.boasVindas?.trim(),
           corpo: r.jaParticipa ? `Agora você entra no rodízio de ${nomesDosInstrumentos(r.instrumentos)} também.` : corpoDeBoasVindas(r.boasVindas, 'A liderança aceitou seu pedido. Já dá para ser escalado.'), url: `/ministerio/${r.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` }
         : { titulo: `Pedido para o ${r.ministerio}`, corpo: 'Desta vez a liderança não aceitou. Vale conversar com eles.', url: `/ministerio?igrejaId=${req.params.igrejaId}`, etiqueta: `pedido-${r.id}` },
       ).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da decisão não saiu'));

@@ -251,19 +251,19 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     const autor = r.mensagem.autor?.nome.split(' ')[0] ?? 'Alguém';
     if (opcoes.push && r.mencionados.length) {
       void opcoes.push.avisar(r.mencionados, {
-        titulo: `${autor} chamou você no ${r.ministerio}`, corpo: curto,
+        titulo: `${autor} chamou você no ${r.ministerio}`, corpo: curto, escrito: true,
         url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `conversa-mencao-${r.mensagem.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da menção não saiu'));
     }
     if (opcoes.push && r.respondidos.length) {
       void opcoes.push.avisar(r.respondidos, {
-        titulo: `${autor} respondeu você no ${r.ministerio}`, corpo: curto,
+        titulo: `${autor} respondeu você no ${r.ministerio}`, corpo: curto, escrito: true,
         url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}`, etiqueta: `conversa-resposta-${r.mensagem.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da resposta não saiu'));
     }
     if (opcoes.push && r.para.length) {
       void opcoes.push.avisar(r.para, {
-        titulo: r.ministerio, corpo: `${autor}: ${curto}`,
+        titulo: r.ministerio, corpo: `${autor}: ${curto}`, escrito: true,
         url: `/conversa/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}${req.body.enquete ? '&enquetes=1' : ''}`, etiqueta: `conversa-${req.params.ministerioId}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da conversa não saiu'));
     }
@@ -435,7 +435,7 @@ export const rotasConversa: FastifyPluginAsyncZod<{ push?: Push }> = async (app,
     if (opcoes.push && r.ids.length) {
       const texto = r.texto.replace(/\s+/g, ' ');
       void opcoes.push.avisar(r.ids, {
-        titulo: `📊 Falta o seu voto no ${r.ministerio}`, corpo: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto,
+        titulo: `📊 Falta o seu voto no ${r.ministerio}`, corpo: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto, escrito: true,
         url: `/conversa/${r.ministerioId}?igrejaId=${req.params.igrejaId}&enquetes=1`, etiqueta: `enquete-${mensagemId}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'lembrete da enquete não saiu'));
     }

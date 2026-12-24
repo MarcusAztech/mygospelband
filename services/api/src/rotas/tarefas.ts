@@ -34,7 +34,7 @@ export const rotasTarefas: FastifyPluginAsyncZod<{ push?: Push }> = async (app, 
     if (!opcoes.push || !para || para === deQuem) return;
     const nome = comoChamar({ tipo_evento: culto.tipo, titulo: culto.titulo }).curto;
     void opcoes.push.avisar([para], {
-      titulo: 'Tarefa para você', corpo: `${texto} (${nome} de ${dataPorExtenso(culto.data)})`,
+      titulo: 'Tarefa para você', corpo: `${texto} (${nome} de ${dataPorExtenso(culto.data)})`, escrito: true,
       url: `/culto/${culto.id}?igrejaId=${igrejaId}`, etiqueta: `tarefas-${culto.id}`,
     }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da tarefa não saiu'));
   }

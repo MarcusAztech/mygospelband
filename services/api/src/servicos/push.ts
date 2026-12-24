@@ -3,11 +3,14 @@ import { enderecoDePush } from '@mgb/contratos';
 import { sql } from 'drizzle-orm';
 import webpush from 'web-push';
 import type { Banco } from '../db/cliente.js';
+import { traduzirPush } from '../idioma/push.js';
 
 /** O que aparece na notificação. `url` é o caminho do app que abre ao tocar. */
 export interface CargaPush {
   titulo: string;
   corpo: string;
+  /** O corpo foi escrito por uma pessoa (mensagem, recado, nota): sai como está, sem tradução. */
+  escrito?: boolean;
   url: string;
   /** Notificações com a mesma etiqueta se substituem no aparelho. */
   etiqueta?: string;
@@ -70,12 +73,17 @@ export async function avisarPorPush(
   banco: Banco, enviador: EnviadorPush, usuarioIds: string[], carga: CargaPush, log?: (msg: string, erro?: unknown) => void,
 ): Promise<number> {
   if (usuarioIds.length === 0) return 0;
+  const pessoas = `{${[...new Set(usuarioIds)].join(',')}}`;
   const r = await banco.execute<InscricaoPush & { usuario_id: string } & Record<string, unknown>>(
-    sql`select * from mgb_push_de(${`{${[...new Set(usuarioIds)].join(',')}}`}::uuid[], ${categoriaDoPush(carga.etiqueta)}::text)`);
+    sql`select * from mgb_push_de(${pessoas}::uuid[], ${categoriaDoPush(carga.etiqueta)}::text)`);
+  const { rows } = r.rows.length
+    ? await banco.execute<{ usuario_id: string; idioma: string } & Record<string, unknown>>(sql`select * from mgb_idiomas_de(${pessoas}::uuid[])`)
+    : { rows: [] };
+  const idiomaDe = new Map(rows.map((l) => [l.usuario_id, l.idioma]));
   let ok = 0;
   for (const i of r.rows) {
     try {
-      if ((await enviador.enviar(i, carga)) === 'sumiu') await banco.execute(sql`select mgb_push_remover(${i.endpoint})`);
+      if ((await enviador.enviar(i, traduzirPush(carga, idiomaDe.get(i.usuario_id)))) === 'sumiu') await banco.execute(sql`select mgb_push_remover(${i.endpoint})`);
       else ok++;
     } catch (e) { log?.('push não saiu', e); }
   }
