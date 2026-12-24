@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto, ItemEscala } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -17,8 +18,8 @@ import { Pilulas } from '@/lib/pilulas';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
 
 const MARCA = { confirmado: '✓', pendente: '…', recusado: '✗' } as const;
-const SITUACAO = { confirmado: 'confirmou', pendente: 'sem resposta', recusado: 'não pode ir' } as const;
-const situacao = (e: ItemEscala) => (e.rascunho ? 'rascunho, ainda não avisado' : SITUACAO[e.confirmacao]);
+const SITUACAO = { confirmado: 'confirmou', pendente: tr('sem resposta'), recusado: tr('não pode ir') } as const;
+const situacao = (e: ItemEscala) => (e.rascunho ? tr('rascunho, ainda não avisado') : SITUACAO[e.confirmacao]);
 
 /** O mês inteiro em grade: funções nas linhas, encontros nas colunas. Clicar num quadro escala ou tira gente ali mesmo. */
 export default function PainelEscalas() {
@@ -57,48 +58,48 @@ export default function PainelEscalas() {
   const nome = (c: Culto) => [nomeDoEvento(c), lista.find((m) => m.id === c.ministerioId)?.nome].filter(Boolean).join(' · ');
 
   return (
-    <TelaPainel titulo="Escala do mês" subtitulo="Clique num quadro para escalar ou tirar alguém." acoes={(
+    <TelaPainel titulo={tr('Escala do mês')} subtitulo={tr('Clique num quadro para escalar ou tirar alguém.')} acoes={(
       <>
-        <Botao secundario titulo="Imprimir ou mandar no grupo" onPress={() => router.push({ pathname: '/escala-mes', params: { igrejaId: igrejaId! } })} />
-        <Botao titulo="Marcar encontro" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
+        <Botao secundario titulo={tr('Imprimir ou mandar no grupo')} onPress={() => router.push({ pathname: '/escala-mes', params: { igrejaId: igrejaId! } })} />
+        <Botao titulo={tr('Marcar encontro')} onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId: igrejaId! } })} />
       </>
     )}>
       <View style={estilos.controles}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Mês anterior" onPress={() => mudarMes(-1)} style={estilos.seta}><Text style={estilos.setaTexto}>‹</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Mês anterior')} onPress={() => mudarMes(-1)} style={estilos.seta}><Text style={estilos.setaTexto}>‹</Text></Pressable>
         <Text style={estilos.mes} accessibilityRole="header">{nomeDoMes(mes)}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Próximo mês" onPress={() => mudarMes(1)} style={estilos.seta}><Text style={estilos.setaTexto}>›</Text></Pressable>
-        <Pilulas opcoes={[{ valor: 'banda', rotulo: 'Banda' }, { valor: 'tudo', rotulo: 'Banda e equipe técnica' }]} valor={tecnica ? 'tudo' : 'banda'}
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Próximo mês')} onPress={() => mudarMes(1)} style={estilos.seta}><Text style={estilos.setaTexto}>›</Text></Pressable>
+        <Pilulas opcoes={[{ valor: 'banda', rotulo: tr('Banda') }, { valor: 'tudo', rotulo: tr('Banda e equipe técnica') }]} valor={tecnica ? 'tudo' : 'banda'}
           aoEscolher={(v) => setTecnica(v === 'tudo')} />
         {temOsDois && (
-          <Pilulas opcoes={[{ valor: 'porVir', rotulo: 'Próximos' }, { valor: 'mes', rotulo: 'Mês inteiro' }]} valor={comPassados ? 'mes' : 'porVir'}
+          <Pilulas opcoes={[{ valor: 'porVir', rotulo: tr('Próximos') }, { valor: 'mes', rotulo: tr('Mês inteiro') }]} valor={comPassados ? 'mes' : 'porVir'}
             aoEscolher={(v) => { setComPassados(v === 'mes'); setAberta(null); }} />
         )}
       </View>
       {lista.length > 1 && (
-        <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos os ministérios' }, ...lista.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
+        <Pilulas opcoes={[{ valor: 'todos', rotulo: tr('Todos os ministérios') }, ...lista.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
           valor={ministerioId} aoEscolher={(v) => { setMinisterioId(v); setAberta(null); }} />
       )}
       {porVir.length > 0 && (
         <View style={estilos.controles}>
-          <Text style={estilos.nomeFuncao}>Quem eu escalar agora:</Text>
+          <Text style={estilos.nomeFuncao}>{tr('Quem eu escalar agora:')}</Text>
           <ModoDaEscala rascunho={rascunho} aoMudar={setModo} />
         </View>
       )}
       {pronto && <PublicarRascunho cultos={colunas} igrejaId={igrejaId!} token={token!} aoPublicar={() => { setModo(null); return atualizar(); }} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Texto>{cultos.error.message}</Texto>}
-      {cultos.data && colunas.length === 0 && <Cartao><Texto>Nada marcado neste mês ainda.</Texto></Cartao>}
+      {cultos.data && colunas.length === 0 && <Cartao><Texto>{tr('Nada marcado neste mês ainda.')}</Texto></Cartao>}
       {colunas.length > 0 && (
         <LadoALado>
           <Parte base={560} peso={3}>
             <Cartao>
               <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
-                <View role="table" aria-label={`Escala de ${nomeDoMes(mes)}`} style={{ flexGrow: 1 }}>
+                <View role="table" aria-label={tr('Escala de {0}', nomeDoMes(mes))} style={{ flexGrow: 1 }}>
                   <View role="row" style={estilos.linha}>
-                    <View role="columnheader" style={estilos.colunaFuncao}><Text style={estilos.cabeca}>Função</Text></View>
+                    <View role="columnheader" style={estilos.colunaFuncao}><Text style={estilos.cabeca}>{tr('Função')}</Text></View>
                     {colunas.map((c) => (
                       <View key={c.id} role="columnheader" style={estilos.coluna}>
-                        <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${nome(c)}, ${diaCurto(c.data)}`} style={estilos.encontro}
+                        <Pressable accessibilityRole="link" accessibilityLabel={tr('Abrir {0}, {1}', nome(c), diaCurto(c.data))} style={estilos.encontro}
                           onPress={() => router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId: igrejaId! } })}>
                           <Text style={estilos.quando}>{diaCurto(c.data)}</Text>
                           <Texto suave>{nome(c)}</Texto>
@@ -126,7 +127,7 @@ export default function PainelEscalas() {
                   ))}
                 </View>
               </ScrollView>
-              <Texto suave>✓ confirmou   … sem resposta   ✗ não pode ir   ⚠ precisa de atenção   ✎ rascunho, só a liderança vê</Texto>
+              <Texto suave>{tr('✓ confirmou   … sem resposta   ✗ não pode ir   ⚠ precisa de atenção   ✎ rascunho, só a liderança vê')}</Texto>
             </Cartao>
           </Parte>
           {aberta && escolhido && (
@@ -145,17 +146,17 @@ function Quadro({ celula, rotulo, passou, escolhido, aoAbrir }: {
   celula: CelulaDaGrade; rotulo: string; passou: boolean; escolhido: boolean; aoAbrir: () => void;
 }) {
   const { pessoas, faltam } = celula;
-  const lido = pessoas.length ? pessoas.map((e) => `${e.nome} ${alertaDaPessoa(e)?.toLowerCase() ?? situacao(e)}${e.rascunho && alertaDaPessoa(e) ? ', rascunho' : ''}`).join(', ') : 'ninguém';
+  const lido = pessoas.length ? pessoas.map((e) => `${e.nome} ${alertaDaPessoa(e)?.toLowerCase() ?? situacao(e)}${e.rascunho && alertaDaPessoa(e) ? ', rascunho' : ''}`).join(', ') : tr('ninguém');
   return (
     <Pressable accessibilityRole="button" aria-expanded={escolhido} onPress={aoAbrir}
-      accessibilityLabel={`${rotulo}: ${lido}${faltam ? `. Falta ${faltam}` : ''}`}
+      accessibilityLabel={`${rotulo}: ${lido}${faltam ? tr('. Falta {0}', faltam) : ''}`}
       style={({ pressed }) => [estilos.quadro, faltam > 0 && estilos.quadroFalta, escolhido && estilos.quadroEscolhido, pressed && { opacity: 0.7 }]}>
       {pessoas.map((e) => (
         <Text key={e.id} numberOfLines={1} style={[estilos.pessoa, e.confirmacao === 'recusado' && estilos.recusou, e.confirmacao === 'confirmado' && estilos.confirmou, e.rascunho && estilos.emRascunho]}>
           {`${e.confirmacao !== 'recusado' && alertaDaPessoa(e) ? '⚠' : e.rascunho ? '✎' : MARCA[e.confirmacao]} ${e.nome.split(' ')[0]}`}
         </Text>
       ))}
-      {faltam > 0 && <Text style={estilos.falta}>{faltam === 1 ? 'Falta 1' : `Faltam ${faltam}`}</Text>}
+      {faltam > 0 && <Text style={estilos.falta}>{faltam === 1 ? tr('Falta 1') : tr('Faltam {0}', faltam)}</Text>}
       {pessoas.length === 0 && faltam === 0 && <Text style={estilos.vazio}>{passou ? '–' : '+'}</Text>}
     </Pressable>
   );
@@ -174,38 +175,38 @@ function MontarQuadro({ culto, nome, funcao, igrejaId, token, passou, rascunho, 
   const erro = escalar.error ?? tirar.error;
 
   return (
-    <Cartao titulo={funcao} acao={<Acao titulo="Fechar" aoTocar={aoFechar} />}>
+    <Cartao titulo={funcao} acao={<Acao titulo={tr('Fechar')} aoTocar={aoFechar} />}>
       <Texto suave>{`${diaCurto(culto.data)} · ${nome}`}</Texto>
-      {pessoas.length === 0 && <Texto>Ninguém nesta função ainda.</Texto>}
+      {pessoas.length === 0 && <Texto>{tr('Ninguém nesta função ainda.')}</Texto>}
       {pessoas.map((e) => (
         <View key={e.id} style={estilos.item}>
           <Avatar nome={e.nome} pixel={e.avatar} tamanho={36} />
           <View style={{ flex: 1, gap: 2 }}>
             <Texto forte>{e.nome}</Texto>
-            {e.convidado ? <Etiqueta tom="ambar">De fora</Etiqueta> : <Texto suave>{alertaDaPessoa(e) ?? situacao(e)}</Texto>}
+            {e.convidado ? <Etiqueta tom="ambar">{tr('De fora')}</Etiqueta> : <Texto suave>{alertaDaPessoa(e) ?? situacao(e)}</Texto>}
           </View>
-          {!passou && <Acao titulo="Tirar" descricao={`Tirar ${e.nome} de ${funcao}`} parado={ocupado} aoTocar={() => tirar.mutate(e.id)} />}
+          {!passou && <Acao titulo={tr('Tirar')} descricao={tr('Tirar {0} de {1}', e.nome, funcao)} parado={ocupado} aoTocar={() => tirar.mutate(e.id)} />}
         </View>
       ))}
       {!passou && (
         <>
-          <Text style={estilos.secao} accessibilityRole="header">Quem pode entrar</Text>
-          <Texto suave>Até 5 pessoas livres nesta data, quem tocou menos primeiro. {rascunho ? 'Quem você escalar fica em rascunho até publicar.' : 'Quem você escalar recebe o aviso para confirmar.'}</Texto>
+          <Text style={estilos.secao} accessibilityRole="header">{tr('Quem pode entrar')}</Text>
+          <Texto suave>{tr('Até 5 pessoas livres nesta data, quem tocou menos primeiro. {0}', rascunho ? tr('Quem você escalar fica em rascunho até publicar.') : tr('Quem você escalar recebe o aviso para confirmar.'))}</Texto>
           {livres.isPending && <ActivityIndicator color={cores.primaria} />}
           {livres.isError && <Texto>{livres.error.message}</Texto>}
-          {livres.data?.itens.length === 0 && <Texto>Ninguém livre que toque isso. No encontro completo dá para escolher outra pessoa ou chamar alguém de fora.</Texto>}
+          {livres.data?.itens.length === 0 && <Texto>{tr('Ninguém livre que toque isso. No encontro completo dá para escolher outra pessoa ou chamar alguém de fora.')}</Texto>}
           {livres.data?.itens.map((p) => (
             <View key={p.membroId} style={estilos.item}>
               <Avatar nome={p.nome} pixel={p.avatar} tamanho={36} />
               <View style={{ flex: 1 }}><Texto forte>{p.nome}</Texto><Texto suave>{p.motivo}</Texto></View>
-              <Acao titulo="Escalar" descricao={`Escalar ${p.nome} em ${funcao}`} parado={ocupado} aoTocar={() => escalar.mutate(p.membroId)} />
+              <Acao titulo={tr('Escalar')} descricao={tr('Escalar {0} em {1}', p.nome, funcao)} parado={ocupado} aoTocar={() => escalar.mutate(p.membroId)} />
             </View>
           ))}
         </>
       )}
-      {passou && <Texto suave>Este encontro já passou. A chamada de quem veio fica no encontro completo.</Texto>}
+      {passou && <Texto suave>{tr('Este encontro já passou. A chamada de quem veio fica no encontro completo.')}</Texto>}
       {erro && <Texto>{erro.message}</Texto>}
-      <Botao secundario titulo="Abrir o encontro completo" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
+      <Botao secundario titulo={tr('Abrir o encontro completo')} onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
     </Cartao>
   );
 }

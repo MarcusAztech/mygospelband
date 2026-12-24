@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { fraseDaPausa, type PausaPessoa } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -24,9 +25,9 @@ export function PausasDoMinisterio({ ministerioId, igrejaId, token }: { minister
     </Pressable>
   );
   return (
-    <Cartao titulo="De pausa">
+    <Cartao titulo={tr('De pausa')}>
       {q.data.agora.map(linha)}
-      {q.data.vem.length > 0 && <Texto suave>Nos próximos 30 dias</Texto>}
+      {q.data.vem.length > 0 && <Texto suave>{tr('Nos próximos 30 dias')}</Texto>}
       {q.data.vem.map(linha)}
     </Cartao>
   );

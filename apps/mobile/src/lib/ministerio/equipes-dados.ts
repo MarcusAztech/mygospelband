@@ -1,12 +1,13 @@
+import { tr } from '@/lib/idioma';
 import type { EquipeEscalada } from '@mgb/contratos';
 
-const MOTIVO = { ja_escalado: 'já estava', indisponivel: 'marcou que não pode', no_limite: 'chegou no limite do mês', em_outro_encontro: 'está em outro encontro no mesmo horário' } as const;
+const MOTIVO = { ja_escalado: tr('já estava'), indisponivel: tr('marcou que não pode'), no_limite: tr('chegou no limite do mês'), em_outro_encontro: tr('está em outro encontro no mesmo horário') } as const;
 
 /** Frase do resultado: "3 entraram. Ficaram de fora: Bia (Teclado, marcou que não pode)." */
 export function fraseDaEquipe(r: Pick<EquipeEscalada, 'escalados' | 'pulados'>): string {
-  const entraram = r.escalados === 0 ? 'Ninguém novo entrou.' : r.escalados === 1 ? '1 entrou na escala.' : `${r.escalados} entraram na escala.`;
+  const entraram = r.escalados === 0 ? tr('Ninguém novo entrou.') : r.escalados === 1 ? tr('1 entrou na escala.') : tr('{0} entraram na escala.', r.escalados);
   const fora = r.pulados.filter((p) => p.motivo !== 'ja_escalado');
-  return fora.length ? `${entraram} Ficou de fora: ${fora.map((p) => `${p.nome.split(' ')[0]} (${p.funcao}, ${MOTIVO[p.motivo]})`).join(', ')}.` : entraram;
+  return fora.length ? tr('{0} Ficou de fora: {1}.', entraram, fora.map((p) => `${p.nome.split(' ')[0]} (${p.funcao}, ${MOTIVO[p.motivo]})`).join(', ')) : entraram;
 }
 
 /** Encontros anteriores de onde dá para copiar a escala: do mesmo ministério, com gente da igreja escalada, os 3 mais recentes. */

@@ -1,8 +1,9 @@
+import { tr } from '@/lib/idioma';
 /** Resumo dos primeiros passos de quem está vendo: quantos fez, de quantos, e qual é o próximo. */
 export function resumoDosPassos(itens: { titulo: string; feito: boolean }[]) {
   const feitos = itens.filter((p) => p.feito).length;
   const proximo = itens.find((p) => !p.feito)?.titulo ?? null;
-  const texto = itens.length === 0 ? '' : feitos === itens.length ? 'Você fez todos os primeiros passos 🎉' : `Você fez ${feitos} de ${itens.length}`;
+  const texto = itens.length === 0 ? '' : feitos === itens.length ? tr('Você fez todos os primeiros passos 🎉') : tr('Você fez {0} de {1}', feitos, itens.length);
   return { feitos, total: itens.length, proximo, terminou: itens.length > 0 && feitos === itens.length, texto };
 }
 

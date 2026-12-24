@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type MotivoDenuncia, NOMES_MOTIVO_DENUNCIA } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -23,14 +24,14 @@ export function BloquearOuDenunciar({ token, usuarioId, nome, conviteId, vagaId 
   });
   const denunciar = useMutation({ mutationFn: () => api.denunciarNaRede(token, { usuarioId, conviteId, vagaId, motivo: motivo!, texto: texto.trim() }) });
 
-  if (bloquear.isSuccess) return <Texto suave>{`${nome} não encontra mais você na rede. Dá para voltar atrás em Meu perfil.`}</Texto>;
+  if (bloquear.isSuccess) return <Texto suave>{tr('{0} não encontra mais você na rede. Dá para voltar atrás em Meu perfil.', nome)}</Texto>;
   if (aberto === 'bloquear') {
     return (
       <View style={{ gap: espaco.p }}>
-        <Texto>{`Bloquear ${nome}? Vocês somem da busca um do outro e os convites entre vocês são cancelados. A pessoa não recebe aviso do bloqueio.`}</Texto>
+        <Texto>{tr('Bloquear {0}? Vocês somem da busca um do outro e os convites entre vocês são cancelados. A pessoa não recebe aviso do bloqueio.', nome)}</Texto>
         {bloquear.isError && <Aviso>{bloquear.error.message}</Aviso>}
-        <Botao titulo="Bloquear" onPress={() => bloquear.mutate()} carregando={bloquear.isPending} />
-        <Fila><Acao titulo="Cancelar" aoTocar={() => setAberto(null)} /></Fila>
+        <Botao titulo={tr('Bloquear')} onPress={() => bloquear.mutate()} carregando={bloquear.isPending} />
+        <Fila><Acao titulo={tr('Cancelar')} aoTocar={() => setAberto(null)} /></Fila>
       </View>
     );
   }
@@ -38,28 +39,28 @@ export function BloquearOuDenunciar({ token, usuarioId, nome, conviteId, vagaId 
     if (denunciar.isSuccess) {
       return (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto>Denúncia enviada para quem cuida do MyGospelBand. A pessoa não sabe quem denunciou.</Texto>
-          <Fila><Acao titulo={`Bloquear ${nome} também`} aoTocar={() => setAberto('bloquear')} /></Fila>
+          <Texto>{tr('Denúncia enviada para quem cuida do MyGospelBand. A pessoa não sabe quem denunciou.')}</Texto>
+          <Fila><Acao titulo={tr('Bloquear {0} também', nome)} aoTocar={() => setAberto('bloquear')} /></Fila>
         </View>
       );
     }
     return (
       <View style={{ gap: espaco.p }}>
-        <Rotulo>O que aconteceu?</Rotulo>
+        <Rotulo>{tr('O que aconteceu?')}</Rotulo>
         <Pilulas opcoes={MOTIVOS} valor={motivo} aoEscolher={setMotivo} />
-        <Campo value={texto} onChangeText={setTexto} multiline maxLength={500} accessibilityLabel="Conte mais sobre a denúncia" placeholder="Conte mais (opcional)" />
-        {conviteId && <Texto suave>As últimas mensagens deste convite vão junto.</Texto>}
-        {vagaId && <Texto suave>O texto da vaga vai junto.</Texto>}
+        <Campo value={texto} onChangeText={setTexto} multiline maxLength={500} accessibilityLabel={tr('Conte mais sobre a denúncia')} placeholder={tr('Conte mais (opcional)')} />
+        {conviteId && <Texto suave>{tr('As últimas mensagens deste convite vão junto.')}</Texto>}
+        {vagaId && <Texto suave>{tr('O texto da vaga vai junto.')}</Texto>}
         {denunciar.isError && <Aviso>{denunciar.error.message}</Aviso>}
-        <Botao variante="ambar" titulo="Enviar denúncia" onPress={() => denunciar.mutate()} carregando={denunciar.isPending} desabilitado={!motivo} />
-        <Fila><Acao titulo="Cancelar" aoTocar={() => setAberto(null)} /></Fila>
+        <Botao variante="ambar" titulo={tr('Enviar denúncia')} onPress={() => denunciar.mutate()} carregando={denunciar.isPending} desabilitado={!motivo} />
+        <Fila><Acao titulo={tr('Cancelar')} aoTocar={() => setAberto(null)} /></Fila>
       </View>
     );
   }
   return (
     <Fila>
-      <Acao titulo="Bloquear" rotulo={`Bloquear ${nome}`} aoTocar={() => setAberto('bloquear')} />
-      <Acao titulo="Denunciar" rotulo={`Denunciar ${nome}`} aoTocar={() => setAberto('denunciar')} />
+      <Acao titulo={tr('Bloquear')} rotulo={tr('Bloquear {0}', nome)} aoTocar={() => setAberto('bloquear')} />
+      <Acao titulo={tr('Denunciar')} rotulo={tr('Denunciar {0}', nome)} aoTocar={() => setAberto('denunciar')} />
     </Fila>
   );
 }

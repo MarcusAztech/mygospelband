@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type BuscarMusicos, type Cidade, lerReais, type MusicoPerto, nomeDaCidade, type PerfilRede, type Posicao } from '@mgb/contratos';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -61,38 +62,38 @@ export function BuscarNaRede({ token, perfil, encontro, instrumentoPedido }: {
 
   return (
     <>
-      <Cartao titulo="Quem você procura?">
-        {encontro && <Texto suave>{`${nomeDoEvento(encontro.culto)} · ${dataBonita(encontro.culto.data)}. Quem aceitar entra direto na escala.`}</Texto>}
-        <Pilulas opcoes={[{ valor: 'todos' as const, rotulo: 'Todos' }, ...OPCOES_INSTRUMENTO]} valor={instrumento} aoEscolher={setInstrumento} />
-        <Rotulo>Perto de onde?</Rotulo>
-        <EscolherCidade token={token} cidade={cidade} detalhe={posicao ? 'onde você está' : undefined} aoEscolher={(c, p) => { setCidade(c); setPosicao(p); }} />
-        <Rotulo>Distância</Rotulo>
+      <Cartao titulo={tr('Quem você procura?')}>
+        {encontro && <Texto suave>{tr('{0} · {1}. Quem aceitar entra direto na escala.', nomeDoEvento(encontro.culto), dataBonita(encontro.culto.data))}</Texto>}
+        <Pilulas opcoes={[{ valor: 'todos' as const, rotulo: tr('Todos') }, ...OPCOES_INSTRUMENTO]} valor={instrumento} aoEscolher={setInstrumento} />
+        <Rotulo>{tr('Perto de onde?')}</Rotulo>
+        <EscolherCidade token={token} cidade={cidade} detalhe={posicao ? tr('onde você está') : undefined} aoEscolher={(c, p) => { setCidade(c); setPosicao(p); }} />
+        <Rotulo>{tr('Distância')}</Rotulo>
         <Pilulas opcoes={OPCOES_RAIO} valor={raio} aoEscolher={setRaio} />
-        <Rotulo>Cachê</Rotulo>
-        <Pilulas opcoes={[{ valor: 'todos' as const, rotulo: 'Tanto faz' }, { valor: 'voluntario' as const, rotulo: 'Voluntário' }, { valor: 'cache' as const, rotulo: 'Com cachê' }]}
+        <Rotulo>{tr('Cachê')}</Rotulo>
+        <Pilulas opcoes={[{ valor: 'todos' as const, rotulo: tr('Tanto faz') }, { valor: 'voluntario' as const, rotulo: tr('Voluntário') }, { valor: 'cache' as const, rotulo: tr('Com cachê') }]}
           valor={aceita} aoEscolher={setAceita} />
-        {!maisFiltros && <Fila><Acao titulo="Mais filtros" aoTocar={() => setMaisFiltros(true)} /></Fila>}
+        {!maisFiltros && <Fila><Acao titulo={tr('Mais filtros')} aoTocar={() => setMaisFiltros(true)} /></Fila>}
         {maisFiltros && (
           <>
             {aceita !== 'voluntario' && (
               <>
-                <Rotulo>Cachê até (em reais)</Rotulo>
-                <Campo value={ate} onChangeText={setAte} keyboardType="numbers-and-punctuation" placeholder="200" accessibilityLabel="Cachê até, em reais" maxLength={10} />
+                <Rotulo>{tr('Cachê até (em reais)')}</Rotulo>
+                <Campo value={ate} onChangeText={setAte} keyboardType="numbers-and-punctuation" placeholder="200" accessibilityLabel={tr('Cachê até, em reais')} maxLength={10} />
               </>
             )}
-            <Declaracao valor={veiculo} aoMudar={setVeiculo}>Tem carro ou moto</Declaracao>
-            <Declaracao valor={proprio} aoMudar={setProprio}>Leva o instrumento</Declaracao>
+            <Declaracao valor={veiculo} aoMudar={setVeiculo}>{tr('Tem carro ou moto')}</Declaracao>
+            <Declaracao valor={proprio} aoMudar={setProprio}>{tr('Leva o instrumento')}</Declaracao>
           </>
         )}
       </Cartao>
-      {!cidade && <TicoDiz>Me diz a cidade que eu mostro quem toca por perto.</TicoDiz>}
+      {!cidade && <TicoDiz>{tr('Me diz a cidade que eu mostro quem toca por perto.')}</TicoDiz>}
       {q.isLoading && <ActivityIndicator color={cores.primaria} />}
       {q.isError && <Aviso>{q.error.message}</Aviso>}
       {q.isSuccess && itens.length === 0 && (
-        <TicoDiz>Ninguém por aqui com esses filtros ainda. Aumenta a distância ou abre uma vaga, na aba Vagas, para quem chegar.</TicoDiz>
+        <TicoDiz>{tr('Ninguém por aqui com esses filtros ainda. Aumenta a distância ou abre uma vaga, na aba Vagas, para quem chegar.')}</TicoDiz>
       )}
       {itens.length > 0 && (
-        <Cartao titulo={`${itens.length}${q.hasNextPage ? ' ou mais' : ''} ${itens.length === 1 ? 'músico' : 'músicos'} por perto`}>
+        <Cartao titulo={tr('{0}{1} {2} por perto', itens.length, q.hasNextPage ? tr(' ou mais') : '', itens.length === 1 ? tr('músico') : tr('músicos'))}>
           <MapaDaRede itens={itens} raioKm={Number(raio)} escolhido={escolhido} aoEscolher={setEscolhido} />
         </Cartao>
       )}
@@ -103,7 +104,7 @@ export function BuscarNaRede({ token, perfil, encontro, instrumentoPedido }: {
             <View style={{ flex: 1 }}>
               <Texto forte>{m.nome}</Texto>
               <Texto>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(', ')}</Texto>
-              <Texto suave>{`${nomeDaCidade(m.cidade)} · até ${m.ateKm} km`}</Texto>
+              <Texto suave>{tr('{0} · até {1} km', nomeDaCidade(m.cidade), m.ateKm)}</Texto>
               {m.reputacao && <Texto forte>{fraseDaReputacao(m.reputacao)}</Texto>}
             </View>
           </View>
@@ -116,17 +117,17 @@ export function BuscarNaRede({ token, perfil, encontro, instrumentoPedido }: {
               aoMandar={(c) => router.push(`/rede/convite/${c.id}`)} aoDesistir={() => setConvidando(null)} />
           ) : (
             <>
-              <Botao titulo="Convidar para tocar" onPress={() => setConvidando(m.usuarioId)} />
+              <Botao titulo={tr('Convidar para tocar')} onPress={() => setConvidando(m.usuarioId)} />
               {(m.conviteId || m.video) && <Fila>
-                {m.conviteId && <Acao titulo="Ver o convite" aoTocar={() => router.push(`/rede/convite/${m.conviteId!}`)} />}
-                {m.video && <Acao titulo="▶ Ver tocando" rotulo={`Ver ${m.nome} tocando`} aoTocar={() => void Linking.openURL(m.video!)} />}
+                {m.conviteId && <Acao titulo={tr('Ver o convite')} aoTocar={() => router.push(`/rede/convite/${m.conviteId!}`)} />}
+                {m.video && <Acao titulo={tr('▶ Ver tocando')} rotulo={tr('Ver {0} tocando', m.nome)} aoTocar={() => void Linking.openURL(m.video!)} />}
               </Fila>}
               <BloquearOuDenunciar token={token} usuarioId={m.usuarioId} nome={m.nome} />
             </>
           )}
         </Cartao>
       ))}
-      {q.hasNextPage && <Botao secundario titulo="Ver mais" onPress={() => void q.fetchNextPage()} carregando={q.isFetchingNextPage} />}
+      {q.hasNextPage && <Botao secundario titulo={tr('Ver mais')} onPress={() => void q.fetchNextPage()} carregando={q.isFetchingNextPage} />}
     </>
   );
 }

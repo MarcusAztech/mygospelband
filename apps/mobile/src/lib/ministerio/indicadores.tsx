@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MesIndicador } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, View } from 'react-native';
@@ -13,7 +14,7 @@ export function linhaDoMes(m: MesIndicador): string {
   const partes = [`${m.encontros} ${m.encontros === 1 ? 'encontro' : 'encontros'}`];
   if (m.confirmadas !== null) partes.push(`${m.confirmadas}% confirmadas`);
   if (m.recusas) partes.push(`${m.recusas} ${m.recusas === 1 ? 'recusa' : 'recusas'}`);
-  if (m.presenca !== null) partes.push(`${m.presenca}% presença`);
+  if (m.presenca !== null) partes.push(tr('{0}% presença', m.presenca));
   if (m.vagasCompletas !== null) partes.push(`vagas ${m.vagasCompletas}%`);
   if (m.nota !== null) partes.push(`nota ${String(m.nota).replace('.', ',')}`);
   return partes.join(' · ');
@@ -25,7 +26,7 @@ export function IndicadoresDoMinisterio({ ministerioId, igrejaId, token }: { min
   const meses = q.data?.meses.filter((m) => m.encontros > 0) ?? [];
   if (meses.length === 0) return null;
   return (
-    <Cartao titulo="Como a escala anda">
+    <Cartao titulo={tr('Como a escala anda')}>
       {q.data!.destaques.map((d) => <Texto key={d} forte>{d}</Texto>)}
       {meses.map((m) => (
         <View key={m.mes} style={estilos.linha}>

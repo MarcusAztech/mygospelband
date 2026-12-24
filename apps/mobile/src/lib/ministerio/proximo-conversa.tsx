@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeDoEncontro } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -20,11 +21,11 @@ export function ProximoNaConversa({ igrejaId, ministerioId, token }: { igrejaId:
   const confirmadas = proximo.escala.filter((e) => e.confirmacao === 'confirmado').length;
   const musicas = proximo.repertorio.length;
   const detalhe = [
-    pessoas ? `${confirmadas}/${pessoas} confirmados` : 'ninguém escalado',
-    musicas ? `${musicas} ${musicas === 1 ? 'música' : 'músicas'}` : 'sem repertório',
+    pessoas ? `${confirmadas}/${pessoas} confirmados` : tr('ninguém escalado'),
+    musicas ? `${musicas} ${musicas === 1 ? tr('música') : tr('músicas')}` : tr('sem repertório'),
   ].join(' · ');
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Próximo encontro: ${nomeDoEncontro({ ...proximo, ministerio: null })}, ${dataBonita(proximo.data)}, ${detalhe}. Abrir`}
+    <Pressable accessibilityRole="link" accessibilityLabel={tr('Próximo encontro: {0}, {1}, {2}. Abrir', nomeDoEncontro({ ...proximo, ministerio: null }), dataBonita(proximo.data), detalhe)}
       onPress={() => router.push({ pathname: '/culto/[id]', params: { id: proximo.id, igrejaId } })} style={estilos.faixa}>
       <Text style={{ fontSize: 18 }}>🗓️</Text>
       <View style={{ flex: 1 }}>

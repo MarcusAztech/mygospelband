@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { descreverAniversario, detalheDoEncontro, encontrosSemCulto, fraseDoMarco, quandoFazAniversario, mostrarBoasVindas, tempoNoMinisterio, type Culto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -40,7 +41,7 @@ import { abaInicial, abasDoMinisterio, pendenciasDasAbas, type AbaMinisterio } f
 import { enquetesAbertas } from '@/lib/ministerio/enquetes-abertas';
 import { pressionado } from '@/lib/acessivel';
 
-const nomeConfirmacao = { pendente: 'Aguardando', confirmado: 'Confirmado', recusado: 'Não vai' } as const;
+const nomeConfirmacao = { pendente: tr('Aguardando'), confirmado: tr('Confirmado'), recusado: tr('Não vai') } as const;
 const tomConfirmacao = { pendente: 'neutro', confirmado: 'marca', recusado: 'alerta' } as const;
 
 /** Um ministério: o palco com os músicos, o cadastro e a lista de escalas. */
@@ -79,35 +80,35 @@ export default function TelaMinisterio() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: m?.nome ?? 'Ministério', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: m?.nome ?? tr('Ministério'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {ministerios.isPending && <ActivityIndicator color={cores.primaria} />}
-      {ministerios.data && !m && <TicoDiz humor="desconfiado">Esse ministério não existe mais. Ou nunca existiu. Suspeito.</TicoDiz>}
+      {ministerios.data && !m && <TicoDiz humor="desconfiado">{tr('Esse ministério não existe mais. Ou nunca existiu. Suspeito.')}</TicoDiz>}
       {m && (
         <>
           <Palco membros={m.membros} cor={coresDosMinisterios(ministerios.data!.itens).get(m.id)!} />
 
           {m.boasVindas && mostrarBoasVindas(m.membros.find((p) => p.usuarioId === meuId)?.desde, new Date()) && (
-            <Cartao titulo={`Boas-vindas ao ${m.nome}! 🎉`}><Texto>{m.boasVindas}</Texto></Cartao>
+            <Cartao titulo={tr('Boas-vindas ao {0}! 🎉', m.nome)}><Texto>{m.boasVindas}</Texto></Cartao>
           )}
           <Cartao titulo={m.nome} acao={lider ? (
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ministerio-editar', params: { igrejaId, id } })}>
-              <Text style={estilos.link}>Editar</Text>
+              <Text style={estilos.link}>{tr('Editar')}</Text>
             </Pressable>
           ) : undefined}>
             {m.descricao && <Texto>{m.descricao}</Texto>}
             {(lider || (meuId && m.membros.some((p) => p.usuarioId === meuId))) && (
-              <Botao secundario titulo="💬 Conversa do ministério" onPress={() => router.push({ pathname: '/conversa/[id]', params: { id, igrejaId: igrejaId! } })} />
+              <Botao secundario titulo={tr('💬 Conversa do ministério')} onPress={() => router.push({ pathname: '/conversa/[id]', params: { id, igrejaId: igrejaId! } })} />
             )}
-            <Info rotulo="Onde" valor={m.local} />
-            <Info rotulo="Quando" valor={m.encontros.map((e) => `${DIAS[e.dia]} ${e.hora} · ${detalheDoEncontro(e)}`).join('\n') || null} />
-            <Info rotulo="Formação" valor={m.tipoBanda} />
-            <Info rotulo="Nível dos músicos" valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
+            <Info rotulo={tr('Onde')} valor={m.local} />
+            <Info rotulo={tr('Quando')} valor={m.encontros.map((e) => `${DIAS[e.dia]} ${e.hora} · ${detalheDoEncontro(e)}`).join('\n') || null} />
+            <Info rotulo={tr('Formação')} valor={m.tipoBanda} />
+            <Info rotulo={tr('Nível dos músicos')} valor={m.nivel ? NOMES_NIVEL[m.nivel] : null} />
           </Cartao>
 
           <View style={estilos.abas} accessibilityRole="tablist">
             {abasDoMinisterio(lider).map((a) => (
               <Pressable key={a.aba} accessibilityRole="tab" aria-selected={aba === a.aba} {...pressionado(aba === a.aba)} onPress={() => setAba(a.aba)}
-                accessibilityLabel={pendencias[a.aba] ? `${a.rotulo}, ${pendencias[a.aba]} pedindo atenção` : undefined}
+                accessibilityLabel={pendencias[a.aba] ? tr('{0}, {1} pedindo atenção', a.rotulo, pendencias[a.aba]) : undefined}
                 style={[estilos.aba, aba === a.aba && estilos.abaAtiva]}>
                 <Text style={[estilos.abaTexto, aba === a.aba && estilos.abaTextoAtivo]}>{a.rotulo}</Text>
                 {!!pendencias[a.aba] && <View style={estilos.bolinha}><Text style={estilos.bolinhaTexto}>{pendencias[a.aba]}</Text></View>}
@@ -123,17 +124,17 @@ export default function TelaMinisterio() {
           <AniversariosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} ministerioNome={m.nome} token={token!}
             podeConversar={!!(lider || (meuId && m.membros.some((p) => p.usuarioId === meuId)))} />
 
-          <Cartao titulo={`Quem toca (${m.membros.length})`}>
-            {m.membros.length === 0 && <Texto suave>Ninguém ainda.</Texto>}
+          <Cartao titulo={tr('Quem toca ({0})', m.membros.length)}>
+            {m.membros.length === 0 && <Texto suave>{tr('Ninguém ainda.')}</Texto>}
             {m.membros.map((p) => (
               <View key={p.membroId}>
               <Pressable style={estilos.linha} disabled={!lider} accessibilityRole={lider ? 'button' : undefined}
-                aria-expanded={lider ? movendo === p.membroId : undefined} accessibilityHint={lider ? 'Toque para passar para outro ministério' : undefined}
+                aria-expanded={lider ? movendo === p.membroId : undefined} accessibilityHint={lider ? tr('Toque para passar para outro ministério') : undefined}
                 onPress={() => setMovendo(movendo === p.membroId ? null : p.membroId)}>
                 <Avatar nome={p.nome} pixel={p.avatar} tamanho={36} />
                 <View style={{ flex: 1 }}>
                   <Texto forte>{p.nome}</Texto>
-                  {p.desde && <Texto suave>{`No ministério ${tempoNoMinisterio(p.desde)}`.replace('No ministério chegou', 'Chegou')}</Texto>}
+                  {p.desde && <Texto suave>{tr('No ministério {0}', tempoNoMinisterio(p.desde)).replace(tr('No ministério chegou'), tr('Chegou'))}</Texto>}
                 </View>
                 <View style={estilos.icones}>
                   {p.instrumentos.map((i) => (
@@ -186,9 +187,9 @@ export default function TelaMinisterio() {
           </>}
           {aba === 'recursos' && <>
           {(m.links?.length ?? 0) > 0 && (
-            <Cartao titulo="Links do ministério">
+            <Cartao titulo={tr('Links do ministério')}>
               {m.links!.map((l) => (
-                <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={`Abrir ${l.titulo}`} onPress={() => void Linking.openURL(l.url)}
+                <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={tr('Abrir {0}', l.titulo)} onPress={() => void Linking.openURL(l.url)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p, minHeight: 44 }}>
                   <Text style={{ fontSize: 20 }}>{iconeDoLink(l.url)}</Text>
                   <View style={{ flex: 1 }}>
@@ -220,9 +221,9 @@ export default function TelaMinisterio() {
           {igrejaId && token && meuId && m.membros.some((p) => p.usuarioId === meuId) && (
             <PassosDoMinisterio igrejaId={igrejaId} ministerioId={m.id} token={token} soPendentes />
           )}
-          <Cartao titulo="Escalas">
+          <Cartao titulo={tr('Escalas')}>
             {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
-            {cultos.data?.itens.length === 0 && <Texto suave>{lider ? 'Nenhuma escala marcada. Cria a próxima aqui embaixo.' : 'Nenhuma escala marcada nos próximos 60 dias.'}</Texto>}
+            {cultos.data?.itens.length === 0 && <Texto suave>{lider ? tr('Nenhuma escala marcada. Cria a próxima aqui embaixo.') : tr('Nenhuma escala marcada nos próximos 60 dias.')}</Texto>}
             {lider && cultos.data && (
               <PublicarRascunho cultos={cultos.data.itens} igrejaId={igrejaId} token={token!} aoPublicar={() => Promise.all([
                 cliente.invalidateQueries({ queryKey: ['cultos-ministerio'] }), cliente.invalidateQueries({ queryKey: ['cultos', igrejaId] }),
@@ -233,7 +234,7 @@ export default function TelaMinisterio() {
                 aoAbrir={() => router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId } })} />
             ))}
             {lider && (
-              <Botao titulo="Nova escala" onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId, ministerioId: id } })} />
+              <Botao titulo={tr('Nova escala')} onPress={() => router.push({ pathname: '/culto-novo', params: { igrejaId, ministerioId: id } })} />
             )}
             {lider && m && cultos.data && <FaltaCriar encontros={encontrosSemCulto(m.encontros, cultos.data.itens, new Date())} />}
             {lider && m && <MontarMes igrejaId={igrejaId} ministerioId={id} token={token!} encontros={m.encontros.length} />}
@@ -257,43 +258,43 @@ function MontarMes({ igrejaId, ministerioId, token, encontros }: { igrejaId: str
     mutationFn: () => api.gerarCultos(token, igrejaId, ministerioId, semanas, escalar, escalar && rascunho),
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['cultos-ministerio', igrejaId, ministerioId] }),
   });
-  if (!aberto) return <Botao secundario titulo="Montar as próximas semanas" onPress={() => { setAberto(true); gerar.reset(); }} />;
+  if (!aberto) return <Botao secundario titulo={tr('Montar as próximas semanas')} onPress={() => { setAberto(true); gerar.reset(); }} />;
   if (encontros === 0) {
-    return <Texto suave>Para montar as semanas de uma vez, cadastre os dias e horários dos encontros em "Editar".</Texto>;
+    return <Texto suave>{tr('Para montar as semanas de uma vez, cadastre os dias e horários dos encontros em "Editar".')}</Texto>;
   }
   const r = gerar.data;
   return (
     <View style={estilos.montar}>
-      <Texto forte>Montar as próximas semanas</Texto>
-      <Texto suave>Cria um culto para cada encontro do ministério e pula as datas que já têm escala.</Texto>
+      <Texto forte>{tr('Montar as próximas semanas')}</Texto>
+      <Texto suave>{tr('Cria um culto para cada encontro do ministério e pula as datas que já têm escala.')}</Texto>
       <View style={estilos.opcoes}>
         {[2, 4, 8].map((n) => (
           <Pressable key={n} accessibilityRole="radio" aria-checked={semanas === n} onPress={() => setSemanas(n)}
             style={[estilos.opcao, semanas === n && estilos.opcaoAtiva]}>
-            <Text style={[estilos.textoOpcao, semanas === n && { color: cores.sobrePrimaria }]}>{`${n} semanas`}</Text>
+            <Text style={[estilos.textoOpcao, semanas === n && { color: cores.sobrePrimaria }]}>{tr('{0} semanas', n)}</Text>
           </Pressable>
         ))}
       </View>
       <Pressable accessibilityRole="checkbox" aria-checked={escalar} onPress={() => setEscalar((v) => !v)} style={estilos.marcar}>
         <Text style={estilos.caixa}>{escalar ? '☑' : '☐'}</Text>
-        <Texto>Já escalar em rodízio (quem tocou menos entra primeiro)</Texto>
+        <Texto>{tr('Já escalar em rodízio (quem tocou menos entra primeiro)')}</Texto>
       </Pressable>
       {escalar && (
         <Pressable accessibilityRole="checkbox" aria-checked={rascunho} onPress={() => setRascunho((v) => !v)} style={estilos.marcar}>
           <Text style={estilos.caixa}>{rascunho ? '☑' : '☐'}</Text>
-          <Texto>Deixar em rascunho (ninguém é avisado até você publicar)</Texto>
+          <Texto>{tr('Deixar em rascunho (ninguém é avisado até você publicar)')}</Texto>
         </Pressable>
       )}
       {gerar.isError && <Texto>{gerar.error.message}</Texto>}
       {r && (
         <Texto>{[
-          r.cultos.length === 0 ? 'Nenhum culto novo.' : `${r.cultos.length} ${r.cultos.length === 1 ? 'culto criado' : 'cultos criados'}.`,
-          r.jaExistiam ? `${r.jaExistiam} já existia${r.jaExistiam === 1 ? '' : 'm'}.` : '',
-          r.vagasSemGente ? `${r.vagasSemGente} ${r.vagasSemGente === 1 ? 'vaga ficou' : 'vagas ficaram'} sem ninguém.` : '',
+          r.cultos.length === 0 ? tr('Nenhum culto novo.') : `${r.cultos.length} ${r.cultos.length === 1 ? tr('culto criado') : tr('cultos criados')}.`,
+          r.jaExistiam ? tr(r.jaExistiam === 1 ? '{0} já existia.' : '{0} já existiam.', r.jaExistiam) : '',
+          r.vagasSemGente ? tr(r.vagasSemGente === 1 ? '{0} vaga ficou sem ninguém.' : '{0} vagas ficaram sem ninguém.', r.vagasSemGente) : '',
         ].filter(Boolean).join(' ')}</Texto>
       )}
-      <Botao titulo="Criar" onPress={() => gerar.mutate()} carregando={gerar.isPending} />
-      <Botao secundario titulo="Fechar" onPress={() => setAberto(false)} />
+      <Botao titulo={tr('Criar')} onPress={() => gerar.mutate()} carregando={gerar.isPending} />
+      <Botao secundario titulo={tr('Fechar')} onPress={() => setAberto(false)} />
     </View>
   );
 }
@@ -303,7 +304,7 @@ function FaltaCriar({ encontros }: { encontros: { data: Date; encontro: { nome: 
   if (encontros.length === 0) return null;
   const lista = encontros.map((f) => `${f.encontro.nome}, ${dataBonita(f.data.toISOString())}`).join('; ');
   return (
-    <Texto>{`🗓️ ${encontros.length === 1 ? 'Falta criar 1 encontro fixo' : `Faltam criar ${encontros.length} encontros fixos`} das próximas 2 semanas: ${lista}. Use "Montar as próximas semanas".`}</Texto>
+    <Texto>{tr('🗓️ {0} das próximas 2 semanas: {1}. Use "Montar as próximas semanas".', encontros.length === 1 ? tr('Falta criar 1 encontro fixo') : tr('Faltam criar {0} encontros fixos', encontros.length), lista)}</Texto>
   );
 }
 
@@ -340,12 +341,12 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
             <Texto forte>{dataBonita(culto.data)}</Texto>
             {culto.local && <Texto suave>{culto.local}</Texto>}
           </View>
-          {lider && <Text style={estilos.link}>Montar ›</Text>}
+          {lider && <Text style={estilos.link}>{tr('Montar ›')}</Text>}
         </View>
         <View style={estilos.rostos}>
           {culto.escala.length === 0 && <Texto suave>{fraseSemEscala(culto)}</Texto>}
           {culto.escala.map((e) => (
-            <View key={e.id} style={[estilos.rosto, e.rascunho && { opacity: 0.55 }]} accessibilityLabel={`${e.nome}, ${e.funcao}, ${e.rascunho ? 'rascunho' : nomeConfirmacao[e.confirmacao]}`}>
+            <View key={e.id} style={[estilos.rosto, e.rascunho && { opacity: 0.55 }]} accessibilityLabel={`${e.nome}, ${e.funcao}, ${e.rascunho ? tr('rascunho') : nomeConfirmacao[e.confirmacao]}`}>
               <Avatar nome={e.nome} pixel={e.avatar} tamanho={32} />
               <View style={[estilos.selo, { backgroundColor: e.confirmacao === 'confirmado' ? cores.certo : e.confirmacao === 'recusado' ? cores.alerta : cores.textoSuave }]}>
                 <IconeInstrumento funcao={e.funcao} cor={e.confirmacao === 'confirmado' ? cores.sobreCerto : e.confirmacao === 'recusado' ? cores.sobreAlerta : cores.cartao} tamanho={11} />
@@ -353,23 +354,23 @@ function LinhaEscala({ culto, igrejaId, token, meuId, lider, aoAbrir }: {
             </View>
           ))}
         </View>
-        {culto.escala.some((e) => e.rascunho) && <Etiqueta>Rascunho: só a liderança vê</Etiqueta>}
-        {culto.repertorio.length > 0 && <Texto suave>{`${culto.repertorio.length} música${culto.repertorio.length > 1 ? 's' : ''}: ${culto.repertorio.map((r) => r.titulo).join(', ')}`}</Texto>}
+        {culto.escala.some((e) => e.rascunho) && <Etiqueta>{tr('Rascunho: só a liderança vê')}</Etiqueta>}
+        {culto.repertorio.length > 0 && <Texto suave>{tr(culto.repertorio.length > 1 ? tr('{0} músicas: {1}') : tr('{0} música: {1}'), culto.repertorio.length, culto.repertorio.map((r) => r.titulo).join(', '))}</Texto>}
       </Pressable>
       {minhas.length > 0 && (pendente ? (
         <View style={estilos.linha}>
-          <Text style={[estilos.valor, { flex: 1 }]}>{`Você: ${minhas.map((e) => e.funcao).join(' e ')}`}</Text>
+          <Text style={[estilos.valor, { flex: 1 }]}>{tr('Você: {0}', minhas.map((e) => e.funcao).join(' e '))}</Text>
           <Pressable accessibilityRole="button" style={[estilos.botaoMini, { backgroundColor: cores.primaria }]} onPress={() => confirmar.mutate('confirmado')}>
-            <Text style={[estilos.textoMini, { color: cores.sobrePrimaria }]}>Confirmo</Text>
+            <Text style={[estilos.textoMini, { color: cores.sobrePrimaria }]}>{tr('Confirmo')}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" style={[estilos.botaoMini, { backgroundColor: cores.neutroSuave }]} onPress={() => confirmar.mutate('recusado')}>
-            <Text style={estilos.textoMini}>Não posso</Text>
+            <Text style={estilos.textoMini}>{tr('Não posso')}</Text>
           </Pressable>
         </View>
-      ) : <Etiqueta tom={tomConfirmacao[minhas[0]!.confirmacao]}>{`Você: ${nomeConfirmacao[minhas[0]!.confirmacao]}`}</Etiqueta>)}
+      ) : <Etiqueta tom={tomConfirmacao[minhas[0]!.confirmacao]}>{tr('Você: {0}', nomeConfirmacao[minhas[0]!.confirmacao])}</Etiqueta>)}
       {culto.repertorio.length > 0 && (
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ensaio/[id]', params: { id: culto.id, igrejaId } })}>
-          <Text style={estilos.link}>Ensaiar o repertório ›</Text>
+          <Text style={estilos.link}>{tr('Ensaiar o repertório ›')}</Text>
         </Pressable>
       )}
     </View>
@@ -422,13 +423,13 @@ function AniversariosDoMinisterio({ igrejaId, ministerioId, ministerioNome, toke
   const enviado = mandar.isSuccess;
   if (itens.length === 0 && daqui.length === 0) return null;
   return (
-    <Cartao titulo="🎂 Datas que vêm aí na equipe">
+    <Cartao titulo={tr('🎂 Datas que vêm aí na equipe')}>
       {itens.map((a) => (
         <View key={a.usuarioId} style={estilos.linha}>
           <Avatar nome={a.nome} pixel={a.avatar} tamanho={32} />
           <View style={{ flex: 1 }}>
             <Texto forte>{a.nome}</Texto>
-            <Texto suave>{`Aniversário: ${quandoFazAniversario(a.emDias).toLowerCase()} · ${descreverAniversario(a.aniversario)}`}</Texto>
+            <Texto suave>{tr('Aniversário: {0} · {1}', quandoFazAniversario(a.emDias).toLowerCase(), descreverAniversario(a.aniversario))}</Texto>
           </View>
         </View>
       ))}
@@ -442,9 +443,9 @@ function AniversariosDoMinisterio({ igrejaId, ministerioId, ministerioNome, toke
         </View>
       ))}
       {podeConversar && !!textoDeHoje && (enviado ? (
-        <Botao secundario titulo="Parabéns enviado · abrir a conversa ›" onPress={abrirConversa} />
+        <Botao secundario titulo={tr('Parabéns enviado · abrir a conversa ›')} onPress={abrirConversa} />
       ) : (
-        <Botao titulo="🎉 Dar os parabéns na conversa" onPress={() => mandar.mutate()} carregando={mandar.isPending} />
+        <Botao titulo={tr('🎉 Dar os parabéns na conversa')} onPress={() => mandar.mutate()} carregando={mandar.isPending} />
       ))}
       {mandar.isError && <Texto>{mandar.error.message}</Texto>}
     </Cartao>

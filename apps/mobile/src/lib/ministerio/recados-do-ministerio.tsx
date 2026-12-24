@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -18,17 +19,17 @@ export function RecadosDoMinisterio({ igrejaId, ministerioId, token, lider }: { 
   if (!lider && itens.length === 0) return null;
   const agora = new Date();
   return (
-    <Cartao titulo="Recados para o ministério">
-      {itens.length === 0 && <Texto suave>Nenhum recado só para este ministério ainda.</Texto>}
+    <Cartao titulo={tr('Recados para o ministério')}>
+      {itens.length === 0 && <Texto suave>{tr('Nenhum recado só para este ministério ainda.')}</Texto>}
       {itens.map((r) => (
         <View key={r.id} style={estilos.item}>
-          <Text style={estilos.quem}>{`${r.autor?.nome ?? 'Liderança'} · ${quandoFoi(r.criadoEm, agora)}${r.lido === false ? ' · novo' : ''}`}</Text>
+          <Text style={estilos.quem}>{`${r.autor?.nome ?? tr('Liderança')} · ${quandoFoi(r.criadoEm, agora)}${r.lido === false ? tr(' · novo') : ''}`}</Text>
           <Text style={estilos.texto} numberOfLines={3}>{r.texto}</Text>
         </View>
       ))}
       <View style={estilos.acoes}>
-        {itens.length > 0 && <Botao secundario titulo="Abrir o mural" onPress={() => router.push({ pathname: '/recados', params: { igrejaId } })} />}
-        {lider && <Botao secundario titulo="Deixar recado para o ministério" onPress={() => router.push({ pathname: '/recados', params: { igrejaId, ministerioId } })} />}
+        {itens.length > 0 && <Botao secundario titulo={tr('Abrir o mural')} onPress={() => router.push({ pathname: '/recados', params: { igrejaId } })} />}
+        {lider && <Botao secundario titulo={tr('Deixar recado para o ministério')} onPress={() => router.push({ pathname: '/recados', params: { igrejaId, ministerioId } })} />}
       </View>
     </Cartao>
   );

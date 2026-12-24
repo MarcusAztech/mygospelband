@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { type EnqueteDaMensagem, type MensagemConversa, resultadoDaEnquete, votoAoTocar } from '@mgb/contratos';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -39,12 +40,12 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
   const fechada = e.encerrada;
   const maior = Math.max(1, ...e.opcoes.map((o) => o.total));
   return (
-    <View style={[estilos.enquete, mensagem.minha && { alignSelf: 'flex-end' }]} accessibilityLabel={`Enquete: ${mensagem.texto ?? ''}`}>
-      <Text style={estilos.dica}>{`📊 ${fechada ? 'Encerrada' : e.multipla ? 'Pode marcar mais de uma' : 'Uma resposta'} · ${e.votantes} ${e.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`
-        + (e.encerraEm && !fechada ? ` · fecha ${new Date(e.encerraEm).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '')}</Text>
+    <View style={[estilos.enquete, mensagem.minha && { alignSelf: 'flex-end' }]} accessibilityLabel={tr('Enquete: {0}', mensagem.texto ?? '')}>
+      <Text style={estilos.dica}>{`📊 ${fechada ? tr('Encerrada') : e.multipla ? tr('Pode marcar mais de uma') : tr('Uma resposta')} · ${e.votantes} ${e.votantes === 1 ? tr('pessoa votou') : tr('pessoas votaram')}`
+        + (e.encerraEm && !fechada ? ` · fecha ${new Date(e.encerraEm).toLocaleString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '')}</Text>
       {e.opcoes.map((o, i) => (
         <Pressable key={i} accessibilityRole={e.multipla ? 'checkbox' : 'radio'} {...pressionado(o.eu)} aria-checked={o.eu}
-          accessibilityLabel={`${o.texto}: ${o.total} ${o.total === 1 ? 'voto' : 'votos'}`} disabled={votar.isPending || fechada}
+          accessibilityLabel={`${o.texto}: ${o.total} ${o.total === 1 ? tr('voto') : tr('votos')}`} disabled={votar.isPending || fechada}
           onPress={() => votar.mutate(votoAoTocar(e, i))} style={[estilos.opcao, o.eu && estilos.opcaoMinha, fechada && o.total === maior && o.total > 0 && estilos.opcaoVencedora]}>
           <View style={[estilos.barra, { width: `${Math.round((o.total / maior) * 100)}%` }]} />
           <Text style={estilos.texto}>{`${o.eu ? '✓ ' : ''}${o.texto}`}</Text>
@@ -52,55 +53,55 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
         </Pressable>
       ))}
       {e.opcoes.some((o) => o.nomes.length > 0 || o.eu) && (
-        <Text style={estilos.dica}>{e.opcoes.filter((o) => o.total > 0).map((o) => `${o.texto}: ${[...(o.eu ? ['você'] : []), ...o.nomes.map((n) => n.split(' ')[0])].join(', ')}`).join(' · ')}</Text>
+        <Text style={estilos.dica}>{e.opcoes.filter((o) => o.total > 0).map((o) => `${o.texto}: ${[...(o.eu ? [tr('você')] : []), ...o.nomes.map((n) => n.split(' ')[0])].join(', ')}`).join(' · ')}</Text>
       )}
       {e.podeEncerrar && (
         <View style={estilos.acoes}>
           <Pressable accessibilityRole="button" disabled={encerrar.isPending} onPress={() => encerrar.mutate(!fechada)} style={estilos.encerrar}>
-            <Text style={estilos.encerrarTexto}>{fechada ? '↺ Reabrir a votação' : '🔒 Encerrar a votação'}</Text>
+            <Text style={estilos.encerrarTexto}>{fechada ? tr('↺ Reabrir a votação') : tr('🔒 Encerrar a votação')}</Text>
           </Pressable>
           {!fechada && (
             <Pressable accessibilityRole="button" aria-expanded={vendoPrazo} onPress={() => setVendoPrazo(!vendoPrazo)} style={estilos.encerrar}>
-              <Text style={estilos.encerrarTexto}>{vendoPrazo ? 'Deixar o prazo como está' : e.encerraEm ? '⏳ Mudar o prazo' : '⏳ Pôr um prazo'}</Text>
+              <Text style={estilos.encerrarTexto}>{vendoPrazo ? tr('Deixar o prazo como está') : e.encerraEm ? tr('⏳ Mudar o prazo') : tr('⏳ Pôr um prazo')}</Text>
             </Pressable>
           )}
           {fechada && aoContarResultado && (
             <Pressable accessibilityRole="button" onPress={() => aoContarResultado(resultadoDaEnquete(e))} style={estilos.encerrar}>
-              <Text style={estilos.encerrarTexto}>📣 Contar o resultado na conversa</Text>
+              <Text style={estilos.encerrarTexto}>{tr('📣 Contar o resultado na conversa')}</Text>
             </Pressable>
           )}
           {!fechada && !lembrar.isSuccess && (
             <Pressable accessibilityRole="button" disabled={lembrar.isPending} onPress={() => lembrar.mutate()} style={estilos.encerrar}>
-              <Text style={estilos.encerrarTexto}>🔔 Lembrar quem não votou</Text>
+              <Text style={estilos.encerrarTexto}>{tr('🔔 Lembrar quem não votou')}</Text>
             </Pressable>
           )}
           {aoRepetir && (
             <Pressable accessibilityRole="button" onPress={() => aoRepetir(mensagem.texto ?? '', e.opcoes.map((o) => o.texto), e.multipla)} style={estilos.encerrar}>
-              <Text style={estilos.encerrarTexto}>🔁 Fazer de novo</Text>
+              <Text style={estilos.encerrarTexto}>{tr('🔁 Fazer de novo')}</Text>
             </Pressable>
           )}
           <Pressable accessibilityRole="button" aria-expanded={vendoFaltam} onPress={() => setVendoFaltam(!vendoFaltam)} style={estilos.encerrar}>
-            <Text style={estilos.encerrarTexto}>{vendoFaltam ? 'Esconder quem falta' : '👀 Quem falta votar'}</Text>
+            <Text style={estilos.encerrarTexto}>{vendoFaltam ? tr('Esconder quem falta') : tr('👀 Quem falta votar')}</Text>
           </Pressable>
         </View>
       )}
       {vendoFaltam && faltam.isSuccess && (
         <Text style={estilos.dica}>
-          {faltam.data.faltam.length === 0 ? 'Todo mundo do ministério já votou.'
-            : `Falta${faltam.data.faltam.length > 1 ? 'm' : ''}: ${faltam.data.faltam.map((f) => f.nome.split(' ')[0]).join(', ')}.`}
-          {faltam.data.lembradoEm ? ` Último lembrete: ${new Date(faltam.data.lembradoEm).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''}
+          {faltam.data.faltam.length === 0 ? tr('Todo mundo do ministério já votou.')
+            : tr(faltam.data.faltam.length > 1 ? tr('Faltam: {0}.') : tr('Falta: {0}.'), faltam.data.faltam.map((f) => f.nome.split(' ')[0]).join(', '))}
+          {faltam.data.lembradoEm ? tr(' Último lembrete: {0}.', new Date(faltam.data.lembradoEm).toLocaleString(LOCALE, { weekday: 'short', hour: '2-digit', minute: '2-digit' })) : ''}
         </Text>
       )}
       {vendoFaltam && faltam.isError && <Texto>{faltam.error.message}</Texto>}
       {lembrar.isSuccess && (
-        <Text style={estilos.dica}>{lembrar.data.avisados === 0 ? 'Todo mundo do ministério já votou.'
-          : `Lembramos ${lembrar.data.avisados === 1 ? '1 pessoa' : `${lembrar.data.avisados} pessoas`} no celular.`}</Text>
+        <Text style={estilos.dica}>{lembrar.data.avisados === 0 ? tr('Todo mundo do ministério já votou.')
+          : tr('Lembramos {0} no celular.', lembrar.data.avisados === 1 ? tr('1 pessoa') : tr('{0} pessoas', lembrar.data.avisados))}</Text>
       )}
       {lembrar.isError && <Texto>{lembrar.error.message}</Texto>}
       {votar.isError && <Texto>{votar.error.message}</Texto>}
       {vendoPrazo && !fechada && (
-        <View style={estilos.linha} accessibilityRole="radiogroup" accessibilityLabel="Novo prazo da votação">
-          <Text style={estilos.dica}>Fecha sozinha em (a contar de agora):</Text>
+        <View style={estilos.linha} accessibilityRole="radiogroup" accessibilityLabel={tr('Novo prazo da votação')}>
+          <Text style={estilos.dica}>{tr('Fecha sozinha em (a contar de agora):')}</Text>
           {PRAZOS.map(([h, rotulo]) => (
             <Pressable key={h} accessibilityRole="button" disabled={mudarPrazo.isPending} onPress={() => mudarPrazo.mutate(h)} style={estilos.marcar}>
               <Text style={estilos.texto}>{rotulo}</Text>
@@ -116,7 +117,7 @@ export function EnqueteNaConversa({ mensagem, token, igrejaId, aoVotar, aoContar
 
 /** Opções da enquete que a pessoa vai mandar (a pergunta é o texto da mensagem). */
 /** Prazos para a enquete fechar sozinha (em horas; 0 = sem prazo). */
-const PRAZOS = [[0, 'Sem prazo'], [24, '1 dia'], [72, '3 dias'], [168, '1 semana']] as const;
+const PRAZOS = [[0, tr('Sem prazo')], [24, '1 dia'], [72, '3 dias'], [168, '1 semana']] as const;
 
 export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla, prazo = 0, setPrazo }: {
   opcoes: string[]; setOpcoes: (o: string[]) => void; multipla: boolean; setMultipla: (m: boolean) => void;
@@ -124,21 +125,21 @@ export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla, prazo 
 }) {
   return (
     <View style={estilos.montar}>
-      <Texto forte>Enquete: escreva a pergunta na mensagem e as opções aqui</Texto>
+      <Texto forte>{tr('Enquete: escreva a pergunta na mensagem e as opções aqui')}</Texto>
       {opcoes.map((o, i) => (
-        <Campo key={i} value={o} maxLength={80} accessibilityLabel={`Opção ${i + 1}`} placeholder={`Opção ${i + 1}`}
+        <Campo key={i} value={o} maxLength={80} accessibilityLabel={tr('Opção {0}', i + 1)} placeholder={tr('Opção {0}', i + 1)}
           onChangeText={(t) => { const n = [...opcoes]; n[i] = t; setOpcoes(n); }} />
       ))}
       <View style={estilos.linha}>
-        {opcoes.length < 6 && <Botao secundario titulo="+ Opção" onPress={() => setOpcoes([...opcoes, ''])} />}
-        {opcoes.length > 2 && <Botao secundario titulo="− Opção" onPress={() => setOpcoes(opcoes.slice(0, -1))} />}
+        {opcoes.length < 6 && <Botao secundario titulo={tr('+ Opção')} onPress={() => setOpcoes([...opcoes, ''])} />}
+        {opcoes.length > 2 && <Botao secundario titulo={tr('− Opção')} onPress={() => setOpcoes(opcoes.slice(0, -1))} />}
         <Pressable accessibilityRole="checkbox" aria-checked={multipla} onPress={() => setMultipla(!multipla)} style={estilos.marcar}>
-          <Text style={estilos.texto}>{`${multipla ? '☑' : '☐'} Pode marcar mais de uma`}</Text>
+          <Text style={estilos.texto}>{tr('{0} Pode marcar mais de uma', multipla ? '☑' : '☐')}</Text>
         </Pressable>
       </View>
       {setPrazo && (
-        <View style={estilos.linha} accessibilityRole="radiogroup" accessibilityLabel="Fechar a votação sozinha">
-          <Text style={estilos.dica}>Fecha sozinha em:</Text>
+        <View style={estilos.linha} accessibilityRole="radiogroup" accessibilityLabel={tr('Fechar a votação sozinha')}>
+          <Text style={estilos.dica}>{tr('Fecha sozinha em:')}</Text>
           {PRAZOS.map(([h, rotulo]) => (
             <Pressable key={h} accessibilityRole="radio" aria-checked={prazo === h} onPress={() => setPrazo(h)} style={estilos.marcar}>
               <Text style={estilos.texto}>{`${prazo === h ? '◉' : '○'} ${rotulo}`}</Text>
@@ -146,7 +147,7 @@ export function MontarEnquete({ opcoes, setOpcoes, multipla, setMultipla, prazo 
           ))}
         </View>
       )}
-      {setPrazo && prazo > 0 && <Text style={estilos.dica}>Quem ainda não votou recebe um lembrete no celular umas horas antes de fechar.</Text>}
+      {setPrazo && prazo > 0 && <Text style={estilos.dica}>{tr('Quem ainda não votou recebe um lembrete no celular umas horas antes de fechar.')}</Text>}
     </View>
   );
 }

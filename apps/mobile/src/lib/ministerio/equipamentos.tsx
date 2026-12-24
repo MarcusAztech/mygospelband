@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Equipamento, EstadoEquipamento, MudarEquipamento } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -9,9 +10,9 @@ import { cores, espaco, fontes, raio } from '../tema';
 import { textoDaDevolucao, textoDaRevisao } from './devolucao';
 import { prazoDaquiA } from './metas-prazo';
 
-const DEVOLVER = [{ rotulo: '3 dias', dias: 3 }, { rotulo: '1 semana', dias: 7 }, { rotulo: '2 semanas', dias: 14 }, { rotulo: 'Sem data', dias: null }] as const;
-const REVISAR = [{ rotulo: 'Todo mês', meses: 1 }, { rotulo: '3 meses', meses: 3 }, { rotulo: '6 meses', meses: 6 }, { rotulo: '1 ano', meses: 12 }, { rotulo: 'Não revisar', meses: null }] as const;
-const ROTULO: Record<EstadoEquipamento, string> = { ok: 'Ok', defeito: 'Com defeito', conserto: 'Em conserto', emprestado: 'Emprestado' };
+const DEVOLVER = [{ rotulo: tr('3 dias'), dias: 3 }, { rotulo: tr('1 semana'), dias: 7 }, { rotulo: tr('2 semanas'), dias: 14 }, { rotulo: tr('Sem data'), dias: null }] as const;
+const REVISAR = [{ rotulo: tr('Todo mês'), meses: 1 }, { rotulo: tr('3 meses'), meses: 3 }, { rotulo: tr('6 meses'), meses: 6 }, { rotulo: tr('1 ano'), meses: 12 }, { rotulo: tr('Não revisar'), meses: null }] as const;
+const ROTULO: Record<EstadoEquipamento, string> = { ok: 'Ok', defeito: tr('Com defeito'), conserto: tr('Em conserto'), emprestado: tr('Emprestado') };
 const TOM: Record<EstadoEquipamento, 'marca' | 'ambar' | 'neutro' | 'alerta'> = { ok: 'marca', defeito: 'alerta', conserto: 'ambar', emprestado: 'neutro' };
 
 /** Equipamentos do ministério na página dele: a liderança cadastra e cuida; quem é do ministério avisa defeito. */
@@ -34,33 +35,33 @@ export function EquipamentosDoMinisterio({ igrejaId, ministerioId, token }: { ig
   const visiveis = mostrarTodos ? itens : itens.slice(0, 6);
 
   return (
-    <Cartao titulo="🎛️ Equipamentos" acao={comProblema + atrasados + revisaoVencida > 0
-      ? <Etiqueta tom="ambar">{[comProblema && `${comProblema} com problema`, atrasados && `${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}`,
-          revisaoVencida && `${revisaoVencida} para revisar`].filter(Boolean).join(' · ')}</Etiqueta>
+    <Cartao titulo={tr('🎛️ Equipamentos')} acao={comProblema + atrasados + revisaoVencida > 0
+      ? <Etiqueta tom="ambar">{[comProblema && tr('{0} com problema', comProblema), atrasados && `${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}`,
+          revisaoVencida && tr('{0} para revisar', revisaoVencida)].filter(Boolean).join(' · ')}</Etiqueta>
       : undefined}>
-      {itens.length === 0 && <Texto suave>Cadastre microfones, cabos, pedestais e o que mais o ministério usa. Quem é do ministério avisa aqui quando algo quebrar.</Texto>}
+      {itens.length === 0 && <Texto suave>{tr('Cadastre microfones, cabos, pedestais e o que mais o ministério usa. Quem é do ministério avisa aqui quando algo quebrar.')}</Texto>}
       {visiveis.map((e) => <Item key={e.id} e={e} lideranca={lideranca} igrejaId={igrejaId} ministerioId={ministerioId} token={token} aoMudar={recarregar} />)}
       {itens.length > 6 && (
         <Pressable accessibilityRole="button" onPress={() => setMostrarTodos(!mostrarTodos)} style={estilos.acao}>
-          <Text style={estilos.link}>{mostrarTodos ? 'Mostrar menos' : `Ver todos (${itens.length})`}</Text>
+          <Text style={estilos.link}>{mostrarTodos ? tr('Mostrar menos') : tr('Ver todos ({0})', itens.length)}</Text>
         </Pressable>
       )}
       {Platform.OS === 'web' && itens.length > 0 && (
         <Pressable accessibilityRole="button" onPress={() => void baixarPlanilha(token, igrejaId, ministerioId)} style={estilos.acao}>
-          <Text style={estilos.link}>📥 Baixar a lista em planilha (Excel)</Text>
+          <Text style={estilos.link}>{tr('📥 Baixar a lista em planilha (Excel)')}</Text>
         </Pressable>
       )}
-      {lideranca && !aberto && <Botao secundario titulo="Cadastrar equipamento" onPress={() => setAberto(true)} />}
+      {lideranca && !aberto && <Botao secundario titulo={tr('Cadastrar equipamento')} onPress={() => setAberto(true)} />}
       {lideranca && aberto && (
         <View style={{ gap: espaco.p }}>
           <View style={{ flexDirection: 'row', gap: espaco.p, alignItems: 'center' }}>
-            <View style={{ flex: 1 }}><Campo value={nome} onChangeText={(t) => setNome(t.slice(0, 80))} accessibilityLabel="Nome do equipamento" placeholder="Ex.: Microfone sem fio" /></View>
-            <View style={{ width: 76 }}><Campo value={qtd} onChangeText={(t) => setQtd(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" accessibilityLabel="Quantidade" /></View>
+            <View style={{ flex: 1 }}><Campo value={nome} onChangeText={(t) => setNome(t.slice(0, 80))} accessibilityLabel={tr('Nome do equipamento')} placeholder={tr('Ex.: Microfone sem fio')} /></View>
+            <View style={{ width: 76 }}><Campo value={qtd} onChangeText={(t) => setQtd(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" accessibilityLabel={tr('Quantidade')} /></View>
           </View>
           {cadastrar.isError && <Texto>{cadastrar.error.message}</Texto>}
           <View style={{ flexDirection: 'row', gap: espaco.p }}>
-            <View style={{ flex: 1 }}><Botao titulo="Cadastrar" onPress={() => cadastrar.mutate()} carregando={cadastrar.isPending} desabilitado={nome.trim().length < 2} /></View>
-            <View style={{ flex: 1 }}><Botao secundario titulo="Fechar" onPress={() => setAberto(false)} /></View>
+            <View style={{ flex: 1 }}><Botao titulo={tr('Cadastrar')} onPress={() => cadastrar.mutate()} carregando={cadastrar.isPending} desabilitado={nome.trim().length < 2} /></View>
+            <View style={{ flex: 1 }}><Botao secundario titulo={tr('Fechar')} onPress={() => setAberto(false)} /></View>
           </View>
         </View>
       )}
@@ -98,12 +99,12 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
         <Text style={estilos.nome}>{e.quantidade > 1 ? `${e.nome} (${e.quantidade})` : e.nome}</Text>
         <Etiqueta tom={TOM[e.estado]}>{ROTULO[e.estado]}</Etiqueta>
       </View>
-      {e.nota && <Text style={estilos.suave}>{`${e.estado === 'emprestado' ? 'Com quem: ' : ''}${e.nota}${e.alteradoPor && e.estado !== 'ok' ? ` · ${e.alteradoPor}` : ''}`}</Text>}
+      {e.nota && <Text style={estilos.suave}>{`${e.estado === 'emprestado' ? tr('Com quem: ') : ''}${e.nota}${e.alteradoPor && e.estado !== 'ok' ? ` · ${e.alteradoPor}` : ''}`}</Text>}
       {devolucao && <Text style={[estilos.suave, devolucao.atrasado && { color: cores.alerta }]}>{devolucao.texto}</Text>}
       {revisao && <Text style={[estilos.suave, revisao.vencida && { color: cores.alerta }]}>{`🧰 ${revisao.texto}`}</Text>}
       {modo === 'revisao' && (
         <View style={{ gap: espaco.p }}>
-          <Text style={estilos.suave}>Revisar (trocar cordas, pilhas, conferir cabos) de quanto em quanto tempo?</Text>
+          <Text style={estilos.suave}>{tr('Revisar (trocar cordas, pilhas, conferir cabos) de quanto em quanto tempo?')}</Text>
           <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' }}>
             {REVISAR.map((r) => (
               <Pressable key={r.rotulo} accessibilityRole="radio" aria-checked={e.revisarCadaMeses === r.meses} disabled={ocupado}
@@ -112,16 +113,16 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
               </Pressable>
             ))}
           </View>
-          <Botao secundario titulo="Fechar" onPress={() => setModo(null)} />
+          <Botao secundario titulo={tr('Fechar')} onPress={() => setModo(null)} />
         </View>
       )}
       {modo && modo !== 'revisao' && (
         <View style={{ gap: espaco.p }}>
-          <Campo value={nota} onChangeText={(t) => setNota(t.slice(0, 200))} accessibilityLabel={modo === 'defeito' ? 'O que aconteceu' : 'Com quem está'}
-            placeholder={modo === 'defeito' ? 'O que aconteceu? Ex.: chiando quando mexe' : 'Com quem está? Ex.: com o Jovens'} />
+          <Campo value={nota} onChangeText={(t) => setNota(t.slice(0, 200))} accessibilityLabel={modo === 'defeito' ? tr('O que aconteceu') : tr('Com quem está')}
+            placeholder={modo === 'defeito' ? tr('O que aconteceu? Ex.: chiando quando mexe') : tr('Com quem está? Ex.: com o Jovens')} />
           {modo === 'emprestar' && (
             <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Text style={estilos.suave}>Volta em:</Text>
+              <Text style={estilos.suave}>{tr('Volta em:')}</Text>
               {DEVOLVER.map((d) => (
                 <Pressable key={d.rotulo} accessibilityRole="radio" aria-checked={dias === d.dias} onPress={() => setDias(d.dias)}
                   style={[estilos.chip, dias === d.dias && estilos.chipAtivo]}>
@@ -132,48 +133,48 @@ function Item({ e, lideranca, igrejaId, ministerioId, token, aoMudar }: {
           )}
           <View style={{ flexDirection: 'row', gap: espaco.p }}>
             <View style={{ flex: 1 }}>
-              <Botao titulo={modo === 'defeito' ? 'Avisar a liderança' : 'Emprestar'} carregando={ocupado} desabilitado={nota.trim().length < 3}
+              <Botao titulo={modo === 'defeito' ? tr('Avisar a liderança') : tr('Emprestar')} carregando={ocupado} desabilitado={nota.trim().length < 3}
                 onPress={() => (modo === 'defeito' ? avisar.mutate() : mudar.mutate({ estado: 'emprestado', nota: nota.trim(), devolverAte: dias === null ? null : prazoDaquiA(dias, new Date()) }))} />
             </View>
-            <View style={{ flex: 1 }}><Botao secundario titulo="Cancelar" onPress={() => setModo(null)} /></View>
+            <View style={{ flex: 1 }}><Botao secundario titulo={tr('Cancelar')} onPress={() => setModo(null)} /></View>
           </View>
         </View>
       )}
       {!modo && (
         <View style={{ flexDirection: 'row', gap: espaco.m, flexWrap: 'wrap', alignItems: 'center' }}>
           {e.estado !== 'defeito' && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Avisar defeito em ${e.nome}`} disabled={ocupado} onPress={() => setModo('defeito')} style={estilos.acao}>
-              <Text style={estilos.alerta}>Avisar defeito</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Avisar defeito em {0}', e.nome)} disabled={ocupado} onPress={() => setModo('defeito')} style={estilos.acao}>
+              <Text style={estilos.alerta}>{tr('Avisar defeito')}</Text>
             </Pressable>
           )}
           {lideranca && e.estado === 'defeito' && (
             <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => mudar.mutate({ estado: 'conserto' })} style={estilos.acao}>
-              <Text style={estilos.link}>Mandou consertar</Text>
+              <Text style={estilos.link}>{tr('Mandou consertar')}</Text>
             </Pressable>
           )}
           {lideranca && e.estado === 'ok' && (
             <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => setModo('emprestar')} style={estilos.acao}>
-              <Text style={estilos.link}>Emprestar</Text>
+              <Text style={estilos.link}>{tr('Emprestar')}</Text>
             </Pressable>
           )}
           {lideranca && e.estado !== 'ok' && (
             <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => mudar.mutate({ estado: 'ok' })} style={estilos.acao}>
-              <Text style={estilos.link}>{e.estado === 'emprestado' ? 'Voltou' : 'Está ok'}</Text>
+              <Text style={estilos.link}>{e.estado === 'emprestado' ? tr('Voltou') : tr('Está ok')}</Text>
             </Pressable>
           )}
           {lideranca && revisao?.vencida && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Marcar ${e.nome} como revisado hoje`} disabled={ocupado} onPress={() => revisado.mutate()} style={estilos.acao}>
-              <Text style={estilos.link}>Revisado hoje</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Marcar {0} como revisado hoje', e.nome)} disabled={ocupado} onPress={() => revisado.mutate()} style={estilos.acao}>
+              <Text style={estilos.link}>{tr('Revisado hoje')}</Text>
             </Pressable>
           )}
           {lideranca && (
             <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => setModo('revisao')} style={estilos.acao}>
-              <Text style={estilos.link}>Revisão</Text>
+              <Text style={estilos.link}>{tr('Revisão')}</Text>
             </Pressable>
           )}
           {lideranca && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${e.nome}`} disabled={ocupado} onPress={() => apagar.mutate()} style={estilos.acao}>
-              <Text style={estilos.alerta}>Apagar</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar {0}', e.nome)} disabled={ocupado} onPress={() => apagar.mutate()} style={estilos.acao}>
+              <Text style={estilos.alerta}>{tr('Apagar')}</Text>
             </Pressable>
           )}
         </View>

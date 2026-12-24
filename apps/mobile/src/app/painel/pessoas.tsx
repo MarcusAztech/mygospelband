@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -30,38 +31,38 @@ export default function PainelPessoas() {
   const total = membros.data?.itens.length;
 
   return (
-    <TelaPainel titulo="Pessoas" subtitulo={total === undefined ? igreja?.nome : `${total} ${total === 1 ? 'pessoa' : 'pessoas'} na ${igreja?.nome}`} acoes={(
+    <TelaPainel titulo={tr('Pessoas')} subtitulo={total === undefined ? igreja?.nome : tr('{0} {1} na {2}', total, total === 1 ? tr('pessoa') : tr('pessoas'), igreja?.nome)} acoes={(
       <>
-        <Botao secundario titulo="Mudar papéis" onPress={() => router.push({ pathname: '/membros', params: { igrejaId: igrejaId! } })} />
-        <Botao titulo={convidando ? 'Fechar convite' : 'Convidar'} onPress={() => setConvidando((v) => !v)} />
+        <Botao secundario titulo={tr('Mudar papéis')} onPress={() => router.push({ pathname: '/membros', params: { igrejaId: igrejaId! } })} />
+        <Botao titulo={convidando ? tr('Fechar convite') : tr('Convidar')} onPress={() => setConvidando((v) => !v)} />
       </>
     )}>
       {convidando && pronto && <Convidar token={token!} igrejaId={igrejaId!} igrejaNome={igreja!.nome} />}
       <Cartao>
-        <Campo value={busca} onChangeText={setBusca} placeholder="Buscar por nome ou ministério" accessibilityLabel="Buscar pessoas" />
-        <Pilulas opcoes={[{ valor: 'nome', rotulo: 'Por nome' }, { valor: 'mais', rotulo: 'Quem tocou mais' }, { valor: 'menos', rotulo: 'Quem tocou menos' }]}
+        <Campo value={busca} onChangeText={setBusca} placeholder={tr('Buscar por nome ou ministério')} accessibilityLabel={tr('Buscar pessoas')} />
+        <Pilulas opcoes={[{ valor: 'nome', rotulo: tr('Por nome') }, { valor: 'mais', rotulo: tr('Quem tocou mais') }, { valor: 'menos', rotulo: tr('Quem tocou menos') }]}
           valor={ordem} aoEscolher={setOrdem} />
         {membros.isPending && <ActivityIndicator color={cores.primaria} />}
         {[membros, ministerios, relatorio].filter((q) => q.isError).map((q, k) => <Texto key={k}>{q.error!.message}</Texto>)}
-        {membros.data && linhas.length === 0 && <Texto suave>Ninguém com esse nome.</Texto>}
+        {membros.data && linhas.length === 0 && <Texto suave>{tr('Ninguém com esse nome.')}</Texto>}
         {linhas.length > 0 && (
-          <Tabela nome="Pessoas da igreja" linhas={linhas} chave={(l) => l.membro.id} larguraMinima={860} colunas={[
-            { titulo: 'Pessoa', peso: 1.6, celula: ({ membro: m }) => (
+          <Tabela nome={tr('Pessoas da igreja')} linhas={linhas} chave={(l) => l.membro.id} larguraMinima={860} colunas={[
+            { titulo: tr('Pessoa'), peso: 1.6, celula: ({ membro: m }) => (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
                 <Avatar nome={m.nome} pixel={m.avatar} tamanho={36} />
                 <View style={{ flexShrink: 1 }}>
-                  <LinkDaTabela titulo={m.nome} detalhe={m.maxPorMes === null ? null : `Até ${m.maxPorMes} por mês`}
+                  <LinkDaTabela titulo={m.nome} detalhe={m.maxPorMes === null ? null : tr('Até {0} por mês', m.maxPorMes)}
                     aoAbrir={() => router.push({ pathname: '/membro-ficha', params: { igrejaId: igrejaId!, membroId: m.id } })} />
                 </View>
               </View>
             ) },
-            { titulo: 'Ministérios', peso: 1.3, celula: (l) => <Texto suave={!l.ministerios.length}>{l.ministerios.join(', ') || 'Nenhum'}</Texto> },
-            { titulo: 'Toca', peso: 1.3, celula: ({ membro: m }) => (
-              <Texto suave={!m.instrumentos.length}>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(', ') || 'Não marcou'}</Texto>
+            { titulo: tr('Ministérios'), peso: 1.3, celula: (l) => <Texto suave={!l.ministerios.length}>{l.ministerios.join(', ') || tr('Nenhum')}</Texto> },
+            { titulo: tr('Toca'), peso: 1.3, celula: ({ membro: m }) => (
+              <Texto suave={!m.instrumentos.length}>{m.instrumentos.map((i) => FUNCAO_DO_INSTRUMENTO[i]).join(', ') || tr('Não marcou')}</Texto>
             ) },
-            { titulo: 'Papel', celula: ({ membro: m }) => <Etiqueta tom={ehGestao(m.papel) ? 'marca' : 'neutro'}>{NOME_PAPEL[m.papel]}</Etiqueta> },
-            { titulo: `Em ${DIAS} dias`, aDireita: true, celula: (l) => <Texto>{relatorio.data ? `${l.vezes} ${l.vezes === 1 ? 'vez' : 'vezes'}` : '–'}</Texto> },
-            { titulo: 'Última vez', aDireita: true, celula: (l) => <Texto suave={!l.ultima}>{l.ultima ? diaMes(l.ultima) : '–'}</Texto> },
+            { titulo: tr('Papel'), celula: ({ membro: m }) => <Etiqueta tom={ehGestao(m.papel) ? 'marca' : 'neutro'}>{NOME_PAPEL[m.papel]}</Etiqueta> },
+            { titulo: tr('Em {0} dias', DIAS), aDireita: true, celula: (l) => <Texto>{relatorio.data ? `${l.vezes} ${l.vezes === 1 ? tr('vez') : tr('vezes')}` : '–'}</Texto> },
+            { titulo: tr('Última vez'), aDireita: true, celula: (l) => <Texto suave={!l.ultima}>{l.ultima ? diaMes(l.ultima) : '–'}</Texto> },
           ]} />
         )}
       </Cartao>

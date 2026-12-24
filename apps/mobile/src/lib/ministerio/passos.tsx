@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { PassoMinisterio } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import { Cartao, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
 import { resumoDosPassos, trocarOrdem } from './passos-resumo';
 
-const SUGESTOES = ['Conhecer o repertório', 'Ir a um ensaio', 'Entrar na conversa do ministério', 'Marcar os dias que não pode tocar'];
+const SUGESTOES = [tr('Conhecer o repertório'), tr('Ir a um ensaio'), tr('Entrar na conversa do ministério'), tr('Marcar os dias que não pode tocar')];
 
 /**
  * Primeiros passos no ministério: a liderança define a lista e vê como cada pessoa está; quem é do ministério marca os seus.
@@ -40,7 +41,7 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
   });
   const copiar = useMutation({
     mutationFn: (de: string) => api.copiarPassos(token, igrejaId, ministerioId, de),
-    onSuccess: (r) => { setCopiado(r.itens.length > (q.data?.itens.length ?? 0) ? null : 'Nada novo para copiar de lá.'); recarregar(); },
+    onSuccess: (r) => { setCopiado(r.itens.length > (q.data?.itens.length ?? 0) ? null : tr('Nada novo para copiar de lá.')); recarregar(); },
   });
   const [copiado, setCopiado] = useState<string | null>(null);
   const apagar = useMutation({ mutationFn: (id: string) => api.apagarPasso(token, igrejaId, ministerioId, id), onSuccess: recarregar });
@@ -57,9 +58,9 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
   const ocupado = marcar.isPending || apagar.isPending || mover.isPending;
 
   return (
-    <Cartao titulo="👣 Primeiros passos no ministério">
+    <Cartao titulo={tr('👣 Primeiros passos no ministério')}>
       {lideranca && itens.length === 0 && (
-        <Texto suave>Monte uma lista curta para quem chega: cada pessoa marca o que já fez, e você acompanha quem está chegando.</Texto>
+        <Texto suave>{tr('Monte uma lista curta para quem chega: cada pessoa marca o que já fez, e você acompanha quem está chegando.')}</Texto>
       )}
       {marcaOsSeus && <Texto suave>{resumo.texto}</Texto>}
       {itens.map((p, i) => (
@@ -79,11 +80,11 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
           {lideranca && (
             <View style={estilos.acoes}>
               {p.quantosFizeram !== null && <Text style={estilos.suave}>{`${p.quantosFizeram} ✓`}</Text>}
-              <Pressable accessibilityRole="button" accessibilityLabel={`Subir ${p.titulo}`} disabled={ocupado || i === 0}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Subir {0}', p.titulo)} disabled={ocupado || i === 0}
                 onPress={() => mover.mutate(trocarOrdem(itens, p.id, -1))} style={[estilos.botaozinho, i === 0 && { opacity: 0.3 }]}>
                 <Text style={estilos.link}>↑</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${p.titulo}`} disabled={ocupado}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar {0}', p.titulo)} disabled={ocupado}
                 onPress={() => apagar.mutate(p.id)} style={estilos.botaozinho}>
                 <Text style={estilos.apagar}>✕</Text>
               </Pressable>
@@ -93,19 +94,19 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
       ))}
       {lideranca && (aberto || itens.length === 0) && (
         <View style={{ gap: espaco.p }}>
-          <Campo value={titulo} onChangeText={(t) => setTitulo(t.slice(0, 120))} accessibilityLabel="Novo passo" placeholder="Ex.: Conhecer o repertório" />
+          <Campo value={titulo} onChangeText={(t) => setTitulo(t.slice(0, 120))} accessibilityLabel={tr('Novo passo')} placeholder={tr('Ex.: Conhecer o repertório')} />
           <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap' }}>
             {SUGESTOES.filter((s) => !itens.some((p) => p.titulo === s)).map((s) => (
-              <Pressable key={s} accessibilityRole="button" accessibilityLabel={`Usar "${s}"`} onPress={() => setTitulo(s)} style={estilos.chip}>
+              <Pressable key={s} accessibilityRole="button" accessibilityLabel={tr('Usar "{0}"', s)} onPress={() => setTitulo(s)} style={estilos.chip}>
                 <Text style={estilos.chipTexto}>{s}</Text>
               </Pressable>
             ))}
           </View>
           {outros.length > 0 && (
             <View style={{ flexDirection: 'row', gap: espaco.p, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Text style={estilos.suave}>Ou copie de:</Text>
+              <Text style={estilos.suave}>{tr('Ou copie de:')}</Text>
               {outros.map((o) => (
-                <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={`Copiar os primeiros passos do ${o.nome}`} disabled={copiar.isPending}
+                <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={tr('Copiar os primeiros passos do {0}', o.nome)} disabled={copiar.isPending}
                   onPress={() => copiar.mutate(o.id)} style={estilos.chip}>
                   <Text style={estilos.chipTexto}>{o.nome}</Text>
                 </Pressable>
@@ -115,18 +116,18 @@ export function PassosDoMinisterio({ igrejaId, ministerioId, token, soPendentes 
           {copiado && <Texto suave>{copiado}</Texto>}
           {copiar.isError && <Texto>{copiar.error.message}</Texto>}
           {criar.isError && <Texto>{criar.error.message}</Texto>}
-          <Botao titulo="Pôr na lista" onPress={() => criar.mutate(titulo.trim())} carregando={criar.isPending} desabilitado={titulo.trim().length < 3} />
+          <Botao titulo={tr('Pôr na lista')} onPress={() => criar.mutate(titulo.trim())} carregando={criar.isPending} desabilitado={titulo.trim().length < 3} />
         </View>
       )}
-      {lideranca && !aberto && itens.length > 0 && <Botao secundario titulo="Novo passo" onPress={() => setAberto(true)} />}
+      {lideranca && !aberto && itens.length > 0 && <Botao secundario titulo={tr('Novo passo')} onPress={() => setAberto(true)} />}
       {lideranca && pessoas.data && pessoas.data.itens.length > 0 && (
         <View style={{ gap: espaco.pp, marginTop: espaco.p }}>
-          <Text style={estilos.subtitulo}>Como cada um está</Text>
+          <Text style={estilos.subtitulo}>{tr('Como cada um está')}</Text>
           {pessoas.data.itens.map((p) => (
             <View key={p.usuarioId} style={estilos.pessoa}>
               <Text style={[estilos.texto, { flex: 1 }]}>{p.nome}</Text>
               <Text style={[estilos.suave, p.feitos === pessoas.data!.total && { color: cores.primariaTexto }]}>
-                {p.feitos === pessoas.data!.total ? 'Fez todos ✓' : `${p.feitos} de ${pessoas.data!.total}`}
+                {p.feitos === pessoas.data!.total ? tr('Fez todos ✓') : tr('{0} de {1}', p.feitos, pessoas.data!.total)}
               </Text>
             </View>
           ))}

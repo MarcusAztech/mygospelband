@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 /** Dia local (AAAA-MM-DD) de uma data. */
@@ -11,11 +12,11 @@ export function textoDoPrazo(prazo: string, hoje: Date): { texto: string; atrasa
   const alvo = Date.UTC(a, m - 1, d);
   const [ha, hm, hd] = diaLocal(hoje).split('-').map(Number) as [number, number, number];
   const dias = Math.round((alvo - Date.UTC(ha, hm - 1, hd)) / 86_400_000);
-  if (dias < 0) return { texto: 'passou do prazo', atrasada: true };
-  if (dias === 0) return { texto: 'o prazo é hoje', atrasada: false };
-  if (dias === 1) return { texto: 'o prazo é amanhã', atrasada: false };
-  if (dias <= 7) return { texto: `faltam ${dias} dias`, atrasada: false };
-  return { texto: `até ${d} de ${MESES[m - 1]}${a !== ha ? ` de ${a}` : ''}`, atrasada: false };
+  if (dias < 0) return { texto: tr('passou do prazo'), atrasada: true };
+  if (dias === 0) return { texto: tr('o prazo é hoje'), atrasada: false };
+  if (dias === 1) return { texto: tr('o prazo é amanhã'), atrasada: false };
+  if (dias <= 7) return { texto: tr('faltam {0} dias', dias), atrasada: false };
+  return { texto: a !== ha ? tr('até {0} de {1} de {2}', d, tr(MESES[m - 1]!), a) : tr('até {0} de {1}', d, tr(MESES[m - 1]!)), atrasada: false };
 }
 
 /** Prazo em dias a partir de hoje, para os atalhos da tela (ex.: 30 → daqui a 30 dias). */

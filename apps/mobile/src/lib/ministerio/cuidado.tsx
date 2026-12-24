@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { AlertaEquipe } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -8,7 +9,7 @@ import { Cartao, Etiqueta, Texto } from '../componentes';
 import { cores, espaco } from '../tema';
 
 const ROTULO: Record<AlertaEquipe, { texto: string; tom: 'ambar' | 'neutro' | 'alerta' | 'marca' }> = {
-  recusando: { texto: 'recusando', tom: 'alerta' }, faltando: { texto: 'faltando', tom: 'alerta' }, puxado: { texto: 'puxado', tom: 'ambar' }, parado: { texto: 'parado', tom: 'neutro' }, quer_mais: { texto: 'quer tocar mais', tom: 'marca' },
+  recusando: { texto: 'recusando', tom: 'alerta' }, faltando: { texto: 'faltando', tom: 'alerta' }, puxado: { texto: 'puxado', tom: 'ambar' }, parado: { texto: 'parado', tom: 'neutro' }, quer_mais: { texto: tr('quer tocar mais'), tom: 'marca' },
 };
 
 /** Para a liderança, na página do ministério: quem está parado, recusando, faltando ou puxado demais. Some quando está tudo bem. */
@@ -17,7 +18,7 @@ export function CuidarDaEquipe({ ministerioId, igrejaId, token }: { ministerioId
   const q = useQuery({ queryKey: ['cuidado', igrejaId, ministerioId], queryFn: () => api.cuidadoEquipe(token, igrejaId, ministerioId) });
   if (!q.data?.itens.length) return null;
   return (
-    <Cartao titulo="Cuidar da equipe">
+    <Cartao titulo={tr('Cuidar da equipe')}>
       {q.data.itens.map((p) => (
         <Pressable key={p.membroId} accessibilityRole="button" style={estilos.linha}
           onPress={() => router.push({ pathname: '/membro-ficha', params: { igrejaId, membroId: p.membroId } })}>

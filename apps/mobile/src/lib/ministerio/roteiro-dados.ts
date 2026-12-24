@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { montarRoteiro, type Culto, type MomentoRoteiro } from '@mgb/contratos';
 import { duracaoDoMapa } from '../musicas/dados';
 
@@ -19,8 +20,8 @@ export function horaPrevista(inicioIso: string, minutos: number, fuso = 'America
 
 /** Rótulos para escolher onde entra o momento: antes da 1ª música, depois da 1ª, …, no fim. */
 export function opcoesDePosicao(musicas: number): { valor: string; rotulo: string }[] {
-  const r = [{ valor: '0', rotulo: musicas ? 'Antes das músicas' : 'Início' }];
-  for (let i = 1; i <= musicas; i++) r.push({ valor: String(i), rotulo: i === musicas ? 'Depois das músicas' : `Depois da ${i}ª` });
+  const r = [{ valor: '0', rotulo: musicas ? tr('Antes das músicas') : tr('Início') }];
+  for (let i = 1; i <= musicas; i++) r.push({ valor: String(i), rotulo: i === musicas ? tr('Depois das músicas') : tr('Depois da {0}ª', i) });
   return r;
 }
 
@@ -32,5 +33,5 @@ export function textoDoRoteiro(culto: Pick<Culto, 'data' | 'repertorio'>, moment
     if (i.tipo === 'musica') return `${h} 🎵 ${i.titulo}${i.tom ? ` (${i.tom})` : ''}`;
     return `${h} ${i.titulo}${i.responsavel ? ` · ${i.responsavel}` : ''}${i.notas ? `\n      ${i.notas}` : ''}`;
   });
-  return [`*Roteiro · começa às ${horaPrevista(culto.data, 0)}*`, ...linhas, `Fim previsto: ${horaPrevista(culto.data, r.totalMin)}`].join('\n');
+  return [tr('*Roteiro · começa às {0}*', horaPrevista(culto.data, 0)), ...linhas, tr('Fim previsto: {0}', horaPrevista(culto.data, r.totalMin))].join('\n');
 }
