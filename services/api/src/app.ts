@@ -74,6 +74,7 @@ import { rotasTreino } from './rotas/treino.js';
 import { rotasConvidado } from './rotas/convidado.js';
 import { rotasRepertorios } from './rotas/repertorios.js';
 import { rotasSaude } from './rotas/saude.js';
+import { traduzirRespostas } from './idioma/index.js';
 import { enderecoDoSite, SITE } from './servicos/site.js';
 import { VERSAO, type Responsavel } from './config.js';
 
@@ -121,6 +122,7 @@ export async function criarApp(opcoes: OpcoesApp) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   // Dado inválido responde no mesmo formato dos outros erros, que é o que o app mostra e o que as rotas documentam.
+  traduzirRespostas(app);
   app.setErrorHandler<FastifyError>((erro, req, res) => {
     if (erro instanceof PagamentoForaDoAr) {
       req.log.warn({ codigo: erro.codigo }, 'Stripe não respondeu');
