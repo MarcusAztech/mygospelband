@@ -1,4 +1,4 @@
-import { tr } from '@/lib/idioma';
+import { tr, LOCALE } from '@/lib/idioma';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +10,8 @@ import { useSessao } from '../sessao';
 import { cores, espaco, fontes, raio } from '../tema';
 import { casasDoMes, fraseDaComparacao, fraseDoMes, hojeEmBrasilia, linhaDaPratica, mesAoLado, nomeDoDia, nomeDoMes } from './mes-de-pratica';
 
-const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+/** Iniciais dos dias, de domingo a sábado, no idioma do app. */
+const SEMANA = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(LOCALE, { weekday: 'narrow', timeZone: 'UTC' }));
 const TIPOS = [['aulas', tr('Aulas')], ['musicas', tr('Músicas')], ['rapidos', tr('Treinos rápidos')]] as const;
 
 /** Em Minha prática: o mês inteiro, com os minutos de cada dia. */

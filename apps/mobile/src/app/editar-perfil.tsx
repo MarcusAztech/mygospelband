@@ -82,10 +82,10 @@ function MeusInstrumentos({ token, igrejaId, igrejaNome, atuais, varias }: {
           const ativo = marcados.includes(t as Instrumento);
           return (
             <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo}
-              accessibilityLabel={FUNCAO_DO_INSTRUMENTO[t]} onPress={() => alternar(t as Instrumento)}
+              accessibilityLabel={tr(FUNCAO_DO_INSTRUMENTO[t])} onPress={() => alternar(t as Instrumento)}
               style={[estilos.opcao, ativo && estilos.ativa]}>
               <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[t]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />
-              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{FUNCAO_DO_INSTRUMENTO[t]}</Text>
+              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{tr(FUNCAO_DO_INSTRUMENTO[t])}</Text>
             </Pressable>
           );
         })}

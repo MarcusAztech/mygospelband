@@ -3,8 +3,8 @@ import { escreverRegraFixa } from '@mgb/contratos';
 
 export type Qual = 'toda' | '1' | '2' | '3' | '4' | '-1';
 export const QUAIS: { valor: Qual; rotulo: string }[] = [
-  { valor: 'toda', rotulo: tr('Toda semana') }, { valor: '1', rotulo: tr('1ª do mês') }, { valor: '2', rotulo: '2ª' },
-  { valor: '3', rotulo: '3ª' }, { valor: '4', rotulo: '4ª' }, { valor: '-1', rotulo: tr('Última') },
+  { valor: 'toda', rotulo: tr('Toda semana') }, { valor: '1', rotulo: tr('1ª do mês') }, { valor: '2', rotulo: tr('2ª') },
+  { valor: '3', rotulo: tr('3ª') }, { valor: '4', rotulo: tr('4ª') }, { valor: '-1', rotulo: tr('Última') },
 ];
 
 /** Monta a regra do dia fixo a partir das escolhas da tela. */

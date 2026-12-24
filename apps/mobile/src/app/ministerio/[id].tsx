@@ -138,7 +138,7 @@ export default function TelaMinisterio() {
                 </View>
                 <View style={estilos.icones}>
                   {p.instrumentos.map((i) => (
-                    <View key={i} accessibilityLabel={FUNCAO_DO_INSTRUMENTO[i]} style={estilos.icone}>
+                    <View key={i} accessibilityLabel={tr(FUNCAO_DO_INSTRUMENTO[i])} style={estilos.icone}>
                       <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[i]} cor={cores.primariaTexto} tamanho={18} />
                     </View>
                   ))}

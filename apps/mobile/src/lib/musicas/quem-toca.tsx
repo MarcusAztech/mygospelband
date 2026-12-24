@@ -23,7 +23,7 @@ export function EditorQuemToca({ parte, aoMudar }: { parte: ParteMapa; aoMudar: 
         const ativo = marcados.includes(q);
         return (
           <Pressable key={q} accessibilityRole="checkbox" aria-checked={ativo} accessibilityLabel={tr('{0} em {1}', FUNCAO_DO_INSTRUMENTO[q], parte.parte)} onPress={() => alternar(q)} style={[estilos.pilula, ativo && estilos.ativa]}>
-            <Text style={[estilos.texto, ativo && { color: cores.sobrePrimaria }]}>{FUNCAO_DO_INSTRUMENTO[q]}</Text>
+            <Text style={[estilos.texto, ativo && { color: cores.sobrePrimaria }]}>{tr(FUNCAO_DO_INSTRUMENTO[q])}</Text>
           </Pressable>
         );
       })}

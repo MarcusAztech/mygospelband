@@ -34,10 +34,10 @@ export function DatasQueVem({ igrejaId, token }: { igrejaId: string; token: stri
       {itens.map((d) => (
         <View key={d.chave} style={estilos.linha}>
           <View style={estilos.topo}>
-            <Texto forte>{`${d.nome} · ${quando(d.dia)}`}</Texto>
+            <Texto forte>{`${tr(d.nome)} · ${quando(d.dia)}`}</Texto>
             <Etiqueta tom={faltam(d.dia) <= 21 ? 'ambar' : 'neutro'}>{faltam(d.dia) <= 0 ? tr('hoje') : faltam(d.dia) === 1 ? tr('amanhã') : tr('em {0} dias', faltam(d.dia))}</Etiqueta>
           </View>
-          <Texto suave>{d.dica}</Texto>
+          <Texto suave>{tr(d.dica)}</Texto>
           {d.encontros.length ? (
             <Botao secundario titulo={tr('Abrir {0}', d.encontros[0]!.titulo ?? (d.encontros[0]!.tipo === 'culto' ? tr('o culto') : tr('o encontro')))}
               onPress={() => router.push({ pathname: '/culto/[id]', params: { id: d.encontros[0]!.id, igrejaId } })} />
