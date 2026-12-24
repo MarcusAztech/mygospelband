@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { COMPASSOS, servicoDoLink, TEMAS, type DadosDoLink, type LinkMusica, type ParteMapa } from '@mgb/contratos';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
@@ -56,8 +57,8 @@ interface PropsMusica { valor: RascunhoMusica; aoMudar: (r: RascunhoMusica) => v
 export function CamposMusica({ valor, aoMudar }: PropsMusica) {
   return (
     <>
-      <Rotulo>Título</Rotulo>
-      <Campo value={valor.titulo} onChangeText={(titulo) => aoMudar({ ...valor, titulo })} placeholder="Nome da música" />
+      <Rotulo>{tr('Título')}</Rotulo>
+      <Campo value={valor.titulo} onChangeText={(titulo) => aoMudar({ ...valor, titulo })} placeholder={tr('Nome da música')} />
       <DetalhesMusica valor={valor} aoMudar={aoMudar} />
       <CampoOrigem valor={valor} aoMudar={aoMudar} />
     </>
@@ -69,10 +70,10 @@ export function DetalhesMusica({ valor, aoMudar }: PropsMusica) {
   const por = (p: Partial<RascunhoMusica>) => aoMudar({ ...valor, ...p });
   return (
     <>
-      <Rotulo>Quem compôs (separe por vírgula)</Rotulo>
-      <Campo value={valor.autores} onChangeText={(autores) => por({ autores })} placeholder="Compositores" />
-      <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom original" />
-      <Rotulo>Momento e assunto</Rotulo>
+      <Rotulo>{tr('Quem compôs (separe por vírgula)')}</Rotulo>
+      <Campo value={valor.autores} onChangeText={(autores) => por({ autores })} placeholder={tr('Compositores')} />
+      <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo={tr('Tom original')} />
+      <Rotulo>{tr('Momento e assunto')}</Rotulo>
       <EscolherTemas valor={valor.temas} aoMudar={(temas) => por({ temas })} />
     </>
   );
@@ -104,10 +105,10 @@ export function CampoOrigem({ valor, aoMudar }: PropsMusica) {
   const por = (p: Partial<RascunhoMusica>) => aoMudar({ ...valor, ...p });
   return (
     <>
-      <Rotulo>De onde veio e quem liberou (obrigatório)</Rotulo>
+      <Rotulo>{tr('De onde veio e quem liberou (obrigatório)')}</Rotulo>
       <Pilulas opcoes={ORIGENS.map((o) => ({ valor: o, rotulo: o }))} valor={ORIGENS.find((o) => valor.origem.startsWith(o)) ?? null}
         aoEscolher={(origem) => por({ origem })} />
-      <Campo value={valor.origem} onChangeText={(origem) => por({ origem })} placeholder="Autor, álbum… (se quiser)" />
+      <Campo value={valor.origem} onChangeText={(origem) => por({ origem })} placeholder={tr('Autor, álbum… (se quiser)')} />
     </>
   );
 }
@@ -130,13 +131,13 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido
   return (
     <>
       <BuscaELinks links={valor.links} aoMudar={(links) => por({ links, mapa: mapaComLinks(valor.mapa, valor.links, links) })} token={token} termo={termo} aoLerLink={aoLerLink} />
-      <Rotulo>Quem canta nesta versão</Rotulo>
-      <Campo value={valor.interprete} onChangeText={(interprete) => por({ interprete })} placeholder="Artista ou ministério da gravação" />
-      <Rotulo>Nome da versão</Rotulo>
+      <Rotulo>{tr('Quem canta nesta versão')}</Rotulo>
+      <Campo value={valor.interprete} onChangeText={(interprete) => por({ interprete })} placeholder={tr('Artista ou ministério da gravação')} />
+      <Rotulo>{tr('Nome da versão')}</Rotulo>
       <Pilulas opcoes={NOMES_VERSAO.map((n) => ({ valor: n, rotulo: n }))} valor={valor.nome} aoEscolher={(nome) => por({ nome })} />
-      <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder="Ou escreva: Ao vivo 2024…" />
-      <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom desta versão" />
-      {tudo ? <DetalhesVersao valor={valor} por={por} /> : <Acao titulo="Andamento, compasso, duração e mapa" aoTocar={() => setTudo(true)} />}
+      <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder={tr('Ou escreva: Ao vivo 2024…')} />
+      <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo={tr('Tom desta versão')} />
+      {tudo ? <DetalhesVersao valor={valor} por={por} /> : <Acao titulo={tr('Andamento, compasso, duração e mapa')} aoTocar={() => setTudo(true)} />}
     </>
   );
 }
@@ -144,18 +145,18 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido
 function DetalhesVersao({ valor, por }: { valor: RascunhoVersao; por: (p: Partial<RascunhoVersao>) => void }) {
   return (
     <>
-      <Rotulo>Andamento (BPM)</Rotulo>
+      <Rotulo>{tr('Andamento (BPM)')}</Rotulo>
       <CampoBpm valor={valor.bpm} aoMudar={(bpm) => por({ bpm })} />
-      <Rotulo>Compasso</Rotulo>
+      <Rotulo>{tr('Compasso')}</Rotulo>
       <Pilulas opcoes={COMPASSOS.map((c) => ({ valor: c as string, rotulo: c }))} valor={valor.compasso}
         aoEscolher={(c) => por({ compasso: c === valor.compasso ? null : c })} />
-      <Rotulo>Duração</Rotulo>
+      <Rotulo>{tr('Duração')}</Rotulo>
       <Campo value={valor.duracao} onChangeText={(duracao) => por({ duracao })} placeholder="5:12" keyboardType="numbers-and-punctuation" />
-      {lerDuracao(valor.duracao) === undefined && <Aviso>Use minutos e segundos, como 5:12.</Aviso>}
-      <Rotulo>Mapa da canção</Rotulo>
+      {lerDuracao(valor.duracao) === undefined && <Aviso>{tr('Use minutos e segundos, como 5:12.')}</Aviso>}
+      <Rotulo>{tr('Mapa da canção')}</Rotulo>
       <EditorMapa mapa={valor.mapa} temVideo={videoDosLinks(valor.links) !== null} bpm={lerBpm(valor.bpm) ?? null} compasso={valor.compasso} aoMudar={(mapa) => por({ mapa })} />
-      <Rotulo>Observações para a banda</Rotulo>
-      <Campo value={valor.observacoes} onChangeText={(observacoes) => por({ observacoes })} multiline placeholder="Entrada só com violão, sobe um tom no fim…" />
+      <Rotulo>{tr('Observações para a banda')}</Rotulo>
+      <Campo value={valor.observacoes} onChangeText={(observacoes) => por({ observacoes })} multiline placeholder={tr('Entrada só com violão, sobe um tom no fim…')} />
     </>
   );
 }
@@ -196,7 +197,7 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
 
   return (
     <>
-      <Rotulo>Procurar nos sites</Rotulo>
+      <Rotulo>{tr('Procurar nos sites')}</Rotulo>
       <View style={estilos.fila}>
         {BUSCAS.map((b) => (
           <Acao key={b.servico} titulo={NOME_SERVICO[b.servico]} aoTocar={() => {
@@ -206,15 +207,15 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
           }} />
         ))}
       </View>
-      <Texto suave>{`Abre a busca em outra aba. Achou a versão certa? Copie o link e cole aqui.${NO_ANDROID ? ' Com o app instalado na tela inicial, também dá para tocar em Compartilhar e escolher MyGospelBand.' : ''}`}</Texto>
+      <Texto suave>{tr('Abre a busca em outra aba. Achou a versão certa? Copie o link e cole aqui.{0}', NO_ANDROID ? tr(' Com o app instalado na tela inicial, também dá para tocar em Compartilhar e escolher MyGospelBand.') : '')}</Texto>
       <View style={estilos.linha}>
         <View style={{ flex: 1 }}>
-          <Campo value={texto} placeholder="https://…" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Link da música"
+          <Campo value={texto} placeholder="https://…" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel={tr('Link da música')}
             onSubmitEditing={() => adicionar(texto)}
             onChangeText={(t) => (t.length - texto.length > 10 && /https:\/\//.test(t) ? adicionar(t) : setTexto(t))} />
         </View>
-        {!texto && PODE_COLAR && <Acao titulo="Colar" rotulo="Colar o link copiado" aoTocar={() => void colar()} />}
-        {!!texto && <Acao titulo="Adicionar" aoTocar={() => adicionar(texto)} />}
+        {!texto && PODE_COLAR && <Acao titulo={tr('Colar')} rotulo={tr('Colar o link copiado')} aoTocar={() => void colar()} />}
+        {!!texto && <Acao titulo={tr('Adicionar')} aoTocar={() => adicionar(texto)} />}
         {ler.isPending && <ActivityIndicator color={cores.primaria} />}
       </View>
       {!!erro && <Aviso>{erro}</Aviso>}
@@ -222,7 +223,7 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
         <View key={l} style={estilos.linha}>
           <Text style={estilos.servico}>{NOME_SERVICO[servicoDoLink(l) ?? 'outro']}</Text>
           <Text style={estilos.url} numberOfLines={1}>{l.replace(/^https:\/\/(www\.)?/, '')}</Text>
-          <Redondo rotulo={`Tirar o link ${l}`} texto="✕" alerta aoTocar={() => aoMudar(links.filter((x) => x !== l))} />
+          <Redondo rotulo={tr('Tirar o link {0}', l)} texto="✕" alerta aoTocar={() => aoMudar(links.filter((x) => x !== l))} />
         </View>
       ))}
     </>
@@ -243,10 +244,10 @@ export function CampoBpm({ valor, aoMudar }: { valor: string; aoMudar: (v: strin
   return (
     <>
       <View style={estilos.linha}>
-        <View style={{ width: 110 }}><Campo accessibilityLabel="Andamento em BPM" value={valor} onChangeText={aoMudar} placeholder="72" keyboardType="number-pad" /></View>
-        <Acao titulo="Toque no ritmo" aoTocar={tocar} />
+        <View style={{ width: 110 }}><Campo accessibilityLabel={tr('Andamento em BPM')} value={valor} onChangeText={aoMudar} placeholder="72" keyboardType="number-pad" /></View>
+        <Acao titulo={tr('Toque no ritmo')} aoTocar={tocar} />
       </View>
-      {lerBpm(valor) === undefined && <Aviso>O andamento vai de 30 a 300.</Aviso>}
+      {lerBpm(valor) === undefined && <Aviso>{tr('O andamento vai de 30 a 300.')}</Aviso>}
     </>
   );
 }
@@ -265,44 +266,44 @@ function EditorMapa({ mapa, temVideo, bpm, compasso, aoMudar }: { mapa: ParteMap
         <View key={n} style={estilos.parte}>
           <View style={estilos.linha}>
             <Text style={[estilos.textoAcao, { flex: 1 }]}>{`${n + 1}. ${p.parte}`}</Text>
-            <Redondo rotulo={`Menos vezes: ${p.parte}`} texto="−" aoTocar={() => trocar(n, { vezes: Math.max(1, p.vezes - 1) })} />
-            <Text style={estilos.vezes}>{`${p.vezes}x`}</Text>
-            <Redondo rotulo={`Mais vezes: ${p.parte}`} texto="+" aoTocar={() => trocar(n, { vezes: Math.min(16, p.vezes + 1) })} />
-            <Redondo rotulo={`Subir ${p.parte}`} texto="↑" aoTocar={() => aoMudar(mover(mapa, n, n - 1))} />
-            <Redondo rotulo={`Tirar ${p.parte}`} texto="✕" alerta aoTocar={() => aoMudar(mapa.filter((_, k) => k !== n))} />
+            <Redondo rotulo={tr('Menos vezes: {0}', p.parte)} texto="−" aoTocar={() => trocar(n, { vezes: Math.max(1, p.vezes - 1) })} />
+            <Text style={estilos.vezes}>{tr('{0}x', p.vezes)}</Text>
+            <Redondo rotulo={tr('Mais vezes: {0}', p.parte)} texto="+" aoTocar={() => trocar(n, { vezes: Math.min(16, p.vezes + 1) })} />
+            <Redondo rotulo={tr('Subir {0}', p.parte)} texto="↑" aoTocar={() => aoMudar(mover(mapa, n, n - 1))} />
+            <Redondo rotulo={tr('Tirar {0}', p.parte)} texto="✕" alerta aoTocar={() => aoMudar(mapa.filter((_, k) => k !== n))} />
           </View>
           <View style={estilos.linha}>
             <View style={{ width: 72 }}>
-              <Campo value={p.compassos ? String(p.compassos) : ''} maxLength={2} keyboardType="number-pad" placeholder="–" accessibilityLabel={`Compassos: ${p.parte}`}
+              <Campo value={p.compassos ? String(p.compassos) : ''} maxLength={2} keyboardType="number-pad" placeholder="–" accessibilityLabel={tr('Compassos: {0}', p.parte)}
                 onChangeText={(t) => { const c = Number(t.replace(/\D/g, '')); trocar(n, { compassos: c ? Math.min(64, c) : undefined }); }} />
             </View>
-            <View style={{ flex: 1 }}><Texto suave>{p.vezes > 1 ? 'compassos em cada vez' : 'compassos'}</Texto></View>
-            {mapa.length < 40 && <Acao titulo="Repetir no fim" rotulo={`Pôr ${p.parte} de novo no fim`} aoTocar={() => aoMudar([...mapa, ...semMomentos([p])])} />}
+            <View style={{ flex: 1 }}><Texto suave>{p.vezes > 1 ? tr('compassos em cada vez') : tr('compassos')}</Texto></View>
+            {mapa.length < 40 && <Acao titulo={tr('Repetir no fim')} rotulo={tr('Pôr {0} de novo no fim', p.parte)} aoTocar={() => aoMudar([...mapa, ...semMomentos([p])])} />}
           </View>
           {temVideo && <MomentoNoVideo parte={p} aoMudar={(noVideo) => trocar(n, { noVideo })} />}
-          <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder="Dinâmica: bem baixo, cresce…" />
+          <Campo value={p.observacao ?? ''} maxLength={120} onChangeText={(observacao) => trocar(n, { observacao })} placeholder={tr('Dinâmica: bem baixo, cresce…')} />
           <EditorQuemToca parte={p} aoMudar={(tocam) => trocar(n, { tocam })} />
           <EditorCena parte={p} bpm={bpm} aoMudar={(cena) => trocar(n, { cena })} />
         </View>
       ))}
-      <Texto suave>Toque nas partes na ordem em que a banda toca. Não precisa de letra. Com os compassos de cada parte, o músico treina a música inteira.</Texto>
-      {duracao !== null && <Texto suave>{`Pelo mapa, a música dura ${duracaoTexto(duracao)}. Compare com a gravação.`}</Texto>}
+      <Texto suave>{tr('Toque nas partes na ordem em que a banda toca. Não precisa de letra. Com os compassos de cada parte, o músico treina a música inteira.')}</Texto>
+      {duracao !== null && <Texto suave>{tr('Pelo mapa, a música dura {0}. Compare com a gravação.', duracaoTexto(duracao))}</Texto>}
       <View style={estilos.fila}>
         {PARTES.map((parte) => <Acao key={parte} titulo={`+ ${parte}`} aoTocar={() => { if (mapa.length < 40) aoMudar([...mapa, { parte, vezes: 1 }]); }} />)}
       </View>
-      {escrito === null ? <Acao titulo="Escrever o mapa de uma vez" aoTocar={() => setEscrito('')} /> : (
+      {escrito === null ? <Acao titulo={tr('Escrever o mapa de uma vez')} aoTocar={() => setEscrito('')} /> : (
         <>
-          <Campo value={escrito} onChangeText={setEscrito} multiline accessibilityLabel="Mapa escrito" placeholder="Intro, Verso, Refrão 2x, Ponte (só voz), Refrão 3x" />
-          {temVideo && <Texto suave>Dá para colar os capítulos do vídeo: “0:25 Verso”, um por linha.</Texto>}
+          <Campo value={escrito} onChangeText={setEscrito} multiline accessibilityLabel={tr('Mapa escrito')} placeholder={tr('Intro, Verso, Refrão 2x, Ponte (só voz), Refrão 3x')} />
+          {temVideo && <Texto suave>{tr('Dá para colar os capítulos do vídeo: “0:25 Verso”, um por linha.')}</Texto>}
           {lido.length > 0 && <Texto suave>{mapaEscrito(lido)}</Texto>}
-          {mapa.length > 0 && lido.length > 0 && <Texto suave>Entra no lugar do mapa atual. As partes de mesmo nome guardam compassos, luz e quem toca.</Texto>}
+          {mapa.length > 0 && lido.length > 0 && <Texto suave>{tr('Entra no lugar do mapa atual. As partes de mesmo nome guardam compassos, luz e quem toca.')}</Texto>}
           <View style={estilos.fila}>
-            {lido.length > 0 && <Acao titulo="Usar este mapa" aoTocar={() => { aoMudar(aproveitar(lido, mapa)); setEscrito(null); }} />}
-            <Acao titulo="Fechar" rotulo="Fechar o mapa escrito" aoTocar={() => setEscrito(null)} />
+            {lido.length > 0 && <Acao titulo={tr('Usar este mapa')} aoTocar={() => { aoMudar(aproveitar(lido, mapa)); setEscrito(null); }} />}
+            <Acao titulo={tr('Fechar')} rotulo={tr('Fechar o mapa escrito')} aoTocar={() => setEscrito(null)} />
           </View>
         </>
       )}
-      {mapa.length > 0 && <Acao titulo={previa ? 'Fechar a prévia da luz' : 'Ver a luz no palco'} aoTocar={() => setPrevia((v) => !v)} />}
+      {mapa.length > 0 && <Acao titulo={previa ? tr('Fechar a prévia da luz') : tr('Ver a luz no palco')} aoTocar={() => setPrevia((v) => !v)} />}
       {previa && <PreviaLuz mapa={mapa} bpm={bpm} />}
     </>
   );
@@ -316,12 +317,12 @@ function MomentoNoVideo({ parte, aoMudar }: { parte: ParteMapa; aoMudar: (s: num
     <>
       <View style={estilos.linha}>
         <View style={{ width: 96 }}>
-          <Campo value={texto ?? guardado} maxLength={7} placeholder="1:23" keyboardType="numbers-and-punctuation" accessibilityLabel={`Começo no vídeo: ${parte.parte}`}
+          <Campo value={texto ?? guardado} maxLength={7} placeholder="1:23" keyboardType="numbers-and-punctuation" accessibilityLabel={tr('Começo no vídeo: {0}', parte.parte)}
             onChangeText={(t) => { setTexto(t); aoMudar(lerMomento(t) ?? undefined); }} onBlur={() => { if (lerMomento(texto ?? '') !== undefined) setTexto(null); }} />
         </View>
-        <View style={{ flex: 1 }}><Texto suave>começo no vídeo do YouTube</Texto></View>
+        <View style={{ flex: 1 }}><Texto suave>{tr('começo no vídeo do YouTube')}</Texto></View>
       </View>
-      {texto !== null && texto.length > 3 && lerMomento(texto) === undefined && <Aviso>Use minutos e segundos, como 1:23.</Aviso>}
+      {texto !== null && texto.length > 3 && lerMomento(texto) === undefined && <Aviso>{tr('Use minutos e segundos, como 1:23.')}</Aviso>}
     </>
   );
 }

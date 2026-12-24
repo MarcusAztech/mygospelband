@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -13,13 +14,13 @@ export function EnquetesNoHoje({ igrejaId, token }: { igrejaId: string; token: s
   const itens = q.data?.itens ?? [];
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo={itens.length === 1 ? '📊 Uma enquete espera o seu voto' : `📊 ${itens.length} enquetes esperam o seu voto`}>
+    <Cartao titulo={itens.length === 1 ? tr('📊 Uma enquete espera o seu voto') : tr('📊 {0} enquetes esperam o seu voto', itens.length)}>
       {itens.slice(0, 3).map((x) => {
-        const quem = x.autor?.split(' ')[0] ?? 'Alguém';
+        const quem = x.autor?.split(' ')[0] ?? tr('Alguém');
         return (
-          <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={`Enquete de ${quem} no ${x.ministerio}: ${x.pergunta}`}
+          <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={tr('Enquete de {0} no {1}: {2}', quem, x.ministerio, x.pergunta)}
             onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId, enquetes: '1' } })} style={estilos.item}>
-            <Text style={estilos.quem}>{`${quem} perguntou no ${x.ministerio}${x.votantes ? ` · ${x.votantes} já ${x.votantes === 1 ? 'votou' : 'votaram'}` : ''}`}</Text>
+            <Text style={estilos.quem}>{tr('{0} perguntou no {1}{2}', quem, x.ministerio, x.votantes ? tr(' · {0} já {1}', x.votantes, x.votantes === 1 ? tr('votou') : tr('votaram')) : '')}</Text>
             <Text style={estilos.texto} numberOfLines={2}>{x.pergunta}</Text>
             {x.encerraEm && <Text style={estilos.prazo}>{`⏳ ${quandoFecha(x.encerraEm)}`}</Text>}
           </Pressable>
@@ -44,16 +45,16 @@ export function MinhasEnquetesFechadas({ igrejaId, token }: { igrejaId: string; 
   const itens = q.data?.itens ?? [];
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo={itens.length === 1 ? '📊 Sua enquete fechou' : `📊 ${itens.length} enquetes suas fecharam`}>
+    <Cartao titulo={itens.length === 1 ? tr('📊 Sua enquete fechou') : tr('📊 {0} enquetes suas fecharam', itens.length)}>
       {itens.slice(0, 3).map((x) => (
-        <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={`Enquete no ${x.ministerio}: ${x.pergunta}. ${x.resultado}`}
+        <Pressable key={x.mensagemId} accessibilityRole="button" accessibilityLabel={tr('Enquete no {0}: {1}. {2}', x.ministerio, x.pergunta, x.resultado)}
           onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: x.ministerioId, igrejaId, enquetes: '1' } })} style={estilos.item}>
-          <Text style={estilos.quem}>{`No ${x.ministerio} · ${x.votantes} ${x.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`}</Text>
+          <Text style={estilos.quem}>{tr('No {0} · {1} {2}', x.ministerio, x.votantes, x.votantes === 1 ? tr('pessoa votou') : tr('pessoas votaram'))}</Text>
           <Text style={estilos.texto} numberOfLines={2}>{x.pergunta}</Text>
           <Text style={estilos.texto} numberOfLines={3}>{x.resultado}</Text>
         </Pressable>
       ))}
-      <Text style={estilos.dica}>Abra a conversa e toque em "Contar o resultado na conversa" para avisar a equipe.</Text>
+      <Text style={estilos.dica}>{tr('Abra a conversa e toque em "Contar o resultado na conversa" para avisar a equipe.')}</Text>
     </Cartao>
   );
 }

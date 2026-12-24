@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Animated, Platform, View } from 'react-native';
@@ -43,11 +44,11 @@ export default function AbasLayout() {
         tabBarStyle: { backgroundColor: cores.barra, borderTopColor: cores.linha, height: 64, paddingTop: 6 },
         sceneStyle: { backgroundColor: cores.fundo },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Hoje', tabBarIcon: iconeDaAba('hoje') }} />
-      <Tabs.Screen name="escola" options={{ title: 'Escola', tabBarIcon: iconeDaAba('escola') }} />
-      <Tabs.Screen name="musicas" options={{ title: 'Músicas', tabBarIcon: iconeDaAba('musicas') }} />
-      <Tabs.Screen name="ministerio" options={{ title: 'Ministério', tabBarIcon: iconeDaAba('ministerio') }} />
-      <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: iconeDaAba('perfil') }} />
+      <Tabs.Screen name="index" options={{ title: tr('Hoje'), tabBarIcon: iconeDaAba('hoje') }} />
+      <Tabs.Screen name="escola" options={{ title: tr('Escola'), tabBarIcon: iconeDaAba('escola') }} />
+      <Tabs.Screen name="musicas" options={{ title: tr('Músicas'), tabBarIcon: iconeDaAba('musicas') }} />
+      <Tabs.Screen name="ministerio" options={{ title: tr('Ministério'), tabBarIcon: iconeDaAba('ministerio') }} />
+      <Tabs.Screen name="perfil" options={{ title: tr('Perfil'), tabBarIcon: iconeDaAba('perfil') }} />
     </Tabs>
   );
 }

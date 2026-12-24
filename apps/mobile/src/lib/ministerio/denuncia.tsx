@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MensagemConversa } from '@mgb/contratos';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -21,17 +22,17 @@ export function AcoesDaMensagem({ mensagem, igrejaId, token, fechar, apagar, apa
   const [motivo, setMotivo] = useState('');
   const denunciar = useMutation({ mutationFn: () => api.denunciarMensagem(token, igrejaId, mensagem.id, motivo.trim()) });
   const nome = mensagem.autor?.nome.split(' ')[0];
-  const botaoSilenciar = nome && <Botao secundario titulo={`Silenciar ${nome}`} onPress={silenciar} carregando={silenciando} />;
+  const botaoSilenciar = nome && <Botao secundario titulo={tr('Silenciar {0}', nome)} onPress={silenciar} carregando={silenciando} />;
 
   if (denunciar.isSuccess) {
     return (
       <View style={estilos.caixa} accessibilityLiveRegion="polite">
         <Texto>{denunciar.data.temQuemVeja
-          ? 'Denúncia enviada. A liderança vai ver a mensagem, sem saber quem denunciou.'
-          : 'Denúncia guardada, mas ninguém mais da liderança pode resolver. Se precisar, silencie a pessoa e escreva para o contato que está nos termos de uso, no Perfil.'}</Texto>
+          ? tr('Denúncia enviada. A liderança vai ver a mensagem, sem saber quem denunciou.')
+          : tr('Denúncia guardada, mas ninguém mais da liderança pode resolver. Se precisar, silencie a pessoa e escreva para o contato que está nos termos de uso, no Perfil.')}</Texto>
         <View style={estilos.fila}>
           {botaoSilenciar}
-          <Botao secundario titulo="Fechar" onPress={fechar} />
+          <Botao secundario titulo={tr('Fechar')} onPress={fechar} />
         </View>
       </View>
     );
@@ -39,12 +40,12 @@ export function AcoesDaMensagem({ mensagem, igrejaId, token, fechar, apagar, apa
   if (denunciando) {
     return (
       <View style={estilos.caixa}>
-        <Texto>A liderança da igreja vai ver esta mensagem, sem saber quem denunciou.</Texto>
-        <Campo value={motivo} onChangeText={setMotivo} maxLength={500} multiline accessibilityLabel="Motivo da denúncia" placeholder="O que aconteceu? (opcional)" />
+        <Texto>{tr('A liderança da igreja vai ver esta mensagem, sem saber quem denunciou.')}</Texto>
+        <Campo value={motivo} onChangeText={setMotivo} maxLength={500} multiline accessibilityLabel={tr('Motivo da denúncia')} placeholder={tr('O que aconteceu? (opcional)')} />
         {denunciar.isError && <Texto>{denunciar.error.message}</Texto>}
         <View style={estilos.fila}>
-          <Botao variante="ambar" titulo="Enviar denúncia" onPress={() => denunciar.mutate()} carregando={denunciar.isPending} />
-          <Botao secundario titulo="Cancelar" onPress={fechar} />
+          <Botao variante="ambar" titulo={tr('Enviar denúncia')} onPress={() => denunciar.mutate()} carregando={denunciar.isPending} />
+          <Botao secundario titulo={tr('Cancelar')} onPress={fechar} />
         </View>
       </View>
     );
@@ -52,11 +53,11 @@ export function AcoesDaMensagem({ mensagem, igrejaId, token, fechar, apagar, apa
   return (
     <View style={[estilos.caixa, estilos.fila]}>
       {mensagem.podeApagar
-        ? <Botao variante="ambar" titulo="Apagar" onPress={apagar} carregando={apagando} />
-        : <Botao variante="ambar" titulo="Denunciar" onPress={() => setDenunciando(true)} />}
-      {fixar && <Botao secundario titulo="📌 Fixar no topo" onPress={fixar} carregando={fixando} />}
+        ? <Botao variante="ambar" titulo={tr('Apagar')} onPress={apagar} carregando={apagando} />
+        : <Botao variante="ambar" titulo={tr('Denunciar')} onPress={() => setDenunciando(true)} />}
+      {fixar && <Botao secundario titulo={tr('📌 Fixar no topo')} onPress={fixar} carregando={fixando} />}
       {botaoSilenciar}
-      <Botao secundario titulo="Fechar" onPress={fechar} />
+      <Botao secundario titulo={tr('Fechar')} onPress={fechar} />
     </View>
   );
 }
@@ -68,9 +69,9 @@ export function DenunciasNoHoje({ igrejaId, token }: { igrejaId: string; token: 
   const n = q.data?.itens.length ?? 0;
   if (!n) return null;
   return (
-    <Cartao titulo="Mensagens denunciadas">
-      <Texto>{n === 1 ? 'Uma mensagem da conversa foi denunciada e espera a sua decisão.' : `${n} mensagens da conversa foram denunciadas e esperam a sua decisão.`}</Texto>
-      <Botao titulo="Ver e decidir" onPress={() => router.push({ pathname: '/denuncias', params: { igrejaId } })} />
+    <Cartao titulo={tr('Mensagens denunciadas')}>
+      <Texto>{n === 1 ? tr('Uma mensagem da conversa foi denunciada e espera a sua decisão.') : tr('{0} mensagens da conversa foram denunciadas e esperam a sua decisão.', n)}</Texto>
+      <Botao titulo={tr('Ver e decidir')} onPress={() => router.push({ pathname: '/denuncias', params: { igrejaId } })} />
     </Cartao>
   );
 }

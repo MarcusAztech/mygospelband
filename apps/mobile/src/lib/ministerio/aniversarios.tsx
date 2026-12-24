@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { descreverAniversario, fraseDoMarco, quandoFazAniversario } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -20,24 +21,24 @@ export function AniversariantesNoHoje({ igrejaId, token, usuarioId }: { igrejaId
   if (itens.length === 0) return null;
   const deHoje = itens.filter((a) => a.emDias === 0 && a.usuarioId !== usuarioId);
   return (
-    <Cartao titulo="🎂 Aniversários da semana">
+    <Cartao titulo={tr('🎂 Aniversários da semana')}>
       {itens.map((a) => {
         const eu = a.usuarioId === usuarioId;
         return (
           <View key={a.usuarioId} style={estilos.linha}>
             <Avatar nome={a.nome} pixel={a.avatar} tamanho={36} />
             <View style={{ flex: 1 }}>
-              <Text style={estilos.nome}>{eu ? `${a.nome} (você)` : a.nome}</Text>
+              <Text style={estilos.nome}>{eu ? tr('{0} (você)', a.nome) : a.nome}</Text>
               <Text style={[estilos.quando, a.emDias === 0 && estilos.hoje]}>
                 {`${quandoFazAniversario(a.emDias)} · ${descreverAniversario(a.aniversario)}`}
               </Text>
             </View>
-            {eu && a.emDias === 0 && <Text accessibilityLabel="Parabéns!" style={estilos.festa}>🎉</Text>}
+            {eu && a.emDias === 0 && <Text accessibilityLabel={tr('Parabéns!')} style={estilos.festa}>🎉</Text>}
           </View>
         );
       })}
       {deHoje.length > 0 && (
-        <Botao secundario titulo="Mandar parabéns no grupo"
+        <Botao secundario titulo={tr('Mandar parabéns no grupo')}
           onPress={() => void Linking.openURL(linkWhatsappGrupo(mensagemDeParabens(deHoje.map((a) => a.nome))))} />
       )}
     </Cartao>
@@ -54,7 +55,7 @@ export function MarcosNoHoje({ igrejaId, token, usuarioId }: { igrejaId: string;
   const itens = lista.data?.itens ?? [];
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo="🎉 Tempo de ministério">
+    <Cartao titulo={tr('🎉 Tempo de ministério')}>
       {itens.map((m) => {
         const eu = m.usuarioId === usuarioId;
         return (
@@ -62,12 +63,12 @@ export function MarcosNoHoje({ igrejaId, token, usuarioId }: { igrejaId: string;
             <View style={estilos.linha}>
               <Avatar nome={m.nome} pixel={m.avatar} tamanho={36} />
               <View style={{ flex: 1 }}>
-                <Text style={estilos.nome}>{eu ? `${m.nome} (você)` : m.nome}</Text>
+                <Text style={estilos.nome}>{eu ? tr('{0} (você)', m.nome) : m.nome}</Text>
                 <Text style={[estilos.quando, m.emDias === 0 && estilos.hoje]}>{fraseDoMarco(m)}</Text>
               </View>
             </View>
             {m.emDias === 0 && !eu && (
-              <Botao secundario titulo="Agradecer no grupo" onPress={() => void Linking.openURL(linkWhatsappGrupo(mensagemDeMarco(m)))} />
+              <Botao secundario titulo={tr('Agradecer no grupo')} onPress={() => void Linking.openURL(linkWhatsappGrupo(mensagemDeMarco(m)))} />
             )}
           </View>
         );

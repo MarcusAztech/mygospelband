@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -10,7 +11,7 @@ export function BotaoVoltar({ para = '/' }: { para?: Href }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Voltar"
+      accessibilityLabel={tr('Voltar')}
       hitSlop={12}
       onPress={() => (router.canGoBack() ? router.back() : router.replace(para))}
       style={({ pressed }) => ({
@@ -23,7 +24,7 @@ export function BotaoVoltar({ para = '/' }: { para?: Href }) {
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
         <Path d="M15 5l-7 7 7 7" stroke={cores.primariaTexto} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
-      <Text style={{ fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 }}>Voltar</Text>
+      <Text style={{ fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 }}>{tr('Voltar')}</Text>
     </Pressable>
   );
 }

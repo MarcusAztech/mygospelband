@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Linking } from 'react-native';
 import { API_URL } from './api';
 import { Botao } from './campos';
@@ -9,8 +10,8 @@ const abrir = (caminho: '/privacidade' | '/termos') =>
 export function PrivacidadeETermos() {
   return (
     <>
-      <Botao secundario titulo="Política de privacidade" onPress={() => abrir('/privacidade')} />
-      <Botao secundario titulo="Termos de uso" onPress={() => abrir('/termos')} />
+      <Botao secundario titulo={tr('Política de privacidade')} onPress={() => abrir('/privacidade')} />
+      <Botao secundario titulo={tr('Termos de uso')} onPress={() => abrir('/termos')} />
     </>
   );
 }

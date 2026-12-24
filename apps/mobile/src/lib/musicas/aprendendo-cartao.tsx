@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -16,25 +17,25 @@ export function AprendendoNoHoje({ igrejaId, token }: { igrejaId: string; token:
   const novas = aprendendo(musicas.data?.itens ?? []);
   if (novas.length === 0) return null;
   return (
-    <Cartao titulo="A banda está aprendendo" acao={<Etiqueta tom="ambar">{String(novas.length)}</Etiqueta>}>
+    <Cartao titulo={tr('A banda está aprendendo')} acao={<Etiqueta tom="ambar">{String(novas.length)}</Etiqueta>}>
       {novas.slice(0, MOSTRAR).map((m) => {
         const v = versaoPrincipal(m);
         const ouvir = linkParaOuvir(m);
         const tom = tomSugerido(m, v);
-        const quando = m.uso?.proximaVez && `para ${new Date(m.uso.proximaVez).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
-        const detalhe = [quando, tom && `Tom ${tom}`, v && resumoVersao(v)].filter(Boolean).join(' · ');
+        const quando = m.uso?.proximaVez && tr('para {0}', new Date(m.uso.proximaVez).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' }));
+        const detalhe = [quando, tom && tr('Tom {0}', tom), v && resumoVersao(v)].filter(Boolean).join(' · ');
         return (
           <View key={m.id} style={estilos.linha}>
-            <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${m.titulo}`} style={{ flex: 1 }}
+            <Pressable accessibilityRole="link" accessibilityLabel={tr('Abrir {0}', m.titulo)} style={{ flex: 1 }}
               onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.id, igrejaId } })}>
               <Texto forte>{m.titulo}</Texto>
               {!!detalhe && <Texto suave>{detalhe[0]!.toUpperCase() + detalhe.slice(1)}</Texto>}
             </Pressable>
-            {ouvir && <Acao titulo="Ouvir" rotulo={`Ouvir ${m.titulo}`} aoTocar={() => void Linking.openURL(ouvir.url)} />}
+            {ouvir && <Acao titulo={tr('Ouvir')} rotulo={tr('Ouvir {0}', m.titulo)} aoTocar={() => void Linking.openURL(ouvir.url)} />}
           </View>
         );
       })}
-      {novas.length > MOSTRAR && <Texto suave>{`E mais ${novas.length - MOSTRAR}. Veja em Músicas, no filtro Aprendendo.`}</Texto>}
+      {novas.length > MOSTRAR && <Texto suave>{tr('E mais {0}. Veja em Músicas, no filtro Aprendendo.', novas.length - MOSTRAR)}</Texto>}
     </Cartao>
   );
 }

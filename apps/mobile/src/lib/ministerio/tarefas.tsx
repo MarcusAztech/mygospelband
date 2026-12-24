@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { fraseDasTarefas, type Culto, type TarefaCulto } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -15,7 +16,7 @@ const TODOS = '__todos';
 
 /** Linha com a caixinha de "feito". Quem não pode marcar vê a caixinha apagada. */
 function LinhaTarefa({ t, aoMarcar, extra }: { t: TarefaCulto; aoMarcar: (feita: boolean) => void; extra?: string }) {
-  const quem = t.responsavel ? t.responsavel.nome : 'Qualquer um da escala';
+  const quem = t.responsavel ? t.responsavel.nome : tr('Qualquer um da escala');
   return (
     <Pressable
       accessibilityRole="checkbox" aria-checked={t.feita} aria-disabled={!t.possoMarcar}
@@ -26,7 +27,7 @@ function LinhaTarefa({ t, aoMarcar, extra }: { t: TarefaCulto; aoMarcar: (feita:
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[estilos.texto, t.feita && estilos.riscado]}>{t.texto}</Text>
-        <Text style={estilos.quem}>{t.feita && t.feitaPor ? `Feita por ${t.feitaPor}` : extra ?? quem}</Text>
+        <Text style={estilos.quem}>{t.feita && t.feitaPor ? tr('Feita por {0}', t.feitaPor) : extra ?? quem}</Text>
       </View>
     </Pressable>
   );
@@ -63,32 +64,32 @@ export function TarefasDoCulto({ culto, igrejaId, token, lider }: { culto: Culto
   };
 
   return (
-    <Cartao titulo="Tarefas" acao={itens.length ? <Etiqueta tom={itens.every((t) => t.feita) ? 'marca' : 'neutro'}>{fraseDasTarefas(itens)}</Etiqueta> : undefined}>
-      {itens.length === 0 && <Texto suave>Quem leva os cabos? Quem liga o som? Crie as tarefas e escolha quem fica com cada uma.</Texto>}
+    <Cartao titulo={tr('Tarefas')} acao={itens.length ? <Etiqueta tom={itens.every((t) => t.feita) ? 'marca' : 'neutro'}>{fraseDasTarefas(itens)}</Etiqueta> : undefined}>
+      {itens.length === 0 && <Texto suave>{tr('Quem leva os cabos? Quem liga o som? Crie as tarefas e escolha quem fica com cada uma.')}</Texto>}
       {itens.map((t) => (
         <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
           <View style={{ flex: 1 }}><LinhaTarefa t={t} aoMarcar={(f) => otimista(t.id, f)} /></View>
-          {lider && editando && <Botao secundario titulo="Tirar" onPress={() => apagar.mutate(t.id)} />}
+          {lider && editando && <Botao secundario titulo={tr('Tirar')} onPress={() => apagar.mutate(t.id)} />}
         </View>
       ))}
-      {marcar.isError && <Texto suave>Não deu para marcar agora. Tente de novo.</Texto>}
+      {marcar.isError && <Texto suave>{tr('Não deu para marcar agora. Tente de novo.')}</Texto>}
       {lider && (
         <View style={{ gap: espaco.p, marginTop: espaco.p }}>
-          <Campo placeholder="Nova tarefa (ex.: levar os cabos)" value={texto} onChangeText={setTexto} maxLength={200}
+          <Campo placeholder={tr('Nova tarefa (ex.: levar os cabos)')} value={texto} onChangeText={setTexto} maxLength={200}
             onSubmitEditing={() => texto.trim().length >= 2 && criar.mutate()} />
           {texto.trim().length >= 2 && (
             <>
-              <Texto suave>Quem faz?</Texto>
-              <Pilulas opcoes={[{ valor: TODOS, rotulo: 'Qualquer um da escala' }, ...pessoas.map(([id, nome]) => ({ valor: id, rotulo: nome }))]}
+              <Texto suave>{tr('Quem faz?')}</Texto>
+              <Pilulas opcoes={[{ valor: TODOS, rotulo: tr('Qualquer um da escala') }, ...pessoas.map(([id, nome]) => ({ valor: id, rotulo: nome }))]}
                 valor={resp} aoEscolher={setResp} />
             </>
           )}
-          <Botao titulo="Criar tarefa" carregando={criar.isPending} desabilitado={texto.trim().length < 2} onPress={() => criar.mutate()} />
+          <Botao titulo={tr('Criar tarefa')} carregando={criar.isPending} desabilitado={texto.trim().length < 2} onPress={() => criar.mutate()} />
           {criar.isError && <Texto suave>{criar.error.message}</Texto>}
           {itens.length === 0 && anterior && (
-            <Botao secundario titulo={`Copiar as do encontro de ${dataBonita(anterior.data)}`} carregando={copiar.isPending} onPress={() => copiar.mutate(anterior.id)} />
+            <Botao secundario titulo={tr('Copiar as do encontro de {0}', dataBonita(anterior.data))} carregando={copiar.isPending} onPress={() => copiar.mutate(anterior.id)} />
           )}
-          {itens.length > 0 && <Botao secundario titulo={editando ? 'Pronto' : 'Tirar tarefas'} onPress={() => setEditando(!editando)} />}
+          {itens.length > 0 && <Botao secundario titulo={editando ? tr('Pronto') : tr('Tirar tarefas')} onPress={() => setEditando(!editando)} />}
         </View>
       )}
     </Cartao>
@@ -110,7 +111,7 @@ export function TarefasNoHoje({ igrejaId, token }: { igrejaId: string; token: st
   const faltam = itens.filter((t) => !t.feita).length;
   const primeiro = itens[0]!.culto;
   return (
-    <Cartao titulo="Suas tarefas" acao={<Etiqueta tom={faltam ? 'ambar' : 'marca'}>{faltam ? (faltam === 1 ? '1 por fazer' : `${faltam} por fazer`) : 'Tudo feito'}</Etiqueta>}>
+    <Cartao titulo={tr('Suas tarefas')} acao={<Etiqueta tom={faltam ? 'ambar' : 'marca'}>{faltam ? (faltam === 1 ? tr('1 por fazer') : tr('{0} por fazer', faltam)) : tr('Tudo feito')}</Etiqueta>}>
       {itens.map((t) => (
         <LinhaTarefa key={t.id} t={t} extra={`${t.culto.tipo !== 'culto' || t.culto.titulo ? `${nomeDoEvento(t.culto as never)} · ` : ''}${dataBonita(t.culto.data)}`}
           aoMarcar={(feita) => {
@@ -118,7 +119,7 @@ export function TarefasNoHoje({ igrejaId, token }: { igrejaId: string; token: st
             marcar.mutate({ id: t.id, feita });
           }} />
       ))}
-      <Botao secundario titulo="Ver o encontro" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: primeiro.id, igrejaId } })} />
+      <Botao secundario titulo={tr('Ver o encontro')} onPress={() => router.push({ pathname: '/culto/[id]', params: { id: primeiro.id, igrejaId } })} />
     </Cartao>
   );
 }

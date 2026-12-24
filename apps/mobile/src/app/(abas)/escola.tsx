@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { ProgressoAula, Trilha } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -43,34 +44,34 @@ export default function Escola() {
   );
 
   return (
-    <Tela titulo="Escola" subtitulo="Um pouco todo dia, com nota na hora">
+    <Tela titulo={tr('Escola')} subtitulo={tr('Um pouco todo dia, com nota na hora')}>
       {!token && (
-        <TicoDiz humor="sorrindo">Pode fazer as aulas sem entrar. Mas se entrar, eu lembro de onde você parou (e das notas, boas e ruins).</TicoDiz>
+        <TicoDiz humor="sorrindo">{tr('Pode fazer as aulas sem entrar. Mas se entrar, eu lembro de onde você parou (e das notas, boas e ruins).')}</TicoDiz>
       )}
       {token && <NotasEsperando />}
       {token && niveis.length > 0 && <TreinoDeHoje />}
       {token && progresso.isSuccess && niveis.length === 0 && (
-        <Cartao destaque titulo="Comece pelo nivelamento">
-          <Texto claro>Três perguntas rápidas para eu saber de onde você parte. Sem prova, sem vergonha.</Texto>
-          <Botao variante="ambar" titulo="Fazer o nivelamento" onPress={() => router.push('/nivelamento')} />
+        <Cartao destaque titulo={tr('Comece pelo nivelamento')}>
+          <Texto claro>{tr('Três perguntas rápidas para eu saber de onde você parte. Sem prova, sem vergonha.')}</Texto>
+          <Botao variante="ambar" titulo={tr('Fazer o nivelamento')} onPress={() => router.push('/nivelamento')} />
         </Cartao>
       )}
       <AulasIndicadasParaMim />
       <CartaoRevisao />
       {trilhas.data && <BuscaNaEscola trilhas={trilhas.data.itens} porAula={porAula} meus={niveis.map((n) => n.instrumento)} comLogin={!!token} />}
       {trilhas.isPending && <ActivityIndicator />}
-      {trilhas.isError && <Cartao titulo="Escola"><Texto>Não consegui carregar as trilhas. {trilhas.error.message}</Texto></Cartao>}
+      {trilhas.isError && <Cartao titulo={tr('Escola')}><Texto>{tr('Não consegui carregar as trilhas. {0}', trilhas.error.message)}</Texto></Cartao>}
       {!carregando && noComeco.map(cartao)}
       <CartaoTreinosRapidos />
       {!carregando && <CartaoFerramentas meus={niveis.map((n) => n.instrumento)} />}
-      <Cartao titulo="Dicionário do músico">
-        <Texto>Pestana, inversão, contratempo: o que cada palavra quer dizer, com exemplo para ouvir.</Texto>
-        <Botao secundario titulo="Abrir o dicionário" onPress={() => router.push('/dicionario')} />
+      <Cartao titulo={tr('Dicionário do músico')}>
+        <Texto>{tr('Pestana, inversão, contratempo: o que cada palavra quer dizer, com exemplo para ouvir.')}</Texto>
+        <Botao secundario titulo={tr('Abrir o dicionário')} onPress={() => router.push('/dicionario')} />
       </Cartao>
       <ConviteProfessor />
       {noFim.map(cartao)}
       {token && niveis.length > 0 && (
-        <Botao secundario titulo="Nivelar outro instrumento ou refazer" onPress={() => router.push('/nivelamento')} />
+        <Botao secundario titulo={tr('Nivelar outro instrumento ou refazer')} onPress={() => router.push('/nivelamento')} />
       )}
     </Tela>
   );
@@ -94,12 +95,12 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir, abrirModulo }: {
         <View style={estilos.icone}><IconeInstrumento funcao={INSTRUMENTOS_ENSINO[trilha.instrumento].funcao} cor={cores.primariaTexto} tamanho={26} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={estilos.titulo}>{trilha.titulo}</Text>
-          <Text style={estilos.sub}>{`${feitas.size} de ${aulas.length} aulas${nivel ? ` · nível ${nivel}` : ''}`}</Text>
+          <Text style={estilos.sub}>{tr('{0} de {1} aulas{2}', feitas.size, aulas.length, nivel ? tr(' · nível {0}', nivel) : '')}</Text>
         </View>
         <Etiqueta tom={trilha.entrada === 'microfone' ? 'ambar' : 'marca'}>{ENTRADAS[trilha.entrada]}</Etiqueta>
       </View>
       <Texto suave>{trilha.descricao}</Texto>
-      {proxima && <Botao titulo={`${feitas.size ? 'Continuar' : 'Começar'}: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
+      {proxima && <Botao titulo={`${feitas.size ? tr('Continuar') : tr('Começar')}: ${proxima.titulo}`} onPress={() => abrir(proxima.id)} />}
       {modulos.map((m) => (
         <View key={m.id} style={{ gap: 6 }}>
           <Text style={estilos.modulo}>{m.titulo}</Text>
@@ -113,16 +114,16 @@ function CartaoTrilha({ trilha, porAula, nivel, abrir, abrirModulo }: {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={estilos.nomeAula}>{a.titulo}</Text>
-                  <Text style={estilos.sub}>{p ? `melhor nota ${p.melhorNota} · ${a.minutos} min` : `${a.minutos} min`}</Text>
+                  <Text style={estilos.sub}>{p ? tr('melhor nota {0} · {1} min', p.melhorNota, a.minutos) : tr('{0} min', a.minutos)}</Text>
                 </View>
               </Pressable>
             );
           })}
-          {faltaNoModulo(m, [...porAula.values()]).length === 0 && <Fila><Acao titulo="Fechar o módulo" rotulo={`Fechar o módulo ${m.titulo}`} aoTocar={() => abrirModulo(m.id)} /></Fila>}
+          {faltaNoModulo(m, [...porAula.values()]).length === 0 && <Fila><Acao titulo={tr('Fechar o módulo')} rotulo={tr('Fechar o módulo {0}', m.titulo)} aoTocar={() => abrirModulo(m.id)} /></Fila>}
         </View>
       ))}
       <Pressable accessibilityRole="button" aria-expanded={aberta} onPress={() => setAberta(!aberta)} style={estilos.abrir}>
-        <Text style={estilos.textoAbrir}>{aberta ? comecou ? 'Ver só o módulo de agora' : 'Esconder as aulas' : `Ver as ${aulas.length} aulas`}</Text>
+        <Text style={estilos.textoAbrir}>{aberta ? comecou ? tr('Ver só o módulo de agora') : tr('Esconder as aulas') : tr('Ver as {0} aulas', aulas.length)}</Text>
       </Pressable>
       {aberta && <ImprimirTrilha trilha={trilha} />}
     </Cartao>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { InstrumentoEnsino, ProgressoAula, Trilha } from '@mgb/contratos';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -17,11 +18,11 @@ export function BuscaNaEscola({ trilhas, porAula, meus, comLogin }: { trilhas: T
   const achados = acharNaEscola(trilhas, busca, meus).filter((a) => comLogin || !a.pedeLogin);
   const procurou = busca.trim().length > 1;
   return (
-    <Cartao titulo="O que você procura?">
-      <Campo value={busca} onChangeText={(t) => { setBusca(t); setTodas(false); }} placeholder="Ex.: pestana, virada, afinador" accessibilityLabel="Achar uma aula, um treino ou uma ferramenta" autoCorrect={false} />
+    <Cartao titulo={tr('O que você procura?')}>
+      <Campo value={busca} onChangeText={(t) => { setBusca(t); setTodas(false); }} placeholder={tr('Ex.: pestana, virada, afinador')} accessibilityLabel={tr('Achar uma aula, um treino ou uma ferramenta')} autoCorrect={false} />
       {procurou && (
         <View accessibilityLiveRegion="polite">
-          <Texto suave>{achados.length === 0 ? 'Não achei na Escola. O dicionário pode explicar essa palavra.' : achados.length === 1 ? '1 resultado' : `${achados.length} resultados`}</Texto>
+          <Texto suave>{achados.length === 0 ? tr('Não achei na Escola. O dicionário pode explicar essa palavra.') : achados.length === 1 ? tr('1 resultado') : tr('{0} resultados', achados.length)}</Texto>
         </View>
       )}
       {(todas ? achados : achados.slice(0, NA_TELA)).map((a) => {
@@ -30,14 +31,14 @@ export function BuscaNaEscola({ trilhas, porAula, meus, comLogin }: { trilhas: T
           <Pressable key={a.chave} accessibilityRole="link" onPress={() => router.push(a.rota)} style={({ pressed }) => [estilos.linha, pressed && { backgroundColor: cores.primariaClara }]}>
             <View style={{ flex: 1 }}>
               <Text style={estilos.nome}>{a.nome}</Text>
-              <Texto suave>{p ? `${a.onde} · melhor nota ${p.melhorNota}` : a.onde}</Texto>
+              <Texto suave>{p ? tr('{0} · melhor nota {1}', a.onde, p.melhorNota) : a.onde}</Texto>
             </View>
             <Text style={estilos.seta}>›</Text>
           </Pressable>
         );
       })}
-      {!todas && achados.length > NA_TELA && <Botao secundario titulo={`Ver mais ${achados.length - NA_TELA}`} onPress={() => setTodas(true)} />}
-      {procurou && achados.length === 0 && <Botao secundario titulo="Abrir o dicionário" onPress={() => router.push('/dicionario')} />}
+      {!todas && achados.length > NA_TELA && <Botao secundario titulo={tr('Ver mais {0}', achados.length - NA_TELA)} onPress={() => setTodas(true)} />}
+      {procurou && achados.length === 0 && <Botao secundario titulo={tr('Abrir o dicionário')} onPress={() => router.push('/dicionario')} />}
     </Cartao>
   );
 }

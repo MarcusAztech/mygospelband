@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { ItemEscala, ListaTrocas } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -39,20 +40,20 @@ export function PedirTroca({ minhas, igrejaId, token }: { minhas: ItemEscala[]; 
   if (comTroca.length) {
     return (
       <View style={estilos.caixa}>
-        <Texto>{`🔁 Você pediu troca${pedir.data !== undefined ? (pedir.data ? ` e ${pedir.data === 1 ? '1 pessoa foi avisada' : `${pedir.data} pessoas foram avisadas`}` : '') : ''}. Quando alguém assumir, você recebe um e-mail.`}</Texto>
+        <Texto>{tr('🔁 Você pediu troca{0}. Quando alguém assumir, você recebe um e-mail.', pedir.data !== undefined ? (pedir.data ? ` e ${pedir.data === 1 ? tr('1 pessoa foi avisada') : tr('{0} pessoas foram avisadas', pedir.data)}` : '') : '')}</Texto>
         {desistir.isError && <Texto>{desistir.error.message}</Texto>}
-        <Botao secundario titulo="Desistir: vou poder ir" onPress={() => desistir.mutate()} carregando={desistir.isPending} />
+        <Botao secundario titulo={tr('Desistir: vou poder ir')} onPress={() => desistir.mutate()} carregando={desistir.isPending} />
       </View>
     );
   }
-  if (!aberto) return <Botao secundario titulo="Não posso, alguém assume?" onPress={() => setAberto(true)} />;
+  if (!aberto) return <Botao secundario titulo={tr('Não posso, alguém assume?')} onPress={() => setAberto(true)} />;
   return (
     <View style={estilos.caixa}>
-      <Texto>Quem toca a mesma coisa e está livre recebe um aviso. Até alguém assumir, você continua na escala.</Texto>
-      <Campo value={recado} onChangeText={setRecado} placeholder="Recado (opcional): viagem, plantão…" maxLength={200} />
+      <Texto>{tr('Quem toca a mesma coisa e está livre recebe um aviso. Até alguém assumir, você continua na escala.')}</Texto>
+      <Campo value={recado} onChangeText={setRecado} placeholder={tr('Recado (opcional): viagem, plantão…')} maxLength={200} />
       {pedir.isError && <Texto>{pedir.error.message}</Texto>}
-      <Botao titulo="Pedir troca" onPress={() => pedir.mutate()} carregando={pedir.isPending} />
-      <Botao secundario titulo="Deixa pra lá" onPress={() => setAberto(false)} />
+      <Botao titulo={tr('Pedir troca')} onPress={() => pedir.mutate()} carregando={pedir.isPending} />
+      <Botao secundario titulo={tr('Deixa pra lá')} onPress={() => setAberto(false)} />
     </View>
   );
 }
@@ -71,15 +72,15 @@ function LinhaTroca({ t, igrejaId, token, aoAssumir }: { t: Troca; igrejaId: str
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={estilos.quando}>{`${diaCurto(t.data)} · ${nomeDoEvento(t)}`}</Text>
         <Text style={estilos.frase}>
-          <Text style={estilos.forte}>{t.funcao}</Text>{` · ${t.minha ? 'você pediu troca' : `${t.quem.nome.split(' ')[0]} não pode`}`}
+          <Text style={estilos.forte}>{t.funcao}</Text>{` · ${t.minha ? tr('você pediu troca') : tr('{0} não pode', t.quem.nome.split(' ')[0])}`}
         </Text>
         {t.recado && <Text style={estilos.recado}>{`“${t.recado}”`}</Text>}
-        {!t.minha && !t.possoAssumir && <Etiqueta>não é o seu instrumento</Etiqueta>}
+        {!t.minha && !t.possoAssumir && <Etiqueta>{tr('não é o seu instrumento')}</Etiqueta>}
         {assumir.isError && <Texto>{assumir.error.message}</Texto>}
         {!t.minha && (
           <View style={estilos.botoes}>
-            <Botao variante={t.possoAssumir ? undefined : 'secundario'} titulo="Eu assumo" onPress={() => assumir.mutate()} carregando={assumir.isPending} />
-            <Botao secundario titulo="Ver o culto" onPress={() => router.push({ pathname: '/culto/[id]', params: { id: t.cultoId, igrejaId } })} />
+            <Botao variante={t.possoAssumir ? undefined : 'secundario'} titulo={tr('Eu assumo')} onPress={() => assumir.mutate()} carregando={assumir.isPending} />
+            <Botao secundario titulo={tr('Ver o culto')} onPress={() => router.push({ pathname: '/culto/[id]', params: { id: t.cultoId, igrejaId } })} />
           </View>
         )}
       </View>
@@ -94,12 +95,12 @@ export function VagasParaAssumir({ igrejaId, token, todas = false }: { igrejaId:
   const [assumidas, setAssumidas] = useState<Troca[]>([]);
   if (!todas && lista.length === 0 && assumidas.length === 0) return null;
   return (
-    <Cartao titulo={todas ? 'Vagas abertas' : 'Precisam de você'} acao={lista.length ? <Etiqueta tom="ambar">{String(lista.length)}</Etiqueta> : undefined}>
+    <Cartao titulo={todas ? tr('Vagas abertas') : tr('Precisam de você')} acao={lista.length ? <Etiqueta tom="ambar">{String(lista.length)}</Etiqueta> : undefined}>
       {trocas.isError && <Texto>{trocas.error.message}</Texto>}
       {assumidas.map((t) => (
-        <Texto key={t.escalaId}>{`✓ A vaga é sua: ${t.funcao} em ${diaCurto(t.data)}. Você já está confirmado.`}</Texto>
+        <Texto key={t.escalaId}>{tr('✓ A vaga é sua: {0} em {1}. Você já está confirmado.', t.funcao, diaCurto(t.data))}</Texto>
       ))}
-      {trocas.isSuccess && lista.length === 0 && assumidas.length === 0 && <Texto suave>Nenhuma troca pedida agora.</Texto>}
+      {trocas.isSuccess && lista.length === 0 && assumidas.length === 0 && <Texto suave>{tr('Nenhuma troca pedida agora.')}</Texto>}
       {lista.map((t) => <LinhaTroca key={t.escalaId} t={t} igrejaId={igrejaId} token={token} aoAssumir={(x) => setAssumidas((a) => [...a, x])} />)}
     </Cartao>
   );

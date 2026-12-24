@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Ministerio } from '@mgb/contratos';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
@@ -41,7 +42,7 @@ export function MapaIgreja({ nomeIgreja, ministerios, corIgreja, aoAbrir }: {
   const visiveis = ministerios.slice(0, LUGARES.length);
   const corPorId = coresDosMinisterios(ministerios);
   return (
-    <View style={estilos.mapa} accessibilityLabel={`Mapa da ${nomeIgreja}`}>
+    <View style={estilos.mapa} accessibilityLabel={tr('Mapa da {0}', nomeIgreja)}>
       <Svg width="100%" height="100%" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
         <Rect x={0} y={0} width={360} height={240} fill={cores.certoClaro} />
         {/* caminhos de terra saindo da igreja até cada ministério */}
@@ -67,7 +68,7 @@ export function MapaIgreja({ nomeIgreja, ministerios, corIgreja, aoAbrir }: {
         const [x, y] = LUGARES[i]!;
         const cor = corPorId.get(m.id)!;
         return (
-          <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`Abrir ${m.nome}`} onPress={() => aoAbrir(m.id)}
+          <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={tr('Abrir {0}', m.nome)} onPress={() => aoAbrir(m.id)}
             style={[estilos.lugar, { left: `${x}%`, top: `${y}%` }]}>
             <Svg width={44} height={36} viewBox="0 0 22 18" aria-hidden>
               <Path d="M1 8 L11 1 L21 8 Z" fill={cor} />

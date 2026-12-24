@@ -1,3 +1,4 @@
+import { LOCALE } from '@/lib/idioma';
 /** "27/12/2026" + "19:30" no fuso do aparelho -> ISO 8601 com horário UTC. Devolve null se inválido. */
 export function paraIso(data: string, hora: string): string | null {
   const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(data.trim());
@@ -18,5 +19,5 @@ export function proximoDomingo(): string {
 }
 
 export function dataBonita(iso: string) {
-  return new Date(iso).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString(LOCALE, { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }

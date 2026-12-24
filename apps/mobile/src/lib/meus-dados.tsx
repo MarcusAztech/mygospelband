@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { baixarTexto } from './api';
@@ -27,7 +28,7 @@ export function BaixarMeusDados({ token }: { token: string }) {
   };
   return (
     <View style={{ gap: espaco.p }}>
-      <Botao secundario titulo="Baixar todos os meus dados" onPress={() => void baixar()} carregando={baixando} />
+      <Botao secundario titulo={tr('Baixar todos os meus dados')} onPress={() => void baixar()} carregando={baixando} />
       {erro && <Texto>{erro}</Texto>}
     </View>
   );

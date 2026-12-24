@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -32,17 +33,17 @@ export default function Entrar() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Entrar' }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Entrar') }} />
       <TicoDiz humor={etapa === 'codigo' ? 'animado' : 'sorrindo'}>
-        {etapa === 'email' ? 'Me diz teu e-mail que eu mando um código. Senha é coisa do passado.' : 'Mandei! Olha a caixa de entrada (e o spam, que às vezes ele se esconde lá).'}
+        {etapa === 'email' ? tr('Me diz teu e-mail que eu mando um código. Senha é coisa do passado.') : tr('Mandei! Olha a caixa de entrada (e o spam, que às vezes ele se esconde lá).')}
       </TicoDiz>
       {etapa === 'email' ? (
-        <Cartao titulo="Qual é o seu e-mail?">
-          <Texto suave>Vamos mandar um código de 6 números. Não precisa de senha.</Texto>
+        <Cartao titulo={tr('Qual é o seu e-mail?')}>
+          <Texto suave>{tr('Vamos mandar um código de 6 números. Não precisa de senha.')}</Texto>
           <Campo
             value={email}
             onChangeText={setEmail}
-            placeholder="voce@exemplo.com"
+            placeholder={tr('voce@exemplo.com')}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -50,12 +51,12 @@ export default function Entrar() {
             onSubmitEditing={() => pedirCodigo.mutate()}
           />
           {pedirCodigo.isError && <Texto>{pedirCodigo.error.message}</Texto>}
-          <Botao titulo="Mandar código" onPress={() => pedirCodigo.mutate()} carregando={pedirCodigo.isPending}
+          <Botao titulo={tr('Mandar código')} onPress={() => pedirCodigo.mutate()} carregando={pedirCodigo.isPending}
             desabilitado={!email.includes('@')} />
         </Cartao>
       ) : (
-        <Cartao titulo="Digite o código">
-          <Texto suave>{`Mandamos para ${email.trim()}. Ele vale por 10 minutos.`}</Texto>
+        <Cartao titulo={tr('Digite o código')}>
+          <Texto suave>{tr('Mandamos para {0}. Ele vale por 10 minutos.', email.trim())}</Texto>
           <Campo
             style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center', fontFamily: 'Fredoka_600SemiBold' }}
             value={codigo}
@@ -68,9 +69,9 @@ export default function Entrar() {
             onSubmitEditing={() => entrar.mutate()}
           />
           {entrar.isError && <Texto>{entrar.error.message}</Texto>}
-          <Botao titulo="Entrar" onPress={() => entrar.mutate()} carregando={entrar.isPending}
+          <Botao titulo={tr('Entrar')} onPress={() => entrar.mutate()} carregando={entrar.isPending}
             desabilitado={codigo.length !== 6} />
-          <Botao secundario titulo="Usar outro e-mail" onPress={() => { setEtapa('email'); setCodigo(''); }} />
+          <Botao secundario titulo={tr('Usar outro e-mail')} onPress={() => { setEtapa('email'); setCodigo(''); }} />
         </Cartao>
       )}
     </Tela>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -13,11 +14,11 @@ export function ComprasNoHoje({ igrejaId, token }: { igrejaId: string; token: st
   if (itens.length === 0) return null;
   const total = itens.reduce((s, x) => s + x.esperando, 0);
   return (
-    <Cartao titulo={total === 1 ? '🛒 Um pedido de compra esperando você' : `🛒 ${total} pedidos de compra esperando você`}>
+    <Cartao titulo={total === 1 ? tr('🛒 Um pedido de compra esperando você') : tr('🛒 {0} pedidos de compra esperando você', total)}>
       {itens.slice(0, 4).map((x) => (
-        <Pressable key={x.ministerioId} accessibilityRole="button" accessibilityLabel={`${x.esperando} no ${x.ministerio}. Abrir a lista de compras`}
+        <Pressable key={x.ministerioId} accessibilityRole="button" accessibilityLabel={tr('{0} no {1}. Abrir a lista de compras', x.esperando, x.ministerio)}
           onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: x.ministerioId, igrejaId, aba: 'recursos' } })} style={estilos.item}>
-          <Text style={estilos.texto}>{`${x.ministerio}: ${x.primeiros.join(', ')}${x.esperando > x.primeiros.length ? ` e mais ${x.esperando - x.primeiros.length}` : ''}`}</Text>
+          <Text style={estilos.texto}>{`${x.ministerio}: ${x.primeiros.join(', ')}${x.esperando > x.primeiros.length ? tr(' e mais {0}', x.esperando - x.primeiros.length) : ''}`}</Text>
         </Pressable>
       ))}
     </Cartao>

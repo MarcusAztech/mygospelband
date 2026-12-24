@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { versaoPrincipal } from './dados';
 
@@ -8,7 +9,7 @@ const LENTA = 80;
 const RAPIDA = 110;
 
 const ORDEM: Andamento[] = ['lentas', 'medias', 'animadas'];
-export const ROTULO_ANDAMENTO: Record<Andamento, string> = { lentas: 'Lentas', medias: 'Médias', animadas: 'Animadas' };
+export const ROTULO_ANDAMENTO: Record<Andamento, string> = { lentas: tr('Lentas'), medias: tr('Médias'), animadas: tr('Animadas') };
 
 export const andamentoDoBpm = (bpm: number | null | undefined): Andamento | null =>
   !bpm ? null : bpm <= LENTA ? 'lentas' : bpm >= RAPIDA ? 'animadas' : 'medias';

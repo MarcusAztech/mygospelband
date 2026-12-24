@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -18,17 +19,17 @@ export function OracaoNoHoje({ igrejaId, token }: { igrejaId: string; token: str
   const itens = q.data?.itens ?? [];
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo={itens.length === 1 ? '🙏 Um pedido de oração' : `🙏 ${itens.length} pedidos de oração`}>
+    <Cartao titulo={itens.length === 1 ? tr('🙏 Um pedido de oração') : tr('🙏 {0} pedidos de oração', itens.length)}>
       {itens.map((p) => (
         <View key={p.id} style={estilos.item}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pedido de ${p.autor.nome.split(' ')[0]} no ${p.ministerio}. Abrir o ministério`}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Pedido de {0} no {1}. Abrir o ministério', p.autor.nome.split(' ')[0], p.ministerio)}
             onPress={() => router.push({ pathname: '/ministerio/[id]', params: { id: p.ministerioId, igrejaId, aba: 'juntos' } })} style={{ gap: 2 }}>
-            <Text style={estilos.quem}>{`${p.autor.nome.split(' ')[0]} no ${p.ministerio}`}</Text>
+            <Text style={estilos.quem}>{tr('{0} no {1}', p.autor.nome.split(' ')[0], p.ministerio)}</Text>
             <Text style={estilos.texto} numberOfLines={3}>{p.texto}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Marcar que orei" disabled={orar.isPending}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Marcar que orei')} disabled={orar.isPending}
             onPress={() => orar.mutate({ ministerioId: p.ministerioId, id: p.id })} style={estilos.orei}>
-            <Text style={estilos.oreiTexto}>{p.oraram ? `🙏 Orei · ${p.oraram} já ${p.oraram === 1 ? 'orou' : 'oraram'}` : '🙏 Orei'}</Text>
+            <Text style={estilos.oreiTexto}>{p.oraram ? tr('🙏 Orei · {0} já {1}', p.oraram, p.oraram === 1 ? tr('orou') : tr('oraram')) : tr('🙏 Orei')}</Text>
           </Pressable>
         </View>
       ))}

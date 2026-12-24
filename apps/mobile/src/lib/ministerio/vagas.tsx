@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { api } from '../api';
@@ -20,19 +21,19 @@ export function VagasNoHoje({ igrejaId, token }: { igrejaId: string; token: stri
   const itens = todos.slice(0, 2);
   if (itens.length === 0) return null;
   return (
-    <Cartao titulo="Quer tocar?" acao={<Etiqueta tom="marca">{todos.length === 1 ? '1 encontro' : `${todos.length} encontros`}</Etiqueta>}>
-      <Texto suave>Ainda falta gente nestes encontros. Pegue a vaga e você já entra confirmado.</Texto>
+    <Cartao titulo={tr('Quer tocar?')} acao={<Etiqueta tom="marca">{todos.length === 1 ? tr('1 encontro') : tr('{0} encontros', todos.length)}</Etiqueta>}>
+      <Texto suave>{tr('Ainda falta gente nestes encontros. Pegue a vaga e você já entra confirmado.')}</Texto>
       {itens.map((v) => (
         <View key={v.cultoId} style={{ gap: 6 }}>
           <Texto forte>{`${v.tipo !== 'culto' || v.titulo ? `${nomeDoEvento(v as never)} · ` : ''}${v.ministerio} · ${dataBonita(v.data)}`}</Texto>
           {v.faltam.filter((f) => f.possoPegar).map((f) => (
-            <Botao key={f.funcao} secundario titulo={`Eu toco ${f.funcao}`}
+            <Botao key={f.funcao} secundario titulo={tr('Eu toco {0}', f.funcao)}
               carregando={pegar.isPending && pegar.variables?.cultoId === v.cultoId && pegar.variables.funcao === f.funcao}
               onPress={() => pegar.mutate({ cultoId: v.cultoId, funcao: f.funcao })} />
           ))}
         </View>
       ))}
-      {todos.length > itens.length && <Texto suave>{`Tem mais ${todos.length - itens.length} depois destes.`}</Texto>}
+      {todos.length > itens.length && <Texto suave>{tr('Tem mais {0} depois destes.', todos.length - itens.length)}</Texto>}
       {pegar.isError && <Texto suave>{pegar.error.message}</Texto>}
     </Cartao>
   );
@@ -44,13 +45,13 @@ export function ChamarParaVagas({ cultoId, igrejaId, token, falta }: { cultoId: 
   const chamar = useMutation({ mutationFn: () => api.chamarVagas(token, igrejaId, cultoId) });
   const pessoas = q.data?.pessoas ?? [];
   if (!q.data) return null;
-  if (pessoas.length === 0) return <Texto suave>Ninguém do ministério está livre para essas vagas. Dá para chamar alguém de fora.</Texto>;
+  if (pessoas.length === 0) return <Texto suave>{tr('Ninguém do ministério está livre para essas vagas. Dá para chamar alguém de fora.')}</Texto>;
   return (
     <View style={{ gap: 6 }}>
-      <Texto suave>{`Podem pegar: ${pessoas.map((p) => `${p.nome} (${p.funcoes.join(' ou ')})`).join(', ')}`}</Texto>
+      <Texto suave>{tr('Podem pegar: {0}', pessoas.map((p) => `${p.nome} (${p.funcoes.join(' ou ')})`).join(', '))}</Texto>
       {chamar.isSuccess
-        ? <Texto forte>{`Chamei ${chamar.data.avisados === 1 ? '1 pessoa' : `${chamar.data.avisados} pessoas`} no celular e por e-mail. Quem pegar entra confirmado.`}</Texto>
-        : <Botao secundario titulo={pessoas.length === 1 ? `Chamar ${pessoas[0]!.nome.split(' ')[0]}` : `Chamar essas ${pessoas.length} pessoas`}
+        ? <Texto forte>{tr('Chamei {0} no celular e por e-mail. Quem pegar entra confirmado.', chamar.data.avisados === 1 ? tr('1 pessoa') : tr('{0} pessoas', chamar.data.avisados))}</Texto>
+        : <Botao secundario titulo={pessoas.length === 1 ? tr('Chamar {0}', pessoas[0]!.nome.split(' ')[0]) : tr('Chamar essas {0} pessoas', pessoas.length)}
             carregando={chamar.isPending} onPress={() => chamar.mutate()} />}
       {chamar.isError && <Texto suave>{chamar.error.message}</Texto>}
     </View>
