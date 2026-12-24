@@ -1,4 +1,4 @@
-import { letraNoArranjo, mapaEscrito, partesDoAndamento, semitonsEntre, subirTom, transporTexto, type ParteMapa } from '@mgb/contratos';
+import { letraDoRepertorio, letraNoArranjo, mapaEscrito, partesDoAndamento, semitonsEntre, subirTom, transporTexto, type Letra, type ParteMapa } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
 import { telasDaLetra } from './telao';
 
@@ -62,5 +62,14 @@ describe('letra na ordem do arranjo', () => {
     expect([1, 2, 3, 4].map((n) => subirTom('G', n))).toEqual(['Ab', 'A', 'Bb', 'B']);
     expect([subirTom('F', 1), subirTom('Am', 1), subirTom('Bb', 2), subirTom('Bb', 0), subirTom(null, 2)]).toEqual(['F#', 'Bbm', 'C', 'Bb', null]);
     expect([semitonsEntre('Bb', 'C'), semitonsEntre('A#', 'Bb'), semitonsEntre('G', 'Gm'), semitonsEntre('G', null)]).toEqual([2, 0, null, null]);
+  });
+
+  it('a mesma versão duas vezes no repertório só segue o arranjo se for o mesmo nas duas', () => {
+    const letra = { versaoId: 'v', musicaId: 'm', conteudo: '[Verso]\nG\noi\n\n[Refrão]\nC\nai', tom: 'G', origem: 'composicao_propria', detalheOrigem: '', retirada: null } as unknown as Letra;
+    const arranjo: ParteMapa[] = [{ parte: 'Refrão', vezes: 1 }, { parte: 'Verso', vezes: 1, mudaTom: 2 }];
+    expect(letraDoRepertorio(letra, [], [{ arranjo, tom: 'D' }])).toMatchObject({ tom: 'D', conteudo: '[Refrão]\nG\nai\n\n[Verso]\nE\noi' });
+    expect(letraDoRepertorio(letra, [], [{ arranjo, tom: 'D' }, { arranjo, tom: 'A' }])).toMatchObject({ tom: 'G', conteudo: '[Refrão]\nC\nai\n\n[Verso]\nA\noi' });
+    expect(letraDoRepertorio(letra, [], [{ arranjo, tom: 'D' }, { arranjo: null, tom: 'D' }])).toBe(letra);
+    expect(letraDoRepertorio(letra, [], [])).toBe(letra);
   });
 });

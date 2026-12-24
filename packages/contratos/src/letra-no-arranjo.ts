@@ -1,4 +1,4 @@
-import { chaveDaLetra, lerLetra, semitonsEntre, subirTom, transporTexto } from './letra.js';
+import { chaveDaLetra, lerLetra, semitonsEntre, subirTom, transporTexto, type Letra } from './letra.js';
 import type { ParteMapa } from './musicas.js';
 import { blocosDaParte } from './partes.js';
 
@@ -63,4 +63,16 @@ export function letraNoArranjo(conteudo: string, daVersao: ParteMapa[], arranjo:
     return `[${p.parte}${p.vezes > 1 ? ` ${p.vezes}x` : ''}]${i === null ? '' : `\n${noTom(blocos[i]!.corpo, subiu)}`}`;
   });
   return { conteudo: [...(antes!.corpo ? [noTom(antes!.corpo, 0)] : []), ...novo].join('\n\n'), fora: [], tom };
+}
+
+/**
+ * A letra guardada na versão, do jeito que ela é tocada num repertório. `vezes`: cada vez que essa versão entra nele.
+ * Com dois arranjos da mesma versão não dá para seguir os dois: fica como foi escrita.
+ */
+export function letraDoRepertorio(letra: Letra, daVersao: ParteMapa[], vezes: { arranjo?: ParteMapa[] | null; tom: string | null }[]): Letra {
+  const { arranjo, tom: culto } = vezes[0] ?? { tom: null };
+  if (!letra.conteudo || !arranjo?.length || vezes.some((v) => JSON.stringify(v.arranjo) !== JSON.stringify(arranjo))) return letra;
+  // Em dois tons no mesmo repertório, a letra fica no tom em que foi escrita e cada tela leva para o seu.
+  const { conteudo, fora, tom } = letraNoArranjo(letra.conteudo, daVersao, arranjo, { letra: letra.tom, culto: vezes.every((v) => v.tom === culto) ? culto : null });
+  return { ...letra, conteudo, tom, ...(fora.length ? { foraDoArranjo: fora } : {}) };
 }
