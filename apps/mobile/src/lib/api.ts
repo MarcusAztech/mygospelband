@@ -1,4 +1,4 @@
-import { tr } from '@/lib/idioma';
+import { LOCALE, tr } from '@/lib/idioma';
 import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, ReacoesDoRecado, AvisoDaConversaFeito, RecadoAlterado, type EmojiReacao } from '@mgb/contratos';
 import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
@@ -72,7 +72,8 @@ interface Opcoes {
 }
 
 async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
-  const cabecalhos: Record<string, string> = {};
+  // A API responde os erros no idioma do app.
+  const cabecalhos: Record<string, string> = { 'accept-language': LOCALE };
   if (opcoes.corpo !== undefined) cabecalhos['content-type'] = 'application/json';
   if (opcoes.token) cabecalhos.authorization = `Bearer ${opcoes.token}`;
   const resposta = await fetch(`${API_URL}${caminho}`, {
