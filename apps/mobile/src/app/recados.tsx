@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { EMOJIS_REACAO, type EmojiReacao, type ListaRecados, quemReagiu, type Recado } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -38,16 +39,16 @@ function QuemLeu({ recado, token, igrejaId }: { recado: Recado; token: string; i
   return (
     <View style={estilos.leituras}>
       <Pressable accessibilityRole="button" aria-expanded={aberto} onPress={() => setAberto(!aberto)}>
-        <Text style={estilos.lidoPor}>{lidos === total ? `✓ Todos leram (${total})` : `👀 Lido por ${lidos} de ${total}`} · {aberto ? 'esconder' : 'ver quem'}</Text>
+        <Text style={estilos.lidoPor}>{lidos === total ? tr('✓ Todos leram ({0})', total) : tr('👀 Lido por {0} de {1}', lidos, total)} · {aberto ? tr('esconder') : tr('ver quem')}</Text>
       </Pressable>
       {aberto && leituras.isError && <Texto>{leituras.error.message}</Texto>}
       {aberto && leituras.data && (
         <View style={estilos.listaLeitura}>
-          {leituras.data.leram.length > 0 && <Text style={estilos.quando}>Leram: {leituras.data.leram.map((p) => p.nome.split(' ')[0]).join(', ')}</Text>}
-          {leituras.data.faltam.length > 0 && <Text style={estilos.quando}>Ainda não abriram: {leituras.data.faltam.map((p) => p.nome.split(' ')[0]).join(', ')}</Text>}
+          {leituras.data.leram.length > 0 && <Text style={estilos.quando}>{tr('Leram: {0}', leituras.data.leram.map((p) => p.nome.split(' ')[0]).join(', '))}</Text>}
+          {leituras.data.faltam.length > 0 && <Text style={estilos.quando}>{tr('Ainda não abriram: {0}', leituras.data.faltam.map((p) => p.nome.split(' ')[0]).join(', '))}</Text>}
           {leituras.data.faltam.length > 0 && (lembrar.isSuccess
-            ? <Texto suave>{lembrar.data.avisados === 0 ? 'Todo mundo já abriu.' : `Lembrete enviado para ${lembrar.data.avisados} ${lembrar.data.avisados === 1 ? 'pessoa' : 'pessoas'} no celular.`}</Texto>
-            : <Botao secundario titulo={`Lembrar quem não abriu (${leituras.data.faltam.length})`} onPress={() => lembrar.mutate()} carregando={lembrar.isPending} />)}
+            ? <Texto suave>{lembrar.data.avisados === 0 ? tr('Todo mundo já abriu.') : tr('Lembrete enviado para {0} {1} no celular.', lembrar.data.avisados, lembrar.data.avisados === 1 ? tr('pessoa') : tr('pessoas'))}</Texto>
+            : <Botao secundario titulo={tr('Lembrar quem não abriu ({0})', leituras.data.faltam.length)} onPress={() => lembrar.mutate()} carregando={lembrar.isPending} />)}
           {lembrar.isError && <Texto>{lembrar.error.message}</Texto>}
         </View>
       )}
@@ -59,12 +60,12 @@ function QuemLeu({ recado, token, igrejaId }: { recado: Recado; token: string; i
 /** Os seis emojis embaixo do recado: tocar deixa ou tira a sua reação; o número aparece quando alguém reagiu. */
 function ReacoesNoRecado({ recado, aoReagir }: { recado: Recado; aoReagir: (emoji: EmojiReacao) => void }) {
   return (
-    <View style={estilos.reacoes} accessibilityLabel="Reagir ao recado">
+    <View style={estilos.reacoes} accessibilityLabel={tr('Reagir ao recado')}>
       {EMOJIS_REACAO.map((e) => {
         const r = recado.reacoes?.find((x) => x.emoji === e);
         return (
           <Pressable key={e} accessibilityRole="button" {...pressionado(!!r?.eu)}
-            accessibilityLabel={r ? `${e} ${r.total}: ${quemReagiu(r)}` : `Reagir com ${e}`} accessibilityHint={r?.eu ? 'Toque para tirar a sua' : undefined}
+            accessibilityLabel={r ? `${e} ${r.total}: ${quemReagiu(r)}` : tr('Reagir com {0}', e)} accessibilityHint={r?.eu ? tr('Toque para tirar a sua') : undefined}
             onPress={() => aoReagir(e)} style={[estilos.reacao, r?.eu && estilos.reacaoMinha, !r && estilos.reacaoVazia]}>
             <Text style={estilos.reacaoTexto}>{r ? `${e} ${r.total}` : e}</Text>
           </Pressable>
@@ -158,15 +159,15 @@ export default function TelaRecados() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Mural de recados', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Mural de recados'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {lider && (
-        <Cartao titulo="Novo recado">
-          <Campo ref={campoNovo} value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel="Recado"
-            placeholder="Ensaio geral sábado às 15h. Tragam as cifras impressas." style={estilos.campo} />
+        <Cartao titulo={tr('Novo recado')}>
+          <Campo ref={campoNovo} value={texto} onChangeText={setTexto} multiline maxLength={1000} accessibilityLabel={tr('Recado')}
+            placeholder={tr('Ensaio geral sábado às 15h. Tragam as cifras impressas.')} style={estilos.campo} />
           {(ministerios.data?.itens.length ?? 0) > 1 && (
-            <View style={estilos.para} accessibilityRole="radiogroup" accessibilityLabel="Para quem é o recado">
-              <Text style={estilos.quando}>Para:</Text>
-              {[{ id: null, nome: 'A igreja toda' }, ...ministerios.data!.itens.map((m) => ({ id: m.id as string | null, nome: m.nome }))].map((m) => (
+            <View style={estilos.para} accessibilityRole="radiogroup" accessibilityLabel={tr('Para quem é o recado')}>
+              <Text style={estilos.quando}>{tr('Para:')}</Text>
+              {[{ id: null, nome: tr('A igreja toda') }, ...ministerios.data!.itens.map((m) => ({ id: m.id as string | null, nome: m.nome }))].map((m) => (
                 <Pressable key={m.id ?? 'todos'} accessibilityRole="radio" aria-checked={paraMinisterio === m.id} onPress={() => setParaMinisterio(m.id)}
                   style={[estilos.chip, paraMinisterio === m.id && estilos.chipLigado]}>
                   <Text style={[estilos.chipTexto, paraMinisterio === m.id && estilos.chipTextoLigado]}>{m.nome}</Text>
@@ -174,56 +175,56 @@ export default function TelaRecados() {
               ))}
             </View>
           )}
-          {paraMinisterio && <Texto suave>Só quem é desse ministério (e a liderança) vê o recado e recebe o aviso.</Texto>}
-          <Marcar rotulo="Fixar no topo do mural" ligado={fixar} aoTrocar={() => setFixar(!fixar)} />
-          <Marcar rotulo={paraMinisterio ? 'Mandar também por e-mail para o ministério' : 'Mandar também por e-mail para a igreja'} ligado={email} aoTrocar={() => setEmail(!email)} />
-          <Marcar rotulo="Publicar mais tarde" ligado={depois} aoTrocar={() => setDepois(!depois)} />
+          {paraMinisterio && <Texto suave>{tr('Só quem é desse ministério (e a liderança) vê o recado e recebe o aviso.')}</Texto>}
+          <Marcar rotulo={tr('Fixar no topo do mural')} ligado={fixar} aoTrocar={() => setFixar(!fixar)} />
+          <Marcar rotulo={paraMinisterio ? tr('Mandar também por e-mail para o ministério') : tr('Mandar também por e-mail para a igreja')} ligado={email} aoTrocar={() => setEmail(!email)} />
+          <Marcar rotulo={tr('Publicar mais tarde')} ligado={depois} aoTrocar={() => setDepois(!depois)} />
           {depois && (
             <View style={estilos.acoes}>
-              <Campo value={dia} onChangeText={setDia} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" accessibilityLabel="Dia da publicação" style={estilos.data} />
-              <Campo value={hora} onChangeText={setHora} placeholder="08:00" keyboardType="numbers-and-punctuation" accessibilityLabel="Hora da publicação" style={estilos.hora} />
+              <Campo value={dia} onChangeText={setDia} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" accessibilityLabel={tr('Dia da publicação')} style={estilos.data} />
+              <Campo value={hora} onChangeText={setHora} placeholder="08:00" keyboardType="numbers-and-punctuation" accessibilityLabel={tr('Hora da publicação')} style={estilos.hora} />
             </View>
           )}
-          {depois && !quando && <Texto>Confira o dia e a hora.</Texto>}
-          {depois && !!quando && <Texto>A igreja vê o recado, e recebe o aviso, nessa hora. Até lá, só a liderança vê.</Texto>}
+          {depois && !quando && <Texto>{tr('Confira o dia e a hora.')}</Texto>}
+          {depois && !!quando && <Texto>{tr('A igreja vê o recado, e recebe o aviso, nessa hora. Até lá, só a liderança vê.')}</Texto>}
           {criar.isError && <Texto>{criar.error.message}</Texto>}
-          <Botao titulo={depois ? 'Agendar recado' : 'Publicar recado'} onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={texto.trim().length < 2 || (depois && !quando)} />
+          <Botao titulo={depois ? tr('Agendar recado') : tr('Publicar recado')} onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={texto.trim().length < 2 || (depois && !quando)} />
         </Cartao>
       )}
       {lista.isError && <Texto>{lista.error.message}</Texto>}
       {(busca || (lista.data?.itens.length ?? 0) >= 5) && (
-        <Campo value={procura} onChangeText={setProcura} placeholder="Procurar no mural" accessibilityLabel="Procurar no mural" autoCorrect={false} />
+        <Campo value={procura} onChangeText={setProcura} placeholder={tr('Procurar no mural')} accessibilityLabel={tr('Procurar no mural')} autoCorrect={false} />
       )}
       {ministeriosVistos.length > 0 && (
-        <View style={estilos.chips} accessibilityRole="radiogroup" accessibilityLabel="Ver recados de">
-          {[{ id: null as string | null, nome: 'Tudo' }, ...ministeriosVistos].map((m) => (
+        <View style={estilos.chips} accessibilityRole="radiogroup" accessibilityLabel={tr('Ver recados de')}>
+          {[{ id: null as string | null, nome: tr('Tudo') }, ...ministeriosVistos].map((m) => (
             <Pressable key={m.id ?? 'tudo'} accessibilityRole="radio" aria-checked={verMinisterio === m.id} onPress={() => trocarVer(m.id)}
               style={[estilos.chip, verMinisterio === m.id && estilos.chipLigado]}>
-              <Text style={[estilos.chipTexto, verMinisterio === m.id && estilos.chipTextoLigado]}>{m.id ? `Só ${m.nome}` : m.nome}</Text>
+              <Text style={[estilos.chipTexto, verMinisterio === m.id && estilos.chipTextoLigado]}>{m.id ? tr('Só {0}', m.nome) : m.nome}</Text>
             </Pressable>
           ))}
         </View>
       )}
-      {lista.isSuccess && lista.data.itens.length === 0 && busca !== '' && <Texto suave>{`Nenhum recado com "${busca}".`}</Texto>}
+      {lista.isSuccess && lista.data.itens.length === 0 && busca !== '' && <Texto suave>{tr('Nenhum recado com "{0}".', busca)}</Texto>}
       {lista.isSuccess && lista.data.itens.length === 0 && busca === '' && (
-        <TicoDiz>{lider ? 'Mural vazio. Um recado aqui evita trinta mensagens repetidas no grupo.' : `Nenhum recado da liderança${igreja ? ` da ${igreja.nome}` : ''} por enquanto.`}</TicoDiz>
+        <TicoDiz>{lider ? tr('Mural vazio. Um recado aqui evita trinta mensagens repetidas no grupo.') : tr('Nenhum recado da liderança{0} por enquanto.', igreja ? tr(' da {0}', igreja.nome) : '')}</TicoDiz>
       )}
       {todos.map((r) => (
-        <Cartao key={r.id} acao={r.agendadoPara ? <Etiqueta tom="ambar">{`⏰ ${quandoAgendado(r.agendadoPara)}`}</Etiqueta> : r.fixado ? <Etiqueta tom="marca">📌 fixado</Etiqueta> : undefined}>
+        <Cartao key={r.id} acao={r.agendadoPara ? <Etiqueta tom="ambar">{`⏰ ${quandoAgendado(r.agendadoPara)}`}</Etiqueta> : r.fixado ? <Etiqueta tom="marca">{tr('📌 fixado')}</Etiqueta> : undefined}>
           <View style={estilos.autor}>
             <Avatar nome={r.autor?.nome ?? '?'} pixel={r.autor?.avatar ?? null} tamanho={32} />
-            <Text style={estilos.nome}>{r.autor?.nome ?? 'Liderança'}</Text>
-            {r.ministerio && <Etiqueta tom="marca">{`só ${r.ministerio.nome}`}</Etiqueta>}
+            <Text style={estilos.nome}>{r.autor?.nome ?? tr('Liderança')}</Text>
+            {r.ministerio && <Etiqueta tom="marca">{tr('só {0}', r.ministerio.nome)}</Etiqueta>}
             {!r.agendadoPara && <Text style={estilos.quando}>{quandoFoi(r.criadoEm, agora)}</Text>}
           </View>
           {corrigindo?.id === r.id ? (
             <View style={{ gap: espaco.p }}>
-              <Campo value={corrigindo.texto} onChangeText={(t) => setCorrigindo({ id: r.id, texto: t })} multiline maxLength={1000} accessibilityLabel="Corrigir o recado" style={estilos.campo} />
+              <Campo value={corrigindo.texto} onChangeText={(t) => setCorrigindo({ id: r.id, texto: t })} multiline maxLength={1000} accessibilityLabel={tr('Corrigir o recado')} style={estilos.campo} />
               <View style={estilos.acoes}>
-                <Botao titulo="Salvar" onPress={() => alterar.mutate({ id: r.id, texto: corrigindo.texto.trim() })} carregando={alterar.isPending} desabilitado={corrigindo.texto.trim().length < 2} />
-                <Botao secundario titulo="Cancelar" onPress={() => setCorrigindo(null)} />
+                <Botao titulo={tr('Salvar')} onPress={() => alterar.mutate({ id: r.id, texto: corrigindo.texto.trim() })} carregando={alterar.isPending} desabilitado={corrigindo.texto.trim().length < 2} />
+                <Botao secundario titulo={tr('Cancelar')} onPress={() => setCorrigindo(null)} />
               </View>
-              <Texto suave>Corrigir não avisa ninguém de novo.</Texto>
+              <Texto suave>{tr('Corrigir não avisa ninguém de novo.')}</Texto>
             </View>
           ) : <Text style={estilos.texto}>{r.texto}</Text>}
           {alterar.isError && alterar.variables?.id === r.id && <Texto>{alterar.error.message}</Texto>}
@@ -231,24 +232,24 @@ export default function TelaRecados() {
           {lider && !r.agendadoPara && <QuemLeu recado={r} token={token!} igrejaId={igrejaId!} />}
           {lider && (apagando === r.id ? (
             <View style={estilos.acoes}>
-              <Texto>Apagar este recado?</Texto>
-              <Botao variante="ambar" titulo="Sim, apagar" onPress={() => apagar.mutate(r.id)} carregando={apagar.isPending} />
-              <Botao secundario titulo="Não" onPress={() => setApagando(null)} />
+              <Texto>{tr('Apagar este recado?')}</Texto>
+              <Botao variante="ambar" titulo={tr('Sim, apagar')} onPress={() => apagar.mutate(r.id)} carregando={apagar.isPending} />
+              <Botao secundario titulo={tr('Não')} onPress={() => setApagando(null)} />
             </View>
           ) : (
             <View style={estilos.acoes}>
-              {r.agendadoPara && <Botao titulo="Publicar agora" onPress={() => alterar.mutate({ id: r.id, publicarEm: null })} carregando={alterar.isPending && alterar.variables?.publicarEm === null} />}
-              <Botao secundario titulo={r.fixado ? 'Soltar do topo' : 'Fixar no topo'} onPress={() => fixarRecado.mutate(r)} />
-              {corrigindo?.id !== r.id && <Botao secundario titulo="Corrigir" onPress={() => setCorrigindo({ id: r.id, texto: r.texto })} />}
-              <Botao secundario titulo="Usar de novo" onPress={() => usarDeNovo(r)} />
-              {!r.agendadoPara && <Botao secundario titulo="Mandar no WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(recadoParaGrupo(r, igreja?.nome)))} />}
-              <Botao secundario titulo="Apagar" onPress={() => setApagando(r.id)} />
+              {r.agendadoPara && <Botao titulo={tr('Publicar agora')} onPress={() => alterar.mutate({ id: r.id, publicarEm: null })} carregando={alterar.isPending && alterar.variables?.publicarEm === null} />}
+              <Botao secundario titulo={r.fixado ? tr('Soltar do topo') : tr('Fixar no topo')} onPress={() => fixarRecado.mutate(r)} />
+              {corrigindo?.id !== r.id && <Botao secundario titulo={tr('Corrigir')} onPress={() => setCorrigindo({ id: r.id, texto: r.texto })} />}
+              <Botao secundario titulo={tr('Usar de novo')} onPress={() => usarDeNovo(r)} />
+              {!r.agendadoPara && <Botao secundario titulo={tr('Mandar no WhatsApp')} onPress={() => void Linking.openURL(linkWhatsappGrupo(recadoParaGrupo(r, igreja?.nome)))} />}
+              <Botao secundario titulo={tr('Apagar')} onPress={() => setApagando(r.id)} />
             </View>
           ))}
         </Cartao>
       ))}
       {lista.isSuccess && (lista.data.itens.length >= 30 || antigos.length > 0) && !fim && (
-        <Botao secundario titulo="Ver recados mais antigos" onPress={() => maisAntigos.mutate()} carregando={maisAntigos.isPending} />
+        <Botao secundario titulo={tr('Ver recados mais antigos')} onPress={() => maisAntigos.mutate()} carregando={maisAntigos.isPending} />
       )}
       {maisAntigos.isError && <Texto>{maisAntigos.error.message}</Texto>}
     </Tela>

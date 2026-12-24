@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Compasso, type ItemRepertorio, pulsosDoCompasso } from '@mgb/contratos';
 import { lerAcorde, notasNoTeclado } from '../musicas/acorde';
 import { emendaNaProxima } from '../musicas/combinados';
@@ -116,20 +117,20 @@ export function avaliarPassagem(de: LadoDaPassagem, para: LadoDaPassagem, pulsos
   return { nota, firmou, retorno: retornoDaPassagem() };
 
   function retornoDaPassagem(): string {
-    if (batidos.length < novos.length * 0.7) return 'Na virada, continue batendo, mesmo sem ter certeza. A banda precisa que alguém siga.';
-    if (firmou === 0) return 'Entrou junto desde a primeira batida. A igreja nem percebe a troca.';
+    if (batidos.length < novos.length * 0.7) return tr('Na virada, continue batendo, mesmo sem ter certeza. A banda precisa que alguém siga.');
+    if (firmou === 0) return tr('Entrou junto desde a primeira batida. A igreja nem percebe a troca.');
     // A primeira batida ainda vem do embalo da música anterior; a tendência aparece nas seguintes.
     const sozinho = desvios.slice(1, novos.findIndex((p) => p.som)).filter((d) => d !== null);
     const tendencia = sozinho.reduce((s, d) => s + d, 0) / Math.max(1, sozinho.length);
     const mudou = Math.sign(para.bpm - de.bpm);
     if (mudou !== 0 && Math.abs(tendencia) > JUNTO / 2) {
       return Math.sign(tendencia) === mudou
-        ? 'Você ficou no andamento da música anterior. Cante a próxima por dentro ainda nos últimos tempos desta.'
-        : `Você virou, mas passou do ponto: ficou ${mudou > 0 ? 'mais rápido' : 'mais lento'} do que a música nova pede.`;
+        ? tr('Você ficou no andamento da música anterior. Cante a próxima por dentro ainda nos últimos tempos desta.')
+        : tr('Você virou, mas passou do ponto: ficou {0} do que a música nova pede.', mudou > 0 ? tr('mais rápido') : tr('mais lento'));
     }
-    return 'A troca balançou um pouco. Marque o primeiro tempo com o corpo e deixe os outros virem dele.';
+    return tr('A troca balançou um pouco. Marque o primeiro tempo com o corpo e deixe os outros virem dele.');
   }
 }
 
-export const fraseDeFirmar = (firmou: number | null): string => (firmou === null ? 'Ainda não firmou no andamento novo.'
-  : firmou === 0 ? 'Firmou na primeira batida.' : `Levou ${firmou} ${firmou === 1 ? 'batida' : 'batidas'} para firmar.`);
+export const fraseDeFirmar = (firmou: number | null): string => (firmou === null ? tr('Ainda não firmou no andamento novo.')
+  : firmou === 0 ? tr('Firmou na primeira batida.') : tr('Levou {0} {1} para firmar.', firmou, firmou === 1 ? tr('batida') : tr('batidas')));

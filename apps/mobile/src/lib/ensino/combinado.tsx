@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { VersaoMusica } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -21,5 +22,5 @@ export function CombinarBatidas({ igrejaId, musicaId, titulo, versao }: {
 }) {
   const router = useRouter();
   const pedido = versao && batidasDaMusica({ musicaId, titulo, instrumento: 'bateria', compasso: versao.compasso, bpm: versao.bpm });
-  return pedido && <Acao titulo="Combinar as batidas com a banda" aoTocar={() => router.push({ pathname: '/batidas', params: { ...pedido, igrejaId } })} />;
+  return pedido && <Acao titulo={tr('Combinar as batidas com a banda')} aoTocar={() => router.push({ pathname: '/batidas', params: { ...pedido, igrejaId } })} />;
 }

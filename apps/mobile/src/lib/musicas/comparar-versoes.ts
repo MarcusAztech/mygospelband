@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { VersaoMusica } from '@mgb/contratos';
 import { semitons } from '../tom';
 import { duracaoTexto, simples } from './dados';
@@ -28,16 +29,16 @@ function noMapa(principal: Versao['mapa'], outra: Versao['mapa']): string[] {
   const frases: string[] = [];
   const tem = [...agora].filter(([c]) => !antes.has(c)).map(([, p]) => p.nome);
   const falta = [...antes].filter(([c]) => !agora.has(c)).map(([, p]) => p.nome);
-  if (tem.length > 0) frases.push(`Tem ${lista(tem)}, que a principal não tem`);
-  if (falta.length > 0) frases.push(`Não tem ${lista(falta)}`);
+  if (tem.length > 0) frases.push(tr('Tem {0}, que a principal não tem', lista(tem)));
+  if (falta.length > 0) frases.push(tr('Não tem {0}', lista(falta)));
   for (const [c, p] of agora) {
     const a = antes.get(c);
-    if (a && a.total !== p.total) frases.push(`${p.nome}: ${p.total}x no total, em vez de ${a.total}x`);
+    if (a && a.total !== p.total) frases.push(tr('{0}: {1}x no total, em vez de {2}x', p.nome, p.total, a.total));
   }
   // Parte a mais, a menos ou repetida já explica a ordem diferente.
   if (frases.length === 0) {
     const ordem = (m: Versao['mapa']) => m.flatMap((p) => Array<string>(p.vezes).fill(simples(p.parte))).join('|');
-    if (ordem(principal) !== ordem(outra)) frases.push('As mesmas partes, em outra ordem');
+    if (ordem(principal) !== ordem(outra)) frases.push(tr('As mesmas partes, em outra ordem'));
   }
   return frases;
 }
@@ -45,13 +46,13 @@ function noMapa(principal: Versao['mapa'], outra: Versao['mapa']): string[] {
 export function diferencasDaPrincipal(principal: Versao, outra: Versao): string[] {
   const frases: string[] = [];
   if (principal.tom && outra.tom && semitons(principal.tom, outra.tom) !== 0) {
-    frases.push(`Em ${outra.tom}; a principal é em ${principal.tom}`);
+    frases.push(tr('Em {0}; a principal é em {1}', outra.tom, principal.tom));
   }
   if (principal.bpm && outra.bpm && principal.bpm !== outra.bpm) {
-    frases.push(`Mais ${outra.bpm > principal.bpm ? 'rápida' : 'lenta'}: ${outra.bpm} BPM, em vez de ${principal.bpm}`);
+    frases.push(tr('Mais {0}: {1} BPM, em vez de {2}', outra.bpm > principal.bpm ? tr('rápida') : tr('lenta'), outra.bpm, principal.bpm));
   }
   if (principal.compasso && outra.compasso && principal.compasso !== outra.compasso) {
-    frases.push(`Compasso ${outra.compasso}, em vez de ${principal.compasso}`);
+    frases.push(tr('Compasso {0}, em vez de {1}', outra.compasso, principal.compasso));
   }
   if (principal.duracaoSegundos && outra.duracaoSegundos) {
     const dif = outra.duracaoSegundos - principal.duracaoSegundos;

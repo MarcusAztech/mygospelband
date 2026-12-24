@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { fraseDaChegada, ministraNoCulto } from '@mgb/contratos';
 import { BotaoVoltar } from '@/lib/voltar';
 import { useQuery } from '@tanstack/react-query';
@@ -55,11 +56,11 @@ export default function MontarCulto() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: culto && culto.tipo === 'ensaio' ? 'Montar ensaio' : 'Montar culto', headerLeft: () => <BotaoVoltar para={voltarPara} /> }} />
+      <Stack.Screen options={{ headerShown: true, title: culto && culto.tipo === 'ensaio' ? tr('Montar ensaio') : tr('Montar culto'), headerLeft: () => <BotaoVoltar para={voltarPara} /> }} />
       {(cultos.isPending || achada.isFetching) && token && <ActivityIndicator />}
-      {!token && <Cartao titulo="Culto"><Texto>Entre no app para ver a escala e o repertório.</Texto></Cartao>}
-      {achada.data === null && <Cartao titulo="Culto"><Texto>Não achei esse culto nas suas igrejas.</Texto></Cartao>}
-      {cultos.data && !culto && <Cartao titulo="Culto"><Texto>Culto não encontrado.</Texto></Cartao>}
+      {!token && <Cartao titulo={tr('Culto')}><Texto>{tr('Entre no app para ver a escala e o repertório.')}</Texto></Cartao>}
+      {achada.data === null && <Cartao titulo={tr('Culto')}><Texto>{tr('Não achei esse culto nas suas igrejas.')}</Texto></Cartao>}
+      {cultos.data && !culto && <Cartao titulo={tr('Culto')}><Texto>{tr('Culto não encontrado.')}</Texto></Cartao>}
       {culto && (
         <>
           <Cartao titulo={titulo ? `${titulo}` : dataBonita(culto.data)}>
@@ -68,17 +69,17 @@ export default function MontarCulto() {
             {fraseDaChegada(culto.data, culto.chegadaMin) && <Texto forte>{`🕐 ${fraseDaChegada(culto.data, culto.chegadaMin)}`}</Texto>}
             {culto.observacao && <Texto>{`📝 ${culto.observacao}`}</Texto>}
             <CaminhoDoCulto culto={culto} todos={cultos.data!.itens} igrejaId={igrejaId} token={token!} usuarioId={usuarioId} equipe={lider} aqui="escala" />
-            <Botao secundario titulo="Mandar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(
+            <Botao secundario titulo={tr('Mandar no grupo do WhatsApp')} onPress={() => void Linking.openURL(linkWhatsappGrupo(
               mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
             {(lider || ministraNoCulto(culto, usuarioId)) && <MandarNaConversa culto={culto} titulo={titulo} igrejaId={igrejaId} token={token!} />}
           </Cartao>
           {culto && !lider && ministraNoCulto(culto, usuarioId) && (
-            <Cartao titulo="Você ministra"><Texto>Monte o repertório deste encontro. Quando salvar, dá para avisar a banda por e-mail.</Texto></Cartao>
+            <Cartao titulo={tr('Você ministra')}><Texto>{tr('Monte o repertório deste encontro. Quando salvar, dá para avisar a banda por e-mail.')}</Texto></Cartao>
           )}
           {lider ? <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} /> : (
-            <Cartao titulo="Escala">
+            <Cartao titulo={tr('Escala')}>
               {culto.escala.length === 0 ? <Texto suave>{fraseSemEscala(culto)}</Texto>
-                : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.aprendiz ? ' (aprendiz)' : ''}${e.confirmacao === 'recusado' ? ' (não pode)' : ''}`}</Texto>)}
+                : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.aprendiz ? tr(' (aprendiz)') : ''}${e.confirmacao === 'recusado' ? tr(' (não pode)') : ''}`}</Texto>)}
             </Cartao>
           )}
           <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
@@ -86,9 +87,9 @@ export default function MontarCulto() {
             ? <Repertorio culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
             : <RepertorioLido culto={culto} igrejaId={igrejaId} />}
           {lider && culto.repertorio.length > 0 && culto.escala.length > 0 && new Date(culto.data) > new Date() && (
-            <Cartao titulo="Aulas para este repertório">
-              <Texto>Veja que aulas as músicas pedem de quem está na escala e indique com um toque.</Texto>
-              <Botao secundario titulo="Ver as aulas" onPress={() => router.push({ pathname: '/aulas-do-culto/[id]', params: { id: culto.id, igrejaId } })} />
+            <Cartao titulo={tr('Aulas para este repertório')}>
+              <Texto>{tr('Veja que aulas as músicas pedem de quem está na escala e indique com um toque.')}</Texto>
+              <Botao secundario titulo={tr('Ver as aulas')} onPress={() => router.push({ pathname: '/aulas-do-culto/[id]', params: { id: culto.id, igrejaId } })} />
             </Cartao>
           )}
           <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />

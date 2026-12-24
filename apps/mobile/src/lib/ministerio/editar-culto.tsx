@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto, TipoEvento } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -11,8 +12,8 @@ import { linkWhatsappGrupo } from '../mensagem-culto';
 import { Pilulas } from '../pilulas';
 
 const CHEGADAS = [
-  { valor: '0', rotulo: 'Sem horário' }, { valor: '30', rotulo: '30 min antes' }, { valor: '60', rotulo: '1h antes' },
-  { valor: '90', rotulo: '1h30 antes' }, { valor: '120', rotulo: '2h antes' },
+  { valor: '0', rotulo: tr('Sem horário') }, { valor: '30', rotulo: tr('30 min antes') }, { valor: '60', rotulo: tr('1h antes') },
+  { valor: '90', rotulo: tr('1h30 antes') }, { valor: '120', rotulo: tr('2h antes') },
 ];
 
 /**
@@ -56,19 +57,19 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
   if (cancelado) {
     const tinhaGente = culto.escala.length > 0;
     return (
-      <Cartao titulo="Cancelado">
-        <Texto>{tinhaGente ? 'Quem está na escala recebe um e-mail avisando. Se quiser, avise também no grupo:' : 'Pronto, saiu da agenda.'}</Texto>
-        {tinhaGente && <Botao titulo="Avisar no grupo do WhatsApp" onPress={() => void Linking.openURL(linkWhatsappGrupo(cancelado))} />}
-        <Botao secundario titulo="Voltar" onPress={() => { void atualizar(); aoCancelar(); }} />
+      <Cartao titulo={tr('Cancelado')}>
+        <Texto>{tinhaGente ? tr('Quem está na escala recebe um e-mail avisando. Se quiser, avise também no grupo:') : tr('Pronto, saiu da agenda.')}</Texto>
+        {tinhaGente && <Botao titulo={tr('Avisar no grupo do WhatsApp')} onPress={() => void Linking.openURL(linkWhatsappGrupo(cancelado))} />}
+        <Botao secundario titulo={tr('Voltar')} onPress={() => { void atualizar(); aoCancelar(); }} />
       </Cartao>
     );
   }
 
   if (modo === 'fechado') {
     return (
-      <Cartao titulo="Mudou alguma coisa?">
-        <Botao secundario titulo="Editar data, local, chegada ou recado" onPress={() => setModo('editar')} />
-        <Botao secundario titulo={`Cancelar ${culto.tipo === 'ensaio' ? 'este ensaio' : culto.tipo === 'evento' ? 'este evento' : 'este culto'}`}
+      <Cartao titulo={tr('Mudou alguma coisa?')}>
+        <Botao secundario titulo={tr('Editar data, local, chegada ou recado')} onPress={() => setModo('editar')} />
+        <Botao secundario titulo={tr('Cancelar {0}', culto.tipo === 'ensaio' ? tr('este ensaio') : culto.tipo === 'evento' ? tr('este evento') : tr('este culto'))}
           onPress={() => setModo('confirmar')} />
       </Cartao>
     );
@@ -76,38 +77,38 @@ export function EditarCulto({ culto, igrejaId, token, aoCancelar }: {
 
   if (modo === 'confirmar') {
     return (
-      <Cartao titulo="Cancelar mesmo?">
+      <Cartao titulo={tr('Cancelar mesmo?')}>
         <Texto>{culto.escala.length
-          ? `A escala (${culto.escala.length} ${culto.escala.length === 1 ? 'pessoa' : 'pessoas'}) e o repertório também saem. Não dá para desfazer.`
-          : 'O repertório também sai. Não dá para desfazer.'}</Texto>
+          ? tr('A escala ({0} {1}) e o repertório também saem. Não dá para desfazer.', culto.escala.length, culto.escala.length === 1 ? tr('pessoa') : tr('pessoas'))
+          : tr('O repertório também sai. Não dá para desfazer.')}</Texto>
         {cancelar.isError && <Texto>{cancelar.error.message}</Texto>}
-        <Botao variante="ambar" titulo="Sim, cancelar" onPress={() => cancelar.mutate()} carregando={cancelar.isPending} />
-        <Botao secundario titulo="Não, manter" onPress={() => setModo('fechado')} />
+        <Botao variante="ambar" titulo={tr('Sim, cancelar')} onPress={() => cancelar.mutate()} carregando={cancelar.isPending} />
+        <Botao secundario titulo={tr('Não, manter')} onPress={() => setModo('fechado')} />
       </Cartao>
     );
   }
 
   return (
-    <Cartao titulo="Editar">
+    <Cartao titulo={tr('Editar')}>
       <Pilulas opcoes={TIPOS_EVENTO} valor={tipo} aoEscolher={setTipo} />
-      <Texto suave>Nome (opcional)</Texto>
-      <Campo value={titulo} onChangeText={setTitulo} maxLength={80} placeholder={tipo === 'ensaio' ? 'Ensaio geral' : 'Culto da família'} />
-      <Texto suave>Data (dia/mês/ano)</Texto>
+      <Texto suave>{tr('Nome (opcional)')}</Texto>
+      <Campo value={titulo} onChangeText={setTitulo} maxLength={80} placeholder={tipo === 'ensaio' ? tr('Ensaio geral') : tr('Culto da família')} />
+      <Texto suave>{tr('Data (dia/mês/ano)')}</Texto>
       <Campo value={data} onChangeText={setData} keyboardType="numbers-and-punctuation" />
-      <Texto suave>Horário</Texto>
+      <Texto suave>{tr('Horário')}</Texto>
       <Campo value={hora} onChangeText={setHora} keyboardType="numbers-and-punctuation" />
-      <Texto suave>Local</Texto>
-      <Campo value={local} onChangeText={setLocal} placeholder="Templo principal" />
-      <Texto suave>Equipe chega (passagem de som)</Texto>
-      <Pilulas opcoes={CHEGADAS.some((c) => c.valor === chegada) ? CHEGADAS : [...CHEGADAS, { valor: chegada, rotulo: `${chegada} min antes` }]}
+      <Texto suave>{tr('Local')}</Texto>
+      <Campo value={local} onChangeText={setLocal} placeholder={tr('Templo principal')} />
+      <Texto suave>{tr('Equipe chega (passagem de som)')}</Texto>
+      <Pilulas opcoes={CHEGADAS.some((c) => c.valor === chegada) ? CHEGADAS : [...CHEGADAS, { valor: chegada, rotulo: tr('{0} min antes', chegada) }]}
         valor={chegada} aoEscolher={setChegada} />
-      <Texto suave>Recado para quem vai (opcional)</Texto>
-      <Campo value={recado} onChangeText={setRecado} maxLength={500} multiline placeholder="Roupa preta. Quem toca guitarra traz o próprio pedal." />
-      {!iso && <Texto>Confira a data e o horário.</Texto>}
-      {culto.escala.some((e) => !e.rascunho) && <Texto suave>Se mudar o dia, o horário ou o local, quem está na escala recebe um e-mail.</Texto>}
+      <Texto suave>{tr('Recado para quem vai (opcional)')}</Texto>
+      <Campo value={recado} onChangeText={setRecado} maxLength={500} multiline placeholder={tr('Roupa preta. Quem toca guitarra traz o próprio pedal.')} />
+      {!iso && <Texto>{tr('Confira a data e o horário.')}</Texto>}
+      {culto.escala.some((e) => !e.rascunho) && <Texto suave>{tr('Se mudar o dia, o horário ou o local, quem está na escala recebe um e-mail.')}</Texto>}
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}
-      <Botao titulo="Salvar" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!iso} />
-      <Botao secundario titulo="Desistir" onPress={() => setModo('fechado')} />
+      <Botao titulo={tr('Salvar')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!iso} />
+      <Botao secundario titulo={tr('Desistir')} onPress={() => setModo('fechado')} />
     </Cartao>
   );
 }

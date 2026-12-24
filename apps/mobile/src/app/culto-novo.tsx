@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { BotaoVoltar } from '@/lib/voltar';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -51,24 +52,24 @@ export default function CultoNovo() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: ministerio ? `Nova escala · ${ministerio.nome}` : 'Novo culto ou ensaio',
+      <Stack.Screen options={{ headerShown: true, title: ministerio ? tr('Nova escala · {0}', ministerio.nome) : tr('Novo culto ou ensaio'),
         headerLeft: () => <BotaoVoltar para={ministerioId ? `/ministerio/${ministerioId}?igrejaId=${igrejaId}` : '/ministerio'} /> }} />
-      <Cartao titulo="O que é?">
+      <Cartao titulo={tr('O que é?')}>
         <Pilulas opcoes={TIPOS_EVENTO} valor={tipo} aoEscolher={setTipo} />
-        <Texto suave>Nome (opcional)</Texto>
+        <Texto suave>{tr('Nome (opcional)')}</Texto>
         <Campo value={titulo} onChangeText={setTitulo} maxLength={80}
-          placeholder={tipo === 'ensaio' ? 'Ensaio geral' : tipo === 'evento' ? 'Casamento, congresso, vigília…' : 'Culto da família'} />
+          placeholder={tipo === 'ensaio' ? tr('Ensaio geral') : tipo === 'evento' ? tr('Casamento, congresso, vigília…') : tr('Culto da família')} />
       </Cartao>
-      <Cartao titulo="Quando é?">
-        <Texto suave>Data (dia/mês/ano)</Texto>
+      <Cartao titulo={tr('Quando é?')}>
+        <Texto suave>{tr('Data (dia/mês/ano)')}</Texto>
         <Campo value={data} onChangeText={setData} placeholder="27/12/2026" keyboardType="numbers-and-punctuation" />
-        <Texto suave>Horário</Texto>
+        <Texto suave>{tr('Horário')}</Texto>
         <Campo value={hora} onChangeText={setHora} placeholder="19:00" keyboardType="numbers-and-punctuation" />
-        <Texto suave>Local (opcional)</Texto>
-        <Campo value={local} onChangeText={setLocal} placeholder="Templo principal" />
-        {!iso && <Texto>Confira a data e o horário.</Texto>}
+        <Texto suave>{tr('Local (opcional)')}</Texto>
+        <Campo value={local} onChangeText={setLocal} placeholder={tr('Templo principal')} />
+        {!iso && <Texto>{tr('Confira a data e o horário.')}</Texto>}
         {criar.isError && <Texto>{criar.error.message}</Texto>}
-        <Botao titulo="Criar e montar a escala" onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={!iso} />
+        <Botao titulo={tr('Criar e montar a escala')} onPress={() => criar.mutate()} carregando={criar.isPending} desabilitado={!iso} />
       </Cartao>
     </Tela>
   );

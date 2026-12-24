@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Partitura } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -18,11 +19,11 @@ export function AbrirPartituras({ partituras, igrejaId, token }: Acesso & { part
   const abrir = useMutation({ mutationFn: (id: string) => abrirPartitura(() => api.arquivoDaPartitura(token, igrejaId, id)) });
   const vivas = partituras.filter((p) => !p.retirada);
   if (vivas.length === 0) return null;
-  if (!temArquivos) return <Texto suave>{`Partituras: ${vivas.map((p) => p.nome).join(', ')}. Abra pelo navegador para ver.`}</Texto>;
+  if (!temArquivos) return <Texto suave>{tr('Partituras: {0}. Abra pelo navegador para ver.', vivas.map((p) => p.nome).join(', '))}</Texto>;
   return (
     <View style={{ gap: espaco.p }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
-        {vivas.map((p) => <Acao key={p.id} titulo={`Partitura: ${p.nome}`} aoTocar={() => abrir.mutate(p.id)} />)}
+        {vivas.map((p) => <Acao key={p.id} titulo={tr('Partitura: {0}', p.nome)} aoTocar={() => abrir.mutate(p.id)} />)}
       </View>
       {abrir.isError && <Aviso>{abrir.error.message}</Aviso>}
     </View>
@@ -50,38 +51,38 @@ export function PartiturasDaVersao({ versaoId, musicaId, igrejaId, token, lider 
   });
   const apagar = useMutation({ mutationFn: (id: string) => api.apagarPartitura(token, igrejaId, id), onSuccess: () => { setCerteza(null); atualizar(); } });
 
-  if (!aberta) return <Fila><Acao titulo="Partituras" aoTocar={() => setAberta(true)} /></Fila>;
+  if (!aberta) return <Fila><Acao titulo={tr('Partituras')} aoTocar={() => setAberta(true)} /></Fila>;
   if (lista.isPending) return <ActivityIndicator color={cores.primaria} />;
   if (lista.isError) return <Aviso>{lista.error.message}</Aviso>;
   const itens = lista.data.itens;
   const retirada = itens.find((p) => p.retirada)?.retirada;
-  if (retirada) return <Aviso>{`As partituras saíram a pedido de quem tem o direito. Motivo: ${retirada.motivo}`}</Aviso>;
+  if (retirada) return <Aviso>{tr('As partituras saíram a pedido de quem tem o direito. Motivo: {0}', retirada.motivo)}</Aviso>;
   if (novo) {
     return (
       <View style={{ gap: espaco.p }}>
-        <Rotulo>Nome da partitura</Rotulo>
-        <Campo accessibilityLabel="Nome da partitura" value={novo.nome} onChangeText={(nome) => setNovo({ ...novo, nome })} placeholder="Piano, sax alto, grade" maxLength={80} />
-        <CamposOrigem valor={origem} aoMudar={setOrigem} oque="esta partitura" />
+        <Rotulo>{tr('Nome da partitura')}</Rotulo>
+        <Campo accessibilityLabel={tr('Nome da partitura')} value={novo.nome} onChangeText={(nome) => setNovo({ ...novo, nome })} placeholder={tr('Piano, sax alto, grade')} maxLength={80} />
+        <CamposOrigem valor={origem} aoMudar={setOrigem} oque={tr('esta partitura')} />
         {anexar.isError && <Aviso>{anexar.error.message}</Aviso>}
-        <Botao titulo="Anexar partitura" onPress={() => anexar.mutate(novo)} carregando={anexar.isPending} desabilitado={novo.nome.trim().length < 2 || !origemPronta(origem)} />
-        <Acao titulo="Cancelar" aoTocar={() => setNovo(null)} />
+        <Botao titulo={tr('Anexar partitura')} onPress={() => anexar.mutate(novo)} carregando={anexar.isPending} desabilitado={novo.nome.trim().length < 2 || !origemPronta(origem)} />
+        <Acao titulo={tr('Cancelar')} aoTocar={() => setNovo(null)} />
       </View>
     );
   }
   return (
     <View style={{ gap: espaco.p }}>
-      <Rotulo>Partituras</Rotulo>
-      {itens.length === 0 && <Texto suave>Nenhuma partitura ainda. Só a sua igreja vê o que for anexado.</Texto>}
+      <Rotulo>{tr('Partituras')}</Rotulo>
+      {itens.length === 0 && <Texto suave>{tr('Nenhuma partitura ainda. Só a sua igreja vê o que for anexado.')}</Texto>}
       {itens.map((p) => (
         <View key={p.id} style={{ gap: 4 }}>
           <AbrirPartituras partituras={[p]} igrejaId={igrejaId} token={token} />
           <Texto suave>{textoDaOrigem(p.origem, p.detalheOrigem)}</Texto>
-          {lider && <Acao alerta titulo={certeza === p.id ? 'Toque de novo para apagar' : `Apagar ${p.nome}`} aoTocar={() => (certeza === p.id ? apagar.mutate(p.id) : setCerteza(p.id))} />}
+          {lider && <Acao alerta titulo={certeza === p.id ? tr('Toque de novo para apagar') : tr('Apagar {0}', p.nome)} aoTocar={() => (certeza === p.id ? apagar.mutate(p.id) : setCerteza(p.id))} />}
         </View>
       ))}
       {(escolher.error ?? apagar.error) && <Aviso>{(escolher.error ?? apagar.error)!.message}</Aviso>}
-      {temArquivos ? <Acao titulo="Escolher PDF ou foto" aoTocar={() => escolher.mutate()} /> : <Texto suave>Para anexar, abra o app pelo navegador.</Texto>}
-      <Acao titulo="Fechar partituras" aoTocar={() => setAberta(false)} />
+      {temArquivos ? <Acao titulo={tr('Escolher PDF ou foto')} aoTocar={() => escolher.mutate()} /> : <Texto suave>{tr('Para anexar, abra o app pelo navegador.')}</Texto>}
+      <Acao titulo={tr('Fechar partituras')} aoTocar={() => setAberta(false)} />
     </View>
   );
 }

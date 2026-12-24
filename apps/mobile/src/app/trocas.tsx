@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Tela, Texto } from '@/lib/componentes';
 import { useIgreja } from '@/lib/igreja-atual';
@@ -11,9 +12,9 @@ export default function TelaTrocas() {
   const { token, igrejaId, carregando } = useIgreja(params.igrejaId);
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Trocas de escala', headerLeft: () => <BotaoVoltar para="/" /> }} />
-      <TicoDiz>Imprevisto acontece. Quem não pode oferece a vaga, quem pode assume. Quem chegar primeiro leva, e a liderança vê tudo.</TicoDiz>
-      {!carregando && !token && <Texto>Entre com seu e-mail para ver as trocas.</Texto>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Trocas de escala'), headerLeft: () => <BotaoVoltar para="/" /> }} />
+      <TicoDiz>{tr('Imprevisto acontece. Quem não pode oferece a vaga, quem pode assume. Quem chegar primeiro leva, e a liderança vê tudo.')}</TicoDiz>
+      {!carregando && !token && <Texto>{tr('Entre com seu e-mail para ver as trocas.')}</Texto>}
       {token && igrejaId && <VagasParaAssumir igrejaId={igrejaId} token={token} todas />}
     </Tela>
   );
