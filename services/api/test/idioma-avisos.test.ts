@@ -6,6 +6,8 @@ import { criarBanco } from '../src/db/cliente.js';
 import { migrar } from '../src/db/migrar.js';
 import { AVISOS } from '../src/idioma/avisos.js';
 import { traduzirAviso, traduzirPush } from '../src/idioma/push.js';
+import { traduzirLideranca } from '../src/idioma/index.js';
+import { traduzirDaLideranca, traduzirResumo } from '../src/idioma/lideranca.js';
 import { EnviadorConsole } from '../src/auth/email.js';
 import { comIdioma } from '../src/idioma/email.js';
 import { fraseDoHistorico } from '../src/servicos/historico.js';
@@ -148,5 +150,25 @@ describe('e-mails no idioma de quem recebe', () => {
     await new EnviadorConsole((l) => linhas.push(l)).enviarCodigo(email, '123456', 'en');
     expect(linhas[0]).toContain('123456 is your MyGospelBand code');
     await app.close(); await b.pool.end();
+  });
+});
+
+describe('listas da liderança e resumo semanal', () => {
+  it('traduz o resumo sem mexer em nomes e no que foi escrito', () => {
+    const m = traduzirResumo({
+      assunto: 'Semana na Igreja Cen: 2 encontros, 1 para resolver',
+      texto: ['Oi, Ana!', '', 'Para resolver (1):', '• domingo, 27 de dezembro, às 19:00 · Culto · Louvor: Rui não pode ir (Baixo)',
+        '• Louvor: 2 sugestões novas na caixinha.', '• Louvor: "Comprar cabos", prazo em 30/12.', '   Melhorar: chegar mais cedo', 'Baixo: Ana ✓, Voz: Bia ⏳', 'Repertório: 3 músicas'].join('\n'),
+    }, 1);
+    expect(m.assunto).toBe('Week at Igreja Cen: 2 gatherings, 1 to sort out');
+    expect(m.texto.split('\n')).toEqual(['Hi, Ana!', '', 'To sort out (1):', '• Sunday, December 27 at 19:00 · Service · Louvor: Rui can\'t make it (Bass)',
+      '• Louvor: 2 new suggestions in the box.', '• Louvor: "Comprar cabos", due 30/12.', '   Improve: chegar mais cedo', 'Bass: Ana ✓, Vocals: Bia ⏳', 'Setlist: 3 songs']);
+  });
+  it('frases de cuidado, cobertura e sugestão', () => {
+    expect(traduzirDaLideranca('Ana recusou as últimas 3 escalas. Vale uma conversa.', 1)).toBe('Ana declined the last 3 schedules. Worth a talk.');
+    expect(traduzirDaLideranca('Só Ana toca baixo: se faltar, a vaga fica aberta. Que tal escalar alguém como aprendiz junto?', 0))
+      .toBe('Solo Ana toca bajo: si falta, el puesto queda libre. ¿Qué tal programar a alguien como aprendiz?');
+    expect(traduzirDaLideranca('vai junto com Ana; tocou 2 vezes nos últimos 60 dias', 1)).toBe('goes along with Ana; played 2 times in the last 60 days');
+    expect(traduzirLideranca({ nome: 'Natal', destaques: ['A presença caiu de 90% para 60% em maio.'] }, 1)).toEqual({ nome: 'Natal', destaques: ['Attendance fell from 90% to 60% in May.'] });
   });
 });

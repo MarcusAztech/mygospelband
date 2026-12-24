@@ -39,21 +39,24 @@ function regraFixa(texto: string, coluna: 0 | 1): string | undefined {
 }
 
 const fixas = (frase: string) => frase.replace(/\{\d\}/g, '').length;
-/** Da mais específica (mais texto fixo) para a mais geral. */
-const MODELOS = Object.keys(AVISOS)
-  .filter((t) => /\{\d\}/.test(t))
-  .sort((a, b) => fixas(b) - fixas(a))
-  .map((chave) => ({
-    chave,
-    vaos: [...chave.matchAll(/\{(\d)\}/g)].map((m) => Number(m[1])),
-    // Frase com aspas em volta do vão traz o que alguém escreveu; "{0} e {1}" só vale entre palavras conhecidas.
-    citados: [...chave.matchAll(/["“]\{(\d)\}["”]/g)].map((m) => Number(m[1])),
-    soConhecidas: fixas(chave) <= 4,
-    padrao: new RegExp(`^${chave.split(/\{\d\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`, 's'),
-  }));
 
-export function traduzirAviso(texto: string, coluna: 0 | 1): string {
-  if (Object.hasOwn(AVISOS, texto)) return AVISOS[texto]![coluna];
+/** Um tradutor por modelos, sobre um dicionário "frase em português → [es, en]". */
+export function criarTradutor(dicionario: Record<string, [string, string]>): (texto: string, coluna: 0 | 1) => string {
+  /** Da mais específica (mais texto fixo) para a mais geral. */
+  const modelos = Object.keys(dicionario)
+    .filter((t) => /\{\d\}/.test(t))
+    .sort((a, b) => fixas(b) - fixas(a))
+    .map((chave) => ({
+      chave,
+      vaos: [...chave.matchAll(/\{(\d)\}/g)].map((m) => Number(m[1])),
+      // Frase com aspas em volta do vão traz o que alguém escreveu; "{0} e {1}" só vale entre palavras conhecidas.
+      citados: [...chave.matchAll(/["“]\{(\d)\}["”]/g)].map((m) => Number(m[1])),
+      soConhecidas: fixas(chave) <= 4,
+      padrao: new RegExp(`^${chave.split(/\{\d\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`, 's'),
+    }));
+
+function traduzirAviso(texto: string, coluna: 0 | 1): string {
+  if (Object.hasOwn(dicionario, texto)) return dicionario[texto]![coluna];
   if (Object.hasOwn(AULAS, texto)) return AULAS[texto]![coluna];
   if (MESES[texto]) return MESES[texto][coluna];
   const regra = regraFixa(texto, coluna);
@@ -80,16 +83,21 @@ export function traduzirAviso(texto: string, coluna: 0 | 1): string {
 }
 
 function modelo(texto: string, coluna: 0 | 1): string | undefined {
-  for (const { chave, vaos, citados, soConhecidas, padrao } of MODELOS) {
+  for (const { chave, vaos, citados, soConhecidas, padrao } of modelos) {
     const partes = padrao.exec(texto);
-    if (!partes || (soConhecidas && !partes.slice(1).every((p) => Object.hasOwn(AVISOS, p)))) continue;
-    return AVISOS[chave]![coluna].replace(/\{(\d)\}/g, (_, n: string) => {
+    if (!partes || (soConhecidas && !partes.slice(1).every((p) => Object.hasOwn(dicionario, p)))) continue;
+    return dicionario[chave]![coluna].replace(/\{(\d)\}/g, (_, n: string) => {
       const valor = partes[vaos.indexOf(Number(n)) + 1] ?? '';
       return citados.includes(Number(n)) ? valor : traduzirAviso(valor, coluna);
     });
   }
   return undefined;
 }
+
+  return traduzirAviso;
+}
+
+export const traduzirAviso = criarTradutor(AVISOS);
 
 /** A notificação no idioma de quem recebe ("pt" ou desconhecido: como foi escrita). */
 export function traduzirPush(carga: CargaPush, idioma: string | undefined): CargaPush {
