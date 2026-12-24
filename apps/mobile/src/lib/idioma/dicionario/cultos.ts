@@ -523,4 +523,12 @@ export const CULTOS: Record<string, [string, string]> = {
   'O navegador bloqueou a aba nova. Libere as janelas deste site e tente de novo.': ['El navegador bloqueó la pestaña nueva. Permite las ventanas de este sitio e inténtalo de nuevo.', 'The browser blocked the new tab. Allow pop-ups for this site and try again.'],
   'Capo na 2, entro no segundo verso, timbre limpo…': ['Cejilla en el 2, entro en el segundo verso, sonido limpio…', 'Capo on 2, I come in on the second verse, clean tone…'],
   'esta partitura': ['esta partitura', 'this sheet music'],
+  'Você': ['Tú', 'You'],
+  'Tocar': ['Tocar', 'Playing'],
+  'Ajustes': ['Ajustes', 'Settings'],
+  'Privacidade e direitos': ['Privacidad y derechos', 'Privacy and rights'],
+  'Montar evento': ['Armar evento', 'Set up event'],
+  'amanhã': ['mañana', 'tomorrow'],
+  'Sua escala': ['Tu turno', 'Your assignment'],
+  '✓ Presença confirmada.': ['✓ Asistencia confirmada.', '✓ Attendance confirmed.'],
 };

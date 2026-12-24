@@ -22,6 +22,7 @@ import { PlanoDeEnsaio } from '@/lib/ministerio/plano-ensaio';
 import { ImprimirFicha } from '@/lib/ministerio/ficha-culto';
 import { RepetirCulto } from '@/lib/ministerio/repetir-culto';
 import { nomeDoEvento } from '@/lib/evento';
+import { MinhaResposta } from '@/lib/ministerio/minha-resposta';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CaminhoDoCulto } from '@/lib/movimento/caminho';
 import { useSessao } from '@/lib/sessao';
@@ -54,9 +55,15 @@ export default function MontarCulto() {
   const router = useRouter();
   const voltarPara = culto?.ministerioId ? `/ministerio/${culto.ministerioId}?igrejaId=${igrejaId}` : '/ministerio';
 
+  // Só quem monta alguma coisa aqui lê "Montar"; para o resto é a página do encontro.
+  const monta = !!culto && (lider || ministraNoCulto(culto, usuarioId));
+  const encontro = culto?.tipo === 'ensaio' ? 'ensaio' : culto?.tipo === 'evento' ? 'evento' : 'culto';
+  const nomes = { culto: [tr('Culto'), tr('Montar culto')], ensaio: [tr('Ensaio'), tr('Montar ensaio')], evento: [tr('Evento'), tr('Montar evento')] } as const;
+  const tituloDaTela = nomes[encontro][monta ? 1 : 0];
+
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: culto && culto.tipo === 'ensaio' ? tr('Montar ensaio') : tr('Montar culto'), headerLeft: () => <BotaoVoltar para={voltarPara} /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tituloDaTela, headerLeft: () => <BotaoVoltar para={voltarPara} /> }} />
       {(cultos.isPending || achada.isFetching) && token && <ActivityIndicator />}
       {!token && <Cartao titulo={tr('Culto')}><Texto>{tr('Entre no app para ver a escala e o repertório.')}</Texto></Cartao>}
       {achada.data === null && <Cartao titulo={tr('Culto')}><Texto>{tr('Não achei esse culto nas suas igrejas.')}</Texto></Cartao>}
@@ -73,6 +80,7 @@ export default function MontarCulto() {
               mensagemDoCulto(culto, { titulo, link: `${API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/culto/${culto.id}?igrejaId=${igrejaId}` })))} />
             {(lider || ministraNoCulto(culto, usuarioId)) && <MandarNaConversa culto={culto} titulo={titulo} igrejaId={igrejaId} token={token!} />}
           </Cartao>
+          {usuarioId && <MinhaResposta key={`resposta-${culto.id}`} culto={culto} usuarioId={usuarioId} igrejaId={igrejaId} token={token!} />}
           {culto && !lider && ministraNoCulto(culto, usuarioId) && (
             <Cartao titulo={tr('Você ministra')}><Texto>{tr('Monte o repertório deste encontro. Quando salvar, dá para avisar a banda por e-mail.')}</Texto></Cartao>
           )}
