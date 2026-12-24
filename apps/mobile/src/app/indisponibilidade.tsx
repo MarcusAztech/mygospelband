@@ -1,3 +1,4 @@
+import { trPronta } from '@/lib/idioma/prontas';
 import { tr, LOCALE } from '@/lib/idioma';
 import { caiNaRegra, descreverDiaFixo, lerRegraFixa, nomeDoMes, novoDiaFixo, PERIODOS_DO_DIA, type PeriodoDoDia } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,11 +17,12 @@ import { usePedidos, useResponder } from '@/lib/ministerio/disponibilidade';
 import { diaEMes } from '@/lib/disponibilidade';
 import { pressionado } from '@/lib/acessivel';
 
-const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+/** Iniciais dos dias, de domingo a sábado, no idioma do app. */
+const SEMANA = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(LOCALE, { weekday: 'narrow', timeZone: 'UTC' }));
 const DIAS = [tr('Dom'), tr('Seg'), tr('Ter'), tr('Qua'), tr('Qui'), tr('Sex'), tr('Sáb')];
 const ORDENS: { valor: number | null; rotulo: string }[] = [
-  { valor: null, rotulo: tr('Toda semana') }, { valor: 1, rotulo: tr('1ª semana') }, { valor: 2, rotulo: '2ª' },
-  { valor: 3, rotulo: '3ª' }, { valor: 4, rotulo: '4ª' }, { valor: -1, rotulo: tr('Última semana') },
+  { valor: null, rotulo: tr('Toda semana') }, { valor: 1, rotulo: tr('1ª semana') }, { valor: 2, rotulo: tr('2ª') },
+  { valor: 3, rotulo: tr('3ª') }, { valor: 4, rotulo: tr('4ª') }, { valor: -1, rotulo: tr('Última semana') },
 ];
 
 function Chips<T>({ opcoes, valor, mudar, rotulo }: { opcoes: { valor: T; rotulo: string }[]; valor: T; mudar: (v: T) => void; rotulo: string }) {
@@ -73,12 +75,12 @@ function DiasFixos({ fixos, salvar, apagar, salvando }: {
       <Chips rotulo={tr('Dia da semana')} opcoes={DIAS.map((rotulo, valor) => ({ valor, rotulo }))} valor={semana} mudar={setSemana} />
       <Chips rotulo={tr('Quando')} opcoes={ORDENS} valor={ordem} mudar={setOrdem} />
       <Chips rotulo={tr('Horário')} valor={periodo} mudar={setPeriodo}
-        opcoes={(Object.keys(PERIODOS_DO_DIA) as PeriodoDoDia[]).map((valor) => ({ valor, rotulo: PERIODOS_DO_DIA[valor].rotulo }))} />
-      <Botao titulo={tr('Marcar: {0}', descreverDiaFixo(novo))} onPress={() => salvar(novo)} carregando={salvando} />
+        opcoes={(Object.keys(PERIODOS_DO_DIA) as PeriodoDoDia[]).map((valor) => ({ valor, rotulo: tr(PERIODOS_DO_DIA[valor].rotulo) }))} />
+      <Botao titulo={tr('Marcar: {0}', trPronta(descreverDiaFixo(novo)))} onPress={() => salvar(novo)} carregando={salvando} />
       {fixos.map((f) => (
         <View key={f.id} style={estilos.linha}>
-          <Text style={[estilos.textoLinha, { flex: 1 }]}>{descreverDiaFixo(f)}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar {0}', descreverDiaFixo(f))}
+          <Text style={[estilos.textoLinha, { flex: 1 }]}>{trPronta(descreverDiaFixo(f))}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar {0}', trPronta(descreverDiaFixo(f)))}
             onPress={() => apagar(f.id)} style={estilos.apagar}>
             <Text style={estilos.textoApagar}>{tr('Apagar')}</Text>
           </Pressable>

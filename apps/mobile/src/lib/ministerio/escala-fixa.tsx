@@ -76,7 +76,7 @@ export function EscalaFixaDoMinisterio({ ministerioId, igrejaId, token, lider, m
             <>
               <Texto forte>{tr('Em quê')}</Texto>
               {pessoa.instrumentos.length === 0 && <Texto suave>{tr('Essa pessoa ainda não tem instrumento marcado neste ministério.')}</Texto>}
-              <Pilulas opcoes={pessoa.instrumentos.map((i) => ({ valor: i, rotulo: FUNCAO_DO_INSTRUMENTO[i] }))} valor={instrumento} aoEscolher={setInstrumento} />
+              <Pilulas opcoes={pessoa.instrumentos.map((i) => ({ valor: i, rotulo: tr(FUNCAO_DO_INSTRUMENTO[i]) }))} valor={instrumento} aoEscolher={setInstrumento} />
             </>
           )}
           <Texto forte>{tr('Que dia')}</Texto>

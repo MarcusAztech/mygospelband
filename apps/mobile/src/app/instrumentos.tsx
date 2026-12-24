@@ -66,7 +66,7 @@ export default function InstrumentosDaIgreja() {
                 {INSTRUMENTOS.map((t) => {
                   const ativo = i.instrumento === t;
                   return (
-                    <Pressable key={t} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={FUNCAO_DO_INSTRUMENTO[t]}
+                    <Pressable key={t} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={tr(FUNCAO_DO_INSTRUMENTO[t])}
                       onPress={() => mudar(n, { instrumento: t })} style={[estilos.tipo, ativo && estilos.tipoAtivo]}>
                       <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[t]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />
                     </Pressable>

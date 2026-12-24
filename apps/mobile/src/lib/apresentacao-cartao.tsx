@@ -39,10 +39,10 @@ export function Apresentacao({ igrejaId, token }: { igrejaId: string; token: str
           const i = t as Instrumento;
           const ativo = toco.includes(i);
           return (
-            <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo} accessibilityLabel={FUNCAO_DO_INSTRUMENTO[t]}
+            <Pressable key={t} accessibilityRole="checkbox" aria-checked={ativo} accessibilityLabel={tr(FUNCAO_DO_INSTRUMENTO[t])}
               onPress={() => setToco((v) => (ativo ? v.filter((x) => x !== i) : [...v, i]))} style={[estilos.opcao, ativo && estilos.ativa]}>
               <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[t]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />
-              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{FUNCAO_DO_INSTRUMENTO[t]}</Text>
+              <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{tr(FUNCAO_DO_INSTRUMENTO[t])}</Text>
             </Pressable>
           );
         })}

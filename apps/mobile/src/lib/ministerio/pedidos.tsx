@@ -51,7 +51,7 @@ export function PedirParaEntrar({ ministerioId, nome, igrejaId, token, abrir = f
         {opcoes.map((i) => (
           <Pressable key={i} accessibilityRole="button" {...pressionado(escolhidos.includes(i))} onPress={() => trocar(i)}
             style={[estilos.chip, escolhidos.includes(i) && estilos.chipLigado]}>
-            <Text style={[estilos.chipTexto, escolhidos.includes(i) && { color: cores.primariaTexto }]}>{FUNCAO_DO_INSTRUMENTO[i]}</Text>
+            <Text style={[estilos.chipTexto, escolhidos.includes(i) && { color: cores.primariaTexto }]}>{tr(FUNCAO_DO_INSTRUMENTO[i])}</Text>
           </Pressable>
         ))}
       </View>

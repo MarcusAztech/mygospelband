@@ -1,3 +1,4 @@
+import { trPronta } from '@/lib/idioma/prontas';
 import { LOCALE, tr } from '@/lib/idioma';
 import { DatasQueVem } from '@/lib/ministerio/datas-especiais';
 import { PedidosParaEntrar } from '@/lib/ministerio/pedidos';
@@ -361,7 +362,7 @@ function MeuMesNaEscala({ token, igrejaId }: { token: string; igrejaId: string }
   if (!q.data) return null;
   return (
     <Cartao titulo={tr('Seu mês na escala')}>
-      <Texto>{fraseDoMeuMes(q.data)}</Texto>
+      <Texto>{trPronta(fraseDoMeuMes(q.data))}</Texto>
       <Texto suave>{tr('Até quantas vezes e pelo menos quantas vezes você topa tocar fica em Perfil → Meu nome e o que eu toco.')}</Texto>
     </Cartao>
   );

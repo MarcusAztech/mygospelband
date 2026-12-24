@@ -278,7 +278,7 @@ export default function EditarMinisterio() {
                 const ativo = quem.get(p.id)?.includes(i) ?? false;
                 return (
                   <Pressable key={i} accessibilityRole="checkbox" aria-checked={ativo}
-                    accessibilityLabel={`${p.nome}: ${FUNCAO_DO_INSTRUMENTO[i]}`}
+                    accessibilityLabel={`${p.nome}: ${tr(FUNCAO_DO_INSTRUMENTO[i])}`}
                     onPress={() => alternarInstrumento(p.id, i)} style={[estilos.instrumento, ativo && estilos.instrumentoAtivo]}>
                     <IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[i]} cor={ativo ? cores.sobrePrimaria : cores.primariaTexto} tamanho={20} />
                   </Pressable>

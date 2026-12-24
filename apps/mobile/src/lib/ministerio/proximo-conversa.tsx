@@ -21,7 +21,7 @@ export function ProximoNaConversa({ igrejaId, ministerioId, token }: { igrejaId:
   const confirmadas = proximo.escala.filter((e) => e.confirmacao === 'confirmado').length;
   const musicas = proximo.repertorio.length;
   const detalhe = [
-    pessoas ? `${confirmadas}/${pessoas} confirmados` : tr('ninguém escalado'),
+    pessoas ? tr('{0}/{1} confirmados', confirmadas, pessoas) : tr('ninguém escalado'),
     musicas ? `${musicas} ${musicas === 1 ? tr('música') : tr('músicas')}` : tr('sem repertório'),
   ].join(' · ');
   return (
