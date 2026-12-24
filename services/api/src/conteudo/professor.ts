@@ -23,8 +23,19 @@ const MENOR = `Quem pergunta agora tem menos de 16 anos e usa com autorização 
 
 const CATALOGO = `Aulas do app:\n${TRILHAS.map((t) => `${t.titulo} (${t.instrumento}): ${t.modulos.flatMap((m) => m.aulas.map((a) => a.titulo)).join('; ')}.`).join('\n')}`;
 
+const OUTRO_IDIOMA: Record<string, string> = { es: 'espanhol', en: 'inglês' };
+/** Vai no fim, depois do que não muda. Os telefones de emergência acima são do Brasil. */
+const noIdioma = (idioma: string) => `A pessoa usa o app em ${idioma}: responda em ${idioma}, não em português, mesmo que as aulas abaixo estejam em português. `
+  + 'Nomes de notas e cifras seguem o costume desse idioma. Em emergência, fale no número de emergência do país dela, em vez de 188 e 190.';
+
 /** O que o professor sabe antes da pergunta. Nada aqui diz quem é a pessoa. */
-export function instrucoesDoProfessor(contexto?: { aulaId: string; nivel?: number; melhorNota?: number }, menor = false): string {
+export function instrucoesDoProfessor(contexto?: { aulaId: string; nivel?: number; melhorNota?: number }, menor = false, acceptLanguage?: string): string {
+  const idioma = OUTRO_IDIOMA[acceptLanguage?.slice(0, 2).toLowerCase() ?? ''];
+  const texto = instrucoes(contexto, menor);
+  return idioma ? `${texto}\n\n${noIdioma(idioma)}` : texto;
+}
+
+function instrucoes(contexto: { aulaId: string; nivel?: number; melhorNota?: number } | undefined, menor: boolean): string {
   const aula = contexto && buscarAula(contexto.aulaId);
   const papel = menor ? `${PAPEL}\n\n${MENOR}` : PAPEL;
   if (!aula) return `${papel}\n\n${CATALOGO}`;
