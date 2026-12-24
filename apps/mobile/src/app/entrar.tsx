@@ -21,7 +21,7 @@ export default function Entrar() {
     onSuccess: () => setEtapa('codigo'),
   });
   const entrar = useMutation({
-    mutationFn: () => api.entrar(email.trim(), codigo, `${Platform.OS}`),
+    mutationFn: (digitado: string) => api.entrar(email.trim(), digitado, `${Platform.OS}`),
     onSuccess: async (sessao) => {
       await guardar(sessao.token);
       // Volta para a tela que abriu o login (o Perfil), sem empilhar outra cópia das abas.
@@ -59,16 +59,22 @@ export default function Entrar() {
           <Campo
             style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center', fontFamily: 'Fredoka_600SemiBold' }}
             value={codigo}
-            onChangeText={(t) => setCodigo(t.replace(/\D/g, '').slice(0, 6))}
+            onChangeText={(t) => {
+              const novo = t.replace(/\D/g, '').slice(0, 6);
+              setCodigo(novo);
+              // Com os 6 números já entra, sem precisar tocar no botão.
+              if (novo.length === 6 && novo !== codigo && !entrar.isPending) entrar.mutate(novo);
+            }}
+            autoFocus
             placeholder="000000"
             keyboardType="number-pad"
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
             maxLength={6}
-            onSubmitEditing={() => entrar.mutate()}
+            onSubmitEditing={() => { if (codigo.length === 6 && !entrar.isPending) entrar.mutate(codigo); }}
           />
           {entrar.isError && <Texto>{entrar.error.message}</Texto>}
-          <Botao titulo="Entrar" onPress={() => entrar.mutate()} carregando={entrar.isPending}
+          <Botao titulo="Entrar" onPress={() => entrar.mutate(codigo)} carregando={entrar.isPending}
             desabilitado={codigo.length !== 6} />
           <Botao secundario titulo="Usar outro e-mail" onPress={() => { setEtapa('email'); setCodigo(''); }} />
         </Cartao>
