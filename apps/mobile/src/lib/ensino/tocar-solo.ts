@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { andar, type Leitura } from './ler-notas';
 
 /** Tocar uma frase do solo nota por nota, sem pressa. Sem som nem tela, para poder testar. */
@@ -15,11 +16,11 @@ export function responderSolo(e: Leitura, tocada: number, alvos: number[]): Leit
 export function dicaDoSolo({ em, errada }: Leitura, alvos: number[], nome: (nota: number) => string): string {
   const alvo = alvos[em];
   if (alvo === undefined) return '';
-  if (errada !== null) return `Ouvi ${nome(errada)}. Toque ${nome(alvo)}.`;
-  return em > 0 && mesmaNota(alvo, alvos[em - 1]!) ? `${nome(alvo)} de novo.` : `Toque ${nome(alvo)}.`;
+  if (errada !== null) return tr('Ouvi {0}. Toque {1}.', nome(errada), nome(alvo));
+  return em > 0 && mesmaNota(alvo, alvos[em - 1]!) ? tr('{0} de novo.', nome(alvo)) : tr('Toque {0}.', nome(alvo));
 }
 
 export function resultadoDoSolo({ deprimeira }: Leitura): string {
   const certas = deprimeira.filter(Boolean).length;
-  return certas === deprimeira.length ? 'A frase saiu inteira de primeira.' : `${certas} de ${deprimeira.length} notas de primeira.`;
+  return certas === deprimeira.length ? tr('A frase saiu inteira de primeira.') : tr('{0} de {1} notas de primeira.', certas, deprimeira.length);
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { BATIDA_COMUM, type Batida, type BatidasCombinadas, compassoDaBatida, type Exercicio, InstrumentoBatida, type PecaBateria, type Treino } from '@mgb/contratos';
 import { medidaDoExercicio } from './compasso';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
@@ -39,7 +40,7 @@ export type ParteDaBatida = { rotulo: string; batida: Batida };
  * aulas. Nas que têm virada, a levada e o compasso da virada. A última é sempre a inteira; vazio quando não há o que dividir.
  */
 export function partesDaBatida(b: Batida): ParteDaBatida[] {
-  const inteira = { rotulo: 'Inteira', batida: b };
+  const inteira = { rotulo: tr('Inteira'), batida: b };
   const parte = (rotulo: string, quando: string, golpes: Batida['golpes'], tempos = b.tempos) => ({ rotulo, batida: { ...b, quando, golpes, tempos } });
   // Dois compassos são uma levada comprida, sem virada para treinar à parte.
   if (ultimoCompasso(b) === 1) return [];
@@ -48,8 +49,8 @@ export function partesDaBatida(b: Batida): ParteDaBatida[] {
     const compasso = (n: number) => b.golpes.filter((g) => g.tempo >= n * t && g.tempo < (n + 1) * t).map((g) => ({ ...g, tempo: g.tempo - n * t }));
     // O primeiro compasso tem o prato da volta: a levada que se repete é a do segundo.
     return [
-      parte('Só a levada', 'Primeiro a levada, sem a virada. Ela precisa sair sem pensar.', compasso(1), t),
-      parte('Só a virada', 'Agora só o compasso da virada, repetido. Conte em voz alta.', compasso(ultimoCompasso(b)), t),
+      parte(tr('Só a levada'), tr('Primeiro a levada, sem a virada. Ela precisa sair sem pensar.'), compasso(1), t),
+      parte(tr('Só a virada'), tr('Agora só o compasso da virada, repetido. Conte em voz alta.'), compasso(ultimoCompasso(b)), t),
       inteira,
     ];
   }
@@ -64,8 +65,8 @@ function juntandoAsPecas<G extends { peca?: PecaBateria }>(golpes: G[]): { rotul
   if (!mao.length || !(tem('bumbo') || tem('caixa'))) return [];
   const so = (...pecas: PecaBateria[]) => golpes.filter((g) => g.peca && pecas.includes(g.peca));
   return [
-    { rotulo: mao.length > 1 ? 'Só a mão' : `Só o ${mao[0]}`, dica: 'Comece pela mão que marca o tempo, com a mesma força em todos os toques.', golpes: so(...mao) },
-    ...(tem('bumbo') && tem('caixa') ? [{ rotulo: 'Com o bumbo', dica: 'A mão continua igual. Agora entra o pé.', golpes: so(...mao, 'bumbo') }] : []),
+    { rotulo: mao.length > 1 ? tr('Só a mão') : tr('Só o {0}', mao[0]), dica: tr('Comece pela mão que marca o tempo, com a mesma força em todos os toques.'), golpes: so(...mao) },
+    ...(tem('bumbo') && tem('caixa') ? [{ rotulo: tr('Com o bumbo'), dica: tr('A mão continua igual. Agora entra o pé.'), golpes: so(...mao, 'bumbo') }] : []),
   ];
 }
 
@@ -88,7 +89,7 @@ export interface AcordeNaBatida { tempo: number; nome: string; casas: (number | 
 /** O que soa quando a aula não diz o acorde. */
 const SEM_ACORDE: Record<'cordas' | 'baixo', AcordeNaBatida> = {
   cordas: { tempo: 0, nome: 'G', casas: [3, 2, 0, 0, 0, 3] },
-  baixo: { tempo: 0, nome: 'Sol', casas: [3, null, null, null] },
+  baixo: { tempo: 0, nome: tr('Sol'), casas: [3, null, null, null] },
 };
 const AFINACAO = { cordas: AFINACAO_VIOLAO, baixo: AFINACAO_BAIXO };
 /** O alto-falante do celular não toca as notas mais graves do contrabaixo. */
@@ -185,15 +186,15 @@ const NOMES: [InstrumentoBatida, string][] = [['bateria', 'bateria'], ['violao',
 /** O que a liderança combinou para a música, numa frase. Nulo sem nada combinado. */
 export function fraseDoCombinado(itens: BatidasCombinadas['itens']): string | null {
   const partes = NOMES.flatMap(([i, nome]) => itens.filter((x) => x.instrumento === i).map((x) => `${nome} em “${x.batida.nome}”`));
-  return partes.length ? `Combinado com a banda: ${[partes.slice(0, -1).join(', '), partes.at(-1)].filter(Boolean).join(' e ')}.` : null;
+  return partes.length ? tr('Combinado com a banda: {0}.', [partes.slice(0, -1).join(', '), partes.at(-1)].filter(Boolean).join(' e ')) : null;
 }
 
 /** O que dá para desfazer na batida da música. `minha` é a escolha guardada no aparelho; nulo segue a igreja ou, sem combinado, a comum. */
 export function trocasDaBatida({ instrumento, batida, batidaDaIgreja }: Pick<Treino, 'instrumento' | 'batida' | 'batidaDaIgreja'>, minha: string | null) {
   const nome = instrumento === 'bateria' ? 'levada' : 'batida';
   const trocas: { titulo: string; id: string | null }[] = [];
-  if (batidaDaIgreja && minha && minha !== batidaDaIgreja.id) trocas.push({ titulo: `Usar a combinada com a banda: ${batidaDaIgreja.nome}`, id: null });
-  if (minha !== BATIDA_COMUM && (batida || minha)) trocas.push(batidaDaIgreja ? { titulo: `Usar a ${nome} comum`, id: BATIDA_COMUM } : { titulo: `Voltar para a ${nome} comum`, id: null });
+  if (batidaDaIgreja && minha && minha !== batidaDaIgreja.id) trocas.push({ titulo: tr('Usar a combinada com a banda: {0}', batidaDaIgreja.nome), id: null });
+  if (minha !== BATIDA_COMUM && (batida || minha)) trocas.push(batidaDaIgreja ? { titulo: tr('Usar a {0} comum', nome), id: BATIDA_COMUM } : { titulo: tr('Voltar para a {0} comum', nome), id: null });
   return trocas;
 }
 

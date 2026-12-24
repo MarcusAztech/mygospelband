@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Partitura } from '@mgb/escuta';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Texto } from '../componentes';
@@ -36,34 +37,34 @@ export function EstudarPartitura({ partitura, trechos, qual, aoIr, onde, nome, g
   const daParte = partes.findLast((p) => Number(p.valor) <= qual)?.valor ?? null;
   return (
     <>
-      <Rotulo>Estudar um pedaço</Rotulo>
+      <Rotulo>{tr('Estudar um pedaço')}</Rotulo>
       {partes.length > 1 && <Pilulas opcoes={partes} valor={daParte} aoEscolher={(v) => aoIr(Number(v))} />}
       <Texto forte>{dizerTrecho(trecho, partitura.compassos.length)}</Texto>
-      <Pauta partitura={escrito} diz={`Partitura: ${dizerTrecho(trecho, partitura.compassos.length).toLowerCase()}.`} />
+      <Pauta partitura={escrito} diz={tr('Partitura: {0}.', dizerTrecho(trecho, partitura.compassos.length).toLowerCase())} />
       <Fila>
-        {qual > 0 && <Acao titulo="Pedaço anterior" aoTocar={() => aoIr(qual - 1)} />}
-        {qual < trechos.length - 1 && <Acao titulo="Próximo pedaço" aoTocar={() => aoIr(qual + 1)} />}
+        {qual > 0 && <Acao titulo={tr('Pedaço anterior')} aoTocar={() => aoIr(qual - 1)} />}
+        {qual < trechos.length - 1 && <Acao titulo={tr('Próximo pedaço')} aoTocar={() => aoIr(qual + 1)} />}
       </Fila>
-      {sozinho && <Pilulas valor={so ? 'so' : 'tudo'} aoEscolher={(v) => setSo(v === 'so')} opcoes={[{ valor: 'so', rotulo: 'Só este instrumento' }, { valor: 'tudo', rotulo: 'A música toda' }]} />}
+      {sozinho && <Pilulas valor={so ? 'so' : 'tudo'} aoEscolher={(v) => setSo(v === 'so')} opcoes={[{ valor: 'so', rotulo: tr('Só este instrumento') }, { valor: 'tudo', rotulo: tr('A música toda') }]} />}
       <Fila>
         {tocador.volta || tocador.tocando
-          ? <Acao titulo="Parar a gravação" aoTocar={calar} />
+          ? <Acao titulo={tr('Parar a gravação')} aoTocar={calar} />
           : (
             <>
-              <Acao titulo="Ouvir na gravação" rotulo="Ouvir este pedaço da partitura na gravação" aoTocar={() => tocador.ir(de, ate)} />
-              <Acao titulo="Repetir devagar na gravação" rotulo="Repetir este pedaço da partitura na gravação. Começa a 50% e sobe a cada duas voltas" aoTocar={() => estudar(de, ate)} />
+              <Acao titulo={tr('Ouvir na gravação')} rotulo={tr('Ouvir este pedaço da partitura na gravação')} aoTocar={() => tocador.ir(de, ate)} />
+              <Acao titulo={tr('Repetir devagar na gravação')} rotulo={tr('Repetir este pedaço da partitura na gravação. Começa a 50% e sobe a cada duas voltas')} aoTocar={() => estudar(de, ate)} />
             </>
           )}
       </Fila>
       {degrau && <Texto suave>{dizerDegrau(degrau)}</Texto>}
-      {som.preparando && <Texto suave>Preparando a gravação…</Texto>}
-      {(som.falhou || tocador.erro) && <Aviso>{som.falhou ? 'Não consegui mudar o tom neste aparelho. Ela toca como foi gravada.' : 'Não consegui tocar esta gravação.'}</Aviso>}
+      {som.preparando && <Texto suave>{tr('Preparando a gravação…')}</Texto>}
+      {(som.falhou || tocador.erro) && <Aviso>{som.falhou ? tr('Não consegui mudar o tom neste aparelho. Ela toca como foi gravada.') : tr('Não consegui tocar esta gravação.')}</Aviso>}
       {onde && (
         <>
-          {duasMaos && <Pilulas valor={mao} aoEscolher={setMao} opcoes={[{ valor: 'duas', rotulo: 'As duas mãos' }, { valor: 'direita', rotulo: 'Mão direita' }, { valor: 'esquerda', rotulo: 'Mão esquerda' }]} />}
+          {duasMaos && <Pilulas valor={mao} aoEscolher={setMao} opcoes={[{ valor: 'duas', rotulo: tr('As duas mãos') }, { valor: 'direita', rotulo: tr('Mão direita') }, { valor: 'esquerda', rotulo: tr('Mão esquerda') }]} />}
           {quadro
-            ? <TrechoNoInstrumento key={`${qual} ${mao} ${onde}`} quadro={quadro} nome={nome} titulo="O app toca este pedaço" />
-            : <Texto>Nenhuma nota começa neste pedaço.</Texto>}
+            ? <TrechoNoInstrumento key={`${qual} ${mao} ${onde}`} quadro={quadro} nome={nome} titulo={tr('O app toca este pedaço')} />
+            : <Texto>{tr('Nenhuma nota começa neste pedaço.')}</Texto>}
         </>
       )}
     </>

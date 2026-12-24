@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Botao } from '../campos';
@@ -11,7 +12,7 @@ export function ImprimirSolo({ solo, onde, titulo, nome }: { solo: Parameters<ty
   if (Platform.OS !== 'web') return null;
   return (
     <>
-      <Botao secundario titulo={onde === 'teclado' ? 'Imprimir todas as frases' : 'Imprimir a tablatura inteira'} onPress={() => setBloqueada(!abrirFolha(folhaDoSolo(solo, onde, titulo, nome)))} />
+      <Botao secundario titulo={onde === 'teclado' ? tr('Imprimir todas as frases') : tr('Imprimir a tablatura inteira')} onPress={() => setBloqueada(!abrirFolha(folhaDoSolo(solo, onde, titulo, nome)))} />
       {bloqueada && <Aviso>{ABA_BLOQUEADA}</Aviso>}
     </>
   );

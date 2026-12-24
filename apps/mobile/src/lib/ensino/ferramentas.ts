@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 /* Contas do afinador e do metrônomo avulsos, sem React, para poder testar. */
 
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
@@ -13,15 +14,15 @@ const descer = (notas: number[], semitons: number) => notas.map((n) => n - semit
 /** As afinações do afinador, por instrumento, da corda mais grossa para a mais fina. A primeira é a comum. */
 export const AFINACOES: Record<'violao' | 'baixo', Afinacao[]> = {
   violao: [
-    { valor: 'comum', rotulo: 'Comum', notas: AFINACAO_VIOLAO },
-    { valor: 'meio', rotulo: 'Meio tom abaixo', notas: descer(AFINACAO_VIOLAO, 1) },
-    { valor: 'um', rotulo: 'Um tom abaixo', notas: descer(AFINACAO_VIOLAO, 2) },
-    { valor: 're', rotulo: '6ª corda em Ré', notas: [AFINACAO_VIOLAO[0]! - 2, ...AFINACAO_VIOLAO.slice(1)] },
+    { valor: 'comum', rotulo: tr('Comum'), notas: AFINACAO_VIOLAO },
+    { valor: 'meio', rotulo: tr('Meio tom abaixo'), notas: descer(AFINACAO_VIOLAO, 1) },
+    { valor: 'um', rotulo: tr('Um tom abaixo'), notas: descer(AFINACAO_VIOLAO, 2) },
+    { valor: 're', rotulo: tr('6ª corda em Ré'), notas: [AFINACAO_VIOLAO[0]! - 2, ...AFINACAO_VIOLAO.slice(1)] },
   ],
   baixo: [
     { valor: 'comum', rotulo: '4 cordas', notas: AFINACAO_BAIXO },
     { valor: 'cinco', rotulo: '5 cordas', notas: [23, ...AFINACAO_BAIXO] },
-    { valor: 'meio', rotulo: '4 cordas, meio tom abaixo', notas: descer(AFINACAO_BAIXO, 1) },
+    { valor: 'meio', rotulo: tr('4 cordas, meio tom abaixo'), notas: descer(AFINACAO_BAIXO, 1) },
   ],
 };
 

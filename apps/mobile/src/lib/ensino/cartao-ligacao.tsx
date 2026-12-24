@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { TrocaParaLigar } from '@mgb/contratos';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -67,12 +68,12 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
   const alvo = terminou ? [] : passo === 0 ? [de] : passo === 1 ? (viu ? lugares(ligacoes) : []) : [para];
   return (
     <Cartao titulo={titulo}>
-      <View style={estilos.linha} accessible accessibilityLabel={`De ${de.acorde} para ${para.acorde}`}>
+      <View style={estilos.linha} accessible accessibilityLabel={tr('De {0} para {1}', de.acorde, para.acorde)}>
         <Text style={estilos.acorde}>{de.acorde}</Text>
         <Text style={estilos.seta}>→</Text>
         <Text style={estilos.acorde}>{para.acorde}</Text>
       </View>
-      <View style={estilos.linha} role="img" accessibilityLabel={`${passo} de 3 notas`}>
+      <View style={estilos.linha} role="img" accessibilityLabel={tr('{0} de 3 notas', passo)}>
         {[de.nome, escolhida?.nome ?? '?', para.nome].map((n, i) => (
           <View key={i} style={[estilos.nota, i === passo && estilos.vez, i < passo && estilos.feita]}>
             <Text style={estilos.nome}>{n}</Text>
@@ -81,7 +82,7 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
         ))}
       </View>
       <View accessibilityLiveRegion="polite" style={{ gap: espaco.p }}>
-        {!terminou && <Texto forte>{estado.aviso ?? [`Toque ${de.nome}.`, `Agora uma nota que leve até ${para.nome}.`, `Boa. Chegue em ${para.nome}.`][passo]}</Texto>}
+        {!terminou && <Texto forte>{estado.aviso ?? [tr('Toque {0}.', de.nome), tr('Agora uma nota que leve até {0}.', para.nome), tr('Boa. Chegue em {0}.', para.nome)][passo]}</Texto>}
         {terminou && escolhida && <Texto forte>{explicarLigacao(escolhida, troca)}</Texto>}
         {terminou && escolhida && <Texto suave>{outrasLigacoes(troca, escolhida)}</Texto>}
       </View>
@@ -90,11 +91,11 @@ export function CartaoLigacao({ troca, afinacao, titulo, ultima, ouvindo, quadro
         <Braco afinacao={afinacao} casas={CASAS} alvo={alvo} acertadas={[]} errada={null} aoTocar={naTela} nome={nome} />
       </Instrumento3D>
       <VirarBraco />
-      {!terminou && <Texto suave>{captador ? `Ouvindo as cordas por: ${captador}` : ouvindo ? 'Estou ouvindo. Uma nota por vez, em qualquer lugar do braço.' : 'Sem instrumento? Toque no desenho.'}</Texto>}
-      {!terminou && <Botao secundario titulo={`Ouvir ${de.nome} e ${para.nome}`} onPress={() => ouvirNotas([de.nota, para.nota])} />}
-      {passo === 1 && estado.erros > 0 && !viu && <Botao secundario titulo="Mostrar as notas" onPress={() => setViu(true)} />}
-      {terminou && escolhida && <Botao secundario titulo="Ouvir como ficou" onPress={() => ouvirNotas([de.nota, escolhida.nota, para.nota])} />}
-      {terminou && <Botao titulo={ultima ? 'Ver resultado' : 'Próxima troca'} onPress={() => aoAvancar(notaDaLigacao(estado.erros, viu))} />}
+      {!terminou && <Texto suave>{captador ? tr('Ouvindo as cordas por: {0}', captador) : ouvindo ? tr('Estou ouvindo. Uma nota por vez, em qualquer lugar do braço.') : tr('Sem instrumento? Toque no desenho.')}</Texto>}
+      {!terminou && <Botao secundario titulo={tr('Ouvir {0} e {1}', de.nome, para.nome)} onPress={() => ouvirNotas([de.nota, para.nota])} />}
+      {passo === 1 && estado.erros > 0 && !viu && <Botao secundario titulo={tr('Mostrar as notas')} onPress={() => setViu(true)} />}
+      {terminou && escolhida && <Botao secundario titulo={tr('Ouvir como ficou')} onPress={() => ouvirNotas([de.nota, escolhida.nota, para.nota])} />}
+      {terminou && <Botao titulo={ultima ? tr('Ver resultado') : tr('Próxima troca')} onPress={() => aoAvancar(notaDaLigacao(estado.erros, viu))} />}
     </Cartao>
   );
 }

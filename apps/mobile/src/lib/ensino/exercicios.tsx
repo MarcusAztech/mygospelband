@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
@@ -57,9 +58,9 @@ export function ExercicioNaTela({ ex, aoTerminar, aoAparelho, aoPassar, aoErrar,
 function AvisoMidi({ aparelho, suportado }: { aparelho: string | null; suportado: boolean }) {
   return (
     <Text style={estilos.aparelho}>
-      {aparelho ? `Teclado ligado: ${aparelho}` : suportado
-        ? 'Ligue o teclado no USB para tocar nele, ou use o teclado da tela.'
-        : `${Platform.OS === 'web' ? 'Este navegador não lê teclado MIDI (use Chrome ou Edge).' : 'O app do celular ainda não lê teclado MIDI.'} Dá para treinar no teclado da tela.`}
+      {aparelho ? tr('Teclado ligado: {0}', aparelho) : suportado
+        ? tr('Ligue o teclado no USB para tocar nele, ou use o teclado da tela.')
+        : tr('{0} Dá para treinar no teclado da tela.', Platform.OS === 'web' ? tr('Este navegador não lê teclado MIDI (use Chrome ou Edge).') : tr('O app do celular ainda não lê teclado MIDI.'))}
     </Text>
   );
 }
@@ -96,21 +97,21 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{passoAtual ?? (estado.terminou ? '✓' : nome(estado.alvo[0] ?? 60))}</Text>
-        <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
+        <Text style={estilos.passo}>{tr('{0} de {1}', Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total), estado.total)}</Text>
         {depois && <Text style={estilos.passo}>{depois}</Text>}
       </View>
       <Teclado3D notas={todas} pose={{ ...poseNoTeclado(acorde ? acorde.notas : todas, dedosDaVez, { mao: naMao?.mao, agora: estado.terminou ? [] : estado.alvo }), certas: estado.acertadas, errada: estado.errada }}
         nome={nome} aoTocar={(n) => { naTela(n); soltar(n); }}>
         <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome} dedos={dedosDaVez} aoTocar={naTela} aoSoltar={soltar} />
       </Teclado3D>
-      {dedos && <Texto suave>{`${dedos}. O 1 é o polegar.`}</Texto>}
+      {dedos && <Texto suave>{tr('{0}. O 1 é o polegar.', dedos)}</Texto>}
       {naMao && !estado.terminou && <Texto suave>{fraseDaMao(naMao)}</Texto>}
-      {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>No teclado da tela, toque as notas do acorde uma de cada vez.</Text>}
+      {ex.tipo !== 'notas' && !midi.aparelho && <Text style={estilos.aparelho}>{tr('No teclado da tela, toque as notas do acorde uma de cada vez.')}</Text>}
       <AvisoMidi aparelho={midi.aparelho} suportado={midi.suportado} />
       <View accessibilityLiveRegion="polite">{!!estado.retorno && !estado.terminou && <Texto suave>{estado.retorno}</Texto>}</View>
-      {!estado.terminou && <Botao secundario titulo="Escutar como soa" onPress={() => { estado.alvo.forEach((nota) => tocarNota(nota, 1.2)); }} />}
+      {!estado.terminou && <Botao secundario titulo={tr('Escutar como soa')} onPress={() => { estado.alvo.forEach((nota) => tocarNota(nota, 1.2)); }} />}
       {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado, nome)} />}
-      {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
+      {estado.terminou && <Botao secundario titulo={tr('Fazer de novo')} onPress={() => { avisou.current = false; setToques([]); }} />}
     </View>
   );
 }
@@ -162,7 +163,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{fase === 'contando' ? `${batida + 4}…` : fase === 'tocando' ? String(batida) : `${ex.bpm}`}</Text>
-        <Text style={estilos.passo}>{fase === 'parado' ? 'batidas por minuto' : fase === 'contando' ? 'prepare' : fase === 'tocando' ? `de ${ex.batidas}` : 'pronto'}</Text>
+        <Text style={estilos.passo}>{fase === 'parado' ? tr('batidas por minuto') : fase === 'contando' ? tr('prepare') : fase === 'tocando' ? tr('de {0}', ex.batidas) : tr('pronto')}</Text>
       </View>
       <Tecladinho notas={[ex.nota]} alvo={[ex.nota]} acertadas={[]} errada={null}
         aoTocar={(n) => { registrar({ tipo: 'toque', nota: n, t: performance.now() }); tocarNota(n, 0.3); }} aoSoltar={() => {}} />
@@ -172,7 +173,7 @@ function ExercicioRitmo({ ex, aoTerminar, aoAparelho }: { ex: Extract<Exercicio,
       {resultado && <MapaDeErros grupos={mapaDeRitmo(resultado.desvios)} />}
       {(fase === 'parado' || fase === 'fim') && <AvisoDoAtraso nota={resultado?.nota} />}
       {(fase === 'parado' || fase === 'fim') && (
-        <Botao titulo={fase === 'fim' ? 'Tentar de novo' : 'Começar (4 cliques antes)'} onPress={comecar}
+        <Botao titulo={fase === 'fim' ? tr('Tentar de novo') : tr('Começar (4 cliques antes)')} onPress={comecar}
           variante={fase === 'fim' ? 'secundario' : 'primario'} />
       )}
     </View>
@@ -254,20 +255,20 @@ export function ExercicioCanto({ ex, outras, pelosNumeros, alturaReal = false, a
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
         {pelosNumeros ? (
-          <View style={estilos.numeros} accessible accessibilityLabel={`Números: ${pelosNumeros.numeros.join(', ')}`}>
+          <View style={estilos.numeros} accessible accessibilityLabel={tr('Números: {0}', pelosNumeros.numeros.join(', '))}>
             {pelosNumeros.numeros.map((n, i) => (
               <Text key={i} style={[estilos.numero, fase === 'cantando' && i === indice && estilos.numeroDaVez]}>{n}</Text>
             ))}
           </View>
         ) : <Text style={estilos.grande}>{fase === 'ouvindo' && ex.referencia === 'frase' ? '♪' : nomeNota(alvo)}</Text>}
         <Text style={estilos.passo}>
-          {fase === 'ouvindo' ? (pelosNumeros ? 'ouça a casa e imagine a primeira nota' : ex.referencia === 'nenhuma' ? `ouça ${outras ? 'as outras vozes' : 'a melodia'} e ache a sua nota` : 'escute')
-            : fase === 'cantando' ? 'cante agora' : ex.notas.length === 1 ? '1 nota' : `${ex.notas.length} notas`}
+          {fase === 'ouvindo' ? (pelosNumeros ? tr('ouça a casa e imagine a primeira nota') : ex.referencia === 'nenhuma' ? tr('ouça {0} e ache a sua nota', outras ? tr('as outras vozes') : tr('a melodia')) : tr('escute'))
+            : fase === 'cantando' ? tr('cante agora') : ex.notas.length === 1 ? tr('1 nota') : tr('{0} notas', ex.notas.length)}
         </Text>
-        {melodia !== undefined && <Text style={estilos.passo}>{`Melodia: ${nomeNota(melodia)}`}</Text>}
+        {melodia !== undefined && <Text style={estilos.passo}>{tr('Melodia: {0}', nomeNota(melodia))}</Text>}
       </View>
       <Medidor cents={cents} tolerancia={ex.toleranciaCents} />
-      {(ex.melodia || outras) && parado && <Texto>{`Use fone de ouvido: sem ele, o microfone escuta ${outras ? 'as outras vozes' : 'a melodia'} junto com você.`}</Texto>}
+      {(ex.melodia || outras) && parado && <Texto>{tr('Use fone de ouvido: sem ele, o microfone escuta {0} junto com você.', outras ? tr('as outras vozes') : tr('a melodia'))}</Texto>}
       {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
       {resultado && <TicoDiz humor={resultado.nota >= 70 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>}
       {resultado && voz && <VozNaAula notas={ex.notas} nomes={pelosNumeros ? pelosNumeros.numeros.map(String) : ex.notas.map(nomeNota)} voz={voz} tolerancia={ex.toleranciaCents} />}
@@ -275,13 +276,13 @@ export function ExercicioCanto({ ex, outras, pelosNumeros, alturaReal = false, a
       {parado && (
         <>
           {!alturaReal && (
-            <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
+            <Pilulas opcoes={[{ valor: 'grave', rotulo: tr('Voz grave') }, { valor: 'aguda', rotulo: tr('Voz aguda') }]} valor={aguda ? 'aguda' : 'grave'}
               aoEscolher={(v) => { escolherVozAguda(v === 'aguda'); setAguda(v === 'aguda'); }} />
           )}
-          <Botao titulo={fase === 'fim' ? 'Cantar de novo' : pelosNumeros ? 'Ouvir a casa e cantar' : 'Ouvir e cantar'} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
+          <Botao titulo={fase === 'fim' ? tr('Cantar de novo') : pelosNumeros ? tr('Ouvir a casa e cantar') : tr('Ouvir e cantar')} onPress={comecar} variante={fase === 'fim' ? 'secundario' : 'primario'} />
         </>
       )}
-      <Text style={estilos.aparelho}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>
+      <Text style={estilos.aparelho}>{tr('O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.')}</Text>
     </View>
   );
 }

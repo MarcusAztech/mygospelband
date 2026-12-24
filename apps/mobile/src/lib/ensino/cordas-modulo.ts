@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeNota, notaDaCorda } from './avaliacao';
 
 /*
@@ -22,7 +23,7 @@ const CERTO: Conferido = { aviso: null, errada: null };
 export function conferirCorda(afinacao: number[], alvo: { corda: number; casa: number }, corda: number, nota: number): Conferido {
   const certa = notaDaCorda(afinacao, alvo.corda, alvo.casa);
   if (nota !== certa) return { aviso: null, errada: nota };
-  return corda === alvo.corda ? CERTO : { aviso: `A nota é essa, mas toque na ${alvo.corda}ª corda. Você tocou na ${corda}ª.`, errada: null };
+  return corda === alvo.corda ? CERTO : { aviso: tr('A nota é essa, mas toque na {0}ª corda. Você tocou na {1}ª.', alvo.corda, corda), errada: null };
 }
 
 /** `casas` vai da corda mais grossa para a mais fina; `soaram` tem a nota de cada corda tocada. */
@@ -31,10 +32,10 @@ export function conferirForma(afinacao: number[], casas: (number | null)[], soar
   const errada = forma.find((f) => f.certa !== null && soaram.has(f.corda) && soaram.get(f.corda) !== f.certa);
   if (errada) {
     const nota = soaram.get(errada.corda)!;
-    return { aviso: `A ${errada.corda}ª corda soou ${nomeNota(nota)}. Aqui ela é ${nomeNota(errada.certa!)}.`, errada: nota };
+    return { aviso: tr('A {0}ª corda soou {1}. Aqui ela é {2}.', errada.corda, nomeNota(nota), nomeNota(errada.certa!)), errada: nota };
   }
   const mudas = forma.filter((f) => f.certa !== null && !soaram.has(f.corda)).map((f) => `${f.corda}ª`);
-  if (mudas.length) return { aviso: mudas.length === 1 ? `A ${mudas[0]} corda não soou. Confira o dedo e toque de novo.` : `Não soaram: ${mudas.join(', ')} cordas. Confira os dedos e toque de novo.`, errada: null };
+  if (mudas.length) return { aviso: mudas.length === 1 ? tr('A {0} corda não soou. Confira o dedo e toque de novo.', mudas[0]) : tr('Não soaram: {0} cordas. Confira os dedos e toque de novo.', mudas.join(', ')), errada: null };
   const sobra = forma.find((f) => f.certa === null && soaram.has(f.corda));
-  return sobra ? { aviso: `A ${sobra.corda}ª corda não entra neste acorde. Toque de novo sem ela.`, errada: null } : CERTO;
+  return sobra ? { aviso: tr('A {0}ª corda não entra neste acorde. Toque de novo sem ela.', sobra.corda), errada: null } : CERTO;
 }

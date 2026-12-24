@@ -1,7 +1,8 @@
+import { tr } from '@/lib/idioma';
 /** Que dedo aperta cada casa, em um trecho de cordas. Um dedo por casa, sem a mão sair do lugar. */
 
 const DEDOS = 4;
-const NOMES = ['indicador', 'médio', 'anelar', 'mindinho'];
+const NOMES = ['indicador', tr('médio'), 'anelar', 'mindinho'];
 
 type Nota = { corda: number; casa: number };
 
@@ -19,4 +20,4 @@ export function dedosDaMao(notas: Nota[]): (number | null)[] | null {
   return maior - primeira < DEDOS ? notas.map(({ casa }) => (casa > 0 ? casa - primeira + 1 : null)) : null;
 }
 
-export const fraseDoDedo = (dedo: number | null) => (dedo === null ? 'corda solta' : `dedo ${dedo}, ${NOMES[dedo - 1]}`);
+export const fraseDoDedo = (dedo: number | null) => (dedo === null ? tr('corda solta') : `dedo ${dedo}, ${NOMES[dedo - 1]}`);

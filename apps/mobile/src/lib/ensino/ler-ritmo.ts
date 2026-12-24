@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type CompassoRitmo, type FiguraRitmo, inicios, MEDIDA_RITMO, type NivelOuvido } from '@mgb/contratos';
 import type { Golpe, Golpes } from './avaliacao';
 
@@ -49,14 +50,14 @@ export function desenhar(figuras: FiguraRitmo[], compasso: CompassoRitmo): Desen
 }
 
 const NOMES: Record<FiguraRitmo['dura'], string> = {
-  1: 'semicolcheia', 2: 'colcheia', 3: 'colcheia pontuada', 4: 'semínima', 6: 'semínima pontuada', 8: 'mínima', 12: 'mínima pontuada',
+  1: 'semicolcheia', 2: 'colcheia', 3: tr('colcheia pontuada'), 4: tr('semínima'), 6: tr('semínima pontuada'), 8: tr('mínima'), 12: tr('mínima pontuada'),
 };
-const nome = (f: FiguraRitmo) => `${f.pausa ? 'pausa de ' : ''}${NOMES[f.dura]}`;
+const nome = (f: FiguraRitmo) => `${f.pausa ? tr('pausa de ') : ''}${NOMES[f.dura]}`;
 
 export const descrever = (figuras: FiguraRitmo[]) => figuras.map(nome).join(', ');
 
 const EM_TEMPOS: Record<FiguraRitmo['dura'], string> = {
-  1: 'um quarto de tempo', 2: 'meio tempo', 3: 'três quartos de tempo', 4: '1 tempo', 6: '1 tempo e meio', 8: '2 tempos', 12: '3 tempos',
+  1: tr('um quarto de tempo'), 2: tr('meio tempo'), 3: tr('três quartos de tempo'), 4: '1 tempo', 6: '1 tempo e meio', 8: '2 tempos', 12: '3 tempos',
 };
 
 /** Uma linha por figura diferente, da mais curta para a mais longa. No 6/8 conta em colcheias, de 1 a 6. */
@@ -64,7 +65,7 @@ export function legenda(figuras: FiguraRitmo[], compasso: CompassoRitmo): { figu
   const diferentes = figuras.filter((f, i) => figuras.findIndex((g) => g.dura === f.dura && g.pausa === f.pausa) === i);
   return diferentes.sort((a, b) => a.dura - b.dura || Number(a.pausa) - Number(b.pausa)).map((figura) => ({
     figura,
-    texto: `${nome(figura)}: ${compasso === '6/8' ? `${figura.dura / 2} dos seis` : EM_TEMPOS[figura.dura]}${figura.pausa ? ' sem tocar' : ''}`,
+    texto: `${nome(figura)}: ${compasso === '6/8' ? tr('{0} dos seis', figura.dura / 2) : EM_TEMPOS[figura.dura]}${figura.pausa ? tr(' sem tocar') : ''}`,
   }));
 }
 
@@ -87,12 +88,12 @@ export const faseDoPasso = (passo: number, passosDaChamada: number): FaseDoRitmo
 
 /** `feito`: o que a pessoa fez com o ritmo. */
 export function retornoDoRitmo({ nota, acertos, sobras, desvioMs }: Pick<Golpes, 'nota' | 'acertos' | 'sobras' | 'desvioMs'>, total: number, feito: 'Leu' | 'Repetiu' = 'Leu'): string {
-  if (acertos === 0) return 'Não senti nenhum toque no tempo. Espere a contagem e toque junto.';
-  if (acertos < total) return `${total - acertos === 1 ? 'Faltou 1' : `Faltaram ${total - acertos}`} de ${total} notas. Conte em voz alta e tente de novo.`;
-  if (sobras > 0) return `${sobras === 1 ? 'Veio 1 toque' : `Vieram ${sobras} toques`} a mais. Na pausa e na nota longa, a mão espera.`;
-  if (desvioMs < -25) return `${feito} certo, mas adiantou ${-desvioMs} ms em média. Espere o clique.`;
-  if (desvioMs > 25) return `${feito} certo, mas atrasou ${desvioMs} ms em média. Antecipe um pouquinho.`;
-  return nota >= 90 ? `${feito === 'Leu' ? 'Leu e tocou' : feito} certo, no tempo.` : `${feito} certo, mas umas notas saíram tortas. Mais uma vez, contando em voz alta.`;
+  if (acertos === 0) return tr('Não senti nenhum toque no tempo. Espere a contagem e toque junto.');
+  if (acertos < total) return tr('{0} de {1} notas. Conte em voz alta e tente de novo.', total - acertos === 1 ? tr('Faltou 1') : tr('Faltaram {0}', total - acertos), total);
+  if (sobras > 0) return tr('{0} a mais. Na pausa e na nota longa, a mão espera.', sobras === 1 ? tr('Veio 1 toque') : tr('Vieram {0} toques', sobras));
+  if (desvioMs < -25) return tr('{0} certo, mas adiantou {1} ms em média. Espere o clique.', feito, -desvioMs);
+  if (desvioMs > 25) return tr('{0} certo, mas atrasou {1} ms em média. Antecipe um pouquinho.', feito, desvioMs);
+  return nota >= 90 ? tr('{0} certo, no tempo.', feito === 'Leu' ? tr('Leu e tocou') : tr(feito)) : tr('{0} certo, mas umas notas saíram tortas. Mais uma vez, contando em voz alta.', tr(feito));
 }
 
 /** Média dos exercícios feitos. Nulo quando todos foram pulados. */
@@ -102,13 +103,13 @@ export function notaDoRitmo(notas: (number | null)[]): number | null {
 }
 
 export const NIVEIS_ECO: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Um compasso, com notas de um tempo ou mais.' },
-  2: { nome: 'Normal', explica: 'Um compasso, e entram as notas de meio tempo.' },
-  3: { nome: 'Difícil', explica: 'Síncope, contratempo, 6/8 e dois compassos seguidos.' },
+  1: { nome: tr('Fácil'), explica: tr('Um compasso, com notas de um tempo ou mais.') },
+  2: { nome: tr('Normal'), explica: tr('Um compasso, e entram as notas de meio tempo.') },
+  3: { nome: tr('Difícil'), explica: tr('Síncope, contratempo, 6/8 e dois compassos seguidos.') },
 };
 
 export const NIVEIS_RITMO: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Semínimas, mínimas e pausas.' },
-  2: { nome: 'Normal', explica: 'Entram as colcheias e a semínima pontuada.' },
-  3: { nome: 'Difícil', explica: 'Síncope, contratempo, semicolcheias e 6/8.' },
+  1: { nome: tr('Fácil'), explica: tr('Semínimas, mínimas e pausas.') },
+  2: { nome: tr('Normal'), explica: tr('Entram as colcheias e a semínima pontuada.') },
+  3: { nome: tr('Difícil'), explica: tr('Síncope, contratempo, semicolcheias e 6/8.') },
 };

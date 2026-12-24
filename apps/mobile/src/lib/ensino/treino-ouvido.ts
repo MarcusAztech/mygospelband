@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, PerguntaIntervalo, PerguntaOuvido } from '@mgb/contratos';
 
 /** Regras do treino de ouvido no app, sem som nem tela. */
@@ -22,7 +23,7 @@ type ComCerta = Pick<PerguntaOuvido, 'certa'>;
 export const notaDaRodada = (perguntas: ComCerta[], respostas: number[]) =>
   Math.round((perguntas.filter((p, i) => respostas[i] === p.certa).length / Math.max(1, perguntas.length)) * 100);
 
-const ROTULOS: Record<PerguntaOuvido['tipo'], string> = { modo: 'Maior ou menor', acorde: 'Reconhecer o acorde', sequencia: 'Reconhecer o caminho' };
+const ROTULOS: Record<PerguntaOuvido['tipo'], string> = { modo: tr('Maior ou menor'), acorde: tr('Reconhecer o acorde'), sequencia: tr('Reconhecer o caminho') };
 
 /** Acertos em cada tipo de pergunta. */
 export function paraRevisar(perguntas: PerguntaOuvido[], respostas: number[]) {
@@ -45,17 +46,17 @@ export function distanciaEmSons({ base, sentido, opcoes }: Pick<PerguntaInterval
 }
 
 export const PERGUNTA_DO_SENTIDO: Record<PerguntaIntervalo['sentido'], string> = {
-  sobe: 'Quanto a segunda nota subiu?', desce: 'Quanto a segunda nota desceu?', juntas: 'Qual a distância entre as duas notas?',
+  sobe: tr('Quanto a segunda nota subiu?'), desce: tr('Quanto a segunda nota desceu?'), juntas: tr('Qual a distância entre as duas notas?'),
 };
 
 export const NIVEIS_INTERVALOS: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Quatro distâncias bem diferentes, sempre subindo.' },
-  2: { nome: 'Normal', explica: 'Sete distâncias, subindo e descendo.' },
-  3: { nome: 'Difícil', explica: 'As doze distâncias, subindo, descendo e com as duas notas juntas.' },
+  1: { nome: tr('Fácil'), explica: tr('Quatro distâncias bem diferentes, sempre subindo.') },
+  2: { nome: tr('Normal'), explica: tr('Sete distâncias, subindo e descendo.') },
+  3: { nome: tr('Difícil'), explica: tr('As doze distâncias, subindo, descendo e com as duas notas juntas.') },
 };
 
 export const NIVEIS_OUVIDO: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Maior ou menor, e um de dois acordes.' },
-  2: { nome: 'Normal', explica: 'Quatro acordes para escolher e dois caminhos.' },
-  3: { nome: 'Difícil', explica: 'Mais caminhos, opções parecidas e acorde sem a nota de baixo.' },
+  1: { nome: tr('Fácil'), explica: tr('Maior ou menor, e um de dois acordes.') },
+  2: { nome: tr('Normal'), explica: tr('Quatro acordes para escolher e dois caminhos.') },
+  3: { nome: tr('Difícil'), explica: tr('Mais caminhos, opções parecidas e acorde sem a nota de baixo.') },
 };

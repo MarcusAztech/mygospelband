@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Analise, type NotaOuvida, type OuvirComo, partituraEmMusicXml } from '@mgb/escuta';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -42,7 +43,7 @@ export function PartituraGravada({ analise, gravacao, faixas, subir, nome }: {
   const estudo = useRef<ComponentRef<typeof View>>(null);
   const qual = Math.min(pedaco, trechos.length - 1);
   const nomeDaNota = useMemo(() => nomeNaMusica(noTom(analise, subir)), [analise, subir]);
-  const instrumento = como && (ehMelodia(como) ? `${como === 'voz' ? 'Melodia cantada' : 'Solo'}, para ${LEITORES[quem].rotulo.toLowerCase()}` : INSTRUMENTOS_DA_PARTITURA.find((i) => i.valor === como)!.rotulo);
+  const instrumento = como && (ehMelodia(como) ? `${como === 'voz' ? tr('Melodia cantada') : 'Solo'}, para ${LEITORES[quem].rotulo.toLowerCase()}` : INSTRUMENTOS_DA_PARTITURA.find((i) => i.valor === como)!.rotulo);
 
   const ouvir = async () => {
     if (!como || !fonte || !('som' in fonte)) return;
@@ -60,50 +61,50 @@ export function PartituraGravada({ analise, gravacao, faixas, subir, nome }: {
     if (!pronta || !instrumento) return;
     setErro(null);
     try { if (!abrirFolha(await folhaDaPartitura(pronta.partitura, { titulo: nome, instrumento }))) setErro(ABA_BLOQUEADA); }
-    catch { setErro('Não consegui montar a folha. Tente de novo.'); }
+    catch { setErro(tr('Não consegui montar a folha. Tente de novo.')); }
   };
   const faltam = andando && minutosQueFaltam(andando.feito, Date.now() - andando.desde);
 
   return (
-    <Cartao titulo="Partitura">
-      {analise.compassos.length === 0 ? <Texto suave>O app não achou os compassos desta gravação, e sem eles não dá para escrever a partitura.</Texto> : andando ? (
+    <Cartao titulo={tr('Partitura')}>
+      {analise.compassos.length === 0 ? <Texto suave>{tr('O app não achou os compassos desta gravação, e sem eles não dá para escrever a partitura.')}</Texto> : andando ? (
         <>
-          <Texto forte>Ouvindo nota por nota…</Texto>
+          <Texto forte>{tr('Ouvindo nota por nota…')}</Texto>
           <BarraProgresso etapa={andando.feito * 100 - 1} total={99} />
-          <Texto suave>{[faltam && `Falta mais ou menos ${faltam === 1 ? '1 minuto' : `${faltam} minutos`}.`, 'Deixe esta tela aberta.'].filter(Boolean).join(' ')}</Texto>
-          <Fila><Acao titulo="Parar" aoTocar={() => transcritor.current?.parar()} /></Fila>
+          <Texto suave>{[faltam && tr('Falta mais ou menos {0}.', faltam === 1 ? '1 minuto' : `${faltam} minutos`), tr('Deixe esta tela aberta.')].filter(Boolean).join(' ')}</Texto>
+          <Fila><Acao titulo={tr('Parar')} aoTocar={() => transcritor.current?.parar()} /></Fila>
         </>
       ) : (
         <>
-          <Texto>Escolha o instrumento e o app escreve o que ele toca.</Texto>
+          <Texto>{tr('Escolha o instrumento e o app escreve o que ele toca.')}</Texto>
           <Pilulas opcoes={INSTRUMENTOS_DA_PARTITURA} valor={como} aoEscolher={(v) => { setErro(null); setComo(v); }} />
           {como && ehMelodia(como) && (
             <>
-              <Rotulo>Quem vai ler</Rotulo>
+              <Rotulo>{tr('Quem vai ler')}</Rotulo>
               <Pilulas opcoes={QUEM_LE.map((q) => ({ valor: q, rotulo: LEITORES[q].rotulo }))} valor={quem} aoEscolher={setQuem} />
             </>
           )}
           {como && !notas && (
             <>
               <Texto suave>{faixas
-                ? (como === 'piano' || como === 'violao' ? 'O app usa o som dos outros instrumentos, sem voz, baixo e bateria. Violão, guitarra e teclado juntos saem misturados na mesma partitura.' : 'O app vai ouvir só este instrumento.')
-                : 'Os instrumentos não estão separados. Só sai certo se a gravação tiver este instrumento sozinho.'}</Texto>
-              <Botao titulo="Escrever a partitura" onPress={() => void ouvir()} />
+                ? (como === 'piano' || como === 'violao' ? tr('O app usa o som dos outros instrumentos, sem voz, baixo e bateria. Violão, guitarra e teclado juntos saem misturados na mesma partitura.') : tr('O app vai ouvir só este instrumento.'))
+                : tr('Os instrumentos não estão separados. Só sai certo se a gravação tiver este instrumento sozinho.')}</Texto>
+              <Botao titulo={tr('Escrever a partitura')} onPress={() => void ouvir()} />
             </>
           )}
-          {como && notas && !pronta && <Texto suave>Não ouvi notas deste instrumento nesta gravação.</Texto>}
+          {como && notas && !pronta && <Texto suave>{tr('Não ouvi notas deste instrumento nesta gravação.')}</Texto>}
           {pronta && instrumento && (
             <>
-              <Pauta partitura={pronta.partitura} diz={`Partitura: ${instrumento}, ${pronta.partitura.compassos.length} compassos.`} marcados={trechos[qual]!} aoTocar={(c) => { setPedaco(trechos.findIndex((t) => c < t.ate)); (estudo.current as unknown as HTMLElement | null)?.scrollIntoView(); }} />
-              {pronta.oitavas !== 0 && <Texto suave>{`Escrita ${Math.abs(pronta.oitavas) === 1 ? 'uma oitava' : `${Math.abs(pronta.oitavas)} oitavas`} ${pronta.oitavas > 0 ? 'acima' : 'abaixo'} da gravação, para ficar fácil de ler.`}</Texto>}
-              <Texto suave>Toque num compasso para estudar esse pedaço no instrumento e na gravação.</Texto>
+              <Pauta partitura={pronta.partitura} diz={tr('Partitura: {0}, {1} compassos.', instrumento, pronta.partitura.compassos.length)} marcados={trechos[qual]!} aoTocar={(c) => { setPedaco(trechos.findIndex((t) => c < t.ate)); (estudo.current as unknown as HTMLElement | null)?.scrollIntoView(); }} />
+              {pronta.oitavas !== 0 && <Texto suave>{tr('Escrita {0} {1} da gravação, para ficar fácil de ler.', Math.abs(pronta.oitavas) === 1 ? tr('uma oitava') : tr('{0} oitavas', Math.abs(pronta.oitavas)), pronta.oitavas > 0 ? tr('acima') : tr('abaixo'))}</Texto>}
+              <Texto suave>{tr('Toque num compasso para estudar esse pedaço no instrumento e na gravação.')}</Texto>
               <View ref={estudo} style={{ gap: espaco.p }}>
                 <EstudarPartitura key={`${como} ${quem}`} partitura={pronta.partitura} trechos={trechos} qual={qual} aoIr={setPedaco} onde={ondeEstudar(como!, quem)} nome={nomeDaNota} gravacao={gravacao} sozinho={faixas && faixaDe(como!, faixas)} subir={subir} />
               </View>
-              <Texto suave>É um rascunho: o ritmo sai arredondado e pode haver nota a mais ou a menos. Para corrigir, abra o arquivo no MuseScore, que é grátis.</Texto>
+              <Texto suave>{tr('É um rascunho: o ritmo sai arredondado e pode haver nota a mais ou a menos. Para corrigir, abra o arquivo no MuseScore, que é grátis.')}</Texto>
               <Fila>
-                <Acao titulo="Imprimir ou salvar em PDF" aoTocar={() => void imprimir()} />
-                <Acao titulo="Baixar para o MuseScore" aoTocar={() => baixar(partituraEmMusicXml(pronta.partitura, { titulo: nome, instrumento }), `${nome} - ${instrumento}.musicxml`, 'application/vnd.recordare.musicxml+xml')} />
+                <Acao titulo={tr('Imprimir ou salvar em PDF')} aoTocar={() => void imprimir()} />
+                <Acao titulo={tr('Baixar para o MuseScore')} aoTocar={() => baixar(partituraEmMusicXml(pronta.partitura, { titulo: nome, instrumento }), `${nome} - ${instrumento}.musicxml`, 'application/vnd.recordare.musicxml+xml')} />
               </Fila>
             </>
           )}

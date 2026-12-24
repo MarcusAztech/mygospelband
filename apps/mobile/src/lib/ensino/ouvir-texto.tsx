@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ler, useTemVoz } from '../banda/voz-aparelho';
 import { Botao } from '../campos';
@@ -15,5 +16,5 @@ export function OuvirTexto({ partes }: { partes: string[] }) {
     setFalando(true);
     parar.current = ler(partes.map(paraFalar), () => { parar.current = null; setFalando(false); });
   };
-  return <Botao secundario titulo={falando ? 'Parar de ler' : 'Ouvir a explicação'} onPress={falando ? calar : comecar} />;
+  return <Botao secundario titulo={falando ? tr('Parar de ler') : tr('Ouvir a explicação')} onPress={falando ? calar : comecar} />;
 }

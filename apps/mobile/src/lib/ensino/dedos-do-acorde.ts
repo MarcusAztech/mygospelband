@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 /** Que dedos fazem um acorde no teclado. O 1 é o polegar e o 5 é o mindinho, nas duas mãos. */
 
 const OITAVA = 12;
@@ -27,10 +28,10 @@ function dasMaos(notas: number[], graveNaEsquerda?: boolean) {
 /** `graveNaEsquerda`: dizer quando se sabe; sem isso, vale a distância. Nulo quando o acorde não é de três ou quatro notas, com ou sem o grave da esquerda, ou quando há mais de um jeito comum. */
 export function fraseDosDedos(notas: number[], graveNaEsquerda?: boolean): string | null {
   const maos = dasMaos(notas, graveNaEsquerda);
-  return maos && `Dedos: ${maos.comEsquerda ? '5 na mão esquerda; ' : ''}${juntar(maos.dedos)} na mão direita`;
+  return maos && tr('Dedos: {0}{1} na mão direita', maos.comEsquerda ? tr('5 na mão esquerda; ') : '', juntar(maos.dedos));
 }
 
-export const NUMERO_NA_TECLA = 'O número é o dedo: 1 é o polegar e 5 é o mindinho.';
+export const NUMERO_NA_TECLA = tr('O número é o dedo: 1 é o polegar e 5 é o mindinho.');
 
 export type DedosNasTeclas = Record<number, number>;
 
@@ -49,9 +50,9 @@ export function caminhoDosDedos(de: number[], para: number[], nome: (nota: numbe
   const notaDoDedo = new Map(Object.entries(antes).map(([nota, dedo]) => [dedo, Number(nota)]));
   return [...para].sort((x, y) => x - y).map((n) => {
     const dedo = depois[n]!, vinha = notaDoDedo.get(dedo);
-    if (vinha === n) return `o dedo ${dedo} fica em ${nome(n)}`;
-    if (n in antes) return `${nome(n)} passa para o dedo ${dedo}`;
-    return vinha === undefined ? `o dedo ${dedo} entra em ${nome(n)}` : `o dedo ${dedo} vai de ${nome(vinha)} para ${nome(n)}`;
+    if (vinha === n) return tr('o dedo {0} fica em {1}', dedo, nome(n));
+    if (n in antes) return tr('{0} passa para o dedo {1}', nome(n), dedo);
+    return vinha === undefined ? tr('o dedo {0} entra em {1}', dedo, nome(n)) : tr('o dedo {0} vai de {1} para {2}', dedo, nome(vinha), nome(n));
   });
 }
 

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { PraticaLivre, Treino } from '@mgb/contratos';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,19 +12,19 @@ export function RapidosDaMusica({ treino: { rapidos, instrumento, titulo }, musi
   if (!rapidos.length) return null;
   const emOrdem = primeiro ? [primeiro.tipo, ...rapidos.filter((r) => r !== primeiro.tipo)] : rapidos;
   return (
-    <Cartao titulo="Treinos rápidos com esta música">
+    <Cartao titulo={tr('Treinos rápidos com esta música')}>
       <Texto suave>{explica}</Texto>
       {emOrdem.map((r) => {
         const motivo = r === primeiro?.tipo ? primeiro.motivo : null;
         const { icone, nome, explica: oQue, rota } = RAPIDOS[r];
         return (
-          <Pressable key={r} accessibilityRole="link" accessibilityLabel={`${nome}, com esta música. ${oQue}${motivo ? ` ${motivo}` : ''}`} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}
+          <Pressable key={r} accessibilityRole="link" accessibilityLabel={tr('{0}, com esta música. {1}{2}', nome, oQue, motivo ? ` ${motivo}` : '')} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}
             onPress={() => router.push({ pathname: rota, params: { musicaId, cultoId, igrejaId, instrumento, titulo } })}>
             <Text style={estilos.icone}>{icone}</Text>
             <View style={{ flex: 1 }}>
               <View style={estilos.topo}>
                 <Texto forte>{nome}</Texto>
-                {motivo && <Etiqueta tom="ambar">Agora</Etiqueta>}
+                {motivo && <Etiqueta tom="ambar">{tr('Agora')}</Etiqueta>}
               </View>
               <Texto suave>{oQue}</Texto>
               {motivo && <Texto>{motivo}</Texto>}

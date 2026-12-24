@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Texto } from '../../componentes';
@@ -13,7 +14,7 @@ import type { PropsDaBateria, PropsDasBaquetas } from './tipos';
 export function Bateria3D({ children, ex, compasso, passo }: PropsDaBateria) {
   return (
     <Baquetas3D pose={baquetasNoPasso(ex, compasso, passo)} vez={`${compasso} ${passo}`} diz={dizerBateria(ex, compasso)}
-      nota="D é a mão direita e E é a esquerda, para quem toca destro.">
+      nota={tr('D é a mão direita e E é a esquerda, para quem toca destro.')}>
       {children}
     </Baquetas3D>
   );
@@ -52,9 +53,9 @@ function Palco({ pose, vez, diz, nota, naCaixa, aoFalhar }: Omit<PropsDasBaqueta
   const comMao = !!pose.D;
   return (
     <>
-      <View ref={caixa} style={PALCO} role="img" aria-label={`${naCaixa ? 'Caixa' : 'Bateria'} em 3D${comMao ? ' com as baquetas' : ''}. ${diz}`} />
+      <View ref={caixa} style={PALCO} role="img" aria-label={`${naCaixa ? tr('Caixa') : 'Bateria'} em 3D${comMao ? tr(' com as baquetas') : ''}. ${diz}`} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={VISTAS.filter((v) => (comMao || v.valor !== 'sem-mao') && !(naCaixa && v.valor === 'inteira'))} />
-      <Texto suave>{`Arraste de lado para girar e toque ${naCaixa ? 'na caixa' : 'numa peça'} para ouvir.${comMao ? ` ${nota}` : ''}`}</Texto>
+      <Texto suave>{tr('Arraste de lado para girar e toque {0} para ouvir.{1}', naCaixa ? tr('na caixa') : tr('numa peça'), comMao ? ` ${nota}` : '')}</Texto>
     </>
   );
 }

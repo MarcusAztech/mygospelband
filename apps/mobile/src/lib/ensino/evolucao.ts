@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { InstrumentoEnsino, TreinoFeito } from '@mgb/contratos';
 import { nomeDaParte } from './trecho';
 
@@ -17,8 +18,8 @@ export function evolucao(feitos: TreinoFeito[], instrumento: InstrumentoEnsino, 
   const melhor = Math.max(...lista.map((f) => f.nota));
   return {
     notas: lista.slice(0, MOSTRAR).map((f) => f.nota).reverse(),
-    frase: lista.length === 1 ? `Primeiro treino guardado: ${agora}. Volte amanhã e compare.`
-      : `Você começou com ${lista.at(-1)!.nota} e no último fez ${agora}. Sua melhor nota é ${melhor}.`,
+    frase: lista.length === 1 ? tr('Primeiro treino guardado: {0}. Volte amanhã e compare.', agora)
+      : tr('Você começou com {0} e no último fez {1}. Sua melhor nota é {2}.', lista.at(-1)!.nota, agora, melhor),
     parteFraca: parteFraca(lista.slice(0, ULTIMAS)),
   };
 }

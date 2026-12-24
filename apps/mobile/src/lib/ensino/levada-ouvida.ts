@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Batida, PecaBateria } from '@mgb/contratos';
 import { TEMPOS_DO_COMPASSO } from './batidas';
 import { limitarBpm } from './ferramentas';
@@ -76,7 +77,7 @@ export function levadaOuvida(musica: BateriaOuvida, qual: number, minimo = 2): L
   return {
     batida: {
       id: `ouvida-${qual}`, nome: `A levada: ${parte.nome}`, instrumentos: ['bateria'], compasso, bpmDe: Math.min(40, bpm), bpmAte: bpm,
-      quando: 'É o que se repete na gravação, do jeito que o app ouviu. Confira de ouvido: ele pode perder toques fracos, e os tambores não aparecem no desenho.',
+      quando: tr('É o que se repete na gravação, do jeito que o app ouviu. Confira de ouvido: ele pode perder toques fracos, e os tambores não aparecem no desenho.'),
       tempos: repete ? metade : tempos, golpes: repete ? golpes.filter((g) => g.tempo < metade) : golpes,
     },
     fora,

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 
 /** Recorta uma parte da música inteira para repetir, mais devagar. Sem React, para poder testar. */
@@ -27,7 +28,7 @@ export function trechoDaMusica(musica: MusicaInteira, nome: string, velocidade: 
   const vezes = (VEZES * dura * 60_000) / bpm > LIMITE_MS ? VEZES - 1 : VEZES;
   const voltas = Array.from({ length: vezes }, (_, v) => v);
   const comum = {
-    id: 'repetir-parte', bpm, tempos: dura * vezes, instrucao: `Repita ${nome} ${vezes} vezes, sem parar entre uma e outra.`,
+    id: 'repetir-parte', bpm, tempos: dura * vezes, instrucao: tr('Repita {0} {1} vezes, sem parar entre uma e outra.', nome, vezes),
     partes: voltas.map((v) => ({ ...parte, nome: `${nome}, ${v + 1}ª vez`, tempo: v * dura })),
   };
   if (musica.tipo === 'musica-canto') return { ...musica, ...comum };

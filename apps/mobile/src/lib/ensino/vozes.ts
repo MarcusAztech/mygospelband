@@ -1,8 +1,9 @@
+import { tr } from '@/lib/idioma';
 import { FAIXA_DO_NAIPE, Naipe, type AcordeEmVozes, type Exercicio, type ExtensaoVoz } from '@mgb/contratos';
 
 /** Regras de cantar em vozes, sem som nem tela. */
 
-export const NOME_DO_NAIPE: Record<Naipe, string> = { soprano: 'Soprano', contralto: 'Contralto', tenor: 'Tenor', baixo: 'Baixo' };
+export const NOME_DO_NAIPE: Record<Naipe, string> = { soprano: tr('Soprano'), contralto: tr('Contralto'), tenor: tr('Tenor'), baixo: 'Baixo' };
 
 /** O naipe com o meio da faixa mais perto do meio da voz da pessoa. */
 export function naipeDaVoz(voz: ExtensaoVoz): Naipe {

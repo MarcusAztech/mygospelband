@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { NOTA_PARA_CONCLUIR, type Exercicio } from '@mgb/contratos';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -28,7 +29,7 @@ export const mediaDasNotas = (avaliados: (Avaliado | null)[], total: number) =>
 export function BarraProgresso({ etapa, total }: { etapa: number; total: number }) {
   const feito = Math.max(0, Math.min(etapa + 1, total + 1)) / (total + 1);
   return (
-    <View style={estilos.barra} accessibilityLabel={`Progresso: ${Math.round(feito * 100)}%`}>
+    <View style={estilos.barra} accessibilityLabel={tr('Progresso: {0}%', Math.round(feito * 100))}>
       <RecheioDaBarra percentual={feito * 100} style={estilos.cheio} />
     </View>
   );
@@ -68,7 +69,7 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
     somDoExercicio.zerar(); // a próxima tentativa mede o próprio som
   }, [aoAvaliar, ex.tipo]);
 
-  const cabecalho = titulo ?? `Exercício ${etapa + 1}`;
+  const cabecalho = titulo ?? tr('Exercício {0}', etapa + 1);
   const comPouco = comAjuda && (notaQueVale(avaliado) ?? NOTA_PARA_CONCLUIR) < NOTA_PARA_CONCLUIR;
   const ajudas = { partes: comPouco ? partesDoExercicio(ex) : [], devagar: comPouco ? maisDevagar(ex) : [], erro: comAjuda && avaliado ? soOErro(ex, erros, nome ?? nomeNota) : [] };
   if (antes && ajudas[antes].length) return <Cartao titulo={cabecalho}><TreinarAntes por={antes} nome={nome} partes={ajudas[antes]} aoVoltar={() => { somDoExercicio.zerar(); setAntes(null); }} /></Cartao>;
@@ -78,16 +79,16 @@ export function CartaoExercicio({ ex, etapa, total, avaliado, aoAvaliar, aoApare
       <Texto forte>{ex.instrucao}</Texto>
       <ExercicioNaTela ex={ex} aoTerminar={terminou} aoAparelho={mudouAparelho} aoPassar={aoPassar} aoErrar={setErros} nome={nome} comProximo={comAjuda} />
       {!avaliado && preso && (
-        <Botao secundario titulo="Toquei certo e o app não me ouve" onPress={() => aoAvaliar(naoMeOuviu(ex.tipo))} />
+        <Botao secundario titulo={tr('Toquei certo e o app não me ouve')} onPress={() => aoAvaliar(naoMeOuviu(ex.tipo))} />
       )}
       {avaliado && (
         <>
-          <Text style={estilos.nota}>{`Nota: ${notaQueVale(avaliado)}`}</Text>
+          <Text style={estilos.nota}>{tr('Nota: {0}', notaQueVale(avaliado))}</Text>
           <Contestar avaliado={avaliado} aoMudar={aoAvaliar} />
-          {ajudas.erro.length > 0 && <Botao secundario titulo="Treinar só o que errei" onPress={() => setAntes('erro')} />}
-          {ajudas.partes.length > 0 && <Botao secundario titulo="Treinar por partes" onPress={() => setAntes('partes')} />}
-          {ajudas.devagar.length > 0 && <Botao secundario titulo="Treinar mais devagar" onPress={() => setAntes('devagar')} />}
-          <Botao titulo={ultimo ? 'Ver resultado' : seguinte ?? 'Próximo exercício'} onPress={aoAvancar} />
+          {ajudas.erro.length > 0 && <Botao secundario titulo={tr('Treinar só o que errei')} onPress={() => setAntes('erro')} />}
+          {ajudas.partes.length > 0 && <Botao secundario titulo={tr('Treinar por partes')} onPress={() => setAntes('partes')} />}
+          {ajudas.devagar.length > 0 && <Botao secundario titulo={tr('Treinar mais devagar')} onPress={() => setAntes('devagar')} />}
+          <Botao titulo={ultimo ? tr('Ver resultado') : seguinte ?? tr('Próximo exercício')} onPress={aoAvancar} />
         </>
       )}
     </Cartao>
@@ -102,19 +103,19 @@ function Contestar({ avaliado: a, aoMudar }: { avaliado: Avaliado; aoMudar: (a: 
     return (
       <View style={estilos.contestar}>
         <Text style={estilos.confianca}>
-          {`Anotado. ${a.nota < NOTA_PARA_CONCLUIR ? `O exercício vale ${NOTA_PARA_CONCLUIR}, o mínimo para passar.` : 'Sua nota continua a mesma.'} Isso me ajuda a ouvir melhor.`}
+          {tr('Anotado. {0} Isso me ajuda a ouvir melhor.', a.nota < NOTA_PARA_CONCLUIR ? tr('O exercício vale {0}, o mínimo para passar.', NOTA_PARA_CONCLUIR) : tr('Sua nota continua a mesma.'))}
         </Text>
-        {a.nota > 0 && <Acao titulo="Desfazer" aoTocar={() => { setAberto(false); aoMudar({ ...a, contestada: null }); }} />}
+        {a.nota > 0 && <Acao titulo={tr('Desfazer')} aoTocar={() => { setAberto(false); aoMudar({ ...a, contestada: null }); }} />}
       </View>
     );
   }
   return (
     <View style={estilos.contestar}>
       <Text style={estilos.confianca}>{FRASE_CONFIANCA[a.confianca]}</Text>
-      {podeContestar(a) && !aberto && <Acao titulo="Toquei certo" aoTocar={() => setAberto(true)} />}
+      {podeContestar(a) && !aberto && <Acao titulo={tr('Toquei certo')} aoTocar={() => setAberto(true)} />}
       {podeContestar(a) && aberto && (
         <>
-          <Texto forte>O que o app errou?</Texto>
+          <Texto forte>{tr('O que o app errou?')}</Texto>
           <Pilulas opcoes={MOTIVOS} valor={null} aoEscolher={(contestada) => aoMudar({ ...a, contestada })} />
         </>
       )}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
@@ -74,16 +75,16 @@ export function useBandaNosAcordes({ trechos, compasso, bpm, sobe = 0, tocando, 
 }
 
 /** O que fazer enquanto a banda conta. */
-export const fraseDaContagem = (compasso: CompassoDaBanda) => `Conte ${contagemDe(compasso) === 3 ? 'três' : 'quatro'} e entre.`;
+export const fraseDaContagem = (compasso: CompassoDaBanda) => tr('Conte {0} e entre.', contagemDe(compasso) === 3 ? tr('três') : 'quatro');
 
 export function EscolherCompasso({ valor, aoEscolher }: { valor: CompassoDaBanda; aoEscolher: (c: CompassoDaBanda) => void }) {
   return <Pilulas valor={valor} aoEscolher={aoEscolher} opcoes={(Object.keys(TEMPOS) as CompassoDaBanda[]).map((c) => ({ valor: c, rotulo: c }))} />;
 }
 
-const SUBIDAS = [{ valor: '0', rotulo: 'Não muda' }, { valor: '2', rotulo: '+2 BPM' }, { valor: '5', rotulo: '+5 BPM' }];
+const SUBIDAS = [{ valor: '0', rotulo: tr('Não muda') }, { valor: '2', rotulo: tr('+2 BPM') }, { valor: '5', rotulo: tr('+5 BPM') }];
 
 /** Começa devagar e a banda acelera sozinha, uma volta depois da outra. */
-export function EscolherSubida({ sobe, aoEscolher, titulo = 'Velocidade a cada volta da sequência' }: { sobe: number; aoEscolher: (bpm: number) => void; titulo?: string }) {
+export function EscolherSubida({ sobe, aoEscolher, titulo = tr('Velocidade a cada volta da sequência') }: { sobe: number; aoEscolher: (bpm: number) => void; titulo?: string }) {
   return (
     <>
       <Texto suave>{titulo}</Texto>
@@ -92,28 +93,28 @@ export function EscolherSubida({ sobe, aoEscolher, titulo = 'Velocidade a cada v
   );
 }
 
-const JEITO: Record<JeitoDaBanda, string> = { calma: 'Calma', comum: 'Comum', larga: 'Larga', animada: 'Animada' };
+const JEITO: Record<JeitoDaBanda, string> = { calma: tr('Calma'), comum: tr('Comum'), larga: tr('Larga'), animada: tr('Animada') };
 
 /** O quanto a banda enche. Se o compasso não tem o jeito escolhido, ela toca o comum. */
 export function EscolherJeito({ valor, compasso, aoEscolher }: { valor: JeitoDaBanda; compasso: CompassoDaBanda; aoEscolher: (j: JeitoDaBanda) => void }) {
   const tem = jeitosDe(compasso);
   return (
     <>
-      <Texto suave>Jeito da banda</Texto>
+      <Texto suave>{tr('Jeito da banda')}</Texto>
       <Pilulas valor={tem.includes(valor) ? valor : 'comum'} aoEscolher={aoEscolher} opcoes={tem.map((j) => ({ valor: j, rotulo: JEITO[j] }))} />
     </>
   );
 }
 
 const SEM: { valor: ParteDaBanda | 'inteira'; rotulo: string }[] = [
-  { valor: 'inteira', rotulo: 'Banda inteira' }, { valor: 'bateria', rotulo: 'Sem bateria' }, { valor: 'baixo', rotulo: 'Sem baixo' }, { valor: 'acordes', rotulo: 'Sem acordes' },
+  { valor: 'inteira', rotulo: tr('Banda inteira') }, { valor: 'bateria', rotulo: tr('Sem bateria') }, { valor: 'baixo', rotulo: tr('Sem baixo') }, { valor: 'acordes', rotulo: tr('Sem acordes') },
 ];
 
 /** Tira da banda a parte que a pessoa vai tocar. */
 export function EscolherParte({ fora, aoEscolher }: { fora: ParteDaBanda | null; aoEscolher: (p: ParteDaBanda | null) => void }) {
   return (
     <>
-      <Texto suave>Tire da banda o que você vai tocar</Texto>
+      <Texto suave>{tr('Tire da banda o que você vai tocar')}</Texto>
       <Pilulas valor={fora ?? 'inteira'} aoEscolher={(v) => aoEscolher(v === 'inteira' ? null : v)} opcoes={SEM} />
     </>
   );

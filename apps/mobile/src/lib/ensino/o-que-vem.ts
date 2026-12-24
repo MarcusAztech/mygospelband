@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { notaDaCorda } from './avaliacao';
 
@@ -19,5 +20,5 @@ export function oQueVem(ex: EmPassos, passo: number, nome: (nota: number) => str
   if (depois === undefined) return null;
   // Duas oitavas da mesma nota têm o mesmo nome, mas não são a mesma tecla.
   const repete = ex.tipo === 'notas' ? ex.notas[passo] === ex.notas[passo + 1] : todos[passo] === depois;
-  return `Depois: ${repete ? 'de novo' : depois}`;
+  return tr('Depois: {0}', repete ? tr('de novo') : depois);
 }

@@ -1,15 +1,16 @@
+import { tr } from '@/lib/idioma';
 import type { InstrumentoEnsino, TemaDoDicionario, TermoDoDicionario } from '@mgb/contratos';
 import { simples } from '../musicas/dados';
 
 /** Contas do dicionário do músico, sem React, para poder testar. */
 
 export const TEMAS: { valor: TemaDoDicionario; rotulo: string }[] = [
-  { valor: 'notas', rotulo: 'Notas e tom' },
-  { valor: 'acordes', rotulo: 'Acordes' },
-  { valor: 'ritmo', rotulo: 'Ritmo' },
-  { valor: 'instrumentos', rotulo: 'Instrumentos' },
+  { valor: 'notas', rotulo: tr('Notas e tom') },
+  { valor: 'acordes', rotulo: tr('Acordes') },
+  { valor: 'ritmo', rotulo: tr('Ritmo') },
+  { valor: 'instrumentos', rotulo: tr('Instrumentos') },
   { valor: 'voz', rotulo: 'Voz' },
-  { valor: 'banda', rotulo: 'Banda e culto' },
+  { valor: 'banda', rotulo: tr('Banda e culto') },
 ];
 
 const NA_AULA = 6;

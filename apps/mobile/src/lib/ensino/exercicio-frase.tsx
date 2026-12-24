@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { FraseDeOuvido } from '@mgb/contratos';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -73,7 +74,7 @@ export function RepetirFrase({ frase, entrada, ouvindo, quadro, titulo, ultima, 
 
   const nota = notaDaFrase(resposta);
   const quadroNoInstrumento = useMemo(() => quadroDaFrase(notas, entrada), [notas, entrada]);
-  const onde = entrada !== 'teclado' ? 'Toque na região do braço que preferir.' : aparelho ? `Toque no ${aparelho} ou na tela.` : 'Toque na tela.';
+  const onde = entrada !== 'teclado' ? tr('Toque na região do braço que preferir.') : aparelho ? tr('Toque no {0} ou na tela.', aparelho) : tr('Toque na tela.');
   const daVez = notas[resposta.em];
   const nomes = new Map(notas.map((n) => [n.midi % 12, n.nome]));
   const nome = (n: number) => nomes.get(n % 12) ?? nomeNota(n);
@@ -81,11 +82,11 @@ export function RepetirFrase({ frase, entrada, ouvindo, quadro, titulo, ultima, 
   const mostrar = ouviu && daVez && (resposta.em === 0 || resposta.erros > 1) ? [daVez.midi] : [];
   return (
     <Cartao titulo={titulo}>
-      <Texto forte>Ouça a frase e toque de volta, sem pressa.</Texto>
-      <Texto suave>{`Tom de ${tomFalado}. ${onde}`}</Texto>
-      {!(terminou && quadroNoInstrumento) && <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir a frase'} onPress={ouvir} />}
-      {semSom && <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.</Aviso>}
-      <View style={estilos.notas} role="img" accessibilityLabel={`${resposta.em} de ${notas.length} notas achadas`}>
+      <Texto forte>{tr('Ouça a frase e toque de volta, sem pressa.')}</Texto>
+      <Texto suave>{tr('Tom de {0}. {1}', tomFalado, onde)}</Texto>
+      {!(terminou && quadroNoInstrumento) && <Botao variante="ambar" titulo={ouviu ? tr('Ouvir de novo') : tr('Ouvir a frase')} onPress={ouvir} />}
+      {semSom && <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para treinar o ouvido.')}</Aviso>}
+      <View style={estilos.notas} role="img" accessibilityLabel={tr('{0} de {1} notas achadas', resposta.em, notas.length)}>
         {notas.map((n, i) => {
           const achada = i < resposta.em;
           return (
@@ -101,20 +102,20 @@ export function RepetirFrase({ frase, entrada, ouvindo, quadro, titulo, ultima, 
         <Tecladinho notas={notas.map((n) => n.midi)} alvo={mostrar} acertadas={[]} errada={resposta.errada} nome={nome} aoTocar={(n) => tocarTecla(n, true)}
           aoSoltar={(n) => { pararTecla.current.get(n)?.(); pararTecla.current.delete(n); }} />
       )}
-      {!ouviu && !semSom && <Texto suave>Ouça antes de tocar. Pode repetir quantas vezes quiser.</Texto>}
+      {!ouviu && !semSom && <Texto suave>{tr('Ouça antes de tocar. Pode repetir quantas vezes quiser.')}</Texto>}
       {terminou && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
           <TicoDiz humor={nota >= 75 ? 'animado' : 'desconfiado'}>
-            {`Nota ${nota}. ${nota === 100 ? 'Tudo de primeira.' : 'O ○ marca as que você achou depois de errar.'}`}
+            {tr('Nota {0}. {1}', nota, nota === 100 ? tr('Tudo de primeira.') : tr('O ○ marca as que você achou depois de errar.'))}
           </TicoDiz>
           {quadroNoInstrumento && (
             <>
-              <Texto forte>A frase no instrumento</Texto>
-              {entrada !== 'teclado' && <Texto suave>Um lugar para tocar. O seu também vale.</Texto>}
-              <TrechoNoInstrumento quadro={quadroNoInstrumento} nome={nome} titulo="Ouvir a frase" />
+              <Texto forte>{tr('A frase no instrumento')}</Texto>
+              {entrada !== 'teclado' && <Texto suave>{tr('Um lugar para tocar. O seu também vale.')}</Texto>}
+              <TrechoNoInstrumento quadro={quadroNoInstrumento} nome={nome} titulo={tr('Ouvir a frase')} />
             </>
           )}
-          <Botao titulo={ultima ? 'Ver resultado' : 'Próxima frase'} onPress={() => aoTerminar(nota)} />
+          <Botao titulo={ultima ? tr('Ver resultado') : tr('Próxima frase')} onPress={() => aoTerminar(nota)} />
         </View>
       )}
     </Cartao>

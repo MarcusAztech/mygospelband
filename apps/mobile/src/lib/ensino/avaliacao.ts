@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio, PecaBateria } from '@mgb/contratos';
 
 /*
@@ -31,10 +32,10 @@ export interface Estado {
   retorno: string;
 }
 
-const NOMES = ['Dó', 'Dó#', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
+const NOMES = [tr('Dó'), tr('Dó#'), tr('Ré'), 'Mi♭', 'Mi', tr('Fá'), tr('Fá#'), tr('Sol'), tr('Lá♭'), tr('Lá'), 'Si♭', 'Si'];
 export const nomeNota = (n: number) => NOMES[((n % 12) + 12) % 12]!;
 /** As aulas ficam em tons de sustenido: o Ré# do B7 não pode aparecer como Mi♭ no desenho. */
-const COM_SUSTENIDO: Record<number, string> = { 3: 'Ré#', 8: 'Sol#', 10: 'Lá#' };
+const COM_SUSTENIDO: Record<number, string> = { 3: tr('Ré#'), 8: tr('Sol#'), 10: tr('Lá#') };
 export const nomeNaAula = (n: number) => COM_SUSTENIDO[((n % 12) + 12) % 12] ?? nomeNota(n);
 
 /** Erro até aqui não desconta: ninguém ouve. */
@@ -90,7 +91,7 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[], nome = nomeNota
       erros++;
       tropecos[passo] ??= `soou ${tq.acordeOuvido}`;
       errada = null;
-      retorno = `Soou ${tq.acordeOuvido}. Confira os dedos e toque de novo.`;
+      retorno = tr('Soou {0}. Confira os dedos e toque de novo.', tq.acordeOuvido);
       continue;
     }
     if (!alvo.includes(tq.nota)) {
@@ -98,7 +99,7 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[], nome = nomeNota
       tropecos[passo] ??= `tocou ${nome(tq.nota)}`;
       errada = tq.nota;
       const outraOitava = alvo.length === 1 && (tq.nota - alvo[0]!) % 12 === 0;
-      retorno = outraOitava ? `É ${nome(tq.nota)}, mas em outra oitava. Confira a corda.` : `Essa foi ${nome(tq.nota)}. Procure ${alvo.map(nome).join(', ')}.`;
+      retorno = outraOitava ? tr('É {0}, mas em outra oitava. Confira a corda.', nome(tq.nota)) : tr('Essa foi {0}. Procure {1}.', nome(tq.nota), alvo.map(nome).join(', '));
       continue;
     }
     errada = null;
@@ -109,14 +110,14 @@ export function avaliarSequencia(ex: Exercicio, toques: Toque[], nome = nomeNota
     if (tempos.every((x) => x !== undefined)) {
       const novas = alvo.filter((n) => !mantidas.has(n)).map((n) => presas.get(n)!);
       const espalhou = !peloTeclado && Math.max(...novas) - Math.min(...novas) > JANELA_ACORDE_MS;
-      if (espalhou) { espalhados++; tropecos[passo] ??= 'notas separadas'; }
-      retorno = espalhou ? 'Certo, mas as notas chegaram separadas. Aperte junto.' : 'Isso!';
+      if (espalhou) { espalhados++; tropecos[passo] ??= tr('notas separadas'); }
+      retorno = espalhou ? tr('Certo, mas as notas chegaram separadas. Aperte junto.') : tr('Isso!');
       passo++;
       if (ex.tipo === 'progressao' && !peloTeclado) for (const n of presas.keys()) mantidas.add(n);
       else { presas.clear(); mantidas.clear(); }
       peloTeclado = false;
     } else {
-      retorno = alvo.length > 1 ? 'Agora as outras notas do acorde.' : retorno;
+      retorno = alvo.length > 1 ? tr('Agora as outras notas do acorde.') : retorno;
     }
   }
 
@@ -155,11 +156,11 @@ export function avaliarRitmo(bpm: number, batidas: number, inicio: number, toque
   const erroMedioMs = Math.round(erros.reduce((s, e) => s + Math.abs(e), 0) / erros.length);
   const tendenciaMs = Math.round(sinais.reduce((s, e) => s + e, 0) / Math.max(1, sinais.length));
   const pontos = Math.max(0, Math.min(100, Math.round(100 - Math.max(0, erroMedioMs - 40) / 4)));
-  const retorno = acertos < batidas / 2 ? 'Faltaram batidas. Toque em todo clique, mesmo errando.'
-    : erroMedioMs <= 40 ? 'Cravado no tempo. Pode tocar com a banda.'
-      : tendenciaMs < -25 ? `Você adiantou ${-tendenciaMs} ms em média. Respira e espera o clique.`
-        : tendenciaMs > 25 ? `Você atrasou ${tendenciaMs} ms em média. Antecipe um tiquinho.`
-          : `Erro médio de ${erroMedioMs} ms. Está perto, mais uma vez.`;
+  const retorno = acertos < batidas / 2 ? tr('Faltaram batidas. Toque em todo clique, mesmo errando.')
+    : erroMedioMs <= 40 ? tr('Cravado no tempo. Pode tocar com a banda.')
+      : tendenciaMs < -25 ? tr('Você adiantou {0} ms em média. Respira e espera o clique.', -tendenciaMs)
+        : tendenciaMs > 25 ? tr('Você atrasou {0} ms em média. Antecipe um tiquinho.', tendenciaMs)
+          : tr('Erro médio de {0} ms. Está perto, mais uma vez.', erroMedioMs);
   return { nota: pontos, erroMedioMs, tendenciaMs, acertos, retorno, desvios };
 }
 
@@ -167,7 +168,7 @@ export interface Golpe { tempo: number; peca?: PecaBateria }
 export interface Batido { t: number; peca?: PecaBateria }
 export interface Golpes { nota: number; acertos: number; sobras: number; desvioMs: number; retorno: string; desvios: (number | null)[] }
 
-const DA_PECA: Record<PecaBateria, string> = { bumbo: 'do bumbo', caixa: 'da caixa', chimbal: 'do chimbal', prato: 'do prato' };
+const DA_PECA: Record<PecaBateria, string> = { bumbo: tr('do bumbo'), caixa: tr('da caixa'), chimbal: tr('do chimbal'), prato: tr('do prato') };
 
 const A_PECA: Record<PecaBateria, string> = { bumbo: 'O bumbo', caixa: 'A caixa', chimbal: 'O chimbal', prato: 'O prato' };
 
@@ -214,16 +215,16 @@ export function avaliarGolpes(bpm: number, golpes: Golpe[], inicio: number, toqu
   const faltou = golpes.filter((_, i) => !desvio.has(i));
   const pecas = faltou.flatMap((g) => (g.peca ? [g.peca] : []));
   const maisFaltou = [...new Set(pecas)].sort((a, b) => pecas.filter((p) => p === b).length - pecas.filter((p) => p === a).length)[0];
-  const retorno = desvios.length === 0 ? 'Não ouvi nenhum golpe no tempo. Espere a contagem e toque junto.'
-    : fraca && nota < media ? (!fraca.peca ? 'Os golpes entre as colcheias não encaixaram. Conte "um i e a" e ache o lugar de cada um, devagar.'
-      : fraca.faltou ? `Faltou golpe ${DA_PECA[fraca.peca]}. Treine essa peça sozinha e depois junte.`
-        : `${A_PECA[fraca.peca]} ainda não está firme. Treine essa peça sozinha e depois junte.`)
-    : faltou.length > 0 && maisFaltou ? `Faltou golpe ${DA_PECA[maisFaltou]}. Treine essa peça sozinha e depois junte.`
-      : faltou.length > 0 ? `Faltaram ${faltou.length} de ${golpes.length} golpes. Toque todos, mesmo errando.`
-        : sobras > golpes.length / 4 ? 'Você tocou golpes a mais. Menos é mais: só o que está na grade.'
-          : desvioMs < -25 ? `Você adiantou ${-desvioMs} ms em média. Respira e espera o tempo.`
-            : desvioMs > 25 ? `Você atrasou ${desvioMs} ms em média. Antecipe um tiquinho.`
-              : nota >= 90 ? 'Cravado no tempo. Pode tocar com a banda.' : 'Uns golpes saíram tortos. Mais uma vez, contando em voz alta.';
+  const retorno = desvios.length === 0 ? tr('Não ouvi nenhum golpe no tempo. Espere a contagem e toque junto.')
+    : fraca && nota < media ? (!fraca.peca ? tr('Os golpes entre as colcheias não encaixaram. Conte "um i e a" e ache o lugar de cada um, devagar.')
+      : fraca.faltou ? tr('Faltou golpe {0}. Treine essa peça sozinha e depois junte.', DA_PECA[fraca.peca])
+        : tr('{0} ainda não está firme. Treine essa peça sozinha e depois junte.', A_PECA[fraca.peca]))
+    : faltou.length > 0 && maisFaltou ? tr('Faltou golpe {0}. Treine essa peça sozinha e depois junte.', DA_PECA[maisFaltou])
+      : faltou.length > 0 ? tr('Faltaram {0} de {1} golpes. Toque todos, mesmo errando.', faltou.length, golpes.length)
+        : sobras > golpes.length / 4 ? tr('Você tocou golpes a mais. Menos é mais: só o que está na grade.')
+          : desvioMs < -25 ? tr('Você adiantou {0} ms em média. Respira e espera o tempo.', -desvioMs)
+            : desvioMs > 25 ? tr('Você atrasou {0} ms em média. Antecipe um tiquinho.', desvioMs)
+              : nota >= 90 ? tr('Cravado no tempo. Pode tocar com a banda.') : tr('Uns golpes saíram tortos. Mais uma vez, contando em voz alta.');
   return { nota, acertos: desvios.length, sobras, desvioMs, retorno, desvios: golpes.map((_, i) => desvio.get(i) ?? null) };
 }
 
@@ -276,10 +277,10 @@ export function avaliarMusica(bpm: number, golpes: Golpe[], partes: { nome: stri
   const contam = golpes.flatMap((g, i) => (dados[doTempo(g.tempo)]?.total ? [i] : []));
   const nota = total ? segurarNota(contam, Math.round(dados.reduce((s, d) => s + (d.total ? d.pontos : 0), 0) / total)).nota : 0;
   const fraca = dados.filter((d) => d.nota !== null).sort((a, b) => a.nota! - b.nota!)[0];
-  const retorno = !fraca ? 'Não ouvi você tocar. Espere a contagem e siga o mapa.'
-    : fraca.nota! >= 90 ? (parouNoMeio ? 'Até aqui, no tempo. Agora passe a música até o fim.' : 'Do começo ao fim no tempo. Essa pode ir para o culto.')
-      : `A parte mais fraca foi ${fraca.nome}: ${fraca.peca ? `o golpe ${DA_PECA[fraca.peca]} não saiu firme` : fraca.faltou > fraca.total / 3 ? 'faltaram golpes'
-        : fraca.desvioMs < -25 ? 'você adiantou' : fraca.desvioMs > 25 ? 'você atrasou' : 'o tempo balançou'}. Treine esse pedaço sozinho.`;
+  const retorno = !fraca ? tr('Não ouvi você tocar. Espere a contagem e siga o mapa.')
+    : fraca.nota! >= 90 ? (parouNoMeio ? tr('Até aqui, no tempo. Agora passe a música até o fim.') : tr('Do começo ao fim no tempo. Essa pode ir para o culto.'))
+      : tr('A parte mais fraca foi {0}: {1}. Treine esse pedaço sozinho.', fraca.nome, fraca.peca ? tr('o golpe {0} não saiu firme', DA_PECA[fraca.peca]) : fraca.faltou > fraca.total / 3 ? tr('faltaram golpes')
+        : fraca.desvioMs < -25 ? tr('você adiantou') : fraca.desvioMs > 25 ? tr('você atrasou') : tr('o tempo balançou'));
   return { nota, retorno, porParte: dados.map(({ nome, nota: n }) => ({ nome, nota: n })), desvios: golpes.map((_, i) => desvio.get(i) ?? null) };
 }
 
@@ -321,7 +322,7 @@ export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; nota
   const pontos = acordes.map((a, i) => {
     const pedidas = new Set(a.notas.map(classe));
     const certos = porAcorde[i]!.filter((x) => x.nota === undefined || pedidas.has(classe(x.nota)));
-    if (certos.length === 0) { mapa.push(porAcorde[i]!.length ? { desvio: porAcorde[i]![0]!.d, problema: 'outras notas' } : { desvio: null }); return 0; }
+    if (certos.length === 0) { mapa.push(porAcorde[i]!.length ? { desvio: porAcorde[i]![0]!.d, problema: tr('outras notas') } : { desvio: null }); return 0; }
     const tocadas = soaram[i]!;
     const ordenados = certos.map((x) => x.d).sort((p, q) => p - q);
     const desvio = ordenados[Math.floor((ordenados.length - 1) / 2)]!;
@@ -334,11 +335,11 @@ export function avaliarAcompanhamento(bpm: number, acordes: { nome: string; nota
   const media = Math.round(desvios.reduce((s, d) => s + d, 0) / Math.max(1, desvios.length));
   // Falta de nota pesa mais do que atraso: abaixo de 70% das notas, o recado é sobre o acorde.
   const pior = acordes.findIndex((a, i) => soaram[i]! < new Set(a.notas.map(classe)).size);
-  const retorno = toques.length === 0 ? 'Não ouvi nenhum acorde. Espere a contagem e toque junto com o clique.'
-    : pior >= 0 ? `Faltou nota no ${acordes[pior]!.nome}. Treine essa troca devagar, sem o tempo.`
-      : media < -25 ? `Você adiantou ${-media} ms em média. Respira e espera o tempo.`
-        : media > 25 ? `Você atrasou ${media} ms em média. Prepare a mão antes da troca.`
-          : nota >= 90 ? 'Trocas certas e no tempo. Pode acompanhar a banda.' : 'As trocas saíram, mas com toques a mais. Toque só na hora do acorde.';
+  const retorno = toques.length === 0 ? tr('Não ouvi nenhum acorde. Espere a contagem e toque junto com o clique.')
+    : pior >= 0 ? tr('Faltou nota no {0}. Treine essa troca devagar, sem o tempo.', acordes[pior]!.nome)
+      : media < -25 ? tr('Você adiantou {0} ms em média. Respira e espera o tempo.', -media)
+        : media > 25 ? tr('Você atrasou {0} ms em média. Prepare a mão antes da troca.', media)
+          : nota >= 90 ? tr('Trocas certas e no tempo. Pode acompanhar a banda.') : tr('As trocas saíram, mas com toques a mais. Toque só na hora do acorde.');
   return { nota, retorno, porAcorde: mapa };
 }
 
@@ -363,12 +364,12 @@ export function avaliarCanto(amostrasPorNota: number[][], tolerancia: number, me
   const todas = amostrasPorNota.flat();
   const media = todas.length ? todas.reduce((s, c) => s + c, 0) / todas.length : 0;
   const naMelodia = melodia ? amostrasPorNota.flatMap((cents, i) => cents.filter((c) => Math.abs(c - melodia[i]!) <= tolerancia)).length : 0;
-  const retorno = todas.length === 0 ? 'Não ouvi nada. Confira se o microfone está liberado e cante mais perto.'
-    : nota >= 85 ? 'Afinadíssimo. Sério, não tenho do que reclamar.'
-      : naMelodia > todas.length / 3 ? 'Você foi atrás da melodia. Use fone, cante a sua nota mais forte por dentro e segure.'
-      : media > 25 ? 'Ficou um pouco acima (sustenido). Relaxe a garganta e desça de leve.'
-        : media < -25 ? 'Ficou um pouco abaixo (bemol). Apoie mais o ar e suba de leve.'
-          : 'A nota balançou. Segure firme, com ar constante.';
+  const retorno = todas.length === 0 ? tr('Não ouvi nada. Confira se o microfone está liberado e cante mais perto.')
+    : nota >= 85 ? tr('Afinadíssimo. Sério, não tenho do que reclamar.')
+      : naMelodia > todas.length / 3 ? tr('Você foi atrás da melodia. Use fone, cante a sua nota mais forte por dentro e segure.')
+      : media > 25 ? tr('Ficou um pouco acima (sustenido). Relaxe a garganta e desça de leve.')
+        : media < -25 ? tr('Ficou um pouco abaixo (bemol). Apoie mais o ar e suba de leve.')
+          : tr('A nota balançou. Segure firme, com ar constante.');
   const centsPorNota = amostrasPorNota.map((c) => (c.length ? c.reduce((s, x) => s + x, 0) / c.length : null));
   return { nota, retorno, porNota, centsPorNota };
 }
@@ -421,9 +422,9 @@ export function avaliarCantoMusica(bpm: number, partes: { nome: string; tempo: n
   const cantadas = dados.filter((d) => d.dura > 0).sort((a, b) => a.pontos / a.dura - b.pontos / b.dura);
   const fraca = cantadas[0];
   const media = fraca ? fraca.desvio / fraca.dura : 0;
-  const retorno = !fraca ? 'Não ouvi você cantar. Confira se o microfone está liberado e cante mais perto.'
-    : fraca.pontos / fraca.dura >= 85 ? (parouNoMeio ? 'Até aqui, dentro do tom. Agora cante até o fim.' : 'Do começo ao fim dentro do tom. Agora é cantar com a banda.')
-      : `A parte mais fraca foi ${fraca.nome}: ${Math.abs(media) > 50 || Math.abs(media) < 12 ? 'algumas notas saíram do tom'
-        : media > 0 ? 'a voz ficou um pouco acima' : 'a voz ficou um pouco abaixo'}. Cante esse pedaço sozinho, ouvindo o tom antes.`;
+  const retorno = !fraca ? tr('Não ouvi você cantar. Confira se o microfone está liberado e cante mais perto.')
+    : fraca.pontos / fraca.dura >= 85 ? (parouNoMeio ? tr('Até aqui, dentro do tom. Agora cante até o fim.') : tr('Do começo ao fim dentro do tom. Agora é cantar com a banda.'))
+      : tr('A parte mais fraca foi {0}: {1}. Cante esse pedaço sozinho, ouvindo o tom antes.', fraca.nome, Math.abs(media) > 50 || Math.abs(media) < 12 ? tr('algumas notas saíram do tom')
+        : media > 0 ? tr('a voz ficou um pouco acima') : tr('a voz ficou um pouco abaixo'));
   return { nota, retorno, porParte: dados.map((d) => ({ nome: d.nome, nota: d.dura ? Math.round(d.pontos / d.dura) : null })) };
 }

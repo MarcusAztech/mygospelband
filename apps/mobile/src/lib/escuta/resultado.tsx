@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { transporAcorde } from '@mgb/contratos';
 import type { Analise, Instrumento, Parte } from '@mgb/escuta';
 import { memo, useCallback, useMemo, useState } from 'react';
@@ -27,9 +28,9 @@ import { useTocador } from './usar-tocador';
 const porCento = (v: number) => `${Math.round(v * 100)}%`;
 
 function dizerTom(subir: number, tom: string | null): string {
-  if (!subir) return tom ? `No tom da gravação, ${tom}` : 'No tom da gravação';
+  if (!subir) return tom ? tr('No tom da gravação, {0}', tom) : tr('No tom da gravação');
   const quanto = `${Math.abs(subir)} ${Math.abs(subir) === 1 ? 'semitom' : 'semitons'} ${subir > 0 ? 'acima' : 'abaixo'}`;
-  return tom ? `Em ${moverTom(tom, subir)}, ${quanto} da gravação` : `${quanto} da gravação`;
+  return tom ? tr('Em {0}, {1} da gravação', moverTom(tom, subir), quanto) : tr('{0} da gravação', quanto);
 }
 
 /** O que o app entendeu da gravação: tom, acordes na hora, partes e solos. Tudo aqui é palpite para a pessoa conferir. */
@@ -94,22 +95,22 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
   const naGravacao = useMemo<NaGravacao>(() => ({ ouvir: ir, estudar, volta, velocidade, parar: () => { pararDeRepetir(); parar(); } }), [ir, estudar, volta, velocidade, pararDeRepetir, parar]);
   return (
     <>
-      <Cartao titulo="O que o app ouviu">
-        <Text style={estilos.resumo}>{[ouvida.tom && `Tom ${ouvida.tom}`, `${Math.round(a.bpm)} BPM`, `${a.tempos}/4`].filter(Boolean).join(' · ')}</Text>
-        {refazendo ? <View accessibilityLiveRegion="polite"><Texto forte>Refazendo os compassos…</Texto></View> : (
+      <Cartao titulo={tr('O que o app ouviu')}>
+        <Text style={estilos.resumo}>{[ouvida.tom && tr('Tom {0}', ouvida.tom), `${Math.round(a.bpm)} BPM`, `${a.tempos}/4`].filter(Boolean).join(' · ')}</Text>
+        {refazendo ? <View accessibilityLiveRegion="polite"><Texto forte>{tr('Refazendo os compassos…')}</Texto></View> : (
           <>
-            <Texto suave>Bateu o pé e não é esse andamento? O app às vezes conta em dobro ou pela metade.</Texto>
+            <Texto suave>{tr('Bateu o pé e não é esse andamento? O app às vezes conta em dobro ou pela metade.')}</Texto>
             <Fila>
-              {a.bpm * 2 <= 240 && <Acao titulo={`Contar ${Math.round(a.bpm * 2)} BPM`} aoTocar={() => aoRefazer({ bpm: a.bpm * 2, compasso: a.tempos })} />}
-              {a.bpm / 2 >= 35 && <Acao titulo={`Contar ${Math.round(a.bpm / 2)} BPM`} aoTocar={() => aoRefazer({ bpm: a.bpm / 2, compasso: a.tempos })} />}
-              <Acao titulo={a.tempos === 3 ? 'É em 4/4' : 'É em 3/4'} aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos === 3 ? 4 : 3 })} />
+              {a.bpm * 2 <= 240 && <Acao titulo={tr('Contar {0} BPM', Math.round(a.bpm * 2))} aoTocar={() => aoRefazer({ bpm: a.bpm * 2, compasso: a.tempos })} />}
+              {a.bpm / 2 >= 35 && <Acao titulo={tr('Contar {0} BPM', Math.round(a.bpm / 2))} aoTocar={() => aoRefazer({ bpm: a.bpm / 2, compasso: a.tempos })} />}
+              <Acao titulo={a.tempos === 3 ? tr('É em 4/4') : tr('É em 3/4')} aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos === 3 ? 4 : 3 })} />
             </Fila>
             {a.compassos.length > 0 && (
               <>
-                <Texto suave>O 1 cai no lugar errado? Toque com o clique, em que o 1 é o mais agudo, e empurre.</Texto>
+                <Texto suave>{tr('O 1 cai no lugar errado? Toque com o clique, em que o 1 é o mais agudo, e empurre.')}</Texto>
                 <Fila>
-                  <Acao titulo="O 1 é um tempo antes" aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos, desloca: (a.desloca ?? 0) - 1 })} />
-                  <Acao titulo="O 1 é um tempo depois" aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos, desloca: (a.desloca ?? 0) + 1 })} />
+                  <Acao titulo={tr('O 1 é um tempo antes')} aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos, desloca: (a.desloca ?? 0) - 1 })} />
+                  <Acao titulo={tr('O 1 é um tempo depois')} aoTocar={() => aoRefazer({ bpm: a.bpm, compasso: a.tempos, desloca: (a.desloca ?? 0) + 1 })} />
                 </Fila>
               </>
             )}
@@ -118,84 +119,84 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
         <View style={estilos.visor} aria-hidden>
           <Text style={estilos.parte}>{a.partes[qual]?.nome ?? ' '}</Text>
           <Text style={estilos.acorde}>{agora || '–'}</Text>
-          <Text style={estilos.depois}>{depois ? `Depois: ${depois}` : ' '}</Text>
+          <Text style={estilos.depois}>{depois ? tr('Depois: {0}', depois) : ' '}</Text>
         </View>
         {!!(agora || depois) && <AcordeAndando acorde={agora || depois} tocando={tocador.tocando} casa={preso?.casa} />}
         {onde === 'violao' && capo && !tocador.tocando && (
           <>
-            <Pilulas valor={querCapo ? 'com' : 'sem'} aoEscolher={(v) => setQuerCapo(v === 'com')} opcoes={[{ valor: 'sem', rotulo: 'Sem capotraste' }, { valor: 'com', rotulo: `Capotraste na casa ${capo.casa}` }]} />
-            <Texto suave>{preso ? `Os acordes aqui são os que a mão faz, em ${preso.tom}. Junto com a gravação, soam em ${a.tom}.` : `Fica mais fácil com capotraste na casa ${capo.casa}: ${capo.semPestana ? 'sem pestana' : 'com menos pestana'}.`}</Texto>
+            <Pilulas valor={querCapo ? 'com' : 'sem'} aoEscolher={(v) => setQuerCapo(v === 'com')} opcoes={[{ valor: 'sem', rotulo: tr('Sem capotraste') }, { valor: 'com', rotulo: tr('Capotraste na casa {0}', capo.casa) }]} />
+            <Texto suave>{preso ? tr('Os acordes aqui são os que a mão faz, em {0}. Junto com a gravação, soam em {1}.', preso.tom, a.tom) : tr('Fica mais fácil com capotraste na casa {0}: {1}.', capo.casa, capo.semPestana ? tr('sem pestana') : tr('com menos pestana'))}</Texto>
           </>
         )}
         {faixas && (
           <>
-            <Rotulo>O que ouvir</Rotulo>
-            <Pilulas<Som> valor={som} aoEscolher={setSom} opcoes={[{ valor: 'tudo', rotulo: 'A música' }, ...daMusica.map((k) => ({ valor: `so-${k}` as Som, rotulo: NOME_DO_INSTRUMENTO[k] }))]} />
+            <Rotulo>{tr('O que ouvir')}</Rotulo>
+            <Pilulas<Som> valor={som} aoEscolher={setSom} opcoes={[{ valor: 'tudo', rotulo: tr('A música') }, ...daMusica.map((k) => ({ valor: `so-${k}` as Som, rotulo: NOME_DO_INSTRUMENTO[k] }))]} />
             {daMusica.length > 1 && (
               <>
-                <Rotulo>Tirar um, para você fazer a parte dele</Rotulo>
-                <Pilulas<Som> valor={som} aoEscolher={(s) => setSom(s === som ? 'tudo' : s)} opcoes={daMusica.map((k) => ({ valor: `sem-${k}` as Som, rotulo: `Sem ${NA_FRASE[k]}` }))} />
+                <Rotulo>{tr('Tirar um, para você fazer a parte dele')}</Rotulo>
+                <Pilulas<Som> valor={som} aoEscolher={(s) => setSom(s === som ? 'tudo' : s)} opcoes={daMusica.map((k) => ({ valor: `sem-${k}` as Som, rotulo: tr('Sem {0}', NA_FRASE[k]) }))} />
               </>
             )}
-            {preparando && <Texto suave>Tirando o instrumento da música…</Texto>}
-            {falhou && <Aviso>Não consegui tirar o instrumento. Faltou memória neste aparelho.</Aviso>}
+            {preparando && <Texto suave>{tr('Tirando o instrumento da música…')}</Texto>}
+            {falhou && <Aviso>{tr('Não consegui tirar o instrumento. Faltou memória neste aparelho.')}</Aviso>}
           </>
         )}
-        <Botao titulo={tocador.tocando ? 'Parar' : 'Tocar e acompanhar'} onPress={tocador.alternar} />
+        <Botao titulo={tocador.tocando ? tr('Parar') : tr('Tocar e acompanhar')} onPress={tocador.alternar} />
         <View style={estilos.tom}>
           <View style={{ flex: 1 }}><Texto>{dizerTom(subir, ouvida.tom)}</Texto></View>
-          <Redondo rotulo="Meio tom abaixo" texto="−" aoTocar={() => aoSubir(Math.max(-MAIS_SEMITONS, subir - 1))} />
-          <Redondo rotulo="Meio tom acima" texto="+" aoTocar={() => aoSubir(Math.min(MAIS_SEMITONS, subir + 1))} />
+          <Redondo rotulo={tr('Meio tom abaixo')} texto="−" aoTocar={() => aoSubir(Math.max(-MAIS_SEMITONS, subir - 1))} />
+          <Redondo rotulo={tr('Meio tom acima')} texto="+" aoTocar={() => aoSubir(Math.min(MAIS_SEMITONS, subir + 1))} />
         </View>
         {(subir !== 0 || !!ateAIgreja) && (
           <Fila>
-            {!!ateAIgreja && ateAIgreja !== subir && <Acao titulo={`No tom do cadastro: ${tomDaIgreja}`} aoTocar={() => aoSubir(ateAIgreja)} />}
-            {subir !== 0 && <Acao titulo="No tom da gravação" aoTocar={() => aoSubir(0)} />}
+            {!!ateAIgreja && ateAIgreja !== subir && <Acao titulo={tr('No tom do cadastro: {0}', tomDaIgreja)} aoTocar={() => aoSubir(ateAIgreja)} />}
+            {subir !== 0 && <Acao titulo={tr('No tom da gravação')} aoTocar={() => aoSubir(0)} />}
           </Fila>
         )}
-        {noOutro.preparando && <Texto suave>Preparando a gravação…</Texto>}
-        {noOutro.falhou && <Aviso>Não consegui preparar a gravação assim neste aparelho. Ela toca como foi gravada.</Aviso>}
+        {noOutro.preparando && <Texto suave>{tr('Preparando a gravação…')}</Texto>}
+        {noOutro.falhou && <Aviso>{tr('Não consegui preparar a gravação assim neste aparelho. Ela toca como foi gravada.')}</Aviso>}
         {ouvida.compassos.length > 0 && (
           <>
-            <Rotulo>Clique</Rotulo>
-            <Pilulas valor={clique ? 'com' : 'sem'} aoEscolher={(v) => setClique(v === 'com')} opcoes={[{ valor: 'sem', rotulo: 'Sem clique' }, { valor: 'com', rotulo: 'Com clique' }]} />
-            {clique && <Texto suave>O clique segue os tempos que o app ouviu. Se não bater com a música, acerte o andamento lá em cima ou desligue.</Texto>}
+            <Rotulo>{tr('Clique')}</Rotulo>
+            <Pilulas valor={clique ? 'com' : 'sem'} aoEscolher={(v) => setClique(v === 'com')} opcoes={[{ valor: 'sem', rotulo: tr('Sem clique') }, { valor: 'com', rotulo: tr('Com clique') }]} />
+            {clique && <Texto suave>{tr('O clique segue os tempos que o app ouviu. Se não bater com a música, acerte o andamento lá em cima ou desligue.')}</Texto>}
           </>
         )}
-        <Rotulo>Velocidade</Rotulo>
-        <Pilulas valor={String(tocador.velocidade)} aoEscolher={(v) => { largar(); tocador.setVelocidade(Number(v)); }} opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 1 ? 'Normal' : porCento(v) }))} />
+        <Rotulo>{tr('Velocidade')}</Rotulo>
+        <Pilulas valor={String(tocador.velocidade)} aoEscolher={(v) => { largar(); tocador.setVelocidade(Number(v)); }} opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 1 ? tr('Normal') : porCento(v) }))} />
         {tocador.volta ? (
           <>
-            <Texto>{`Repetindo de ${minutos(tocador.volta.de)} a ${minutos(tocador.volta.ate)}.`}</Texto>
+            <Texto>{tr('Repetindo de {0} a {1}.', minutos(tocador.volta.de), minutos(tocador.volta.ate))}</Texto>
             {degrau && <Texto suave>{dizerDegrau(degrau)}</Texto>}
             <Fila>
-              {!degrau && <Acao titulo="Estudar devagar" rotulo="Estudar este pedaço devagar. Começa a 50% e sobe a cada duas voltas" aoTocar={() => estudar(volta!.de, volta!.ate)} />}
-              <Acao titulo="Parar de repetir" aoTocar={pararDeRepetir} />
+              {!degrau && <Acao titulo={tr('Estudar devagar')} rotulo={tr('Estudar este pedaço devagar. Começa a 50% e sobe a cada duas voltas')} aoTocar={() => estudar(volta!.de, volta!.ate)} />}
+              <Acao titulo={tr('Parar de repetir')} aoTocar={pararDeRepetir} />
             </Fila>
           </>
         ) : daVez && (
           <Fila>
-            <Acao titulo={`Repetir ${daVez.nome}`} rotulo={`Repetir ${daVez.nome}, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}`} aoTocar={() => { setPedaco(null); largar(); repetir({ de: daVez.em, ate: daVez.ate }); }} />
-            <Acao titulo={`Estudar ${daVez.nome} devagar`} rotulo={`Estudar ${daVez.nome} devagar, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}. Começa a 50% e sobe a cada duas voltas`} aoTocar={() => estudar(daVez.em, daVez.ate)} />
+            <Acao titulo={tr('Repetir {0}', daVez.nome)} rotulo={tr('Repetir {0}, de {1} a {2}', daVez.nome, minutos(daVez.em), minutos(daVez.ate))} aoTocar={() => { setPedaco(null); largar(); repetir({ de: daVez.em, ate: daVez.ate }); }} />
+            <Acao titulo={tr('Estudar {0} devagar', daVez.nome)} rotulo={tr('Estudar {0} devagar, de {1} a {2}. Começa a 50% e sobe a cada duas voltas', daVez.nome, minutos(daVez.em), minutos(daVez.ate))} aoTocar={() => estudar(daVez.em, daVez.ate)} />
             {pedaco === null
-              ? <Acao titulo="Repetir só alguns compassos" aoTocar={() => setPedaco('primeiro')} />
-              : <Acao titulo="Deixar para lá" aoTocar={() => setPedaco(null)} />}
+              ? <Acao titulo={tr('Repetir só alguns compassos')} aoTocar={() => setPedaco('primeiro')} />
+              : <Acao titulo={tr('Deixar para lá')} aoTocar={() => setPedaco(null)} />}
           </Fila>
         )}
-        {pedaco !== null && <View accessibilityLiveRegion="polite"><Texto forte>{pedaco === 'primeiro' ? 'Toque no primeiro compasso do pedaço, aqui embaixo.' : `Começa no compasso ${pedaco + 1}. Agora toque no último.`}</Texto></View>}
-        <Texto suave>{`${minutos(tocador.agora)} de ${minutos(a.duracao)}.${pedaco === null ? ' Toque num compasso abaixo para ir até ele.' : ''}`}</Texto>
-        {tocador.erro && <Aviso>Não consegui tocar esta gravação.</Aviso>}
+        {pedaco !== null && <View accessibilityLiveRegion="polite"><Texto forte>{pedaco === 'primeiro' ? tr('Toque no primeiro compasso do pedaço, aqui embaixo.') : tr('Começa no compasso {0}. Agora toque no último.', pedaco + 1)}</Texto></View>}
+        <Texto suave>{tr('{0} de {1}.{2}', minutos(tocador.agora), minutos(a.duracao), pedaco === null ? tr(' Toque num compasso abaixo para ir até ele.') : '')}</Texto>
+        {tocador.erro && <Aviso>{tr('Não consegui tocar esta gravação.')}</Aviso>}
       </Cartao>
 
-      {a.partes.length === 0 && <Cartao><Texto>Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.</Texto></Cartao>}
+      {a.partes.length === 0 && <Cartao><Texto>{tr('Não achei um andamento firme nesta gravação, então não deu para separar em compassos e partes.')}</Texto></Cartao>}
       {a.partes.map((p, i) => (
         <CartaoParte key={p.compasso} a={a} compassos={naMao.compassos} acordes={comNome} p={p} i={i} daMusica={daMusica} compasso={i === qual ? compasso : -1} marcado={typeof pedaco === 'number' ? pedaco : null} volta={volta} escolhendo={pedaco !== null} tocarDe={tocarDe} naGravacao={naGravacao} acertos={acertos} aoCorrigir={corrigir} mudadas={mudadas} aoMudarNotas={aoMudarNotas} antes={a.partes[i - 1]?.nome ?? null} aoRenomear={aoRenomear} aoDividir={aoDividir} aoJuntar={aoJuntar} />
       ))}
 
       {a.solos === null ? null : a.solos.length === 0
-        ? <Cartao titulo="Solos"><Texto>Não achei solo nesta gravação.</Texto></Cartao>
+        ? <Cartao titulo={tr('Solos')}><Texto>{tr('Não achei solo nesta gravação.')}</Texto></Cartao>
         : a.solos.map((s) => (
-          <SoloNoInstrumento key={s.em} notas={s.notas} acordes={comNome} nome={nomeDaNota} titulo={`Solo de ${minutos(s.em)} a ${minutos(s.ate)}`} gravacao={naGravacao} correcao={correcaoDe('solo', s, mudadas, aoMudarNotas)} />
+          <SoloNoInstrumento key={s.em} notas={s.notas} acordes={comNome} nome={nomeDaNota} titulo={tr('Solo de {0} a {1}', minutos(s.em), minutos(s.ate))} gravacao={naGravacao} correcao={correcaoDe('solo', s, mudadas, aoMudarNotas)} />
         ))}
     </>
   );
@@ -211,8 +212,8 @@ const correcaoDe = (quem: Linha, { em, ate }: { em: number; ate: number }, mudad
 const MAIS_NO_COMPASSO = 4;
 
 const LINHA = {
-  voz: { curta: 'a melodia', titulo: 'A melodia cantada', aviso: 'Na voz o app erra mais: vibrato e coro confundem, e sílabas coladas na mesma nota saem como uma só.' },
-  baixo: { curta: 'o baixo', titulo: 'A linha do baixo', aviso: 'No baixo o app erra mais: conta como nota nova a que ainda estava soando.' },
+  voz: { curta: 'a melodia', titulo: tr('A melodia cantada'), aviso: tr('Na voz o app erra mais: vibrato e coro confundem, e sílabas coladas na mesma nota saem como uma só.') },
+  baixo: { curta: 'o baixo', titulo: tr('A linha do baixo'), aviso: tr('No baixo o app erra mais: conta como nota nova a que ainda estava soando.') },
 };
 
 /** Só redesenha a parte que está tocando: música comprida tem mais de cem compassos. */
@@ -242,7 +243,7 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
               const ativo = n === compasso;
               const dentro = n === marcado || n === corrigindo || (!!volta && c.em >= volta.de - 0.01 && c.ate <= volta.ate + 0.01);
               return (
-                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Compasso ${n + 1}, ${c.texto === '%' ? 'sem acorde' : c.texto}. ${temAcerto(acertos, c) ? 'Corrigido por você. ' : ''}${corrigindo !== null ? 'Corrigir este' : dividindo ? 'Começar outra parte aqui' : escolhendo ? 'Escolher este' : 'Tocar daqui'}${dentro ? ', no pedaço que repete' : ''}`} onPress={() => { if (corrigindo !== null) setCorrigindo(n); else if (!dividindo) tocarDe(n); else if (n > p.compasso) { aoDividir(i, n); setDividindo(false); } }}
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={tr('Compasso {0}, {1}. {2}{3}{4}', n + 1, c.texto === '%' ? tr('sem acorde') : c.texto, temAcerto(acertos, c) ? tr('Corrigido por você. ') : '', corrigindo !== null ? tr('Corrigir este') : dividindo ? tr('Começar outra parte aqui') : escolhendo ? tr('Escolher este') : tr('Tocar daqui'), dentro ? tr(', no pedaço que repete') : '')} onPress={() => { if (corrigindo !== null) setCorrigindo(n); else if (!dividindo) tocarDe(n); else if (n > p.compasso) { aoDividir(i, n); setDividindo(false); } }}
                   style={[estilos.compasso, dentro && { borderColor: cores.primaria }, ativo && { backgroundColor: cores.primaria }]}>
                   <Text style={[estilos.cifra, ativo && { color: cores.sobrePrimaria }]}>{c.texto}{temAcerto(acertos, c) ? '*' : ''}</Text>
                 </Pressable>
@@ -252,32 +253,32 @@ const CartaoParte = memo(function CartaoParte({ a, compassos, acordes, p, i, daM
           </View>
         ))}
       </View>
-      {compassos.slice(p.compasso, p.compasso + p.compassos).some((c) => temAcerto(acertos, c)) && <Texto suave>* Acorde corrigido por você.</Texto>}
+      {compassos.slice(p.compasso, p.compasso + p.compassos).some((c) => temAcerto(acertos, c)) && <Texto suave>{tr('* Acorde corrigido por você.')}</Texto>}
       {corrigindo !== null ? (
         <CorrigirAcorde key={corrigindo} compassos={compassos} qual={corrigindo === 'escolher' ? null : corrigindo} corrigido={typeof corrigindo === 'number' && temAcerto(acertos, compassos[corrigindo]!)}
           aoOuvir={(n) => naGravacao.ouvir(compassos[n]!.em, compassos[n]!.ate)} aoCorrigir={(quais, nomes) => { aoCorrigir(quais, nomes); setCorrigindo(null); }} aoFechar={() => setCorrigindo(null)} />
       ) : dividindo ? (
         <>
-          <View accessibilityLiveRegion="polite"><Texto forte>Toque no compasso em que começa a outra parte.</Texto></View>
-          <Fila><Acao titulo="Deixar como está" aoTocar={() => setDividindo(false)} /></Fila>
+          <View accessibilityLiveRegion="polite"><Texto forte>{tr('Toque no compasso em que começa a outra parte.')}</Texto></View>
+          <Fila><Acao titulo={tr('Deixar como está')} aoTocar={() => setDividindo(false)} /></Fila>
         </>
       ) : mudando ? (
         <>
           <Pilulas valor={p.nome} aoEscolher={dar} opcoes={NOMES_DE_PARTE.map((n) => ({ valor: n as string, rotulo: n }))} />
-          <Campo accessibilityLabel="Outro nome para a parte" placeholder="Outro nome" value={outro} onChangeText={setOutro} maxLength={30} onSubmitEditing={() => dar(outro)} />
+          <Campo accessibilityLabel={tr('Outro nome para a parte')} placeholder={tr('Outro nome')} value={outro} onChangeText={setOutro} maxLength={30} onSubmitEditing={() => dar(outro)} />
           <Fila>
-            {outro.trim() !== '' && <Acao titulo="Usar este nome" aoTocar={() => dar(outro)} />}
-            {p.compassos > 1 && <Acao titulo="Dividir em duas" rotulo={`Dividir ${p.nome} em duas`} aoTocar={() => { setMudando(false); setDividindo(true); }} />}
-            {antes !== null && <Acao titulo="Juntar com a de antes" rotulo={`Juntar com a de antes, ${antes}`} aoTocar={() => { setMudando(false); aoJuntar(i); }} />}
-            <Acao titulo="Deixar como está" aoTocar={() => setMudando(false)} />
+            {outro.trim() !== '' && <Acao titulo={tr('Usar este nome')} aoTocar={() => dar(outro)} />}
+            {p.compassos > 1 && <Acao titulo={tr('Dividir em duas')} rotulo={tr('Dividir {0} em duas', p.nome)} aoTocar={() => { setMudando(false); setDividindo(true); }} />}
+            {antes !== null && <Acao titulo={tr('Juntar com a de antes')} rotulo={tr('Juntar com a de antes, {0}', antes)} aoTocar={() => { setMudando(false); aoJuntar(i); }} />}
+            <Acao titulo={tr('Deixar como está')} aoTocar={() => setMudando(false)} />
           </Fila>
         </>
       ) : (
         <Fila>
-          <Acao titulo="Corrigir um acorde" rotulo={`Corrigir um acorde de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setCorrigindo('escolher')} />
-          <Acao titulo="Mudar esta parte" rotulo={`Mudar o nome ou o tamanho de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setMudando(true)} />
+          <Acao titulo={tr('Corrigir um acorde')} rotulo={tr('Corrigir um acorde de {0}, aos {1}', p.nome, minutos(p.em))} aoTocar={() => setCorrigindo('escolher')} />
+          <Acao titulo={tr('Mudar esta parte')} rotulo={tr('Mudar o nome ou o tamanho de {0}, aos {1}', p.nome, minutos(p.em))} aoTocar={() => setMudando(true)} />
           {(['voz', 'baixo'] as const).map((quem) => linhas[quem].length > 2 && (
-            <Acao key={quem} titulo={`${vendo === quem ? 'Fechar' : 'Ver'} ${LINHA[quem].curta}`} rotulo={`${vendo === quem ? 'Fechar' : 'Ver'} ${LINHA[quem].curta} de ${p.nome}, aos ${minutos(p.em)}`} aoTocar={() => setVendo((v) => (v === quem ? null : quem))} />
+            <Acao key={quem} titulo={`${vendo === quem ? tr('Fechar') : tr('Ver')} ${LINHA[quem].curta}`} rotulo={tr('{0} {1} de {2}, aos {3}', vendo === quem ? tr('Fechar') : tr('Ver'), LINHA[quem].curta, p.nome, minutos(p.em))} aoTocar={() => setVendo((v) => (v === quem ? null : quem))} />
           ))}
         </Fila>
       )}
@@ -298,20 +299,20 @@ function CorrigirAcorde({ compassos, qual, corrigido, aoOuvir, aoCorrigir, aoFec
 }) {
   const [texto, setTexto] = useState(() => (qual === null ? '' : compassos[qual]!.acordes.map((x) => x.nome).join(' ')));
   const iguais = useMemo(() => (qual === null ? [] : iguaisA(compassos, qual)), [compassos, qual]);
-  if (qual === null) return <><View accessibilityLiveRegion="polite"><Texto forte>Toque no compasso que está errado.</Texto></View><Fila><Acao titulo="Deixar como está" aoTocar={aoFechar} /></Fila></>;
+  if (qual === null) return <><View accessibilityLiveRegion="polite"><Texto forte>{tr('Toque no compasso que está errado.')}</Texto></View><Fila><Acao titulo={tr('Deixar como está')} aoTocar={aoFechar} /></Fila></>;
   const { acordes, naoEntendi } = lerSequencia(texto, MAIS_NO_COMPASSO);
   const pronto = acordes.length > 0 && naoEntendi.length === 0;
   return (
     <>
-      <Texto forte>{`Compasso ${qual + 1}`}</Texto>
-      <Campo accessibilityLabel={`Acordes do compasso ${qual + 1}`} placeholder="Ex.: Em ou G D" value={texto} onChangeText={setTexto} autoCapitalize="none" autoCorrect={false} maxLength={40} onSubmitEditing={() => pronto && aoCorrigir([qual], acordes)} />
-      {naoEntendi.length > 0 ? <Texto suave>{`Não conheço ${naoEntendi.join(', ')}.`}</Texto> : <Texto suave>Dois acordes no mesmo compasso vão separados por espaço.</Texto>}
+      <Texto forte>{tr('Compasso {0}', qual + 1)}</Texto>
+      <Campo accessibilityLabel={tr('Acordes do compasso {0}', qual + 1)} placeholder={tr('Ex.: Em ou G D')} value={texto} onChangeText={setTexto} autoCapitalize="none" autoCorrect={false} maxLength={40} onSubmitEditing={() => pronto && aoCorrigir([qual], acordes)} />
+      {naoEntendi.length > 0 ? <Texto suave>{tr('Não conheço {0}.', naoEntendi.join(', '))}</Texto> : <Texto suave>{tr('Dois acordes no mesmo compasso vão separados por espaço.')}</Texto>}
       <Fila>
-        {pronto && <Acao titulo="Trocar aqui" aoTocar={() => aoCorrigir([qual], acordes)} />}
-        {pronto && iguais.length > 1 && <Acao titulo={`Trocar nos ${iguais.length} iguais`} rotulo={`Trocar nos ${iguais.length} compassos iguais a este, na música inteira`} aoTocar={() => aoCorrigir(iguais, acordes)} />}
-        <Acao titulo="Ouvir o compasso" aoTocar={() => aoOuvir(qual)} />
-        {corrigido && <Acao titulo="Voltar ao que o app ouviu" aoTocar={() => aoCorrigir([qual], null)} />}
-        <Acao titulo="Deixar como está" aoTocar={aoFechar} />
+        {pronto && <Acao titulo={tr('Trocar aqui')} aoTocar={() => aoCorrigir([qual], acordes)} />}
+        {pronto && iguais.length > 1 && <Acao titulo={tr('Trocar nos {0} iguais', iguais.length)} rotulo={tr('Trocar nos {0} compassos iguais a este, na música inteira', iguais.length)} aoTocar={() => aoCorrigir(iguais, acordes)} />}
+        <Acao titulo={tr('Ouvir o compasso')} aoTocar={() => aoOuvir(qual)} />
+        {corrigido && <Acao titulo={tr('Voltar ao que o app ouviu')} aoTocar={() => aoCorrigir([qual], null)} />}
+        <Acao titulo={tr('Deixar como está')} aoTocar={aoFechar} />
       </Fila>
     </>
   );

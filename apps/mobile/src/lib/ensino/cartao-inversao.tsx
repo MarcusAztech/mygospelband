@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { SequenciaDeInversoes } from '@mgb/contratos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -58,25 +59,25 @@ export function CartaoInversao({ sequencia, passo, titulo, ultima, aoAvancar }: 
   const alvo = terminou ? para.notas : juntas.length ? juntas : de.notas;
   return (
     <Cartao titulo={titulo}>
-      <View style={estilos.linha} accessible accessibilityLabel={`De ${de.nome} para ${para.nome}`}>
+      <View style={estilos.linha} accessible accessibilityLabel={tr('De {0} para {1}', de.nome, para.nome)}>
         <Text style={estilos.de}>{de.nome}</Text>
         <Text style={estilos.seta}>→</Text>
         <Text style={estilos.para}>{para.nome}</Text>
       </View>
-      <Texto>{terminou ? `A mão fica aqui, em ${para.nome}.` : `As teclas acesas mostram a mão em ${de.nome}. Toque ${para.nome} andando o mínimo.`}</Texto>
+      <Texto>{terminou ? tr('A mão fica aqui, em {0}.', para.nome) : tr('As teclas acesas mostram a mão em {0}. Toque {1} andando o mínimo.', de.nome, para.nome)}</Texto>
       <Teclado3D notas={todas} pose={{ ...poseNoTeclado(mao, dedos), certas: juntas }} nome={nome} aoTocar={naTela}>
-        <Tecladinho notas={todas} alvo={alvo} acertadas={[]} errada={null} nome={nome} acesa={!terminou && juntas.length ? 'escolhida' : 'a mão está aqui'} aoTocar={naTela} aoSoltar={() => undefined}
+        <Tecladinho notas={todas} alvo={alvo} acertadas={[]} errada={null} nome={nome} acesa={!terminou && juntas.length ? 'escolhida' : tr('a mão está aqui')} aoTocar={naTela} aoSoltar={() => undefined}
           dedos={juntas.length ? null : dedos} />
       </Teclado3D>
       {dedos && <Texto suave>{NUMERO_NA_TECLA}</Texto>}
       <View accessibilityLiveRegion="polite">
         {troca && !viu && <Texto forte>{recadoDaTroca(para.nome, troca)}</Texto>}
         {caminho && <Texto>{caminho}</Texto>}
-        {!terminou && <Texto suave>{juntas.length ? `${juntas.length} de 3 notas. Toque de novo para tirar uma.` : aparelho ? `Toque as três juntas no ${aparelho}, só com a mão direita.` : 'Na tela, toque as três notas, uma de cada vez.'}</Texto>}
+        {!terminou && <Texto suave>{juntas.length ? tr('{0} de 3 notas. Toque de novo para tirar uma.', juntas.length) : aparelho ? tr('Toque as três juntas no {0}, só com a mão direita.', aparelho) : tr('Na tela, toque as três notas, uma de cada vez.')}</Texto>}
       </View>
-      {!terminou && <Botao secundario titulo={`Ouvir ${de.nome}`} onPress={() => soar(de.notas)} />}
-      {!terminou && erros > 0 && <Botao secundario titulo="Mostrar a posição" onPress={() => { setJuntas([]); setViu(true); soar(para.notas); }} />}
-      {terminou && <Botao titulo={ultima ? 'Ver resultado' : 'Próxima troca'} onPress={() => aoAvancar(notaDaTroca(erros, viu))} />}
+      {!terminou && <Botao secundario titulo={tr('Ouvir {0}', de.nome)} onPress={() => soar(de.notas)} />}
+      {!terminou && erros > 0 && <Botao secundario titulo={tr('Mostrar a posição')} onPress={() => { setJuntas([]); setViu(true); soar(para.notas); }} />}
+      {terminou && <Botao titulo={ultima ? tr('Ver resultado') : tr('Próxima troca')} onPress={() => aoAvancar(notaDaTroca(erros, viu))} />}
     </Cartao>
   );
 }

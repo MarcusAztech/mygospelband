@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { notaDaCorda, notasDaForma } from './avaliacao';
 import { juntar } from '../prontidao-dados';
@@ -67,7 +68,7 @@ function compassosDiferentes(ex: ExercicioDeGolpes, instrumento?: QuemBate): Qua
     const escrito = `${escritaDoCompasso(ex, compasso)}${nomes ?? ''}`;
     if (!golpes.length || vistos.has(escrito)) return [];
     vistos.add(escrito);
-    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : nomes && acordes!.length > 1 ? `A batida em ${juntar(nomes)}` : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos: m.passosPorCompasso / m.passosPorTempo, golpes, ...(acordes && { acordes }) } as ExercicioDeGolpes, instrumento) }];
+    return [{ rotulo: ex.tipo === 'levada' ? 'A levada' : nomes && acordes!.length > 1 ? tr('A batida em {0}', juntar(nomes)) : 'A batida', desenho: { tipo: 'grade' as const, ex, compasso }, sons: sonsDoExemplo({ ...ex, tempos: m.passosPorCompasso / m.passosPorTempo, golpes, ...(acordes && { acordes }) } as ExercicioDeGolpes, instrumento) }];
   }).flat();
 }
 
@@ -75,16 +76,16 @@ function doExercicio(ex: Exercicio, instrumento?: QuemBate): Quadro[] {
   switch (ex.tipo) {
     case 'notas': {
       const naMao = dedosDasNotas(ex.notas);
-      return [{ ...teclas('As notas', ex.notas, umaPorVez(ex.notas)), ...(naMao && { maos: { ...naMao, explica: fraseDaMao(naMao) } }) }];
+      return [{ ...teclas(tr('As notas'), ex.notas, umaPorVez(ex.notas)), ...(naMao && { maos: { ...naMao, explica: fraseDaMao(naMao) } }) }];
     }
     // De memória, mostrar as notas antes entregaria o exercício.
-    case 'cantar': return ex.referencia === 'nenhuma' ? [] : [teclas('As notas', ex.notas, umaPorVez(ex.notas))];
+    case 'cantar': return ex.referencia === 'nenhuma' ? [] : [teclas(tr('As notas'), ex.notas, umaPorVez(ex.notas))];
     case 'ritmo': return [teclas('A nota', [ex.nota], umaPorVez([ex.nota]))];
     case 'acorde': return [doAcorde(ex)];
     case 'progressao': case 'acompanhar': return ex.acordes.map(doAcorde);
-    case 'afinar': return [noBraco('As cordas soltas', ex.afinacao, ex.afinacao.map((_, i) => ({ corda: ex.afinacao.length - i, casa: 0 })), umaPorVez(ex.afinacao))];
+    case 'afinar': return [noBraco(tr('As cordas soltas'), ex.afinacao, ex.afinacao.map((_, i) => ({ corda: ex.afinacao.length - i, casa: 0 })), umaPorVez(ex.afinacao))];
     case 'cordas': {
-      const quadro = noBraco('No braço', ex.afinacao, ex.notas, umaPorVez(ex.notas.map((n) => notaDaCorda(ex.afinacao, n.corda, n.casa))));
+      const quadro = noBraco(tr('No braço'), ex.afinacao, ex.notas, umaPorVez(ex.notas.map((n) => notaDaCorda(ex.afinacao, n.corda, n.casa))));
       const dedos = dedosDaMao(ex.notas);
       const lugares = quadro.desenho.tipo === 'braco' ? quadro.desenho.posicoes : [];
       return [{ ...quadro, ...(dedos && { dedosNoBraco: lugares.flatMap((l) => {
@@ -122,7 +123,7 @@ export function quadrosDaAula(exercicios: Exercicio[], instrumento?: QuemBate): 
     const { rotulo, desenho } = q;
     if (ex.tipo === 'acorde' || (ex.tipo !== 'batida' && 'acordes' in ex)) {
       const antes = unicos.slice(0, i).filter((o) => o.q.rotulo === rotulo).length;
-      return { ...q, rotulo: `${rotulo}${antes ? `, outra forma${antes > 1 ? ` ${antes}` : ''}` : ''}` };
+      return { ...q, rotulo: `${rotulo}${antes ? tr(', outra forma{0}', antes > 1 ? ` ${antes}` : '') : ''}` };
     }
     const n = numero(u);
     const compasso = desenho.tipo === 'grade' ? desenho.compasso : 0;

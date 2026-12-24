@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
@@ -11,14 +12,14 @@ export function ControleBpm({ bpm, aoMudar }: { bpm: number; aoMudar: (bpm: numb
   const mudar = (quanto: number) => aoMudar(limitarBpm(bpm + quanto));
   return (
     <View style={estilos.andamento}>
-      <Redondo rotulo="Diminuir 5" texto="−5" aoTocar={() => mudar(-5)} />
-      <Redondo rotulo="Diminuir 1" texto="−" aoTocar={() => mudar(-1)} />
-      <View style={estilos.bpm} accessible accessibilityLabel={`${bpm} batidas por minuto`} accessibilityLiveRegion="polite">
+      <Redondo rotulo={tr('Diminuir 5')} texto="−5" aoTocar={() => mudar(-5)} />
+      <Redondo rotulo={tr('Diminuir 1')} texto="−" aoTocar={() => mudar(-1)} />
+      <View style={estilos.bpm} accessible accessibilityLabel={tr('{0} batidas por minuto', bpm)} accessibilityLiveRegion="polite">
         <Text style={estilos.numeroBpm}>{bpm}</Text>
-        <Text style={estilos.numero}>BPM</Text>
+        <Text style={estilos.numero}>{tr('BPM')}</Text>
       </View>
-      <Redondo rotulo="Aumentar 1" texto="+" aoTocar={() => mudar(1)} />
-      <Redondo rotulo="Aumentar 5" texto="+5" aoTocar={() => mudar(5)} />
+      <Redondo rotulo={tr('Aumentar 1')} texto="+" aoTocar={() => mudar(1)} />
+      <Redondo rotulo={tr('Aumentar 5')} texto="+5" aoTocar={() => mudar(5)} />
     </View>
   );
 }
@@ -33,8 +34,8 @@ export function BaterAndamento({ aoMudar }: { aoMudar: (bpm: number) => void }) 
   };
   return (
     <>
-      <Botao secundario titulo="Bater o andamento aqui" onPress={bater} />
-      <Texto suave>Não sabe o andamento? Bata no botão junto com a música, umas quatro vezes.</Texto>
+      <Botao secundario titulo={tr('Bater o andamento aqui')} onPress={bater} />
+      <Texto suave>{tr('Não sabe o andamento? Bata no botão junto com a música, umas quatro vezes.')}</Texto>
     </>
   );
 }

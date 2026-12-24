@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { TermoDoDicionario } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
@@ -12,7 +13,7 @@ export function ExplicacaoDoTermo({ termo }: { termo: TermoDoDicionario }) {
   return (
     <>
       <Texto>{termo.texto}</Texto>
-      {termo.outros.length > 0 && <Texto suave>{`Também se diz: ${termo.outros.join(', ')}.`}</Texto>}
+      {termo.outros.length > 0 && <Texto suave>{tr('Também se diz: {0}.', termo.outros.join(', '))}</Texto>}
       {termo.som && <VerExemplo key={termo.id} exemplo={termo.som} />}
     </>
   );

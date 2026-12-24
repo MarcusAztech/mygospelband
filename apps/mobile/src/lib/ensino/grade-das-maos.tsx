@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, fontes } from '../tema';
 import type { ToqueDaMao } from './acompanhar-no-teclado';
@@ -32,13 +33,13 @@ export function GradeDeLinhas({ linhas, compasso, passo }: { linhas: LinhaDaGrad
 /** O toque que cai num passo da grade. Terços de tempo não são exatos: vale o passo mais perto. */
 export const toqueNoPasso = <T extends { tempo: number }>(toques: T[], compasso: CompassoDaBanda, passo: number) => toques.find((t) => Math.round(t.tempo * medida(compasso).passosPorTempo) === passo);
 
-const MAOS = [{ mao: 'D', nome: 'Direita' }, { mao: 'E', nome: 'Esquerda' }] as const;
+const MAOS = [{ mao: 'D', nome: tr('Direita') }, { mao: 'E', nome: tr('Esquerda') }] as const;
 
 /** Quando cada mão toca no compasso. Nota sozinha vai pelo nome; o acorde inteiro é uma bolinha. */
 export function GradeDasMaos({ toques, compasso, passo, nomear }: { toques: ToqueDaMao[]; compasso: CompassoDaBanda; passo: number | null; nomear: (nota: number) => string }) {
   return (
     <GradeDeLinhas compasso={compasso} passo={passo} linhas={MAOS.map(({ mao, nome }) => ({
-      nome, rotulo: `Mão ${nome.toLowerCase()}`,
+      nome, rotulo: tr('Mão {0}', nome.toLowerCase()),
       marca: (i) => { const t = toqueNoPasso(toques.filter((x) => x.mao === mao), compasso, i); return t ? (t.notas.length > 1 ? '●' : nomear(t.notas[0]!)) : null; },
     }))} />
   );

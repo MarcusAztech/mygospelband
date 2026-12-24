@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { AppState } from 'react-native';
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
 import { SO_SOM } from './contexto-som.native';
@@ -20,7 +21,7 @@ export async function abrirEntrada(tamanho: number, aoQuadro: AoQuadro): Promise
   };
   try {
     if ((await AudioManager.requestRecordingPermissions()) !== 'Granted') {
-      return { erro: 'O microfone não foi liberado. Abra os ajustes do celular, procure o MyGospelBand e permita o microfone.' };
+      return { erro: tr('O microfone não foi liberado. Abra os ajustes do celular, procure o MyGospelBand e permita o microfone.') };
     }
     AudioManager.setSystemOptions(SOM_E_MICROFONE);
     await AudioManager.setAudioSessionActivity(true);
@@ -45,6 +46,6 @@ export async function abrirEntrada(tamanho: number, aoQuadro: AoQuadro): Promise
     return { parar: () => { tela.remove(); desligar(); } };
   } catch {
     desligar();
-    return { erro: 'Não consegui ligar o microfone. Feche outros apps que estejam usando o som e tente de novo.' };
+    return { erro: tr('Não consegui ligar o microfone. Feche outros apps que estejam usando o som e tente de novo.') };
   }
 }

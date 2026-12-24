@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Aula, type Exercicio, PecaBateria } from '@mgb/contratos';
 import { desenhoDoAcorde, O_QUE_E_O_NUMERO } from '../musicas/desenho-acorde';
 import { ESTILO, seguro } from '../musicas/folha-impressa';
@@ -46,12 +47,12 @@ export function tablatura({ afinacao, notas }: Pick<De<'cordas'>, 'afinacao' | '
     const casas = parte.map((n) => `-${n.corda === i + 1 ? n.casa : '-'.repeat(String(n.casa).length)}-`).join('');
     return `${nomeNaAula(solta).padEnd(4)}|${casas}|`;
   }).join('\n')}${dedos ? `\nDedo ${parte.map((n, i) => ` ${String(dedos[qual * NOTAS_POR_TABLATURA + i] ?? '').padEnd(String(n.casa).length)} `).join('')}`.trimEnd() : ''}</pre>`).join('');
-  return tabs + (dedos ? p('Dedo da mão no braço: 1 é o indicador e 4 é o mindinho.', 'suave') : '');
+  return tabs + (dedos ? p(tr('Dedo da mão no braço: 1 é o indicador e 4 é o mindinho.'), 'suave') : '');
 }
 
 function formas({ afinacao, acordes }: De<'cifras'>): string {
   const cada = semRepetir(acordes);
-  const ordem = acordes.length > 1 ? p(`Na ordem: ${acordes.map((a) => a.nome).join(' · ')}`, 'notas') : '';
+  const ordem = acordes.length > 1 ? p(tr('Na ordem: {0}', acordes.map((a) => a.nome).join(' · ')), 'notas') : '';
   if (afinacao.length === CORDAS_DO_VIOLAO) return `${ordem}<div class="desenhos">${cada.map((a) => `<figure>${seguro(a.nome)}${desenhoDoAcorde(a.casas)}</figure>`).join('')}</div>${p(O_QUE_E_O_NUMERO, 'suave')}`;
   return ordem + cada.map((a) => p(`${a.nome}: ${a.casas.flatMap((c, i) => (c === null ? [] : [`${nomeNaAula(afinacao[i]!)} ${c}`])).join(' · ')}`, 'notas')).join('');
 }
@@ -65,14 +66,14 @@ function grades(ex: NoTempo): string {
   const linhas: { nome: string; marca: (passo: number) => string }[] = ex.tipo === 'levada'
     ? PecaBateria.options.filter((peca) => ex.golpes.some((g) => g.peca === peca)).reverse()
       .map((peca) => ({ nome: NOME_PECA[peca], marca: (i) => maos?.marcas[ex.golpes.findIndex((g) => g.peca === peca && passoDe(g.tempo) === i)] ?? '' }))
-    : ex.tipo === 'acompanhar' ? [{ nome: 'Acorde', marca: (i) => ex.acordes.find((a) => passoDe(a.tempo) === i)?.nome ?? '' }]
-      : [{ nome: 'Mão', marca: (i) => { const g = ex.golpes.find((x) => passoDe(x.tempo) === i); return g ? (g.sentido === 'cima' ? '↑' : '↓') : ''; } }];
+    : ex.tipo === 'acompanhar' ? [{ nome: tr('Acorde'), marca: (i) => ex.acordes.find((a) => passoDe(a.tempo) === i)?.nome ?? '' }]
+      : [{ nome: tr('Mão'), marca: (i) => { const g = ex.golpes.find((x) => passoDe(x.tempo) === i); return g ? (g.sentido === 'cima' ? '↑' : '↓') : ''; } }];
   const linha = (nome: string, celulas: string[]) =>
     `<tr><th>${nome}</th>${celulas.map((c, i) => `<td${i % m.passosPorTempo ? '' : ' class="t"'}>${seguro(c)}</td>`).join('')}</tr>`;
   const compassos = Array.from({ length: Math.ceil((ex.tempos * m.passosPorTempo) / m.passosPorCompasso) }, (_, c) =>
     `<table class="grade">${[...linhas.map((l) => linha(l.nome, m.rotulos.map((_r, i) => l.marca(c * m.passosPorCompasso + i)))), linha('', m.rotulos)].join('')}</table>`);
   const iguais = compassos.length > 1 && compassos.every((c) => c === compassos[0]);
-  return `${p(`${ex.bpm} BPM, em ${ex.compasso ?? '4/4'}`, 'suave')}${iguais ? compassos[0]! + p(`Repita: ${compassos.length} compassos iguais.`, 'suave') : compassos.join('')}${maos?.legenda ? p(maos.legenda, 'suave') : ''}`;
+  return `${p(`${ex.bpm} BPM, em ${ex.compasso ?? '4/4'}`, 'suave')}${iguais ? compassos[0]! + p(tr('Repita: {0} compassos iguais.', compassos.length), 'suave') : compassos.join('')}${maos?.legenda ? p(maos.legenda, 'suave') : ''}`;
 }
 
 function desenho(ex: Exercicio): string {
@@ -83,9 +84,9 @@ function desenho(ex: Exercicio): string {
     }
     case 'cantar': return p(emFila(ex.notas), 'notas');
     case 'acorde': return doAcorde(ex);
-    case 'progressao': return (ex.acordes.length > 1 ? p(`Na ordem: ${ex.acordes.map((a) => a.nome).join(' · ')}`, 'notas') : '') + semRepetir(ex.acordes).map(doAcorde).join('');
-    case 'ritmo': return p(`${nomeNaAula(ex.nota)}, ${ex.batidas} vezes, em ${ex.bpm} BPM`, 'notas');
-    case 'afinar': return p(`Cordas, da mais grossa para a mais fina: ${emFila(ex.afinacao)}`, 'notas');
+    case 'progressao': return (ex.acordes.length > 1 ? p(tr('Na ordem: {0}', ex.acordes.map((a) => a.nome).join(' · ')), 'notas') : '') + semRepetir(ex.acordes).map(doAcorde).join('');
+    case 'ritmo': return p(tr('{0}, {1} vezes, em {2} BPM', nomeNaAula(ex.nota), ex.batidas, ex.bpm), 'notas');
+    case 'afinar': return p(tr('Cordas, da mais grossa para a mais fina: {0}', emFila(ex.afinacao)), 'notas');
     case 'cordas': return tablatura(ex);
     case 'cifras': return formas(ex);
     case 'batida': case 'levada': return grades(ex);
@@ -96,7 +97,7 @@ function desenho(ex: Exercicio): string {
 }
 
 /** O `<title>` vira o nome do arquivo quando a pessoa salva em PDF. */
-const RODAPE = 'No app, os exercícios são ouvidos e corrigidos na hora.';
+const RODAPE = tr('No app, os exercícios são ouvidos e corrigidos na hora.');
 export const pagina = (titulo: string, corpo: string, estilo = ESTILO_DA_AULA, rodape = RODAPE) => `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${seguro(titulo)}</title><style>${ESTILO}${estilo}</style></head>
@@ -107,7 +108,7 @@ ${corpo}
 
 const DIAS = `<section><h2>Marque cada dia que você treinou</h2><div class="dias">${'<span>Dia</span>'.repeat(DIAS_PARA_MARCAR)}</div></section>`;
 /** O código diz qual aula corrigir, mesmo que o título mude. */
-const parecer = (id: string) => `<section class="parecer"><h2>Parecer do professor</h2>${p(`Aula ${id}`, 'suave')}<p>☐ Está certa &nbsp; ☐ Precisa de ajuste &nbsp; ☐ Está na ordem errada</p>${'<div class="escrever"></div>'.repeat(LINHAS_DO_PARECER)}</section>`;
+const parecer = (id: string) => `<section class="parecer"><h2>Parecer do professor</h2>${p(tr('Aula {0}', id), 'suave')}<p>☐ Está certa &nbsp; ☐ Precisa de ajuste &nbsp; ☐ Está na ordem errada</p>${'<div class="escrever"></div>'.repeat(LINHAS_DO_PARECER)}</section>`;
 
 const corpoDaAula = (aula: Aula, fim: string) => `<h1>${seguro(aula.titulo)}</h1>
 ${aula.teoria.map((t) => p(t)).join('\n')}
@@ -115,11 +116,11 @@ ${aula.teoria.map((t) => p(t)).join('\n')}
 ${aula.exercicios.map((ex, i) => `<section><h2>Exercício ${i + 1}</h2>${p(ex.instrucao)}${desenho(ex)}</section>`).join('\n')}
 ${fim}`;
 
-export const folhaDaAula = (aula: Aula) => pagina(`Aula - ${aula.titulo}`, corpoDaAula(aula, DIAS));
+export const folhaDaAula = (aula: Aula) => pagina(tr('Aula - {0}', aula.titulo), corpoDaAula(aula, DIAS));
 
 export interface TrilhaParaImprimir { titulo: string; modulos: { titulo: string; aulas: Aula[] }[] }
 
 /** Várias aulas numa página só, cada uma começando em folha nova. Para o professor revisar, com lugar para o parecer. */
-export const apostila = ({ titulo, modulos }: TrilhaParaImprimir, paraRevisar: boolean) => pagina(`${paraRevisar ? 'Revisão' : 'Apostila'} - ${titulo}`, `<h1>${seguro(titulo)}</h1>
+export const apostila = ({ titulo, modulos }: TrilhaParaImprimir, paraRevisar: boolean) => pagina(`${paraRevisar ? tr('Revisão') : tr('Apostila')} - ${titulo}`, `<h1>${seguro(titulo)}</h1>
 ${modulos.map((m) => `<h3>${seguro(m.titulo)}</h3><ul>${m.aulas.map((a) => `<li>${seguro(a.titulo)}</li>`).join('')}</ul>`).join('\n')}
 ${modulos.flatMap((m) => m.aulas.map((a) => `<article>${p(m.titulo, 'suave')}${corpoDaAula(a, paraRevisar ? parecer(a.id) : DIAS)}</article>`)).join('\n')}`);

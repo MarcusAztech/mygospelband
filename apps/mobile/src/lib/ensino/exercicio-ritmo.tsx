@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ExercicioRitmo, type FiguraRitmo, inicios, type RitmoParaRepetir } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -19,14 +20,14 @@ type De<T extends ExercicioRitmo['tipo']> = Extract<ExercicioRitmo, { tipo: T }>
 /** `aoTerminar` recebe nulo quando a pessoa pula. */
 interface Props<T extends ExercicioRitmo['tipo']> { ex: De<T>; titulo: string; ultimo: boolean; aoTerminar: (nota: number | null) => void }
 
-const proximo = (ultimo: boolean) => (ultimo ? 'Ver resultado' : 'Próximo');
+const proximo = (ultimo: boolean) => (ultimo ? tr('Ver resultado') : tr('Próximo'));
 
 /** Ler o ritmo escrito e tocar no tempo, com o dedo ou a barra de espaço. */
 export function LerETocar({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'>) {
   const { fase, numero, compassoAtual, cliques, feito, desenho, melhor, semSom, total, tocar, comecar, ouvir } = useTomada(ex);
   return (
     <Cartao titulo={titulo}>
-      <Texto forte>Leia e toque no tempo</Texto>
+      <Texto forte>{tr('Leia e toque no tempo')}</Texto>
       <RitmoEscrito {...ex} feito={feito} atual={compassoAtual} />
       {fase === 'parado' && !feito && (
         <View style={estilos.legenda}>
@@ -36,14 +37,14 @@ export function LerETocar({ ex, titulo, ultimo, aoTerminar }: Props<'tocar'>) {
         </View>
       )}
       {fase !== 'parado' && <PeleDoRitmo fase={fase} numero={numero} tocar={tocar} />}
-      {semSom && <Aviso>Este aparelho não toca o clique aqui. Siga o número que aparece na contagem.</Aviso>}
+      {semSom && <Aviso>{tr('Este aparelho não toca o clique aqui. Siga o número que aparece na contagem.')}</Aviso>}
       {fase === 'parado' && feito && <Retorno feito={feito} texto={retornoDoRitmo(feito, total)} />}
       {fase === 'parado' && <ToquesNoTempo toques={desenho} />}
       {fase === 'parado' && <AvisoDoAtraso nota={feito?.nota} />}
-      {fase === 'parado' && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : `Começar (${cliques} cliques antes)`} onPress={comecar} />}
+      {fase === 'parado' && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? tr('Tentar de novo') : tr('Começar ({0} cliques antes)', cliques)} onPress={comecar} />}
       {fase === 'parado' && feito && (
         <>
-          <Botao secundario titulo="Ouvir como é" onPress={ouvir} />
+          <Botao secundario titulo={tr('Ouvir como é')} onPress={ouvir} />
           <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(melhor)} />
         </>
       )}
@@ -68,24 +69,24 @@ function RitmoEscrito({ compasso, compassos, feito, atual = null }: Pick<De<'toc
 
 const Retorno = ({ feito: { nota }, texto }: { feito: Golpes; texto: string }) => (
   <View accessibilityLiveRegion="polite" style={{ gap: espaco.p }}>
-    <TicoDiz humor={nota >= 80 ? 'animado' : 'desconfiado'}>{`Nota ${nota}. ${texto}`}</TicoDiz>
-    <Texto suave>✓ no tempo, ← adiantada, → atrasada, ○ faltou. Vale a sua melhor nota.</Texto>
+    <TicoDiz humor={nota >= 80 ? 'animado' : 'desconfiado'}>{tr('Nota {0}. {1}', nota, texto)}</TicoDiz>
+    <Texto suave>{tr('✓ no tempo, ← adiantada, → atrasada, ○ faltou. Vale a sua melhor nota.')}</Texto>
   </View>
 );
 
 /** Ouvir um ritmo e responder logo em seguida, sem parar o pulso. O escrito só aparece depois: antes, viraria leitura. */
 export function OuvirERepetir({ ex, titulo, ultimo, aoTerminar }: { ex: RitmoParaRepetir; titulo: string; ultimo: boolean; aoTerminar: (nota: number | null) => void }) {
   const { fase, numero, cliques, feito, desenho, melhor, semSom, total, tocar, comecar, ouvir } = useTomada({ ...ex, comChamada: true });
-  const tamanho = ex.compassos.length === 1 ? 'um compasso' : 'dois compassos';
+  const tamanho = ex.compassos.length === 1 ? tr('um compasso') : tr('dois compassos');
   return (
     <Cartao titulo={titulo}>
-      <Texto forte>Ouça o ritmo e repita em seguida</Texto>
-      <Texto suave>{`Em ${ex.compasso}: ${cliques} cliques, ${tamanho} do app e ${tamanho} seu${ex.compassos.length === 1 ? '' : 's'}, sem parar.`}</Texto>
+      <Texto forte>{tr('Ouça o ritmo e repita em seguida')}</Texto>
+      <Texto suave>{tr('Em {0}: {1} cliques, {2} do app e {3} seu{4}, sem parar.', ex.compasso, cliques, tamanho, tamanho, ex.compassos.length === 1 ? '' : tr('s'))}</Texto>
       {fase !== 'parado' && <PeleDoRitmo fase={fase} numero={numero} tocar={tocar} />}
       {semSom && (
         <>
-          <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para fazer este exercício.</Aviso>
-          <Botao secundario titulo="Pular" onPress={() => aoTerminar(null)} />
+          <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para fazer este exercício.')}</Aviso>
+          <Botao secundario titulo={tr('Pular')} onPress={() => aoTerminar(null)} />
         </>
       )}
       {fase === 'parado' && feito && (
@@ -96,10 +97,10 @@ export function OuvirERepetir({ ex, titulo, ultimo, aoTerminar }: { ex: RitmoPar
         </>
       )}
       {fase === 'parado' && !semSom && <AvisoDoAtraso nota={feito?.nota} />}
-      {fase === 'parado' && !semSom && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? 'Tentar de novo' : 'Começar'} onPress={comecar} />}
+      {fase === 'parado' && !semSom && <Botao variante={feito ? 'secundario' : 'primario'} titulo={feito ? tr('Tentar de novo') : tr('Começar')} onPress={comecar} />}
       {fase === 'parado' && feito && (
         <>
-          <Botao secundario titulo="Só ouvir" onPress={ouvir} />
+          <Botao secundario titulo={tr('Só ouvir')} onPress={ouvir} />
           <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(melhor)} />
         </>
       )}
@@ -137,21 +138,21 @@ export function OuvirEAchar({ ex, titulo, ultimo, aoTerminar }: Props<'ouvir'>) 
 
   return (
     <Cartao titulo={titulo}>
-      <Texto forte>Qual destes ritmos tocou?</Texto>
-      <Texto suave>Primeiro vem um compasso só de contagem, depois o ritmo.</Texto>
-      <Botao variante="ambar" titulo={ouviu ? 'Ouvir de novo' : 'Ouvir'} onPress={() => ouvir(ex.certa)} />
+      <Texto forte>{tr('Qual destes ritmos tocou?')}</Texto>
+      <Texto suave>{tr('Primeiro vem um compasso só de contagem, depois o ritmo.')}</Texto>
+      <Botao variante="ambar" titulo={ouviu ? tr('Ouvir de novo') : tr('Ouvir')} onPress={() => ouvir(ex.certa)} />
       {semSom && (
         <>
-          <Aviso>Este aparelho não toca o som aqui. Abra o app no navegador para fazer este exercício.</Aviso>
-          <Botao secundario titulo="Pular" onPress={() => aoTerminar(null)} />
+          <Aviso>{tr('Este aparelho não toca o som aqui. Abra o app no navegador para fazer este exercício.')}</Aviso>
+          <Botao secundario titulo={tr('Pular')} onPress={() => aoTerminar(null)} />
         </>
       )}
       {ex.opcoes.map((figuras, i) => {
         const sinal = resposta === null ? null : i === ex.certa ? 'certa' as const : i === resposta ? 'errada' as const : null;
-        const estado = sinal === 'certa' ? ', a certa' : sinal === 'errada' ? ', a sua resposta, errada' : '';
+        const estado = sinal === 'certa' ? ', a certa' : sinal === 'errada' ? tr(', a sua resposta, errada') : '';
         return (
           <Pressable key={i} accessibilityRole="button" disabled={!ouviu} aria-disabled={!ouviu}
-            accessibilityLabel={`${resposta === null ? '' : 'Ouvir '}Ritmo ${i + 1}${estado}`}
+            accessibilityLabel={tr('{0}Ritmo {1}{2}', resposta === null ? '' : tr('Ouvir '), i + 1, estado)}
             onPress={() => (resposta === null ? setResposta(i) : ouvir(i))}
             style={({ pressed }) => [estilos.opcao, !ouviu && { opacity: 0.6 }, sinal && estilos[sinal], pressed && { backgroundColor: cores.primariaClara }]}>
             <View style={{ flex: 1 }}><CompassoEscrito figuras={figuras} compasso={ex.compasso} mostrarFormula /></View>
@@ -161,8 +162,8 @@ export function OuvirEAchar({ ex, titulo, ultimo, aoTerminar }: Props<'ouvir'>) 
       })}
       {resposta !== null && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{resposta === ex.certa ? 'Isso! Era esse mesmo.' : `Quase. Era o ritmo ${ex.certa + 1}.`}</Texto>
-          <Texto suave>Toque em cada um para comparar o som.</Texto>
+          <Texto forte>{resposta === ex.certa ? tr('Isso! Era esse mesmo.') : tr('Quase. Era o ritmo {0}.', ex.certa + 1)}</Texto>
+          <Texto suave>{tr('Toque em cada um para comparar o som.')}</Texto>
           <Botao titulo={proximo(ultimo)} onPress={() => aoTerminar(resposta === ex.certa ? 100 : 0)} />
         </View>
       )}

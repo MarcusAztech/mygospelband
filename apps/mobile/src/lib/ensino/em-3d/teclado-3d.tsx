@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Texto } from '../../componentes';
@@ -46,9 +47,9 @@ function Palco(props: Omit<PropsDoTeclado, 'children'> & { aoFalhar: () => void 
   const comMao = pose.maos.length > 0;
   return (
     <>
-      <View ref={caixa} style={PALCO} role="img" aria-label={`Teclado em 3D${comMao ? ' com a mão no lugar' : ''}. ${dizerMaos(pose, nome)}`} />
+      <View ref={caixa} style={PALCO} role="img" aria-label={tr('Teclado em 3D{0}. {1}', comMao ? tr(' com a mão no lugar') : '', dizerMaos(pose, nome))} />
       <Pilulas valor={vista} aoEscolher={setVista} opcoes={comMao ? VISTAS : VISTAS.slice(0, 3)} />
-      <Texto suave>Arraste de lado para girar e toque numa tecla para ouvir.</Texto>
+      <Texto suave>{tr('Arraste de lado para girar e toque numa tecla para ouvir.')}</Texto>
     </>
   );
 }

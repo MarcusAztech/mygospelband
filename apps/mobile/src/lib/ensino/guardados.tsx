@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ReactNode, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { armazenamento } from '../armazenamento';
@@ -35,19 +36,19 @@ export function Guardados<T extends { nome: string }>({ tipo, atual, aoAbrir, ac
   const gravar = (nova: T[], feito: string) => {
     armazenamento.gravar(tipo.chave, tipo.escrever(nova)).then(
       () => { setLista(nova); setAviso({ texto: feito }); if (!nova.length) setApagando(false); },
-      () => setAviso({ texto: 'Este aparelho não deixou guardar.', erro: true }),
+      () => setAviso({ texto: tr('Este aparelho não deixou guardar.'), erro: true }),
     );
   };
   const guardar = () => {
-    if (!nome.trim()) return setAviso({ texto: 'Escreva um nome para guardar.', erro: true });
+    if (!nome.trim()) return setAviso({ texto: tr('Escreva um nome para guardar.'), erro: true });
     const nova = tipo.guardar(lista, { ...atual, nome } as T);
-    if (nova) gravar(nova, `${nome.trim()} está guardada neste aparelho.`);
-    else setAviso({ texto: `Já são ${tipo.maximo} ${tipo.varias}. Apague uma para guardar esta.`, erro: true });
+    if (nova) gravar(nova, tr('{0} está guardada neste aparelho.', nome.trim()));
+    else setAviso({ texto: tr('Já são {0} {1}. Apague uma para guardar esta.', tipo.maximo, tipo.varias), erro: true });
   };
   if (!atual && !lista.length && !aviso) return null;
   return (
     <Cartao titulo={tipo.titulo}>
-      <Texto suave>{`Ficam só neste aparelho.${atual ? ' Guardar com o mesmo nome troca a antiga.' : ''}`}</Texto>
+      <Texto suave>{tr('Ficam só neste aparelho.{0}', atual ? tr(' Guardar com o mesmo nome troca a antiga.') : '')}</Texto>
       {atual && (
         <>
           <Campo value={nome} onChangeText={setNome} placeholder={tipo.doNome} accessibilityLabel={tipo.doNome} maxLength={60} />
@@ -60,13 +61,13 @@ export function Guardados<T extends { nome: string }>({ tipo, atual, aoAbrir, ac
       {aviso && (aviso.erro ? <Aviso>{aviso.texto}</Aviso> : <View accessibilityLiveRegion="polite"><Texto suave>{aviso.texto}</Texto></View>)}
       {lista.length > 0 && (
         <>
-          <Texto suave>{apagando ? 'Toque na que você quer apagar:' : 'Toque para abrir:'}</Texto>
+          <Texto suave>{apagando ? tr('Toque na que você quer apagar:') : tr('Toque para abrir:')}</Texto>
           <Fila>
             {lista.map((m) => (
-              <Acao key={m.nome} alerta={apagando} titulo={m.nome} rotulo={`${apagando ? 'Apagar' : 'Abrir'} ${m.nome}`}
-                aoTocar={() => { if (apagando) gravar(lista.filter((x) => x !== m), `${m.nome} foi apagada.`); else { setAviso(null); setNome(m.nome); aoAbrir(m); } }} />
+              <Acao key={m.nome} alerta={apagando} titulo={m.nome} rotulo={`${apagando ? tr('Apagar') : tr('Abrir')} ${m.nome}`}
+                aoTocar={() => { if (apagando) gravar(lista.filter((x) => x !== m), tr('{0} foi apagada.', m.nome)); else { setAviso(null); setNome(m.nome); aoAbrir(m); } }} />
             ))}
-            <Acao titulo={apagando ? 'Pronto' : 'Apagar alguma'} aoTocar={() => { setAviso(null); setApagando(!apagando); }} />
+            <Acao titulo={apagando ? tr('Pronto') : tr('Apagar alguma')} aoTocar={() => { setAviso(null); setApagando(!apagando); }} />
           </Fila>
         </>
       )}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, PecaBateria, PerguntaCompasso } from '@mgb/contratos';
 
 /** Contas do treino de dizer o compasso, sem som nem tela. */
@@ -14,7 +15,7 @@ export function trechoEmSons({ sons }: PerguntaCompasso['opcoes'][number], msPor
 }
 
 export const NIVEIS_COMPASSO: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Três compassos, com a bateria marcando cada tempo.' },
-  2: { nome: 'Normal', explica: 'Os mesmos três, com levadas mais cheias ou só o acorde dedilhado.' },
-  3: { nome: 'Difícil', explica: 'Entram o 5/4 e o 7/8, mais raros.' },
+  1: { nome: tr('Fácil'), explica: tr('Três compassos, com a bateria marcando cada tempo.') },
+  2: { nome: tr('Normal'), explica: tr('Os mesmos três, com levadas mais cheias ou só o acorde dedilhado.') },
+  3: { nome: tr('Difícil'), explica: tr('Entram o 5/4 e o 7/8, mais raros.') },
 };

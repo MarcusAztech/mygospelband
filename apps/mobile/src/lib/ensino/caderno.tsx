@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { AnotacaoPessoal } from '../anotacao-pessoal';
@@ -19,7 +20,7 @@ export function AnotacaoDaAula({ aulaId, titulo }: { aulaId: string; titulo: str
   if (!token || !data) return null;
   return (
     <AnotacaoPessoal key={aulaId} salva={data.itens.find((i) => i.aulaId === aulaId)?.texto ?? ''} sobre={titulo}
-      exemplo="O dedo que esqueço, o trecho que escapa, o que o professor falou…"
+      exemplo={tr('O dedo que esqueço, o trecho que escapa, o que o professor falou…')}
       aoGuardar={async (texto) => { await api.anotarNaAula(token, aulaId, texto); await cliente.invalidateQueries({ queryKey: ['caderno'] }); }} />
   );
 }
@@ -29,9 +30,9 @@ export function CartaoCaderno() {
   const quantas = useCaderno().data?.itens.length;
   if (!quantas) return null;
   return (
-    <Cartao titulo="Meu caderno">
-      <Texto>{quantas === 1 ? 'Você anotou algo em uma aula.' : `Você anotou algo em ${quantas} aulas.`}</Texto>
-      <Botao secundario titulo="Abrir o caderno" onPress={() => router.push('/caderno')} />
+    <Cartao titulo={tr('Meu caderno')}>
+      <Texto>{quantas === 1 ? tr('Você anotou algo em uma aula.') : tr('Você anotou algo em {0} aulas.', quantas)}</Texto>
+      <Botao secundario titulo={tr('Abrir o caderno')} onPress={() => router.push('/caderno')} />
     </Cartao>
   );
 }

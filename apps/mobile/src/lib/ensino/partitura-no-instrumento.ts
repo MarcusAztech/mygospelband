@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Partitura } from '@mgb/escuta';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
 import type { Momento, Quadro } from './aula-no-instrumento';
@@ -27,7 +28,7 @@ export function trechosDaPartitura(p: Pick<Partitura, 'compassos'>): TrechoDaPar
 }
 
 export const dizerTrecho = ({ de, ate }: TrechoDaPartitura, total: number) =>
-  `${ate - de === 1 ? `Compasso ${de + 1}` : `Compassos ${de + 1} e ${ate}`} de ${total}`;
+  `${ate - de === 1 ? tr('Compasso {0}', de + 1) : tr('Compassos {0} e {1}', de + 1, ate)} de ${total}`;
 
 /** O primeiro pedaço de cada parte. `valor` é a posição dele na lista. */
 export function partesParaIr(p: Pick<Partitura, 'compassos'>, trechos: TrechoDaPartitura[]): { valor: string; rotulo: string }[] {
@@ -82,7 +83,7 @@ export function quadroDoTrecho(p: Pick<Partitura, 'claves' | 'compassos'>, trech
   const umaPorVez = ataques.length === notas.length;
   const soando = (em: number) => notas.filter((n) => n.em <= em && semSobra(n.em + n.dura) > em).sort((a, b) => a.nota - b.nota);
   const sons = notas.map(({ nota, em, dura }): SomDaBatida => ({ nota, em, dura, volume: 0.6 / Math.max(2, soando(em).length) }));
-  const comum = { rotulo: 'O pedaço', sons, volta: semSobra(fim - comeco) };
+  const comum = { rotulo: tr('O pedaço'), sons, volta: semSobra(fim - comeco) };
   if (onde === 'teclado') {
     return { ...comum, desenho: { tipo: 'teclas', notas: [...new Set(notas.map((n) => n.nota))].sort((a, b) => a - b) }, momentos: ataques.map((em): Momento => ({ em, notas: soando(em).map((n) => n.nota) })) };
   }

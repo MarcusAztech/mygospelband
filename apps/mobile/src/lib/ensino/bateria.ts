@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { PecaBateria } from '@mgb/contratos';
 
 /** Notas do padrão General MIDI, usado pelas baterias eletrônicas, agrupadas pela peça que a aula pede. */
@@ -11,7 +12,7 @@ const DO_MIDI: Record<PecaBateria, number[]> = {
 /** Teclas do computador, para treinar sem bateria. */
 export const TECLAS: Record<PecaBateria, string> = { bumbo: 'F', caixa: 'J', chimbal: 'K', prato: 'L' };
 
-export const NOME_PECA: Record<PecaBateria, string> = { bumbo: 'Bumbo', caixa: 'Caixa', chimbal: 'Chimbal', prato: 'Prato' };
+export const NOME_PECA: Record<PecaBateria, string> = { bumbo: tr('Bumbo'), caixa: tr('Caixa'), chimbal: tr('Chimbal'), prato: tr('Prato') };
 
 const PECAS = Object.keys(DO_MIDI) as PecaBateria[];
 

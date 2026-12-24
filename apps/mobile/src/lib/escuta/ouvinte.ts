@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { HERTZ_DA_GRAVACAO, PASTA_DA_ESCUTA, type Analise, type DoTrabalhador, type Etapa, type Instrumento, type NotaOuvida, type OuvirComo, type ParaOTrabalhador, type Pedido } from '@mgb/escuta';
 
 export type Faixas = Record<Instrumento, Blob>;
@@ -18,11 +19,11 @@ const MAIOR = 300 * 1024 * 1024;
 const MAIS_LONGA = 12 * 60;
 
 async function abrir(arquivo: Blob): Promise<Float32Array[]> {
-  if (arquivo.size > MAIOR) throw new Error('Este arquivo é grande demais. Escolha um de até 300 MB.');
+  if (arquivo.size > MAIOR) throw new Error(tr('Este arquivo é grande demais. Escolha um de até 300 MB.'));
   const som = await new OfflineAudioContext(2, 1, HERTZ_DA_GRAVACAO).decodeAudioData(await arquivo.arrayBuffer())
-    .catch(() => { throw new Error('Não consegui abrir este arquivo. Use MP3, M4A, WAV ou OGG.'); });
-  if (som.duration < 15) throw new Error('A gravação é curta demais. Escolha uma com pelo menos 15 segundos.');
-  if (som.duration > MAIS_LONGA) throw new Error('A gravação passa de 12 minutos. Escolha uma música só.');
+    .catch(() => { throw new Error(tr('Não consegui abrir este arquivo. Use MP3, M4A, WAV ou OGG.')); });
+  if (som.duration < 15) throw new Error(tr('A gravação é curta demais. Escolha uma com pelo menos 15 segundos.'));
+  if (som.duration > MAIS_LONGA) throw new Error(tr('A gravação passa de 12 minutos. Escolha uma música só.'));
   return Array.from({ length: Math.min(2, som.numberOfChannels) }, (_, c) => som.getChannelData(c).slice());
 }
 
@@ -71,7 +72,7 @@ export function criarOuvinte(aoAndar: (etapa: Etapa, feito: number) => void) {
   };
 }
 export const PAROU = 'parou';
-const NAO_ABRIU = 'Não consegui ouvir a música neste navegador. Atualize a página e tente de novo.';
+const NAO_ABRIU = tr('Não consegui ouvir a música neste navegador. Atualize a página e tente de novo.');
 
 /** Ouve um instrumento sozinho, nota por nota. Um trabalhador para cada vez: os modelos são grandes e não ficam na memória. */
 export function criarTranscritor(aoAndar: (feito: number) => void) {

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -17,13 +18,13 @@ export function PalavrasDaAula({ aulaId }: { aulaId: string }) {
   if (termos.length === 0) return null;
   const termo = termos.find((t) => t.id === aberto);
   return (
-    <Cartao titulo="Palavras desta aula">
-      {!termo && <Texto suave>Toque em uma palavra para ver o que ela quer dizer.</Texto>}
+    <Cartao titulo={tr('Palavras desta aula')}>
+      {!termo && <Texto suave>{tr('Toque em uma palavra para ver o que ela quer dizer.')}</Texto>}
       <Pilulas valor={aberto} aoEscolher={(id) => setAberto(id === aberto ? null : id)} opcoes={termos.map((t) => ({ valor: t.id, rotulo: t.termo }))} />
       {termo && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
           <ExplicacaoDoTermo key={termo.id} termo={termo} />
-          <Fila><Acao titulo="Ver no dicionário" aoTocar={() => router.push(`/dicionario?termo=${termo.id}`)} /></Fila>
+          <Fila><Acao titulo={tr('Ver no dicionário')} aoTocar={() => router.push(`/dicionario?termo=${termo.id}`)} /></Fila>
         </View>
       )}
     </Cartao>

@@ -1,9 +1,10 @@
+import { tr } from '@/lib/idioma';
 import { Guardados, type TipoGuardado } from './guardados';
 import type { Melodia } from './melodia-cantada';
 import { escreverMelodias, guardarMelodia, lerMelodias, MAXIMO_DE_MELODIAS, type MelodiaGuardada } from './melodias-guardadas';
 
 const MELODIAS: TipoGuardado<MelodiaGuardada> = {
-  chave: 'mgb.melodias', titulo: 'Minhas melodias', doNome: 'Nome da melodia', guardarEsta: 'Guardar esta melodia', varias: 'melodias',
+  chave: 'mgb.melodias', titulo: tr('Minhas melodias'), doNome: tr('Nome da melodia'), guardarEsta: tr('Guardar esta melodia'), varias: 'melodias',
   maximo: MAXIMO_DE_MELODIAS, ler: lerMelodias, escrever: escreverMelodias, guardar: guardarMelodia,
 };
 

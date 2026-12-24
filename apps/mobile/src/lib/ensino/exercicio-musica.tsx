@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio, PecaBateria } from '@mgb/contratos';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -120,35 +121,35 @@ export function ExercicioMusica({ ex, aoTerminar, aoAparelho, aoPassar }: {
 
       {/* Antes do acorde: o desenho muda de altura, e o lugar de tocar não pode andar. */}
       {naTela && (
-        <View role="button" aria-label="Tocar" style={[estilos.peca, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela.current(); }}>
-          <Text style={estilos.nomePeca}>{desenho ? 'Toque aqui a batida' : 'Toque aqui no tempo 1'}</Text>
+        <View role="button" aria-label={tr('Tocar')} style={[estilos.peca, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocarNaTela.current(); }}>
+          <Text style={estilos.nomePeca}>{desenho ? tr('Toque aqui a batida') : tr('Toque aqui no tempo 1')}</Text>
         </View>
       )}
       {acorde && (
         <View style={{ gap: espaco.p }}>
-          {tocando && <Text style={estilos.acorde}>{acorde.depois ? `${acorde.agora} agora, depois ${acorde.depois}` : `${acorde.agora} até o fim`}</Text>}
+          {tocando && <Text style={estilos.acorde}>{acorde.depois ? tr('{0} agora, depois {1}', acorde.agora, acorde.depois) : tr('{0} até o fim', acorde.agora)}</Text>}
           <AcordeAndando acorde={acorde.agora} tocando={tocando} valendo={tocando} />
-          {!tocando && <Text style={estilos.legenda}>O app supõe onde cada acorde troca. Se errar, acerte em “Tocar com a banda de apoio”.</Text>}
+          {!tocando && <Text style={estilos.legenda}>{tr('O app supõe onde cada acorde troca. Se errar, acerte em “Tocar com a banda de apoio”.')}</Text>}
         </View>
       )}
 
       {!tocando && !bateria && !midi.aparelho && (
-        <Pilulas valor={entrada} aoEscolher={setEntrada} opcoes={[{ valor: 'instrumento', rotulo: 'Com o instrumento' }, { valor: 'tela', rotulo: 'Tocando na tela' }]} />
+        <Pilulas valor={entrada} aoEscolher={setEntrada} opcoes={[{ valor: 'instrumento', rotulo: tr('Com o instrumento') }, { valor: 'tela', rotulo: tr('Tocando na tela') }]} />
       )}
       {!tocando && peloMicrofone && (
         <>
-          <Pilulas valor={fone} aoEscolher={setFone} opcoes={[{ valor: 'nao', rotulo: 'Sem fone' }, { valor: 'sim', rotulo: 'Estou de fone' }]} />
-          <Text style={estilos.legenda}>{fone === 'sim' ? 'Com fone, o clique toca até o fim.' : 'Sem fone, o clique toca só na contagem. Depois, siga a tela.'}</Text>
+          <Pilulas valor={fone} aoEscolher={setFone} opcoes={[{ valor: 'nao', rotulo: tr('Sem fone') }, { valor: 'sim', rotulo: tr('Estou de fone') }]} />
+          <Text style={estilos.legenda}>{fone === 'sim' ? tr('Com fone, o clique toca até o fim.') : tr('Sem fone, o clique toca só na contagem. Depois, siga a tela.')}</Text>
         </>
       )}
-      {!tocando && midi.aparelho && <Text style={estilos.legenda}>{`Ligado: ${midi.aparelho}`}</Text>}
-      {!tocando && bateria && !midi.aparelho && <Text style={estilos.legenda}>Ligue a bateria eletrônica no USB, toque nas peças da tela ou use as teclas.</Text>}
+      {!tocando && midi.aparelho && <Text style={estilos.legenda}>{tr('Ligado: {0}', midi.aparelho)}</Text>}
+      {!tocando && bateria && !midi.aparelho && <Text style={estilos.legenda}>{tr('Ligue a bateria eletrônica no USB, toque nas peças da tela ou use as teclas.')}</Text>}
       {bateria && <BateriaDesenhada ex={levada} compasso={compasso} passo={null} aoTocar={tocarNaTela.current} comTeclas />}
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
 
       {resultado && (
         <>
-          <NotasPorParte partes={resultado.porParte} vazia="não tocou" />
+          <NotasPorParte partes={resultado.porParte} vazia={tr('não tocou')} />
           <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>
           <ToquesNoTempo compassos toques={porCompasso(toquesDosGolpes(ex.golpes, resultado.desvios), m.passosPorCompasso / m.passosPorTempo)} />
           <MapaDeErros grupos={mapaDaMusica(ex, resultado)} />

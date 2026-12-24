@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Analise, Parte } from '@mgb/escuta';
 
 /** As partes do jeito que a pessoa ouve a música: dividir uma em duas, ou juntar com a de antes. */
@@ -12,10 +13,10 @@ const comLimites = (p: Parte, compassos: Compassos, de: number, ate: number): Pa
 
 function nomeLivre(partes: readonly Parte[]): string {
   for (let i = 0; i < 26; i++) {
-    const nome = `Parte ${String.fromCharCode(65 + i)}`;
+    const nome = tr('Parte {0}', String.fromCharCode(65 + i));
     if (!partes.some((p) => p.nome === nome)) return nome;
   }
-  return 'Parte Z';
+  return tr('Parte Z');
 }
 
 /** Quem toca no trecho, conforme o tempo que cada parte ocupa nele. Nulo se alguma não sabe. */

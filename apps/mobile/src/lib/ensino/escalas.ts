@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { EscalaDoTom, Exercicio, LugarDaEscala } from '@mgb/contratos';
 import type { Quadro } from './aula-no-instrumento';
 import { nomeNota } from './avaliacao';
@@ -7,11 +8,11 @@ import { NUMERO_NA_TECLA } from './dedos-do-acorde';
 
 /** O caminho de um lugar como exercício das aulas, para o app ouvir e corrigir. */
 export function exercicioDaEscala({ afinacao }: Pick<EscalaDoTom, 'afinacao'>, { caminho, notas }: LugarDaEscala): Extract<Exercicio, { tipo: 'cordas' | 'notas' }> {
-  const comum = { id: 'escala', instrucao: 'Suba e desça a escala, uma nota por vez.' };
+  const comum = { id: 'escala', instrucao: tr('Suba e desça a escala, uma nota por vez.') };
   return afinacao ? { ...comum, tipo: 'cordas', afinacao, notas: caminho } : { ...comum, tipo: 'notas', notas };
 }
 
-export const nomeDoLugar = ({ casas }: Pick<LugarDaEscala, 'casas'>) => (casas[0] === 0 ? 'Perto da pestana' : `Casas ${casas[0]} a ${casas.at(-1)}`);
+export const nomeDoLugar = ({ casas }: Pick<LugarDaEscala, 'casas'>) => (casas[0] === 0 ? tr('Perto da pestana') : tr('Casas {0} a {1}', casas[0], casas.at(-1)));
 
 /** Cada nota com o nome que tem na escala: em Mi maior é Sol#, e não Lá♭. */
 export function nomeNaEscala({ notas }: Pick<EscalaDoTom, 'notas'>): (nota: number) => string {
@@ -43,6 +44,6 @@ export function quadroDaEscala({ afinacao, tom, notas: daEscala }: Pick<EscalaDo
   const { direita } = dedosDaEscala(daEscala[0]!.classe, tom.endsWith('m'));
   return {
     ...comum, desenho: { tipo: 'teclas', notas: subindo },
-    ...(subindo.length === NOTAS_COM_A_OITAVA && { maos: { mao: 'direita' as const, dedos: Object.fromEntries(subindo.map((n, i) => [n, direita[i]!])), explica: `Com a mão direita. ${NUMERO_NA_TECLA}` } }),
+    ...(subindo.length === NOTAS_COM_A_OITAVA && { maos: { mao: 'direita' as const, dedos: Object.fromEntries(subindo.map((n, i) => [n, direita[i]!])), explica: tr('Com a mão direita. {0}', NUMERO_NA_TECLA) } }),
   };
 }

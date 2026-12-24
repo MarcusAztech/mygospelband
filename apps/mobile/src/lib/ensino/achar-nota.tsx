@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
@@ -28,11 +29,11 @@ export function AcharNota({ rotulo, lado, valor, inicial, aoMudar }: {
     <View style={{ gap: espaco.p }}>
       <Texto forte>{rotulo}</Texto>
       <View style={estilos.linha}>
-        <Redondo rotulo={`Descer: ${nome}`} texto="−" aoTocar={() => mudar(valor === null ? inicial : valor - 1)} />
+        <Redondo rotulo={tr('Descer: {0}', nome)} texto="−" aoTocar={() => mudar(valor === null ? inicial : valor - 1)} />
         <Text style={estilos.nota} accessibilityLiveRegion="polite">{valor === null ? '–' : nomeComOitava(valor)}</Text>
-        <Redondo rotulo={`Subir: ${nome}`} texto="+" aoTocar={() => mudar(valor === null ? inicial : valor + 1)} />
-        {!cantando && valor !== null && <Acao titulo="Ouvir" rotulo={`Ouvir: ${nome}`} aoTocar={() => ouvir(valor)} />}
-        <Acao titulo={cantando ? 'Pronto' : 'Cantar'} rotulo={`${cantando ? 'Pronto' : 'Cantar'}: ${nome}`} aoTocar={() => { parar.current?.(); setCantando((c) => !c); }} />
+        <Redondo rotulo={tr('Subir: {0}', nome)} texto="+" aoTocar={() => mudar(valor === null ? inicial : valor + 1)} />
+        {!cantando && valor !== null && <Acao titulo={tr('Ouvir')} rotulo={tr('Ouvir: {0}', nome)} aoTocar={() => ouvir(valor)} />}
+        <Acao titulo={cantando ? tr('Pronto') : tr('Cantar')} rotulo={`${cantando ? tr('Pronto') : tr('Cantar')}: ${nome}`} aoTocar={() => { parar.current?.(); setCantando((c) => !c); }} />
       </View>
       {cantando && <Escuta lado={lado} aoAchar={aoMudar} />}
     </View>
@@ -59,10 +60,10 @@ function Escuta({ lado, aoAchar }: { lado: 'grave' | 'aguda'; aoAchar: (nota: nu
   return (
     <View style={{ gap: 4 }}>
       <Texto suave>
-        {lado === 'grave' ? 'Cante "ô" numa nota confortável e vá descendo, segurando um segundo em cada uma. Pare quando virar sopro.'
-          : 'Cante "ô" numa nota confortável e vá subindo, segurando um segundo em cada uma. Pare antes de forçar.'}
+        {lado === 'grave' ? tr('Cante "ô" numa nota confortável e vá descendo, segurando um segundo em cada uma. Pare quando virar sopro.')
+          : tr('Cante "ô" numa nota confortável e vá subindo, segurando um segundo em cada uma. Pare antes de forçar.')}
       </Texto>
-      <Texto suave>{mic.frequencia ? `Ouvindo ${nomeComOitava(Math.round(69 + 12 * Math.log2(mic.frequencia / 440)))}` : 'Ouvindo…'}</Texto>
+      <Texto suave>{mic.frequencia ? tr('Ouvindo {0}', nomeComOitava(Math.round(69 + 12 * Math.log2(mic.frequencia / 440)))) : tr('Ouvindo…')}</Texto>
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { SomDaBatida } from './batidas';
 
 /** Exercícios de mão para a bateria: que mão dá cada toque, sem som nem tela. */
@@ -16,12 +17,12 @@ export interface Rudimento {
 }
 
 export const RUDIMENTOS: Rudimento[] = [
-  { id: 'simples', nome: 'Toque simples', explica: 'Uma mão de cada vez. As duas precisam soar iguais.', maos: 'DEDE'.repeat(4), tempos: 4, acentos: [0, 4, 8, 12] },
-  { id: 'duplo', nome: 'Toque duplo', explica: 'Dois em cada mão. O segundo toque costuma sair fraco: deixe igual ao primeiro.', maos: 'DDEE'.repeat(4), tempos: 4, acentos: [0, 4, 8, 12] },
-  { id: 'paradiddle', nome: 'Paradiddle', explica: 'Junta o simples e o duplo. A cada tempo, a mão que começa troca.', maos: 'DEDDEDEE'.repeat(2), tempos: 4, acentos: [0, 4, 8, 12] },
-  { id: 'acento-que-anda', nome: 'Acento que anda', explica: 'Mãos alternadas, e o toque forte cai em um lugar diferente a cada tempo.', maos: 'DEDE'.repeat(4), tempos: 4, acentos: [0, 5, 10, 15] },
-  { id: 'paradiddle-duplo', nome: 'Paradiddle duplo', explica: 'Seis toques por tempo, bom para músicas em 6/8. A mão que começa troca a cada tempo.', maos: 'DEDEDDEDEDEE', tempos: 2, acentos: [0, 6] },
-  { id: 'paradiddle-diddle', nome: 'Paradiddle-diddle', explica: 'Seis toques por tempo, também para o 6/8. A mesma mão começa sempre: treine dos dois lados.', maos: 'DEDDEE'.repeat(2), tempos: 2, acentos: [0, 6] },
+  { id: 'simples', nome: tr('Toque simples'), explica: tr('Uma mão de cada vez. As duas precisam soar iguais.'), maos: 'DEDE'.repeat(4), tempos: 4, acentos: [0, 4, 8, 12] },
+  { id: 'duplo', nome: tr('Toque duplo'), explica: tr('Dois em cada mão. O segundo toque costuma sair fraco: deixe igual ao primeiro.'), maos: 'DDEE'.repeat(4), tempos: 4, acentos: [0, 4, 8, 12] },
+  { id: 'paradiddle', nome: tr('Paradiddle'), explica: tr('Junta o simples e o duplo. A cada tempo, a mão que começa troca.'), maos: 'DEDDEDEE'.repeat(2), tempos: 4, acentos: [0, 4, 8, 12] },
+  { id: 'acento-que-anda', nome: tr('Acento que anda'), explica: tr('Mãos alternadas, e o toque forte cai em um lugar diferente a cada tempo.'), maos: 'DEDE'.repeat(4), tempos: 4, acentos: [0, 5, 10, 15] },
+  { id: 'paradiddle-duplo', nome: tr('Paradiddle duplo'), explica: tr('Seis toques por tempo, bom para músicas em 6/8. A mão que começa troca a cada tempo.'), maos: 'DEDEDDEDEDEE', tempos: 2, acentos: [0, 6] },
+  { id: 'paradiddle-diddle', nome: tr('Paradiddle-diddle'), explica: tr('Seis toques por tempo, também para o 6/8. A mesma mão começa sempre: treine dos dois lados.'), maos: 'DEDDEE'.repeat(2), tempos: 2, acentos: [0, 6] },
 ];
 
 const OUTRA = { D: 'E', E: 'D' } as const;

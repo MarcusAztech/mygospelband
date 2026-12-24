@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Forma } from '../../musicas/acorde';
 
 /** A mão que bate com a palheta: por que cordas passa e para que lado. Sem desenho, para poder testar. */
@@ -26,4 +27,4 @@ export function batidaDaVez(forma: Forma, notas: number[], toques: { notas: numb
   return { jeito: 'batida', vez: qual === null ? null : golpe(toques[qual]!), proxima: golpe(toques[((qual ?? -1) + 1) % toques.length]!) };
 }
 
-export const dizerBatida = ([grossa, fina]: [number, number]) => `Na mão que toca: a palheta, ${grossa === fina ? `na ${grossa}ª corda` : `da ${grossa}ª à ${fina}ª corda`}.`;
+export const dizerBatida = ([grossa, fina]: [number, number]) => tr('Na mão que toca: a palheta, {0}.', grossa === fina ? `na ${grossa}ª corda` : tr('da {0}ª à {1}ª corda', grossa, fina));

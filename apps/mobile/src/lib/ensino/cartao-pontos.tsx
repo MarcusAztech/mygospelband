@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -16,9 +17,9 @@ export function CartaoPontos() {
   const dados = useQuery({ queryKey: ['pontos-da-pratica', token], queryFn: () => api.pontosDaPratica(token!), enabled: !!token });
   if (dados.isError) {
     return (
-      <Cartao titulo="O que mais escapa">
+      <Cartao titulo={tr('O que mais escapa')}>
         <Texto suave>{dados.error.message}</Texto>
-        <Botao secundario titulo="Tentar de novo" onPress={() => dados.refetch()} />
+        <Botao secundario titulo={tr('Tentar de novo')} onPress={() => dados.refetch()} />
       </Cartao>
     );
   }
@@ -26,13 +27,13 @@ export function CartaoPontos() {
   if (!itens?.length) return null;
   const treino = itens[0]!.treino;
   return (
-    <Cartao titulo="O que mais escapa">
+    <Cartao titulo={tr('O que mais escapa')}>
       <Texto forte>{resumoDosPontos(itens)}</Texto>
       {itens.map((p) => {
         const nome = [NOME_DA_AREA[p.area], ondeDoPonto(p, itens)].filter(Boolean).join(' ');
         const mudanca = fraseDaMudanca(p);
         return (
-          <View key={`${p.instrumento}-${p.area}`} style={estilos.ponto} accessible accessibilityLabel={`${nome}: nota ${p.nota}. ${mudanca ?? ''}`}>
+          <View key={`${p.instrumento}-${p.area}`} style={estilos.ponto} accessible accessibilityLabel={tr('{0}: nota {1}. {2}', nome, p.nota, mudanca ?? '')}>
             <View style={estilos.linha}>
               <Text style={estilos.nome}>{nome}</Text>
               <Text style={estilos.nota}>{p.nota}</Text>
@@ -42,8 +43,8 @@ export function CartaoPontos() {
           </View>
         );
       })}
-      {treino && <Botao titulo={`Treinar: ${RAPIDOS[treino].nome}`} onPress={() => router.push(RAPIDOS[treino].rota)} />}
-      <Texto suave>Nota média dos exercícios de aulas e músicas nos últimos 30 dias. O que você contestou não conta.</Texto>
+      {treino && <Botao titulo={tr('Treinar: {0}', RAPIDOS[treino].nome)} onPress={() => router.push(RAPIDOS[treino].rota)} />}
+      <Texto suave>{tr('Nota média dos exercícios de aulas e músicas nos últimos 30 dias. O que você contestou não conta.')}</Texto>
     </Cartao>
   );
 }

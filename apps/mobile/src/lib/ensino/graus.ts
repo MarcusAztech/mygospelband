@@ -1,20 +1,21 @@
+import { tr } from '@/lib/idioma';
 import type { GrauDoTom } from '@mgb/contratos';
 import type { Som } from './treino-ouvido';
 
 /** Regras da teoria em graus no app, sem som nem tela. */
 
-export const PAPEIS: Record<GrauDoTom['papel'], string> = { repouso: 'Repouso', preparacao: 'Preparação', tensao: 'Tensão' };
+export const PAPEIS: Record<GrauDoTom['papel'], string> = { repouso: tr('Repouso'), preparacao: tr('Preparação'), tensao: tr('Tensão') };
 
 const FRASES: Record<GrauDoTom['papel'], string> = {
-  repouso: 'repouso. Soa calmo e pode ficar no lugar da casa.',
-  preparacao: 'preparação. Sai da casa e abre caminho para a tensão.',
-  tensao: 'tensão. O ouvido pede para voltar à casa.',
+  repouso: tr('repouso. Soa calmo e pode ficar no lugar da casa.'),
+  preparacao: tr('preparação. Sai da casa e abre caminho para a tensão.'),
+  tensao: tr('tensão. O ouvido pede para voltar à casa.'),
 };
 
 export function explicarGrau(g: GrauDoTom, tom: string): string {
-  const inicio = `${g.acorde} é o ${g.romano} de ${tom}:`;
-  if (g.numero === 1) return `${inicio} a casa. A música costuma terminar aqui.`;
-  if (g.romano === 'v') return `${inicio} tensão. Muitas músicas trocam por ${g.acorde.replace(/m$/, '')} maior, que puxa mais para a casa.`;
+  const inicio = tr('{0} é o {1} de {2}:', g.acorde, g.romano, tom);
+  if (g.numero === 1) return tr('{0} a casa. A música costuma terminar aqui.', inicio);
+  if (g.romano === 'v') return tr('{0} tensão. Muitas músicas trocam por {1} maior, que puxa mais para a casa.', inicio, g.acorde.replace(/m$/, ''));
   return `${inicio} ${FRASES[g.papel]}`;
 }
 
@@ -47,7 +48,7 @@ export function montarPerguntas(tom: string, graus: GrauDoTom[]): PerguntaGrau[]
     const mostrar = (x: GrauDoTom) => (pedeAcorde ? x.acorde : x.romano);
     const opcoes = embaralhar([g, ...embaralhar(graus.filter((x) => x !== g)).slice(0, 3)]);
     return {
-      pergunta: pedeAcorde ? `Em ${tom}, qual acorde é o ${g.romano}?` : `Em ${tom}, que grau é ${g.acorde}?`,
+      pergunta: pedeAcorde ? tr('Em {0}, qual acorde é o {1}?', tom, g.romano) : tr('Em {0}, que grau é {1}?', tom, g.acorde),
       opcoes: opcoes.map(mostrar), certa: opcoes.indexOf(g),
     };
   });

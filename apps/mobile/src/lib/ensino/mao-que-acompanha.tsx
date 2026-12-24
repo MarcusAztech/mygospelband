@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DedoDaMaoDireita } from '@mgb/contratos';
 import type { Forma } from '../musicas/acorde';
 import { NoViolao } from '../musicas/ver-acorde';
@@ -28,7 +29,7 @@ export function MaoQueAcompanha({ instrumento, acordes, atual, notas, toques, co
     <>
       <NoViolao instrumento={instrumento} forma={forma} aoTocar={aoTocar} nome={nome} soou={golpe ? `${vez.compasso} ${atual} ${golpe.qual}` : ''} soando={golpe?.soando}
         outraMao={outraMao} />
-      {!vez && troca && <Texto>{`Para ir a ${depois.nome}: ${troca.frase[0]!.toLowerCase()}${troca.frase.slice(1)}`}</Texto>}
+      {!vez && troca && <Texto>{tr('Para ir a {0}: {1}{2}', depois.nome, troca.frase[0]!.toLowerCase(), troca.frase.slice(1))}</Texto>}
     </>
   );
 }

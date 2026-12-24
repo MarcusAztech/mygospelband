@@ -1,16 +1,17 @@
+import { tr } from '@/lib/idioma';
 import { AFINACAO_VIOLAO, type Forma } from '../musicas/acorde';
 import { noBraco, type Quadro } from './aula-no-instrumento';
 import { notaDaCorda } from './avaliacao';
 import { type DedoNoBraco, dedosDaForma } from './em-3d/pose';
 
-const NOMES = ['indicador', 'médio', 'anelar', 'mindinho'];
+const NOMES = ['indicador', tr('médio'), 'anelar', 'mindinho'];
 const oDedo = (d: DedoNoBraco) => `O ${NOMES[d.dedo - 1]}`;
 
 function comoChega(antes: DedoNoBraco | undefined, d: DedoNoBraco): string {
-  if (d.ate) return `${oDedo(d)} deita na casa ${d.casa}, da corda ${d.corda} à ${d.ate}.`;
-  if (!antes) return `${oDedo(d)} entra na corda ${d.corda}, casa ${d.casa}.`;
-  if (desliza(antes, d)) return `${oDedo(d)} desliza na corda ${d.corda} até a casa ${d.casa}.`;
-  return `${oDedo(d)} vai para a corda ${d.corda}, casa ${d.casa}.`;
+  if (d.ate) return tr('{0} deita na casa {1}, da corda {2} à {3}.', oDedo(d), d.casa, d.corda, d.ate);
+  if (!antes) return tr('{0} entra na corda {1}, casa {2}.', oDedo(d), d.corda, d.casa);
+  if (desliza(antes, d)) return tr('{0} desliza na corda {1} até a casa {2}.', oDedo(d), d.corda, d.casa);
+  return tr('{0} vai para a corda {1}, casa {2}.', oDedo(d), d.corda, d.casa);
 }
 const desliza = (a: DedoNoBraco, d: DedoNoBraco) => a.corda === d.corda && !a.ate && !d.ate;
 
@@ -27,10 +28,10 @@ export function dedosNaTroca(de: Forma, para: Forma): { ficam: { corda: number; 
   // O dedo que não sai da corda guia os outros: vem primeiro.
   const guias = ficam.length || semLevantar ? [] : andam.filter((d) => { const a = era(d); return !!a && desliza(a, d); });
   const nomes = ficam.map((d) => `o ${NOMES[d.dedo - 1]}`);
-  const comeco = nomes.length ? `${nomes.join(', ').replace(/, ([^,]*)$/, ' e $1').replace(/^o/, 'O')} ${nomes.length > 1 ? 'ficam parados' : 'fica parado'}.`
-    : semLevantar ? 'Nenhum dedo precisa levantar.'
-    : guias.length ? guias.map((d) => comoChega(era(d), d).replace('.', ', sem levantar.')).join(' ')
-    : 'Nenhum dedo fica parado: levante todos juntos e pouse todos juntos.';
+  const comeco = nomes.length ? `${nomes.join(', ').replace(/, ([^,]*)$/, ' e $1').replace(/^o/, 'O')} ${nomes.length > 1 ? tr('ficam parados') : tr('fica parado')}.`
+    : semLevantar ? tr('Nenhum dedo precisa levantar.')
+    : guias.length ? guias.map((d) => comoChega(era(d), d).replace('.', tr(', sem levantar.'))).join(' ')
+    : tr('Nenhum dedo fica parado: levante todos juntos e pouse todos juntos.');
   return {
     ficam: ficam.map(({ corda, casa }) => ({ corda, casa })),
     frase: [comeco, ...andam.filter((d) => !guias.includes(d)).map((d) => comoChega(era(d), d)), ...saem.map((d) => `${oDedo(d)} sai.`)].join(' '),

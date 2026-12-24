@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Polyline, Rect } from 'react-native-svg';
@@ -19,7 +20,7 @@ export function VozNaAula({ notas, nomes, voz, tolerancia }: { notas: number[]; 
   if (!tracos.length) return null;
   return (
     <View style={{ gap: 4 }}>
-      <View style={estilos.quadro} onLayout={(e) => setLargura(e.nativeEvent.layout.width)} role="img" accessibilityLabel="Desenho da sua voz sobre as notas pedidas. O resumo de cada nota vem a seguir.">
+      <View style={estilos.quadro} onLayout={(e) => setLargura(e.nativeEvent.layout.width)} role="img" accessibilityLabel={tr('Desenho da sua voz sobre as notas pedidas. O resumo de cada nota vem a seguir.')}>
         <Svg width={largura} height={ALTURA}>
           {caixas.map((c) => <Rect key={c.indice} x={c.x} y={c.y} width={c.largura} height={c.altura} rx={4} fill={cores.certoClaro} stroke={cores.certo} strokeWidth={1.5} />)}
           {tracos.map((t, i) => (
@@ -30,7 +31,7 @@ export function VozNaAula({ notas, nomes, voz, tolerancia }: { notas: number[]; 
           <Text key={c.indice} style={[estilos.nome, { left: c.x, width: c.largura, top: c.y > ALTURA / 2 ? c.y - 20 : c.y + c.altura + 2 }]}>{nomes[c.indice]}</Text>
         ))}
       </View>
-      <Texto suave>A linha é a sua voz. Dentro da caixa, está afinada; acima, passou; abaixo, faltou subir.</Texto>
+      <Texto suave>{tr('A linha é a sua voz. Dentro da caixa, está afinada; acima, passou; abaixo, faltou subir.')}</Texto>
     </View>
   );
 }

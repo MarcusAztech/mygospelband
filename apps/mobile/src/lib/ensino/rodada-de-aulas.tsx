@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { RevisaoRapida } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -55,24 +56,24 @@ export function RodadaDeAulas({ itens, resultado }: {
     <>
       <BarraProgresso etapa={etapa} total={total} />
       {item && (
-        <CartaoExercicio comAjuda key={item.aulaId} ex={item.exercicio} titulo={item.titulo} seguinte="Próxima aula" etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
+        <CartaoExercicio comAjuda key={item.aulaId} ex={item.exercicio} titulo={item.titulo} seguinte={tr('Próxima aula')} etapa={etapa} total={total} avaliado={notas[etapa] ?? null}
           nome={nomeNaAula} aoAvaliar={avaliou} aoAparelho={aoAparelho} aoAvancar={avancar} />
       )}
       {fim && (
         <>
-          <Cartao destaque titulo="Resultado">
+          <Cartao destaque titulo={tr('Resultado')}>
             {itens.map((i, n) => <Texto claro key={i.aulaId}>{`${i.titulo}: ${notaQueVale(notas[n] ?? null) ?? 0}`}</Texto>)}
           </Cartao>
           <TicoDiz humor={fim.voltam.length === total ? 'desconfiado' : 'animado'}>{fim.frase}</TicoDiz>
           <NotasEsperando />
           {falhas.length > 0 && (
             <>
-              <Aviso>{`Não consegui guardar ${falhas.length === 1 ? 'uma nota' : `${falhas.length} notas`}.`}</Aviso>
-              <Botao secundario titulo="Guardar de novo" onPress={() => { const de = falhas; setFalhas([]); de.forEach((f) => enviar.mutate(f)); }} />
+              <Aviso>{tr('Não consegui guardar {0}.', falhas.length === 1 ? tr('uma nota') : tr('{0} notas', falhas.length))}</Aviso>
+              <Botao secundario titulo={tr('Guardar de novo')} onPress={() => { const de = falhas; setFalhas([]); de.forEach((f) => enviar.mutate(f)); }} />
             </>
           )}
-          {fim.voltam.map((i) => <Botao secundario key={i.aulaId} titulo={`Abrir a aula ${i.titulo}`} onPress={() => router.push(`/aula/${i.aulaId}`)} />)}
-          <Botao titulo="Voltar para a Escola" onPress={() => router.replace('/escola')} />
+          {fim.voltam.map((i) => <Botao secundario key={i.aulaId} titulo={tr('Abrir a aula {0}', i.titulo)} onPress={() => router.push(`/aula/${i.aulaId}`)} />)}
+          <Botao titulo={tr('Voltar para a Escola')} onPress={() => router.replace('/escola')} />
         </>
       )}
     </>

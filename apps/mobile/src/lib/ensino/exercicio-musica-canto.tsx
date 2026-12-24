@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -63,29 +64,29 @@ export function ExercicioMusicaCanto({ ex, aoTerminar, aoAparelho, aoPassar }: {
     <View style={{ gap: 12 }}>
       <MapaAndando ex={ex} tempo={andamento.tempo} />
       <Text style={estilos.legenda}>
-        {tocando ? `Você está em: ${mic.frequencia ? nomeNota(Math.round(69 + 12 * Math.log2(mic.frequencia / 440))) : '…'}`
-          : `Tom ${ex.tom}. Notas do tom: ${ex.escala.map(nomeNota).join(', ')}.`}
+        {tocando ? tr('Você está em: {0}', mic.frequencia ? nomeNota(Math.round(69 + 12 * Math.log2(mic.frequencia / 440))) : '…')
+          : tr('Tom {0}. Notas do tom: {1}.', ex.tom, ex.escala.map(nomeNota).join(', '))}
       </Text>
       {!tocando && (
         <>
-          <Pilulas opcoes={[{ valor: 'grave', rotulo: 'Voz grave' }, { valor: 'aguda', rotulo: 'Voz aguda' }]} valor={aguda ? 'aguda' : 'grave'}
+          <Pilulas opcoes={[{ valor: 'grave', rotulo: tr('Voz grave') }, { valor: 'aguda', rotulo: tr('Voz aguda') }]} valor={aguda ? 'aguda' : 'grave'}
             aoEscolher={(v) => { escolherVozAguda(v === 'aguda'); setAguda(v === 'aguda'); }} />
-          <Pilulas valor={fone} aoEscolher={setFone} opcoes={[{ valor: 'nao', rotulo: 'Sem fone' }, { valor: 'sim', rotulo: 'Estou de fone' }]} />
+          <Pilulas valor={fone} aoEscolher={setFone} opcoes={[{ valor: 'nao', rotulo: tr('Sem fone') }, { valor: 'sim', rotulo: tr('Estou de fone') }]} />
           <Text style={estilos.legenda}>
-            {fone === 'sim' ? 'Com fone, o tom e o clique tocam até o fim.' : 'Sem fone, o tom toca só na contagem. Depois, siga a tela.'}
+            {fone === 'sim' ? tr('Com fone, o tom e o clique tocam até o fim.') : tr('Sem fone, o tom toca só na contagem. Depois, siga a tela.')}
           </Text>
         </>
       )}
       {!!mic.erro && <Text style={estilos.erro}>{mic.erro}</Text>}
       {resultado && (
         <>
-          <NotasPorParte partes={resultado.porParte} vazia="não cantou" />
+          <NotasPorParte partes={resultado.porParte} vazia={tr('não cantou')} />
           <TicoDiz humor={resultado.nota >= 80 ? 'animado' : 'desconfiado'}>{resultado.retorno}</TicoDiz>
         </>
       )}
       {!andamento.tocando && <AvisoDoAtraso />}
       <BotaoAndamento andamento={andamento} deNovo={!!resultado} aoComecar={comecar} aoParar={encerrar} />
-      <Text style={estilos.legenda}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>
+      <Text style={estilos.legenda}>{tr('O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.')}</Text>
     </View>
   );
 }

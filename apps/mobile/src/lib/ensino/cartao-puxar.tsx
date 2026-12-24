@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MusicaParaPuxar } from '@mgb/contratos';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Botao } from '../campos';
@@ -14,9 +15,9 @@ const ENTRE_MS = 1200, ESPERA_MS = 3000;
 
 type Fase = 'pronto' | 'ouvindo' | 'meio' | 'espera' | 'batendo' | 'feito';
 const DIZ: Record<Exclude<Fase, 'pronto' | 'batendo' | 'feito'>, { sinal: string; texto: string }> = {
-  ouvindo: { sinal: '👂', texto: 'Este é o andamento. Só ouça.' },
-  meio: { sinal: '🎵', texto: 'Agora é outra música. Não perca a sua.' },
-  espera: { sinal: '🤫', texto: 'Lembre do andamento...' },
+  ouvindo: { sinal: '👂', texto: tr('Este é o andamento. Só ouça.') },
+  meio: { sinal: '🎵', texto: tr('Agora é outra música. Não perca a sua.') },
+  espera: { sinal: '🤫', texto: tr('Lembre do andamento...') },
 };
 
 export const nomeParaPuxar = ({ titulo, bpm, compasso }: MusicaParaPuxar) =>
@@ -78,18 +79,18 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
   if (fase === 'pronto') {
     return (
       <Cartao titulo={titulo}>
-        <Texto>{ouvir ? 'Ouça o andamento. Depois do silêncio, comece você.' : musica.titulo ? 'Cante o começo por dentro e puxe no andamento dela.' : 'Pense numa música perto deste andamento e puxe.'}</Texto>
-        <Botao titulo={ouvir ? 'Ouvir o andamento' : 'Puxar agora'} onPress={comecar} />
-        {semSom && <Aviso>Este aparelho não toca o andamento aqui. Abra o app no navegador ou faça o nível difícil, que não precisa de som.</Aviso>}
+        <Texto>{ouvir ? tr('Ouça o andamento. Depois do silêncio, comece você.') : musica.titulo ? tr('Cante o começo por dentro e puxe no andamento dela.') : tr('Pense numa música perto deste andamento e puxe.')}</Texto>
+        <Botao titulo={ouvir ? tr('Ouvir o andamento') : tr('Puxar agora')} onPress={comecar} />
+        {semSom && <Aviso>{tr('Este aparelho não toca o andamento aqui. Abra o app no navegador ou faça o nível difícil, que não precisa de som.')}</Aviso>}
       </Cartao>
     );
   }
   if (fase === 'batendo') {
     return (
       <Cartao titulo={titulo}>
-        <AreaDeBater sinal={String(TOQUES_PARA_PUXAR - batidas)} texto={batidas ? 'Continue, sem parar' : 'Sua vez: puxe!'} aoBater={bater} />
-        <Texto suave>Toque aqui ou na barra de espaço, uma vez por tempo.</Texto>
-        <Botao secundario titulo="Começar as batidas de novo" onPress={puxar} />
+        <AreaDeBater sinal={String(TOQUES_PARA_PUXAR - batidas)} texto={batidas ? tr('Continue, sem parar') : tr('Sua vez: puxe!')} aoBater={bater} />
+        <Texto suave>{tr('Toque aqui ou na barra de espaço, uma vez por tempo.')}</Texto>
+        <Botao secundario titulo={tr('Começar as batidas de novo')} onPress={puxar} />
       </Cartao>
     );
   }
@@ -97,14 +98,14 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
     return (
       <Cartao titulo={titulo}>
         {/* No lugar de onde a pessoa batia, para uma batida a mais não apertar botão nenhum. */}
-        <AreaDeBater sinal={String(puxada.comparado)} texto={`BPM. O certo é ${bpm}.`} />
+        <AreaDeBater sinal={String(puxada.comparado)} texto={tr('BPM. O certo é {0}.', bpm)} />
         <Texto>{puxada.retorno}</Texto>
         <Fila>
-          <Acao titulo="Ouvir o certo" aoTocar={() => { if (tocar(bpm, pulsos) === null) setSemSom(true); }} />
-          <Acao titulo="Ouvir como eu puxei" aoTocar={() => { if (tocar(puxada.comparado, pulsos) === null) setSemSom(true); }} />
+          <Acao titulo={tr('Ouvir o certo')} aoTocar={() => { if (tocar(bpm, pulsos) === null) setSemSom(true); }} />
+          <Acao titulo={tr('Ouvir como eu puxei')} aoTocar={() => { if (tocar(puxada.comparado, pulsos) === null) setSemSom(true); }} />
         </Fila>
-        {semSom && <Aviso>Este aparelho não toca o andamento aqui.</Aviso>}
-        <Botao titulo={etapa + 1 === total ? 'Ver resultado' : 'Próxima música'} onPress={() => { limpar(); aoAvancar(); }} />
+        {semSom && <Aviso>{tr('Este aparelho não toca o andamento aqui.')}</Aviso>}
+        <Botao titulo={etapa + 1 === total ? tr('Ver resultado') : tr('Próxima música')} onPress={() => { limpar(); aoAvancar(); }} />
       </Cartao>
     );
   }
@@ -112,7 +113,7 @@ export function CartaoPuxar({ musica, etapa, total, aoConferir, aoAvancar }: {
   return (
     <Cartao titulo={titulo}>
       <AreaDeBater sinal={sinal} texto={texto} />
-      <Botao secundario titulo="Parar" onPress={() => { limpar(); setFase('pronto'); }} />
+      <Botao secundario titulo={tr('Parar')} onPress={() => { limpar(); setFase('pronto'); }} />
     </Cartao>
   );
 }

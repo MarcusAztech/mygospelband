@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { useMemo, useState } from 'react';
 import { Cartao, Texto } from '../componentes';
@@ -36,7 +37,7 @@ export function NoInstrumento({ exercicios }: { exercicios: Exercicio[] }) {
   const som = useOuvirQuadro(quadro);
   if (!quadro) return null;
   return (
-    <Cartao titulo="No instrumento">
+    <Cartao titulo={tr('No instrumento')}>
       {quadros.length > 1 && <Pilulas opcoes={quadros.map((q, i) => ({ valor: String(i), rotulo: q.rotulo }))} valor={String(qual)} aoEscolher={(i) => { som.recomecar(); setQual(Number(i)); }} />}
       <Desenhado key={qual} quadro={quadro} agora={som.agora} soou={som.soou} />
       <BotoesDeOuvir quadro={quadro} som={som} />
@@ -63,9 +64,9 @@ export function Desenhado({ quadro, agora, soou, nome = nomeNaAula, aoTocar = to
     return (
       <>
         <Teclado3D notas={d.notas} pose={poseNoTeclado(d.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: agora?.notas })} nome={nome} aoTocar={aoTocar}>
-          <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={aoTocar} aoSoltar={nada} nome={nome} acesa="nota da aula" dedos={quadro.maos?.dedos} />
+          <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={aoTocar} aoSoltar={nada} nome={nome} acesa={tr('nota da aula')} dedos={quadro.maos?.dedos} />
         </Teclado3D>
-        <Texto suave>{`${[...new Set(d.notas.map(nome))].join(', ')}. Toque uma tecla para ouvir.`}</Texto>
+        <Texto suave>{tr('{0}. Toque uma tecla para ouvir.', [...new Set(d.notas.map(nome))].join(', '))}</Texto>
         {quadro.maos && <Texto suave>{quadro.maos.explica}</Texto>}
       </>
     );
@@ -78,7 +79,7 @@ export function Desenhado({ quadro, agora, soou, nome = nomeNaAula, aoTocar = to
         {/* A guitarra não bate no acorde aberto que o app toca quando a aula não diz o acorde. */}
         {d.ex.tipo === 'batida' && quemBate && (quemBate !== 'guitarra' || d.ex.acordes) && <MaoDaBatidaNoBraco batida={d.ex} instrumento={quemBate} mostra={d.compasso} soa={agora?.passo === undefined ? null : { compasso: d.compasso, passo: agora.passo }} />}
         <Grade ex={d.ex} compasso={d.compasso} passo={agora?.passo ?? null} />
-        {d.ex.tipo === 'levada' && <Texto suave>Toque numa peça para ouvir.</Texto>}
+        {d.ex.tipo === 'levada' && <Texto suave>{tr('Toque numa peça para ouvir.')}</Texto>}
       </>
     );
   }
@@ -95,7 +96,7 @@ function NotasNoBraco({ afinacao, ...resto }: Omit<PropsDoBraco, 'instrumento'>)
   return (
     <>
       <LugaresNoBraco {...resto} afinacao={afinacao} instrumento={instrumento} />
-      <Texto suave>A corda mais fina fica em cima. Toque no desenho para ouvir.</Texto>
+      <Texto suave>{tr('A corda mais fina fica em cima. Toque no desenho para ouvir.')}</Texto>
       {resto.dedos && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
       <VirarBraco />
     </>
@@ -126,7 +127,7 @@ export function LugaresNoBraco({ instrumento, afinacao, posicoes, dedos, agora, 
   const marcas = (destaque ?? acesas).map((p) => ({ ...p, dedo: qualDedo(p), texto: nome(notaDaCorda(afinacao, p.corda, p.casa)) }));
   return (
     <Instrumento3D instrumento={instrumento} afinacao={afinacao} aoTocar={aoTocar} soou={soou || null} outraMao={outraMao} pose={poseDasNotas(marcas, casaDoIndicador(posicoes, dedos ? posicoes.map(qualDedo) : null), !!dedos && !!agora)}>
-      <Braco afinacao={afinacao} casas={casas} alvo={acesas} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} tonica={tonica} acesa={tonica === undefined ? () => 'nota da aula' : undefined} dedoEm={qualDedo} destaque={destaque} />
+      <Braco afinacao={afinacao} casas={casas} alvo={acesas} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} tonica={tonica} acesa={tonica === undefined ? () => tr('nota da aula') : undefined} dedoEm={qualDedo} destaque={destaque} />
     </Instrumento3D>
   );
 }

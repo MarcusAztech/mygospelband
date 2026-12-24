@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio } from '@mgb/contratos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -32,7 +33,7 @@ interface Props<T extends Exercicio['tipo']> {
   aoAparelho: (a: string) => void;
 }
 
-const Privacidade = () => <Text style={estilos.aviso}>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Text>;
+const Privacidade = () => <Text style={estilos.aviso}>{tr('O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.')}</Text>;
 
 // ---------- Afinar ----------
 
@@ -64,22 +65,22 @@ export function ExercicioAfinar({ ex, aoTerminar, aoAparelho }: Props<'afinar'>)
   });
 
   const terminou = prontas.length === cordas.length;
-  const dica = terminou ? 'Tudo afinado. Agora sim.'
-    : !escuta.ligado ? 'Ligue o microfone e toque a corda escolhida.'
-      : cents === null ? 'Toque a corda e deixe soar.'
-        : Math.abs(cents) <= ex.toleranciaCents ? 'Aí! Deixe soar mais um pouco.'
-          : cents < 0 ? 'Está baixa: aperte a tarraxa devagar.' : 'Está alta: afrouxe um pouco.';
+  const dica = terminou ? tr('Tudo afinado. Agora sim.')
+    : !escuta.ligado ? tr('Ligue o microfone e toque a corda escolhida.')
+      : cents === null ? tr('Toque a corda e deixe soar.')
+        : Math.abs(cents) <= ex.toleranciaCents ? tr('Aí! Deixe soar mais um pouco.')
+          : cents < 0 ? tr('Está baixa: aperte a tarraxa devagar.') : tr('Está alta: afrouxe um pouco.');
 
   return (
     <View style={{ gap: 12 }}>
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{terminou ? '✓' : nomeNota(cordas[atual]!.nota)}</Text>
-        <Text style={estilos.passo}>{terminou ? 'cordas afinadas' : `${cordas[atual]!.corda}ª corda`}</Text>
+        <Text style={estilos.passo}>{terminou ? tr('cordas afinadas') : tr('{0}ª corda', cordas[atual]!.corda)}</Text>
       </View>
       <Medidor cents={terminou ? null : cents} tolerancia={ex.toleranciaCents} />
       <View style={estilos.cordas}>
         {cordas.map((c, i) => (
-          <Pressable key={c.corda} accessibilityRole="button" {...pressionado(i === atual && !terminou)} accessibilityLabel={`${c.corda}ª corda, ${nomeNota(c.nota)}${prontas.includes(i) ? ', afinada' : ''}`}
+          <Pressable key={c.corda} accessibilityRole="button" {...pressionado(i === atual && !terminou)} accessibilityLabel={tr('{0}ª corda, {1}{2}', c.corda, nomeNota(c.nota), prontas.includes(i) ? tr(', afinada') : '')}
             onPress={() => { setAtual(i); afinadaDesde.current = null; }}
             style={[estilos.corda, i === atual && !terminou && { borderColor: cores.primaria, borderWidth: 4 }, prontas.includes(i) && { backgroundColor: cores.certo, borderColor: cores.certo }]}>
             <Text style={[estilos.textoCorda, prontas.includes(i) && { color: cores.sobreCerto }]}>{`${nomeNota(c.nota)}${prontas.includes(i) ? ' ✓' : ''}`}</Text>
@@ -88,11 +89,11 @@ export function ExercicioAfinar({ ex, aoTerminar, aoAparelho }: Props<'afinar'>)
       </View>
       <View accessibilityLiveRegion="polite"><Texto suave>{dica}</Texto></View>
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
-      {!escuta.ligado && !terminou && <Botao titulo="Ligar o microfone" onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />}
+      {!escuta.ligado && !terminou && <Botao titulo={tr('Ligar o microfone')} onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />}
       {!terminou && (
         <>
-          <Botao secundario titulo="Ouvir a nota da corda" onPress={() => { mudoAte.current = performance.now() + 1700; tocarNota(cordas[atual]!.nota, 1.5); }} />
-          <Botao secundario titulo="Já afinei com outro afinador (vale 70)" onPress={() => { acabou.current = true; setProntas(cordas.map((_, i) => i)); aoAparelho('outro-afinador'); aoTerminar(70); }} />
+          <Botao secundario titulo={tr('Ouvir a nota da corda')} onPress={() => { mudoAte.current = performance.now() + 1700; tocarNota(cordas[atual]!.nota, 1.5); }} />
+          <Botao secundario titulo={tr('Já afinei com outro afinador (vale 70)')} onPress={() => { acabou.current = true; setProntas(cordas.map((_, i) => i)); aoAparelho('outro-afinador'); aoTerminar(70); }} />
         </>
       )}
       <Privacidade />
@@ -166,7 +167,7 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
     const r = reconhecerAcorde(cromaDe(buf, taxa), estado.alvo, pedido);
     if (r.certo) registrar(...estado.alvo.map((nota) => ({ tipo: 'toque' as const, nota, t })));
     else if (r.nome !== pedido && r.clareza >= CLAREZA_MINIMA) registrar({ tipo: 'toque', nota: -1, t, acordeOuvido: r.nome });
-    else setOuvi('Quase. Alguma corda não soou. Confira uma por uma e toque de novo.');
+    else setOuvi(tr('Quase. Alguma corda não soou. Confira uma por uma e toque de novo.'));
   });
 
   useEffect(() => {
@@ -199,8 +200,8 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
       <View style={estilos.placar}>
         <Text style={estilos.grande}>{estado.terminou ? '✓' : acorde?.nome ?? nome(estado.alvo[0]!)}</Text>
         {legenda && <Text style={estilos.passo}>{legenda}</Text>}
-        {dedos && !estado.terminou && <Text style={estilos.passo}>{`${ex.tipo === 'cordas' && ex.notas[estado.passo]!.casa > 0 ? `${ex.notas[estado.passo]!.casa}ª casa, ` : ''}${fraseDoDedo(dedos[estado.passo]!)}`}</Text>}
-        <Text style={estilos.passo}>{`${Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total)} de ${estado.total}`}</Text>
+        {dedos && !estado.terminou && <Text style={estilos.passo}>{`${ex.tipo === 'cordas' && ex.notas[estado.passo]!.casa > 0 ? tr('{0}ª casa, ', ex.notas[estado.passo]!.casa) : ''}${fraseDoDedo(dedos[estado.passo]!)}`}</Text>}
+        <Text style={estilos.passo}>{tr('{0} de {1}', Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total), estado.total)}</Text>
         {depois && <Text style={estilos.passo}>{depois}</Text>}
       </View>
       <Instrumento3D instrumento={instrumento} afinacao={ex.afinacao} aoTocar={naTela} soou={toques.length || null}
@@ -213,16 +214,16 @@ export function ExercicioBraco({ ex, aoTerminar, aoAparelho, aoErrar, nome = nom
       <VirarBraco />
       {!!escuta.erro && <Text style={estilos.erro}>{escuta.erro}</Text>}
       <View accessibilityLiveRegion="polite">{!estado.terminou && !!(ouvi ?? estado.retorno) && <Texto suave>{ouvi ?? estado.retorno}</Texto>}</View>
-      {!estado.terminou && midi.captador && <Text style={estilos.aviso}>{`Ouvindo as cordas por: ${midi.captador}`}</Text>}
+      {!estado.terminou && midi.captador && <Text style={estilos.aviso}>{tr('Ouvindo as cordas por: {0}', midi.captador)}</Text>}
       {!estado.terminou && !midi.captador && (escuta.ligado
-        ? <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Estou ouvindo. Toque o acorde e deixe soar.' : 'Estou ouvindo. Uma nota por vez.'}</Text>
-        : <Botao titulo="Ouvir meu instrumento" onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />)}
-      {!estado.terminou && <Botao secundario titulo="Escutar como soa" onPress={ouvirComoSoa} />}
+        ? <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? tr('Estou ouvindo. Toque o acorde e deixe soar.') : tr('Estou ouvindo. Uma nota por vez.')}</Text>
+        : <Botao titulo={tr('Ouvir meu instrumento')} onPress={async () => { if (await escuta.ligar()) aoAparelho('microfone'); }} />)}
+      {!estado.terminou && <Botao secundario titulo={tr('Escutar como soa')} onPress={ouvirComoSoa} />}
       {!escuta.ligado && !midi.captador && !estado.terminou && (
-        <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? 'Sem instrumento? Toque as bolinhas do desenho, uma de cada vez.' : 'Sem instrumento? Toque no desenho.'}</Text>
+        <Text style={estilos.aviso}>{ex.tipo === 'cifras' ? tr('Sem instrumento? Toque as bolinhas do desenho, uma de cada vez.') : tr('Sem instrumento? Toque no desenho.')}</Text>
       )}
       {estado.terminou && <MapaDeErros grupos={mapaDaSequencia(ex, estado, nome)} />}
-      {estado.terminou && <Botao secundario titulo="Fazer de novo" onPress={() => { avisou.current = false; setToques([]); }} />}
+      {estado.terminou && <Botao secundario titulo={tr('Fazer de novo')} onPress={() => { avisou.current = false; setToques([]); }} />}
       {!midi.captador && <Privacidade />}
     </View>
   );

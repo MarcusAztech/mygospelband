@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Botao } from '../campos';
 import { Texto } from '../componentes';
@@ -48,7 +49,7 @@ function NotasDoExemplo({ exemplo, daPessoa, aoEscolher }: Props) {
   return (
     <>
       <Escolha onde={onde} tem={tem} aoEscolher={aoEscolher} />
-      <TrechoNoInstrumento key={onde} quadro={quadros[onde]!} nome={nomeNota} titulo={`Ouvir: ${exemplo.legenda}`} />
+      <TrechoNoInstrumento key={onde} quadro={quadros[onde]!} nome={nomeNota} titulo={tr('Ouvir: {0}', exemplo.legenda)} />
     </>
   );
 }
@@ -89,13 +90,13 @@ function AcordesDoExemplo({ exemplo: { legenda, passos }, daPessoa, aoEscolher }
       {formas && onde === 'violao' ? <NoViolao forma={formas[qual]!} aoTocar={tocar} nome={nomeNota} soou={soou} /> : (
         <>
           <Teclado3D notas={teclas.flat()} pose={poseNoTeclado(naMao, dedos)} nome={nomeNota} aoTocar={tocar}>
-            <Tecladinho notas={teclas.flat()} alvo={naMao} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNota} acesa="nota do exemplo" dedos={dedos} />
+            <Tecladinho notas={teclas.flat()} alvo={naMao} acertadas={[]} errada={null} aoTocar={tocar} aoSoltar={nada} nome={nomeNota} acesa={tr('nota do exemplo')} dedos={dedos} />
           </Teclado3D>
           {dedos && <Texto suave>{NUMERO_NA_TECLA}</Texto>}
         </>
       )}
-      <Botao secundario titulo={tocando ? 'Parar' : `Ouvir: ${legenda}`} onPress={tocando ? parar : () => soar(sons, 0)} />
-      {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+      <Botao secundario titulo={tocando ? tr('Parar') : tr('Ouvir: {0}', legenda)} onPress={tocando ? parar : () => soar(sons, 0)} />
+      {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
     </>
   );
 }

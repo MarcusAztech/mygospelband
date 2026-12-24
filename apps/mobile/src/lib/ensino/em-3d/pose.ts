@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Forma } from '../../musicas/acorde';
 
 /** Que dedo aperta cada corda, para a mão em 3D. Sem desenho, para poder testar. */
@@ -88,16 +89,16 @@ export function poseDasNotas(agora: (Marca & { dedo?: number | null })[], posica
   };
 }
 
-const NOMES = ['indicador', 'médio', 'anelar', 'mindinho'];
+const NOMES = ['indicador', tr('médio'), 'anelar', 'mindinho'];
 
 /** A pose em palavras, para quem não vê o desenho e para quem quer conferir. */
 export function dizerPose({ dedos, marcas, abafadas }: Pose): string {
   const cordas = (n: number[]) => `corda${n.length > 1 ? 's' : ''} ${[...n].sort((a, b) => b - a).join(', ').replace(/, (\d+)$/, ' e $1')}`;
   const soltas = marcas.filter((m) => m.casa === 0).map((m) => m.corda);
   return [
-    ...(dedos ?? []).map((d) => `Dedo ${d.dedo} (${NOMES[d.dedo - 1]}): casa ${d.casa}, ${d.ate ? `pestana da corda ${d.corda} à ${d.ate}` : `corda ${d.corda}`}.`),
-    ...marcas.filter((m) => m.casa > 0).map((m) => `Corda ${m.corda}, casa ${m.casa}${m.texto ? `, ${m.texto}` : ''}.`),
-    ...(soltas.length ? [`Soam soltas: ${cordas(soltas)}.`] : []),
-    ...(abafadas.length ? [`Não se toca${abafadas.length > 1 ? 'm' : ''}: ${cordas(abafadas)}.`] : []),
+    ...(dedos ?? []).map((d) => tr('Dedo {0} ({1}): casa {2}, {3}.', d.dedo, NOMES[d.dedo - 1], d.casa, d.ate ? tr('pestana da corda {0} à {1}', d.corda, d.ate) : `corda ${d.corda}`)),
+    ...marcas.filter((m) => m.casa > 0).map((m) => tr('Corda {0}, casa {1}{2}.', m.corda, m.casa, m.texto ? `, ${m.texto}` : '')),
+    ...(soltas.length ? [tr('Soam soltas: {0}.', cordas(soltas))] : []),
+    ...(abafadas.length ? [tr('Não se toca{0}: {1}.', abafadas.length > 1 ? 'm' : '', cordas(abafadas))] : []),
   ].join(' ');
 }

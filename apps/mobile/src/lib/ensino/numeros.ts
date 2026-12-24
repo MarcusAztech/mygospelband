@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Exercicio, FraseEmNumeros, NivelOuvido } from '@mgb/contratos';
 import { nomeNota } from './avaliacao';
 import type { tocarSons } from './som';
@@ -5,17 +6,17 @@ import type { tocarSons } from './som';
 /** Cantar pelo número: 1 é a casa do tom, e cada número é um degrau da escala. */
 
 export const NIVEIS_NUMEROS: Record<NivelOuvido, { nome: string; explica: string }> = {
-  1: { nome: 'Fácil', explica: 'Só o 1, o 3 e o 5, as notas do acorde da casa.' },
-  2: { nome: 'Normal', explica: 'Do 1 ao 5, com degraus e saltos.' },
-  3: { nome: 'Difícil', explica: 'Entram o 6 e o 7, e os saltos aumentam.' },
+  1: { nome: tr('Fácil'), explica: tr('Só o 1, o 3 e o 5, as notas do acorde da casa.') },
+  2: { nome: tr('Normal'), explica: tr('Do 1 ao 5, com degraus e saltos.') },
+  3: { nome: tr('Difícil'), explica: tr('Entram o 6 e o 7, e os saltos aumentam.') },
 };
 
 export const exercicioDosNumeros = ({ id, notas }: FraseEmNumeros): Extract<Exercicio, { tipo: 'cantar' }> =>
   ({ id, tipo: 'cantar', instrucao: '', notas, toleranciaCents: 50, segundosPorNota: 1.3 });
 
 export function situarFrase({ tomFalado, musica, numeros }: FraseEmNumeros): string {
-  const onde = musica ? `No tom de "${musica}", ${tomFalado}.` : `Em ${tomFalado}.`;
-  return `${onde} O 1 é ${tomFalado.split(' ')[0]}.${numeros.includes(7) ? ' O 7 fica logo abaixo do 1.' : ''}`;
+  const onde = musica ? tr('No tom de "{0}", {1}.', musica, tomFalado) : `Em ${tomFalado}.`;
+  return tr('{0} O 1 é {1}.{2}', onde, tomFalado.split(' ')[0], numeros.includes(7) ? tr(' O 7 fica logo abaixo do 1.') : '');
 }
 
 const DURA = 0.7;
@@ -23,7 +24,7 @@ const DURA = 0.7;
 export const sonsDaFrase = ({ notas }: FraseEmNumeros, aguda: boolean): Parameters<typeof tocarSons>[0] =>
   notas.map((n, i) => ({ nota: n + (aguda ? 12 : 0), em: i * DURA, dura: DURA }));
 
-const LETRAS = ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'];
+const LETRAS = [tr('Dó'), tr('Ré'), 'Mi', tr('Fá'), tr('Sol'), tr('Lá'), 'Si'];
 const NATURAIS = [0, 2, 4, 5, 7, 9, 11];
 
 /** Cada número é uma letra do tom, na ordem: o 3 de Mi maior é Sol#, e não Lá♭. */

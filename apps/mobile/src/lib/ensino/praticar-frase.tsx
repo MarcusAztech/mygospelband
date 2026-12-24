@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Botao } from '../campos';
@@ -65,22 +66,22 @@ export function PraticarFrase({ quadro, onde, nome, escuta, som, aoTerminar }: {
       {!terminou && (
         <View accessibilityLiveRegion="polite">
           <Texto forte>{dicaDoSolo(resposta, alvos, nome)}</Texto>
-          <Texto suave>{`Nota ${resposta.em + 1} de ${alvos.length}, sem pressa. ${ligada ? 'Toque no instrumento ligado ou no desenho.' : onde !== 'teclado' && ligado ? 'Toque no seu instrumento ou no desenho.' : 'Toque no desenho.'}`}</Texto>
+          <Texto suave>{tr('Nota {0} de {1}, sem pressa. {2}', resposta.em + 1, alvos.length, ligada ? tr('Toque no instrumento ligado ou no desenho.') : onde !== 'teclado' && ligado ? tr('Toque no seu instrumento ou no desenho.') : tr('Toque no desenho.'))}</Texto>
         </View>
       )}
       <Desenhado quadro={quadro} agora={terminou ? null : vez} soou={0} nome={nome} aoTocar={pelaTela} />
       {onde !== 'teclado' && !ligado && !captador && !terminou && (
         <>
-          <Texto suave>O app também ouve o seu instrumento, aqui no aparelho. O som não é gravado nem enviado.</Texto>
+          <Texto suave>{tr('O app também ouve o seu instrumento, aqui no aparelho. O som não é gravado nem enviado.')}</Texto>
           {!!escuta.erro && <Aviso>{escuta.erro}</Aviso>}
-          <Botao secundario titulo="Ligar o microfone" onPress={escuta.ligar} />
+          <Botao secundario titulo={tr('Ligar o microfone')} onPress={escuta.ligar} />
         </>
       )}
       {terminou && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
           <TicoDiz humor="animado">{resultadoDoSolo(resposta)}</TicoDiz>
-          <Botao secundario titulo="Tocar de novo" onPress={() => setResposta(COMECO)} />
-          {aoTerminar && <Botao titulo="Tocar a próxima frase" onPress={aoTerminar} />}
+          <Botao secundario titulo={tr('Tocar de novo')} onPress={() => setResposta(COMECO)} />
+          {aoTerminar && <Botao titulo={tr('Tocar a próxima frase')} onPress={aoTerminar} />}
         </View>
       )}
     </View>

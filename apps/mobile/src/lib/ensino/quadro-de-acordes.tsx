@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes, raio } from '../tema';
 import type { Escritos } from './tirar-cifra';
@@ -18,7 +19,7 @@ export function LugaresDaCifra({ opcoes, certos, escritos, lugar, soando, confer
         const certo = conferidos?.[i];
         return (
           <Pressable key={i} accessibilityRole="button" disabled={desabilitado} aria-disabled={desabilitado} aria-current={lugar === i ? 'step' : undefined}
-            accessibilityLabel={`${i + 1}º acorde: ${nome ?? 'vazio'}${certo === undefined ? '' : certo ? ', certo' : `, era ${opcoes[certa]!.nome}`}. ${aoTocar.faz}`}
+            accessibilityLabel={tr('{0}º acorde: {1}{2}. {3}', i + 1, nome ?? tr('vazio'), certo === undefined ? '' : certo ? tr(', certo') : tr(', era {0}', opcoes[certa]!.nome), aoTocar.faz)}
             onPress={() => aoTocar.tocar(i)}
             style={[estilos.lugar, { flexBasis: porLinha === 3 ? '30%' : '21%' }, desabilitado && { opacity: 0.5 }, lugar === i && estilos.daVez, soando === i && estilos.soando,
               certo === true && { borderColor: cores.certo }, certo === false && { borderColor: cores.alerta }]}>
@@ -37,7 +38,7 @@ export function EscolherAcorde({ opcoes, desabilitado = false, aoEscolher }: { o
   return (
     <View style={estilos.linha}>
       {opcoes.map((o, i) => (
-        <Pressable key={o.nome} accessibilityRole="button" disabled={desabilitado} aria-disabled={desabilitado} accessibilityLabel={`Escrever ${o.nome}`} onPress={() => aoEscolher(i)}
+        <Pressable key={o.nome} accessibilityRole="button" disabled={desabilitado} aria-disabled={desabilitado} accessibilityLabel={tr('Escrever {0}', o.nome)} onPress={() => aoEscolher(i)}
           style={({ pressed }) => [estilos.opcao, desabilitado && { opacity: 0.5 }, pressed && { opacity: 0.7 }]}>
           <Text style={estilos.rotulo}>{o.nome}</Text>
         </Pressable>

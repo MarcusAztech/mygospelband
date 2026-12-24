@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { EnviarResultado, RegistrarPraticaLivre, RegistrarTreino, RegistrarTrocas } from '@mgb/contratos';
 
 /** O que cada tipo de nota leva. `ids` são os da rota: a aula, ou a igreja e a música. */
@@ -57,7 +58,7 @@ export function criarFila({ ler, gravar, lerDono, gravarDono, enviar, agora = Da
   };
   const comPrazo = async (token: string, nota: Nota) => {
     let relogio: ReturnType<typeof setTimeout> | undefined;
-    const demorou = new Promise<never>((_, recusar) => { relogio = setTimeout(() => recusar(new Error('A internet não respondeu.')), esperaMs); });
+    const demorou = new Promise<never>((_, recusar) => { relogio = setTimeout(() => recusar(new Error(tr('A internet não respondeu.'))), esperaMs); });
     try { return await Promise.race([enviar(token, nota), demorou]); } finally { clearTimeout(relogio); }
   };
 
@@ -114,5 +115,5 @@ export function criarFila({ ler, gravar, lerDono, gravarDono, enviar, agora = Da
 }
 
 export const fraseDaFila = (quantas: number) => (quantas === 1
-  ? 'Sem conexão agora. Sua nota ficou guardada neste aparelho e vai sozinha quando a internet voltar, sem perder o dia.'
-  : `Sem conexão agora. Suas ${quantas} notas ficaram guardadas neste aparelho e vão sozinhas quando a internet voltar, sem perder o dia.`);
+  ? tr('Sem conexão agora. Sua nota ficou guardada neste aparelho e vai sozinha quando a internet voltar, sem perder o dia.')
+  : tr('Sem conexão agora. Suas {0} notas ficaram guardadas neste aparelho e vão sozinhas quando a internet voltar, sem perder o dia.', quantas));

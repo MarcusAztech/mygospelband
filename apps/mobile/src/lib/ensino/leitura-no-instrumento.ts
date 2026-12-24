@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type Clave, midiEscrito, nomeEscrito, type NotaEscrita } from '@mgb/contratos';
 import { AFINACAO_BAIXO, AFINACAO_VIOLAO } from '../musicas/acorde';
 import type { Quadro } from './aula-no-instrumento';
@@ -20,8 +21,8 @@ export const ondeSeLe = (clave: Clave, daPessoa: OndeVer): OndeSeLe => DA_CLAVE[
 const OITAVA = 12;
 export const SOA_ABAIXO: Record<OndeSeLe, string | null> = {
   teclado: null,
-  violao: 'O violão soa uma oitava abaixo do que está escrito. É assim em toda partitura de violão.',
-  baixo: 'O contrabaixo soa uma oitava abaixo do que está escrito. É assim em toda partitura de contrabaixo.',
+  violao: tr('O violão soa uma oitava abaixo do que está escrito. É assim em toda partitura de violão.'),
+  baixo: tr('O contrabaixo soa uma oitava abaixo do que está escrito. É assim em toda partitura de contrabaixo.'),
 };
 
 /** O lugar mais perto da ponta do braço. */
@@ -29,7 +30,7 @@ export const maisPertoDaPonta = (nota: number, afinacao: number[]): Posicao =>
   afinacao.map((solta, i) => ({ corda: afinacao.length - i, casa: nota - solta })).filter((p) => p.casa >= 0).sort((a, b) => a.casa - b.casa)[0]!;
 
 export function quadroDaLeitura(escritas: NotaEscrita[], onde: OndeSeLe): Quadro {
-  const rotulo = escritas.length > 1 ? 'As notas' : 'A nota';
+  const rotulo = escritas.length > 1 ? tr('As notas') : 'A nota';
   const notas = escritas.map(midiEscrito);
   if (onde === 'teclado') return umaTeclaPorVez(rotulo, notas);
   const afinacao = onde === 'baixo' ? AFINACAO_BAIXO : AFINACAO_VIOLAO;

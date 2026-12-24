@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { EscalaDoTom } from '@mgb/contratos';
 import { StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
@@ -25,10 +26,10 @@ export function QuadroDeDedos({ tom, notas }: { tom: string; notas: EscalaDoTom[
   );
   return (
     <>
-      <Texto forte>Que dedo usar</Texto>
-      {mao('Mão direita', direita)}
-      {mao('Mão esquerda', esquerda)}
-      <Texto suave>O 1 é o polegar e o 5 é o mindinho. Para descer, faça o mesmo caminho de volta.</Texto>
+      <Texto forte>{tr('Que dedo usar')}</Texto>
+      {mao(tr('Mão direita'), direita)}
+      {mao(tr('Mão esquerda'), esquerda)}
+      <Texto suave>{tr('O 1 é o polegar e o 5 é o mindinho. Para descer, faça o mesmo caminho de volta.')}</Texto>
     </>
   );
 }

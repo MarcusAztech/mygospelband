@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { CompassoRitmo, FiguraRitmo } from '@mgb/contratos';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -95,13 +96,13 @@ export function useTomada({ compasso, bpm, compassos, comChamada = false }: { co
     feito, desenho: feito ? toquesDosGolpes(golpes, feito.desvios) : [], melhor, semSom, total: golpes.length, tocar, comecar, ouvir };
 }
 
-const DICA: Record<FaseDoRitmo, string> = { contando: 'Prepare, só ouvindo', ouvindo: 'Escute o ritmo', tocando: 'Toque aqui ou na barra de espaço' };
+const DICA: Record<FaseDoRitmo, string> = { contando: tr('Prepare, só ouvindo'), ouvindo: tr('Escute o ritmo'), tocando: tr('Toque aqui ou na barra de espaço') };
 
 /** Onde a pessoa bate, com o número da contagem. */
 export function PeleDoRitmo({ fase, numero, tocar }: Pick<ReturnType<typeof useTomada>, 'numero' | 'tocar'> & { fase: FaseDoRitmo }) {
   const vez = fase === 'tocando';
   return (
-    <View role="button" aria-label="Tocar" style={[estilos.pele, vez && estilos.vez, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocar(); }}>
+    <View role="button" aria-label={tr('Tocar')} style={[estilos.pele, vez && estilos.vez, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); tocar(); }}>
       <Text style={[estilos.numero, vez && estilos.textoDaVez]}>{numero}</Text>
       <Text style={[estilos.dica, vez && estilos.textoDaVez]}>{DICA[fase]}</Text>
     </View>

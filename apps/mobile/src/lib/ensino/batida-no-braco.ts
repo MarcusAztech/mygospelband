@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { CompassoExercicio } from '@mgb/contratos';
 import type { Posicao } from './braco';
 import { type AcordeNaBatida, acordeNoGolpe, cordasDoGolpe, notasDasCasas } from './batidas';
@@ -34,11 +35,11 @@ export function acordeDepois(acordes: AcordeNaBatida[] | undefined, tempo: numbe
 
 /** O que o app toca, em palavras. */
 export function dizerAcordes({ acordes }: EscritoEmGolpes): string {
-  if (!acordes) return 'O app toca o acorde de Sol (G). A batida é a mesma em qualquer acorde.';
+  if (!acordes) return tr('O app toca o acorde de Sol (G). A batida é a mesma em qualquer acorde.');
   const nomes = [...new Set(acordes.map((a) => a.nome))];
-  if (nomes.length > 1) return `O app troca de ${acordes[0]!.casas.length === AFINACAO_BAIXO.length ? 'nota' : 'acorde'}: ${nomes.join(', ')}.`;
+  if (nomes.length > 1) return tr('O app troca de {0}: {1}.', acordes[0]!.casas.length === AFINACAO_BAIXO.length ? 'nota' : 'acorde', nomes.join(', '));
   const { nome, casas } = acordes[0]!;
-  return casas.filter((c) => c !== null).length > 1 ? `O app toca o ${nome}.` : `O app toca a ${nome}.`;
+  return casas.filter((c) => c !== null).length > 1 ? tr('O app toca o {0}.', nome) : tr('O app toca a {0}.', nome);
 }
 
 /** Qual golpe soa neste passo, contado no desenho inteiro; nulo antes do primeiro. */

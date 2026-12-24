@@ -1,11 +1,12 @@
+import { tr } from '@/lib/idioma';
 import { NOTA_FIRME, type Exercicio, type PraticaLivre } from '@mgb/contratos';
 
 /** O treino rápido que ajuda em cada exercício sem andamento, e o que escapou nele. */
 const SEM_TEMPO: Partial<Record<Exercicio['tipo'], { tipo: PraticaLivre; escapou: string }>> = {
-  cifras: { tipo: 'trocas', escapou: 'foram os acordes' },
-  progressao: { tipo: 'inversoes', escapou: 'foram os acordes' },
-  cordas: { tipo: 'decorar', escapou: 'foram as notas' },
-  cantar: { tipo: 'numeros', escapou: 'foram as notas' },
+  cifras: { tipo: 'trocas', escapou: tr('foram os acordes') },
+  progressao: { tipo: 'inversoes', escapou: tr('foram os acordes') },
+  cordas: { tipo: 'decorar', escapou: tr('foram as notas') },
+  cantar: { tipo: 'numeros', escapou: tr('foram as notas') },
 };
 const DE_TEMPO: { tipo: PraticaLivre; escapou: string } = { tipo: 'pulso', escapou: 'foi o tempo' };
 
@@ -14,5 +15,5 @@ export function rapidoDoErro({ exercicios, rapidos }: { exercicios: Exercicio[];
   const [pior] = exercicios.map((ex, i) => ({ ex, nota: notas[i] ?? 0 })).sort((a, b) => a.nota - b.nota);
   if (!pior || pior.nota >= NOTA_FIRME) return null;
   const ajuda = 'bpm' in pior.ex ? DE_TEMPO : SEM_TEMPO[pior.ex.tipo];
-  return ajuda && rapidos.includes(ajuda.tipo) ? { tipo: ajuda.tipo, motivo: `O que mais escapou ${ajuda.escapou}. Comece por este.` } : null;
+  return ajuda && rapidos.includes(ajuda.tipo) ? { tipo: ajuda.tipo, motivo: tr('O que mais escapou {0}. Comece por este.', ajuda.escapou) } : null;
 }

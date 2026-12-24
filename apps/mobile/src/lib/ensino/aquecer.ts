@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { PassoDoAquecimento } from '@mgb/contratos';
 import { centsDaNota, nomeNaAula, nomeNota } from './avaliacao';
 import type { Roteiro } from './canto';
@@ -66,9 +67,9 @@ export function notaDoAquecimento(feitos: (PassoFeito | null)[]): number | null 
 }
 
 export function comentarPasso({ certas, total, ouviu }: PassoFeito): string {
-  if (!ouviu) return 'Não ouvi você. Confira o microfone e cante um pouco mais perto.';
-  const quantas = `${certas} de ${total} notas no lugar.`;
-  if (certas >= total * 0.8) return `${quantas} A voz já está acordando.`;
-  if (certas >= total * 0.5) return `${quantas} Ouça até o fim antes de repetir.`;
-  return `${quantas} Sem pressa: cante mais leve e copie o som. Aquecer não é prova.`;
+  if (!ouviu) return tr('Não ouvi você. Confira o microfone e cante um pouco mais perto.');
+  const quantas = tr('{0} de {1} notas no lugar.', certas, total);
+  if (certas >= total * 0.8) return tr('{0} A voz já está acordando.', quantas);
+  if (certas >= total * 0.5) return tr('{0} Ouça até o fim antes de repetir.', quantas);
+  return tr('{0} Sem pressa: cante mais leve e copie o som. Aquecer não é prova.', quantas);
 }

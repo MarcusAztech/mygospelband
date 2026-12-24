@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Batida } from '@mgb/contratos';
 import type { ParteEscrita } from './acordes-da-musica';
 import { escreverCompassos } from './compassos-escritos';
@@ -51,7 +52,7 @@ export function ritmosDoBaixo(musica: MusicaComBaixo): RitmoDoBaixo[] {
     }
     const repetido = [...juntos.values()].some((r) => r.nomes.includes(parte.nome));
     juntos.set(qual, {
-      batida: { ...l.batida, id: `baixo-${i}`, nome: `O ritmo do baixo: ${parte.nome}`, instrumentos: ['baixo'], golpes, quando: 'É o que se repete na gravação, do jeito que o app ouviu. Aqui ele toca a fundamental de cada acorde; o baixista pode usar outras notas.' },
+      batida: { ...l.batida, id: `baixo-${i}`, nome: tr('O ritmo do baixo: {0}', parte.nome), instrumentos: ['baixo'], golpes, quando: tr('É o que se repete na gravação, do jeito que o app ouviu. Aqui ele toca a fundamental de cada acorde; o baixista pode usar outras notas.') },
       nomes: [repetido ? `${parte.nome}, compasso ${parte.compasso + 1}` : parte.nome], fora: l.fora, acordes, comBumbo: comOBumbo(musica, parte),
     });
   });

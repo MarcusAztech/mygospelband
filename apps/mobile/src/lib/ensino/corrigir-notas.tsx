@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { Texto } from '../componentes';
 import { Acao, Fila } from '../musicas/campos-musica';
@@ -12,7 +13,7 @@ export interface CorrecaoDeNotas {
   desfazer: (() => void) | null;
 }
 
-const PASSOS = [[1, 'Meio tom acima'], [-1, 'Meio tom abaixo'], [12, 'Oitava acima'], [-12, 'Oitava abaixo']] as const;
+const PASSOS = [[1, tr('Meio tom acima')], [-1, tr('Meio tom abaixo')], [12, tr('Oitava acima')], [-12, tr('Oitava abaixo')]] as const;
 
 /** As notas de uma frase, uma a uma, para a pessoa acertar de ouvido o que o app ouviu errado. */
 export function CorrigirNotas({ notas, duvidas, nome, correcao, aoFechar }: {
@@ -28,17 +29,17 @@ export function CorrigirNotas({ notas, duvidas, nome, correcao, aoFechar }: {
   };
   return (
     <>
-      <Texto suave>Toque na nota errada. Com interrogação, as que o app não garante.</Texto>
+      <Texto suave>{tr('Toque na nota errada. Com interrogação, as que o app não garante.')}</Texto>
       <Pilulas valor={nota ? String(nota.em) : null} aoEscolher={(v) => { setEm(Number(v)); tocarNota(notas.find((n) => n.em === Number(v))!.nota, 0.8); }}
         opcoes={notas.map((n, i) => ({ valor: String(n.em), rotulo: `${i + 1}. ${nome(n.nota)}${duvida(n) ? '?' : ''}` }))} />
       {nota && (
         <Fila>
-          {PASSOS.map(([quanto, titulo]) => <Acao key={quanto} titulo={titulo} rotulo={`${titulo} nesta nota`} aoTocar={() => mudar(quanto)} />)}
-          {duvida(nota) && <Acao titulo="Está certa" aoTocar={() => mudar(0)} />}
-          <Acao titulo="Tirar esta nota" aoTocar={() => mudar(null)} />
+          {PASSOS.map(([quanto, titulo]) => <Acao key={quanto} titulo={titulo} rotulo={tr('{0} nesta nota', titulo)} aoTocar={() => mudar(quanto)} />)}
+          {duvida(nota) && <Acao titulo={tr('Está certa')} aoTocar={() => mudar(0)} />}
+          <Acao titulo={tr('Tirar esta nota')} aoTocar={() => mudar(null)} />
         </Fila>
       )}
-      <Fila><Acao titulo="Pronto" rotulo="Terminar de corrigir as notas" aoTocar={aoFechar} /></Fila>
+      <Fila><Acao titulo={tr('Pronto')} rotulo={tr('Terminar de corrigir as notas')} aoTocar={aoFechar} /></Fila>
     </>
   );
 }

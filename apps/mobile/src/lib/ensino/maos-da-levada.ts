@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { PecaBateria } from '@mgb/contratos';
 import type { Mao } from './rudimentos';
 
@@ -58,6 +59,6 @@ export function marcasDaLevada(golpes: Golpe[]): { marcas: string[]; legenda: st
   const pe = golpes.some((g) => g.peca === 'bumbo');
   return {
     marcas: golpes.map((_, i) => maos?.[i] ?? '●'),
-    legenda: maos && `D é a mão direita${pe ? ', E é a esquerda e ● é o pé' : ' e E é a esquerda'}, para quem toca destro.`,
+    legenda: maos && tr('D é a mão direita{0}, para quem toca destro.', pe ? tr(', E é a esquerda e ● é o pé') : tr(' e E é a esquerda')),
   };
 }

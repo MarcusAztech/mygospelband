@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useSyncExternalStore } from 'react';
 import { Texto } from '../componentes';
 import { lerAcorde } from '../musicas/acorde';
@@ -8,7 +9,7 @@ import { lerOndeVer, noInstrumentoDaPessoa, ONDE_VER, type OndeVer } from './ond
 import { tocarNota } from './som';
 
 const CHAVE = 'mgb.banda.ver';
-export const ROTULO_DE_ONDE: Record<OndeVer, string> = { nome: 'Só o nome', violao: 'Violão', baixo: 'Contrabaixo', teclado: 'Teclado' };
+export const ROTULO_DE_ONDE: Record<OndeVer, string> = { nome: tr('Só o nome'), violao: 'Violão', baixo: 'Contrabaixo', teclado: 'Teclado' };
 const nada = () => undefined;
 const tocar = (nota: number) => { tocarNota(nota, 1); };
 function guardada(): OndeVer {
@@ -45,7 +46,7 @@ export function AcordeAndando({ acorde, tocando, valendo, casa = 0 }: { acorde: 
   return (
     <>
       {/* Tocando, o desenho fica logo abaixo do nome do acorde. */}
-      {!tocando && <EscolherOndeVer titulo="Ver o acorde" valor={onde} aoEscolher={escolher} />}
+      {!tocando && <EscolherOndeVer titulo={tr('Ver o acorde')} valor={onde} aoEscolher={escolher} />}
       {onde !== 'nome' && <Desenhado acorde={acorde} instrumento={onde} valendo={valendo} casa={casa} />}
     </>
   );
@@ -53,7 +54,7 @@ export function AcordeAndando({ acorde, tocando, valendo, casa = 0 }: { acorde: 
 
 function Desenhado({ acorde, instrumento, valendo, casa }: { valendo?: boolean; casa: number; acorde: string; instrumento: Exclude<OndeVer, 'nome'> }) {
   const d = noInstrumentoDaPessoa(acorde, instrumento);
-  if (!d) return <Texto>{`Ainda não sei mostrar ${acorde} aqui.`}</Texto>;
+  if (!d) return <Texto>{tr('Ainda não sei mostrar {0} aqui.', acorde)}</Texto>;
   const aoTocar = valendo ? nada : (nota: number) => tocar(nota + casa);
   const nomes = lerAcorde(acorde)?.nomes;
   const nome = (nota: number) => nomes?.[nota % 12] ?? nomeNaAula(nota);

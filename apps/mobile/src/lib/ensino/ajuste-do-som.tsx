@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../campos';
@@ -16,10 +17,10 @@ const CLIQUES = 12;
 const ANTES = 600;
 
 const RESULTADO: Record<MedidaDoAtraso['tipo'], (ms: number) => string> = {
-  atrasa: (ms) => `Pronto. O som chega ${ms} ms atrasado, e os exercícios de tempo já descontam isso.`,
-  'na-hora': () => 'O som chega na hora. Não precisa de ajuste.',
-  torto: () => 'As batidas ficaram longe umas das outras e não deu para medir. Tente de novo, só seguindo o clique.',
-  poucos: () => 'Foram poucas batidas para medir. Bata uma vez em cada clique, até o fim.',
+  atrasa: (ms) => tr('Pronto. O som chega {0} ms atrasado, e os exercícios de tempo já descontam isso.', ms),
+  'na-hora': () => tr('O som chega na hora. Não precisa de ajuste.'),
+  torto: () => tr('As batidas ficaram longe umas das outras e não deu para medir. Tente de novo, só seguindo o clique.'),
+  poucos: () => tr('Foram poucas batidas para medir. Bata uma vez em cada clique, até o fim.'),
 };
 
 /** Medir o atraso do fone: a pessoa bate junto com o clique, e o app vê quanto depois ela ouviu. */
@@ -73,27 +74,27 @@ function Medir() {
   if (medindo) {
     return (
       <>
-        <View role="button" aria-label="Bater" style={[estilos.pele, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); bater(); }}>
-          <Text style={estilos.dica} accessibilityLiveRegion="polite">{numero ? 'Bata junto com o clique' : 'Escute o clique'}</Text>
+        <View role="button" aria-label={tr('Bater')} style={[estilos.pele, SO_WEB]} onPointerDown={(e) => { e.preventDefault?.(); bater(); }}>
+          <Text style={estilos.dica} accessibilityLiveRegion="polite">{numero ? tr('Bata junto com o clique') : tr('Escute o clique')}</Text>
         </View>
-        <Texto suave>Toque aqui ou na barra de espaço. Siga só o ouvido.</Texto>
-        <Botao secundario titulo="Parar" onPress={() => { parar(); setNumero(null); }} />
+        <Texto suave>{tr('Toque aqui ou na barra de espaço. Siga só o ouvido.')}</Texto>
+        <Botao secundario titulo={tr('Parar')} onPress={() => { parar(); setNumero(null); }} />
       </>
     );
   }
   return (
     <>
-      <Texto suave>Fone e caixa sem fio atrasam o som. Coloque o que você usa para treinar e bata junto com 12 cliques.</Texto>
+      <Texto suave>{tr('Fone e caixa sem fio atrasam o som. Coloque o que você usa para treinar e bata junto com 12 cliques.')}</Texto>
       <View accessibilityLiveRegion="polite">{!!texto && <Texto forte>{texto}</Texto>}</View>
-      {!texto && atual > 0 && <Texto forte>{`Ajuste ligado: ${atual} ms.`}</Texto>}
-      {semSom && <Aviso>Este aparelho não toca o clique aqui.</Aviso>}
-      <Botao secundario titulo={atual || texto ? 'Medir de novo' : 'Medir o atraso'} onPress={comecar} />
-      {atual > 0 && <Botao secundario titulo="Tirar o ajuste" onPress={() => { guardarAtraso(0); setTexto('Ajuste desligado.'); }} />}
+      {!texto && atual > 0 && <Texto forte>{tr('Ajuste ligado: {0} ms.', atual)}</Texto>}
+      {semSom && <Aviso>{tr('Este aparelho não toca o clique aqui.')}</Aviso>}
+      <Botao secundario titulo={atual || texto ? tr('Medir de novo') : tr('Medir o atraso')} onPress={comecar} />
+      {atual > 0 && <Botao secundario titulo={tr('Tirar o ajuste')} onPress={() => { guardarAtraso(0); setTexto(tr('Ajuste desligado.')); }} />}
     </>
   );
 }
 
-export const CartaoAjusteDoSom = () => <Cartao titulo="Atraso do fone sem fio"><Medir /></Cartao>;
+export const CartaoAjusteDoSom = () => <Cartao titulo={tr('Atraso do fone sem fio')}><Medir /></Cartao>;
 
 /**
  * Uma linha no exercício de tempo. Com ajuste ligado aparece sempre, porque sem o fone ele estraga a nota;
@@ -106,15 +107,15 @@ export function AvisoDoAtraso({ nota }: { nota?: number | null }) {
     return (
       <View style={estilos.caixa}>
         <Medir />
-        <Acao titulo="Fechar" aoTocar={() => setAberto(false)} />
+        <Acao titulo={tr('Fechar')} aoTocar={() => setAberto(false)} />
       </View>
     );
   }
   if (!atual && (nota ?? 100) >= 80) return null;
   return (
     <View style={estilos.linha}>
-      <Text style={estilos.texto}>{atual ? `Ajuste do fone ligado: ${atual} ms.` : 'Usa fone sem fio? O som dele chega atrasado e baixa a nota.'}</Text>
-      <Acao titulo={atual ? 'Mudar' : 'Ajustar'} rotulo={atual ? 'Mudar o ajuste do fone' : 'Ajustar o atraso do fone'} aoTocar={() => setAberto(true)} />
+      <Text style={estilos.texto}>{atual ? tr('Ajuste do fone ligado: {0} ms.', atual) : tr('Usa fone sem fio? O som dele chega atrasado e baixa a nota.')}</Text>
+      <Acao titulo={atual ? tr('Mudar') : tr('Ajustar')} rotulo={atual ? tr('Mudar o ajuste do fone') : tr('Ajustar o atraso do fone')} aoTocar={() => setAberto(true)} />
     </View>
   );
 }

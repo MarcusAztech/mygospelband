@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { NOTA_PARA_CONCLUIR, type AvaliacaoExercicio, type Exercicio, type MotivoContestacao } from '@mgb/contratos';
 
 /*
@@ -71,14 +72,14 @@ export const naoMeOuviu = (tipo: Exercicio['tipo']): Avaliado =>
   ({ tipo, nota: 0, entrada: 'microfone', confianca: 'baixa', contestada: 'nao_ouviu' });
 
 export const FRASE_CONFIANCA: Record<Confianca, string> = {
-  alta: 'Confiança alta',
-  media: 'Confiança média: pelo microfone eu posso errar.',
-  baixa: 'Confiança baixa: o som chegou fraco ou com barulho em volta. Chegue mais perto do instrumento.',
+  alta: tr('Confiança alta'),
+  media: tr('Confiança média: pelo microfone eu posso errar.'),
+  baixa: tr('Confiança baixa: o som chegou fraco ou com barulho em volta. Chegue mais perto do instrumento.'),
 };
 
 export const MOTIVOS: { valor: MotivoContestacao; rotulo: string }[] = [
-  { valor: 'nao_ouviu', rotulo: 'Não me ouviu' },
-  { valor: 'ouviu_errado', rotulo: 'Ouviu a nota errada' },
-  { valor: 'fora_do_tempo', rotulo: 'Errou o meu tempo' },
-  { valor: 'outro', rotulo: 'Outro motivo' },
+  { valor: 'nao_ouviu', rotulo: tr('Não me ouviu') },
+  { valor: 'ouviu_errado', rotulo: tr('Ouviu a nota errada') },
+  { valor: 'fora_do_tempo', rotulo: tr('Errou o meu tempo') },
+  { valor: 'outro', rotulo: tr('Outro motivo') },
 ];

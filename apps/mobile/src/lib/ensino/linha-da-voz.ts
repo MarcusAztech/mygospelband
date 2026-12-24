@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeNota } from './avaliacao';
 import { FIRMAR } from './canto';
 
@@ -104,15 +105,15 @@ export function notaSegurada(pontos: Ponto[], alvo?: number): NotaSegurada | nul
 }
 
 const RETORNO: Record<Exclude<Jeito, 'outra'>, string> = {
-  firme: 'firme e no lugar.',
-  caiu: 'mas foi caindo. Guarde ar para o fim e solte sempre com a mesma força.',
-  subiu: 'mas foi subindo. Relaxe o queixo e não aumente a força no fim.',
-  baixa: 'um pouco abaixo dela. Ouça a nota de novo e pense nela mais alta.',
-  alta: 'um pouco acima dela. Ouça a nota de novo e cante com menos força.',
+  firme: tr('firme e no lugar.'),
+  caiu: tr('mas foi caindo. Guarde ar para o fim e solte sempre com a mesma força.'),
+  subiu: tr('mas foi subindo. Relaxe o queixo e não aumente a força no fim.'),
+  baixa: tr('um pouco abaixo dela. Ouça a nota de novo e pense nela mais alta.'),
+  alta: tr('um pouco acima dela. Ouça a nota de novo e cante com menos força.'),
 };
 
 export function fraseDaNota({ nota, segundos, jeito }: NotaSegurada, alvo?: number): string {
   const tempo = `${Math.round(segundos * 10) / 10}`.replace('.', ',');
-  const comeco = `Você segurou o ${nomeNota(nota)} por ${tempo} segundos`;
-  return jeito === 'outra' ? `${comeco}, mas a nota marcada é o ${nomeNota(alvo ?? nota)}. Ouça de novo e procure devagar.` : `${comeco}, ${RETORNO[jeito]}`;
+  const comeco = tr('Você segurou o {0} por {1} segundos', nomeNota(nota), tempo);
+  return jeito === 'outra' ? tr('{0}, mas a nota marcada é o {1}. Ouça de novo e procure devagar.', comeco, nomeNota(alvo ?? nota)) : `${comeco}, ${RETORNO[jeito]}`;
 }
