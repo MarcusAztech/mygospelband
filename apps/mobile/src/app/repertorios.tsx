@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { linhasDoRepertorio, type Repertorio } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -47,62 +48,62 @@ export default function Repertorios() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Repertórios', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Repertórios'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (!!igrejaId && lista.isPending)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para ver os repertórios.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre numa igreja pelo Perfil para ver os repertórios.')}</Texto></Cartao>}
       {lista.isError && <Cartao><Texto>{lista.error.message}</Texto></Cartao>}
-      {temBusca && <Campo value={busca} onChangeText={(t) => { setBusca(t); setQuantos(10); }} placeholder="Procurar por música, nome ou data…" accessibilityLabel="Procurar nos repertórios" autoCorrect={false} />}
-      {!procurando && proximos.length > 0 && <Texto forte>Próximos encontros</Texto>}
+      {temBusca && <Campo value={busca} onChangeText={(t) => { setBusca(t); setQuantos(10); }} placeholder={tr('Procurar por música, nome ou data…')} accessibilityLabel={tr('Procurar nos repertórios')} autoCorrect={false} />}
+      {!procurando && proximos.length > 0 && <Texto forte>{tr('Próximos encontros')}</Texto>}
       {!procurando && proximos.slice(0, quantosProximos).map(({ culto, musicas }) => (
         <Cartao key={culto.id} titulo={dataBonita(culto.data)}
-          acao={<Acao titulo={musicas.length === 0 && lider ? 'Montar' : 'Abrir'} rotulo={`${musicas.length === 0 && lider ? 'Montar' : 'Abrir'} o repertório de ${dataBonita(culto.data)}`}
+          acao={<Acao titulo={musicas.length === 0 && lider ? tr('Montar') : tr('Abrir')} rotulo={tr('{0} o repertório de {1}', musicas.length === 0 && lider ? tr('Montar') : tr('Abrir'), dataBonita(culto.data))}
             aoTocar={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId: igrejaId! } })} />}>
           {culto.tipo !== 'culto' && <Texto suave>{nomeDoEvento(culto)}</Texto>}
-          {musicas.length === 0 && <Texto suave>Ainda sem músicas.</Texto>}
+          {musicas.length === 0 && <Texto suave>{tr('Ainda sem músicas.')}</Texto>}
           {musicas.map((m, n) => (
             <View key={n}>
               <Texto>{`${n + 1}. ${m.titulo}${m.tom ? ` · ${m.tom}` : ''}`}</Texto>
-              {m.tambem.length > 0 && <Texto suave>{`Também em ${m.tambem.map(dataBonita).join(' e ')}`}</Texto>}
+              {m.tambem.length > 0 && <Texto suave>{tr('Também em {0}', m.tambem.map(dataBonita).join(' e '))}</Texto>}
             </View>
           ))}
         </Cartao>
       ))}
       {!procurando && lider && cultosVazios(cultos.data?.itens ?? [], agora).length > 1 && (
-        <Botao secundario titulo="Sugerir as próximas semanas" onPress={() => router.push({ pathname: '/repertorios-semanas', params: { igrejaId: igrejaId! } })} />
+        <Botao secundario titulo={tr('Sugerir as próximas semanas')} onPress={() => router.push({ pathname: '/repertorios-semanas', params: { igrejaId: igrejaId! } })} />
       )}
-      {!procurando && proximos.length > quantosProximos && <Botao secundario titulo="Ver mais encontros" onPress={() => setQuantosProximos((q) => q + 8)} />}
-      {(prontos.length > 0 || (lider && !procurando)) && lista.data && <Texto forte>Repertórios prontos</Texto>}
-      {!procurando && lider && <Botao titulo="Montar um repertório do zero" onPress={() => router.push({ pathname: '/repertorio/[id]', params: { id: 'novo', igrejaId: igrejaId! } })} />}
-      {procurando && prontos.length + tocados.length === 0 && <Texto suave>Nenhum repertório com essa busca.</Texto>}
+      {!procurando && proximos.length > quantosProximos && <Botao secundario titulo={tr('Ver mais encontros')} onPress={() => setQuantosProximos((q) => q + 8)} />}
+      {(prontos.length > 0 || (lider && !procurando)) && lista.data && <Texto forte>{tr('Repertórios prontos')}</Texto>}
+      {!procurando && lider && <Botao titulo={tr('Montar um repertório do zero')} onPress={() => router.push({ pathname: '/repertorio/[id]', params: { id: 'novo', igrejaId: igrejaId! } })} />}
+      {procurando && prontos.length + tocados.length === 0 && <Texto suave>{tr('Nenhum repertório com essa busca.')}</Texto>}
       {!procurando && lista.data && prontos.length === 0 && (
-        <TicoDiz>{lider ? 'Monta uma lista pronta para a ceia ou o domingo à noite. Na hora do culto é só puxar.' : 'A liderança ainda não guardou nenhum repertório pronto.'}</TicoDiz>
+        <TicoDiz>{lider ? tr('Monta uma lista pronta para a ceia ou o domingo à noite. Na hora do culto é só puxar.') : tr('A liderança ainda não guardou nenhum repertório pronto.')}</TicoDiz>
       )}
       {prontos.map((r) => (
-        <Cartao key={r.id} titulo={r.nome} acao={lider ? <Acao titulo="Editar" aoTocar={() => abrir(r)} /> : undefined}><Itens r={r} /><AcoesDaLista r={r} aoTocarTudo={() => tocar(r)} aoCopiar={lider ? () => router.push({ pathname: '/repertorio/[id]', params: { id: 'novo', igrejaId: igrejaId!, copiar: r.id } }) : undefined} />{usarEm(r)}</Cartao>
+        <Cartao key={r.id} titulo={r.nome} acao={lider ? <Acao titulo={tr('Editar')} aoTocar={() => abrir(r)} /> : undefined}><Itens r={r} /><AcoesDaLista r={r} aoTocarTudo={() => tocar(r)} aoCopiar={lider ? () => router.push({ pathname: '/repertorio/[id]', params: { id: 'novo', igrejaId: igrejaId!, copiar: r.id } }) : undefined} />{usarEm(r)}</Cartao>
       ))}
-      {tocados.length > 0 && <Texto forte>Usados nos cultos</Texto>}
+      {tocados.length > 0 && <Texto forte>{tr('Usados nos cultos')}</Texto>}
       {tocados.slice(0, quantos).map((r) => <Cartao key={r.id} titulo={dataBonita(r.cultoData!)}><Itens r={r} /><AcoesDaLista r={r} aoTocarTudo={() => tocar(r)} />{usarEm(r)}</Cartao>)}
-      {tocados.length > quantos && <Botao secundario titulo="Mostrar mais" onPress={() => setQuantos((q) => q + 10)} />}
+      {tocados.length > quantos && <Botao secundario titulo={tr('Mostrar mais')} onPress={() => setQuantos((q) => q + 10)} />}
     </Tela>
   );
 }
 
 function AcoesDaLista({ r, aoTocarTudo, aoCopiar }: { r: Repertorio; aoTocarTudo: () => void; aoCopiar?: () => void }) {
   if (r.itens.length === 0) return null;
-  const nome = r.nome ?? (r.cultoData ? dataBonita(r.cultoData) : 'repertório');
+  const nome = r.nome ?? (r.cultoData ? dataBonita(r.cultoData) : tr('repertório'));
   const tudo = ouvirTudo(r.itens);
   return (
     <Fila>
-      <Acao titulo="Tocar" rotulo={`Tocar ${nome}, com as cifras em tela cheia`} aoTocar={aoTocarTudo} />
-      {tudo && <Acao titulo="Ouvir em sequência" rotulo={`Ouvir ${nome} em sequência no YouTube`} aoTocar={() => void Linking.openURL(tudo.url)} />}
-      <Acao titulo="WhatsApp" rotulo={`Mandar ${nome} pelo WhatsApp`} aoTocar={() => void Linking.openURL(linkWhatsappGrupo([`*${nome}*`, ...linhasDoRepertorio(r.itens)].join('\n')))} />
-      {aoCopiar && <Acao titulo="Fazer uma cópia" rotulo={`Fazer uma cópia de ${nome}`} aoTocar={aoCopiar} />}
+      <Acao titulo={tr('Tocar')} rotulo={tr('Tocar {0}, com as cifras em tela cheia', nome)} aoTocar={aoTocarTudo} />
+      {tudo && <Acao titulo={tr('Ouvir em sequência')} rotulo={tr('Ouvir {0} em sequência no YouTube', nome)} aoTocar={() => void Linking.openURL(tudo.url)} />}
+      <Acao titulo={tr('WhatsApp')} rotulo={tr('Mandar {0} pelo WhatsApp', nome)} aoTocar={() => void Linking.openURL(linkWhatsappGrupo([`*${nome}*`, ...linhasDoRepertorio(r.itens)].join('\n')))} />
+      {aoCopiar && <Acao titulo={tr('Fazer uma cópia')} rotulo={tr('Fazer uma cópia de {0}', nome)} aoTocar={aoCopiar} />}
     </Fila>
   );
 }
 
 function Itens({ r }: { r: Repertorio }) {
-  if (r.itens.length === 0) return <Texto suave>Sem músicas.</Texto>;
+  if (r.itens.length === 0) return <Texto suave>{tr('Sem músicas.')}</Texto>;
   return (
     <>
       {r.itens.map((i) => (

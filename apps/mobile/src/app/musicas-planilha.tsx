@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -19,9 +20,9 @@ import { BotaoVoltar } from '@/lib/voltar';
 const POR_VEZ = 100;
 const quantas = (n: number, uma: string, varias: string) => `${n} ${n === 1 ? uma : varias}`;
 
-const explica = (d: DestinoLido): string | null => (d.tipo === 'ja tem' ? 'A igreja já tem, com todas as versões.'
-  : d.tipo === 'completar' ? `A igreja já tem. ${d.faltam.length === 1 ? 'Entra a versão que falta' : 'Entram as versões que faltam'}: ${d.faltam.map((v) => v.nome).join(', ')}.`
-    : d.mesmoNome ? 'Tem outra com o mesmo nome, de outro artista. Entra separada, e dá para juntar depois.' : null);
+const explica = (d: DestinoLido): string | null => (d.tipo === 'ja tem' ? tr('A igreja já tem, com todas as versões.')
+  : d.tipo === 'completar' ? tr('A igreja já tem. {0}: {1}.', d.faltam.length === 1 ? tr('Entra a versão que falta') : tr('Entram as versões que faltam'), d.faltam.map((v) => v.nome).join(', '))
+    : d.mesmoNome ? tr('Tem outra com o mesmo nome, de outro artista. Entra separada, e dá para juntar depois.') : null);
 
 /** Traz a planilha que a igreja já usa, com todas as versões de cada música. */
 export default function MusicasPorPlanilha() {
@@ -52,9 +53,9 @@ export default function MusicasPorPlanilha() {
       salvar.reset();
       setFora(new Set());
       setLida(nova);
-      if (!nova) setErro('Não achei o nome das colunas. A primeira linha precisa dizer o que é cada uma, como “Nome da música”, “Artista” e “Tom”.');
-      else if (nova.musicas.length === 0) setErro('A planilha não tem nenhuma música.');
-    } catch (e) { setErro(e instanceof Error ? e.message : 'Não consegui ler a planilha.'); }
+      if (!nova) setErro(tr('Não achei o nome das colunas. A primeira linha precisa dizer o que é cada uma, como “Nome da música”, “Artista” e “Tom”.'));
+      else if (nova.musicas.length === 0) setErro(tr('A planilha não tem nenhuma música.'));
+    } catch (e) { setErro(e instanceof Error ? e.message : tr('Não consegui ler a planilha.')); }
   };
 
   const salvar = useMutation({
@@ -73,35 +74,35 @@ export default function MusicasPorPlanilha() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Trazer planilha', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Trazer planilha'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {carregando && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para cadastrar músicas.</Texto></Cartao>}
-      {!temArquivos && <Cartao><Texto>Para trazer a planilha, abra o MyGospelBand no navegador.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre numa igreja pelo Perfil para cadastrar músicas.')}</Texto></Cartao>}
+      {!temArquivos && <Cartao><Texto>{tr('Para trazer a planilha, abra o MyGospelBand no navegador.')}</Texto></Cartao>}
       {igrejaId && token && temArquivos && (
         <>
           {salvar.isSuccess && (
-            <Cartao titulo="Pronto">
-              <Texto>{`${quantas(salvar.data.musicas, 'música entrou', 'músicas entraram')}, com ${quantas(salvar.data.versoes, 'versão', 'versões')}.`}</Texto>
+            <Cartao titulo={tr('Pronto')}>
+              <Texto>{tr('{0}, com {1}.', quantas(salvar.data.musicas, tr('música entrou'), tr('músicas entraram')), quantas(salvar.data.versoes, tr('versão'), tr('versões')))}</Texto>
               {rapidas > 0 && (
                 <>
-                  <Texto suave>{`${quantas(rapidas, 'versão está', 'versões estão')} com BPM de música animada. Muita planilha conta em dobro: vale conferir antes de usar o metrônomo.`}</Texto>
-                  <Botao titulo="Conferir o BPM" onPress={() => router.replace({ pathname: '/musicas-andamento', params: { igrejaId } })} />
+                  <Texto suave>{tr('{0} com BPM de música animada. Muita planilha conta em dobro: vale conferir antes de usar o metrônomo.', quantas(rapidas, tr('versão está'), tr('versões estão')))}</Texto>
+                  <Botao titulo={tr('Conferir o BPM')} onPress={() => router.replace({ pathname: '/musicas-andamento', params: { igrejaId } })} />
                 </>
               )}
-              <Botao secundario={rapidas > 0} titulo="Ver as músicas" onPress={() => router.replace('/musicas')} />
-              <Botao secundario titulo="Escrever as cifras que faltam" onPress={() => router.replace({ pathname: '/musicas-sem-cifra', params: { igrejaId } })} />
+              <Botao secundario={rapidas > 0} titulo={tr('Ver as músicas')} onPress={() => router.replace('/musicas')} />
+              <Botao secundario titulo={tr('Escrever as cifras que faltam')} onPress={() => router.replace({ pathname: '/musicas-sem-cifra', params: { igrejaId } })} />
             </Cartao>
           )}
-          <Cartao titulo="Escolha a planilha">
-            <Texto suave>Do Excel (.xlsx) ou .csv. Uma linha por versão, e a primeira linha com o nome das colunas. Entram nome, artista, versão, tom, BPM, duração, observações e links.</Texto>
-            <Botao secundario={!!lida} titulo={lida ? 'Escolher outra planilha' : 'Escolher a planilha'} onPress={() => void escolher()} desabilitado={salvar.isPending} />
+          <Cartao titulo={tr('Escolha a planilha')}>
+            <Texto suave>{tr('Do Excel (.xlsx) ou .csv. Uma linha por versão, e a primeira linha com o nome das colunas. Entram nome, artista, versão, tom, BPM, duração, observações e links.')}</Texto>
+            <Botao secundario={!!lida} titulo={lida ? tr('Escolher outra planilha') : tr('Escolher a planilha')} onPress={() => void escolher()} desabilitado={salvar.isPending} />
             {erro && <Aviso>{erro}</Aviso>}
           </Cartao>
-          {existentes.isError && <Aviso>Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.</Aviso>}
+          {existentes.isError && <Aviso>{tr('Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.')}</Aviso>}
           {!!lida && lida.musicas.length > 0 && existentes.data && !salvar.isSuccess && (
             <>
-              <Cartao titulo={`Confira: ${vao.length} de ${quantas(lida.musicas.length, 'música', 'músicas')}`}>
-                {lida.semNome > 0 && <Texto suave>{`${quantas(lida.semNome, 'linha', 'linhas')} sem nome de música ${lida.semNome === 1 ? 'fica' : 'ficam'} de fora.`}</Texto>}
+              <Cartao titulo={tr('Confira: {0} de {1}', vao.length, quantas(lida.musicas.length, tr('música'), tr('músicas')))}>
+                {lida.semNome > 0 && <Texto suave>{tr('{0} sem nome de música {1} de fora.', quantas(lida.semNome, 'linha', 'linhas'), lida.semNome === 1 ? tr('fica') : tr('ficam'))}</Texto>}
                 {lida.musicas.map((m, n) => {
                   const d = destinos[n]!;
                   const nota = explica(d);
@@ -116,10 +117,10 @@ export default function MusicasPorPlanilha() {
                   );
                 })}
               </Cartao>
-              {semArtista > 0 && <Cartao titulo={`Sem artista na planilha: ${semArtista}`}><CampoOrigem valor={origem} aoMudar={setOrigem} /></Cartao>}
-              {salvar.isError && <Aviso>{`${salvar.error instanceof ErroApi ? salvar.error.message : 'Confira a internet e tente de novo.'} O que já entrou aparece acima como cadastrado.`}</Aviso>}
-              {faltaOrigem && <Texto suave>Para salvar, diga de onde vieram as músicas sem artista.</Texto>}
-              <Botao titulo={vao.length > 0 ? `Trazer ${quantas(vao.length, 'música', 'músicas')} e ${quantas(versoes, 'versão', 'versões')}` : 'Nada para trazer'}
+              {semArtista > 0 && <Cartao titulo={tr('Sem artista na planilha: {0}', semArtista)}><CampoOrigem valor={origem} aoMudar={setOrigem} /></Cartao>}
+              {salvar.isError && <Aviso>{tr('{0} O que já entrou aparece acima como cadastrado.', salvar.error instanceof ErroApi ? salvar.error.message : tr('Confira a internet e tente de novo.'))}</Aviso>}
+              {faltaOrigem && <Texto suave>{tr('Para salvar, diga de onde vieram as músicas sem artista.')}</Texto>}
+              <Botao titulo={vao.length > 0 ? tr('Trazer {0} e {1}', quantas(vao.length, tr('música'), tr('músicas')), quantas(versoes, tr('versão'), tr('versões'))) : tr('Nada para trazer')}
                 onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={vao.length === 0 || faltaOrigem} />
             </>
           )}

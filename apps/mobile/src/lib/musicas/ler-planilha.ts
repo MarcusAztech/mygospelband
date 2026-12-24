@@ -1,10 +1,11 @@
+import { tr } from '@/lib/idioma';
 import { strFromU8, unzipSync } from 'fflate';
 import { decodificar } from './chordpro';
 
 /** Lê .xlsx e .csv como linhas de texto, no próprio aparelho. Sem React, para poder testar. */
 
 export const TAMANHO_MAXIMO_PLANILHA = 5 * 1024 * 1024;
-const NAO_LI = 'Não consegui ler. Escolha uma planilha do Excel (.xlsx) ou um arquivo .csv.';
+const NAO_LI = tr('Não consegui ler. Escolha uma planilha do Excel (.xlsx) ou um arquivo .csv.');
 /** Uma planilha de músicas aberta tem poucos MB; o que passa disso não é uma. */
 const MAXIMO_ABERTO = 40 * 1024 * 1024;
 
@@ -72,7 +73,7 @@ export function lerCsv(conteudo: string): string[][] {
 }
 
 export function linhasDaPlanilha(bytes: ArrayBuffer): string[][] {
-  if (bytes.byteLength > TAMANHO_MAXIMO_PLANILHA) throw new Error('A planilha passa de 5 MB. Escolha uma menor.');
+  if (bytes.byteLength > TAMANHO_MAXIMO_PLANILHA) throw new Error(tr('A planilha passa de 5 MB. Escolha uma menor.'));
   const b = new Uint8Array(bytes);
   try {
     // Todo .xlsx é um zip, que começa com "PK".

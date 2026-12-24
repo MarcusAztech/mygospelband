@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -32,19 +33,19 @@ export default function CompletarMusicas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Completar músicas', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Completar músicas'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (!!igrejaId && !fila && !musicas.isError)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre com a conta da sua igreja para completar as músicas.</Texto></Cartao>}
-      {musicas.isError && !fila && <Aviso>Não consegui carregar as músicas.</Aviso>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre com a conta da sua igreja para completar as músicas.')}</Texto></Cartao>}
+      {musicas.isError && !fila && <Aviso>{tr('Não consegui carregar as músicas.')}</Aviso>}
       {atual && token && igrejaId && (
         <Completar key={atual.id} musica={atual} onde={`${n + 1} de ${fila!.length}`} token={token} igrejaId={igrejaId}
           seguir={(salvou) => { if (salvou) setSalvas((s) => s + 1); setN((x) => x + 1); }} />
       )}
       {fila && !atual && (
         <>
-          <TicoDiz>{fila.length === 0 ? 'Tá tudo completo. Assim eu fico sem ter do que reclamar.'
-            : `Fim da fila: ${salvas === 0 ? 'nenhuma música salva' : salvas === 1 ? '1 música salva' : `${salvas} músicas salvas`}. O que ficou para trás dá para completar outro dia.`}</TicoDiz>
-          <Botao titulo="Voltar para as músicas" onPress={() => router.navigate('/musicas')} />
+          <TicoDiz>{fila.length === 0 ? tr('Tá tudo completo. Assim eu fico sem ter do que reclamar.')
+            : tr('Fim da fila: {0}. O que ficou para trás dá para completar outro dia.', salvas === 0 ? tr('nenhuma música salva') : salvas === 1 ? tr('1 música salva') : tr('{0} músicas salvas', salvas))}</TicoDiz>
+          <Botao titulo={tr('Voltar para as músicas')} onPress={() => router.navigate('/musicas')} />
         </>
       )}
     </Tela>
@@ -83,47 +84,47 @@ function Completar({ musica, onde, token, igrejaId, seguir }: { musica: Musica; 
           });
           setProcurando(false);
         }} />
-      ) : <Acao titulo="Procurar artista e duração" aoTocar={() => setProcurando(true)} />)}
+      ) : <Acao titulo={tr('Procurar artista e duração')} aoTocar={() => setProcurando(true)} />)}
       {falta.links && (
         <BuscaELinks links={r.links} aoMudar={(links) => por({ links })} token={token} termo={`${musica.titulo} ${versao?.interprete ?? r.interprete}`.trim()}
           aoLerLink={(d) => setR((v) => ({ ...v, interprete: v.interprete || (falta.interprete && d.interprete) || '' }))} />
       )}
-      {falta.tom && <SeletorTom valor={r.tom} aoMudar={(tom) => por({ tom })} rotulo="Tom em que a igreja toca" />}
+      {falta.tom && <SeletorTom valor={r.tom} aoMudar={(tom) => por({ tom })} rotulo={tr('Tom em que a igreja toca')} />}
       {falta.bpm && (
         <>
-          <Rotulo>Andamento (BPM)</Rotulo>
+          <Rotulo>{tr('Andamento (BPM)')}</Rotulo>
           <CampoBpm valor={r.bpm} aoMudar={(bpm) => por({ bpm })} />
         </>
       )}
       {falta.interprete && (
         <>
-          <Rotulo>Quem canta na gravação</Rotulo>
-          <Campo accessibilityLabel="Quem canta na gravação" value={r.interprete} onChangeText={(interprete) => por({ interprete })} placeholder="Artista ou ministério" maxLength={120} />
+          <Rotulo>{tr('Quem canta na gravação')}</Rotulo>
+          <Campo accessibilityLabel={tr('Quem canta na gravação')} value={r.interprete} onChangeText={(interprete) => por({ interprete })} placeholder={tr('Artista ou ministério')} maxLength={120} />
         </>
       )}
       {falta.duracao && (
         <>
-          <Rotulo>Duração</Rotulo>
-          <Campo accessibilityLabel="Duração" value={r.duracao} onChangeText={(duracao) => por({ duracao })} placeholder="5:12" keyboardType="numbers-and-punctuation" />
-          {lerDuracao(r.duracao) === undefined && <Aviso>Use minutos e segundos, como 5:12.</Aviso>}
+          <Rotulo>{tr('Duração')}</Rotulo>
+          <Campo accessibilityLabel={tr('Duração')} value={r.duracao} onChangeText={(duracao) => por({ duracao })} placeholder="5:12" keyboardType="numbers-and-punctuation" />
+          {lerDuracao(r.duracao) === undefined && <Aviso>{tr('Use minutos e segundos, como 5:12.')}</Aviso>}
         </>
       )}
       {falta.autores && (
         <>
-          <Rotulo>Quem compôs (separe por vírgula)</Rotulo>
-          <Campo accessibilityLabel="Quem compôs" value={r.autores} onChangeText={(autores) => por({ autores })} placeholder="Compositores" />
+          <Rotulo>{tr('Quem compôs (separe por vírgula)')}</Rotulo>
+          <Campo accessibilityLabel={tr('Quem compôs')} value={r.autores} onChangeText={(autores) => por({ autores })} placeholder={tr('Compositores')} />
         </>
       )}
       {falta.temas && (
         <>
-          <Rotulo>Momento e assunto</Rotulo>
+          <Rotulo>{tr('Momento e assunto')}</Rotulo>
           <EscolherTemas valor={r.temas} aoMudar={(temas) => por({ temas })} />
         </>
       )}
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
       <View style={{ gap: espaco.p }}>
-        <Botao titulo="Salvar e ir para a próxima" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!gravar} />
-        <Botao secundario titulo="Pular" onPress={() => seguir(false)} desabilitado={salvar.isPending} />
+        <Botao titulo={tr('Salvar e ir para a próxima')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!gravar} />
+        <Botao secundario titulo={tr('Pular')} onPress={() => seguir(false)} desabilitado={salvar.isPending} />
       </View>
     </Cartao>
   );

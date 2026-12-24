@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { TEMAS } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -76,32 +77,32 @@ export default function RepertoriosSemanas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Próximas semanas', headerLeft: () => <BotaoVoltar para="/repertorios" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Próximas semanas'), headerLeft: () => <BotaoVoltar para="/repertorios" /> }} />
       {(carregando || (pode && (cultos.isPending || musicas.isPending))) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !pode && <Cartao><Texto>Só a liderança do ministério monta repertórios.</Texto></Cartao>}
+      {!carregando && !pode && <Cartao><Texto>{tr('Só a liderança do ministério monta repertórios.')}</Texto></Cartao>}
       {salvar.isSuccess && (
-        <Cartao titulo={salvar.data.salvos === 1 ? '1 culto montado' : `${salvar.data.salvos} cultos montados`}>
-          {salvar.data.pulados > 0 && <Texto>{salvar.data.pulados === 1 ? '1 culto já tinha músicas ou foi apagado, e ficou como estava.' : `${salvar.data.pulados} cultos já tinham músicas ou foram apagados, e ficaram como estavam.`}</Texto>}
-          <Texto suave>A banda não recebeu aviso. Abra cada culto para ajustar e avisar.</Texto>
-          <Botao titulo="Ver os repertórios" onPress={() => router.replace({ pathname: '/repertorios', params: { igrejaId: igrejaId! } })} />
+        <Cartao titulo={salvar.data.salvos === 1 ? tr('1 culto montado') : tr('{0} cultos montados', salvar.data.salvos)}>
+          {salvar.data.pulados > 0 && <Texto>{salvar.data.pulados === 1 ? tr('1 culto já tinha músicas ou foi apagado, e ficou como estava.') : tr('{0} cultos já tinham músicas ou foram apagados, e ficaram como estavam.', salvar.data.pulados)}</Texto>}
+          <Texto suave>{tr('A banda não recebeu aviso. Abra cada culto para ajustar e avisar.')}</Texto>
+          <Botao titulo={tr('Ver os repertórios')} onPress={() => router.replace({ pathname: '/repertorios', params: { igrejaId: igrejaId! } })} />
         </Cartao>
       )}
       {pode && cultos.data && musicas.data && vazios.length === 0 && !salvar.isSuccess && (
-        <Cartao><Texto>Nenhum culto das próximas cinco semanas está sem músicas.</Texto></Cartao>
+        <Cartao><Texto>{tr('Nenhum culto das próximas cinco semanas está sem músicas.')}</Texto></Cartao>
       )}
       {pode && cultos.data && musicas.data && vazios.length > 0 && (
         <Cartao>
-          <Texto>{vazios.length === 1 ? '1 culto das próximas cinco semanas ainda está sem músicas.' : `${vazios.length} cultos das próximas cinco semanas ainda estão sem músicas.`}</Texto>
+          <Texto>{vazios.length === 1 ? tr('1 culto das próximas cinco semanas ainda está sem músicas.') : tr('{0} cultos das próximas cinco semanas ainda estão sem músicas.', vazios.length)}</Texto>
           {temas.length > 0 && (
-            <Pilulas opcoes={[{ valor: 'livre' as const, rotulo: 'Por quantidade' }, { valor: 'momentos' as const, rotulo: 'Por momentos' }]} valor={porMomento ? 'momentos' : 'livre'}
+            <Pilulas opcoes={[{ valor: 'livre' as const, rotulo: tr('Por quantidade') }, { valor: 'momentos' as const, rotulo: tr('Por momentos') }]} valor={porMomento ? 'momentos' : 'livre'}
               aoEscolher={(v) => { setPorMomento(v === 'momentos'); limpar(); }} />
           )}
           {porMomento && <OrdemDosMomentos momentos={momentos} temas={temas} aoMudar={(m) => { setMomentos(m); limpar(); }} />}
-          {!porMomento && <Rotulo>Músicas em cada culto</Rotulo>}
+          {!porMomento && <Rotulo>{tr('Músicas em cada culto')}</Rotulo>}
           {!porMomento && <Pilulas opcoes={['3', '4', '5', '6', '7'].map((n) => ({ valor: n, rotulo: n }))} valor={quantas} aoEscolher={(n) => { setQuantas(n); limpar(); }} />}
-          <Rotulo>Não repetir a mesma música antes de</Rotulo>
-          <Pilulas opcoes={['1', '2', '3', '4'].map((n) => ({ valor: n, rotulo: n === '1' ? '1 semana' : `${n} semanas` }))} valor={semanas} aoEscolher={(n) => { setSemanas(n); limpar(); }} />
-          <Botao secundario={!!plano} titulo={plano ? 'Outra sugestão' : 'Sugerir'} onPress={sugerir} desabilitado={porMomento && momentos.length === 0} />
+          <Rotulo>{tr('Não repetir a mesma música antes de')}</Rotulo>
+          <Pilulas opcoes={['1', '2', '3', '4'].map((n) => ({ valor: n, rotulo: n === '1' ? tr('1 semana') : tr('{0} semanas', n) }))} valor={semanas} aoEscolher={(n) => { setSemanas(n); limpar(); }} />
+          <Botao secundario={!!plano} titulo={plano ? tr('Outra sugestão') : tr('Sugerir')} onPress={sugerir} desabilitado={porMomento && momentos.length === 0} />
         </Cartao>
       )}
       {plano?.map(({ culto, escolhidas, faltou }) => {
@@ -109,29 +110,29 @@ export default function RepertoriosSemanas() {
         const data = dataBonita(culto.data);
         return (
           <Cartao key={culto.id} titulo={data} acao={escolhidas.length > 0 ? (
-            <Acao titulo={saiu ? 'Incluir' : 'Deixar vazio'} rotulo={`${saiu ? 'Incluir' : 'Deixar vazio'}: ${data}`}
+            <Acao titulo={saiu ? tr('Incluir') : tr('Deixar vazio')} rotulo={`${saiu ? tr('Incluir') : tr('Deixar vazio')}: ${data}`}
               aoTocar={() => setFora((f) => (saiu ? f.filter((id) => id !== culto.id) : [...f, culto.id]))} />
           ) : undefined}>
-            {saiu && <Texto suave>Este culto fica sem músicas por enquanto.</Texto>}
+            {saiu && <Texto suave>{tr('Este culto fica sem músicas por enquanto.')}</Texto>}
             {!saiu && escolhidas.map(({ musica, motivo, momento }) => (
               <View key={musica.id} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
                 <View style={{ flex: 1 }}>
                   <Texto>{[musica.titulo, tomSugerido(musica, versaoPrincipal(musica))].filter(Boolean).join(' · ')}</Texto>
                   <Texto suave>{momento ? `${NOME_TEMA[momento]} · ${motivo}` : motivo}</Texto>
                 </View>
-                <Acao titulo="Trocar" rotulo={`Trocar ${musica.titulo} em ${data}`} aoTocar={() => trocar(culto.id, musica.id)} />
+                <Acao titulo={tr('Trocar')} rotulo={tr('Trocar {0} em {1}', musica.titulo, data)} aoTocar={() => trocar(culto.id, musica.id)} />
               </View>
             ))}
-            {!saiu && faltou.length > 0 && <Texto suave>{`Faltou música livre para: ${[...new Set(faltou)].map((t) => NOME_TEMA[t]).join(', ')}.`}</Texto>}
+            {!saiu && faltou.length > 0 && <Texto suave>{tr('Faltou música livre para: {0}.', [...new Set(faltou)].map((t) => NOME_TEMA[t]).join(', '))}</Texto>}
             {!saiu && !porMomento && escolhidas.length < Number(quantas) && (
-              <Texto suave>{escolhidas.length === 0 ? 'Não sobrou música para este culto sem repetir. Diminua o prazo ou cadastre mais.' : 'Não há mais músicas para completar sem repetir.'}</Texto>
+              <Texto suave>{escolhidas.length === 0 ? tr('Não sobrou música para este culto sem repetir. Diminua o prazo ou cadastre mais.') : tr('Não há mais músicas para completar sem repetir.')}</Texto>
             )}
-            {semOutra === culto.id && <Texto suave>Não há outra música livre para esta data.</Texto>}
+            {semOutra === culto.id && <Texto suave>{tr('Não há outra música livre para esta data.')}</Texto>}
           </Cartao>
         );
       })}
       {erro && <Aviso>{erro.message}</Aviso>}
-      {plano && <Botao titulo={vao.length === 1 ? 'Salvar em 1 culto' : `Salvar em ${vao.length} cultos`} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={vao.length === 0} />}
+      {plano && <Botao titulo={vao.length === 1 ? tr('Salvar em 1 culto') : tr('Salvar em {0} cultos', vao.length)} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={vao.length === 0} />}
     </Tela>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -48,27 +49,27 @@ export default function ArrumarMusicas() {
     onSettled: () => Promise.all(['musicas-igreja', 'musica'].map((k) => cliente.invalidateQueries({ queryKey: [k, igrejaId] }))),
   });
   const mexer = (acao: () => void) => { if (mudar.isPending) return; mudar.reset(); acao(); };
-  const conta = (n: number) => (n === 1 ? '1 música' : `${n} músicas`);
+  const conta = (n: number) => (n === 1 ? tr('1 música') : tr('{0} músicas', n));
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Arrumar a lista', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Arrumar a lista'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (pode && musicas.isPending)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !pode && <Cartao><Texto>Só a liderança do ministério guarda músicas.</Texto></Cartao>}
-      {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
+      {!carregando && !pode && <Cartao><Texto>{tr('Só a liderança do ministério guarda músicas.')}</Texto></Cartao>}
+      {musicas.isError && <Aviso>{tr('Não consegui carregar as músicas.')}</Aviso>}
       {mudar.isSuccess && (
-        <Cartao><Texto>{mudar.variables.situacao ? `Pronto, ${conta(feitas)} para as guardadas.` : `Pronto, ${conta(feitas)} de volta na lista.`}</Texto></Cartao>
+        <Cartao><Texto>{mudar.variables.situacao ? tr('Pronto, {0} para as guardadas.', conta(feitas)) : tr('Pronto, {0} de volta na lista.', conta(feitas))}</Texto></Cartao>
       )}
-      {musicas.data && !atual && <Cartao><Texto>Não há nada para arrumar. Toda música da igreja está em uso.</Texto></Cartao>}
+      {musicas.data && !atual && <Cartao><Texto>{tr('Não há nada para arrumar. Toda música da igreja está em uso.')}</Texto></Cartao>}
       {atual && (
         <>
-          <Texto suave>Guardada sai das listas e das sugestões, mas a busca acha, e a letra e o histórico ficam. O app só conta os cultos montados aqui.</Texto>
+          <Texto suave>{tr('Guardada sai das listas e das sugestões, mas a busca acha, e a letra e o histórico ficam. O app só conta os cultos montados aqui.')}</Texto>
           <Pilulas opcoes={grupos.map((g) => ({ valor: g.grupo, rotulo: `${NOME_GRUPO[g.grupo]} (${g.musicas.length})` }))} valor={atual.grupo}
             aoEscolher={(g) => mexer(() => { setEscolhido(g); setMarcadas([]); setQuantas(PAGINA); })} />
           <Cartao titulo={NOME_GRUPO[atual.grupo]}>
             <Fila>
-              {vao.length < lista.length && <Acao titulo={`Marcar todas (${lista.length})`} aoTocar={() => mexer(() => setMarcadas(lista.map((m) => m.id)))} />}
-              {vao.length > 0 && <Acao titulo="Desmarcar" aoTocar={() => mexer(() => setMarcadas([]))} />}
+              {vao.length < lista.length && <Acao titulo={tr('Marcar todas ({0})', lista.length)} aoTocar={() => mexer(() => setMarcadas(lista.map((m) => m.id)))} />}
+              {vao.length > 0 && <Acao titulo={tr('Desmarcar')} aoTocar={() => mexer(() => setMarcadas([]))} />}
             </Fila>
             {lista.slice(0, quantas).map((m) => {
               const ativa = marcadas.includes(m.id);
@@ -84,11 +85,11 @@ export default function ArrumarMusicas() {
                 </Pressable>
               );
             })}
-            {lista.length > quantas && <Acao titulo={`Mostrar mais (${lista.length - quantas})`} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
+            {lista.length > quantas && <Acao titulo={tr('Mostrar mais ({0})', lista.length - quantas)} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
           </Cartao>
-          {mudar.isPending && <Texto suave>{`${feitas} de ${conta(mudar.variables.quais.length)}…`}</Texto>}
-          {mudar.isError && <Aviso>{`${mudar.error.message} ${feitas > 0 ? `${conta(feitas)} já ${feitas === 1 ? 'mudou' : 'mudaram'}. ` : ''}Toque de novo para continuar.`}</Aviso>}
-          <Botao titulo={vao.length === 0 ? (volta ? 'Trazer de volta' : 'Guardar') : `${volta ? 'Trazer de volta' : 'Guardar'} ${conta(vao.length)}`}
+          {mudar.isPending && <Texto suave>{tr('{0} de {1}…', feitas, conta(mudar.variables.quais.length))}</Texto>}
+          {mudar.isError && <Aviso>{tr('{0} {1}Toque de novo para continuar.', mudar.error.message, feitas > 0 ? tr('{0} já {1}. ', conta(feitas), feitas === 1 ? tr('mudou') : tr('mudaram')) : '')}</Aviso>}
+          <Botao titulo={vao.length === 0 ? (volta ? tr('Trazer de volta') : tr('Guardar')) : `${volta ? tr('Trazer de volta') : tr('Guardar')} ${conta(vao.length)}`}
             onPress={() => mudar.mutate({ quais: vao, situacao: volta ? null : 'guardada' })} carregando={mudar.isPending} desabilitado={vao.length === 0} />
         </>
       )}

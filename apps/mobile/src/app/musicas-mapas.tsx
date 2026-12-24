@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { mapaEscrito } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -47,22 +48,22 @@ export default function MapasDasMusicas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Montar os mapas', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Montar os mapas'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (pode && !erro && (musicas.isPending || letras.isPending))) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre com a conta da sua igreja para montar os mapas.</Texto></Cartao>}
-      {!carregando && !!igrejaId && !lider && <Cartao><Texto>Só a liderança monta os mapas de várias músicas de uma vez. Em cada música, qualquer pessoa da banda pode montar o dela.</Texto></Cartao>}
-      {erro && <Aviso>Não consegui carregar as músicas e as cifras. Confira a internet e tente de novo.</Aviso>}
-      {guardar.isSuccess && <Cartao><Texto>{`Pronto, ${conta(feitas)} ${feitas === 1 ? 'guardado' : 'guardados'}.`}</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre com a conta da sua igreja para montar os mapas.')}</Texto></Cartao>}
+      {!carregando && !!igrejaId && !lider && <Cartao><Texto>{tr('Só a liderança monta os mapas de várias músicas de uma vez. Em cada música, qualquer pessoa da banda pode montar o dela.')}</Texto></Cartao>}
+      {erro && <Aviso>{tr('Não consegui carregar as músicas e as cifras. Confira a internet e tente de novo.')}</Aviso>}
+      {guardar.isSuccess && <Cartao><Texto>{tr('Pronto, {0} {1}.', conta(feitas), feitas === 1 ? tr('guardado') : tr('guardados'))}</Texto></Cartao>}
       {musicas.data && letras.data && lista.length === 0 && !guardar.isSuccess && (
-        <Cartao><Texto>Nenhum mapa para montar. Aparecem aqui as músicas sem mapa que têm as partes escritas na letra ou na cifra, como [Verso] e [Refrão].</Texto></Cartao>
+        <Cartao><Texto>{tr('Nenhum mapa para montar. Aparecem aqui as músicas sem mapa que têm as partes escritas na letra ou na cifra, como [Verso] e [Refrão].')}</Texto></Cartao>
       )}
       {lista.length > 0 && (
         <>
-          <Texto suave>O mapa é a ordem das partes. Com ele, a banda usa a faixa guia, a luz do palco e o arranjo de cada culto. Tirei a ordem das partes escritas em cada letra. Desmarque a que não estiver certa.</Texto>
-          <Cartao titulo={`Sem mapa (${lista.length})`}>
+          <Texto suave>{tr('O mapa é a ordem das partes. Com ele, a banda usa a faixa guia, a luz do palco e o arranjo de cada culto. Tirei a ordem das partes escritas em cada letra. Desmarque a que não estiver certa.')}</Texto>
+          <Cartao titulo={tr('Sem mapa ({0})', lista.length)}>
             <Fila>
-              {vao.length > 0 ? <Acao titulo="Desmarcar todas" aoTocar={() => mexer(() => setTiradas(lista.map((r) => r.versao.id)))} />
-                : <Acao titulo={`Marcar todas (${lista.length})`} aoTocar={() => mexer(() => setTiradas([]))} />}
+              {vao.length > 0 ? <Acao titulo={tr('Desmarcar todas')} aoTocar={() => mexer(() => setTiradas(lista.map((r) => r.versao.id)))} />
+                : <Acao titulo={tr('Marcar todas ({0})', lista.length)} aoTocar={() => mexer(() => setTiradas([]))} />}
             </Fila>
             {lista.slice(0, quantas).map((r) => {
               const id = r.versao.id;
@@ -70,15 +71,15 @@ export default function MapasDasMusicas() {
                 <View key={id}>
                   <Declaracao valor={!tiradas.includes(id)} aoMudar={() => mexer(() => setTiradas((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id])))}>{`${r.musica.titulo} · ${r.versao.nome}`}</Declaracao>
                   <Texto suave>{mapaEscrito(r.mapa)}</Texto>
-                  {r.fora.length > 0 && <Texto suave>{`Ficou de fora: ${r.fora.join(', ')}.`}</Texto>}
+                  {r.fora.length > 0 && <Texto suave>{tr('Ficou de fora: {0}.', r.fora.join(', '))}</Texto>}
                 </View>
               );
             })}
-            {lista.length > quantas && <Acao titulo={`Mostrar mais (${lista.length - quantas})`} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
+            {lista.length > quantas && <Acao titulo={tr('Mostrar mais ({0})', lista.length - quantas)} aoTocar={() => setQuantas((q) => q + PAGINA)} />}
           </Cartao>
-          {guardar.isPending && <Texto suave>{`${feitas} de ${conta(guardar.variables.length)}…`}</Texto>}
-          {guardar.isError && <Aviso>{`${guardar.error.message} ${feitas > 0 ? `${conta(feitas)} já ${feitas === 1 ? 'entrou' : 'entraram'}. ` : ''}Toque de novo para continuar.`}</Aviso>}
-          <Botao titulo={vao.length === 0 ? 'Guardar os mapas' : `Guardar ${conta(vao.length)}`} onPress={() => guardar.mutate(vao)} carregando={guardar.isPending} desabilitado={vao.length === 0} />
+          {guardar.isPending && <Texto suave>{tr('{0} de {1}…', feitas, conta(guardar.variables.length))}</Texto>}
+          {guardar.isError && <Aviso>{tr('{0} {1}Toque de novo para continuar.', guardar.error.message, feitas > 0 ? tr('{0} já {1}. ', conta(feitas), feitas === 1 ? tr('entrou') : tr('entraram')) : '')}</Aviso>}
+          <Botao titulo={vao.length === 0 ? tr('Guardar os mapas') : tr('Guardar {0}', conta(vao.length))} onPress={() => guardar.mutate(vao)} carregando={guardar.isPending} desabilitado={vao.length === 0} />
         </>
       )}
     </Tela>

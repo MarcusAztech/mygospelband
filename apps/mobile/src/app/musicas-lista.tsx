@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { MAXIMO_LOTE_MUSICAS } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -72,47 +73,47 @@ export default function MusicasPorLista() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Colar a lista', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Colar a lista'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {carregando && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para cadastrar músicas.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre numa igreja pelo Perfil para cadastrar músicas.')}</Texto></Cartao>}
       {igrejaId && token && (
         <>
-          <Cartao titulo="Cole a lista aqui">
-            <Texto suave>Uma música por linha, da planilha, do bloco de notas ou do grupo. Artista, tom e BPM são opcionais. Hino do Cantor Cristão pode vir pelo número, como “CC 15”. Também vale colar só os links do YouTube, do Spotify ou do Cifra Club.</Texto>
-            <Campo value={texto} onChangeText={(t) => { setTexto(t); setEscolhas({}); setDeixar({}); }} multiline accessibilityLabel="Lista de músicas"
-              placeholder={'Nome da música - Artista - G\nOutra música - Artista - F#m'} style={{ minHeight: 160, textAlignVertical: 'top' }} />
-            <Pilulas opcoes={[{ valor: 'titulo', rotulo: 'Música primeiro' }, { valor: 'artista', rotulo: 'Artista primeiro' }]} valor={ordem}
+          <Cartao titulo={tr('Cole a lista aqui')}>
+            <Texto suave>{tr('Uma música por linha, da planilha, do bloco de notas ou do grupo. Artista, tom e BPM são opcionais. Hino do Cantor Cristão pode vir pelo número, como “CC 15”. Também vale colar só os links do YouTube, do Spotify ou do Cifra Club.')}</Texto>
+            <Campo value={texto} onChangeText={(t) => { setTexto(t); setEscolhas({}); setDeixar({}); }} multiline accessibilityLabel={tr('Lista de músicas')}
+              placeholder={tr('Nome da música - Artista - G\nOutra música - Artista - F#m')} style={{ minHeight: 160, textAlignVertical: 'top' }} />
+            <Pilulas opcoes={[{ valor: 'titulo', rotulo: tr('Música primeiro') }, { valor: 'artista', rotulo: tr('Artista primeiro') }]} valor={ordem}
               aoEscolher={(o) => { setOrdem(o); setEscolhas({}); setDeixar({}); }} />
             <NomesDosLinks links={semNome} token={token} aoLer={(lidos) => { setTexto((t) => comNomes(t, lidos, ordem === 'artista')); setEscolhas({}); setDeixar({}); }} />
           </Cartao>
-          {existentes.isError && <Aviso>Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.</Aviso>}
+          {existentes.isError && <Aviso>{tr('Não consegui conferir as músicas que a igreja já tem. Confira a internet e tente de novo.')}</Aviso>}
           {linhas.length > 0 && existentes.data && (
-            <Cartao titulo={`Confira: ${vao.length} de ${linhas.length} vão entrar${vaoCompletar.length > 0 ? `, ${vaoCompletar.length} para completar` : ''}`}>
+            <Cartao titulo={tr('Confira: {0} de {1} vão entrar{2}', vao.length, linhas.length, vaoCompletar.length > 0 ? tr(', {0} para completar', vaoCompletar.length) : '')}>
               {linhas.map((l, n) => (
                 <View key={n}>
                   <Declaracao valor={marcada(n)} aoMudar={(v) => setEscolhas((e) => ({ ...e, [n]: v }))}>
-                    {[l.titulo, l.hino && `Cantor Cristão nº ${l.hino.numero}`, l.interprete, l.tom, l.bpm && `${l.bpm} BPM`, l.link && 'com link'].filter(Boolean).join(' · ')}
+                    {[l.titulo, l.hino && tr('Cantor Cristão nº {0}', l.hino.numero), l.interprete, l.tom, l.bpm && `${l.bpm} BPM`, l.link && tr('com link')].filter(Boolean).join(' · ')}
                   </Declaracao>
-                  {situacao[n] !== 'nova' && <Texto suave>{situacao[n] === 'ja tem' ? l.hino?.musicaId ? 'Este hino já está no catálogo.' : 'Já existe uma música com esse nome ou com esse link.' : 'Repetida nesta lista.'}</Texto>}
+                  {situacao[n] !== 'nova' && <Texto suave>{situacao[n] === 'ja tem' ? l.hino?.musicaId ? tr('Este hino já está no catálogo.') : tr('Já existe uma música com esse nome ou com esse link.') : tr('Repetida nesta lista.')}</Texto>}
                   {completa[n] && !marcada(n) && (
-                    <Declaracao valor={!deixar[n]} aoMudar={(v) => setDeixar((d) => ({ ...d, [n]: !v }))}>{`Completar “${completa[n]!.musica.titulo}” com ${completa[n]!.oQue.join(', ')}`}</Declaracao>
+                    <Declaracao valor={!deixar[n]} aoMudar={(v) => setDeixar((d) => ({ ...d, [n]: !v }))}>{tr('Completar “{0}” com {1}', completa[n]!.musica.titulo, completa[n]!.oQue.join(', '))}</Declaracao>
                   )}
-                  {parecida[n] && <Texto suave>{`Parece com “${parecida[n]}”, que já está no catálogo.`}</Texto>}
-                  {l.sobra.length > 0 && <Texto suave>{`Vai ficar de fora: ${l.sobra.join(', ')}`}</Texto>}
+                  {parecida[n] && <Texto suave>{tr('Parece com “{0}”, que já está no catálogo.', parecida[n])}</Texto>}
+                  {l.sobra.length > 0 && <Texto suave>{tr('Vai ficar de fora: {0}', l.sobra.join(', '))}</Texto>}
                 </View>
               ))}
             </Cartao>
           )}
           {existentes.data && vao.length > 0 && semArtista > 0 && (
-            <Cartao titulo={semArtista === vao.length ? 'De onde vieram' : `Sem artista na lista: ${semArtista}`}>
+            <Cartao titulo={semArtista === vao.length ? tr('De onde vieram') : tr('Sem artista na lista: {0}', semArtista)}>
               <CampoOrigem valor={origem} aoMudar={setOrigem} />
             </Cartao>
           )}
           {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
-          {demais && <Aviso>{`Entram até ${MAXIMO_LOTE_MUSICAS} músicas por vez. Divida a lista em partes.`}</Aviso>}
-          {vao.length > 0 && faltaOrigem && <Texto suave>Para salvar, diga de onde vieram as músicas sem artista.</Texto>}
-          <Botao titulo={vao.length > 0 ? `Cadastrar ${vao.length} ${vao.length === 1 ? 'música' : 'músicas'}${vaoCompletar.length > 0 ? ` e completar ${vaoCompletar.length}` : ''}`
-            : vaoCompletar.length > 0 ? `Completar ${vaoCompletar.length} ${vaoCompletar.length === 1 ? 'música' : 'músicas'}` : 'Cadastrar músicas'} onPress={() => salvar.mutate()}
+          {demais && <Aviso>{tr('Entram até {0} músicas por vez. Divida a lista em partes.', MAXIMO_LOTE_MUSICAS)}</Aviso>}
+          {vao.length > 0 && faltaOrigem && <Texto suave>{tr('Para salvar, diga de onde vieram as músicas sem artista.')}</Texto>}
+          <Botao titulo={vao.length > 0 ? tr('Cadastrar {0} {1}{2}', vao.length, vao.length === 1 ? tr('música') : tr('músicas'), vaoCompletar.length > 0 ? tr(' e completar {0}', vaoCompletar.length) : '')
+            : vaoCompletar.length > 0 ? tr('Completar {0} {1}', vaoCompletar.length, vaoCompletar.length === 1 ? tr('música') : tr('músicas')) : tr('Cadastrar músicas')} onPress={() => salvar.mutate()}
             carregando={salvar.isPending} desabilitado={!existentes.data || vao.length + vaoCompletar.length === 0 || faltaOrigem || demais} />
         </>
       )}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -13,7 +14,7 @@ import { quaseIguais } from '@/lib/musicas/nomes-parecidos';
 import { cores, espaco } from '@/lib/tema';
 import { BotaoVoltar } from '@/lib/voltar';
 
-const CAMADA = { nosso: 'Catálogo Nosso', comunidade: 'Da comunidade', igreja: 'Da igreja' } as const;
+const CAMADA = { nosso: tr('Catálogo Nosso'), comunidade: tr('Da comunidade'), igreja: tr('Da igreja') } as const;
 
 /** A liderança vê as músicas com nome igual ou quase e junta as que são a mesma. */
 export default function MusicasRepetidas() {
@@ -26,16 +27,16 @@ export default function MusicasRepetidas() {
   const pares = useMemo(() => (lider ? quaseIguais(musicas.data?.itens ?? []) : []), [lider, musicas.data]);
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Músicas repetidas', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Músicas repetidas'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {(carregando || (lider && musicas.isPending)) && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !lider && <Cartao><Texto>Só a liderança da igreja pode juntar músicas.</Texto></Cartao>}
+      {!carregando && !lider && <Cartao><Texto>{tr('Só a liderança da igreja pode juntar músicas.')}</Texto></Cartao>}
       {musicas.isError && <Aviso>{musicas.error.message}</Aviso>}
       {musicas.data && lider && (grupos.length + pares.length === 0
-        ? <Cartao><Texto>Nenhuma música com nome igual ou quase igual. Tudo em ordem.</Texto></Cartao>
-        : <Texto suave>Se for a mesma música cadastrada duas vezes, junte. Se forem músicas diferentes, deixe como está.</Texto>)}
+        ? <Cartao><Texto>{tr('Nenhuma música com nome igual ou quase igual. Tudo em ordem.')}</Texto></Cartao>
+        : <Texto suave>{tr('Se for a mesma música cadastrada duas vezes, junte. Se forem músicas diferentes, deixe como está.')}</Texto>)}
       {token && igrejaId && lider && grupos.map((g) => <Grupo key={g.map((m) => m.id).sort().join()} grupo={g} token={token} igrejaId={igrejaId} />)}
-      {pares.length > 0 && <Texto forte>Nomes quase iguais</Texto>}
-      {pares.length > 0 && <Texto suave>Pode ser erro de digitação ou outra música. Confira antes de juntar.</Texto>}
+      {pares.length > 0 && <Texto forte>{tr('Nomes quase iguais')}</Texto>}
+      {pares.length > 0 && <Texto suave>{tr('Pode ser erro de digitação ou outra música. Confira antes de juntar.')}</Texto>}
       {token && igrejaId && pares.map((g) => <Grupo key={g.map((m) => m.id).sort().join()} grupo={g} token={token} igrejaId={igrejaId} />)}
     </Tela>
   );
@@ -57,26 +58,26 @@ function Grupo({ grupo, token, igrejaId }: { grupo: Musica[]; token: string; igr
   const detalhes = (m: Musica) => [
     [CAMADA[m.camada], ...m.autores].join(' · '),
     ...m.versoes.map((v) => resumoVersao(v)),
-    textoUso(m.uso) ?? 'Ainda não tocada',
+    textoUso(m.uso) ?? tr('Ainda não tocada'),
   ].filter(Boolean).join('\n');
 
   return (
     <Cartao titulo={fica.titulo}>
       {grupo.map((m) => (
         <View key={m.id} style={estilos.musica}>
-          <Texto forte>{m.id === fica.id ? `✓ ${m.titulo} (fica)` : m.titulo}</Texto>
+          <Texto forte>{m.id === fica.id ? tr('✓ {0} (fica)', m.titulo) : m.titulo}</Texto>
           <Texto suave>{detalhes(m)}</Texto>
           {m.id !== fica.id && (
             <View style={estilos.fila}>
-              {m.camada === 'igreja' && <Acao titulo="Juntar na que fica" aoTocar={() => { juntar.reset(); setSai(m); }} />}
-              <Acao titulo="Prefiro que esta fique" aoTocar={() => { setFicaId(m.id); setSai(null); }} />
+              {m.camada === 'igreja' && <Acao titulo={tr('Juntar na que fica')} aoTocar={() => { juntar.reset(); setSai(m); }} />}
+              <Acao titulo={tr('Prefiro que esta fique')} aoTocar={() => { setFicaId(m.id); setSai(null); }} />
             </View>
           )}
           {sai?.id === m.id && (
             <View style={{ gap: espaco.p }}>
-              <Texto>As versões, letras, partituras, repertórios, treinos e sugestões desta passam para a que fica, e este cadastro é apagado. Não dá para desfazer.</Texto>
-              <Botao titulo="Sim, juntar" onPress={() => juntar.mutate(m.id)} carregando={juntar.isPending} />
-              <Acao titulo="Cancelar" aoTocar={() => setSai(null)} />
+              <Texto>{tr('As versões, letras, partituras, repertórios, treinos e sugestões desta passam para a que fica, e este cadastro é apagado. Não dá para desfazer.')}</Texto>
+              <Botao titulo={tr('Sim, juntar')} onPress={() => juntar.mutate(m.id)} carregando={juntar.isPending} />
+              <Acao titulo={tr('Cancelar')} aoTocar={() => setSai(null)} />
             </View>
           )}
         </View>

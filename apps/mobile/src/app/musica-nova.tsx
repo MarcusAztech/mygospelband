@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DadosDoLink, Musica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -59,8 +60,8 @@ export default function MusicaNova() {
   // Quem veio da montagem do repertório leva a que já existe, sem cadastrar de novo.
   const usar = (m: Musica) => { tirarDaAba(chave); levarAoRepertorio(igrejaId!, m); router.back(); };
   const jaExiste = (m: Musica) => (params.repertorio && router.canGoBack()
-    ? <Acao key={m.id} titulo={`Usar ${m.titulo} no repertório`} aoTocar={() => usar(m)} />
-    : <Acao key={m.id} titulo={`Abrir ${m.titulo}`} aoTocar={() => { tirarDaAba(chave); router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } }); }} />);
+    ? <Acao key={m.id} titulo={tr('Usar {0} no repertório', m.titulo)} aoTocar={() => usar(m)} />
+    : <Acao key={m.id} titulo={tr('Abrir {0}', m.titulo)} aoTocar={() => { tirarDaAba(chave); router.replace({ pathname: '/musica/[id]', params: { id: m.id, igrejaId: igrejaId! } }); }} />);
   const corpo = paraMusicaNova(musica, versao);
 
   const usarDados = (d: DadosDoLink) => {
@@ -101,20 +102,20 @@ export default function MusicaNova() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Nova música', headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Nova música'), headerLeft: () => <BotaoVoltar para="/musicas" /> }} />
       {carregando && <ActivityIndicator color={cores.primaria} />}
-      {!carregando && !igrejaId && <Cartao><Texto>Entre numa igreja pelo Perfil para cadastrar músicas.</Texto></Cartao>}
+      {!carregando && !igrejaId && <Cartao><Texto>{tr('Entre numa igreja pelo Perfil para cadastrar músicas.')}</Texto></Cartao>}
       {igrejaId && token && (
         <>
           {veio && versao.links.includes(veio) && !doLink && (
             <Cartao>
-              <Texto>{lido.isFetching ? 'Recebi o link. Lendo o nome da música…' : 'Recebi o link. Confira o título e a versão e salve.'}</Texto>
+              <Texto>{lido.isFetching ? tr('Recebi o link. Lendo o nome da música…') : tr('Recebi o link. Confira o título e a versão e salve.')}</Texto>
             </Cartao>
           )}
           {retomada && escreveu && (
             <Cartao>
-              <Texto>Continuei de onde você parou.</Texto>
-              <Acao titulo="Começar do zero" aoTocar={() => { setMusica(vazia); setVersao(versaoInicial); setRetomada(null); if (lido.data) usarDados(lido.data); }} />
+              <Texto>{tr('Continuei de onde você parou.')}</Texto>
+              <Acao titulo={tr('Começar do zero')} aoTocar={() => { setMusica(vazia); setVersao(versaoInicial); setRetomada(null); if (lido.data) usarDados(lido.data); }} />
             </Cartao>
           )}
           <AcharMusica token={token} inicial={params.titulo ?? ''} aoUsarNome={(titulo) => setMusica((m) => ({ ...m, titulo }))} aoEscolher={(e) => {
@@ -122,39 +123,39 @@ export default function MusicaNova() {
             setMusica((m) => ({ ...m, titulo: e.titulo, origem: e.interprete ? `Gravação de outro artista: ${e.interprete}` : m.origem }));
             setVersao((v) => ({ ...v, interprete: e.interprete ?? '', nome: e.versao ?? '', duracao: e.duracaoSegundos ? duracaoTexto(e.duracaoSegundos) : '' }));
           }} />
-          <Cartao titulo="Que música é?">
-            <Rotulo>Título</Rotulo>
-            <Campo value={musica.titulo} onChangeText={(titulo) => setMusica((m) => ({ ...m, titulo }))} placeholder="Nome da música" />
+          <Cartao titulo={tr('Que música é?')}>
+            <Rotulo>{tr('Título')}</Rotulo>
+            <Campo value={musica.titulo} onChangeText={(titulo) => setMusica((m) => ({ ...m, titulo }))} placeholder={tr('Nome da música')} />
             {parecidas.length > 0 && (
               <>
-                <Aviso>{`${mesmoNome ? 'Já existe uma música com esse nome.' : 'Já existe uma música com nome parecido.'} Se for a mesma em outra gravação, preencha a versão aqui embaixo e guarde como versão dela.`}</Aviso>
+                <Aviso>{tr('{0} Se for a mesma em outra gravação, preencha a versão aqui embaixo e guarde como versão dela.', mesmoNome ? tr('Já existe uma música com esse nome.') : tr('Já existe uma música com nome parecido.'))}</Aviso>
                 {parecidas.map(jaExiste)}
               </>
             )}
           </Cartao>
-          <Cartao titulo="Que versão a igreja toca?">
+          <Cartao titulo={tr('Que versão a igreja toca?')}>
             <CamposVersao resumido valor={versao} aoMudar={setVersao} token={token} termo={`${musica.titulo} ${versao.interprete}`}
               aoLerLink={usarDados} />
             {doLink && (
               <>
-                <Aviso>{`Esse link já está na música “${doLink.titulo}” da igreja.`}</Aviso>
+                <Aviso>{tr('Esse link já está na música “{0}” da igreja.', doLink.titulo)}</Aviso>
                 {jaExiste(doLink)}
               </>
             )}
           </Cartao>
-          <Cartao titulo="Sobre a música">
+          <Cartao titulo={tr('Sobre a música')}>
             <CampoOrigem valor={musica} aoMudar={setMusica} />
             {detalhes ? <DetalhesMusica valor={musica} aoMudar={setMusica} />
-              : <Acao titulo="Compositores, tom original e momento" aoTocar={() => setDetalhes(true)} />}
+              : <Acao titulo={tr('Compositores, tom original e momento')} aoTocar={() => setDetalhes(true)} />}
           </Cartao>
           {guardarEm.map((m) => (
-            <Botao key={m.id} secundario titulo={`Guardar como outra versão de ${m.titulo}`} onPress={() => guardar.mutate(m)}
+            <Botao key={m.id} secundario titulo={tr('Guardar como outra versão de {0}', m.titulo)} onPress={() => guardar.mutate(m)}
               carregando={guardar.isPending && guardar.variables.id === m.id} desabilitado={guardar.isPending || salvar.isPending} />
           ))}
           {guardar.isError && <Aviso>{guardar.error.message}</Aviso>}
           {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
-          {!corpo && <Texto suave>Para salvar, preencha o título e de onde a música veio.</Texto>}
-          <Botao titulo={params.repertorio ? 'Salvar e pôr no repertório' : 'Salvar música'} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo || guardar.isPending} />
+          {!corpo && <Texto suave>{tr('Para salvar, preencha o título e de onde a música veio.')}</Texto>}
+          <Botao titulo={params.repertorio ? tr('Salvar e pôr no repertório') : tr('Salvar música')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!corpo || guardar.isPending} />
         </>
       )}
     </Tela>

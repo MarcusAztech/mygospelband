@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { temAcordes, type CriarMusicaIgreja, type Letra, type Musica, type SalvarLetra, type SalvarVersao, type VersaoMusica } from '@mgb/contratos';
 import { lerChordPro, lerFicha, separarMusicas, TAMANHO_MAXIMO_CIFRA, type CifraLida, type FichaDoArquivo } from './chordpro';
 import { simples, versaoPrincipal } from './dados';
@@ -20,7 +21,7 @@ export function cifrasDoArquivo(nome: string, texto: string): CifraDoArquivo[] {
   const doHolyrics = lerHolyrics(texto);
   if (doHolyrics) return doHolyrics;
   const partes = separarMusicas(texto);
-  const doNome = nome.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim().slice(0, 150) || 'Sem nome';
+  const doNome = nome.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim().slice(0, 150) || tr('Sem nome');
   return partes.flatMap((parte, n) => {
     const lida = lerChordPro(parte);
     if (!lida.conteudo) return [];
@@ -73,7 +74,7 @@ export interface OrigemDoLote { origem: SalvarLetra['origem']; detalhe: string; 
 
 /** Guarda uma cifra e devolve a música como ficou. Nunca troca a cifra que a igreja já tem. */
 export async function guardarCifra(porta: PortaCifras, c: CifraDoArquivo, destino: Destino, origem: OrigemDoLote): Promise<{ jaTinha: boolean; musica: Musica }> {
-  if (destino.tipo === 'repetida' || destino.tipo === 'grande') throw new Error('Esta cifra não pode entrar.');
+  if (destino.tipo === 'repetida' || destino.tipo === 'grande') throw new Error(tr('Esta cifra não pode entrar.'));
   const versao = { nome: c.interprete?.slice(0, 80) || 'Original', interprete: c.interprete, tom: c.tom, bpm: c.bpm, compasso: c.compasso as SalvarVersao['compasso'], mapa: mapaDaCifra(c.conteudo).mapa };
   let musica: Musica;
   let versaoId: string;

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica, SituacaoMusica } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
@@ -7,9 +8,9 @@ import { Aviso } from './campos-musica';
 import { nossa } from './dados';
 
 const TEXTO: Record<SituacaoMusica | 'tocando', string> = {
-  tocando: 'No repertório da igreja.',
-  aprendendo: 'A banda está aprendendo. Não entra em "Sugerir as músicas".',
-  guardada: 'Guardada: a igreja não toca mais. Sai das listas e das sugestões, mas a busca acha e o histórico fica.',
+  tocando: tr('No repertório da igreja.'),
+  aprendendo: tr('A banda está aprendendo. Não entra em "Sugerir as músicas".'),
+  guardada: tr('Guardada: a igreja não toca mais. Sai das listas e das sugestões, mas a busca acha e o histórico fica.'),
 };
 
 /** Onde a música está na igreja. A liderança muda; os outros só leem quando há algo a dizer. */
@@ -28,7 +29,7 @@ export function SituacaoDaMusica({ musica: m, token, igrejaId, lider }: { musica
   if (!lider) return m.situacao ? <Texto suave>{TEXTO[agora]}</Texto> : null;
   return (
     <>
-      <Pilulas opcoes={[{ valor: 'tocando' as const, rotulo: 'Tocando' }, { valor: 'aprendendo' as const, rotulo: 'Aprendendo' }, { valor: 'guardada' as const, rotulo: 'Guardada' }]}
+      <Pilulas opcoes={[{ valor: 'tocando' as const, rotulo: tr('Tocando') }, { valor: 'aprendendo' as const, rotulo: tr('Aprendendo') }, { valor: 'guardada' as const, rotulo: tr('Guardada') }]}
         valor={agora} aoEscolher={(s) => { if (s !== agora && !mudar.isPending) mudar.mutate(s === 'tocando' ? null : s); }} />
       <Texto suave>{TEXTO[agora]}</Texto>
       {mudar.isError && <Aviso>{mudar.error.message}</Aviso>}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -22,14 +23,14 @@ export function LigacoesDaMusica({ musica, igrejaId, token }: { musica: Musica; 
     const canta = c.repertorio.find((r) => r.musicaId === musica.id)?.canta;
     return {
       chave: c.id, funcao: canta ? 'voz' : 'música', titulo: `${nomeDoEvento(c)} · ${faltaQuanto(c.data, agora)}`,
-      detalhe: [dataBonita(c.data), canta && `${canta.nome.split(' ')[0]} canta`].filter(Boolean).join(' · '),
+      detalhe: [dataBonita(c.data), canta && tr('{0} canta', canta.nome.split(' ')[0])].filter(Boolean).join(' · '),
       abrir: () => router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId } }),
     };
   });
   // Sem uma versão da igreja não há acordes nem andamento para treinar.
   if (versaoPrincipal(musica)?.daIgreja) {
-    itens.push({ chave: 'treino', funcao: 'teclado', titulo: 'Treinar esta música', detalhe: 'Exercícios e aulas que ela pede', abrir: () => router.push({ pathname: '/treino/[id]', params }) });
-    itens.push({ chave: 'banda', funcao: 'bateria', titulo: 'Tocar com a banda de apoio', detalhe: 'O app acompanha você', abrir: () => router.push({ pathname: '/banda/[id]', params }) });
+    itens.push({ chave: 'treino', funcao: 'teclado', titulo: tr('Treinar esta música'), detalhe: tr('Exercícios e aulas que ela pede'), abrir: () => router.push({ pathname: '/treino/[id]', params }) });
+    itens.push({ chave: 'banda', funcao: 'bateria', titulo: tr('Tocar com a banda de apoio'), detalhe: tr('O app acompanha você'), abrir: () => router.push({ pathname: '/banda/[id]', params }) });
   }
-  return itens.length ? <Cartao titulo="Onde ela aparece"><Ligacoes itens={itens} /></Cartao> : null;
+  return itens.length ? <Cartao titulo={tr('Onde ela aparece')}><Ligacoes itens={itens} /></Cartao> : null;
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { DadosDoLink } from '@mgb/contratos';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -23,10 +24,10 @@ export function NomesDosLinks({ links, token, aoLer }: { links: string[]; token:
   return (
     <>
       {links.length > naoLidos && (
-        <Botao secundario titulo={links.length === 1 ? 'Buscar o nome de 1 link' : `Buscar os nomes de ${links.length} links`} onPress={() => ler.mutate()} carregando={ler.isPending} />
+        <Botao secundario titulo={links.length === 1 ? tr('Buscar o nome de 1 link') : tr('Buscar os nomes de {0} links', links.length)} onPress={() => ler.mutate()} carregando={ler.isPending} />
       )}
       {ler.isError && <Aviso>{ler.error.message}</Aviso>}
-      {naoLidos > 0 && <Aviso>{`${naoLidos === 1 ? '1 link não disse' : `${naoLidos} links não disseram`} o nome da música. Escreva o nome antes do link, na mesma linha.`}</Aviso>}
+      {naoLidos > 0 && <Aviso>{tr('{0} o nome da música. Escreva o nome antes do link, na mesma linha.', naoLidos === 1 ? tr('1 link não disse') : tr('{0} links não disseram', naoLidos))}</Aviso>}
     </>
   );
 }
