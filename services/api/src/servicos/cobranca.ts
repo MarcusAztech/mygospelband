@@ -1,3 +1,5 @@
+import { nosTresIdiomas, vocabulario } from '../idioma/email.js';
+import type { Idioma } from './pagina.js';
 import { buscarPlano, PLANO_INDIVIDUAL, PLANOS, reais, type Assinatura, type MeuPlano, type PlanoDaIgreja } from '@mgb/contratos';
 import { eq, sql } from 'drizzle-orm';
 import type { Mensagem } from '../auth/email.js';
@@ -114,21 +116,29 @@ async function encerrar(banco: Banco, cobranca: Cobranca | null, ctx: Contexto):
 /** Sem igreja, é o plano Individual da própria pessoa. */
 interface Renovacao { igreja_id?: string; igreja?: string; email: string; nome: string; plano: string; centavos: number; proxima_cobranca: Date | string }
 
-export function mensagemDaRenovacao(r: Renovacao, urlPublica: string, teste: boolean): Mensagem {
-  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO_AVISOS, day: 'numeric', month: 'long' }).format(new Date(r.proxima_cobranca));
+export function mensagemDaRenovacao(r: Renovacao & { usuario_id?: string }, urlPublica: string, teste: boolean): Mensagem {
   const plano = buscarPlano(r.plano)?.nome ?? r.plano;
-  return {
-    para: r.email,
-    assunto: `${teste ? '[Teste] ' : ''}${r.igreja ? `A assinatura da ${r.igreja}` : `O seu plano ${plano}`} renova em ${dia}`,
-    texto: [
-      `Oi, ${r.nome.split(' ')[0]}!`, '',
-      `${r.igreja ? `O plano ${plano} da ${r.igreja}` : `O seu plano ${plano}`} renova em ${dia}, por ${reais(r.centavos)}.`,
-      ...(teste ? ['Esta assinatura é de teste: nenhum valor vai ser cobrado.'] : []), '',
-      `Para ${r.igreja ? 'trocar de plano, ' : ''}mudar a forma de pagamento ou cancelar antes disso:`,
-      `${urlPublica.replace(/\/$/, '')}${r.igreja ? `/plano?igrejaId=${r.igreja_id}` : '/meu-plano'}`, '',
-      `—\nMyGospelBand${r.igreja ? ` · ${r.igreja}` : ''}`,
-    ].join('\n'),
+  const link = `${urlPublica.replace(/\/$/, '')}${r.igreja ? `/plano?igrejaId=${r.igreja_id}` : '/meu-plano'}`;
+  const escrever = (idioma: Idioma) => {
+    const { t, locale } = vocabulario(idioma);
+    const dia = new Intl.DateTimeFormat(locale, { timeZone: FUSO_AVISOS, day: 'numeric', month: 'long' }).format(new Date(r.proxima_cobranca));
+    const primeiro = r.nome.split(' ')[0];
+    const oQue = r.igreja ? t(`O plano ${plano} da ${r.igreja}`, `El plan ${plano} de ${r.igreja}`, `The ${plano} plan for ${r.igreja}`) : t(`O seu plano ${plano}`, `Tu plan ${plano}`, `Your ${plano} plan`);
+    const assunto = r.igreja ? t(`A assinatura da ${r.igreja}`, `La suscripción de ${r.igreja}`, `The ${r.igreja} subscription`) : oQue;
+    return {
+      assunto: `${teste ? t('[Teste] ', '[Prueba] ', '[Test] ') : ''}${assunto} ${t('renova em', 'se renueva el', 'renews on')} ${dia}`,
+      texto: [
+        t(`Oi, ${primeiro}!`, `¡Hola, ${primeiro}!`, `Hi, ${primeiro}!`), '',
+        `${oQue} ${t(`renova em ${dia}, por ${reais(r.centavos)}.`, `se renueva el ${dia}, por ${reais(r.centavos)}.`, `renews on ${dia}, for ${reais(r.centavos)}.`)}`,
+        ...(teste ? [t('Esta assinatura é de teste: nenhum valor vai ser cobrado.', 'Esta suscripción es de prueba: no se cobrará nada.', 'This is a test subscription: nothing will be charged.')] : []), '',
+        r.igreja ? t('Para trocar de plano, mudar a forma de pagamento ou cancelar antes disso:', 'Para cambiar de plan, cambiar la forma de pago o cancelar antes de esa fecha:', 'To change plans, change the payment method or cancel before then:')
+          : t('Para mudar a forma de pagamento ou cancelar antes disso:', 'Para cambiar la forma de pago o cancelar antes de esa fecha:', 'To change the payment method or cancel before then:'),
+        link, '',
+        `—\nMyGospelBand${r.igreja ? ` · ${r.igreja}` : ''}`,
+      ].join('\n'),
+    };
   };
+  return r.usuario_id ? { para: r.email, ...nosTresIdiomas(r.usuario_id, escrever) } : { para: r.email, ...escrever('pt') };
 }
 
 /** Avisa por e-mail quem contratou, até 7 dias antes de cada renovação e uma vez por cobrança. */

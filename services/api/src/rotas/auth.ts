@@ -1,3 +1,4 @@
+import { idiomaDoNavegador } from '../servicos/pagina.js';
 import { Entrar, Erro, Eu, PedirCodigo, Sessao } from '@mgb/contratos';
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -39,7 +40,7 @@ export const rotasAuth: FastifyPluginAsyncZod<OpcoesAuth> = async (app, { segred
     if (!r.rows[0]?.ok) {
       return res.code(429).send({ erro: 'muitos_codigos', mensagem: 'Muitos códigos pedidos. Tente de novo daqui a pouco.' });
     }
-    if (!deRevisao) await enviador.enviarCodigo(email, codigo);
+    if (!deRevisao) await enviador.enviarCodigo(email, codigo, idiomaDoNavegador(req.headers['accept-language']));
     return res.code(202).send({ enviado: true });
   });
 

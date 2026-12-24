@@ -1,3 +1,4 @@
+import { comIdioma } from './idioma/email.js';
 import cors from '@fastify/cors';
 import arquivos from '@fastify/static';
 import rateLimit from '@fastify/rate-limit';
@@ -173,13 +174,16 @@ export async function criarApp(opcoes: OpcoesApp) {
   });
 
   app.decorate('banco', opcoes.banco);
+  // Todo e-mail sai no idioma de quem recebe.
+  const enviador = comIdioma(opcoes.banco, opcoes.enviador);
+  app.addHook('onSend', async (_req, _res, corpo) => { await enviador.despachados(); return corpo; });
   app.decorate('professor', opcoes.professor ?? null);
   app.decorate('cobranca', opcoes.cobranca ?? null);
   app.decorate('bandas', new Bandas());
   await app.register(autenticacao);
   await app.register(rotasSaude);
   await app.register(rotasAuth, { prefix: '/v1', segredoLogin: opcoes.segredoLogin,
-    enviador: opcoes.enviador,
+    enviador,
     limitePorMinuto: opcoes.limiteLoginPorMinuto ?? 10,
     contaDeRevisao: opcoes.contaDeRevisao,
   });
@@ -204,13 +208,13 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasPartituras, { prefix: '/v1' });
   await app.register(rotasTelao, { prefix: '/v1' });
   await app.register(rotasBandaAoVivo, { prefix: '/v1', bandas: app.bandas });
-  await app.register(rotasLetras, { prefix: '/v1', enviador: opcoes.enviador, urlPublica });
+  await app.register(rotasLetras, { prefix: '/v1', enviador, urlPublica });
   await app.register(rotasTreino, { prefix: '/v1', push });
-  await app.register(rotasRepertorios, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
+  await app.register(rotasRepertorios, { prefix: '/v1', enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasProfessor, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
   await app.register(rotasResponsavel, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasConvidado, { prefix: '/v1', urlPublica, segredo: opcoes.segredoLogin });
-  await app.register(rotasMinisterio, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
+  await app.register(rotasMinisterio, { prefix: '/v1', enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasTarefas, { prefix: '/v1', push });
   await app.register(rotasAulasIndicadas, { prefix: '/v1', push });
   await app.register(rotasConversa, { prefix: '/v1', push });
@@ -226,18 +230,18 @@ export async function criarApp(opcoes: OpcoesApp) {
   await app.register(rotasRelatorioMes, { prefix: '/v1' });
   await app.register(rotasOracao, { prefix: '/v1' });
   await app.register(rotasRede, { prefix: '/v1', push, urlPublica, segredo: opcoes.segredoLogin });
-  await app.register(rotasVagas, { prefix: '/v1', push, enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin });
-  await app.register(rotasRecados, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
-  await app.register(rotasTrocas, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
+  await app.register(rotasVagas, { prefix: '/v1', push, enviador, urlPublica, segredo: opcoes.segredoLogin });
+  await app.register(rotasRecados, { prefix: '/v1', enviador, urlPublica, segredo: opcoes.segredoLogin, push });
+  await app.register(rotasTrocas, { prefix: '/v1', enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasEquipes, { prefix: '/v1' });
-  await app.register(rotasDisponibilidade, { prefix: '/v1', enviador: opcoes.enviador, urlPublica, segredo: opcoes.segredoLogin, push });
+  await app.register(rotasDisponibilidade, { prefix: '/v1', enviador, urlPublica, segredo: opcoes.segredoLogin, push });
   await app.register(rotasPush, { prefix: '/v1', push });
   await app.register(rotasAvisos, { prefix: '/v1', segredo: opcoes.segredoLogin });
   await app.register(rotasAgenda, { prefix: '/v1', segredo: opcoes.segredoLogin, urlPublica });
   const cobranca = opcoes.cobranca;
   if (opcoes.avisos) {
     const parar = iniciarAvisos(opcoes.banco, {
-      enviador: opcoes.enviador, segredo: opcoes.segredoLogin, urlPublica, push,
+      enviador, segredo: opcoes.segredoLogin, urlPublica, push,
       log: (msg, erro) => app.log.warn({ err: erro }, msg),
     }, opcoes.avisos.intervaloMs, [(b) => apagarOracoesAntigas(b), (b, o) => rodarResumoSemanal(b, o), (b, o) => rodarLembretesDePratica(b, o), (b, o) => rodarPedidosDeRetorno(b, o), (b, o) => rodarRecadosAgendados(b, o), (b, o) => rodarLembretesDeEnquete(b, o), (b, o) => rodarLembretesDoMinisterio(b, o),
       ...(cobranca ? [(b: Banco, o: OpcoesAvisos) => rodarAvisosDeRenovacao(b, o, cobranca.teste)] : [])]);
