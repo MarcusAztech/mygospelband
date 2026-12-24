@@ -531,4 +531,10 @@ export const CULTOS: Record<string, [string, string]> = {
   'amanhã': ['mañana', 'tomorrow'],
   'Sua escala': ['Tu turno', 'Your assignment'],
   '✓ Presença confirmada.': ['✓ Asistencia confirmada.', '✓ Attendance confirmed.'],
+  'Escala ({0})': ['Turnos ({0})', 'Schedule ({0})'],
+  'Músicas ({0})': ['Canciones ({0})', 'Songs ({0})'],
+  'Roteiro e tarefas': ['Orden y tareas', 'Order and tasks'],
+  'Mais': ['Más', 'More'],
+  'Ver escala e repertório': ['Ver turnos y repertorio', 'See schedule and setlist'],
+  'Ver mais datas ({0})': ['Ver más fechas ({0})', 'See more dates ({0})'],
 };

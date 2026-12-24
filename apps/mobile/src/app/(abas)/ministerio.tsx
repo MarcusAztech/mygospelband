@@ -112,8 +112,8 @@ export default function Ministerio() {
       {token && igrejaId && <MeusLugaresFixos token={token} igrejaId={igrejaId} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Cartao titulo={tr('Escalas')}><Texto>{tr('Não consegui carregar os cultos.')}</Texto></Cartao>}
-      {minhas.slice(0, 3).map((c) => (
-        <CartaoCulto key={c.id} culto={c} igrejaId={igrejaId!} token={token} meuId={meuId} lider={lider} ministerio={nomeMinisterio(c.ministerioId)} />
+      {minhas.slice(0, 3).map((c, i) => (
+        <CartaoCulto key={c.id} culto={c} fechado={i > 0} igrejaId={igrejaId!} token={token} meuId={meuId} lider={lider} ministerio={nomeMinisterio(c.ministerioId)} />
       ))}
 
       {lider && token && igrejaId && <PedidosParaEntrar igrejaId={igrejaId} token={token} />}
@@ -225,7 +225,7 @@ function Atalhos({ grupos, aoAbrir }: { grupos: { titulo: string; itens: Atalho[
               <Pressable key={a.rota} accessibilityRole="button" accessibilityLabel={a.rotulo} onPress={() => aoAbrir(a.rota)}
                 style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.7 }]}>
                 <Text style={estilos.atalhoIcone}>{a.icone}</Text>
-                <Text style={estilos.atalhoRotulo} numberOfLines={2}>{a.rotulo}</Text>
+                <Text style={estilos.atalhoRotulo} numberOfLines={3}>{a.rotulo}</Text>
               </Pressable>
             ))}
           </View>
@@ -235,9 +235,11 @@ function Atalhos({ grupos, aoAbrir }: { grupos: { titulo: string; itens: Atalho[
   );
 }
 
-function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
-  culto: Culto; igrejaId: string; token: string; meuId: string; lider: boolean; ministerio?: string;
+/** `fechado`: os encontros depois do primeiro mostram só a minha parte, até pedirem o resto. */
+function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio, fechado }: {
+  culto: Culto; igrejaId: string; token: string; meuId: string; lider: boolean; ministerio?: string; fechado: boolean;
 }) {
+  const [aberto, setAberto] = useState(!fechado);
   const cliente = useQueryClient();
   const router = useRouter();
   const confirmar = useMutation({
@@ -269,6 +271,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
         </View>
       )}
 
+      {!aberto ? <Botao secundario titulo={tr('Ver escala e repertório')} onPress={() => setAberto(true)} /> : (<>
       <Text style={estilos.subtitulo}>{tr('Escala')}</Text>
       {culto.escala.length === 0 ? <Texto suave>{tr('Ninguém escalado ainda.')}</Texto> : culto.escala.map((e) => (
         <View key={e.id} style={estilos.item}>
@@ -303,6 +306,7 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
         <Botao secundario titulo={tr('Montar escala e repertório')}
           onPress={() => router.push({ pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })} />
       )}
+      </>)}
     </Cartao>
   );
 }
@@ -310,11 +314,11 @@ function CartaoCulto({ culto, igrejaId, token, meuId, lider, ministerio }: {
 const estilos = StyleSheet.create({
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p },
   atalho: {
-    flexBasis: '47%', flexGrow: 1, minHeight: 76, padding: espaco.m - 4, gap: 4,
-    borderRadius: raio.campo, backgroundColor: cores.primariaFundo, justifyContent: 'center',
+    flexBasis: '30%', flexGrow: 1, minHeight: 76, padding: espaco.p, gap: 4,
+    borderRadius: raio.campo, backgroundColor: cores.primariaFundo, justifyContent: 'center', alignItems: 'center',
   },
   atalhoIcone: { fontSize: 22 },
-  atalhoRotulo: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaTexto },
+  atalhoRotulo: { fontFamily: fontes.textoForte, fontSize: 12, lineHeight: 15, color: cores.primariaTexto, textAlign: 'center' },
   secao: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto, marginTop: espaco.p },
   proximo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p + 2, paddingVertical: 4 },
   dia: { width: 44, height: 48, borderRadius: 14, backgroundColor: cores.primariaFundo, alignItems: 'center', justifyContent: 'center' },

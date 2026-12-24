@@ -1,6 +1,7 @@
 import { LOCALE, tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '../api';
 import { Botao } from '../campos';
@@ -14,6 +15,7 @@ const faltam = (dia: string) => Math.round((Date.parse(`${dia}T12:00:00Z`) - Dat
 export function DatasQueVem({ igrejaId, token }: { igrejaId: string; token: string }) {
   const router = useRouter();
   const cliente = useQueryClient();
+  const [verTodas, setVerTodas] = useState(false);
   const q = useQuery({ queryKey: ['datas-especiais', igrejaId], queryFn: () => api.datasEspeciais(token, igrejaId, 90) });
   const marcar = useMutation({
     // 19h de Brasília (22h UTC); a liderança ajusta depois na página do encontro.
@@ -24,7 +26,8 @@ export function DatasQueVem({ igrejaId, token }: { igrejaId: string; token: stri
       router.push({ pathname: '/culto/[id]', params: { id: c.id, igrejaId } });
     },
   });
-  const itens = (q.data?.itens ?? []).slice(0, 3);
+  const todas = (q.data?.itens ?? []).slice(0, 3);
+  const itens = verTodas ? todas : todas.slice(0, 1);
   if (!itens.length) return null;
   return (
     <Cartao titulo={tr('Datas que vêm aí')}>
@@ -44,6 +47,7 @@ export function DatasQueVem({ igrejaId, token }: { igrejaId: string; token: stri
           )}
         </View>
       ))}
+      {todas.length > itens.length && <Botao secundario titulo={tr('Ver mais datas ({0})', todas.length - itens.length)} onPress={() => setVerTodas(true)} />}
       {marcar.isError && <Texto>{marcar.error.message}</Texto>}
     </Cartao>
   );

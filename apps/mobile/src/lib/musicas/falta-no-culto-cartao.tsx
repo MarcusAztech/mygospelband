@@ -27,7 +27,7 @@ export function FaltaNoRepertorio({ cultos, igrejaId, token }: { cultos: Culto[]
         <Pressable key={`${f.musicaId}-${n}`} accessibilityRole="link" accessibilityLabel={`${f.titulo}. ${f.texto}`} style={estilos.linha}
           onPress={() => router.push(f.onde === 'musica'
             ? { pathname: '/musica/[id]', params: { id: f.musicaId, igrejaId } }
-            : { pathname: '/culto/[id]', params: { id: culto.id, igrejaId } })}>
+            : { pathname: '/culto/[id]', params: { id: culto.id, igrejaId, aba: 'musicas' } })}>
           <View style={{ flex: 1 }}>
             <Texto forte>{f.titulo}</Texto>
             <Texto suave>{f.texto}</Texto>

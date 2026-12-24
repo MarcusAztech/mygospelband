@@ -38,7 +38,7 @@ export function SugeridasNoHoje({ cultos, igrejaId, token }: { cultos: Culto[]; 
       {pedidas.length > MOSTRAR && <Texto suave>{tr('E mais {0}. Veja em Músicas, no filtro Sugeridas.', pedidas.length - MOSTRAR)}</Texto>}
       {proximo && (
         <Botao secundario titulo={tr('Montar o próximo repertório')}
-          onPress={() => router.push({ pathname: '/culto/[id]', params: { id: proximo.id, igrejaId } })} />
+          onPress={() => router.push({ pathname: '/culto/[id]', params: { id: proximo.id, igrejaId, aba: 'musicas' } })} />
       )}
     </Cartao>
   );

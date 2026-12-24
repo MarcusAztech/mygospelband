@@ -22,6 +22,7 @@ import { PlanoDeEnsaio } from '@/lib/ministerio/plano-ensaio';
 import { ImprimirFicha } from '@/lib/ministerio/ficha-culto';
 import { RepetirCulto } from '@/lib/ministerio/repetir-culto';
 import { nomeDoEvento } from '@/lib/evento';
+import { AbasDaPagina } from '@/lib/abas-da-pagina';
 import { MinhaResposta } from '@/lib/ministerio/minha-resposta';
 import { useIgreja } from '@/lib/igreja-atual';
 import { CaminhoDoCulto } from '@/lib/movimento/caminho';
@@ -29,7 +30,7 @@ import { useSessao } from '@/lib/sessao';
 
 /** Tela do líder: monta a escala e o repertório de um culto. Quem ministra monta só o repertório; os outros só leem. */
 export default function MontarCulto() {
-  const { id, igrejaId: daUrl } = useLocalSearchParams<{ id: string; igrejaId?: string }>();
+  const { id, igrejaId: daUrl, aba } = useLocalSearchParams<{ id: string; igrejaId?: string; aba?: string }>();
   const { token } = useSessao();
   // Links do e-mail e da agenda trazem só o culto: descobre de qual igreja ele é.
   const achada = useQuery({
@@ -84,33 +85,61 @@ export default function MontarCulto() {
           {culto && !lider && ministraNoCulto(culto, usuarioId) && (
             <Cartao titulo={tr('Você ministra')}><Texto>{tr('Monte o repertório deste encontro. Quando salvar, dá para avisar a banda por e-mail.')}</Texto></Cartao>
           )}
-          {lider ? <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} /> : (
-            <Cartao titulo={tr('Escala')}>
-              {culto.escala.length === 0 ? <Texto suave>{fraseSemEscala(culto)}</Texto>
-                : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.aprendiz ? tr(' (aprendiz)') : ''}${e.confirmacao === 'recusado' ? tr(' (não pode)') : ''}`}</Texto>)}
-            </Cartao>
-          )}
-          <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />
-          {lider || ministraNoCulto(culto, usuarioId)
-            ? <Repertorio culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
-            : <RepertorioLido culto={culto} igrejaId={igrejaId} />}
-          {lider && culto.repertorio.length > 0 && culto.escala.length > 0 && new Date(culto.data) > new Date() && (
-            <Cartao titulo={tr('Aulas para este repertório')}>
-              <Texto>{tr('Veja que aulas as músicas pedem de quem está na escala e indique com um toque.')}</Texto>
-              <Botao secundario titulo={tr('Ver as aulas')} onPress={() => router.push({ pathname: '/aulas-do-culto/[id]', params: { id: culto.id, igrejaId } })} />
-            </Cartao>
-          )}
-          <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
-          {culto.tipo === 'ensaio' && <PlanoDeEnsaio culto={culto} igrejaId={igrejaId} token={token!} />}
-          <ComoFoi culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
-          <TarefasDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
-          {lider && <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}-${culto.chegadaMin}-${culto.observacao}`} culto={culto} igrejaId={igrejaId} token={token!}
-            aoCancelar={() => router.replace(voltarPara as never)} />}
-          {lider && culto.tipo !== 'ensaio' && new Date(culto.data) > new Date() && (
-            <RepetirCulto key={`ensaio-${culto.id}`} ensaio culto={culto} igrejaId={igrejaId} token={token!} />
-          )}
-          {lider && <RepetirCulto key={`repetir-${culto.id}`} culto={culto} igrejaId={igrejaId} token={token!} />}
-          <ImprimirFicha cultoId={culto.id} igrejaId={igrejaId} token={token!} />
+          {(() => {
+            const escala = lider ? <EscalaDoCulto culto={culto} igrejaId={igrejaId} token={token!} /> : (
+              <Cartao titulo={tr('Escala')}>
+                {culto.escala.length === 0 ? <Texto suave>{fraseSemEscala(culto)}</Texto>
+                  : culto.escala.map((e) => <Texto key={e.id}>{`${e.nome} · ${e.funcao}${e.aprendiz ? tr(' (aprendiz)') : ''}${e.confirmacao === 'recusado' ? tr(' (não pode)') : ''}`}</Texto>)}
+              </Cartao>
+            );
+            const prontidao = <ProntidaoEquipe cultoId={culto.id} igrejaId={igrejaId} token={token!} />;
+            const musicas = (
+              <>
+                {lider || ministraNoCulto(culto, usuarioId)
+                  ? <Repertorio culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
+                  : <RepertorioLido culto={culto} igrejaId={igrejaId} />}
+                {lider && culto.repertorio.length > 0 && culto.escala.length > 0 && new Date(culto.data) > new Date() && (
+                  <Cartao titulo={tr('Aulas para este repertório')}>
+                    <Texto>{tr('Veja que aulas as músicas pedem de quem está na escala e indique com um toque.')}</Texto>
+                    <Botao secundario titulo={tr('Ver as aulas')} onPress={() => router.push({ pathname: '/aulas-do-culto/[id]', params: { id: culto.id, igrejaId } })} />
+                  </Cartao>
+                )}
+              </>
+            );
+            const ordem = (
+              <>
+                <RoteiroDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />
+                {culto.tipo === 'ensaio' && <PlanoDeEnsaio culto={culto} igrejaId={igrejaId} token={token!} />}
+              </>
+            );
+            const comoFoi = <ComoFoi culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />;
+            const tarefas = <TarefasDoCulto culto={culto} igrejaId={igrejaId} token={token!} lider={lider} />;
+            const ficha = <ImprimirFicha cultoId={culto.id} igrejaId={igrejaId} token={token!} />;
+            // Quem só consulta tem pouca coisa: vê tudo em sequência. A liderança escolhe a parte.
+            if (!lider) return <>{escala}{prontidao}{musicas}{ordem}{comoFoi}{tarefas}{ficha}</>;
+            const pessoas = new Set(culto.escala.map((e) => e.membroId ?? e.id)).size;
+            return (
+              <>
+                {comoFoi}
+                <AbasDaPagina key={culto.id} inicial={aba === 'musicas' ? 'musicas' : 'escala'} partes={[
+                  { valor: 'escala', rotulo: tr('Escala ({0})', pessoas), conteudo: <>{escala}{prontidao}</> },
+                  { valor: 'musicas', rotulo: tr('Músicas ({0})', culto.repertorio.length), conteudo: musicas },
+                  { valor: 'roteiro', rotulo: tr('Roteiro e tarefas'), conteudo: <>{ordem}{tarefas}</> },
+                  { valor: 'mais', rotulo: tr('Mais'), conteudo: (
+                    <>
+                      <EditarCulto key={`${culto.id}-${culto.data}-${culto.tipo}-${culto.titulo}-${culto.local}-${culto.chegadaMin}-${culto.observacao}`} culto={culto} igrejaId={igrejaId} token={token!}
+                        aoCancelar={() => router.replace(voltarPara as never)} />
+                      {culto.tipo !== 'ensaio' && new Date(culto.data) > new Date() && (
+                        <RepetirCulto key={`ensaio-${culto.id}`} ensaio culto={culto} igrejaId={igrejaId} token={token!} />
+                      )}
+                      <RepetirCulto key={`repetir-${culto.id}`} culto={culto} igrejaId={igrejaId} token={token!} />
+                      {ficha}
+                    </>
+                  ) },
+                ]} />
+              </>
+            );
+          })()}
         </>
       )}
     </Tela>
