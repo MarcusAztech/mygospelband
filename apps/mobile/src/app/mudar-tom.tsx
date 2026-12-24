@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, PerguntaTom, RodadaTom } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -30,18 +31,18 @@ export default function TelaMudarTom() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Mudar de tom', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Mudar de tom'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Mudar de tom">
-          <Texto>Entre com seu e-mail para guardar as notas e subir de nível.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Mudar de tom')}>
+          <Texto>{tr('Entre com seu e-mail para guardar as notas e subir de nível.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -67,10 +68,10 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_TOM[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_TOM[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_TOM[nivel].explica)}</Texto>
           </View>
         )}
-        <Pergunta key={p.id} p={p} titulo={`Pergunta ${etapa + 1} de ${total}`} ultima={etapa + 1 === total}
+        <Pergunta key={p.id} p={p} titulo={tr('Pergunta {0} de {1}', etapa + 1, total)} ultima={etapa + 1 === total}
           aoTerminar={(certo) => {
             const todas = [...acertos, certo];
             if (todas.length === total) guardar.mutate(nota(todas));
@@ -82,19 +83,19 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
   const final = nota(acertos);
   return (
     <>
-      <Cartao destaque titulo={`Nota ${final}, nível ${NIVEIS_TOM[nivel].nome.toLowerCase()}`}>
-        <Texto claro>{`Você acertou ${acertos.filter(Boolean).length} de ${total}.`}</Texto>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', final, NIVEIS_TOM[nivel].nome.toLowerCase())}>
+        <Texto claro>{tr('Você acertou {0} de {1}.', acertos.filter(Boolean).length, total)}</Texto>
       </Cartao>
       {final < 100 && (
-        <Cartao titulo="Para rever">
+        <Cartao titulo={tr('Para rever')}>
           {perguntas.filter((_, i) => !acertos[i]).map((x) => <Texto key={x.id}>{explicar(x)}</Texto>)}
         </Cartao>
       )}
       <TicoDiz humor={final >= 70 ? 'animado' : 'desconfiado'}>
-        {final >= 90 ? 'Pode subir o tom na hora do culto que você vai junto.' : final >= 70 ? 'Está pegando. Repita outro dia para firmar.' : 'Conte a distância entre os dois tons primeiro. Depois é só andar igual com cada acorde.'}
+        {final >= 90 ? tr('Pode subir o tom na hora do culto que você vai junto.') : final >= 70 ? tr('Está pegando. Repita outro dia para firmar.') : tr('Conte a distância entre os dois tons primeiro. Depois é só andar igual com cada acorde.')}
       </TicoDiz>
       <DepoisDaPratica tipo="tom" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }
@@ -110,9 +111,9 @@ function Pergunta({ p, titulo, ultima, aoTerminar }: { p: PerguntaTom; titulo: s
         ? <Pilulas opcoes={p.opcoes.map((o) => ({ valor: o, rotulo: o }))} valor={null} aoEscolher={setResposta} />
         : (
           <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-            <Texto forte>{resposta === p.certa ? `✓ Isso, ${p.certa}.` : `✕ Você disse ${resposta}. É ${p.certa}.`}</Texto>
+            <Texto forte>{resposta === p.certa ? tr('✓ Isso, {0}.', p.certa) : tr('✕ Você disse {0}. É {1}.', resposta, p.certa)}</Texto>
             <Texto>{explicar(p)}</Texto>
-            <Botao titulo={ultima ? 'Ver resultado' : 'Próxima'} onPress={() => aoTerminar(resposta === p.certa)} />
+            <Botao titulo={ultima ? tr('Ver resultado') : tr('Próxima')} onPress={() => aoTerminar(resposta === p.certa)} />
             <Pilulas valor={String(qual)} aoEscolher={(v) => setQual(Number(v))} opcoes={acordes.map((a, i) => ({ valor: String(i), rotulo: a.rotulo }))} />
             <AcordeAndando acorde={acordes[qual]!.acorde} tocando={false} />
           </View>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -19,20 +20,20 @@ export function AnotacaoPessoal({ salva, sobre, exemplo, aoGuardar, soMudar }: {
   if (rascunho === null) {
     return (
       <View style={{ gap: espaco.p }}>
-        {!!salva && !soMudar && <><Texto forte>Minha anotação</Texto><Texto>{salva}</Texto></>}
-        <Fila><Acao titulo={salva ? 'Mudar a minha anotação' : 'Anotar algo para mim'} aoTocar={() => setRascunho(salva)} /></Fila>
+        {!!salva && !soMudar && <><Texto forte>{tr('Minha anotação')}</Texto><Texto>{salva}</Texto></>}
+        <Fila><Acao titulo={salva ? tr('Mudar a minha anotação') : tr('Anotar algo para mim')} aoTocar={() => setRascunho(salva)} /></Fila>
       </View>
     );
   }
   return (
     <View style={{ gap: espaco.p }}>
-      <Texto forte>Minha anotação</Texto>
-      <Campo value={rascunho} onChangeText={setRascunho} multiline maxLength={MAXIMO} autoFocus accessibilityLabel={`Minha anotação em ${sobre}`}
+      <Texto forte>{tr('Minha anotação')}</Texto>
+      <Campo value={rascunho} onChangeText={setRascunho} multiline maxLength={MAXIMO} autoFocus accessibilityLabel={tr('Minha anotação em {0}', sobre)}
         placeholder={exemplo} style={{ minHeight: 96 }} />
-      <Texto suave>Só você vê.</Texto>
+      <Texto suave>{tr('Só você vê.')}</Texto>
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
-      <Botao titulo="Guardar anotação" onPress={() => salvar.mutate(rascunho.trim())} carregando={salvar.isPending} desabilitado={rascunho.trim() === salva} />
-      <Acao titulo="Cancelar" aoTocar={() => { salvar.reset(); setRascunho(null); }} />
+      <Botao titulo={tr('Guardar anotação')} onPress={() => salvar.mutate(rascunho.trim())} carregando={salvar.isPending} desabilitado={rascunho.trim() === salva} />
+      <Acao titulo={tr('Cancelar')} aoTocar={() => { salvar.reset(); setRascunho(null); }} />
     </View>
   );
 }

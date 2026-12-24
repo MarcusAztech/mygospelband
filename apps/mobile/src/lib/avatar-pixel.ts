@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 /*
  * Avatar em pixel art 16x16 gerado da foto, no próprio aparelho (a foto não é enviada).
  * Formato guardado (o mesmo validado pela API): "p1:" + paleta (até 8 cores hex) + ":" + 256 índices
@@ -68,7 +69,7 @@ function quantizar(cores: Rgb[], k: number): { paleta: Rgb[]; indices: number[] 
  * cores reduzidas, recorte redondo e contorno escuro, como um personagem de jogo.
  */
 export function gerarAvatar(rgba: ArrayLike<number>): string {
-  if (rgba.length !== LADO * LADO * 4) throw new Error('A imagem precisa ter 16x16 pixels.');
+  if (rgba.length !== LADO * LADO * 4) throw new Error(tr('A imagem precisa ter 16x16 pixels.'));
   const cores: Rgb[] = [];
   for (let i = 0; i < LADO * LADO; i++) cores.push(realcar([rgba[i * 4]!, rgba[i * 4 + 1]!, rgba[i * 4 + 2]!]));
   const { paleta, indices } = quantizar(cores, CORES_FOTO);

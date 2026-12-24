@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Conquista } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -44,39 +45,39 @@ export default function MinhaPratica() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Minha prática', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Minha prática'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Minha prática">
-          <Texto>Entre com seu e-mail para guardar os dias, a meta e as conquistas.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Minha prática')}>
+          <Texto>{tr('Entre com seu e-mail para guardar os dias, a meta e as conquistas.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && (treino.isPending || conquistas.isPending) && <ActivityIndicator />}
-      {(treino.isError || conquistas.isError) && <Aviso>{`Não consegui carregar a sua prática. ${(treino.error ?? conquistas.error)!.message}`}</Aviso>}
+      {(treino.isError || conquistas.isError) && <Aviso>{tr('Não consegui carregar a sua prática. {0}', (treino.error ?? conquistas.error)!.message)}</Aviso>}
       {t && (
         <>
-          <Cartao titulo="Últimos sete dias">
+          <Cartao titulo={tr('Últimos sete dias')}>
             <Semana semana={t.semana} />
             <Texto>{fraseSequencia(t)}</Texto>
-            {t.sequencia.melhor > t.sequencia.atual && <Texto suave>{`Sua melhor sequência: ${t.sequencia.melhor} ${t.sequencia.melhor === 1 ? 'dia' : 'dias'}.`}</Texto>}
+            {t.sequencia.melhor > t.sequencia.atual && <Texto suave>{tr('Sua melhor sequência: {0} {1}.', t.sequencia.melhor, t.sequencia.melhor === 1 ? tr('dia') : tr('dias'))}</Texto>}
           </Cartao>
-          <Cartao titulo="Meta por dia">
+          <Cartao titulo={tr('Meta por dia')}>
             <Pilulas valor={String(meta.isPending ? meta.variables : t.metaMinutos) as (typeof METAS)[number]} aoEscolher={(v) => meta.mutate(Number(v))}
-              opcoes={METAS.map((m) => ({ valor: m, rotulo: `${m} min` }))} />
-            <Texto suave>Pouco todo dia rende mais do que muito no sábado à noite. O tempo é o previsto de cada aula; o app não cronometra.</Texto>
-            {meta.isError && <Aviso>{`Não consegui mudar a meta. ${meta.error.message}`}</Aviso>}
+              opcoes={METAS.map((m) => ({ valor: m, rotulo: tr('{0} min', m) }))} />
+            <Texto suave>{tr('Pouco todo dia rende mais do que muito no sábado à noite. O tempo é o previsto de cada aula; o app não cronometra.')}</Texto>
+            {meta.isError && <Aviso>{tr('Não consegui mudar a meta. {0}', meta.error.message)}</Aviso>}
           </Cartao>
-          <Cartao titulo="Lembrete no celular">
+          <Cartao titulo={tr('Lembrete no celular')}>
             <Pilulas valor={hora === null ? 'nao' : String(hora)} aoEscolher={(v) => lembrete.mutate(v === 'nao' ? null : Number(v))}
-              opcoes={[{ valor: 'nao', rotulo: 'Desligado' }, ...HORAS.map((h) => ({ valor: h as string, rotulo: `${h}h` }))]} />
-            <Texto suave>Uma vez por dia, no horário de Brasília. Se você já bateu a meta, não chega nada.</Texto>
+              opcoes={[{ valor: 'nao', rotulo: tr('Desligado') }, ...HORAS.map((h) => ({ valor: h as string, rotulo: tr('{0}h', h) }))]} />
+            <Texto suave>{tr('Uma vez por dia, no horário de Brasília. Se você já bateu a meta, não chega nada.')}</Texto>
             {hora !== null && aparelhos.data?.itens.length === 0 && (
               <>
-                <Texto>Falta ligar as notificações em um aparelho seu. Sem isso, o lembrete não chega.</Texto>
-                <Botao titulo="Ligar as notificações" onPress={() => router.push('/notificacoes')} />
+                <Texto>{tr('Falta ligar as notificações em um aparelho seu. Sem isso, o lembrete não chega.')}</Texto>
+                <Botao titulo={tr('Ligar as notificações')} onPress={() => router.push('/notificacoes')} />
               </>
             )}
-            {lembrete.isError && <Aviso>{`Não consegui mudar o lembrete. ${lembrete.error.message}`}</Aviso>}
+            {lembrete.isError && <Aviso>{tr('Não consegui mudar o lembrete. {0}', lembrete.error.message)}</Aviso>}
           </Cartao>
         </>
       )}
@@ -86,18 +87,18 @@ export default function MinhaPratica() {
       <CartaoCaderno />
       <EvolucaoDosRapidos />
       {conquistas.data && (
-        <Cartao titulo="Conquistas" acao={<Text style={estilos.conta}>{`${ganhas.length} de ${lista.length}`}</Text>}>
+        <Cartao titulo={tr('Conquistas')} acao={<Text style={estilos.conta}>{tr('{0} de {1}', ganhas.length, lista.length)}</Text>}>
           {[...ganhas, ...lista.filter((c) => !c.ganha)].map((c) => <LinhaConquista key={c.id} c={c} />)}
         </Cartao>
       )}
-      <Texto suave>Só você vê esta tela. A liderança não vê nota, meta nem dias.</Texto>
+      <Texto suave>{tr('Só você vê esta tela. A liderança não vê nota, meta nem dias.')}</Texto>
     </Tela>
   );
 }
 
 function LinhaConquista({ c }: { c: Conquista }) {
   return (
-    <View style={estilos.linha} accessible accessibilityLabel={`${c.titulo}. ${c.descricao} ${c.ganha ? 'Ganha.' : `${c.atual} de ${c.alvo}.`}`}>
+    <View style={estilos.linha} accessible accessibilityLabel={`${c.titulo}. ${c.descricao} ${c.ganha ? tr('Ganha.') : tr('{0} de {1}.', c.atual, c.alvo)}`}>
       <View style={[estilos.medalha, c.ganha && estilos.ganha]}><Text style={[estilos.estrela, c.ganha && { color: '#17162B' /* âmbar é claro nos dois temas */ }]}>{c.ganha ? '★' : '☆'}</Text></View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={estilos.nome}>{c.titulo}</Text>

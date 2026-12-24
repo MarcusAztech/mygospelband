@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
@@ -19,9 +20,9 @@ export default function SaidaTelao() {
   const imagem = useImagemTelao(token, igrejaId, tela);
   useTelaAcesa();
   return (
-    <Pressable accessibilityLabel="Telão. Toque para usar a tela cheia." style={{ flex: 1, backgroundColor: PRETO }}
+    <Pressable accessibilityLabel={tr('Telão. Toque para usar a tela cheia.')} style={{ flex: 1, backgroundColor: PRETO }}
       onPress={() => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined); }}>
-      <Stack.Screen options={{ headerShown: false, title: 'Telão' }} />
+      <Stack.Screen options={{ headerShown: false, title: tr('Telão') }} />
       <LetraNoTelao tela={tela} imagem={imagem} />
     </Pressable>
   );

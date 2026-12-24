@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { InstrumentoEnsino, TemaDoDicionario, TermoDoDicionario } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -35,12 +36,12 @@ export default function TelaDicionario() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Dicionário do músico', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Dicionário do músico'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {dicionario.isPending && <ActivityIndicator />}
       {dicionario.isError && (
-        <Cartao titulo="Dicionário do músico">
-          <Aviso>{`Não consegui carregar o dicionário. ${dicionario.error.message}`}</Aviso>
-          <Botao secundario titulo="Tentar de novo" onPress={() => dicionario.refetch()} />
+        <Cartao titulo={tr('Dicionário do músico')}>
+          <Aviso>{tr('Não consegui carregar o dicionário. {0}', dicionario.error.message)}</Aviso>
+          <Botao secundario titulo={tr('Tentar de novo')} onPress={() => dicionario.refetch()} />
         </Cartao>
       )}
       {emDestaque && (
@@ -49,10 +50,10 @@ export default function TelaDicionario() {
         </Cartao>
       )}
       {dicionario.data && (
-        <Cartao titulo={emDestaque ? 'Todas as palavras' : undefined}>
-          <Campo value={busca} onChangeText={setBusca} placeholder="Buscar uma palavra" accessibilityLabel="Buscar uma palavra" autoCorrect={false} />
-          {!busca.trim() && <Pilulas valor={tema} aoEscolher={setTema} opcoes={[{ valor: 'todos', rotulo: 'Todas' }, ...TEMAS]} />}
-          {achados.length === 0 && <Texto suave>Não achei essa palavra. Tente só o começo dela.</Texto>}
+        <Cartao titulo={emDestaque ? tr('Todas as palavras') : undefined}>
+          <Campo value={busca} onChangeText={setBusca} placeholder={tr('Buscar uma palavra')} accessibilityLabel={tr('Buscar uma palavra')} autoCorrect={false} />
+          {!busca.trim() && <Pilulas valor={tema} aoEscolher={setTema} opcoes={[{ valor: 'todos', rotulo: tr('Todas') }, ...TEMAS]} />}
+          {achados.length === 0 && <Texto suave>{tr('Não achei essa palavra. Tente só o começo dela.')}</Texto>}
           <View>
             {achados.filter((t) => t !== emDestaque).map((t) => (
               <Linha key={t.id} termo={t} aberta={aberto === t.id} aoTocar={() => setAberto(aberto === t.id ? null : t.id)}>
@@ -88,19 +89,19 @@ function Detalhe({ termo, itens, meu }: { termo: TermoDoDicionario; itens: Termo
       <ExplicacaoDoTermo termo={termo} />
       {ferramenta && (
         <>
-          <Texto suave>Para experimentar</Texto>
+          <Texto suave>{tr('Para experimentar')}</Texto>
           <Fila><Acao titulo={ferramenta.nome} aoTocar={() => router.push(ferramenta.rota)} /></Fila>
         </>
       )}
       {parecidos.length > 0 && (
         <>
-          <Texto suave>Veja também</Texto>
+          <Texto suave>{tr('Veja também')}</Texto>
           <Fila>{parecidos.map((t) => <Acao key={t.id} titulo={t.termo} aoTocar={() => router.push(`/dicionario?termo=${t.id}`)} />)}</Fila>
         </>
       )}
       {aulas.length > 0 && (
         <>
-          <Texto suave>Nas aulas</Texto>
+          <Texto suave>{tr('Nas aulas')}</Texto>
           <Fila>{aulas.map((a) => <Acao key={a.id} titulo={`${INSTRUMENTOS_ENSINO[a.instrumento].rotulo}: ${a.titulo}`} aoTocar={() => router.push(`/aula/${a.id}`)} />)}</Fila>
         </>
       )}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 /** Regras da cópia para usar sem internet, sem nada do navegador, para poder testar. */
 const ESPERA_MS = 6000;
 
@@ -13,7 +14,7 @@ export const copiaVale = (caminho: string, dados: unknown, agora: number) =>
   caminho !== '/v1/treino-do-dia' || (dados as { dia?: string }).dia === new Date(agora - 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** O navegador diz "Failed to fetch"; quem usa o app precisa ler o que houve. */
-export const falhaDeRede = (e: unknown): unknown => ((e as Error | null)?.name === 'AbortError' ? e : new Error('Sem conexão com a internet agora.'));
+export const falhaDeRede = (e: unknown): unknown => ((e as Error | null)?.name === 'AbortError' ? e : new Error(tr('Sem conexão com a internet agora.')));
 
 /** Rede primeiro; sem ela, a cópia. Erro que a API respondeu é resposta, e não falta de internet. */
 export async function redeOuCopia<T>(rede: Promise<T>, copia: () => Promise<{ em: number; dados: T } | null>, respondeu: (e: unknown) => boolean, esperaMs = ESPERA_MS): Promise<{ dados: T; em: number | null }> {

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { IDADE_SEM_RESPONSAVEL, type TrocaComProfessor } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -38,44 +39,44 @@ export default function TelaProfessor() {
   const restantes = professor.data?.restantesHoje ?? 0;
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Professor de IA', headerLeft: () => <BotaoVoltar para={aulaId ? `/aula/${aulaId}` : '/escola'} /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Professor de IA'), headerLeft: () => <BotaoVoltar para={aulaId ? `/aula/${aulaId}` : '/escola'} /> }} />
       {!token && (
-        <Cartao titulo="Professor de IA">
-          <Texto>Entre com seu e-mail para fazer perguntas.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Professor de IA')}>
+          <Texto>{tr('Entre com seu e-mail para fazer perguntas.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && professor.isPending && <ActivityIndicator />}
       {professor.isError && (
         <>
-          <Aviso>{`Não consegui abrir o professor. ${professor.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => professor.refetch()} />
+          <Aviso>{tr('Não consegui abrir o professor. {0}', professor.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => professor.refetch()} />
         </>
       )}
-      {professor.data && !professor.data.ligado && <Cartao titulo="Professor de IA"><Texto>O professor de IA ainda não está ligado neste servidor.</Texto></Cartao>}
+      {professor.data && !professor.data.ligado && <Cartao titulo={tr('Professor de IA')}><Texto>{tr('O professor de IA ainda não está ligado neste servidor.')}</Texto></Cartao>}
       {professor.data?.ligado && professor.data.acesso === 'falta_idade' && (
         <DizerNascimento aoGuardar={(data) => api.informarNascimento(token!, data)}
-          porque={`Quem tem menos de ${IDADE_SEM_RESPONSAVEL} anos usa o professor de IA com a autorização de um responsável.`}
-          sigilo="A data não aparece para a igreja nem vai para a inteligência artificial." />
+          porque={tr('Quem tem menos de {0} anos usa o professor de IA com a autorização de um responsável.', IDADE_SEM_RESPONSAVEL)}
+          sigilo={tr('A data não aparece para a igreja nem vai para a inteligência artificial.')} />
       )}
       {professor.data?.ligado && professor.data.acesso === 'falta_responsavel' && (
         <PedirAoResponsavel token={token!} conferir={() => void professor.refetch()} conferindo={professor.isFetching} />
       )}
       {professor.data?.ligado && professor.data.acesso === 'liberado' && (
         <>
-          <Cartao titulo={aula.data ? `Sobre a aula: ${aula.data.titulo}` : 'Pergunte sobre música'}>
+          <Cartao titulo={aula.data ? tr('Sobre a aula: {0}', aula.data.titulo) : tr('Pergunte sobre música')}>
             <Texto>{avisoDoProfessor(!!aulaId)}</Texto>
           </Cartao>
           {trocas.map((t, i) => (
             <View key={i} style={{ gap: espaco.p }} accessibilityLiveRegion={i === trocas.length - 1 ? 'polite' : 'none'}>
               <Pergunta>{t.pergunta}</Pergunta>
-              <Cartao titulo="Professor de IA"><Text selectable style={estilos.resposta}>{t.resposta}</Text></Cartao>
+              <Cartao titulo={tr('Professor de IA')}><Text selectable style={estilos.resposta}>{t.resposta}</Text></Cartao>
             </View>
           ))}
           {perguntar.isPending && (
             <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
               <Pergunta>{perguntar.variables}</Pergunta>
-              <View style={estilos.pensando}><ActivityIndicator color={cores.primaria} /><Texto suave>Pensando na resposta. Pode levar alguns segundos.</Texto></View>
+              <View style={estilos.pensando}><ActivityIndicator color={cores.primaria} /><Texto suave>{tr('Pensando na resposta. Pode levar alguns segundos.')}</Texto></View>
             </View>
           )}
           {perguntar.isError && <Aviso>{perguntar.error.message}</Aviso>}
@@ -83,7 +84,7 @@ export default function TelaProfessor() {
             <>
               {trocas.length === 0 && (
                 <View style={{ gap: espaco.p }}>
-                  <Texto suave>Toque numa pergunta ou escreva a sua:</Texto>
+                  <Texto suave>{tr('Toque numa pergunta ou escreva a sua:')}</Texto>
                   {sugestoesDePergunta(!!aulaId).map((s) => (
                     <Pressable key={s} accessibilityRole="button" onPress={() => enviar(s)} style={({ pressed }) => [estilos.sugestao, pressed && { opacity: 0.7 }]}>
                       <Text style={estilos.textoSugestao}>{s}</Text>
@@ -91,9 +92,9 @@ export default function TelaProfessor() {
                   ))}
                 </View>
               )}
-              <Campo value={texto} onChangeText={setTexto} multiline maxLength={500} accessibilityLabel="Sua pergunta"
-                placeholder={trocas.length ? 'Continue a conversa' : 'Escreva a sua pergunta'} style={estilos.campo} />
-              <Botao titulo="Perguntar" desabilitado={texto.trim().length < 3} onPress={() => enviar(texto)} />
+              <Campo value={texto} onChangeText={setTexto} multiline maxLength={500} accessibilityLabel={tr('Sua pergunta')}
+                placeholder={trocas.length ? tr('Continue a conversa') : tr('Escreva a sua pergunta')} style={estilos.campo} />
+              <Botao titulo={tr('Perguntar')} desabilitado={texto.trim().length < 3} onPress={() => enviar(texto)} />
             </>
           )}
           <Texto suave>{fraseRestantes(restantes)}</Texto>

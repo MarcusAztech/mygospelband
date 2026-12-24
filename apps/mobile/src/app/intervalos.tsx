@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaIntervalos } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -32,18 +33,18 @@ export default function TelaIntervalos() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Distância entre notas', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Distância entre notas'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Distância entre notas">
-          <Texto>Entre com seu e-mail para o treino seguir o seu nível.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Distância entre notas')}>
+          <Texto>{tr('Entre com seu e-mail para o treino seguir o seu nível.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -72,12 +73,12 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_INTERVALOS[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_INTERVALOS[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_INTERVALOS[nivel].explica)}</Texto>
           </View>
         )}
         {etapa === 0 && (
           <TicoDiz humor="sorrindo">
-            É essa distância que você ouve na segunda voz e no começo de uma melodia. Use fone, se tiver.
+            {tr('É essa distância que você ouve na segunda voz e no começo de uma melodia. Use fone, se tiver.')}
           </TicoDiz>
         )}
         <CartaoPergunta key={etapa} p={{ ...p, pergunta: PERGUNTA_DO_SENTIDO[p.sentido] }} tocarOpcao={(opcao) => tocarAcordes(distanciaEmSons(p, opcao))}
@@ -90,15 +91,15 @@ function Rodada({ rodada: { nivel, perguntas }, aoEscolherNivel, aoRepetir }: {
   const escaparam = [...new Set(perguntas.flatMap((x, i) => (respostas[i] === x.certa ? [] : [x.opcoes[x.certa]!.rotulo])))];
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_INTERVALOS[nivel].nome.toLowerCase()}`}>
-        <Texto claro>{`Você acertou ${certas} de ${perguntas.length}.`}</Texto>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_INTERVALOS[nivel].nome.toLowerCase())}>
+        <Texto claro>{tr('Você acertou {0} de {1}.', certas, perguntas.length)}</Texto>
       </Cartao>
-      {escaparam.length > 0 && <Cartao titulo="Para ouvir de novo"><Texto>{escaparam.join(' · ')}</Texto></Cartao>}
+      {escaparam.length > 0 && <Cartao titulo={tr('Para ouvir de novo')}><Texto>{escaparam.join(' · ')}</Texto></Cartao>}
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota === 100 ? 'Nenhuma escapou. Na próxima, tente cantar a segunda nota antes de responder.' : nota >= 70 ? 'Bom ouvido. Repita outro dia para firmar.' : 'Cante as duas notas em voz alta antes de responder. A voz ajuda o ouvido a medir.'}
+        {nota === 100 ? tr('Nenhuma escapou. Na próxima, tente cantar a segunda nota antes de responder.') : nota >= 70 ? tr('Bom ouvido. Repita outro dia para firmar.') : tr('Cante as duas notas em voz alta antes de responder. A voz ajuda o ouvido a medir.')}
       </TicoDiz>
       <DepoisDaPratica tipo="intervalos" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

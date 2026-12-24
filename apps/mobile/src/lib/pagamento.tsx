@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useRef } from 'react';
 import { Cartao, Etiqueta, Texto } from './componentes';
 
@@ -14,8 +15,8 @@ export function useVoltaDoPagamento(voltou: boolean, conferir: () => void) {
 export function ModoDeTeste() {
   return (
     <Cartao>
-      <Etiqueta tom="ambar">Modo de teste</Etiqueta>
-      <Texto>Pode assinar à vontade: nenhum valor é cobrado. Use o cartão 4242 4242 4242 4242, qualquer validade futura e qualquer código. Não use um cartão de verdade.</Texto>
+      <Etiqueta tom="ambar">{tr('Modo de teste')}</Etiqueta>
+      <Texto>{tr('Pode assinar à vontade: nenhum valor é cobrado. Use o cartão 4242 4242 4242 4242, qualquer validade futura e qualquer código. Não use um cartão de verdade.')}</Texto>
     </Cartao>
   );
 }

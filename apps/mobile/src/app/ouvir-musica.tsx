@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Etapa } from '@mgb/escuta';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -51,7 +52,7 @@ const comAsPartesDe = (antes: Escuta | null, nova: Analise): Analise =>
   ({ ...nova, partes: antes?.partesDaPessoa ? levarPartes(antes.analise.partes, nova.compassos, nova.partes) : manterNomes(antes?.analise.partes ?? [], nova.partes) });
 const comFaixas = async (g: EscutaGuardada): Promise<Escuta> =>
   ({ dono: g.dono, nome: g.nome, gravacao: g.gravacao, analise: g.analise, acertos: g.acertos ?? [], notas: g.notas ?? [], partesDaPessoa: g.partesDaPessoa ?? false, faixas: await lerFaixasDaEscuta(g.dono).catch(() => null), de: g.quando });
-const FAZENDO: Record<Etapa, string> = { baixar: 'Preparando o app para ouvir…', separar: 'Separando os instrumentos…', ouvir: 'Achando os acordes e as partes…' };
+const FAZENDO: Record<Etapa, string> = { baixar: tr('Preparando o app para ouvir…'), separar: tr('Separando os instrumentos…'), ouvir: tr('Achando os acordes e as partes…') };
 
 /** A pessoa põe uma gravação e o app devolve tom, acordes, partes, solos e, no computador, os instrumentos separados. */
 export default function OuvirMusica() {
@@ -169,63 +170,63 @@ export default function OuvirMusica() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Ouvir uma gravação', headerLeft: () => <BotaoVoltar para={p.musica ? { pathname: '/musica/[id]', params: { id: p.musica, ...(p.igrejaId && { igrejaId: p.igrejaId }) } } : p.de === 'escola' ? '/escola' : '/musicas'} /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Ouvir uma gravação'), headerLeft: () => <BotaoVoltar para={p.musica ? { pathname: '/musica/[id]', params: { id: p.musica, ...(p.igrejaId && { igrejaId: p.igrejaId }) } } : p.de === 'escola' ? '/escola' : '/musicas'} /> }} />
       {Platform.OS !== 'web' || !daParaOuvir() ? (
-        <Cartao><Texto>Por enquanto, ouvir uma gravação funciona no navegador. Abra o MyGospelBand pelo Chrome, Edge, Firefox ou Safari.</Texto></Cartao>
+        <Cartao><Texto>{tr('Por enquanto, ouvir uma gravação funciona no navegador. Abra o MyGospelBand pelo Chrome, Edge, Firefox ou Safari.')}</Texto></Cartao>
       ) : andando ? (
         <Cartao titulo={FAZENDO[andando.etapa]}>
           <BarraProgresso etapa={andando.feito * 100 - 1} total={99} />
-          <Texto suave>{[andando.etapa === 'separar' && 'Esta é a parte demorada, e o computador fica mais lento enquanto isso.', faltam && `Falta mais ou menos ${faltam === 1 ? '1 minuto' : `${faltam} minutos`}.`, 'Deixe esta tela aberta.'].filter(Boolean).join(' ')}</Texto>
-          <Fila><Acao titulo="Parar" aoTocar={() => ouvinte.current?.parar()} /></Fila>
+          <Texto suave>{[andando.etapa === 'separar' && tr('Esta é a parte demorada, e o computador fica mais lento enquanto isso.'), faltam && tr('Falta mais ou menos {0}.', faltam === 1 ? '1 minuto' : `${faltam} minutos`), tr('Deixe esta tela aberta.')].filter(Boolean).join(' ')}</Texto>
+          <Fila><Acao titulo={tr('Parar')} aoTocar={() => ouvinte.current?.parar()} /></Fila>
         </Cartao>
       ) : (
-        <Cartao titulo={versao && musica.data ? `${musica.data.titulo}, ${versao.nome}` : 'Ponha a música'}>
-          {!escuta && !arquivo && <Texto>O app ouve a gravação e monta um rascunho: tom, andamento, acordes e partes. No computador, separa também voz, bateria, baixo e os outros, e procura os solos.</Texto>}
+        <Cartao titulo={versao && musica.data ? `${musica.data.titulo}, ${versao.nome}` : tr('Ponha a música')}>
+          {!escuta && !arquivo && <Texto>{tr('O app ouve a gravação e monta um rascunho: tom, andamento, acordes e partes. No computador, separa também voz, bateria, baixo e os outros, e procura os solos.')}</Texto>}
           {arquivo && <Texto forte>{arquivo.name}</Texto>}
-          {escuta?.de && !arquivo && <Texto>{`Esta é a escuta de "${escuta.nome}", feita ${dataBonita(escuta.de)}.`}</Texto>}
+          {escuta?.de && !arquivo && <Texto>{tr('Esta é a escuta de "{0}", feita {1}.', escuta.nome, dataBonita(escuta.de))}</Texto>}
           {arquivo ? (
             <>
-              {separa && <Botao titulo="Separar os instrumentos e cifrar" onPress={() => void ouvir(arquivo, true)} />}
-              <Botao secundario={separa} titulo={separa ? 'Só cifrar, mais rápido' : 'Ouvir e cifrar'} onPress={() => void ouvir(arquivo, false)} />
+              {separa && <Botao titulo={tr('Separar os instrumentos e cifrar')} onPress={() => void ouvir(arquivo, true)} />}
+              <Botao secundario={separa} titulo={separa ? tr('Só cifrar, mais rápido') : tr('Ouvir e cifrar')} onPress={() => void ouvir(arquivo, false)} />
               <Texto suave>{separa
-                ? 'Separar pode levar mais tempo que a própria música, conforme o computador. Só cifrar leva menos de um minuto na maioria deles.'
-                : 'Separar os instrumentos e achar os solos pede um computador com 8 GB de memória ou mais.'}</Texto>
-              <Fila><Acao titulo="Escolher outro arquivo" aoTocar={escolher} /></Fila>
+                ? tr('Separar pode levar mais tempo que a própria música, conforme o computador. Só cifrar leva menos de um minuto na maioria deles.')
+                : tr('Separar os instrumentos e achar os solos pede um computador com 8 GB de memória ou mais.')}</Texto>
+              <Fila><Acao titulo={tr('Escolher outro arquivo')} aoTocar={escolher} /></Fila>
             </>
           ) : escuta ? (
             <>
               {separa && !escuta.faixas && (
                 <>
-                  <Botao secundario titulo="Separar os instrumentos" onPress={() => void ouvir(new File([escuta.gravacao], `${escuta.nome}.som`, { type: escuta.gravacao.type }), true, escuta)} />
-                  <Texto suave>Para ouvir cada um, tirar o seu e achar os solos. Pode levar mais tempo que a própria música.</Texto>
+                  <Botao secundario titulo={tr('Separar os instrumentos')} onPress={() => void ouvir(new File([escuta.gravacao], `${escuta.nome}.som`, { type: escuta.gravacao.type }), true, escuta)} />
+                  <Texto suave>{tr('Para ouvir cada um, tirar o seu e achar os solos. Pode levar mais tempo que a própria música.')}</Texto>
                 </>
               )}
-              {separa && escuta.faixas && <Texto suave>Os instrumentos separados ficam neste aparelho até você separar outra música.</Texto>}
+              {separa && escuta.faixas && <Texto suave>{tr('Os instrumentos separados ficam neste aparelho até você separar outra música.')}</Texto>}
               <Fila>
-                <Acao titulo="Ouvir outra gravação" aoTocar={escolher} />
-                <Acao titulo="Esquecer esta" aoTocar={() => { setEscuta(null); setAvulsas((l) => l.filter((x) => x.dono !== escuta.dono)); void esquecerEscuta(escuta.dono).catch(() => undefined); }} />
+                <Acao titulo={tr('Ouvir outra gravação')} aoTocar={escolher} />
+                <Acao titulo={tr('Esquecer esta')} aoTocar={() => { setEscuta(null); setAvulsas((l) => l.filter((x) => x.dono !== escuta.dono)); void esquecerEscuta(escuta.dono).catch(() => undefined); }} />
               </Fila>
             </>
-          ) : <Botao titulo="Escolher o áudio" onPress={escolher} />}
+          ) : <Botao titulo={tr('Escolher o áudio')} onPress={escolher} />}
           {erro && <Aviso>{erro}</Aviso>}
-          <Texto suave>Use só gravação que a igreja pode usar, como a da própria banda ou uma comprada. O áudio não sai deste aparelho.</Texto>
+          <Texto suave>{tr('Use só gravação que a igreja pode usar, como a da própria banda ou uma comprada. O áudio não sai deste aparelho.')}</Texto>
         </Cartao>
       )}
       {!andando && avulsas.some((g) => g.dono !== escuta?.dono) && (
-        <Cartao titulo="Outras gravações suas">
+        <Cartao titulo={tr('Outras gravações suas')}>
           {avulsas.filter((g) => g.dono !== escuta?.dono).map((g) => (
             <View key={g.dono} style={{ gap: espaco.p }}>
               <Texto forte>{g.nome}</Texto>
-              <Texto suave>{[g.analise.tom && `Tom ${g.analise.tom}`, `${Math.round(g.analise.bpm)} BPM`, dataBonita(g.quando)].filter(Boolean).join(' · ')}</Texto>
-              <Fila><Acao titulo="Abrir" rotulo={`Abrir ${g.nome}`} aoTocar={() => void abrir(g).catch(() => setErro('Não consegui abrir esta gravação.'))} /></Fila>
+              <Texto suave>{[g.analise.tom && tr('Tom {0}', g.analise.tom), `${Math.round(g.analise.bpm)} BPM`, dataBonita(g.quando)].filter(Boolean).join(' · ')}</Texto>
+              <Fila><Acao titulo={tr('Abrir')} rotulo={tr('Abrir {0}', g.nome)} aoTocar={() => void abrir(g).catch(() => setErro(tr('Não consegui abrir esta gravação.')))} /></Fila>
             </View>
           ))}
-          <Texto suave>{`Ficam só neste aparelho, até ${MAIS_ESCUTAS}. Passando disso, sai a mais antiga.`}</Texto>
+          <Texto suave>{tr('Ficam só neste aparelho, até {0}. Passando disso, sai a mais antiga.', MAIS_ESCUTAS)}</Texto>
         </Cartao>
       )}
       {escuta && analise && !andando && (
         <>
-          <Texto suave>É um rascunho feito pelo app, e ele erra. Confira de ouvido antes de passar para a banda.</Texto>
+          <Texto suave>{tr('É um rascunho feito pelo app, e ele erra. Confira de ouvido antes de passar para a banda.')}</Texto>
           <Resultado key={escuta.dono} analise={analise} acertos={escuta.acertos} aoAcertar={(acertos) => guardar({ ...escuta, acertos })} mudadas={escuta.notas} aoMudarNotas={(notas) => guardar({ ...escuta, notas })} gravacao={escuta.gravacao} faixas={escuta.faixas} subir={subir} aoSubir={setSubir} tomDaIgreja={versao?.tom ?? null} refazendo={refazendo} aoRefazer={(q) => void refazer(q)}
             aoRenomear={(qual, nome) => guardar({ ...escuta, analise: { ...escuta.analise, partes: renomear(escuta.analise.partes, qual, nome) } })}
             aoDividir={(qual, compasso) => guardar({ ...escuta, partesDaPessoa: true, analise: { ...escuta.analise, partes: dividirParte(escuta.analise.partes, escuta.analise.compassos, qual, compasso) } })}

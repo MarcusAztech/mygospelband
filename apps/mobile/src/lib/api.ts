@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { PreferenciasPush, type CategoriaPush, ListaLixeira, Restaurado, RestauradoMinisterio, AoApagarMinisterio, AoRemoverMembro, MovidoDeMinisterio, PausasMinisterio, ListaNotasMembro, NotaMembro, ReacoesDaMensagem, ReacoesDoRecado, AvisoDaConversaFeito, RecadoAlterado, type EmojiReacao } from '@mgb/contratos';
 import { PontosDaPratica, AnotacaoAula, Caderno, RevisaoRapida, DiaDePratica, MesDePratica, AulaAberta, IdentidadeIgreja, Convite, Culto, Eu, ListaConquistas, ListaTrilhas, LembretePratica, MetaPratica, TreinoDoDia, ListaTreinosFeitos, Treino, TreinoFeito, type RegistrarTreino, type InstrumentoEnsino, Nivelamento, Progresso, ProgressoAula, type CriarNivelamento, IgrejaCriada, ListaCultos, ListaMembros, ListaMusicas, Musica, Saude, Sessao } from '@mgb/contratos';
 import {
@@ -82,7 +83,7 @@ async function chamar(caminho: string, opcoes: Opcoes = {}): Promise<Response> {
   }).catch((e: unknown) => { throw falhaDeRede(e); });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
-    throw new ErroApi(resposta.status, erro?.mensagem ?? `A API respondeu ${resposta.status}`);
+    throw new ErroApi(resposta.status, erro?.mensagem ?? tr('A API respondeu {0}', resposta.status));
   }
   return resposta;
 }
@@ -776,6 +777,6 @@ export const api = {
 /** Baixa um texto da API (planilha, folha para imprimir) com o login da pessoa. */
 export async function baixarTexto(token: string, caminho: string): Promise<string> {
   const r = await fetch(`${API_URL}${caminho}`, { headers: { authorization: `Bearer ${token}` } });
-  if (!r.ok) throw new Error('Não deu para baixar agora. Tente de novo.');
+  if (!r.ok) throw new Error(tr('Não deu para baixar agora. Tente de novo.'));
   return r.text();
 }

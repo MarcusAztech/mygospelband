@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -41,18 +42,18 @@ export default function InstrumentosDaIgreja() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Instrumentos da igreja', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Instrumentos da igreja'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {lista.isPending && <ActivityIndicator color={cores.primaria} />}
       {itens && itens.length === 0 && (
-        <TicoDiz>{lider ? 'Cadastra o que a igreja tem: teclado, bateria, caixas… Assim a escala sabe o que dá pra montar.' : 'A liderança ainda não cadastrou os instrumentos da igreja.'}</TicoDiz>
+        <TicoDiz>{lider ? tr('Cadastra o que a igreja tem: teclado, bateria, caixas… Assim a escala sabe o que dá pra montar.') : tr('A liderança ainda não cadastrou os instrumentos da igreja.')}</TicoDiz>
       )}
       {itens && !lider && itens.length > 0 && (
-        <Cartao titulo="O que a igreja tem">
+        <Cartao titulo={tr('O que a igreja tem')}>
           {itens.map((i, n) => (
             <View key={n} style={estilos.linha}>
               <View style={estilos.icone}><IconeInstrumento funcao={FUNCAO_DO_INSTRUMENTO[i.instrumento]} cor={cores.primariaTexto} tamanho={22} /></View>
               <View style={{ flex: 1 }}><Texto forte>{i.nome}</Texto></View>
-              {i.quantidade > 1 && <Text style={estilos.qtd}>{`×${i.quantidade}`}</Text>}
+              {i.quantidade > 1 && <Text style={estilos.qtd}>{tr('×{0}', i.quantidade)}</Text>}
             </View>
           ))}
         </Cartao>
@@ -74,27 +75,27 @@ export default function InstrumentosDaIgreja() {
               </View>
               <View style={estilos.linha}>
                 <View style={{ flex: 1 }}>
-                  <Campo value={i.nome} onChangeText={(nome) => mudar(n, { nome })} placeholder={`${FUNCAO_DO_INSTRUMENTO[i.instrumento]} do templo`} />
+                  <Campo value={i.nome} onChangeText={(nome) => mudar(n, { nome })} placeholder={tr('{0} do templo', FUNCAO_DO_INSTRUMENTO[i.instrumento])} />
                 </View>
-                <Pressable accessibilityLabel="Menos um" style={estilos.mais} onPress={() => mudar(n, { quantidade: Math.max(1, i.quantidade - 1) })}>
+                <Pressable accessibilityLabel={tr('Menos um')} style={estilos.mais} onPress={() => mudar(n, { quantidade: Math.max(1, i.quantidade - 1) })}>
                   <Text style={estilos.textoMais}>−</Text>
                 </Pressable>
                 <Text style={estilos.qtd}>{i.quantidade}</Text>
-                <Pressable accessibilityLabel="Mais um" style={estilos.mais} onPress={() => mudar(n, { quantidade: Math.min(99, i.quantidade + 1) })}>
+                <Pressable accessibilityLabel={tr('Mais um')} style={estilos.mais} onPress={() => mudar(n, { quantidade: Math.min(99, i.quantidade + 1) })}>
                   <Text style={estilos.textoMais}>+</Text>
                 </Pressable>
-                <Pressable accessibilityLabel={`Tirar ${i.nome || 'instrumento'}`} style={[estilos.mais, { backgroundColor: cores.alertaClaro }]}
+                <Pressable accessibilityLabel={tr('Tirar {0}', i.nome || tr('instrumento'))} style={[estilos.mais, { backgroundColor: cores.alertaClaro }]}
                   onPress={() => setItens((v) => (v ?? []).filter((_, k) => k !== n))}>
                   <Text style={[estilos.textoMais, { color: cores.alerta }]}>✕</Text>
                 </Pressable>
               </View>
             </Cartao>
           ))}
-          <Botao secundario titulo="Adicionar instrumento" onPress={() => setItens((v) => [...(v ?? []), { instrumento: 'teclado', nome: '', quantidade: 1 }])} />
-          {!validos && <Texto>Dê um nome a cada instrumento.</Texto>}
+          <Botao secundario titulo={tr('Adicionar instrumento')} onPress={() => setItens((v) => [...(v ?? []), { instrumento: 'teclado', nome: '', quantidade: 1 }])} />
+          {!validos && <Texto>{tr('Dê um nome a cada instrumento.')}</Texto>}
           {salvar.isError && <Texto>{salvar.error.message}</Texto>}
-          {salvar.isSuccess && !salvar.isPending && <Texto suave>Lista salva.</Texto>}
-          <Botao titulo="Salvar lista" onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!validos} />
+          {salvar.isSuccess && !salvar.isPending && <Texto suave>{tr('Lista salva.')}</Texto>}
+          <Botao titulo={tr('Salvar lista')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!validos} />
         </>
       )}
     </Tela>

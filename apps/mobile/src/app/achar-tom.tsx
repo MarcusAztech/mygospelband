@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaTonica } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -30,18 +31,18 @@ export default function TelaAcharTom() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Achar o tom', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Achar o tom'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Achar o tom">
-          <Texto>Entre com seu e-mail para o treino seguir o seu nível.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Achar o tom')}>
+          <Texto>{tr('Entre com seu e-mail para o treino seguir o seu nível.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={`${vez}-${nivel}`} rodada={rodada.data} aoEscolherNivel={setNivel} aoRepetir={() => { setNivel(undefined); setVez(vez + 1); }} />}
@@ -71,12 +72,12 @@ function Rodada({ rodada: { nivel, perguntaModo, perguntas }, aoEscolherNivel, a
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_TONICA[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_TONICA[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_TONICA[nivel].explica)}</Texto>
           </View>
         )}
         {etapa === 0 && (
           <TicoDiz humor="sorrindo">
-            Alguém puxou um cântico e ninguém disse o tom. Cantarole até a melodia sossegar: a nota em que ela sossega é o nome do tom.
+            {tr('Alguém puxou um cântico e ninguém disse o tom. Cantarole até a melodia sossegar: a nota em que ela sossega é o nome do tom.')}
           </TicoDiz>
         )}
         <CartaoTom key={etapa} p={p} perguntaModo={perguntaModo} etapa={etapa} total={perguntas.length} dito={ditos[etapa] ?? null}
@@ -87,15 +88,15 @@ function Rodada({ rodada: { nivel, perguntaModo, perguntas }, aoEscolherNivel, a
   const escaparam = perguntas.filter((_, i) => !acertos[i]).map((x) => x.tomFalado);
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_TONICA[nivel].nome.toLowerCase()}`}>
-        <Texto claro>{`Você achou ${acertos.filter(Boolean).length} de ${perguntas.length} tons.`}</Texto>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_TONICA[nivel].nome.toLowerCase())}>
+        <Texto claro>{tr('Você achou {0} de {1} tons.', acertos.filter(Boolean).length, perguntas.length)}</Texto>
       </Cartao>
-      {escaparam.length > 0 && <Cartao titulo="Os que escaparam"><Texto>{escaparam.join(' · ')}</Texto></Cartao>}
+      {escaparam.length > 0 && <Cartao titulo={tr('Os que escaparam')}><Texto>{escaparam.join(' · ')}</Texto></Cartao>}
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota >= 70 ? 'No culto é igual: ache a nota bem baixinho, confira com o acorde e só depois entre com a banda.' : 'Vá devagar: toque uma nota e cantarole a melodia por cima. Se ela quiser andar, ainda não é a casa.'}
+        {nota >= 70 ? tr('No culto é igual: ache a nota bem baixinho, confira com o acorde e só depois entre com a banda.') : tr('Vá devagar: toque uma nota e cantarole a melodia por cima. Se ela quiser andar, ainda não é a casa.')}
       </TicoDiz>
       <DepoisDaPratica tipo="tonica" guardar={guardar} />
-      <Botao secundario titulo="Fazer outra rodada" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

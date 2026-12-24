@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Instrumento } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -30,16 +31,16 @@ export default function EditarPerfil() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Meu perfil', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Meu perfil'), headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
       {eu.isPending && <ActivityIndicator color={cores.primaria} />}
       {eu.data && (
         <>
-          <TicoDiz humor="sorrindo">Põe o nome que o pessoal conhece. E me conta o que você toca, que eu ajudo a liderança a montar o rodízio.</TicoDiz>
-          <Cartao titulo="Como você aparece na escala">
-            <Campo value={nome} onChangeText={setNome} placeholder="Seu nome" maxLength={80} autoComplete="name" />
+          <TicoDiz humor="sorrindo">{tr('Põe o nome que o pessoal conhece. E me conta o que você toca, que eu ajudo a liderança a montar o rodízio.')}</TicoDiz>
+          <Cartao titulo={tr('Como você aparece na escala')}>
+            <Campo value={nome} onChangeText={setNome} placeholder={tr('Seu nome')} maxLength={80} autoComplete="name" />
             {salvarNome.isError && <Texto>{salvarNome.error.message}</Texto>}
-            {salvarNome.isSuccess && !nomeMudou && <Texto suave>Salvo ✓</Texto>}
-            <Botao titulo="Salvar nome" onPress={() => salvarNome.mutate()} carregando={salvarNome.isPending}
+            {salvarNome.isSuccess && !nomeMudou && <Texto suave>{tr('Salvo ✓')}</Texto>}
+            <Botao titulo={tr('Salvar nome')} onPress={() => salvarNome.mutate()} carregando={salvarNome.isPending}
               desabilitado={!nomeMudou || nome.trim().length < 2} />
           </Cartao>
           <MeuAniversario token={token!} atual={eu.data.usuario.aniversario} />
@@ -75,7 +76,7 @@ function MeusInstrumentos({ token, igrejaId, igrejaNome, atuais, varias }: {
   const alternar = (t: Instrumento) =>
     salvar.mutate(marcados.includes(t) ? marcados.filter((x) => x !== t) : [...marcados, t]);
   return (
-    <Cartao titulo={varias ? `O que eu toco na ${igrejaNome}` : 'O que eu toco'}>
+    <Cartao titulo={varias ? tr('O que eu toco na {0}', igrejaNome) : tr('O que eu toco')}>
       <View style={estilos.grade}>
         {INSTRUMENTOS.map((t) => {
           const ativo = marcados.includes(t as Instrumento);
@@ -110,12 +111,12 @@ function MeuLimite({ token, igrejaId, igrejaNome, atual, varias }: {
   });
   const marcado = salvar.isPending ? salvar.variables : atual;
   return (
-    <Cartao titulo={varias ? `Quantas vezes por mês na ${igrejaNome}` : 'Quantas vezes por mês eu topo tocar'}>
-      <Texto suave>O rodízio da liderança deixa você de fora quando chegar nesse número no mês.</Texto>
+    <Cartao titulo={varias ? tr('Quantas vezes por mês na {0}', igrejaNome) : tr('Quantas vezes por mês eu topo tocar')}>
+      <Texto suave>{tr('O rodízio da liderança deixa você de fora quando chegar nesse número no mês.')}</Texto>
       <View style={estilos.grade}>
         {OPCOES_LIMITE.map((n) => {
           const ativo = marcado === n;
-          const rotulo = n === null ? 'Sem limite' : n === 1 ? '1 vez' : `${n} vezes`;
+          const rotulo = n === null ? tr('Sem limite') : n === 1 ? '1 vez' : `${n} vezes`;
           return (
             <Pressable key={rotulo} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={rotulo}
               onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>
@@ -146,12 +147,12 @@ function MeuMinimo({ token, igrejaId, igrejaNome, atual, limite, varias }: {
   const marcado = salvar.isPending ? salvar.variables : atual;
   const opcoes = OPCOES_MINIMO.filter((n) => n === null || limite === null || n <= limite);
   return (
-    <Cartao titulo={varias ? `Quero tocar mais na ${igrejaNome}` : 'Quero tocar mais'}>
-      <Texto suave>Enquanto você não chega nesse número no mês, o rodízio da liderança põe você na frente da fila.</Texto>
+    <Cartao titulo={varias ? tr('Quero tocar mais na {0}', igrejaNome) : tr('Quero tocar mais')}>
+      <Texto suave>{tr('Enquanto você não chega nesse número no mês, o rodízio da liderança põe você na frente da fila.')}</Texto>
       <View style={estilos.grade}>
         {opcoes.map((n) => {
           const ativo = marcado === n;
-          const rotulo = n === null ? 'Tanto faz' : n === 1 ? 'Pelo menos 1 vez' : `Pelo menos ${n} vezes`;
+          const rotulo = n === null ? tr('Tanto faz') : n === 1 ? tr('Pelo menos 1 vez') : tr('Pelo menos {0} vezes', n);
           return (
             <Pressable key={rotulo} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={rotulo}
               onPress={() => salvar.mutate(n)} style={[estilos.opcao, ativo && estilos.ativa]}>
@@ -183,8 +184,8 @@ function VamosJuntos({ token, igrejaId, igrejaNome, atuais, meuUsuarioId, varias
   const alternar = (id: string) =>
     salvar.mutate(marcados.includes(id) ? marcados.filter((x) => x !== id) : [...marcados, id]);
   return (
-    <Cartao titulo={varias ? `Vamos juntos na ${igrejaNome}` : 'Vamos juntos'}>
-      <Texto suave>{`Família ou carona? Marque até ${MAX_JUNTOS} pessoas. Quando der, o rodízio põe vocês no mesmo encontro.`}</Texto>
+    <Cartao titulo={varias ? tr('Vamos juntos na {0}', igrejaNome) : tr('Vamos juntos')}>
+      <Texto suave>{tr('Família ou carona? Marque até {0} pessoas. Quando der, o rodízio põe vocês no mesmo encontro.', MAX_JUNTOS)}</Texto>
       {membros.isPending && <ActivityIndicator color={cores.primaria} />}
       <View style={estilos.grade}>
         {outros.map((m) => {
@@ -217,29 +218,29 @@ function MeuAniversario({ token, atual }: { token: string; atual: string | null 
     },
   });
   return (
-    <Cartao titulo="Meu aniversário">
+    <Cartao titulo={tr('Meu aniversário')}>
       <Texto suave>{atual
-        ? `A igreja vê: ${descreverAniversario(atual)}. Só o dia e o mês, nunca o ano.`
-        : 'Se quiser, conte o dia e o mês. A igreja vê na semana do seu aniversário. O ano não é pedido.'}</Texto>
+        ? tr('A igreja vê: {0}. Só o dia e o mês, nunca o ano.', descreverAniversario(atual))
+        : tr('Se quiser, conte o dia e o mês. A igreja vê na semana do seu aniversário. O ano não é pedido.')}</Texto>
       <View style={estilos.grade}>
         {MESES_CURTOS.map((m, i) => {
           const ativo = mes === i + 1;
           return (
-            <Pressable key={m} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={`Mês ${m}`}
+            <Pressable key={m} accessibilityRole="radio" aria-checked={ativo} accessibilityLabel={tr('Mês {0}', m)}
               onPress={() => setMes(i + 1)} style={[estilos.opcao, estilos.mes, ativo && estilos.ativa]}>
               <Text style={[estilos.rotulo, ativo && { color: cores.sobrePrimaria }]}>{m}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Campo value={dia} onChangeText={(t) => setDia(t.replace(/\D/g, '').slice(0, 2))} placeholder="Dia (1 a 31)"
-        keyboardType="number-pad" inputMode="numeric" maxLength={2} accessibilityLabel="Dia do aniversário" />
-      {dia !== '' && mes !== null && !novo && <Texto>Esse dia não existe nesse mês.</Texto>}
+      <Campo value={dia} onChangeText={(t) => setDia(t.replace(/\D/g, '').slice(0, 2))} placeholder={tr('Dia (1 a 31)')}
+        keyboardType="number-pad" inputMode="numeric" maxLength={2} accessibilityLabel={tr('Dia do aniversário')} />
+      {dia !== '' && mes !== null && !novo && <Texto>{tr('Esse dia não existe nesse mês.')}</Texto>}
       {salvar.isError && <Texto>{salvar.error.message}</Texto>}
-      {salvar.isSuccess && !salvar.isPending && novo === atual && <Texto suave>Salvo ✓</Texto>}
-      <Botao titulo="Salvar aniversário" onPress={() => salvar.mutate(novo)} carregando={salvar.isPending && salvar.variables !== null}
+      {salvar.isSuccess && !salvar.isPending && novo === atual && <Texto suave>{tr('Salvo ✓')}</Texto>}
+      <Botao titulo={tr('Salvar aniversário')} onPress={() => salvar.mutate(novo)} carregando={salvar.isPending && salvar.variables !== null}
         desabilitado={!novo || novo === atual} />
-      {atual && <Botao secundario titulo="Não mostrar meu aniversário" onPress={() => salvar.mutate(null)}
+      {atual && <Botao secundario titulo={tr('Não mostrar meu aniversário')} onPress={() => salvar.mutate(null)}
         carregando={salvar.isPending && salvar.variables === null} />}
     </Cartao>
   );

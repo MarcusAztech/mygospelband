@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { fimDoAndamento, msDoCompassoDe, ondeEsta, type Andamento } from '@mgb/contratos';
 
 /*
@@ -51,4 +52,4 @@ export const ganhoDe = (volume: number) => (Math.max(0, Math.min(VOLUMES, volume
 
 /** "01_Baixo-final.wav" → "Baixo final". */
 export const nomeDaFaixa = (arquivo: string) =>
-  arquivo.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s+/, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Faixa';
+  arquivo.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s+/, '').replace(/\s+/g, ' ').trim().slice(0, 40) || tr('Faixa');

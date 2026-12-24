@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
@@ -20,14 +21,14 @@ import { Pilulas } from '@/lib/pilulas';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const FORMAS: Record<FormaDaGuitarra, { rotulo: string; explica: string }> = {
-  pequenos: { rotulo: 'Acordes pequenos', explica: 'Três notas nas três cordas finas. Aparecem sem embolar com o violão e o teclado, e a mão quase não anda.' },
-  power: { rotulo: 'Power chords', explica: 'A nota do acorde, a quinta e a oitava. Dão peso ao refrão e aguentam a distorção.' },
+  pequenos: { rotulo: tr('Acordes pequenos'), explica: tr('Três notas nas três cordas finas. Aparecem sem embolar com o violão e o teclado, e a mão quase não anda.') },
+  power: { rotulo: tr('Power chords'), explica: tr('A nota do acorde, a quinta e a oitava. Dão peso ao refrão e aguentam a distorção.') },
 };
 const JEITOS: Record<JeitoDaGuitarra, { rotulo: string; explica: string }> = {
-  segurar: { rotulo: 'Segurar', explica: 'Uma palhetada no 1 e o som até o fim do compasso.' },
-  'por-tempo': { rotulo: 'Uma por tempo', explica: 'Marca o tempo. Bom para crescer antes do refrão.' },
-  quebrado: { rotulo: 'Uma nota por vez', explica: 'Segure a forma inteira e palhete corda por corda. Bom para a estrofe.' },
-  colcheias: { rotulo: 'Colcheias', explica: 'Som curto e igual, com a lateral da mão da palheta encostada perto da ponte.' },
+  segurar: { rotulo: tr('Segurar'), explica: tr('Uma palhetada no 1 e o som até o fim do compasso.') },
+  'por-tempo': { rotulo: tr('Uma por tempo'), explica: tr('Marca o tempo. Bom para crescer antes do refrão.') },
+  quebrado: { rotulo: tr('Uma nota por vez'), explica: tr('Segure a forma inteira e palhete corda por corda. Bom para a estrofe.') },
+  colcheias: { rotulo: tr('Colcheias'), explica: tr('Som curto e igual, com a lateral da mão da palheta encostada perto da ponte.') },
 };
 
 /** O que a guitarra toca nos acordes da pessoa, com a banda em volta. Não pede login nem internet. */
@@ -63,11 +64,11 @@ export default function TelaGuitarraNosAcordes() {
   };
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Guitarra nos acordes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <EscreverSequencia explica="Escreva os acordes e veja o que a guitarra pode tocar. Cada um vale um compasso." texto={texto} acordes={acordes} naoEntendi={naoEntendi}
+      <Stack.Screen options={{ headerShown: true, title: tr('Guitarra nos acordes'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <EscreverSequencia explica={tr('Escreva os acordes e veja o que a guitarra pode tocar. Cada um vale um compasso.')} texto={texto} acordes={acordes} naoEntendi={naoEntendi}
         compasso={compasso} aoEscrever={(t) => { setTocando(false); setOlhando(0); setTexto(t); }} aoEscolherCompasso={setCompasso} />
       {forma && (
-        <Cartao titulo="A guitarra">
+        <Cartao titulo={tr('A guitarra')}>
           <Pilulas valor={tipo} aoEscolher={setTipo} opcoes={(['pequenos', 'power'] as const).map((f) => ({ valor: f, rotulo: FORMAS[f].rotulo }))} />
           <Texto>{FORMAS[tipo].explica}</Texto>
           <FileiraDeAcordes acordes={comNome} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
@@ -76,13 +77,13 @@ export default function TelaGuitarraNosAcordes() {
             compasso={compasso} vez={daVez === null ? null : vez} aoTocar={(n) => tocarNota(n, 1)} nome={nomear} />
           <Pilulas valor={jeito} aoEscolher={setJeito} opcoes={jeitos.map((j) => ({ valor: j, rotulo: JEITOS[j].rotulo }))} />
           <Texto>{JEITOS[jeito].explica}</Texto>
-          <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca a guitarra' }, { valor: 'eu', rotulo: 'Eu toco a guitarra' }]} />
+          <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: tr('O app toca a guitarra') }, { valor: 'eu', rotulo: tr('Eu toco a guitarra') }]} />
           <ControleBpm bpm={bpm} aoMudar={setBpm} />
           <EscolherSubida sobe={sobe} aoEscolher={setSobe} />
-          <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar com a banda'} onPress={alternar} />
-          {vez && <Texto forte>{vez.compasso < 0 ? fraseDaContagem(compasso) : `Agora em ${vez.bpm} BPM.`}</Texto>}
-          {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-          <Texto suave>É um começo, não o único jeito certo. Aqui não tem nota: ouça se você está junto com a banda.</Texto>
+          <Botao variante="ambar" titulo={tocando ? tr('Parar a banda') : tr('Tocar com a banda')} onPress={alternar} />
+          {vez && <Texto forte>{vez.compasso < 0 ? fraseDaContagem(compasso) : tr('Agora em {0} BPM.', vez.bpm)}</Texto>}
+          {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+          <Texto suave>{tr('É um começo, não o único jeito certo. Aqui não tem nota: ouça se você está junto com a banda.')}</Texto>
         </Cartao>
       )}
     </Tela>

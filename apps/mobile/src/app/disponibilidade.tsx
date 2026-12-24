@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { nomeDoMes } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,7 +15,7 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 import { pressionado } from '@/lib/acessivel';
 
-const PRAZOS = [{ dias: 3, rotulo: 'Em 3 dias' }, { dias: 7, rotulo: 'Em 1 semana' }, { dias: 14, rotulo: 'Em 2 semanas' }];
+const PRAZOS = [{ dias: 3, rotulo: tr('Em 3 dias') }, { dias: 7, rotulo: tr('Em 1 semana') }, { dias: 14, rotulo: tr('Em 2 semanas') }];
 
 /** Liderança: pedir a todos os dias em que não podem no mês, e acompanhar quem já marcou. */
 export default function TelaDisponibilidade() {
@@ -38,12 +39,12 @@ export default function TelaDisponibilidade() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Disponibilidade do mês', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
-      <TicoDiz>Antes de montar a escala, pergunta quem pode. Todo mundo recebe um e-mail, marca os dias e você vê quem falta.</TicoDiz>
-      {!lider && <Texto>Só a liderança pede a disponibilidade do mês.</Texto>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Disponibilidade do mês'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <TicoDiz>{tr('Antes de montar a escala, pergunta quem pode. Todo mundo recebe um e-mail, marca os dias e você vê quem falta.')}</TicoDiz>
+      {!lider && <Texto>{tr('Só a liderança pede a disponibilidade do mês.')}</Texto>}
       {lider && escolhido && (
-        <Cartao titulo="Pedir a todos">
-          <Text style={estilos.rotulo}>Mês</Text>
+        <Cartao titulo={tr('Pedir a todos')}>
+          <Text style={estilos.rotulo}>{tr('Mês')}</Text>
           <View style={estilos.chips}>
             {meses.map((m) => (
               <Pressable key={m} accessibilityRole="button" {...pressionado(m === escolhido)} onPress={() => setMes(m)}
@@ -52,7 +53,7 @@ export default function TelaDisponibilidade() {
               </Pressable>
             ))}
           </View>
-          <Text style={estilos.rotulo}>Prazo para marcar</Text>
+          <Text style={estilos.rotulo}>{tr('Prazo para marcar')}</Text>
           <View style={estilos.chips}>
             {PRAZOS.map((p) => (
               <Pressable key={p.dias} accessibilityRole="button" {...pressionado(p.dias === dias)} onPress={() => setDias(p.dias)}
@@ -62,7 +63,7 @@ export default function TelaDisponibilidade() {
             ))}
           </View>
           {pedir.isError && <Texto>{pedir.error.message}</Texto>}
-          <Botao titulo={`Pedir a disponibilidade de ${nomeDoMes(escolhido)}`} onPress={() => pedir.mutate()} carregando={pedir.isPending} />
+          <Botao titulo={tr('Pedir a disponibilidade de {0}', nomeDoMes(escolhido))} onPress={() => pedir.mutate()} carregando={pedir.isPending} />
         </Cartao>
       )}
       {(pedidos.data?.itens ?? []).map((p) => (
@@ -70,16 +71,16 @@ export default function TelaDisponibilidade() {
           <Acompanhamento p={p} igrejaId={igrejaId!} />
           {lider && !!p.acompanhamento?.faltam.length && (
             lembrar.isSuccess && lembrar.variables === p.id
-              ? <Texto suave>{`Lembrete enviado no celular de ${lembrar.data.lembrados} ${lembrar.data.lembrados === 1 ? 'pessoa' : 'pessoas'}.`}</Texto>
-              : <Botao secundario titulo={`🔔 Lembrar quem falta (${p.acompanhamento.faltam.length})`} onPress={() => lembrar.mutate(p.id)}
+              ? <Texto suave>{tr('Lembrete enviado no celular de {0} {1}.', lembrar.data.lembrados, lembrar.data.lembrados === 1 ? tr('pessoa') : tr('pessoas'))}</Texto>
+              : <Botao secundario titulo={tr('🔔 Lembrar quem falta ({0})', p.acompanhamento.faltam.length)} onPress={() => lembrar.mutate(p.id)}
                 carregando={lembrar.isPending && lembrar.variables === p.id} />
           )}
           {lembrar.isError && lembrar.variables === p.id && <Texto>{lembrar.error.message}</Texto>}
           {lider && (
-            <Botao titulo={`Montar a escala de ${nomeDoMes(p.mes)}`}
+            <Botao titulo={tr('Montar a escala de {0}', nomeDoMes(p.mes))}
               onPress={() => router.push({ pathname: '/escala-mes', params: { igrejaId: igrejaId!, mes: p.mes } })} />
           )}
-          {lider && <Botao secundario titulo="Apagar o pedido" onPress={() => apagar.mutate(p.id)} carregando={apagar.isPending} />}
+          {lider && <Botao secundario titulo={tr('Apagar o pedido')} onPress={() => apagar.mutate(p.id)} carregando={apagar.isPending} />}
         </Cartao>
       ))}
     </Tela>

@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { caiNaRegra, descreverDiaFixo, lerRegraFixa, nomeDoMes, novoDiaFixo, PERIODOS_DO_DIA, type PeriodoDoDia } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -16,10 +17,10 @@ import { diaEMes } from '@/lib/disponibilidade';
 import { pressionado } from '@/lib/acessivel';
 
 const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const DIAS = [tr('Dom'), tr('Seg'), tr('Ter'), tr('Qua'), tr('Qui'), tr('Sex'), tr('Sáb')];
 const ORDENS: { valor: number | null; rotulo: string }[] = [
-  { valor: null, rotulo: 'Toda semana' }, { valor: 1, rotulo: '1ª semana' }, { valor: 2, rotulo: '2ª' },
-  { valor: 3, rotulo: '3ª' }, { valor: 4, rotulo: '4ª' }, { valor: -1, rotulo: 'Última semana' },
+  { valor: null, rotulo: tr('Toda semana') }, { valor: 1, rotulo: tr('1ª semana') }, { valor: 2, rotulo: '2ª' },
+  { valor: 3, rotulo: '3ª' }, { valor: 4, rotulo: '4ª' }, { valor: -1, rotulo: tr('Última semana') },
 ];
 
 function Chips<T>({ opcoes, valor, mudar, rotulo }: { opcoes: { valor: T; rotulo: string }[]; valor: T; mudar: (v: T) => void; rotulo: string }) {
@@ -41,13 +42,13 @@ function TerminarPedido({ pedidoId, respondi, mes, prazo, token, igrejaId }: {
 }) {
   const responder = useResponder(token, igrejaId);
   return (
-    <Cartao titulo={`Pedido da liderança: ${nomeDoMes(mes)}`}>
+    <Cartao titulo={tr('Pedido da liderança: {0}', nomeDoMes(mes))}>
       {respondi ? (
-        <Texto>{`✓ Você já avisou que terminou de marcar ${nomeDoMes(mes)}. Se mudar algo, é só marcar ou apagar aqui.`}</Texto>
+        <Texto>{tr('✓ Você já avisou que terminou de marcar {0}. Se mudar algo, é só marcar ou apagar aqui.', nomeDoMes(mes))}</Texto>
       ) : (
         <View style={{ gap: espaco.p }}>
-          <Texto>{`Marque no calendário os dias em que você não pode em ${nomeDoMes(mes)} e avise que terminou, até ${diaEMes(prazo)}.`}</Texto>
-          <Botao titulo={`Pronto, terminei ${nomeDoMes(mes)}`} onPress={() => responder.mutate(pedidoId)} carregando={responder.isPending} />
+          <Texto>{tr('Marque no calendário os dias em que você não pode em {0} e avise que terminou, até {1}.', nomeDoMes(mes), diaEMes(prazo))}</Texto>
+          <Botao titulo={tr('Pronto, terminei {0}', nomeDoMes(mes))} onPress={() => responder.mutate(pedidoId)} carregando={responder.isPending} />
           {responder.isError && <Texto>{responder.error.message}</Texto>}
         </View>
       )}
@@ -67,19 +68,19 @@ function DiasFixos({ fixos, salvar, apagar, salvando }: {
   const [periodo, setPeriodo] = useState<PeriodoDoDia>('dia');
   const novo = novoDiaFixo({ semana, ordem }, periodo);
   return (
-    <Cartao titulo="Dias fixos">
-      <Texto suave>Compromisso que se repete? Marca uma vez e vale para todos os meses.</Texto>
-      <Chips rotulo="Dia da semana" opcoes={DIAS.map((rotulo, valor) => ({ valor, rotulo }))} valor={semana} mudar={setSemana} />
-      <Chips rotulo="Quando" opcoes={ORDENS} valor={ordem} mudar={setOrdem} />
-      <Chips rotulo="Horário" valor={periodo} mudar={setPeriodo}
+    <Cartao titulo={tr('Dias fixos')}>
+      <Texto suave>{tr('Compromisso que se repete? Marca uma vez e vale para todos os meses.')}</Texto>
+      <Chips rotulo={tr('Dia da semana')} opcoes={DIAS.map((rotulo, valor) => ({ valor, rotulo }))} valor={semana} mudar={setSemana} />
+      <Chips rotulo={tr('Quando')} opcoes={ORDENS} valor={ordem} mudar={setOrdem} />
+      <Chips rotulo={tr('Horário')} valor={periodo} mudar={setPeriodo}
         opcoes={(Object.keys(PERIODOS_DO_DIA) as PeriodoDoDia[]).map((valor) => ({ valor, rotulo: PERIODOS_DO_DIA[valor].rotulo }))} />
-      <Botao titulo={`Marcar: ${descreverDiaFixo(novo)}`} onPress={() => salvar(novo)} carregando={salvando} />
+      <Botao titulo={tr('Marcar: {0}', descreverDiaFixo(novo))} onPress={() => salvar(novo)} carregando={salvando} />
       {fixos.map((f) => (
         <View key={f.id} style={estilos.linha}>
           <Text style={[estilos.textoLinha, { flex: 1 }]}>{descreverDiaFixo(f)}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${descreverDiaFixo(f)}`}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar {0}', descreverDiaFixo(f))}
             onPress={() => apagar(f.id)} style={estilos.apagar}>
-            <Text style={estilos.textoApagar}>Apagar</Text>
+            <Text style={estilos.textoApagar}>{tr('Apagar')}</Text>
           </Pressable>
         </View>
       ))}
@@ -91,7 +92,7 @@ function DiasFixos({ fixos, salvar, apagar, salvando }: {
 export default function TelaIndisponibilidade() {
   const params = useLocalSearchParams<{ igrejaId?: string; mes?: string; membroId?: string; nome?: string }>();
   // Liderança marcando por outra pessoa (avisou por fora do app): só a igreja dela, sem os pedidos do mês.
-  const porOutro = params.membroId && params.igrejaId ? { membroId: params.membroId, nome: params.nome ?? 'essa pessoa' } : null;
+  const porOutro = params.membroId && params.igrejaId ? { membroId: params.membroId, nome: params.nome ?? tr('essa pessoa') } : null;
   const [pedida, setPedida] = useState(params.igrejaId ?? null);
   const { token, igrejas, igrejaId, igreja } = useIgreja(pedida);
   const cliente = useQueryClient();
@@ -133,7 +134,7 @@ export default function TelaIndisponibilidade() {
   }
 
   const grade = gradeDoMes(mes.ano, mes.mes);
-  const nomeMes = new Date(mes.ano, mes.mes, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+  const nomeMes = new Date(mes.ano, mes.mes, 1).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
     .replace(/^./, (c) => c.toUpperCase());
   const mudarMes = (d: number) => setMes(({ ano, mes: m }) => {
     const n = new Date(ano, m + d, 1);
@@ -143,11 +144,11 @@ export default function TelaIndisponibilidade() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: porOutro ? `Dias em que ${porOutro.nome.split(' ')[0]} não pode` : 'Dias em que não posso tocar',
+      <Stack.Screen options={{ headerShown: true, title: porOutro ? tr('Dias em que {0} não pode', porOutro.nome.split(' ')[0]) : tr('Dias em que não posso tocar'),
         headerLeft: () => <BotaoVoltar para={porOutro ? `/membro-ficha?igrejaId=${params.igrejaId}&membroId=${porOutro.membroId}` : '/perfil'} /> }} />
       {porOutro
-        ? <TicoDiz>{`${porOutro.nome.split(' ')[0]} avisou por fora do app? Marca aqui por essa pessoa. O rodízio e a escala passam a respeitar.`}</TicoDiz>
-        : <TicoDiz>Viagem, plantão, aniversário da sogra? Marca aqui. Quem monta a escala vê antes de te chamar.</TicoDiz>}
+        ? <TicoDiz>{tr('{0} avisou por fora do app? Marca aqui por essa pessoa. O rodízio e a escala passam a respeitar.', porOutro.nome.split(' ')[0])}</TicoDiz>
+        : <TicoDiz>{tr('Viagem, plantão, aniversário da sogra? Marca aqui. Quem monta a escala vê antes de te chamar.')}</TicoDiz>}
 
       {!porOutro && igrejas.length > 1 && (
         <View style={estilos.igrejas}>
@@ -161,14 +162,14 @@ export default function TelaIndisponibilidade() {
         </View>
       )}
 
-      <Cartao titulo={igreja ? `Em ${igreja.nome}` : 'Calendário'}>
+      <Cartao titulo={igreja ? tr('Em {0}', igreja.nome) : tr('Calendário')}>
         <View style={estilos.cabecalho}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Mês anterior" disabled={noPassado}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Mês anterior')} disabled={noPassado}
             onPress={() => mudarMes(-1)} style={[estilos.seta, noPassado && { opacity: 0.3 }]}>
             <Text style={estilos.textoSeta}>‹</Text>
           </Pressable>
           <Text style={estilos.mes}>{nomeMes}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Próximo mês" onPress={() => mudarMes(1)} style={estilos.seta}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Próximo mês')} onPress={() => mudarMes(1)} style={estilos.seta}>
             <Text style={estilos.textoSeta}>›</Text>
           </Pressable>
         </View>
@@ -181,10 +182,10 @@ export default function TelaIndisponibilidade() {
             // Meio-dia do aparelho: o dia certo em qualquer fuso do Brasil.
             const fixo = !marcado && regras.some((r) => caiNaRegra(r, new Date(dia.getTime() + 12 * 3_600_000)));
             const escolhido = inicio?.getTime() === dia.getTime();
-            const rotulo = dia.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+            const rotulo = dia.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
             return (
               <Pressable key={dia.toISOString()} disabled={passado} onPress={() => tocar(dia)}
-                accessibilityRole="button" accessibilityLabel={`${rotulo}${marcado ? ', não posso' : fixo ? ', dia fixo em que não posso' : ''}`}
+                accessibilityRole="button" accessibilityLabel={`${rotulo}${marcado ? tr(', não posso') : fixo ? tr(', dia fixo em que não posso') : ''}`}
                 style={[estilos.casa, marcado && estilos.marcado, fixo && estilos.fixo, escolhido && estilos.escolhido, passado && { opacity: 0.35 }]}>
                 <Text style={[estilos.numero, (marcado || escolhido) && { color: escolhido ? cores.sobrePrimaria : cores.alerta }]}>
                   {dia.getDate()}
@@ -195,17 +196,17 @@ export default function TelaIndisponibilidade() {
         </View>
         {inicio ? (
           <View style={{ gap: espaco.p }}>
-            <Texto>{`Começa em ${rotuloPeriodo({ inicio: inicio.toISOString(), fim: inicio.toISOString() })}. Toque no último dia, ou:`}</Texto>
-            <Botao titulo="Só este dia" onPress={() => marcar.mutate(periodoEntre(inicio, inicio))} carregando={marcar.isPending} />
-            <Botao secundario titulo="Cancelar" onPress={() => setInicio(null)} />
+            <Texto>{tr('Começa em {0}. Toque no último dia, ou:', rotuloPeriodo({ inicio: inicio.toISOString(), fim: inicio.toISOString() }))}</Texto>
+            <Botao titulo={tr('Só este dia')} onPress={() => marcar.mutate(periodoEntre(inicio, inicio))} carregando={marcar.isPending} />
+            <Botao secundario titulo={tr('Cancelar')} onPress={() => setInicio(null)} />
           </View>
         ) : aberto ? (
           <View style={{ gap: espaco.p }}>
-            <Texto forte>{`Não posso: ${rotuloPeriodo(aberto)}`}</Texto>
-            <Botao secundario titulo="Agora eu posso (apagar)" onPress={() => apagar.mutate(aberto.id)} carregando={apagar.isPending} />
+            <Texto forte>{tr('Não posso: {0}', rotuloPeriodo(aberto))}</Texto>
+            <Botao secundario titulo={tr('Agora eu posso (apagar)')} onPress={() => apagar.mutate(aberto.id)} carregando={apagar.isPending} />
           </View>
         ) : (
-          <Texto suave>{porOutro ? 'Toque no dia em que não pode. Para vários dias, toque no primeiro e depois no último.' : 'Toque no dia em que você não pode. Para vários dias, toque no primeiro e depois no último.'}</Texto>
+          <Texto suave>{porOutro ? tr('Toque no dia em que não pode. Para vários dias, toque no primeiro e depois no último.') : tr('Toque no dia em que você não pode. Para vários dias, toque no primeiro e depois no último.')}</Texto>
         )}
         {(marcar.isError || apagar.isError) && <Texto>{(marcar.error ?? apagar.error)!.message}</Texto>}
       </Cartao>
@@ -215,14 +216,14 @@ export default function TelaIndisponibilidade() {
       {!porOutro && pedidoDoMes && token && igrejaId && <TerminarPedido pedidoId={pedidoDoMes.id} respondi={pedidoDoMes.respondi} mes={codigoMes}
         prazo={pedidoDoMes.prazo} token={token} igrejaId={igrejaId} />}
 
-      <Cartao titulo="Marcados">
-        {futuros.length === 0 && <Texto suave>Nenhum dia marcado. Disponível para tudo, que bênção.</Texto>}
+      <Cartao titulo={tr('Marcados')}>
+        {futuros.length === 0 && <Texto suave>{tr('Nenhum dia marcado. Disponível para tudo, que bênção.')}</Texto>}
         {futuros.map((p) => (
           <View key={p.id} style={estilos.linha}>
             <Text style={estilos.textoLinha}>{rotuloPeriodo(p)}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${rotuloPeriodo(p)}`}
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar {0}', rotuloPeriodo(p))}
               onPress={() => apagar.mutate(p.id)} style={estilos.apagar}>
-              <Text style={estilos.textoApagar}>Apagar</Text>
+              <Text style={estilos.textoApagar}>{tr('Apagar')}</Text>
             </Pressable>
           </View>
         ))}

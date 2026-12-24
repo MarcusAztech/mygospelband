@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { CompassoBatida } from '@mgb/contratos';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -38,22 +39,22 @@ export default function TelaViradas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Viradas da bateria', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Viradas da bateria'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {escolhida ? (
-        <TocarJunto key={escolhida.id} batida={batidaDaVirada(escolhida)} instrumento="bateria" bpm={andamentoDaBatida(escolhida, bpm)} outra="Escolher outra virada" aoVoltar={() => setJunto(null)} />
+        <TocarJunto key={escolhida.id} batida={batidaDaVirada(escolhida)} instrumento="bateria" bpm={andamentoDaBatida(escolhida, bpm)} outra={tr('Escolher outra virada')} aoVoltar={() => setJunto(null)} />
       ) : (
         <>
-          <Cartao titulo="Quanto espaço a música deixa?">
-            <Texto>A virada liga uma parte à outra. Quanto mais a música muda, maior ela pode ser. Na dúvida, escolha a curta. Depois dela, prato e bumbo no 1.</Texto>
+          <Cartao titulo={tr('Quanto espaço a música deixa?')}>
+            <Texto>{tr('A virada liga uma parte à outra. Quanto mais a música muda, maior ela pode ser. Na dúvida, escolha a curta. Depois dela, prato e bumbo no 1.')}</Texto>
             <Pilulas valor={tamanho} aoEscolher={(t) => { calar(); setTamanho(t); }} opcoes={tamanhosDe(compasso).map((t) => ({ valor: t, rotulo: TAMANHOS[t] }))} />
-            <Texto suave>Compasso da música</Texto>
+            <Texto suave>{tr('Compasso da música')}</Texto>
             <Pilulas valor={compasso} aoEscolher={(c) => { calar(); setCompasso(c); }} opcoes={COMPASSOS} />
             <ControleBpm bpm={bpm} aoMudar={(n) => { calar(); setBpm(n); }} />
           </Cartao>
-          {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
+          {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
           {viradasDe(compasso, tamanho).map((v) => <CartaoVirada key={v.id} virada={v} bpm={bpm} tocando={tocando === v.id}
             aoOuvir={() => (tocando === v.id ? calar() : ouvir(v))} aoTocar={() => { calar(); setJunto(v.id); }} />)}
-          <Texto suave>Tem tons na bateria? Espalhe os mesmos toques por eles, do mais agudo para o mais grave.</Texto>
+          <Texto suave>{tr('Tem tons na bateria? Espalhe os mesmos toques por eles, do mais agudo para o mais grave.')}</Texto>
         </>
       )}
     </Tela>
@@ -67,10 +68,10 @@ function CartaoVirada({ virada, bpm, tocando, aoOuvir, aoTocar }: { virada: Vira
     <Cartao titulo={virada.nome}>
       <Texto>{virada.quando}</Texto>
       <Grade ex={exercicioDaBatida(batida, agora)} compasso={ultimoCompasso(batida)} passo={null} />
-      <Texto suave>{`Funciona de ${virada.bpmDe} a ${virada.bpmAte} BPM.${agora === bpm ? '' : ` Aqui ela toca em ${agora}.`}`}</Texto>
+      <Texto suave>{tr('Funciona de {0} a {1} BPM.{2}', virada.bpmDe, virada.bpmAte, agora === bpm ? '' : tr(' Aqui ela toca em {0}.', agora))}</Texto>
       <Fila>
-        <Acao titulo={tocando ? 'Parar' : 'Ouvir'} rotulo={`${tocando ? 'Parar' : 'Ouvir'}: ${virada.nome}`} aoTocar={aoOuvir} />
-        <Acao titulo="Tocar junto" rotulo={`Tocar junto: ${virada.nome}`} aoTocar={aoTocar} />
+        <Acao titulo={tocando ? tr('Parar') : tr('Ouvir')} rotulo={`${tocando ? tr('Parar') : tr('Ouvir')}: ${virada.nome}`} aoTocar={aoOuvir} />
+        <Acao titulo={tr('Tocar junto')} rotulo={tr('Tocar junto: {0}', virada.nome)} aoTocar={aoTocar} />
       </Fila>
     </Cartao>
   );

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { SINAIS_DE_SEMPRE, SINAL_VALE_MS, textoDoSinal, type EstadoSinal, type MandarSinal, type ParteMapa } from '@mgb/contratos';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -73,8 +74,8 @@ export function SinalDaBanda({ mapa, tom, combinado, responder, tamanho = 26, ..
   };
   const partes = [...new Set((mapa ?? []).map((p) => p.parte))];
   const tons = tom ? [
-    { nome: 'Sobe meio tom', tom: moverTom(tom, 1) }, { nome: 'Sobe um tom', tom: moverTom(tom, 2) }, { nome: 'Desce um tom', tom: moverTom(tom, -2) },
-    ...(combinado && combinado !== tom ? [{ nome: 'Volta ao combinado', tom: combinado }] : []),
+    { nome: tr('Sobe meio tom'), tom: moverTom(tom, 1) }, { nome: tr('Sobe um tom'), tom: moverTom(tom, 2) }, { nome: tr('Desce um tom'), tom: moverTom(tom, -2) },
+    ...(combinado && combinado !== tom ? [{ nome: tr('Volta ao combinado'), tom: combinado }] : []),
   ] : [];
   return (
     <View style={{ gap: espaco.p }}>
@@ -85,21 +86,21 @@ export function SinalDaBanda({ mapa, tom, combinado, responder, tamanho = 26, ..
               <Text style={[estilos.texto, { fontSize: tamanho }]}>{textoDoSinal(sinal)}</Text>
               {sinal.por && <Text style={estilos.quem}>{sinal.por.nome.split(' ')[0]}</Text>}
             </View>
-            <Redondo rotulo="Fechar o recado" texto="✕" aoTocar={fechar} />
+            <Redondo rotulo={tr('Fechar o recado')} texto="✕" aoTocar={fechar} />
           </View>
         )}
       </View>
       {sinal && responder?.(sinal)}
-      {falhou && <Aviso>O recado não saiu. Confira a internet.</Aviso>}
-      {mapa && <View style={{ alignItems: 'flex-start' }}><Acao titulo={aberto ? 'Fechar os recados' : 'Avisar a banda'} aoTocar={() => { setAberto((a) => !a); setFalhou(false); }} /></View>}
+      {falhou && <Aviso>{tr('O recado não saiu. Confira a internet.')}</Aviso>}
+      {mapa && <View style={{ alignItems: 'flex-start' }}><Acao titulo={aberto ? tr('Fechar os recados') : tr('Avisar a banda')} aoTocar={() => { setAberto((a) => !a); setFalhou(false); }} /></View>}
       {mapa && aberto && (
         <>
           <View style={estilos.fila}>
-            {partes.map((parte) => <Acao key={parte} titulo={parte} rotulo={`Avisar: ${textoDoSinal({ tipo: 'parte', parte })}`} aoTocar={() => void mandar({ tipo: 'parte', parte })} />)}
-            {SINAIS_DE_SEMPRE.map((tipo) => <Acao key={tipo} titulo={textoDoSinal({ tipo })} rotulo={`Avisar: ${textoDoSinal({ tipo })}`} aoTocar={() => void mandar({ tipo })} />)}
-            {tons.map((t) => <Acao key={t.nome} titulo={`${t.nome}: ${t.tom}`} rotulo={`Avisar: ${t.nome}, para ${t.tom}`} aoTocar={() => void mandar({ tipo: 'tom', tom: t.tom })} />)}
+            {partes.map((parte) => <Acao key={parte} titulo={parte} rotulo={tr('Avisar: {0}', textoDoSinal({ tipo: 'parte', parte }))} aoTocar={() => void mandar({ tipo: 'parte', parte })} />)}
+            {SINAIS_DE_SEMPRE.map((tipo) => <Acao key={tipo} titulo={textoDoSinal({ tipo })} rotulo={tr('Avisar: {0}', textoDoSinal({ tipo }))} aoTocar={() => void mandar({ tipo })} />)}
+            {tons.map((t) => <Acao key={t.nome} titulo={`${t.nome}: ${t.tom}`} rotulo={tr('Avisar: {0}, para {1}', t.nome, t.tom)} aoTocar={() => void mandar({ tipo: 'tom', tom: t.tom })} />)}
           </View>
-          <Texto suave>Aparece por alguns segundos para quem está em Acompanhar, na faixa guia ou no controle do telão.</Texto>
+          <Texto suave>{tr('Aparece por alguns segundos para quem está em Acompanhar, na faixa guia ou no controle do telão.')}</Texto>
         </>
       )}
     </View>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Botao } from '@/lib/campos';
@@ -22,10 +23,10 @@ import { Pilulas } from '@/lib/pilulas';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const ESTILOS: Record<EstiloDaLinha, { rotulo: string; explica: string }> = {
-  fundamental: { rotulo: 'Só a fundamental', explica: 'A nota que dá nome ao acorde, junto com o bumbo. Já segura a banda inteira.' },
-  quinta: { rotulo: 'Com a quinta', explica: 'A quinta responde à fundamental: uma corda mais fina, duas casas à frente.' },
-  oitava: { rotulo: 'Com a oitava', explica: 'A mesma nota mais aguda, duas cordas adiante, e volta pela quinta. Boa para refrão.' },
-  passagem: { rotulo: 'Com passagem', explica: 'A última nota do compasso já leva ao próximo acorde. Toque essa nota curta.' },
+  fundamental: { rotulo: tr('Só a fundamental'), explica: tr('A nota que dá nome ao acorde, junto com o bumbo. Já segura a banda inteira.') },
+  quinta: { rotulo: tr('Com a quinta'), explica: tr('A quinta responde à fundamental: uma corda mais fina, duas casas à frente.') },
+  oitava: { rotulo: tr('Com a oitava'), explica: tr('A mesma nota mais aguda, duas cordas adiante, e volta pela quinta. Boa para refrão.') },
+  passagem: { rotulo: tr('Com passagem'), explica: tr('A última nota do compasso já leva ao próximo acorde. Toque essa nota curta.') },
 };
 /** A menor divisão que acende a nota certa em todos os compassos. */
 const PASSOS_POR_TEMPO = 6;
@@ -63,27 +64,27 @@ export default function TelaLinhaDeBaixo() {
   };
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Linha de baixo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <EscreverSequencia explica="Escreva os acordes e veja o que o baixo pode tocar. Cada um vale um compasso." texto={texto} acordes={acordes} naoEntendi={naoEntendi}
+      <Stack.Screen options={{ headerShown: true, title: tr('Linha de baixo'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <EscreverSequencia explica={tr('Escreva os acordes e veja o que o baixo pode tocar. Cada um vale um compasso.')} texto={texto} acordes={acordes} naoEntendi={naoEntendi}
         compasso={compasso} aoEscrever={(t) => { setTocando(false); setOlhando(0); setTexto(t); }} aoEscolherCompasso={setCompasso} />
       {acordes.length > 0 && (
-        <Cartao titulo="A linha">
+        <Cartao titulo={tr('A linha')}>
           <Pilulas valor={estilo} aoEscolher={setEstilo} opcoes={ESTILOS_DA_LINHA.map((e) => ({ valor: e, rotulo: ESTILOS[e].rotulo }))} />
           <Texto>{ESTILOS[estilo].explica}</Texto>
           <TablaturaDoBaixo acordes={acordes} linha={linha} compasso={compasso} soa={soa} atual={atual} aoEscolher={(i) => { setTocando(false); setOlhando(i); }} />
-          <Texto suave>A corda mais fina fica em cima. O número é a casa, e 0 é a corda solta. Toque num acorde para ver no braço.</Texto>
+          <Texto suave>{tr('A corda mais fina fica em cima. O número é a casa, e 0 é a corda solta. Toque num acorde para ver no braço.')}</Texto>
           <Texto forte>{`${acordes[atual]}: ${[...new Set(nomes.values())].join(', ')}.`}</Texto>
           <LugaresNoBraco instrumento="baixo" afinacao={AFINACAO_BAIXO} posicoes={noBraco} agora={soa ? [noBraco[soa.nota]!] : undefined} soou={soa ? 1 + soa.acorde * 10 + soa.nota : 0} outraMao={outraMao}
             dedos={dedos ? noBraco.flatMap(({ corda, casa }, i) => (dedos[i] ? [{ corda, casa, dedo: dedos[i] }] : [])) : undefined} nome={(n) => nomes.get(n) ?? nomeNaAula(n)} />
           {dedos?.some(Boolean) && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
           <VirarBraco />
-          <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: 'O app toca a linha' }, { valor: 'eu', rotulo: 'Eu toco o baixo' }]} />
+          <Pilulas valor={quem} aoEscolher={setQuem} opcoes={[{ valor: 'app', rotulo: tr('O app toca a linha') }, { valor: 'eu', rotulo: tr('Eu toco o baixo') }]} />
           <ControleBpm bpm={bpm} aoMudar={setBpm} />
           <EscolherSubida sobe={sobe} aoEscolher={setSobe} />
-          <Botao variante="ambar" titulo={tocando ? 'Parar a banda' : 'Tocar com a banda'} onPress={alternar} />
-          {vez && <Texto forte>{vez.compasso < 0 ? fraseDaContagem(compasso) : `Agora em ${vez.bpm} BPM.`}</Texto>}
-          {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-          <Texto suave>É um começo, não a única linha certa. Aqui não tem nota: ouça se você está junto com o bumbo.</Texto>
+          <Botao variante="ambar" titulo={tocando ? tr('Parar a banda') : tr('Tocar com a banda')} onPress={alternar} />
+          {vez && <Texto forte>{vez.compasso < 0 ? fraseDaContagem(compasso) : tr('Agora em {0} BPM.', vez.bpm)}</Texto>}
+          {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+          <Texto suave>{tr('É um começo, não a única linha certa. Aqui não tem nota: ouça se você está junto com o bumbo.')}</Texto>
         </Cartao>
       )}
     </Tela>

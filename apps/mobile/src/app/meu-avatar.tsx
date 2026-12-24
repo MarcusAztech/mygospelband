@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -34,15 +35,15 @@ export default function MeuAvatar() {
   async function escolher(origem: OrigemFoto = 'galeria') {
     setErro(null);
     const a = await fotoParaAvatar(origem);
-    if (a) setNovo(a); else setErro('Não consegui usar essa foto. Confere a permissão e tenta outra?');
+    if (a) setNovo(a); else setErro(tr('Não consegui usar essa foto. Confere a permissão e tenta outra?'));
   }
 
   const mostrar = novo ?? atual;
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Meu avatar', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
-      <TicoDiz humor="animado">Manda uma foto que eu te transformo em personagem de videogame. A foto fica só no seu aparelho.</TicoDiz>
-      <Cartao titulo={novo ? 'Ficou assim' : 'Seu avatar'}>
+      <Stack.Screen options={{ headerShown: true, title: tr('Meu avatar'), headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
+      <TicoDiz humor="animado">{tr('Manda uma foto que eu te transformo em personagem de videogame. A foto fica só no seu aparelho.')}</TicoDiz>
+      <Cartao titulo={novo ? tr('Ficou assim') : tr('Seu avatar')}>
         <View style={estilos.palco}>
           {mostrar ? (
             <View style={estilos.moldura}><PixelArt avatar={mostrar} tamanho={192} /></View>
@@ -52,21 +53,21 @@ export default function MeuAvatar() {
         {salvar.isError && <Texto>{salvar.error.message}</Texto>}
         {novo ? (
           <>
-            <Botao titulo="Usar este avatar" onPress={() => salvar.mutate(novo)} carregando={salvar.isPending} />
-            <Botao secundario titulo="Tentar outra foto" onPress={() => void escolher(ORIGENS_SEPARADAS ? 'camera' : 'galeria')} />
+            <Botao titulo={tr('Usar este avatar')} onPress={() => salvar.mutate(novo)} carregando={salvar.isPending} />
+            <Botao secundario titulo={tr('Tentar outra foto')} onPress={() => void escolher(ORIGENS_SEPARADAS ? 'camera' : 'galeria')} />
           </>
         ) : (
           <>
             {ORIGENS_SEPARADAS ? (
               <>
-                <Botao titulo={atual ? 'Tirar outra foto' : 'Tirar uma foto'} onPress={() => void escolher('camera')} />
-                <Botao secundario titulo="Escolher da galeria" onPress={() => void escolher('galeria')} />
+                <Botao titulo={atual ? tr('Tirar outra foto') : tr('Tirar uma foto')} onPress={() => void escolher('camera')} />
+                <Botao secundario titulo={tr('Escolher da galeria')} onPress={() => void escolher('galeria')} />
               </>
-            ) : <Botao titulo={atual ? 'Trocar a foto' : 'Tirar ou escolher foto'} onPress={() => void escolher()} />}
-            {atual && <Botao secundario titulo="Voltar às iniciais" onPress={() => salvar.mutate(null)} carregando={salvar.isPending} />}
+            ) : <Botao titulo={atual ? tr('Trocar a foto') : tr('Tirar ou escolher foto')} onPress={() => void escolher()} />}
+            {atual && <Botao secundario titulo={tr('Voltar às iniciais')} onPress={() => salvar.mutate(null)} carregando={salvar.isPending} />}
           </>
         )}
-        {salvar.isSuccess && !novo && <Botao secundario titulo="Ver no ministério" onPress={() => router.push('/ministerio')} />}
+        {salvar.isSuccess && !novo && <Botao secundario titulo={tr('Ver no ministério')} onPress={() => router.push('/ministerio')} />}
       </Cartao>
     </Tela>
   );

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -64,39 +65,39 @@ export default function Palco() {
   const pequeno = Math.max(16, Math.min(width, height) * 0.04);
 
   return (
-    <Pressable accessibilityLabel="Tela do palco. Toque para usar a tela cheia." style={estilos.tela}
+    <Pressable accessibilityLabel={tr('Tela do palco. Toque para usar a tela cheia.')} style={estilos.tela}
       onPress={() => { if (typeof document !== 'undefined' && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined); }}>
-      <Stack.Screen options={{ headerShown: false, title: 'Tela do palco' }} />
+      <Stack.Screen options={{ headerShown: false, title: tr('Tela do palco') }} />
       <View style={estilos.topo}>
         <Text style={[estilos.titulo, { fontSize: pequeno * 1.2 }]} numberOfLines={1}>
           {tela.item ? `${tela.item.titulo}${tela.item.canta ? ` · ${tela.item.canta.nome.split(' ')[0]}` : ''}` : ''}
         </Text>
-        {tela.item?.tom && <Text style={[estilos.tom, { fontSize: pequeno * 1.6 }]} accessibilityLabel={`Tom ${tela.item.tom}`}>{tela.item.tom}</Text>}
-        {apagado && peloTelao && noAr && <Text style={[estilos.relogio, { fontSize: pequeno * 0.8 }]}>Telão apagado</Text>}
+        {tela.item?.tom && <Text style={[estilos.tom, { fontSize: pequeno * 1.6 }]} accessibilityLabel={tr('Tom {0}', tela.item.tom)}>{tela.item.tom}</Text>}
+        {apagado && peloTelao && noAr && <Text style={[estilos.relogio, { fontSize: pequeno * 0.8 }]}>{tr('Telão apagado')}</Text>}
         <Relogio tamanho={pequeno * 1.2} />
       </View>
       <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={cultoId} tamanho={pequeno * 1.6} />
       <View style={estilos.agora}>
-        {!token ? <Text style={[estilos.recado, { fontSize: pequeno }]}>Entre com seu e-mail neste aparelho para usar a tela do palco.</Text>
+        {!token ? <Text style={[estilos.recado, { fontSize: pequeno }]}>{tr('Entre com seu e-mail neste aparelho para usar a tela do palco.')}</Text>
           : noAr ? <Agora tela={tela} noAr={noAr} comAcordes={comAcordes} largura={width - 2 * espaco.m} altura={height * 0.62} />
-            : <Text style={[estilos.recado, { fontSize: pequeno }]}>{letras.isError || cultos.isError ? 'Não consegui carregar as cifras do culto.' : repertorio && repertorio.length === 0 ? 'Repertório ainda não definido.' : 'Carregando…'}</Text>}
+            : <Text style={[estilos.recado, { fontSize: pequeno }]}>{letras.isError || cultos.isError ? tr('Não consegui carregar as cifras do culto.') : repertorio && repertorio.length === 0 ? tr('Repertório ainda não definido.') : tr('Carregando…')}</Text>}
       </View>
       <View style={estilos.pe}>
         <View style={estilos.oQueVem}>
           {tela.depois
-            ? <Text style={[estilos.depois, { fontSize: pequeno }]} numberOfLines={2}>{`Depois${tela.depois.parte ? ` · ${tela.depois.parte}` : ''}: ${tela.depois.linhas.join(' / ')}`}</Text>
-            : tela.item && <Text style={[estilos.depois, { fontSize: pequeno }]} numberOfLines={2}>{tela.proxima ? `A seguir: ${tela.proxima.titulo}${tela.proxima.tom ? ` · ${tela.proxima.tom}` : ''}` : 'Última música'}</Text>}
+            ? <Text style={[estilos.depois, { fontSize: pequeno }]} numberOfLines={2}>{tr('Depois{0}: {1}', tela.depois.parte ? ` · ${tela.depois.parte}` : '', tela.depois.linhas.join(' / '))}</Text>
+            : tela.item && <Text style={[estilos.depois, { fontSize: pequeno }]} numberOfLines={2}>{tela.proxima ? tr('A seguir: {0}{1}', tela.proxima.titulo, tela.proxima.tom ? ` · ${tela.proxima.tom}` : '') : tr('Última música')}</Text>}
         </View>
         <View style={estilos.botoes}>
-          {router.canGoBack() && <Botao texto="Sair" aoTocar={() => router.back()} />}
-          {!peloTelao && banda.tocando && !banda.seguindo && <Botao texto="Seguir a banda" aoTocar={banda.voltar} />}
+          {router.canGoBack() && <Botao texto={tr('Sair')} aoTocar={() => router.back()} />}
+          {!peloTelao && banda.tocando && !banda.seguindo && <Botao texto={tr('Seguir a banda')} aoTocar={banda.voltar} />}
           {!peloTelao && telas.length > 1 && (
             <>
-              <Botao texto="◀" rotulo="Tela anterior" aoTocar={() => passar(-1)} />
-              <Botao texto="▶" rotulo="Próxima tela" aoTocar={() => passar(1)} />
+              <Botao texto="◀" rotulo={tr('Tela anterior')} aoTocar={() => passar(-1)} />
+              <Botao texto="▶" rotulo={tr('Próxima tela')} aoTocar={() => passar(1)} />
             </>
           )}
-          <Botao texto={comAcordes ? 'Só a letra' : 'Com acordes'} aoTocar={() => escolher(comAcordes ? 'letra' : 'acordes')} />
+          <Botao texto={comAcordes ? tr('Só a letra') : tr('Com acordes')} aoTocar={() => escolher(comAcordes ? 'letra' : 'acordes')} />
         </View>
       </View>
     </Pressable>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { NivelOuvido, RodadaDecorar } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -32,18 +33,18 @@ export default function TelaDecorar() {
   });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Decorar a música', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Decorar a música'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Decorar a música">
-          <Texto>Entre com seu e-mail para o treino seguir o seu nível e usar as músicas dos seus cultos.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Decorar a música')}>
+          <Texto>{tr('Entre com seu e-mail para o treino seguir o seu nível e usar as músicas dos seus cultos.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && (
@@ -76,25 +77,25 @@ function Rodada({ rodada: { nivel, musica, tom, olharAntes, musicas, trechos }, 
           <View style={{ gap: espaco.p }}>
             <Pilulas opcoes={([1, 2, 3] as const).map((n) => ({ valor: String(n), rotulo: NIVEIS_DECORAR[n].nome }))} valor={String(nivel)}
               aoEscolher={(v) => aoEscolherNivel(Number(v) as NivelOuvido)} />
-            <Texto suave>{`${NIVEIS_DECORAR[nivel].explica} O nível muda sozinho com as suas notas.`}</Texto>
+            <Texto suave>{tr('{0} O nível muda sozinho com as suas notas.', NIVEIS_DECORAR[nivel].explica)}</Texto>
             {musicas.length > 1 && <Pilulas opcoes={musicas.map((m) => ({ valor: m.id, rotulo: m.titulo }))} valor={musica?.id ?? null} aoEscolher={aoEscolherMusica} />}
           </View>
         )}
-        <Texto forte>{musica ? `${musica.titulo}, no tom de ${tom}` : `Caminhos comuns, no tom de ${tom}`}</Texto>
-        {!musica && etapa === 0 && <Texto suave>Quando os cultos da sua igreja tiverem música com cifra, o treino usa os acordes dela.</Texto>}
+        <Texto forte>{musica ? tr('{0}, no tom de {1}', musica.titulo, tom) : tr('Caminhos comuns, no tom de {0}', tom)}</Texto>
+        {!musica && etapa === 0 && <Texto suave>{tr('Quando os cultos da sua igreja tiverem música com cifra, o treino usa os acordes dela.')}</Texto>}
         <CartaoDecorar key={etapa} t={t} etapa={etapa} total={trechos.length} olharAntes={olharAntes} aoConferir={(d) => setFeitos([...feitos, d])} aoAvancar={avancar} />
-        {etapa === 0 && feitos.length === 0 && <TicoDiz humor="sorrindo">Não decore acorde por acorde. Junte de dois em dois e fale em voz alta: a cabeça guarda melhor o que a boca disse.</TicoDiz>}
+        {etapa === 0 && feitos.length === 0 && <TicoDiz humor="sorrindo">{tr('Não decore acorde por acorde. Junte de dois em dois e fale em voz alta: a cabeça guarda melhor o que a boca disse.')}</TicoDiz>}
       </>
     );
   }
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}, nível ${NIVEIS_DECORAR[nivel].nome.toLowerCase()}`}>
+      <Cartao destaque titulo={tr('Nota {0}, nível {1}', nota, NIVEIS_DECORAR[nivel].nome.toLowerCase())}>
         {musica && <Texto claro>{musica.titulo}</Texto>}
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>{fraseDeDecorar(trechos, feitos)}</TicoDiz>
       <DepoisDaPratica tipo="decorar" guardar={guardar} />
-      <Botao secundario titulo={musica ? 'De novo, a mesma música' : 'Fazer outra rodada'} onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={musica ? tr('De novo, a mesma música') : tr('Fazer outra rodada')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

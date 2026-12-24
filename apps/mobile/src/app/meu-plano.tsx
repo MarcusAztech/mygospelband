@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { reais } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,20 +27,20 @@ export default function TelaMeuPlano() {
   const portal = useMutation({ mutationFn: (acao: 'gerenciar' | 'cancelar') => api.meuPortal(token!, acao), onSuccess: irPara });
   useVoltaDoPagamento(!!token && !!volta, conferir.mutate);
 
-  const cabecalho = <Stack.Screen options={{ headerShown: true, title: 'Meu plano', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />;
+  const cabecalho = <Stack.Screen options={{ headerShown: true, title: tr('Meu plano'), headerLeft: () => <BotaoVoltar para="/perfil" /> }} />;
   if (carregando || (token && dados.isPending)) return <Tela>{cabecalho}<ActivityIndicator color={cores.primaria} /></Tela>;
   if (!token) {
     return (
       <Tela>
         {cabecalho}
         <Cartao>
-          <Texto>Entre para ver o seu plano.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+          <Texto>{tr('Entre para ver o seu plano.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       </Tela>
     );
   }
-  if (!dados.data) return <Tela>{cabecalho}<Cartao><Texto>{dados.error!.message}</Texto><Botao secundario titulo="Tentar de novo" onPress={() => void dados.refetch()} /></Cartao></Tela>;
+  if (!dados.data) return <Tela>{cabecalho}<Cartao><Texto>{dados.error!.message}</Texto><Botao secundario titulo={tr('Tentar de novo')} onPress={() => void dados.refetch()} /></Cartao></Tela>;
 
   const { ligada, teste, plano, igrejaQueCobre, assinatura } = dados.data;
   const livre = podeAssinar(assinatura);
@@ -47,7 +48,7 @@ export default function TelaMeuPlano() {
     return (
       <Tela>
         {cabecalho}
-        <Cartao><Texto>{igrejaQueCobre ? `Você usa o plano da ${igrejaQueCobre}.` : livre ? 'Nenhum plano ativo.' : `Plano ${plano.nome}.`}</Texto></Cartao>
+        <Cartao><Texto>{igrejaQueCobre ? tr('Você usa o plano da {0}.', igrejaQueCobre) : livre ? tr('Nenhum plano ativo.') : tr('Plano {0}.', plano.nome)}</Texto></Cartao>
       </Tela>
     );
   }
@@ -60,43 +61,43 @@ export default function TelaMeuPlano() {
     <Tela>
       {cabecalho}
       {teste && <ModoDeTeste />}
-      {conferir.isPending && <Texto suave>Conferindo o pagamento…</Texto>}
+      {conferir.isPending && <Texto suave>{tr('Conferindo o pagamento…')}</Texto>}
       {erro && <Cartao><Texto>{erro.message}</Texto></Cartao>}
       {igrejaQueCobre && (
         <TicoDiz>{assinatura?.cancelaNoFim && !livre
-          ? `A ${igrejaQueCobre} já assina e você usa tudo por ela. O seu já está cancelado, tudo certo.`
+          ? tr('A {0} já assina e você usa tudo por ela. O seu já está cancelado, tudo certo.', igrejaQueCobre)
           : livre
-          ? `A ${igrejaQueCobre} já assina, então você usa tudo sem pagar nada. Guarda os ${reais(plano.centavos)} pras cordas.`
-          : `A ${igrejaQueCobre} já assina e você usa tudo por ela. Pagando os dois, você só está sendo generoso demais: pode cancelar o seu.`}</TicoDiz>
+          ? tr('A {0} já assina, então você usa tudo sem pagar nada. Guarda os {1} pras cordas.', igrejaQueCobre, reais(plano.centavos))
+          : tr('A {0} já assina e você usa tudo por ela. Pagando os dois, você só está sendo generoso demais: pode cancelar o seu.', igrejaQueCobre)}</TicoDiz>
       )}
 
       {assinatura && situacao && (
-        <Cartao titulo="Sua assinatura">
+        <Cartao titulo={tr('Sua assinatura')}>
           <View style={estilos.linha}>
-            <Texto forte>{`${plano.nome} · ${reais(assinatura.centavos)} por mês`}</Texto>
+            <Texto forte>{tr('{0} · {1} por mês', plano.nome, reais(assinatura.centavos))}</Texto>
             <Etiqueta tom={situacao.tom}>{situacao.rotulo}</Etiqueta>
           </View>
           <Texto>{situacao.frase}</Texto>
           {processando
-            ? <Botao secundario titulo="Conferir de novo" carregando={conferir.isPending} onPress={() => conferir.mutate()} />
+            ? <Botao secundario titulo={tr('Conferir de novo')} carregando={conferir.isPending} onPress={() => conferir.mutate()} />
             : <Botao secundario={assinatura.situacao !== 'atrasada'} desabilitado={saindo} onPress={() => portal.mutate('gerenciar')}
-                titulo={livre ? 'Ver faturas' : assinatura.situacao === 'atrasada' ? 'Resolver o pagamento' : 'Pagamento e faturas'} />}
+                titulo={livre ? tr('Ver faturas') : assinatura.situacao === 'atrasada' ? tr('Resolver o pagamento') : tr('Pagamento e faturas')} />}
           {!livre && !processando && !assinatura.cancelaNoFim && (
-            <Botao secundario desabilitado={saindo} titulo="Cancelar assinatura" onPress={() => portal.mutate('cancelar')} />
+            <Botao secundario desabilitado={saindo} titulo={tr('Cancelar assinatura')} onPress={() => portal.mutate('cancelar')} />
           )}
         </Cartao>
       )}
 
       {livre && !igrejaQueCobre && (
-        <Cartao titulo={`Plano ${plano.nome}`}>
-          <Text style={estilos.preco}>{reais(plano.centavos)}<Text style={estilos.porMes}> por mês</Text></Text>
-          <Texto>Para quem estuda por conta própria: trilhas, aulas com nota na hora, treinos e ferramentas da Escola.</Texto>
-          <Texto suave>Na fase de testes tudo isso já está liberado para todo mundo, com ou sem assinatura. Se a sua igreja assinar, você não precisa deste plano.</Texto>
-          <Botao titulo="Assinar o Individual" carregando={assinar.isPending} desabilitado={saindo} onPress={() => assinar.mutate()} />
-          <Texto suave>Menor de 18 anos? Peça para um responsável assinar com você.</Texto>
+        <Cartao titulo={tr('Plano {0}', plano.nome)}>
+          <Text style={estilos.preco}>{reais(plano.centavos)}<Text style={estilos.porMes}>{' '}{tr('por mês')}</Text></Text>
+          <Texto>{tr('Para quem estuda por conta própria: trilhas, aulas com nota na hora, treinos e ferramentas da Escola.')}</Texto>
+          <Texto suave>{tr('Na fase de testes tudo isso já está liberado para todo mundo, com ou sem assinatura. Se a sua igreja assinar, você não precisa deste plano.')}</Texto>
+          <Botao titulo={tr('Assinar o Individual')} carregando={assinar.isPending} desabilitado={saindo} onPress={() => assinar.mutate()} />
+          <Texto suave>{tr('Menor de 18 anos? Peça para um responsável assinar com você.')}</Texto>
         </Cartao>
       )}
-      <Texto suave>O pagamento abre na página do Stripe, que recebe o seu nome e o seu e-mail. O MyGospelBand não vê o cartão nem o CPF. Dá para cancelar quando quiser, e o plano vale até o fim do mês pago.</Texto>
+      <Texto suave>{tr('O pagamento abre na página do Stripe, que recebe o seu nome e o seu e-mail. O MyGospelBand não vê o cartão nem o CPF. Dá para cancelar quando quiser, e o plano vale até o fim do mês pago.')}</Texto>
     </Tela>
   );
 }

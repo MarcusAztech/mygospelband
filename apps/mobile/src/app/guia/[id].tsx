@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { comecarAndamento, irParaParte, partesDoAndamento, segurarParte, type Andamento } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -80,7 +81,7 @@ export default function Guia() {
 
   const partes = item?.versao ? partesDoAndamento(item.versao.mapa) : [];
   const semCompassos = partes.some((p) => p.compassos === null);
-  const espera = naBanda && banda.erro === null ? 'Acertando o relógio…' : faixas.abrindo ? 'Preparando as faixas…' : null;
+  const espera = naBanda && banda.erro === null ? tr('Acertando o relógio…') : faixas.abrindo ? tr('Preparando as faixas…') : null;
   const comecar = () => {
     const a = item && comecarAndamento(item, de, relogio.agora());
     if (a) { setOuvindo(true); mandar(a); }
@@ -92,80 +93,80 @@ export default function Guia() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Faixa guia', headerLeft: () => <BotaoVoltar para={`/ensaio/${id}?igrejaId=${igrejaId}`} /> }} />
-      {!token && <Cartao titulo="Faixa guia"><Texto>Entre com seu e-mail para usar a faixa guia.</Texto></Cartao>}
+      <Stack.Screen options={{ headerShown: true, title: tr('Faixa guia'), headerLeft: () => <BotaoVoltar para={`/ensaio/${id}?igrejaId=${igrejaId}`} /> }} />
+      {!token && <Cartao titulo={tr('Faixa guia')}><Texto>{tr('Entre com seu e-mail para usar a faixa guia.')}</Texto></Cartao>}
       {!!token && cultos.isPending && <ActivityIndicator color={cores.primaria} />}
-      {cultos.isError && <Aviso>Não consegui carregar o repertório.</Aviso>}
-      {cultos.data && !item && <Cartao titulo="Faixa guia"><Texto>Repertório ainda não definido.</Texto></Cartao>}
+      {cultos.isError && <Aviso>{tr('Não consegui carregar o repertório.')}</Aviso>}
+      {cultos.data && !item && <Cartao titulo={tr('Faixa guia')}><Texto>{tr('Repertório ainda não definido.')}</Texto></Cartao>}
       {item && (
         <>
-          <Cartao titulo={tocando ? andamento.titulo : 'Faixa guia'}>
+          <Cartao titulo={tocando ? andamento.titulo : tr('Faixa guia')}>
             {naBanda && <SinalDaBanda token={token} igrejaId={igrejaId} cultoId={id} mapa={item.versao?.mapa ?? []} tom={item.tom} />}
             {!tocando && repertorio.length > 1 && <Pilulas opcoes={repertorio.map((r) => ({ valor: String(r.ordem), rotulo: `${r.ordem}. ${r.titulo}` }))} valor={String(item.ordem)} aoEscolher={(v) => escolher(Number(v))} />}
             {!tocando && repertorio.length === 1 && <Texto forte>{item.titulo}</Texto>}
             {tocando
               ? <PainelDaBanda andamento={andamento} lugar={lugar} />
-              : item.versao?.bpm && <Texto suave>{`${item.versao.bpm} BPM · ${item.versao.compasso ?? '4/4'}${item.tom ? ` · tom ${item.tom}` : ''}`}</Texto>}
+              : item.versao?.bpm && <Texto suave>{tr('{0} BPM · {1}{2}', item.versao.bpm, item.versao.compasso ?? '4/4', item.tom ? tr(' · tom {0}', item.tom) : '')}</Texto>}
 
             {!tocando && (
-              <Pilulas opcoes={[{ valor: 'solo', rotulo: 'Só neste aparelho' }, { valor: 'banda', rotulo: 'Para a banda toda' }]} valor={modo} aoEscolher={(m) => setModo(m)} />
+              <Pilulas opcoes={[{ valor: 'solo', rotulo: tr('Só neste aparelho') }, { valor: 'banda', rotulo: tr('Para a banda toda') }]} valor={modo} aoEscolher={(m) => setModo(m)} />
             )}
-            {naBanda && !tocando && <Texto suave>Todos que abrirem "Acompanhar no culto" ou esta tela contam juntos.</Texto>}
-            {naBanda && banda.semInternet && <Aviso>{tocando ? 'Sem internet. Este aparelho segue contando sozinho; o que você mudar chega aos outros quando ela voltar.' : 'Sem internet. Para tocar agora, use "Só neste aparelho".'}</Aviso>}
-            {naBanda && banda.recusa && <Aviso>{`Não consegui mandar para a banda. ${banda.recusa}`}</Aviso>}
-            {deOutro && <Texto suave>{`Quem comanda: ${banda.por!.nome.split(' ')[0]}`}</Texto>}
+            {naBanda && !tocando && <Texto suave>{tr('Todos que abrirem "Acompanhar no culto" ou esta tela contam juntos.')}</Texto>}
+            {naBanda && banda.semInternet && <Aviso>{tocando ? tr('Sem internet. Este aparelho segue contando sozinho; o que você mudar chega aos outros quando ela voltar.') : tr('Sem internet. Para tocar agora, use "Só neste aparelho".')}</Aviso>}
+            {naBanda && banda.recusa && <Aviso>{tr('Não consegui mandar para a banda. {0}', banda.recusa)}</Aviso>}
+            {deOutro && <Texto suave>{tr('Quem comanda: {0}', banda.por!.nome.split(' ')[0])}</Texto>}
 
             {!item.versao?.bpm && !tocando
               ? (
                 <>
-                  <Texto>Falta o BPM desta música. Sem ele, não dá para marcar o tempo.</Texto>
-                  <Acao titulo="Abrir a música" aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
+                  <Texto>{tr('Falta o BPM desta música. Sem ele, não dá para marcar o tempo.')}</Texto>
+                  <Acao titulo={tr('Abrir a música')} aoTocar={() => router.push({ pathname: '/musica/[id]', params: { id: item.musicaId, igrejaId } })} />
                 </>
               )
               : !tocando
-                ? <Botao titulo={espera ?? (de > 0 ? `Começar em ${rotuloDaParte(partes[de]!)}` : 'Começar')} desabilitado={!!espera} onPress={comecar} />
+                ? <Botao titulo={espera ?? (de > 0 ? tr('Começar em {0}', rotuloDaParte(partes[de]!)) : tr('Começar'))} desabilitado={!!espera} onPress={comecar} />
                 : comando
-                  ? <Botao secundario titulo={naBanda ? 'Parar a banda' : 'Parar'} onPress={() => mandar(null)} />
-                  : <Acao titulo="Assumir o comando" aoTocar={() => setAssumi(true)} />}
-            {tocando && !ouvindo && <Botao titulo="Ouvir o guia neste aparelho" onPress={() => { liberarSom(); setOuvindo(true); }} />}
+                  ? <Botao secundario titulo={naBanda ? tr('Parar a banda') : tr('Parar')} onPress={() => mandar(null)} />
+                  : <Acao titulo={tr('Assumir o comando')} aoTocar={() => setAssumi(true)} />}
+            {tocando && !ouvindo && <Botao titulo={tr('Ouvir o guia neste aparelho')} onPress={() => { liberarSom(); setOuvindo(true); }} />}
           </Cartao>
 
           {item.versao?.bpm && (tocando ? comando : true) && (tocando ? andamento.partes : partes).length > 1 && (
-            <Cartao titulo={tocando ? 'Qual parte vem depois' : 'Começar em qual parte'}>
+            <Cartao titulo={tocando ? tr('Qual parte vem depois') : tr('Começar em qual parte')}>
               {tocando && lugar.fase === 'tocando' && (
                 <Fila>
                   {/* Parte sem tamanho já fica até alguém mandar seguir. */}
-                  {!semTamanho && <Acao titulo={andamento.segurar ? 'Soltar e seguir' : `Segurar ${parteAtual!.nome}`} aoTocar={() => mudar(segurarParte(andamento, !andamento.segurar, relogio.agora()))} />}
-                  {!semTamanho && <Acao titulo={`Repetir ${parteAtual!.nome}`} aoTocar={() => mudar(irParaParte(andamento, lugar.parte, relogio.agora()))} />}
+                  {!semTamanho && <Acao titulo={andamento.segurar ? tr('Soltar e seguir') : tr('Segurar {0}', parteAtual!.nome)} aoTocar={() => mudar(segurarParte(andamento, !andamento.segurar, relogio.agora()))} />}
+                  {!semTamanho && <Acao titulo={tr('Repetir {0}', parteAtual!.nome)} aoTocar={() => mudar(irParaParte(andamento, lugar.parte, relogio.agora()))} />}
                   {semTamanho && lugar.parte + 1 < andamento.partes.length && (
-                    <Acao titulo={`Seguir para ${rotuloDaParte(andamento.partes[lugar.parte + 1]!)}`} aoTocar={() => mudar(irParaParte(andamento, lugar.parte + 1, relogio.agora()))} />
+                    <Acao titulo={tr('Seguir para {0}', rotuloDaParte(andamento.partes[lugar.parte + 1]!))} aoTocar={() => mudar(irParaParte(andamento, lugar.parte + 1, relogio.agora()))} />
                   )}
                 </Fila>
               )}
               <Pilulas opcoes={(tocando ? andamento.partes : partes).map((p, i) => ({ valor: String(i), rotulo: rotuloDaParte(p) }))}
                 valor={tocando ? (alvo === null ? null : String(alvo)) : String(de)}
                 aoEscolher={(v) => (tocando ? mudar(irParaParte(andamento, Number(v), relogio.agora())) : setDe(Number(v)))} />
-              <Texto suave>{!tocando ? (semCompassos ? 'Parte sem número de compassos no mapa dura até você mandar seguir.' : 'A contagem vem antes da parte escolhida.')
-                : 'A parte escolhida entra quando a atual acabar. Se ela não tem tamanho no mapa, entra no próximo compasso.'}</Texto>
+              <Texto suave>{!tocando ? (semCompassos ? tr('Parte sem número de compassos no mapa dura até você mandar seguir.') : tr('A contagem vem antes da parte escolhida.'))
+                : tr('A parte escolhida entra quando a atual acabar. Se ela não tem tamanho no mapa, entra no próximo compasso.')}</Texto>
             </Cartao>
           )}
 
-          {item.arranjo && <Texto suave>Esta música tem um arranjo só deste encontro. As faixas separadas precisam seguir a mesma ordem.</Texto>}
+          {item.arranjo && <Texto suave>{tr('Esta música tem um arranjo só deste encontro. As faixas separadas precisam seguir a mesma ordem.')}</Texto>}
           {item.versao?.bpm && <CartaoFaixas f={faixas} tocando={tocando} mapaCompleto={!semCompassos} segundosDoMapa={duracaoDoMapa(item.versao.mapa, item.versao.bpm, item.versao.compasso)} dividir={prefs.dividir} aoDividir={(dividir) => mudarPrefs({ dividir })} />}
 
-          <Cartao titulo="O que ouvir neste aparelho">
+          <Cartao titulo={tr('O que ouvir neste aparelho')}>
             <View style={estilos.fila}>
-              <Pilulas valor={prefs.clique ? 'clique' : null} aoEscolher={() => mudarPrefs({ clique: !prefs.clique })} opcoes={[{ valor: 'clique', rotulo: `${prefs.clique ? '✓' : '✕'} Clique` }]} />
-              {temVoz && !prefs.dividir && <Pilulas valor={prefs.voz ? 'voz' : null} aoEscolher={() => mudarPrefs({ voz: !prefs.voz })} opcoes={[{ valor: 'voz', rotulo: `${prefs.voz ? '✓' : '✕'} Voz que diz a próxima parte` }]} />}
+              <Pilulas valor={prefs.clique ? 'clique' : null} aoEscolher={() => mudarPrefs({ clique: !prefs.clique })} opcoes={[{ valor: 'clique', rotulo: tr('{0} Clique', prefs.clique ? '✓' : '✕') }]} />
+              {temVoz && !prefs.dividir && <Pilulas valor={prefs.voz ? 'voz' : null} aoEscolher={() => mudarPrefs({ voz: !prefs.voz })} opcoes={[{ valor: 'voz', rotulo: tr('{0} Voz que diz a próxima parte', prefs.voz ? '✓' : '✕') }]} />}
             </View>
-            {!temVoz && <Texto suave>Este aparelho não tem voz em português. O clique e a tela funcionam igual.</Texto>}
+            {!temVoz && <Texto suave>{tr('Este aparelho não tem voz em português. O clique e a tela funcionam igual.')}</Texto>}
             <View style={estilos.linha}>
-              <View style={{ flex: 1 }}><Texto>Adiantar o som</Texto></View>
-              <Redondo rotulo="Adiantar menos" texto="−" aoTocar={() => mudarPrefs({ adianta: Math.max(-ADIANTA_MAXIMO, prefs.adianta - 10) })} />
-              <Text style={estilos.valor}>{`${prefs.adianta} ms`}</Text>
-              <Redondo rotulo="Adiantar mais" texto="+" aoTocar={() => mudarPrefs({ adianta: Math.min(ADIANTA_MAXIMO, prefs.adianta + 10) })} />
+              <View style={{ flex: 1 }}><Texto>{tr('Adiantar o som')}</Texto></View>
+              <Redondo rotulo={tr('Adiantar menos')} texto="−" aoTocar={() => mudarPrefs({ adianta: Math.max(-ADIANTA_MAXIMO, prefs.adianta - 10) })} />
+              <Text style={estilos.valor}>{tr('{0} ms', prefs.adianta)}</Text>
+              <Redondo rotulo={tr('Adiantar mais')} texto="+" aoTocar={() => mudarPrefs({ adianta: Math.min(ADIANTA_MAXIMO, prefs.adianta + 10) })} />
             </View>
-            <Texto suave>Use fone com fio: o sem fio atrasa. Se mesmo assim o clique chegar depois da luz da tela, adiante aqui.</Texto>
+            <Texto suave>{tr('Use fone com fio: o sem fio atrasa. Se mesmo assim o clique chegar depois da luz da tela, adiante aqui.')}</Texto>
           </Cartao>
         </>
       )}

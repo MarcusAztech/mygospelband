@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { pulsosDoCompasso, textoMudaTom, type Andamento, type Lugar, type ParteAndamento } from '@mgb/contratos';
 import { StyleSheet, Text, View } from 'react-native';
 import { cores, espaco, fontes } from '../tema';
@@ -5,18 +6,18 @@ import { cores, espaco, fontes } from '../tema';
 export const rotuloDaParte = (p: ParteAndamento) => (p.vez ? `${p.nome} ${p.vez}/${p.de}` : p.nome);
 
 const depoisDe = (a: Andamento, l: Extract<Lugar, { fase: 'tocando' }>) => {
-  if (a.segurar) return 'Segurando esta parte';
-  if (l.compassos === null) return 'Até alguém mandar seguir';
+  if (a.segurar) return tr('Segurando esta parte');
+  if (l.compassos === null) return tr('Até alguém mandar seguir');
   const p = a.partes[l.depois];
-  if (!p) return 'Depois acaba';
-  return `Depois: ${rotuloDaParte(p)}${p.mudaTom ? `, ${textoMudaTom(p.mudaTom)}` : ''}`;
+  if (!p) return tr('Depois acaba');
+  return tr('Depois: {0}{1}', rotuloDaParte(p), p.mudaTom ? `, ${textoMudaTom(p.mudaTom)}` : '');
 };
 
 /** Parte, compasso, tempos acesos e o que vem depois. `pequeno`: faixa fina, para caber junto da cifra. */
 export function PainelDaBanda({ andamento: a, lugar: l, pequeno }: { andamento: Andamento; lugar: Lugar; pequeno?: boolean }) {
   if (l.fase === 'fim') return null;
   const parte = a.partes[l.parte]!;
-  const conta = l.fase === 'contagem' ? 'Prepare' : l.compassos === null ? `Compasso ${l.compasso + 1}` : `Compasso ${l.compasso + 1} de ${l.compassos}`;
+  const conta = l.fase === 'contagem' ? tr('Prepare') : l.compassos === null ? tr('Compasso {0}', l.compasso + 1) : tr('Compasso {0} de {1}', l.compasso + 1, l.compassos);
   const nota = parte.observacao;
   const pulsos = (
     <View style={estilos.pulsos}>
@@ -30,7 +31,7 @@ export function PainelDaBanda({ andamento: a, lugar: l, pequeno }: { andamento: 
       })}
     </View>
   );
-  const depois = l.fase === 'contagem' ? `Começa em ${l.faltam}` : depoisDe(a, l);
+  const depois = l.fase === 'contagem' ? tr('Começa em {0}', l.faltam) : depoisDe(a, l);
   if (pequeno) {
     return (
       <View style={estilos.faixa}>

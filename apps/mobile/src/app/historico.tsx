@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { DIAS_LIXEIRA, type ItemHistorico, type ItemLixeira, type Restaurado, type RestauradoMinisterio } from '@mgb/contratos';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -12,35 +13,35 @@ import { cores, espaco, fontes } from '@/lib/tema';
 import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
-const VIA: Record<string, string | undefined> = { sistema: 'pelo e-mail', mcp: 'por assistente' };
+const VIA: Record<string, string | undefined> = { sistema: 'pelo e-mail', mcp: tr('por assistente') };
 
 function dia(iso: string): string {
   const d = new Date(iso);
   const hoje = new Date();
   const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
-  if (d.toDateString() === hoje.toDateString()) return 'Hoje';
-  if (d.toDateString() === ontem.toDateString()) return 'Ontem';
-  const t = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  if (d.toDateString() === hoje.toDateString()) return tr('Hoje');
+  if (d.toDateString() === ontem.toDateString()) return tr('Ontem');
+  const t = d.toLocaleDateString(LOCALE, { weekday: 'long', day: '2-digit', month: '2-digit' });
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-const NOME_TIPO: Record<ItemLixeira['tipo'], string> = { culto: 'Culto', ensaio: 'Ensaio', evento: 'Evento' };
+const NOME_TIPO: Record<ItemLixeira['tipo'], string> = { culto: tr('Culto'), ensaio: tr('Ensaio'), evento: tr('Evento') };
 
 /** Frase do que voltou, sem esconder o que não deu para trazer. */
 function fraseRestaurado(r: Restaurado): string {
-  const partes = [r.escalas === 1 ? '1 pessoa voltou para a escala' : `${r.escalas} pessoas voltaram para a escala`];
-  if (r.semVolta) partes.push(r.semVolta === 1 ? '1 não está mais na igreja' : `${r.semVolta} não estão mais na igreja`);
-  if (r.repertorio) partes.push('o repertório também');
-  if (r.avisados) partes.push(r.avisados === 1 ? '1 pessoa foi avisada de que não foi cancelado' : `${r.avisados} pessoas foram avisadas de que não foi cancelado`);
-  return `Voltou! ${partes.join(', ')}.`;
+  const partes = [r.escalas === 1 ? tr('1 pessoa voltou para a escala') : tr('{0} pessoas voltaram para a escala', r.escalas)];
+  if (r.semVolta) partes.push(r.semVolta === 1 ? tr('1 não está mais na igreja') : tr('{0} não estão mais na igreja', r.semVolta));
+  if (r.repertorio) partes.push(tr('o repertório também'));
+  if (r.avisados) partes.push(r.avisados === 1 ? tr('1 pessoa foi avisada de que não foi cancelado') : tr('{0} pessoas foram avisadas de que não foi cancelado', r.avisados));
+  return tr('Voltou! {0}.', partes.join(', '));
 }
 
 function fraseMinisterioRestaurado(r: RestauradoMinisterio): string {
-  const partes = [r.pessoas === 1 ? '1 pessoa voltou' : `${r.pessoas} pessoas voltaram`];
-  if (r.semVolta) partes.push(r.semVolta === 1 ? '1 não está mais na igreja' : `${r.semVolta} não estão mais na igreja`);
-  if (r.mensagens) partes.push(r.mensagens === 1 ? '1 mensagem da conversa' : `${r.mensagens} mensagens da conversa`);
-  if (r.encontros) partes.push(r.encontros === 1 ? '1 encontro voltou para ele' : `${r.encontros} encontros voltaram para ele`);
-  return `Ministério de volta! ${partes.join(', ')}.`;
+  const partes = [r.pessoas === 1 ? tr('1 pessoa voltou') : tr('{0} pessoas voltaram', r.pessoas)];
+  if (r.semVolta) partes.push(r.semVolta === 1 ? tr('1 não está mais na igreja') : tr('{0} não estão mais na igreja', r.semVolta));
+  if (r.mensagens) partes.push(r.mensagens === 1 ? tr('1 mensagem da conversa') : tr('{0} mensagens da conversa', r.mensagens));
+  if (r.encontros) partes.push(r.encontros === 1 ? tr('1 encontro voltou para ele') : tr('{0} encontros voltaram para ele', r.encontros));
+  return tr('Ministério de volta! {0}.', partes.join(', '));
 }
 
 /** Encontros apagados nos últimos 30 dias, com o botão de trazer de volta. */
@@ -72,32 +73,32 @@ function Lixeira({ token, igrejaId }: { token: string; igrejaId: string }) {
   const ministerios = lixeira.data?.ministerios ?? [];
   if (!itens.length && !ministerios.length && !aviso) return null;
   return (
-    <Cartao titulo={`Lixeira (${DIAS_LIXEIRA} dias)`}>
-      <Texto suave>Encontros e ministérios apagados ficam aqui. Encontro volta com escala, tarefas, roteiro e repertório; ministério volta com as pessoas, lugares fixos e a conversa.</Texto>
+    <Cartao titulo={tr('Lixeira ({0} dias)', DIAS_LIXEIRA)}>
+      <Texto suave>{tr('Encontros e ministérios apagados ficam aqui. Encontro volta com escala, tarefas, roteiro e repertório; ministério volta com as pessoas, lugares fixos e a conversa.')}</Texto>
       {aviso && <Texto>{aviso}</Texto>}
       {itens.map((i) => (
         <View key={i.id} style={estilos.linha}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={estilos.frase}>
               <Text style={estilos.quem}>{i.titulo ?? NOME_TIPO[i.tipo]}</Text>
-              {` · ${new Date(i.data).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}${i.ministerio ? ` · ${i.ministerio}` : ''}`}
+              {` · ${new Date(i.data).toLocaleDateString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit' })}${i.ministerio ? ` · ${i.ministerio}` : ''}`}
             </Text>
             <Text style={estilos.hora}>
-              {`${i.escalados === 1 ? '1 pessoa' : `${i.escalados} pessoas`} na escala · apagado ${dia(i.apagadoEm).toLowerCase()}${i.apagadoPor ? ` por ${i.apagadoPor}` : ''}`}
+              {tr('{0} na escala · apagado {1}{2}', i.escalados === 1 ? tr('1 pessoa') : tr('{0} pessoas', i.escalados), dia(i.apagadoEm).toLowerCase(), i.apagadoPor ? tr(' por {0}', i.apagadoPor) : '')}
             </Text>
           </View>
-          <Botao secundario titulo="Trazer de volta" onPress={() => restaurar.mutate(i.id)} carregando={restaurar.isPending && restaurar.variables === i.id} />
+          <Botao secundario titulo={tr('Trazer de volta')} onPress={() => restaurar.mutate(i.id)} carregando={restaurar.isPending && restaurar.variables === i.id} />
         </View>
       ))}
       {ministerios.map((m) => (
         <View key={m.id} style={estilos.linha}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={estilos.frase}><Text style={estilos.quem}>{`Ministério ${m.nome}`}</Text></Text>
+            <Text style={estilos.frase}><Text style={estilos.quem}>{tr('Ministério {0}', m.nome)}</Text></Text>
             <Text style={estilos.hora}>
-              {`${m.pessoas === 1 ? '1 pessoa' : `${m.pessoas} pessoas`} · ${m.mensagens === 1 ? '1 mensagem' : `${m.mensagens} mensagens`} · apagado ${dia(m.apagadoEm).toLowerCase()}${m.apagadoPor ? ` por ${m.apagadoPor}` : ''}`}
+              {tr('{0} · {1} · apagado {2}{3}', m.pessoas === 1 ? tr('1 pessoa') : tr('{0} pessoas', m.pessoas), m.mensagens === 1 ? tr('1 mensagem') : tr('{0} mensagens', m.mensagens), dia(m.apagadoEm).toLowerCase(), m.apagadoPor ? tr(' por {0}', m.apagadoPor) : '')}
             </Text>
           </View>
-          <Botao secundario titulo="Trazer de volta" onPress={() => restaurarMinisterio.mutate(m.id)} carregando={restaurarMinisterio.isPending && restaurarMinisterio.variables === m.id} />
+          <Botao secundario titulo={tr('Trazer de volta')} onPress={() => restaurarMinisterio.mutate(m.id)} carregando={restaurarMinisterio.isPending && restaurarMinisterio.variables === m.id} />
         </View>
       ))}
     </Cartao>
@@ -138,17 +139,17 @@ export default function TelaHistorico() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Histórico', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Histórico'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {!carregando && !lider ? (
-        <TicoDiz>O histórico da igreja é só para a liderança.</TicoDiz>
+        <TicoDiz>{tr('O histórico da igreja é só para a liderança.')}</TicoDiz>
       ) : (
         <>
-          <TicoDiz>{`Tudo que mudou${igreja ? ` em ${igreja.nome}` : ''}: quem escalou, quem confirmou, quem mexeu no repertório. Sem fofoca, só fatos.`}</TicoDiz>
+          <TicoDiz>{tr('Tudo que mudou{0}: quem escalou, quem confirmou, quem mexeu no repertório. Sem fofoca, só fatos.', igreja ? tr(' em {0}', igreja.nome) : '')}</TicoDiz>
           {token && igrejaId && lider && <Lixeira token={token} igrejaId={igrejaId} />}
-          {Platform.OS === 'web' && lider && token && <Botao secundario titulo="📥 Baixar 90 dias em planilha (Excel)" onPress={() => void baixar()} />}
+          {Platform.OS === 'web' && lider && token && <Botao secundario titulo={tr('📥 Baixar 90 dias em planilha (Excel)')} onPress={() => void baixar()} />}
           {erroArquivo && <Texto>{erroArquivo}</Texto>}
           {historico.isError && <Texto>{historico.error.message}</Texto>}
-          {historico.isSuccess && itens.length === 0 && <Texto suave>Nada por aqui ainda.</Texto>}
+          {historico.isSuccess && itens.length === 0 && <Texto suave>{tr('Nada por aqui ainda.')}</Texto>}
           {grupos.map((g) => (
             <Cartao key={g.dia} titulo={g.dia}>
               {g.itens.map((i) => (
@@ -156,10 +157,10 @@ export default function TelaHistorico() {
                   <Avatar nome={i.quem?.nome ?? (i.entidade === 'assinaturas' ? 'App' : '?')} pixel={i.quem?.avatar ?? null} tamanho={36} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={estilos.frase}>
-                      <Text style={estilos.quem}>{i.quem?.nome ?? (i.entidade === 'assinaturas' ? 'O app' : 'Conta apagada')}</Text>{` ${i.frase}`}
+                      <Text style={estilos.quem}>{i.quem?.nome ?? (i.entidade === 'assinaturas' ? tr('O app') : tr('Conta apagada'))}</Text>{` ${i.frase}`}
                     </Text>
                     <View style={estilos.meta}>
-                      <Text style={estilos.hora}>{new Date(i.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</Text>
+                      <Text style={estilos.hora}>{new Date(i.quando).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}</Text>
                       {VIA[i.via] && i.entidade !== 'assinaturas' && <Etiqueta>{VIA[i.via]!}</Etiqueta>}
                     </View>
                   </View>
@@ -168,7 +169,7 @@ export default function TelaHistorico() {
             </Cartao>
           ))}
           {historico.hasNextPage && (
-            <Botao secundario titulo="Ver mais antigos" onPress={() => void historico.fetchNextPage()} carregando={historico.isFetchingNextPage} />
+            <Botao secundario titulo={tr('Ver mais antigos')} onPress={() => void historico.fetchNextPage()} carregando={historico.isFetchingNextPage} />
           )}
         </>
       )}

@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -15,7 +16,7 @@ import { BotaoVoltar } from '@/lib/voltar';
 
 type Periodo = (typeof PERIODOS)[number]['valor'];
 
-const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
 
 /** Quem tocou quanto: para a liderança equilibrar o rodízio. */
 export default function TelaRelatorioEscala() {
@@ -49,28 +50,28 @@ export default function TelaRelatorioEscala() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Quem tocou quanto', headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Quem tocou quanto'), headerLeft: () => <BotaoVoltar para="/ministerio" /> }} />
       {!carregando && !lider ? (
-        <TicoDiz>Esse relatório é só para a liderança.</TicoDiz>
+        <TicoDiz>{tr('Esse relatório é só para a liderança.')}</TicoDiz>
       ) : (
         <>
           <Pilulas opcoes={[...PERIODOS]} valor={periodo} aoEscolher={setPeriodo} />
           {(ministerios.data?.itens.length ?? 0) > 1 && (
-            <Pilulas opcoes={[{ valor: 'todos', rotulo: 'Todos os ministérios' }, ...ministerios.data!.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
+            <Pilulas opcoes={[{ valor: 'todos', rotulo: tr('Todos os ministérios') }, ...ministerios.data!.itens.map((m) => ({ valor: m.id, rotulo: m.nome }))]}
               valor={ministerioId} aoEscolher={setMinisterioId} />
           )}
           {rel.isError && <Texto>{rel.error.message}</Texto>}
           {r && <TicoDiz>{resumoDoTico(r)}</TicoDiz>}
           {r && r.pessoas.length > 0 && (
-            <Cartao titulo="Pessoas">
+            <Cartao titulo={tr('Pessoas')}>
               {r.pessoas.map((p) => (
                 <View key={p.membroId} style={estilos.linha}>
                   <Avatar nome={p.nome} pixel={p.avatar} tamanho={40} />
                   <View style={{ flex: 1, gap: 4 }}>
                     <View style={estilos.topo}>
                       <Text style={estilos.nome}>{p.nome}</Text>
-                      {muito.has(p.membroId) && <Etiqueta tom="ambar">tocando demais</Etiqueta>}
-                      {p.vezes === 0 && <Etiqueta tom="marca">chamar</Etiqueta>}
+                      {muito.has(p.membroId) && <Etiqueta tom="ambar">{tr('tocando demais')}</Etiqueta>}
+                      {p.vezes === 0 && <Etiqueta tom="marca">{tr('chamar')}</Etiqueta>}
                     </View>
                     <View style={estilos.trilho}>
                       <View style={[estilos.barra, { width: `${(p.vezes / maximo) * 100}%` }]} />
@@ -78,7 +79,7 @@ export default function TelaRelatorioEscala() {
                     <Text style={estilos.frase}>{fraseDaPessoa(p)}</Text>
                     {(respostasDaPessoa(p).length > 0 || p.ultima) && (
                       <Text style={estilos.meta}>
-                        {[...respostasDaPessoa(p), p.ultima ? `última: ${dataCurta(p.ultima)}` : null].filter(Boolean).join(' · ')}
+                        {[...respostasDaPessoa(p), p.ultima ? tr('última: {0}', dataCurta(p.ultima)) : null].filter(Boolean).join(' · ')}
                       </Text>
                     )}
                   </View>
@@ -87,17 +88,17 @@ export default function TelaRelatorioEscala() {
             </Cartao>
           )}
           {r && r.funcoes.length > 0 && (
-            <Cartao titulo="Funções">
+            <Cartao titulo={tr('Funções')}>
               <View style={estilos.funcoes}>
                 {r.funcoes.map((f) => <Etiqueta key={f.funcao}>{`${f.funcao}: ${f.vezes}`}</Etiqueta>)}
               </View>
               {r.convidados > 0 && (
-                <Texto suave>{`${r.convidados === 1 ? '1 vez' : `${r.convidados} vezes`} com gente de fora.`}</Texto>
+                <Texto suave>{tr('{0} com gente de fora.', r.convidados === 1 ? tr('1 vez') : tr('{0} vezes', r.convidados))}</Texto>
               )}
             </Cartao>
           )}
           {r && Platform.OS === 'web' && (
-            <Botao secundario titulo="📥 Baixar em planilha (Excel)" onPress={() => void baixar()} />
+            <Botao secundario titulo={tr('📥 Baixar em planilha (Excel)')} onPress={() => void baixar()} />
           )}
           {erroArquivo && <Texto suave>{erroArquivo}</Texto>}
         </>

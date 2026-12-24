@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { META_DE_TROCAS, type ParDeAcordes, SEGUNDOS_DA_TROCA, type TrocasFeitas } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -40,27 +41,27 @@ export default function TelaTrocas() {
   const daGravacao = useMemo(() => lerPares(escritos), [escritos]);
   const pares = useQuery({ queryKey: ['trocas', token, musicaId, cultoId], queryFn: () => api.trocasDeAcordes(token!, { musicaId, cultoId }), enabled: !!token && !daGravacao.length });
   const itens = daGravacao.length ? daGravacao : pares.data?.itens;
-  const doPar = (q: ParDeAcordes) => (daGravacao.length ? 'Da gravação que você ouviu' : fraseDoPar(q));
+  const doPar = (q: ParDeAcordes) => (daGravacao.length ? tr('Da gravação que você ouviu') : fraseDoPar(q));
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Troca de acordes', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Troca de acordes'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Troca de acordes">
-          <Texto>Entre com seu e-mail para treinar os acordes da sua igreja e guardar seus recordes.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Troca de acordes')}>
+          <Texto>{tr('Entre com seu e-mail para treinar os acordes da sua igreja e guardar seus recordes.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && !itens && pares.isPending && <ActivityIndicator />}
       {pares.isError && !pares.data && (
         <>
-          <Aviso>{`Não consegui carregar os acordes. ${pares.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => pares.refetch()} />
+          <Aviso>{tr('Não consegui carregar os acordes. {0}', pares.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => pares.refetch()} />
         </>
       )}
       {!!token && itens && !par && (
         <>
-          <TicoDiz humor="sorrindo">{`Um minuto, dois acordes. Conte as trocas limpas. A meta é ${META_DE_TROCAS}.`}</TicoDiz>
-          <Cartao titulo="Escolha o par">
+          <TicoDiz humor="sorrindo">{tr('Um minuto, dois acordes. Conte as trocas limpas. A meta é {0}.', META_DE_TROCAS)}</TicoDiz>
+          <Cartao titulo={tr('Escolha o par')}>
             {itens.map((p) => (
               <Pressable key={`${p.de.nome}-${p.para.nome}`} accessibilityRole="button" accessibilityLabel={`${p.de.nome} e ${p.para.nome}. ${doPar(p)}`}
                 onPress={() => setPar(p)} style={({ pressed }) => [estilos.par, pressed && { opacity: 0.7 }]}>
@@ -115,7 +116,7 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
     const pedido = contador.current.agora().nome;
     const r = reconhecerAcorde(cromaDe(buf, taxa), contador.current.notas(), pedido);
     if (r.certo) acertou();
-    else if (r.clareza >= CLAREZA_MINIMA && contador.current.estranho(r.nome)) setAviso(`Soou ${r.nome}. Agora é ${pedido}.`);
+    else if (r.clareza >= CLAREZA_MINIMA && contador.current.estranho(r.nome)) setAviso(tr('Soou {0}. Agora é {1}.', r.nome, pedido));
   });
 
   useEffect(() => {
@@ -157,42 +158,42 @@ function Minuto({ par, aoVoltar }: { par: ParDeAcordes; aoVoltar: () => void }) 
     return (
       <Cartao titulo={titulo}>
         <View style={estilos.linha}>
-          <Text style={estilos.medida} accessibilityLabel={fase === 'contando' ? `Começa em ${resta}` : `Faltam ${resta} segundos`}>{fase === 'contando' ? `Começa em ${resta}` : `${resta} s`}</Text>
-          <Text style={estilos.medida}>{`${trocas()} ${trocas() === 1 ? 'troca' : 'trocas'}`}</Text>
+          <Text style={estilos.medida} accessibilityLabel={fase === 'contando' ? tr('Começa em {0}', resta) : tr('Faltam {0} segundos', resta)}>{fase === 'contando' ? tr('Começa em {0}', resta) : `${resta} s`}</Text>
+          <Text style={estilos.medida}>{`${trocas()} ${trocas() === 1 ? tr('troca') : tr('trocas')}`}</Text>
         </View>
         <View style={estilos.centro}>
           <Text style={estilos.agora}>{agora().nome}</Text>
-          <Texto suave>{`Depois: ${depois().nome}`}</Texto>
+          <Texto suave>{tr('Depois: {0}', depois().nome)}</Texto>
         </View>
         {comMicrofone
-          ? <View accessibilityLiveRegion="polite"><Texto suave>{aviso ?? 'Estou ouvindo. Uma batida em cada acorde e deixe soar.'}</Texto></View>
-          : <Botao titulo="Toquei limpo" desabilitado={fase !== 'valendo'} onPress={acertou} />}
-        <Botao secundario titulo="Parar" onPress={() => setFase('pronto')} />
+          ? <View accessibilityLiveRegion="polite"><Texto suave>{aviso ?? tr('Estou ouvindo. Uma batida em cada acorde e deixe soar.')}</Texto></View>
+          : <Botao titulo={tr('Toquei limpo')} desabilitado={fase !== 'valendo'} onPress={acertou} />}
+        <Botao secundario titulo={tr('Parar')} onPress={() => setFase('pronto')} />
       </Cartao>
     );
   }
   return (
     <>
       {fase === 'fim' && (
-        <Cartao destaque titulo={`${trocas()} ${trocas() === 1 ? 'troca' : 'trocas'} em um minuto`}>
+        <Cartao destaque titulo={tr('{0} {1} em um minuto', trocas(), trocas() === 1 ? tr('troca') : tr('trocas'))}>
           {guardar.isPending && <ActivityIndicator />}
           {guardar.data && <Texto claro>{fraseDoResultado(trocas(), guardar.data, vezesAntes)}</Texto>}
-          {guardar.isError && <Texto claro>{`Não consegui guardar. ${guardar.error.message}`}</Texto>}
+          {guardar.isError && <Texto claro>{tr('Não consegui guardar. {0}', guardar.error.message)}</Texto>}
         </Cartao>
       )}
       {fase === 'fim' && guardar.isSuccess && <NotasEsperando />}
-      {fase === 'fim' && guardar.isError && <Botao titulo="Guardar de novo" onPress={() => mutate(trocas())} />}
+      {fase === 'fim' && guardar.isError && <Botao titulo={tr('Guardar de novo')} onPress={() => mutate(trocas())} />}
       <Cartao titulo={titulo}>
         <MaoNaTroca par={par} />
-        <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
+        <Texto suave>{tr('A corda mais fina fica em cima. O ✕ marca a corda que não se toca.')}</Texto>
         <VirarBraco />
         {!!escuta.erro && <Aviso>{escuta.erro}</Aviso>}
-        <Botao titulo={fase === 'fim' ? 'Mais um minuto, com o microfone' : 'Começar com o microfone'} desabilitado={guardar.isPending} onPress={() => void comecar(true)} />
-        <Botao secundario titulo="Eu mesmo conto" desabilitado={guardar.isPending} onPress={() => void comecar(false)} />
-        <Texto suave>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
+        <Botao titulo={fase === 'fim' ? tr('Mais um minuto, com o microfone') : tr('Começar com o microfone')} desabilitado={guardar.isPending} onPress={() => void comecar(true)} />
+        <Botao secundario titulo={tr('Eu mesmo conto')} desabilitado={guardar.isPending} onPress={() => void comecar(false)} />
+        <Texto suave>{tr('O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.')}</Texto>
       </Cartao>
       {fase === 'fim' && guardar.isSuccess && <SeguirDepoisDaPratica tipo="trocas" />}
-      <Botao secundario titulo="Escolher outro par" onPress={aoVoltar} />
+      <Botao secundario titulo={tr('Escolher outro par')} onPress={aoVoltar} />
     </>
   );
 }
@@ -211,14 +212,14 @@ function MaoNaTroca({ par: { de, para } }: { par: ParDeAcordes }) {
   const em3D = useEm3D();
   return (
     <>
-      {dedos && <Texto>{`De ${de.nome} para ${para.nome}: ${dedos.frase}`}</Texto>}
+      {dedos && <Texto>{tr('De {0} para {1}: {2}', de.nome, para.nome, dedos.frase)}</Texto>}
       {em3D && <Pilulas opcoes={[de, para].map((a, i) => ({ valor: String(i), rotulo: a.nome }))} valor={String(soa ?? escolhido)} aoEscolher={(i) => { som.parar(); setEscolhido(Number(i)); }} />}
       <Instrumento3D instrumento="violao" afinacao={AFINACAO_VIOLAO} aoTocar={tocar} pose={poseDoAcorde(mostrado.casas)} soou={soa === null ? null : `${som.soou} ${soa}`}>
         {[de, para].map((a, i) => <FormaDoAcorde key={a.nome} acorde={a} destaque={dedos?.ficam} soando={soa === i} />)}
       </Instrumento3D>
       {!em3D && <Texto suave>{O_QUE_E_O_NUMERO}</Texto>}
-      {!em3D && !!dedos?.ficam.length && <Texto suave>A cor diferente marca o dedo que fica parado.</Texto>}
-      <BotoesDeOuvir quadro={quadro} titulo="Ouvir a troca" som={som} />
+      {!em3D && !!dedos?.ficam.length && <Texto suave>{tr('A cor diferente marca o dedo que fica parado.')}</Texto>}
+      <BotoesDeOuvir quadro={quadro} titulo={tr('Ouvir a troca')} som={som} />
     </>
   );
 }

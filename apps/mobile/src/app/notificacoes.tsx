@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { CategoriaPush, NOMES_CATEGORIA_PUSH, type CategoriaPush as Categoria } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -27,38 +28,38 @@ export default function TelaNotificacoes() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Notificações', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
-      <TicoDiz>Eu aviso no seu celular quando você entrar na escala, na véspera, quando faltar sua resposta e quando o repertório ficar pronto.</TicoDiz>
+      <Stack.Screen options={{ headerShown: true, title: tr('Notificações'), headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
+      <TicoDiz>{tr('Eu aviso no seu celular quando você entrar na escala, na véspera, quando faltar sua resposta e quando o repertório ficar pronto.')}</TicoDiz>
 
-      <Cartao titulo="Neste aparelho">
-        {!token && <Texto>Entre no app para ligar as notificações.</Texto>}
-        {token && estado.data === 'sem_suporte' && <Texto>Este navegador não mostra notificações de sites. No celular, use o Chrome (Android) ou o Safari (iPhone).</Texto>}
+      <Cartao titulo={tr('Neste aparelho')}>
+        {!token && <Texto>{tr('Entre no app para ligar as notificações.')}</Texto>}
+        {token && estado.data === 'sem_suporte' && <Texto>{tr('Este navegador não mostra notificações de sites. No celular, use o Chrome (Android) ou o Safari (iPhone).')}</Texto>}
         {token && estado.data === 'tela_de_inicio' && (
-          <Texto>No iPhone, primeiro ponha o app na tela de início: toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o app por lá e volte aqui.</Texto>
+          <Texto>{tr('No iPhone, primeiro ponha o app na tela de início: toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o app por lá e volte aqui.')}</Texto>
         )}
-        {token && estado.data === 'bloqueado' && <Texto>As notificações deste site estão bloqueadas. Libere nas configurações do navegador e volte aqui.</Texto>}
-        {token && estado.data === 'desligado' && <Botao titulo="Ligar as notificações" onPress={() => ligar.mutate()} carregando={ligar.isPending} />}
+        {token && estado.data === 'bloqueado' && <Texto>{tr('As notificações deste site estão bloqueadas. Libere nas configurações do navegador e volte aqui.')}</Texto>}
+        {token && estado.data === 'desligado' && <Botao titulo={tr('Ligar as notificações')} onPress={() => ligar.mutate()} carregando={ligar.isPending} />}
         {token && estado.data === 'ligado' && (
           <>
-            <Texto forte>✓ Ligadas neste aparelho.</Texto>
-            <Botao secundario titulo="Mandar um teste" onPress={() => testar.mutate()} carregando={testar.isPending} />
-            {testar.data && <Texto suave>{testar.data.enviados ? 'Pronto: deve aparecer em alguns segundos.' : 'Não consegui entregar. Desligue e ligue de novo.'}</Texto>}
-            <Botao secundario titulo="Desligar neste aparelho" onPress={() => desligar.mutate()} carregando={desligar.isPending} />
+            <Texto forte>{tr('✓ Ligadas neste aparelho.')}</Texto>
+            <Botao secundario titulo={tr('Mandar um teste')} onPress={() => testar.mutate()} carregando={testar.isPending} />
+            {testar.data && <Texto suave>{testar.data.enviados ? tr('Pronto: deve aparecer em alguns segundos.') : tr('Não consegui entregar. Desligue e ligue de novo.')}</Texto>}
+            <Botao secundario titulo={tr('Desligar neste aparelho')} onPress={() => desligar.mutate()} carregando={desligar.isPending} />
           </>
         )}
         {ligar.isError && <Aviso>{ligar.error.message}</Aviso>}
-        <Texto suave>Os e-mails continuam chegando. Para parar os e-mails, use o link no fim de qualquer aviso.</Texto>
+        <Texto suave>{tr('Os e-mails continuam chegando. Para parar os e-mails, use o link no fim de qualquer aviso.')}</Texto>
       </Cartao>
 
       {token && <OQueAvisar token={token} />}
 
       {(aparelhos.data?.itens.length ?? 0) > 0 && (
-        <Cartao titulo="Seus aparelhos">
+        <Cartao titulo={tr('Seus aparelhos')}>
           {aparelhos.data!.itens.map((a) => (
             <View key={a.id} style={{ gap: 4 }}>
-              <Texto forte>{`${a.aparelho ?? 'Aparelho'}${a.id === deste ? ' (este)' : ''}`}</Texto>
-              <Texto suave>{`Ligado em ${new Date(a.criadoEm).toLocaleDateString('pt-BR')}`}</Texto>
-              {a.id !== deste && <Botao secundario titulo="Desligar" onPress={() => tirar.mutate(a.id)} carregando={tirar.isPending && tirar.variables === a.id} />}
+              <Texto forte>{`${a.aparelho ?? tr('Aparelho')}${a.id === deste ? tr(' (este)') : ''}`}</Texto>
+              <Texto suave>{tr('Ligado em {0}', new Date(a.criadoEm).toLocaleDateString(LOCALE))}</Texto>
+              {a.id !== deste && <Botao secundario titulo={tr('Desligar')} onPress={() => tirar.mutate(a.id)} carregando={tirar.isPending && tirar.variables === a.id} />}
             </View>
           ))}
         </Cartao>
@@ -77,7 +78,7 @@ function OQueAvisar({ token }: { token: string }) {
   });
   const silenciados = salvar.isPending ? salvar.variables : prefs.data?.silenciados ?? [];
   return (
-    <Cartao titulo="O que avisar no celular">
+    <Cartao titulo={tr('O que avisar no celular')}>
       {prefs.isError && <Aviso>{prefs.error.message}</Aviso>}
       {CategoriaPush.options.map((c) => {
         const ligado = !silenciados.includes(c);
@@ -94,7 +95,7 @@ function OQueAvisar({ token }: { token: string }) {
         );
       })}
       {salvar.isError && <Aviso>{salvar.error.message}</Aviso>}
-      <Texto suave>Vale para todos os seus aparelhos. O teste sempre chega.</Texto>
+      <Texto suave>{tr('Vale para todos os seus aparelhos. O teste sempre chega.')}</Texto>
     </Cartao>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -27,21 +28,21 @@ export default function TelaDenuncias() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Mensagens denunciadas', headerLeft: () => <BotaoVoltar para="/conversas" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Mensagens denunciadas'), headerLeft: () => <BotaoVoltar para="/conversas" /> }} />
       {q.isPending && <ActivityIndicator color={cores.primaria} />}
       {q.isError && <TicoDiz humor="desconfiado">{q.error.message}</TicoDiz>}
-      {q.isSuccess && q.data.itens.length === 0 && <TicoDiz>Nenhuma mensagem denunciada. Tudo em paz na conversa.</TicoDiz>}
+      {q.isSuccess && q.data.itens.length === 0 && <TicoDiz>{tr('Nenhuma mensagem denunciada. Tudo em paz na conversa.')}</TicoDiz>}
       {resolver.isError && <Texto>{resolver.error.message}</Texto>}
       {q.data?.itens.map((d) => (
-        <Cartao key={d.mensagemId} titulo={d.autor ?? 'Conta removida'}>
-          <Texto suave>{`${d.ministerio} · denunciada ${quandoFoi(d.criadoEm, agora)}${d.quantas > 1 ? ` por ${d.quantas} pessoas` : ''}`}</Texto>
+        <Cartao key={d.mensagemId} titulo={d.autor ?? tr('Conta removida')}>
+          <Texto suave>{tr('{0} · denunciada {1}{2}', d.ministerio, quandoFoi(d.criadoEm, agora), d.quantas > 1 ? tr(' por {0} pessoas', d.quantas) : '')}</Texto>
           <Texto forte>{`“${d.texto}”`}</Texto>
-          {d.motivos.map((m, i) => <Texto key={i}>{`Motivo: ${m}`}</Texto>)}
-          {d.apagada && <Texto suave>A mensagem já foi apagada da conversa.</Texto>}
+          {d.motivos.map((m, i) => <Texto key={i}>{tr('Motivo: {0}', m)}</Texto>)}
+          {d.apagada && <Texto suave>{tr('A mensagem já foi apagada da conversa.')}</Texto>}
           <View style={estilos.fila}>
-            {!d.apagada && <Botao variante="ambar" titulo="Apagar a mensagem" onPress={() => resolver.mutate({ id: d.mensagemId, apagar: true })}
+            {!d.apagada && <Botao variante="ambar" titulo={tr('Apagar a mensagem')} onPress={() => resolver.mutate({ id: d.mensagemId, apagar: true })}
               carregando={resolver.isPending && resolver.variables.id === d.mensagemId && resolver.variables.apagar} />}
-            <Botao secundario titulo={d.apagada ? 'Já resolvi' : 'Manter a mensagem'} onPress={() => resolver.mutate({ id: d.mensagemId, apagar: false })}
+            <Botao secundario titulo={d.apagada ? tr('Já resolvi') : tr('Manter a mensagem')} onPress={() => resolver.mutate({ id: d.mensagemId, apagar: false })}
               carregando={resolver.isPending && resolver.variables.id === d.mensagemId && !resolver.variables.apagar} />
           </View>
         </Cartao>

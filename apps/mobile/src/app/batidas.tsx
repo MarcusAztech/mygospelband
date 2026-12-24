@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { BATIDA_COMUM, type Batida, type CombinarBatida, CompassoBatida, InstrumentoBatida } from '@mgb/contratos';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -28,7 +29,7 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const INSTRUMENTOS: { valor: InstrumentoBatida; rotulo: string }[] = [
-  { valor: 'bateria', rotulo: 'Bateria' }, { valor: 'violao', rotulo: 'Violão' }, { valor: 'guitarra', rotulo: 'Guitarra' }, { valor: 'baixo', rotulo: 'Baixo' },
+  { valor: 'bateria', rotulo: tr('Bateria') }, { valor: 'violao', rotulo: tr('Violão') }, { valor: 'guitarra', rotulo: tr('Guitarra') }, { valor: 'baixo', rotulo: tr('Baixo') },
 ];
 const nada = () => undefined;
 
@@ -69,22 +70,22 @@ export default function TelaBatidas() {
   const cartao = (x: Batida) => (
     <Cartao key={x.id} titulo={x.nome}>
       <Texto>{x.quando}</Texto>
-      {ultimoCompasso(x) > 0 && <Texto suave>{`Compasso ${ultimoCompasso(x) + 1} de ${ultimoCompasso(x) + 1}:`}</Texto>}
+      {ultimoCompasso(x) > 0 && <Texto suave>{tr('Compasso {0} de {1}:', ultimoCompasso(x) + 1, ultimoCompasso(x) + 1)}</Texto>}
       <Grade ex={exercicioDaBatida(x, bpm)} compasso={ultimoCompasso(x)} passo={null} />
-      <Texto suave>{`Funciona de ${x.bpmDe} a ${x.bpmAte} BPM.`}</Texto>
+      <Texto suave>{tr('Funciona de {0} a {1} BPM.', x.bpmDe, x.bpmAte)}</Texto>
       <Fila>
-        <Acao titulo={tocando === x.id ? 'Parar' : 'Ouvir'} rotulo={`${tocando === x.id ? 'Parar' : 'Ouvir'}: ${x.nome}`}
+        <Acao titulo={tocando === x.id ? tr('Parar') : tr('Ouvir')} rotulo={`${tocando === x.id ? tr('Parar') : tr('Ouvir')}: ${x.nome}`}
           aoTocar={() => (tocando === x.id ? calar() : ouvir(x, b!.instrumento, andamentoDaBatida(x, bpm)))} />
-        <Acao titulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM`} rotulo={`Treinar em ${andamentoDaBatida(x, bpm)} BPM: ${x.nome}`} aoTocar={() => { calar(); setTreinando(x.id); }} />
-        <Acao titulo="Tocar junto" rotulo={`Tocar junto: ${x.nome}`} aoTocar={() => { calar(); setJunto(x.id); }} />
+        <Acao titulo={tr('Treinar em {0} BPM', andamentoDaBatida(x, bpm))} rotulo={tr('Treinar em {0} BPM: {1}', andamentoDaBatida(x, bpm), x.nome)} aoTocar={() => { calar(); setTreinando(x.id); }} />
+        <Acao titulo={tr('Tocar junto')} rotulo={tr('Tocar junto: {0}', x.nome)} aoTocar={() => { calar(); setJunto(x.id); }} />
       </Fila>
-      {vindo.musicaId && emUso === x.id && <Texto forte>{`Em uso em ${vindo.musica}.`}</Texto>}
-      {combinada === x.id && <Texto suave>Combinada com a banda.</Texto>}
+      {vindo.musicaId && emUso === x.id && <Texto forte>{tr('Em uso em {0}.', vindo.musica)}</Texto>}
+      {combinada === x.id && <Texto suave>{tr('Combinada com a banda.')}</Texto>}
       {vindo.musicaId && ([emUso, combinada].includes(x.id) || serveNaMusica(x, vindo)) && (
         <Fila>
-          <Acao titulo={emUso === x.id ? 'Deixar de usar' : 'Usar nesta música'} rotulo={`${emUso === x.id ? 'Deixar de usar' : 'Usar nesta música'}: ${x.nome}`}
+          <Acao titulo={emUso === x.id ? tr('Deixar de usar') : tr('Usar nesta música')} rotulo={`${emUso === x.id ? tr('Deixar de usar') : tr('Usar nesta música')}: ${x.nome}`}
             aoTocar={() => usar(x.id)} />
-          {lider && <Acao titulo={combinada === x.id ? 'Desfazer o combinado' : 'Combinar com a banda'} rotulo={`${combinada === x.id ? 'Desfazer o combinado' : 'Combinar com a banda'}: ${x.nome}`}
+          {lider && <Acao titulo={combinada === x.id ? tr('Desfazer o combinado') : tr('Combinar com a banda')} rotulo={`${combinada === x.id ? tr('Desfazer o combinado') : tr('Combinar com a banda')}: ${x.nome}`}
             aoTocar={() => { if (!combinar.isPending) combinar.mutate({ instrumento: b!.instrumento, batidaId: combinada === x.id ? null : x.id }); }} />}
         </Fila>
       )}
@@ -93,29 +94,29 @@ export default function TelaBatidas() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Batidas e levadas', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Batidas e levadas'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Batidas e levadas">
-          <Texto>Entre com seu e-mail para achar a batida das músicas da sua igreja.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Batidas e levadas')}>
+          <Texto>{tr('Entre com seu e-mail para achar a batida das músicas da sua igreja.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && batidas.isPending && <ActivityIndicator />}
       {batidas.isError && (
         <>
-          <Aviso>{`Não consegui carregar as batidas. ${batidas.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => batidas.refetch()} />
+          <Aviso>{tr('Não consegui carregar as batidas. {0}', batidas.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => batidas.refetch()} />
         </>
       )}
       {b && treino && <Treinar key={treino.id} batida={treino} instrumento={b.instrumento} daMusica={b.compasso === vindo.compasso ? daMusica : []} bpm={andamentoDaBatida(treino, bpm)} aoVoltar={() => setTreinando(null)} />}
       {b && comigo && <TocarJunto key={comigo.id} batida={comigo} instrumento={b.instrumento} daMusica={b.compasso === vindo.compasso ? daMusica : undefined} bpm={andamentoDaBatida(comigo, bpm)} aoVoltar={() => setJunto(null)} />}
       {b && !treino && !comigo && (
         <>
-          <TicoDiz humor="sorrindo">Uma música aceita mais de uma batida. Escolha pelo compasso, pelo andamento e pelo que o resto da banda está fazendo.</TicoDiz>
-          <Cartao titulo={vindo.musica ? `Para ${vindo.musica}` : 'Qual música?'}>
+          <TicoDiz humor="sorrindo">{tr('Uma música aceita mais de uma batida. Escolha pelo compasso, pelo andamento e pelo que o resto da banda está fazendo.')}</TicoDiz>
+          <Cartao titulo={vindo.musica ? tr('Para {0}', vindo.musica) : tr('Qual música?')}>
             {!vindo.musica && b.musicas.length > 0 && (
               <>
-                <Texto suave>Dos cultos da sua igreja:</Texto>
+                <Texto suave>{tr('Dos cultos da sua igreja:')}</Texto>
                 <Pilulas valor={null} aoEscolher={(i) => { const m = b.musicas[Number(i)]!; setCompasso(m.compasso); mudarBpm(limitarBpm(m.bpm)); }}
                   opcoes={b.musicas.map((m, i) => ({ valor: String(i), rotulo: `${m.titulo} · ${m.compasso} · ${m.bpm}` }))} />
               </>
@@ -123,17 +124,17 @@ export default function TelaBatidas() {
             <Pilulas opcoes={INSTRUMENTOS} valor={b.instrumento} aoEscolher={(i) => { calar(); setInstrumento(i); }} />
             <Pilulas opcoes={CompassoBatida.options.map((c) => ({ valor: c, rotulo: c }))} valor={b.compasso} aoEscolher={(c) => { calar(); setEscolhido(undefined); setCompasso(c); }} />
             <ControleBpm bpm={bpm} aoMudar={mudarBpm} />
-            {b.compasso === '6/8' && <Texto suave>No 6/8, conte dois pulsos por compasso: no 1 e no 4.</Texto>}
+            {b.compasso === '6/8' && <Texto suave>{tr('No 6/8, conte dois pulsos por compasso: no 1 e no 4.')}</Texto>}
             <BaterAndamento aoMudar={mudarBpm} />
           </Cartao>
-          {b.instrumento === 'bateria' && <Botao secundario titulo="Exercícios de mão" onPress={() => { calar(); router.push('/maos'); }} />}
-          {lider && <Texto suave>“Combinar com a banda” vale no treino e na banda de apoio de todos da igreja, e avisa no celular quem vai tocar a música nas próximas duas semanas. “Usar nesta música” vale só para você.</Texto>}
-          {combinar.isError && <Aviso>{`Não consegui salvar o combinado. ${combinar.error.message}`}</Aviso>}
-          {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-          {servem.length === 0 && <Texto>{`Nenhuma batida daqui funciona bem em ${bpm} BPM. Veja as de outro andamento.`}</Texto>}
+          {b.instrumento === 'bateria' && <Botao secundario titulo={tr('Exercícios de mão')} onPress={() => { calar(); router.push('/maos'); }} />}
+          {lider && <Texto suave>{tr('“Combinar com a banda” vale no treino e na banda de apoio de todos da igreja, e avisa no celular quem vai tocar a música nas próximas duas semanas. “Usar nesta música” vale só para você.')}</Texto>}
+          {combinar.isError && <Aviso>{tr('Não consegui salvar o combinado. {0}', combinar.error.message)}</Aviso>}
+          {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+          {servem.length === 0 && <Texto>{tr('Nenhuma batida daqui funciona bem em {0} BPM. Veja as de outro andamento.', bpm)}</Texto>}
           {servem.map(cartao)}
-          {outras.length > 0 && !maisAberto && <Botao secundario titulo={`Ver mais ${outras.length} para outro andamento`} onPress={() => setMaisAberto(true)} />}
-          {maisAberto && outras.length > 0 && <Texto forte>Para outro andamento</Texto>}
+          {outras.length > 0 && !maisAberto && <Botao secundario titulo={tr('Ver mais {0} para outro andamento', outras.length)} onPress={() => setMaisAberto(true)} />}
+          {maisAberto && outras.length > 0 && <Texto forte>{tr('Para outro andamento')}</Texto>}
           {maisAberto && outras.map(cartao)}
         </>
       )}
@@ -202,22 +203,22 @@ function Treinar({ batida, instrumento, daMusica, bpm, aoVoltar }: { batida: Bat
     <Cartao titulo={batida.nome}>
       {partes.length > 1 && <Pilulas opcoes={partes.map((p, i) => ({ valor: String(i), rotulo: p.rotulo }))} valor={String(parte)} aoEscolher={(i) => irPara(Number(i))} />}
       {instrumento !== 'bateria' && daMusica.length > 0 && (
-        <Pilulas valor={trecho} aoEscolher={(t) => { reset(); setTrecho(t); }} opcoes={[...daMusica.map((p) => ({ valor: p.nome, rotulo: p.nome })), { valor: SO_O_RITMO, rotulo: 'Só o ritmo' }]} />
+        <Pilulas valor={trecho} aoEscolher={(t) => { reset(); setTrecho(t); }} opcoes={[...daMusica.map((p) => ({ valor: p.nome, rotulo: p.nome })), { valor: SO_O_RITMO, rotulo: tr('Só o ritmo') }]} />
       )}
       <Texto>{ex.instrucao}</Texto>
-      {'acordes' in ex && <Texto suave>A nota é do ritmo. O app não confere o acorde, e pode errar o compasso em que ele troca.</Texto>}
+      {'acordes' in ex && <Texto suave>{tr('A nota é do ritmo. O app não confere o acorde, e pode errar o compasso em que ele troca.')}</Texto>}
       <ExercicioNaTela key={`${parte} ${trecho}`} ex={ex} aoTerminar={terminar} aoAparelho={nada} />
       {notaDaParte !== null && !inteira && (
-        <NotaDaParte nota={notaDaParte} seguinte={partes[parte + 1]!.rotulo} aoSeguir={() => irPara(parte + 1)} aviso="A nota guardada é a da levada inteira." />
+        <NotaDaParte nota={notaDaParte} seguinte={partes[parte + 1]!.rotulo} aoSeguir={() => irPara(parte + 1)} aviso={tr('A nota guardada é a da levada inteira.')} />
       )}
       {nota !== undefined && (
         <View style={{ gap: espaco.p }} accessibilityLiveRegion="polite">
-          <Texto forte>{`Nota ${nota}. ${nota >= 90 ? 'Agora toque com a gravação da música.' : nota >= 70 ? 'Bom caminho. Repita até sair sem olhar a grade.' : partes.length > 1 ? 'Monte por partes e depois junte tudo.' : 'Baixe o andamento, acerte e depois suba.'}`}</Texto>
-          {nota < 70 && partes.length > 1 && <Botao titulo="Treinar por partes" onPress={() => irPara(0)} />}
+          <Texto forte>{tr('Nota {0}. {1}', nota, nota >= 90 ? tr('Agora toque com a gravação da música.') : nota >= 70 ? tr('Bom caminho. Repita até sair sem olhar a grade.') : partes.length > 1 ? tr('Monte por partes e depois junte tudo.') : tr('Baixe o andamento, acerte e depois suba.'))}</Texto>
+          {nota < 70 && partes.length > 1 && <Botao titulo={tr('Treinar por partes')} onPress={() => irPara(0)} />}
           <DepoisDaPratica tipo="batidas" guardar={guardar} />
         </View>
       )}
-      <Botao secundario titulo="Escolher outra batida" onPress={aoVoltar} />
+      <Botao secundario titulo={tr('Escolher outra batida')} onPress={aoVoltar} />
     </Cartao>
   );
 }

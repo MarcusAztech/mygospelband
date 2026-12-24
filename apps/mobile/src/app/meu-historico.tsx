@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -13,16 +14,16 @@ import { TicoDiz } from '@/lib/tico';
 import { BotaoVoltar } from '@/lib/voltar';
 
 const PERIODOS = [
-  { valor: '90', rotulo: '3 meses' },
-  { valor: '180', rotulo: '6 meses' },
-  { valor: '365', rotulo: '12 meses' },
+  { valor: '90', rotulo: tr('3 meses') },
+  { valor: '180', rotulo: tr('6 meses') },
+  { valor: '365', rotulo: tr('12 meses') },
 ] as const;
 type Periodo = (typeof PERIODOS)[number]['valor'];
 
-const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', {
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, {
   timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit',
 });
-const RESPOSTA = { confirmado: '✓ confirmou', pendente: '⏳ sem resposta', recusado: '✗ não pôde' } as const;
+const RESPOSTA = { confirmado: '✓ confirmou', pendente: tr('⏳ sem resposta'), recusado: tr('✗ não pôde') } as const;
 
 /** O que eu já toquei na igreja: vezes, funções, meses, músicas e encontros. */
 export default function MeuHistorico() {
@@ -41,23 +42,23 @@ export default function MeuHistorico() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Meu histórico', headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Meu histórico'), headerLeft: () => <BotaoVoltar para="/perfil" /> }} />
       <Pilulas opcoes={[...PERIODOS]} valor={periodo} aoEscolher={setPeriodo} />
       {h.isError && <Texto>{h.error.message}</Texto>}
       {d && <TicoDiz humor="sorrindo">{fraseDoHistorico(d, rotulo)}</TicoDiz>}
       {d && (d.vezes > 0 || d.recusou > 0) && (
         <>
-          <Cartao titulo="Em números">
+          <Cartao titulo={tr('Em números')}>
             <View style={estilos.numeros}>
-              <Numero valor={d.vezes} rotulo={d.vezes === 1 ? 'vez tocando' : 'vezes tocando'} />
-              {(d.veio > 0 || d.faltou > 0) && <Numero valor={d.veio} rotulo={d.veio === 1 ? 'presença na chamada' : 'presenças na chamada'} />}
-              {d.recusou > 0 && <Numero valor={d.recusou} rotulo={d.recusou === 1 ? 'vez não pôde' : 'vezes não pôde'} />}
+              <Numero valor={d.vezes} rotulo={d.vezes === 1 ? tr('vez tocando') : tr('vezes tocando')} />
+              {(d.veio > 0 || d.faltou > 0) && <Numero valor={d.veio} rotulo={d.veio === 1 ? tr('presença na chamada') : tr('presenças na chamada')} />}
+              {d.recusou > 0 && <Numero valor={d.recusou} rotulo={d.recusou === 1 ? tr('vez não pôde') : tr('vezes não pôde')} />}
             </View>
             <View style={estilos.etiquetas}>
               {d.funcoes.map((f) => <Etiqueta key={f.funcao}>{`${f.funcao}: ${f.vezes}`}</Etiqueta>)}
             </View>
           </Cartao>
-          <Cartao titulo="Por mês">
+          <Cartao titulo={tr('Por mês')}>
             <View style={estilos.grafico} accessibilityRole="image"
               accessibilityLabel={d.porMes.map((m) => `${mesCurto(m.mes, true)}: ${m.vezes}`).join(', ')}>
               {d.porMes.map((m) => (
@@ -72,18 +73,18 @@ export default function MeuHistorico() {
             </View>
           </Cartao>
           {d.musicas.length > 0 && (
-            <Cartao titulo="Músicas que você mais tocou">
+            <Cartao titulo={tr('Músicas que você mais tocou')}>
               {d.musicas.map((m, i) => (
                 <Pressable key={m.musicaId} accessibilityRole="link" style={estilos.musica}
                   onPress={() => router.push({ pathname: '/musica/[id]', params: { id: m.musicaId, igrejaId: igrejaId! } })}>
                   <Text style={estilos.posicao}>{i + 1}</Text>
                   <Text style={estilos.titulo} numberOfLines={1}>{m.titulo}</Text>
-                  <Text style={estilos.meta}>{m.vezes === 1 ? '1 vez' : `${m.vezes} vezes`}</Text>
+                  <Text style={estilos.meta}>{m.vezes === 1 ? tr('1 vez') : tr('{0} vezes', m.vezes)}</Text>
                 </Pressable>
               ))}
             </Cartao>
           )}
-          <Cartao titulo="Encontros">
+          <Cartao titulo={tr('Encontros')}>
             {d.encontros.map((e) => (
               <View key={e.cultoId} style={estilos.encontro}>
                 <Text style={estilos.titulo}>{`${dataCurta(e.data)} · ${nomeDoEvento(e)}`}</Text>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { CompassoExercicio } from '@mgb/contratos';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -35,7 +36,7 @@ export default function TelaFerramentas() {
   const subida = <CartaoSubida alvo={alvo} compasso={compasso} tocando={tocando === 'subida'} aoAlternar={alternar('subida')} />;
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Ferramentas', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Ferramentas'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {alvo && subida}
       <Afinador />
       <Andamento compasso={compasso} aoTrocarCompasso={setCompasso} tocando={tocando === 'andamento'} aoAlternar={alternar('andamento')} />
@@ -78,15 +79,15 @@ function Afinador() {
     tocarNota(nota, 1.5);
   };
 
-  const dica = !escuta.ligado ? 'Ligue o microfone e toque uma corda por vez.'
-    : !lida ? 'Toque a corda e deixe soar.'
-      : Math.abs(lida.cents) <= TOLERANCIA_CENTS ? 'Afinada.'
-        : lida.cents < 0 ? 'Está baixa: aperte devagar.' : 'Está alta: afrouxe um pouco.';
+  const dica = !escuta.ligado ? tr('Ligue o microfone e toque uma corda por vez.')
+    : !lida ? tr('Toque a corda e deixe soar.')
+      : Math.abs(lida.cents) <= TOLERANCIA_CENTS ? tr('Afinada.')
+        : lida.cents < 0 ? tr('Está baixa: aperte devagar.') : tr('Está alta: afrouxe um pouco.');
 
   return (
-    <Cartao titulo="Afinador">
+    <Cartao titulo={tr('Afinador')}>
       <Pilulas valor={modo} aoEscolher={trocar}
-        opcoes={[{ valor: 'violao', rotulo: 'Violão e guitarra' }, { valor: 'baixo', rotulo: 'Baixo' }, { valor: 'cromatico', rotulo: 'Qualquer nota' }]} />
+        opcoes={[{ valor: 'violao', rotulo: tr('Violão e guitarra') }, { valor: 'baixo', rotulo: tr('Baixo') }, { valor: 'cromatico', rotulo: tr('Qualquer nota') }]} />
       {cordas && <Pilulas valor={qual} aoEscolher={trocarAfinacao} opcoes={afinacoes} />}
       <Text style={estilos.nota}>{lida ? (cordas ? nomeNota(lida.nota) : nomeComOitava(lida.nota)) : '–'}</Text>
       <Medidor cents={lida?.cents ?? null} tolerancia={TOLERANCIA_CENTS} />
@@ -96,19 +97,19 @@ function Afinador() {
           {cordas.map((nota, i) => {
             const ouvida = lida?.nota === nota;
             return (
-              <Pressable key={nota} accessibilityRole="button" accessibilityLabel={`Ouvir a ${cordas.length - i}ª corda, ${nomeNota(nota)}${ouvida ? ', é a que está soando' : ''}`}
+              <Pressable key={nota} accessibilityRole="button" accessibilityLabel={tr('Ouvir a {0}ª corda, {1}{2}', cordas.length - i, nomeNota(nota), ouvida ? tr(', é a que está soando') : '')}
                 onPress={() => ouvirCorda(nota)} style={[estilos.corda, ouvida && estilos.ouvida]}>
                 <Text style={estilos.nomeCorda}>{nomeNota(nota)}</Text>
-                <Text style={estilos.numero}>{`${cordas.length - i}ª`}</Text>
+                <Text style={estilos.numero}>{tr('{0}ª', cordas.length - i)}</Text>
               </Pressable>
             );
           })}
         </View>
       )}
-      {cordas && <Texto suave>Toque numa corda aqui para ouvir a nota dela.</Texto>}
-      {!escuta.ligado && <Botao titulo="Ligar o microfone" onPress={() => void escuta.ligar()} />}
+      {cordas && <Texto suave>{tr('Toque numa corda aqui para ouvir a nota dela.')}</Texto>}
+      {!escuta.ligado && <Botao titulo={tr('Ligar o microfone')} onPress={() => void escuta.ligar()} />}
       {!!escuta.erro && <Aviso>{escuta.erro}</Aviso>}
-      <Texto suave>O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.</Texto>
+      <Texto suave>{tr('O som do microfone é analisado aqui no aparelho e não é gravado nem enviado.')}</Texto>
     </Cartao>
   );
 }
@@ -127,10 +128,10 @@ function Andamento({ compasso, aoTrocarCompasso, tocando, aoAlternar }: {
   const divisoes = compasso.endsWith('/8') ? DIVISOES.filter((d) => d.valor === '1' || d.valor === '3') : DIVISOES;
   const valem = divisoes.some((d) => d.valor === divisao) ? divisao : '1';
   return (
-    <Cartao titulo="Metrônomo">
+    <Cartao titulo={tr('Metrônomo')}>
       <ControleBpm bpm={bpm} aoMudar={setBpm} />
       <Pilulas valor={compasso} aoEscolher={aoTrocarCompasso} opcoes={CompassoExercicio.options.map((c) => ({ valor: c, rotulo: c }))} />
-      <Texto suave>Cliques em cada tempo</Texto>
+      <Texto suave>{tr('Cliques em cada tempo')}</Texto>
       <Pilulas valor={valem} aoEscolher={setDivisao} opcoes={divisoes} />
       <Metronomo partes={Number(valem)} bpm={bpm} compasso={compasso} tocando={tocando} aoAlternar={aoAlternar} />
       <BaterAndamento aoMudar={setBpm} />

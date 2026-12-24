@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { RodadaInversoes } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -24,18 +25,18 @@ export default function TelaInversoes() {
   const rodada = useQuery({ queryKey: ['inversoes', token, musicaId, cultoId], queryFn: () => api.rodadaInversoes(token!, { musicaId, cultoId }), enabled: !!token, staleTime: Infinity });
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Acordes perto da mão', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Acordes perto da mão'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
       {!token && (
-        <Cartao titulo="Acordes perto da mão">
-          <Texto>Entre com seu e-mail para treinar com os acordes das músicas da sua igreja.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+        <Cartao titulo={tr('Acordes perto da mão')}>
+          <Texto>{tr('Entre com seu e-mail para treinar com os acordes das músicas da sua igreja.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
       )}
       {!!token && rodada.isPending && <ActivityIndicator />}
       {rodada.isError && !rodada.data && (
         <>
-          <Aviso>{`Não consegui montar a rodada. ${rodada.error.message}`}</Aviso>
-          <Botao titulo="Tentar de novo" onPress={() => rodada.refetch()} />
+          <Aviso>{tr('Não consegui montar a rodada. {0}', rodada.error.message)}</Aviso>
+          <Botao titulo={tr('Tentar de novo')} onPress={() => rodada.refetch()} />
         </>
       )}
       {rodada.data && <Rodada key={vez} rodada={rodada.data} aoRepetir={() => setVez(vez + 1)} />}
@@ -54,8 +55,8 @@ function Rodada({ rodada: { sequencias }, aoRepetir }: { rodada: RodadaInversoes
     return (
       <>
         <BarraProgresso etapa={etapa} total={trocas.length} />
-        {etapa === 0 && <TicoDiz humor="sorrindo">As notas do acorde podem vir em qualquer ordem. Deixe parado o dedo que já está na nota certa e mexa só os outros.</TicoDiz>}
-        <CartaoInversao key={etapa} sequencia={sequencia} passo={passo} titulo={sequencia.musica ?? 'Sequência comum'} ultima={etapa + 1 === trocas.length}
+        {etapa === 0 && <TicoDiz humor="sorrindo">{tr('As notas do acorde podem vir em qualquer ordem. Deixe parado o dedo que já está na nota certa e mexa só os outros.')}</TicoDiz>}
+        <CartaoInversao key={etapa} sequencia={sequencia} passo={passo} titulo={sequencia.musica ?? tr('Sequência comum')} ultima={etapa + 1 === trocas.length}
           aoAvancar={(nota) => {
             const todas = [...notas, nota];
             if (todas.length === trocas.length) guardar.mutate(notaDasTrocas(todas));
@@ -67,14 +68,14 @@ function Rodada({ rodada: { sequencias }, aoRepetir }: { rodada: RodadaInversoes
   const nota = notaDasTrocas(notas);
   return (
     <>
-      <Cartao destaque titulo={`Nota ${nota}`}>
-        <Texto claro>{`Você achou a posição mais perto de primeira em ${notas.filter((n) => n === 100).length} de ${notas.length} trocas.`}</Texto>
+      <Cartao destaque titulo={tr('Nota {0}', nota)}>
+        <Texto claro>{tr('Você achou a posição mais perto de primeira em {0} de {1} trocas.', notas.filter((n) => n === 100).length, notas.length)}</Texto>
       </Cartao>
       <TicoDiz humor={nota >= 70 ? 'animado' : 'desconfiado'}>
-        {nota >= 70 ? 'Mão que anda pouco erra pouco. Agora faça igual na música inteira.' : 'Antes de trocar, procure a nota que os dois acordes têm em comum e segure.'}
+        {nota >= 70 ? tr('Mão que anda pouco erra pouco. Agora faça igual na música inteira.') : tr('Antes de trocar, procure a nota que os dois acordes têm em comum e segure.')}
       </TicoDiz>
       <DepoisDaPratica tipo="inversoes" guardar={guardar} />
-      <Botao secundario titulo="Fazer de novo" onPress={aoRepetir} desabilitado={guardar.isPending} />
+      <Botao secundario titulo={tr('Fazer de novo')} onPress={aoRepetir} desabilitado={guardar.isPending} />
     </>
   );
 }

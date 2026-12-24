@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -26,10 +27,10 @@ import { BotaoVoltar } from '@/lib/voltar';
 const CLIQUES = 4;
 /** No teclado a volta é curta: subir em todas não daria tempo de firmar. */
 const VOLTAS_NO_TECLADO = 4;
-const INSTRUMENTOS = [{ valor: 'violao', rotulo: 'Violão' }, { valor: 'guitarra', rotulo: 'Guitarra' }, { valor: 'baixo', rotulo: 'Baixo' }, { valor: 'teclado', rotulo: 'Teclado' }] as const;
+const INSTRUMENTOS = [{ valor: 'violao', rotulo: tr('Violão') }, { valor: 'guitarra', rotulo: tr('Guitarra') }, { valor: 'baixo', rotulo: tr('Baixo') }, { valor: 'teclado', rotulo: tr('Teclado') }] as const;
 type Instrumento = (typeof INSTRUMENTOS)[number]['valor'];
 const CASAS = ['1', '3', '5', '7'];
-const NOME_DA_MAO: Record<Mao, string> = { D: 'Direita', E: 'Esquerda' };
+const NOME_DA_MAO: Record<Mao, string> = { D: tr('Direita'), E: tr('Esquerda') };
 
 /** Exercícios de dedo, com exemplo e velocidade que sobe. Não pede login, instrumento ligado nem internet. */
 export default function TelaDedos() {
@@ -70,9 +71,9 @@ export default function TelaDedos() {
   };
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: 'Exercícios de dedo', headerLeft: () => <BotaoVoltar para="/escola" /> }} />
-      <Cartao titulo="Qual exercício?">
-        <Texto>Poucos minutos antes de tocar soltam os dedos. Aqui não tem nota: ouça se todas as notas soam limpas e iguais.</Texto>
+      <Stack.Screen options={{ headerShown: true, title: tr('Exercícios de dedo'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Cartao titulo={tr('Qual exercício?')}>
+        <Texto>{tr('Poucos minutos antes de tocar soltam os dedos. Aqui não tem nota: ouça se todas as notas soam limpas e iguais.')}</Texto>
         <Pilulas valor={instrumento} aoEscolher={setInstrumento} opcoes={[...INSTRUMENTOS]} />
         <Pilulas valor={exercicio.id} aoEscolher={setId} opcoes={(noTeclado ? DE_TECLA : DE_CORDA).map((e) => ({ valor: e.id, rotulo: e.nome }))} />
       </Cartao>
@@ -81,26 +82,26 @@ export default function TelaDedos() {
         {noTeclado ? <NasTeclas passos={nasTeclas} agora={agora} /> : <NasCordas instrumento={instrumento} passos={nasCordas} afinacao={afinacao} agora={agora} />}
         {noTeclado ? (
           <>
-            <Texto suave>O 1 é o polegar e o 5 é o mindinho (mínimo), nas duas mãos.</Texto>
-            <Pilulas valor={maos} aoEscolher={setMaos} opcoes={[{ valor: 'D', rotulo: 'Mão direita' }, { valor: 'E', rotulo: 'Mão esquerda' }, { valor: 'DE', rotulo: 'As duas' }]} />
-            {maos === 'DE' && <Texto suave>O mesmo dedo toca nas duas mãos, e elas andam em sentidos opostos.</Texto>}
+            <Texto suave>{tr('O 1 é o polegar e o 5 é o mindinho (mínimo), nas duas mãos.')}</Texto>
+            <Pilulas valor={maos} aoEscolher={setMaos} opcoes={[{ valor: 'D', rotulo: tr('Mão direita') }, { valor: 'E', rotulo: tr('Mão esquerda') }, { valor: 'DE', rotulo: tr('As duas') }]} />
+            {maos === 'DE' && <Texto suave>{tr('O mesmo dedo toca nas duas mãos, e elas andam em sentidos opostos.')}</Texto>}
           </>
         ) : (
           <>
-            <Texto suave>O 1 é o indicador e o 4 é o mindinho (mínimo). O polegar fica atrás do braço.</Texto>
-            <Texto suave>Casa do dedo 1</Texto>
-            <Pilulas valor={casa} aoEscolher={setCasa} opcoes={CASAS.map((c) => ({ valor: c, rotulo: `${c}ª` }))} />
-            <Texto suave>Quanto mais perto da 1ª casa, mais os dedos precisam abrir.</Texto>
+            <Texto suave>{tr('O 1 é o indicador e o 4 é o mindinho (mínimo). O polegar fica atrás do braço.')}</Texto>
+            <Texto suave>{tr('Casa do dedo 1')}</Texto>
+            <Pilulas valor={casa} aoEscolher={setCasa} opcoes={CASAS.map((c) => ({ valor: c, rotulo: tr('{0}ª', c) }))} />
+            <Texto suave>{tr('Quanto mais perto da 1ª casa, mais os dedos precisam abrir.')}</Texto>
           </>
         )}
         <ControleBpm bpm={bpm} aoMudar={setBpm} />
-        <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={noTeclado ? `Velocidade a cada ${porVolta} voltas` : 'Velocidade a cada volta do exercício'} />
-        <Pilulas valor={ouvir} aoEscolher={setOuvir} opcoes={[{ valor: 'exemplo', rotulo: 'Ouvir o exemplo' }, { valor: 'pulso', rotulo: 'Só o pulso' }]} />
-        <Botao variante="ambar" titulo={tocando ? 'Parar' : 'Começar'} onPress={() => tocar(false)} />
+        <EscolherSubida sobe={sobe} aoEscolher={setSobe} titulo={noTeclado ? tr('Velocidade a cada {0} voltas', porVolta) : tr('Velocidade a cada volta do exercício')} />
+        <Pilulas valor={ouvir} aoEscolher={setOuvir} opcoes={[{ valor: 'exemplo', rotulo: tr('Ouvir o exemplo') }, { valor: 'pulso', rotulo: tr('Só o pulso') }]} />
+        <Botao variante="ambar" titulo={tocando ? tr('Parar') : tr('Começar')} onPress={() => tocar(false)} />
         <BotaoDeAquecer estado={aquecimento} tocando={tocando} ids={ids} id={exercicio.id} aoComecar={() => tocar(true)} />
-        {vez && <Texto forte>{vez.compasso < 0 ? 'Conte quatro e entre: duas notas por tempo.' : `Agora em ${vez.bpm} BPM.`}</Texto>}
-        {semSom && <Aviso>Este aparelho não conseguiu tocar o som.</Aviso>}
-        <Texto suave>Mão solta. Se cansar ou endurecer, diminua a velocidade; se doer, pare.</Texto>
+        {vez && <Texto forte>{vez.compasso < 0 ? tr('Conte quatro e entre: duas notas por tempo.') : tr('Agora em {0} BPM.', vez.bpm)}</Texto>}
+        {semSom && <Aviso>{tr('Este aparelho não conseguiu tocar o som.')}</Aviso>}
+        <Texto suave>{tr('Mão solta. Se cansar ou endurecer, diminua a velocidade; se doer, pare.')}</Texto>
       </Cartao>
     </Tela>
   );
@@ -133,7 +134,7 @@ function NasTeclas({ passos, agora }: { passos: ReturnType<typeof notasNasTeclas
         maos: maos.map((mao) => ({ mao: mao === 'D' ? 'direita' : 'esquerda', dedos: Object.fromEntries(todas.filter((n) => n.mao === mao).map((n) => [n.dedo, n.nota])) })),
       }}>
         <Tecladinho notas={todas.map((n) => n.nota)} alvo={(agora === null ? todas : passos[agora]!.notas).map((n) => n.nota)} acertadas={[]} errada={null}
-          aoTocar={(nota) => tocarNota(nota)} aoSoltar={() => {}} acesa="deste exercício" />
+          aoTocar={(nota) => tocarNota(nota)} aoSoltar={() => {}} acesa={tr('deste exercício')} />
       </Teclado3D>
       {maos.map((mao) => {
         const notas = passos.map((p) => p.notas.find((n) => n.mao === mao)!);
