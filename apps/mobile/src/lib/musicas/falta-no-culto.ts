@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto, Letra } from '@mgb/contratos';
 
 const DIAS = 14;
@@ -25,13 +26,13 @@ export function faltaNoRepertorio(culto: Culto, letras: Letra[]): FaltaNaMusica[
     // Sem isso, o telão mostra a letra fora da ordem do arranjo.
     const fora = letras.find((l) => l.versaoId === v?.id)?.foraDoArranjo;
     const falta = [
-      !v && 'a versão',
-      !(item.tom ?? v?.tom) && 'o tom',
-      !!v && !letras.some((l) => l.versaoId === v.id && l.conteudo) && 'a letra',
-      !!fora?.length && `pôr no mapa da versão: ${fora.join(', ')}`,
+      !v && tr('a versão'),
+      !(item.tom ?? v?.tom) && tr('o tom'),
+      !!v && !letras.some((l) => l.versaoId === v.id && l.conteudo) && tr('a letra'),
+      !!fora?.length && tr('pôr no mapa da versão: {0}', fora.join(', ')),
     ].filter((x): x is string => !!x);
     if (falta.length === 0) return [];
-    const texto = falta.length === 1 ? falta[0]! : `${falta.slice(0, -1).join(', ')} e ${falta.at(-1)}`;
-    return [{ musicaId: item.musicaId, titulo: item.titulo, texto: `Falta ${texto}`, onde: v && (item.tom ?? v.tom) ? 'musica' as const : 'culto' as const }];
+    const texto = falta.length === 1 ? falta[0]! : `${falta.slice(0, -1).join(', ')}${tr(' e ')}${falta.at(-1)}`;
+    return [{ musicaId: item.musicaId, titulo: item.titulo, texto: tr('Falta {0}', texto), onde: v && (item.tom ?? v.tom) ? 'musica' as const : 'culto' as const }];
   });
 }

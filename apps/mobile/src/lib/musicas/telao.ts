@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { lerLetra, type ItemRepertorio, type Letra, type MomentoRoteiro, type TelaTelao } from '@mgb/contratos';
 
 import { contraste, DESTAQUES, misturar } from '../cor';
@@ -16,8 +17,8 @@ export function fundoEscuro(cor: string): string {
 
 /** Fundos que a pessoa pode escolher. O da igreja só entra quando ela tem cor. */
 export const fundosDoTelao = (corIgreja: string | null | undefined): { id: string; nome: string; cor: string }[] => [
-  { id: 'preto', nome: 'Preto', cor: '#000000' },
-  ...(corIgreja ? [{ id: 'igreja', nome: 'Cor da igreja', cor: fundoEscuro(corIgreja) }] : []),
+  { id: 'preto', nome: tr('Preto'), cor: '#000000' },
+  ...(corIgreja ? [{ id: 'igreja', nome: tr('Cor da igreja'), cor: fundoEscuro(corIgreja) }] : []),
   ...DESTAQUES.filter((d) => d.id !== 'laranja').map((d) => ({ id: d.id, nome: d.nome, cor: fundoEscuro(d.cor) })),
 ];
 

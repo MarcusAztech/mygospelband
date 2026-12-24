@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { TEMAS, type Musica, type Tema } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -55,34 +56,34 @@ export function PainelSugerir({ data, igrejaId, token, naLista, aoSugerir }: {
   return (
     <View style={{ gap: espaco.p }}>
       {temas.length > 0 && (
-        <Pilulas opcoes={[{ valor: 'livre' as const, rotulo: 'Por quantidade' }, { valor: 'momentos' as const, rotulo: 'Por momentos' }]} valor={porMomento ? 'momentos' : 'livre'}
+        <Pilulas opcoes={[{ valor: 'livre' as const, rotulo: tr('Por quantidade') }, { valor: 'momentos' as const, rotulo: tr('Por momentos') }]} valor={porMomento ? 'momentos' : 'livre'}
           aoEscolher={(v) => { setPorMomento(v === 'momentos'); recomecar(); }} />
       )}
       {porMomento && <OrdemDosMomentos momentos={momentos} temas={temas} aoMudar={mudarMomentos} />}
-      {!porMomento && <Rotulo>Quantas músicas no culto</Rotulo>}
+      {!porMomento && <Rotulo>{tr('Quantas músicas no culto')}</Rotulo>}
       {!porMomento && <Pilulas opcoes={['3', '4', '5', '6', '7'].map((n) => ({ valor: n, rotulo: n }))} valor={quantas} aoEscolher={(n) => { setQuantas(n); recomecar(); }} />}
       {!porMomento && temas.length > 0 && (
         <>
-          <Rotulo>Tema, se quiser</Rotulo>
+          <Rotulo>{tr('Tema, se quiser')}</Rotulo>
           <Pilulas opcoes={temas.map((t) => ({ valor: t, rotulo: NOME_TEMA[t] }))} valor={tema} aoEscolher={(t) => { setTema(t === tema ? null : t); recomecar(); }} />
         </>
       )}
       {epoca && musicas.data && !tema && !porMomento && (
         <Texto suave>{temas.includes(epoca.tema)
-          ? `Este culto é perto d${epoca.nome}: as músicas marcadas como ${NOME_TEMA[epoca.tema]} têm preferência.`
-          : `Este culto é perto d${epoca.nome}, mas nenhuma música está marcada como ${NOME_TEMA[epoca.tema]}. Dá para marcar várias de uma vez em Músicas, Momentos do culto.`}</Texto>
+          ? tr('Este culto é perto d{0}: as músicas marcadas como {1} têm preferência.', epoca.nome, NOME_TEMA[epoca.tema])
+          : tr('Este culto é perto d{0}, mas nenhuma música está marcada como {1}. Dá para marcar várias de uma vez em Músicas, Momentos do culto.', epoca.nome, NOME_TEMA[epoca.tema])}</Texto>
       )}
-      {musicas.isError && <Aviso>Não consegui carregar as músicas.</Aviso>}
-      {cheia && <Texto suave>{`A lista já tem ${daPessoa.length} ${daPessoa.length === 1 ? 'música' : 'músicas'}. Aumente a quantidade para completar.`}</Texto>}
-      <Botao secundario titulo={ultima ? 'Outra sugestão' : 'Sugerir'} onPress={sugerir} desabilitado={!musicas.data || cheia || (porMomento && momentos.length === 0)} />
+      {musicas.isError && <Aviso>{tr('Não consegui carregar as músicas.')}</Aviso>}
+      {cheia && <Texto suave>{tr('A lista já tem {0} {1}. Aumente a quantidade para completar.', daPessoa.length, daPessoa.length === 1 ? tr('música') : tr('músicas'))}</Texto>}
+      <Botao secundario titulo={ultima ? tr('Outra sugestão') : tr('Sugerir')} onPress={sugerir} desabilitado={!musicas.data || cheia || (porMomento && momentos.length === 0)} />
       {ultima && (ultima.length === 0 && semMusica.length === 0
-        ? <Texto suave>{porMomento ? 'As músicas da lista já cobrem todos os momentos.' : 'Não achei música da igreja para completar a lista.'}</Texto>
+        ? <Texto suave>{porMomento ? tr('As músicas da lista já cobrem todos os momentos.') : tr('Não achei música da igreja para completar a lista.')}</Texto>
         : (
           <>
             {ultima.map((e) => <Texto key={e.musica.id} suave>{`${e.musica.titulo}: ${e.motivo[0]!.toLowerCase()}${e.motivo.slice(1)}`}</Texto>)}
-            {semMusica.length > 0 && <Texto suave>{`Faltou música livre para: ${semMusica.map((t) => NOME_TEMA[t]).join(', ')}. Dá para marcar os momentos de várias músicas em Músicas.`}</Texto>}
-            {!porMomento && daPessoa.length + ultima.length < Number(quantas) && <Texto suave>Não há mais músicas da igreja para completar.</Texto>}
-            <Texto suave>{porMomento ? 'Estão na ordem do culto, depois das que você já tinha posto. ' : 'As animadas vêm primeiro e as calmas no fim. '}Ajuste como quiser: só vale depois de salvar.</Texto>
+            {semMusica.length > 0 && <Texto suave>{tr('Faltou música livre para: {0}. Dá para marcar os momentos de várias músicas em Músicas.', semMusica.map((t) => NOME_TEMA[t]).join(', '))}</Texto>}
+            {!porMomento && daPessoa.length + ultima.length < Number(quantas) && <Texto suave>{tr('Não há mais músicas da igreja para completar.')}</Texto>}
+            <Texto suave>{tr('{0}Ajuste como quiser: só vale depois de salvar.', porMomento ? tr('Estão na ordem do culto, depois das que você já tinha posto. ') : tr('As animadas vêm primeiro e as calmas no fim. '))}</Texto>
           </>
         ))}
     </View>

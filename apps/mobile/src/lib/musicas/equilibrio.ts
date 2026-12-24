@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { TEMAS, type Musica } from '@mgb/contratos';
 import { andamentoDaMusica, ROTULO_ANDAMENTO, type Andamento } from './andamento';
 import { emUso, NOME_TEMA, nossa } from './dados';
@@ -28,7 +29,7 @@ export function equilibrio(todas: Musica[]): Equilibrio {
 /** "3 músicas, 2 tocadas nos últimos 6 meses" */
 export function textoDaFatia({ musicas, tocadas }: Fatia): string {
   const n = musicas.length;
-  const quantas = n === 1 ? '1 música' : `${n} músicas`;
-  if (tocadas === 0) return `${quantas}, ${n === 1 ? 'não tocada' : 'nenhuma tocada'} nos últimos 6 meses`;
-  return `${quantas}, ${tocadas === n ? (n === 1 ? 'tocada' : 'todas tocadas') : tocadas === 1 ? '1 tocada' : `${tocadas} tocadas`} nos últimos 6 meses`;
+  const quantas = n === 1 ? tr('1 música') : tr('{0} músicas', n);
+  if (tocadas === 0) return tr('{0}, {1} nos últimos 6 meses', quantas, n === 1 ? tr('não tocada') : tr('nenhuma tocada'));
+  return tr('{0}, {1} nos últimos 6 meses', quantas, tocadas === n ? (n === 1 ? tr('tocada') : tr('todas tocadas')) : tocadas === 1 ? tr('1 tocada') : tr('{0} tocadas', tocadas));
 }

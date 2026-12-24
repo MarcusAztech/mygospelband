@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { mapaEscrito, textoMudaTom, type ParteMapa, type VersaoMusica } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -40,8 +41,8 @@ export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMu
   if (!aberto) {
     return (
       <>
-        <Acao titulo="Arranjo" rotulo={`Mudar o arranjo de ${titulo} neste repertório`} aoTocar={() => setAberto(true)} />
-        {valor && <View style={estilos.inteira}><Texto suave>{`Arranjo só daqui: ${mapaEscrito(valor)}`}</Texto></View>}
+        <Acao titulo={tr('Arranjo')} rotulo={tr('Mudar o arranjo de {0} neste repertório', titulo)} aoTocar={() => setAberto(true)} />
+        {valor && <View style={estilos.inteira}><Texto suave>{tr('Arranjo só daqui: {0}', mapaEscrito(valor))}</Texto></View>}
       </>
     );
   }
@@ -50,17 +51,17 @@ export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMu
   const usados = arranjosUsados(outros.data?.itens ?? [], versao.id, atual);
   return (
     <View style={estilos.quadro}>
-      <Texto suave>{`${atual.length === 0 ? 'Toque nas partes na ordem em que a banda vai tocar.' : 'Mude a ordem e as repetições.'} Vale só neste repertório. A versão da igreja não muda.`}</Texto>
+      <Texto suave>{tr('{0} Vale só neste repertório. A versão da igreja não muda.', atual.length === 0 ? tr('Toque nas partes na ordem em que a banda vai tocar.') : tr('Mude a ordem e as repetições.'))}</Texto>
       {usados.length > 0 && (
         <>
-          <Texto forte>Usado em outros repertórios</Texto>
+          <Texto forte>{tr('Usado em outros repertórios')}</Texto>
           {usados.map((u, n) => (
             <View key={n} style={estilos.linha}>
               <View style={{ flex: 1 }}>
                 <Texto>{mapaEscrito(u.arranjo)}</Texto>
-                <Texto suave>{u.data ? dataBonita(u.data) : `No repertório ${u.nome}`}</Texto>
+                <Texto suave>{u.data ? dataBonita(u.data) : tr('No repertório {0}', u.nome)}</Texto>
               </View>
-              <Acao titulo="Usar" rotulo={`Usar o arranjo ${mapaEscrito(u.arranjo)}`} aoTocar={() => { mudar(u.arranjo); setEscrito(null); }} />
+              <Acao titulo={tr('Usar')} rotulo={tr('Usar o arranjo {0}', mapaEscrito(u.arranjo))} aoTocar={() => { mudar(u.arranjo); setEscrito(null); }} />
             </View>
           ))}
         </>
@@ -68,46 +69,46 @@ export function Arranjo({ valor, versao, musicaId, titulo, igrejaId, token, aoMu
       {atual.map((p, n) => (
         <View key={n} style={estilos.linha}>
           <View style={{ flex: 1 }}>
-            <Text style={estilos.parte}>{`${n + 1}. ${p.parte}`}</Text>
+            <Text style={estilos.parte}>{`${n + 1}. ${tr(p.parte)}`}</Text>
             {!!p.mudaTom && <Texto suave>{textoMudaTom(p.mudaTom)}</Texto>}
           </View>
-          <Redondo rotulo={`Menos vezes: ${p.parte}`} texto="−" aoTocar={() => mudar(atual.map((x, k) => (k === n ? { ...x, vezes: Math.max(1, x.vezes - 1) } : x)))} />
-          <Text style={estilos.vezes}>{`${p.vezes}x`}</Text>
-          <Redondo rotulo={`Mais vezes: ${p.parte}`} texto="+" aoTocar={() => mudar(atual.map((x, k) => (k === n ? { ...x, vezes: Math.min(16, x.vezes + 1) } : x)))} />
-          <Redondo rotulo={`Subir ${p.parte}`} texto="↑" aoTocar={() => mudar(mover(atual, n, n - 1))} />
+          <Redondo rotulo={tr('Menos vezes: {0}', tr(p.parte))} texto="−" aoTocar={() => mudar(atual.map((x, k) => (k === n ? { ...x, vezes: Math.max(1, x.vezes - 1) } : x)))} />
+          <Text style={estilos.vezes}>{tr('{0}x', p.vezes)}</Text>
+          <Redondo rotulo={tr('Mais vezes: {0}', tr(p.parte))} texto="+" aoTocar={() => mudar(atual.map((x, k) => (k === n ? { ...x, vezes: Math.min(16, x.vezes + 1) } : x)))} />
+          <Redondo rotulo={tr('Subir {0}', tr(p.parte))} texto="↑" aoTocar={() => mudar(mover(atual, n, n - 1))} />
           {/* A última não sai: sem nenhuma parte, voltaria o mapa inteiro da versão. */}
-          {atual.length > 1 && <Redondo rotulo={`Tirar ${p.parte}`} texto="✕" alerta aoTocar={() => mudar(atual.filter((_, k) => k !== n))} />}
+          {atual.length > 1 && <Redondo rotulo={tr('Tirar {0}', tr(p.parte))} texto="✕" alerta aoTocar={() => mudar(atual.filter((_, k) => k !== n))} />}
         </View>
       ))}
-      {atual.length < MAXIMO_DE_PARTES && <Fila>{opcoes.map((parte) => <Acao key={parte} titulo={`+ ${parte}`} aoTocar={() => mudar(porNoFim(atual, parte, daVersao))} />)}</Fila>}
+      {atual.length < MAXIMO_DE_PARTES && <Fila>{opcoes.map((parte) => <Acao key={parte} titulo={`+ ${tr(parte)}`} aoTocar={() => mudar(porNoFim(atual, parte, daVersao))} />)}</Fila>}
       {noTom !== null && atual.length > 0 && (
         <>
-          <Texto suave>Em que parte o tom muda? Dali em diante a cifra deste culto já vem no tom novo.</Texto>
+          <Texto suave>{tr('Em que parte o tom muda? Dali em diante a cifra deste culto já vem no tom novo.')}</Texto>
           <Pilulas opcoes={atual.map((p, n) => ({ valor: String(n), rotulo: `${n + 1}. ${p.parte}` }))} valor={String(Math.min(noTom, atual.length - 1))} aoEscolher={(v) => setNoTom(Number(v))} />
-          <Pilulas opcoes={TONS.map((t) => ({ valor: String(t), rotulo: textoMudaTom(t) || 'não muda' }))} valor={String(atual[Math.min(noTom, atual.length - 1)]!.mudaTom ?? 0)}
+          <Pilulas opcoes={TONS.map((t) => ({ valor: String(t), rotulo: textoMudaTom(t) || tr('não muda') }))} valor={String(atual[Math.min(noTom, atual.length - 1)]!.mudaTom ?? 0)}
             aoEscolher={(t) => mudar(mudarTomNaParte(atual, Math.min(noTom, atual.length - 1), Number(t)))} />
         </>
       )}
       {escrito !== null && (
         <>
-          <Campo value={escrito} onChangeText={setEscrito} multiline accessibilityLabel={`Arranjo escrito de ${titulo}`} placeholder="Intro, Verso, Refrão 2x, Ponte 4x, Refrão 3x" />
+          <Campo value={escrito} onChangeText={setEscrito} multiline accessibilityLabel={tr('Arranjo escrito de {0}', titulo)} placeholder={tr('Intro, Verso, Refrão 2x, Ponte 4x, Refrão 3x')} />
           {lido.length > 0 && <Texto suave>{mapaEscrito(lido)}</Texto>}
         </>
       )}
       <Fila>
-        {escrito === null ? <Acao titulo="Escrever de uma vez" aoTocar={() => setEscrito('')} />
-          : lido.length > 0 && <Acao titulo="Usar este arranjo" aoTocar={() => { mudar(aproveitar(lido, daVersao)); setEscrito(null); }} />}
-        {atual.length > 0 && <Acao titulo={noTom === null ? 'Mudar o tom numa parte' : 'Fechar o tom'} aoTocar={() => setNoTom((t) => (t === null ? atual.length - 1 : null))} />}
-        {valor && <Acao titulo="Voltar ao da versão" aoTocar={() => { aoMudar(null); setEscrito(null); }} />}
-        {temOrdemPropria && versao.daIgreja && !confirmando && <Acao titulo="Guardar na versão" rotulo={`Guardar esta ordem na versão ${versao.nome} de ${titulo}`} aoTocar={() => setConfirmando(true)} />}
-        <Acao titulo="Fechar" rotulo={`Fechar o arranjo de ${titulo}`} aoTocar={() => { setAberto(false); setEscrito(null); }} />
+        {escrito === null ? <Acao titulo={tr('Escrever de uma vez')} aoTocar={() => setEscrito('')} />
+          : lido.length > 0 && <Acao titulo={tr('Usar este arranjo')} aoTocar={() => { mudar(aproveitar(lido, daVersao)); setEscrito(null); }} />}
+        {atual.length > 0 && <Acao titulo={noTom === null ? tr('Mudar o tom numa parte') : tr('Fechar o tom')} aoTocar={() => setNoTom((t) => (t === null ? atual.length - 1 : null))} />}
+        {valor && <Acao titulo={tr('Voltar ao da versão')} aoTocar={() => { aoMudar(null); setEscrito(null); }} />}
+        {temOrdemPropria && versao.daIgreja && !confirmando && <Acao titulo={tr('Guardar na versão')} rotulo={tr('Guardar esta ordem na versão {0} de {1}', versao.nome, titulo)} aoTocar={() => setConfirmando(true)} />}
+        <Acao titulo={tr('Fechar')} rotulo={tr('Fechar o arranjo de {0}', titulo)} aoTocar={() => { setAberto(false); setEscrito(null); }} />
       </Fila>
       {temOrdemPropria && confirmando && (
         <>
-          <Texto>{`A versão ${versao.nome} passa a ter esta ordem, e todo repertório que usa a versão, sem arranjo próprio, também.`}</Texto>
+          <Texto>{tr('A versão {0} passa a ter esta ordem, e todo repertório que usa a versão, sem arranjo próprio, também.', versao.nome)}</Texto>
           <Fila>
-            <Acao titulo={guardar.isPending ? 'Guardando…' : 'Guardar'} rotulo="Guardar esta ordem na versão" aoTocar={() => { if (!guardar.isPending) guardar.mutate(); }} />
-            <Acao titulo="Cancelar" rotulo="Não guardar na versão" aoTocar={() => { setConfirmando(false); guardar.reset(); }} />
+            <Acao titulo={guardar.isPending ? tr('Guardando…') : tr('Guardar')} rotulo={tr('Guardar esta ordem na versão')} aoTocar={() => { if (!guardar.isPending) guardar.mutate(); }} />
+            <Acao titulo={tr('Cancelar')} rotulo={tr('Não guardar na versão')} aoTocar={() => { setConfirmando(false); guardar.reset(); }} />
           </Fila>
           {guardar.isError && <Aviso>{guardar.error.message}</Aviso>}
         </>

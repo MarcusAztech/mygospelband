@@ -1,9 +1,10 @@
+import { tr } from '@/lib/idioma';
 import type { Musica } from '@mgb/contratos';
 
 export const ORDENS = ['nome', 'tocadas', 'recentes', 'tempo'] as const;
 export type Ordem = (typeof ORDENS)[number];
 export const NOME_ORDEM: Record<Ordem, string> = {
-  nome: 'de A a Z', tocadas: 'mais tocadas em 6 meses', recentes: 'tocadas por último', tempo: 'há mais tempo sem tocar',
+  nome: tr('de A a Z'), tocadas: tr('mais tocadas em 6 meses'), recentes: tr('tocadas por último'), tempo: tr('há mais tempo sem tocar'),
 };
 
 export const proximaOrdem = (o: Ordem): Ordem => ORDENS[(ORDENS.indexOf(o) + 1) % ORDENS.length]!;

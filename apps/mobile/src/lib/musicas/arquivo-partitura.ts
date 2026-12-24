@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { TAMANHO_MAXIMO_PARTITURA } from '@mgb/contratos';
 
 /** Anexar e abrir arquivo depende do navegador; no app nativo a partitura só aparece na lista. */
@@ -38,14 +39,14 @@ export function escolherArquivo<T>(aceita: string, preparar: (arquivo: File) => 
 
 async function preparar(arquivo: File): Promise<ArquivoEscolhido> {
   const pdf = arquivo.type === 'application/pdf';
-  if (!pdf && !arquivo.type.startsWith('image/')) throw new Error('Escolha um PDF ou uma foto.');
+  if (!pdf && !arquivo.type.startsWith('image/')) throw new Error(tr('Escolha um PDF ou uma foto.'));
   const pronto = pdf ? arquivo : await reduzirFoto(arquivo);
-  if (pronto.size > TAMANHO_MAXIMO_PARTITURA) throw new Error('O arquivo passa de 5 MB. Escolha um menor.');
+  if (pronto.size > TAMANHO_MAXIMO_PARTITURA) throw new Error(tr('O arquivo passa de 5 MB. Escolha um menor.'));
   return { nome: arquivo.name.replace(/\.[^.]+$/, '').slice(0, 80), base64: await paraBase64(pronto) };
 }
 
 export async function reduzirFoto(foto: Blob, lado = 2400, qualidade = 0.85): Promise<Blob> {
-  const img = await createImageBitmap(foto).catch(() => { throw new Error('Não consegui ler esta foto.'); });
+  const img = await createImageBitmap(foto).catch(() => { throw new Error(tr('Não consegui ler esta foto.')); });
   const escala = Math.min(1, lado / Math.max(img.width, img.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.width * escala);
@@ -56,13 +57,13 @@ export async function reduzirFoto(foto: Blob, lado = 2400, qualidade = 0.85): Pr
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   img.close();
-  return new Promise((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui ler esta foto.'))), 'image/jpeg', qualidade));
+  return new Promise((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error(tr('Não consegui ler esta foto.')))), 'image/jpeg', qualidade));
 }
 
 export const paraBase64 = (b: Blob): Promise<string> => new Promise((ok, erro) => {
   const leitor = new FileReader();
   leitor.onload = () => ok((leitor.result as string).split(',')[1] ?? '');
-  leitor.onerror = () => erro(new Error('Não consegui ler o arquivo.'));
+  leitor.onerror = () => erro(new Error(tr('Não consegui ler o arquivo.')));
   leitor.readAsDataURL(b);
 });
 

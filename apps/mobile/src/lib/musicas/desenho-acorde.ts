@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { dedosDaForma } from '../ensino/em-3d/pose';
 import type { Forma } from './acorde';
 
@@ -50,11 +51,11 @@ export function desenhoDoAcorde(forma: Forma): string {
   ].join('')}</svg>`;
 }
 
-export const O_QUE_E_O_NUMERO = 'O número é o dedo: 1 é o indicador e 4 é o mindinho.';
+export const O_QUE_E_O_NUMERO = tr('O número é o dedo: 1 é o indicador e 4 é o mindinho.');
 
 /** Que dedo vai em cada corda, da mais grossa para a mais fina. Nulo quando não há dedo a dizer. */
 export function dizerDedos(forma: Forma): string | null {
   const dedos = dedosDaForma(forma);
   if (!dedos?.length) return null;
-  return `Dedos: ${[...dedos].sort((a, b) => b.corda - a.corda).map((d) => (d.ate ? `${d.dedo} deitado da corda ${d.corda} à ${d.ate}` : `${d.dedo} na corda ${d.corda}`)).join(', ')}.`;
+  return tr('Dedos: {0}.', [...dedos].sort((a, b) => b.corda - a.corda).map((d) => (d.ate ? tr('{0} deitado da corda {1} à {2}', d.dedo, d.corda, d.ate) : tr('{0} na corda {1}', d.dedo, d.corda))).join(', '));
 }

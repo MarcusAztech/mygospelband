@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Texto } from '../componentes';
@@ -40,25 +41,25 @@ export function ComoSeFaz({ acorde, mudo, soDesenho }: { acorde: string; mudo?: 
   const notas = instrumento === 'violao' && forma ? notasDaForma(AFINACAO_VIOLAO, forma) : teclas;
   const nome = (nota: number) => lido?.nomes[nota % 12] ?? nomeNota(nota);
   const tocar = (nota: number) => { if (!mudo) tocarNota(nota, 1); };
-  if (!lido) return <Texto>Ainda não sei mostrar este acorde.</Texto>;
+  if (!lido) return <Texto>{tr('Ainda não sei mostrar este acorde.')}</Texto>;
   return (
     <>
-      <Pilulas opcoes={[{ valor: 'violao', rotulo: 'Violão' }, { valor: 'baixo', rotulo: 'Contrabaixo' }, { valor: 'teclado', rotulo: 'Teclado' }]} valor={instrumento} aoEscolher={(v) => { ultimo = v; setInstrumento(v); }} />
+      <Pilulas opcoes={[{ valor: 'violao', rotulo: tr('Violão') }, { valor: 'baixo', rotulo: tr('Contrabaixo') }, { valor: 'teclado', rotulo: tr('Teclado') }]} valor={instrumento} aoEscolher={(v) => { ultimo = v; setInstrumento(v); }} />
       {instrumento === 'teclado' ? <NoTeclado teclas={teclas} aoTocar={tocar} nome={nome} soDesenho={soDesenho} />
         : instrumento === 'baixo' ? <NoBaixo posicoes={notasNoBaixo(lido)} baixo={lido.baixo} aoTocar={tocar} nome={nome} soDesenho={soDesenho} />
-        : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} soDesenho={soDesenho} soou={soou} /> : <Texto>Não achei uma posição confortável no violão. Veja as notas no teclado.</Texto>}
-      {instrumento === 'teclado' && dedosNasTeclas(teclas) && <Texto suave>{`${NUMERO_NA_TECLA} Na mão direita.`}</Texto>}
+        : forma ? <NoViolao forma={forma} aoTocar={tocar} nome={nome} soDesenho={soDesenho} soou={soou} /> : <Texto>{tr('Não achei uma posição confortável no violão. Veja as notas no teclado.')}</Texto>}
+      {instrumento === 'teclado' && dedosNasTeclas(teclas) && <Texto suave>{tr('{0} Na mão direita.', NUMERO_NA_TECLA)}</Texto>}
       {instrumento === 'teclado' && quantas > 1 && (
-        <Texto suave>{qual === 0 ? `Na posição de sempre, ${nome(teclas[0]!)} fica embaixo.` : `${qual}ª inversão: as mesmas notas, com ${nome(teclas[0]!)} embaixo. A mão esquerda ou o baixo segura ${nome(lido.baixo)}.`}</Texto>
+        <Texto suave>{qual === 0 ? tr('Na posição de sempre, {0} fica embaixo.', nome(teclas[0]!)) : tr('{0}ª inversão: as mesmas notas, com {1} embaixo. A mão esquerda ou o baixo segura {2}.', qual, nome(teclas[0]!), nome(lido.baixo))}</Texto>
       )}
       {quantas > 1 && (
         <Fila>
-          <Acao titulo={`Outra forma (${qual + 1} de ${quantas})`} rotulo={`Ver outra forma. Esta é a ${qual + 1} de ${quantas}.`}
+          <Acao titulo={tr('Outra forma ({0} de {1})', qual + 1, quantas)} rotulo={tr('Ver outra forma. Esta é a {0} de {1}.', qual + 1, quantas)}
             aoTocar={() => setEscolhida({ de: aqui, qual: (qual + 1) % quantas })} />
         </Fila>
       )}
-      <Texto suave>{`Notas: ${[...new Set(notas.map(nome))].join(', ')}. No contrabaixo: ${nome(lido.baixo)}.`}</Texto>
-      {!mudo && <Fila><Acao titulo="Ouvir o acorde" aoTocar={() => { setSoou(soou + 1); notas.forEach((n) => tocarNota(n, 1.6, undefined, 0.6 / notas.length)); }} /></Fila>}
+      <Texto suave>{tr('Notas: {0}. No contrabaixo: {1}.', [...new Set(notas.map(nome))].join(', '), nome(lido.baixo))}</Texto>
+      {!mudo && <Fila><Acao titulo={tr('Ouvir o acorde')} aoTocar={() => { setSoou(soou + 1); notas.forEach((n) => tocarNota(n, 1.6, undefined, 0.6 / notas.length)); }} /></Fila>}
     </>
   );
 }
@@ -68,11 +69,11 @@ export function VerAcorde({ acorde, mudo, aoFechar }: { acorde: string; mudo?: b
   return (
     <Modal transparent visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={aoFechar}>
       <View style={estilos.fundo}>
-        <Pressable accessibilityLabel="Fechar o acorde" style={StyleSheet.absoluteFill} onPress={aoFechar} />
+        <Pressable accessibilityLabel={tr('Fechar o acorde')} style={StyleSheet.absoluteFill} onPress={aoFechar} />
         <ScrollView style={estilos.folha} contentContainerStyle={estilos.conteudo}>
           <View style={estilos.topo}>
             <Text accessibilityRole="header" style={estilos.nome}>{acorde}</Text>
-            <Redondo rotulo="Fechar" texto="✕" aoTocar={aoFechar} />
+            <Redondo rotulo={tr('Fechar')} texto="✕" aoTocar={aoFechar} />
           </View>
           <ComoSeFaz acorde={acorde} mudo={mudo} soDesenho={mudo} />
         </ScrollView>
@@ -91,14 +92,14 @@ export function NoTeclado({ teclas, aoTocar, nome, soDesenho }: { teclas: number
 export function NoBaixo({ posicoes, baixo, aoTocar, nome, soDesenho }: { posicoes: Posicao[]; baixo: number; aoTocar: (nota: number) => void; nome: (nota: number) => string; soDesenho?: boolean }) {
   const desenho = (
       <Braco afinacao={AFINACAO_BAIXO} casas={casasPara(posicoes)} alvo={posicoes} acertadas={[]} errada={null} aoTocar={aoTocar} nome={nome} tonica={baixo}
-        acesa={(nota) => (nota % 12 === baixo ? 'a nota do baixo' : 'nota do acorde')} />
+        acesa={(nota) => (nota % 12 === baixo ? tr('a nota do baixo') : tr('nota do acorde'))} />
   );
   const marcas = posicoes.map((p) => ({ ...p, texto: nome(notaDaCorda(AFINACAO_BAIXO, p.corda, p.casa)) }));
   const casas = posicoes.map((p) => p.casa).filter((c) => c > 0);
   return (
     <>
       {soDesenho ? desenho : <Instrumento3D instrumento="baixo" afinacao={AFINACAO_BAIXO} aoTocar={aoTocar} pose={{ dedos: null, posicao: casas.length ? Math.min(...casas) : 1, marcas, abafadas: [] }}>{desenho}</Instrumento3D>}
-      <Texto suave>{`Toque uma nota por vez. O quadrado é ${nome(baixo)}: comece por ela. As outras servem para caminhar. A corda mais fina fica em cima.`}</Texto>
+      <Texto suave>{tr('Toque uma nota por vez. O quadrado é {0}: comece por ela. As outras servem para caminhar. A corda mais fina fica em cima.', nome(baixo))}</Texto>
       <VirarBraco />
     </>
   );
@@ -117,7 +118,7 @@ export function NoViolao({ forma, aoTocar, nome, soDesenho, soou, soando, outraM
       {/* No meio do culto fica só o desenho, que abre na hora. */}
       {soDesenho ? desenho : <Instrumento3D instrumento={instrumento} afinacao={AFINACAO_VIOLAO} aoTocar={aoTocar} pose={poseDoAcorde(forma)} soou={soou || null} soando={soando} outraMao={outraMao}>{desenho}</Instrumento3D>}
       {dizerDedos(forma) && <Texto>{dizerDedos(forma)}</Texto>}
-      <Texto suave>A corda mais fina fica em cima. O ✕ marca a corda que não se toca.</Texto>
+      <Texto suave>{tr('A corda mais fina fica em cima. O ✕ marca a corda que não se toca.')}</Texto>
       <VirarBraco />
     </>
   );
