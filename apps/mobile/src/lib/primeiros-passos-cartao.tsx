@@ -20,7 +20,7 @@ export function PrimeirosPassos({ cultos, igrejaId, token }: { cultos: Culto[]; 
     const proximo = cultos[0];
     if (chave === 'convidar') router.navigate('/perfil');
     else if (chave === 'musicas') router.navigate('/musicas');
-    else if (chave === 'repertorio' && proximo) router.push({ pathname: '/culto/[id]', params: { id: proximo.id, igrejaId } });
+    else if (chave === 'repertorio' && proximo) router.push({ pathname: '/culto/[id]', params: { id: proximo.id, igrejaId, aba: 'musicas' } });
     else router.push({ pathname: '/culto-novo', params: { igrejaId } });
   };
   return (
